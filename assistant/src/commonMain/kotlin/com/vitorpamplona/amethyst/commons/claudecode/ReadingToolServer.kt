@@ -131,6 +131,7 @@ import com.vitorpamplona.quartz.nip72ModCommunities.definition.CommunityDefiniti
 import com.vitorpamplona.quartz.nip85TrustedAssertions.users.UserAssertionEvent
 import com.vitorpamplona.quartz.nip89AppHandlers.definition.AppDefinitionEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
+import com.vitorpamplona.quartz.utils.toLongValue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -144,7 +145,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
-import java.time.Instant
+import kotlin.time.Instant
 
 /**
  * Reads the parts of Amethyst that [AccountToolServer] doesn't: bookmarks, pins, lists, follows,
@@ -811,7 +812,7 @@ class ReadingToolServer(
     ): Zap? {
         // The profile's zap tab's reading of who paid: both directions are the user's own zaps, so a private one is opened.
         val paid = zapSenderOf(event, account, canDecrypt = true) ?: return null
-        val sats = paid.amount.toLong()
+        val sats = paid.amount.toLongValue()
         if (event !is ZapReceiptEvent) return Zap(paid.sender, sats, event.createdAt, null, paid.message, isPrivate = false)
         val counterpart = if (received) paid.sender else event.zappedAuthor().firstOrNull() ?: return null
         if (!received && paid.sender != account.signer.pubKey) return null
@@ -846,7 +847,7 @@ class ReadingToolServer(
                     it.zapAmountReceived()?.let { sats -> appendLine("Zaps received: $sats sats") }
                     it.zapAmountSent()?.let { sats -> appendLine("Zaps sent: $sats sats") }
                     it.reportsCountReceived()?.let { reports -> appendLine("Reports against them: $reports") }
-                    it.firstCreatedAt()?.let { first -> appendLine("First seen: ${Instant.ofEpochSecond(first)}") }
+                    it.firstCreatedAt()?.let { first -> appendLine("First seen: ${Instant.fromEpochSeconds(first)}") }
                     it.topics().takeIf { topics -> topics.isNotEmpty() }?.let { topics -> appendLine("Topics: " + topics.joinToString(", ")) }
                 }
             }.trimEnd(),
@@ -893,7 +894,7 @@ class ReadingToolServer(
             event.tags
                 .firstOrNull { it.size > 1 && it[0] == "start" }
                 ?.get(1)
-                ?.let { start -> start.toLongOrNull()?.let { Instant.ofEpochSecond(it).toString() } ?: start }
+                ?.let { start -> start.toLongOrNull()?.let { Instant.fromEpochSeconds(it).toString() } ?: start }
         val details =
             (starts?.let { " · starts $it" } ?: "") +
                 (event as? LiveActivitiesEvent)?.let { live -> " · " + (live.status()?.code ?: "unknown status") + (live.currentParticipants()?.let { " · $it watching" } ?: "") }.orEmpty()

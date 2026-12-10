@@ -40,11 +40,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -60,11 +58,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
 import com.vitorpamplona.agents.PermissionRequest
 import com.vitorpamplona.amethyst.commons.assistant.AssistantChatState
 import com.vitorpamplona.amethyst.commons.assistant.AssistantItem
@@ -74,14 +74,13 @@ import com.vitorpamplona.amethyst.commons.claudecode.AccountToolServer
 import com.vitorpamplona.amethyst.commons.claudecode.OnlineAgentBackend
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.model.EmptyTagList
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.accessibility_send
 import com.vitorpamplona.amethyst.commons.resources.amethyst_assistant
 import com.vitorpamplona.amethyst.commons.resources.amethyst_assistant_desc
 import com.vitorpamplona.amethyst.commons.resources.assistant_add_key
 import com.vitorpamplona.amethyst.commons.resources.assistant_asks_approval
-import com.vitorpamplona.amethyst.commons.resources.assistant_message_hint
 import com.vitorpamplona.amethyst.commons.resources.assistant_new_conversation
 import com.vitorpamplona.amethyst.commons.resources.assistant_no_agent_text
 import com.vitorpamplona.amethyst.commons.resources.assistant_no_agent_text_desktop
@@ -94,7 +93,7 @@ import com.vitorpamplona.amethyst.commons.resources.claude_code_settings_starter
 import com.vitorpamplona.amethyst.commons.resources.claude_code_settings_starter_notifications
 import com.vitorpamplona.amethyst.commons.resources.claude_code_settings_starter_privacy
 import com.vitorpamplona.amethyst.commons.resources.claude_code_settings_starter_text
-import com.vitorpamplona.amethyst.commons.resources.claude_code_stop
+import com.vitorpamplona.amethyst.commons.ui.components.RichTextViewer
 import com.vitorpamplona.amethyst.commons.ui.content.RenderPlainMarkdown
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
@@ -163,11 +162,12 @@ fun AssistantContent(
                 state.status == AssistantStatus.NO_AGENT -> NoAgent(runtime.hasAgentPrograms) { nav.nav(Route.AgentKeysSettings) }
                 state.items.isEmpty() && state.status == AssistantStatus.STARTING -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                 state.items.isEmpty() && !state.isBusy -> Intro(state.agentName) { runtime.chat.send(it) }
-                else -> Messages(state, runtime)
+                else -> Messages(state, runtime, accountViewModel, nav)
             }
         }
         if (state.status != AssistantStatus.NO_AGENT) {
-            Composer(state, onSend = { runtime.chat.send(it) }, onStop = { runtime.chat.interrupt() })
+            val composer = rememberAssistantComposerState(accountViewModel, runtime.draft)
+            AssistantComposer(composer, state, accountViewModel, onSend = { text, images, pictures -> runtime.chat.send(text, images, pictures) }, onStop = { runtime.chat.interrupt() })
         }
     }
 }
@@ -190,6 +190,8 @@ private fun BindAssistant(
 private fun Messages(
     state: AssistantChatState,
     runtime: AssistantRuntime,
+    accountViewModel: AccountViewModel,
+    nav: INav,
 ) {
     val listState = rememberLazyListState()
     val uriHandler = LocalUriHandler.current
@@ -206,7 +208,7 @@ private fun Messages(
     ) {
         items(state.items, key = { it.id }) { item ->
             when (item) {
-                is AssistantItem.Prompt -> PromptBubble(item.text)
+                is AssistantItem.Prompt -> PromptBubble(item.text, item.pictures, accountViewModel, nav)
                 is AssistantItem.Reply -> RenderPlainMarkdown(item.text, onLink, Modifier.fillMaxWidth())
                 is AssistantItem.ToolCall -> ToolCallRow(item)
                 is AssistantItem.Notice -> NoticeRow(item)
@@ -225,14 +227,44 @@ private fun Messages(
 }
 
 @Composable
-private fun PromptBubble(text: String) {
+private fun PromptBubble(
+    text: String,
+    pictures: List<String>,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+) {
+    if (pictures.isNotEmpty()) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End)) {
+            pictures.forEach { picture ->
+                AsyncImage(
+                    model = picture,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(96.dp).clip(RoundedCornerShape(12.dp)),
+                )
+            }
+        }
+    }
+    if (text.isBlank()) return
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        val bubble = MaterialTheme.colorScheme.surfaceContainerHigh
         Surface(
             shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = bubble,
             modifier = Modifier.widthIn(max = 480.dp),
         ) {
-            Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
+            // As a chat message renders it: the nostr: URI an @ mention wrote shows as the person's name.
+            val background = remember(bubble) { mutableStateOf(bubble) }
+            RichTextViewer(
+                content = text,
+                canPreview = false,
+                quotesLeft = 0,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                tags = EmptyTagList,
+                backgroundColor = background,
+                accountViewModel = accountViewModel,
+                nav = nav,
+            )
         }
     }
 }
@@ -370,44 +402,5 @@ private fun NoAgent(
             modifier = Modifier.widthIn(max = 420.dp),
         )
         Button(onClick = onAddKey) { Text(stringRes(Res.string.assistant_add_key)) }
-    }
-}
-
-@Composable
-private fun Composer(
-    state: AssistantChatState,
-    onSend: (String) -> Unit,
-    onStop: () -> Unit,
-) {
-    var text by rememberSaveable { mutableStateOf("") }
-    val busy = state.status == AssistantStatus.WORKING || state.status == AssistantStatus.NEEDS_APPROVAL
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        OutlinedTextField(
-            value = text,
-            onValueChange = { text = it },
-            placeholder = { Text(stringRes(Res.string.assistant_message_hint)) },
-            shape = RoundedCornerShape(24.dp),
-            maxLines = 6,
-            modifier = Modifier.weight(1f),
-        )
-        if (busy) {
-            FilledIconButton(onClick = onStop) {
-                Icon(MaterialSymbols.Stop, contentDescription = stringRes(Res.string.claude_code_stop))
-            }
-        } else {
-            FilledIconButton(
-                onClick = {
-                    onSend(text)
-                    text = ""
-                },
-                enabled = text.isNotBlank() && state.status == AssistantStatus.IDLE,
-            ) {
-                Icon(MaterialSymbols.AutoMirrored.Send, contentDescription = stringRes(Res.string.accessibility_send))
-            }
-        }
     }
 }

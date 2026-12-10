@@ -2969,6 +2969,9 @@
         <item quantity="one">Leggi i tuoi messaggi privati con %2$s dell'ultima ora. Il loro testo, compreso ciò che questa persona ti ha scritto in privato, verrà inviato all'IA.</item>
         <item quantity="other">Leggi i tuoi messaggi privati con %2$s delle ultime %1$d ore. Il loro testo, compreso ciò che questa persona ti ha scritto in privato, verrà inviato all'IA.</item>
     </plurals>
+    <string name="assistant_remove_picture">Rimuovi immagine</string>
+    <string name="assistant_picture_unreadable">Impossibile leggere quel file.</string>
+    <string name="assistant_picture_location">Non è stato possibile rimuovere la posizione di un'immagine, quindi non è stato inviato nulla.</string>
     <string name="plan_usage_title">Utilizzo del piano</string>
     <string name="plan_usage_desc">Quanto dell'abbonamento di ogni agente è stato usato. Raggiunto un limite, l'agente si ferma finché non si azzera.</string>
     <string name="plan_usage_session">Sessione attuale</string>

@@ -64,11 +64,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
-import org.jsoup.Jsoup
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlin.concurrent.Volatile
 
 /**
@@ -561,7 +556,7 @@ class ObserverToolServer(
             return if (hour in 0..23 && minute in 0..59) hour to minute else null
         }
 
-        fun clockText(time: Pair<Int, Int>): String = String.format(Locale.ENGLISH, "%02d:%02d", time.first, time.second)
+        fun clockText(time: Pair<Int, Int>): String = AssistantTime.clock(time.first, time.second)
 
         /** `standard` or `deep`, as the print view's switch offers them; null for anything else. */
         fun effortOf(text: String): WritingEffort? =
@@ -582,7 +577,7 @@ class ObserverToolServer(
             )
 
         /** A dollar amount for a card: `$0.42`, or "under $0.01". */
-        fun usdCard(value: Double): CardText = if (value < 0.01) phrase(CardKey.UNDER_A_CENT) else verbatim("$" + String.format(Locale.ENGLISH, "%.2f", value))
+        fun usdCard(value: Double): CardText = if (value < 0.01) phrase(CardKey.UNDER_A_CENT) else verbatim("$" + AssistantTime.twoDecimals(value))
 
         /** Why a schedule edit didn't save, in words; null when it did (or needed no write). */
         fun editProblem(outcome: ScheduleEdit?): String? =
@@ -605,8 +600,6 @@ class ObserverToolServer(
         private const val SCHEDULE_WAIT_MS = 5_000L
 
         private const val UNSUPPORTED = "The Nostr Observer isn't available in this app."
-
-        private val DATE = DateTimeFormatter.ofPattern("EEE MMM d, HH:mm", Locale.ENGLISH)
 
         /** The kept editions [FrontPagePrinter.publishPending] would put on the site: printed here, checked, not there yet, naming no place. */
         fun publishable(kept: List<SavedEdition>): List<SavedEdition> = kept.filter { !it.published && it.sha256 != null && it.printedBy == null && !it.namesPlace && !it.byRunner }
@@ -717,27 +710,22 @@ class ObserverToolServer(
 
         /** The page's headlines, each with the start of the paragraph after it; the masthead isn't one. */
         fun sectionsOf(html: String): List<String> =
-            Jsoup
-                .parse(html)
-                .select("h1, h2, h3")
+            pageHeadingsOf(html)
                 .mapNotNull { heading ->
-                    val title = oneLine(heading.text())
+                    val title = oneLine(heading.text)
                     if (title.isEmpty() || title.equals(MASTHEAD, ignoreCase = true)) return@mapNotNull null
                     val lede =
-                        heading
-                            .nextElementSiblings()
-                            .firstOrNull { it.tagName() == "p" }
-                            ?.text()
+                        heading.lede
                             ?.let(::oneLine)
                             ?.takeIf { it.isNotEmpty() }
                             ?.let { if (it.length > LEDE_CHARS) it.take(LEDE_CHARS) + "…" else it }
-                    val indent = if (heading.tagName() == "h3") "  - " else "- "
+                    val indent = if (heading.tag == "h3") "  - " else "- "
                     indent + title + (lede?.let { ": $it" } ?: "")
                 }.take(MAX_SECTIONS)
 
-        private fun usd(value: Double): String = if (value < 0.01) "under $0.01" else "$" + String.format(Locale.ENGLISH, "%.2f", value)
+        private fun usd(value: Double): String = if (value < 0.01) "under $0.01" else "$" + AssistantTime.twoDecimals(value)
 
-        private fun dateOf(epochSec: Long): String = DATE.format(Instant.ofEpochSecond(epochSec).atZone(ZoneId.systemDefault()))
+        private fun dateOf(epochSec: Long): String = AssistantTime.formatShort(epochSec)
 
         private fun elapsed(seconds: Long): String = if (seconds < 60) "${seconds.coerceAtLeast(0)} s" else "${seconds / 60} min ${seconds % 60} s"
 

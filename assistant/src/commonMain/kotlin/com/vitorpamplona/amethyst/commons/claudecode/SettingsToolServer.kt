@@ -32,6 +32,7 @@ import com.vitorpamplona.amethyst.commons.settings.registry.SettingsRegistry
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
+import kotlin.concurrent.Volatile
 
 /**
  * Amethyst's settings as tools Claude can use: find a setting, explain it, change it (with the
@@ -194,6 +195,7 @@ class SettingsToolServer(
                 "app's own tools: anything the user could do by tapping through the app, you can do or open for them. " +
                 "When the user says \"this\", \"here\" or \"on my screen\", call what_is_on_screen first and read what it names; " +
                 "take a screenshot only when how something looks matters, since the user approves each one. " +
+                "The user may cite people and notes as nostr: references (npub, nprofile, note, nevent, naddr): pass them as they are to the tools that take a person or a note, which decode them. " +
                 "Reads return a page of results: summarize from them, cite notes by their note1 id, and ask before reading many " +
                 "more pages, since every note read is sent to the model. " +
                 "You have no files, shell or web here: only the amethyst-* tools. " +

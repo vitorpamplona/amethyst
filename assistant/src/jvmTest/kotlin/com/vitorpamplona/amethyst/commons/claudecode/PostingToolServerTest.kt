@@ -23,7 +23,6 @@ package com.vitorpamplona.amethyst.commons.claudecode
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
-import java.time.ZoneId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -34,8 +33,8 @@ import kotlin.test.assertTrue
 class PostingToolServerTest {
     private fun args(json: String) = Json.parseToJsonElement(json).jsonObject
 
-    private val utc = ZoneId.of("UTC")
-    private val saoPaulo = ZoneId.of("America/Sao_Paulo")
+    private val utc = "UTC"
+    private val saoPaulo = "America/Sao_Paulo"
 
     @Test
     fun everyToolIsEitherReadOnlyOrAsks() {
@@ -179,5 +178,28 @@ class PostingToolServerTest {
         listOf("post_zap_poll", "vote_in_poll", "post_group_thread").forEach { assertTrue(it in PostingToolServer.ALWAYS_ASK, it) }
         // Drafts are private text: reading them sends it to the AI, so it asks every time.
         assertTrue(PostingToolServer.LIST_DRAFTS in PostingToolServer.ALWAYS_ASK)
+    }
+
+    @Test
+    fun parsesTheIsoFormsAModelWrites() {
+        // Seconds, a fraction, and offsets with and without the colon.
+        assertEquals(1_798_102_830L, PostingToolServer.parseTime("2026-12-24T09:00:30.250Z", utc))
+        assertEquals(1_798_102_800L, PostingToolServer.parseTime("2026-12-24T11:00+0200", utc))
+        // Across a clock change: New York is UTC-4 in July and UTC-5 in December.
+        assertEquals(1_784_120_400L, PostingToolServer.parseTime("2026-07-15T09:00", "America/New_York"))
+        assertEquals(1_798_120_800L, PostingToolServer.parseTime("2026-12-24T09:00", "America/New_York"))
+        // Not a real date or time, or an offset on a bare date.
+        assertNull(PostingToolServer.parseTime("2026-02-30", utc))
+        assertNull(PostingToolServer.parseTime("2026-12-24T24:00", utc))
+        assertNull(PostingToolServer.parseTime("2026-12-24Z", utc))
+        assertNull(PostingToolServer.parseTime("2026-12-24T09:00", "Not/AZone"))
+    }
+
+    @Test
+    fun formatsInTheZoneWithItsOffset() {
+        assertEquals("Thu 2026-12-24 09:00 UTC", PostingToolServer.formatTime(1_798_102_800L, utc))
+        assertEquals("Thu 2026-12-24 06:00 UTC-3", PostingToolServer.formatTime(1_798_102_800L, saoPaulo))
+        assertEquals("Thu 2026-12-24 14:30 UTC+5:30", PostingToolServer.formatTime(1_798_102_800L, "Asia/Kolkata"))
+        assertEquals("Thu 1970-01-01 00:00 UTC", PostingToolServer.formatTime(0L, utc))
     }
 }

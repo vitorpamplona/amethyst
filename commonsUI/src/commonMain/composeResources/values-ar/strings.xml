@@ -3253,6 +3253,9 @@
         <item quantity="many">قراءة رسائلك الخاصة مع %2$s في آخر %1$d ساعة. سيتم إرسال نصها، بما في ذلك ما كتبه لك بشكل خاص، إلى الذكاء الاصطناعي.</item>
         <item quantity="other">قراءة رسائلك الخاصة مع %2$s في آخر %1$d ساعة. سيتم إرسال نصها، بما في ذلك ما كتبه لك بشكل خاص، إلى الذكاء الاصطناعي.</item>
     </plurals>
+    <string name="assistant_remove_picture">إزالة الصورة</string>
+    <string name="assistant_picture_unreadable">تعذّرت قراءة هذا الملف.</string>
+    <string name="assistant_picture_location">تعذّرت إزالة موقع إحدى الصور، لذلك لم يُرسَل شيء.</string>
     <string name="plan_usage_title">استخدام الخطة</string>
     <string name="plan_usage_desc">مقدار ما تم استخدامه من اشتراك كل وكيل. عند بلوغ الحد، يتوقف الوكيل حتى تتم إعادة تعيينه.</string>
     <string name="plan_usage_session">الجلسة الحالية</string>

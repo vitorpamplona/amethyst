@@ -18,12 +18,15 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
+@file:OptIn(ExperimentalUuidApi::class, ExperimentalAtomicApi::class)
+
 package com.vitorpamplona.amethyst.commons.claudecode
 
 import com.vitorpamplona.agents.AgentBackend
 import com.vitorpamplona.agents.AgentCapabilities
 import com.vitorpamplona.agents.AgentConnection
 import com.vitorpamplona.agents.AgentEvent
+import com.vitorpamplona.agents.AgentFile
 import com.vitorpamplona.agents.AgentInfo
 import com.vitorpamplona.agents.AgentNotInstalledException
 import com.vitorpamplona.agents.AgentSessionInfo
@@ -37,19 +40,26 @@ import com.vitorpamplona.agents.PermissionDecision
 import com.vitorpamplona.agents.PermissionMode
 import com.vitorpamplona.agents.PermissionRequest
 import com.vitorpamplona.agents.TranscriptEntry
+import com.vitorpamplona.agents.filePath
 import com.vitorpamplona.amethyst.commons.agents.AgentProviderPresets
 import com.vitorpamplona.amethyst.commons.frontpage.isAnthropic
 import com.vitorpamplona.amethyst.commons.frontpage.isOpenAI
 import com.vitorpamplona.amethyst.commons.frontpage.listChatModelIds
 import com.vitorpamplona.amethyst.commons.frontpage.postChatCompletion
 import com.vitorpamplona.amethyst.commons.frontpage.rankModels
+import com.vitorpamplona.amethyst.commons.util.ConcurrentSet
+import com.vitorpamplona.amethyst.commons.util.KmpLock
+import com.vitorpamplona.amethyst.commons.util.platformFileSystem
+import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
 import com.vitorpamplona.quartz.nipFAAgentKeys.tags.AgentKeyTag
 import com.vitorpamplona.quartz.utils.Log
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -64,15 +74,18 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
-import java.io.File
-import java.io.IOException
-import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicReference
+import okio.FileSystem
+import okio.IOException
+import okio.Path
+import kotlin.concurrent.Volatile
+import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
 /**
  * An OpenAI-compatible chat-completions endpoint: what the user's AI key (NIP-FA) reaches.
@@ -147,7 +160,7 @@ class OnlineAgentBackend(
         )
 
     /** Not a program: listed with the agents for its sessions, never offered as a coding agent. */
-    override fun executable(): File? = null
+    override fun executable(): AgentFile? = null
 
     override suspend fun start(
         options: AgentStartOptions,
@@ -165,10 +178,10 @@ class OnlineAgentBackend(
         val saved = options.resumeSessionId?.let { store.load(it) }
         val session =
             saved ?: OnlineSession(
-                id = UUID.randomUUID().toString(),
+                id = Uuid.random().toString(),
                 title = null,
-                cwd = options.cwd.path,
-                createdAt = System.currentTimeMillis(),
+                cwd = options.cwd.filePath,
+                createdAt = TimeUtils.nowMillis(),
                 model = options.model ?: models.firstOrNull(),
                 messages = emptyList(),
             )
@@ -230,10 +243,10 @@ data class OnlineSession(
     val createdAt: Long,
     val model: String?,
     val messages: List<JsonObject>,
-    val modifiedAt: Long = System.currentTimeMillis(),
+    val modifiedAt: Long = TimeUtils.nowMillis(),
 ) {
     fun info(): AgentSessionInfo {
-        val prompts = messages.filter { it.str("role") == "user" }.mapNotNull { it.str("content") }
+        val prompts = messages.filter { it.str("role") == "user" }.mapNotNull { it.str(PROMPT_TEXT) ?: it.str("content") }
         return AgentSessionInfo(
             sessionId = id,
             title =
@@ -257,9 +270,13 @@ data class OnlineSession(
         messages.mapIndexedNotNull { index, message ->
             val uuid = "$id-$index"
             when (message.str("role")) {
-                "user" -> TranscriptEntry(uuid, TranscriptEntry.Role.USER, listOf(ContentBlock.Text(message.str("content") ?: PICTURES_SAVED)), null, null)
+                // A prompt that had pictures shows what the user wrote; the English line about them is for the model.
+                "user" -> TranscriptEntry(uuid, TranscriptEntry.Role.USER, listOf(ContentBlock.Text(message.str(PROMPT_TEXT) ?: message.str("content") ?: PICTURES_SAVED)), null, null)
+
                 "assistant" -> TranscriptEntry(uuid, TranscriptEntry.Role.ASSISTANT, assistantBlocks(message), null, model)
+
                 "tool" -> TranscriptEntry(uuid, TranscriptEntry.Role.USER, listOf(ContentBlock.ToolResult(message.str("tool_call_id").orEmpty(), message.str("content").orEmpty(), message.str("is_error") == "true")), null, null)
+
                 else -> null
             }
         }
@@ -267,45 +284,56 @@ data class OnlineSession(
 
 /** The sessions of [OnlineAgentBackend]: one JSON file each in [dir]. */
 class OnlineSessionStore(
-    val dir: File,
+    val dir: Path,
+    private val fs: FileSystem = platformFileSystem,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
     private class Listed(
-        val length: Long,
-        val modified: Long,
+        val length: Long?,
+        val modified: Long?,
         val info: AgentSessionInfo?,
     )
 
+    /** Guards [listed] and [save]. */
+    private val lock = KmpLock()
+
     /** What [list] read of each file, kept while the file stays the same: the list polls every few seconds. */
-    private val listed = ConcurrentHashMap<String, Listed>()
+    private val listed = HashMap<String, Listed>()
+
+    private fun modifiedOf(path: Path): Long? = fs.metadataOrNull(path)?.lastModifiedAtMillis
 
     fun list(): List<AgentSessionInfo> {
-        val files = dir.listFiles { f -> f.isFile && f.name.endsWith(SUFFIX) }.orEmpty()
-        listed.keys.retainAll(files.mapTo(HashSet()) { it.name })
+        val files =
+            (fs.listOrNull(dir) ?: emptyList()).filter { it.name.endsWith(SUFFIX) && fs.metadataOrNull(it)?.isRegularFile == true }
+        lock.withLock { listed.keys.retainAll(files.mapTo(HashSet()) { it.name }) }
         return files
             .mapNotNull { file ->
-                val length = file.length()
-                val modified = file.lastModified()
-                val cached = listed[file.name]?.takeIf { it.length == length && it.modified == modified }
-                cached?.info ?: load(file.name.removeSuffix(SUFFIX))?.info().also { listed[file.name] = Listed(length, modified, it) }
+                val metadata = fs.metadataOrNull(file)
+                val length = metadata?.size
+                val modified = metadata?.lastModifiedAtMillis
+                val cached = lock.withLock { listed[file.name] }?.takeIf { it.length == length && it.modified == modified }
+                cached?.info ?: load(file.name.removeSuffix(SUFFIX))?.info().also { info ->
+                    lock.withLock { listed[file.name] = Listed(length, modified, info) }
+                }
             }.sortedByDescending { it.lastModified }
     }
 
     fun load(id: String): OnlineSession? {
         if (!SAFE_ID.matches(id)) return null
-        val file = File(dir, id + SUFFIX)
-        if (!file.isFile) return null
+        val file = dir / (id + SUFFIX)
+        if (fs.metadataOrNull(file)?.isRegularFile != true) return null
         return try {
-            val obj = json.parseToJsonElement(file.readText()).jsonObject
+            val obj = json.parseToJsonElement(fs.read(file) { readUtf8() }).jsonObject
+            val modified = modifiedOf(file) ?: 0L
             OnlineSession(
                 id = id,
                 title = obj.str("title"),
                 cwd = obj.str("cwd").orEmpty(),
-                createdAt = (obj["createdAt"] as? JsonPrimitive)?.longOrNull ?: file.lastModified(),
+                createdAt = (obj["createdAt"] as? JsonPrimitive)?.longOrNull ?: modified,
                 model = obj.str("model"),
                 messages = (obj["messages"] as? JsonArray)?.mapNotNull { it as? JsonObject } ?: emptyList(),
-                modifiedAt = file.lastModified(),
+                modifiedAt = modified,
             )
         } catch (e: Exception) {
             if (e is CancellationException) throw e
@@ -313,30 +341,47 @@ class OnlineSessionStore(
         }
     }
 
-    @Synchronized
-    fun save(session: OnlineSession) {
-        if (!dir.isDirectory && !dir.mkdirs()) throw IOException("Could not create $dir")
-        val body =
-            buildJsonObject {
-                session.title?.let { put("title", it) }
-                put("cwd", session.cwd)
-                put("createdAt", session.createdAt)
-                session.model?.let { put("model", it) }
-                put("messages", JsonArray(session.messages))
+    fun save(session: OnlineSession) =
+        lock.withLock {
+            fs.createDirectories(dir)
+            val body =
+                buildJsonObject {
+                    session.title?.let { put("title", it) }
+                    put("cwd", session.cwd)
+                    put("createdAt", session.createdAt)
+                    session.model?.let { put("model", it) }
+                    put("messages", JsonArray(session.messages))
+                }
+            val file = dir / (session.id + SUFFIX)
+            val temp = dir / (session.id + SUFFIX + ".tmp")
+            fs.write(temp) { writeUtf8(body.toString()) }
+            // Replaces the old file in one step, so a crash never leaves half a session. Where the
+            // move can't replace it (Windows, with the file held open), it's written in place.
+            try {
+                fs.atomicMove(temp, file)
+            } catch (e: IOException) {
+                Log.w(TAG, "Could not move the session into place; writing it directly", e)
+                fs.write(file) { writeUtf8(body.toString()) }
+                fs.delete(temp)
             }
-        val file = File(dir, session.id + SUFFIX)
-        val temp = File(dir, session.id + SUFFIX + ".tmp")
-        temp.writeText(body.toString())
-        if (!temp.renameTo(file)) {
-            file.writeText(body.toString())
-            if (!temp.delete()) Log.w("OnlineSessionStore") { "Could not delete $temp" }
+        }
+
+    fun delete(id: String): Boolean {
+        if (!SAFE_ID.matches(id)) return false
+        val file = dir / (id + SUFFIX)
+        if (!fs.exists(file)) return false
+        return try {
+            fs.delete(file)
+            true
+        } catch (e: IOException) {
+            Log.w(TAG, "Could not delete the session $id", e)
+            false
         }
     }
 
-    fun delete(id: String): Boolean = SAFE_ID.matches(id) && File(dir, id + SUFFIX).delete()
-
     companion object {
         private const val SUFFIX = ".json"
+        private const val TAG = "OnlineSessionStore"
         private val SAFE_ID = Regex("^[A-Za-z0-9-]{1,64}$")
     }
 }
@@ -362,8 +407,9 @@ class OnlineAgentConnection(
      * the session or switches its model from another thread, and a plain read-copy-write there
      * would put back the history it read, dropping a message the turn had just added.
      */
-    private val current = AtomicReference(session)
-    private val session: OnlineSession get() = current.get()
+    private var current = session
+    private val currentLock = KmpLock()
+    private val session: OnlineSession get() = currentLock.withLock { current }
 
     /** Saves one at a time, each the history as it is then: a slower save never writes an older one over a newer. */
     private val saves = Mutex()
@@ -385,8 +431,9 @@ class OnlineAgentConnection(
     private val turns = Mutex()
 
     /** The turn running and the ones queued behind it: Stop ends them all. */
-    private val jobs: MutableSet<Job> = ConcurrentHashMap.newKeySet()
-    private val answers = ConcurrentHashMap<String, CompletableDeferred<PermissionDecision>>()
+    private val jobs = ConcurrentSet<Job>()
+    private val answers = HashMap<String, CompletableDeferred<PermissionDecision>>()
+    private val answersLock = KmpLock()
 
     /** Set once the running turn has said it ended: a stop that races its own end says so once. */
     private val ended = AtomicBoolean(false)
@@ -400,23 +447,30 @@ class OnlineAgentConnection(
     ) {
         val job =
             scope.launch(Dispatchers.IO) {
-                turns.withLock { runTurn(text) }
+                turns.withLock { runTurn(text, images) }
             }
-        jobs += job
-        job.invokeOnCompletion { jobs -= job }
+        jobs.add(job)
+        job.invokeOnCompletion { jobs.remove(job) }
     }
 
     private suspend fun endTurn(event: AgentEvent.TurnEnded) {
         if (ended.compareAndSet(false, true)) out.send(event)
     }
 
-    private suspend fun runTurn(text: String) {
-        ended.set(false)
+    private suspend fun runTurn(
+        text: String,
+        images: List<ImageInput>,
+    ) {
+        ended.store(false)
         out.send(AgentEvent.SessionStarted(session.id, session.model, PermissionMode.DEFAULT))
         append(
-            buildJsonObject {
-                put("role", "user")
-                put("content", text)
+            if (images.isEmpty()) {
+                buildJsonObject {
+                    put("role", "user")
+                    put("content", text)
+                }
+            } else {
+                promptMessage(text, images)
             },
         )
         try {
@@ -456,6 +510,9 @@ class OnlineAgentConnection(
             if (ended.compareAndSet(false, true)) out.trySend(AgentEvent.TurnEnded(interrupted = true, failure = null))
             throw e
         } catch (e: IOException) {
+            // An endpoint that refused a picture (a text-only model) would refuse every later
+            // request that still carried it: keep only the line that says where it was.
+            update { it.copy(messages = it.messages.map(::withoutPictures)) }
             lastError = e.message.orEmpty()
             out.send(AgentEvent.TurnEnded(interrupted = false, failure = e.message ?: "The AI provider couldn't be reached."))
         }
@@ -525,7 +582,7 @@ class OnlineAgentConnection(
 
     /** Runs one call, asking first when it must; null when the user stopped the turn. */
     private suspend fun runCall(call: JsonObject): HostToolResult? {
-        val id = call.str("id") ?: UUID.randomUUID().toString()
+        val id = call.str("id") ?: Uuid.random().toString()
         val function = call["function"] as? JsonObject
         val name = function?.str("name").orEmpty()
         val input =
@@ -544,7 +601,7 @@ class OnlineAgentConnection(
         if (name !in preApproved || server.alwaysAsks(tool)) {
             val strict = server.alwaysAsks(tool)
             val answer = CompletableDeferred<PermissionDecision>()
-            answers[id] = answer
+            answersLock.withLock { answers[id] = answer }
             out.send(
                 AgentEvent.ApprovalRequested(
                     PermissionRequest(
@@ -583,10 +640,10 @@ class OnlineAgentConnection(
         return server.call(tool, arguments)
     }
 
-    private fun update(change: (OnlineSession) -> OnlineSession): OnlineSession = current.updateAndGet(change)
+    private fun update(change: (OnlineSession) -> OnlineSession): OnlineSession = currentLock.withLock { change(current).also { current = it } }
 
     private suspend fun append(message: JsonObject) {
-        update { it.copy(messages = it.messages + message, modifiedAt = System.currentTimeMillis()) }
+        update { it.copy(messages = it.messages + message, modifiedAt = TimeUtils.nowMillis()) }
         save()
     }
 
@@ -610,13 +667,13 @@ class OnlineAgentConnection(
         request: PermissionRequest,
         decision: PermissionDecision,
     ) {
-        answers.remove(request.requestId)?.complete(decision)
+        answersLock.withLock { answers.remove(request.requestId) }?.complete(decision)
     }
 
     override suspend fun interrupt() {
-        answers.values.forEach { it.complete(PermissionDecision.Deny("Stopped by the user.", interrupt = true)) }
-        answers.clear()
-        jobs.forEach { it.cancel() }
+        val pending = answersLock.withLock { answers.values.toList().also { answers.clear() } }
+        pending.forEach { it.complete(PermissionDecision.Deny("Stopped by the user.", interrupt = true)) }
+        jobs.snapshot().forEach { it.cancel() }
     }
 
     override suspend fun setPermissionMode(mode: PermissionMode) {}
@@ -632,14 +689,14 @@ class OnlineAgentConnection(
     }
 
     override suspend fun close(): Int? {
-        jobs.toList().forEach { it.join() }
+        jobs.snapshot().forEach { it.join() }
         kill()
         return 0
     }
 
     override fun kill() {
         running = false
-        jobs.forEach { it.cancel() }
+        jobs.snapshot().forEach { it.cancel() }
         out.close()
     }
 
@@ -680,8 +737,9 @@ internal fun answered(messages: List<JsonObject>): List<JsonObject> {
             }
 
             // A tool's pictures sit between its result and the next call; they don't close the calls.
+            // The user's own prompt (with pictures or not) does.
             "user" -> {
-                if (PICTURES !in message) closePending()
+                if (PICTURES !in message || PROMPT_TEXT in message) closePending()
                 out += message
             }
 
@@ -701,11 +759,55 @@ internal fun answered(messages: List<JsonObject>): List<JsonObject> {
 private const val STOPPED_CALL = "The user stopped this call before it ran."
 
 /** A saved message as the endpoint takes it: the app's own marks stay home. */
-private fun wireMessage(message: JsonObject): JsonObject = if ("is_error" in message || PICTURES in message) JsonObject(message - "is_error" - PICTURES) else message
+internal fun wireMessage(message: JsonObject): JsonObject = if ("is_error" in message || PICTURES in message || PROMPT_TEXT in message) JsonObject(message - "is_error" - PICTURES - PROMPT_TEXT) else message
 
 /** Marks the user message that carries a tool's pictures: saved without them, shown as a note. */
 private const val PICTURES = "app_pictures"
 private const val PICTURES_SAVED = "[A picture from a tool was shown here; it isn't kept.]"
+
+/** On a prompt that carries the user's pictures: its text, which is what is saved of it. */
+private const val PROMPT_TEXT = "app_prompt_text"
+
+/** The user's prompt with the pictures they attached, as the OpenAI-compatible endpoints take images. */
+internal fun promptMessage(
+    text: String,
+    images: List<ImageInput>,
+): JsonObject =
+    buildJsonObject {
+        put("role", "user")
+        put(PICTURES, true)
+        put(PROMPT_TEXT, text)
+        put(
+            "content",
+            buildJsonArray {
+                if (text.isNotBlank()) {
+                    add(
+                        buildJsonObject {
+                            put("type", "text")
+                            put("text", text)
+                        },
+                    )
+                }
+                images.forEach { image ->
+                    add(
+                        buildJsonObject {
+                            put("type", "image_url")
+                            put("image_url", buildJsonObject { put("url", "data:${image.mediaType};base64,${image.base64}") })
+                        },
+                    )
+                }
+            },
+        )
+    }
+
+/** What is saved of a prompt with [count] pictures: its text, and a line where the pictures were. */
+private fun promptSaved(
+    text: String,
+    count: Int,
+): String {
+    val note = if (count == 1) "[The user attached a picture here; it isn't kept.]" else "[The user attached $count pictures here; they aren't kept.]"
+    return if (text.isBlank()) note else "$text\n\n$note"
+}
 
 /** The pictures of a tool's result, as the OpenAI-compatible endpoints take images. */
 private fun imagesMessage(images: List<ImageInput>): JsonObject =
@@ -734,11 +836,18 @@ private fun imagesMessage(images: List<ImageInput>): JsonObject =
     }
 
 /** What is saved of [message]: a picture's bytes stay in memory, a line says where it was. */
-private fun withoutPictures(message: JsonObject): JsonObject =
+internal fun withoutPictures(message: JsonObject): JsonObject =
     if (PICTURES in message) {
+        val prompt = (message[PROMPT_TEXT] as? JsonPrimitive)?.contentOrNull
         buildJsonObject {
             put("role", "user")
-            put("content", PICTURES_SAVED)
+            if (prompt != null) {
+                val count = (message["content"] as? JsonArray)?.count { (it as? JsonObject)?.get("type")?.let { t -> (t as? JsonPrimitive)?.contentOrNull } == "image_url" } ?: 0
+                put("content", promptSaved(prompt, count))
+                put(PROMPT_TEXT, prompt)
+            } else {
+                put("content", PICTURES_SAVED)
+            }
         }
     } else {
         message

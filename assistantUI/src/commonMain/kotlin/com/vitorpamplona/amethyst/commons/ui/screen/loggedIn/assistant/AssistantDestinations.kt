@@ -20,12 +20,14 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.assistant
 
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.assistant.AssistantRuntime
 import com.vitorpamplona.amethyst.commons.assistant.AssistantStatus
@@ -79,5 +81,7 @@ private fun AssistantPanel(
     LaunchedEffect(asked) {
         if (asked) scope.dock.takeRequest(PanelId.ASSISTANT)?.let { question = it }
     }
-    AssistantContent(runtime, question, scope.accountViewModel, scope.nav)
+    // The dock adds no system-bar padding to its panels: keep the composer above the navigation bar
+    // (a tablet's taskbar). The full-screen route gets it from its Scaffold instead.
+    AssistantContent(runtime, question, scope.accountViewModel, scope.nav, Modifier.navigationBarsPadding())
 }

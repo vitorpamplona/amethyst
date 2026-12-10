@@ -28,6 +28,8 @@ import com.vitorpamplona.amethyst.commons.model.addRelayTo
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
 import com.vitorpamplona.amethyst.commons.model.nip65ListOf
 import com.vitorpamplona.amethyst.commons.model.relaysIn
+import com.vitorpamplona.amethyst.commons.util.KmpLock
+import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
@@ -63,7 +65,6 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.TimeSource
 
 /**
@@ -507,7 +508,9 @@ class ConfigToolServer(
         known: Map<Int, Long>,
     ): List<RelayTest> {
         val client = accountViewModel.buildCrawlClient()
-        val pings = ConcurrentHashMap<NormalizedRelayUrl, Int>()
+        val pings = HashMap<NormalizedRelayUrl, Int>()
+        val pingsLock = KmpLock()
+        val pingOf = { relay: NormalizedRelayUrl -> pingsLock.withLock { pings[relay] } }
         val listener =
             object : RelayConnectionListener {
                 override fun onConnected(
@@ -515,7 +518,7 @@ class ConfigToolServer(
                     pingMillis: Int,
                     compressed: Boolean,
                 ) {
-                    pings[relay.url] = pingMillis
+                    pingsLock.withLock { pings[relay.url] = pingMillis }
                 }
             }
         client.addConnectionListener(listener)
@@ -523,7 +526,7 @@ class ConfigToolServer(
             val permits = Semaphore(PARALLEL_TESTS)
             return coroutineScope {
                 relays
-                    .map { (relay, roles) -> async { permits.withPermit { test(client, relay, roles, known, pings) } } }
+                    .map { (relay, roles) -> async { permits.withPermit { test(client, relay, roles, known, pingOf) } } }
                     .awaitAll()
             }
         } finally {
@@ -537,7 +540,7 @@ class ConfigToolServer(
         relay: NormalizedRelayUrl,
         roles: Set<RelayList>,
         known: Map<Int, Long>,
-        pings: Map<NormalizedRelayUrl, Int>,
+        pingOf: (NormalizedRelayUrl) -> Int?,
     ): RelayTest {
         if (relay in account.blockedRelayList.flow.value) return RelayTest(relay.url, roles, Reach.BLOCKED)
         // A socket the builder will not dial (Tor not up yet) never answers: it would read as dead.
@@ -582,7 +585,7 @@ class ConfigToolServer(
                 url = relay.url,
                 roles = roles,
                 reach = reach,
-                connectMs = pings[relay],
+                connectMs = pingOf(relay),
                 readMs = readMs.takeIf { reach == Reach.READ },
                 message = error ?: reason?.substringAfter(':', "")?.ifBlank { null },
                 events = count,

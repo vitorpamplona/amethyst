@@ -25,6 +25,8 @@ import com.vitorpamplona.agents.HostToolResult
 import com.vitorpamplona.agents.HostToolServer
 import com.vitorpamplona.amethyst.commons.devtools.RelayConsoleViewModel
 import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.util.KmpLock
+import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.crypto.verify
@@ -52,8 +54,6 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Nostr relays at two levels, for the assistant.
@@ -131,44 +131,56 @@ class RelayToolServer(
         val brief = arguments.string("format") == "brief"
 
         val byRelay = relays.associateWith { filters }
-        val found = ConcurrentHashMap<String, Event>()
-        val seenOn = ConcurrentHashMap<String, MutableSet<NormalizedRelayUrl>>()
-        val invalid = ConcurrentHashMap.newKeySet<String>()
-        val status = ConcurrentHashMap<NormalizedRelayUrl, String>()
+        // Relays answer on their own threads: [lock] guards these four and [capped].
+        val lock = KmpLock()
+        val found = HashMap<String, Event>()
+        val seenOn = HashMap<String, MutableSet<NormalizedRelayUrl>>()
+        val invalid = HashSet<String>()
+        val status = HashMap<NormalizedRelayUrl, String>()
 
         // Stops the walk once MAX_COLLECT events are in: a filter without a limit would otherwise
         // page through a relay's whole history, holding every event, until the timeout.
-        val capped = AtomicBoolean(false)
+        var capped = false
         var stopWalk: () -> Unit = {}
 
         val accept: suspend (NormalizedRelayUrl, Event) -> Boolean = { relay, event ->
-            when {
-                event.id in invalid -> {
+            val known =
+                lock.withLock {
+                    when {
+                        event.id in invalid -> Seen.INVALID
+                        event.id in found -> Seen.FOUND.also { seenOn.getOrPut(event.id) { HashSet() }.add(relay) }
+                        found.size >= maxCollect -> if (capped) Seen.FULL else Seen.FILLED.also { capped = true }
+                        else -> Seen.NEW
+                    }
+                }
+            when (known) {
+                Seen.INVALID, Seen.FULL -> {
                     false
                 }
 
-                found.containsKey(event.id) -> {
-                    seenOn.getOrPut(event.id) { ConcurrentHashMap.newKeySet() }.add(relay)
+                Seen.FILLED -> {
+                    stopWalk()
+                    false
+                }
+
+                Seen.FOUND -> {
                     // Files the extra relay on the note too, as the feeds do.
                     if (store) account.cache.justConsume(event, relay, wasVerified = true)
                     true
                 }
 
-                found.size >= maxCollect -> {
-                    if (capped.compareAndSet(false, true)) stopWalk()
-                    false
-                }
-
-                !event.verify() -> {
-                    invalid.add(event.id)
-                    false
-                }
-
-                else -> {
-                    found[event.id] = event
-                    seenOn.getOrPut(event.id) { ConcurrentHashMap.newKeySet() }.add(relay)
-                    if (store) account.cache.justConsume(event, relay, wasVerified = true)
-                    true
+                Seen.NEW -> {
+                    if (!event.verify()) {
+                        lock.withLock { invalid.add(event.id) }
+                        false
+                    } else {
+                        lock.withLock {
+                            found[event.id] = event
+                            seenOn.getOrPut(event.id) { HashSet() }.add(relay)
+                        }
+                        if (store) account.cache.justConsume(event, relay, wasVerified = true)
+                        true
+                    }
                 }
             }
         }
@@ -183,12 +195,12 @@ class RelayToolServer(
                                 account.client.streamAllPagesFromPoolWithHooks(
                                     filters = byRelay,
                                     idleTimeoutMs = PAGE_IDLE_MS,
-                                    onRelayResult = { relay, result -> status[relay] = result.end.name.lowercase() + (result.message?.let { ": $it" } ?: "") },
+                                    onRelayResult = { relay, result -> lock.withLock { status[relay] = result.end.name.lowercase() + (result.message?.let { ": $it" } ?: "") } },
                                 ) { relay, event -> accept(relay, event) }
                             } else {
                                 val result = account.client.fetchAllWithHooks(filters = byRelay, idleTimeoutMs = FETCH_TIMEOUT_MS) { relay, event -> accept(relay, event) }
-                                result.doneReasons.forEach { (relay, reason) -> status[relay] = reason }
-                                result.stalled.forEach { status[it] = "no answer (went silent)" }
+                                lock.withLock { result.doneReasons.forEach { (relay, reason) -> status[relay] = reason } }
+                                lock.withLock { result.stalled.forEach { status[it] = "no answer (went silent)" } }
                             }
                         }
                     stopWalk = { walk.cancel() }
@@ -196,15 +208,16 @@ class RelayToolServer(
                     walk.join()
                 }
                 true
-            } != null || capped.get()
+            } != null || lock.withLock { capped }
 
-        val events = found.values.sortedByDescending { it.createdAt }
+        // The walk is over: nothing writes these any more.
+        val events = lock.withLock { found.values.toList() }.sortedByDescending { it.createdAt }
         val perRelay = HashMap<NormalizedRelayUrl, Int>()
         seenOn.values.forEach { on -> on.forEach { perRelay[it] = (perRelay[it] ?: 0) + 1 } }
         val shown = events.take(maxEvents)
         val text = StringBuilder()
         text.append("Found ${plural(events.size, "event")} on ${plural(relays.size, "relay")}")
-        if (capped.get()) {
+        if (capped) {
             text.append(" (stopped at $maxCollect: give the filters a limit, a since or until, or narrow them)")
         } else if (!finished) {
             text.append(" before the ${timeoutMs / 1000}s limit (some relays were still sending)")
@@ -216,7 +229,7 @@ class RelayToolServer(
         relays.forEach { relay ->
             val count = perRelay[relay] ?: 0
             text.append(
-                "- ${relay.url}: ${status[relay] ?: if (capped.get()) {
+                "- ${relay.url}: ${status[relay] ?: if (capped) {
                     "stopped"
                 } else if (finished) {
                     "no answer"
@@ -710,3 +723,6 @@ class RelayToolServer(
             )
     }
 }
+
+/** What [RelayToolServer]'s fetch already knew of an event when a relay sent it. */
+private enum class Seen { INVALID, FOUND, FULL, FILLED, NEW }

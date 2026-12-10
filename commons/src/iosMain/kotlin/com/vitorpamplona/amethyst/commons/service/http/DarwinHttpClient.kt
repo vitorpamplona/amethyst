@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.service.http
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.ProxyBuilder
 import io.ktor.client.engine.darwin.Darwin
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.websocket.WebSockets
 
 /** The host the Tor SOCKS proxy is named by. See [darwinHttpClient] for why not `127.0.0.1`. */
@@ -40,6 +41,8 @@ const val TOR_SOCKS_HOST = "localhost"
 fun darwinHttpClient(socksPort: Int?): HttpClient =
     HttpClient(Darwin) {
         install(WebSockets)
+        // No timeouts of its own: it only lets a request set one (the assistant's long completions).
+        install(HttpTimeout)
         if (socksPort != null) {
             engine { proxy = ProxyBuilder.socks(host = TOR_SOCKS_HOST, port = socksPort) }
         }

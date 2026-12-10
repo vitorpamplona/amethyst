@@ -9952,6 +9952,9 @@
     <plurals name="assistant_card_messages_read_recent_with">
         <item quantity="other">%2$s との過去 %1$d 時間のプライベートメッセージを読みます。その本文は、相手があなたに非公開で書いた内容も含めて AI に送信されます。</item>
     </plurals>
+    <string name="assistant_remove_picture">画像を削除</string>
+    <string name="assistant_picture_unreadable">そのファイルを読み取れませんでした。</string>
+    <string name="assistant_picture_location">画像の位置情報を削除できなかったため、何も送信されませんでした。</string>
     <string name="plan_usage_title">プランの使用量</string>
     <string name="plan_usage_desc">各エージェントのサブスクリプションの使用量です。上限に達すると、リセットされるまでエージェントは停止します。</string>
     <string name="plan_usage_session">現在のセッション</string>

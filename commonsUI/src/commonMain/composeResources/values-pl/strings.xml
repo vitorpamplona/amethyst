@@ -11127,6 +11127,9 @@
         <item quantity="many">Odczytanie Twoich prywatnych wiadomości z %2$s z ostatnich %1$d godzin. Ich treść, w tym to, co ta osoba napisała do Ciebie prywatnie, zostanie wysłana do AI.</item>
         <item quantity="other">Odczytanie Twoich prywatnych wiadomości z %2$s z ostatnich %1$d godziny. Ich treść, w tym to, co ta osoba napisała do Ciebie prywatnie, zostanie wysłana do AI.</item>
     </plurals>
+    <string name="assistant_remove_picture">Usuń obraz</string>
+    <string name="assistant_picture_unreadable">Nie można odczytać tego pliku.</string>
+    <string name="assistant_picture_location">Nie udało się usunąć lokalizacji z obrazu, więc nic nie zostało wysłane.</string>
     <string name="plan_usage_title">Wykorzystanie planu</string>
     <string name="plan_usage_desc">Ile z subskrypcji każdego agenta zostało wykorzystane. Po osiągnięciu limitu agent zatrzymuje się do jego odnowienia.</string>
     <string name="plan_usage_session">Bieżąca sesja</string>

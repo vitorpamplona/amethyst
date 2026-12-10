@@ -11020,6 +11020,9 @@
         <item quantity="one">Deine privaten Nachrichten mit %2$s der letzten Stunde lesen. Ihr Text, auch was diese Person dir privat geschrieben hat, wird an die KI gesendet.</item>
         <item quantity="other">Deine privaten Nachrichten mit %2$s der letzten %1$d Stunden lesen. Ihr Text, auch was diese Person dir privat geschrieben hat, wird an die KI gesendet.</item>
     </plurals>
+    <string name="assistant_remove_picture">Bild entfernen</string>
+    <string name="assistant_picture_unreadable">Diese Datei konnte nicht gelesen werden.</string>
+    <string name="assistant_picture_location">Der Standort eines Bildes konnte nicht entfernt werden, daher wurde nichts gesendet.</string>
     <string name="plan_usage_title">Tarifnutzung</string>
     <string name="plan_usage_desc">Wie viel vom Abo jedes Agenten genutzt ist. Ist ein Limit erreicht, pausiert der Agent, bis es zurückgesetzt wird.</string>
     <string name="plan_usage_session">Aktuelle Sitzung</string>

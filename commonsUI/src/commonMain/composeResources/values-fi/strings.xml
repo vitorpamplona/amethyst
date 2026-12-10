@@ -3001,6 +3001,9 @@
         <item quantity="one">Lue yksityisviestisi käyttäjän %2$s kanssa viimeisen tunnin ajalta. Niiden teksti, myös se, mitä hän on kirjoittanut sinulle yksityisesti, lähetetään tekoälylle.</item>
         <item quantity="other">Lue yksityisviestisi käyttäjän %2$s kanssa viimeisten %1$d tunnin ajalta. Niiden teksti, myös se, mitä hän on kirjoittanut sinulle yksityisesti, lähetetään tekoälylle.</item>
     </plurals>
+    <string name="assistant_remove_picture">Poista kuva</string>
+    <string name="assistant_picture_unreadable">Tiedostoa ei voitu lukea.</string>
+    <string name="assistant_picture_location">Kuvan sijaintia ei voitu poistaa, joten mitään ei lähetetty.</string>
     <string name="plan_usage_title">Tilauksen käyttö</string>
     <string name="plan_usage_desc">Kuinka paljon kunkin agentin tilauksesta on käytetty. Kun raja täyttyy, agentti pysähtyy, kunnes raja nollautuu.</string>
     <string name="plan_usage_session">Nykyinen istunto</string>

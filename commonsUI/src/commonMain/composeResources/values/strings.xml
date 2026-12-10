@@ -10255,6 +10255,9 @@
     <string name="amethyst_assistant_card">Not sure where something is, or want it done for you? Ask the Amethyst assistant.</string>
     <string name="assistant_new_conversation">New conversation</string>
     <string name="assistant_message_hint">Ask the assistant</string>
+    <string name="assistant_remove_picture">Remove picture</string>
+    <string name="assistant_picture_unreadable">That file could not be read.</string>
+    <string name="assistant_picture_location">A picture's location couldn't be removed, so nothing was sent.</string>
     <string name="assistant_runs_on">Runs on %1$s</string>
     <string name="assistant_thinking">Thinking…</string>
     <string name="assistant_no_agent_title">The assistant needs an AI key</string>

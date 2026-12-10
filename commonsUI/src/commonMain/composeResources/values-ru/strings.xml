@@ -11127,6 +11127,9 @@
         <item quantity="many">Прочитать ваши личные сообщения с %2$s за последние %1$d часов. Их текст, включая то, что этот человек написал вам лично, будет отправлен ИИ.</item>
         <item quantity="other">Прочитать ваши личные сообщения с %2$s за последние %1$d часа. Их текст, включая то, что этот человек написал вам лично, будет отправлен ИИ.</item>
     </plurals>
+    <string name="assistant_remove_picture">Удалить изображение</string>
+    <string name="assistant_picture_unreadable">Не удалось прочитать файл.</string>
+    <string name="assistant_picture_location">Не удалось удалить местоположение из изображения, поэтому ничего не отправлено.</string>
     <string name="plan_usage_title">Использование тарифа</string>
     <string name="plan_usage_desc">Сколько подписки каждого агента израсходовано. Когда лимит исчерпан, агент останавливается до его сброса.</string>
     <string name="plan_usage_session">Текущий сеанс</string>

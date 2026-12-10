@@ -10343,6 +10343,9 @@
         <item quantity="one">Az Ön és %2$s közötti privát üzenetek olvasása az elmúlt órából. A szövegük, beleértve azt is, amit ő privátban írt Önnek, el lesz küldve az MI-nek.</item>
         <item quantity="other">Az Ön és %2$s közötti privát üzenetek olvasása az elmúlt %1$d órából. A szövegük, beleértve azt is, amit ő privátban írt Önnek, el lesz küldve az MI-nek.</item>
     </plurals>
+    <string name="assistant_remove_picture">Kép eltávolítása</string>
+    <string name="assistant_picture_unreadable">Azt a fájlt nem sikerült beolvasni.</string>
+    <string name="assistant_picture_location">Egy kép helyadatait nem sikerült eltávolítani, ezért semmi sem lett elküldve.</string>
     <string name="plan_usage_title">Előfizetés-használat</string>
     <string name="plan_usage_desc">Mennyi van felhasználva az egyes ügynökök előfizetéséből. Ha egy korlát betelik, az ügynök leáll, amíg a korlát vissza nem áll.</string>
     <string name="plan_usage_session">Jelenlegi munkamenet</string>

@@ -134,6 +134,17 @@ The console and find run in a content world of their own (`amethyst-napplet-tool
 bridge's. What iOS can't do: add a page to the home screen, a Recents entry per site, and service
 workers in nSites (WKWebView has them only for App-Bound Domains, which would take the bridges away).
 
+## Assistant
+
+The Amethyst assistant runs here as on Android: one conversation on the user's own AI key (NIP-FA,
+Settings > AI agent), with the app's tools, from the side menu and, on an iPad wide enough for it,
+the dock. `IosAppModules.assistant` keeps its conversation under Application Support. The shared
+`agentCore`, `assistant` and `assistantUI` modules have iOS targets: paths are `AgentFile`, files go
+through okio, and the HTTP calls (the completions, the Blossom tools' raw requests) use the
+role-based Ktor clients. iOS has no screen tools (`what_is_on_screen`, screenshots), so the
+assistant asks which note or person the user means, and the Observer's tools report it unavailable,
+as the front page doesn't print here.
+
 ## What is not wired yet
 
 Each of these stays off on iOS, and names the plan step that fills it:

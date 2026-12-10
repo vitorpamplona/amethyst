@@ -20,11 +20,13 @@
  */
 package com.vitorpamplona.amethyst.ios
 
+import com.vitorpamplona.agents.agentFile
 import com.vitorpamplona.amethyst.commons.account.AccountCacheState
 import com.vitorpamplona.amethyst.commons.account.AccountSessionHooks
 import com.vitorpamplona.amethyst.commons.account.AccountSessionManager
 import com.vitorpamplona.amethyst.commons.account.EncryptedFileAccountStores
 import com.vitorpamplona.amethyst.commons.account.StoreAccountSessionStore
+import com.vitorpamplona.amethyst.commons.assistant.AssistantRuntime
 import com.vitorpamplona.amethyst.commons.browser.BrowserHistoryRegistry
 import com.vitorpamplona.amethyst.commons.browser.BrowserIconRegistry
 import com.vitorpamplona.amethyst.commons.browser.BrowserSitePermissionRegistry
@@ -213,6 +215,9 @@ class IosAppModules(
     val filesPath: Path = appFilesPath()
 
     val appStores = AppPreferenceStores(rootFilesDir = { filesPath })
+
+    /** The Amethyst assistant: one conversation on the user's own AI key, as on Android (no agent program runs here). */
+    val assistant by lazy { AssistantRuntime(agentFile((filesPath / ASSISTANT_FOLDER).toString()), filesPath / ASSISTANT_SESSIONS_FOLDER) }
 
     private val sharedSettingsStore get() = appStores.sharedSettings()
 
@@ -887,3 +892,6 @@ private fun isDarwinProtocolError(e: Throwable): Boolean {
 
 /** How long UI settings wait for the user to stop changing them before they are written. */
 private const val UI_PREFS_SAVE_DEBOUNCE_MS = 1_000L
+
+private const val ASSISTANT_FOLDER = "assistant"
+private const val ASSISTANT_SESSIONS_FOLDER = "assistant-sessions"

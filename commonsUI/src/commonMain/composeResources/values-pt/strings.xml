@@ -10981,6 +10981,9 @@
         <item quantity="one">Ler suas mensagens privadas com %2$s de %1$d hora para cá. O texto delas, incluindo o que essa pessoa escreveu para você no privado, será enviado para a IA.</item>
         <item quantity="other">Ler suas mensagens privadas com %2$s das últimas %1$d horas. O texto delas, incluindo o que essa pessoa escreveu para você no privado, será enviado para a IA.</item>
     </plurals>
+    <string name="assistant_remove_picture">Remover imagem</string>
+    <string name="assistant_picture_unreadable">Não foi possível ler esse arquivo.</string>
+    <string name="assistant_picture_location">Não foi possível remover a localização de uma imagem, por isso nada foi enviado.</string>
     <string name="plan_usage_title">Uso do plano</string>
     <string name="plan_usage_desc">Quanto da assinatura de cada agente já foi usado. Ao atingir um limite, o agente para até que ele seja redefinido.</string>
     <string name="plan_usage_session">Sessão atual</string>

@@ -3097,6 +3097,9 @@
         <item quantity="one">%2$s உடனான கடந்த ஒரு மணிநேரத்தின் உங்கள் தனிப்பட்ட செய்திகளைப் படி. அவர் உங்களுக்குத் தனிப்பட்ட முறையில் எழுதியவை உட்பட, அவற்றின் உரை AI-க்கு அனுப்பப்படும்.</item>
         <item quantity="other">%2$s உடனான கடந்த %1$d மணிநேரத்தின் உங்கள் தனிப்பட்ட செய்திகளைப் படி. அவர் உங்களுக்குத் தனிப்பட்ட முறையில் எழுதியவை உட்பட, அவற்றின் உரை AI-க்கு அனுப்பப்படும்.</item>
     </plurals>
+    <string name="assistant_remove_picture">படத்தை அகற்று</string>
+    <string name="assistant_picture_unreadable">அந்தக் கோப்பைப் படிக்க முடியவில்லை.</string>
+    <string name="assistant_picture_location">ஒரு படத்தின் இருப்பிடத்தை நீக்க முடியவில்லை, எனவே எதுவும் அனுப்பப்படவில்லை.</string>
     <string name="plan_usage_title">திட்டப் பயன்பாடு</string>
     <string name="plan_usage_desc">ஒவ்வொரு முகவரின் சந்தாவில் எவ்வளவு பயன்படுத்தப்பட்டுள்ளது. வரம்பை அடைந்ததும், மீட்டமைக்கப்படும் வரை முகவர் நிற்கும்.</string>
     <string name="plan_usage_session">தற்போதைய அமர்வு</string>

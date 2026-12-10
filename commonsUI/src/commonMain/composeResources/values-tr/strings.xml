@@ -3097,6 +3097,9 @@
         <item quantity="one">%2$s ile son bir saatlik özel mesajlarınızın okunması. Onun size özelden yazdıkları da dahil olmak üzere metinleri yapay zekaya gönderilir.</item>
         <item quantity="other">%2$s ile son %1$d saatlik özel mesajlarınızın okunması. Onun size özelden yazdıkları da dahil olmak üzere metinleri yapay zekaya gönderilir.</item>
     </plurals>
+    <string name="assistant_remove_picture">Resmi kaldır</string>
+    <string name="assistant_picture_unreadable">Bu dosya okunamadı.</string>
+    <string name="assistant_picture_location">Bir resmin konumu kaldırılamadı, bu yüzden hiçbir şey gönderilmedi.</string>
     <string name="plan_usage_title">Plan kullanımı</string>
     <string name="plan_usage_desc">Her ajanın aboneliğinin ne kadarının kullanıldığı. Bir sınıra ulaşıldığında ajan, sıfırlanana kadar durur.</string>
     <string name="plan_usage_session">Geçerli oturum</string>

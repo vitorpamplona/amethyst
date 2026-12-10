@@ -31,12 +31,7 @@ import okhttp3.coroutines.executeAsync
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
-/**
- * One chat-completions request on the user's AI key, as the Observer's writer sends its own:
- * the same auth, the same refusal of a key over cleartext, the same metered money route. Returns
- * the response body; a refusal throws [IOException] with what the provider said.
- */
-suspend fun IRoleBasedHttpClientBuilder.postChatCompletion(
+actual suspend fun IRoleBasedHttpClientBuilder.postChatCompletion(
     key: AgentKeyTag,
     body: String,
 ): String =
@@ -64,14 +59,6 @@ suspend fun IRoleBasedHttpClientBuilder.postChatCompletion(
             if (!response.isSuccessful) throw IOException("The AI provider answered ${response.code}: ${text.take(400)}")
             text
         }
-    }
-
-/** The ids of the models [key] can use, as the provider lists them. */
-suspend fun IRoleBasedHttpClientBuilder.listChatModelIds(key: AgentKeyTag): List<String> =
-    try {
-        listAgentModels(key).map { it.id }
-    } catch (e: WriterException) {
-        throw IOException("Could not list the models: ${e.failure}", e)
     }
 
 private val JSON_TYPE = "application/json".toMediaType()

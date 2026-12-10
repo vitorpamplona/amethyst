@@ -68,6 +68,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
+import okio.Path.Companion.toOkioPath
 import java.io.File
 import java.io.IOException
 import java.util.UUID
@@ -175,7 +176,7 @@ class ClaudeCodeService(
     /** Where the settings assistant's sessions run: a folder of its own, so a session saved there is the assistant's. */
     val assistantDir: File = File(appDataDir, ASSISTANT_FOLDER),
     /** The assistant on the user's own AI key, for when no agent program here can run it. */
-    val online: OnlineAgentBackend = OnlineAgentBackend(OnlineSessionStore(File(appDataDir, ONLINE_SESSIONS_FOLDER))),
+    val online: OnlineAgentBackend = OnlineAgentBackend(OnlineSessionStore(File(appDataDir, ONLINE_SESSIONS_FOLDER).toOkioPath())),
     /** Whether coding chats get the Android device tools: when an Android SDK is installed here. */
     private val deviceTools: Boolean = Devices.supported,
     /** The containers workstreams run in, when the user picks one for a new workstream. */

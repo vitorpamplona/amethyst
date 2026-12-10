@@ -38,6 +38,7 @@ import com.vitorpamplona.amethyst.commons.service.uploads.CompressorQuality
 import com.vitorpamplona.amethyst.commons.service.uploads.UploadOrchestrator
 import com.vitorpamplona.amethyst.commons.service.uploads.UploadingState
 import com.vitorpamplona.amethyst.commons.service.uploads.mediaUriOfFile
+import com.vitorpamplona.amethyst.commons.util.platformFileSystem
 import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
 import com.vitorpamplona.quartz.lightning.LnInvoiceUtil
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -52,6 +53,7 @@ import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip23LongContent.LongFormContentEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
+import com.vitorpamplona.quartz.utils.toLongValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -62,7 +64,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import okio.Path.Companion.toPath
-import java.io.File
 
 /**
  * What the user does in Amethyst, as tools the assistant can call: read a note, post, reply,
@@ -173,10 +174,15 @@ class AccountToolServer(
             }
 
             UPLOAD -> {
-                val file = arguments.string("path")?.let(::File)
+                val file = arguments.string("path")?.toPath()
                 val name = nameOr(file?.name, CardKey.A_FILE)
                 val server = verbatim(account.settings.defaultFileServer.name)
-                val kb = file?.takeIf { it.isFile }?.length()?.div(1024)
+                val kb =
+                    file
+                        ?.let { platformFileSystem.metadataOrNull(it) }
+                        ?.takeIf { it.isRegularFile }
+                        ?.size
+                        ?.div(1024)
                 cardOf(if (kb != null) counted(CardCountKey.UPLOAD_SIZED, kb, name, server) else phrase(CardKey.UPLOAD, name, server))
             }
 
@@ -191,7 +197,7 @@ class AccountToolServer(
             PAY -> {
                 val invoice = arguments.string("invoice").orEmpty()
                 val sats = runCatching { LnInvoiceUtil.getAmountInSats(invoice) }.getOrNull()
-                cardOf(phrase(CardKey.PAY_INVOICE, satsCard(sats?.toLong())))
+                cardOf(phrase(CardKey.PAY_INVOICE, satsCard(sats?.toLongValue())))
             }
 
             SYNC -> {
@@ -240,11 +246,11 @@ class AccountToolServer(
 
     private suspend fun upload(arguments: JsonObject): HostToolResult {
         val path = arguments.string("path") ?: return HostToolResult("Give the file's path.", isError = true)
-        val file = File(path)
-        if (!file.isFile) return HostToolResult("There is no file at $path.", isError = true)
+        val file = path.toPath()
+        if (platformFileSystem.metadataOrNull(file)?.isRegularFile != true) return HostToolResult("There is no file at $path.", isError = true)
         val result =
             UploadOrchestrator().upload(
-                uri = mediaUriOfFile(file.absolutePath.toPath()),
+                uri = mediaUriOfFile(platformFileSystem.canonicalize(file)),
                 mimeType = null,
                 alt = arguments.string("alt")?.takeIf { it.isNotBlank() },
                 contentWarningReason = null,
@@ -517,12 +523,12 @@ class AccountToolServer(
                                 .removePrefix("#")
                                 .lowercase()
                                 .takeIf { it.isNotEmpty() }
-                                ?.let { hashtags.merge(it, 1, Int::plus) }
+                                ?.let { hashtags[it] = (hashtags[it] ?: 0) + 1 }
                         }
 
                         "p" -> {
                             // A repost's p tag names the reposted author, not a mention.
-                            if (event.kind !in REPOST_KINDS && tag[1].length == 64 && tag[1] != event.pubKey) mentions.merge(tag[1], 1, Int::plus)
+                            if (event.kind !in REPOST_KINDS && tag[1].length == 64 && tag[1] != event.pubKey) mentions[tag[1]] = (mentions[tag[1]] ?: 0) + 1
                         }
                     }
                 }

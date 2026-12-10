@@ -3097,6 +3097,9 @@
         <item quantity="one">خواندن پیام‌های خصوصی شما با %2$s در %1$d ساعت گذشته. متن آن‌ها، از جمله آنچه او به‌طور خصوصی برای شما نوشته است، برای هوش مصنوعی فرستاده می‌شود.</item>
         <item quantity="other">خواندن پیام‌های خصوصی شما با %2$s در %1$d ساعت گذشته. متن آن‌ها، از جمله آنچه او به‌طور خصوصی برای شما نوشته است، برای هوش مصنوعی فرستاده می‌شود.</item>
     </plurals>
+    <string name="assistant_remove_picture">حذف تصویر</string>
+    <string name="assistant_picture_unreadable">این فایل خوانده نشد.</string>
+    <string name="assistant_picture_location">موقعیت مکانی یک تصویر حذف نشد، پس چیزی فرستاده نشد.</string>
     <string name="plan_usage_title">مصرف طرح</string>
     <string name="plan_usage_desc">چه مقدار از اشتراک هر عامل مصرف شده است. وقتی به سقف برسد، عامل تا بازنشانی متوقف می‌شود.</string>
     <string name="plan_usage_session">جلسهٔ کنونی</string>

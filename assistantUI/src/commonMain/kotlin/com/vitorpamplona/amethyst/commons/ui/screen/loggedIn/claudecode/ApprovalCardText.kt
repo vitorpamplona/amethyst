@@ -314,9 +314,9 @@ import com.vitorpamplona.amethyst.commons.resources.assistant_card_zap_poll_cons
 import com.vitorpamplona.amethyst.commons.resources.assistant_card_zap_poll_range
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.util.formatGrouped
 import org.jetbrains.compose.resources.PluralStringResource
 import org.jetbrains.compose.resources.StringResource
-import java.text.NumberFormat
 
 /*
  * The approval cards' words: each [CardKey] and [CardCountKey] the tool servers in commons name,
@@ -342,7 +342,7 @@ private fun cardText(text: CardText): String =
         is CardText.Count -> {
             val args = text.args.map { cardText(it) }
             // The plural form follows the count; a count past Int's range takes the form of the largest.
-            pluralStringRes(text.key.resource(), text.count.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt(), NumberFormat.getIntegerInstance().format(text.count), *args.toTypedArray())
+            pluralStringRes(text.key.resource(), text.count.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt(), formatGrouped(text.count), *args.toTypedArray())
         }
 
         is CardText.Items -> {

@@ -332,6 +332,8 @@ kotlin {
                 dependencies {
                     implementation(project(":commons"))
                     implementation(project(":commonsUI"))
+                    // The assistant on the user's AI key (its screen, dock panel and tools).
+                    implementation(project(":assistantUI"))
                     implementation(libs.quartz)
                     implementation(libs.jetbrains.compose.runtime)
                     implementation(libs.jetbrains.compose.ui)

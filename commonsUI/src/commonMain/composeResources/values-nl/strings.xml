@@ -10343,6 +10343,9 @@
         <item quantity="one">Lees je privéberichten met %2$s van het afgelopen uur. De tekst ervan, inclusief wat die persoon je privé heeft geschreven, wordt naar de AI gestuurd.</item>
         <item quantity="other">Lees je privéberichten met %2$s van de afgelopen %1$d uur. De tekst ervan, inclusief wat die persoon je privé heeft geschreven, wordt naar de AI gestuurd.</item>
     </plurals>
+    <string name="assistant_remove_picture">Afbeelding verwijderen</string>
+    <string name="assistant_picture_unreadable">Dat bestand kon niet worden gelezen.</string>
+    <string name="assistant_picture_location">De locatie van een afbeelding kon niet worden verwijderd, dus er is niets verzonden.</string>
     <string name="plan_usage_title">Abonnementsgebruik</string>
     <string name="plan_usage_desc">Hoeveel van het abonnement van elke agent is gebruikt. Bij een bereikte limiet stopt de agent tot die wordt gereset.</string>
     <string name="plan_usage_session">Huidige sessie</string>

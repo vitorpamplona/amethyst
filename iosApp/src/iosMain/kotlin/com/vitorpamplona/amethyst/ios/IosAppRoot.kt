@@ -31,11 +31,14 @@ import com.vitorpamplona.amethyst.commons.model.navigation.uri.uriToRoute
 import com.vitorpamplona.amethyst.commons.privacylock.PrivacyLockSettings
 import com.vitorpamplona.amethyst.commons.ui.app.AppRoot
 import com.vitorpamplona.amethyst.commons.ui.app.RedialRelaysOnReturn
+import com.vitorpamplona.amethyst.commons.ui.navigation.dock.DockPanelSpec
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.NavDestinations
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.UnavailableScreen
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.composableFromEndArgs
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.Nav
 import com.vitorpamplona.amethyst.commons.ui.platform.AppBottomBar
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.assistant.assistantDestinations
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.assistant.assistantDockPanel
 import com.vitorpamplona.amethyst.commons.ui.tor.TorConnectionFailureDialog
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.ios.browser.IosWebLinks
@@ -109,6 +112,8 @@ class IosAppRoot(
         destinations: NavDestinations,
         accountViewModel: AccountViewModel,
     ) {
+        // The assistant on the user's AI key, as on Android (its menu entry shows once the route has a screen).
+        destinations.assistantDestinations(modules.assistant, accountViewModel)
         // A napplet as a screen of its own (plans/2026-11-26-ios-napplets.md, N5), as on the desktop.
         destinations.composableFromEndArgs<Route.NostrApp>(capWidth = false) { route -> IosNostrAppScreen(route, nav, modules.nappletHost, accountViewModel) }
         // The in-app browser (plans/2026-11-29-ios-browser.md): a web page as a screen, on WKWebView with
@@ -138,6 +143,9 @@ class IosAppRoot(
         // there is (the note) or a notice, never a crash.
         destinations.unavailable { route -> UnavailableScreen(route, accountViewModel, nav) }
     }
+
+    /** The assistant beside the screen, where the window is wide enough for the dock (an iPad). */
+    override fun dockPanels(accountViewModel: AccountViewModel): List<DockPanelSpec> = listOf(assistantDockPanel(modules.assistant))
 
     companion object {
         /** A pinned web app's page id: one page per pinned address, kept while its tab's screen lives. */

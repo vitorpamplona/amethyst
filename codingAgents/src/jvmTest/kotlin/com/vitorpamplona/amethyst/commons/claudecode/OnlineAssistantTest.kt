@@ -43,6 +43,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import kotlinx.serialization.json.JsonPrimitive
+import okio.Path.Companion.toOkioPath
 import java.awt.image.BufferedImage
 import java.io.File
 import java.io.IOException
@@ -108,7 +109,7 @@ class OnlineAssistantTest {
             scope = scope,
             agentWorkspaces = AgentWorkspaces(File(root, "agents")),
             assistantDir = File(root, "assistant"),
-            online = OnlineAgentBackend(OnlineSessionStore(File(root, "online"))),
+            online = OnlineAgentBackend(OnlineSessionStore(File(root, "online").toOkioPath())),
         )
 
     private suspend fun waitFor(condition: () -> Boolean) =
@@ -291,7 +292,7 @@ class OnlineAssistantTest {
                     session = OnlineSession("s1", null, root.path, 0L, "vendor/claude-sonnet-9", emptyList()),
                     key = key,
                     api = provider,
-                    store = OnlineSessionStore(File(root, "online")),
+                    store = OnlineSessionStore(File(root, "online").toOkioPath()),
                     tools = emptyList(),
                     preApproved = emptySet(),
                     instructions = null,

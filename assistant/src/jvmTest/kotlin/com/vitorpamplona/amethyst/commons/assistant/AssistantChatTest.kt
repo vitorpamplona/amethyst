@@ -30,6 +30,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import okio.Path.Companion.toOkioPath
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -80,7 +81,7 @@ class AssistantChatTest {
     }
 
     private fun runtime(provider: ChatCompletionsApi?) =
-        AssistantRuntime(File(root, "assistant"), File(root, "online"), scope = scope).also { runtime ->
+        AssistantRuntime(File(root, "assistant"), File(root, "online").toOkioPath(), scope = scope).also { runtime ->
             if (provider != null) runtime.online.access = OnlineAgentBackend.Access({ key }, provider)
         }
 

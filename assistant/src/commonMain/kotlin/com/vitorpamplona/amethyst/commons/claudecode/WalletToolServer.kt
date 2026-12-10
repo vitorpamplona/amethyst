@@ -53,6 +53,7 @@ import com.vitorpamplona.quartz.nip60Cashu.history.SpendingDirection
 import com.vitorpamplona.quartz.nip61Nutzaps.info.NutzapInfoEvent
 import com.vitorpamplona.quartz.nip61Nutzaps.nutzap.NutzapEvent
 import com.vitorpamplona.quartz.utils.Log
+import com.vitorpamplona.quartz.utils.toLongValue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
@@ -608,7 +609,7 @@ class WalletToolServer(
                 ?.takeIf { it.startsWith("lnbc") || it.startsWith("lntb") || it.startsWith("lntbs") || it.startsWith("lnbcrt") }
 
         /** The invoice's amount in sats; null when it has none or can't be read. */
-        fun invoiceSats(bolt11: String): Long? = runCatching { LnInvoiceUtil.getAmountInSats(bolt11).toLong() }.getOrNull()?.takeIf { it > 0 }
+        fun invoiceSats(bolt11: String): Long? = runCatching { LnInvoiceUtil.getAmountInSats(bolt11).toLongValue() }.getOrNull()?.takeIf { it > 0 }
 
         private fun sameMint(
             a: String,

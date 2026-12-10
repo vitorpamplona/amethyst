@@ -11,8 +11,14 @@ plugins {
 
 // Multiplatform so the Amethyst assistant can run on Android on the user's AI key: the protocol
 // types (events, tools, approvals, transcripts) are shared; starting processes, containers,
-// walking file trees and shrinking images with java.awt are the desktop's (jvmMain).
+// walking file trees and shrinking images with java.awt are the desktop's (jvmMain). iOS runs the
+// assistant too, so commonMain stays free of JDK types: a path is an AgentFile (java.io.File on the
+// JVM and Android, jvmAndroid) and I/O errors are okio's IOException (java.io's on the JVM).
 kotlin {
+    compilerOptions {
+        // AgentFile is an expect class (java.io.File on the JVM and Android).
+        freeCompilerArgs.add("-Xexpect-actual-classes")
+    }
     jvm {
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_21)
@@ -35,14 +41,31 @@ kotlin {
         }
     }
 
+    iosArm64()
+    iosSimulatorArm64()
+
     sourceSets {
         commonMain {
             dependencies {
                 implementation(libs.kotlin.stdlib)
+                // Apache-2.0, already in commons: IOException in common code.
+                api(libs.okio)
                 api(libs.kotlinx.coroutines.core)
                 api(libs.kotlinx.serialization.json)
             }
         }
+        val jvmAndroid =
+            create("jvmAndroid") {
+                dependsOn(commonMain.get())
+            }
+        jvmMain.get().dependsOn(jvmAndroid)
+        androidMain.get().dependsOn(jvmAndroid)
+        val iosMain =
+            create("iosMain") {
+                dependsOn(commonMain.get())
+            }
+        getByName("iosArm64Main").dependsOn(iosMain)
+        getByName("iosSimulatorArm64Main").dependsOn(iosMain)
         jvmTest {
             dependencies {
                 implementation(libs.kotlin.test)

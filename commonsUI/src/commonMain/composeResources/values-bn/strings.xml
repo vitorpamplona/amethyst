@@ -3019,6 +3019,9 @@
         <item quantity="one">%2$s-এর সাথে গত %1$d ঘণ্টার আপনার ব্যক্তিগত বার্তাগুলো পড়ুন। তিনি আপনাকে ব্যক্তিগতভাবে যা লিখেছেন তা সহ এগুলোর লেখা AI-তে পাঠানো হবে।</item>
         <item quantity="other">%2$s-এর সাথে গত %1$d ঘণ্টার আপনার ব্যক্তিগত বার্তাগুলো পড়ুন। তিনি আপনাকে ব্যক্তিগতভাবে যা লিখেছেন তা সহ এগুলোর লেখা AI-তে পাঠানো হবে।</item>
     </plurals>
+    <string name="assistant_remove_picture">ছবি সরান</string>
+    <string name="assistant_picture_unreadable">ফাইলটি পড়া যায়নি।</string>
+    <string name="assistant_picture_location">একটি ছবির অবস্থান মুছে ফেলা যায়নি, তাই কিছুই পাঠানো হয়নি।</string>
     <string name="plan_usage_title">প্ল্যানের ব্যবহার</string>
     <string name="plan_usage_desc">প্রতিটি এজেন্টের সাবস্ক্রিপশনের কতটা ব্যবহৃত হয়েছে। সীমায় পৌঁছালে, রিসেট না হওয়া পর্যন্ত এজেন্ট থেমে থাকে।</string>
     <string name="plan_usage_session">বর্তমান সেশন</string>
