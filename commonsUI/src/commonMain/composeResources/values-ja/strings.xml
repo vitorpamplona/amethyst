@@ -10818,4 +10818,18 @@
     <plurals name="spam_repeated_times">
         <item quantity="other">%1$d回表示</item>
     </plurals>
+    <string name="reset_to_default">デフォルトに戻す</string>
+    <string name="thread_colors_enabled">スレッドラインの配色</string>
+    <string name="thread_colors_enabled_description">ネストされた返信バーに階層ごとの色を使用する</string>
+    <string name="thread_line_gap">スレッドラインの間隔</string>
+    <string name="thread_line_gap_description">ネストされた返信バー間の dp 単位の間隔</string>
+    <string name="thread_level_colors">スレッド階層の色</string>
+    <string name="thread_level_colors_description">丸をタップして色を選択します。7 階層ごとに繰り返します。</string>
+    <string name="thread_level_color_picker_title">スレッドの深さ %1$d</string>
+    <string name="thread_level_swatch_description">%2$s（深さ %1$d）</string>
+    <string name="thread_color_teal">ティール</string>
+    <string name="thread_color_amber">アンバー</string>
+    <string name="thread_color_coral">コーラル</string>
+    <string name="thread_color_cyan">シアン</string>
+    <string name="thread_color_gray">グレー</string>
 </resources>

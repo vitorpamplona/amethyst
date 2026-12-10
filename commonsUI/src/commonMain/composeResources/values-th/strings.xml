@@ -3911,4 +3911,18 @@
     <plurals name="spam_repeated_times">
         <item quantity="other">พบ %1$d ครั้ง</item>
     </plurals>
+    <string name="reset_to_default">รีเซ็ตเป็นค่าเริ่มต้น</string>
+    <string name="thread_colors_enabled">เส้นเธรดแบบมีสี</string>
+    <string name="thread_colors_enabled_description">ใช้สีที่แตกต่างกันสำหรับแถบตอบกลับที่ซ้อนกัน</string>
+    <string name="thread_line_gap">ระยะห่างเส้นเธรด</string>
+    <string name="thread_line_gap_description">ช่องว่างหน่วย dp ระหว่างแถบตอบกลับที่ซ้อนกัน</string>
+    <string name="thread_level_colors">สีระดับเธรด</string>
+    <string name="thread_level_colors_description">แตะวงกลมเพื่อเลือกสี โดยจะวนซ้ำหลังจากเจ็ดระดับ</string>
+    <string name="thread_level_color_picker_title">ความลึกเธรด %1$d</string>
+    <string name="thread_level_swatch_description">%2$s (ความลึก %1$d)</string>
+    <string name="thread_color_teal">เขียวน้ำทะเล</string>
+    <string name="thread_color_amber">อำพัน</string>
+    <string name="thread_color_coral">ปะการัง</string>
+    <string name="thread_color_cyan">ฟ้าอมเขียว</string>
+    <string name="thread_color_gray">เทา</string>
 </resources>

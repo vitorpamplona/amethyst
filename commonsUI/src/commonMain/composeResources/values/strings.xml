@@ -7246,7 +7246,7 @@
     <string name="ui_feature_set_type_simplified">Simplified</string>
     <string name="ui_feature_set_type_simplified_short">Simple</string>
     <string name="ui_preferences">UI Preferences</string>
-    <string name="ui_preferences_search_keywords" translatable="false">application, dark mode, light mode, theme, accent color, font, font size, language, appearance, ui mode, simple, fast, post layout, indented, full width, borderless, edge to edge, twitter, chat layout, chat bubbles, compact, irc, twitch, open, assistant, immersive scrolling, hide nav bars, navigation layout, stack, deck, columns, workspaces, tabs, windows, image preview, video playback, videos, autoplay, url preview, link preview, profile picture, media, data, wi-fi, updates, update, upgrade, version, download, wayland, xwayland, x11, graphics card, gpu, rendering, smooth scrolling</string>
+    <string name="ui_preferences_search_keywords" translatable="false">application, dark mode, light mode, theme, accent color, font, font size, language, appearance, ui mode, simple, fast, post layout, indented, full width, borderless, edge to edge, twitter, chat layout, chat bubbles, compact, irc, twitch, open, assistant, immersive scrolling, hide nav bars, navigation layout, stack, deck, columns, workspaces, tabs, windows, image preview, video playback, videos, autoplay, url preview, link preview, profile picture, media, data, wi-fi, updates, update, upgrade, version, download, wayland, xwayland, x11, graphics card, gpu, rendering, smooth scrolling, colored thread lines, thread line spacing, thread level colors, thread colors, reply lines, thread depth, gap</string>
     <string name="ui_style">UI Mode</string>
     <string name="ui_style_description">Choose the post style</string>
     <string name="note_layout">Post Layout</string>
@@ -12245,6 +12245,20 @@
     <string name="assistant_card_zap_person_at">Zap %1$s to %2$s at %3$s, from your connected wallet</string>
     <string name="assistant_card_zap_poll_consensus">Consensus at %1$s.</string>
     <string name="assistant_card_zap_poll_range">Each vote: between %1$s and %2$s.</string>
+    <string name="reset_to_default">Reset to default</string>
+    <string name="thread_colors_enabled">Colored thread lines</string>
+    <string name="thread_colors_enabled_description">Use distinct colors for nested reply bars</string>
+    <string name="thread_line_gap">Thread line spacing</string>
+    <string name="thread_line_gap_description">Gap in dp between nested reply bars</string>
+    <string name="thread_level_colors">Thread level colors</string>
+    <string name="thread_level_colors_description">Tap a circle to choose its color. Repeats after seven levels.</string>
+    <string name="thread_level_color_picker_title">Thread depth %1$d</string>
+    <string name="thread_level_swatch_description">%2$s (depth %1$d)</string>
+    <string name="thread_color_teal">Teal</string>
+    <string name="thread_color_amber">Amber</string>
+    <string name="thread_color_coral">Coral</string>
+    <string name="thread_color_cyan">Cyan</string>
+    <string name="thread_color_gray">Gray</string>
     <plurals name="assistant_card_closes_in_hours">
         <item quantity="one">Closes in %1$d hour.</item>
         <item quantity="other">Closes in %1$d hours.</item>

@@ -99,6 +99,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.types.VersionChip
 import com.vitorpamplona.amethyst.commons.ui.note.types.produceNip82Releases
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.threadview.dal.ThreadFeedViewModel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.threadview.datasources.ThreadFilterAssemblerSubscription
+import com.vitorpamplona.amethyst.commons.ui.screen.rememberReplyLevelStyle
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
 import com.vitorpamplona.amethyst.commons.ui.theme.FeedPadding
@@ -107,7 +108,6 @@ import com.vitorpamplona.amethyst.commons.ui.theme.QuoteBorder
 import com.vitorpamplona.amethyst.commons.ui.theme.StdVertSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
-import com.vitorpamplona.amethyst.commons.ui.theme.replyLevelColors
 import com.vitorpamplona.amethyst.commons.ui.theme.subtleBorder
 import com.vitorpamplona.amethyst.commons.ui.thread.drawReplyLevel
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -230,6 +230,7 @@ private fun SoftwareAppDetailBody(
 
     var showOlder by rememberSaveable(event.id) { mutableStateOf(false) }
     var showEarlierPreReleases by rememberSaveable(event.id) { mutableStateOf(false) }
+    val replyLevelStyle = rememberReplyLevelStyle()
 
     LazyColumn(
         modifier = Modifier.keyboardScrollable(threadViewModel.llState),
@@ -433,7 +434,7 @@ private fun SoftwareAppDetailBody(
                 modifier =
                     Modifier.drawReplyLevel(
                         level = level,
-                        colors = MaterialTheme.colorScheme.replyLevelColors,
+                        style = replyLevelStyle,
                     ),
                 isBoostedNote = false,
                 unPackReply = ReplyRenderType.NONE,

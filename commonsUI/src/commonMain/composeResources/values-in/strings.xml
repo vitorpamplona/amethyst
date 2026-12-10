@@ -3862,6 +3862,20 @@
     <plurals name="blossom_sync_failed">
         <item quantity="other">%1$d gagal</item>
     </plurals>
+    <string name="reset_to_default">Kembalikan ke bawaan</string>
+    <string name="thread_colors_enabled">Garis utas berwarna</string>
+    <string name="thread_colors_enabled_description">Gunakan warna berbeda untuk bilah balasan bertingkat</string>
+    <string name="thread_line_gap">Jarak garis utas</string>
+    <string name="thread_line_gap_description">Jarak dalam dp antar bilah balasan bertingkat</string>
+    <string name="thread_level_colors">Warna tingkat utas</string>
+    <string name="thread_level_colors_description">Ketuk lingkaran untuk memilih warnanya. Berulang setelah tujuh tingkat.</string>
+    <string name="thread_level_color_picker_title">Kedalaman utas %1$d</string>
+    <string name="thread_level_swatch_description">%2$s (kedalaman %1$d)</string>
+    <string name="thread_color_teal">Biru kehijauan</string>
+    <string name="thread_color_amber">Kuning sawo</string>
+    <string name="thread_color_coral">Koral</string>
+    <string name="thread_color_cyan">Sian</string>
+    <string name="thread_color_gray">Abu-abu</string>
     <string name="wot_setting_up_account_title">Akun Anda masih disiapkan</string>
     <string name="wot_setting_up_account_body">Web of Trust Anda masih dimuat. Sampai siap, beberapa pesan dan notifikasi di sini mungkin spam.</string>
     <string name="wot_house_default_title">Tampilan bawaan Brainstorm</string>

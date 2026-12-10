@@ -12404,4 +12404,18 @@
         <item quantity="one">Sett %1$d gång</item>
         <item quantity="other">Sett %1$d gånger</item>
     </plurals>
+    <string name="reset_to_default">Återställ till standard</string>
+    <string name="thread_colors_enabled">Färgade trådlinjer</string>
+    <string name="thread_colors_enabled_description">Använd olika färger för kapslade svarslinjer</string>
+    <string name="thread_line_gap">Avstånd mellan trådlinjer</string>
+    <string name="thread_line_gap_description">Mellanrum i dp mellan kapslade svarslinjer</string>
+    <string name="thread_level_colors">Färger för trådnivåer</string>
+    <string name="thread_level_colors_description">Tryck på en cirkel för att välja färg. Upprepas efter sju nivåer.</string>
+    <string name="thread_level_color_picker_title">Tråddjup %1$d</string>
+    <string name="thread_level_swatch_description">%2$s (djup %1$d)</string>
+    <string name="thread_color_teal">Blågrön</string>
+    <string name="thread_color_amber">Bärnsten</string>
+    <string name="thread_color_coral">Korall</string>
+    <string name="thread_color_cyan">Cyan</string>
+    <string name="thread_color_gray">Grå</string>
 </resources>

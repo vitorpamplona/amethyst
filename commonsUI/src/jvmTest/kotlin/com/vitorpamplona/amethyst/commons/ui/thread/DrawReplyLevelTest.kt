@@ -40,11 +40,18 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.model.MAX_THREAD_LINE_GAP_DP
+import com.vitorpamplona.amethyst.commons.model.MIN_THREAD_LINE_GAP_DP
+import com.vitorpamplona.amethyst.commons.model.ThreadLevelColor
 import com.vitorpamplona.amethyst.commons.ui.theme.AmethystPreviewTheme
 import com.vitorpamplona.amethyst.commons.ui.theme.DarkColorPalette
 import com.vitorpamplona.amethyst.commons.ui.theme.LightColorPalette
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonRow
+import com.vitorpamplona.amethyst.commons.ui.theme.lessImportantLink
+import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.ui.theme.replyLevelColors
+import com.vitorpamplona.amethyst.commons.ui.theme.replyLevelStyle
+import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 import kotlin.math.abs
@@ -90,14 +97,14 @@ class DrawReplyLevelTest {
                 }
             try {
                 val pixels = scene.render(0).peekPixels() ?: error("no pixels")
-                val rendered = (0 until 7).map { i -> pixels.getColor(2 + i * 3, 10) }
+                val rendered = (0 until 7).map { i -> pixels.getColor(2 + i * REPLY_BAR_STEP_DP, 10) }
                 assertEquals(7, rendered.toSet().size)
                 rendered.forEachIndexed { i, actual ->
                     assertColorClose(expected[i].compositeOver(bg).toArgb(), actual)
                 }
                 // Level 8 repeats the 1st color identically, and level 9 does not exist.
-                assertEquals(rendered[0], pixels.getColor(2 + 7 * 3, 10))
-                assertEquals(bg.toArgb(), pixels.getColor(2 + 8 * 3, 10))
+                assertEquals(rendered[0], pixels.getColor(2 + 7 * REPLY_BAR_STEP_DP, 10))
+                assertEquals(bg.toArgb(), pixels.getColor(2 + 8 * REPLY_BAR_STEP_DP, 10))
             } finally {
                 scene.close()
             }
@@ -129,13 +136,13 @@ class DrawReplyLevelTest {
         try {
             val pixels = focusedScene.render(0).peekPixels() ?: error("no pixels")
             assertColorClose(colors[0].compositeOver(bg).toArgb(), pixels.getColor(2, 10))
-            assertColorClose(colors[1].compositeOver(bg).toArgb(), pixels.getColor(5, 10))
-            assertColorClose(colors[2].copy(alpha = 1f).compositeOver(bg).toArgb(), pixels.getColor(8, 10))
+            assertColorClose(colors[1].compositeOver(bg).toArgb(), pixels.getColor(2 + REPLY_BAR_STEP_DP, 10))
+            assertColorClose(colors[2].copy(alpha = 1f).compositeOver(bg).toArgb(), pixels.getColor(2 + 2 * REPLY_BAR_STEP_DP, 10))
         } finally {
             focusedScene.close()
         }
 
-        // Depth 30 caps at MAX_REPLY_LEVEL_BARS (21), and RTL draws from the right edge.
+        // Depth 30 caps at MAX_REPLY_LEVEL_BARS (14), and RTL draws from the right edge.
         val cappedRtlScene =
             ImageComposeScene(width = 100, height = 20, density = Density(1f)) {
                 AmethystPreviewTheme(dark = true) {
@@ -158,11 +165,96 @@ class DrawReplyLevelTest {
             val lastCappedIdx = MAX_REPLY_LEVEL_BARS - 1
             assertColorClose(
                 colors[lastCappedIdx % colors.size].compositeOver(bg).toArgb(),
-                pixels.getColor(100 - (2 + lastCappedIdx * 3), 10),
+                pixels.getColor(100 - (2 + lastCappedIdx * REPLY_BAR_STEP_DP), 10),
             )
-            assertEquals(bg.toArgb(), pixels.getColor(100 - (2 + MAX_REPLY_LEVEL_BARS * 3), 10))
+            assertEquals(bg.toArgb(), pixels.getColor(100 - (2 + MAX_REPLY_LEVEL_BARS * REPLY_BAR_STEP_DP), 10))
         } finally {
             cappedRtlScene.close()
+        }
+    }
+
+    @Test
+    fun customGapMonochromeAndCustomColorsAreApplied() {
+        val scheme = DarkColorPalette
+        val bg = scheme.background
+        val customGap = 6 // step = 2dp stroke + 6dp gap = 8dp
+        val customOrder =
+            listOf(
+                ThreadLevelColor.RED,
+                ThreadLevelColor.CYAN,
+                ThreadLevelColor.GRAY,
+                ThreadLevelColor.PINK,
+                ThreadLevelColor.GREEN,
+                ThreadLevelColor.BLUE,
+                ThreadLevelColor.PURPLE,
+            ).toImmutableList()
+
+        // Custom colors + custom gap (also validates clamp at max gap).
+        val coloredStyle = scheme.replyLevelStyle(colorsEnabled = true, gapDp = customGap, levelColors = customOrder)
+        val coloredScene =
+            ImageComposeScene(width = 100, height = 20, density = Density(1f)) {
+                AmethystPreviewTheme(dark = true) {
+                    Box(
+                        Modifier
+                            .size(100.dp, 20.dp)
+                            .background(bg)
+                            .drawReplyLevel(level = mutableIntStateOf(3), style = coloredStyle),
+                    )
+                }
+            }
+        try {
+            val pixels = coloredScene.render(0).peekPixels() ?: error("no pixels")
+            val step = 2 + customGap
+            assertColorClose(coloredStyle.colors[0].compositeOver(bg).toArgb(), pixels.getColor(2, 10))
+            assertColorClose(coloredStyle.colors[1].compositeOver(bg).toArgb(), pixels.getColor(2 + step, 10))
+            assertColorClose(coloredStyle.colors[2].compositeOver(bg).toArgb(), pixels.getColor(2 + 2 * step, 10))
+            // Mid-gap pixel stays background.
+            assertEquals(bg.toArgb(), pixels.getColor(2 + 5, 10))
+        } finally {
+            coloredScene.close()
+        }
+
+        // Monochrome mode uses placeholderText + lessImportantLink on focused innermost bar.
+        val monoStyle = scheme.replyLevelStyle(colorsEnabled = false, gapDp = MIN_THREAD_LINE_GAP_DP - 5, levelColors = customOrder)
+        val monoScene =
+            ImageComposeScene(width = 100, height = 20, density = Density(1f)) {
+                AmethystPreviewTheme(dark = true) {
+                    Box(
+                        Modifier
+                            .size(100.dp, 20.dp)
+                            .background(bg)
+                            .drawReplyLevel(level = mutableIntStateOf(2), style = monoStyle, isFocused = true),
+                    )
+                }
+            }
+        try {
+            val pixels = monoScene.render(0).peekPixels() ?: error("no pixels")
+            val clampedStep = 2 + MIN_THREAD_LINE_GAP_DP
+            assertColorClose(scheme.placeholderText.compositeOver(bg).toArgb(), pixels.getColor(2, 10))
+            assertColorClose(scheme.lessImportantLink.compositeOver(bg).toArgb(), pixels.getColor(2 + clampedStep, 10))
+        } finally {
+            monoScene.close()
+        }
+
+        // Clamped max check compiles and respects MAX_THREAD_LINE_GAP_DP.
+        val overMaxStyle = scheme.replyLevelStyle(colorsEnabled = true, gapDp = MAX_THREAD_LINE_GAP_DP + 10, levelColors = customOrder)
+        val overMaxScene =
+            ImageComposeScene(width = 100, height = 20, density = Density(1f)) {
+                AmethystPreviewTheme(dark = true) {
+                    Box(
+                        Modifier
+                            .size(100.dp, 20.dp)
+                            .background(bg)
+                            .drawReplyLevel(level = mutableIntStateOf(2), style = overMaxStyle),
+                    )
+                }
+            }
+        try {
+            val pixels = overMaxScene.render(0).peekPixels() ?: error("no pixels")
+            val maxStep = 2 + MAX_THREAD_LINE_GAP_DP
+            assertColorClose(overMaxStyle.colors[1].compositeOver(bg).toArgb(), pixels.getColor(2 + maxStep, 10))
+        } finally {
+            overMaxScene.close()
         }
     }
 

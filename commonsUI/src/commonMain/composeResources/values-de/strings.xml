@@ -12443,4 +12443,18 @@
         <item quantity="one">%1$d Mal gesehen</item>
         <item quantity="other">%1$d Mal gesehen</item>
     </plurals>
+    <string name="reset_to_default">Auf Standard zurücksetzen</string>
+    <string name="thread_colors_enabled">Farbige Thread-Linien</string>
+    <string name="thread_colors_enabled_description">Verschiedene Farben für verschachtelte Antwortlinien verwenden</string>
+    <string name="thread_line_gap">Abstand der Thread-Linien</string>
+    <string name="thread_line_gap_description">Abstand in dp zwischen verschachtelten Antwortlinien</string>
+    <string name="thread_level_colors">Farben der Thread-Ebenen</string>
+    <string name="thread_level_colors_description">Tippe auf einen Kreis, um seine Farbe zu wählen. Wiederholt sich nach sieben Ebenen.</string>
+    <string name="thread_level_color_picker_title">Thread-Tiefe %1$d</string>
+    <string name="thread_level_swatch_description">%2$s (Tiefe %1$d)</string>
+    <string name="thread_color_teal">Petrol</string>
+    <string name="thread_color_amber">Bernstein</string>
+    <string name="thread_color_coral">Koralle</string>
+    <string name="thread_color_cyan">Cyan</string>
+    <string name="thread_color_gray">Grau</string>
 </resources>

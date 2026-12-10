@@ -4046,4 +4046,18 @@
         <item quantity="one">%1$d بار دیده شده</item>
         <item quantity="other">%1$d بار دیده شده</item>
     </plurals>
+    <string name="reset_to_default">بازنشانی به پیش‌فرض</string>
+    <string name="thread_colors_enabled">خطوط رنگی رشته</string>
+    <string name="thread_colors_enabled_description">استفاده از رنگ‌های متمایز برای نوارهای پاسخ تودرتو</string>
+    <string name="thread_line_gap">فاصله خطوط رشته</string>
+    <string name="thread_line_gap_description">فاصله بر حسب dp بین نوارهای پاسخ تودرتو</string>
+    <string name="thread_level_colors">رنگ‌های سطوح رشته</string>
+    <string name="thread_level_colors_description">برای انتخاب رنگ روی یک دایره ضربه بزنید. پس از هفت سطح تکرار می‌شود.</string>
+    <string name="thread_level_color_picker_title">عمق رشته %1$d</string>
+    <string name="thread_level_swatch_description">%2$s (عمق %1$d)</string>
+    <string name="thread_color_teal">سبز آبی</string>
+    <string name="thread_color_amber">کهربایی</string>
+    <string name="thread_color_coral">مرجانی</string>
+    <string name="thread_color_cyan">فیروزه‌ای</string>
+    <string name="thread_color_gray">خاکستری</string>
 </resources>

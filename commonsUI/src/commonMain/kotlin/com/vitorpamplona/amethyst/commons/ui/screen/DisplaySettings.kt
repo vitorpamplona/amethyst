@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
@@ -30,11 +31,21 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.model.ChatLayoutType
+import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_COLORS_ENABLED
+import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_LEVEL_COLORS
+import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_LINE_GAP_DP
 import com.vitorpamplona.amethyst.commons.model.FeatureSetType
 import com.vitorpamplona.amethyst.commons.model.LiveHiddenUsers
 import com.vitorpamplona.amethyst.commons.model.NoteLayoutType
+import com.vitorpamplona.amethyst.commons.model.ThreadLevelColor
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenWordsMatcher
+import com.vitorpamplona.amethyst.commons.model.normalizeThreadLevelColors
 import com.vitorpamplona.amethyst.commons.state.UiSettingsState
+import com.vitorpamplona.amethyst.commons.ui.theme.ReplyLevelStyle
+import com.vitorpamplona.amethyst.commons.ui.theme.isLight
+import com.vitorpamplona.amethyst.commons.ui.theme.replyLevelStyle
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -59,6 +70,12 @@ data class DisplaySettings(
     val completeUiMode: Boolean = false,
     /** How chat rooms draw their messages: bubbles, compact IRC-style lines, or open text. */
     val chatLayout: ChatLayoutType = ChatLayoutType.BUBBLES,
+    /** Whether nested reply depth bars use distinct colors per depth level. */
+    val threadColorsEnabled: Boolean = DEFAULT_THREAD_COLORS_ENABLED,
+    /** Gap in dp between consecutive reply depth bars. */
+    val threadLineGapDp: Int = DEFAULT_THREAD_LINE_GAP_DP,
+    /** 7 repeating colors for nested reply depth levels 1–7. */
+    val threadLevelColors: ImmutableList<ThreadLevelColor> = DefaultThreadLevelColors,
 ) {
     /** Robohash fallbacks are skipped in performance mode (a plain face icon instead). */
     val loadRobohash: Boolean get() = !performanceMode
@@ -79,6 +96,18 @@ data class DisplaySettings(
 
 /** The full-width header's author picture beside [twoRows] header rows, or beside one. */
 fun fullWidthHeaderPictureSize(twoRows: Boolean): Dp = if (twoRows) 35.dp else 30.dp
+
+private val DefaultThreadLevelColors: ImmutableList<ThreadLevelColor> = DEFAULT_THREAD_LEVEL_COLORS.toImmutableList()
+
+/** Collects the active theme's reply-bar style once outside a lazy list to avoid per-row allocations. */
+@Composable
+fun rememberReplyLevelStyle(): ReplyLevelStyle {
+    val display = LocalDisplaySettings.current
+    val scheme = MaterialTheme.colorScheme
+    return remember(scheme.isLight, display.threadColorsEnabled, display.threadLineGapDp, display.threadLevelColors) {
+        scheme.replyLevelStyle(display.threadColorsEnabled, display.threadLineGapDp, display.threadLevelColors)
+    }
+}
 
 // Not static: showProfilePictures follows the connection type (Wi-Fi only), so this changes when the
 // network does, and only its readers should recompose, not everything under the theme.
@@ -110,8 +139,11 @@ fun collectDisplaySettings(settings: UiSettingsState): DisplaySettings {
     val autoPlayVideos by settings.autoPlayVideosFlow.collectAsStateWithLifecycle()
     val noteLayout by settings.uiSettingsFlow.noteLayout.collectAsStateWithLifecycle()
     val chatLayout by settings.uiSettingsFlow.chatLayout.collectAsStateWithLifecycle()
+    val threadColorsEnabled by settings.uiSettingsFlow.threadColorsEnabled.collectAsStateWithLifecycle()
+    val threadLineGapDp by settings.uiSettingsFlow.threadLineGapDp.collectAsStateWithLifecycle()
+    val threadLevelColors by settings.uiSettingsFlow.threadLevelColors.collectAsStateWithLifecycle()
 
-    return remember(showProfilePictures, featureSet, autoPlayVideos, noteLayout, chatLayout) {
+    return remember(showProfilePictures, featureSet, autoPlayVideos, noteLayout, chatLayout, threadColorsEnabled, threadLineGapDp, threadLevelColors) {
         DisplaySettings(
             showProfilePictures = showProfilePictures,
             performanceMode = featureSet == FeatureSetType.PERFORMANCE,
@@ -119,6 +151,9 @@ fun collectDisplaySettings(settings: UiSettingsState): DisplaySettings {
             noteLayout = noteLayout,
             completeUiMode = featureSet == FeatureSetType.COMPLETE,
             chatLayout = chatLayout,
+            threadColorsEnabled = threadColorsEnabled,
+            threadLineGapDp = threadLineGapDp,
+            threadLevelColors = normalizeThreadLevelColors(threadLevelColors).toImmutableList(),
         )
     }
 }

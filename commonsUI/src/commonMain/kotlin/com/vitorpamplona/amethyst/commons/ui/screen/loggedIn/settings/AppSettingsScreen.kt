@@ -20,14 +20,24 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -41,10 +51,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vitorpamplona.amethyst.commons.appupdate.ui.AppUpdateSettingsSection
@@ -54,13 +68,20 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.BooleanType
 import com.vitorpamplona.amethyst.commons.model.ChatLayoutType
+import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_COLORS_ENABLED
+import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_LEVEL_COLORS
+import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_LINE_GAP_DP
 import com.vitorpamplona.amethyst.commons.model.FeatureSetType
 import com.vitorpamplona.amethyst.commons.model.FontFamilyType
 import com.vitorpamplona.amethyst.commons.model.FontSizeType
+import com.vitorpamplona.amethyst.commons.model.MAX_THREAD_LINE_GAP_DP
+import com.vitorpamplona.amethyst.commons.model.MIN_THREAD_LINE_GAP_DP
 import com.vitorpamplona.amethyst.commons.model.NavigationLayoutType
 import com.vitorpamplona.amethyst.commons.model.NoteLayoutType
 import com.vitorpamplona.amethyst.commons.model.ThemeType
+import com.vitorpamplona.amethyst.commons.model.ThreadLevelColor
 import com.vitorpamplona.amethyst.commons.model.UiSettingsFlow
+import com.vitorpamplona.amethyst.commons.model.normalizeThreadLevelColors
 import com.vitorpamplona.amethyst.commons.model.resourceId
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.application_preferences
@@ -96,11 +117,20 @@ import com.vitorpamplona.amethyst.commons.resources.navigation_layout_tabs
 import com.vitorpamplona.amethyst.commons.resources.navigation_layout_windows
 import com.vitorpamplona.amethyst.commons.resources.note_layout
 import com.vitorpamplona.amethyst.commons.resources.note_layout_description
+import com.vitorpamplona.amethyst.commons.resources.reset_to_default
 import com.vitorpamplona.amethyst.commons.resources.settings_section_appearance
 import com.vitorpamplona.amethyst.commons.resources.settings_section_general
 import com.vitorpamplona.amethyst.commons.resources.settings_section_media
 import com.vitorpamplona.amethyst.commons.resources.theme
 import com.vitorpamplona.amethyst.commons.resources.theme_description
+import com.vitorpamplona.amethyst.commons.resources.thread_colors_enabled
+import com.vitorpamplona.amethyst.commons.resources.thread_colors_enabled_description
+import com.vitorpamplona.amethyst.commons.resources.thread_level_color_picker_title
+import com.vitorpamplona.amethyst.commons.resources.thread_level_colors
+import com.vitorpamplona.amethyst.commons.resources.thread_level_colors_description
+import com.vitorpamplona.amethyst.commons.resources.thread_level_swatch_description
+import com.vitorpamplona.amethyst.commons.resources.thread_line_gap
+import com.vitorpamplona.amethyst.commons.resources.thread_line_gap_description
 import com.vitorpamplona.amethyst.commons.resources.ui_feature_set_type_complete_short
 import com.vitorpamplona.amethyst.commons.resources.ui_feature_set_type_performance_short
 import com.vitorpamplona.amethyst.commons.resources.ui_feature_set_type_simplified_short
@@ -109,6 +139,10 @@ import com.vitorpamplona.amethyst.commons.resources.ui_style_description
 import com.vitorpamplona.amethyst.commons.resources.xwayland_rendering
 import com.vitorpamplona.amethyst.commons.resources.xwayland_rendering_description
 import com.vitorpamplona.amethyst.commons.resources.xwayland_rendering_restart
+import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
+import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.SpinnerSelectionDialog
 import com.vitorpamplona.amethyst.commons.ui.components.TitleExplainer
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
@@ -122,9 +156,15 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsBl
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsControlRow
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsDivider
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsSection
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsStepper
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonRow
+import com.vitorpamplona.amethyst.commons.ui.theme.contentColorOnAccent
+import com.vitorpamplona.amethyst.commons.ui.theme.isLight
+import com.vitorpamplona.amethyst.commons.ui.theme.replyBarColor
+import com.vitorpamplona.amethyst.commons.ui.theme.replyLevelStyle
 import com.vitorpamplona.amethyst.commons.ui.theme.toFontFamily
+import com.vitorpamplona.amethyst.commons.ui.thread.drawReplyLevel
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.toImmutableList
@@ -182,6 +222,12 @@ fun SettingsScreen(
             FontFamilyTile(sharedPrefs)
             SettingsDivider()
             FontSizeTile(sharedPrefs)
+            SettingsDivider()
+            ThreadColorsToggleTile(sharedPrefs)
+            SettingsDivider()
+            ThreadLineGapTile(sharedPrefs)
+            SettingsDivider()
+            ThreadLevelColorsTile(sharedPrefs)
         }
 
         SettingsSection(Res.string.settings_section_media) {
@@ -246,6 +292,242 @@ private fun BooleanSwitchTile(
         onClick = { toggle(!checked) },
     ) {
         Switch(checked = checked, onCheckedChange = toggle)
+    }
+}
+
+@Composable
+private fun ResetDefaultButton(
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val label = stringRes(Res.string.reset_to_default)
+    HoverTooltip(label) {
+        IconButton(
+            onClick = onClick,
+            enabled = enabled,
+        ) {
+            Icon(
+                symbol = MaterialSymbols.RestartAlt,
+                contentDescription = label,
+                modifier = Modifier.size(18.dp),
+                tint =
+                    if (enabled) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+                    },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ThreadColorsToggleTile(sharedPrefs: UiSettingsFlow) {
+    val enabled by sharedPrefs.threadColorsEnabled.collectAsState()
+    val toggle: (Boolean) -> Unit = { sharedPrefs.threadColorsEnabled.tryEmit(it) }
+
+    SettingsControlRow(
+        icon = MaterialSymbols.Forum,
+        title = stringRes(Res.string.thread_colors_enabled),
+        description = stringRes(Res.string.thread_colors_enabled_description),
+        onClick = { toggle(!enabled) },
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            ResetDefaultButton(enabled = enabled != DEFAULT_THREAD_COLORS_ENABLED) {
+                sharedPrefs.threadColorsEnabled.tryEmit(DEFAULT_THREAD_COLORS_ENABLED)
+            }
+            Switch(checked = enabled, onCheckedChange = toggle)
+        }
+    }
+}
+
+@Composable
+private fun ThreadLineGapTile(sharedPrefs: UiSettingsFlow) {
+    val gapDp by sharedPrefs.threadLineGapDp.collectAsState()
+    val colorsEnabled by sharedPrefs.threadColorsEnabled.collectAsState()
+    val rawColors by sharedPrefs.threadLevelColors.collectAsState()
+    val scheme = MaterialTheme.colorScheme
+    val previewStyle =
+        remember(scheme.isLight, colorsEnabled, gapDp, rawColors) {
+            scheme.replyLevelStyle(colorsEnabled, gapDp, normalizeThreadLevelColors(rawColors).toImmutableList())
+        }
+
+    SettingsBlockTile(
+        icon = MaterialSymbols.Tune,
+        title = stringRes(Res.string.thread_line_gap),
+        description = stringRes(Res.string.thread_line_gap_description),
+        headerTrailing = {
+            ResetDefaultButton(enabled = gapDp != DEFAULT_THREAD_LINE_GAP_DP) {
+                sharedPrefs.threadLineGapDp.tryEmit(DEFAULT_THREAD_LINE_GAP_DP)
+            }
+        },
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Box(
+                modifier =
+                    Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(scheme.background)
+                        .border(0.5.dp, scheme.outlineVariant, RoundedCornerShape(8.dp))
+                        .padding(horizontal = 6.dp, vertical = 4.dp),
+            ) {
+                Box(
+                    modifier =
+                        Modifier
+                            .height(22.dp)
+                            .drawReplyLevel(level = 7, style = previewStyle, isFocused = true),
+                )
+            }
+            SettingsStepper(
+                value = gapDp,
+                min = MIN_THREAD_LINE_GAP_DP,
+                max = MAX_THREAD_LINE_GAP_DP,
+                onValueChange = { sharedPrefs.threadLineGapDp.tryEmit(it.coerceIn(MIN_THREAD_LINE_GAP_DP, MAX_THREAD_LINE_GAP_DP)) },
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ThreadLevelColorsTile(sharedPrefs: UiSettingsFlow) {
+    val colorsEnabled by sharedPrefs.threadColorsEnabled.collectAsState()
+    val rawColors by sharedPrefs.threadLevelColors.collectAsState()
+    val levelColors = remember(rawColors) { normalizeThreadLevelColors(rawColors) }
+    val isLight = MaterialTheme.colorScheme.isLight
+    var editingIndex by remember { mutableStateOf<Int?>(null) }
+
+    SettingsBlockTile(
+        icon = MaterialSymbols.Circle,
+        title = stringRes(Res.string.thread_level_colors),
+        description = stringRes(Res.string.thread_level_colors_description),
+        headerTrailing = {
+            ResetDefaultButton(enabled = levelColors != DEFAULT_THREAD_LEVEL_COLORS) {
+                editingIndex = null
+                sharedPrefs.threadLevelColors.tryEmit(DEFAULT_THREAD_LEVEL_COLORS)
+            }
+        },
+    ) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            levelColors.forEachIndexed { index, currentColor ->
+                val depth = index + 1
+                val swatchColor = currentColor.replyBarColor(isLight).copy(alpha = 1f)
+                val isEditing = editingIndex == index
+                val a11yLabel = stringRes(Res.string.thread_level_swatch_description, depth, stringRes(currentColor.resourceId))
+
+                Box {
+                    ThreadColorCircle(
+                        size = 34.dp,
+                        color = if (colorsEnabled) swatchColor else swatchColor.copy(alpha = 0.4f),
+                        selected = isEditing,
+                        enabled = colorsEnabled,
+                        description = a11yLabel,
+                        onClick = { editingIndex = index },
+                    ) {
+                        Text(
+                            text = depth.toString(),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = contentColorOnAccent(swatchColor).copy(alpha = if (colorsEnabled) 1f else 0.5f),
+                        )
+                    }
+
+                    RoundedDropdownMenu(
+                        expanded = isEditing,
+                        onDismissRequest = { editingIndex = null },
+                    ) {
+                        RoundedMenuSection {
+                            Column(
+                                modifier = Modifier.padding(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    text = stringRes(Res.string.thread_level_color_picker_title, depth),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 4.dp),
+                                )
+                                ThreadLevelColor.entries.chunked(5).forEach { rowColors ->
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        rowColors.forEach { option ->
+                                            val optionColor = option.replyBarColor(isLight).copy(alpha = 1f)
+                                            val selected = option == currentColor
+                                            ThreadColorCircle(
+                                                size = 32.dp,
+                                                color = optionColor,
+                                                selected = selected,
+                                                enabled = true,
+                                                description = stringRes(option.resourceId),
+                                                onClick = {
+                                                    val updated = levelColors.toMutableList()
+                                                    updated[index] = option
+                                                    sharedPrefs.threadLevelColors.tryEmit(updated.toList())
+                                                    editingIndex = null
+                                                },
+                                            ) {
+                                                if (selected) {
+                                                    Icon(
+                                                        symbol = MaterialSymbols.Done,
+                                                        contentDescription = null,
+                                                        tint = contentColorOnAccent(optionColor),
+                                                        modifier = Modifier.size(18.dp),
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThreadColorCircle(
+    size: Dp,
+    color: Color,
+    selected: Boolean,
+    enabled: Boolean,
+    description: String,
+    onClick: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier =
+            Modifier
+                .size(size)
+                .clip(CircleShape)
+                .background(color)
+                .then(
+                    if (selected) {
+                        Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+                    } else {
+                        Modifier
+                    },
+                ).then(
+                    if (enabled) {
+                        Modifier.clickable(onClick = onClick)
+                    } else {
+                        Modifier
+                    },
+                ).semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
     }
 }
 
