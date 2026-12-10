@@ -20,7 +20,10 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.layouts
 
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -37,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -50,6 +54,9 @@ private val GrabWidth = 9.dp
  * the layout width of a plain divider, so the panes sit where they did, but it can be grabbed a few
  * dp to either side, over the panes' edges. [onDrag] gets each move in dp, positive to the right.
  * The line thickens and takes the accent color while hovered or dragged.
+ *
+ * When a pane stops the line at its limit, the pointer runs on past it; coming back, the line
+ * waits until the pointer is over the spot it grabbed again (see [splitterFollow]).
  */
 @Composable
 fun PaneSplitter(
@@ -75,13 +82,26 @@ fun PaneSplitter(
             }.horizontalResizeCursor()
             .hoverable(interaction)
             .pointerInput(Unit) {
-                detectHorizontalDragGestures(
-                    onDragStart = { dragging = true },
-                    onDragEnd = { dragging = false },
-                    onDragCancel = { dragging = false },
-                ) { change, dragAmount ->
-                    change.consume()
-                    currentOnDrag(dragAmount.toDp().value)
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    // Where on the strip the pointer took hold; the strip moves with the line, so
+                    // this stays the point the pointer has to be over for the line to follow it.
+                    val grabX = down.position.x
+                    val start =
+                        awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
+                            ?: return@awaitEachGesture
+                    dragging = true
+                    try {
+                        // The whole way since the press, so the line sits under the pointer from the start.
+                        currentOnDrag((start.position.x - grabX).toDp().value)
+                        horizontalDrag(start.id) { change ->
+                            val move = splitterFollow(change.position.x - grabX, change.positionChange().x)
+                            change.consume()
+                            if (move != 0f) currentOnDrag(move.toDp().value)
+                        }
+                    } finally {
+                        dragging = false
+                    }
                 }
             },
         contentAlignment = Alignment.Center,
@@ -91,6 +111,24 @@ fun PaneSplitter(
         } else {
             VerticalDivider(thickness = DividerThickness)
         }
+    }
+}
+
+/**
+ * How far to move the line for a pointer move of [moved] px that leaves the pointer [offset] px
+ * from the point it grabbed (positive: to the right of it). Moving away from that point, the line
+ * takes the whole move; heading back toward it, after a pane held the line at a limit while the
+ * pointer ran on, the line holds until the pointer reaches it and then moves only by the part past it.
+ */
+internal fun splitterFollow(
+    offset: Float,
+    moved: Float,
+): Float {
+    val before = offset - moved
+    return when {
+        moved < 0f && before > 0f -> minOf(0f, offset)
+        moved > 0f && before < 0f -> maxOf(0f, offset)
+        else -> moved
     }
 }
 
