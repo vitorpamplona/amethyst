@@ -237,7 +237,7 @@ private fun ToolBody(
     when (view) {
         is ToolView.Command -> {
             view.description?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText) }
-            CodeBlock("$ " + view.command)
+            CodeBlock("$ " + view.command, language = "bash")
             call.result?.takeIf { it.isNotBlank() }?.let { CodeBlock(it.take(RESULT_SHOWN), resultColor) }
         }
 
@@ -246,13 +246,19 @@ private fun ToolBody(
             call.result?.takeIf { call.isError }?.let { CodeBlock(it.take(RESULT_SHOWN), resultColor) }
         }
 
-        is ToolView.FileRead, is ToolView.Search, is ToolView.Web -> {
+        is ToolView.FileRead -> {
+            // The file's lines in its own language; an error (no such file) stays plain.
+            val language = if (call.isError) null else languageOfPath(view.path)
+            call.result?.takeIf { it.isNotBlank() }?.let { CodeBlock(it.take(RESULT_SHOWN), resultColor, language = language, numbered = true) }
+        }
+
+        is ToolView.Search, is ToolView.Web -> {
             call.result?.takeIf { it.isNotBlank() }?.let { CodeBlock(it.take(RESULT_SHOWN), resultColor) }
         }
 
         is ToolView.Raw, null -> {
             ToolSectionLabel(stringRes(Res.string.claude_code_tool_input))
-            CodeBlock(call.input)
+            CodeBlock(call.input, language = "json")
             call.result?.let {
                 ToolSectionLabel(stringRes(Res.string.claude_code_tool_output))
                 CodeBlock(it.take(RESULT_SHOWN), resultColor)
