@@ -20,7 +20,10 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.layouts
 
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -48,8 +51,14 @@ private val GrabWidth = 9.dp
 /**
  * The line between two side-by-side panes, which the user drags sideways to resize them. It takes
  * the layout width of a plain divider, so the panes sit where they did, but it can be grabbed a few
- * dp to either side, over the panes' edges. [onDrag] gets each move in dp, positive to the right.
- * The line thickens and takes the accent color while hovered or dragged.
+ * dp to either side, over the panes' edges. The line thickens and takes the accent color while
+ * hovered or dragged.
+ *
+ * [onDrag] gets how far, in dp and positive to the right, the pointer is from the spot it grabbed
+ * on the line as last laid out: the caller adds it to the width it last composed. That holds the
+ * line under the pointer even when several moves arrive before the next frame (each one just aims
+ * at the latest pointer), and when a pane stops the line at its limit while the pointer runs on,
+ * coming back leaves the pane at the limit until the pointer is over the line again.
  */
 @Composable
 fun PaneSplitter(
@@ -75,13 +84,25 @@ fun PaneSplitter(
             }.horizontalResizeCursor()
             .hoverable(interaction)
             .pointerInput(Unit) {
-                detectHorizontalDragGestures(
-                    onDragStart = { dragging = true },
-                    onDragEnd = { dragging = false },
-                    onDragCancel = { dragging = false },
-                ) { change, dragAmount ->
-                    change.consume()
-                    currentOnDrag(dragAmount.toDp().value)
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    // Where on the strip the pointer took hold; the strip moves with the line, so
+                    // this stays the point the pointer has to be over for the line to follow it.
+                    val grabX = down.position.x
+                    val start =
+                        awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
+                            ?: return@awaitEachGesture
+                    dragging = true
+                    try {
+                        currentOnDrag((start.position.x - grabX).toDp().value)
+                        horizontalDrag(start.id) { change ->
+                            change.consume()
+                            val offset = change.position.x - grabX
+                            if (offset != 0f) currentOnDrag(offset.toDp().value)
+                        }
+                    } finally {
+                        dragging = false
+                    }
                 }
             },
         contentAlignment = Alignment.Center,
