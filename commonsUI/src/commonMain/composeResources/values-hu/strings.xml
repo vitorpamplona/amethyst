@@ -10382,4 +10382,15 @@
         <item quantity="one">%1$d perce</item>
         <item quantity="other">%1$d perce</item>
     </plurals>
+    <string name="notification_filter_replies">Válaszok</string>
+    <string name="notification_filter_reposts">Megosztások</string>
+    <string name="notification_filter_reactions">Reakciók</string>
+    <string name="notification_filter_zaps">Zapek</string>
+    <string name="notification_filter_empty">Nincs egyező értesítés</string>
+    <string name="notification_filter_show_all">Összes megjelenítése</string>
+    <string name="notification_summary_toggle_chart">A 7 napos aktivitási diagram megjelenítése vagy elrejtése</string>
+    <string name="notification_summary_period_24h">24 ó</string>
+    <string name="notification_summary_period_7d">7 n</string>
+    <string name="notification_summary_period_24h_description">Elmúlt 24 óra</string>
+    <string name="notification_summary_period_7d_description">Elmúlt 7 nap</string>
 </resources>

@@ -3143,4 +3143,15 @@
         <item quantity="one">%1$d dakika önce</item>
         <item quantity="other">%1$d dakika önce</item>
     </plurals>
+    <string name="notification_filter_replies">Yanıtlar</string>
+    <string name="notification_filter_reposts">Yeniden Paylaşımlar</string>
+    <string name="notification_filter_reactions">Tepkiler</string>
+    <string name="notification_filter_zaps">Zapler</string>
+    <string name="notification_filter_empty">Eşleşen bildirim yok</string>
+    <string name="notification_filter_show_all">Tümünü göster</string>
+    <string name="notification_summary_toggle_chart">7 günlük etkinlik grafiğini göster veya gizle</string>
+    <string name="notification_summary_period_24h">24 sa</string>
+    <string name="notification_summary_period_7d">7 g</string>
+    <string name="notification_summary_period_24h_description">Son 24 saat</string>
+    <string name="notification_summary_period_7d_description">Son 7 gün</string>
 </resources>

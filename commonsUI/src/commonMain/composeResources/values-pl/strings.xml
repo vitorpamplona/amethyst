@@ -11178,4 +11178,15 @@
         <item quantity="many">%1$d minut temu</item>
         <item quantity="other">%1$d minuty temu</item>
     </plurals>
+    <string name="notification_filter_replies">Odpowiedzi</string>
+    <string name="notification_filter_reposts">Reposty</string>
+    <string name="notification_filter_reactions">Reakcje</string>
+    <string name="notification_filter_zaps">Zapy</string>
+    <string name="notification_filter_empty">Brak pasujących powiadomień</string>
+    <string name="notification_filter_show_all">Pokaż wszystkie</string>
+    <string name="notification_summary_toggle_chart">Pokaż lub ukryj wykres aktywności z 7 dni</string>
+    <string name="notification_summary_period_24h">24 h</string>
+    <string name="notification_summary_period_7d">7 dni</string>
+    <string name="notification_summary_period_24h_description">Ostatnie 24 godziny</string>
+    <string name="notification_summary_period_7d_description">Ostatnie 7 dni</string>
 </resources>

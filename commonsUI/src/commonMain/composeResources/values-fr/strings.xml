@@ -10382,4 +10382,15 @@
         <item quantity="one">il y a %1$d minute</item>
         <item quantity="other">il y a %1$d minutes</item>
     </plurals>
+    <string name="notification_filter_replies">Réponses</string>
+    <string name="notification_filter_reposts">Republications</string>
+    <string name="notification_filter_reactions">Réactions</string>
+    <string name="notification_filter_zaps">Zaps</string>
+    <string name="notification_filter_empty">Aucune notification correspondante</string>
+    <string name="notification_filter_show_all">Tout afficher</string>
+    <string name="notification_summary_toggle_chart">Afficher ou masquer le graphique d'activité sur 7 jours</string>
+    <string name="notification_summary_period_24h">24 h</string>
+    <string name="notification_summary_period_7d">7 j</string>
+    <string name="notification_summary_period_24h_description">Dernières 24 heures</string>
+    <string name="notification_summary_period_7d_description">7 derniers jours</string>
 </resources>

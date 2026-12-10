@@ -24,7 +24,7 @@ import com.vitorpamplona.amethyst.commons.feeds.Card
 import com.vitorpamplona.amethyst.commons.model.CombinedZap
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
-import com.vitorpamplona.amethyst.commons.model.deck.DeckLayout
+import com.vitorpamplona.amethyst.commons.model.dock.DockLayout
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
@@ -45,6 +45,7 @@ import kotlin.test.assertTrue
 
 class NotificationTypeFilterTest {
     private val pubKey = "a".repeat(64)
+    private val me = "b".repeat(64)
     private val targetId = "1".repeat(64)
 
     private fun noteOf(
@@ -97,7 +98,7 @@ class NotificationTypeFilterTest {
                 NoteCard(textNote("reply", 300, arrayOf(arrayOf("e", "parent", "", "reply")), listOf(parent))),
             )
 
-        val filtered = filterNotificationCards(cards, NotificationTypeFilter.ALL)
+        val filtered = filterNotificationCards(cards, NotificationTypeFilter.ALL, me)
         assertSame(cards, filtered)
     }
 
@@ -115,12 +116,28 @@ class NotificationTypeFilterTest {
 
         assertEquals(
             listOf("comment", "reply_e_only", "reply", "mention"),
-            filterNotificationCards(all, NotificationTypeFilter.REPLIES).map { it.id() },
+            filterNotificationCards(all, NotificationTypeFilter.REPLIES, me).map { it.id() },
         )
         assertEquals(
             listOf("onchain"),
-            filterNotificationCards(all, NotificationTypeFilter.ZAPS).map { it.id() },
+            filterNotificationCards(all, NotificationTypeFilter.ZAPS, me).map { it.id() },
         )
+    }
+
+    @Test
+    fun quoteOfMyNoteIsARepostNotAReply() {
+        // The summary bar counts a post quoting one of my notes as a repost; the filters must agree.
+        val myNoteId = "c".repeat(64)
+        LocalCache
+            .getOrCreateNote(myNoteId)
+            .loadEvent(TextNoteEvent(myNoteId, me, 50, emptyArray(), "mine", ""), LocalCache.getOrCreateUser(me), emptyList())
+
+        val quoteCard = NoteCard(noteOf("quote", TextNoteEvent("quote", pubKey, 300, arrayOf(arrayOf("e", myNoteId)), "look #[0]", "")))
+        val mentionCard = NoteCard(textNote("mention", 200, arrayOf(arrayOf("p", me))))
+        val all = persistentListOf<Card>(quoteCard, mentionCard)
+
+        assertEquals(listOf("mention"), filterNotificationCards(all, NotificationTypeFilter.REPLIES, me).map { it.id() })
+        assertEquals(listOf("quote"), filterNotificationCards(all, NotificationTypeFilter.REPOSTS, me).map { it.id() })
     }
 
     @Test
@@ -152,7 +169,7 @@ class NotificationTypeFilterTest {
 
         // Filtering to ZAPS slices cardA to only its zap (t=200), so ordering becomes:
         // userZap (450), cardB (400), userNutzap (300), cardA (200).
-        val zaps = filterNotificationCards(all, NotificationTypeFilter.ZAPS)
+        val zaps = filterNotificationCards(all, NotificationTypeFilter.ZAPS, me)
         assertEquals(listOf(450L, 400L, 300L, 200L), zaps.map { it.createdAt() })
         val slicedA = zaps.last() as MultiSetCard
         assertEquals(1, slicedA.zapEvents.size)
@@ -160,7 +177,7 @@ class NotificationTypeFilterTest {
         assertTrue(slicedA.boostEvents.isEmpty())
 
         // Filtering to REACTIONS keeps only cardA's likeEvents.
-        val reactions = filterNotificationCards(all, NotificationTypeFilter.REACTIONS)
+        val reactions = filterNotificationCards(all, NotificationTypeFilter.REACTIONS, me)
         assertEquals(1, reactions.size)
         val reactionCard = reactions.single() as MultiSetCard
         assertEquals(1, reactionCard.likeEvents.size)
@@ -168,7 +185,7 @@ class NotificationTypeFilterTest {
         assertTrue(reactionCard.zapEvents.isEmpty())
 
         // Filtering to REPOSTS keeps only cardA's boostEvents.
-        val reposts = filterNotificationCards(all, NotificationTypeFilter.REPOSTS)
+        val reposts = filterNotificationCards(all, NotificationTypeFilter.REPOSTS, me)
         assertEquals(1, reposts.size)
         val repostCard = reposts.single() as MultiSetCard
         assertEquals(1, repostCard.boostEvents.size)
@@ -177,21 +194,15 @@ class NotificationTypeFilterTest {
     }
 
     @Test
-    fun deckLayoutPersistsTypedNotificationColumnAndReadsLegacyJson() {
-        val layout =
-            DeckLayout()
-                .addColumn(Route.Notification(typeFilter = NotificationTypeFilter.ZAPS))
-                .addColumn(Route.Notification(typeFilter = NotificationTypeFilter.REPLIES))
+    fun pinnedNotificationColumnKeepsItsTypeAndReadsOlderJson() {
+        val route = Route.Notification(typeFilter = NotificationTypeFilter.ZAPS)
+        val encoded = DockLayout.encodeRoute(route)
+        assertEquals(route, DockLayout.decodeRoute(encoded))
 
-        val restored = assertNotNull(DeckLayout.fromJson(layout.toJson()))
-        assertEquals(layout, restored)
-
-        // Legacy persisted Route.Notification without typeFilter defaults to ALL.
-        val legacyJson = layout.toJson().replace(",\"typeFilter\":\"ZAPS\"", "")
-        val fromLegacy = assertNotNull(DeckLayout.fromJson(legacyJson))
-        assertEquals(
-            NotificationTypeFilter.ALL,
-            (fromLegacy.current.columns[1].root as Route.Notification).typeFilter,
-        )
+        // A notifications column pinned before typeFilter existed reads back as ALL.
+        val older = DockLayout.encodeRoute(Route.Notification())
+        assertTrue("typeFilter" !in older || "ALL" in older)
+        val legacy = assertNotNull(DockLayout.decodeRoute(encoded.replace(Regex(",?\"typeFilter\":\"ZAPS\""), "")) as? Route.Notification)
+        assertEquals(NotificationTypeFilter.ALL, legacy.typeFilter)
     }
 }

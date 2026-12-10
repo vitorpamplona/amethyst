@@ -2981,4 +2981,15 @@
     <plurals name="plan_usage_ago_minutes">
         <item quantity="other">%1$d분 전</item>
     </plurals>
+    <string name="notification_filter_replies">답글</string>
+    <string name="notification_filter_reposts">리포스트</string>
+    <string name="notification_filter_reactions">반응</string>
+    <string name="notification_filter_zaps">잽</string>
+    <string name="notification_filter_empty">일치하는 알림이 없습니다</string>
+    <string name="notification_filter_show_all">모두 보기</string>
+    <string name="notification_summary_toggle_chart">7일 활동 차트 표시 또는 숨기기</string>
+    <string name="notification_summary_period_24h">24시간</string>
+    <string name="notification_summary_period_7d">7일</string>
+    <string name="notification_summary_period_24h_description">지난 24시간</string>
+    <string name="notification_summary_period_7d_description">지난 7일</string>
 </resources>

@@ -3143,4 +3143,15 @@
         <item quantity="one">antaŭ %1$d minuto</item>
         <item quantity="other">antaŭ %1$d minutoj</item>
     </plurals>
+    <string name="notification_filter_replies">Respondoj</string>
+    <string name="notification_filter_reposts">Resendoj</string>
+    <string name="notification_filter_reactions">Reagoj</string>
+    <string name="notification_filter_zaps">Zapoj</string>
+    <string name="notification_filter_empty">Neniuj kongruaj sciigoj</string>
+    <string name="notification_filter_show_all">Montri ĉion</string>
+    <string name="notification_summary_toggle_chart">Montri aŭ kaŝi la 7-tagan aktivecan diagramon</string>
+    <string name="notification_summary_period_24h">24h</string>
+    <string name="notification_summary_period_7d">7t</string>
+    <string name="notification_summary_period_24h_description">Lastaj 24 horoj</string>
+    <string name="notification_summary_period_7d_description">Lastaj 7 tagoj</string>
 </resources>

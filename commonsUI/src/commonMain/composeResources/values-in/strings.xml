@@ -3073,4 +3073,15 @@
     <plurals name="plan_usage_ago_minutes">
         <item quantity="other">%1$d menit yang lalu</item>
     </plurals>
+    <string name="notification_filter_replies">Balasan</string>
+    <string name="notification_filter_reposts">Repost</string>
+    <string name="notification_filter_reactions">Reaksi</string>
+    <string name="notification_filter_zaps">Zap</string>
+    <string name="notification_filter_empty">Tidak ada notifikasi yang cocok</string>
+    <string name="notification_filter_show_all">Tampilkan semua</string>
+    <string name="notification_summary_toggle_chart">Tampilkan atau sembunyikan grafik aktivitas 7 hari</string>
+    <string name="notification_summary_period_24h">24j</string>
+    <string name="notification_summary_period_7d">7h</string>
+    <string name="notification_summary_period_24h_description">24 jam terakhir</string>
+    <string name="notification_summary_period_7d_description">7 hari terakhir</string>
 </resources>

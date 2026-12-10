@@ -3128,4 +3128,15 @@
         <item quantity="one">pirms %1$d minūtes</item>
         <item quantity="other">pirms %1$d minūtēm</item>
     </plurals>
+    <string name="notification_filter_replies">Atbildes</string>
+    <string name="notification_filter_reposts">Pārpublicējumi</string>
+    <string name="notification_filter_reactions">Reakcijas</string>
+    <string name="notification_filter_zaps">Zapi</string>
+    <string name="notification_filter_empty">Nav atbilstošu paziņojumu</string>
+    <string name="notification_filter_show_all">Rādīt visu</string>
+    <string name="notification_summary_toggle_chart">Rādīt vai paslēpt 7 dienu aktivitātes diagrammu</string>
+    <string name="notification_summary_period_24h">24 h</string>
+    <string name="notification_summary_period_7d">7 d</string>
+    <string name="notification_summary_period_24h_description">Pēdējās 24 stundas</string>
+    <string name="notification_summary_period_7d_description">Pēdējās 7 dienas</string>
 </resources>

@@ -9985,4 +9985,15 @@
     <plurals name="plan_usage_ago_minutes">
         <item quantity="other">%1$d分前</item>
     </plurals>
+    <string name="notification_filter_replies">リプライ</string>
+    <string name="notification_filter_reposts">リポスト</string>
+    <string name="notification_filter_reactions">リアクション</string>
+    <string name="notification_filter_zaps">ザップ</string>
+    <string name="notification_filter_empty">一致する通知はありません</string>
+    <string name="notification_filter_show_all">すべて表示</string>
+    <string name="notification_summary_toggle_chart">7日間のアクティビティグラフを表示/非表示</string>
+    <string name="notification_summary_period_24h">24時間</string>
+    <string name="notification_summary_period_7d">7日</string>
+    <string name="notification_summary_period_24h_description">過去24時間</string>
+    <string name="notification_summary_period_7d_description">過去7日間</string>
 </resources>

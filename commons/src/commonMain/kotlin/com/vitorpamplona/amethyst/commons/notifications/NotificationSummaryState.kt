@@ -33,6 +33,7 @@ import com.vitorpamplona.amethyst.commons.search.calendar.LocalClock
 import com.vitorpamplona.amethyst.commons.search.calendar.SearchDate
 import com.vitorpamplona.amethyst.commons.service.BundledInsert
 import com.vitorpamplona.amethyst.commons.util.showAmountInteger
+import com.vitorpamplona.amethyst.commons.util.showAmountIntegerWithZero
 import com.vitorpamplona.amethyst.commons.util.showCount
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip10Notes.BaseThreadedEvent
@@ -116,22 +117,22 @@ class NotificationSummaryState(
 
     val summaryReplyCount =
         combine(summaryPeriod, hourlyReplies, replies) { period, hourly, daily ->
-            showCount(sumCountForPeriod(period, hourly, daily))
+            showCount(sumCountForPeriod(period, hourly, daily)).ifEmpty { "0" }
         }.distinctUntilChanged()
 
     val summaryBoostCount =
         combine(summaryPeriod, hourlyBoosts, boosts) { period, hourly, daily ->
-            showCount(sumCountForPeriod(period, hourly, daily))
+            showCount(sumCountForPeriod(period, hourly, daily)).ifEmpty { "0" }
         }.distinctUntilChanged()
 
     val summaryReactionCount =
         combine(summaryPeriod, hourlyReactions, reactions) { period, hourly, daily ->
-            showCount(sumCountForPeriod(period, hourly, daily))
+            showCount(sumCountForPeriod(period, hourly, daily)).ifEmpty { "0" }
         }.distinctUntilChanged()
 
     val summaryZapAmount =
         combine(summaryPeriod, hourlyZaps, zaps) { period, hourly, daily ->
-            showAmountInteger(sumAmountForPeriod(period, hourly, daily))
+            showAmountIntegerWithZero(sumAmountForPeriod(period, hourly, daily))
         }.distinctUntilChanged()
 
     // Buckets are local calendar days, keyed yyyy-MM-dd. [days] is built once per pass: it reads
@@ -235,10 +236,7 @@ class NotificationSummaryState(
                     noteEvent is BaseThreadedEvent &&
                         currentUser in noteEvent.mentionKeys() &&
                         noteEvent.pubKey != currentUser -> {
-                        val isCitation =
-                            noteEvent.findCitations().any {
-                                LocalCache.getNoteIfExists(it)?.author?.pubkeyHex == currentUser
-                            }
+                        val isCitation = isQuoteOf(noteEvent, currentUser)
 
                         val netDate = formatDate(createdAt, days)
                         if (isCitation) {
@@ -380,10 +378,7 @@ class NotificationSummaryState(
                         noteEvent is BaseThreadedEvent &&
                             currentUser in noteEvent.mentionKeys() &&
                             noteEvent.pubKey != currentUser -> {
-                            val isCitation =
-                                noteEvent.findCitations().any {
-                                    LocalCache.getNoteIfExists(it)?.author?.pubkeyHex == currentUser
-                                }
+                            val isCitation = isQuoteOf(noteEvent, currentUser)
 
                             val netDate = formatDate(createdAt, days)
                             if (isCitation) {

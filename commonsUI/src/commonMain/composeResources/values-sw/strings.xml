@@ -3047,4 +3047,15 @@
         <item quantity="one">dakika %1$d iliyopita</item>
         <item quantity="other">dakika %1$d zilizopita</item>
     </plurals>
+    <string name="notification_filter_replies">Majibu</string>
+    <string name="notification_filter_reposts">Machapisho yaliyorudiwa</string>
+    <string name="notification_filter_reactions">Mwitikio</string>
+    <string name="notification_filter_zaps">Zaps</string>
+    <string name="notification_filter_empty">Hakuna arifa zinazolingana</string>
+    <string name="notification_filter_show_all">Onyesha zote</string>
+    <string name="notification_summary_toggle_chart">Onyesha au ficha chati ya shughuli za siku 7</string>
+    <string name="notification_summary_period_24h">Saa 24</string>
+    <string name="notification_summary_period_7d">Siku 7</string>
+    <string name="notification_summary_period_24h_description">Saa 24 zilizopita</string>
+    <string name="notification_summary_period_7d_description">Siku 7 zilizopita</string>
 </resources>

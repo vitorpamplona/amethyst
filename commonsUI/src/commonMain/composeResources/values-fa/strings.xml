@@ -3143,4 +3143,15 @@
         <item quantity="one">%1$d دقیقه پیش</item>
         <item quantity="other">%1$d دقیقه پیش</item>
     </plurals>
+    <string name="notification_filter_replies">پاسخ‌ها</string>
+    <string name="notification_filter_reposts">بازنشرها</string>
+    <string name="notification_filter_reactions">واکنش‌ها</string>
+    <string name="notification_filter_zaps">زپ</string>
+    <string name="notification_filter_empty">اعلان مطابقی وجود ندارد</string>
+    <string name="notification_filter_show_all">نمایش همه</string>
+    <string name="notification_summary_toggle_chart">نمایش یا پنهان کردن نمودار فعالیت ۷ روزه</string>
+    <string name="notification_summary_period_24h">۲۴س</string>
+    <string name="notification_summary_period_7d">۷ر</string>
+    <string name="notification_summary_period_24h_description">۲۴ ساعت گذشته</string>
+    <string name="notification_summary_period_7d_description">۷ روز گذشته</string>
 </resources>

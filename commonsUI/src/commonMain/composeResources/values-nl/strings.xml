@@ -10382,4 +10382,15 @@
         <item quantity="one">%1$d minuut geleden</item>
         <item quantity="other">%1$d minuten geleden</item>
     </plurals>
+    <string name="notification_filter_replies">Antwoorden</string>
+    <string name="notification_filter_reposts">Reposts</string>
+    <string name="notification_filter_reactions">Reacties</string>
+    <string name="notification_filter_zaps">Zaps</string>
+    <string name="notification_filter_empty">Geen overeenkomende meldingen</string>
+    <string name="notification_filter_show_all">Alles tonen</string>
+    <string name="notification_summary_toggle_chart">Activiteitsgrafiek van 7 dagen tonen of verbergen</string>
+    <string name="notification_summary_period_24h">24 u</string>
+    <string name="notification_summary_period_7d">7 d</string>
+    <string name="notification_summary_period_24h_description">Afgelopen 24 uur</string>
+    <string name="notification_summary_period_7d_description">Afgelopen 7 dagen</string>
 </resources>

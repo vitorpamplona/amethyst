@@ -24,6 +24,10 @@ import androidx.compose.runtime.Immutable
 import com.vitorpamplona.amethyst.commons.feeds.Card
 import com.vitorpamplona.amethyst.commons.feeds.NotificationFeedOrderCard
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip10Notes.BaseThreadedEvent
 import com.vitorpamplona.quartz.nipB1Bolt12Zaps.zap.Bolt12ZapEvent
 import com.vitorpamplona.quartz.nipBCOnchainZaps.zap.OnchainZapEvent
 import kotlinx.collections.immutable.ImmutableList
@@ -56,22 +60,26 @@ enum class NotificationTypeFilter {
 fun filterNotificationCards(
     cards: ImmutableList<Card>,
     filter: NotificationTypeFilter,
+    user: HexKey,
 ): ImmutableList<Card> {
     if (filter == NotificationTypeFilter.ALL) return cards
     return cards
-        .mapNotNull { it.filterByType(filter) }
+        .mapNotNull { it.filterByType(filter, user) }
         .sortedWith(NotificationFeedOrderCard)
         .toImmutableList()
 }
 
-internal fun Card.filterByType(filter: NotificationTypeFilter): Card? =
+internal fun Card.filterByType(
+    filter: NotificationTypeFilter,
+    user: HexKey,
+): Card? =
     when (filter) {
         NotificationTypeFilter.ALL -> {
             this
         }
 
         NotificationTypeFilter.REPLIES -> {
-            if (this is NoteCard && !isZapNote(note)) this else null
+            if (this is NoteCard && !isZapNote(note) && !isQuoteOf(note.event, user)) this else null
         }
 
         NotificationTypeFilter.REPOSTS -> {
@@ -96,6 +104,10 @@ internal fun Card.filterByType(filter: NotificationTypeFilter): Card? =
                             )
                         }
                     }
+                }
+
+                is NoteCard -> {
+                    if (isQuoteOf(note.event, user)) this else null
                 }
 
                 else -> {
@@ -179,3 +191,14 @@ internal fun isZapNote(note: Note): Boolean {
     val event = note.event
     return event is OnchainZapEvent || event is Bolt12ZapEvent
 }
+
+/**
+ * A post that quotes one of [user]'s notes. The summary counts it with the reposts, not the replies,
+ * so the Reposts filter shows it and the Replies filter doesn't.
+ */
+fun isQuoteOf(
+    event: Event?,
+    user: HexKey,
+): Boolean =
+    event is BaseThreadedEvent &&
+        event.findCitations().any { LocalCache.getNoteIfExists(it)?.author?.pubkeyHex == user }

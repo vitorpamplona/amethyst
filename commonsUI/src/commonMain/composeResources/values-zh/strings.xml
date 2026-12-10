@@ -10022,4 +10022,15 @@
     <plurals name="plan_usage_ago_minutes">
         <item quantity="other">%1$d 分钟前</item>
     </plurals>
+    <string name="notification_filter_replies">回复</string>
+    <string name="notification_filter_reposts">转发</string>
+    <string name="notification_filter_reactions">回应</string>
+    <string name="notification_filter_zaps">打闪</string>
+    <string name="notification_filter_empty">没有匹配的通知</string>
+    <string name="notification_filter_show_all">全部显示</string>
+    <string name="notification_summary_toggle_chart">显示或隐藏 7 天活动图表</string>
+    <string name="notification_summary_period_24h">24小时</string>
+    <string name="notification_summary_period_7d">7天</string>
+    <string name="notification_summary_period_24h_description">过去 24 小时</string>
+    <string name="notification_summary_period_7d_description">过去 7 天</string>
 </resources>

@@ -3000,4 +3000,15 @@
     <plurals name="plan_usage_ago_minutes">
         <item quantity="other">%1$d 分鐘前</item>
     </plurals>
+    <string name="notification_filter_replies">回覆</string>
+    <string name="notification_filter_reposts">轉貼</string>
+    <string name="notification_filter_reactions">回應</string>
+    <string name="notification_filter_zaps">打閃</string>
+    <string name="notification_filter_empty">沒有符合的通知</string>
+    <string name="notification_filter_show_all">全部顯示</string>
+    <string name="notification_summary_toggle_chart">顯示或隱藏 7 天活動圖表</string>
+    <string name="notification_summary_period_24h">24小時</string>
+    <string name="notification_summary_period_7d">7天</string>
+    <string name="notification_summary_period_24h_description">過去 24 小時</string>
+    <string name="notification_summary_period_7d_description">過去 7 天</string>
 </resources>

@@ -47,6 +47,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -108,6 +109,8 @@ import com.vitorpamplona.amethyst.commons.ui.theme.StdVertSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.imageModifier
 import com.vitorpamplona.amethyst.commons.util.logTime
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -292,7 +295,17 @@ private fun FeedLoaded(
 ) {
     val items by loaded.feed.collectAsStateWithLifecycle()
     val openPolls by polls.flow.collectAsStateWithLifecycle()
-    val displayedCards = remember(items.list, typeFilter) { filterNotificationCards(items.list, typeFilter) }
+    // A type filter slices grouped cards and looks up quoted notes, so it runs off the main thread.
+    // Until the slice for the current filter is ready, the list shows nothing rather than the old one.
+    val user = accountViewModel.account.signer.pubKey
+    val filtered by produceState<Pair<NotificationTypeFilter, ImmutableList<Card>>?>(null, items.list, typeFilter, user) {
+        if (typeFilter != NotificationTypeFilter.ALL) {
+            value = typeFilter to withContext(Dispatchers.Default) { filterNotificationCards(items.list, typeFilter, user) }
+        }
+    }
+    val currentSlice = filtered?.takeIf { it.first == typeFilter }?.second
+    val filterPending = typeFilter != NotificationTypeFilter.ALL && currentSlice == null
+    val displayedCards = if (typeFilter == NotificationTypeFilter.ALL) items.list else currentSlice ?: persistentListOf()
     val showOpenPolls = typeFilter == NotificationTypeFilter.ALL && openPolls.isNotEmpty()
 
     // Switching the active type filter returns to the top of the filtered slice so the user
@@ -409,7 +422,7 @@ private fun FeedLoaded(
             }
         }
 
-        if (displayedCards.isEmpty() && typeFilter != NotificationTypeFilter.ALL) {
+        if (displayedCards.isEmpty() && typeFilter != NotificationTypeFilter.ALL && !filterPending) {
             item(key = "filtered-empty") {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 48.dp),

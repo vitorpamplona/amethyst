@@ -3054,4 +3054,15 @@
         <item quantity="one">%1$d daqiqa oldin</item>
         <item quantity="other">%1$d daqiqa oldin</item>
     </plurals>
+    <string name="notification_filter_replies">Javoblar</string>
+    <string name="notification_filter_reposts">Qayta ulashishlar</string>
+    <string name="notification_filter_reactions">Reaktsiyalar</string>
+    <string name="notification_filter_zaps">Zeplar</string>
+    <string name="notification_filter_empty">Mos bildirishnomalar yo'q</string>
+    <string name="notification_filter_show_all">Hammasini ko'rsatish</string>
+    <string name="notification_summary_toggle_chart">7 kunlik faollik grafigini ko'rsatish yoki yashirish</string>
+    <string name="notification_summary_period_24h">24 s</string>
+    <string name="notification_summary_period_7d">7 k</string>
+    <string name="notification_summary_period_24h_description">So'nggi 24 soat</string>
+    <string name="notification_summary_period_7d_description">So'nggi 7 kun</string>
 </resources>
