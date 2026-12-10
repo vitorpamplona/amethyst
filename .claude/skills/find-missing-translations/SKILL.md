@@ -307,3 +307,12 @@ repo:
    print(dict(collections.Counter(x.get('level','warning') for x in r)))
    [print('ERROR',x['ruleId'],x['locations'][0]['physicalLocation']['artifactLocation']['uri']) for x in r if x.get('level')=='error']"
    ```
+
+## 6. Final report: say what kind of files the branch changed
+
+End the report by saying whether the branch changed **only locale `strings.xml` files** or **code
+as well**, and name the non-string files: a plural fix touches the English source and its call
+sites, a key move runs `migrate.py`, a fix may touch a Kotlin file. Back it with
+`git diff --stat <base>..HEAD`. A strings-only branch needs a translation review; one with code
+needs a code review and an app run (AGENTS.md "Run the app before calling a UI change done").
+Say this even when the answer is "strings only".
