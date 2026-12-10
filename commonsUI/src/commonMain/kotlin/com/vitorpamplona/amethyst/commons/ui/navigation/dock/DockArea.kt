@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.navigation.dock
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
@@ -30,14 +31,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +51,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isShiftPressed
@@ -124,7 +130,38 @@ internal fun DockColumns(
         }
         onDispose { controller.columnScrolledAway = { false } }
     }
-    Row(Modifier.width(viewport.dp).fillMaxHeight().horizontalScroll(scroll)) {
+    val scrolledPast by remember(scroll) { derivedStateOf { scroll.value > 0 } }
+    Box(Modifier.width(viewport.dp).fillMaxHeight()) {
+        DockColumnRow(controller, view, widths, scroll, starts, ends, accountViewModel, panelNav)
+        // Scrolled, the first column's own line has gone with it: without this one the clipped
+        // column reads as sliding under the main screen. The shade says there is more to the left.
+        if (scrolledPast) {
+            Box(
+                Modifier
+                    .width(DockScrollShade)
+                    .fillMaxHeight()
+                    .background(Brush.horizontalGradient(listOf(MaterialTheme.colorScheme.scrim.copy(alpha = 0.12f), Color.Transparent))),
+            )
+            VerticalDivider(thickness = DividerThickness)
+        }
+    }
+}
+
+/** How far the shade at the dock's scrolled edge reaches into the columns. */
+private val DockScrollShade = 8.dp
+
+@Composable
+private fun DockColumnRow(
+    controller: DockController,
+    view: DockView,
+    widths: List<Float>,
+    scroll: ScrollState,
+    starts: MutableMap<Int, Int>,
+    ends: MutableMap<Int, Int>,
+    accountViewModel: AccountViewModel,
+    panelNav: INav,
+) {
+    Row(Modifier.fillMaxSize().horizontalScroll(scroll)) {
         view.columns.forEachIndexed { i, column ->
             val width = widths.getOrNull(i) ?: return@forEachIndexed
             val currentWidth by rememberUpdatedState(width)
