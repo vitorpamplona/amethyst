@@ -246,7 +246,7 @@ data class OnlineSession(
     val modifiedAt: Long = TimeUtils.nowMillis(),
 ) {
     fun info(): AgentSessionInfo {
-        val prompts = messages.filter { it.str("role") == "user" }.mapNotNull { it.str("content") }
+        val prompts = messages.filter { it.str("role") == "user" }.mapNotNull { it.str(PROMPT_TEXT) ?: it.str("content") }
         return AgentSessionInfo(
             sessionId = id,
             title =
@@ -270,9 +270,13 @@ data class OnlineSession(
         messages.mapIndexedNotNull { index, message ->
             val uuid = "$id-$index"
             when (message.str("role")) {
-                "user" -> TranscriptEntry(uuid, TranscriptEntry.Role.USER, listOf(ContentBlock.Text(message.str("content") ?: PICTURES_SAVED)), null, null)
+                // A prompt that had pictures shows what the user wrote; the English line about them is for the model.
+                "user" -> TranscriptEntry(uuid, TranscriptEntry.Role.USER, listOf(ContentBlock.Text(message.str(PROMPT_TEXT) ?: message.str("content") ?: PICTURES_SAVED)), null, null)
+
                 "assistant" -> TranscriptEntry(uuid, TranscriptEntry.Role.ASSISTANT, assistantBlocks(message), null, model)
+
                 "tool" -> TranscriptEntry(uuid, TranscriptEntry.Role.USER, listOf(ContentBlock.ToolResult(message.str("tool_call_id").orEmpty(), message.str("content").orEmpty(), message.str("is_error") == "true")), null, null)
+
                 else -> null
             }
         }
@@ -351,20 +355,33 @@ class OnlineSessionStore(
             val file = dir / (session.id + SUFFIX)
             val temp = dir / (session.id + SUFFIX + ".tmp")
             fs.write(temp) { writeUtf8(body.toString()) }
-            // Replaces the old file in one step, so a crash never leaves half a session.
-            fs.atomicMove(temp, file)
+            // Replaces the old file in one step, so a crash never leaves half a session. Where the
+            // move can't replace it (Windows, with the file held open), it's written in place.
+            try {
+                fs.atomicMove(temp, file)
+            } catch (e: IOException) {
+                Log.w(TAG, "Could not move the session into place; writing it directly", e)
+                fs.write(file) { writeUtf8(body.toString()) }
+                fs.delete(temp)
+            }
         }
 
     fun delete(id: String): Boolean {
         if (!SAFE_ID.matches(id)) return false
         val file = dir / (id + SUFFIX)
         if (!fs.exists(file)) return false
-        fs.delete(file)
-        return true
+        return try {
+            fs.delete(file)
+            true
+        } catch (e: IOException) {
+            Log.w(TAG, "Could not delete the session $id", e)
+            false
+        }
     }
 
     companion object {
         private const val SUFFIX = ".json"
+        private const val TAG = "OnlineSessionStore"
         private val SAFE_ID = Regex("^[A-Za-z0-9-]{1,64}$")
     }
 }
@@ -493,6 +510,9 @@ class OnlineAgentConnection(
             if (ended.compareAndSet(false, true)) out.trySend(AgentEvent.TurnEnded(interrupted = true, failure = null))
             throw e
         } catch (e: IOException) {
+            // An endpoint that refused a picture (a text-only model) would refuse every later
+            // request that still carried it: keep only the line that says where it was.
+            update { it.copy(messages = it.messages.map(::withoutPictures)) }
             lastError = e.message.orEmpty()
             out.send(AgentEvent.TurnEnded(interrupted = false, failure = e.message ?: "The AI provider couldn't be reached."))
         }
@@ -717,8 +737,9 @@ internal fun answered(messages: List<JsonObject>): List<JsonObject> {
             }
 
             // A tool's pictures sit between its result and the next call; they don't close the calls.
+            // The user's own prompt (with pictures or not) does.
             "user" -> {
-                if (PICTURES !in message) closePending()
+                if (PICTURES !in message || PROMPT_TEXT in message) closePending()
                 out += message
             }
 
@@ -738,7 +759,7 @@ internal fun answered(messages: List<JsonObject>): List<JsonObject> {
 private const val STOPPED_CALL = "The user stopped this call before it ran."
 
 /** A saved message as the endpoint takes it: the app's own marks stay home. */
-internal fun wireMessage(message: JsonObject): JsonObject = if ("is_error" in message || PICTURES in message) JsonObject(message - "is_error" - PICTURES - PROMPT_TEXT) else message
+internal fun wireMessage(message: JsonObject): JsonObject = if ("is_error" in message || PICTURES in message || PROMPT_TEXT in message) JsonObject(message - "is_error" - PICTURES - PROMPT_TEXT) else message
 
 /** Marks the user message that carries a tool's pictures: saved without them, shown as a note. */
 private const val PICTURES = "app_pictures"
@@ -823,6 +844,7 @@ internal fun withoutPictures(message: JsonObject): JsonObject =
             if (prompt != null) {
                 val count = (message["content"] as? JsonArray)?.count { (it as? JsonObject)?.get("type")?.let { t -> (t as? JsonPrimitive)?.contentOrNull } == "image_url" } ?: 0
                 put("content", promptSaved(prompt, count))
+                put(PROMPT_TEXT, prompt)
             } else {
                 put("content", PICTURES_SAVED)
             }

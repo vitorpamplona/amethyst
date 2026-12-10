@@ -24,6 +24,8 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngineBase
 import io.ktor.client.engine.HttpClientEngineCapability
 import io.ktor.client.engine.HttpClientEngineConfig
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.HttpTimeoutCapability
 import io.ktor.client.plugins.websocket.WebSocketCapability
 import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.request.HttpRequestData
@@ -46,12 +48,15 @@ fun torUnavailableClient(): HttpClient =
     HttpClient(TorUnavailableEngine()) {
         // So a relay socket's upgrade reaches the engine and fails with the same reason.
         install(WebSockets)
+        install(HttpTimeout)
     }
 
 private class TorUnavailableEngine : HttpClientEngineBase("tor-unavailable") {
     override val config = HttpClientEngineConfig()
 
-    override val supportedCapabilities: Set<HttpClientEngineCapability<*>> = setOf(WebSocketCapability)
+    // HttpTimeout too: a request that sets a timeout (the assistant's completions) must still reach
+    // execute and fail with the Tor reason, not with "engine doesn't support HttpTimeoutCapability".
+    override val supportedCapabilities: Set<HttpClientEngineCapability<*>> = setOf(WebSocketCapability, HttpTimeoutCapability)
 
     @InternalAPI
     override suspend fun execute(data: HttpRequestData): HttpResponseData = throw TorUnavailableException(data.url.toString())

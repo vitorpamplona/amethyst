@@ -131,6 +131,7 @@ import com.vitorpamplona.quartz.nip72ModCommunities.definition.CommunityDefiniti
 import com.vitorpamplona.quartz.nip85TrustedAssertions.users.UserAssertionEvent
 import com.vitorpamplona.quartz.nip89AppHandlers.definition.AppDefinitionEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
+import com.vitorpamplona.quartz.utils.toLongValue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -811,7 +812,7 @@ class ReadingToolServer(
     ): Zap? {
         // The profile's zap tab's reading of who paid: both directions are the user's own zaps, so a private one is opened.
         val paid = zapSenderOf(event, account, canDecrypt = true) ?: return null
-        val sats = paid.amount.toLong()
+        val sats = paid.amount.toLongValue()
         if (event !is ZapReceiptEvent) return Zap(paid.sender, sats, event.createdAt, null, paid.message, isPrivate = false)
         val counterpart = if (received) paid.sender else event.zappedAuthor().firstOrNull() ?: return null
         if (!received && paid.sender != account.signer.pubKey) return null

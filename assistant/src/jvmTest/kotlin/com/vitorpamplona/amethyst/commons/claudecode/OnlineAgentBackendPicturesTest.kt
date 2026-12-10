@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.claudecode
 
+import com.vitorpamplona.agents.ContentBlock
 import com.vitorpamplona.agents.ImageInput
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -64,6 +65,44 @@ class OnlineAgentBackendPicturesTest {
         val message = promptMessage("", listOf(picture, picture))
         assertEquals(2, (message["content"] as JsonArray).size)
         assertEquals("[The user attached 2 pictures here; they aren't kept.]", (withoutPictures(message)["content"] as JsonPrimitive).content)
+    }
+
+    private fun message(vararg pairs: Pair<String, Any>) =
+        JsonObject(
+            pairs.associate { (k, v) ->
+                k to
+                    when (v) {
+                        is String -> JsonPrimitive(v)
+                        is JsonArray -> v
+                        else -> error("unexpected $v")
+                    }
+            },
+        )
+
+    @Test
+    fun aPicturePromptAnswersTheCallsTheUserStopped() {
+        // The model asked for c1, the user stopped it, then sent a prompt with a picture.
+        val call = JsonObject(mapOf("id" to JsonPrimitive("c1"), "type" to JsonPrimitive("function")))
+        val history =
+            listOf(
+                message("role" to "user", "content" to "find my last note"),
+                message("role" to "assistant", "content" to "", "tool_calls" to JsonArray(listOf(call))),
+                promptMessage("what about this?", listOf(picture)),
+            )
+        val roles = answered(history).map { (it["role"] as JsonPrimitive).content }
+        // The stopped call's answer comes right after the call, before the new prompt.
+        assertEquals(listOf("user", "assistant", "tool", "user"), roles)
+    }
+
+    @Test
+    fun aRestoredPromptShowsWhatTheUserWrote() {
+        val saved = withoutPictures(promptMessage("What is this?", listOf(picture)))
+        val restored = OnlineSession("s", null, "/", 0, null, listOf(saved)).transcript().single()
+        assertEquals("What is this?", (restored.content.single() as ContentBlock.Text).text)
+        // The model still reads the line about the picture, and none of the app's marks.
+        val wire = wireMessage(saved)
+        assertEquals(setOf("role", "content"), wire.keys)
+        assertTrue((wire["content"] as JsonPrimitive).content.endsWith("[The user attached a picture here; it isn't kept.]"))
     }
 
     @Test

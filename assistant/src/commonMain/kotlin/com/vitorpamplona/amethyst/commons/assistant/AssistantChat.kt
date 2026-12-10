@@ -171,7 +171,7 @@ class AssistantChat(
                 val history =
                     withContext(Dispatchers.IO) {
                         try {
-                            chosen.listSessions(folder.path).firstOrNull()?.let { info -> info.sessionId to chosen.transcript(info.sessionId) }
+                            chosen.listSessions(folder.filePath).firstOrNull()?.let { info -> info.sessionId to chosen.transcript(info.sessionId) }
                         } catch (e: IOException) {
                             Log.w(TAG, "Could not read the assistant's last conversation", e)
                             null

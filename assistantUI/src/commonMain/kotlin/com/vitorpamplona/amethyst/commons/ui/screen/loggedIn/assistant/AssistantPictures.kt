@@ -30,6 +30,8 @@ import com.vitorpamplona.amethyst.commons.service.uploads.lastPathSegmentOrNull
 import com.vitorpamplona.amethyst.commons.service.uploads.refineMediaType
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.io.encoding.Base64
 
 private const val TAG = "AssistantPictures"
@@ -59,7 +61,12 @@ sealed interface AssistantPicture {
  * platform's stripper runs on them, and a picture that keeps its location anyway is refused. The
  * stripper may flatten an animated picture; the endpoints read one frame of it anyway.
  */
-suspend fun MediaUploader.assistantPicture(picked: SelectedMedia): AssistantPicture {
+suspend fun MediaUploader.assistantPicture(picked: SelectedMedia): AssistantPicture =
+    // Off the main thread: the composer calls this from a click, and the scan and the Base64 of a
+    // few MB would stall frames.
+    withContext(Dispatchers.Default) { prepare(picked) }
+
+private suspend fun MediaUploader.prepare(picked: SelectedMedia): AssistantPicture {
     // An animated WebP says image/webp like a photo: only its header tells.
     val media = refineMediaType(picked)
     val temporary = mutableListOf<MediaUri>()
@@ -78,7 +85,7 @@ suspend fun MediaUploader.assistantPicture(picked: SelectedMedia): AssistantPict
         shrunk?.let(temporary::add)
         var source = shrunk ?: media.uri
         var bytes = readPicture(source) ?: return AssistantPicture.Unreadable
-        if (carriesLocation(bytes)) {
+        if (locatedOrUnknown(bytes)) {
             val stripped = attempt("strip") { stripMetadata(source, pictureType(bytes)) }
             if (stripped != null && stripped != source) {
                 temporary += stripped
@@ -86,13 +93,22 @@ suspend fun MediaUploader.assistantPicture(picked: SelectedMedia): AssistantPict
                 bytes = readPicture(source) ?: return AssistantPicture.Unreadable
             }
         }
-        if (carriesLocation(bytes)) return AssistantPicture.KeepsLocation
+        if (locatedOrUnknown(bytes)) return AssistantPicture.KeepsLocation
         val type = pictureType(bytes) ?: return AssistantPicture.Unreadable
         return AssistantPicture.Ready(ImageInput(media.uri.lastPathSegmentOrNull() ?: "picture", type, Base64.Default.encode(bytes)))
     } finally {
         temporary.forEach { discardTempFile(it) }
     }
 }
+
+/** [carriesLocation], failing closed: metadata it can't parse counts as a location. */
+private fun locatedOrUnknown(bytes: ByteArray): Boolean =
+    try {
+        carriesLocation(bytes)
+    } catch (e: Exception) {
+        Log.w(TAG, "Could not read a picture's metadata", e)
+        true
+    }
 
 /** The whole file, or null when it can't be read or is past [ImageInput.MAX_BYTES]. */
 private suspend fun MediaUploader.readPicture(uri: MediaUri): ByteArray? = readRange(uri, 0, ImageInput.MAX_BYTES + 1)?.takeIf { it.size <= ImageInput.MAX_BYTES }

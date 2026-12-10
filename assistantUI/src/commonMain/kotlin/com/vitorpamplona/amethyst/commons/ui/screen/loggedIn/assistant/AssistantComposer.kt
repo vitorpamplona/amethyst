@@ -36,8 +36,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -150,6 +150,7 @@ class AssistantComposerState(
         preparing = true
         problem = null
         try {
+            val text = message.text.toString()
             val picked = pictures.toList()
             val prepared = picked.map { uploader.assistantPicture(it) }
             problem =
@@ -159,9 +160,12 @@ class AssistantComposerState(
                     else -> null
                 }
             if (problem != null) return
-            onSend(message.text.toString(), prepared.map { (it as AssistantPicture.Ready).image }, picked.map { it.uri.toString() })
-            message.clearText()
-            pictures.clear()
+            onSend(text, prepared.map { (it as AssistantPicture.Ready).image }, picked.map { it.uri.toString() })
+            // Only what went: a picture pasted, or words added after it, while these were prepared stay.
+            // A draft edited inside what went is left whole, for the user to see.
+            pictures.removeAll(picked)
+            val now = message.text.toString()
+            if (now.startsWith(text)) message.setTextAndPlaceCursorAtEnd(now.substring(text.length).trimStart())
             userSuggestions.reset()
         } finally {
             preparing = false

@@ -53,6 +53,7 @@ import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip23LongContent.LongFormContentEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
+import com.vitorpamplona.quartz.utils.toLongValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -196,7 +197,7 @@ class AccountToolServer(
             PAY -> {
                 val invoice = arguments.string("invoice").orEmpty()
                 val sats = runCatching { LnInvoiceUtil.getAmountInSats(invoice) }.getOrNull()
-                cardOf(phrase(CardKey.PAY_INVOICE, satsCard(sats?.toLong())))
+                cardOf(phrase(CardKey.PAY_INVOICE, satsCard(sats?.toLongValue())))
             }
 
             SYNC -> {

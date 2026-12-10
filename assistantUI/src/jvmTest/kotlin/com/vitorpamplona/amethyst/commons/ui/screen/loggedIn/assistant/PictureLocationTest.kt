@@ -128,5 +128,22 @@ class PictureLocationTest {
         for (size in gps.indices) carriesLocation(gps.copyOf(size))
         val lying = tiff(listOf(0x0112)).copyOf().also { it[8] = 0x7F }
         assertFalse(carriesLocation(jpeg(lying)))
+        // An IFD0 offset near Int.MAX_VALUE: added to the block's start it would wrap negative.
+        val huge =
+            tiff(listOf(0x0112)).copyOf().also {
+                it[4] = 0xF8.toByte()
+                it[5] = 0xFF.toByte()
+                it[6] = 0xFF.toByte()
+                it[7] = 0x7F
+            }
+        assertFalse(carriesLocation(jpeg(huge)))
+        // The same for the GPS pointer.
+        val gpsPointer = tiff(listOf(0x0112), position)
+        val at = 8 + 2 + 2 * 12 - 4 // the second entry's value: the GPS IFD's offset
+        gpsPointer[at] = 0xF8.toByte()
+        gpsPointer[at + 1] = 0xFF.toByte()
+        gpsPointer[at + 2] = 0xFF.toByte()
+        gpsPointer[at + 3] = 0x7F
+        assertFalse(carriesLocation(jpeg(gpsPointer)))
     }
 }

@@ -139,8 +139,9 @@ private fun hasGpsTags(
     fun u32(at: Int) = if (little) le32(b, at) else be32(b, at)
 
     fun entries(ifd: Int): IntProgression? {
+        // Checked before adding: a huge offset would wrap base + ifd round to a negative index.
+        if (ifd < 0 || ifd > end - base - 2) return null
         val at = base + ifd
-        if (ifd < 0 || at + 2 > end) return null
         val count = u16(at)
         val last = at + 2 + count * 12
         return if (last > end) null else (at + 2) until last step 12
