@@ -23,7 +23,6 @@ package com.vitorpamplona.amethyst.commons.relayClient.event.watchers
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.ExplainedFilter
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
-import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
 import com.vitorpamplona.quartz.experimental.attestations.attestation.AttestationEvent
 import com.vitorpamplona.quartz.experimental.pressstr.issue.MagazineIssueEvent
 import com.vitorpamplona.quartz.experimental.pressstr.magazine.MagazineEvent
@@ -45,7 +44,6 @@ import com.vitorpamplona.quartz.nip58Badges.award.BadgeAwardEvent
 import com.vitorpamplona.quartz.nip72ModCommunities.approval.CommunityPostApprovalEvent
 import com.vitorpamplona.quartz.nipB1Bolt12Zaps.zap.Bolt12ZapEvent
 import com.vitorpamplona.quartz.nipCCGeocaching.foundLog.GeocacheFoundLogEvent
-import com.vitorpamplona.quartz.utils.mapOfSet
 
 val RepliesAndReactionsToAddressesKinds1 =
     listOf(
@@ -106,26 +104,28 @@ val DeletionKindList =
 
 val TextNoteKindList = listOf(TextNoteEvent.KIND)
 
+/**
+ * The reply, reaction and zap filters for the addressables [keys], per relay: one set for those
+ * asked from scratch there and one for those [cursors] has caught up there (see [WatchedPerRelay]).
+ * A set is 5 filters, 6 when it names a magazine.
+ */
 fun filterRepliesAndReactionsToAddresses(
     keys: List<AddressableNote>,
-    since: SincePerRelayMap?,
+    cursors: NoteCursors = NoCursors,
     accountPubKey: HexKey? = null,
 ): List<RelayBasedFilter>? {
     if (keys.isEmpty()) return null
 
-    val notesPerRelay =
-        mapOfSet {
-            keys.forEach {
-                it.relayUrlsForReactions().forEach { relay ->
-                    add(relay, it.address().toValue())
-                }
-            }
+    val notesPerRelay = WatchedPerRelay()
+    keys.forEach { note ->
+        val noteCursors = cursors(note)
+        val address = note.address().toValue()
+        note.relayUrlsForReactions().forEach { relay ->
+            notesPerRelay.add(relay, address, noteCursors[relay])
         }
+    }
 
-    return notesPerRelay.flatMap {
-        val since = since?.get(it.key)?.time
-        val sortedList = it.value.sorted()
-        val relay = it.key
+    return notesPerRelay.flatMap { relay, sortedList, since ->
         magazineIssuesFilter(relay, sortedList, since, accountPubKey) +
             listOf(
                 RelayBasedFilter(

@@ -64,7 +64,7 @@ class FilterRepliesAndReactionsToAddressesTest {
     fun asksForFoundLogsOfACache() {
         val cache = addressable(Address(GeocacheListingEvent.KIND, authorKey, "a-cache"))
 
-        val filters = filterRepliesAndReactionsToAddresses(listOf(cache), null)!!
+        val filters = filterRepliesAndReactionsToAddresses(listOf(cache))!!
 
         val askingByAddress = filters.filter { it.filter.tags?.containsKey("a") == true }
 
@@ -85,7 +85,7 @@ class FilterRepliesAndReactionsToAddressesTest {
         val logRelay = RelayUrlNormalizer.normalizeOrNull("wss://logs.example")!!
         val cache = listingDeclaringLogRelay(Address(GeocacheListingEvent.KIND, authorKey, "a-cache"), logRelay)
 
-        val filters = filterRepliesAndReactionsToAddresses(listOf(cache), null)!!
+        val filters = filterRepliesAndReactionsToAddresses(listOf(cache))!!
 
         assertTrue(
             filters.any { it.relay == logRelay && GeocacheFoundLogEvent.KIND in (it.filter.kinds ?: emptyList()) },
@@ -99,7 +99,7 @@ class FilterRepliesAndReactionsToAddressesTest {
         val logRelay = RelayUrlNormalizer.normalizeOrNull("wss://logs.example")!!
         val cache = listingDeclaringLogRelay(Address(GeocacheListingEvent.KIND, authorKey, "a-cache"), logRelay)
 
-        val filters = filterRepliesAndReactionsToAddresses(listOf(cache), null)!!
+        val filters = filterRepliesAndReactionsToAddresses(listOf(cache))!!
 
         assertEquals(
             setOf(relay, logRelay),
@@ -116,7 +116,7 @@ class FilterRepliesAndReactionsToAddressesTest {
     fun asksForAMagazinesIssuesFromItsAuthor() {
         val magazine = addressable(Address(MagazineEvent.KIND, authorKey, "the-mag"))
 
-        val filters = filterRepliesAndReactionsToAddresses(listOf(magazine), null)!!
+        val filters = filterRepliesAndReactionsToAddresses(listOf(magazine))!!
         val issues = filters.filter { MagazineIssueEvent.KIND in (it.filter.kinds ?: emptyList()) }
 
         assertEquals(1, issues.size)
@@ -131,7 +131,7 @@ class FilterRepliesAndReactionsToAddressesTest {
     fun noIssueFilterForOtherAddresses() {
         val cache = addressable(Address(GeocacheListingEvent.KIND, authorKey, "a-cache"))
 
-        val filters = filterRepliesAndReactionsToAddresses(listOf(cache), null)!!
+        val filters = filterRepliesAndReactionsToAddresses(listOf(cache))!!
 
         assertTrue(filters.none { MagazineIssueEvent.KIND in (it.filter.kinds ?: emptyList()) })
     }
