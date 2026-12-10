@@ -22,8 +22,10 @@
 
 package com.vitorpamplona.amethyst.commons.ui.note
 
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,9 +53,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Alignment.Companion.CenterVertically
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -1191,6 +1195,9 @@ fun AcceptableNote(
     }
 }
 
+// How long an unseen post's highlight takes to fade back into the feed.
+private const val HIGHLIGHT_FADE_MS = 600
+
 @Composable
 fun calculateBackgroundColor(
     createdAt: Long?,
@@ -1239,7 +1246,16 @@ fun calculateBackgroundColor(
                 accountViewModel.loadAndMarkAsRead(routeForLastRead, createdAt, dismissNotificationId)
             }
             delay(5000)
-            bgColor.value = parentBackgroundColor?.value ?: Color.Transparent
+            val restingColor = parentBackgroundColor?.value ?: Color.Transparent
+            // Fade between opaque colors: lerping toward Transparent (black at alpha 0) would dim
+            // the card on the way out. The resting color is drawn over the same background, so
+            // ending on it opaque and then swapping in the real value shows no step.
+            val from = bgColor.value
+            val to = if (restingColor.alpha == 0f) defaultBackgroundColor else restingColor.compositeOver(defaultBackgroundColor)
+            animate(0f, 1f, animationSpec = tween(HIGHLIGHT_FADE_MS, easing = LinearOutSlowInEasing)) { fraction, _ ->
+                bgColor.value = lerp(from, to, fraction)
+            }
+            bgColor.value = restingColor
         }
     }
 
@@ -1359,7 +1375,7 @@ fun ClickableNote(
     Column(
         modifier =
             clickableNoteModifier(baseNote, modifier, accountViewModel, showPopup, nav)
-                .background(backgroundColor.value),
+                .drawBehind { drawRect(backgroundColor.value) },
     ) {
         content()
     }
@@ -3911,22 +3927,22 @@ fun RenderRepost(
     }
 }
 
-@Composable
-fun getGradient(backgroundColor: MutableState<Color>): Brush {
-    val solid =
-        if (backgroundColor.value.alpha == 0f) {
-            MaterialTheme.colorScheme.background
-        } else {
-            backgroundColor.value.copy(alpha = 1f)
-        }
-    return Brush.verticalGradient(
-        colors =
-            listOf(
-                solid.copy(alpha = 0f),
-                solid,
-            ),
-    )
-}
+/**
+ * Fades content out into the note's background ("Show More"). The color is read while drawing, so
+ * a new-post highlight fading out redraws this gradient without recomposing the note; the brush is
+ * rebuilt only when that color or the size changes. [themeBackground] stands in for a transparent
+ * note background.
+ */
+fun Modifier.fadeIntoNoteBackground(
+    backgroundColor: MutableState<Color>,
+    themeBackground: Color,
+): Modifier =
+    drawWithCache {
+        val noteBackground = backgroundColor.value
+        val solid = if (noteBackground.alpha == 0f) themeBackground else noteBackground.copy(alpha = 1f)
+        val brush = Brush.verticalGradient(listOf(solid.copy(alpha = 0f), solid))
+        onDrawBehind { drawRect(brush) }
+    }
 
 @Composable
 fun ReplyNoteComposition(

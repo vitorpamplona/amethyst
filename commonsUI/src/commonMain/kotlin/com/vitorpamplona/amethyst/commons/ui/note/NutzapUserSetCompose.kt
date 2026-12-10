@@ -20,7 +20,6 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.note
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.hashtags.Cashu
 import com.vitorpamplona.amethyst.commons.hashtags.CustomHashTagIcons
@@ -103,7 +103,7 @@ fun NutzapUserSetCompose(
     Column(
         modifier =
             Modifier
-                .background(backgroundColor.value)
+                .drawBehind { drawRect(backgroundColor.value) }
                 .clickable {
                     nav.nav(routeFor(nutzapSetCard.user))
                 },

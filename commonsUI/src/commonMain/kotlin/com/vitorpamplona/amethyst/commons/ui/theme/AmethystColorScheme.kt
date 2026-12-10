@@ -385,8 +385,12 @@ private var lastIsLightMemo: IsLightMemo? = null
 
 // The accent-derived tints below are computed from the live scheme's primary so they follow
 // the selected accent color. Color is an inline value class, so these copies don't allocate.
+// Unseen posts in a feed. On light backgrounds a straight 12% of a saturated accent (Purple500)
+// turns a run of new posts into a block of bright lavender, so the light theme takes the same
+// gray-pulled tint as chatBubbleMe, at a lower alpha. The dark theme's accents are already pale
+// and read as a quiet wash over near-black, so they keep the plain tint.
 val ColorScheme.newItemBackgroundColor: Color
-    get() = primary.copy(alpha = 0.12f)
+    get() = if (isLight) dustyTint(primary, alpha = 0.07f) else primary.copy(alpha = 0.12f)
 
 val ColorScheme.transparentBackground: Color
     get() = if (isLight) LightTransparentBackground else DarkTransparentBackground

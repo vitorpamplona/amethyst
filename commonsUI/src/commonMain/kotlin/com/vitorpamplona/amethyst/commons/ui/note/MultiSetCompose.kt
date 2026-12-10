@@ -50,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.SpanStyle
@@ -185,10 +186,10 @@ fun MultiSetCompose(
         )
 
     val columnModifier =
-        remember(backgroundColor.value, isLargeCard) {
+        remember(backgroundColor, isLargeCard) {
             Modifier
                 .fillMaxWidth()
-                .background(backgroundColor.value)
+                .drawBehind { drawRect(backgroundColor.value) }
                 .combinedClickable(
                     onClick = {
                         scope.launch { routeFor(baseNote, accountViewModel.account)?.let { nav.nav(it) } }

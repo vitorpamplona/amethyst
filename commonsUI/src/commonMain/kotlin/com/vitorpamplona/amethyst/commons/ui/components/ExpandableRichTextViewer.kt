@@ -21,7 +21,6 @@
 package com.vitorpamplona.amethyst.commons.ui.components
 
 import androidx.collection.LruCache
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -60,7 +59,7 @@ import com.vitorpamplona.amethyst.commons.richtext.ExpandableTextCutOffCalculato
 import com.vitorpamplona.amethyst.commons.richtext.TextRendering
 import com.vitorpamplona.amethyst.commons.ui.components.RichTextViewer
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
-import com.vitorpamplona.amethyst.commons.ui.note.getGradient
+import com.vitorpamplona.amethyst.commons.ui.note.fadeIntoNoteBackground
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.ButtonBorder
 import com.vitorpamplona.amethyst.commons.ui.theme.StdTopPadding
@@ -183,7 +182,7 @@ fun ExpandableTextViewer(
                         // Fades the edges of media that bleeds past the text, too.
                         .bleedHorizontally(LocalMediaBleed.current)
                         .fillMaxWidth()
-                        .background(getGradient(backgroundColor)),
+                        .fadeIntoNoteBackground(backgroundColor, MaterialTheme.colorScheme.background),
             ) {
                 ShowMoreButton {
                     showFullText = !showFullText
