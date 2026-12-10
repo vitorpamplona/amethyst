@@ -3871,4 +3871,18 @@
     </plurals>
     <string name="wot_house_default_body">Όλοι όσοι δεν έχουν δικό τους Web of Trust βλέπουν την ίδια προβολή, με κατάταξη από τους αρχικούς λογαριασμούς του Brainstorm. Ρυθμίστε τον λογαριασμό σας στο Brainstorm για κατάταξη με βάση όσους ακολουθείτε.</string>
     <string name="wot_turn_off">Απενεργοποίηση Web of Trust</string>
+    <string name="reset_to_default">Επαναφορά προεπιλογής</string>
+    <string name="thread_colors_enabled">Χρωματιστές γραμμές νημάτων</string>
+    <string name="thread_colors_enabled_description">Χρήση ξεχωριστών χρωμάτων για τις γραμμές απαντήσεων</string>
+    <string name="thread_line_gap">Απόσταση γραμμών νήματος</string>
+    <string name="thread_line_gap_description">Κενό σε dp μεταξύ των εμφωλευμένων γραμμών απάντησης</string>
+    <string name="thread_level_colors">Χρώματα επιπέδων νήματος</string>
+    <string name="thread_level_colors_description">Πατήστε έναν κύκλο για να επιλέξετε χρώμα. Επαναλαμβάνεται μετά από επτά επίπεδα.</string>
+    <string name="thread_level_color_picker_title">Βάθος νήματος %1$d</string>
+    <string name="thread_level_swatch_description">%2$s (βάθος %1$d)</string>
+    <string name="thread_color_teal">Γαλαζοπράσινο</string>
+    <string name="thread_color_amber">Κεχριμπαρί</string>
+    <string name="thread_color_coral">Κοραλλί</string>
+    <string name="thread_color_cyan">Κυανό</string>
+    <string name="thread_color_gray">Γκρι</string>
 </resources>

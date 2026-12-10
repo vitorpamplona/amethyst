@@ -12163,4 +12163,18 @@
         <item quantity="few">%1$d neuspešne</item>
         <item quantity="other">%1$d neuspešnih</item>
     </plurals>
+    <string name="reset_to_default">Ponastavi na privzeto</string>
+    <string name="thread_colors_enabled">Barvne črte nizov</string>
+    <string name="thread_colors_enabled_description">Uporabi različne barve za gnezdenje črt odgovorov</string>
+    <string name="thread_line_gap">Razmik črt nizov</string>
+    <string name="thread_line_gap_description">Razmik v dp med gnezdenimi črtami odgovorov</string>
+    <string name="thread_level_colors">Barve ravni niza</string>
+    <string name="thread_level_colors_description">Tapnite krog za izbiro barve. Ponovi se po sedmih ravneh.</string>
+    <string name="thread_level_color_picker_title">Globina niza %1$d</string>
+    <string name="thread_level_swatch_description">%2$s (globina %1$d)</string>
+    <string name="thread_color_teal">Modrozelena</string>
+    <string name="thread_color_amber">Jantarna</string>
+    <string name="thread_color_coral">Koralna</string>
+    <string name="thread_color_cyan">Cian</string>
+    <string name="thread_color_gray">Siva</string>
 </resources>

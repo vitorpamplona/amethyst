@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -38,9 +39,12 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_LEVEL_COLORS
+import com.vitorpamplona.amethyst.commons.model.ThreadLevelColor
 import com.vitorpamplona.amethyst.commons.ui.components.mediaClip
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlin.concurrent.Volatile
 
 // Contrast colour (black or white) for content drawn on top of an accent swatch.
@@ -210,28 +214,66 @@ internal val LightChatDraftBackground = LightColorPalette.onSurface.copy(alpha =
 internal val DarkOverPictureBackground = DarkColorPalette.background.copy(0.62f)
 internal val LightOverPictureBackground = LightColorPalette.background.copy(0.62f)
 
-// Interleaved cool/warm 7-color thread depth ramp; alpha keeps 1dp-spaced bars quiet next to text
-// (light needs higher alpha than dark so contrast stays >= 3:1 against #FDFDFD).
-internal val DarkReplyLevelColors =
-    persistentListOf(
-        Purple200.copy(alpha = 0.70f),
-        Color(0xFF4DB6AC).copy(alpha = 0.70f),
-        Color(0xFFD4A13B).copy(alpha = 0.70f),
-        Color(0xFF64B5F6).copy(alpha = 0.70f),
-        Color(0xFFF08065).copy(alpha = 0.70f),
-        Color(0xFF66BB6A).copy(alpha = 0.70f),
-        Color(0xFFF4729E).copy(alpha = 0.70f),
-    )
+// Calibrated swatch for each selectable thread depth color. Opaque swatch colors can be
+// derived cleanly via `.copy(alpha = 1f)`.
+fun ThreadLevelColor.replyBarColor(isLight: Boolean): Color =
+    if (isLight) {
+        when (this) {
+            ThreadLevelColor.PURPLE -> Color(0xFF7E57C2)
+            ThreadLevelColor.TEAL -> Teal700
+            ThreadLevelColor.AMBER -> Color(0xFFA86B00)
+            ThreadLevelColor.BLUE -> Color(0xFF1976D2)
+            ThreadLevelColor.CORAL -> Color(0xFFC84B31)
+            ThreadLevelColor.GREEN -> AccentGreenLight
+            ThreadLevelColor.PINK -> Color(0xFFC2185B)
+            ThreadLevelColor.RED -> Color(0xFFD32F2F)
+            ThreadLevelColor.CYAN -> Color(0xFF0097A7)
+            ThreadLevelColor.GRAY -> Color(0xFF757575)
+        }.copy(alpha = 0.90f)
+    } else {
+        when (this) {
+            ThreadLevelColor.PURPLE -> Purple200
+            ThreadLevelColor.TEAL -> Color(0xFF4DB6AC)
+            ThreadLevelColor.AMBER -> Color(0xFFD4A13B)
+            ThreadLevelColor.BLUE -> Color(0xFF64B5F6)
+            ThreadLevelColor.CORAL -> Color(0xFFF08065)
+            ThreadLevelColor.GREEN -> Color(0xFF66BB6A)
+            ThreadLevelColor.PINK -> Color(0xFFF4729E)
+            ThreadLevelColor.RED -> Color(0xFFEF5350)
+            ThreadLevelColor.CYAN -> Color(0xFF4DD0E1)
+            ThreadLevelColor.GRAY -> Color(0xFF9E9E9E)
+        }.copy(alpha = 0.82f)
+    }
 
-internal val LightReplyLevelColors =
-    persistentListOf(
-        Color(0xFF7E57C2).copy(alpha = 0.85f),
-        Teal700.copy(alpha = 0.85f),
-        Color(0xFFA86B00).copy(alpha = 0.85f),
-        Color(0xFF1976D2).copy(alpha = 0.85f),
-        Color(0xFFC84B31).copy(alpha = 0.85f),
-        AccentGreenLight.copy(alpha = 0.85f),
-        Color(0xFFC2185B).copy(alpha = 0.85f),
+// Interleaved cool/warm 7-color thread depth ramp; alpha keeps bars balanced next to text
+// (light needs higher alpha than dark so contrast stays >= 3:1 against #FDFDFD).
+internal val DarkReplyLevelColors: ImmutableList<Color> =
+    DEFAULT_THREAD_LEVEL_COLORS.map { it.replyBarColor(isLight = false) }.toImmutableList()
+
+internal val LightReplyLevelColors: ImmutableList<Color> =
+    DEFAULT_THREAD_LEVEL_COLORS.map { it.replyBarColor(isLight = true) }.toImmutableList()
+
+@Immutable
+data class ReplyLevelStyle(
+    val colors: ImmutableList<Color>,
+    val gapDp: Int,
+    val focusedColor: Color? = null,
+)
+
+fun ColorScheme.replyLevelStyle(
+    colorsEnabled: Boolean,
+    gapDp: Int,
+    levelColors: ImmutableList<ThreadLevelColor>,
+): ReplyLevelStyle =
+    ReplyLevelStyle(
+        colors =
+            if (colorsEnabled) {
+                levelColors.map { it.replyBarColor(isLight) }.toImmutableList()
+            } else {
+                persistentListOf(placeholderText)
+            },
+        gapDp = gapDp,
+        focusedColor = if (colorsEnabled) null else lessImportantLink,
     )
 
 val DarkImageModifier =

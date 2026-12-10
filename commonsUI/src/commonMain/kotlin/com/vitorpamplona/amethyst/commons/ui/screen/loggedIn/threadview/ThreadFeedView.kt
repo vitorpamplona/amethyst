@@ -190,6 +190,7 @@ import com.vitorpamplona.amethyst.commons.ui.painterRes
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.RenderFeedState
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.nip28PublicChat.PublicChatChannelHeader
+import com.vitorpamplona.amethyst.commons.ui.screen.rememberReplyLevelStyle
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
 import com.vitorpamplona.amethyst.commons.ui.theme.DoubleVertSpacer
@@ -207,7 +208,6 @@ import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonColumn
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.ui.theme.imageModifier
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
-import com.vitorpamplona.amethyst.commons.ui.theme.replyLevelColors
 import com.vitorpamplona.amethyst.commons.ui.theme.selectedNote
 import com.vitorpamplona.amethyst.commons.ui.thread.drawReplyLevel
 import com.vitorpamplona.amethyst.commons.util.showAmount
@@ -413,6 +413,7 @@ fun RenderThreadFeed(
     val density = LocalDensity.current
     // A NIP read here jumps to its sections; the top padding is the part a top bar covers.
     val anchors = rememberMarkdownAnchors(listState) { with(density) { contentPadding.calculateTopPadding().toPx() } }
+    val replyLevelStyle = rememberReplyLevelStyle()
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().markdownAnchorViewport(anchors).keyboardScrollable(listState),
@@ -442,7 +443,7 @@ fun RenderThreadFeed(
                 Modifier
                     .drawReplyLevel(
                         level = level,
-                        colors = MaterialTheme.colorScheme.replyLevelColors,
+                        style = replyLevelStyle,
                         isFocused = item.idHex == noteId,
                     )
 

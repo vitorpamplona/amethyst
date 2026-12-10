@@ -26,21 +26,30 @@ import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.vitorpamplona.amethyst.commons.browser.SearchEngines
 import com.vitorpamplona.amethyst.commons.model.AccentColorType
 import com.vitorpamplona.amethyst.commons.model.BooleanType
 import com.vitorpamplona.amethyst.commons.model.ChatLayoutType
 import com.vitorpamplona.amethyst.commons.model.ConnectivityType
+import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_COLORS_ENABLED
+import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_LEVEL_COLORS
+import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_LINE_GAP_DP
 import com.vitorpamplona.amethyst.commons.model.FeatureSetType
 import com.vitorpamplona.amethyst.commons.model.FontFamilyType
 import com.vitorpamplona.amethyst.commons.model.FontSizeType
+import com.vitorpamplona.amethyst.commons.model.MAX_THREAD_LINE_GAP_DP
+import com.vitorpamplona.amethyst.commons.model.MIN_THREAD_LINE_GAP_DP
 import com.vitorpamplona.amethyst.commons.model.NavigationLayoutType
 import com.vitorpamplona.amethyst.commons.model.NoteLayoutType
 import com.vitorpamplona.amethyst.commons.model.ProfileGalleryType
 import com.vitorpamplona.amethyst.commons.model.SpellCheckType
+import com.vitorpamplona.amethyst.commons.model.THREAD_LEVEL_COLOR_COUNT
 import com.vitorpamplona.amethyst.commons.model.ThemeType
+import com.vitorpamplona.amethyst.commons.model.ThreadLevelColor
 import com.vitorpamplona.amethyst.commons.model.UiSettings
+import com.vitorpamplona.amethyst.commons.model.normalizeThreadLevelColors
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -147,6 +156,18 @@ class UiSettingsStore(
         val UI_NAVIGATION_LAYOUT = stringPreferencesKey("ui.navigation_layout")
         val UI_CHAT_LAYOUT = stringPreferencesKey("ui.chat_layout")
         val UI_NATIVE_BOTTOM_BAR = booleanPreferencesKey("ui.native_bottom_bar")
+        val UI_THREAD_COLORS_ENABLED = booleanPreferencesKey("ui.thread_colors_enabled")
+        val UI_THREAD_LINE_GAP_DP = intPreferencesKey("ui.thread_line_gap_dp")
+        val UI_THREAD_LEVEL_COLORS = stringPreferencesKey("ui.thread_level_colors")
+
+        internal fun decodeThreadLevelColors(raw: String?): List<ThreadLevelColor> {
+            if (raw.isNullOrBlank()) return DEFAULT_THREAD_LEVEL_COLORS
+            val tokens = raw.split(',')
+            return List(THREAD_LEVEL_COLOR_COUNT) { index ->
+                val name = tokens.getOrNull(index)?.trim()
+                ThreadLevelColor.entries.firstOrNull { it.name == name } ?: DEFAULT_THREAD_LEVEL_COLORS[index]
+            }
+        }
 
         /**
          * Every setting's default matches what the old `getBoolean(key, default)`
@@ -213,6 +234,11 @@ class UiSettingsStore(
                     preferences[UI_CHAT_LAYOUT]?.let { name -> ChatLayoutType.entries.firstOrNull { it.name == name } }
                         ?: ChatLayoutType.BUBBLES,
                 nativeBottomBar = preferences[UI_NATIVE_BOTTOM_BAR] ?: nativeBottomBarByDefault,
+                threadColorsEnabled = preferences[UI_THREAD_COLORS_ENABLED] ?: DEFAULT_THREAD_COLORS_ENABLED,
+                threadLineGapDp =
+                    (preferences[UI_THREAD_LINE_GAP_DP] ?: DEFAULT_THREAD_LINE_GAP_DP)
+                        .coerceIn(MIN_THREAD_LINE_GAP_DP, MAX_THREAD_LINE_GAP_DP),
+                threadLevelColors = decodeThreadLevelColors(preferences[UI_THREAD_LEVEL_COLORS]),
             )
         }
 
@@ -263,6 +289,9 @@ class UiSettingsStore(
             preferences[UI_NAVIGATION_LAYOUT] = sharedSettings.navigationLayout.name
             preferences[UI_CHAT_LAYOUT] = sharedSettings.chatLayout.name
             preferences[UI_NATIVE_BOTTOM_BAR] = sharedSettings.nativeBottomBar
+            preferences[UI_THREAD_COLORS_ENABLED] = sharedSettings.threadColorsEnabled
+            preferences[UI_THREAD_LINE_GAP_DP] = sharedSettings.threadLineGapDp.coerceIn(MIN_THREAD_LINE_GAP_DP, MAX_THREAD_LINE_GAP_DP)
+            preferences[UI_THREAD_LEVEL_COLORS] = normalizeThreadLevelColors(sharedSettings.threadLevelColors).joinToString(",") { it.name }
         }
 
         /**
