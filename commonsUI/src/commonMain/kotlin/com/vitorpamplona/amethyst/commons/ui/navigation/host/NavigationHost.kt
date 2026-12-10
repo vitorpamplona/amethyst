@@ -95,7 +95,7 @@ fun NavigationHost(
 
 /**
  * Renders [visible] (bottom to top) and keeps the state of every [retained] entry: the host behind
- * the main window's [Nav], each deck column and each screen window, which shows its one entry. Each
+ * the main window's [Nav], each screen pinned to the dock and each screen window, which shows its one entry. Each
  * screen draws with the navigation [navFor] gives its entry.
  */
 @Composable

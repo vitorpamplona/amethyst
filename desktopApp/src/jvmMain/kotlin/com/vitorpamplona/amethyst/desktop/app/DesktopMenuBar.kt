@@ -48,22 +48,20 @@ import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.navigation.SingleScreenModel
 import com.vitorpamplona.amethyst.commons.model.navigation.TabsModel
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.deck_add_column
-import com.vitorpamplona.amethyst.commons.resources.deck_close_column
-import com.vitorpamplona.amethyst.commons.resources.deck_focus_column
-import com.vitorpamplona.amethyst.commons.resources.deck_mode
-import com.vitorpamplona.amethyst.commons.resources.deck_move_left
-import com.vitorpamplona.amethyst.commons.resources.deck_move_right
-import com.vitorpamplona.amethyst.commons.resources.deck_save_workspace
 import com.vitorpamplona.amethyst.commons.resources.desktop_menu_help
 import com.vitorpamplona.amethyst.commons.resources.desktop_menu_minimize
 import com.vitorpamplona.amethyst.commons.resources.desktop_menu_report_issue
 import com.vitorpamplona.amethyst.commons.resources.desktop_menu_website
 import com.vitorpamplona.amethyst.commons.resources.desktop_menu_window
 import com.vitorpamplona.amethyst.commons.resources.desktop_menu_zoom
+import com.vitorpamplona.amethyst.commons.resources.dock_add_column
+import com.vitorpamplona.amethyst.commons.resources.dock_close_column
+import com.vitorpamplona.amethyst.commons.resources.dock_focus_column
 import com.vitorpamplona.amethyst.commons.resources.dock_forget_layout
 import com.vitorpamplona.amethyst.commons.resources.dock_hide_all
 import com.vitorpamplona.amethyst.commons.resources.dock_layouts
+import com.vitorpamplona.amethyst.commons.resources.dock_move_column_left
+import com.vitorpamplona.amethyst.commons.resources.dock_move_column_right
 import com.vitorpamplona.amethyst.commons.resources.dock_panels
 import com.vitorpamplona.amethyst.commons.resources.dock_pin_screen
 import com.vitorpamplona.amethyst.commons.resources.dock_reset_layout
@@ -79,8 +77,6 @@ import com.vitorpamplona.amethyst.commons.resources.navigation_window_menu_close
 import com.vitorpamplona.amethyst.commons.resources.navigation_window_menu_reopen
 import com.vitorpamplona.amethyst.commons.resources.navigation_window_menu_show_main
 import com.vitorpamplona.amethyst.commons.resources.navigation_window_menu_to_tab
-import com.vitorpamplona.amethyst.commons.ui.navigation.deck.DeckCommand
-import com.vitorpamplona.amethyst.commons.ui.navigation.deck.DeckCommandBus
 import com.vitorpamplona.amethyst.commons.ui.navigation.dock.DockController
 import com.vitorpamplona.amethyst.commons.ui.navigation.drawer.DrawerSectionsNavigateFirst
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.NavDestinations
@@ -129,7 +125,7 @@ class DesktopNavigator(
     /** The open screens, once the shell runs: the tabs and screen windows the Window menu lists. */
     val stacks: NavBackStacks? get() = (nav as? Nav)?.stacks
 
-    /** Whether a tab or screen window holds each screen, so Cmd/Ctrl+W and +T act on those, not on the deck. */
+    /** Whether a tab or screen window holds each screen, so Cmd/Ctrl+W and +T act on those, not on the dock's columns. */
     val singleScreen: Boolean get() = stacks?.isSingleScreen == true
 
     /** Closes the focused screen window, or else the composer open over the tabs, or else the active tab. */
@@ -170,9 +166,9 @@ internal enum class Command(
     val shift: Boolean = false,
     val alt: Boolean = false,
     val needsLogin: Boolean = true,
-    /** For the deck's focus commands, which column (0-based). */
+    /** For the dock's focus commands, which column (0-based). */
     val column: Int = -1,
-    /** Acts on tabs and screen windows; takes its keys from the deck's while each screen has its own. */
+    /** Acts on tabs and screen windows; takes its keys from the dock's columns while each screen has its own. */
     val forScreens: Boolean = false,
     /** Ctrl on every platform, as Ctrl+Tab is everywhere (Cmd+Tab switches apps on macOS). */
     val ctrlEverywhere: Boolean = false,
@@ -188,16 +184,17 @@ internal enum class Command(
     BOOKMARKS(Key.B, shift = true),
     DRAFTS(Key.D, shift = true),
 
-    // The deck's, when it is on: they do nothing otherwise.
+    // The dock's columns, while the dock shows: closing and moving act on the column of the panel
+    // last pressed in, and do nothing (leaving the keys to text fields) while none is.
     ADD_COLUMN(Key.T),
     CLOSE_COLUMN(Key.W),
 
     // Page Up/Down as browsers move tabs: Shift+arrows select words in every text field.
     MOVE_COLUMN_LEFT(Key.PageUp, shift = true),
     MOVE_COLUMN_RIGHT(Key.PageDown, shift = true),
-    SAVE_WORKSPACE(Key.S, shift = true),
+    SAVE_LAYOUT(Key.S, shift = true),
 
-    // The tabs and windows layouts': they take Cmd/Ctrl+T and +W from the deck while those run.
+    // The tabs and windows layouts': they take Cmd/Ctrl+T and +W from the dock while those run.
     NEW_TAB(Key.T, forScreens = true),
     CLOSE_TAB(Key.W, forScreens = true),
     REOPEN_CLOSED(Key.T, shift = true, forScreens = true),
@@ -214,7 +211,7 @@ internal enum class Command(
     FOCUS_COLUMN_9(Key.Nine, alt = true, column = 8),
 
     // The dock's panels, as an IDE's tool windows: Shift with a digit, which the sections (no Shift)
-    // and the deck's focus keys (Alt) leave free.
+    // and the column focus keys (Alt) leave free.
     TOGGLE_NOTIFICATIONS_PANEL(Key.One, shift = true),
     TOGGLE_ASSISTANT_PANEL(Key.Two, shift = true),
     TOGGLE_DEVICES_PANEL(Key.Three, shift = true),
@@ -224,8 +221,8 @@ internal enum class Command(
     val shortcut: KeyShortcut
         get() = if (isMac && !ctrlEverywhere) KeyShortcut(key, meta = true, shift = shift, alt = alt) else KeyShortcut(key, ctrl = true, shift = shift, alt = alt)
 
-    /** The deck's commands, which only apply while a deck is on screen. */
-    val forDeck: Boolean get() = column >= 0 || this in DECK_COMMANDS
+    /** The dock's column commands, which only apply while the dock shows. */
+    val forDock: Boolean get() = column >= 0 || this in DOCK_COLUMN_COMMANDS
 }
 
 private val PANEL_COMMANDS =
@@ -235,7 +232,18 @@ private val PANEL_COMMANDS =
         PanelId.DEVICES to Command.TOGGLE_DEVICES_PANEL,
     )
 
-private val DECK_COMMANDS = setOf(Command.ADD_COLUMN, Command.CLOSE_COLUMN, Command.MOVE_COLUMN_LEFT, Command.MOVE_COLUMN_RIGHT, Command.SAVE_WORKSPACE)
+private val DOCK_COLUMN_COMMANDS = setOf(Command.ADD_COLUMN, Command.CLOSE_COLUMN, Command.MOVE_COLUMN_LEFT, Command.MOVE_COLUMN_RIGHT, Command.SAVE_LAYOUT)
+
+/** Whether [command] has something to act on now: the dock showing, and a column focused where it needs one. */
+private fun DesktopNavigator.dockCan(command: Command): Boolean {
+    val dock = dock ?: return false
+    if (!dock.drawn) return false
+    return when {
+        command.column >= 0 -> command.column < dock.shownView.columns.size
+        command == Command.CLOSE_COLUMN || command == Command.MOVE_COLUMN_LEFT || command == Command.MOVE_COLUMN_RIGHT -> dock.focused != null
+        else -> true
+    }
+}
 
 // The real host, not the theming preview: the system menu bar and the Cmd key only exist on a Mac.
 private val isMac = PlatformInfo.host == Platform.MACOS
@@ -265,20 +273,20 @@ private fun DesktopNavigator.run(
 
         Command.DRAFTS -> go(Route.Drafts)
 
-        Command.ADD_COLUMN -> DeckCommandBus.send(DeckCommand.AddColumn)
+        Command.ADD_COLUMN -> dock?.pickingColumn = true
 
-        Command.CLOSE_COLUMN -> DeckCommandBus.send(DeckCommand.CloseColumn)
+        Command.CLOSE_COLUMN -> dock?.closeFocusedColumn()
 
-        Command.MOVE_COLUMN_LEFT -> DeckCommandBus.send(DeckCommand.MoveColumn(-1))
+        Command.MOVE_COLUMN_LEFT -> dock?.moveFocusedColumn(-1)
 
-        Command.MOVE_COLUMN_RIGHT -> DeckCommandBus.send(DeckCommand.MoveColumn(1))
+        Command.MOVE_COLUMN_RIGHT -> dock?.moveFocusedColumn(1)
 
-        Command.SAVE_WORKSPACE -> DeckCommandBus.send(DeckCommand.SaveWorkspace)
+        Command.SAVE_LAYOUT -> dock?.namingLayout = true
 
         Command.FOCUS_COLUMN_1, Command.FOCUS_COLUMN_2, Command.FOCUS_COLUMN_3,
         Command.FOCUS_COLUMN_4, Command.FOCUS_COLUMN_5, Command.FOCUS_COLUMN_6,
         Command.FOCUS_COLUMN_7, Command.FOCUS_COLUMN_8, Command.FOCUS_COLUMN_9,
-        -> DeckCommandBus.send(DeckCommand.FocusColumn(command.column))
+        -> dock?.focusColumn(command.column)
 
         Command.NEW_TAB -> stacks?.open(NavRequest(Route.Search(), forceNew = true))
 
@@ -311,11 +319,11 @@ fun DesktopNavigator.handleShortcut(
     if (isMac || event.type != KeyEventType.KeyDown) return false
     if (!event.isCtrlPressed || event.isMetaPressed) return false
     val matching = Command.entries.filter { it.key == event.key && it.shift == event.isShiftPressed && it.alt == event.isAltPressed }
-    // Cmd/Ctrl+T and +W belong to the tabs and windows while each screen has its own, to the deck otherwise.
+    // Cmd/Ctrl+T and +W belong to the tabs and windows while each screen has its own, to the dock's columns otherwise.
     val command = (if (singleScreen) matching.firstOrNull { it.forScreens } else null) ?: matching.firstOrNull { !it.forScreens } ?: return false
     if (command.needsLogin && nav == null) return false
-    // With no deck showing, the keys stay with whatever has focus (Ctrl+W in a text field, say).
-    if (command.forDeck && !DeckCommandBus.active) return false
+    // With nothing for it to act on, the key stays with whatever has focus (Ctrl+W in a text field, say).
+    if (command.forDock && !dockCan(command)) return false
     // Holding the chord repeats its key-down every few tens of ms: one press, one command (one
     // New Post, not a stack of them). Timed rather than tracked to the key-up, which a focus
     // change can swallow.
@@ -371,38 +379,21 @@ fun FrameWindowScope.DesktopMenuBar(
             emptyList()
         }
 
-    val deckListeners by DeckCommandBus.listeners.collectAsState()
-    val deckEnabled = navigator.nav != null && deckListeners > 0
-
     val singleScreen = navigator.singleScreen
 
-    // While each screen has its own tab or window, Cmd+T and Cmd+W are theirs, not the deck's.
+    // While each screen has its own tab or window, Cmd+T and Cmd+W are theirs, not the dock's.
     @Composable
     fun MenuScope.CommandItem(
         label: String,
         command: Command,
     ) = Item(
         label,
-        enabled = deckEnabled || !command.forDeck,
-        shortcut = command.shortcut.takeUnless { command.forDeck && singleScreen && Command.entries.any { it.forScreens && it.key == command.key && it.shift == command.shift } },
+        enabled = navigator.nav != null && (!command.forDock || navigator.dockCan(command)),
+        shortcut = command.shortcut.takeUnless { command.forDock && singleScreen && Command.entries.any { it.forScreens && it.key == command.key && it.shift == command.shift } },
     ) { navigator.run(command, onQuit) }
 
     MenuBar {
         drawer.forEach { menu -> Menu(stringRes(menu.label)) { MenuEntries(menu.entries) } }
-        if (drawer.isNotEmpty()) {
-            Menu(stringRes(Res.string.deck_mode)) {
-                CommandItem(stringRes(Res.string.deck_add_column), Command.ADD_COLUMN)
-                CommandItem(stringRes(Res.string.deck_close_column), Command.CLOSE_COLUMN)
-                CommandItem(stringRes(Res.string.deck_move_left), Command.MOVE_COLUMN_LEFT)
-                CommandItem(stringRes(Res.string.deck_move_right), Command.MOVE_COLUMN_RIGHT)
-                Separator()
-                CommandItem(stringRes(Res.string.deck_save_workspace), Command.SAVE_WORKSPACE)
-                Separator()
-                Command.entries.filter { it.column >= 0 }.forEach { command ->
-                    CommandItem(stringRes(Res.string.deck_focus_column, command.column + 1), command)
-                }
-            }
-        }
         navigator.dock?.let { dock ->
             Menu(stringRes(Res.string.dock_panels)) {
                 PANEL_COMMANDS.forEach { (id, command) ->
@@ -410,7 +401,15 @@ fun FrameWindowScope.DesktopMenuBar(
                     CommandItem(stringRes(spec.title), command)
                 }
                 (navigator.nav as? Nav)?.let { nav ->
-                    Item(stringRes(Res.string.dock_pin_screen)) { dock.pinScreen(nav.currentRoute) }
+                    Item(stringRes(Res.string.dock_pin_screen)) { dock.addColumn(nav.currentRoute) }
+                }
+                Separator()
+                CommandItem(stringRes(Res.string.dock_add_column), Command.ADD_COLUMN)
+                CommandItem(stringRes(Res.string.dock_close_column), Command.CLOSE_COLUMN)
+                CommandItem(stringRes(Res.string.dock_move_column_left), Command.MOVE_COLUMN_LEFT)
+                CommandItem(stringRes(Res.string.dock_move_column_right), Command.MOVE_COLUMN_RIGHT)
+                Command.entries.filter { it.column >= 0 }.forEach { command ->
+                    CommandItem(stringRes(Res.string.dock_focus_column, command.column + 1), command)
                 }
                 Separator()
                 CommandItem(stringRes(if (dock.allHidden) Res.string.dock_show_all else Res.string.dock_hide_all), Command.HIDE_ALL_PANELS)
@@ -418,7 +417,7 @@ fun FrameWindowScope.DesktopMenuBar(
                 Menu(stringRes(Res.string.dock_layouts)) {
                     saved.keys.sorted().forEach { name -> Item(name) { dock.restoreLayout(name) } }
                     if (saved.isNotEmpty()) Separator()
-                    Item(stringRes(Res.string.dock_save_layout)) { dock.namingLayout = true }
+                    CommandItem(stringRes(Res.string.dock_save_layout), Command.SAVE_LAYOUT)
                     saved.keys.sorted().forEach { name -> Item(stringRes(Res.string.dock_forget_layout, name)) { dock.forgetLayout(name) } }
                 }
                 Item(stringRes(Res.string.dock_reset_layout)) { dock.reset() }

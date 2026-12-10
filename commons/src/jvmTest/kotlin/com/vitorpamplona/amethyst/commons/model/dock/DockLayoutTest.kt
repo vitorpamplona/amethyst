@@ -35,7 +35,8 @@ class DockLayoutTest {
     private val all = listOf(NOTIFICATIONS, ASSISTANT, DEVICES)
     private val everywhere = all.toSet()
 
-    private fun default() = DockLayout().ensure(all)
+    // The devices panel asks for a column of its own (DockPanelSpec.ownColumn).
+    private fun default() = DockLayout().ensure(all, ownColumn = setOf(DEVICES))
 
     @Test
     fun theDefaultDockIsTodaysNotificationPanel() {
@@ -250,36 +251,55 @@ class DockLayoutTest {
     }
 
     @Test
-    fun aPinnedScreenOpensUnderTheFirstColumnThenInItsOwn() {
-        val route = DockLayout.encodeRoute(Route.Profile("abc"))
-        val first = PanelId.newScreen()
-        val one = default().pinScreen(first, route)
-        assertTrue(first.isScreen)
-        assertEquals(PanelLocation(0, 2, 0), one.locate(first), "the first column holds two slots, so a third fits")
-        assertTrue(one.isOpen(first))
-        assertEquals(first, one.screenShowing(route))
-
-        val second = PanelId.newScreen()
-        val two = one.pinScreen(second, DockLayout.encodeRoute(Route.Home))
-        assertEquals(PanelLocation(2, 0, 0), two.locate(second), "the first column is full: a column of its own")
+    fun theDockHasNoColumnLimit() {
+        var layout = default()
+        val ids = List(8) { PanelId.newScreen() }
+        ids.forEachIndexed { i, id -> layout = layout.addScreenColumn(id, DockLayout.encodeRoute(Route.Profile("p$i"))) }
+        // Each screen in a column of its own, after the dock's two.
+        assertEquals(2 + 8, layout.columns.size)
+        assertEquals(
+            ids,
+            layout.columns.drop(2).map {
+                it.slots
+                    .single()
+                    .panels
+                    .single()
+            },
+        )
+        assertEquals(ids.first(), layout.screenShowing(DockLayout.encodeRoute(Route.Profile("p0"))))
+        // And a panel can still be dragged into a new column past them.
+        assertNotNull(layout.move(ASSISTANT, DropTarget.NewColumn(layout.columns.size)))
     }
 
     @Test
-    fun aFullDockTakesAPinnedScreenAsATab() {
-        var layout = default()
-        repeat(6) { layout = layout.pinScreen(PanelId.newScreen(), DockLayout.encodeRoute(Route.Profile("p$it"))) }
-        val last = PanelId.newScreen()
-        layout = layout.pinScreen(last, DockLayout.encodeRoute(Route.Home))
-        val at = assertNotNull(layout.locate(last))
-        assertEquals(0, at.column)
-        assertEquals(DockLayout.MAX_SLOTS - 1, at.slot)
-        assertEquals(last, layout.columns[0].slots[at.slot].active)
+    fun aScreenColumnGoesWhereItIsAskedWithItsWidthInRange() {
+        val home = PanelId.newScreen()
+        val tag = PanelId.newScreen()
+        val layout =
+            default()
+                .addScreenColumn(home, DockLayout.encodeRoute(Route.Home))
+                .addScreenColumn(tag, DockLayout.encodeRoute(Route.Hashtag("nostr")), index = 0, width = 5_000f)
+        assertEquals(PanelLocation(0, 0, 0), layout.locate(tag))
+        assertEquals(DockLayout.COLUMN_WIDTH_RANGE.endInclusive, layout.columns[0].width)
+        assertEquals(layout.columns.lastIndex, assertNotNull(layout.locate(home)).column)
+        assertTrue(layout.isOpen(home) && layout.isOpen(tag))
+        // Asked again, it is shown, not added twice.
+        assertEquals(layout.columns.size, layout.addScreenColumn(home, DockLayout.encodeRoute(Route.Home)).columns.size)
+    }
+
+    @Test
+    fun columnsMoveWithinBounds() {
+        val layout = default()
+        assertEquals(listOf(DEVICES), layout.moveColumn(0, 1).panelsOfColumn(0))
+        assertEquals(layout, layout.moveColumn(0, -3))
+        assertEquals(layout, layout.moveColumn(7, 1))
+        assertEquals(listOf(NOTIFICATIONS, ASSISTANT), layout.panelsOfColumn(0))
     }
 
     @Test
     fun unpinningLeavesNoTrace() {
         val id = PanelId.newScreen()
-        val pinned = default().pinScreen(id, DockLayout.encodeRoute(Route.Home)).setOverlayMode(id, true)
+        val pinned = default().addScreenColumn(id, DockLayout.encodeRoute(Route.Home)).setOverlayMode(id, true)
         val unpinned = pinned.unpin(id)
         assertNull(unpinned.locate(id))
         assertNull(unpinned.screenShowing(DockLayout.encodeRoute(Route.Home)))
@@ -291,7 +311,7 @@ class DockLayoutTest {
     @Test
     fun pinnedScreensSurviveARoundTrip() {
         val id = PanelId.newScreen()
-        val layout = default().pinScreen(id, DockLayout.encodeRoute(Route.Profile("abc")))
+        val layout = default().addScreenColumn(id, DockLayout.encodeRoute(Route.Profile("abc")))
         val decoded = assertNotNull(DockLayout.fromJson(layout.toJson()))
         assertEquals(layout, decoded)
         assertEquals(Route.Profile("abc"), DockLayout.decodeRoute(assertNotNull(decoded.screens[id])))

@@ -33,7 +33,6 @@ import com.vitorpamplona.amethyst.commons.resources.dock_pinned_screen
 import com.vitorpamplona.amethyst.commons.ui.layouts.LocalScreenLayout
 import com.vitorpamplona.amethyst.commons.ui.layouts.NavigationStyle
 import com.vitorpamplona.amethyst.commons.ui.layouts.ScreenLayoutSpec
-import com.vitorpamplona.amethyst.commons.ui.navigation.deck.DeckColumnNav
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.LocalNavDestinations
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.NavigationHost
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.Nav
@@ -43,14 +42,14 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.tabs.routeTitle
 import com.vitorpamplona.amethyst.commons.unicodeEmoji.ui.EmojiPanelHost
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 
-/** How a pinned screen lays itself out: a column, as in a deck column. */
+/** How a pinned screen lays itself out: a column. */
 private val PanelScreenLayout = ScreenLayoutSpec(NavigationStyle.NAV_RAIL, hasRoomForNotificationPanel = false)
 
 /**
  * Any screen pinned to the dock (a profile, a hashtag, a chat, a relay console), as a tool window
  * of its own: named and drawn with the screen's own title and icon, and showing the screen with a
- * history of its own, as a deck column does: what it opens stacks inside it, and its back arrow
- * goes back there. The drawer is still the app's.
+ * history of its own: what it opens stacks inside it, and its back arrow goes back there. The
+ * drawer is still the app's. A column the user adds is one of these in a column of its own.
  */
 internal fun screenPanelSpec(
     id: PanelId,
@@ -86,7 +85,7 @@ private fun ScreenPanel(
         LocalNavigationEventDispatcherOwner provides backOwner,
     ) {
         EmojiPanelHost {
-            NavigationHost(inner, destinations, navFor = { DeckColumnNav(inner.forEntry(it), scope.nav) })
+            NavigationHost(inner, destinations, navFor = { ScreenPanelNav(inner.forEntry(it), scope.nav) })
         }
     }
 }

@@ -104,8 +104,8 @@ import com.vitorpamplona.amethyst.commons.resources.navigation_tab_duplicate
 import com.vitorpamplona.amethyst.commons.resources.navigation_tab_list
 import com.vitorpamplona.amethyst.commons.resources.navigation_tab_pin
 import com.vitorpamplona.amethyst.commons.resources.navigation_tab_search
-import com.vitorpamplona.amethyst.commons.resources.navigation_tab_to_window
 import com.vitorpamplona.amethyst.commons.resources.navigation_tab_unpin
+import com.vitorpamplona.amethyst.commons.resources.open_in_window
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedCursorMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
@@ -448,10 +448,10 @@ private fun TabMenu(
                 MenuItem(MaterialSymbols.Link, stringRes(Res.string.navigation_tab_copy_link), onDismiss) { scope.launch { clipboard.setText(link) } }
             }
             if (canMoveToWindow) {
-                MenuItem(MaterialSymbols.AutoMirrored.OpenInNew, stringRes(Res.string.navigation_tab_to_window), onDismiss) { stacks.setDetached(entry.id, true) }
+                MenuItem(MaterialSymbols.AutoMirrored.OpenInNew, stringRes(Res.string.open_in_window), onDismiss) { stacks.setDetached(entry.id, true) }
             }
             if (dock != null) {
-                MenuItem(MaterialSymbols.ViewColumn, stringRes(Res.string.dock_pin_screen), onDismiss) { dock.pinScreen(entry.route) }
+                MenuItem(MaterialSymbols.ViewColumn, stringRes(Res.string.dock_pin_screen), onDismiss) { dock.addColumn(entry.route) }
             }
         }
         RoundedMenuSection {

@@ -30,8 +30,8 @@ import androidx.compose.runtime.snapshots.SnapshotStateMap
 import com.vitorpamplona.amethyst.commons.model.NavigationLayoutType
 
 /**
- * How a window's screens are held. The user's [NavigationLayoutType] picks one: the deck is a
- * [STACK] with columns beside it, so the model never sees it.
+ * How a window's screens are held. The user's [NavigationLayoutType] picks one; the legacy deck
+ * layout runs as a [STACK] until its columns move into the dock.
  */
 enum class NavArrangement {
     STACK,
@@ -39,16 +39,13 @@ enum class NavArrangement {
     WINDOWS,
 }
 
-/** The model a layout runs on: the deck's main screen is a plain stack. */
+/** The model a layout runs on: the legacy deck's main screen is a plain stack. */
 fun NavigationLayoutType.arrangement(): NavArrangement =
     when (this) {
         NavigationLayoutType.STACK, NavigationLayoutType.DECK -> NavArrangement.STACK
         NavigationLayoutType.TABS -> NavArrangement.TABS
         NavigationLayoutType.WINDOWS -> NavArrangement.WINDOWS
     }
-
-/** Whether the layout shows the deck's columns beside the main screen. */
-val NavigationLayoutType.showsDeck: Boolean get() = this == NavigationLayoutType.DECK
 
 /** Asks the platform to raise the window of entry [id]; [serial] tells two asks for the same window apart. */
 data class WindowFocus(

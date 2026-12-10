@@ -493,7 +493,7 @@ fun FrontPageScreen(
     val paperDay = past?.day ?: today.day
     // Its page, once read: never the page of the edition shown before it.
     val page = shown?.takeIf { paper != null && it.edition.day == paper.day && it.edition.code == paper.code }
-    // A narrow pane (a phone, a deck column) holds the frequent actions; Download goes in the menu,
+    // A narrow pane (a phone, a dock column) holds the frequent actions; Download goes in the menu,
     // so the title keeps its room. Decided by the pane's own width, not the window's.
     var paneWidth by remember { mutableStateOf(Dp.Unspecified) }
     val density = LocalDensity.current

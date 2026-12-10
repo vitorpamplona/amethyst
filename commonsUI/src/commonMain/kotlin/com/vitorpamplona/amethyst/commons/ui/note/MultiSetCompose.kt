@@ -298,7 +298,7 @@ fun RenderLikeGallery(
 
     // A reaction that hides a message in its emoji (emoji coding) opens it below the row, inside
     // the card, as a secret emoji in a note's text does: no overlay to spill out of a narrow
-    // column (the docked notifications panel, a deck column) and over the rest of the window.
+    // column (the docked notifications panel, a dock column) and over the rest of the window.
     val isSecret = remember(reactionType) { EmojiCoder.isCoded(reactionType) }
     var revealed by remember(reactionType) { mutableStateOf(false) }
 

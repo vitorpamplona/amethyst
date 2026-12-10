@@ -27,6 +27,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
@@ -52,10 +53,13 @@ data class DeckWorkspace(
 )
 
 /**
- * The deck's columns, kept as workspaces the user switches between. Every operation returns a new
- * layout, so the account settings can hold it in one StateFlow and persist it as JSON.
+ * The deck as older builds kept it, per account: columns of screens beside the main screen, in
+ * workspaces the user switched between. The deck is now the dock's screen columns
+ * (`DockLayout.addScreenColumn`), so this is only read, once, to bring an account's columns and
+ * workspaces into the dock ([importedToDock] marks that done). The legacy desktop app's deck
+ * (`LegacyDeckParser`) lands here first and follows the same way.
  *
- * [importNotice] lists the legacy desktop columns that could not be brought over, shown once.
+ * [importNotice] lists the legacy desktop columns that could not be brought over, told once.
  */
 @Immutable
 @Serializable
@@ -63,73 +67,20 @@ data class DeckLayout(
     val workspaces: List<DeckWorkspace> = listOf(DeckWorkspace(newId(), "", listOf(DeckColumn(newId(), Route.Notification())))),
     val active: Int = 0,
     val importNotice: List<String> = emptyList(),
+    val importedToDock: Boolean = false,
 ) {
     val current: DeckWorkspace get() = workspaces[active.coerceIn(0, workspaces.lastIndex)]
 
-    private fun mapCurrent(transform: (List<DeckColumn>) -> List<DeckColumn>): DeckLayout {
-        val index = active.coerceIn(0, workspaces.lastIndex)
-        return copy(workspaces = workspaces.mapIndexed { i, w -> if (i == index) w.copy(columns = transform(w.columns)) else w })
-    }
-
-    /** Adds a column showing [root] after [afterId], or at the end. */
-    fun addColumn(
-        root: Route,
-        afterId: String? = null,
-    ): DeckLayout =
-        mapCurrent { columns ->
-            val column = DeckColumn(newId(), root)
-            val at = columns.indexOfFirst { it.id == afterId }
-            if (at < 0) columns + column else columns.take(at + 1) + column + columns.drop(at + 1)
-        }
-
-    fun removeColumn(id: String) = mapCurrent { columns -> columns.filterNot { it.id == id } }
-
-    /** Moves the column [id] by [delta] places, stopping at either end. */
-    fun moveColumn(
-        id: String,
-        delta: Int,
-    ) = mapCurrent { columns ->
-        val from = columns.indexOfFirst { it.id == id }
-        if (from < 0) return@mapCurrent columns
-        val to = (from + delta).coerceIn(0, columns.lastIndex)
-        if (to == from) return@mapCurrent columns
-        columns.toMutableList().apply { add(to, removeAt(from)) }
-    }
-
-    /** Sets the column's width, kept between [MIN_COLUMN_WIDTH] and [MAX_COLUMN_WIDTH]. */
-    fun resizeColumn(
-        id: String,
-        width: Float,
-    ) = mapCurrent { columns ->
-        columns.map { if (it.id == id) it.copy(width = width.coerceIn(MIN_COLUMN_WIDTH, MAX_COLUMN_WIDTH)) else it }
-    }
-
-    fun switchTo(index: Int) = if (index in workspaces.indices) copy(active = index) else this
-
-    /** Saves the current columns as a new workspace named [name] and switches to it; at most [MAX_WORKSPACES]. */
-    fun saveAsWorkspace(name: String): DeckLayout {
-        if (workspaces.size >= MAX_WORKSPACES) return this
-        val copyOfColumns = current.columns.map { it.copy(id = newId()) }
-        return copy(workspaces = workspaces + DeckWorkspace(newId(), name.trim(), copyOfColumns), active = workspaces.size)
-    }
-
-    fun renameWorkspace(
-        index: Int,
-        name: String,
-    ) = copy(workspaces = workspaces.mapIndexed { i, w -> if (i == index) w.copy(name = name.trim()) else w })
-
-    /** Deletes the workspace at [index]; the last one stays. */
-    fun deleteWorkspace(index: Int): DeckLayout {
-        if (workspaces.size <= 1 || index !in workspaces.indices) return this
-        val left = workspaces.filterIndexed { i, _ -> i != index }
-        val newActive =
-            when {
-                active > index -> active - 1
-                active == index -> (index - 1).coerceAtLeast(0)
-                else -> active
-            }
-        return copy(workspaces = left, active = newActive.coerceIn(0, left.lastIndex))
-    }
+    /**
+     * Whether the user ever changed this deck: anything but the one Notifications column every
+     * account started with. An untouched deck has nothing to bring into the dock.
+     */
+    val isCustomized: Boolean
+        get() =
+            workspaces.size > 1 ||
+                workspaces.any { it.name.isNotBlank() } ||
+                current.columns.map { it.root } != listOf<Route>(Route.Notification()) ||
+                current.columns.any { it.width != DEFAULT_COLUMN_WIDTH }
 
     fun toJson(): String = json.encodeToString(serializer(), this)
 
@@ -164,7 +115,8 @@ data class DeckLayout(
                 if (workspaces.isEmpty()) return@runCatching null
                 val active = (root["active"] as? JsonPrimitive)?.intOrNull ?: 0
                 val notice = (root["importNotice"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
-                DeckLayout(workspaces, active.coerceIn(0, workspaces.lastIndex), notice)
+                val imported = (root["importedToDock"] as? JsonPrimitive)?.booleanOrNull ?: false
+                DeckLayout(workspaces, active.coerceIn(0, workspaces.lastIndex), notice, imported)
             }.getOrNull()
 
         private fun JsonObject.string(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content

@@ -101,7 +101,7 @@ enum class NavFamily {
 /**
  * What a destination's content can reach: [nav], the navigation of the screen being drawn. It is
  * handed in when the screen draws, not when it is registered, so one table serves every host (the
- * main window, a deck column, a screen window) and each screen's requests carry it as their origin.
+ * main window, a dock column, a screen window) and each screen's requests carry it as their origin.
  */
 @Stable
 class DestinationScope(

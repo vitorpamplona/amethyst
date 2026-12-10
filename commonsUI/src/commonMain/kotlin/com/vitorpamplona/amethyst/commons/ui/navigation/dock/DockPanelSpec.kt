@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
+import com.vitorpamplona.amethyst.commons.model.dock.DockLayout
 import com.vitorpamplona.amethyst.commons.model.dock.PanelId
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -46,6 +47,8 @@ import kotlin.reflect.KClass
  * - [besideFullWidth]: stays docked on the screens that want the whole width (`FullWidthRoutes`),
  *   where other panels open over the screen: a panel that works beside them (the device panel
  *   beside a coding chat).
+ * - [ownColumn]: the first time it is placed, it takes a column of its own rather than stacking
+ *   under the others (a phone-shaped device screen wants the height).
  * - [content]: the panel itself, below the header. It keeps its state wherever the dock draws it.
  */
 @Immutable
@@ -61,6 +64,7 @@ class DockPanelSpec(
     val badge: @Composable (PanelBadgeScope) -> PanelBadge = { PanelBadge.None },
     val actions: @Composable RowScope.(DockPanelScope) -> Unit = {},
     val besideFullWidth: Boolean = false,
+    val ownColumn: Boolean = false,
     /**
      * Whether the panel has anything to show here, which puts its icon on the strip and the rail.
      * An open panel keeps its icon whatever this says, so it can still be folded.
@@ -108,3 +112,23 @@ class DockPanelScope(
     val nav: INav,
     val dock: DockController,
 )
+
+/**
+ * The panels among [panels] that step out of the dock because what they show is on screen already:
+ * each names the screens it repeats ([DockPanelSpec.hidesOn]), and steps out while the main screen
+ * shows one of them ([mainRoute]) or an open column of the dock does (the notification feed beside a
+ * Notifications column). One rule for every panel.
+ */
+fun panelsShownElsewhere(
+    panels: List<DockPanelSpec>,
+    layout: DockLayout,
+    mainRoute: Route,
+): Set<PanelId> {
+    val onScreen =
+        layout.screens
+            .filterKeys { layout.isOpen(it) }
+            .values
+            .mapNotNullTo(mutableSetOf<KClass<out Route>>()) { DockLayout.decodeRoute(it)?.let { route -> route::class } }
+    onScreen += mainRoute::class
+    return panels.filter { spec -> spec.hidesOn.any { it in onScreen } }.mapTo(mutableSetOf()) { it.id }
+}

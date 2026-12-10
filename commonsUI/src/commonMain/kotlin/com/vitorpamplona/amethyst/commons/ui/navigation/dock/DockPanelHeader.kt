@@ -68,19 +68,22 @@ import com.vitorpamplona.amethyst.commons.resources.back
 import com.vitorpamplona.amethyst.commons.resources.dock_back_to_dock
 import com.vitorpamplona.amethyst.commons.resources.dock_fold
 import com.vitorpamplona.amethyst.commons.resources.dock_maximize
+import com.vitorpamplona.amethyst.commons.resources.dock_move_column_left
+import com.vitorpamplona.amethyst.commons.resources.dock_move_column_right
 import com.vitorpamplona.amethyst.commons.resources.dock_move_down
 import com.vitorpamplona.amethyst.commons.resources.dock_move_left
 import com.vitorpamplona.amethyst.commons.resources.dock_move_new_column
 import com.vitorpamplona.amethyst.commons.resources.dock_move_right
 import com.vitorpamplona.amethyst.commons.resources.dock_move_tab_above
 import com.vitorpamplona.amethyst.commons.resources.dock_move_up
-import com.vitorpamplona.amethyst.commons.resources.dock_open_in_window
 import com.vitorpamplona.amethyst.commons.resources.dock_panel_layout
 import com.vitorpamplona.amethyst.commons.resources.dock_panel_options
 import com.vitorpamplona.amethyst.commons.resources.dock_reset_layout
+import com.vitorpamplona.amethyst.commons.resources.dock_reset_screen
 import com.vitorpamplona.amethyst.commons.resources.dock_restore_size
 import com.vitorpamplona.amethyst.commons.resources.dock_show_over_screen
 import com.vitorpamplona.amethyst.commons.resources.dock_unpin_screen
+import com.vitorpamplona.amethyst.commons.resources.open_in_window
 import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedCursorMenu
@@ -294,11 +297,21 @@ internal fun panelActions(
                     .panels.size == 1
             if (!alone) offer(Res.string.dock_move_new_column, MaterialSymbols.ViewColumn, DropTarget.NewColumn(at.column + 1))
         }
+        // The whole column moves along the dock.
+        if (at.column > 0) {
+            actions += PanelAction(Res.string.dock_move_column_left, MaterialSymbols.AutoMirrored.KeyboardArrowLeft) { controller.update { it.moveColumn(at.column, -1) } }
+        }
+        if (at.column < layout.columns.lastIndex) {
+            actions += PanelAction(Res.string.dock_move_column_right, MaterialSymbols.AutoMirrored.KeyboardArrowRight) { controller.update { it.moveColumn(at.column, 1) } }
+        }
+    }
+    if (id.isScreen && placement != PanelPlacement.WINDOW) {
+        actions += PanelAction(Res.string.dock_reset_screen, MaterialSymbols.Home, divides = actions.isNotEmpty()) { controller.resetScreen(id) }
     }
     val first = actions.size
     if (placement != PanelPlacement.WINDOW) {
         actions += PanelAction(Res.string.dock_show_over_screen, MaterialSymbols.RightPanelOpen, checked = layout.isOverlay(id), divides = first > 0) { controller.setOverlayMode(id, !layout.isOverlay(id)) }
-        if (controller.supportsWindows) actions += PanelAction(Res.string.dock_open_in_window, MaterialSymbols.SelectWindow) { controller.popOut(id) }
+        if (controller.supportsWindows) actions += PanelAction(Res.string.open_in_window, MaterialSymbols.SelectWindow) { controller.popOut(id) }
         if (placement == PanelPlacement.MAXIMIZED) {
             actions += PanelAction(Res.string.dock_restore_size, MaterialSymbols.CloseFullscreen) { controller.toggleMaximized(id) }
         } else {

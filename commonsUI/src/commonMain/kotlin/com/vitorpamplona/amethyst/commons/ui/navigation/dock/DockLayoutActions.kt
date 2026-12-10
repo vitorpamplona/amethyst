@@ -56,10 +56,10 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
+import com.vitorpamplona.amethyst.commons.resources.dock_add_column
 import com.vitorpamplona.amethyst.commons.resources.dock_forget_layout
 import com.vitorpamplona.amethyst.commons.resources.dock_layout_name
 import com.vitorpamplona.amethyst.commons.resources.dock_layouts
-import com.vitorpamplona.amethyst.commons.resources.dock_pin_screen
 import com.vitorpamplona.amethyst.commons.resources.dock_reset_layout
 import com.vitorpamplona.amethyst.commons.resources.dock_save_layout
 import com.vitorpamplona.amethyst.commons.resources.save
@@ -70,17 +70,12 @@ import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 
 /**
- * The quiet buttons at the foot of the dock strip: pin the current screen as a panel, and the
+ * The quiet buttons at the foot of the dock strip: add a column (this screen, or any other), and the
  * layouts menu (saved layouts to go back to, save this one, reset).
  */
 @Composable
-internal fun DockStripFooter(
-    controller: DockController,
-    onPinScreen: (() -> Unit)?,
-) {
-    if (onPinScreen != null) {
-        StripAction(MaterialSymbols.Add, stringRes(Res.string.dock_pin_screen), onPinScreen)
-    }
+internal fun DockStripFooter(controller: DockController) {
+    StripAction(MaterialSymbols.Add, stringRes(Res.string.dock_add_column)) { controller.pickingColumn = true }
     Box {
         var open by remember { mutableStateOf(false) }
         StripAction(MaterialSymbols.Dashboard, stringRes(Res.string.dock_layouts)) { open = true }

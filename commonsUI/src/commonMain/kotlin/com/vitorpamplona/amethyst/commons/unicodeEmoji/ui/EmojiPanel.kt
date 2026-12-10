@@ -112,12 +112,12 @@ fun EmojiPanelScope(content: @Composable () -> Unit) {
 /**
  * Docks the emoji panel at the bottom of [content], full width, when a composer inside it opens
  * one: the view that owns the composer gives up the space, not the whole window. Wrap the
- * window's main content, each deck column, and the conversation pane of a two-pane screen; a
- * composer docks in the nearest one. Back closes the panel. Outside an [EmojiPanelScope] it only
- * shows [content].
+ * window's main content, each screen pinned to the dock, and the conversation pane of a two-pane
+ * screen; a composer docks in the nearest one. Back closes the panel. Outside an
+ * [EmojiPanelScope] it only shows [content].
  *
- * A host that stops being [active] closes its panel: a deck column hands Back to the main screen
- * when it loses focus, so its panel would otherwise stay open with nothing left to close it.
+ * A host that stops being [active] closes its panel: one whose Back has gone elsewhere would
+ * otherwise keep it open with nothing left to close it.
  */
 @Composable
 fun EmojiPanelHost(

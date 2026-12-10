@@ -40,6 +40,7 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.vitorpamplona.amethyst.commons.model.dock.DockLayout
 import com.vitorpamplona.amethyst.commons.model.dock.DockLayoutPreferences
+import com.vitorpamplona.amethyst.commons.model.dock.DockView
 import com.vitorpamplona.amethyst.commons.model.dock.DropTarget
 import com.vitorpamplona.amethyst.commons.model.dock.PanelId
 import com.vitorpamplona.amethyst.commons.model.dock.PanelState
@@ -67,6 +68,12 @@ class DockController internal constructor(
     /** The platform's panels; screens the user pinned come and go with the layout ([allIds]). */
     val ids: List<PanelId> = panels.map { it.id }
 
+    /** The panels that start in a column of their own ([DockPanelSpec.ownColumn]). */
+    private val ownColumnIds: Set<PanelId> = panels.filter { it.ownColumn }.map { it.id }.toSet()
+
+    /** [layout] with a place for every panel this platform has. */
+    fun ensured(layout: DockLayout): DockLayout = layout.ensure(ids, ownColumn = ownColumnIds)
+
     private val byId = panels.associateBy { it.id }
 
     private val screenSpecs = mutableMapOf<PanelId, DockPanelSpec>()
@@ -92,7 +99,7 @@ class DockController internal constructor(
     val foldedAt: StateFlow<Map<PanelId, Long>> get() = prefs.foldedAt
 
     /** The saved layout with a place for every panel this platform has. */
-    fun layout(): DockLayout = prefs.flow.value.ensure(ids)
+    fun layout(): DockLayout = ensured(prefs.flow.value)
 
     /** Whether the shell can dock panels right now: the window has the room, and nothing else takes it. Set by the shell. */
     var canDock by mutableStateOf(false)
@@ -176,7 +183,7 @@ class DockController internal constructor(
     private val sites = mutableStateMapOf<PanelId, List<Any>>()
 
     fun update(transform: (DockLayout) -> DockLayout) {
-        prefs.update { transform(it.ensure(ids)) }
+        prefs.update { transform(ensured(it)) }
         if (allHidden &&
             prefs.flow.value.states.values
                 .any { it == PanelState.OPEN }
@@ -204,6 +211,7 @@ class DockController internal constructor(
             canDock(id) && !layout.isOverlay(id) && id !in foldedByWidth -> {
                 if (overlay == id) overlay = null
                 update { it.open(id) }
+                reveal(id)
             }
 
             else -> {
@@ -212,15 +220,125 @@ class DockController internal constructor(
         }
     }
 
-    /** What its strip icon or shortcut does: shows a hidden panel, folds a shown one, raises a window. */
+    /**
+     * The panel the user last pressed in, or null once they press in the main screen: the column
+     * commands (close, move, Alt+digit) act on its column, never on a guess.
+     */
+    var focused by mutableStateOf<PanelId?>(null)
+
+    /** Bumped with the column to scroll into view when the dock is wider than the room it has. */
+    var revealRequest by mutableStateOf<Pair<Int, PanelId>?>(null)
+        private set
+
+    private var revealSerial = 0
+
+    /**
+     * Whether docked column `index` is scrolled out of the dock's view, wholly or in part. Set by
+     * the dock while it scrolls; a strip click on such a panel brings it into view instead of folding it.
+     */
+    internal var columnScrolledAway: (Int) -> Boolean = { false }
+
+    /** Scrolls the column holding [id] into view. */
+    fun reveal(id: PanelId) {
+        revealRequest = (++revealSerial) to id
+    }
+
+    /** True while the shell shows the picker of what a new column shows. */
+    var pickingColumn by mutableStateOf(false)
+
+    /**
+     * Pins [route] to the dock in a column of its own and shows it: right of the focused panel's
+     * column, else at the dock's outer edge. A screen pinned already is shown instead of pinned
+     * twice (its window comes to the front; an overlay-mode or narrow-window panel opens over the
+     * screen). What "Add column" and "Pin this screen" both do. Returns its panel id.
+     */
+    fun addColumn(route: Route): PanelId {
+        val json = DockLayout.encodeRoute(route)
+        val layout = layout()
+        val id =
+            layout.screenShowing(json) ?: PanelId.newScreen().also { id ->
+                val after = focused?.let { layout.locate(it) }?.column
+                update { it.addScreenColumn(id, json, index = after?.plus(1)) }
+            }
+        focused = id
+        show(id)
+        return id
+    }
+
+    /** The column of the focused panel, if it is docked. */
+    private fun focusedColumn(): Int? = focused?.let { layout().locate(it) }?.column
+
+    /** Closes the focused panel's column: its pinned screens leave the dock, the other panels fold. */
+    fun closeFocusedColumn(): Boolean {
+        val column = focusedColumn() ?: return false
+        val panels = layout().panelsOfColumn(column)
+        panels.forEach { id -> if (id.isScreen) unpin(id) else fold(id) }
+        focused = null
+        return true
+    }
+
+    /** Moves the focused panel's column [delta] places along the dock. */
+    fun moveFocusedColumn(delta: Int): Boolean {
+        val column = focusedColumn() ?: return false
+        update { it.moveColumn(column, delta) }
+        focused?.let(::reveal)
+        return true
+    }
+
+    /** Focuses the [index]th column the dock draws (0-based) and scrolls it into view. */
+    fun focusColumn(
+        index: Int,
+        view: DockView = shownView,
+    ): Boolean {
+        val column = view.columns.getOrNull(index) ?: return false
+        val id = column.slots.first().active
+        focused = id
+        reveal(id)
+        return true
+    }
+
+    /** The columns the shell draws right now. Set by the shell. */
+    var shownView by mutableStateOf(DockView.Empty)
+        internal set
+
+    /** Takes pinned screen [id] back to the screen it was pinned at. */
+    fun resetScreen(id: PanelId) {
+        val route = layout().screens[id]?.let { DockLayout.decodeRoute(it) } ?: return
+        screenStacks[id]?.newStack(route)
+    }
+
+    /**
+     * What its strip icon or shortcut does: shows a hidden panel, folds a shown one, raises a window.
+     * A docked panel scrolled out of the dock's view is scrolled back in rather than folded.
+     */
     fun toggle(id: PanelId) {
         val layout = layout()
         when {
-            maximized == id -> maximized = null
-            overlay == id -> overlay = null
-            layout.isInWindow(id) -> raise(id)
-            canDock(id) && layout.isOpen(id) && !layout.isOverlay(id) && id !in foldedByWidth -> fold(id)
-            else -> show(id)
+            maximized == id -> {
+                maximized = null
+            }
+
+            overlay == id -> {
+                overlay = null
+            }
+
+            layout.isInWindow(id) -> {
+                raise(id)
+            }
+
+            canDock(id) && layout.isOpen(id) && !layout.isOverlay(id) && id !in foldedByWidth -> {
+                val column = layout.locate(id)?.column
+                if (column != null && columnScrolledAway(column)) {
+                    focused = id
+                    reveal(id)
+                } else {
+                    fold(id)
+                }
+            }
+
+            else -> {
+                show(id)
+            }
         }
     }
 
@@ -310,13 +428,13 @@ class DockController internal constructor(
         if (allHidden && restore != null) {
             allHidden = false
             hiddenByHideAll = null
-            prefs.update { it.ensure(ids).openAll(restore) }
+            prefs.update { ensured(it).openAll(restore) }
         } else {
             val open = layout().states.filterValues { it == PanelState.OPEN }.keys
             dismissOverlay()
             if (open.isEmpty()) return
             hiddenByHideAll = open
-            prefs.update { it.ensure(ids).foldAll() }
+            prefs.update { ensured(it).foldAll() }
             allHidden = true
         }
     }
@@ -324,23 +442,8 @@ class DockController internal constructor(
     fun reset() {
         dismissOverlay()
         val pinned = layout().screens.keys
-        update { DockLayout().ensure(ids) }
+        update { ensured(DockLayout()) }
         pinned.forEach(::forgetScreen)
-    }
-
-    /**
-     * Pins [route] as a panel and shows it; a screen pinned already is shown instead of pinned twice.
-     * Returns its panel id.
-     */
-    fun pinScreen(route: Route): PanelId {
-        val json = DockLayout.encodeRoute(route)
-        val id =
-            layout().screenShowing(json) ?: PanelId.newScreen().also { id ->
-                update { it.pinScreen(id, json) }
-            }
-        // Wherever it is: its window comes to the front, an overlay-mode or narrow-window panel opens over the screen.
-        show(id)
-        return id
     }
 
     /** Takes a pinned screen out of the dock, with its ViewModels. */
@@ -507,7 +610,7 @@ private fun PanelHost(
 }
 
 /**
- * A panel's own ViewModels and saved state around its content, the way a deck column has its own.
+ * A panel's own ViewModels and saved state around its content, the way a screen window has its own.
  * The saved state lives in the dock, not in this composition: it is restored where the panel is
  * drawn next (another slot, over the screen, a window of its own) and saved when it leaves.
  */

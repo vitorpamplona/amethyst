@@ -20,7 +20,9 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.navigation.dock
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -30,15 +32,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
@@ -47,11 +53,15 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
@@ -63,28 +73,74 @@ import com.vitorpamplona.amethyst.commons.ui.layouts.verticalResizeCursor
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import kotlin.math.roundToInt
+
+/** What each dock column adds to its own width: the splitter on its left edge. */
+internal val DockColumnGapWidth = DividerThickness
 
 /**
- * The dock's docked columns, left to right, each [widths] dp wide (a column fitted to 0 is left out:
- * the window is too narrow for it right now). Each column leads with the splitter that resizes it,
- * and stacks its slots with dividers that share its height between them.
+ * The dock's docked columns, left to right, each [widths] dp wide, in a row [viewport] dp wide that
+ * scrolls sideways when they need more: the dock holds as many columns as the user adds. Each
+ * column leads with the splitter that resizes it, and stacks its slots with dividers that share its
+ * height between them. A panel shown, focused or moved ([DockController.reveal]) scrolls into view.
  */
 @Composable
 internal fun DockColumns(
     controller: DockController,
     view: DockView,
     widths: List<Float>,
+    viewport: Float,
     accountViewModel: AccountViewModel,
     panelNav: INav,
 ) {
-    Row(Modifier.fillMaxHeight()) {
+    val scroll = rememberScrollState()
+    val density = LocalDensity.current
+    // Where each drawn column starts in the scrolled row, in pixels: what a reveal scrolls to.
+    val starts = remember { mutableMapOf<Int, Int>() }
+    val ends = remember { mutableMapOf<Int, Int>() }
+    val request = controller.revealRequest
+    LaunchedEffect(request) {
+        val id = request?.second ?: return@LaunchedEffect
+        val column = controller.layout().locate(id)?.column ?: return@LaunchedEffect
+        // A frame for a column just added to be placed.
+        withFrameNanos { }
+        val start = starts[column] ?: return@LaunchedEffect
+        val end = ends[column] ?: return@LaunchedEffect
+        val visible = with(density) { viewport.dp.roundToPx() }
+        val target =
+            when {
+                start < scroll.value -> start
+                end > scroll.value + visible -> (end - visible).coerceAtMost(start)
+                else -> return@LaunchedEffect
+            }
+        scroll.animateScrollTo(target)
+    }
+    val visiblePx = with(density) { viewport.dp.roundToPx() }
+    DisposableEffect(controller, visiblePx) {
+        controller.columnScrolledAway = { column ->
+            val start = starts[column]
+            val end = ends[column]
+            start != null && end != null && (start < scroll.value - 1 || end > scroll.value + visiblePx + 1)
+        }
+        onDispose { controller.columnScrolledAway = { false } }
+    }
+    Row(Modifier.width(viewport.dp).fillMaxHeight().horizontalScroll(scroll)) {
         view.columns.forEachIndexed { i, column ->
-            val width = widths.getOrNull(i) ?: 0f
-            if (width <= 0f) return@forEachIndexed
+            val width = widths.getOrNull(i) ?: return@forEachIndexed
             val currentWidth by rememberUpdatedState(width)
-            // Dragging the line left widens the column.
-            PaneSplitter(onDrag = { delta -> controller.update { it.resizeColumn(column.index, currentWidth - delta) } })
-            DockColumnPane(controller, column, view, Modifier.width(width.dp), accountViewModel, panelNav)
+            key(column.index) {
+                Row(
+                    Modifier.fillMaxHeight().onPlaced {
+                        val x = it.positionInParent().x.roundToInt()
+                        starts[column.index] = x
+                        ends[column.index] = x + it.size.width
+                    },
+                ) {
+                    // Dragging the line left widens the column.
+                    PaneSplitter(onDrag = { delta -> controller.update { it.resizeColumn(column.index, currentWidth - delta) } })
+                    DockColumnPane(controller, column, view, Modifier.width(width.dp), accountViewModel, panelNav)
+                }
+            }
         }
     }
 }
@@ -141,9 +197,20 @@ private fun DockSlotPane(
     val key = column to slot.index
     DisposableEffect(key) { onDispose { drag.slots.remove(key) } }
     val scope = remember(slot.active, accountViewModel, panelNav) { DockPanelScope(slot.active, PanelPlacement.DOCKED, accountViewModel, panelNav, controller) }
+    val currentActive by rememberUpdatedState(slot.active)
     Column(
         modifier
             .onGloballyPositioned { drag.slots[key] = it.boundsInRoot() }
+            // Any press inside focuses the panel, without taking the event from what was pressed:
+            // the column commands (close, move, Alt+digit) act on its column.
+            .pointerInput(controller) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        if (event.type == PointerEventType.Press) controller.focused = currentActive
+                    }
+                }
+            }
             // Shift+Esc folds the panel the focus is in, as it hides a tool window in an IDE.
             .onKeyEvent { event ->
                 if (event.type == KeyEventType.KeyDown && event.key == Key.Escape && event.isShiftPressed) {
@@ -154,7 +221,15 @@ private fun DockSlotPane(
                 }
             },
     ) {
-        PanelHeader(controller, slot.tabs, slot.active, scope, view)
+        val focused = slot.tabs.any { it == controller.focused }
+        PanelHeader(
+            controller,
+            slot.tabs,
+            slot.active,
+            scope,
+            view,
+            modifier = if (focused) Modifier.background(MaterialTheme.colorScheme.surfaceContainer) else Modifier,
+        )
         HorizontalDivider(thickness = DividerThickness)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             controller.PanelContent(scope)

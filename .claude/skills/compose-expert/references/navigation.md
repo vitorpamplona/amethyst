@@ -15,17 +15,17 @@ stack as plain snapshot state and `NavDisplay` renders it. There is no `NavContr
 | `commons/…/model/navigation/Routes.kt` | `@Serializable sealed class Route`: every destination and its arguments |
 | `commons/…/model/navigation/NavBackStacks.kt` | `NavBackStacks`: the window's current `NavModel`, layout switches, saving (headless) |
 | `commons/…/model/navigation/NavModel.kt` | `NavModel` (one per `NavArrangement`), `SingleScreenModel` (tabs and windows: openers, close, reopen) |
-| `commons/…/model/navigation/StackModel.kt`, `TabsModel.kt`, `WindowsModel.kt` | The stack (and the deck's main screen), the tabs layout, the windows layout |
+| `commons/…/model/navigation/StackModel.kt`, `TabsModel.kt`, `WindowsModel.kt` | The stack, the tabs layout, the windows layout |
 | `commons/…/model/navigation/NavRequest.kt`, `NavStackEntry.kt` | `NavRequest` (route, kind, origin, background); `NavStackEntry`, `EntryIds` |
 | `commonsUI/…/ui/navigation/navs/Nav.kt` | `Nav`, the shared `INav` over `NavBackStacks`; `Nav.forEntry` (one screen's `INav`, its requests carry the screen as origin); `LocalNavStackEntry` |
-| `commonsUI/…/ui/navigation/shell/LayoutChrome.kt` | `rememberLayoutChrome`: what the layout adds around the main screen (tab strip, deck, screen windows) |
+| `commonsUI/…/ui/navigation/shell/LayoutChrome.kt` | `rememberLayoutChrome`: what the layout adds around the main screen (tab strip, screen windows) |
 | `commonsUI/…/ui/navigation/navs/RememberNavs.kt` | `rememberNav()`: saves the back stack across config changes and process death |
 | `commonsUI/…/ui/navigation/navs/ImeSettler.kt` | Waits for the keyboard to close before every navigation |
 | `commonsUI/…/ui/navigation/host/NavDestinations.kt` | `NavDestinations` registry, the builders, `NavFamily`, the transitions, `canOpen` |
 | `commonsUI/…/ui/navigation/host/SharedDestinations.kt` | `NavDestinations.sharedDestinations`: every shared screen |
 | `commonsUI/…/ui/navigation/host/NavigationHost.kt` | `NavigationHost`: the `NavDisplay` every front end shows |
 | `commonsUI/…/ui/navigation/routes/RouteNavController.kt` | `isBaseRoute<T>(nav)`, `getRouteWithArguments`, `consumesSharesInPlace` |
-| `commonsUI/…/ui/app/AmethystApp.kt` | Builds the one `NavDestinations` (shared + `AppRoot.registerDestinations`) that the main pane, the deck columns and the screen windows all draw from |
+| `commonsUI/…/ui/app/AmethystApp.kt` | Builds the one `NavDestinations` (shared + `AppRoot.registerDestinations`) that the main pane, the dock's screen columns and the screen windows all draw from |
 | `amethyst/src/main/java/com/vitorpamplona/amethyst/ui/navigation/AppNavigation.kt` | Android: `androidDestinations` (Android-only screens), `NavigateIfIntentRequested` |
 | `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/app/DesktopAppRoot.kt` | Desktop: `desktopOnlyDestinations`, the web/napplet screens + `unavailable { UnavailableScreen(nav) }` |
 | `desktopApp/src/jvmMain/kotlin/com/vitorpamplona/amethyst/desktop/app/DesktopWindowManager.kt` | Desktop: the OS windows (main one hides while screen windows stay), focus, placement, sizes |
@@ -33,7 +33,7 @@ stack as plain snapshot state and `NavDisplay` renders it. There is no `NavContr
 ## The back stack
 
 `NavBackStacks` holds one `NavModel`, picked by the layout (`NavigationLayoutType.arrangement()`;
-the deck is a stack). Every navigation is a `NavRequest` (`Push`, `Drawer`, `Section`,
+the legacy `DECK` value runs as a stack). Every navigation is a `NavRequest` (`Push`, `Drawer`, `Section`,
 `Restart`, `Replace`, with an `origin` and a `background` flag) that the model reads its own
 way; `canGoBack`, `shown`, `retained` and `windows` tell the host what to draw. The stack layout's
 `StackModel` holds two pieces of state:
@@ -76,8 +76,8 @@ the app. Nothing above a tab root is saved, so returning to a tab always lands o
 Saved tabs therefore keep their state while out of sight. Only `stack` goes to `NavDisplay`. When
 an entry leaves both lists, its saved state and ViewModels are cleared.
 
-Each screen draws with its own `INav` (`Nav.forEntry(entry)`; a deck column wraps it in
-`DeckColumnNav`). Its requests carry the screen as their `origin`, `popBack` acts on the screen,
+Each screen draws with its own `INav` (`Nav.forEntry(entry)`; a screen pinned to the dock wraps
+it in `ScreenPanelNav`). Its requests carry the screen as their `origin`, `popBack` acts on the screen,
 and `canPop()` / `showsBottomBar()` / `titleShownOutside()` ask the model about that entry. So a
 leaving screen keeps its arrow during a predictive-back swipe, and one rule decides every back
 arrow: a top bar shows it when `nav.canPop()`; never read a composition local for it.

@@ -29,14 +29,9 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.claudecode.ChatStatus
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeService
-import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.dock.PanelId
-import com.vitorpamplona.amethyst.commons.model.navigation.Route
-import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.dock_panel_assistant
 import com.vitorpamplona.amethyst.commons.ui.navigation.dock.DockPanelScope
-import com.vitorpamplona.amethyst.commons.ui.navigation.dock.DockPanelSpec
-import com.vitorpamplona.amethyst.commons.ui.navigation.dock.PanelBadge
+import com.vitorpamplona.amethyst.commons.ui.navigation.dock.assistantPanelSpec
 
 /**
  * The Amethyst assistant as a dock panel, beside the screen it can see and act on: the same chat as
@@ -45,13 +40,8 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.dock.PanelBadge
  * payment never waits unseen.
  */
 val AssistantDockPanel =
-    DockPanelSpec(
-        id = PanelId.ASSISTANT,
-        icon = MaterialSymbols.AutoAwesome,
-        title = Res.string.dock_panel_assistant,
-        defaultWidth = 420f,
-        hidesOn = setOf(Route.ClaudeCodeSettingsAssistant::class),
-        badge = { if (assistantWaiting()) PanelBadge.Attention else PanelBadge.None },
+    assistantPanelSpec(
+        waiting = { assistantWaiting() },
         content = { scope -> AssistantPanel(scope) },
     )
 

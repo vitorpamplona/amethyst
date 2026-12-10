@@ -23,79 +23,33 @@ package com.vitorpamplona.amethyst.commons.model.deck
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 class DeckLayoutTest {
+    private fun workspace(
+        name: String,
+        vararg roots: Route,
+    ) = DeckWorkspace(DeckLayout.newId(), name, roots.map { DeckColumn(DeckLayout.newId(), it) })
+
     @Test
-    fun startsWithNotificationsBesideTheMainScreen() {
+    fun theDeckEveryAccountStartedWithIsNotCustomized() {
         assertEquals(listOf<Route>(Route.Notification()), DeckLayout().current.columns.map { it.root })
+        assertFalse(DeckLayout().isCustomized)
+        assertTrue(DeckLayout(listOf(workspace("", Route.Home))).isCustomized)
+        assertTrue(DeckLayout(listOf(workspace("Reading", Route.Notification()))).isCustomized)
     }
 
     @Test
-    fun addsAfterTheFocusedColumnAndMovesWithinBounds() {
-        var layout = DeckLayout().addColumn(Route.Home)
-        val first = layout.current.columns[0].id
-        layout = layout.addColumn(Route.Bookmarks, afterId = first)
-        assertEquals(listOf(Route.Notification(), Route.Bookmarks, Route.Home), layout.current.columns.map { it.root })
-
-        layout = layout.moveColumn(first, 5)
-        assertEquals(
-            Route.Notification(),
-            layout.current.columns
-                .last()
-                .root,
-        )
-        layout = layout.moveColumn(first, -9)
-        assertEquals(
-            Route.Notification(),
-            layout.current.columns
-                .first()
-                .root,
-        )
-    }
-
-    @Test
-    fun widthsStayInRange() {
-        val layout = DeckLayout()
-        val id = layout.current.columns[0].id
-        assertEquals(
-            DeckLayout.MIN_COLUMN_WIDTH,
-            layout
-                .resizeColumn(id, 10f)
-                .current.columns[0]
-                .width,
-        )
-        assertEquals(
-            DeckLayout.MAX_COLUMN_WIDTH,
-            layout
-                .resizeColumn(id, 5000f)
-                .current.columns[0]
-                .width,
-        )
-    }
-
-    @Test
-    fun workspacesSaveSwitchAndKeepAtLeastOne() {
-        var layout = DeckLayout().saveAsWorkspace(" Reading ")
-        assertEquals(1, layout.active)
-        assertEquals("Reading", layout.current.name)
-        // A copy, not the same columns.
-        assertEquals(layout.workspaces[0].columns.map { it.root }, layout.current.columns.map { it.root })
-
-        layout = layout.deleteWorkspace(1)
-        assertEquals(0, layout.active)
-        assertEquals(layout, layout.deleteWorkspace(0))
-    }
-
-    @Test
-    fun survivesAJsonRoundTrip() {
-        val layout = DeckLayout().addColumn(Route.Hashtag("nostr")).addColumn(Route.Profile("a".repeat(64)))
+    fun survivesAJsonRoundTripWithItsImportMark() {
+        val layout = DeckLayout(listOf(workspace("", Route.Hashtag("nostr"), Route.Profile("a".repeat(64)))), importedToDock = true)
         assertEquals(layout, assertNotNull(DeckLayout.fromJson(layout.toJson())))
     }
 
     @Test
     fun aColumnThisBuildCannotReadIsDroppedAlone() {
-        val layout = DeckLayout().addColumn(Route.Hashtag("nostr")).saveAsWorkspace("Second")
+        val layout = DeckLayout(listOf(workspace("", Route.Notification(), Route.Hashtag("nostr")), workspace("Second", Route.Home)), active = 1)
         val json = layout.toJson()
         // A route a newer version added, under a serial name this build does not know.
         val broken = json.replaceFirst("\"type\":\"", "\"type\":\"com.example.FutureRoute\",\"was\":\"")

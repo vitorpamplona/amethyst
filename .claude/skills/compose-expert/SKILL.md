@@ -47,12 +47,15 @@ One shell for every window and every platform, chosen by window size, not by pla
   (`ui/app/AppRoot.kt`) is the port each platform implements: `createAccountViewModel`,
   `rememberScreenLayoutSpec`, `registerDestinations`, `ShellOverlay`, `NavigationEffects`, ...
 - `ScreenLayoutSpec.navigationStyle` is `BOTTOM_BAR`, `NAV_RAIL` or `PERMANENT_DRAWER`;
-  `hasRoomForNotificationPanel` docks the notification panel. `isLargeScreen` is "not the
-  bottom bar". Read it with `LocalScreenLayout.current`, never with a platform check.
-- `AppShellLayout` (`ui/navigation/shell/`) lays out the bar / rail / drawer;
-  `ui/navigation/bottombars/` holds `AppBottomBar` and `AppNavigationRail`;
-  `ui/navigation/deck/DeckArea.kt` adds the opt-in deck columns (Settings › App › Deck) on
-  windows of 1,200 dp+, and very wide windows dock side panels (`DockPanelSpec`).
+  `hasRoomForNotificationPanel` (1,200 dp+) lets the dock show beside the main screen.
+  `isLargeScreen` is "not the bottom bar". Read it with `LocalScreenLayout.current`, never with
+  a platform check.
+- `AppShellLayout` (`ui/navigation/shell/`) lays out the bar / rail / drawer, the main screen
+  (under the tab strip in the tabs layout) and the dock; `ui/navigation/bottombars/` holds
+  `AppBottomBar` and `AppNavigationRail`. Everything right of the main screen is the dock
+  (`ui/navigation/dock/`, `DockController`): built-in panels (`DockPanelSpec`) and any screen
+  added as a column (`DockController.addColumn`), with no column limit (it scrolls). There is no
+  separate deck. Plan: `commonsUI/plans/2026-12-09-one-dock.md`.
 
 ## Navigation 3
 

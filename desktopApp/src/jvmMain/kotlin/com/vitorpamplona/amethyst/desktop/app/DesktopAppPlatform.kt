@@ -101,7 +101,8 @@ class DesktopAppPlatform(
     override val appFlavor: String get() = "desktop"
 
     // A desktop window is desktop-size: it offers tabs and one window per screen next to the stack.
-    override val navigationLayouts: List<NavigationLayoutType> get() = NavigationLayoutType.entries
+    override val navigationLayouts: List<NavigationLayoutType>
+        get() = listOf(NavigationLayoutType.STACK, NavigationLayoutType.TABS, NavigationLayoutType.WINDOWS)
 
     /** Where the shared app's toasts show up: a snackbar at the bottom of the window. */
     val snackbarHostState = SnackbarHostState()

@@ -85,10 +85,13 @@ data class UiSettings(
 )
 
 /**
- * How a window arranges several screens. [STACK] pushes them on one back stack. [DECK] adds columns
- * beside it on wide windows, each with a stack of its own. [TABS] gives each screen its own tab in
- * the main pane and [WINDOWS] its own OS window, with no back button: they are closed instead.
- * Only desktop-size front ends offer the last two.
+ * How the main screen opens screens. [STACK] pushes them on one back stack. [TABS] gives each
+ * screen its own tab in the main pane and [WINDOWS] its own OS window, with no back button: they are
+ * closed instead. Only desktop-size front ends offer the last two. Columns of screens beside the main
+ * screen are the dock's, in every layout.
+ *
+ * [DECK] is only read, never offered: older builds kept the deck as a layout of its own. A device
+ * that still has it brings the account's deck columns into the dock and runs [STACK] from then on.
  */
 enum class NavigationLayoutType {
     STACK,
