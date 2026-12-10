@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.commons.model.hasFreshDvmHeartbeat
 import com.vitorpamplona.amethyst.commons.model.nip90DVMs.DvmHeartbeatRegistry
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
 import com.vitorpamplona.quartz.nip89AppHandlers.definition.AppDefinitionEvent
 import com.vitorpamplona.quartz.nip90Dvms.dvmHeartbeat.DvmHeartbeatEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -97,6 +98,25 @@ class DvmHeartbeatTest {
         assertTrue("heartbeat should be found via the announcement's address", found != null)
         assertEquals(1_760_000_100L, found?.createdAt)
         assertEquals(Address(11998, appDefPubKey, "dvm-one"), found?.address())
+    }
+
+    @Test
+    fun aContactListIsNotRecordedAsAHeartbeat() {
+        // Contact lists are stored like heartbeats (newest per address), but they are not one:
+        // the registry, which keeps every entry for good, must stay out of it.
+        val follows =
+            ContactListEvent(
+                id = "d7".repeat(32),
+                pubKey = "d8".repeat(32),
+                createdAt = 1_760_000_000L,
+                tags = arrayOf(arrayOf("p", "d9".repeat(32))),
+                content = "",
+                sig = "cc".repeat(64),
+            )
+        consumePinned(follows)
+
+        assertEquals("the contact list was consumed", follows, LocalCache.getAddressableNoteIfExists(follows.address())?.event)
+        assertNull(DvmHeartbeatRegistry.latestAt(follows.address()))
     }
 
     @Test
