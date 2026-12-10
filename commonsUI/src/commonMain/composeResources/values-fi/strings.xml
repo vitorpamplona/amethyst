@@ -3047,4 +3047,15 @@
         <item quantity="one">%1$d minuutti sitten</item>
         <item quantity="other">%1$d minuuttia sitten</item>
     </plurals>
+    <string name="notification_filter_replies">Vastaukset</string>
+    <string name="notification_filter_reposts">Jaot</string>
+    <string name="notification_filter_reactions">Reaktiot</string>
+    <string name="notification_filter_zaps">Zapit</string>
+    <string name="notification_filter_empty">Ei vastaavia ilmoituksia</string>
+    <string name="notification_filter_show_all">Näytä kaikki</string>
+    <string name="notification_summary_toggle_chart">Näytä tai piilota 7 päivän aktiivisuuskaavio</string>
+    <string name="notification_summary_period_24h">24 t</string>
+    <string name="notification_summary_period_7d">7 pv</string>
+    <string name="notification_summary_period_24h_description">Viimeiset 24 tuntia</string>
+    <string name="notification_summary_period_7d_description">Viimeiset 7 päivää</string>
 </resources>

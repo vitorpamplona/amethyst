@@ -3008,4 +3008,15 @@
         <item quantity="one">πριν από %1$d λεπτό</item>
         <item quantity="other">πριν από %1$d λεπτά</item>
     </plurals>
+    <string name="notification_filter_replies">Απαντήσεις</string>
+    <string name="notification_filter_reposts">Αναδημοσιεύσεις</string>
+    <string name="notification_filter_reactions">Αντιδράσεις</string>
+    <string name="notification_filter_zaps">Zaps</string>
+    <string name="notification_filter_empty">Δεν υπάρχουν αντίστοιχες ειδοποιήσεις</string>
+    <string name="notification_filter_show_all">Εμφάνιση όλων</string>
+    <string name="notification_summary_toggle_chart">Εμφάνιση ή απόκρυψη γραφήματος δραστηριότητας 7 ημερών</string>
+    <string name="notification_summary_period_24h">24ώ</string>
+    <string name="notification_summary_period_7d">7ημ</string>
+    <string name="notification_summary_period_24h_description">Τελευταίες 24 ώρες</string>
+    <string name="notification_summary_period_7d_description">Τελευταίες 7 ημέρες</string>
 </resources>

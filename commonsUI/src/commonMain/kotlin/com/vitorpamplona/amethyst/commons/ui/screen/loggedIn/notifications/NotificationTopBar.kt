@@ -20,10 +20,16 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.notifications
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.feeds.FeedDefinition
 import com.vitorpamplona.amethyst.commons.feeds.TopNavFilterState
@@ -59,15 +65,19 @@ fun NotificationTopBar(
         }
 
     UserDrawerSearchTopBar(accountViewModel, nav, seed) {
-        if (showSpinner) {
-            TopNavFilterBar(
-                followListsModel = accountViewModel.feedStates.feedListOptions,
-                listName = list,
-                accountViewModel = accountViewModel,
-                onChange = { accountViewModel.account.settings.changeDefaultNotificationFollowList(it.code) },
-            )
-        } else {
-            Text(text = stringRes(Res.string.route_notifications))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (showSpinner) {
+                TopNavFilterBar(
+                    followListsModel = accountViewModel.feedStates.feedListOptions,
+                    listName = list,
+                    accountViewModel = accountViewModel,
+                    onChange = { accountViewModel.account.settings.changeDefaultNotificationFollowList(it.code) },
+                )
+            } else {
+                Text(text = stringRes(Res.string.route_notifications))
+            }
+            Spacer(Modifier.width(8.dp))
+            NotificationSummaryPeriodToggle(accountViewModel.feedStates.notificationSummary)
         }
     }
 }

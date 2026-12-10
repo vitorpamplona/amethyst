@@ -11857,4 +11857,15 @@
         <item quantity="many">před %1$d minuty</item>
         <item quantity="other">před %1$d minutami</item>
     </plurals>
+    <string name="notification_filter_replies">Odpovědi</string>
+    <string name="notification_filter_reposts">Sdílení</string>
+    <string name="notification_filter_reactions">Reakce</string>
+    <string name="notification_filter_zaps">Zapy</string>
+    <string name="notification_filter_empty">Žádná odpovídající oznámení</string>
+    <string name="notification_filter_show_all">Zobrazit vše</string>
+    <string name="notification_summary_toggle_chart">Zobrazit nebo skrýt graf aktivity za 7 dní</string>
+    <string name="notification_summary_period_24h">24 h</string>
+    <string name="notification_summary_period_7d">7 d</string>
+    <string name="notification_summary_period_24h_description">Posledních 24 hodin</string>
+    <string name="notification_summary_period_7d_description">Posledních 7 dní</string>
 </resources>

@@ -60,6 +60,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.font.FontWeight
@@ -97,6 +98,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.GroupEntryDis
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.LocalNativeBottomBar
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.NavBarCatalog
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.NavBarCategory
+import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.NavItemIcon
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.rememberFavoriteIconModel
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.rememberGroupEntryDisplay
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
@@ -462,7 +464,7 @@ private fun PreviewTabIcon(
         contentAlignment = Alignment.Center,
     ) {
         when (visual) {
-            is PinnedVisual.Glyph -> Icon(symbol = visual.icon, contentDescription = visual.label, modifier = Modifier.size(21.dp), tint = tint)
+            is PinnedVisual.Glyph -> NavItemIcon(symbol = visual.icon, imageVector = visual.imageVector, contentDescription = visual.label, modifier = Modifier.size(21.dp), tint = tint)
             is PinnedVisual.Favorite -> FavoriteAppIcon(app = visual.app, tint = tint, modifier = Modifier.size(21.dp), iconModel = rememberFavoriteIconModel(visual.app))
             is PinnedVisual.Avatar -> GroupEntryAvatar(visual.display, 22.dp, accountViewModel)
         }
@@ -814,6 +816,7 @@ private sealed interface PinnedVisual {
     data class Glyph(
         val icon: MaterialSymbol,
         override val label: String,
+        val imageVector: ImageVector? = null,
     ) : PinnedVisual
 
     data class Favorite(
@@ -837,7 +840,11 @@ private fun rememberPinnedVisual(
     when (entry) {
         is BottomBarEntry.BuiltIn -> {
             val def = NavBarCatalog[entry.item]
-            PinnedVisual.Glyph(def?.icon ?: MaterialSymbols.Apps, def?.let { stringRes(it.labelRes) } ?: "")
+            PinnedVisual.Glyph(
+                icon = def?.icon ?: MaterialSymbols.Apps,
+                label = def?.let { stringRes(it.labelRes) } ?: "",
+                imageVector = def?.imageVector,
+            )
         }
 
         is BottomBarEntry.Favorite -> {

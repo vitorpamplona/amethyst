@@ -11019,4 +11019,15 @@
         <item quantity="one">há %1$d minuto</item>
         <item quantity="other">há %1$d minutos</item>
     </plurals>
+    <string name="notification_filter_replies">Respostas</string>
+    <string name="notification_filter_reposts">Repostagens</string>
+    <string name="notification_filter_reactions">Reações</string>
+    <string name="notification_filter_zaps">Zaps</string>
+    <string name="notification_filter_empty">Nenhuma notificação correspondente</string>
+    <string name="notification_filter_show_all">Mostrar tudo</string>
+    <string name="notification_summary_toggle_chart">Mostrar ou ocultar o gráfico de atividade de 7 dias</string>
+    <string name="notification_summary_period_24h">24 h</string>
+    <string name="notification_summary_period_7d">7 d</string>
+    <string name="notification_summary_period_24h_description">Últimas 24 horas</string>
+    <string name="notification_summary_period_7d_description">Últimos 7 dias</string>
 </resources>

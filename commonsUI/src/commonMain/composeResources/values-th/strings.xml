@@ -3073,4 +3073,15 @@
     <plurals name="plan_usage_ago_minutes">
         <item quantity="other">%1$d นาทีที่แล้ว</item>
     </plurals>
+    <string name="notification_filter_replies">ตอบกลับ</string>
+    <string name="notification_filter_reposts">รีโพสต์</string>
+    <string name="notification_filter_reactions">ปฏิกิริยา</string>
+    <string name="notification_filter_zaps">Zaps</string>
+    <string name="notification_filter_empty">ไม่มีการแจ้งเตือนที่ตรงกัน</string>
+    <string name="notification_filter_show_all">แสดงทั้งหมด</string>
+    <string name="notification_summary_toggle_chart">แสดงหรือซ่อนแผนภูมิกิจกรรม 7 วัน</string>
+    <string name="notification_summary_period_24h">24 ชม.</string>
+    <string name="notification_summary_period_7d">7 วัน</string>
+    <string name="notification_summary_period_24h_description">24 ชั่วโมงที่ผ่านมา</string>
+    <string name="notification_summary_period_7d_description">7 วันที่ผ่านมา</string>
 </resources>

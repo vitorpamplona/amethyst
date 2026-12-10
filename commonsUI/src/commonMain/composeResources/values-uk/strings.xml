@@ -3283,4 +3283,15 @@
         <item quantity="many">%1$d хвилин тому</item>
         <item quantity="other">%1$d хвилини тому</item>
     </plurals>
+    <string name="notification_filter_replies">Відповіді</string>
+    <string name="notification_filter_reposts">Репости</string>
+    <string name="notification_filter_reactions">Реакції</string>
+    <string name="notification_filter_zaps">Запи</string>
+    <string name="notification_filter_empty">Немає відповідних сповіщень</string>
+    <string name="notification_filter_show_all">Показати все</string>
+    <string name="notification_summary_toggle_chart">Показати або приховати графік активності за 7 днів</string>
+    <string name="notification_summary_period_24h">24 год</string>
+    <string name="notification_summary_period_7d">7 дн</string>
+    <string name="notification_summary_period_24h_description">Останні 24 години</string>
+    <string name="notification_summary_period_7d_description">Останні 7 днів</string>
 </resources>

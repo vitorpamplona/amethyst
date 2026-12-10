@@ -10382,4 +10382,15 @@
         <item quantity="one">%1$d मिनट पहले</item>
         <item quantity="other">%1$d मिनट पहले</item>
     </plurals>
+    <string name="notification_filter_replies">प्रतिवचन</string>
+    <string name="notification_filter_reposts">पुनःप्रकाशन</string>
+    <string name="notification_filter_reactions">प्रतिक्रियाएँ</string>
+    <string name="notification_filter_zaps">ज्साप</string>
+    <string name="notification_filter_empty">कोई मेल खाती सूचना नहीं</string>
+    <string name="notification_filter_show_all">सभी दिखाएँ</string>
+    <string name="notification_summary_toggle_chart">7 दिन का गतिविधि चार्ट दिखाएँ या छिपाएँ</string>
+    <string name="notification_summary_period_24h">24घं</string>
+    <string name="notification_summary_period_7d">7दि</string>
+    <string name="notification_summary_period_24h_description">पिछले 24 घंटे</string>
+    <string name="notification_summary_period_7d_description">पिछले 7 दिन</string>
 </resources>

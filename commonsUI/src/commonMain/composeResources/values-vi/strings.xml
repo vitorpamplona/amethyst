@@ -2967,4 +2967,15 @@
     <plurals name="plan_usage_ago_minutes">
         <item quantity="other">%1$d phút trước</item>
     </plurals>
+    <string name="notification_filter_replies">Trả lời</string>
+    <string name="notification_filter_reposts">Chia sẻ lại</string>
+    <string name="notification_filter_reactions">Phản ứng</string>
+    <string name="notification_filter_zaps">Zap</string>
+    <string name="notification_filter_empty">Không có thông báo phù hợp</string>
+    <string name="notification_filter_show_all">Hiện tất cả</string>
+    <string name="notification_summary_toggle_chart">Hiện hoặc ẩn biểu đồ hoạt động 7 ngày</string>
+    <string name="notification_summary_period_24h">24 giờ</string>
+    <string name="notification_summary_period_7d">7 ngày</string>
+    <string name="notification_summary_period_24h_description">24 giờ qua</string>
+    <string name="notification_summary_period_7d_description">7 ngày qua</string>
 </resources>

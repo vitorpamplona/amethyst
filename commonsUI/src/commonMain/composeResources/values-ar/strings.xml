@@ -3323,4 +3323,15 @@
         <item quantity="many">منذ %1$d دقيقة</item>
         <item quantity="other">منذ %1$d دقيقة</item>
     </plurals>
+    <string name="notification_filter_replies">الردود</string>
+    <string name="notification_filter_reposts">إعادة النشر</string>
+    <string name="notification_filter_reactions">التفاعلات</string>
+    <string name="notification_filter_zaps">زاب</string>
+    <string name="notification_filter_empty">لا توجد إشعارات مطابقة</string>
+    <string name="notification_filter_show_all">عرض الكل</string>
+    <string name="notification_summary_toggle_chart">إظهار مخطط النشاط لـ7 أيام أو إخفاؤه</string>
+    <string name="notification_summary_period_24h">24س</string>
+    <string name="notification_summary_period_7d">7ي</string>
+    <string name="notification_summary_period_24h_description">آخر 24 ساعة</string>
+    <string name="notification_summary_period_7d_description">آخر 7 أيام</string>
 </resources>

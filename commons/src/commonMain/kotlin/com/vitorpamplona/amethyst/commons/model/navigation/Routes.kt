@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.model.navigation
 
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.BookmarkType
+import com.vitorpamplona.amethyst.commons.notifications.NotificationTypeFilter
 import com.vitorpamplona.amethyst.commons.search.QuerySerializer
 import com.vitorpamplona.amethyst.commons.search.SearchQuery
 import com.vitorpamplona.quartz.nip01Core.core.Address
@@ -63,6 +64,7 @@ sealed class Route {
 
     @Serializable data class Notification(
         val scrollToEventId: String? = null,
+        val typeFilter: NotificationTypeFilter = NotificationTypeFilter.ALL,
     ) : Route()
 
     @Serializable object Polls : Route()

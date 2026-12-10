@@ -3065,4 +3065,15 @@
         <item quantity="one">%1$d মিনিট আগে</item>
         <item quantity="other">%1$d মিনিট আগে</item>
     </plurals>
+    <string name="notification_filter_replies">প্রতিউত্তর</string>
+    <string name="notification_filter_reposts">রিপোস্ট</string>
+    <string name="notification_filter_reactions">প্রতিক্রিয়া</string>
+    <string name="notification_filter_zaps">জ্যাপস</string>
+    <string name="notification_filter_empty">কোনো মিলে যাওয়া বিজ্ঞপ্তি নেই</string>
+    <string name="notification_filter_show_all">সব দেখান</string>
+    <string name="notification_summary_toggle_chart">৭ দিনের কার্যকলাপের চার্ট দেখান বা লুকান</string>
+    <string name="notification_summary_period_24h">২৪ঘ</string>
+    <string name="notification_summary_period_7d">৭দি</string>
+    <string name="notification_summary_period_24h_description">শেষ ২৪ ঘণ্টা</string>
+    <string name="notification_summary_period_7d_description">শেষ ৭ দিন</string>
 </resources>

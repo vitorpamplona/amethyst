@@ -10599,4 +10599,15 @@
         <item quantity="one">hace %1$d minuto</item>
         <item quantity="other">hace %1$d minutos</item>
     </plurals>
+    <string name="notification_filter_replies">Respuestas</string>
+    <string name="notification_filter_reposts">Impulsos</string>
+    <string name="notification_filter_reactions">Reacciones</string>
+    <string name="notification_filter_zaps">Zaps</string>
+    <string name="notification_filter_empty">No hay notificaciones que coincidan</string>
+    <string name="notification_filter_show_all">Mostrar todo</string>
+    <string name="notification_summary_toggle_chart">Mostrar u ocultar el gráfico de actividad de 7 días</string>
+    <string name="notification_summary_period_24h">24 h</string>
+    <string name="notification_summary_period_7d">7 d</string>
+    <string name="notification_summary_period_24h_description">Últimas 24 horas</string>
+    <string name="notification_summary_period_7d_description">Últimos 7 días</string>
 </resources>

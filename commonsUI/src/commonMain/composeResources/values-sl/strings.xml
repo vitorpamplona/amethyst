@@ -11178,4 +11178,15 @@
         <item quantity="few">pred %1$d minutami</item>
         <item quantity="other">pred %1$d minutami</item>
     </plurals>
+    <string name="notification_filter_replies">Odgovori</string>
+    <string name="notification_filter_reposts">Preposlane objave</string>
+    <string name="notification_filter_reactions">Odzivi</string>
+    <string name="notification_filter_zaps">Zapi</string>
+    <string name="notification_filter_empty">Ni ustreznih obvestil</string>
+    <string name="notification_filter_show_all">Prikaži vse</string>
+    <string name="notification_summary_toggle_chart">Prikaži ali skrij 7-dnevni grafikon dejavnosti</string>
+    <string name="notification_summary_period_24h">24 h</string>
+    <string name="notification_summary_period_7d">7 d</string>
+    <string name="notification_summary_period_24h_description">Zadnjih 24 ur</string>
+    <string name="notification_summary_period_7d_description">Zadnjih 7 dni</string>
 </resources>

@@ -11178,4 +11178,15 @@
         <item quantity="many">%1$d минут назад</item>
         <item quantity="other">%1$d минуты назад</item>
     </plurals>
+    <string name="notification_filter_replies">Ответы</string>
+    <string name="notification_filter_reposts">Репосты</string>
+    <string name="notification_filter_reactions">Реакции</string>
+    <string name="notification_filter_zaps">Запы</string>
+    <string name="notification_filter_empty">Нет подходящих уведомлений</string>
+    <string name="notification_filter_show_all">Показать все</string>
+    <string name="notification_summary_toggle_chart">Показать или скрыть график активности за 7 дней</string>
+    <string name="notification_summary_period_24h">24 ч</string>
+    <string name="notification_summary_period_7d">7 д</string>
+    <string name="notification_summary_period_24h_description">Последние 24 часа</string>
+    <string name="notification_summary_period_7d_description">Последние 7 дней</string>
 </resources>

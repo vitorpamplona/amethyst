@@ -11058,4 +11058,15 @@
         <item quantity="one">vor %1$d Minute</item>
         <item quantity="other">vor %1$d Minuten</item>
     </plurals>
+    <string name="notification_filter_replies">Antworten</string>
+    <string name="notification_filter_reposts">Reposts</string>
+    <string name="notification_filter_reactions">Reaktionen</string>
+    <string name="notification_filter_zaps">Zaps</string>
+    <string name="notification_filter_empty">Keine passenden Benachrichtigungen</string>
+    <string name="notification_filter_show_all">Alle anzeigen</string>
+    <string name="notification_summary_toggle_chart">7-Tage-Aktivitätsdiagramm ein- oder ausblenden</string>
+    <string name="notification_summary_period_24h">24 Std.</string>
+    <string name="notification_summary_period_7d">7 T.</string>
+    <string name="notification_summary_period_24h_description">Letzte 24 Stunden</string>
+    <string name="notification_summary_period_7d_description">Letzte 7 Tage</string>
 </resources>

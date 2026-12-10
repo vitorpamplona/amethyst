@@ -3015,4 +3015,15 @@
         <item quantity="one">%1$d minuto fa</item>
         <item quantity="other">%1$d minuti fa</item>
     </plurals>
+    <string name="notification_filter_replies">Risposte</string>
+    <string name="notification_filter_reposts">Repost</string>
+    <string name="notification_filter_reactions">Reazioni</string>
+    <string name="notification_filter_zaps">Zap</string>
+    <string name="notification_filter_empty">Nessuna notifica corrispondente</string>
+    <string name="notification_filter_show_all">Mostra tutto</string>
+    <string name="notification_summary_toggle_chart">Mostra o nascondi il grafico delle attività degli ultimi 7 giorni</string>
+    <string name="notification_summary_period_24h">24 h</string>
+    <string name="notification_summary_period_7d">7 g</string>
+    <string name="notification_summary_period_24h_description">Ultime 24 ore</string>
+    <string name="notification_summary_period_7d_description">Ultimi 7 giorni</string>
 </resources>

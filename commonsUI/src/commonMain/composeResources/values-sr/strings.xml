@@ -3108,4 +3108,15 @@
         <item quantity="few">pre %1$d minuta</item>
         <item quantity="other">pre %1$d minuta</item>
     </plurals>
+    <string name="notification_filter_replies">Odgovori</string>
+    <string name="notification_filter_reposts">Deljenja</string>
+    <string name="notification_filter_reactions">Reakcije</string>
+    <string name="notification_filter_zaps">Zap-ovi</string>
+    <string name="notification_filter_empty">Nema odgovarajućih obaveštenja</string>
+    <string name="notification_filter_show_all">Prikaži sve</string>
+    <string name="notification_summary_toggle_chart">Prikaži ili sakrij grafikon aktivnosti za 7 dana</string>
+    <string name="notification_summary_period_24h">24 č</string>
+    <string name="notification_summary_period_7d">7 d</string>
+    <string name="notification_summary_period_24h_description">Poslednja 24 sata</string>
+    <string name="notification_summary_period_7d_description">Poslednjih 7 dana</string>
 </resources>

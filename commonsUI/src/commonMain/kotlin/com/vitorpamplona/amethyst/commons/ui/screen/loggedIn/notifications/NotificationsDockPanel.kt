@@ -20,8 +20,12 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.notifications
 
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.icons.NotificationsBellIcon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.dock.PanelId
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
@@ -42,11 +46,16 @@ val NotificationsDockPanel =
         icon = MaterialSymbols.Notifications,
         title = Res.string.route_notifications,
         defaultWidth = NotificationPanelWidth.value,
+        imageVector = NotificationsBellIcon,
         hidesOn = setOf(Route.Notification::class),
         onTitleClick = { nav -> nav.nav(Route.Notification()) },
         badge = { scope ->
             val missed = rememberMissedNotifications(scope.accountViewModel, scope.foldedAt)
             if (missed > 0) PanelBadge.Count(missed) else PanelBadge.None
+        },
+        titleAccessory = { scope ->
+            Spacer(Modifier.width(8.dp))
+            NotificationSummaryPeriodToggle(scope.accountViewModel.feedStates.notificationSummary)
         },
         actions = { scope -> NotificationPanelRefreshButton(scope.accountViewModel) },
         content = { scope ->
