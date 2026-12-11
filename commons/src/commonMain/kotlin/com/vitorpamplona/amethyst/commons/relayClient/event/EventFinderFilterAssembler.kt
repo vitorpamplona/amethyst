@@ -47,7 +47,7 @@ class EventFinderFilterAssembler(
     val group =
         listOf(
             NoteEventLoaderSubAssembler(client, cache, ::allKeys),
-            EventWatcherSubAssembler(client, cache, ::allKeys),
+            EventWatcherSubAssembler(client, ::allKeys),
             AddressableAuthorRelayLoaderSubAssembler(cache, ::allKeys, userFinder),
         )
 

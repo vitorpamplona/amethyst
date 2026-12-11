@@ -64,7 +64,6 @@ import com.vitorpamplona.quartz.nip90Dvms.contentDiscoveryResponse.DvmContentDis
 import com.vitorpamplona.quartz.nip90Dvms.status.DvmStatusEvent
 import com.vitorpamplona.quartz.nipB1Bolt12Zaps.zap.Bolt12ZapEvent
 import com.vitorpamplona.quartz.nipBCOnchainZaps.zap.OnchainZapEvent
-import com.vitorpamplona.quartz.openfumes.claim.FuelPledgeClaimEvent
 
 val RepliesAndReactionsKinds =
     listOf(
@@ -147,30 +146,14 @@ val RepliesAndReactionsKinds2 =
     )
 
 /**
- * Who, besides its author, a note's zaps are paid to. NIP-57 zappers send the receipt to the
- * recipient's relays, so those receipts sit in the recipient's inbox, not the author's: an
- * OpenFumes claim (kind 1576) is signed by the scorer but paid to the reporter it names.
- */
-fun zapRecipientsBesidesAuthor(note: Note): List<HexKey> =
-    when (val event = note.event) {
-        is FuelPledgeClaimEvent -> listOfNotNull(event.reporterKey()?.takeIf { it != event.pubKey })
-        else -> emptyList()
-    }
-
-/**
  * The reply, reaction and zap filters for [events], per relay: one set for the notes asked from
  * scratch there and one for those [cursors] has caught up there (see [WatchedPerRelay]). A set is 4
  * filters, 5 when it names a git item.
- *
- * Each note is asked on its author's inbox and where it was seen ([Note.relayUrlsForReactions]),
- * plus the inbox of every other user its zaps are paid to ([zapRecipientsBesidesAuthor]), read
- * through [inboxRelaysOf] (null while that user's relay list is unknown).
  */
 fun filterRepliesAndReactionsToNotes(
     events: List<Note>,
     cursors: NoteCursors = NoCursors,
     accountPubKey: HexKey? = null,
-    inboxRelaysOf: (HexKey) -> List<NormalizedRelayUrl>? = { null },
 ): List<RelayBasedFilter>? {
     if (events.isEmpty()) return null
 
@@ -192,10 +175,8 @@ fun filterRepliesAndReactionsToNotes(
         // tally silently under-counts — often down to just our own vote.
         val pollRelays = (event as? PollEvent)?.relays().orEmpty()
 
-        val recipientInboxes = zapRecipientsBesidesAuthor(note).flatMap { inboxRelaysOf(it).orEmpty() }
-
         val noteCursors = cursors(note)
-        (note.relayUrlsForReactions() + pollRelays + recipientInboxes).forEach { relay ->
+        (note.relayUrlsForReactions() + pollRelays).forEach { relay ->
             perRelayEventIds.add(relay, note.idHex, noteCursors[relay])
         }
     }
