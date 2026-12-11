@@ -95,6 +95,8 @@ import com.vitorpamplona.amethyst.commons.resources.search_filters_section_sort
 import com.vitorpamplona.amethyst.commons.resources.search_filters_section_source
 import com.vitorpamplona.amethyst.commons.resources.search_filters_title
 import com.vitorpamplona.amethyst.commons.resources.search_follows_only
+import com.vitorpamplona.amethyst.commons.resources.search_help_tips
+import com.vitorpamplona.amethyst.commons.resources.search_help_title
 import com.vitorpamplona.amethyst.commons.resources.search_no_results
 import com.vitorpamplona.amethyst.commons.resources.search_no_results_explainer
 import com.vitorpamplona.amethyst.commons.resources.search_recent
@@ -143,7 +145,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.Basic
 import com.vitorpamplona.amethyst.commons.ui.search.GroupCandidate
 import com.vitorpamplona.amethyst.commons.ui.search.SEARCH_PICKER_LIMIT
 import com.vitorpamplona.amethyst.commons.ui.search.SearchFieldState
-import com.vitorpamplona.amethyst.commons.ui.search.SearchSyntaxHelpButton
+import com.vitorpamplona.amethyst.commons.ui.search.SearchSyntaxHelpDialog
 import com.vitorpamplona.amethyst.commons.ui.search.TokenizedSearchField
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
@@ -341,6 +343,7 @@ private fun SearchFilterRow(searchBarViewModel: SearchBarViewModel) {
     val currentSort by searchBarViewModel.sortOrder.collectAsStateWithLifecycle()
 
     var sheetOpen by remember { mutableStateOf(false) }
+    var syntaxHelpOpen by remember { mutableStateOf(false) }
 
     Row(
         modifier =
@@ -402,7 +405,15 @@ private fun SearchFilterRow(searchBarViewModel: SearchBarViewModel) {
                 searchBarViewModel.updateSortOrder(SearchSortOrder.EVENT_DEFAULT)
             },
             onDismiss = { sheetOpen = false },
+            onOpenSyntaxHelp = {
+                sheetOpen = false
+                syntaxHelpOpen = true
+            },
         )
+    }
+
+    if (syntaxHelpOpen) {
+        SearchSyntaxHelpDialog(onDismiss = { syntaxHelpOpen = false })
     }
 }
 
@@ -443,6 +454,7 @@ private fun SearchFiltersSheet(
     onSortChange: (SearchSortOrder) -> Unit,
     onReset: () -> Unit,
     onDismiss: () -> Unit,
+    onOpenSyntaxHelp: () -> Unit,
 ) {
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
 
@@ -538,8 +550,18 @@ private fun SearchFiltersSheet(
                 }
             }
 
-            TextButton(onClick = onReset) {
-                Text(stringRes(Res.string.search_filters_reset))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                TextButton(onClick = onReset) {
+                    Text(stringRes(Res.string.search_filters_reset))
+                }
+                // Refining a query is when the operators are worth knowing, and this sheet is
+                // where a reader goes to narrow one down.
+                TextButton(onClick = onOpenSyntaxHelp) {
+                    Text(stringRes(Res.string.search_help_title))
+                }
             }
         }
     }
@@ -704,9 +726,8 @@ private fun SearchTextField(
                         )
                     },
                     trailingIcon = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            SearchSyntaxHelpButton()
-                            if (searchBarViewModel.hasQuery.value) {
+                        if (searchBarViewModel.hasQuery.value) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
                                 // Android had no way of saying results were still coming, so an
                                 // empty list part-way through a search looked like the answer.
                                 // Beside the clear button rather than in place of it: a search
@@ -740,6 +761,7 @@ private fun DisplaySearchResults(
     accountViewModel: AccountViewModel,
 ) {
     val hasQuery by searchBarViewModel.hasQuery
+    var syntaxHelpOpen by remember { mutableStateOf(false) }
     val hashTags by searchBarViewModel.hashtagResults.collectAsStateWithLifecycle()
     val relays by searchBarViewModel.relayResults.collectAsStateWithLifecycle()
     val users by searchBarViewModel.searchResultsUsers.collectAsStateWithLifecycle()
@@ -759,6 +781,9 @@ private fun DisplaySearchResults(
 
     // Pack cards in the results lead with, and ring, the emojis these terms matched.
     CompositionLocalProvider(LocalEmojiSearchTerms provides emojiTerms) {
+        if (syntaxHelpOpen) {
+            SearchSyntaxHelpDialog(onDismiss = { syntaxHelpOpen = false })
+        }
         LazyColumn(
             modifier = Modifier.fillMaxHeight(),
             contentPadding = rememberFeedContentPadding(FeedPadding),
@@ -767,6 +792,15 @@ private fun DisplaySearchResults(
             item(key = "scaffold-header") { headerContent() }
 
             if (!hasQuery) {
+                // Before anything is typed is when a reader wonders what the box accepts.
+                item(key = "syntax-help") {
+                    TextButton(
+                        onClick = { syntaxHelpOpen = true },
+                        modifier = Modifier.padding(start = 8.dp, top = 4.dp),
+                    ) {
+                        Text(stringRes(Res.string.search_help_tips))
+                    }
+                }
                 // An empty box used to render nothing at all. What a reader searched for before is
                 // the one thing worth offering there, and it is one tap from being re-run because a
                 // history entry is stored as the same text the box holds.

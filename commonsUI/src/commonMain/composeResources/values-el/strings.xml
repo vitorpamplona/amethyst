@@ -3030,4 +3030,20 @@
     <string name="nsite_event_failure_wrong_event">Το συμβάν που ανακτήθηκε δεν ταιριάζει με το ζητούμενο κύριο ή ονομασμένο δηλωτικό nSite.</string>
     <string name="nsite_event_failure_invalid_site">Το συμβάν δηλωτικού απέτυχε στον έλεγχο υπογραφής ή περιεχομένου nSite.</string>
     <string name="namecoin_settings_explanation_electrumx">Τα ονόματα Namecoin (.bit, d/, id/) επιλύονται με ερωτήματα στο blockchain του Namecoin μέσω διακομιστών ElectrumX (ελαφρύς πελάτης).</string>
+    <string name="search_help_title">Βοήθεια αναζήτησης</string>
+    <string name="search_help_tips">Συμβουλές αναζήτησης</string>
+    <string name="search_help_intro">Αναζητήστε άτομα και σημειώσεις. Συνδυάστε λέξεις και φίλτρα για να περιορίσετε την αναζήτηση σημειώσεων.</string>
+    <string name="search_help_words_title">Λέξεις και φράσεις</string>
+    <string name="search_help_words_description">Τα εισαγωγικά διατηρούν μια φράση ακέραιη. Το OR λειτουργεί μεταξύ απλών λέξεων· το -word αφαιρεί τα αποτελέσματα που ταιριάζουν.</string>
+    <string name="search_help_filters_title">Φίλτρα σημειώσεων</string>
+    <string name="search_help_from_description">Βρείτε σημειώσεις ενός συντάκτη που περιέχουν επίσης κείμενο. Χρησιμοποιήστε npub, nprofile ή κλειδί hex 64 χαρακτήρων. Τα ονόματα NIP-05 και Namecoin επιλύονται αυτόματα, ή επιλέξτε ένα άτομο από τις προτάσεις.</string>
+    <string name="search_help_to_description">Βρείτε σημειώσεις που αναφέρουν ένα άτομο ή παραθέτουν ένα συμβάν. Λειτουργεί και το to:nevent1…</string>
+    <string name="search_help_kind_description">Πληκτρολογήστε kind: για να δείτε όλα τα υποστηριζόμενα ψευδώνυμα περιεχομένου, ή εισαγάγετε έναν αριθμό kind.</string>
+    <string name="search_help_dates_description">Οι ημερομηνίες δέχονται YYYY, YYYY-MM ή YYYY-MM-DD. Η τιμή until περιλαμβάνει την επιλεγμένη ημέρα, μήνα ή έτος.</string>
+    <string name="search_help_tags_description">Φιλτράρισμα κατά hashtag, ετικέτα NIP-32 ή ID ομάδας relay NIP-29.</string>
+    <string name="search_help_network_description">Επεκτάσεις γλώσσας και τομέα NIP-50 για relay που τις υποστηρίζουν.</string>
+    <string name="search_help_scopes_description">Βρείτε σχόλια που αφορούν ιστότοπους, βιβλία, geohash, έργα ISAN/DOI ή podcast.</string>
+    <string name="search_help_direct_title">Άμεση αναζήτηση</string>
+    <string name="search_help_direct_description">Επικολλήστε ένα πλήρες δημόσιο αναγνωριστικό, προαιρετικά με το πρόθεμα nostr:. Λειτουργεί επίσης ένα ID hex 64 χαρακτήρων, μια πλήρης διεύθυνση NIP-05 (alice@example.com) ή ένα όνομα Namecoin (name.bit, user@name.bit, d/name, id/name).</string>
+    <string name="search_help_relays_note">Τα δομημένα φίλτρα αλλάζουν τα αποτελέσματα σε Σημειώσεις. Τα αποτελέσματα των relay και η υποστήριξη επεκτάσεων γλώσσας/τομέα εξαρτώνται από τα relay αναζήτησής σας.</string>
 </resources>

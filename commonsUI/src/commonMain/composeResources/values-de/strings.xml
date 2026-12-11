@@ -11567,4 +11567,20 @@
     <string name="nsite_event_failure_wrong_event">Das abgerufene Event passt nicht zum angeforderten Stamm- oder benannten nSite-Manifest.</string>
     <string name="nsite_event_failure_invalid_site">Das Manifest-Event hat die Prüfung der Signatur oder des nSite-Inhalts nicht bestanden.</string>
     <string name="namecoin_settings_explanation_electrumx">Namecoin-Namen (.bit, d/, id/) werden durch Abfragen der Namecoin-Blockchain über ElectrumX-Server (Light-Client) aufgelöst.</string>
+    <string name="search_help_title">Suchhilfe</string>
+    <string name="search_help_tips">Suchtipps</string>
+    <string name="search_help_intro">Suche nach Personen und Beiträgen. Kombiniere Wörter und Filter, um die Beitragssuche einzugrenzen.</string>
+    <string name="search_help_words_title">Wörter und Phrasen</string>
+    <string name="search_help_words_description">Anführungszeichen halten eine Phrase zusammen. OR funktioniert zwischen einfachen Wörtern; -word entfernt passende Ergebnisse.</string>
+    <string name="search_help_filters_title">Beitragsfilter</string>
+    <string name="search_help_from_description">Findet Beiträge eines Autors, die zusätzlich Text enthalten. Verwende einen npub, nprofile oder 64-stelligen hex-Schlüssel. NIP-05- und Namecoin-Namen werden automatisch aufgelöst, oder wähle eine Person aus den Vorschlägen.</string>
+    <string name="search_help_to_description">Findet Beiträge, die eine Person erwähnen oder ein Event zitieren. to:nevent1… funktioniert auch.</string>
+    <string name="search_help_kind_description">Gib kind: ein, um alle unterstützten Inhaltsaliasse zu durchsuchen, oder gib eine Kind-Nummer ein.</string>
+    <string name="search_help_dates_description">Daten akzeptieren YYYY, YYYY-MM oder YYYY-MM-DD. Der until-Wert schließt den gewählten Tag, Monat oder das Jahr ein.</string>
+    <string name="search_help_tags_description">Nach Hashtag, NIP-32-Label oder NIP-29-Relay-Gruppen-ID filtern.</string>
+    <string name="search_help_network_description">NIP-50-Erweiterungen für Sprache und Domain bei Relays, die sie unterstützen.</string>
+    <string name="search_help_scopes_description">Findet Kommentare zu Websites, Büchern, Geohashes, ISAN/DOI-Werken oder Podcasts.</string>
+    <string name="search_help_direct_title">Direktsuche</string>
+    <string name="search_help_direct_description">Füge eine vollständige öffentliche Kennung ein, optional mit dem Präfix nostr:. Eine 64-stellige hex-ID, eine vollständige NIP-05-Adresse (alice@example.com) oder ein Namecoin-Name (name.bit, user@name.bit, d/name, id/name) funktioniert ebenfalls.</string>
+    <string name="search_help_relays_note">Strukturierte Filter schalten die Ergebnisse auf Beiträge um. Relay-Ergebnisse und die Unterstützung von Sprach-/Domain-Erweiterungen hängen von deinen Such-Relays ab.</string>
 </resources>

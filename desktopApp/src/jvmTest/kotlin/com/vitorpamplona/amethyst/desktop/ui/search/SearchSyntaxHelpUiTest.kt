@@ -21,12 +21,14 @@
 package com.vitorpamplona.amethyst.desktop.ui.search
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import com.vitorpamplona.amethyst.commons.ui.search.SearchSyntaxHelpButton
+import com.vitorpamplona.amethyst.commons.ui.search.SearchSyntaxHelpDialog
 import org.junit.Rule
 import kotlin.test.Test
 
@@ -35,15 +37,13 @@ class SearchSyntaxHelpUiTest {
     val compose = createComposeRule()
 
     @Test
-    fun helpOpensWithWorkingExamplesAndCloseDismissesIt() {
+    fun helpShowsWorkingExamplesAndCloseDismissesIt() {
+        var open by mutableStateOf(true)
         compose.setContent {
             MaterialTheme {
-                SearchSyntaxHelpButton()
+                if (open) SearchSyntaxHelpDialog(onDismiss = { open = false })
             }
         }
-
-        compose.onNodeWithContentDescription("Search help").performClick()
-        compose.waitForIdle()
 
         compose.onNodeWithText("Search help").assertIsDisplayed()
         compose.onNodeWithText("from:npub1… text").assertExists()

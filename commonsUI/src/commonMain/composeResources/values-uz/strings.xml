@@ -3076,4 +3076,20 @@
     <string name="nsite_event_failure_wrong_event">Olingan hodisa soʻralgan asosiy yoki nomli nSite manifestiga mos kelmaydi.</string>
     <string name="nsite_event_failure_invalid_site">Manifest hodisasi imzo yoki nSite tarkibi tekshiruvidan oʻtmadi.</string>
     <string name="namecoin_settings_explanation_electrumx">Namecoin nomlari (.bit, d/, id/) ElectrumX (yengil mijoz) serverlari orqali Namecoin blokcheyniga soʻrov yuborib aniqlanadi.</string>
+    <string name="search_help_title">Qidiruv bo'yicha yordam</string>
+    <string name="search_help_tips">Qidiruv maslahatlari</string>
+    <string name="search_help_intro">Odamlar va eslatmalarni qidiring. Eslatmalar qidiruvini toraytirish uchun so'zlar va filtrlarni birlashtiring.</string>
+    <string name="search_help_words_title">So'zlar va iboralar</string>
+    <string name="search_help_words_description">Qo'shtirnoq iborani butunligicha saqlaydi. OR oddiy so'zlar orasida ishlaydi; -word mos natijalarni olib tashlaydi.</string>
+    <string name="search_help_filters_title">Eslatma filtrlari</string>
+    <string name="search_help_from_description">Muallifning matnni ham o'z ichiga olgan eslatmalarini toping. npub, nprofile yoki 64 belgili hex kalitdan foydalaning. NIP-05 va Namecoin nomlari avtomatik aniqlanadi yoki takliflardan odamni tanlang.</string>
+    <string name="search_help_to_description">Odamni eslatgan yoki hodisaga iqtibos keltirgan eslatmalarni toping. to:nevent1… ham ishlaydi.</string>
+    <string name="search_help_kind_description">Qo'llab-quvvatlanadigan barcha kontent taxalluslarini ko'rish uchun kind: yozing yoki kind raqamini kiriting.</string>
+    <string name="search_help_dates_description">Sanalar YYYY, YYYY-MM yoki YYYY-MM-DD ko'rinishida bo'ladi. until qiymati tanlangan kun, oy yoki yilni ham o'z ichiga oladi.</string>
+    <string name="search_help_tags_description">Xeshteg, NIP-32 yorlig'i yoki NIP-29 relay guruhi ID si bo'yicha filtrlang.</string>
+    <string name="search_help_network_description">Ularni qo'llab-quvvatlovchi relaylar uchun NIP-50 til va domen kengaytmalari.</string>
+    <string name="search_help_scopes_description">Veb-saytlar, kitoblar, geohashlar, ISAN/DOI asarlari yoki podkastlarga bog'langan izohlarni toping.</string>
+    <string name="search_help_direct_title">To'g'ridan-to'g'ri qidiruv</string>
+    <string name="search_help_direct_description">Bitta to'liq ochiq identifikatorni joylashtiring, xohlasangiz oldiga nostr: qo'shing. 64 belgili hex ID, to'liq NIP-05 manzili (alice@example.com) yoki Namecoin nomi (name.bit, user@name.bit, d/name, id/name) ham ishlaydi.</string>
+    <string name="search_help_relays_note">Tuzilgan filtrlar natijalarni Eslatmalar bo'limiga o'tkazadi. Relay natijalari va til/domen kengaytmalarini qo'llab-quvvatlash qidiruv relaylaringizga bog'liq.</string>
 </resources>

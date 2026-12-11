@@ -10404,4 +10404,20 @@
     <string name="nsite_event_failure_wrong_event">A lekért esemény nem egyezik a kért főoldali vagy elnevezett nSite manifeszttel.</string>
     <string name="nsite_event_failure_invalid_site">A manifeszt esemény nem felelt meg az aláírás vagy az nSite-tartalom ellenőrzésén.</string>
     <string name="namecoin_settings_explanation_electrumx">A Namecoin-nevek (.bit, d/, id/) feloldása a Namecoin blokklánc lekérdezésével történik ElectrumX (könnyű kliens) szervereken keresztül.</string>
+    <string name="search_help_title">Keresési súgó</string>
+    <string name="search_help_tips">Keresési tippek</string>
+    <string name="search_help_intro">Keressen embereket és bejegyzéseket. A bejegyzések keresését szavak és szűrők kombinálásával szűkítheti.</string>
+    <string name="search_help_words_title">Szavak és kifejezések</string>
+    <string name="search_help_words_description">Az idézőjelek egyben tartják a kifejezést. Az OR egyszerű szavak között működik; a -word kizárja az egyező találatokat.</string>
+    <string name="search_help_filters_title">Bejegyzésszűrők</string>
+    <string name="search_help_from_description">Egy szerző szöveget is tartalmazó bejegyzéseinek keresése. Használjon npub-ot, nprofile-t vagy 64 karakteres hex kulcsot. A NIP-05 és Namecoin nevek automatikusan feloldódnak, vagy válasszon személyt a javaslatok közül.</string>
+    <string name="search_help_to_description">Egy személyt említő vagy egy eseményt idéző bejegyzések keresése. A to:nevent1… is működik.</string>
+    <string name="search_help_kind_description">Írja be a kind: előtagot az összes támogatott tartalomálnév böngészéséhez, vagy adjon meg egy kind számot.</string>
+    <string name="search_help_dates_description">A dátum lehet YYYY, YYYY-MM vagy YYYY-MM-DD. Az until érték a kiválasztott napot, hónapot vagy évet is tartalmazza.</string>
+    <string name="search_help_tags_description">Szűrés kulcsszóra, NIP-32 címkére vagy NIP-29 átjátszócsoport-azonosítóra.</string>
+    <string name="search_help_network_description">NIP-50 nyelvi és domainbővítmények az ezeket támogató átjátszókhoz.</string>
+    <string name="search_help_scopes_description">Weboldalakhoz, könyvekhez, geohashekhez, ISAN/DOI művekhez vagy podcastokhoz kötött hozzászólások keresése.</string>
+    <string name="search_help_direct_title">Közvetlen keresés</string>
+    <string name="search_help_direct_description">Illesszen be egy teljes nyilvános azonosítót, akár nostr: előtaggal. Egy 64 karakteres hex azonosító, egy teljes NIP-05 cím (alice@example.com) vagy egy Namecoin név (name.bit, user@name.bit, d/name, id/name) is működik.</string>
+    <string name="search_help_relays_note">A strukturált szűrők a Bejegyzések találataira váltanak. Az átjátszók találatai és a nyelvi/domainbővítmények támogatása a keresési átjátszóktól függ.</string>
 </resources>

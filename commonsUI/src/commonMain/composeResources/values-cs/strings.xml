@@ -12410,4 +12410,20 @@
     <string name="nsite_event_failure_wrong_event">Načtená událost neodpovídá požadovanému kořenovému ani pojmenovanému manifestu nSite.</string>
     <string name="nsite_event_failure_invalid_site">Událost manifestu neprošla ověřením podpisu nebo obsahu nSite.</string>
     <string name="namecoin_settings_explanation_electrumx">Jména Namecoin (.bit, d/, id/) se překládají dotazem na blockchain Namecoin přes servery ElectrumX (lehký klient).</string>
+    <string name="search_help_title">Nápověda k vyhledávání</string>
+    <string name="search_help_tips">Tipy pro vyhledávání</string>
+    <string name="search_help_intro">Hledejte lidi a poznámky. Kombinací slov a filtrů zúžíte hledání poznámek.</string>
+    <string name="search_help_words_title">Slova a fráze</string>
+    <string name="search_help_words_description">Uvozovky zachovají frázi. OR funguje mezi běžnými slovy; -word odstraní odpovídající výsledky.</string>
+    <string name="search_help_filters_title">Filtry poznámek</string>
+    <string name="search_help_from_description">Najde poznámky od autora, které zároveň obsahují text. Použijte npub, nprofile nebo 64znakový hex klíč. Jména NIP-05 a Namecoin se přeloží automaticky, nebo vyberte osobu z návrhů.</string>
+    <string name="search_help_to_description">Najde poznámky, které zmiňují osobu nebo citují událost. Funguje i to:nevent1…</string>
+    <string name="search_help_kind_description">Napište kind: pro procházení všech podporovaných aliasů obsahu, nebo zadejte číslo druhu.</string>
+    <string name="search_help_dates_description">Data přijímají YYYY, YYYY-MM nebo YYYY-MM-DD. Hodnota until zahrnuje zvolený den, měsíc nebo rok.</string>
+    <string name="search_help_tags_description">Filtrujte podle hashtagu, štítku NIP-32 nebo ID relé skupiny NIP-29.</string>
+    <string name="search_help_network_description">Rozšíření NIP-50 pro jazyk a doménu u relé, která je podporují.</string>
+    <string name="search_help_scopes_description">Najde komentáře vázané na weby, knihy, geohashe, díla ISAN/DOI nebo podcasty.</string>
+    <string name="search_help_direct_title">Přímé vyhledání</string>
+    <string name="search_help_direct_description">Vložte jeden úplný veřejný identifikátor, volitelně s předponou nostr:. Funguje i 64znakové hex ID, úplná adresa NIP-05 (alice@example.com) nebo jméno Namecoin (name.bit, user@name.bit, d/name, id/name).</string>
+    <string name="search_help_relays_note">Strukturované filtry přepnou výsledky na Poznámky. Výsledky z relé a podpora rozšíření jazyka/domény závisí na vašich vyhledávacích relé.</string>
 </resources>
