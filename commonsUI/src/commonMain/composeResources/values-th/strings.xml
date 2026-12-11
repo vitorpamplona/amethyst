@@ -3084,4 +3084,14 @@
     <string name="notification_summary_period_7d">7 วัน</string>
     <string name="notification_summary_period_24h_description">24 ชั่วโมงที่ผ่านมา</string>
     <string name="notification_summary_period_7d_description">7 วันที่ผ่านมา</string>
+    <string name="nsite_event_omnibox_open">เปิดอีเวนต์แมนิเฟสต์ของ nSite</string>
+    <string name="nsite_event_invalid_title">ตัวระบุ nSite ไม่ถูกต้อง</string>
+    <string name="nsite_event_resolving_title">โหลดอีเวนต์ nSite</string>
+    <string name="nsite_event_resolving_message">กำลังดึงอีเวนต์แมนิเฟสต์ nSite ที่ลงนามแล้วตามที่ขอจากรีเลย์ของคุณ</string>
+    <string name="nsite_event_failure_title">ไม่สามารถเปิด nSite ได้</string>
+    <string name="nsite_event_failure_invalid_identifier">ใช้ npub หรือ nprofile สำหรับไซต์หลัก, naddr ชนิด 35128 สำหรับไซต์ที่มีชื่อ หรือ nevent หรือ note สำหรับอีเวนต์แมนิเฟสต์หลักหรือที่มีชื่อ</string>
+    <string name="nsite_event_failure_fetch">ไม่สามารถดึงอีเวนต์แมนิเฟสต์ nSite ที่ขอจากรีเลย์ของคุณได้</string>
+    <string name="nsite_event_failure_timeout">คำขออีเวนต์แมนิเฟสต์ nSite หมดเวลา</string>
+    <string name="nsite_event_failure_wrong_event">อีเวนต์ที่ดึงมาไม่ตรงกับแมนิเฟสต์ nSite หลักหรือที่มีชื่อที่ขอ</string>
+    <string name="nsite_event_failure_invalid_site">อีเวนต์แมนิเฟสต์ไม่ผ่านการตรวจสอบลายเซ็นหรือเนื้อหา nSite</string>
 </resources>

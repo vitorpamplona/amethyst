@@ -10393,4 +10393,14 @@
     <string name="notification_summary_period_7d">7 j</string>
     <string name="notification_summary_period_24h_description">Dernières 24 heures</string>
     <string name="notification_summary_period_7d_description">7 derniers jours</string>
+    <string name="nsite_event_omnibox_open">Ouvrir l’événement de manifeste nSite</string>
+    <string name="nsite_event_invalid_title">Identifiant nSite invalide</string>
+    <string name="nsite_event_resolving_title">Charger l’événement nSite</string>
+    <string name="nsite_event_resolving_message">Récupération de l’événement de manifeste nSite signé demandé depuis vos relais.</string>
+    <string name="nsite_event_failure_title">Impossible d’ouvrir le nSite</string>
+    <string name="nsite_event_failure_invalid_identifier">Utilisez un npub ou un nprofile pour un site racine, un naddr de type 35128 pour un site nommé, ou un nevent ou une note pour un événement de manifeste racine ou nommé.</string>
+    <string name="nsite_event_failure_fetch">L’événement de manifeste nSite demandé n’a pas pu être récupéré depuis vos relais.</string>
+    <string name="nsite_event_failure_timeout">La demande de l’événement de manifeste nSite a expiré.</string>
+    <string name="nsite_event_failure_wrong_event">L’événement récupéré ne correspond pas au manifeste nSite racine ou nommé demandé.</string>
+    <string name="nsite_event_failure_invalid_site">L’événement de manifeste a échoué à la vérification de la signature ou du contenu nSite.</string>
 </resources>

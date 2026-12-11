@@ -11616,4 +11616,14 @@
         <item quantity="one">%1$d minute ago</item>
         <item quantity="other">%1$d minutes ago</item>
     </plurals>
+    <string name="nsite_event_omnibox_open">Open nSite manifest event</string>
+    <string name="nsite_event_invalid_title">Invalid nSite identifier</string>
+    <string name="nsite_event_resolving_title">Load nSite event</string>
+    <string name="nsite_event_resolving_message">Retrieving the requested signed nSite manifest event from your relays.</string>
+    <string name="nsite_event_failure_title">nSite could not be opened</string>
+    <string name="nsite_event_failure_invalid_identifier">Use an npub or nprofile for a root site, a kind 35128 naddr for a named site, or a nevent or note for a root or named manifest event.</string>
+    <string name="nsite_event_failure_fetch">The requested nSite manifest event could not be retrieved from your relays.</string>
+    <string name="nsite_event_failure_timeout">The nSite manifest event request timed out.</string>
+    <string name="nsite_event_failure_wrong_event">The retrieved event does not match the requested root or named nSite manifest.</string>
+    <string name="nsite_event_failure_invalid_site">The manifest event failed signature or nSite content validation.</string>
 </resources>

@@ -11189,4 +11189,14 @@
     <string name="notification_summary_period_7d">7 dni</string>
     <string name="notification_summary_period_24h_description">Ostatnie 24 godziny</string>
     <string name="notification_summary_period_7d_description">Ostatnie 7 dni</string>
+    <string name="nsite_event_omnibox_open">Otwórz zdarzenie manifestu nSite</string>
+    <string name="nsite_event_invalid_title">Nieprawidłowy identyfikator nSite</string>
+    <string name="nsite_event_resolving_title">Wczytaj zdarzenie nSite</string>
+    <string name="nsite_event_resolving_message">Pobieranie żądanego podpisanego zdarzenia manifestu nSite z Twoich transmiterów.</string>
+    <string name="nsite_event_failure_title">Nie udało się otworzyć nSite</string>
+    <string name="nsite_event_failure_invalid_identifier">Użyj npub lub nprofile dla strony głównej, naddr rodzaju 35128 dla strony nazwanej albo nevent lub note dla głównego lub nazwanego zdarzenia manifestu.</string>
+    <string name="nsite_event_failure_fetch">Nie udało się pobrać żądanego zdarzenia manifestu nSite z Twoich transmiterów.</string>
+    <string name="nsite_event_failure_timeout">Upłynął limit czasu żądania zdarzenia manifestu nSite.</string>
+    <string name="nsite_event_failure_wrong_event">Pobrane zdarzenie nie pasuje do żądanego głównego lub nazwanego manifestu nSite.</string>
+    <string name="nsite_event_failure_invalid_site">Zdarzenie manifestu nie przeszło weryfikacji podpisu lub treści nSite.</string>
 </resources>

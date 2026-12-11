@@ -2992,4 +2992,14 @@
     <string name="notification_summary_period_7d">7일</string>
     <string name="notification_summary_period_24h_description">지난 24시간</string>
     <string name="notification_summary_period_7d_description">지난 7일</string>
+    <string name="nsite_event_omnibox_open">nSite 매니페스트 이벤트 열기</string>
+    <string name="nsite_event_invalid_title">잘못된 nSite 식별자</string>
+    <string name="nsite_event_resolving_title">nSite 이벤트 불러오기</string>
+    <string name="nsite_event_resolving_message">요청한 서명된 nSite 매니페스트 이벤트를 릴레이에서 가져오는 중입니다.</string>
+    <string name="nsite_event_failure_title">nSite를 열 수 없습니다</string>
+    <string name="nsite_event_failure_invalid_identifier">루트 사이트에는 npub 또는 nprofile, 이름 있는 사이트에는 kind 35128 naddr, 루트 또는 이름 있는 매니페스트 이벤트에는 nevent 또는 note를 사용하세요.</string>
+    <string name="nsite_event_failure_fetch">요청한 nSite 매니페스트 이벤트를 릴레이에서 가져올 수 없습니다.</string>
+    <string name="nsite_event_failure_timeout">nSite 매니페스트 이벤트 요청 시간이 초과되었습니다.</string>
+    <string name="nsite_event_failure_wrong_event">가져온 이벤트가 요청한 루트 또는 이름 있는 nSite 매니페스트와 일치하지 않습니다.</string>
+    <string name="nsite_event_failure_invalid_site">매니페스트 이벤트가 서명 또는 nSite 콘텐츠 검증에 실패했습니다.</string>
 </resources>

@@ -3084,4 +3084,14 @@
     <string name="notification_summary_period_7d">7h</string>
     <string name="notification_summary_period_24h_description">24 jam terakhir</string>
     <string name="notification_summary_period_7d_description">7 hari terakhir</string>
+    <string name="nsite_event_omnibox_open">Buka event manifes nSite</string>
+    <string name="nsite_event_invalid_title">Pengenal nSite tidak valid</string>
+    <string name="nsite_event_resolving_title">Muat event nSite</string>
+    <string name="nsite_event_resolving_message">Mengambil event manifes nSite bertanda tangan yang diminta dari relai Anda.</string>
+    <string name="nsite_event_failure_title">nSite tidak dapat dibuka</string>
+    <string name="nsite_event_failure_invalid_identifier">Gunakan npub atau nprofile untuk situs root, naddr jenis 35128 untuk situs bernama, atau nevent atau note untuk event manifes root atau bernama.</string>
+    <string name="nsite_event_failure_fetch">Event manifes nSite yang diminta tidak dapat diambil dari relai Anda.</string>
+    <string name="nsite_event_failure_timeout">Permintaan event manifes nSite habis waktu.</string>
+    <string name="nsite_event_failure_wrong_event">Event yang diambil tidak cocok dengan manifes nSite root atau bernama yang diminta.</string>
+    <string name="nsite_event_failure_invalid_site">Event manifes gagal dalam validasi tanda tangan atau konten nSite.</string>
 </resources>

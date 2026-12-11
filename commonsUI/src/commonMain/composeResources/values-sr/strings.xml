@@ -3119,4 +3119,14 @@
     <string name="notification_summary_period_7d">7 d</string>
     <string name="notification_summary_period_24h_description">Poslednja 24 sata</string>
     <string name="notification_summary_period_7d_description">Poslednjih 7 dana</string>
+    <string name="nsite_event_omnibox_open">Otvori događaj manifesta nSite</string>
+    <string name="nsite_event_invalid_title">Nevažeći identifikator nSite</string>
+    <string name="nsite_event_resolving_title">Učitaj nSite događaj</string>
+    <string name="nsite_event_resolving_message">Preuzimanje traženog potpisanog događaja manifesta nSite sa vaših relay-ova.</string>
+    <string name="nsite_event_failure_title">nSite nije moguće otvoriti</string>
+    <string name="nsite_event_failure_invalid_identifier">Koristite npub ili nprofile za koren sajta, naddr vrste 35128 za imenovani sajt, ili nevent ili note za korenski ili imenovani događaj manifesta.</string>
+    <string name="nsite_event_failure_fetch">Traženi događaj manifesta nSite nije moguće preuzeti sa vaših relay-ova.</string>
+    <string name="nsite_event_failure_timeout">Zahtev za događaj manifesta nSite je istekao.</string>
+    <string name="nsite_event_failure_wrong_event">Preuzeti događaj se ne poklapa sa traženim korenskim ili imenovanim manifestom nSite.</string>
+    <string name="nsite_event_failure_invalid_site">Događaj manifesta nije prošao proveru potpisa ili sadržaja nSite.</string>
 </resources>

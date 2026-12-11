@@ -3058,4 +3058,14 @@
     <string name="notification_summary_period_7d">7 pv</string>
     <string name="notification_summary_period_24h_description">Viimeiset 24 tuntia</string>
     <string name="notification_summary_period_7d_description">Viimeiset 7 päivää</string>
+    <string name="nsite_event_omnibox_open">Avaa nSite-manifestitapahtuma</string>
+    <string name="nsite_event_invalid_title">Virheellinen nSite-tunniste</string>
+    <string name="nsite_event_resolving_title">Lataa nSite-tapahtuma</string>
+    <string name="nsite_event_resolving_message">Haetaan pyydettyä allekirjoitettua nSite-manifestitapahtumaa releistäsi.</string>
+    <string name="nsite_event_failure_title">nSiteä ei voitu avata</string>
+    <string name="nsite_event_failure_invalid_identifier">Käytä npubia tai nprofilea juurisivustolle, tyypin 35128 naddria nimetylle sivustolle tai neventiä tai notea juuri- tai nimetylle manifestitapahtumalle.</string>
+    <string name="nsite_event_failure_fetch">Pyydettyä nSite-manifestitapahtumaa ei voitu hakea releistäsi.</string>
+    <string name="nsite_event_failure_timeout">nSite-manifestitapahtuman pyyntö aikakatkaistiin.</string>
+    <string name="nsite_event_failure_wrong_event">Haettu tapahtuma ei vastaa pyydettyä juuri- tai nimettyä nSite-manifestia.</string>
+    <string name="nsite_event_failure_invalid_site">Manifestitapahtuma ei läpäissyt allekirjoituksen tai nSite-sisällön tarkistusta.</string>
 </resources>

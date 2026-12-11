@@ -10393,4 +10393,14 @@
     <string name="notification_summary_period_7d">7दि</string>
     <string name="notification_summary_period_24h_description">पिछले 24 घंटे</string>
     <string name="notification_summary_period_7d_description">पिछले 7 दिन</string>
+    <string name="nsite_event_omnibox_open">nSite मैनिफ़ेस्ट इवेंट खोलें</string>
+    <string name="nsite_event_invalid_title">अमान्य nSite पहचानकर्ता</string>
+    <string name="nsite_event_resolving_title">nSite इवेंट लोड करें</string>
+    <string name="nsite_event_resolving_message">आपके पुनःप्रसारकों से अनुरोधित हस्ताक्षरित nSite मैनिफ़ेस्ट इवेंट प्राप्त किया जा रहा है।</string>
+    <string name="nsite_event_failure_title">nSite नहीं खोला जा सका</string>
+    <string name="nsite_event_failure_invalid_identifier">मूल साइट के लिए npub या nprofile, नामित साइट के लिए kind 35128 naddr, या मूल या नामित मैनिफ़ेस्ट इवेंट के लिए nevent या note का उपयोग करें।</string>
+    <string name="nsite_event_failure_fetch">अनुरोधित nSite मैनिफ़ेस्ट इवेंट आपके पुनःप्रसारकों से प्राप्त नहीं किया जा सका।</string>
+    <string name="nsite_event_failure_timeout">nSite मैनिफ़ेस्ट इवेंट के अनुरोध का समय समाप्त हो गया।</string>
+    <string name="nsite_event_failure_wrong_event">प्राप्त इवेंट अनुरोधित मूल या नामित nSite मैनिफ़ेस्ट से मेल नहीं खाता।</string>
+    <string name="nsite_event_failure_invalid_site">मैनिफ़ेस्ट इवेंट हस्ताक्षर या nSite सामग्री की जाँच में विफल रहा।</string>
 </resources>

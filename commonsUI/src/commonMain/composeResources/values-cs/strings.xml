@@ -12399,4 +12399,14 @@
         <item quantity="many">Nahrát %2$s (%1$d KB) na %3$s. Uvidí to každý, kdo má odkaz.</item>
         <item quantity="other">Nahrát %2$s (%1$d KB) na %3$s. Uvidí to každý, kdo má odkaz.</item>
     </plurals>
+    <string name="nsite_event_omnibox_open">Otevřít událost manifestu nSite</string>
+    <string name="nsite_event_invalid_title">Neplatný identifikátor nSite</string>
+    <string name="nsite_event_resolving_title">Načíst událost nSite</string>
+    <string name="nsite_event_resolving_message">Načítání požadované podepsané události manifestu nSite z vašich relayů.</string>
+    <string name="nsite_event_failure_title">nSite nelze otevřít</string>
+    <string name="nsite_event_failure_invalid_identifier">Pro kořenový web použijte npub nebo nprofile, pro pojmenovaný web naddr typu 35128 a pro kořenovou nebo pojmenovanou událost manifestu nevent nebo note.</string>
+    <string name="nsite_event_failure_fetch">Požadovanou událost manifestu nSite se z vašich relayů nepodařilo načíst.</string>
+    <string name="nsite_event_failure_timeout">Požadavek na událost manifestu nSite vypršel.</string>
+    <string name="nsite_event_failure_wrong_event">Načtená událost neodpovídá požadovanému kořenovému ani pojmenovanému manifestu nSite.</string>
+    <string name="nsite_event_failure_invalid_site">Událost manifestu neprošla ověřením podpisu nebo obsahu nSite.</string>
 </resources>

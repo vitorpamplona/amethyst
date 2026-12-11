@@ -10033,4 +10033,14 @@
     <string name="notification_summary_period_7d">7天</string>
     <string name="notification_summary_period_24h_description">过去 24 小时</string>
     <string name="notification_summary_period_7d_description">过去 7 天</string>
+    <string name="nsite_event_omnibox_open">打开 nSite 清单事件</string>
+    <string name="nsite_event_invalid_title">无效的 nSite 标识符</string>
+    <string name="nsite_event_resolving_title">加载 nSite 事件</string>
+    <string name="nsite_event_resolving_message">正在从你的中继获取所请求的已签名 nSite 清单事件。</string>
+    <string name="nsite_event_failure_title">无法打开 nSite</string>
+    <string name="nsite_event_failure_invalid_identifier">根站点请使用 npub 或 nprofile，命名站点请使用 kind 35128 的 naddr，根站点或命名站点的清单事件请使用 nevent 或 note。</string>
+    <string name="nsite_event_failure_fetch">无法从你的中继获取所请求的 nSite 清单事件。</string>
+    <string name="nsite_event_failure_timeout">nSite 清单事件请求超时。</string>
+    <string name="nsite_event_failure_wrong_event">获取到的事件与所请求的根站点或命名 nSite 清单不匹配。</string>
+    <string name="nsite_event_failure_invalid_site">清单事件未通过签名或 nSite 内容验证。</string>
 </resources>
