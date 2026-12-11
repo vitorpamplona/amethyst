@@ -251,7 +251,7 @@ class OpenFumesRenderTest {
             ),
         )
 
-    /** A report this app can't read the prices of: the card falls back to its alt text. */
+    /** A report this app can't read the prices of: only its alt text says what it reported. */
     private fun unreadableReport() =
         event(
             'd',

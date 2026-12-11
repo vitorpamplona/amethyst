@@ -28,9 +28,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -116,8 +119,10 @@ import com.vitorpamplona.quartz.openfumes.pledge.FuelPledgeEvent
 import com.vitorpamplona.quartz.openfumes.points.FuelPointsAwardEvent
 import com.vitorpamplona.quartz.openfumes.points.tags.AwardReason
 import com.vitorpamplona.quartz.openfumes.priceReport.FuelPriceReportEvent
+import com.vitorpamplona.quartz.openfumes.priceReport.tags.ReportedPriceTag
 import com.vitorpamplona.quartz.openfumes.stationName.FuelStationNameEvent
 import com.vitorpamplona.quartz.openfumes.stationPrice.FuelStationPriceEvent
+import com.vitorpamplona.quartz.openfumes.stationPrice.tags.StationPriceTag
 
 /*
  * OpenFumes (openfumes.org): crowd-sourced gas and EV-charging prices. A reporter posts what a
@@ -130,9 +135,10 @@ import com.vitorpamplona.quartz.openfumes.stationPrice.FuelStationPriceEvent
  * photo, a sign: the spec gives it no weight), a "seen" time that only repeats the note's own,
  * labels that restate the title. People are chips with their picture and name.
  *
- * `alt` tags are left out on purpose: OpenFumes writes them for apps that don't know these kinds,
- * and they restate the prices, amounts and names a card already draws. A card shows one, through
- * the translated text path, only when its own fields came out empty.
+ * `alt` tags are OpenFumes' one-line summary for apps that don't know these kinds. Reports and
+ * bounties show it, translated like any note, because it is the only place that names the station
+ * or charging site (the tags only number it); the scorer's records, names and key moves leave it
+ * out, since it only repeats the card there or is absent.
  */
 
 private const val GAS_PIN = "⛽"
@@ -154,7 +160,7 @@ fun RenderFuelPriceReport(
     nav: INav,
 ) {
     val event = baseNote.event as? FuelPriceReportEvent ?: return
-    val prices = remember(event) { event.prices() }
+    val prices = remember(event) { event.prices().sortedWith(reportOrder) }
     // A reading is what the pump displayed, recorded whether or not it matched: only one that
     // differs from what was paid for that fuel (the credit price, when both are there) is news.
     val mismatches =
@@ -174,6 +180,7 @@ fun RenderFuelPriceReport(
         tone = KindTone.Money,
     ) {
         OpenFumesMap(event.geohash(), GAS_PIN, HERO_MAP_RATIO, accountViewModel)
+        OpenFumesSummary(baseNote, event.alt(), backgroundColor, accountViewModel, nav)
         prices.forEach { price ->
             OpenFumesPriceRow(
                 label = fuelLabel(price.fuel),
@@ -182,11 +189,19 @@ fun RenderFuelPriceReport(
             )
         }
         mismatches.forEach { PumpWarningLine(it.fuel, it.shownMills, it.chargedMills) }
-        if (prices.isEmpty()) KindCardProse(null, baseNote, event.alt(), backgroundColor, accountViewModel, nav)
         SeenLate(event.observedAt(), event.createdAt)
         OpenFumesLinks(event.station())
     }
 }
+
+/** Each fuel's prices together, in pump order (regular first), the cash price after the card one. */
+private fun <T> fuelThenCash(
+    fuel: (T) -> String,
+    payment: (T) -> PaymentType,
+): Comparator<T> = compareBy({ FuelGrade.parse(fuel(it))?.ordinal ?: Int.MAX_VALUE }, { fuel(it) }, { payment(it) == PaymentType.CASH })
+
+private val reportOrder = fuelThenCash<ReportedPriceTag>({ it.fuel }, { it.payment })
+private val stationOrder = fuelThenCash<StationPriceTag>({ it.fuel }, { it.payment })
 
 private class PumpMismatch(
     val fuel: String,
@@ -201,7 +216,7 @@ fun RenderFuelStationPrice(
     accountViewModel: AccountViewModel,
 ) {
     val event = baseNote.event as? FuelStationPriceEvent ?: return
-    val prices = remember(event) { event.prices() }
+    val prices = remember(event) { event.prices().sortedWith(stationOrder) }
     val freshness = rememberAtNow(event) { now -> prices.map { it.freshness(now) } }
     val warnings = rememberAtNow(event) { now -> event.activePumpWarnings(now) }
 
@@ -308,8 +323,13 @@ fun RenderFuelPledge(
         statusTone = if (expired) KindTone.Neutral else KindTone.Money,
     ) {
         OpenFumesMap(event.geohash(), GAS_PIN, HERO_MAP_RATIO, accountViewModel)
-        // The pledger's own words, translated like any note. The alt only stands in without an amount.
-        KindCardProse(null, baseNote, event.note() ?: if (amount == null) event.alt() else null, backgroundColor, accountViewModel, nav)
+        // The pledger's own words, else the summary naming the station; translated like any note.
+        val note = event.note()
+        if (note != null) {
+            KindCardProse(null, baseNote, note, backgroundColor, accountViewModel, nav)
+        } else {
+            OpenFumesSummary(baseNote, event.alt(), backgroundColor, accountViewModel, nav)
+        }
         OpenFumesLinks(event.station())
     }
 }
@@ -383,7 +403,7 @@ fun RenderFuelStationName(
         subtitle = if (name != null) stringRes(Res.string.openfumes_station_name) else null,
     ) {
         OpenFumesMap(event.geohash(), GAS_PIN, HERO_MAP_RATIO, accountViewModel)
-        if (name == null) KindCardProse(null, baseNote, event.alt(), backgroundColor, accountViewModel, nav)
+        if (name == null) OpenFumesSummary(baseNote, event.alt(), backgroundColor, accountViewModel, nav)
         OpenFumesLinks(event.station(), links)
     }
 }
@@ -426,6 +446,7 @@ fun RenderChargingPriceReport(
         tone = KindTone.Money,
     ) {
         OpenFumesMap(event.geohash(), CHARGER_PIN, HERO_MAP_RATIO, accountViewModel)
+        OpenFumesSummary(baseNote, event.alt(), backgroundColor, accountViewModel, nav)
         if (price != null) {
             val main = chargeLabel(price)
             val extra = fee?.let { "  +  " + stringRes(Res.string.openfumes_per_session, usdText(it)) }
@@ -443,11 +464,30 @@ fun RenderChargingPriceReport(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
             )
-        } else {
-            KindCardProse(null, baseNote, event.alt(), backgroundColor, accountViewModel, nav)
         }
         SeenLate(event.observedAt(), event.createdAt)
         OpenFumesLinks(event.charger())
+    }
+}
+
+/**
+ * OpenFumes' one-line `alt` summary, the only text that names the station or charging site: a
+ * muted caption under the map, translated like any note.
+ */
+@Composable
+private fun OpenFumesSummary(
+    baseNote: Note,
+    text: String?,
+    backgroundColor: MutableState<Color>,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+) {
+    if (text.isNullOrBlank()) return
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    CompositionLocalProvider(LocalContentColor provides muted) {
+        ProvideTextStyle(MaterialTheme.typography.bodySmall.copy(color = muted)) {
+            KindCardText(baseNote, text, backgroundColor, accountViewModel, nav)
+        }
     }
 }
 
