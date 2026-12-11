@@ -24,13 +24,11 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.NoteState
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.followSets.FollowSetDecryptionCache
-import com.vitorpamplona.quartz.nip01Core.core.TagArray
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip51Lists.followSet.FollowSetEvent
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.MuteTag
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.UserTag
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.WordTag
-import com.vitorpamplona.quartz.nip51Lists.removeAny
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -125,18 +123,10 @@ class BlockPeopleListState(
     private suspend fun addPrivately(
         blockList: FollowSetEvent,
         person: UserTag,
-    ) = decryptionCache.cachedPrivateLists.edit(blockList, private = { it.plusElement(person.toTagArray()) }, resign = ::resign)
+    ) = FollowSetEvent.add(blockList, person, isPrivate = true, signer = signer, cache = decryptionCache.cachedPrivateLists)
 
     private suspend fun removeEverywhere(
         blockList: FollowSetEvent,
         persons: List<MuteTag>,
-    ): FollowSetEvent {
-        val ids = persons.map { it.toTagIdOnly() }
-        return decryptionCache.cachedPrivateLists.edit(blockList, public = { it.removeAny(ids) }, private = { it.removeAny(ids) }, resign = ::resign)
-    }
-
-    private suspend fun resign(
-        publicTags: TagArray,
-        privateTags: TagArray,
-    ) = FollowSetEvent.resign(publicTags = publicTags, privateTags = privateTags, signer = signer)
+    ) = FollowSetEvent.removeAll(blockList, persons, signer = signer, cache = decryptionCache.cachedPrivateLists)
 }

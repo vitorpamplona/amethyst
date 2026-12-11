@@ -20,8 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.model.nip51Lists.followSets
 
-import com.vitorpamplona.amethyst.commons.model.nip51Lists.PrivateListCache
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
+import com.vitorpamplona.quartz.nip51Lists.PrivateTagArrayEventCache
 import com.vitorpamplona.quartz.nip51Lists.followSet.FollowSetEvent
 import com.vitorpamplona.quartz.nip51Lists.muteList.mutedUserIdSet
 import com.vitorpamplona.quartz.nip51Lists.muteList.mutedUsers
@@ -32,7 +32,7 @@ import com.vitorpamplona.quartz.nip51Lists.muteList.mutedWords
 class FollowSetDecryptionCache(
     val signer: NostrSigner,
 ) {
-    val cachedPrivateLists = PrivateListCache<FollowSetEvent>(signer)
+    val cachedPrivateLists = PrivateTagArrayEventCache<FollowSetEvent>(signer)
 
     fun cachedUsersAndWords(event: FollowSetEvent) = cachedPrivateLists.mergeTagListPrecached(event).mutedUsersAndWords()
 

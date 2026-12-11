@@ -246,6 +246,8 @@ internal class GiftWrapPrefetch(
             content: String,
         ): T = inner.sign(createdAt, kind, tags, content)
 
+        override fun finalTags(tags: Array<Array<String>>): Array<Array<String>> = inner.finalTags(tags)
+
         override suspend fun nip04Encrypt(
             plaintext: String,
             toPublicKey: HexKey,

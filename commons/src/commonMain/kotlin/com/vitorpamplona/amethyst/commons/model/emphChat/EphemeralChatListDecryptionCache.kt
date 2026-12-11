@@ -20,16 +20,16 @@
  */
 package com.vitorpamplona.amethyst.commons.model.emphChat
 
-import com.vitorpamplona.amethyst.commons.model.nip51Lists.PrivateListCache
 import com.vitorpamplona.quartz.experimental.ephemChat.list.EphemeralChatListEvent
 import com.vitorpamplona.quartz.experimental.ephemChat.list.roomSet
 import com.vitorpamplona.quartz.experimental.ephemChat.list.rooms
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
+import com.vitorpamplona.quartz.nip51Lists.PrivateTagArrayEventCache
 
 class EphemeralChatListDecryptionCache(
     val signer: NostrSigner,
 ) {
-    val cachedPrivateLists = PrivateListCache<EphemeralChatListEvent>(signer)
+    val cachedPrivateLists = PrivateTagArrayEventCache<EphemeralChatListEvent>(signer)
 
     fun cachedRoomSet(event: EphemeralChatListEvent) = cachedPrivateLists.mergeTagListPrecached(event).roomSet()
 

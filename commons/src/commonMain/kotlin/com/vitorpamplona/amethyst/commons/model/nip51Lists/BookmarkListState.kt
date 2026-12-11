@@ -29,11 +29,15 @@ import com.vitorpamplona.amethyst.commons.util.throttleLatest
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.TagArray
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
+import com.vitorpamplona.quartz.nip51Lists.PrivateReplaceableTagArrayEventCache
+import com.vitorpamplona.quartz.nip51Lists.PrivateTagsCache
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.BookmarkListEvent
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.tags.AddressBookmark
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.tags.BookmarkIdTag
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.tags.EventBookmark
+import com.vitorpamplona.quartz.nip51Lists.privateTagsForEdit
 import com.vitorpamplona.quartz.nip51Lists.remove
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -71,8 +75,8 @@ class BookmarkListState(
         return noteEvent?.publicBookmarks() ?: emptyList()
     }
 
-    /** Decrypted once per version, or not at all for one signed here: see [PrivateListCache]. */
-    val privateLists = replaceableListPrivateCache<BookmarkListEvent>(signer)
+    /** Decrypted once per version, or not at all for one signed here ([PrivateTagsCache.put]). */
+    val privateLists = PrivateReplaceableTagArrayEventCache<BookmarkListEvent>(signer)
 
     suspend fun privateBookmarks(note: Note): List<BookmarkIdTag> {
         val noteEvent = note.event as? BookmarkListEvent ?: return emptyList()
@@ -227,11 +231,6 @@ class BookmarkListState(
 
     // Private edits build on the plaintext already decrypted for the screen, and keep the new
     // version's: the signer encrypts and signs, and is not asked to decrypt twice more.
-    private suspend fun resign(
-        publicTags: TagArray,
-        privateTags: TagArray,
-    ) = BookmarkListEvent.resign(tags = publicTags, privateTags = privateTags, signer = signer)
-
     suspend fun addBookmark(
         note: Note,
         isPrivate: Boolean,
@@ -241,18 +240,8 @@ class BookmarkListState(
 
         return when {
             bookmarkList == null -> BookmarkListEvent.create(bookmarkIdTag = idTag, isPrivate = isPrivate, signer = signer)
-            isPrivate -> privateLists.edit(bookmarkList, private = { it.plusElement(idTag.toTagArray()) }, resign = ::resign)
-            else -> BookmarkListEvent.add(earlierVersion = bookmarkList, bookmarkIdTag = idTag, isPrivate = false, signer = signer).keepingPrivateTagsOf(bookmarkList)
+            else -> BookmarkListEvent.add(bookmarkList, idTag, isPrivate, signer = signer, cache = privateLists)
         }
-    }
-
-    /**
-     * A public edit copies [earlier]'s encrypted part as it is: the plaintext already held for it,
-     * decrypted from a relay's copy or signed here, holds for this version too.
-     */
-    private fun BookmarkListEvent.keepingPrivateTagsOf(earlier: BookmarkListEvent): BookmarkListEvent {
-        privateLists.cachedPrivateTags(earlier)?.let { privateLists.put(this, it) }
-        return this
     }
 
     suspend fun removeBookmark(
@@ -262,19 +251,25 @@ class BookmarkListState(
         val bookmarkList = getBookmarkList() ?: return null
         val idTag = bookmarkIdTag(note)
 
-        return if (isPrivate) {
-            privateLists.edit(bookmarkList, private = { it.remove(idTag.toTagIdOnly()) }, resign = ::resign)
-        } else {
-            BookmarkListEvent.remove(earlierVersion = bookmarkList, bookmarkIdTag = idTag, isPrivate = false, signer = signer).keepingPrivateTagsOf(bookmarkList)
-        }
+        return BookmarkListEvent.remove(bookmarkList, idTag, isPrivate, signer = signer, cache = privateLists)
     }
 
     suspend fun removeBookmark(note: Note): BookmarkListEvent? {
         val bookmarkList = getBookmarkList() ?: return null
         val id = bookmarkIdTag(note).toTagIdOnly()
 
-        return privateLists.edit(bookmarkList, public = { it.remove(id) }, private = { it.remove(id) }, resign = ::resign)
+        val privateTags = privateLists.privateTagsForEdit(bookmarkList).remove(id)
+        return resign(bookmarkList, bookmarkList.tags.remove(id), privateTags)
     }
+
+    /** [earlier]'s next version, stamped past it, whose private tags are kept as signed here. */
+    private suspend fun resign(
+        earlier: BookmarkListEvent,
+        publicTags: TagArray,
+        privateTags: TagArray,
+    ) = BookmarkListEvent
+        .resign(tags = publicTags, privateTags = privateTags, signer = signer, createdAt = TimeUtils.nextCreatedAt(earlier.createdAt))
+        .also { privateLists.put(it, privateTags) }
 
     suspend fun removeDeletedBookmarks(
         deletedEventIds: Set<String>,
@@ -292,11 +287,12 @@ class BookmarkListState(
                 content = currentList.content,
                 tags = newPublicTags,
                 signer = signer,
+                createdAt = TimeUtils.nextCreatedAt(currentList.createdAt),
             )
         } else {
             val newPrivateTags = filterOutDeletedBookmarks(oldPrivateTags, deletedEventIds, deletedAddresses)
             if (newPublicTags.size == currentList.tags.size && newPrivateTags.size == oldPrivateTags.size) return null
-            resign(newPublicTags, newPrivateTags).also { privateLists.put(it, newPrivateTags) }
+            resign(currentList, newPublicTags, newPrivateTags)
         }
     }
 }

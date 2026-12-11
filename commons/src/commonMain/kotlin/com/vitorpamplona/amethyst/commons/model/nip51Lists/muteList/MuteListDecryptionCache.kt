@@ -20,8 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.model.nip51Lists.muteList
 
-import com.vitorpamplona.amethyst.commons.model.nip51Lists.PrivateListCache
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
+import com.vitorpamplona.quartz.nip51Lists.PrivateTagArrayEventCache
 import com.vitorpamplona.quartz.nip51Lists.muteList.MuteListEvent
 import com.vitorpamplona.quartz.nip51Lists.muteList.mutedThreadIdSet
 import com.vitorpamplona.quartz.nip51Lists.muteList.mutedUserIdSet
@@ -33,7 +33,7 @@ import com.vitorpamplona.quartz.nip51Lists.muteList.mutedWords
 class MuteListDecryptionCache(
     val signer: NostrSigner,
 ) {
-    val cachedPrivateLists = PrivateListCache<MuteListEvent>(signer)
+    val cachedPrivateLists = PrivateTagArrayEventCache<MuteListEvent>(signer)
 
     fun cachedUsersAndWords(event: MuteListEvent) = cachedPrivateLists.mergeTagListPrecached(event).mutedUsersAndWords()
 

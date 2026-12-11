@@ -75,7 +75,7 @@ traced them._
     coalesce into one sign: each tap still costs one signature, but none is lost.
     `AccountListEditsTest` loses a follow in each of its two tests without the lock.
   - **S3:** mute, block, ephemeral-chat and bookmark edits build from the plaintext the app
-    already holds (`PrivateListCache`), and the version just signed is seeded with its private
+    already holds (Quartz's `PrivateTagsCache`), and the version just signed is seeded with its private
     tags, so it is not decrypted again. A mute costs encrypt + sign (was decrypt + encrypt + sign
     + decrypt); a private bookmark decrypts the list once in total. `AccountPrivateListEditsTest`
     counts the signer calls. The seeding lives in `commons` until quartz has
@@ -98,18 +98,19 @@ traced them._
   - The fast path for the user's own events reads a flag before taking its lock.
   - A public bookmark edit keeps the decrypted private part, so it is not decrypted again.
   - A Concord message that did not go out says so in the user's language.
-- **Moved to Quartz (2026-12-11), adopted here once a release has it:**
-  - List edits are stamped with Quartz's `awaitCreatedAtToSupersede`, so a version from a clock
-    far ahead is stepped past, not lost. That fix is in this branch already (`ListEditLocks`). Quartz's
-    list builders now default to `TimeUtils.nextCreatedAt(earlierVersion.createdAt)` as well.
-  - `PrivateTagsCache` (`put`, and `add`/`remove` overloads on the mute list, follow sets,
-    ephemeral chats and bookmarks that take it) replaces `PrivateListCache`: the builders take the
-    held plaintext instead of decrypting again.
-  - `RumorAssembler.assembleRumor(signer, template)` with `NostrSigner.finalTags`, and
-    `NIP17Factory.wrapMessageNIP17`/`wrapEncryptedFileNIP17`, replace the predicted echo id in
-    `showOwnNip17Locally` and `dropEchoIfReplaced`: the bubble shows the rumor that is wrapped, so
-    the ids match by construction, and the unsigned rumor saves a remote signer a round trip.
-    `GiftWrapPrefetch.PrefetchingSigner` must forward `finalTags`.
+- **Moved to Quartz (2026-12-11), adopted with Quartz 2.36.0:**
+  - List edits are stamped with Quartz's `awaitCreatedAtToSupersede` (`ListEditLocks`), so a version
+    from a clock far ahead is stepped past, not lost. Quartz's list builders default to
+    `TimeUtils.nextCreatedAt(earlierVersion.createdAt)` too.
+  - `PrivateListCache` is gone: the mute list, block list, ephemeral chats and bookmarks use Quartz's
+    `PrivateTagsCache` (`PrivateTagArrayEventCache`, `PrivateReplaceableTagArrayEventCache`) and the
+    `add`/`remove` overloads that take it, which build on the held plaintext and `put` the new
+    version's. A restamped list carries its plaintext over (`carryPrivateTags`).
+  - A sent NIP-17 message shows `RumorAssembler.assembleRumor(signer, template)` and wraps that
+    same rumor (`NIP17Factory.wrapMessageNIP17`; the mined path seals it too), so the bubble and
+    the copies recipients open share an id by construction, and the rumor costs no signer call.
+    Signers that forward to another (`MeteringNostrSigner`, the gift-wrap prefetcher) forward
+    `NostrSigner.finalTags`, which also puts the client tag into a mined template's tags.
 
 ## The problem
 

@@ -264,6 +264,7 @@ import com.vitorpamplona.quartz.concord.cord03Channels.ConcordDisappearing
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordTimerNoticeEvent
 import com.vitorpamplona.quartz.experimental.bounties.BountyAddValueEvent
 import com.vitorpamplona.quartz.experimental.edits.TextNoteModificationEvent
+import com.vitorpamplona.quartz.experimental.ephemChat.list.EphemeralChatListEvent
 import com.vitorpamplona.quartz.experimental.interactiveStories.InteractiveStoryBaseEvent
 import com.vitorpamplona.quartz.experimental.interactiveStories.InteractiveStoryPrologueEvent
 import com.vitorpamplona.quartz.experimental.interactiveStories.InteractiveStoryReadingStateEvent
@@ -354,6 +355,9 @@ import com.vitorpamplona.quartz.nip47WalletConnect.Nip47WalletConnect
 import com.vitorpamplona.quartz.nip47WalletConnect.events.NwcInfoEvent
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.BookmarkListEvent
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.tags.AddressBookmark
+import com.vitorpamplona.quartz.nip51Lists.carryPrivateTags
+import com.vitorpamplona.quartz.nip51Lists.followSet.FollowSetEvent
+import com.vitorpamplona.quartz.nip51Lists.muteList.MuteListEvent
 import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import com.vitorpamplona.quartz.nip51Lists.subscribedMuteSetsList.SubscribedMuteSetsListEvent
 import com.vitorpamplona.quartz.nip56Reports.ReportEvent
@@ -2102,10 +2106,7 @@ class Account(
     }
 
     private fun <T : Event> withFinalSignerTags(template: EventTemplate<T>): EventTemplate<T> {
-        val currentSigner = signer
-        if (currentSigner !is NostrSignerWithClientTag) return template
-
-        val finalTags = currentSigner.prepareTags(template.tags)
+        val finalTags = signer.finalTags(template.tags)
         if (finalTags === template.tags) return template
 
         return EventTemplate(template.createdAt, template.kind, finalTags, template.content)
@@ -2532,7 +2533,20 @@ class Account(
     private suspend fun <T : Event> restamp(
         event: T,
         createdAt: Long,
-    ): T = signer.sign(EventTemplate<T>(createdAt, event.kind, event.tags, event.content))
+    ): T = signer.sign(EventTemplate<T>(createdAt, event.kind, event.tags, event.content)).also { carryPrivateTags(event, it) }
+
+    /** A list signed again keeps its ciphertext: the plaintext held for [earlier] holds for [restamped]. */
+    private fun carryPrivateTags(
+        earlier: Event,
+        restamped: Event,
+    ) {
+        when {
+            earlier is MuteListEvent && restamped is MuteListEvent -> muteListDecryptionCache.cachedPrivateLists.carryPrivateTags(earlier, restamped)
+            earlier is FollowSetEvent && restamped is FollowSetEvent -> followSetDecryptionCache.cachedPrivateLists.carryPrivateTags(earlier, restamped)
+            earlier is EphemeralChatListEvent && restamped is EphemeralChatListEvent -> ephemeralChatListDecryptionCache.cachedPrivateLists.carryPrivateTags(earlier, restamped)
+            earlier is BookmarkListEvent && restamped is BookmarkListEvent -> bookmarkState.privateLists.carryPrivateTags(earlier, restamped)
+        }
+    }
 
     /** `created_at` of the version of [event]'s list in the cache, which [event] is to replace. */
     private fun cachedVersionCreatedAt(event: Event): Long? = (event as? AddressableEvent)?.let { cache.getAddressableNoteIfExists(it.address())?.event?.createdAt }
@@ -3631,29 +3645,27 @@ class Account(
             Log.w("Account") { "Not sending a NIP-17 message: NIP-17 is turned off in Messages settings" }
             return
         }
-        val echo = showOwnNip17Locally(template) { sendNip17PrivateMessage(template) {} }
+        // The message shown is the rumor that is wrapped: recipients open it under the same id, and
+        // no signer call is spent on it (a rumor travels unsigned).
+        val rumor = showOwnNip17Locally(template) { sendNip17PrivateMessage(template) {} }
         try {
             val powDifficulty = powDifficultyFor(GiftWrapEvent.KIND)
             if (powDifficulty != null) {
-                // See sendNip17EncryptedFile: sign inline, queue only wrap mining.
-                val senderMessage = signer.sign(template)
-                dropEchoIfReplaced(echo, senderMessage)
-                val seals = NIP17Factory().createSeals(senderMessage, senderMessage.groupMembers(), signer)
-                if (mineWrapsInBackground(seals.seals, seals.expirationDelta, powDifficulty, displayedNoteId = senderMessage.id, onPublished = onSent)) {
+                // See sendNip17EncryptedFile: seal inline, queue only wrap mining.
+                val seals = NIP17Factory().createSeals(rumor, rumor.groupMembers(), signer)
+                if (mineWrapsInBackground(seals.seals, seals.expirationDelta, powDifficulty, displayedNoteId = rumor.id, onPublished = onSent)) {
                     // The wraps publish only after mining, but the user has already
                     // replied — advance the read marker now.
-                    markDmRoomAsRead(senderMessage)
+                    markDmRoomAsRead(rumor)
                     return
                 }
             }
 
-            val result = NIP17Factory().createMessageNIP17(template, signer)
-            dropEchoIfReplaced(echo, result.msg)
-            broadcastPrivately(result)
+            broadcastPrivately(NIP17Factory().wrapMessageNIP17(rumor, signer))
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             // The bubble stays, marked failed, with the retry registered above.
-            chatDeliveryTracker.markFailed(echo.id)
+            chatDeliveryTracker.markFailed(rumor.id)
             throw e
         }
         onSent()
@@ -3661,33 +3673,22 @@ class Account(
 
     /**
      * Puts the user's own NIP-17 message in its room now, in its sending state, before anything is
-     * signed. A rumor's id does not depend on a signature, so the copy the self-wrap delivers later
-     * lands on this same note; with a remote signer, the seals and wraps take seconds. [retry]
-     * re-runs the whole send from the failed bubble.
+     * signed, and returns the rumor to wrap. The copy the self-wrap delivers later is this same
+     * rumor, so it lands on this note; with a remote signer, the seals and wraps take seconds.
+     * [retry] re-runs the whole send from the failed bubble.
      */
     private fun showOwnNip17Locally(
         template: EventTemplate<ChatMessageEvent>,
         retry: suspend () -> Unit,
     ): ChatMessageEvent {
-        // The tags the signer will stamp (a client tag) are in the id, so they go in the echo too.
-        val rumor = RumorAssembler.assembleRumor<ChatMessageEvent>(signer.pubKey, withFinalSignerTags(template))
+        // With the tags the signer stamps (a client tag), which are in the id.
+        val rumor = RumorAssembler.assembleRumor(signer, template)
         // Before the note is indexed, so the bubble never renders a frame without its state.
         chatDeliveryTracker.markSending(rumor.id, retry)
         cache.justConsume(rumor, null, true)
         val note = cache.getOrCreateNote(rumor.id)
         chatFeedToggles.admit(rumor) { chatroomList.add(rumor, note) }
         return rumor
-    }
-
-    /** A signed message whose id is not the echo's would show twice: the echo goes. */
-    private fun dropEchoIfReplaced(
-        echo: ChatMessageEvent,
-        signed: Event,
-    ) {
-        if (signed.id == echo.id) return
-        Log.w("Account") { "NIP-17 echo ${echo.id} does not match the signed message ${signed.id}" }
-        chatroomList.delete(echo, cache.getOrCreateNote(echo.id))
-        chatDeliveryTracker.markSent(echo.id)
     }
 
     /**
