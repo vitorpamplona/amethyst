@@ -356,7 +356,12 @@ class IosAppModules(
             electrumXClient = namecoinElectrumXClient,
             useTor = { roleBasedHttpClientBuilder.torRouting.shouldUseTorForNIP05(ELECTRUMX_PROBE_URL) },
             testServer = { server -> namecoinElectrumXClient.testServer(server) },
-            pinCertificate = { pem -> namecoinElectrumXClient.addPinnedCert(pem) },
+            pinCertificate = { pem ->
+                // The shared store, as on Android (NamecoinServices.addPinnedCert); per-server pins
+                // replace it before quartz 3.0.
+                @Suppress("DEPRECATION")
+                namecoinElectrumXClient.addPinnedCert(pem)
+            },
         )
     }
 

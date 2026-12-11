@@ -3002,4 +3002,5 @@
     <string name="nsite_event_failure_timeout">nSite 매니페스트 이벤트 요청 시간이 초과되었습니다.</string>
     <string name="nsite_event_failure_wrong_event">가져온 이벤트가 요청한 루트 또는 이름 있는 nSite 매니페스트와 일치하지 않습니다.</string>
     <string name="nsite_event_failure_invalid_site">매니페스트 이벤트가 서명 또는 nSite 콘텐츠 검증에 실패했습니다.</string>
+    <string name="namecoin_settings_explanation_electrumx">Namecoin 이름(.bit, d/, id/)은 ElectrumX(라이트 클라이언트) 서버를 통해 Namecoin 블록체인을 조회하여 확인합니다.</string>
 </resources>

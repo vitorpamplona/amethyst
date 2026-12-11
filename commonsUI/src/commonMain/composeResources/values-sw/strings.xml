@@ -3068,4 +3068,5 @@
     <string name="nsite_event_failure_timeout">Muda wa ombi la tukio la manifesti ya nSite umeisha.</string>
     <string name="nsite_event_failure_wrong_event">Tukio lililopatikana halilingani na manifesti ya nSite kuu au yenye jina uliloomba.</string>
     <string name="nsite_event_failure_invalid_site">Tukio la manifesti limeshindwa uthibitishaji wa sahihi au wa maudhui ya nSite.</string>
+    <string name="namecoin_settings_explanation_electrumx">Majina ya Namecoin (.bit, d/, id/) hutatuliwa kwa kuuliza blockchain ya Namecoin kupitia seva za ElectrumX (mteja mwepesi).</string>
 </resources>

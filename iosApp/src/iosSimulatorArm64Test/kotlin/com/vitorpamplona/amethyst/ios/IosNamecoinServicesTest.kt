@@ -30,7 +30,6 @@ import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.ElectrumxServer
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.IElectrumXClient
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.NameShowResult
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.NamecoinBackend
-import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.NamecoinCoreRpcConfig
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.NamecoinLookupException
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.NamecoinResolveOutcome
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.ServerTestResult
@@ -176,21 +175,15 @@ class IosNamecoinServicesTest {
         }
 
     @Test
-    fun coreRpcIsExplicitlyUnavailableAndFallbackIsOptIn() =
+    fun savedCoreRpcChoiceResolvesThroughElectrumx() =
         runTest {
             val client = RecordingClient { name, _ -> record(name) }
             val settings = NamecoinSettings(backend = NamecoinBackend.NAMECOIN_CORE_RPC)
             val services = services(client, settings = { settings })
 
-            assertIs<NamecoinResolveOutcome.ServersUnreachable>(services.resolver.resolveDetailed("d/testls"))
-            assertTrue(client.names.isEmpty())
-            val probe = services.probeCoreRpc(NamecoinCoreRpcConfig())
-            assertFalse(probe.success)
-            assertEquals(IosNamecoinServices.CORE_RPC_UNAVAILABLE, probe.error)
-
-            val withFallback = settings.copy(fallbackToDefaultElectrumx = true)
-            val fallbackOutcome = services(client, settings = { withFallback }).resolver.resolveDetailed("d/testls")
-            assertIs<NamecoinResolveOutcome.Success>(fallbackOutcome)
+            // iOS has no Core RPC client and the settings screen hides the choice.
+            assertFalse(services.supportsCoreRpc)
+            assertIs<NamecoinResolveOutcome.Success>(services.resolver.resolveDetailed("d/testls"))
             assertEquals(listOf("d/testls"), client.names)
         }
 

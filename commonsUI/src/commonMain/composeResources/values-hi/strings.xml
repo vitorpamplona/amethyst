@@ -10403,4 +10403,5 @@
     <string name="nsite_event_failure_timeout">nSite मैनिफ़ेस्ट इवेंट के अनुरोध का समय समाप्त हो गया।</string>
     <string name="nsite_event_failure_wrong_event">प्राप्त इवेंट अनुरोधित मूल या नामित nSite मैनिफ़ेस्ट से मेल नहीं खाता।</string>
     <string name="nsite_event_failure_invalid_site">मैनिफ़ेस्ट इवेंट हस्ताक्षर या nSite सामग्री की जाँच में विफल रहा।</string>
+    <string name="namecoin_settings_explanation_electrumx">Namecoin नाम (.bit, d/, id/) ElectrumX (लाइट-क्लाइंट) सर्वरों के ज़रिए Namecoin ब्लॉकचेन से पूछकर हल किए जाते हैं।</string>
 </resources>

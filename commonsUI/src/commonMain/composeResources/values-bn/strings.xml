@@ -3086,4 +3086,5 @@
     <string name="nsite_event_failure_timeout">nSite ম্যানিফেস্ট ইভেন্টের অনুরোধের সময় শেষ হয়ে গেছে।</string>
     <string name="nsite_event_failure_wrong_event">আনা ইভেন্টটি অনুরোধ করা রুট বা নামযুক্ত nSite ম্যানিফেস্টের সাথে মেলে না।</string>
     <string name="nsite_event_failure_invalid_site">ম্যানিফেস্ট ইভেন্টটি স্বাক্ষর বা nSite বিষয়বস্তু যাচাইয়ে ব্যর্থ হয়েছে।</string>
+    <string name="namecoin_settings_explanation_electrumx">Namecoin নাম (.bit, d/, id/) ElectrumX (লাইট-ক্লায়েন্ট) সার্ভারের মাধ্যমে Namecoin ব্লকচেইনে অনুসন্ধান করে সমাধান করা হয়।</string>
 </resources>

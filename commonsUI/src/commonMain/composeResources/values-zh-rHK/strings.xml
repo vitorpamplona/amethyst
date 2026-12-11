@@ -2982,4 +2982,5 @@
     <string name="nsite_event_failure_timeout">nSite 清單事件要求逾時。</string>
     <string name="nsite_event_failure_wrong_event">擷取到的事件與所要求的根網站或命名 nSite 清單不符。</string>
     <string name="nsite_event_failure_invalid_site">清單事件未通過簽署或 nSite 內容驗證。</string>
+    <string name="namecoin_settings_explanation_electrumx">Namecoin 名稱（.bit、d/、id/）透過 ElectrumX（輕量用戶端）伺服器查詢 Namecoin 區塊鏈來解析。</string>
 </resources>

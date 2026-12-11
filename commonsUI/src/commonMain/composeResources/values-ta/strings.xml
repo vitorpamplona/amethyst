@@ -3164,4 +3164,5 @@
     <string name="nsite_event_failure_timeout">nSite மேனிஃபெஸ்ட் நிகழ்வு கோரிக்கையின் நேரம் முடிந்தது.</string>
     <string name="nsite_event_failure_wrong_event">பெறப்பட்ட நிகழ்வு கோரப்பட்ட வேர் அல்லது பெயரிடப்பட்ட nSite மேனிஃபெஸ்ட்டுடன் பொருந்தவில்லை.</string>
     <string name="nsite_event_failure_invalid_site">மேனிஃபெஸ்ட் நிகழ்வு கையொப்பம் அல்லது nSite உள்ளடக்கச் சரிபார்ப்பில் தோல்வியடைந்தது.</string>
+    <string name="namecoin_settings_explanation_electrumx">Namecoin பெயர்கள் (.bit, d/, id/) ElectrumX (இலகு கிளையன்ட்) சேவையகங்கள் வழியாக Namecoin பிளாக்செயினை வினவித் தீர்க்கப்படுகின்றன.</string>
 </resources>

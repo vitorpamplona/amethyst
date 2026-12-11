@@ -11566,4 +11566,5 @@
     <string name="nsite_event_failure_timeout">Die Anfrage nach dem nSite-Manifest-Event hat das Zeitlimit überschritten.</string>
     <string name="nsite_event_failure_wrong_event">Das abgerufene Event passt nicht zum angeforderten Stamm- oder benannten nSite-Manifest.</string>
     <string name="nsite_event_failure_invalid_site">Das Manifest-Event hat die Prüfung der Signatur oder des nSite-Inhalts nicht bestanden.</string>
+    <string name="namecoin_settings_explanation_electrumx">Namecoin-Namen (.bit, d/, id/) werden durch Abfragen der Namecoin-Blockchain über ElectrumX-Server (Light-Client) aufgelöst.</string>
 </resources>

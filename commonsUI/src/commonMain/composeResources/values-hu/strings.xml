@@ -10403,4 +10403,5 @@
     <string name="nsite_event_failure_timeout">Az nSite manifeszt esemény kérése túllépte az időkorlátot.</string>
     <string name="nsite_event_failure_wrong_event">A lekért esemény nem egyezik a kért főoldali vagy elnevezett nSite manifeszttel.</string>
     <string name="nsite_event_failure_invalid_site">A manifeszt esemény nem felelt meg az aláírás vagy az nSite-tartalom ellenőrzésén.</string>
+    <string name="namecoin_settings_explanation_electrumx">A Namecoin-nevek (.bit, d/, id/) feloldása a Namecoin blokklánc lekérdezésével történik ElectrumX (könnyű kliens) szervereken keresztül.</string>
 </resources>

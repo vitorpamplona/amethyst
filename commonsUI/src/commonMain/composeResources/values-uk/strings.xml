@@ -3304,4 +3304,5 @@
     <string name="nsite_event_failure_timeout">Минув час очікування запиту події маніфесту nSite.</string>
     <string name="nsite_event_failure_wrong_event">Отримана подія не відповідає запитаному кореневому чи іменованому маніфесту nSite.</string>
     <string name="nsite_event_failure_invalid_site">Подія маніфесту не пройшла перевірку підпису або вмісту nSite.</string>
+    <string name="namecoin_settings_explanation_electrumx">Імена Namecoin (.bit, d/, id/) визначаються запитами до блокчейну Namecoin через сервери ElectrumX (легкий клієнт).</string>
 </resources>

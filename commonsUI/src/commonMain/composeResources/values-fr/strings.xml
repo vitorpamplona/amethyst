@@ -10403,4 +10403,5 @@
     <string name="nsite_event_failure_timeout">La demande de l’événement de manifeste nSite a expiré.</string>
     <string name="nsite_event_failure_wrong_event">L’événement récupéré ne correspond pas au manifeste nSite racine ou nommé demandé.</string>
     <string name="nsite_event_failure_invalid_site">L’événement de manifeste a échoué à la vérification de la signature ou du contenu nSite.</string>
+    <string name="namecoin_settings_explanation_electrumx">Les noms Namecoin (.bit, d/, id/) sont résolus en interrogeant la blockchain Namecoin via des serveurs ElectrumX (client léger).</string>
 </resources>

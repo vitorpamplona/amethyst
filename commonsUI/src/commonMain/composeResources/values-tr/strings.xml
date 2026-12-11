@@ -3164,4 +3164,5 @@
     <string name="nsite_event_failure_timeout">nSite manifest etkinliği isteği zaman aşımına uğradı.</string>
     <string name="nsite_event_failure_wrong_event">Alınan etkinlik, istenen kök veya adlandırılmış nSite manifestiyle eşleşmiyor.</string>
     <string name="nsite_event_failure_invalid_site">Manifest etkinliği imza veya nSite içerik doğrulamasından geçemedi.</string>
+    <string name="namecoin_settings_explanation_electrumx">Namecoin adları (.bit, d/, id/), ElectrumX (hafif istemci) sunucuları üzerinden Namecoin blokzinciri sorgulanarak çözümlenir.</string>
 </resources>

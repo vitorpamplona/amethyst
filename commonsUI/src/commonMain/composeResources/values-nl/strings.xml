@@ -10403,4 +10403,5 @@
     <string name="nsite_event_failure_timeout">Het verzoek om de nSite-manifestgebeurtenis is verlopen.</string>
     <string name="nsite_event_failure_wrong_event">De opgehaalde gebeurtenis komt niet overeen met het gevraagde root- of benoemde nSite-manifest.</string>
     <string name="nsite_event_failure_invalid_site">De manifestgebeurtenis is niet geslaagd voor de controle van de handtekening of de nSite-inhoud.</string>
+    <string name="namecoin_settings_explanation_electrumx">Namecoin-namen (.bit, d/, id/) worden opgezocht door de Namecoin-blockchain te bevragen via ElectrumX-servers (lichte client).</string>
 </resources>

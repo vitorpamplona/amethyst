@@ -3094,4 +3094,5 @@
     <string name="nsite_event_failure_timeout">คำขออีเวนต์แมนิเฟสต์ nSite หมดเวลา</string>
     <string name="nsite_event_failure_wrong_event">อีเวนต์ที่ดึงมาไม่ตรงกับแมนิเฟสต์ nSite หลักหรือที่มีชื่อที่ขอ</string>
     <string name="nsite_event_failure_invalid_site">อีเวนต์แมนิเฟสต์ไม่ผ่านการตรวจสอบลายเซ็นหรือเนื้อหา nSite</string>
+    <string name="namecoin_settings_explanation_electrumx">ชื่อ Namecoin (.bit, d/, id/) จะถูกค้นหาโดยการสอบถามบล็อกเชน Namecoin ผ่านเซิร์ฟเวอร์ ElectrumX (ไคลเอนต์แบบเบา)</string>
 </resources>

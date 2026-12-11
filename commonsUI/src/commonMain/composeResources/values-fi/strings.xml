@@ -3068,4 +3068,5 @@
     <string name="nsite_event_failure_timeout">nSite-manifestitapahtuman pyyntö aikakatkaistiin.</string>
     <string name="nsite_event_failure_wrong_event">Haettu tapahtuma ei vastaa pyydettyä juuri- tai nimettyä nSite-manifestia.</string>
     <string name="nsite_event_failure_invalid_site">Manifestitapahtuma ei läpäissyt allekirjoituksen tai nSite-sisällön tarkistusta.</string>
+    <string name="namecoin_settings_explanation_electrumx">Namecoin-nimet (.bit, d/, id/) selvitetään kyselemällä Namecoin-lohkoketjua ElectrumX-palvelimien (kevytasiakas) kautta.</string>
 </resources>

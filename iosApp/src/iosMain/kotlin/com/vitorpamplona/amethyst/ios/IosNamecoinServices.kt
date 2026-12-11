@@ -30,10 +30,8 @@ import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.ElectrumxNameBacken
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.ElectrumxServer
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.IElectrumXClient
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.NameShowResult
-import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.NamecoinBackend
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.NamecoinCoreRpcConfig
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.NamecoinLookupException
-import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.NamecoinNameBackend
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.NamecoinNameResolver
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.RpcProbeResult
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.ServerTestResult
@@ -60,30 +58,13 @@ class IosNamecoinServices(
         val customExBackend = custom?.let { servers -> ElectrumxNameBackend(electrumXClient) { servers } }
         val defaultExBackend = ElectrumxNameBackend(electrumXClient) { defaults }
 
-        return when (current.backend) {
-            NamecoinBackend.ELECTRUMX -> {
-                CompositeNamecoinBackend(
-                    primary = customExBackend ?: defaultExBackend,
-                    defaultElectrumx = if (customExBackend != null) defaultExBackend else null,
-                    policy = current.toFallbackPolicy(),
-                )
-            }
-
-            NamecoinBackend.NAMECOIN_CORE_RPC -> {
-                // Core RPC has no iOS HTTP client yet. Say so, and only leak the lookup to an
-                // ElectrumX backend when the user's explicit fallback settings allow it.
-                CompositeNamecoinBackend(
-                    primary =
-                        NamecoinNameBackend {
-                            throw NamecoinLookupException.ServersUnreachable(IllegalStateException(CORE_RPC_UNAVAILABLE))
-                        },
-                    customElectrumx = customExBackend,
-                    defaultElectrumx = defaultExBackend,
-                    policy = current.toFallbackPolicy(),
-                    isPrimaryCoreRpc = true,
-                )
-            }
-        }
+        // There is no Core RPC client on iOS and the settings screen offers ElectrumX only, so a
+        // Core RPC choice saved elsewhere resolves through ElectrumX like the default.
+        return CompositeNamecoinBackend(
+            primary = customExBackend ?: defaultExBackend,
+            defaultElectrumx = if (customExBackend != null) defaultExBackend else null,
+            policy = current.toFallbackPolicy(),
+        )
     }
 
     val resolver: NamecoinNameResolver =
@@ -101,6 +82,9 @@ class IosNamecoinServices(
 
     override suspend fun testElectrumxServer(server: ElectrumxServer): ServerTestResult = testServer(server)
 
+    override val supportsCoreRpc: Boolean = false
+
+    // Unreachable: the settings screen hides Core RPC when supportsCoreRpc is false.
     override suspend fun probeCoreRpc(config: NamecoinCoreRpcConfig): RpcProbeResult = RpcProbeResult(success = false, elapsedMs = 0, error = CORE_RPC_UNAVAILABLE)
 
     override fun addPinnedCert(pem: String) = pinCertificate(pem)

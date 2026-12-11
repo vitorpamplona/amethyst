@@ -11527,4 +11527,5 @@
     <string name="nsite_event_failure_timeout">A solicitação do evento de manifesto do nSite expirou.</string>
     <string name="nsite_event_failure_wrong_event">O evento obtido não corresponde ao manifesto do nSite raiz ou nomeado solicitado.</string>
     <string name="nsite_event_failure_invalid_site">O evento de manifesto falhou na validação da assinatura ou do conteúdo do nSite.</string>
+    <string name="namecoin_settings_explanation_electrumx">Nomes Namecoin (.bit, d/, id/) são resolvidos consultando o blockchain da Namecoin por meio de servidores ElectrumX (cliente leve).</string>
 </resources>

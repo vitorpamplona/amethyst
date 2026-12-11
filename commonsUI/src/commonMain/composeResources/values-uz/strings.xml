@@ -3075,4 +3075,5 @@
     <string name="nsite_event_failure_timeout">nSite manifest hodisasi soʻrovining vaqti tugadi.</string>
     <string name="nsite_event_failure_wrong_event">Olingan hodisa soʻralgan asosiy yoki nomli nSite manifestiga mos kelmaydi.</string>
     <string name="nsite_event_failure_invalid_site">Manifest hodisasi imzo yoki nSite tarkibi tekshiruvidan oʻtmadi.</string>
+    <string name="namecoin_settings_explanation_electrumx">Namecoin nomlari (.bit, d/, id/) ElectrumX (yengil mijoz) serverlari orqali Namecoin blokcheyniga soʻrov yuborib aniqlanadi.</string>
 </resources>

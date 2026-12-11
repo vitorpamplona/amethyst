@@ -12409,4 +12409,5 @@
     <string name="nsite_event_failure_timeout">Požadavek na událost manifestu nSite vypršel.</string>
     <string name="nsite_event_failure_wrong_event">Načtená událost neodpovídá požadovanému kořenovému ani pojmenovanému manifestu nSite.</string>
     <string name="nsite_event_failure_invalid_site">Událost manifestu neprošla ověřením podpisu nebo obsahu nSite.</string>
+    <string name="namecoin_settings_explanation_electrumx">Jména Namecoin (.bit, d/, id/) se překládají dotazem na blockchain Namecoin přes servery ElectrumX (lehký klient).</string>
 </resources>
