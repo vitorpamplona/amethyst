@@ -3150,6 +3150,22 @@
     <string name="search_filters_section_source">Source</string>
     <string name="search_filters_section_sort">Sort by</string>
     <string name="search_filters_open">Filters</string>
+    <string name="search_help_title">Search help</string>
+    <string name="search_help_tips">Search tips</string>
+    <string name="search_help_intro">Search people and notes. Combine words and filters to narrow note searches.</string>
+    <string name="search_help_words_title">Words and phrases</string>
+    <string name="search_help_words_description">Quotes preserve a phrase. OR works between plain words; -word removes matching results.</string>
+    <string name="search_help_filters_title">Note filters</string>
+    <string name="search_help_from_description">Find notes by an author that also contain text. Use an npub, nprofile, or 64-character hex key. NIP-05 and Namecoin names resolve automatically, or pick a person from the suggestions.</string>
+    <string name="search_help_to_description">Find notes mentioning a person or citing an event. to:nevent1… also works.</string>
+    <string name="search_help_kind_description">Type kind: to browse every supported content alias, or enter a kind number.</string>
+    <string name="search_help_dates_description">Dates accept YYYY, YYYY-MM, or YYYY-MM-DD. The until value includes the selected day, month, or year.</string>
+    <string name="search_help_tags_description">Filter by hashtag, NIP-32 label, or NIP-29 relay group ID.</string>
+    <string name="search_help_network_description">NIP-50 language and domain extensions for relays that support them.</string>
+    <string name="search_help_scopes_description">Find comments scoped to websites, books, geohashes, ISAN/DOI works, or podcasts.</string>
+    <string name="search_help_direct_title">Direct lookup</string>
+    <string name="search_help_direct_description">Paste one complete public identifier, optionally prefixed with nostr:. A 64-character hex ID, a full NIP-05 address (alice@example.com), or a Namecoin name (name.bit, user@name.bit, d/name, id/name) also works.</string>
+    <string name="search_help_relays_note">Structured filters switch results to Notes. Relay results and support for language/domain extensions depend on your search relays.</string>
     <string name="language_preference_pair">%1$s → %2$s</string>
     <string name="search_languages">Search languages</string>
     <string name="add_language">Add language</string>
@@ -9142,6 +9158,7 @@
     <string name="chess_result_black_wins">Black wins</string>
     <string name="chess_resign">Resign</string>
     <string name="namecoin_settings_explanation">Namecoin names (.bit, d/, id/) are resolved by querying the Namecoin blockchain. Choose ElectrumX (light-client) or Namecoin Core RPC (your own full node) below.</string>
+    <string name="namecoin_settings_explanation_electrumx">Namecoin names (.bit, d/, id/) are resolved by querying the Namecoin blockchain through ElectrumX (light-client) servers.</string>
     <string name="namecoin_testing_next_server">Testing next server…</string>
     <string name="namecoin_resolution_title">Namecoin Resolution</string>
     <string name="namecoin_resolution_subtitle">Blockchain identity lookups (.bit)</string>
@@ -11657,4 +11674,14 @@
     <string name="openfumes_pledge_subtitle">%1$s · %2$s</string>
     <string name="openfumes_points_award">Points award</string>
     <string name="openfumes_key_move">OpenFumes account move</string>
+    <string name="nsite_event_omnibox_open">Open nSite manifest event</string>
+    <string name="nsite_event_invalid_title">Invalid nSite identifier</string>
+    <string name="nsite_event_resolving_title">Load nSite event</string>
+    <string name="nsite_event_resolving_message">Retrieving the requested signed nSite manifest event from your relays.</string>
+    <string name="nsite_event_failure_title">nSite could not be opened</string>
+    <string name="nsite_event_failure_invalid_identifier">Use an npub or nprofile for a root site, a kind 35128 naddr for a named site, or a nevent or note for a root or named manifest event.</string>
+    <string name="nsite_event_failure_fetch">The requested nSite manifest event could not be retrieved from your relays.</string>
+    <string name="nsite_event_failure_timeout">The nSite manifest event request timed out.</string>
+    <string name="nsite_event_failure_wrong_event">The retrieved event does not match the requested root or named nSite manifest.</string>
+    <string name="nsite_event_failure_invalid_site">The manifest event failed signature or nSite content validation.</string>
 </resources>
