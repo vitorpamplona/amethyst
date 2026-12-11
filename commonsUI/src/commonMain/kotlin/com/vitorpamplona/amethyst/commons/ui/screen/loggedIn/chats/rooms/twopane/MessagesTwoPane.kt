@@ -40,6 +40,7 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.route_messages
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.layouts.HorizontalTwoPane
+import com.vitorpamplona.amethyst.commons.ui.layouts.LocalScreenLayout
 import com.vitorpamplona.amethyst.commons.ui.layouts.WidthClass
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.DetailPaneNav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -82,10 +83,14 @@ fun MessagesTwoPane(
     Scaffold(
         modifier = Modifier.imePaddingSafe(),
         topBar = {
-            // No seed: NIP-17 messages are encrypted, so no relay can search them and no kind
-            // window would return anything the reader could read.
-            UserDrawerSearchTopBar(accountViewModel, nav, null) {
-                Text(stringRes(Res.string.route_messages), fontWeight = FontWeight.Bold)
+            // A large-screen shell already names the screen in its rail or drawer, and search
+            // can't read encrypted DMs yet, so the bar only stays to hold a back arrow.
+            if (!LocalScreenLayout.current.isLargeScreen || nav.canPop()) {
+                // No seed: NIP-17 messages are encrypted, so no relay can search them and no kind
+                // window would return anything the reader could read.
+                UserDrawerSearchTopBar(accountViewModel, nav, null) {
+                    Text(stringRes(Res.string.route_messages), fontWeight = FontWeight.Bold)
+                }
             }
         },
         bottomBar = {
