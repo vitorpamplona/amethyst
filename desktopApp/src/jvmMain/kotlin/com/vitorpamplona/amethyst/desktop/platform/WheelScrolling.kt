@@ -22,40 +22,38 @@ package com.vitorpamplona.amethyst.desktop.platform
 
 import androidx.compose.runtime.MutableState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-
-/** How long after the last wheel event the scroll counts as over. */
-private const val SCROLL_SETTLE_MS = 200L
 
 /**
- * Sets [scrolling] while a mouse wheel or trackpad scrolls anywhere under this node, and clears it
- * once the scroll has rested. The window hides its hover highlight meanwhile, as browsers and
- * native apps do: otherwise every card that slides under a still pointer lights up in turn, and
- * the feed blinks as it scrolls. Watches only; the events go on to what scrolls.
+ * Sets [scrolling] when a mouse wheel or trackpad scrolls anywhere under this node, and clears it
+ * only when the pointer really moves. The window hides its hover highlight meanwhile.
+ *
+ * A wheel scroll slides a new card under a pointer that has not moved, and Compose reports that as
+ * the pointer entering the card, so the card would light up as if the reader had pointed at it.
+ * Hover is the answer to moving the mouse, so a scroll leaves it off until the mouse moves.
+ * Compose follows a scroll with a synthetic move at the same position; only a move to a new
+ * position counts. Watches only; the events go on to what scrolls.
  */
 fun Modifier.trackWheelScrolling(scrolling: MutableState<Boolean>): Modifier =
     pointerInput(scrolling) {
-        coroutineScope {
-            var settle: Job? = null
-            awaitPointerEventScope {
-                while (true) {
-                    val event = awaitPointerEvent(PointerEventPass.Initial)
-                    if (event.type == PointerEventType.Scroll) {
+        awaitPointerEventScope {
+            var last: Offset? = null
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val position = event.changes.firstOrNull()?.position ?: continue
+                when (event.type) {
+                    PointerEventType.Scroll -> {
                         scrolling.value = true
-                        settle?.cancel()
-                        settle =
-                            launch {
-                                delay(SCROLL_SETTLE_MS)
-                                scrolling.value = false
-                            }
+                    }
+
+                    PointerEventType.Move -> {
+                        if (scrolling.value && last != null && position != last) scrolling.value = false
                     }
                 }
+                last = position
             }
         }
     }

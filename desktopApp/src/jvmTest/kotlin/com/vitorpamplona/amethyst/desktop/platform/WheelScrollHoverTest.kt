@@ -49,9 +49,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * A wheel scroll slides a new card under a still pointer. The window hides hover meanwhile, and
- * once the scroll settles the card under the pointer must draw its hover, and keep it while the
- * pointer moves inside it. Swapping the ripple configuration to hide hover lost that card's state.
+ * A wheel scroll slides a new card under a still pointer. That card must not light up as if the
+ * reader had pointed at it: hover stays off after the scroll until the mouse moves, then shows on
+ * the card under the pointer and follows the pointer from there.
  */
 class WheelScrollHoverTest {
     @get:Rule
@@ -73,7 +73,7 @@ class WheelScrollHoverTest {
 
     @OptIn(ExperimentalFoundationApi::class, ExperimentalTestApi::class)
     @Test
-    fun hoverFollowsTheCardUnderTheStillPointerAfterAWheelScroll() {
+    fun aWheelScrollShowsNoHoverUntilTheMouseMoves() {
         val scrolling = mutableStateOf(false)
         compose.setContent {
             AmethystMaterialTheme(darkTheme = false, showHover = !scrolling.value) {
@@ -105,13 +105,13 @@ class WheelScrollHoverTest {
         compose.mainClock.advanceTimeByFrame()
         assertEquals(bare, shadeUnderPointer(), "no hover while the wheel scrolls")
 
-        compose.mainClock.advanceTimeBy(500)
+        compose.mainClock.advanceTimeBy(1000)
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
-        assertEquals(hovered, shadeUnderPointer(), "once the scroll settles, the card now under the pointer hovers")
+        assertEquals(bare, shadeUnderPointer(), "the card that slid under the still pointer does not light up")
 
         moveTo(Offset(52f, 92f))
-        assertEquals(hovered, shadeUnderPointer(), "moving inside that card keeps its hover")
+        assertEquals(hovered, shadeUnderPointer(), "moving the mouse shows hover on the card under it")
 
         moveTo(Offset(54f, 250f))
         assertEquals(hovered, shadeUnderPointer(), "moving to another card hovers that one")

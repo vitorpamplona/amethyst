@@ -34,8 +34,8 @@ import kotlinx.coroutines.launch
 /**
  * [inner] (Material's ripple), with its hover layer shown only while [hoverAllowed] is true.
  *
- * The desktop hides hover while the wheel scrolls (so cards do not light up one after another as
- * they slide under a still pointer) and while its window is in the background. It used to do that
+ * The desktop hides hover after a wheel scroll until the mouse moves (a card that slides under a
+ * still pointer must not light up) and while its window is in the background. It used to do that
  * by swapping the theme's ripple configuration, but Material replaces every ripple when that
  * changes and the new ones never learn the pointer is already over a card: after a scroll the
  * card under the pointer drew no hover, or a stale one, until the pointer crossed into another.
