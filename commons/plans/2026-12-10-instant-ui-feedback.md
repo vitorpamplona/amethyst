@@ -66,6 +66,26 @@ traced them._
     (`Account.lastWalletBalances`), and a paid invoice comes off it as soon as the wallet confirms.
   - **Draft open is left as is:** drafts are decrypted as they arrive, the list shows a draft only
     once it is decrypted, and the editors read it from the cache, so opening one does not wait.
+- **Phase 2 done** (S2, S3, S8):
+  - **S2:** every list edit in `Account` goes through `ListEditLocks`, one lock per list held from
+    build through sign to consume, so a second tap builds on the first's result instead of the same
+    base. A version is stamped past the last one this lock signed and past the version in the
+    cache: on a tie with a version from elsewhere it waits into the next second and rebuilds once
+    (at most 2 s; a version from a clock far ahead is not waited for). Edits queue rather than
+    coalesce into one sign: each tap still costs one signature, but none is lost.
+    `AccountListEditsTest` loses a follow in each of its two tests without the lock.
+  - **S3:** mute, block, ephemeral-chat and bookmark edits build from the plaintext the app
+    already holds (`PrivateListCache`), and the version just signed is seeded with its private
+    tags, so it is not decrypted again. A mute costs encrypt + sign (was decrypt + encrypt + sign
+    + decrypt); a private bookmark decrypts the list once in total. `AccountPrivateListEditsTest`
+    counts the signer calls. The seeding lives in `commons` until quartz has
+    `PrivateTagArrayEventCache.put`; move it there with the next quartz release. Still decrypting
+    on each edit, through quartz's builders: relay-group, git-repository and trust-provider lists,
+    follow, interest and bookmark sets, starter packs and emoji packs; `BookmarkSetsState` also
+    re-decrypts every set on any change.
+  - **S8:** the Concord confirms the user waits on (control editions, create, invite list, link
+    revoke and remint, direct invite, leave) return on the first relay that accepts; the client
+    still queues the wrap to every relay. Re-founding and rekey keep waiting for all of them.
 
 ## The problem
 

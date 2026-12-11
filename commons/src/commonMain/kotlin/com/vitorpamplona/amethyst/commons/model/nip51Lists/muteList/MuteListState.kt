@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.commons.model.NoteState
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteList.MuteListDecryptionCache
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.core.TagArray
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip51Lists.muteList.MuteListEvent
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.EventTag
@@ -33,6 +34,7 @@ import com.vitorpamplona.quartz.nip51Lists.muteList.tags.HashtagTag
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.MuteTag
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.UserTag
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.WordTag
+import com.vitorpamplona.quartz.nip51Lists.removeAny
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
@@ -82,12 +84,7 @@ class MuteListState(
         val muteList = getMuteList()
 
         return if (muteList != null) {
-            MuteListEvent.add(
-                earlierVersion = muteList,
-                mute = UserTag(pubkeyHex),
-                isPrivate = true,
-                signer = signer,
-            )
+            addPrivately(muteList, UserTag(pubkeyHex))
         } else {
             MuteListEvent.create(
                 mute = UserTag(pubkeyHex),
@@ -101,11 +98,7 @@ class MuteListState(
         val muteList = getMuteList()
 
         return if (muteList != null) {
-            MuteListEvent.remove(
-                earlierVersion = muteList,
-                mute = UserTag(pubkeyHex),
-                signer = signer,
-            )
+            removeEverywhere(muteList, listOf(UserTag(pubkeyHex)))
         } else {
             null
         }
@@ -115,12 +108,7 @@ class MuteListState(
         val muteList = getMuteList()
 
         return if (muteList != null) {
-            MuteListEvent.add(
-                earlierVersion = muteList,
-                mute = WordTag(word),
-                isPrivate = true,
-                signer = signer,
-            )
+            addPrivately(muteList, WordTag(word))
         } else {
             MuteListEvent.create(
                 mute = WordTag(word),
@@ -134,11 +122,7 @@ class MuteListState(
         val muteList = getMuteList()
 
         return if (muteList != null) {
-            MuteListEvent.remove(
-                earlierVersion = muteList,
-                mute = WordTag(word),
-                signer = signer,
-            )
+            removeEverywhere(muteList, listOf(WordTag(word)))
         } else {
             null
         }
@@ -148,12 +132,7 @@ class MuteListState(
         val muteList = getMuteList()
 
         return if (muteList != null) {
-            MuteListEvent.add(
-                earlierVersion = muteList,
-                mute = HashtagTag(hashtag),
-                isPrivate = true,
-                signer = signer,
-            )
+            addPrivately(muteList, HashtagTag(hashtag))
         } else {
             MuteListEvent.create(
                 mute = HashtagTag(hashtag),
@@ -167,11 +146,7 @@ class MuteListState(
         val muteList = getMuteList()
 
         return if (muteList != null) {
-            MuteListEvent.remove(
-                earlierVersion = muteList,
-                mute = HashtagTag(hashtag),
-                signer = signer,
-            )
+            removeEverywhere(muteList, listOf(HashtagTag(hashtag)))
         } else {
             null
         }
@@ -180,12 +155,7 @@ class MuteListState(
     suspend fun hideThread(rootHex: HexKey): MuteListEvent {
         val muteList = getMuteList()
         return if (muteList != null) {
-            MuteListEvent.add(
-                earlierVersion = muteList,
-                mute = EventTag(rootHex),
-                isPrivate = true,
-                signer = signer,
-            )
+            addPrivately(muteList, EventTag(rootHex))
         } else {
             MuteListEvent.create(
                 mute = EventTag(rootHex),
@@ -198,11 +168,7 @@ class MuteListState(
     suspend fun showThread(rootHex: HexKey): MuteListEvent? {
         val muteList = getMuteList()
         return if (muteList != null) {
-            MuteListEvent.remove(
-                earlierVersion = muteList,
-                mute = EventTag(rootHex),
-                signer = signer,
-            )
+            removeEverywhere(muteList, listOf(EventTag(rootHex)))
         } else {
             null
         }
@@ -211,22 +177,34 @@ class MuteListState(
     suspend fun showUsers(pubkeys: List<String>): MuteListEvent? {
         if (pubkeys.isEmpty()) return null
         val muteList = getMuteList() ?: return null
-        return MuteListEvent.removeAll(
-            earlierVersion = muteList,
-            mutes = pubkeys.map { UserTag(it) },
-            signer = signer,
-        )
+        return removeEverywhere(muteList, pubkeys.map { UserTag(it) })
     }
 
     suspend fun showWords(words: List<String>): MuteListEvent? {
         if (words.isEmpty()) return null
         val muteList = getMuteList() ?: return null
-        return MuteListEvent.removeAll(
-            earlierVersion = muteList,
-            mutes = words.map { WordTag(it) },
-            signer = signer,
-        )
+        return removeEverywhere(muteList, words.map { WordTag(it) })
     }
+
+    // Built on the plaintext the screen already decrypted, and the new version's is kept: an edit
+    // costs the signer an encryption and a signature, not two more decryptions.
+    private suspend fun addPrivately(
+        muteList: MuteListEvent,
+        mute: MuteTag,
+    ) = decryptionCache.cachedPrivateLists.edit(muteList, private = { it.plusElement(mute.toTagArray()) }, resign = ::resign)
+
+    private suspend fun removeEverywhere(
+        muteList: MuteListEvent,
+        mutes: List<MuteTag>,
+    ): MuteListEvent {
+        val ids = mutes.map { it.toTagIdOnly() }
+        return decryptionCache.cachedPrivateLists.edit(muteList, public = { it.removeAny(ids) }, private = { it.removeAny(ids) }, resign = ::resign)
+    }
+
+    private suspend fun resign(
+        publicTags: TagArray,
+        privateTags: TagArray,
+    ) = MuteListEvent.resign(publicTags = publicTags, privateTags = privateTags, signer = signer)
 
     init {
         settings.backupMuteList?.let { event ->

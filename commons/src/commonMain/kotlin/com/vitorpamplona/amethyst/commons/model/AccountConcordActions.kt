@@ -443,7 +443,7 @@ class AccountConcordActions(
         // List that could never load again. Confirm every genesis wrap before saving it.
         val landed =
             coroutineScope {
-                community.genesisWraps.map { async { account.client.publishAndConfirm(it, publishTo) } }.awaitAll()
+                community.genesisWraps.map { async { account.client.publishAndConfirm(it, publishTo, untilFirstAccept = true) } }.awaitAll()
             }
         if (!landed.all { it }) {
             Log.w("Concord") { "createConcordCommunity: no relay in $publishTo accepted the genesis; not creating ${community.communityIdHex}" }
@@ -541,7 +541,7 @@ class AccountConcordActions(
         // local signing worked, and every caller's "did the record land?" gate becomes decorative.
         val landed =
             runCatchingCancellable {
-                account.client.publishAndConfirm(ConcordInviteListEvent.create(account.signer, merged, TimeUtils.now()), publishTo)
+                account.client.publishAndConfirm(ConcordInviteListEvent.create(account.signer, merged, TimeUtils.now()), publishTo, untilFirstAccept = true)
             }.onFailure { Log.w("Concord", "invite list publish failed", it) }.getOrDefault(false)
         return if (landed) merged else null
     }
@@ -611,7 +611,7 @@ class AccountConcordActions(
                         async {
                             val published =
                                 runCatchingCancellable {
-                                    account.client.publishAndConfirm(ConcordActions.revokeBundleAt(link.signerSk.hexToByteArray(), now), relays)
+                                    account.client.publishAndConfirm(ConcordActions.revokeBundleAt(link.signerSk.hexToByteArray(), now), relays, untilFirstAccept = true)
                                 }.onFailure { Log.w("Concord", "invite revocation failed for ${entry.id}", it) }.getOrDefault(false)
                             link.takeIf { published }
                         }
@@ -696,7 +696,7 @@ class AccountConcordActions(
                                 )
                             // Confirmed: a link counted as moved but never stored is a link its
                             // holders can no longer redeem, reported as a success.
-                            account.client.publishAndConfirm(ConcordActions.remintBundleAt(link.signerSk.hexToByteArray(), token, moved, now), relays)
+                            account.client.publishAndConfirm(ConcordActions.remintBundleAt(link.signerSk.hexToByteArray(), token, moved, now), relays, untilFirstAccept = true)
                         }.onFailure { Log.w("Concord", "invite refresh failed for ${entry.id}", it) }.getOrDefault(false)
                     }
                 }.awaitAll()
@@ -851,7 +851,7 @@ class AccountConcordActions(
         // destroying the only `signer_sk` that could ever retire the link while the link stays live.
         val published =
             runCatching {
-                account.client.publishAndConfirm(ConcordActions.revokeBundleAt(link.signerSk.hexToByteArray(), TimeUtils.now()), relays)
+                account.client.publishAndConfirm(ConcordActions.revokeBundleAt(link.signerSk.hexToByteArray(), TimeUtils.now()), relays, untilFirstAccept = true)
             }.onFailure { Log.w("Concord", "invite revocation failed for $communityId", it) }.getOrDefault(false)
         if (!published) return ConcordRevokeResult.FAILED
 
@@ -904,7 +904,7 @@ class AccountConcordActions(
                     try {
                         val guestbook = ConcordActions.guestbookPlane(entry.root.hexToByteArray(), entry.id.hexToByteArray(), entry.rootEpoch)
                         val leave = ConcordActions.buildGuestbookLeave(account.signer, guestbook, TimeUtils.now())
-                        account.client.publishAndConfirm(leave, relays, LEAVE_CONFIRM_SECS)
+                        account.client.publishAndConfirm(leave, relays, LEAVE_CONFIRM_SECS, untilFirstAccept = true)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
@@ -1362,7 +1362,7 @@ class AccountConcordActions(
         val relays = concordDirectInviteDeliveryRelays(recipient)
         if (relays.isEmpty()) return ConcordDirectInviteSendResult.NOT_DELIVERED
         val delivered =
-            runCatching { account.client.publishAndConfirm(wrap, relays) }
+            runCatching { account.client.publishAndConfirm(wrap, relays, untilFirstAccept = true) }
                 .onFailure { Log.w("Concord", "direct invite publish failed for $communityId", it) }
                 .getOrDefault(false)
         return if (delivered) ConcordDirectInviteSendResult.SENT else ConcordDirectInviteSendResult.NOT_DELIVERED
@@ -1768,6 +1768,11 @@ class AccountConcordActions(
      * relay OK (`publish` only queues and never reports acceptance) and folds the wrap into the
      * session only then, so a refused write never shows as done locally. False when no relay of the
      * community accepted it.
+     *
+     * The first OK is enough: the user is watching for the change, and one dead relay of the
+     * community would otherwise hold it for the whole timeout. The other relays still get the wrap
+     * from the client's queue. The same holds for every confirm the user waits on here (create,
+     * invites and links, leave); the background re-founding still waits for every relay.
      */
     private suspend fun publishConcordWrapConfirmed(
         entry: ConcordCommunityListEntry,
@@ -1777,7 +1782,7 @@ class AccountConcordActions(
         if (relays.isEmpty()) return false
         val landed =
             try {
-                account.client.publishAndConfirm(wrap, relays)
+                account.client.publishAndConfirm(wrap, relays, untilFirstAccept = true)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

@@ -33,6 +33,7 @@ import com.vitorpamplona.quartz.nip51Lists.bookmarkList.BookmarkListEvent
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.tags.AddressBookmark
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.tags.BookmarkIdTag
 import com.vitorpamplona.quartz.nip51Lists.bookmarkList.tags.EventBookmark
+import com.vitorpamplona.quartz.nip51Lists.remove
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -70,9 +71,12 @@ class BookmarkListState(
         return noteEvent?.publicBookmarks() ?: emptyList()
     }
 
+    /** Decrypted once per version, or not at all for one signed here: see [PrivateListCache]. */
+    val privateLists = replaceableListPrivateCache<BookmarkListEvent>(signer)
+
     suspend fun privateBookmarks(note: Note): List<BookmarkIdTag> {
-        val noteEvent = note.event as? BookmarkListEvent
-        return noteEvent?.privateBookmarks(signer) ?: emptyList()
+        val noteEvent = note.event as? BookmarkListEvent ?: return emptyList()
+        return privateLists.privateTags(noteEvent)?.mapNotNull(BookmarkIdTag::parse) ?: emptyList()
     }
 
     @OptIn(FlowPreview::class)
@@ -214,42 +218,31 @@ class BookmarkListState(
             publicBookmarkEventIdSet.value.contains(note.idHex)
         }
 
+    private fun bookmarkIdTag(note: Note): BookmarkIdTag =
+        if (note is AddressableNote) {
+            AddressBookmark(note.address, note.relayHintUrl())
+        } else {
+            EventBookmark(note.idHex, note.relayHintUrl())
+        }
+
+    // Private edits build on the plaintext already decrypted for the screen, and keep the new
+    // version's: the signer encrypts and signs, and is not asked to decrypt twice more.
+    private suspend fun resign(
+        publicTags: TagArray,
+        privateTags: TagArray,
+    ) = BookmarkListEvent.resign(tags = publicTags, privateTags = privateTags, signer = signer)
+
     suspend fun addBookmark(
         note: Note,
         isPrivate: Boolean,
     ): BookmarkListEvent {
         val bookmarkList = getBookmarkList()
+        val idTag = bookmarkIdTag(note)
 
-        return if (bookmarkList == null) {
-            if (note is AddressableNote) {
-                BookmarkListEvent.create(
-                    bookmarkIdTag = AddressBookmark(note.address, note.relayHintUrl()),
-                    isPrivate = isPrivate,
-                    signer = signer,
-                )
-            } else {
-                BookmarkListEvent.create(
-                    bookmarkIdTag = EventBookmark(note.idHex, note.relayHintUrl()),
-                    isPrivate = isPrivate,
-                    signer = signer,
-                )
-            }
-        } else {
-            if (note is AddressableNote) {
-                BookmarkListEvent.add(
-                    earlierVersion = bookmarkList,
-                    bookmarkIdTag = AddressBookmark(note.address, note.relayHintUrl()),
-                    isPrivate = isPrivate,
-                    signer = signer,
-                )
-            } else {
-                BookmarkListEvent.add(
-                    earlierVersion = bookmarkList,
-                    bookmarkIdTag = EventBookmark(note.idHex, note.relayHintUrl()),
-                    isPrivate = isPrivate,
-                    signer = signer,
-                )
-            }
+        return when {
+            bookmarkList == null -> BookmarkListEvent.create(bookmarkIdTag = idTag, isPrivate = isPrivate, signer = signer)
+            isPrivate -> privateLists.edit(bookmarkList, private = { it.plusElement(idTag.toTagArray()) }, resign = ::resign)
+            else -> BookmarkListEvent.add(earlierVersion = bookmarkList, bookmarkIdTag = idTag, isPrivate = false, signer = signer)
         }
     }
 
@@ -257,49 +250,21 @@ class BookmarkListState(
         note: Note,
         isPrivate: Boolean,
     ): BookmarkListEvent? {
-        val bookmarkList = getBookmarkList()
+        val bookmarkList = getBookmarkList() ?: return null
+        val idTag = bookmarkIdTag(note)
 
-        return if (bookmarkList != null) {
-            if (note is AddressableNote) {
-                BookmarkListEvent.remove(
-                    earlierVersion = bookmarkList,
-                    bookmarkIdTag = AddressBookmark(note.address, note.relayHintUrl()),
-                    isPrivate = isPrivate,
-                    signer = signer,
-                )
-            } else {
-                BookmarkListEvent.remove(
-                    earlierVersion = bookmarkList,
-                    bookmarkIdTag = EventBookmark(note.idHex, note.relayHintUrl()),
-                    isPrivate = isPrivate,
-                    signer = signer,
-                )
-            }
+        return if (isPrivate) {
+            privateLists.edit(bookmarkList, private = { it.remove(idTag.toTagIdOnly()) }, resign = ::resign)
         } else {
-            null
+            BookmarkListEvent.remove(earlierVersion = bookmarkList, bookmarkIdTag = idTag, isPrivate = false, signer = signer)
         }
     }
 
     suspend fun removeBookmark(note: Note): BookmarkListEvent? {
-        val bookmarkList = getBookmarkList()
+        val bookmarkList = getBookmarkList() ?: return null
+        val id = bookmarkIdTag(note).toTagIdOnly()
 
-        return if (bookmarkList != null) {
-            if (note is AddressableNote) {
-                BookmarkListEvent.remove(
-                    earlierVersion = bookmarkList,
-                    bookmarkIdTag = AddressBookmark(note.address, note.relayHintUrl()),
-                    signer = signer,
-                )
-            } else {
-                BookmarkListEvent.remove(
-                    earlierVersion = bookmarkList,
-                    bookmarkIdTag = EventBookmark(note.idHex, note.relayHintUrl()),
-                    signer = signer,
-                )
-            }
-        } else {
-            null
-        }
+        return privateLists.edit(bookmarkList, public = { it.remove(id) }, private = { it.remove(id) }, resign = ::resign)
     }
 
     suspend fun removeDeletedBookmarks(
@@ -310,7 +275,7 @@ class BookmarkListState(
         if (deletedEventIds.isEmpty() && deletedAddresses.isEmpty()) return null
 
         val newPublicTags = filterOutDeletedBookmarks(currentList.tags, deletedEventIds, deletedAddresses)
-        val oldPrivateTags = currentList.privateTags(signer)
+        val oldPrivateTags = if (currentList.content.isBlank()) null else privateLists.privateTags(currentList)
 
         return if (oldPrivateTags == null) {
             if (newPublicTags.size == currentList.tags.size) return null
@@ -322,11 +287,7 @@ class BookmarkListState(
         } else {
             val newPrivateTags = filterOutDeletedBookmarks(oldPrivateTags, deletedEventIds, deletedAddresses)
             if (newPublicTags.size == currentList.tags.size && newPrivateTags.size == oldPrivateTags.size) return null
-            BookmarkListEvent.resign(
-                tags = newPublicTags,
-                privateTags = newPrivateTags,
-                signer = signer,
-            )
+            resign(newPublicTags, newPrivateTags).also { privateLists.put(it, newPrivateTags) }
         }
     }
 }
