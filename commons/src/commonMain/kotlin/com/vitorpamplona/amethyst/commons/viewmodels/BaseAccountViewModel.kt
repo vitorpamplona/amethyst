@@ -224,6 +224,7 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -236,6 +237,7 @@ import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * How long the navigation pickers wait for the toggles to stop before publishing. Long enough that a
@@ -586,7 +588,13 @@ open class BaseAccountViewModel(
 
         // Decided on the tap, so the heart shows the outcome before the signer answers.
         val currentReactions = note.allReactionsOfContentByAuthor(userProfile(), reaction)
-        launchPending(PendingActions.Key.React(note.idHex), if (currentReactions.isNotEmpty()) null else reaction) {
+        // A mined reaction exists only once mining ends: the heart waits for it, not for the queue.
+        var minedBefore: Set<String>? = null
+        launchPending(
+            PendingActions.Key.React(note.idHex),
+            if (currentReactions.isNotEmpty()) null else reaction,
+            settled = { awaitMined(ReactionEvent.KIND, minedBefore) },
+        ) {
             if (currentReactions.isNotEmpty()) {
                 // Gift-wrapped reactions are retracted with a gift-wrapped
                 // deletion to the same participants — a public NIP-09 would
@@ -599,6 +607,7 @@ open class BaseAccountViewModel(
                     account.deletePrivately(privateRumors, note)
                 }
             } else {
+                minedBefore = minedJobsOf(ReactionEvent.KIND)
                 val minesReactions = account.powDifficultyFor(ReactionEvent.KIND) != null
                 if (!minesReactions && settings.useTrackedBroadcasts() && note.event !is NIP17Group && !note.isPrivateRumor()) {
                     // Consume into local cache before waiting on relay OKs so the UI updates
@@ -644,7 +653,8 @@ open class BaseAccountViewModel(
     fun deletePrivately(note: Note) =
         launchHidingDeleted(listOf(note)) {
             val room = note.roomFor(account)
-            if (room != null) room.delete(account, listOf(note)) else account.deletePrivately(listOf(note), note)
+            val deleted = if (room != null) room.delete(account, listOf(note)) else account.deletePrivately(listOf(note), note)
+            if (deleted) listOf(note) else emptyList()
         }
 
     /** Ban the author of a Concord channel message (no-op unless this account may ban them). */
@@ -1592,9 +1602,12 @@ open class BaseAccountViewModel(
         }
     }
 
-    fun boost(note: Note) =
-        launchPending(PendingActions.Key.Boost(note.idHex), true) {
-            if (account.powDifficultyFor(RepostEvent.KIND) != null) {
+    fun boost(note: Note) {
+        // A mined repost exists only once mining ends: the button waits for it, not for the queue.
+        var minedBefore: Set<String>? = null
+        launchPending(PendingActions.Key.Boost(note.idHex), true, settled = { awaitMined(RepostEvent.KIND, minedBefore) }) {
+            minedBefore = minedJobsOf(RepostEvent.KIND)
+            if (minedBefore != null) {
                 // Reposts are mined: route through the queue (which has its own
                 // progress banner) instead of the inline tracked path.
                 account.boost(note)
@@ -1606,6 +1619,7 @@ open class BaseAccountViewModel(
                 )
             }
         }
+    }
 
     fun removeEmojiPack(emojiPack: Note) = launchPending(InList(ListKind.EMOJI_PACK, emojiPack.idHex), false) { account.removeEmojiPack(emojiPack) }
 
@@ -1769,30 +1783,36 @@ open class BaseAccountViewModel(
     /** Deletes [notes], each inside its room when it has one and publicly otherwise. */
     fun delete(notes: List<Note>) =
         launchHidingDeleted(notes) {
-            val byRoom = notes.groupBy { it.roomFor(account) }
-            byRoom.forEach { (room, roomNotes) -> room?.delete(account, roomNotes) }
-            byRoom[null]?.let { account.delete(it) }
+            buildList {
+                notes.groupBy { it.roomFor(account) }.forEach { (room, group) ->
+                    // A room or a public delete that declines says so with false, not an exception.
+                    val deleted = if (room != null) room.delete(account, group) else account.delete(group)
+                    if (deleted) addAll(group)
+                }
+            }
         }
 
     /**
      * Runs [deletion] with the user's own notes among [notes] gone from the screen from the tap:
-     * with a remote signer, signing takes seconds. If it fails they come back, and the signer's
-     * notice says why; once signed, the deletion takes them out of the cache.
+     * with a remote signer, signing takes seconds. [deletion] returns the notes it deleted: the
+     * rest come back, whether it threw (the signer's notice says why) or declined without throwing
+     * (a room whose relays took nothing); once signed, the deletion takes them out of the cache.
      */
     private fun launchHidingDeleted(
         notes: List<Note>,
-        deletion: suspend () -> Unit,
+        deletion: suspend () -> Collection<Note>,
     ) {
         val me = account.userProfile()
         val ids = notes.mapNotNull { note -> note.idHex.takeIf { note.author == me && note.event != null } }
         account.hiddenUsers.beginDelete(ids)
         launchSigner {
-            var deleted = false
+            var deleted: Set<String> = emptySet()
             try {
-                deletion()
-                deleted = true
+                deleted = deletion().mapTo(HashSet()) { it.idHex }
             } finally {
-                if (!deleted) account.hiddenUsers.endDelete(ids)
+                // What was not deleted comes back. What was, and is gone from the cache, needs no
+                // hiding of its own anymore; a deleted note the cache still holds stays hidden.
+                account.hiddenUsers.endDelete(ids.filter { it !in deleted || LocalCache.isGoneOrDeleted(it) })
             }
         }
     }
@@ -1935,9 +1955,11 @@ open class BaseAccountViewModel(
     fun launchPending(
         key: PendingActions.Key,
         target: Any?,
+        replaceRunning: Boolean = false,
+        settled: suspend () -> Unit = {},
         action: suspend () -> Unit,
     ): Boolean =
-        launchPendingChecked(key, target) {
+        launchPendingChecked(key, target, replaceRunning, settled) {
             action()
             true
         }
@@ -1945,13 +1967,22 @@ open class BaseAccountViewModel(
     /**
      * [launchPending] for an [action] that can decline without throwing: false means it did
      * nothing (and told the user why), so the button goes back as it does on a failure.
+     *
+     * [settled] runs once the action is done and before the cache gets its few seconds to agree:
+     * it waits for work the action only queued (a mined event), so the button keeps showing the
+     * tap until there is an event for the cache to count.
+     *
+     * With [replaceRunning] a tap while an earlier action on [key] runs is not refused: both run
+     * (the action must queue them itself) and the button shows the newer one.
      */
     fun launchPendingChecked(
         key: PendingActions.Key,
         target: Any?,
+        replaceRunning: Boolean = false,
+        settled: suspend () -> Unit = {},
         action: suspend () -> Boolean,
     ): Boolean {
-        val entry = pendingActions.begin(key, target) ?: return false
+        val entry = pendingActions.begin(key, target, replaceRunning) ?: return false
         account.scope.launch(Dispatchers.IO) {
             var ok = false
             try {
@@ -1962,10 +1993,38 @@ open class BaseAccountViewModel(
                 if (!ok) pendingActions.failed(key, entry)
             }
             val finished = pendingActions.succeeded(key, entry) ?: return@launch
+            settled()
             delay(PendingActions.AGREEMENT_TIMEOUT_MS)
             pendingActions.forget(key, finished)
         }
         return true
+    }
+
+    /** The mining jobs of [kind] in the PoW queue now, or null when [kind] is not mined. */
+    private fun minedJobsOf(kind: Int): Set<String>? {
+        if (account.powDifficultyFor(kind) == null) return null
+        val jobs = account.powQueue()?.jobs?.value ?: return null
+        return jobs.filter { it.kind == kind }.mapTo(HashSet()) { it.id }
+    }
+
+    /**
+     * Waits until the jobs of [kind] that joined the PoW queue since [before] (from [minedJobsOf])
+     * are mined and published, or dropped, at most [PendingActions.MINED_AGREEMENT_TIMEOUT_MS].
+     */
+    private suspend fun awaitMined(
+        kind: Int,
+        before: Set<String>?,
+    ) {
+        if (before == null) return
+        val queue = account.powQueue() ?: return
+        val queued =
+            queue.jobs.value
+                .filter { it.kind == kind && it.id !in before }
+                .mapTo(HashSet()) { it.id }
+        if (queued.isEmpty()) return
+        withTimeoutOrNull(PendingActions.MINED_AGREEMENT_TIMEOUT_MS) {
+            queue.jobs.first { jobs -> jobs.none { it.id in queued } }
+        }
     }
 
     /**
@@ -2480,13 +2539,13 @@ open class BaseAccountViewModel(
      */
     fun statusKey(address: Address?) = PendingActions.Key.Answer("status:${address?.toValue() ?: "new"}")
 
-    /** [launchPending], or a plain [launchSigner] when an earlier edit of the same status is still publishing. */
+    /** [launchPending] for a status edit: the account queues edits of the status, so the row shows the latest. */
     private fun launchStatusEdit(
         address: Address?,
         newStatus: String,
         action: suspend () -> Unit,
     ) {
-        if (!launchPending(statusKey(address), newStatus, action)) launchSigner { action() }
+        launchPending(statusKey(address), newStatus, replaceRunning = true, action = action)
     }
 
     fun createStatus(newStatus: String) = launchStatusEdit(null, newStatus) { account.createStatus(newStatus) }

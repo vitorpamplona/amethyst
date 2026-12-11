@@ -904,7 +904,9 @@ class AccountConcordActions(
                     try {
                         val guestbook = ConcordActions.guestbookPlane(entry.root.hexToByteArray(), entry.id.hexToByteArray(), entry.rootEpoch)
                         val leave = ConcordActions.buildGuestbookLeave(account.signer, guestbook, TimeUtils.now())
-                        account.client.publishAndConfirm(leave, relays, LEAVE_CONFIRM_SECS, untilFirstAccept = true)
+                        // Every relay's answer, not the first: the List write below ends the session
+                        // whose plane key the gated relays AUTH with, and they would never get it.
+                        account.client.publishAndConfirm(leave, relays, LEAVE_CONFIRM_SECS)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
@@ -1772,7 +1774,8 @@ class AccountConcordActions(
      * The first OK is enough: the user is watching for the change, and one dead relay of the
      * community would otherwise hold it for the whole timeout. The other relays still get the wrap
      * from the client's queue. The same holds for every confirm the user waits on here (create,
-     * invites and links, leave); the background re-founding still waits for every relay.
+     * invites and links). The leave and the background re-founding still wait for every relay:
+     * the leave tears down the session the gated relays AUTH with right after.
      */
     private suspend fun publishConcordWrapConfirmed(
         entry: ConcordCommunityListEntry,

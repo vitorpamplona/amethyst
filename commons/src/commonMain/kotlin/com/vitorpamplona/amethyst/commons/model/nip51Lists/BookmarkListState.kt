@@ -242,8 +242,17 @@ class BookmarkListState(
         return when {
             bookmarkList == null -> BookmarkListEvent.create(bookmarkIdTag = idTag, isPrivate = isPrivate, signer = signer)
             isPrivate -> privateLists.edit(bookmarkList, private = { it.plusElement(idTag.toTagArray()) }, resign = ::resign)
-            else -> BookmarkListEvent.add(earlierVersion = bookmarkList, bookmarkIdTag = idTag, isPrivate = false, signer = signer)
+            else -> BookmarkListEvent.add(earlierVersion = bookmarkList, bookmarkIdTag = idTag, isPrivate = false, signer = signer).keepingPrivateTagsOf(bookmarkList)
         }
+    }
+
+    /**
+     * A public edit copies [earlier]'s encrypted part as it is: the plaintext already held for it
+     * holds for this version too, so the screen does not ask the signer to decrypt it again.
+     */
+    private fun BookmarkListEvent.keepingPrivateTagsOf(earlier: BookmarkListEvent): BookmarkListEvent {
+        if (content == earlier.content) privateLists.cachedPrivateTags(earlier)?.let { privateLists.put(this, it) }
+        return this
     }
 
     suspend fun removeBookmark(
@@ -256,7 +265,7 @@ class BookmarkListState(
         return if (isPrivate) {
             privateLists.edit(bookmarkList, private = { it.remove(idTag.toTagIdOnly()) }, resign = ::resign)
         } else {
-            BookmarkListEvent.remove(earlierVersion = bookmarkList, bookmarkIdTag = idTag, isPrivate = false, signer = signer)
+            BookmarkListEvent.remove(earlierVersion = bookmarkList, bookmarkIdTag = idTag, isPrivate = false, signer = signer).keepingPrivateTagsOf(bookmarkList)
         }
     }
 

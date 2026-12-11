@@ -72,7 +72,7 @@ class ListEditLocks(
         list: Any,
         build: suspend () -> T?,
         previousCreatedAt: (T) -> Long? = { null },
-        store: (T) -> Unit,
+        store: suspend (T) -> Unit,
     ): T? {
         val slot = slot(list)
         return slot.lock.withLock {

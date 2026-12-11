@@ -240,7 +240,7 @@ open class ConcordNewMessageViewModel : ViewModel() {
 
         if (!sent) {
             restoreAfterFailedSend(text, editing, parent, mode)
-            throw IllegalStateException("the message was not sent")
+            throw ConcordMessageNotSentException()
         }
     }
 
@@ -261,3 +261,6 @@ open class ConcordNewMessageViewModel : ViewModel() {
         }
     }
 }
+
+/** The send went nowhere: the screen tells the user so in their language, without detail. */
+class ConcordMessageNotSentException : Exception()

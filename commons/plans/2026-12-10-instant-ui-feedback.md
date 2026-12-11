@@ -84,8 +84,20 @@ traced them._
     follow, interest and bookmark sets, starter packs and emoji packs; `BookmarkSetsState` also
     re-decrypts every set on any change.
   - **S8:** the Concord confirms the user waits on (control editions, create, invite list, link
-    revoke and remint, direct invite, leave) return on the first relay that accepts; the client
-    still queues the wrap to every relay. Re-founding and rekey keep waiting for all of them.
+    revoke and remint, direct invite) return on the first relay that accepts; the client
+    still queues the wrap to every relay. Leave, re-founding and rekey keep waiting for all of
+    them: the client drops a leave's gated relays (and their AUTH) once it returns.
+- **Audit fixes (2026-12-11):**
+  - A delete that signs nothing (a room or a gift-wrapped delete that declines) brings its notes
+    back, and the feeds rebuild for it, while a delete that went through keeps them hidden.
+  - Muting a user again right after unmuting hides them at once.
+  - A mined boost or reaction keeps its button lit until the mined event exists (at most 10 min).
+  - Status edits queue under one lock, stamped past each other; the row shows the latest edit.
+  - A failed logout or account switch goes back to the saved account, or the login screen,
+    instead of staying on Loading.
+  - The fast path for the user's own events reads a flag before taking its lock.
+  - A public bookmark edit keeps the decrypted private part, so it is not decrypted again.
+  - A Concord message that did not go out says so in the user's language.
 
 ## The problem
 

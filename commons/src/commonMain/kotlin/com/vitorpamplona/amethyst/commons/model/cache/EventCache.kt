@@ -5055,6 +5055,11 @@ class LocalCacheFlow {
     private val consumingOwnLock = KmpLock()
     private val consumingOwn = HashMap<String, Int>()
 
+    // Whether [consumingOwn] holds anything, read without the lock: every relay event asks, and
+    // almost always nothing of the user's own is being consumed.
+    @Volatile
+    private var anyConsumingOwn = false
+
     // Notes recently delivered through the fast path, so feeds can skip their own batching too.
     private val recentlyOwn = LruCache<String, Boolean>(RECENTLY_OWN_TRACKED)
 
@@ -5068,7 +5073,10 @@ class LocalCacheFlow {
         noteIds: List<String>,
         consume: () -> T,
     ): T {
-        consumingOwnLock.withLock { noteIds.forEach { consumingOwn[it] = (consumingOwn[it] ?: 0) + 1 } }
+        consumingOwnLock.withLock {
+            noteIds.forEach { consumingOwn[it] = (consumingOwn[it] ?: 0) + 1 }
+            anyConsumingOwn = consumingOwn.isNotEmpty()
+        }
         try {
             return consume()
         } finally {
@@ -5077,6 +5085,7 @@ class LocalCacheFlow {
                     val left = (consumingOwn[it] ?: 1) - 1
                     if (left <= 0) consumingOwn.remove(it) else consumingOwn[it] = left
                 }
+                anyConsumingOwn = consumingOwn.isNotEmpty()
             }
         }
     }
@@ -5085,7 +5094,8 @@ class LocalCacheFlow {
     fun isRecentlyOwn(note: Note): Boolean = recentlyOwn[note.idHex] != null
 
     private fun takeOwn(note: Note): Boolean {
-        val own = consumingOwnLock.withLock { consumingOwn.isNotEmpty() && note.idHex in consumingOwn }
+        if (!anyConsumingOwn) return false
+        val own = consumingOwnLock.withLock { note.idHex in consumingOwn }
         if (own) recentlyOwn.put(note.idHex, true)
         return own
     }

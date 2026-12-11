@@ -68,6 +68,20 @@ class PendingActionsTest {
     }
 
     @Test
+    fun aQueuedEditReplacesTheRunningOne() {
+        val pending = PendingActions()
+        val status = PendingActions.Key.Answer("status:new")
+        val first = pending.begin(status, "one")!!
+        val second = assertNotNull(pending.begin(status, "two", replaceRunning = true))
+
+        assertEquals("two", pending.entryNow(status)?.target)
+        pending.failed(status, first)
+        assertEquals("two", pending.entryNow(status)?.target, "the older edit's failure settles nothing")
+        assertNull(pending.succeeded(status, first))
+        assertNotNull(pending.succeeded(status, second))
+    }
+
+    @Test
     fun aDoneActionAcceptsTheNextTap() {
         val pending = PendingActions()
         val entry = pending.begin(like, "+")!!

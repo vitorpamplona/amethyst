@@ -110,15 +110,17 @@ class PendingActions {
     /**
      * Records that the user asked for [target] on [key]. Returns the entry to settle with
      * [succeeded] or [failed], or null when an action on [key] is still running: the tap is
-     * refused, not queued.
+     * refused, not queued. With [replaceRunning] the new entry takes the running one's place
+     * instead, for actions that queue behind each other: the older one then settles nothing.
      */
     fun begin(
         key: Key,
         target: Any?,
+        replaceRunning: Boolean = false,
     ): Entry? {
         var created: Entry? = null
         _state.update { current ->
-            if (current[key]?.done == false) {
+            if (!replaceRunning && current[key]?.done == false) {
                 created = null
                 current
             } else {
@@ -171,6 +173,9 @@ class PendingActions {
     companion object {
         /** How long a finished action may wait for the cache to agree before the cache wins. */
         const val AGREEMENT_TIMEOUT_MS = 3_000L
+
+        /** How long a tap whose event is being mined keeps showing before the cache wins anyway. */
+        const val MINED_AGREEMENT_TIMEOUT_MS = 10 * 60_000L
 
         /** What a button shows for [entry] when the cache says [observed]. */
         @Suppress("UNCHECKED_CAST")

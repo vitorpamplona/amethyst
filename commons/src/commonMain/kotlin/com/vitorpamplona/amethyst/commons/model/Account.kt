@@ -2334,8 +2334,9 @@ class Account(
 
     suspend fun delete(note: Note) = delete(listOf(note))
 
-    suspend fun delete(notes: List<Note>) {
-        if (!isWriteable()) return
+    /** Deletes the user's own [notes]. False when it signed nothing for them. */
+    suspend fun delete(notes: List<Note>): Boolean {
+        if (!isWriteable()) return false
 
         val (myRumors, myNotes) =
             notes
@@ -2345,7 +2346,8 @@ class Account(
 
         // Private rumors (NIP-17 DMs, private reactions) are retracted inside their own
         // conversation for the same reason, whichever caller asked for a plain delete.
-        myRumors.forEach { deletePrivately(listOf(it), it) }
+        var signed = false
+        myRumors.forEach { if (deletePrivately(listOf(it), it)) signed = true }
 
         if (myNotes.isNotEmpty()) {
             // chunks in 200 elements to avoid going over the 65KB limit for events.
@@ -2358,7 +2360,9 @@ class Account(
                 cache.justConsumeMyOwnEvent(deletionEvent)
                 client.publish(deletionEvent, relays)
             }
+            signed = true
         }
+        return signed
     }
 
     /**
@@ -2370,19 +2374,20 @@ class Account(
     suspend fun deletePrivately(
         notes: List<Note>,
         target: Note,
-    ) {
-        if (!isWriteable()) return
-        val targetEvent = target.event ?: return
+    ): Boolean {
+        if (!isWriteable()) return false
+        val targetEvent = target.event ?: return false
         // A room's deletion goes to the room, not to the target's author as a DM.
-        if (refusesRoomNote(target, "delete privately around")) return
+        if (refusesRoomNote(target, "delete privately around")) return false
 
         val myRumors = notes.filter { it.author == userProfile() }.mapNotNull { it.event }
-        if (myRumors.isEmpty()) return
+        if (myRumors.isEmpty()) return false
 
         val recipients = (targetEvent.taggedUserIds() + targetEvent.pubKey).distinct().minus(signer.pubKey)
         broadcastPrivately(
             NIP17Factory().createDeletionNIP17(DeletionRequestEvent.build(myRumors), recipients, signer),
         )
+        return true
     }
 
     suspend fun delete(
@@ -3822,7 +3827,15 @@ class Account(
 
     // --- Marmot Group Messaging ---
 
-    suspend fun createStatus(newStatus: String) = sendMyPublicAndPrivateOutbox(UserStatusAction.create(newStatus, signer))
+    /**
+     * The lock of the user's general status: like a list, each edit builds on the last one and is
+     * stamped after it, so two quick edits can't land in the same second and the older one win.
+     */
+    private val statusEdits = Any()
+
+    suspend fun createStatus(newStatus: String) {
+        editList(statusEdits) { UserStatusAction.create(newStatus, signer) }
+    }
 
     suspend fun publishCallSignaling(wrap: EphemeralGiftWrapEvent) {
         val relayList = computeRelayListToBroadcast(wrap)
@@ -3832,9 +3845,15 @@ class Account(
     suspend fun updateStatus(
         oldStatus: AddressableNote,
         newStatus: String,
-    ) = sendMyPublicAndPrivateOutbox(UserStatusAction.update(oldStatus, newStatus, signer))
+    ) {
+        editList(statusEdits) { UserStatusAction.update(oldStatus, newStatus, signer) }
+    }
 
-    suspend fun deleteStatus(oldStatus: AddressableNote) = sendMyPublicAndPrivateOutbox(UserStatusAction.delete(oldStatus, signer))
+    suspend fun deleteStatus(oldStatus: AddressableNote) {
+        listEdits.edit(statusEdits, { UserStatusAction.clear(oldStatus, signer) }, ::cachedVersionCreatedAt) { cleared ->
+            sendMyPublicAndPrivateOutbox(listOf(cleared, UserStatusAction.deletionOf(cleared, signer)))
+        }
+    }
 
     suspend fun publishNowPlaying(
         track: NowPlaying,
@@ -4399,7 +4418,9 @@ class Account(
     suspend fun hideUser(pubkeyHex: HexKey) {
         // Optimistic: hidden now, not after the private mute list is decrypted, edited, encrypted
         // and signed. Back if that fails; otherwise hidden until the decrypted list names them,
-        // so the feeds don't show them again for the moment in between.
+        // so the feeds don't show them again for the moment in between. An unmute of them still
+        // waiting for its lists ends here: it would otherwise win over this hide.
+        hiddenUsers.endShow(pubkeyHex)
         hiddenUsers.beginHide(pubkeyHex)
         try {
             editList(muteList) { muteList.hideUser(pubkeyHex) }
@@ -5025,7 +5046,7 @@ class Account(
         scope.launch(Dispatchers.IO) {
             var applied = hiddenUsers.flow.value
             hiddenUsers.flow.drop(1).collect { now ->
-                if (!now.onlyHidesMoreThan(applied)) {
+                if (!now.onlyHidesMoreThan(applied, cache::isGoneOrDeleted)) {
                     cache.pruner.restoreHiddenPrunes()
                     HiddenSetWidenings.widened()
                 }

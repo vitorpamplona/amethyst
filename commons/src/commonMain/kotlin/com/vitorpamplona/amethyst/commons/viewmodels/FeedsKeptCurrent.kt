@@ -101,7 +101,7 @@ class FeedsKeptCurrent(
                 .drop(1)
                 .throttleLatest(300)
                 .collectLatest { now ->
-                    if (now.onlyHidesMoreThan(applied)) {
+                    if (now.onlyHidesMoreThan(applied, ::isGone)) {
                         refilter()
                     } else {
                         delay(2_000)
@@ -123,6 +123,9 @@ class FeedsKeptCurrent(
         }
 
     private fun refilter() = feeds.forEach { it.refilterShown() }
+
+    // A deletion that landed leaves nothing to show again: no rebuild for it.
+    private fun isGone(noteId: String) = feeds.firstOrNull()?.cacheProvider?.isGoneOrDeleted(noteId) ?: true
 
     /** The relay this group's list reads from, if a relay is picked. */
     fun selectedRelay(): NormalizedRelayUrl? = (list?.value as? RelayTopNavFilter)?.relayUrl
@@ -222,8 +225,14 @@ class FeedsKeptCurrent(
     companion object {
         private const val MAX_PENDING = 64
 
-        /** Whether [this] hides everything [before] did, and only adds to it. */
-        fun LiveHiddenUsers.onlyHidesMoreThan(before: LiveHiddenUsers): Boolean =
+        /**
+         * Whether [this] hides everything [before] did, and only adds to it. A pending deletion
+         * that ended in a note [isGone] reports (deleted, out of the cache) shows nothing again.
+         */
+        fun LiveHiddenUsers.onlyHidesMoreThan(
+            before: LiveHiddenUsers,
+            isGone: (String) -> Boolean = { false },
+        ): Boolean =
             showSensitiveContent == before.showSensitiveContent &&
                 maxHashtagLimit == before.maxHashtagLimit &&
                 hiddenUsers.containsAll(before.hiddenUsers) &&
@@ -232,7 +241,10 @@ class FeedsKeptCurrent(
                 (listWords === before.listWords || listWords.containsAll(before.listWords)) &&
                 mutedThreads.containsAll(before.mutedThreads) &&
                 hiddenHashtags.containsAll(before.hiddenHashtags) &&
-                pendingDeletedNotes.containsAll(before.pendingDeletedNotes)
+                (
+                    pendingDeletedNotes.containsAll(before.pendingDeletedNotes) ||
+                        before.pendingDeletedNotes.all { it in pendingDeletedNotes || isGone(it) }
+                )
 
         /**
          * The notes in [notes] that are hidden as being in the future, within a day (further ahead

@@ -166,6 +166,16 @@ interface ICacheProvider {
     fun hasBeenDeleted(event: Any): Boolean
 
     /**
+     * True when the note [noteId] (an event id or an address) is no longer shown by anything: it
+     * left the cache, lost its event, or a deletion of it is in. A note the user just deleted on
+     * this device that is gone needs no hiding of its own anymore.
+     */
+    fun isGoneOrDeleted(noteId: String): Boolean {
+        val event = getNoteIfExists(noteId)?.event ?: return true
+        return hasBeenDeleted(event)
+    }
+
+    /**
      * Finds users whose name, displayName, nip05, or lud16 starts with the given prefix.
      * Used by search functionality to find users by name.
      *

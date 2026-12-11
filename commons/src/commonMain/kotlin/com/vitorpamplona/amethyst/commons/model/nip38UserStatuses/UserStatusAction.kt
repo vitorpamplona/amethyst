@@ -68,16 +68,23 @@ class UserStatusAction {
             oldStatus: AddressableNote,
             signer: NostrSigner,
         ): List<Event> {
-            val oldEvent = oldStatus.event as? UserStatusEvent ?: throw IllegalStateException("Tried to update a non-status event")
-
-            val event = UserStatusEvent.clear(oldEvent, signer)
-
-            val deletion =
-                signer.sign(
-                    DeletionRequestEvent.buildForVersionOnly(listOf(event)),
-                )
-
-            return listOf(event, deletion)
+            val event = clear(oldStatus, signer)
+            return listOf(event, deletionOf(event, signer))
         }
+
+        /** The blank version of [oldStatus] that clears it, the first half of [delete]. */
+        suspend fun clear(
+            oldStatus: AddressableNote,
+            signer: NostrSigner,
+        ): UserStatusEvent {
+            val oldEvent = oldStatus.event as? UserStatusEvent ?: throw IllegalStateException("Tried to update a non-status event")
+            return UserStatusEvent.clear(oldEvent, signer)
+        }
+
+        /** The request to delete just the [cleared] version, the second half of [delete]. */
+        suspend fun deletionOf(
+            cleared: UserStatusEvent,
+            signer: NostrSigner,
+        ): DeletionRequestEvent = signer.sign(DeletionRequestEvent.buildForVersionOnly(listOf(cleared)))
     }
 }
