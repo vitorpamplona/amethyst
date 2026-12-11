@@ -158,7 +158,7 @@ runs the desktop app, which is this same UI, on a virtual display and screenshot
 
 ## References
 
-- `references/navigation.md`: back-stack operations, rendering, transitions, intents, tests
+- `references/navigation.md`: back-stack operations, rendering, dock panel headers, transitions, intents, tests
 - `references/shared-composables-catalog.md`: the reusable components and their signatures
 - `references/rich-text-parsing.md`: `RichTextParser`, segments, `CachedRichTextParser`, NIP-92 imeta
 - `references/icon-fonts.md`: the Material Symbols subset and Amethyst's icon font, regenerating them

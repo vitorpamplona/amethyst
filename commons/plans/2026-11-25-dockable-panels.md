@@ -243,6 +243,9 @@ slots are horizontal `PaneSplitter`s.
   then the columns, each a `Column` of slots, then `DockStrip` at the far right edge.
 - `DockSlot` draws a 32 dp header (the panel's title, or tabs when several share the slot, plus
   a ⋮ menu) and the active panel under it.
+  A panel shows that one header only: content with a bar of its own claims it through
+  `ClaimPanelHeader` instead of drawing a second bar under it (rules: `compose-expert`,
+  `references/navigation.md`, "Dock panel headers").
 - `DockStrip` draws one icon per panel with its badge: unread notifications, an approval
   waiting in the assistant, a device that is running. Clicking an icon shows a folded panel
   where it last docked, and clicking it again folds it. Right-clicking gives the same menu as

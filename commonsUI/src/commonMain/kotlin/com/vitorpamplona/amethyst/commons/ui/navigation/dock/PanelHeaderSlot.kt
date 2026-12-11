@@ -29,6 +29,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.neverEqualPolicy
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 
@@ -50,6 +51,9 @@ class PanelHeaderSlot internal constructor() {
     /** Whether the header shows tabs, where the [title] has no room: the content then draws its own bar. */
     internal var tabbed by mutableStateOf(false)
 
+    /** Who claimed it last: a screen leaving the panel lets go only of its own claim, not the next one's. */
+    internal var owner: Any? = null
+
     internal val claimed: Boolean get() = title != null || actions != null || menu != null
 }
 
@@ -69,17 +73,23 @@ fun ClaimPanelHeader(
 ): Boolean {
     val slot = LocalPanelHeaderSlot.current ?: return false
     if (slot.tabbed) return false
+    val owner = remember(slot) { Any() }
     // Every time the content composes, so the header draws what the content has now.
     SideEffect {
+        slot.owner = owner
         slot.title = title
         slot.actions = actions
         slot.menu = menu
     }
     DisposableEffect(slot) {
         onDispose {
-            slot.title = null
-            slot.actions = null
-            slot.menu = null
+            // A pinned screen's next screen may have claimed it already, while this one animated out.
+            if (slot.owner === owner) {
+                slot.owner = null
+                slot.title = null
+                slot.actions = null
+                slot.menu = null
+            }
         }
     }
     return true

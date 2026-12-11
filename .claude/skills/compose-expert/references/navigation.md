@@ -85,6 +85,30 @@ arrow: a top bar shows it when `nav.canPop()`; never read a composition local fo
 `TopBarWithBackButton` then drops a bar that would hold only that name. Shell chrome outside
 any screen reads `Nav` itself, which answers for `LocalNavStackEntry` or the top.
 
+## Dock panel headers
+
+A dock panel shows **one** header: the dock's (`PanelHeader` in `navigation/dock/DockPanelHeader.kt`),
+with the panel's name, the dock's ⋮ menu and its put-away button. Content never stacks a top bar
+of its own under it. Two ways to get there:
+
+- **Content with no bar** (a feed, the Android assistant's chat): hide the screen's header in the
+  panel (`NotificationSidePanel(showHeader = false)`) and put the panel's buttons on the spec:
+  `DockPanelSpec.actions`, `titleAccessory`, `onTitleClick` to open the full screen.
+- **Content with a bar of its own** (a screen shown both full-screen and in a panel): its bar calls
+  `ClaimPanelHeader(title, actions, menu)` (`dock/PanelHeaderSlot.kt`) and draws nothing when that
+  returns true: the title takes the panel's name's place, the actions sit before the dock's buttons,
+  and the menu rows go on top of the dock's menu (its own rows behind a *Panel layout* row). It
+  returns false outside a dock panel and when the slot shows tabs, and the bar then draws itself as
+  usual. Claim in the **bar composable**, not in each panel, so every screen using that bar gets it:
+  `ChatTopBar` (`codingAgentsUI/…/claudecode/ClaudeCodeChatScreen.kt`) and `DevicePanel`'s bar do.
+  Pass the overflow menu as `menu` rows, not as an `IconButton` in `actions`, or the header gets a
+  second ⋮.
+
+A claimed header's back arrow follows `nav.canPop()` like any other: a panel's `DockPanelNav`
+answers false, a pinned screen's `ScreenPanelNav` answers for the panel's own history.
+**Known gap:** screens pinned as columns (`ScreenDockPanel.kt`) whose bar is `TopBarWithBackButton`
+or a screen's own bar still show their name twice; those bars don't claim yet.
+
 ## Destinations
 
 Register each screen once. Shared screens go in `sharedDestinations`; a platform adds its own
