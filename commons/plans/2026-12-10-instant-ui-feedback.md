@@ -98,6 +98,18 @@ traced them._
   - The fast path for the user's own events reads a flag before taking its lock.
   - A public bookmark edit keeps the decrypted private part, so it is not decrypted again.
   - A Concord message that did not go out says so in the user's language.
+- **Moved to Quartz (2026-12-11), adopted here once a release has it:**
+  - List edits are stamped with Quartz's `awaitCreatedAtToSupersede`, so a version from a clock
+    far ahead is stepped past, not lost. That fix is in this branch already (`ListEditLocks`). Quartz's
+    list builders now default to `TimeUtils.nextCreatedAt(earlierVersion.createdAt)` as well.
+  - `PrivateTagsCache` (`put`, and `add`/`remove` overloads on the mute list, follow sets,
+    ephemeral chats and bookmarks that take it) replaces `PrivateListCache`: the builders take the
+    held plaintext instead of decrypting again.
+  - `RumorAssembler.assembleRumor(signer, template)` with `NostrSigner.finalTags`, and
+    `NIP17Factory.wrapMessageNIP17`/`wrapEncryptedFileNIP17`, replace the predicted echo id in
+    `showOwnNip17Locally` and `dropEchoIfReplaced`: the bubble shows the rumor that is wrapped, so
+    the ids match by construction, and the unsigned rumor saves a remote signer a round trip.
+    `GiftWrapPrefetch.PrefetchingSigner` must forward `finalTags`.
 
 ## The problem
 
