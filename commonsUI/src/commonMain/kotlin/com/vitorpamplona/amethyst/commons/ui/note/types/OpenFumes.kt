@@ -32,8 +32,10 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -43,17 +45,20 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.decentralizedLists.httpHost
+import com.vitorpamplona.amethyst.commons.decentralizedLists.httpUrl
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
+import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteZaps
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.dlist_open_in_osm
 import com.vitorpamplona.amethyst.commons.resources.invoice_expired
@@ -69,6 +74,8 @@ import com.vitorpamplona.amethyst.commons.resources.openfumes_fuel_diesel
 import com.vitorpamplona.amethyst.commons.resources.openfumes_fuel_midgrade
 import com.vitorpamplona.amethyst.commons.resources.openfumes_fuel_premium
 import com.vitorpamplona.amethyst.commons.resources.openfumes_fuel_regular
+import com.vitorpamplona.amethyst.commons.resources.openfumes_fuel_warning
+import com.vitorpamplona.amethyst.commons.resources.openfumes_key_move
 import com.vitorpamplona.amethyst.commons.resources.openfumes_move_from
 import com.vitorpamplona.amethyst.commons.resources.openfumes_move_to
 import com.vitorpamplona.amethyst.commons.resources.openfumes_overdue
@@ -78,9 +85,13 @@ import com.vitorpamplona.amethyst.commons.resources.openfumes_per_kwh
 import com.vitorpamplona.amethyst.commons.resources.openfumes_per_minute
 import com.vitorpamplona.amethyst.commons.resources.openfumes_per_session
 import com.vitorpamplona.amethyst.commons.resources.openfumes_pledge
+import com.vitorpamplona.amethyst.commons.resources.openfumes_pledge_subtitle
 import com.vitorpamplona.amethyst.commons.resources.openfumes_points
+import com.vitorpamplona.amethyst.commons.resources.openfumes_points_award
+import com.vitorpamplona.amethyst.commons.resources.openfumes_price_plus_session
 import com.vitorpamplona.amethyst.commons.resources.openfumes_price_report
 import com.vitorpamplona.amethyst.commons.resources.openfumes_pump_warning
+import com.vitorpamplona.amethyst.commons.resources.openfumes_pump_warning_cash
 import com.vitorpamplona.amethyst.commons.resources.openfumes_reason_confirmation
 import com.vitorpamplona.amethyst.commons.resources.openfumes_reason_confirmed_bonus
 import com.vitorpamplona.amethyst.commons.resources.openfumes_reason_name_confirmation
@@ -90,11 +101,14 @@ import com.vitorpamplona.amethyst.commons.resources.openfumes_seen
 import com.vitorpamplona.amethyst.commons.resources.openfumes_slow
 import com.vitorpamplona.amethyst.commons.resources.openfumes_station_name
 import com.vitorpamplona.amethyst.commons.resources.openfumes_station_prices
+import com.vitorpamplona.amethyst.commons.resources.paid
 import com.vitorpamplona.amethyst.commons.ui.components.LoadNote
 import com.vitorpamplona.amethyst.commons.ui.components.LocalMediaCapture
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.platform.LocationPreviewMap
+import com.vitorpamplona.amethyst.commons.ui.note.rememberTimeAgoLabels
 import com.vitorpamplona.amethyst.commons.ui.note.timeAgo
+import com.vitorpamplona.amethyst.commons.ui.note.timeAgoWith
 import com.vitorpamplona.amethyst.commons.ui.note.timeAheadNoDot
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -105,6 +119,7 @@ import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.tags.geohash.getGeoHash
 import com.vitorpamplona.quartz.nip01Core.tags.geohash.toGeoHash
+import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.openfumes.ChargerSpeed
 import com.vitorpamplona.quartz.openfumes.FuelGrade
 import com.vitorpamplona.quartz.openfumes.OsmStationId
@@ -123,6 +138,7 @@ import com.vitorpamplona.quartz.openfumes.priceReport.tags.ReportedPriceTag
 import com.vitorpamplona.quartz.openfumes.stationName.FuelStationNameEvent
 import com.vitorpamplona.quartz.openfumes.stationPrice.FuelStationPriceEvent
 import com.vitorpamplona.quartz.openfumes.stationPrice.tags.StationPriceTag
+import com.vitorpamplona.quartz.utils.toLongValue
 
 /*
  * OpenFumes (openfumes.org): crowd-sourced gas and EV-charging prices. A reporter posts what a
@@ -139,6 +155,10 @@ import com.vitorpamplona.quartz.openfumes.stationPrice.tags.StationPriceTag
  * bounties show it, translated like any note, because it is the only place that names the station
  * or charging site (the tags only number it); the scorer's records, names and key moves leave it
  * out, since it only repeats the card there or is absent.
+ *
+ * Maps: a card someone wrote about a place (a report, a bounty, a name) gets a live map. The
+ * scorer's records (price lists, awards, claims) come by the hundred, so theirs is a still picture
+ * that a drag scrolls past instead of panning.
  */
 
 private const val GAS_PIN = "⛽"
@@ -151,6 +171,18 @@ private const val STRIP_MAP_RATIO = 4f
 /** An offline report signed this long after it was seen says when it was seen; a live one doesn't. */
 private const val SEEN_LATE_SECONDS = 30 * 60L
 
+/** A stale price is greyed to this. */
+private const val DIMMED_ALPHA = 0.55f
+
+/**
+ * Above this many thousandths of a dollar (a million dollars a gallon, kWh or session) an amount is
+ * not a price but a broken or hostile event, and shows as a dash.
+ */
+private const val MAX_SHOWN_MILLS = 1_000_000_000L
+
+/** What stands for an amount that cannot be shown, and for an expired price. */
+private const val NO_PRICE = "—"
+
 /** A gas price report (kind 1573): the station on a map, then each fuel's price per gallon. */
 @Composable
 fun RenderFuelPriceReport(
@@ -160,11 +192,22 @@ fun RenderFuelPriceReport(
     nav: INav,
 ) {
     val event = baseNote.event as? FuelPriceReportEvent ?: return
-    val prices = remember(event) { event.prices().sortedWith(reportOrder) }
+    val labels = rememberFumesLabels()
+    val lines =
+        remember(event, labels) {
+            event.prices().sortedWith(reportOrder).map { price ->
+                PriceLine(
+                    label = labels.fuel(price.fuel),
+                    price = gasPrice(price.mills),
+                    chips = if (price.payment == PaymentType.CASH) listOf(labels.cash) else emptyList(),
+                )
+            }
+        }
     // A reading is what the pump displayed, recorded whether or not it matched: only one that
     // differs from what was paid for that fuel (the credit price, when both are there) is news.
     val mismatches =
         remember(event) {
+            val prices = event.prices()
             event.pumpReadings().mapNotNull { reading ->
                 val paid =
                     prices.firstOrNull { it.fuel == reading.fuel && it.payment != PaymentType.CASH }
@@ -176,19 +219,13 @@ fun RenderFuelPriceReport(
     KindCard(
         icon = MaterialSymbols.Paid,
         title = stringRes(Res.string.openfumes_price_report),
-        subtitle = if (prices.isNotEmpty()) stringRes(Res.string.openfumes_per_gallon) else null,
+        subtitle = if (lines.isNotEmpty()) stringRes(Res.string.openfumes_per_gallon) else null,
         tone = KindTone.Money,
     ) {
-        OpenFumesMap(event.geohash(), GAS_PIN, HERO_MAP_RATIO, accountViewModel)
+        OpenFumesMap(event.geohash(), GAS_PIN, KindTone.Money.color(), HERO_MAP_RATIO, interactive = true, accountViewModel)
         OpenFumesSummary(baseNote, event.alt(), backgroundColor, accountViewModel, nav)
-        prices.forEach { price ->
-            OpenFumesPriceRow(
-                label = fuelLabel(price.fuel),
-                price = gasPrice(price.mills),
-                chips = if (price.payment == PaymentType.CASH) listOf(stringRes(Res.string.openfumes_cash)) else emptyList(),
-            )
-        }
-        mismatches.forEach { PumpWarningLine(it.fuel, it.shownMills, it.chargedMills) }
+        lines.forEach { OpenFumesPriceRow(it) }
+        mismatches.forEach { PumpWarningLine(labels.fuel(it.fuel), it.shownMills, it.chargedMills, cash = false) }
         SeenLate(event.observedAt(), event.createdAt)
         OpenFumesLinks(event.station())
     }
@@ -216,34 +253,39 @@ fun RenderFuelStationPrice(
     accountViewModel: AccountViewModel,
 ) {
     val event = baseNote.event as? FuelStationPriceEvent ?: return
+    val labels = rememberFumesLabels()
+    val ages = rememberTimeAgoLabels()
     val prices = remember(event) { event.prices().sortedWith(stationOrder) }
-    val freshness = rememberAtNow(event) { now -> prices.map { it.freshness(now) } }
+    // As the spec shows them: a fresh price plain, an aging one with its age, a stale one greyed
+    // with its age, and an expired one as dashes, since it says nothing about today.
+    val lines =
+        rememberAtNow(Triple(prices, labels, ages)) { now ->
+            prices.map { price ->
+                val fresh = price.freshness(now)
+                PriceLine(
+                    label = labels.fuel(price.fuel),
+                    price = if (fresh == PriceFreshness.EXPIRED) NO_PRICE else gasPrice(price.mills),
+                    chips =
+                        listOfNotNull(
+                            if (price.payment == PaymentType.CASH) labels.cash else null,
+                            if (price.isConfirmed() && fresh < PriceFreshness.STALE) labels.confirmed else null,
+                            if (fresh == PriceFreshness.AGING || fresh == PriceFreshness.STALE) timeAgoWith(price.observedAt, ages, prefix = "") else null,
+                        ),
+                    dimmed = fresh >= PriceFreshness.STALE,
+                )
+            }
+        }
     val warnings = rememberAtNow(event) { now -> event.activePumpWarnings(now) }
 
     KindCard(
         icon = MaterialSymbols.Storefront,
         title = stringRes(Res.string.openfumes_station_prices),
-        subtitle = if (prices.isNotEmpty()) stringRes(Res.string.openfumes_per_gallon) else null,
+        subtitle = if (lines.isNotEmpty()) stringRes(Res.string.openfumes_per_gallon) else null,
         tone = KindTone.Money,
     ) {
-        OpenFumesMap(event.geohash(), GAS_PIN, HERO_MAP_RATIO, accountViewModel)
-        prices.forEachIndexed { index, price ->
-            val fresh = freshness.getOrNull(index) ?: PriceFreshness.FRESH
-            // As the spec shows them: a fresh price plain, an aging one with its age, a stale one
-            // greyed with its age, and an expired one as dashes, since it says nothing about today.
-            OpenFumesPriceRow(
-                label = fuelLabel(price.fuel),
-                price = if (fresh == PriceFreshness.EXPIRED) "—" else gasPrice(price.mills),
-                chips =
-                    listOfNotNull(
-                        if (price.payment == PaymentType.CASH) stringRes(Res.string.openfumes_cash) else null,
-                        if (price.isConfirmed() && fresh < PriceFreshness.STALE) stringRes(Res.string.openfumes_confirmed) else null,
-                        if (fresh == PriceFreshness.AGING || fresh == PriceFreshness.STALE) timeAgo(price.observedAt, prefix = "") else null,
-                    ),
-                dimmed = fresh >= PriceFreshness.STALE,
-            )
-        }
-        warnings.forEach { PumpWarningLine(it.fuel, it.shownMills, it.chargedMills) }
+        OpenFumesMap(event.geohash(), GAS_PIN, KindTone.Money.color(), HERO_MAP_RATIO, interactive = false, accountViewModel)
+        lines.forEach { OpenFumesPriceRow(it) }
+        warnings.forEach { PumpWarningLine(labels.fuel(it.fuel), it.shownMills, it.chargedMills, cash = it.payment == PaymentType.CASH) }
         OpenFumesLinks(event.station())
     }
 }
@@ -256,13 +298,30 @@ fun RenderFuelPointsAward(
     nav: INav,
 ) {
     val event = baseNote.event as? FuelPointsAwardEvent ?: return
-    val points = event.points() ?: 0L
+    val labels = rememberFumesLabels()
+    // Points are positive: an award of none, fewer or an unreadable count names no number.
+    val points = event.points()?.takeIf { it > 0 }
     val reporter = event.reporterKey()
     val station = event.station()
+    val meta =
+        remember(event, labels) {
+            listOf(
+                event.fuel()?.let { labels.fuel(it) },
+                event.chargerSpeed()?.let { labels.speed(it) },
+                if (event.payment() == PaymentType.CASH) labels.cash else null,
+            )
+        }
+    val linkedIds = remember(event) { listOfNotNull(event.reportId()) }
+    val stationAddress = remember(event) { station?.let { Address(FuelStationPriceEvent.KIND, event.pubKey, it) } }
 
     KindCard(
         icon = MaterialSymbols.MilitaryTech,
-        title = pluralStringRes(Res.plurals.openfumes_points, points.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt(), points),
+        title =
+            if (points != null) {
+                pluralStringRes(Res.plurals.openfumes_points, points.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), points)
+            } else {
+                stringRes(Res.string.openfumes_points_award)
+            },
         subtitle = event.reason()?.let { reasonLabel(it) },
         tone = KindTone.Positive,
     ) {
@@ -273,20 +332,14 @@ fun RenderFuelPointsAward(
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             if (reporter != null) KindCardPerson(reporter, accountViewModel, nav)
-            KindCardMeta(
-                listOf(
-                    event.fuel()?.let { fuelLabel(it) },
-                    event.chargerSpeed()?.let { speedLabel(it) },
-                    if (event.payment() == PaymentType.CASH) stringRes(Res.string.openfumes_cash) else null,
-                ),
-            )
+            KindCardMeta(meta)
         }
         // An award carries the station's id but not where it is: the report it pays for does,
         // and so does the station's price list, which the same scorer signs.
         OpenFumesLinkedPlace(
             event = event,
-            linkedIds = listOfNotNull(event.reportId()),
-            stationAddress = station?.let { Address(FuelStationPriceEvent.KIND, event.pubKey, it) },
+            linkedIds = linkedIds,
+            stationAddress = stationAddress,
             stationId = station ?: event.charger(),
             pin = if (event.isCharging()) CHARGER_PIN else GAS_PIN,
             accountViewModel = accountViewModel,
@@ -303,26 +356,32 @@ fun RenderFuelPledge(
     nav: INav,
 ) {
     val event = baseNote.event as? FuelPledgeEvent ?: return
-    val expired = rememberAtNow(event) { now -> event.isExpired(now) }
-    val expiresAt = event.expiresAt()
-    val amount = event.amount()
+    // A pledge lives at most 30 days: an end before it was made or past that is a broken event,
+    // and the card says nothing about when it ends rather than a date that means nothing.
+    val expiresAt =
+        remember(event) {
+            event.expiresAt()?.takeIf { it > event.createdAt && it - event.createdAt <= FuelPledgeEvent.MAX_LIFETIME }
+        }
+    val expired = rememberAtNow(event) { now -> expiresAt != null && now >= expiresAt }
+    val amount = event.amount()?.takeIf { it > 0 }
+    val labels = rememberFumesLabels()
     val bounty = stringRes(Res.string.openfumes_pledge)
-    val fuel = event.fuel()?.let { fuelLabel(it) } ?: stringRes(Res.string.openfumes_any_fuel)
+    val fuel = event.fuel()?.let { labels.fuel(it) } ?: stringRes(Res.string.openfumes_any_fuel)
 
     KindCard(
         icon = MaterialSymbols.CurrencyBitcoin,
         title = amount?.let { kindCardSats(it) } ?: bounty,
-        subtitle = if (amount != null) "$bounty  ·  $fuel" else fuel,
+        subtitle = if (amount != null) stringRes(Res.string.openfumes_pledge_subtitle, bounty, fuel) else fuel,
         tone = KindTone.Money,
         status =
             when {
+                expiresAt == null -> null
                 expired -> stringRes(Res.string.invoice_expired)
-                expiresAt != null -> stringRes(Res.string.invoice_expires_on, timeAheadNoDot(expiresAt))
-                else -> null
+                else -> stringRes(Res.string.invoice_expires_on, timeAheadNoDot(expiresAt))
             },
         statusTone = if (expired) KindTone.Neutral else KindTone.Money,
     ) {
-        OpenFumesMap(event.geohash(), GAS_PIN, HERO_MAP_RATIO, accountViewModel)
+        OpenFumesMap(event.geohash(), GAS_PIN, KindTone.Money.color(), HERO_MAP_RATIO, interactive = true, accountViewModel)
         // The pledger's own words, else the summary naming the station; translated like any note.
         val note = event.note()
         if (note != null) {
@@ -334,7 +393,11 @@ fun RenderFuelPledge(
     }
 }
 
-/** The scorer's word that a report earned a pledge: who owes whom, how much (kind 1576). */
+/**
+ * The scorer's word that a report earned a pledge: who owes whom, how much (kind 1576). It is paid
+ * once a zap receipt for it is known; only a claim that went [FuelPledgeClaimEvent.TIME_TO_PAY]
+ * without one is unpaid.
+ */
 @Composable
 fun RenderFuelPledgeClaim(
     baseNote: Note,
@@ -346,14 +409,25 @@ fun RenderFuelPledgeClaim(
     val pledger = event.pledgerKey()
     val reporter = event.reporterKey()
     val station = event.station()
+    val amount = event.amount()?.takeIf { it > 0 }
+    // Asks the relays for the receipts that name the claim, and follows the ones that arrive.
+    val zapsState by observeNoteZaps(baseNote, accountViewModel)
+    val paid = remember(zapsState, event) { isClaimPaid(zapsState?.note ?: baseNote, reporter, amount) }
+    val linkedIds = remember(event) { listOfNotNull(event.reportId(), event.pledgeId()) }
+    val stationAddress = remember(event) { station?.let { Address(FuelStationPriceEvent.KIND, event.pubKey, it) } }
 
     KindCard(
         icon = MaterialSymbols.Payment,
         title = stringRes(Res.string.openfumes_claim),
-        subtitle = event.amount()?.let { kindCardSats(it) },
+        subtitle = amount?.let { kindCardSats(it) },
         tone = KindTone.Money,
-        status = if (overdue) stringRes(Res.string.openfumes_overdue) else null,
-        statusTone = KindTone.Warning,
+        status =
+            when {
+                paid -> stringRes(Res.string.paid)
+                overdue -> stringRes(Res.string.openfumes_overdue)
+                else -> null
+            },
+        statusTone = if (paid) KindTone.Positive else KindTone.Warning,
     ) {
         // Like a zap: the payer, an arrow, the payee.
         FlowRow(
@@ -374,12 +448,57 @@ fun RenderFuelPledgeClaim(
         }
         OpenFumesLinkedPlace(
             event = event,
-            linkedIds = listOfNotNull(event.reportId(), event.pledgeId()),
-            stationAddress = station?.let { Address(FuelStationPriceEvent.KIND, event.pubKey, it) },
+            linkedIds = linkedIds,
+            stationAddress = stationAddress,
             stationId = station,
             pin = GAS_PIN,
             accountViewModel = accountViewModel,
         )
+    }
+}
+
+/**
+ * Whether [claim] has a zap receipt that pays it, as the scorer counts one: to the [reporter], for
+ * the claim's [sats] when it names them. The cache files a receipt under every event its `e` tags
+ * name, and has already checked it against the reporter's Lightning provider where it could.
+ */
+internal fun isClaimPaid(
+    claim: Note,
+    reporter: HexKey?,
+    sats: Long?,
+): Boolean =
+    claim.zaps.values.any { receiptNote ->
+        val receipt = receiptNote?.event as? ZapReceiptEvent ?: return@any false
+        (reporter == null || reporter in receipt.zappedAuthor()) &&
+            (sats == null || receipt.amount?.toLongValue() == sats)
+    }
+
+/** One half of moving an OpenFumes account, its points and pledges, to another key (kind 1578). */
+@Composable
+fun RenderFuelKeyMove(
+    baseNote: Note,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+) {
+    val event = baseNote.event as? FuelKeyMoveEvent ?: return
+    val other = event.otherKey()
+
+    if (other == null) {
+        // A move that names no other key, or not which way: only what kind of note it is.
+        KindCard(
+            icon = MaterialSymbols.SwapHoriz,
+            title = stringRes(Res.string.openfumes_key_move),
+            tone = KindTone.Neutral,
+        )
+        return
+    }
+
+    KindCard(
+        icon = MaterialSymbols.SwapHoriz,
+        title = stringRes(if (other.isTo()) Res.string.openfumes_move_to else Res.string.openfumes_move_from),
+        tone = KindTone.Neutral,
+    ) {
+        KindCardUsers(listOf(other.pubKey), accountViewModel, nav)
     }
 }
 
@@ -395,36 +514,37 @@ fun RenderFuelStationName(
     val name = event.name()
     // Pages that show the name, so a reader can check it without going there. The sign or the
     // receipt the reporter saw is their word only, and adds nothing a reader can use.
-    val links = remember(event) { event.links().filter { it.startsWith("https://") } }
+    val links = remember(event) { event.links().mapNotNull(::evidenceLink) }
 
     KindCard(
         icon = MaterialSymbols.AutoMirrored.Label,
         title = name ?: stringRes(Res.string.openfumes_station_name),
         subtitle = if (name != null) stringRes(Res.string.openfumes_station_name) else null,
     ) {
-        OpenFumesMap(event.geohash(), GAS_PIN, HERO_MAP_RATIO, accountViewModel)
+        OpenFumesMap(event.geohash(), GAS_PIN, KindTone.Money.color(), HERO_MAP_RATIO, interactive = true, accountViewModel)
         if (name == null) OpenFumesSummary(baseNote, event.alt(), backgroundColor, accountViewModel, nav)
         OpenFumesLinks(event.station(), links)
     }
 }
 
-/** One half of moving an OpenFumes account, its points and pledges, to another key (kind 1578). */
-@Composable
-fun RenderFuelKeyMove(
-    baseNote: Note,
-    accountViewModel: AccountViewModel,
-    nav: INav,
-) {
-    val event = baseNote.event as? FuelKeyMoveEvent ?: return
-    val other = event.otherKey() ?: return
+/** A page a link opens, named by the site it goes to. */
+@Immutable
+internal class OpenFumesLinkTarget(
+    val label: String,
+    val url: String,
+)
 
-    KindCard(
-        icon = MaterialSymbols.SwapHoriz,
-        title = stringRes(if (other.isTo()) Res.string.openfumes_move_to else Res.string.openfumes_move_from),
-        tone = KindTone.Neutral,
-    ) {
-        KindCardUsers(listOf(other.pubKey), accountViewModel, nav)
-    }
+/**
+ * A station name's evidence page, labelled with the host it really opens: `https` only, a plain
+ * ASCII host with a dot in it, and nothing (a `user@`, a backslash, a space) that could make the
+ * label name another site than the one it goes to. Null for anything else, which shows no link.
+ */
+internal fun evidenceLink(url: String): OpenFumesLinkTarget? {
+    val clean = httpUrl(url) ?: return null
+    if (!clean.startsWith("https://", ignoreCase = true)) return null
+    val host = httpHost(clean)
+    if ('.' !in host || host.endsWith('.') || host.any { it.code > 127 }) return null
+    return OpenFumesLinkTarget(host, clean)
 }
 
 /** What an EV charger costs (kind 1579): per kWh, minute, hour or session, or free. */
@@ -436,28 +556,33 @@ fun RenderChargingPriceReport(
     nav: INav,
 ) {
     val event = baseNote.event as? ChargingPriceReportEvent ?: return
+    val labels = rememberFumesLabels()
     val price = event.price()
     val fee = event.sessionFee()?.mills
 
     KindCard(
         icon = MaterialSymbols.Bolt,
         title = stringRes(Res.string.openfumes_charging_report),
-        subtitle = event.speed()?.let { speedLabel(it) },
+        subtitle = event.speed()?.let { labels.speed(it) },
         tone = KindTone.Money,
     ) {
-        OpenFumesMap(event.geohash(), CHARGER_PIN, HERO_MAP_RATIO, accountViewModel)
+        OpenFumesMap(event.geohash(), CHARGER_PIN, KindTone.Money.color(), HERO_MAP_RATIO, interactive = true, accountViewModel)
         OpenFumesSummary(baseNote, event.alt(), backgroundColor, accountViewModel, nav)
         if (price != null) {
             val main = chargeLabel(price)
-            val extra = fee?.let { "  +  " + stringRes(Res.string.openfumes_per_session, usdText(it)) }
+            // One sentence, so a language can put the fee where it goes; the main price stands out.
+            val full = if (fee != null) stringRes(Res.string.openfumes_price_plus_session, main, usdText(fee)) else main
             val muted = MaterialTheme.colorScheme.onSurfaceVariant
             Text(
                 text =
-                    remember(main, extra, muted) {
+                    remember(full, main, muted) {
                         buildAnnotatedString {
-                            append(main)
-                            if (extra != null) {
-                                withStyle(SpanStyle(color = muted, fontWeight = FontWeight.Normal)) { append(extra) }
+                            append(full)
+                            val at = full.indexOf(main)
+                            if (fee != null && at >= 0) {
+                                val rest = SpanStyle(color = muted, fontWeight = FontWeight.Normal)
+                                if (at > 0) addStyle(rest, 0, at)
+                                if (at + main.length < full.length) addStyle(rest, at + main.length, full.length)
                             }
                         }
                     },
@@ -491,41 +616,63 @@ private fun OpenFumesSummary(
     }
 }
 
-/** A price line: the fuel, a chip or two (cash, confirmed, age) and the price on the right. */
+/** One price line, built once per event (and per clock tick for a price list's ages). */
+@Immutable
+private data class PriceLine(
+    val label: String,
+    val price: String,
+    val chips: List<String>,
+    val dimmed: Boolean = false,
+)
+
+/**
+ * A price line: the fuel, a chip or two (cash, confirmed, age) and the price on the right. The
+ * price is laid out first, so a long fuel name a reporter made up is cut short, never the price.
+ */
 @Composable
-private fun OpenFumesPriceRow(
-    label: String,
-    price: String,
-    chips: List<String>,
-    dimmed: Boolean = false,
-) {
+private fun OpenFumesPriceRow(line: PriceLine) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth().alpha(if (dimmed) 0.55f else 1f),
+        modifier = if (line.dimmed) Modifier.fillMaxWidth().alpha(DIMMED_ALPHA) else Modifier.fillMaxWidth(),
     ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.weight(1f),
+        ) {
+            Text(
+                text = line.label,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            KindCardChips(line.chips)
+        }
         Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Row(Modifier.weight(1f)) { KindCardChips(chips) }
-        Text(
-            text = price,
+            text = line.price,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
         )
     }
 }
 
-/** "Regular: Pump showed $2.99⁹, charged $2.89⁹", in the warning color. */
+/** "Regular: Pump showed $2.99⁹, charged $2.89⁹" ("… in cash" for a cash price), in the warning color. */
 @Composable
 private fun PumpWarningLine(
     fuel: String,
     shownMills: Long,
     chargedMills: Long,
+    cash: Boolean,
 ) {
+    val warning =
+        stringRes(
+            if (cash) Res.string.openfumes_pump_warning_cash else Res.string.openfumes_pump_warning,
+            gasPrice(shownMills),
+            gasPrice(chargedMills),
+        )
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -537,7 +684,7 @@ private fun PumpWarningLine(
             tint = StatusAmber,
         )
         Text(
-            text = fuelLabel(fuel) + ": " + stringRes(Res.string.openfumes_pump_warning, gasPrice(shownMills), gasPrice(chargedMills)),
+            text = stringRes(Res.string.openfumes_fuel_warning, fuel, warning),
             style = MaterialTheme.typography.bodySmall,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -563,16 +710,17 @@ private fun SeenLate(
 @Composable
 private fun OpenFumesLinks(
     id: String?,
-    extra: List<String> = emptyList(),
+    extra: List<OpenFumesLinkTarget> = emptyList(),
 ) {
     val osm = remember(id) { id?.let { OsmStationId.osmUrl(it) } }
     if (osm == null && extra.isEmpty()) return
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         if (osm != null) OpenFumesLink(stringRes(Res.string.dlist_open_in_osm), osm)
-        extra.forEach { url -> OpenFumesLink(url.substringAfter("://").substringBefore('/'), url) }
+        extra.forEach { OpenFumesLink(it.label, it.url) }
     }
 }
 
+/** A link as small primary text, with a finger-sized touch target around it. */
 @Composable
 private fun OpenFumesLink(
     label: String,
@@ -587,9 +735,10 @@ private fun OpenFumesLink(
         overflow = TextOverflow.Ellipsis,
         modifier =
             Modifier
+                .minimumInteractiveComponentSize()
                 .clip(RoundedCornerShape(6.dp))
-                .clickable { val _ = runCatching { uriHandler.openUri(url) } }
-                .padding(vertical = 2.dp),
+                .clickable(role = Role.Button) { val _ = runCatching { uriHandler.openUri(url) } }
+                .padding(horizontal = 4.dp, vertical = 2.dp),
     )
 }
 
@@ -597,12 +746,32 @@ private fun OpenFumesLink(
 @Composable
 private fun openFumesMapAllowed(accountViewModel: AccountViewModel): Boolean = (LocalMediaCapture.current != null || accountViewModel.settings.showImages()) && kindCardCanPreview()
 
-/** A map at the center of [geohash], pinned with [pin], when the card may draw one. */
+/**
+ * The zoom that shows a whole geohash cell, the only place an event gives: a 6-character cell is
+ * about 1.2 by 0.6 km, so a street-level map would pretend to a precision the event doesn't have.
+ */
+internal fun geohashZoom(length: Int): Double =
+    when {
+        length >= 8 -> 17.0
+        length == 7 -> 16.0
+        length == 6 -> 14.0
+        length == 5 -> 12.0
+        length == 4 -> 10.0
+        length == 3 -> 7.0
+        else -> 5.0
+    }
+
+/**
+ * A map at the center of [geohash], pinned with [pin] on [pinColor], when the card may draw one.
+ * [interactive] false for the scorer's high-volume records: a still map a feed scrolls over.
+ */
 @Composable
 private fun OpenFumesMap(
     geohash: String?,
     pin: String,
+    pinColor: Color,
     aspectRatio: Float,
+    interactive: Boolean,
     accountViewModel: AccountViewModel,
 ) {
     if (geohash.isNullOrBlank() || !openFumesMapAllowed(accountViewModel)) return
@@ -611,16 +780,19 @@ private fun OpenFumesMap(
         latitude = point.centerLat,
         longitude = point.centerLon,
         modifier = Modifier.clip(RoundedCornerShape(10.dp)),
+        zoom = geohashZoom(geohash.length),
         aspectRatio = aspectRatio,
+        pinColor = pinColor,
         pinEmoji = pin,
+        interactive = interactive,
     )
 }
 
 /**
  * The place of a scorer's event that names a station but not where it is (an award, a claim): a
- * map strip at the location of the first event it links to that says ([linkedIds], fetched like a
- * quote when it is not in memory yet) or of the station's price list ([stationAddress], when the
- * app already holds it). Where none says, or no map can show, the station's link stands in.
+ * still map strip at the location of the first event it links to that says ([linkedIds], fetched
+ * like a quote when it is not in memory yet) or of the station's price list ([stationAddress], when
+ * the app already holds it). Where none says, or no map can show, the station's link stands in.
  */
 @Composable
 private fun OpenFumesLinkedPlace(
@@ -664,7 +836,7 @@ private fun PlaceStripOrLink(
     accountViewModel: AccountViewModel,
 ) {
     if (geohash != null) {
-        OpenFumesMap(geohash, pin, STRIP_MAP_RATIO, accountViewModel)
+        OpenFumesMap(geohash, pin, KindTone.Money.color(), STRIP_MAP_RATIO, interactive = false, accountViewModel)
     } else {
         OpenFumesLinks(stationId)
     }
@@ -672,48 +844,80 @@ private fun PlaceStripOrLink(
 
 /**
  * "$2.89⁹": dollars and cents, with the tenth of a cent as a superscript digit, the way gas price
- * signs (and OpenFumes itself) write it; "$2.90" when there is no tenth.
+ * signs (and OpenFumes itself) write it; "$2.90" when there is no tenth. A negative or absurd
+ * amount, which only a broken or hostile event carries, is a dash.
  */
-private fun gasPrice(mills: Long): String {
+internal fun gasPrice(mills: Long): String {
+    if (mills !in 0..MAX_SHOWN_MILLS) return NO_PRICE
     val tenth = (mills % 10).toInt()
     return if (tenth == 0) usdText(mills) else usdText(mills - tenth) + SUPERSCRIPT_DIGITS[tenth]
 }
 
-private val SUPERSCRIPT_DIGITS = charArrayOf('\u2070', '\u00B9', '\u00B2', '\u00B3', '\u2074', '\u2075', '\u2076', '\u2077', '\u2078', '\u2079')
+private val SUPERSCRIPT_DIGITS = charArrayOf('⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹')
 
-/** "$0.48", "$1.00": dollars and cents, a tenth of a cent kept only when there is one ("$0.485"). */
-private fun usdText(mills: Long): String {
+/**
+ * "$0.48", "$1.00": dollars and cents, a tenth of a cent kept only when there is one ("$0.485").
+ * A negative or absurd amount is a dash.
+ */
+internal fun usdText(mills: Long): String {
+    if (mills !in 0..MAX_SHOWN_MILLS) return NO_PRICE
     val dollars = mills / 1000
     val rest = mills % 1000
     val fraction = if (rest % 10 == 0L) (rest / 10).toString().padStart(2, '0') else rest.toString().padStart(3, '0')
     return "$$dollars.$fraction"
 }
 
+/** The words the cards repeat in loops, read once per composition instead of once per line. */
+@Immutable
+private class FumesLabels(
+    val regular: String,
+    val midgrade: String,
+    val premium: String,
+    val diesel: String,
+    val cash: String,
+    val confirmed: String,
+    val fast: String,
+    val slow: String,
+) {
+    fun fuel(code: String): String =
+        when (FuelGrade.parse(code)) {
+            FuelGrade.REGULAR -> regular
+
+            FuelGrade.MIDGRADE -> midgrade
+
+            FuelGrade.PREMIUM -> premium
+
+            FuelGrade.DIESEL -> diesel
+
+            // Pump names, the same in every language.
+            FuelGrade.E85 -> "E85"
+
+            FuelGrade.UNL88 -> "E15"
+
+            null -> code
+        }
+
+    fun speed(speed: ChargerSpeed): String =
+        when (speed) {
+            ChargerSpeed.FAST -> fast
+            ChargerSpeed.SLOW -> slow
+        }
+}
+
 @Composable
-private fun fuelLabel(code: String): String =
-    when (FuelGrade.parse(code)) {
-        FuelGrade.REGULAR -> stringRes(Res.string.openfumes_fuel_regular)
-
-        FuelGrade.MIDGRADE -> stringRes(Res.string.openfumes_fuel_midgrade)
-
-        FuelGrade.PREMIUM -> stringRes(Res.string.openfumes_fuel_premium)
-
-        FuelGrade.DIESEL -> stringRes(Res.string.openfumes_fuel_diesel)
-
-        // Pump names, the same in every language.
-        FuelGrade.E85 -> "E85"
-
-        FuelGrade.UNL88 -> "E15"
-
-        null -> code
+private fun rememberFumesLabels(): FumesLabels {
+    val regular = stringRes(Res.string.openfumes_fuel_regular)
+    val midgrade = stringRes(Res.string.openfumes_fuel_midgrade)
+    val premium = stringRes(Res.string.openfumes_fuel_premium)
+    val diesel = stringRes(Res.string.openfumes_fuel_diesel)
+    val cash = stringRes(Res.string.openfumes_cash)
+    val confirmed = stringRes(Res.string.openfumes_confirmed)
+    val fast = stringRes(Res.string.openfumes_fast)
+    val slow = stringRes(Res.string.openfumes_slow)
+    return remember(regular, midgrade, premium, diesel, cash, confirmed, fast, slow) {
+        FumesLabels(regular, midgrade, premium, diesel, cash, confirmed, fast, slow)
     }
-
-@Composable
-private fun speedLabel(speed: ChargerSpeed): String =
-    when (speed) {
-        ChargerSpeed.FAST -> stringRes(Res.string.openfumes_fast)
-        ChargerSpeed.SLOW -> stringRes(Res.string.openfumes_slow)
-    }
+}
 
 @Composable
 private fun reasonLabel(reason: AwardReason): String =

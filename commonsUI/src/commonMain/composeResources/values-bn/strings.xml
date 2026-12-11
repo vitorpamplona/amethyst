@@ -3110,4 +3110,14 @@
     <string name="openfumes_per_minute">প্রতি মিনিট %1$s</string>
     <string name="openfumes_per_hour">প্রতি ঘণ্টা %1$s</string>
     <string name="openfumes_per_session">প্রতি সেশন %1$s</string>
+    <string name="openfumes_fuel_warning">%1$s: %2$s</string>
+    <string name="openfumes_pump_warning_cash">পাম্পে দেখানো %1$s, নগদে নেওয়া হয়েছে %2$s</string>
+    <string name="openfumes_price_plus_session">%1$s + প্রতি সেশন %2$s</string>
+    <string name="openfumes_pledge_subtitle">%1$s · %2$s</string>
+    <string name="openfumes_points_award">পয়েন্ট পুরস্কার</string>
+    <string name="openfumes_key_move">OpenFumes অ্যাকাউন্ট স্থানান্তর</string>
+    <string name="invoice_expires_on">মেয়াদ শেষ %1$s</string>
+    <string name="kc_agent_ext_free">বিনামূল্যে</string>
+    <string name="dlist_open_in_osm">OpenStreetMap-এ খুলুন</string>
+    <string name="kind_card_sats">%1$s sats</string>
 </resources>

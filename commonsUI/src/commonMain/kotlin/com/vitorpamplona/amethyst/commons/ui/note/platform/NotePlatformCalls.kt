@@ -206,6 +206,7 @@ fun LocationPreviewMap(
     pinColor: Color? = null,
     pinEmoji: String? = null,
     pinAlpha: Float = 1f,
+    interactive: Boolean = true,
 ) = LocalNotePlatform.current.LocationPreviewMap(
     latitude = latitude,
     longitude = longitude,
@@ -215,6 +216,7 @@ fun LocationPreviewMap(
     pinAlpha = pinAlpha,
     modifier = modifier,
     zoom = zoom,
+    interactive = interactive,
 )
 
 @Composable

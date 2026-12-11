@@ -10427,4 +10427,10 @@
     <string name="openfumes_per_minute">%1$s par minute</string>
     <string name="openfumes_per_hour">%1$s par heure</string>
     <string name="openfumes_per_session">%1$s par session</string>
+    <string name="openfumes_fuel_warning">%1$s : %2$s</string>
+    <string name="openfumes_pump_warning_cash">La pompe affichait %1$s, facturé %2$s en espèces</string>
+    <string name="openfumes_price_plus_session">%1$s + %2$s par session</string>
+    <string name="openfumes_pledge_subtitle">%1$s · %2$s</string>
+    <string name="openfumes_points_award">Attribution de points</string>
+    <string name="openfumes_key_move">Transfert de compte OpenFumes</string>
 </resources>

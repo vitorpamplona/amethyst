@@ -3099,4 +3099,14 @@
     <string name="openfumes_per_minute">Daqiqasiga %1$s</string>
     <string name="openfumes_per_hour">Soatiga %1$s</string>
     <string name="openfumes_per_session">Seans uchun %1$s</string>
+    <string name="openfumes_fuel_warning">%1$s: %2$s</string>
+    <string name="openfumes_pump_warning_cash">Kolonka %1$s ko'rsatdi, naqd %2$s undirildi</string>
+    <string name="openfumes_price_plus_session">%1$s + seans uchun %2$s</string>
+    <string name="openfumes_pledge_subtitle">%1$s · %2$s</string>
+    <string name="openfumes_points_award">Ball berilishi</string>
+    <string name="openfumes_key_move">OpenFumes hisobini ko'chirish</string>
+    <string name="invoice_expires_on">Muddati: %1$s</string>
+    <string name="kc_agent_ext_free">Bepul</string>
+    <string name="dlist_open_in_osm">OpenStreetMapda ochish</string>
+    <string name="kind_card_sats">%1$s sats</string>
 </resources>

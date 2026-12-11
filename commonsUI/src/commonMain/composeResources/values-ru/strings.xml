@@ -11225,4 +11225,10 @@
     <string name="openfumes_per_minute">%1$s за минуту</string>
     <string name="openfumes_per_hour">%1$s за час</string>
     <string name="openfumes_per_session">%1$s за сеанс</string>
+    <string name="openfumes_fuel_warning">%1$s: %2$s</string>
+    <string name="openfumes_pump_warning_cash">Колонка показывала %1$s, списано %2$s наличными</string>
+    <string name="openfumes_price_plus_session">%1$s + %2$s за сеанс</string>
+    <string name="openfumes_pledge_subtitle">%1$s · %2$s</string>
+    <string name="openfumes_points_award">Начисление баллов</string>
+    <string name="openfumes_key_move">Перенос аккаунта OpenFumes</string>
 </resources>

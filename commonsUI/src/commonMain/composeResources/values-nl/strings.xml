@@ -10427,4 +10427,10 @@
     <string name="openfumes_per_minute">%1$s per minuut</string>
     <string name="openfumes_per_hour">%1$s per uur</string>
     <string name="openfumes_per_session">%1$s per laadsessie</string>
+    <string name="openfumes_fuel_warning">%1$s: %2$s</string>
+    <string name="openfumes_pump_warning_cash">Pomp toonde %1$s, contant afgerekend %2$s</string>
+    <string name="openfumes_price_plus_session">%1$s + %2$s per laadsessie</string>
+    <string name="openfumes_pledge_subtitle">%1$s · %2$s</string>
+    <string name="openfumes_points_award">Toegekende punten</string>
+    <string name="openfumes_key_move">Verhuizing van een OpenFumes-account</string>
 </resources>

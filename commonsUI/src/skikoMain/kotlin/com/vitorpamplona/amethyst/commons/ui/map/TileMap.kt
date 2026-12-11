@@ -275,7 +275,8 @@ class MapMarker(
 /**
  * The map. Drag pans; the buttons zoom, and so does the wheel when [wheelZoom] (a map that fills a
  * screen; a map inside a scrolling page leaves the wheel to the page). [onTap] and [onLongPress]
- * get taps on the map itself, not on a pin; a long press says where, in degrees.
+ * get taps on the map itself, not on a pin; a long press says where, in degrees. With [interactive]
+ * false it is a still picture: no pan, no zoom buttons, and a drag on it goes to the page around it.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -289,6 +290,7 @@ fun TileMap(
     // Where the zoom buttons sit: out of the way of whatever the screen floats over the map.
     controlsAlignment: Alignment = Alignment.BottomEnd,
     tileUrl: (zoom: Int, x: Int, y: Int) -> String = ::osmTileUrl,
+    interactive: Boolean = true,
 ) {
     val dark = !MaterialTheme.colorScheme.isLight
     val tileFilter = if (dark) NightTileFilter else MutedTileFilter
@@ -328,26 +330,39 @@ fun TileMap(
         Box(
             Modifier
                 .matchParentSize()
-                .pointerInput(state, tilePx) {
-                    detectDragGestures { change, drag ->
-                        change.consume()
-                        state.panBy(drag.x.toDouble(), drag.y.toDouble(), (1 shl state.zoom) * tilePx.toDouble(), size.height.toFloat())
-                    }
-                }.pointerInput(state, tilePx, onTap, onLongPress) {
-                    detectTapGestures(
-                        onTap = onTap?.let { tap -> { tap() } },
-                        onLongPress =
-                            onLongPress?.let { press ->
-                                { at ->
-                                    // The view's size now, not when the gesture began listening.
-                                    val world = (1 shl state.zoom) * tilePx.toDouble()
-                                    val x = (state.leftPx(world, size.width.toFloat()) + at.x) / world
-                                    val y = (state.topPx(world, size.height.toFloat()) + at.y) / world
-                                    press(latitudeOf(y.coerceIn(0.0, 1.0)), longitudeOf(x.mod(1.0)))
-                                }
-                            },
-                    )
-                }.then(
+                .then(
+                    if (interactive) {
+                        Modifier.pointerInput(state, tilePx) {
+                            detectDragGestures { change, drag ->
+                                change.consume()
+                                state.panBy(drag.x.toDouble(), drag.y.toDouble(), (1 shl state.zoom) * tilePx.toDouble(), size.height.toFloat())
+                            }
+                        }
+                    } else {
+                        Modifier
+                    },
+                ).then(
+                    // A still map with nothing to tap listens to nothing, so even the press goes to the page.
+                    if (interactive || onTap != null || onLongPress != null) {
+                        Modifier.pointerInput(state, tilePx, onTap, onLongPress) {
+                            detectTapGestures(
+                                onTap = onTap?.let { tap -> { tap() } },
+                                onLongPress =
+                                    onLongPress?.let { press ->
+                                        { at ->
+                                            // The view's size now, not when the gesture began listening.
+                                            val world = (1 shl state.zoom) * tilePx.toDouble()
+                                            val x = (state.leftPx(world, size.width.toFloat()) + at.x) / world
+                                            val y = (state.topPx(world, size.height.toFloat()) + at.y) / world
+                                            press(latitudeOf(y.coerceIn(0.0, 1.0)), longitudeOf(x.mod(1.0)))
+                                        }
+                                    },
+                            )
+                        }
+                    } else {
+                        Modifier
+                    },
+                ).then(
                     if (wheelZoom) {
                         Modifier.onPointerEvent(PointerEventType.Scroll) { event ->
                             val change = event.changes.firstOrNull() ?: return@onPointerEvent
@@ -408,15 +423,17 @@ fun TileMap(
             }
         }
 
-        Column(
-            modifier = Modifier.align(controlsAlignment).padding(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            FilledTonalIconButton(onClick = { state.zoomBy(1) }, modifier = Modifier.size(32.dp)) {
-                Icon(symbol = MaterialSymbols.Add, contentDescription = stringRes(Res.string.map_zoom_in), modifier = Modifier.size(18.dp))
-            }
-            FilledTonalIconButton(onClick = { state.zoomBy(-1) }, modifier = Modifier.size(32.dp)) {
-                Icon(symbol = MaterialSymbols.Remove, contentDescription = stringRes(Res.string.map_zoom_out), modifier = Modifier.size(18.dp))
+        if (interactive) {
+            Column(
+                modifier = Modifier.align(controlsAlignment).padding(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                FilledTonalIconButton(onClick = { state.zoomBy(1) }, modifier = Modifier.size(32.dp)) {
+                    Icon(symbol = MaterialSymbols.Add, contentDescription = stringRes(Res.string.map_zoom_in), modifier = Modifier.size(18.dp))
+                }
+                FilledTonalIconButton(onClick = { state.zoomBy(-1) }, modifier = Modifier.size(32.dp)) {
+                    Icon(symbol = MaterialSymbols.Remove, contentDescription = stringRes(Res.string.map_zoom_out), modifier = Modifier.size(18.dp))
+                }
             }
         }
 

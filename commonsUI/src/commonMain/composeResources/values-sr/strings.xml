@@ -3154,4 +3154,14 @@
     <string name="openfumes_per_minute">%1$s po minutu</string>
     <string name="openfumes_per_hour">%1$s po satu</string>
     <string name="openfumes_per_session">%1$s po punjenju</string>
+    <string name="openfumes_fuel_warning">%1$s: %2$s</string>
+    <string name="openfumes_pump_warning_cash">Pumpa je pokazivala %1$s, naplaćeno %2$s u gotovini</string>
+    <string name="openfumes_price_plus_session">%1$s + %2$s po punjenju</string>
+    <string name="openfumes_pledge_subtitle">%1$s · %2$s</string>
+    <string name="openfumes_points_award">Dodela poena</string>
+    <string name="openfumes_key_move">Premeštanje OpenFumes naloga</string>
+    <string name="invoice_expires_on">Ističe %1$s</string>
+    <string name="kc_agent_ext_free">Besplatno</string>
+    <string name="dlist_open_in_osm">Otvori u OpenStreetMap-u</string>
+    <string name="kind_card_sats">%1$s sats</string>
 </resources>

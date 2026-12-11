@@ -63,6 +63,7 @@ import java.io.File
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -91,10 +92,21 @@ class OpenFumesRenderTest {
         tags: Array<Array<String>>,
         content: String = "",
         createdAt: Long = now - 3_600,
+    ): Event = event(idSeed.toString(), pubKey, kind, tags, content, createdAt)
+
+    private fun event(
+        idSeed: String,
+        pubKey: String,
+        kind: Int,
+        tags: Array<Array<String>>,
+        content: String = "",
+        createdAt: Long = now - 3_600,
     ): Event = EventFactory.create(idOf(idSeed), pubKey, createdAt, kind, tags, content, "0".repeat(128))
 
     /** Ids no other test in this JVM uses: LocalCache is shared, and a taken id keeps the other test's event. */
-    private fun idOf(seed: Char) = "0f5e" + seed.toString().repeat(60)
+    private fun idOf(seed: Char) = idOf(seed.toString())
+
+    private fun idOf(seed: String) = "0f5e" + seed.repeat(60 / seed.length)
 
     private fun consume(event: Event): Note {
         LocalCache.getNoteIfExists(event.id)?.takeIf { it.event != null }?.let { return it.also { held += it } }
@@ -127,7 +139,7 @@ class OpenFumesRenderTest {
             1573,
             arrayOf(
                 arrayOf("station", "osm:node/123456789"),
-                arrayOf("g", "dr5ru7v"),
+                arrayOf("g", "dr5ru7"),
                 arrayOf("observed_at", (now - 3_600).toString()),
                 arrayOf("price", "regular", "2.899"),
                 arrayOf("price", "premium", "3.599"),
@@ -149,12 +161,14 @@ class OpenFumesRenderTest {
             31573,
             arrayOf(
                 arrayOf("d", "osm:node/123456789"),
-                arrayOf("g", "dr5ru7v"),
+                arrayOf("g", "dr5ru7"),
                 arrayOf("price", "regular", "2.899", "credit", "confirmed", (now - 3_600).toString(), reportId, "receipt"),
                 arrayOf("price", "regular", "2.799", "cash", "reported", (now - 7_200).toString(), reportId),
                 arrayOf("price", "premium", "3.599", "credit", "reported", (now - 5 * 86_400).toString(), reportId, "sign"),
                 arrayOf("price", "diesel", "3.799", "credit", "reported", (now - 20 * 86_400).toString(), reportId),
-                arrayOf("pump", "regular", "2.899", "credit", "2.999", (now - 86_400).toString(), "2"),
+                // The pump of the report above: it showed 2.999 and charged 2.899.
+                arrayOf("pump", "regular", "2.999", "credit", "2.899", (now - 86_400).toString(), "2"),
+                arrayOf("pump", "diesel", "3.799", "cash", "3.899", (now - 2 * 86_400).toString(), "1"),
                 arrayOf("rules", "v1"),
             ),
         )
@@ -182,7 +196,7 @@ class OpenFumesRenderTest {
             1575,
             arrayOf(
                 arrayOf("station", "osm:node/123456789"),
-                arrayOf("g", "dr5ru7v"),
+                arrayOf("g", "dr5ru7"),
                 arrayOf("amount", "500"),
                 arrayOf("fuel", "diesel"),
                 arrayOf("expires_at", (now + 3 * 86_400).toString()),
@@ -215,7 +229,7 @@ class OpenFumesRenderTest {
             1577,
             arrayOf(
                 arrayOf("station", "osm:node/123456789"),
-                arrayOf("g", "dr5ru7v"),
+                arrayOf("g", "dr5ru7"),
                 arrayOf("name", "Corner Fuel & Market"),
                 arrayOf("evidence", "sign"),
                 arrayOf("evidence", "link", "https://cornerfuel.example.com/locations"),
@@ -241,7 +255,7 @@ class OpenFumesRenderTest {
             1579,
             arrayOf(
                 arrayOf("charger", "afdc:123456"),
-                arrayOf("g", "dr5ru7v"),
+                arrayOf("g", "dr5ru7"),
                 arrayOf("observed_at", (now - 7_200).toString()),
                 arrayOf("speed", "fast"),
                 arrayOf("cost", "kwh", "0.480"),
@@ -259,7 +273,7 @@ class OpenFumesRenderTest {
             1573,
             arrayOf(
                 arrayOf("station", "osm:way/55555"),
-                arrayOf("g", "dr5ru7v"),
+                arrayOf("g", "dr5ru7"),
                 arrayOf("observed_at", (now - 5 * 3_600).toString()),
                 arrayOf("price", "regular", "2,899"),
                 arrayOf("currency", "USD"),
@@ -268,6 +282,135 @@ class OpenFumesRenderTest {
                 arrayOf("alt", "Fuel prices at Corner Market: Regular \$2.89\u2079"),
             ),
             createdAt = now - 3_600,
+        )
+
+    /** A price too large for a Long (it wraps negative when read naively) and a fuel code no pump uses. */
+    private fun brokenReport() =
+        event(
+            "a1",
+            reporter,
+            1573,
+            arrayOf(
+                arrayOf("station", "osm:node/123456789"),
+                arrayOf("g", "dr5ru7"),
+                arrayOf("observed_at", (now - 3_600).toString()),
+                arrayOf("price", "regular", "10000000000000000"),
+                arrayOf("price", "premium", "3.599"),
+                arrayOf("price", "super-unleaded-ethanol-free-racing-blend-plus-one-hundred-octane", "4.199"),
+                arrayOf("currency", "USD"),
+                arrayOf("unit", "gal"),
+                arrayOf("evidence", "none"),
+            ),
+        )
+
+    private fun pointsAward(
+        seed: String,
+        points: String,
+    ) = event(
+        seed,
+        scorer,
+        1574,
+        arrayOf(
+            arrayOf("p", reporter),
+            arrayOf("e", reportId),
+            arrayOf("station", "osm:node/123456789"),
+            arrayOf("fuel", "regular"),
+            arrayOf("points", points),
+            arrayOf("reason", "price_change"),
+            arrayOf("rules", "v1"),
+        ),
+    )
+
+    /** A move whose `p` says neither `to` nor `from`. */
+    private fun unmarkedKeyMove() =
+        event(
+            "a4",
+            reporter,
+            1578,
+            arrayOf(arrayOf("p", pledger)),
+        )
+
+    /** An end a hundred thousand years out: no pledge lives past 30 days. */
+    private fun absurdPledge() =
+        event(
+            "a5",
+            pledger,
+            1575,
+            arrayOf(
+                arrayOf("station", "osm:node/123456789"),
+                arrayOf("g", "dr5ru7"),
+                arrayOf("amount", "500"),
+                arrayOf("expires_at", "99999999999999"),
+                arrayOf("alt", "500 sats for the next price at Corner Market"),
+            ),
+        )
+
+    private fun claimFor(
+        seed: String,
+        sats: String,
+        createdAt: Long,
+    ) = event(
+        seed,
+        scorer,
+        1576,
+        arrayOf(
+            arrayOf("e", pledgeId, "", "pledge"),
+            arrayOf("e", reportId, "", "report"),
+            arrayOf("p", pledger, "", "pledger"),
+            arrayOf("p", reporter, "", "reporter"),
+            arrayOf("station", "osm:node/123456789"),
+            arrayOf("amount", sats),
+            arrayOf("rules", "v1"),
+        ),
+        createdAt = createdAt,
+    )
+
+    /** The pledger's zap of the claim to the reporter, and the receipt their wallet's server signed (1,000 sats). */
+    private fun payClaim(claimId: String) {
+        val request =
+            event(
+                "a7",
+                pledger,
+                9734,
+                arrayOf(
+                    arrayOf("e", claimId),
+                    arrayOf("p", reporter),
+                    arrayOf("amount", "1000000"),
+                    arrayOf("relays", "wss://relay.openfumes.org"),
+                ),
+                createdAt = now - 3 * 86_400,
+            )
+        consume(request)
+        consume(
+            event(
+                "a8",
+                scorer,
+                9735,
+                arrayOf(
+                    arrayOf("p", reporter),
+                    arrayOf("e", claimId),
+                    arrayOf("bolt11", INVOICE_1000_SATS),
+                    arrayOf("description", request.toJson()),
+                ),
+                createdAt = now - 3 * 86_400,
+            ),
+        )
+    }
+
+    /** Evidence pages: one that hides another host behind `user@`, one with no real host, and a good one. */
+    private fun stationNameWithLinks() =
+        event(
+            "b1",
+            reporter,
+            1577,
+            arrayOf(
+                arrayOf("station", "osm:node/123456789"),
+                arrayOf("g", "dr5ru7"),
+                arrayOf("name", "Corner Fuel & Market"),
+                arrayOf("evidence", "link", "https://cornerfuel.example.com@evil.example.net/locations"),
+                arrayOf("evidence", "link", "https://localhost/locations"),
+                arrayOf("evidence", "link", "https://www.cornerfuel.example.com/locations"),
+            ),
         )
 
     @Test fun priceReportCase() = render("1-price-report", priceReport(), 900)
@@ -287,6 +430,30 @@ class OpenFumesRenderTest {
     @Test fun chargingCase() = render("8-charging", charging(), 700)
 
     @Test fun unreadableReportCase() = render("9-alt-fallback", unreadableReport(), 600)
+
+    @Test fun brokenReportCase() = render("10-broken-price", brokenReport(), 700)
+
+    @Test fun negativePointsCase() = render("11-points-negative", pointsAward("a2", "-5"), 500)
+
+    @Test fun zeroPointsCase() = render("12-points-zero", pointsAward("a3", "0"), 500)
+
+    @Test fun unmarkedKeyMoveCase() = render("13-key-move-unmarked", unmarkedKeyMove(), 300)
+
+    @Test fun absurdExpiryCase() = render("14-pledge-absurd-expiry", absurdPledge(), 600)
+
+    @Test fun paidClaimCase() {
+        val claim = claimFor("a6", "1000", now - 20 * 86_400)
+        val note = consume(claim)
+        payClaim(claim.id)
+        assertTrue(isClaimPaid(note, reporter, 1000), "the receipt did not land on the claim")
+        assertFalse(isClaimPaid(note, reporter, 500), "a receipt for another amount paid the claim")
+        assertFalse(isClaimPaid(note, pledger, 1000), "a receipt to someone else paid the claim")
+        render("15-claim-paid", claim, 500)
+    }
+
+    @Test fun freshClaimCase() = render("16-claim-fresh", claimFor("a9", "500", now - 2 * 86_400), 500)
+
+    @Test fun stationNameLinksCase() = render("17-station-name-links", stationNameWithLinks(), 450)
 
     private fun render(
         name: String,
@@ -361,12 +528,17 @@ class OpenFumesRenderTest {
             pinAlpha: Float,
             modifier: Modifier,
             zoom: Double?,
+            interactive: Boolean,
         ) {
             Box(
                 modifier.fillMaxWidth().aspectRatio(aspectRatio).background(Color(0xFFCFE3C8)),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(pinEmoji ?: "", style = MaterialTheme.typography.headlineSmall)
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(pinEmoji ?: "", style = MaterialTheme.typography.headlineSmall)
+                    // What the real map would do: how close it zooms, and whether it takes a drag.
+                    Text("zoom ${zoom?.toInt()} · ${if (interactive) "pans" else "still"}", style = MaterialTheme.typography.labelSmall, color = Color.DarkGray)
+                }
             }
         }
 
@@ -391,5 +563,9 @@ class OpenFumesRenderTest {
     private companion object {
         const val SETTLE_FRAMES = 12
         const val FRAME_MILLIS = 80L
+
+        /** A checksum-valid mainnet invoice for 10 µBTC (1,000 sats). */
+        const val INVOICE_1000_SATS =
+            "lnbc10u1pjt9u0qsp553q90pj5mafzv20w45eqavned9tgwhl4q99n9s5ppcw24nzw3zeqpp5002kd3ktym67du86kj665fgaev7ka8ys7j5yz5fg686lr5e2gfkshp5dkk27nnuax05az3pk2r6ytxtvwn5j4xzsq9ajprhc7crjkmgvr3qxqyjw5qcqpjrzjqtzxvfsuxe4l92pf97tt4rcgpy2xalkmlwexh899wqxf83l8nwv4xzh0gvqq89qqqqqqqqlgqqqqq0gqvs9qxpqysgqx5mz04wd7kqu5zhhel9enr036hjrp4gga0nz084p2asjl36a0zmrk6mhqa249zsgqref2rlvhffm73u7rxgr47gden6rugup4ksvpzsq2w6s45"
     }
 }

@@ -10029,4 +10029,10 @@
     <string name="openfumes_per_minute">%1$s/分</string>
     <string name="openfumes_per_hour">%1$s/時間</string>
     <string name="openfumes_per_session">%1$s/回</string>
+    <string name="openfumes_fuel_warning">%1$s: %2$s</string>
+    <string name="openfumes_pump_warning_cash">給油機の表示 %1$s、現金での請求額 %2$s</string>
+    <string name="openfumes_price_plus_session">%1$s + %2$s/回</string>
+    <string name="openfumes_pledge_subtitle">%1$s · %2$s</string>
+    <string name="openfumes_points_award">ポイント付与</string>
+    <string name="openfumes_key_move">OpenFumes アカウントの移行</string>
 </resources>

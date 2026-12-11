@@ -3025,4 +3025,14 @@
     <string name="openfumes_per_minute">분당 %1$s</string>
     <string name="openfumes_per_hour">시간당 %1$s</string>
     <string name="openfumes_per_session">회당 %1$s</string>
+    <string name="openfumes_fuel_warning">%1$s: %2$s</string>
+    <string name="openfumes_pump_warning_cash">주유기 표시 %1$s, 현금 청구 %2$s</string>
+    <string name="openfumes_price_plus_session">%1$s + 회당 %2$s</string>
+    <string name="openfumes_pledge_subtitle">%1$s · %2$s</string>
+    <string name="openfumes_points_award">포인트 지급</string>
+    <string name="openfumes_key_move">OpenFumes 계정 이전</string>
+    <string name="invoice_expires_on">%1$s 만료</string>
+    <string name="kc_agent_ext_free">무료</string>
+    <string name="dlist_open_in_osm">OpenStreetMap에서 열기</string>
+    <string name="kind_card_sats">%1$s sats</string>
 </resources>

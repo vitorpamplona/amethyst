@@ -11103,4 +11103,10 @@
     <string name="openfumes_per_minute">%1$s pro Minute</string>
     <string name="openfumes_per_hour">%1$s pro Stunde</string>
     <string name="openfumes_per_session">%1$s pro Ladevorgang</string>
+    <string name="openfumes_fuel_warning">%1$s: %2$s</string>
+    <string name="openfumes_pump_warning_cash">Zapfsäule zeigte %1$s, bar berechnet %2$s</string>
+    <string name="openfumes_price_plus_session">%1$s + %2$s pro Ladevorgang</string>
+    <string name="openfumes_pledge_subtitle">%1$s · %2$s</string>
+    <string name="openfumes_points_award">Punktevergabe</string>
+    <string name="openfumes_key_move">OpenFumes-Kontoumzug</string>
 </resources>

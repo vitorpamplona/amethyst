@@ -10427,4 +10427,10 @@
     <string name="openfumes_per_minute">%1$s percenként</string>
     <string name="openfumes_per_hour">%1$s óránként</string>
     <string name="openfumes_per_session">%1$s alkalmanként</string>
+    <string name="openfumes_fuel_warning">%1$s: %2$s</string>
+    <string name="openfumes_pump_warning_cash">A kút kijelzője %1$s, készpénzben felszámolt %2$s</string>
+    <string name="openfumes_price_plus_session">%1$s + %2$s alkalmanként</string>
+    <string name="openfumes_pledge_subtitle">%1$s · %2$s</string>
+    <string name="openfumes_points_award">Pontjutalom</string>
+    <string name="openfumes_key_move">OpenFumes-fiók áthelyezése</string>
 </resources>

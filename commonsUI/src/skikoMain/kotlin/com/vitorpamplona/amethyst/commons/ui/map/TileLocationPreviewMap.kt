@@ -34,7 +34,9 @@ private const val DEFAULT_ZOOM = 16.0
 /**
  * The desktop's [LocationPreviewMap][com.vitorpamplona.amethyst.commons.ui.note.platform.NotePlatform.LocationPreviewMap]:
  * one pin, centred, in a box of [aspectRatio]. It sits inside scrolling pages (a place, a geocache,
- * a relay group), so the mouse wheel stays with the page, as on Brainstorm's place page.
+ * a relay group), so the mouse wheel stays with the page, as on Brainstorm's place page. With
+ * [interactive] false it doesn't pan or zoom either, so a drag on it (a touch screen's scroll)
+ * moves the feed it sits in.
  */
 @Composable
 fun TileLocationPreviewMap(
@@ -47,6 +49,7 @@ fun TileLocationPreviewMap(
     pinEmoji: String?,
     pinAlpha: Float,
     tileUrl: (zoom: Int, x: Int, y: Int) -> String = ::osmTileUrl,
+    interactive: Boolean = true,
 ) {
     val state = rememberTileMapState(latitude, longitude, (zoom ?: DEFAULT_ZOOM).roundToInt())
     val color = pinColor ?: MaterialTheme.colorScheme.primary
@@ -56,5 +59,6 @@ fun TileLocationPreviewMap(
         markers = markers,
         modifier = modifier.fillMaxWidth().aspectRatio(aspectRatio),
         tileUrl = tileUrl,
+        interactive = interactive,
     )
 }

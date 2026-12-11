@@ -10427,4 +10427,10 @@
     <string name="openfumes_per_minute">%1$s प्रति मिनट</string>
     <string name="openfumes_per_hour">%1$s प्रति घंटा</string>
     <string name="openfumes_per_session">%1$s प्रति सत्र</string>
+    <string name="openfumes_fuel_warning">%1$s: %2$s</string>
+    <string name="openfumes_pump_warning_cash">पंप पर %1$s दिखा, नकद में %2$s लिया गया</string>
+    <string name="openfumes_price_plus_session">%1$s + %2$s प्रति सत्र</string>
+    <string name="openfumes_pledge_subtitle">%1$s · %2$s</string>
+    <string name="openfumes_points_award">अंक पुरस्कार</string>
+    <string name="openfumes_key_move">OpenFumes खाता स्थानांतरण</string>
 </resources>

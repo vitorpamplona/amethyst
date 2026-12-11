@@ -3330,4 +3330,14 @@
     <string name="openfumes_per_minute">%1$s за хвилину</string>
     <string name="openfumes_per_hour">%1$s за годину</string>
     <string name="openfumes_per_session">%1$s за сеанс</string>
+    <string name="openfumes_fuel_warning">%1$s: %2$s</string>
+    <string name="openfumes_pump_warning_cash">Колонка показувала %1$s, списано %2$s готівкою</string>
+    <string name="openfumes_price_plus_session">%1$s + %2$s за сеанс</string>
+    <string name="openfumes_pledge_subtitle">%1$s · %2$s</string>
+    <string name="openfumes_points_award">Нарахування балів</string>
+    <string name="openfumes_key_move">Перенесення акаунта OpenFumes</string>
+    <string name="invoice_expires_on">Спливає %1$s</string>
+    <string name="kc_agent_ext_free">Безкоштовно</string>
+    <string name="dlist_open_in_osm">Відкрити в OpenStreetMap</string>
+    <string name="kind_card_sats">%1$s sats</string>
 </resources>

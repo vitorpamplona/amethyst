@@ -3188,4 +3188,14 @@
     <string name="openfumes_per_minute">நிமிடத்துக்கு %1$s</string>
     <string name="openfumes_per_hour">மணிநேரத்துக்கு %1$s</string>
     <string name="openfumes_per_session">ஒரு அமர்வுக்கு %1$s</string>
+    <string name="openfumes_fuel_warning">%1$s: %2$s</string>
+    <string name="openfumes_pump_warning_cash">பம்ப் %1$s காட்டியது, ரொக்கமாக %2$s வசூலிக்கப்பட்டது</string>
+    <string name="openfumes_price_plus_session">%1$s + ஒரு அமர்வுக்கு %2$s</string>
+    <string name="openfumes_pledge_subtitle">%1$s · %2$s</string>
+    <string name="openfumes_points_award">புள்ளி வழங்கல்</string>
+    <string name="openfumes_key_move">OpenFumes கணக்கு மாற்றம்</string>
+    <string name="invoice_expires_on">%1$s காலாவதியாகும்</string>
+    <string name="kc_agent_ext_free">இலவசம்</string>
+    <string name="dlist_open_in_osm">OpenStreetMap-இல் திற</string>
+    <string name="kind_card_sats">%1$s sats</string>
 </resources>

@@ -3053,4 +3053,14 @@
     <string name="openfumes_per_minute">%1$s ανά λεπτό</string>
     <string name="openfumes_per_hour">%1$s ανά ώρα</string>
     <string name="openfumes_per_session">%1$s ανά φόρτιση</string>
+    <string name="openfumes_fuel_warning">%1$s: %2$s</string>
+    <string name="openfumes_pump_warning_cash">Η αντλία έδειχνε %1$s, χρεώθηκε %2$s σε μετρητά</string>
+    <string name="openfumes_price_plus_session">%1$s + %2$s ανά φόρτιση</string>
+    <string name="openfumes_pledge_subtitle">%1$s · %2$s</string>
+    <string name="openfumes_points_award">Απονομή πόντων</string>
+    <string name="openfumes_key_move">Μεταφορά λογαριασμού OpenFumes</string>
+    <string name="invoice_expires_on">Λήγει %1$s</string>
+    <string name="kc_agent_ext_free">Δωρεάν</string>
+    <string name="dlist_open_in_osm">Άνοιγμα στο OpenStreetMap</string>
+    <string name="kind_card_sats">%1$s sats</string>
 </resources>

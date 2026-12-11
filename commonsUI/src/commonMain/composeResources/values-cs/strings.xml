@@ -11904,4 +11904,10 @@
     <string name="openfumes_per_minute">%1$s za minutu</string>
     <string name="openfumes_per_hour">%1$s za hodinu</string>
     <string name="openfumes_per_session">%1$s za nabíjení</string>
+    <string name="openfumes_fuel_warning">%1$s: %2$s</string>
+    <string name="openfumes_pump_warning_cash">Stojan ukazoval %1$s, v hotovosti účtováno %2$s</string>
+    <string name="openfumes_price_plus_session">%1$s + %2$s za nabíjení</string>
+    <string name="openfumes_pledge_subtitle">%1$s · %2$s</string>
+    <string name="openfumes_points_award">Udělení bodů</string>
+    <string name="openfumes_key_move">Přesun účtu OpenFumes</string>
 </resources>

@@ -254,6 +254,7 @@ object AndroidNotePlatform : NotePlatform {
         pinAlpha: Float,
         modifier: Modifier,
         zoom: Double?,
+        interactive: Boolean,
     ) = AppLocationPreviewMap(
         latitude = latitude,
         longitude = longitude,
@@ -263,6 +264,7 @@ object AndroidNotePlatform : NotePlatform {
         pinColor = pinColor,
         pinEmoji = pinEmoji,
         pinAlpha = pinAlpha,
+        interactive = interactive,
     )
 
     @Composable

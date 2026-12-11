@@ -3188,4 +3188,14 @@
     <string name="openfumes_per_minute">%1$s برای هر دقیقه</string>
     <string name="openfumes_per_hour">%1$s برای هر ساعت</string>
     <string name="openfumes_per_session">%1$s برای هر جلسه</string>
+    <string name="openfumes_fuel_warning">%1$s: %2$s</string>
+    <string name="openfumes_pump_warning_cash">پمپ %1$s نشان داد، %2$s نقدی دریافت شد</string>
+    <string name="openfumes_price_plus_session">%1$s + %2$s برای هر جلسه</string>
+    <string name="openfumes_pledge_subtitle">%1$s · %2$s</string>
+    <string name="openfumes_points_award">اعطای امتیاز</string>
+    <string name="openfumes_key_move">انتقال حساب OpenFumes</string>
+    <string name="invoice_expires_on">انقضا %1$s</string>
+    <string name="kc_agent_ext_free">رایگان</string>
+    <string name="dlist_open_in_osm">باز کردن در OpenStreetMap</string>
+    <string name="kind_card_sats">%1$s sats</string>
 </resources>

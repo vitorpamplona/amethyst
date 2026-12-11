@@ -3092,4 +3092,14 @@
     <string name="openfumes_per_minute">%1$s kwa dakika</string>
     <string name="openfumes_per_hour">%1$s kwa saa</string>
     <string name="openfumes_per_session">%1$s kwa kipindi</string>
+    <string name="openfumes_fuel_warning">%1$s: %2$s</string>
+    <string name="openfumes_pump_warning_cash">Pampu ilionyesha %1$s, ilitozwa %2$s taslimu</string>
+    <string name="openfumes_price_plus_session">%1$s + %2$s kwa kipindi</string>
+    <string name="openfumes_pledge_subtitle">%1$s · %2$s</string>
+    <string name="openfumes_points_award">Tuzo ya pointi</string>
+    <string name="openfumes_key_move">Uhamisho wa akaunti ya OpenFumes</string>
+    <string name="invoice_expires_on">Inaisha %1$s</string>
+    <string name="kc_agent_ext_free">Bure</string>
+    <string name="dlist_open_in_osm">Fungua kwenye OpenStreetMap</string>
+    <string name="kind_card_sats">%1$s sats</string>
 </resources>

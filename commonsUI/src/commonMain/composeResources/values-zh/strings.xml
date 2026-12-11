@@ -10066,4 +10066,10 @@
     <string name="openfumes_per_minute">每分钟 %1$s</string>
     <string name="openfumes_per_hour">每小时 %1$s</string>
     <string name="openfumes_per_session">每次 %1$s</string>
+    <string name="openfumes_fuel_warning">%1$s：%2$s</string>
+    <string name="openfumes_pump_warning_cash">加油机显示 %1$s，现金实收 %2$s</string>
+    <string name="openfumes_price_plus_session">%1$s + 每次 %2$s</string>
+    <string name="openfumes_pledge_subtitle">%1$s · %2$s</string>
+    <string name="openfumes_points_award">积分奖励</string>
+    <string name="openfumes_key_move">OpenFumes 账户迁移</string>
 </resources>

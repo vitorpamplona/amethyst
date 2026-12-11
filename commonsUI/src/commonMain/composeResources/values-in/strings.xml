@@ -3117,4 +3117,14 @@
     <string name="openfumes_per_minute">%1$s per menit</string>
     <string name="openfumes_per_hour">%1$s per jam</string>
     <string name="openfumes_per_session">%1$s per sesi</string>
+    <string name="openfumes_fuel_warning">%1$s: %2$s</string>
+    <string name="openfumes_pump_warning_cash">Pompa menampilkan %1$s, ditagih tunai %2$s</string>
+    <string name="openfumes_price_plus_session">%1$s + %2$s per sesi</string>
+    <string name="openfumes_pledge_subtitle">%1$s · %2$s</string>
+    <string name="openfumes_points_award">Pemberian poin</string>
+    <string name="openfumes_key_move">Pemindahan akun OpenFumes</string>
+    <string name="invoice_expires_on">Kedaluwarsa %1$s</string>
+    <string name="kc_agent_ext_free">Gratis</string>
+    <string name="dlist_open_in_osm">Buka di OpenStreetMap</string>
+    <string name="kind_card_sats">%1$s sats</string>
 </resources>

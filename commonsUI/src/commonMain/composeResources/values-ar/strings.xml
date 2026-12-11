@@ -3372,4 +3372,14 @@
     <string name="openfumes_per_minute">%1$s لكل دقيقة</string>
     <string name="openfumes_per_hour">%1$s لكل ساعة</string>
     <string name="openfumes_per_session">%1$s لكل جلسة</string>
+    <string name="openfumes_fuel_warning">%1$s: %2$s</string>
+    <string name="openfumes_pump_warning_cash">أظهرت المضخة %1$s، وتم تحصيل %2$s نقدًا</string>
+    <string name="openfumes_price_plus_session">%1$s + %2$s لكل جلسة</string>
+    <string name="openfumes_pledge_subtitle">%1$s · %2$s</string>
+    <string name="openfumes_points_award">منح نقاط</string>
+    <string name="openfumes_key_move">نقل حساب OpenFumes</string>
+    <string name="invoice_expires_on">تنتهي %1$s</string>
+    <string name="kc_agent_ext_free">مجاني</string>
+    <string name="dlist_open_in_osm">فتح في OpenStreetMap</string>
+    <string name="kind_card_sats">%1$s sats</string>
 </resources>

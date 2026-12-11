@@ -3188,4 +3188,14 @@
     <string name="openfumes_per_minute">%1$s po minuto</string>
     <string name="openfumes_per_hour">%1$s po horo</string>
     <string name="openfumes_per_session">%1$s po seanco</string>
+    <string name="openfumes_fuel_warning">%1$s: %2$s</string>
+    <string name="openfumes_pump_warning_cash">La pumpilo montris %1$s, fakturita %2$s kontante</string>
+    <string name="openfumes_price_plus_session">%1$s + %2$s po seanco</string>
+    <string name="openfumes_pledge_subtitle">%1$s · %2$s</string>
+    <string name="openfumes_points_award">Poentopremio</string>
+    <string name="openfumes_key_move">Movo de OpenFumes-konto</string>
+    <string name="invoice_expires_on">Eksvalidiĝas %1$s</string>
+    <string name="kc_agent_ext_free">Senpaga</string>
+    <string name="dlist_open_in_osm">Malfermi en OpenStreetMap</string>
+    <string name="kind_card_sats">%1$s sats</string>
 </resources>

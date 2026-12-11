@@ -147,9 +147,11 @@ fun useAppUserAgentForMapTiles() {
  * osmdroid's default pin is used. [pinAlpha] fades the marker to signal
  * freshness (e.g. an event close to its effective expiry).
  *
- * Pan/zoom stay enabled, but a touch listener asks the parent to stop
- * intercepting gestures while the finger is on the map, so dragging the map
- * pans it instead of scrolling the surrounding feed.
+ * When [interactive], pan/zoom stay enabled, and a touch listener asks the
+ * parent to stop intercepting gestures while the finger is on the map, so
+ * dragging the map pans it instead of scrolling the surrounding feed. When not,
+ * the map is a still picture: it swallows its own touches without asking the
+ * parent for them, so a drag that starts on it scrolls the feed.
  */
 @Composable
 fun LocationPreviewMap(
@@ -161,6 +163,7 @@ fun LocationPreviewMap(
     pinColor: Color? = null,
     pinEmoji: String? = null,
     pinAlpha: Float = 1f,
+    interactive: Boolean = true,
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -178,21 +181,27 @@ fun LocationPreviewMap(
         }
 
     val mapView =
-        remember(context) {
+        remember(context, interactive) {
             // Before the MapView is created, so its tile requests carry it.
             useAppUserAgentForMapTiles()
 
             MapView(context).apply {
                 setTileSource(TileSourceFactory.MAPNIK)
-                setMultiTouchControls(true)
+                setMultiTouchControls(interactive)
                 zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
-                setOnTouchListener { view, event ->
-                    when (event.action) {
-                        MotionEvent.ACTION_DOWN -> view.parent?.requestDisallowInterceptTouchEvent(true)
-                        MotionEvent.ACTION_UP -> view.parent?.requestDisallowInterceptTouchEvent(false)
+                if (interactive) {
+                    setOnTouchListener { view, event ->
+                        when (event.action) {
+                            MotionEvent.ACTION_DOWN -> view.parent?.requestDisallowInterceptTouchEvent(true)
+                            MotionEvent.ACTION_UP -> view.parent?.requestDisallowInterceptTouchEvent(false)
+                        }
+                        // Returning false lets the MapView still handle the pan/zoom.
+                        false
                     }
-                    // Returning false lets the MapView still handle the pan/zoom.
-                    false
+                } else {
+                    // Handled here, so MapView never pans or zooms; the parent is never asked to
+                    // stop intercepting, so the feed still takes the drag and scrolls.
+                    setOnTouchListener { _, _ -> true }
                 }
             }
         }

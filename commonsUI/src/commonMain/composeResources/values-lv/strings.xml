@@ -3174,4 +3174,14 @@
     <string name="openfumes_per_minute">%1$s minūtē</string>
     <string name="openfumes_per_hour">%1$s stundā</string>
     <string name="openfumes_per_session">%1$s par sesiju</string>
+    <string name="openfumes_fuel_warning">%1$s: %2$s</string>
+    <string name="openfumes_pump_warning_cash">Sūknis rādīja %1$s, skaidrā naudā iekasēts %2$s</string>
+    <string name="openfumes_price_plus_session">%1$s + %2$s par sesiju</string>
+    <string name="openfumes_pledge_subtitle">%1$s · %2$s</string>
+    <string name="openfumes_points_award">Punktu piešķiršana</string>
+    <string name="openfumes_key_move">OpenFumes konta pārcelšana</string>
+    <string name="invoice_expires_on">Beidzas %1$s</string>
+    <string name="kc_agent_ext_free">Bezmaksas</string>
+    <string name="dlist_open_in_osm">Atvērt OpenStreetMap</string>
+    <string name="kind_card_sats">%1$s sats</string>
 </resources>

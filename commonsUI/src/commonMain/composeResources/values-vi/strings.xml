@@ -3012,4 +3012,14 @@
     <string name="openfumes_per_minute">%1$s mỗi phút</string>
     <string name="openfumes_per_hour">%1$s mỗi giờ</string>
     <string name="openfumes_per_session">%1$s mỗi phiên</string>
+    <string name="openfumes_fuel_warning">%1$s: %2$s</string>
+    <string name="openfumes_pump_warning_cash">Trụ bơm hiển thị %1$s, tính phí tiền mặt %2$s</string>
+    <string name="openfumes_price_plus_session">%1$s + %2$s mỗi phiên</string>
+    <string name="openfumes_pledge_subtitle">%1$s · %2$s</string>
+    <string name="openfumes_points_award">Trao điểm</string>
+    <string name="openfumes_key_move">Chuyển tài khoản OpenFumes</string>
+    <string name="invoice_expires_on">Hết hạn %1$s</string>
+    <string name="kc_agent_ext_free">Miễn phí</string>
+    <string name="dlist_open_in_osm">Mở trong OpenStreetMap</string>
+    <string name="kind_card_sats">%1$s sats</string>
 </resources>

@@ -3062,4 +3062,14 @@
     <string name="openfumes_per_minute">%1$s al minuto</string>
     <string name="openfumes_per_hour">%1$s all'ora</string>
     <string name="openfumes_per_session">%1$s a sessione</string>
+    <string name="openfumes_fuel_warning">%1$s: %2$s</string>
+    <string name="openfumes_pump_warning_cash">La pompa mostrava %1$s, addebitato %2$s in contanti</string>
+    <string name="openfumes_price_plus_session">%1$s + %2$s a sessione</string>
+    <string name="openfumes_pledge_subtitle">%1$s · %2$s</string>
+    <string name="openfumes_points_award">Assegnazione di punti</string>
+    <string name="openfumes_key_move">Trasferimento di un account OpenFumes</string>
+    <string name="invoice_expires_on">Scade %1$s</string>
+    <string name="kc_agent_ext_free">Gratis</string>
+    <string name="dlist_open_in_osm">Apri in OpenStreetMap</string>
+    <string name="kind_card_sats">%1$s sats</string>
 </resources>
