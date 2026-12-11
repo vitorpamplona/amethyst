@@ -3344,4 +3344,5 @@
     <string name="nsite_event_failure_timeout">انتهت مهلة طلب حدث بيان nSite.</string>
     <string name="nsite_event_failure_wrong_event">الحدث الذي تم جلبه لا يطابق بيان nSite الجذر أو المسمّى المطلوب.</string>
     <string name="nsite_event_failure_invalid_site">فشل حدث البيان في التحقق من التوقيع أو من محتوى nSite.</string>
+    <string name="namecoin_settings_explanation_electrumx">تُحلّ أسماء Namecoin (.bit و d/ و id/) بالاستعلام عن سلسلة كتل Namecoin عبر خوادم ElectrumX (عميل خفيف).</string>
 </resources>

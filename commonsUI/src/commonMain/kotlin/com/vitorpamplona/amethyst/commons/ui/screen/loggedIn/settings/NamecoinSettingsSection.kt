@@ -124,6 +124,7 @@ import com.vitorpamplona.amethyst.commons.resources.namecoin_server_address_requ
 import com.vitorpamplona.amethyst.commons.resources.namecoin_server_input_hint
 import com.vitorpamplona.amethyst.commons.resources.namecoin_server_invalid_format
 import com.vitorpamplona.amethyst.commons.resources.namecoin_settings_explanation
+import com.vitorpamplona.amethyst.commons.resources.namecoin_settings_explanation_electrumx
 import com.vitorpamplona.amethyst.commons.resources.namecoin_test_connection
 import com.vitorpamplona.amethyst.commons.resources.namecoin_test_results
 import com.vitorpamplona.amethyst.commons.resources.namecoin_test_success
@@ -175,8 +176,11 @@ fun NamecoinSettingsSection(
     onTestCoreRpc: suspend (NamecoinCoreRpcConfig) -> RpcProbeResult = { _ ->
         RpcProbeResult(success = false, elapsedMs = 0, error = "not wired")
     },
+    coreRpcAvailable: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
+    // Without a Core RPC client (iOS) every lookup runs on ElectrumX, whatever was saved.
+    val settings = if (coreRpcAvailable) settings else settings.copy(backend = NamecoinBackend.ELECTRUMX)
     Column(modifier = modifier.padding(16.dp)) {
         // ── Section header ─────────────────────────────────────────
         SectionHeader(enabled = settings.enabled, onToggle = onToggleEnabled)
@@ -191,19 +195,27 @@ fun NamecoinSettingsSection(
 
                 // ── Explanation ─────────────────────────────────────
                 Text(
-                    stringRes(Res.string.namecoin_settings_explanation),
+                    stringRes(
+                        if (coreRpcAvailable) {
+                            Res.string.namecoin_settings_explanation
+                        } else {
+                            Res.string.namecoin_settings_explanation_electrumx
+                        },
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
 
                 Spacer(Modifier.height(16.dp))
 
-                BackendSelector(
-                    selected = settings.backend,
-                    onSelect = onSetBackend,
-                )
+                if (coreRpcAvailable) {
+                    BackendSelector(
+                        selected = settings.backend,
+                        onSelect = onSetBackend,
+                    )
 
-                Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(12.dp))
+                }
 
                 AnimatedVisibility(
                     visible = settings.backend == NamecoinBackend.NAMECOIN_CORE_RPC,

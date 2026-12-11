@@ -3149,4 +3149,5 @@
     <string name="nsite_event_failure_timeout">nSite manifesta notikuma pieprasījumam beidzās laiks.</string>
     <string name="nsite_event_failure_wrong_event">Iegūtais notikums neatbilst pieprasītajam saknes vai nosauktajam nSite manifestam.</string>
     <string name="nsite_event_failure_invalid_site">Manifesta notikums neizturēja paraksta vai nSite satura pārbaudi.</string>
+    <string name="namecoin_settings_explanation_electrumx">Namecoin vārdi (.bit, d/, id/) tiek atrisināti, vaicājot Namecoin blokķēdi caur ElectrumX (vieglā klienta) serveriem.</string>
 </resources>

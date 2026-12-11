@@ -11199,4 +11199,5 @@
     <string name="nsite_event_failure_timeout">Zahteva za dogodek manifesta nSite je potekla.</string>
     <string name="nsite_event_failure_wrong_event">Pridobljeni dogodek se ne ujema z zahtevanim izhodiščnim ali poimenovanim manifestom nSite.</string>
     <string name="nsite_event_failure_invalid_site">Dogodek manifesta ni prestal preverjanja podpisa ali vsebine nSite.</string>
+    <string name="namecoin_settings_explanation_electrumx">Imena Namecoin (.bit, d/, id/) se razrešijo s poizvedbo po verigi blokov Namecoin prek strežnikov ElectrumX (lahki odjemalec).</string>
 </resources>

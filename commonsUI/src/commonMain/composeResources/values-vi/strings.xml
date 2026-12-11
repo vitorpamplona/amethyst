@@ -2988,4 +2988,5 @@
     <string name="nsite_event_failure_timeout">Yêu cầu sự kiện manifest nSite đã hết thời gian chờ.</string>
     <string name="nsite_event_failure_wrong_event">Sự kiện lấy được không khớp với manifest nSite gốc hoặc có tên được yêu cầu.</string>
     <string name="nsite_event_failure_invalid_site">Sự kiện manifest không vượt qua kiểm tra chữ ký hoặc nội dung nSite.</string>
+    <string name="namecoin_settings_explanation_electrumx">Tên Namecoin (.bit, d/, id/) được phân giải bằng cách truy vấn blockchain Namecoin qua các máy chủ ElectrumX (máy khách nhẹ).</string>
 </resources>

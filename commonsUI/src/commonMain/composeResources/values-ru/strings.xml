@@ -11199,4 +11199,5 @@
     <string name="nsite_event_failure_timeout">Истекло время ожидания запроса события манифеста nSite.</string>
     <string name="nsite_event_failure_wrong_event">Полученное событие не соответствует запрошенному корневому или именованному манифесту nSite.</string>
     <string name="nsite_event_failure_invalid_site">Событие манифеста не прошло проверку подписи или содержимого nSite.</string>
+    <string name="namecoin_settings_explanation_electrumx">Имена Namecoin (.bit, d/, id/) разрешаются запросами к блокчейну Namecoin через серверы ElectrumX (лёгкий клиент).</string>
 </resources>

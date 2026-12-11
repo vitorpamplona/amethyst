@@ -9142,6 +9142,7 @@
     <string name="chess_result_black_wins">Black wins</string>
     <string name="chess_resign">Resign</string>
     <string name="namecoin_settings_explanation">Namecoin names (.bit, d/, id/) are resolved by querying the Namecoin blockchain. Choose ElectrumX (light-client) or Namecoin Core RPC (your own full node) below.</string>
+    <string name="namecoin_settings_explanation_electrumx">Namecoin names (.bit, d/, id/) are resolved by querying the Namecoin blockchain through ElectrumX (light-client) servers.</string>
     <string name="namecoin_testing_next_server">Testing next server…</string>
     <string name="namecoin_resolution_title">Namecoin Resolution</string>
     <string name="namecoin_resolution_subtitle">Blockchain identity lookups (.bit)</string>

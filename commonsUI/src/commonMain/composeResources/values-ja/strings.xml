@@ -10006,4 +10006,5 @@
     <string name="nsite_event_failure_timeout">nSiteマニフェストイベントのリクエストがタイムアウトしました。</string>
     <string name="nsite_event_failure_wrong_event">取得したイベントは、リクエストされたルートまたは名前付きのnSiteマニフェストと一致しません。</string>
     <string name="nsite_event_failure_invalid_site">マニフェストイベントが署名またはnSiteコンテンツの検証に失敗しました。</string>
+    <string name="namecoin_settings_explanation_electrumx">Namecoin の名前 (.bit、d/、id/) は、ElectrumX（ライトクライアント）サーバーを介して Namecoin ブロックチェーンに問い合わせて解決されます。</string>
 </resources>

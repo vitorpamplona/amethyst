@@ -111,6 +111,7 @@ fun NamecoinSettingsScreen(
                     scope.launch { namecoinPrefs.setFallbackToDefaultElectrumx(enabled) }
                 },
                 onTestCoreRpc = { cfg -> clients.probeCoreRpc(cfg) },
+                coreRpcAvailable = clients.supportsCoreRpc,
             )
         }
     }

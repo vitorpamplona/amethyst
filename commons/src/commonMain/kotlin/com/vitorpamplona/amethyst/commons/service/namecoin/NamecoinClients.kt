@@ -40,6 +40,9 @@ interface NamecoinClients {
 
     fun setCoreRpcConfig(config: NamecoinCoreRpcConfig)
 
+    /** False where no Namecoin Core RPC client exists, so the screen offers ElectrumX only. */
+    val supportsCoreRpc: Boolean get() = true
+
     /** No clients: every test reports that nothing is available. */
     object None : NamecoinClients {
         override suspend fun testElectrumxServer(server: ElectrumxServer): ServerTestResult = ServerTestResult(server = server, success = false, responseTimeMs = 0, error = "Namecoin is not available on this platform")

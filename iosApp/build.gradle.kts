@@ -356,6 +356,7 @@ kotlin {
         getByName("iosSimulatorArm64Test") {
             dependencies {
                 implementation(libs.kotlin.test)
+                implementation(libs.kotlinx.coroutines.test)
             }
         }
     }

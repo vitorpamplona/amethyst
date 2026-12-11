@@ -10043,4 +10043,5 @@
     <string name="nsite_event_failure_timeout">nSite 清单事件请求超时。</string>
     <string name="nsite_event_failure_wrong_event">获取到的事件与所请求的根站点或命名 nSite 清单不匹配。</string>
     <string name="nsite_event_failure_invalid_site">清单事件未通过签名或 nSite 内容验证。</string>
+    <string name="namecoin_settings_explanation_electrumx">Namecoin 名称（.bit、d/、id/）通过 ElectrumX（轻客户端）服务器查询 Namecoin 区块链来解析。</string>
 </resources>

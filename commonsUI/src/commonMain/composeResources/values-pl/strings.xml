@@ -11199,4 +11199,5 @@
     <string name="nsite_event_failure_timeout">Upłynął limit czasu żądania zdarzenia manifestu nSite.</string>
     <string name="nsite_event_failure_wrong_event">Pobrane zdarzenie nie pasuje do żądanego głównego lub nazwanego manifestu nSite.</string>
     <string name="nsite_event_failure_invalid_site">Zdarzenie manifestu nie przeszło weryfikacji podpisu lub treści nSite.</string>
+    <string name="namecoin_settings_explanation_electrumx">Nazwy Namecoin (.bit, d/, id/) są rozwiązywane przez odpytywanie blockchainu Namecoin za pośrednictwem serwerów ElectrumX (lekki klient).</string>
 </resources>
