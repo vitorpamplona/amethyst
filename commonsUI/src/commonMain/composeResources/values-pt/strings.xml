@@ -11528,4 +11528,20 @@
     <string name="nsite_event_failure_wrong_event">O evento obtido não corresponde ao manifesto do nSite raiz ou nomeado solicitado.</string>
     <string name="nsite_event_failure_invalid_site">O evento de manifesto falhou na validação da assinatura ou do conteúdo do nSite.</string>
     <string name="namecoin_settings_explanation_electrumx">Nomes Namecoin (.bit, d/, id/) são resolvidos consultando o blockchain da Namecoin por meio de servidores ElectrumX (cliente leve).</string>
+    <string name="search_help_title">Ajuda da pesquisa</string>
+    <string name="search_help_tips">Dicas de pesquisa</string>
+    <string name="search_help_intro">Pesquise pessoas e notas. Combine palavras e filtros para refinar a pesquisa de notas.</string>
+    <string name="search_help_words_title">Palavras e frases</string>
+    <string name="search_help_words_description">Aspas preservam uma frase. OR funciona entre palavras simples; -word remove os resultados correspondentes.</string>
+    <string name="search_help_filters_title">Filtros de notas</string>
+    <string name="search_help_from_description">Encontre notas de um autor que também contenham um texto. Use um npub, nprofile ou chave hex de 64 caracteres. Nomes NIP-05 e Namecoin são resolvidos automaticamente, ou escolha uma pessoa nas sugestões.</string>
+    <string name="search_help_to_description">Encontre notas que mencionam uma pessoa ou citam um evento. to:nevent1… também funciona.</string>
+    <string name="search_help_kind_description">Digite kind: para ver todos os apelidos de conteúdo suportados, ou insira um número de tipo.</string>
+    <string name="search_help_dates_description">As datas aceitam YYYY, YYYY-MM ou YYYY-MM-DD. O valor de until inclui o dia, mês ou ano selecionado.</string>
+    <string name="search_help_tags_description">Filtre por hashtag, rótulo NIP-32 ou ID de grupo de relé NIP-29.</string>
+    <string name="search_help_network_description">Extensões de idioma e domínio do NIP-50 para relés que as suportam.</string>
+    <string name="search_help_scopes_description">Encontre comentários sobre sites, livros, geohashes, obras ISAN/DOI ou podcasts.</string>
+    <string name="search_help_direct_title">Busca direta</string>
+    <string name="search_help_direct_description">Cole um identificador público completo, opcionalmente com o prefixo nostr:. Um ID hex de 64 caracteres, um endereço NIP-05 completo (alice@example.com) ou um nome Namecoin (name.bit, user@name.bit, d/name, id/name) também funcionam.</string>
+    <string name="search_help_relays_note">Filtros estruturados mudam os resultados para Notas. Os resultados dos relés e o suporte a extensões de idioma/domínio dependem dos seus relés de pesquisa.</string>
 </resources>

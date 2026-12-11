@@ -3069,4 +3069,20 @@
     <string name="nsite_event_failure_wrong_event">Haettu tapahtuma ei vastaa pyydettyä juuri- tai nimettyä nSite-manifestia.</string>
     <string name="nsite_event_failure_invalid_site">Manifestitapahtuma ei läpäissyt allekirjoituksen tai nSite-sisällön tarkistusta.</string>
     <string name="namecoin_settings_explanation_electrumx">Namecoin-nimet (.bit, d/, id/) selvitetään kyselemällä Namecoin-lohkoketjua ElectrumX-palvelimien (kevytasiakas) kautta.</string>
+    <string name="search_help_title">Hakuohje</string>
+    <string name="search_help_tips">Hakuvinkit</string>
+    <string name="search_help_intro">Hae ihmisiä ja muistiinpanoja. Yhdistä sanoja ja suodattimia rajataksesi muistiinpanohakuja.</string>
+    <string name="search_help_words_title">Sanat ja fraasit</string>
+    <string name="search_help_words_description">Lainausmerkit säilyttävät fraasin. OR toimii tavallisten sanojen välillä; -word poistaa vastaavat tulokset.</string>
+    <string name="search_help_filters_title">Muistiinpanosuodattimet</string>
+    <string name="search_help_from_description">Etsi tekijän muistiinpanoja, jotka sisältävät myös tekstiä. Käytä npubia, nprofilea tai 64-merkkistä hex-avainta. NIP-05- ja Namecoin-nimet ratkaistaan automaattisesti, tai valitse henkilö ehdotuksista.</string>
+    <string name="search_help_to_description">Etsi muistiinpanoja, jotka mainitsevat henkilön tai lainaavat tapahtumaa. Myös to:nevent1… toimii.</string>
+    <string name="search_help_kind_description">Kirjoita kind: selataksesi kaikkia tuettuja sisältöaliaksia, tai anna kind-numero.</string>
+    <string name="search_help_dates_description">Päivämäärät hyväksyvät muodot YYYY, YYYY-MM tai YYYY-MM-DD. Arvo until sisältää valitun päivän, kuukauden tai vuoden.</string>
+    <string name="search_help_tags_description">Suodata aihetunnisteen, NIP-32-merkinnän tai NIP-29-relayryhmän ID:n mukaan.</string>
+    <string name="search_help_network_description">NIP-50:n kieli- ja verkkotunnuslaajennukset relayille, jotka tukevat niitä.</string>
+    <string name="search_help_scopes_description">Etsi kommentteja, jotka liittyvät verkkosivustoihin, kirjoihin, geohasheihin, ISAN/DOI-teoksiin tai podcasteihin.</string>
+    <string name="search_help_direct_title">Suora haku</string>
+    <string name="search_help_direct_description">Liitä yksi täydellinen julkinen tunniste, halutessasi nostr:-etuliitteellä. Myös 64-merkkinen hex-ID, täydellinen NIP-05-osoite (alice@example.com) tai Namecoin-nimi (name.bit, user@name.bit, d/name, id/name) toimii.</string>
+    <string name="search_help_relays_note">Rakenteiset suodattimet vaihtavat tulokset Muistiinpanot-välilehdelle. Relaytulokset ja kieli-/verkkotunnuslaajennusten tuki riippuvat hakurelayistasi.</string>
 </resources>

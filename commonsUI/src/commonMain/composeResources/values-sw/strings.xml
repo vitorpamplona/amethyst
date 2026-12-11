@@ -3069,4 +3069,20 @@
     <string name="nsite_event_failure_wrong_event">Tukio lililopatikana halilingani na manifesti ya nSite kuu au yenye jina uliloomba.</string>
     <string name="nsite_event_failure_invalid_site">Tukio la manifesti limeshindwa uthibitishaji wa sahihi au wa maudhui ya nSite.</string>
     <string name="namecoin_settings_explanation_electrumx">Majina ya Namecoin (.bit, d/, id/) hutatuliwa kwa kuuliza blockchain ya Namecoin kupitia seva za ElectrumX (mteja mwepesi).</string>
+    <string name="search_help_title">Msaada wa utafutaji</string>
+    <string name="search_help_tips">Vidokezo vya utafutaji</string>
+    <string name="search_help_intro">Tafuta watu na madokezo. Changanya maneno na vichujio ili kupunguza utafutaji wa madokezo.</string>
+    <string name="search_help_words_title">Maneno na vifungu</string>
+    <string name="search_help_words_description">Alama za nukuu huhifadhi kifungu kizima. OR hufanya kazi kati ya maneno ya kawaida; -word huondoa matokeo yanayolingana.</string>
+    <string name="search_help_filters_title">Vichujio vya madokezo</string>
+    <string name="search_help_from_description">Tafuta madokezo ya mwandishi ambayo pia yana maandishi. Tumia npub, nprofile au ufunguo wa hex wenye herufi 64. Majina ya NIP-05 na Namecoin hutambuliwa kiotomatiki, au chagua mtu kutoka kwenye mapendekezo.</string>
+    <string name="search_help_to_description">Tafuta madokezo yanayomtaja mtu au kunukuu tukio. to:nevent1… pia hufanya kazi.</string>
+    <string name="search_help_kind_description">Andika kind: ili kuvinjari majina mbadala yote ya maudhui yanayotumika, au weka nambari ya aina.</string>
+    <string name="search_help_dates_description">Tarehe hukubali YYYY, YYYY-MM au YYYY-MM-DD. Thamani ya until inajumuisha siku, mwezi au mwaka uliochaguliwa.</string>
+    <string name="search_help_tags_description">Chuja kwa lebo ya hashi, lebo ya NIP-32 au kitambulisho cha kikundi cha relay cha NIP-29.</string>
+    <string name="search_help_network_description">Viendelezi vya lugha na kikoa vya NIP-50 kwa relay zinazoviunga mkono.</string>
+    <string name="search_help_scopes_description">Tafuta maoni yanayohusu tovuti, vitabu, geohash, kazi za ISAN/DOI au podikasti.</string>
+    <string name="search_help_direct_title">Utafutaji wa moja kwa moja</string>
+    <string name="search_help_direct_description">Bandika kitambulisho kimoja kamili cha umma, ukipenda kikiwa na kiambishi nostr:. Kitambulisho cha hex chenye herufi 64, anwani kamili ya NIP-05 (alice@example.com) au jina la Namecoin (name.bit, user@name.bit, d/name, id/name) pia hufanya kazi.</string>
+    <string name="search_help_relays_note">Vichujio vilivyopangwa hubadilisha matokeo kwenda Kumbuka. Matokeo ya relay na usaidizi wa viendelezi vya lugha/kikoa hutegemea relay zako za utafutaji.</string>
 </resources>

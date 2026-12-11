@@ -10404,4 +10404,20 @@
     <string name="nsite_event_failure_wrong_event">प्राप्त इवेंट अनुरोधित मूल या नामित nSite मैनिफ़ेस्ट से मेल नहीं खाता।</string>
     <string name="nsite_event_failure_invalid_site">मैनिफ़ेस्ट इवेंट हस्ताक्षर या nSite सामग्री की जाँच में विफल रहा।</string>
     <string name="namecoin_settings_explanation_electrumx">Namecoin नाम (.bit, d/, id/) ElectrumX (लाइट-क्लाइंट) सर्वरों के ज़रिए Namecoin ब्लॉकचेन से पूछकर हल किए जाते हैं।</string>
+    <string name="search_help_title">खोज सहायता</string>
+    <string name="search_help_tips">खोज सुझाव</string>
+    <string name="search_help_intro">लोगों और टीकाओं को खोजें। टीकाओं की खोज संकीर्ण करने के लिए शब्दों और छलनियों को मिलाएँ।</string>
+    <string name="search_help_words_title">शब्द और वाक्यांश</string>
+    <string name="search_help_words_description">उद्धरण चिह्न वाक्यांश को अक्षुण्ण रखते हैं। OR सामान्य शब्दों के बीच कार्य करता है; -word मेल खाते परिणाम हटाता है।</string>
+    <string name="search_help_filters_title">टीका छलनियाँ</string>
+    <string name="search_help_from_description">किसी लेखक की वे टीकाएँ खोजें जिनमें पाठ भी हो। npub, nprofile, अथवा 64 अक्षरों की hex कुंजी का उपयोग करें। NIP-05 और Namecoin नाम स्वतः सुलझ जाते हैं, अथवा सुझावों में से किसी व्यक्ति को चुनें।</string>
+    <string name="search_help_to_description">किसी व्यक्ति का उल्लेख करने वाली अथवा किसी घटना को उद्धृत करने वाली टीकाएँ खोजें। to:nevent1… भी कार्य करता है।</string>
+    <string name="search_help_kind_description">सभी समर्थित विषयवस्तु उपनाम देखने के लिए kind: टंकित करें, अथवा kind संख्या प्रविष्ट करें।</string>
+    <string name="search_help_dates_description">तिथियाँ YYYY, YYYY-MM, अथवा YYYY-MM-DD स्वीकार करती हैं। until मान में चयनित दिन, मास, अथवा वर्ष सम्मिलित होता है।</string>
+    <string name="search_help_tags_description">विषयसूचक, NIP-32 लेबल, अथवा NIP-29 पुनःप्रसारक समूह परिचय से छानें।</string>
+    <string name="search_help_network_description">NIP-50 भाषा और डोमेन विस्तार, उन पुनःप्रसारकों के लिए जो इनका समर्थन करते हैं।</string>
+    <string name="search_help_scopes_description">जालस्थलों, पुस्तकों, geohash, ISAN/DOI कृतियों, अथवा पॉडकास्ट से जुड़ी टिप्पणियाँ खोजें।</string>
+    <string name="search_help_direct_title">सीधी खोज</string>
+    <string name="search_help_direct_description">एक पूर्ण सार्वजनिक परिचायक चिपकाएँ, वैकल्पिक रूप से nostr: उपसर्ग के साथ। 64 अक्षरों का hex परिचय, पूर्ण NIP-05 पता (alice@example.com), अथवा Namecoin नाम (name.bit, user@name.bit, d/name, id/name) भी कार्य करते हैं।</string>
+    <string name="search_help_relays_note">संरचित छलनियाँ परिणामों को टीकाएँ पर ले जाती हैं। पुनःप्रसारक परिणाम और भाषा/डोमेन विस्तारों का समर्थन आपके खोज पुनःप्रसारकों पर निर्भर करता है।</string>
 </resources>

@@ -10007,4 +10007,20 @@
     <string name="nsite_event_failure_wrong_event">取得したイベントは、リクエストされたルートまたは名前付きのnSiteマニフェストと一致しません。</string>
     <string name="nsite_event_failure_invalid_site">マニフェストイベントが署名またはnSiteコンテンツの検証に失敗しました。</string>
     <string name="namecoin_settings_explanation_electrumx">Namecoin の名前 (.bit、d/、id/) は、ElectrumX（ライトクライアント）サーバーを介して Namecoin ブロックチェーンに問い合わせて解決されます。</string>
+    <string name="search_help_title">検索ヘルプ</string>
+    <string name="search_help_tips">検索のヒント</string>
+    <string name="search_help_intro">ユーザーとノートを検索できます。単語とフィルターを組み合わせてノート検索を絞り込めます。</string>
+    <string name="search_help_words_title">単語とフレーズ</string>
+    <string name="search_help_words_description">引用符で囲むとフレーズのまま検索します。OR は通常の単語どうしで使えます。-word は一致する結果を除外します。</string>
+    <string name="search_help_filters_title">ノートのフィルター</string>
+    <string name="search_help_from_description">特定の投稿者による、テキストも含むノートを検索します。npub、nprofile、または 64 文字の hex 鍵を使います。NIP-05 と Namecoin の名前は自動で解決されます。候補からユーザーを選ぶこともできます。</string>
+    <string name="search_help_to_description">ユーザーに言及している、またはイベントを引用しているノートを検索します。to:nevent1… も使えます。</string>
+    <string name="search_help_kind_description">kind: と入力すると対応するすべてのコンテンツ別名を一覧できます。kind の番号を入力することもできます。</string>
+    <string name="search_help_dates_description">日付は YYYY、YYYY-MM、YYYY-MM-DD の形式に対応します。until の値には選択した日・月・年が含まれます。</string>
+    <string name="search_help_tags_description">ハッシュタグ、NIP-32 ラベル、または NIP-29 の relay グループ ID で絞り込みます。</string>
+    <string name="search_help_network_description">対応している relay 向けの NIP-50 言語・ドメイン拡張です。</string>
+    <string name="search_help_scopes_description">ウェブサイト、書籍、ジオハッシュ、ISAN/DOI の作品、ポッドキャストに紐づくコメントを検索します。</string>
+    <string name="search_help_direct_title">直接検索</string>
+    <string name="search_help_direct_description">完全な公開識別子を 1 つ貼り付けてください。先頭に nostr: を付けても構いません。64 文字の hex ID、完全な NIP-05 アドレス (alice@example.com)、Namecoin の名前 (name.bit、user@name.bit、d/name、id/name) も使えます。</string>
+    <string name="search_help_relays_note">構造化フィルターを使うと結果はノートに切り替わります。relay の結果と言語/ドメイン拡張への対応は、お使いの検索 relay によって異なります。</string>
 </resources>

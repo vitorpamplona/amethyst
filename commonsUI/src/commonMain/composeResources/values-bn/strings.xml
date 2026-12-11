@@ -3087,4 +3087,20 @@
     <string name="nsite_event_failure_wrong_event">আনা ইভেন্টটি অনুরোধ করা রুট বা নামযুক্ত nSite ম্যানিফেস্টের সাথে মেলে না।</string>
     <string name="nsite_event_failure_invalid_site">ম্যানিফেস্ট ইভেন্টটি স্বাক্ষর বা nSite বিষয়বস্তু যাচাইয়ে ব্যর্থ হয়েছে।</string>
     <string name="namecoin_settings_explanation_electrumx">Namecoin নাম (.bit, d/, id/) ElectrumX (লাইট-ক্লায়েন্ট) সার্ভারের মাধ্যমে Namecoin ব্লকচেইনে অনুসন্ধান করে সমাধান করা হয়।</string>
+    <string name="search_help_title">সার্চ সহায়তা</string>
+    <string name="search_help_tips">সার্চ টিপস</string>
+    <string name="search_help_intro">মানুষ ও নোট সার্চ করুন। নোট সার্চ সংকীর্ণ করতে শব্দ ও ফিল্টার একসাথে ব্যবহার করুন।</string>
+    <string name="search_help_words_title">শব্দ ও বাক্যাংশ</string>
+    <string name="search_help_words_description">উদ্ধৃতিচিহ্ন একটি বাক্যাংশ অক্ষুণ্ণ রাখে। সাধারণ শব্দের মধ্যে OR কাজ করে; -word মিলে যাওয়া ফলাফল বাদ দেয়।</string>
+    <string name="search_help_filters_title">নোট ফিল্টার</string>
+    <string name="search_help_from_description">কোনো লেখকের এমন নোট খুঁজুন যাতে টেক্সটও আছে। npub, nprofile বা ৬৪-অক্ষরের hex কী ব্যবহার করুন। NIP-05 ও Namecoin নাম স্বয়ংক্রিয়ভাবে রিজলভ হয়, অথবা সাজেশন থেকে কাউকে বেছে নিন।</string>
+    <string name="search_help_to_description">কোনো ব্যক্তিকে উল্লেখ করা বা কোনো ইভেন্ট উদ্ধৃত করা নোট খুঁজুন। to:nevent1… ও কাজ করে।</string>
+    <string name="search_help_kind_description">সমর্থিত সব কন্টেন্ট উপনাম দেখতে kind: লিখুন, অথবা একটি kind নম্বর দিন।</string>
+    <string name="search_help_dates_description">তারিখ YYYY, YYYY-MM বা YYYY-MM-DD আকারে দেওয়া যায়। until মানটি নির্বাচিত দিন, মাস বা বছর অন্তর্ভুক্ত করে।</string>
+    <string name="search_help_tags_description">হ্যাশট্যাগ, NIP-32 লেবেল বা NIP-29 relay গ্রুপ ID দিয়ে ফিল্টার করুন।</string>
+    <string name="search_help_network_description">যে relay গুলো সমর্থন করে সেগুলোর জন্য NIP-50 ভাষা ও ডোমেইন এক্সটেনশন।</string>
+    <string name="search_help_scopes_description">ওয়েবসাইট, বই, geohash, ISAN/DOI কাজ বা পডকাস্টের সাথে যুক্ত মন্তব্য খুঁজুন।</string>
+    <string name="search_help_direct_title">সরাসরি খোঁজা</string>
+    <string name="search_help_direct_description">একটি সম্পূর্ণ পাবলিক আইডেন্টিফায়ার পেস্ট করুন, চাইলে nostr: উপসর্গসহ। ৬৪-অক্ষরের hex ID, পূর্ণ NIP-05 ঠিকানা (alice@example.com) বা Namecoin নাম (name.bit, user@name.bit, d/name, id/name) ও কাজ করে।</string>
+    <string name="search_help_relays_note">কাঠামোবদ্ধ ফিল্টার ফলাফলকে নোট-এ নিয়ে যায়। relay ফলাফল এবং ভাষা/ডোমেইন এক্সটেনশনের সমর্থন আপনার সার্চ relay-এর উপর নির্ভর করে।</string>
 </resources>

@@ -3345,4 +3345,20 @@
     <string name="nsite_event_failure_wrong_event">الحدث الذي تم جلبه لا يطابق بيان nSite الجذر أو المسمّى المطلوب.</string>
     <string name="nsite_event_failure_invalid_site">فشل حدث البيان في التحقق من التوقيع أو من محتوى nSite.</string>
     <string name="namecoin_settings_explanation_electrumx">تُحلّ أسماء Namecoin (.bit و d/ و id/) بالاستعلام عن سلسلة كتل Namecoin عبر خوادم ElectrumX (عميل خفيف).</string>
+    <string name="search_help_title">مساعدة البحث</string>
+    <string name="search_help_tips">نصائح البحث</string>
+    <string name="search_help_intro">ابحث عن الأشخاص والملاحظات. اجمع بين الكلمات والمرشّحات لتضييق نطاق البحث في الملاحظات.</string>
+    <string name="search_help_words_title">الكلمات والعبارات</string>
+    <string name="search_help_words_description">علامات الاقتباس تحافظ على العبارة كما هي. يعمل OR بين الكلمات العادية، و-word يستبعد النتائج المطابقة.</string>
+    <string name="search_help_filters_title">مرشّحات الملاحظات</string>
+    <string name="search_help_from_description">اعثر على ملاحظات كاتب معيّن تحتوي أيضًا على نص. استخدم npub أو nprofile أو مفتاح hex من 64 حرفًا. تُحلّ أسماء NIP-05 وNamecoin تلقائيًا، أو اختر شخصًا من الاقتراحات.</string>
+    <string name="search_help_to_description">اعثر على ملاحظات تذكر شخصًا أو تقتبس حدثًا. يعمل أيضًا to:nevent1…</string>
+    <string name="search_help_kind_description">اكتب kind: لتصفّح كل الأسماء المستعارة للمحتوى المدعوم، أو أدخل رقم النوع.</string>
+    <string name="search_help_dates_description">تقبل التواريخ الصيغ YYYY أو YYYY-MM أو YYYY-MM-DD. قيمة until تشمل اليوم أو الشهر أو السنة المحددة.</string>
+    <string name="search_help_tags_description">صفِّ حسب الوسم، أو تسمية NIP-32، أو معرّف مجموعة مرحلات NIP-29.</string>
+    <string name="search_help_network_description">امتدادات NIP-50 للغة والنطاق، للمرحلات التي تدعمها.</string>
+    <string name="search_help_scopes_description">اعثر على تعليقات مرتبطة بمواقع ويب أو كتب أو geohash أو أعمال ISAN/DOI أو بودكاست.</string>
+    <string name="search_help_direct_title">بحث مباشر</string>
+    <string name="search_help_direct_description">الصق معرّفًا عامًا كاملًا واحدًا، مع البادئة nostr: أو بدونها. يعمل أيضًا معرّف hex من 64 حرفًا، أو عنوان NIP-05 كامل (alice@example.com)، أو اسم Namecoin (name.bit، user@name.bit، d/name، id/name).</string>
+    <string name="search_help_relays_note">المرشّحات المنظّمة تحوّل النتائج إلى الملاحظات. تعتمد نتائج المرحلات ودعم امتدادات اللغة/النطاق على مرحلات البحث لديك.</string>
 </resources>

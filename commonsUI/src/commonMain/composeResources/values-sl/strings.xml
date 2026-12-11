@@ -11200,4 +11200,20 @@
     <string name="nsite_event_failure_wrong_event">Pridobljeni dogodek se ne ujema z zahtevanim izhodiščnim ali poimenovanim manifestom nSite.</string>
     <string name="nsite_event_failure_invalid_site">Dogodek manifesta ni prestal preverjanja podpisa ali vsebine nSite.</string>
     <string name="namecoin_settings_explanation_electrumx">Imena Namecoin (.bit, d/, id/) se razrešijo s poizvedbo po verigi blokov Namecoin prek strežnikov ElectrumX (lahki odjemalec).</string>
+    <string name="search_help_title">Pomoč pri iskanju</string>
+    <string name="search_help_tips">Nasveti za iskanje</string>
+    <string name="search_help_intro">Išči ljudi in zapiske. Združi besede in filtre, da zožiš iskanje zapiskov.</string>
+    <string name="search_help_words_title">Besede in fraze</string>
+    <string name="search_help_words_description">Narekovaji ohranijo frazo. OR deluje med navadnimi besedami; -word odstrani ujemajoče se zadetke.</string>
+    <string name="search_help_filters_title">Filtri zapiskov</string>
+    <string name="search_help_from_description">Poišči zapiske avtorja, ki vsebujejo tudi besedilo. Uporabi npub, nprofile ali 64-znakovni ključ hex. Imena NIP-05 in Namecoin se razrešijo samodejno, lahko pa izbereš osebo med predlogi.</string>
+    <string name="search_help_to_description">Poišči zapiske, ki omenjajo osebo ali citirajo dogodek. Deluje tudi to:nevent1….</string>
+    <string name="search_help_kind_description">Vpiši kind: za pregled vseh podprtih vzdevkov vsebine ali vnesi številko vrste.</string>
+    <string name="search_help_dates_description">Datumi sprejmejo YYYY, YYYY-MM ali YYYY-MM-DD. Vrednost until vključuje izbrani dan, mesec ali leto.</string>
+    <string name="search_help_tags_description">Filtriraj po ključniku, oznaki NIP-32 ali ID-ju skupine releja NIP-29.</string>
+    <string name="search_help_network_description">Razširitve NIP-50 za jezik in domeno pri relejih, ki jih podpirajo.</string>
+    <string name="search_help_scopes_description">Poišči komentarje k spletnim stranem, knjigam, geohashem, delom ISAN/DOI ali podkastom.</string>
+    <string name="search_help_direct_title">Neposredno iskanje</string>
+    <string name="search_help_direct_description">Prilepi en celoten javni identifikator, po želji s predpono nostr:. Deluje tudi 64-znakovni ID hex, celoten naslov NIP-05 (alice@example.com) ali ime Namecoin (name.bit, user@name.bit, d/name, id/name).</string>
+    <string name="search_help_relays_note">Strukturirani filtri preklopijo zadetke na Zapiske. Zadetki relejev in podpora razširitvam jezika/domene so odvisni od tvojih iskalnih relejev.</string>
 </resources>

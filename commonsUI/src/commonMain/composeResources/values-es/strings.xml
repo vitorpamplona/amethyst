@@ -10621,4 +10621,20 @@
     <string name="nsite_event_failure_wrong_event">El evento obtenido no coincide con el manifiesto de nSite raíz o con nombre solicitado.</string>
     <string name="nsite_event_failure_invalid_site">El evento de manifiesto no superó la validación de la firma o del contenido del nSite.</string>
     <string name="namecoin_settings_explanation_electrumx">Los nombres de Namecoin (.bit, d/, id/) se resuelven consultando la blockchain de Namecoin a través de servidores ElectrumX (cliente ligero).</string>
+    <string name="search_help_title">Ayuda de búsqueda</string>
+    <string name="search_help_tips">Consejos de búsqueda</string>
+    <string name="search_help_intro">Busca personas y notas. Combina palabras y filtros para acotar las búsquedas de notas.</string>
+    <string name="search_help_words_title">Palabras y frases</string>
+    <string name="search_help_words_description">Las comillas mantienen una frase exacta. OR funciona entre palabras simples; -word quita los resultados que coinciden.</string>
+    <string name="search_help_filters_title">Filtros de notas</string>
+    <string name="search_help_from_description">Encuentra notas de un autor que además contengan texto. Usa un npub, nprofile o una clave hex de 64 caracteres. Los nombres NIP-05 y Namecoin se resuelven automáticamente, o elige a una persona de las sugerencias.</string>
+    <string name="search_help_to_description">Encuentra notas que mencionan a una persona o citan un evento. to:nevent1… también funciona.</string>
+    <string name="search_help_kind_description">Escribe kind: para ver todos los alias de contenido compatibles, o introduce un número de kind.</string>
+    <string name="search_help_dates_description">Las fechas aceptan YYYY, YYYY-MM o YYYY-MM-DD. El valor de until incluye el día, mes o año seleccionado.</string>
+    <string name="search_help_tags_description">Filtra por hashtag, etiqueta NIP-32 o ID de grupo de relé NIP-29.</string>
+    <string name="search_help_network_description">Extensiones de idioma y dominio de NIP-50 para los relés que las admiten.</string>
+    <string name="search_help_scopes_description">Encuentra comentarios sobre sitios web, libros, geohashes, obras ISAN/DOI o pódcasts.</string>
+    <string name="search_help_direct_title">Búsqueda directa</string>
+    <string name="search_help_direct_description">Pega un identificador público completo, opcionalmente con el prefijo nostr:. También sirve un ID hex de 64 caracteres, una dirección NIP-05 completa (alice@example.com) o un nombre Namecoin (name.bit, user@name.bit, d/name, id/name).</string>
+    <string name="search_help_relays_note">Los filtros estructurados cambian los resultados a Notas. Los resultados de relés y la compatibilidad con extensiones de idioma/dominio dependen de tus relés de búsqueda.</string>
 </resources>

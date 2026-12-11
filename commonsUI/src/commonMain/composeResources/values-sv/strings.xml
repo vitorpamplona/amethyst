@@ -11528,4 +11528,20 @@
     <string name="nsite_event_failure_wrong_event">Den hämtade händelsen matchar inte det begärda rot- eller namngivna nSite-manifestet.</string>
     <string name="nsite_event_failure_invalid_site">Manifesthändelsen klarade inte kontrollen av signaturen eller nSite-innehållet.</string>
     <string name="namecoin_settings_explanation_electrumx">Namecoin-namn (.bit, d/, id/) slås upp genom att fråga Namecoins blockkedja via ElectrumX-servrar (lätt klient).</string>
+    <string name="search_help_title">Sökhjälp</string>
+    <string name="search_help_tips">Söktips</string>
+    <string name="search_help_intro">Sök efter personer och anteckningar. Kombinera ord och filter för att begränsa sökningar efter anteckningar.</string>
+    <string name="search_help_words_title">Ord och fraser</string>
+    <string name="search_help_words_description">Citattecken bevarar en fras. OR fungerar mellan vanliga ord; -word tar bort matchande resultat.</string>
+    <string name="search_help_filters_title">Anteckningsfilter</string>
+    <string name="search_help_from_description">Hitta anteckningar av en författare som också innehåller text. Använd en npub, nprofile eller en hex-nyckel på 64 tecken. NIP-05- och Namecoin-namn slås upp automatiskt, eller välj en person bland förslagen.</string>
+    <string name="search_help_to_description">Hitta anteckningar som nämner en person eller citerar en händelse. to:nevent1… fungerar också.</string>
+    <string name="search_help_kind_description">Skriv kind: för att bläddra bland alla innehållsalias som stöds, eller ange ett typnummer.</string>
+    <string name="search_help_dates_description">Datum kan anges som YYYY, YYYY-MM eller YYYY-MM-DD. Värdet för until inkluderar vald dag, månad eller år.</string>
+    <string name="search_help_tags_description">Filtrera på hashtagg, NIP-32-etikett eller NIP-29-gruppens relä-ID.</string>
+    <string name="search_help_network_description">NIP-50-tillägg för språk och domän på reläer som stöder dem.</string>
+    <string name="search_help_scopes_description">Hitta kommentarer kopplade till webbplatser, böcker, geohashar, ISAN/DOI-verk eller poddar.</string>
+    <string name="search_help_direct_title">Direktsökning</string>
+    <string name="search_help_direct_description">Klistra in en fullständig offentlig identifierare, gärna med prefixet nostr:. Ett hex-ID på 64 tecken, en fullständig NIP-05-adress (alice@example.com) eller ett Namecoin-namn (name.bit, user@name.bit, d/name, id/name) fungerar också.</string>
+    <string name="search_help_relays_note">Strukturerade filter växlar resultaten till Anteckningar. Reläresultat och stöd för språk-/domäntillägg beror på dina sökreläer.</string>
 </resources>
