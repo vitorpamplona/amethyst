@@ -10017,20 +10017,11 @@
     <string name="openfumes_fuel_premium">ハイオク</string>
     <string name="openfumes_fuel_diesel">軽油</string>
     <string name="openfumes_any_fuel">すべての燃料</string>
-    <string name="openfumes_fuel">燃料</string>
-    <string name="openfumes_station">ステーション</string>
-    <string name="openfumes_charger">充電器</string>
     <string name="openfumes_per_gallon">1ガロンあたりの価格</string>
     <string name="openfumes_cash">現金</string>
-    <string name="openfumes_source_receipt">レシート</string>
-    <string name="openfumes_source_photo">写真</string>
-    <string name="openfumes_source_sign">価格看板</string>
     <string name="openfumes_confirmed">確認済み</string>
-    <string name="openfumes_stale">古い情報</string>
     <string name="openfumes_seen">観測日時</string>
-    <string name="openfumes_pump_showed">給油機の表示</string>
     <string name="openfumes_pump_warning">給油機の表示 %1$s、請求額 %2$s</string>
-    <string name="openfumes_pump_mismatch">給油機の価格不一致</string>
     <string name="openfumes_overdue">未払い</string>
     <string name="openfumes_fast">急速充電器</string>
     <string name="openfumes_slow">普通充電器</string>
@@ -10038,5 +10029,4 @@
     <string name="openfumes_per_minute">%1$s/分</string>
     <string name="openfumes_per_hour">%1$s/時間</string>
     <string name="openfumes_per_session">%1$s/回</string>
-    <string name="openfumes_session_fee">利用ごとの料金</string>
 </resources>

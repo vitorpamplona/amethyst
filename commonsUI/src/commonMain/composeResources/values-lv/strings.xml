@@ -3162,20 +3162,11 @@
     <string name="openfumes_fuel_premium">Premium</string>
     <string name="openfumes_fuel_diesel">Dīzeļdegviela</string>
     <string name="openfumes_any_fuel">Jebkura degviela</string>
-    <string name="openfumes_fuel">Degviela</string>
-    <string name="openfumes_station">Stacija</string>
-    <string name="openfumes_charger">Lādētājs</string>
     <string name="openfumes_per_gallon">Cena par galonu</string>
     <string name="openfumes_cash">Skaidra nauda</string>
-    <string name="openfumes_source_receipt">Čeks</string>
-    <string name="openfumes_source_photo">Foto</string>
-    <string name="openfumes_source_sign">Cenu tablo</string>
     <string name="openfumes_confirmed">Apstiprināts</string>
-    <string name="openfumes_stale">Novecojis</string>
     <string name="openfumes_seen">Redzēts</string>
-    <string name="openfumes_pump_showed">Sūknis rādīja</string>
     <string name="openfumes_pump_warning">Sūknis rādīja %1$s, iekasēts %2$s</string>
-    <string name="openfumes_pump_mismatch">Sūkņa neatbilstība</string>
     <string name="openfumes_overdue">Nesamaksāts</string>
     <string name="openfumes_fast">Ātrais lādētājs</string>
     <string name="openfumes_slow">Lēnais lādētājs</string>
@@ -3183,5 +3174,4 @@
     <string name="openfumes_per_minute">%1$s minūtē</string>
     <string name="openfumes_per_hour">%1$s stundā</string>
     <string name="openfumes_per_session">%1$s par sesiju</string>
-    <string name="openfumes_session_fee">Sesijas maksa</string>
 </resources>

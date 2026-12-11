@@ -3176,20 +3176,11 @@
     <string name="openfumes_fuel_premium">سوپر</string>
     <string name="openfumes_fuel_diesel">گازوئیل</string>
     <string name="openfumes_any_fuel">هر سوختی</string>
-    <string name="openfumes_fuel">سوخت</string>
-    <string name="openfumes_station">جایگاه</string>
-    <string name="openfumes_charger">شارژر</string>
     <string name="openfumes_per_gallon">قیمت هر گالن</string>
     <string name="openfumes_cash">نقدی</string>
-    <string name="openfumes_source_receipt">رسید</string>
-    <string name="openfumes_source_photo">عکس</string>
-    <string name="openfumes_source_sign">تابلوی قیمت</string>
     <string name="openfumes_confirmed">تأییدشده</string>
-    <string name="openfumes_stale">قدیمی</string>
     <string name="openfumes_seen">دیده‌شده</string>
-    <string name="openfumes_pump_showed">پمپ نشان داد</string>
     <string name="openfumes_pump_warning">پمپ %1$s نشان داد، %2$s دریافت شد</string>
-    <string name="openfumes_pump_mismatch">مغایرت پمپ</string>
     <string name="openfumes_overdue">پرداخت‌نشده</string>
     <string name="openfumes_fast">شارژر سریع</string>
     <string name="openfumes_slow">شارژر کند</string>
@@ -3197,5 +3188,4 @@
     <string name="openfumes_per_minute">%1$s برای هر دقیقه</string>
     <string name="openfumes_per_hour">%1$s برای هر ساعت</string>
     <string name="openfumes_per_session">%1$s برای هر جلسه</string>
-    <string name="openfumes_session_fee">هزینهٔ جلسه</string>
 </resources>

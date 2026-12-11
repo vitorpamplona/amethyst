@@ -20,9 +20,12 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.note.types
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
@@ -31,8 +34,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -72,8 +77,8 @@ class OpenFumesRenderTest {
     private val reporter = "460c25e682fda7832b52d1f22d3d22b3176d972f60dcdc3212ed8c92ef85065c"
     private val pledger = "7fa56f5d6962ab1e3cd424e758c3002b8665f7b0d8dcee9fe9e288d7751ac194"
     private val scorer = "3bf0c63fcb93463407af97a5e5ee64fa883d107ef9e558472c4eb9aaaefa459d"
-    private val reportId = "a".repeat(64)
-    private val pledgeId = "b".repeat(64)
+    private val reportId = idOf('1')
+    private val pledgeId = idOf('4')
     private val now = TimeUtils.now()
 
     /** LocalCache holds notes weakly: the fixtures are kept here so they outlive a collection. */
@@ -86,9 +91,13 @@ class OpenFumesRenderTest {
         tags: Array<Array<String>>,
         content: String = "",
         createdAt: Long = now - 3_600,
-    ): Event = EventFactory.create(idSeed.toString().repeat(64), pubKey, createdAt, kind, tags, content, "0".repeat(128))
+    ): Event = EventFactory.create(idOf(idSeed), pubKey, createdAt, kind, tags, content, "0".repeat(128))
+
+    /** Ids no other test in this JVM uses: LocalCache is shared, and a taken id keeps the other test's event. */
+    private fun idOf(seed: Char) = "0f5e" + seed.toString().repeat(60)
 
     private fun consume(event: Event): Note {
+        LocalCache.getNoteIfExists(event.id)?.takeIf { it.event != null }?.let { return it.also { held += it } }
         val note = LocalCache.getOrCreateNote(event.id)
         held += note
         LocalCache.justConsume(event, null, wasVerified = true)
@@ -106,6 +115,9 @@ class OpenFumesRenderTest {
     fun fill() {
         consume(event('7', reporter, 0, emptyArray(), """{"name":"gasfinder","display_name":"Gas Finder"}"""))
         consume(event('8', pledger, 0, emptyArray(), """{"name":"commuter","display_name":"Daily Commuter"}"""))
+        consume(event('0', scorer, 0, emptyArray(), """{"name":"openfumes","display_name":"OpenFumes"}"""))
+        // The award and the claim find the station's place through the report they name.
+        consume(priceReport())
     }
 
     private fun priceReport() =
@@ -126,7 +138,7 @@ class OpenFumesRenderTest {
                 arrayOf("evidence", "receipt", "regular"),
                 arrayOf("evidence", "sign", "premium", "diesel"),
                 arrayOf("pump", "regular", "2.999"),
-                arrayOf("alt", "Gas prices at a station"),
+                arrayOf("alt", "Fuel prices at Corner Market: Regular \$2.89\u2079, Premium \$3.59\u2079, Diesel \$3.79\u2079, Regular \$2.79\u2079 cash"),
             ),
         )
 
@@ -174,7 +186,7 @@ class OpenFumesRenderTest {
                 arrayOf("amount", "500"),
                 arrayOf("fuel", "diesel"),
                 arrayOf("expires_at", (now + 3 * 86_400).toString()),
-                arrayOf("alt", "A bounty for the next price report"),
+                arrayOf("alt", "500 sats for the first diesel price at Corner Market"),
             ),
             "Diesel there is never on the map, would love a fresh price.",
         )
@@ -207,6 +219,7 @@ class OpenFumesRenderTest {
                 arrayOf("name", "Corner Fuel & Market"),
                 arrayOf("evidence", "sign"),
                 arrayOf("evidence", "link", "https://cornerfuel.example.com/locations"),
+                arrayOf("alt", "The gas station here is called Corner Fuel & Market"),
             ),
         )
 
@@ -227,14 +240,34 @@ class OpenFumesRenderTest {
             reporter,
             1579,
             arrayOf(
-                arrayOf("charger", "osm:node/987654321"),
+                arrayOf("charger", "afdc:123456"),
                 arrayOf("g", "dr5ru7v"),
                 arrayOf("observed_at", (now - 7_200).toString()),
                 arrayOf("speed", "fast"),
                 arrayOf("cost", "kwh", "0.480"),
                 arrayOf("cost", "session", "1.000"),
                 arrayOf("currency", "USD"),
+                arrayOf("alt", "Fast charging at City Garage: \$0.48 per kWh plus \$1.00 to start"),
             ),
+        )
+
+    /** A report this app can't read the prices of: the card falls back to its alt text. */
+    private fun unreadableReport() =
+        event(
+            'd',
+            reporter,
+            1573,
+            arrayOf(
+                arrayOf("station", "osm:way/55555"),
+                arrayOf("g", "dr5ru7v"),
+                arrayOf("observed_at", (now - 5 * 3_600).toString()),
+                arrayOf("price", "regular", "2,899"),
+                arrayOf("currency", "USD"),
+                arrayOf("unit", "gal"),
+                arrayOf("evidence", "none"),
+                arrayOf("alt", "Fuel prices at Corner Market: Regular \$2.89\u2079"),
+            ),
+            createdAt = now - 3_600,
         )
 
     @Test fun priceReportCase() = render("1-price-report", priceReport(), 900)
@@ -252,6 +285,8 @@ class OpenFumesRenderTest {
     @Test fun keyMoveCase() = render("7-key-move", keyMove(), 400)
 
     @Test fun chargingCase() = render("8-charging", charging(), 700)
+
+    @Test fun unreadableReportCase() = render("9-alt-fallback", unreadableReport(), 600)
 
     private fun render(
         name: String,
@@ -311,8 +346,30 @@ class OpenFumesRenderTest {
         }
     }
 
-    /** The row's location line asks the app's services for a city name; here it shows the geohash. */
+    /**
+     * The row's location line asks the app's services for a city name; here it shows the geohash.
+     * The map is a flat stand-in with its pin, so the render needs no tile server.
+     */
     private object NoServicesPlatform : NotePlatform {
+        @Composable
+        override fun LocationPreviewMap(
+            latitude: Double,
+            longitude: Double,
+            aspectRatio: Float,
+            pinColor: Color?,
+            pinEmoji: String?,
+            pinAlpha: Float,
+            modifier: Modifier,
+            zoom: Double?,
+        ) {
+            Box(
+                modifier.fillMaxWidth().aspectRatio(aspectRatio).background(Color(0xFFCFE3C8)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(pinEmoji ?: "", style = MaterialTheme.typography.headlineSmall)
+            }
+        }
+
         @Composable
         override fun LoadCityName(
             geohashStr: String,

@@ -3080,20 +3080,11 @@
     <string name="openfumes_fuel_premium">Premium</string>
     <string name="openfumes_fuel_diesel">Dizeli</string>
     <string name="openfumes_any_fuel">Mafuta yoyote</string>
-    <string name="openfumes_fuel">Mafuta</string>
-    <string name="openfumes_station">Kituo</string>
-    <string name="openfumes_charger">Chaja</string>
     <string name="openfumes_per_gallon">Bei kwa galoni</string>
     <string name="openfumes_cash">Pesa taslimu</string>
-    <string name="openfumes_source_receipt">Risiti</string>
-    <string name="openfumes_source_photo">Picha</string>
-    <string name="openfumes_source_sign">Bango la bei</string>
     <string name="openfumes_confirmed">Imethibitishwa</string>
-    <string name="openfumes_stale">Imepitwa na wakati</string>
     <string name="openfumes_seen">Ilionekana</string>
-    <string name="openfumes_pump_showed">Pampu ilionyesha</string>
     <string name="openfumes_pump_warning">Pampu ilionyesha %1$s, ilitozwa %2$s</string>
-    <string name="openfumes_pump_mismatch">Pampu hailingani</string>
     <string name="openfumes_overdue">Haijalipwa</string>
     <string name="openfumes_fast">Chaja ya haraka</string>
     <string name="openfumes_slow">Chaja ya polepole</string>
@@ -3101,5 +3092,4 @@
     <string name="openfumes_per_minute">%1$s kwa dakika</string>
     <string name="openfumes_per_hour">%1$s kwa saa</string>
     <string name="openfumes_per_session">%1$s kwa kipindi</string>
-    <string name="openfumes_session_fee">Ada ya kipindi</string>
 </resources>

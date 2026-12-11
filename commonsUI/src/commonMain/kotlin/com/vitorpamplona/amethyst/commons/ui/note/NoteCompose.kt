@@ -2476,7 +2476,7 @@ internal fun RenderNoteRow(
 
             // OpenFumes' gas and charging prices, bounties, points and key moves (types/OpenFumes.kt)
             is FuelPriceReportEvent -> {
-                RenderFuelPriceReport(baseNote, accountViewModel)
+                RenderFuelPriceReport(baseNote, backgroundColor, accountViewModel, nav)
             }
 
             is FuelStationPriceEvent -> {
@@ -2484,7 +2484,7 @@ internal fun RenderNoteRow(
             }
 
             is ChargingPriceReportEvent -> {
-                RenderChargingPriceReport(baseNote, accountViewModel)
+                RenderChargingPriceReport(baseNote, backgroundColor, accountViewModel, nav)
             }
 
             is FuelPointsAwardEvent -> {
@@ -2500,7 +2500,7 @@ internal fun RenderNoteRow(
             }
 
             is FuelStationNameEvent -> {
-                RenderFuelStationName(baseNote)
+                RenderFuelStationName(baseNote, backgroundColor, accountViewModel, nav)
             }
 
             is FuelKeyMoveEvent -> {

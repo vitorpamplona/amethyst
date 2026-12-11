@@ -3105,20 +3105,11 @@
     <string name="openfumes_fuel_premium">Premium</string>
     <string name="openfumes_fuel_diesel">Diesel</string>
     <string name="openfumes_any_fuel">Bahan bakar apa saja</string>
-    <string name="openfumes_fuel">Bahan bakar</string>
-    <string name="openfumes_station">Stasiun</string>
-    <string name="openfumes_charger">Pengisi daya</string>
     <string name="openfumes_per_gallon">Harga per galon</string>
     <string name="openfumes_cash">Tunai</string>
-    <string name="openfumes_source_receipt">Struk</string>
-    <string name="openfumes_source_photo">Foto</string>
-    <string name="openfumes_source_sign">Papan harga</string>
     <string name="openfumes_confirmed">Dikonfirmasi</string>
-    <string name="openfumes_stale">Kedaluwarsa</string>
     <string name="openfumes_seen">Dilihat</string>
-    <string name="openfumes_pump_showed">Pompa menampilkan</string>
     <string name="openfumes_pump_warning">Pompa menampilkan %1$s, ditagih %2$s</string>
-    <string name="openfumes_pump_mismatch">Selisih pompa</string>
     <string name="openfumes_overdue">Belum dibayar</string>
     <string name="openfumes_fast">Pengisi daya cepat</string>
     <string name="openfumes_slow">Pengisi daya lambat</string>
@@ -3126,5 +3117,4 @@
     <string name="openfumes_per_minute">%1$s per menit</string>
     <string name="openfumes_per_hour">%1$s per jam</string>
     <string name="openfumes_per_session">%1$s per sesi</string>
-    <string name="openfumes_session_fee">Biaya sesi</string>
 </resources>

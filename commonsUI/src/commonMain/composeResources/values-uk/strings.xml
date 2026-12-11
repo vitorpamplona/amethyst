@@ -3318,20 +3318,11 @@
     <string name="openfumes_fuel_premium">Преміум</string>
     <string name="openfumes_fuel_diesel">Дизель</string>
     <string name="openfumes_any_fuel">Будь-яке пальне</string>
-    <string name="openfumes_fuel">Пальне</string>
-    <string name="openfumes_station">Станція</string>
-    <string name="openfumes_charger">Зарядний пристрій</string>
     <string name="openfumes_per_gallon">Ціна за галон</string>
     <string name="openfumes_cash">Готівка</string>
-    <string name="openfumes_source_receipt">Чек</string>
-    <string name="openfumes_source_photo">Фото</string>
-    <string name="openfumes_source_sign">Табло цін</string>
     <string name="openfumes_confirmed">Підтверджено</string>
-    <string name="openfumes_stale">Застаріло</string>
     <string name="openfumes_seen">Помічено</string>
-    <string name="openfumes_pump_showed">Колонка показувала</string>
     <string name="openfumes_pump_warning">Колонка показувала %1$s, списано %2$s</string>
-    <string name="openfumes_pump_mismatch">Розбіжність на колонці</string>
     <string name="openfumes_overdue">Не сплачено</string>
     <string name="openfumes_fast">Швидка зарядка</string>
     <string name="openfumes_slow">Повільна зарядка</string>
@@ -3339,5 +3330,4 @@
     <string name="openfumes_per_minute">%1$s за хвилину</string>
     <string name="openfumes_per_hour">%1$s за годину</string>
     <string name="openfumes_per_session">%1$s за сеанс</string>
-    <string name="openfumes_session_fee">Плата за сеанс</string>
 </resources>

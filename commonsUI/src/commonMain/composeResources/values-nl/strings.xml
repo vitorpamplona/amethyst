@@ -10415,20 +10415,11 @@
     <string name="openfumes_fuel_premium">Premium</string>
     <string name="openfumes_fuel_diesel">Diesel</string>
     <string name="openfumes_any_fuel">Elke brandstof</string>
-    <string name="openfumes_fuel">Brandstof</string>
-    <string name="openfumes_station">Station</string>
-    <string name="openfumes_charger">Laadpaal</string>
     <string name="openfumes_per_gallon">Prijs per gallon</string>
     <string name="openfumes_cash">Contant</string>
-    <string name="openfumes_source_receipt">Bon</string>
-    <string name="openfumes_source_photo">Foto</string>
-    <string name="openfumes_source_sign">Prijsbord</string>
     <string name="openfumes_confirmed">Bevestigd</string>
-    <string name="openfumes_stale">Verouderd</string>
     <string name="openfumes_seen">Gezien</string>
-    <string name="openfumes_pump_showed">Pomp toonde</string>
     <string name="openfumes_pump_warning">Pomp toonde %1$s, afgerekend %2$s</string>
-    <string name="openfumes_pump_mismatch">Pomp wijkt af</string>
     <string name="openfumes_overdue">Onbetaald</string>
     <string name="openfumes_fast">Snellader</string>
     <string name="openfumes_slow">Langzame lader</string>
@@ -10436,5 +10427,4 @@
     <string name="openfumes_per_minute">%1$s per minuut</string>
     <string name="openfumes_per_hour">%1$s per uur</string>
     <string name="openfumes_per_session">%1$s per laadsessie</string>
-    <string name="openfumes_session_fee">Kosten per laadsessie</string>
 </resources>

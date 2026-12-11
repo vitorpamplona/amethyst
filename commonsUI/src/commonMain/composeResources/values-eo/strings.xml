@@ -3176,20 +3176,11 @@
     <string name="openfumes_fuel_premium">Supera</string>
     <string name="openfumes_fuel_diesel">Dizelo</string>
     <string name="openfumes_any_fuel">Ajna fuelo</string>
-    <string name="openfumes_fuel">Fuelo</string>
-    <string name="openfumes_station">Stacio</string>
-    <string name="openfumes_charger">Ŝargilo</string>
     <string name="openfumes_per_gallon">Prezo po galono</string>
     <string name="openfumes_cash">Kontante</string>
-    <string name="openfumes_source_receipt">Kvitanco</string>
-    <string name="openfumes_source_photo">Foto</string>
-    <string name="openfumes_source_sign">Preztabulo</string>
     <string name="openfumes_confirmed">Konfirmita</string>
-    <string name="openfumes_stale">Malaktuala</string>
     <string name="openfumes_seen">Vidita</string>
-    <string name="openfumes_pump_showed">La pumpilo montris</string>
     <string name="openfumes_pump_warning">La pumpilo montris %1$s, fakturita %2$s</string>
-    <string name="openfumes_pump_mismatch">Pumpilo ne kongruas</string>
     <string name="openfumes_overdue">Nepagita</string>
     <string name="openfumes_fast">Rapida ŝargilo</string>
     <string name="openfumes_slow">Malrapida ŝargilo</string>
@@ -3197,5 +3188,4 @@
     <string name="openfumes_per_minute">%1$s po minuto</string>
     <string name="openfumes_per_hour">%1$s po horo</string>
     <string name="openfumes_per_session">%1$s po seanco</string>
-    <string name="openfumes_session_fee">Seanca kotizo</string>
 </resources>

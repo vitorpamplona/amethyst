@@ -10415,20 +10415,11 @@
     <string name="openfumes_fuel_premium">Prémium</string>
     <string name="openfumes_fuel_diesel">Dízel</string>
     <string name="openfumes_any_fuel">Bármely üzemanyag</string>
-    <string name="openfumes_fuel">Üzemanyag</string>
-    <string name="openfumes_station">Állomás</string>
-    <string name="openfumes_charger">Töltő</string>
     <string name="openfumes_per_gallon">Gallononkénti ár</string>
     <string name="openfumes_cash">Készpénz</string>
-    <string name="openfumes_source_receipt">Nyugta</string>
-    <string name="openfumes_source_photo">Fénykép</string>
-    <string name="openfumes_source_sign">Ártábla</string>
     <string name="openfumes_confirmed">Megerősítve</string>
-    <string name="openfumes_stale">Elavult</string>
     <string name="openfumes_seen">Észlelve</string>
-    <string name="openfumes_pump_showed">A kút kijelzője</string>
     <string name="openfumes_pump_warning">A kút kijelzője %1$s, felszámolt %2$s</string>
-    <string name="openfumes_pump_mismatch">Kúti eltérés</string>
     <string name="openfumes_overdue">Kifizetetlen</string>
     <string name="openfumes_fast">Gyorstöltő</string>
     <string name="openfumes_slow">Lassú töltő</string>
@@ -10436,5 +10427,4 @@
     <string name="openfumes_per_minute">%1$s percenként</string>
     <string name="openfumes_per_hour">%1$s óránként</string>
     <string name="openfumes_per_session">%1$s alkalmanként</string>
-    <string name="openfumes_session_fee">Alkalmankénti díj</string>
 </resources>

@@ -3176,20 +3176,11 @@
     <string name="openfumes_fuel_premium">பிரீமியம்</string>
     <string name="openfumes_fuel_diesel">டீசல்</string>
     <string name="openfumes_any_fuel">எந்த எரிபொருளும்</string>
-    <string name="openfumes_fuel">எரிபொருள்</string>
-    <string name="openfumes_station">நிலையம்</string>
-    <string name="openfumes_charger">சார்ஜர்</string>
     <string name="openfumes_per_gallon">ஒரு கேலன் விலை</string>
     <string name="openfumes_cash">ரொக்கம்</string>
-    <string name="openfumes_source_receipt">ரசீது</string>
-    <string name="openfumes_source_photo">புகைப்படம்</string>
-    <string name="openfumes_source_sign">விலைப் பலகை</string>
     <string name="openfumes_confirmed">உறுதிப்படுத்தப்பட்டது</string>
-    <string name="openfumes_stale">காலாவதியானது</string>
     <string name="openfumes_seen">பார்த்தது</string>
-    <string name="openfumes_pump_showed">பம்ப் காட்டியது</string>
     <string name="openfumes_pump_warning">பம்ப் %1$s காட்டியது, %2$s வசூலிக்கப்பட்டது</string>
-    <string name="openfumes_pump_mismatch">பம்ப் விலை முரண்பாடு</string>
     <string name="openfumes_overdue">செலுத்தப்படவில்லை</string>
     <string name="openfumes_fast">வேகமான சார்ஜர்</string>
     <string name="openfumes_slow">மெதுவான சார்ஜர்</string>
@@ -3197,5 +3188,4 @@
     <string name="openfumes_per_minute">நிமிடத்துக்கு %1$s</string>
     <string name="openfumes_per_hour">மணிநேரத்துக்கு %1$s</string>
     <string name="openfumes_per_session">ஒரு அமர்வுக்கு %1$s</string>
-    <string name="openfumes_session_fee">அமர்வுக் கட்டணம்</string>
 </resources>

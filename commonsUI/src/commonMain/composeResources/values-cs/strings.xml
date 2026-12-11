@@ -11892,20 +11892,11 @@
     <string name="openfumes_fuel_premium">Prémiový</string>
     <string name="openfumes_fuel_diesel">Nafta</string>
     <string name="openfumes_any_fuel">Jakékoli palivo</string>
-    <string name="openfumes_fuel">Palivo</string>
-    <string name="openfumes_station">Stanice</string>
-    <string name="openfumes_charger">Nabíječka</string>
     <string name="openfumes_per_gallon">Cena za galon</string>
     <string name="openfumes_cash">Hotovost</string>
-    <string name="openfumes_source_receipt">Účtenka</string>
-    <string name="openfumes_source_photo">Fotka</string>
-    <string name="openfumes_source_sign">Cenová tabule</string>
     <string name="openfumes_confirmed">Potvrzeno</string>
-    <string name="openfumes_stale">Zastaralé</string>
     <string name="openfumes_seen">Zjištěno</string>
-    <string name="openfumes_pump_showed">Stojan ukazoval</string>
     <string name="openfumes_pump_warning">Stojan ukazoval %1$s, účtováno %2$s</string>
-    <string name="openfumes_pump_mismatch">Stojan nesouhlasí</string>
     <string name="openfumes_overdue">Nezaplaceno</string>
     <string name="openfumes_fast">Rychlonabíječka</string>
     <string name="openfumes_slow">Pomalá nabíječka</string>
@@ -11913,5 +11904,4 @@
     <string name="openfumes_per_minute">%1$s za minutu</string>
     <string name="openfumes_per_hour">%1$s za hodinu</string>
     <string name="openfumes_per_session">%1$s za nabíjení</string>
-    <string name="openfumes_session_fee">Poplatek za nabíjení</string>
 </resources>

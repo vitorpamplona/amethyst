@@ -3360,20 +3360,11 @@
     <string name="openfumes_fuel_premium">ممتاز</string>
     <string name="openfumes_fuel_diesel">ديزل</string>
     <string name="openfumes_any_fuel">أي وقود</string>
-    <string name="openfumes_fuel">الوقود</string>
-    <string name="openfumes_station">المحطة</string>
-    <string name="openfumes_charger">الشاحن</string>
     <string name="openfumes_per_gallon">السعر لكل غالون</string>
     <string name="openfumes_cash">نقدًا</string>
-    <string name="openfumes_source_receipt">إيصال</string>
-    <string name="openfumes_source_photo">صورة</string>
-    <string name="openfumes_source_sign">لوحة الأسعار</string>
     <string name="openfumes_confirmed">مؤكَّد</string>
-    <string name="openfumes_stale">غير محدَّث</string>
     <string name="openfumes_seen">شوهد</string>
-    <string name="openfumes_pump_showed">المضخة أظهرت</string>
     <string name="openfumes_pump_warning">أظهرت المضخة %1$s، وتم تحصيل %2$s</string>
-    <string name="openfumes_pump_mismatch">عدم تطابق المضخة</string>
     <string name="openfumes_overdue">غير مدفوعة</string>
     <string name="openfumes_fast">شاحن سريع</string>
     <string name="openfumes_slow">شاحن بطيء</string>
@@ -3381,5 +3372,4 @@
     <string name="openfumes_per_minute">%1$s لكل دقيقة</string>
     <string name="openfumes_per_hour">%1$s لكل ساعة</string>
     <string name="openfumes_per_session">%1$s لكل جلسة</string>
-    <string name="openfumes_session_fee">رسوم الجلسة</string>
 </resources>

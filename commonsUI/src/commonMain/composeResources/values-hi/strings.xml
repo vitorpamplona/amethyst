@@ -10415,20 +10415,11 @@
     <string name="openfumes_fuel_premium">प्रीमियम</string>
     <string name="openfumes_fuel_diesel">डीज़ल</string>
     <string name="openfumes_any_fuel">कोई भी ईंधन</string>
-    <string name="openfumes_fuel">ईंधन</string>
-    <string name="openfumes_station">स्टेशन</string>
-    <string name="openfumes_charger">चार्जर</string>
     <string name="openfumes_per_gallon">प्रति गैलन कीमत</string>
     <string name="openfumes_cash">नकद</string>
-    <string name="openfumes_source_receipt">रसीद</string>
-    <string name="openfumes_source_photo">फ़ोटो</string>
-    <string name="openfumes_source_sign">मूल्य बोर्ड</string>
     <string name="openfumes_confirmed">पुष्टि की गई</string>
-    <string name="openfumes_stale">पुराना</string>
     <string name="openfumes_seen">देखा गया</string>
-    <string name="openfumes_pump_showed">पंप पर दिखा</string>
     <string name="openfumes_pump_warning">पंप पर %1$s दिखा, %2$s लिया गया</string>
-    <string name="openfumes_pump_mismatch">पंप में अंतर</string>
     <string name="openfumes_overdue">भुगतान नहीं हुआ</string>
     <string name="openfumes_fast">फ़ास्ट चार्जर</string>
     <string name="openfumes_slow">स्लो चार्जर</string>
@@ -10436,5 +10427,4 @@
     <string name="openfumes_per_minute">%1$s प्रति मिनट</string>
     <string name="openfumes_per_hour">%1$s प्रति घंटा</string>
     <string name="openfumes_per_session">%1$s प्रति सत्र</string>
-    <string name="openfumes_session_fee">सत्र शुल्क</string>
 </resources>

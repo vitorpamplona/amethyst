@@ -3013,20 +3013,11 @@
     <string name="openfumes_fuel_premium">고급</string>
     <string name="openfumes_fuel_diesel">경유</string>
     <string name="openfumes_any_fuel">모든 연료</string>
-    <string name="openfumes_fuel">연료</string>
-    <string name="openfumes_station">스테이션</string>
-    <string name="openfumes_charger">충전기</string>
     <string name="openfumes_per_gallon">갤런당 가격</string>
     <string name="openfumes_cash">현금</string>
-    <string name="openfumes_source_receipt">영수증</string>
-    <string name="openfumes_source_photo">사진</string>
-    <string name="openfumes_source_sign">가격 표지판</string>
     <string name="openfumes_confirmed">확인됨</string>
-    <string name="openfumes_stale">오래된 정보</string>
     <string name="openfumes_seen">관측 시각</string>
-    <string name="openfumes_pump_showed">주유기 표시</string>
     <string name="openfumes_pump_warning">주유기 표시 %1$s, 청구 %2$s</string>
-    <string name="openfumes_pump_mismatch">주유기 가격 불일치</string>
     <string name="openfumes_overdue">미지급</string>
     <string name="openfumes_fast">급속 충전기</string>
     <string name="openfumes_slow">완속 충전기</string>
@@ -3034,5 +3025,4 @@
     <string name="openfumes_per_minute">분당 %1$s</string>
     <string name="openfumes_per_hour">시간당 %1$s</string>
     <string name="openfumes_per_session">회당 %1$s</string>
-    <string name="openfumes_session_fee">세션 요금</string>
 </resources>

@@ -10054,20 +10054,11 @@
     <string name="openfumes_fuel_premium">高级</string>
     <string name="openfumes_fuel_diesel">柴油</string>
     <string name="openfumes_any_fuel">任意燃油</string>
-    <string name="openfumes_fuel">燃油</string>
-    <string name="openfumes_station">站点</string>
-    <string name="openfumes_charger">充电桩</string>
     <string name="openfumes_per_gallon">每加仑价格</string>
     <string name="openfumes_cash">现金</string>
-    <string name="openfumes_source_receipt">收据</string>
-    <string name="openfumes_source_photo">照片</string>
-    <string name="openfumes_source_sign">价格牌</string>
     <string name="openfumes_confirmed">已确认</string>
-    <string name="openfumes_stale">已过时</string>
     <string name="openfumes_seen">发现时间</string>
-    <string name="openfumes_pump_showed">加油机显示</string>
     <string name="openfumes_pump_warning">加油机显示 %1$s，实收 %2$s</string>
-    <string name="openfumes_pump_mismatch">加油机价格不符</string>
     <string name="openfumes_overdue">未支付</string>
     <string name="openfumes_fast">快充桩</string>
     <string name="openfumes_slow">慢充桩</string>
@@ -10075,5 +10066,4 @@
     <string name="openfumes_per_minute">每分钟 %1$s</string>
     <string name="openfumes_per_hour">每小时 %1$s</string>
     <string name="openfumes_per_session">每次 %1$s</string>
-    <string name="openfumes_session_fee">单次费用</string>
 </resources>

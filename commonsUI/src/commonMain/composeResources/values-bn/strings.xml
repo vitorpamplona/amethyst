@@ -3098,20 +3098,11 @@
     <string name="openfumes_fuel_premium">প্রিমিয়াম</string>
     <string name="openfumes_fuel_diesel">ডিজেল</string>
     <string name="openfumes_any_fuel">যেকোনো জ্বালানি</string>
-    <string name="openfumes_fuel">জ্বালানি</string>
-    <string name="openfumes_station">স্টেশন</string>
-    <string name="openfumes_charger">চার্জার</string>
     <string name="openfumes_per_gallon">প্রতি গ্যালনের দাম</string>
     <string name="openfumes_cash">নগদ</string>
-    <string name="openfumes_source_receipt">রসিদ</string>
-    <string name="openfumes_source_photo">ছবি</string>
-    <string name="openfumes_source_sign">দামের বোর্ড</string>
     <string name="openfumes_confirmed">নিশ্চিত</string>
-    <string name="openfumes_stale">পুরোনো</string>
     <string name="openfumes_seen">দেখা গেছে</string>
-    <string name="openfumes_pump_showed">পাম্পে দেখানো</string>
     <string name="openfumes_pump_warning">পাম্পে দেখানো %1$s, নেওয়া হয়েছে %2$s</string>
-    <string name="openfumes_pump_mismatch">পাম্পের দামে অমিল</string>
     <string name="openfumes_overdue">অপরিশোধিত</string>
     <string name="openfumes_fast">দ্রুত চার্জার</string>
     <string name="openfumes_slow">ধীর চার্জার</string>
@@ -3119,5 +3110,4 @@
     <string name="openfumes_per_minute">প্রতি মিনিট %1$s</string>
     <string name="openfumes_per_hour">প্রতি ঘণ্টা %1$s</string>
     <string name="openfumes_per_session">প্রতি সেশন %1$s</string>
-    <string name="openfumes_session_fee">সেশন ফি</string>
 </resources>

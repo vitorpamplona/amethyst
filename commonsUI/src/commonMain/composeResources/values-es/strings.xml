@@ -10632,20 +10632,11 @@
     <string name="openfumes_fuel_premium">Premium</string>
     <string name="openfumes_fuel_diesel">Diésel</string>
     <string name="openfumes_any_fuel">Cualquier combustible</string>
-    <string name="openfumes_fuel">Combustible</string>
-    <string name="openfumes_station">Estación</string>
-    <string name="openfumes_charger">Cargador</string>
     <string name="openfumes_per_gallon">Precio por galón</string>
     <string name="openfumes_cash">Efectivo</string>
-    <string name="openfumes_source_receipt">Ticket</string>
-    <string name="openfumes_source_photo">Foto</string>
-    <string name="openfumes_source_sign">Letrero de precios</string>
     <string name="openfumes_confirmed">Confirmado</string>
-    <string name="openfumes_stale">Desactualizado</string>
     <string name="openfumes_seen">Visto</string>
-    <string name="openfumes_pump_showed">La bomba marcaba</string>
     <string name="openfumes_pump_warning">La bomba marcaba %1$s, se cobró %2$s</string>
-    <string name="openfumes_pump_mismatch">La bomba no coincide</string>
     <string name="openfumes_overdue">Sin pagar</string>
     <string name="openfumes_fast">Cargador rápido</string>
     <string name="openfumes_slow">Cargador lento</string>
@@ -10653,5 +10644,4 @@
     <string name="openfumes_per_minute">%1$s por minuto</string>
     <string name="openfumes_per_hour">%1$s por hora</string>
     <string name="openfumes_per_session">%1$s por sesión</string>
-    <string name="openfumes_session_fee">Tarifa por sesión</string>
 </resources>
