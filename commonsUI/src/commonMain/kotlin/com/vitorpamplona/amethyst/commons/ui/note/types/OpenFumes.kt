@@ -102,9 +102,10 @@ import com.vitorpamplona.amethyst.commons.resources.openfumes_slow
 import com.vitorpamplona.amethyst.commons.resources.openfumes_station_name
 import com.vitorpamplona.amethyst.commons.resources.openfumes_station_prices
 import com.vitorpamplona.amethyst.commons.resources.paid
-import com.vitorpamplona.amethyst.commons.ui.components.LoadNote
 import com.vitorpamplona.amethyst.commons.ui.components.LocalMediaCapture
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
+import com.vitorpamplona.amethyst.commons.ui.note.LoadAddressableNote
+import com.vitorpamplona.amethyst.commons.ui.note.LoadNote
 import com.vitorpamplona.amethyst.commons.ui.note.platform.LocationPreviewMap
 import com.vitorpamplona.amethyst.commons.ui.note.rememberTimeAgoLabels
 import com.vitorpamplona.amethyst.commons.ui.note.timeAgo
@@ -117,6 +118,7 @@ import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.tags.events.ETag
 import com.vitorpamplona.quartz.nip01Core.tags.geohash.getGeoHash
 import com.vitorpamplona.quartz.nip01Core.tags.geohash.toGeoHash
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
@@ -311,7 +313,8 @@ fun RenderFuelPointsAward(
                 if (event.payment() == PaymentType.CASH) labels.cash else null,
             )
         }
-    val linkedIds = remember(event) { listOfNotNull(event.reportId()) }
+    // The report this pays for, signed by the reporter the award names.
+    val linked = remember(event) { listOfNotNull(event.report()?.let { ETag(it.eventId, it.relay, it.author ?: reporter) }) }
     val stationAddress = remember(event) { station?.let { Address(FuelStationPriceEvent.KIND, event.pubKey, it) } }
 
     KindCard(
@@ -338,7 +341,7 @@ fun RenderFuelPointsAward(
         // and so does the station's price list, which the same scorer signs.
         OpenFumesLinkedPlace(
             event = event,
-            linkedIds = linkedIds,
+            linked = linked,
             stationAddress = stationAddress,
             stationId = station ?: event.charger(),
             pin = if (event.isCharging()) CHARGER_PIN else GAS_PIN,
@@ -413,7 +416,14 @@ fun RenderFuelPledgeClaim(
     // Asks the relays for the receipts that name the claim, and follows the ones that arrive.
     val zapsState by observeNoteZaps(baseNote, accountViewModel)
     val paid = remember(zapsState, event) { isClaimPaid(zapsState?.note ?: baseNote, reporter, amount) }
-    val linkedIds = remember(event) { listOfNotNull(event.reportId(), event.pledgeId()) }
+    // The winning report, signed by the reporter, then the pledge, signed by the pledger.
+    val linked =
+        remember(event) {
+            listOfNotNull(
+                event.report()?.let { ETag(it.eventId, it.relay, reporter) },
+                event.pledge()?.let { ETag(it.eventId, it.relay, pledger) },
+            )
+        }
     val stationAddress = remember(event) { station?.let { Address(FuelStationPriceEvent.KIND, event.pubKey, it) } }
 
     KindCard(
@@ -448,7 +458,7 @@ fun RenderFuelPledgeClaim(
         }
         OpenFumesLinkedPlace(
             event = event,
-            linkedIds = linkedIds,
+            linked = linked,
             stationAddress = stationAddress,
             stationId = station,
             pin = GAS_PIN,
@@ -790,14 +800,16 @@ private fun OpenFumesMap(
 
 /**
  * The place of a scorer's event that names a station but not where it is (an award, a claim): a
- * still map strip at the location of the first event it links to that says ([linkedIds], fetched
- * like a quote when it is not in memory yet) or of the station's price list ([stationAddress], when
- * the app already holds it). Where none says, or no map can show, the station's link stands in.
+ * still map strip at the location of the first event it links to ([linked]) or, while that one
+ * says nothing, of the station's price list ([stationAddress]). Both load the standard way: the
+ * linked event by id with its author and relay hint, so it is asked on its author's outbox, and the
+ * price list by address, on its scorer's outbox. Where none says, or no map can show, the station's
+ * link stands in.
  */
 @Composable
 private fun OpenFumesLinkedPlace(
     event: Event,
-    linkedIds: List<HexKey>,
+    linked: List<ETag>,
     stationAddress: Address?,
     stationId: String?,
     pin: String,
@@ -809,22 +821,45 @@ private fun OpenFumesLinkedPlace(
     }
     val cached =
         remember(event) {
-            linkedIds.firstNotNullOfOrNull { LocalCache.getNoteIfExists(it)?.event?.getGeoHash() }
+            linked.firstNotNullOfOrNull { LocalCache.getNoteIfExists(it.eventId)?.event?.getGeoHash() }
                 ?: stationAddress?.let { LocalCache.getAddressableNoteIfExists(it)?.event?.getGeoHash() }
         }
-    val first = linkedIds.firstOrNull()
-    if (cached != null || first == null) {
+    if (cached != null) {
         PlaceStripOrLink(cached, stationId, pin, accountViewModel)
         return
     }
+    val first = linked.firstOrNull()
+    if (first == null) {
+        StationPlace(stationAddress, stationId, pin, accountViewModel)
+        return
+    }
     LoadNote(first) { note ->
-        if (note == null) {
-            PlaceStripOrLink(null, stationId, pin, accountViewModel)
-        } else {
-            val linked by observeNoteEvent<Event>(note, accountViewModel)
-            val geohash = remember(linked) { linked?.getGeoHash() }
+        val linkedEvent = note?.let { observeNoteEvent<Event>(it, accountViewModel).value }
+        val geohash = remember(linkedEvent) { linkedEvent?.getGeoHash() }
+        if (geohash != null) {
             PlaceStripOrLink(geohash, stationId, pin, accountViewModel)
+        } else {
+            StationPlace(stationAddress, stationId, pin, accountViewModel)
         }
+    }
+}
+
+/** The station's price list (kind 31573), loaded by its address, for where the station is. */
+@Composable
+private fun StationPlace(
+    stationAddress: Address?,
+    stationId: String?,
+    pin: String,
+    accountViewModel: AccountViewModel,
+) {
+    if (stationAddress == null) {
+        PlaceStripOrLink(null, stationId, pin, accountViewModel)
+        return
+    }
+    LoadAddressableNote(stationAddress) { note ->
+        val list = note?.let { observeNoteEvent<Event>(it, accountViewModel).value }
+        val geohash = remember(list) { list?.getGeoHash() }
+        PlaceStripOrLink(geohash, stationId, pin, accountViewModel)
     }
 }
 

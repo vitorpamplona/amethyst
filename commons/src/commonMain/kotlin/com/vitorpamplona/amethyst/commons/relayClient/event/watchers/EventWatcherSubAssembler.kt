@@ -22,10 +22,12 @@ package com.vitorpamplona.amethyst.commons.relayClient.event.watchers
 
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.cache.ICacheProvider
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.FilterShape
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.SingleSubEoseManager
 import com.vitorpamplona.amethyst.commons.relayClient.event.EventFinderQueryState
 import com.vitorpamplona.amethyst.commons.relays.SincePerRelayMap
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
@@ -34,6 +36,9 @@ import kotlin.concurrent.Volatile
 
 class EventWatcherSubAssembler(
     client: INostrClient,
+    // Reads the inbox of a user a note's zaps are paid to besides its author (an OpenFumes claim's
+    // reporter); without it, those notes are asked where their author reads only.
+    private val cache: ICacheProvider? = null,
     allKeys: () -> Set<EventFinderQueryState>,
 ) : SingleSubEoseManager<EventFinderQueryState>(client, allKeys) {
     var lastNotesOnFilter = emptyList<Note>()
@@ -93,6 +98,8 @@ class EventWatcherSubAssembler(
         super.newEose(relay, time, filters)
     }
 
+    private fun inboxRelaysOf(pubKey: HexKey) = cache?.getUserIfExists(pubKey)?.inboxRelays()
+
     private fun sinceByRelay(note: Note) = note.childCursorsOrNull()?.sinceByRelay(cursorSource).orEmpty()
 
     /**
@@ -133,7 +140,7 @@ class EventWatcherSubAssembler(
         val events = lastNotesOnFilter.filter { it !is AddressableNote }
 
         val engagement =
-            filterRepliesAndReactionsToNotes(events, ::sinceByRelay, soleAccountPubKey).orEmpty() +
+            filterRepliesAndReactionsToNotes(events, ::sinceByRelay, soleAccountPubKey, ::inboxRelaysOf).orEmpty() +
                 filterRepliesAndReactionsToAddresses(addressables, ::sinceByRelay, soleAccountPubKey).orEmpty()
 
         // Stable: each builder's order holds inside a set.

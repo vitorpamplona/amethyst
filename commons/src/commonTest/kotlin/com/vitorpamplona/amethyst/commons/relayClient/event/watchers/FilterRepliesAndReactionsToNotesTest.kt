@@ -29,6 +29,9 @@ import com.vitorpamplona.quartz.nip34Git.ci.jobResult.CiJobResultEvent
 import com.vitorpamplona.quartz.nip34Git.ci.workflowProgress.CiWorkflowProgressEvent
 import com.vitorpamplona.quartz.nip34Git.ci.workflowResult.CiWorkflowResultEvent
 import com.vitorpamplona.quartz.nip34Git.coverNote.GitCoverNoteEvent
+import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
+import com.vitorpamplona.quartz.openfumes.claim.FuelPledgeClaimEvent
+import com.vitorpamplona.quartz.openfumes.claim.tags.ClaimPartyTag
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -89,6 +92,53 @@ class FilterRepliesAndReactionsToNotesTest {
                 .filter.kinds!!
                 .contains(CommentEvent.KIND),
         )
+    }
+
+    @Test
+    fun claimZapsAreAskedOnTheReportersInboxTooBecauseTheReporterIsPaid() {
+        val scorer = "c".repeat(64)
+        val reporter = "d".repeat(64)
+        val reporterInbox = RelayUrlNormalizer.normalizeOrNull("wss://reporter-inbox.example")!!
+        val otherInbox = RelayUrlNormalizer.normalizeOrNull("wss://someone-else.example")!!
+        val claim =
+            note(rootId).apply {
+                event =
+                    FuelPledgeClaimEvent(
+                        id = rootId,
+                        pubKey = scorer,
+                        createdAt = 1_700_000_000,
+                        tags = arrayOf(ClaimPartyTag.assemble(reporter, null, ClaimPartyTag.REPORTER)),
+                        content = "",
+                        sig = "0".repeat(128),
+                    )
+            }
+        val inboxes = mapOf(reporter to listOf(reporterInbox), scorer to listOf(otherInbox))
+
+        val filters = filterRepliesAndReactionsToNotes(listOf(claim), inboxRelaysOf = inboxes::get)!!
+
+        val zapsOnInbox =
+            filters.filter {
+                it.relay == reporterInbox && it.filter.kinds?.contains(ZapReceiptEvent.KIND) == true
+            }
+        assertEquals(
+            listOf(rootId),
+            zapsOnInbox
+                .single()
+                .filter.tags
+                ?.get("e"),
+        )
+        // Where it was seen still counts; the author's own inbox comes from its User, not this lookup.
+        assertTrue(filters.any { it.relay == relay })
+        assertFalse(filters.any { it.relay == otherInbox })
+    }
+
+    @Test
+    fun aPlainNoteAsksNoOneElsesInbox() {
+        val elsewhere = RelayUrlNormalizer.normalizeOrNull("wss://elsewhere.example")!!
+
+        val filters = filterRepliesAndReactionsToNotes(listOf(note(rootId)), inboxRelaysOf = { listOf(elsewhere) })!!
+
+        assertTrue(filters.all { it.relay == relay })
     }
 
     @Test
