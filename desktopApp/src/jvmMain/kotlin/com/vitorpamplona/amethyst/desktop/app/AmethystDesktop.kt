@@ -607,10 +607,11 @@ fun main(args: Array<String>) {
 
                     val systemDark by rememberSystemDark(window)
 
-                    // Set while the wheel scrolls: hover hides then, so the feed doesn't blink under the pointer.
+                    // Set by a wheel scroll until the pointer moves: a card that slides under a still pointer must not
+                    // light up as if the reader had pointed at it.
                     val wheelScrolling = remember { mutableStateOf(false) }
 
-                    // Hover shows only while the window is in front, as in native apps, and not mid-scroll.
+                    // Hover shows only while the window is in front, as in native apps, and not after a scroll until the mouse moves.
                     DesktopTheme(modules, systemDark, showHover = LocalWindowInfo.current.isWindowFocused && !wheelScrolling.value) {
                         NowProvider {
                             CompositionLocalProvider(
