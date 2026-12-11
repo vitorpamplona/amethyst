@@ -3334,4 +3334,14 @@
     <string name="notification_summary_period_7d">7ي</string>
     <string name="notification_summary_period_24h_description">آخر 24 ساعة</string>
     <string name="notification_summary_period_7d_description">آخر 7 أيام</string>
+    <string name="nsite_event_omnibox_open">فتح حدث بيان nSite</string>
+    <string name="nsite_event_invalid_title">معرّف nSite غير صالح</string>
+    <string name="nsite_event_resolving_title">تحميل حدث nSite</string>
+    <string name="nsite_event_resolving_message">جارٍ جلب حدث بيان nSite الموقَّع المطلوب من الريلايات الخاصة بك.</string>
+    <string name="nsite_event_failure_title">تعذّر فتح nSite</string>
+    <string name="nsite_event_failure_invalid_identifier">استخدم npub أو nprofile لموقع جذر، أو naddr من النوع 35128 لموقع مسمّى، أو nevent أو note لحدث بيان جذر أو مسمّى.</string>
+    <string name="nsite_event_failure_fetch">تعذّر جلب حدث بيان nSite المطلوب من الريلايات الخاصة بك.</string>
+    <string name="nsite_event_failure_timeout">انتهت مهلة طلب حدث بيان nSite.</string>
+    <string name="nsite_event_failure_wrong_event">الحدث الذي تم جلبه لا يطابق بيان nSite الجذر أو المسمّى المطلوب.</string>
+    <string name="nsite_event_failure_invalid_site">فشل حدث البيان في التحقق من التوقيع أو من محتوى nSite.</string>
 </resources>

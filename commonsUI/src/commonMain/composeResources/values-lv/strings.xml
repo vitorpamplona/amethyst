@@ -3139,4 +3139,14 @@
     <string name="notification_summary_period_7d">7 d</string>
     <string name="notification_summary_period_24h_description">Pēdējās 24 stundas</string>
     <string name="notification_summary_period_7d_description">Pēdējās 7 dienas</string>
+    <string name="nsite_event_omnibox_open">Atvērt nSite manifesta notikumu</string>
+    <string name="nsite_event_invalid_title">Nederīgs nSite identifikators</string>
+    <string name="nsite_event_resolving_title">Ielādēt nSite notikumu</string>
+    <string name="nsite_event_resolving_message">Pieprasītais parakstītais nSite manifesta notikums tiek iegūts no jūsu relay.</string>
+    <string name="nsite_event_failure_title">nSite nevarēja atvērt</string>
+    <string name="nsite_event_failure_invalid_identifier">Saknes vietnei izmantojiet npub vai nprofile, nosauktai vietnei – 35128. tipa naddr, saknes vai nosauktam manifesta notikumam – nevent vai note.</string>
+    <string name="nsite_event_failure_fetch">Pieprasīto nSite manifesta notikumu nevarēja iegūt no jūsu relay.</string>
+    <string name="nsite_event_failure_timeout">nSite manifesta notikuma pieprasījumam beidzās laiks.</string>
+    <string name="nsite_event_failure_wrong_event">Iegūtais notikums neatbilst pieprasītajam saknes vai nosauktajam nSite manifestam.</string>
+    <string name="nsite_event_failure_invalid_site">Manifesta notikums neizturēja paraksta vai nSite satura pārbaudi.</string>
 </resources>

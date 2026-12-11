@@ -3154,4 +3154,14 @@
     <string name="notification_summary_period_7d">۷ر</string>
     <string name="notification_summary_period_24h_description">۲۴ ساعت گذشته</string>
     <string name="notification_summary_period_7d_description">۷ روز گذشته</string>
+    <string name="nsite_event_omnibox_open">باز کردن رویداد مانیفست nSite</string>
+    <string name="nsite_event_invalid_title">شناسه nSite نامعتبر</string>
+    <string name="nsite_event_resolving_title">بارگذاری رویداد nSite</string>
+    <string name="nsite_event_resolving_message">در حال دریافت رویداد مانیفست امضاشده nSite درخواستی از رله های شما.</string>
+    <string name="nsite_event_failure_title">باز کردن nSite ممکن نشد</string>
+    <string name="nsite_event_failure_invalid_identifier">برای سایت اصلی از npub یا nprofile، برای سایت نام‌دار از naddr نوع 35128، و برای رویداد مانیفست اصلی یا نام‌دار از nevent یا note استفاده کنید.</string>
+    <string name="nsite_event_failure_fetch">رویداد مانیفست nSite درخواستی از رله های شما دریافت نشد.</string>
+    <string name="nsite_event_failure_timeout">مهلت درخواست رویداد مانیفست nSite به پایان رسید.</string>
+    <string name="nsite_event_failure_wrong_event">رویداد دریافت‌شده با مانیفست nSite اصلی یا نام‌دار درخواستی مطابقت ندارد.</string>
+    <string name="nsite_event_failure_invalid_site">رویداد مانیفست در اعتبارسنجی امضا یا محتوای nSite رد شد.</string>
 </resources>

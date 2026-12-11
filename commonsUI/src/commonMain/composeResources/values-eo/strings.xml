@@ -3154,4 +3154,14 @@
     <string name="notification_summary_period_7d">7t</string>
     <string name="notification_summary_period_24h_description">Lastaj 24 horoj</string>
     <string name="notification_summary_period_7d_description">Lastaj 7 tagoj</string>
+    <string name="nsite_event_omnibox_open">Malfermi manifestan eventon de nSite</string>
+    <string name="nsite_event_invalid_title">Nevalida identigilo de nSite</string>
+    <string name="nsite_event_resolving_title">Ŝargi eventon de nSite</string>
+    <string name="nsite_event_resolving_message">Akirante la petitan subskribitan manifestan eventon de nSite el viaj plusendiloj.</string>
+    <string name="nsite_event_failure_title">Ne eblis malfermi la nSite</string>
+    <string name="nsite_event_failure_invalid_identifier">Uzu npub aŭ nprofile por radika retejo, naddr de speco 35128 por nomita retejo, aŭ nevent aŭ note por radika aŭ nomita manifesta evento.</string>
+    <string name="nsite_event_failure_fetch">Ne eblis akiri la petitan manifestan eventon de nSite el viaj plusendiloj.</string>
+    <string name="nsite_event_failure_timeout">La peto pri la manifesta evento de nSite eltempiĝis.</string>
+    <string name="nsite_event_failure_wrong_event">La akirita evento ne kongruas kun la petita radika aŭ nomita manifesto de nSite.</string>
+    <string name="nsite_event_failure_invalid_site">La manifesta evento malsukcesis en kontrolo de subskribo aŭ de enhavo de nSite.</string>
 </resources>

@@ -3019,4 +3019,14 @@
     <string name="notification_summary_period_7d">7ημ</string>
     <string name="notification_summary_period_24h_description">Τελευταίες 24 ώρες</string>
     <string name="notification_summary_period_7d_description">Τελευταίες 7 ημέρες</string>
+    <string name="nsite_event_omnibox_open">Άνοιγμα συμβάντος δηλωτικού nSite</string>
+    <string name="nsite_event_invalid_title">Μη έγκυρο αναγνωριστικό nSite</string>
+    <string name="nsite_event_resolving_title">Φόρτωση συμβάντος nSite</string>
+    <string name="nsite_event_resolving_message">Ανάκτηση του ζητούμενου υπογεγραμμένου συμβάντος δηλωτικού nSite από τους διαμοιραστές σας.</string>
+    <string name="nsite_event_failure_title">Δεν ήταν δυνατό το άνοιγμα του nSite</string>
+    <string name="nsite_event_failure_invalid_identifier">Χρησιμοποιήστε npub ή nprofile για κύριο ιστότοπο, naddr τύπου 35128 για ονομασμένο ιστότοπο, ή nevent ή note για κύριο ή ονομασμένο συμβάν δηλωτικού.</string>
+    <string name="nsite_event_failure_fetch">Δεν ήταν δυνατή η ανάκτηση του ζητούμενου συμβάντος δηλωτικού nSite από τους διαμοιραστές σας.</string>
+    <string name="nsite_event_failure_timeout">Το αίτημα για το συμβάν δηλωτικού nSite έληξε.</string>
+    <string name="nsite_event_failure_wrong_event">Το συμβάν που ανακτήθηκε δεν ταιριάζει με το ζητούμενο κύριο ή ονομασμένο δηλωτικό nSite.</string>
+    <string name="nsite_event_failure_invalid_site">Το συμβάν δηλωτικού απέτυχε στον έλεγχο υπογραφής ή περιεχομένου nSite.</string>
 </resources>

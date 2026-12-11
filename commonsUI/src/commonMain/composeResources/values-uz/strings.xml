@@ -3065,4 +3065,14 @@
     <string name="notification_summary_period_7d">7 k</string>
     <string name="notification_summary_period_24h_description">So'nggi 24 soat</string>
     <string name="notification_summary_period_7d_description">So'nggi 7 kun</string>
+    <string name="nsite_event_omnibox_open">nSite manifest hodisasini ochish</string>
+    <string name="nsite_event_invalid_title">Notoʻgʻri nSite identifikatori</string>
+    <string name="nsite_event_resolving_title">nSite hodisasini yuklash</string>
+    <string name="nsite_event_resolving_message">Soʻralgan imzolangan nSite manifest hodisasi relay laringizdan olinmoqda.</string>
+    <string name="nsite_event_failure_title">nSite ochilmadi</string>
+    <string name="nsite_event_failure_invalid_identifier">Asosiy sayt uchun npub yoki nprofile, nomli sayt uchun 35128 turidagi naddr, asosiy yoki nomli manifest hodisasi uchun nevent yoki note dan foydalaning.</string>
+    <string name="nsite_event_failure_fetch">Soʻralgan nSite manifest hodisasini relay laringizdan olib boʻlmadi.</string>
+    <string name="nsite_event_failure_timeout">nSite manifest hodisasi soʻrovining vaqti tugadi.</string>
+    <string name="nsite_event_failure_wrong_event">Olingan hodisa soʻralgan asosiy yoki nomli nSite manifestiga mos kelmaydi.</string>
+    <string name="nsite_event_failure_invalid_site">Manifest hodisasi imzo yoki nSite tarkibi tekshiruvidan oʻtmadi.</string>
 </resources>

@@ -3154,4 +3154,14 @@
     <string name="notification_summary_period_7d">7நா</string>
     <string name="notification_summary_period_24h_description">கடந்த 24 மணிநேரம்</string>
     <string name="notification_summary_period_7d_description">கடந்த 7 நாட்கள்</string>
+    <string name="nsite_event_omnibox_open">nSite மேனிஃபெஸ்ட் நிகழ்வைத் திற</string>
+    <string name="nsite_event_invalid_title">தவறான nSite அடையாளங்காட்டி</string>
+    <string name="nsite_event_resolving_title">nSite நிகழ்வை ஏற்று</string>
+    <string name="nsite_event_resolving_message">கோரப்பட்ட கையொப்பமிடப்பட்ட nSite மேனிஃபெஸ்ட் நிகழ்வு உங்கள் ரிலேகளிலிருந்து பெறப்படுகிறது.</string>
+    <string name="nsite_event_failure_title">nSite-ஐத் திறக்க முடியவில்லை</string>
+    <string name="nsite_event_failure_invalid_identifier">வேர் தளத்திற்கு npub அல்லது nprofile, பெயரிடப்பட்ட தளத்திற்கு kind 35128 naddr, வேர் அல்லது பெயரிடப்பட்ட மேனிஃபெஸ்ட் நிகழ்வுக்கு nevent அல்லது note பயன்படுத்தவும்.</string>
+    <string name="nsite_event_failure_fetch">கோரப்பட்ட nSite மேனிஃபெஸ்ட் நிகழ்வை உங்கள் ரிலேகளிலிருந்து பெற முடியவில்லை.</string>
+    <string name="nsite_event_failure_timeout">nSite மேனிஃபெஸ்ட் நிகழ்வு கோரிக்கையின் நேரம் முடிந்தது.</string>
+    <string name="nsite_event_failure_wrong_event">பெறப்பட்ட நிகழ்வு கோரப்பட்ட வேர் அல்லது பெயரிடப்பட்ட nSite மேனிஃபெஸ்ட்டுடன் பொருந்தவில்லை.</string>
+    <string name="nsite_event_failure_invalid_site">மேனிஃபெஸ்ட் நிகழ்வு கையொப்பம் அல்லது nSite உள்ளடக்கச் சரிபார்ப்பில் தோல்வியடைந்தது.</string>
 </resources>

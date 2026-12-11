@@ -9996,4 +9996,14 @@
     <string name="notification_summary_period_7d">7日</string>
     <string name="notification_summary_period_24h_description">過去24時間</string>
     <string name="notification_summary_period_7d_description">過去7日間</string>
+    <string name="nsite_event_omnibox_open">nSiteマニフェストイベントを開く</string>
+    <string name="nsite_event_invalid_title">無効なnSite識別子</string>
+    <string name="nsite_event_resolving_title">nSiteイベントを読み込む</string>
+    <string name="nsite_event_resolving_message">リクエストされた署名付きnSiteマニフェストイベントをリレーから取得しています。</string>
+    <string name="nsite_event_failure_title">nSiteを開けませんでした</string>
+    <string name="nsite_event_failure_invalid_identifier">ルートサイトにはnpubまたはnprofile、名前付きサイトにはkind 35128のnaddr、ルートまたは名前付きのマニフェストイベントにはneventまたはnoteを使用してください。</string>
+    <string name="nsite_event_failure_fetch">リクエストされたnSiteマニフェストイベントをリレーから取得できませんでした。</string>
+    <string name="nsite_event_failure_timeout">nSiteマニフェストイベントのリクエストがタイムアウトしました。</string>
+    <string name="nsite_event_failure_wrong_event">取得したイベントは、リクエストされたルートまたは名前付きのnSiteマニフェストと一致しません。</string>
+    <string name="nsite_event_failure_invalid_site">マニフェストイベントが署名またはnSiteコンテンツの検証に失敗しました。</string>
 </resources>

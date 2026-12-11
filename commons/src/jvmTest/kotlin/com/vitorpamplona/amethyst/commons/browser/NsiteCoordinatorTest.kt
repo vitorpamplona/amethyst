@@ -113,6 +113,14 @@ class NsiteCoordinatorTest {
             }
         }
 
+    @Test
+    fun aManifestThatNeverArrivesIsReportedAsATimeout() =
+        runTest {
+            val target = target(NPub.create(signer.pubKey))
+            val timedOut = NsiteCoordinator { throw NsiteTimeoutException() }.resolve(target)
+            assertEquals(NsiteFailure.TIMEOUT, assertIs<NsiteOutcome.Failure>(timedOut).reason)
+        }
+
     private fun target(reference: String): NsiteTarget = assertIs<NsiteTargetParseResult.Parsed>(NsiteTarget.parse(reference)).target
 
     private fun root(

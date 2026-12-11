@@ -66,7 +66,7 @@ class NsiteManifestLoader(
                     userSub?.let { sources.userFinder.unsubscribe(it) }
                 }.mapNotNull { it.note.event }
                 .first()
-        } ?: throw NsiteFetchException()
+        } ?: throw NsiteTimeoutException()
     }
 
     private fun noteFor(target: NsiteTarget): Note =
@@ -111,9 +111,7 @@ class NsiteManifestLoader(
                 }
             }
 
-            else -> {
-                Unit
-            }
+            else -> {}
         }
     }
 
@@ -123,3 +121,6 @@ class NsiteManifestLoader(
 }
 
 class NsiteFetchException : Exception("The requested nSite manifest event could not be retrieved")
+
+/** No relay or cache delivered the manifest before the loader gave up waiting. */
+class NsiteTimeoutException : Exception("The requested nSite manifest event did not arrive in time")

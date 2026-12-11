@@ -3028,4 +3028,14 @@
     <string name="notification_summary_period_7d">7 g</string>
     <string name="notification_summary_period_24h_description">Ultime 24 ore</string>
     <string name="notification_summary_period_7d_description">Ultimi 7 giorni</string>
+    <string name="nsite_event_omnibox_open">Apri evento manifesto nSite</string>
+    <string name="nsite_event_invalid_title">Identificatore nSite non valido</string>
+    <string name="nsite_event_resolving_title">Carica evento nSite</string>
+    <string name="nsite_event_resolving_message">Recupero dai tuoi relè dell’evento manifesto nSite firmato richiesto.</string>
+    <string name="nsite_event_failure_title">Impossibile aprire l’nSite</string>
+    <string name="nsite_event_failure_invalid_identifier">Usa un npub o nprofile per un sito radice, un naddr di tipo 35128 per un sito con nome, oppure un nevent o note per un evento manifesto radice o con nome.</string>
+    <string name="nsite_event_failure_fetch">Impossibile recuperare dai tuoi relè l’evento manifesto nSite richiesto.</string>
+    <string name="nsite_event_failure_timeout">La richiesta dell’evento manifesto nSite è scaduta.</string>
+    <string name="nsite_event_failure_wrong_event">L’evento recuperato non corrisponde al manifesto nSite radice o con nome richiesto.</string>
+    <string name="nsite_event_failure_invalid_site">L’evento manifesto non ha superato la verifica della firma o del contenuto nSite.</string>
 </resources>

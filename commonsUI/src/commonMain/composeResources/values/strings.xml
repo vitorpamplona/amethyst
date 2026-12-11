@@ -11620,8 +11620,6 @@
     <string name="nsite_event_invalid_title">Invalid nSite identifier</string>
     <string name="nsite_event_resolving_title">Load nSite event</string>
     <string name="nsite_event_resolving_message">Retrieving the requested signed nSite manifest event from your relays.</string>
-    <string name="nsite_event_cancel">Cancel</string>
-    <string name="nsite_event_retry">Retry</string>
     <string name="nsite_event_failure_title">nSite could not be opened</string>
     <string name="nsite_event_failure_invalid_identifier">Use an npub or nprofile for a root site, a kind 35128 naddr for a named site, or a nevent or note for a root or named manifest event.</string>
     <string name="nsite_event_failure_fetch">The requested nSite manifest event could not be retrieved from your relays.</string>

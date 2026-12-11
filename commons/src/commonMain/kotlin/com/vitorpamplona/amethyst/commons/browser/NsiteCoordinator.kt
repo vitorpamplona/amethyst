@@ -51,6 +51,8 @@ class NsiteCoordinator(
                 loadEvent(target)
             } catch (e: CancellationException) {
                 throw e
+            } catch (_: NsiteTimeoutException) {
+                return NsiteOutcome.Failure(target.original, NsiteFailure.TIMEOUT)
             } catch (_: Exception) {
                 return NsiteOutcome.Failure(target.original, NsiteFailure.FETCH_FAILED)
             }

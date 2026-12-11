@@ -3058,4 +3058,14 @@
     <string name="notification_summary_period_7d">Siku 7</string>
     <string name="notification_summary_period_24h_description">Saa 24 zilizopita</string>
     <string name="notification_summary_period_7d_description">Siku 7 zilizopita</string>
+    <string name="nsite_event_omnibox_open">Fungua tukio la manifesti ya nSite</string>
+    <string name="nsite_event_invalid_title">Kitambulisho cha nSite si sahihi</string>
+    <string name="nsite_event_resolving_title">Pakia tukio la nSite</string>
+    <string name="nsite_event_resolving_message">Inapata tukio la manifesti ya nSite lililosainiwa uliloomba kutoka kwa relay zako.</string>
+    <string name="nsite_event_failure_title">nSite haikuweza kufunguliwa</string>
+    <string name="nsite_event_failure_invalid_identifier">Tumia npub au nprofile kwa tovuti kuu, naddr ya aina 35128 kwa tovuti yenye jina, au nevent au note kwa tukio la manifesti kuu au lenye jina.</string>
+    <string name="nsite_event_failure_fetch">Tukio la manifesti ya nSite uliloomba halikuweza kupatikana kutoka kwa relay zako.</string>
+    <string name="nsite_event_failure_timeout">Muda wa ombi la tukio la manifesti ya nSite umeisha.</string>
+    <string name="nsite_event_failure_wrong_event">Tukio lililopatikana halilingani na manifesti ya nSite kuu au yenye jina uliloomba.</string>
+    <string name="nsite_event_failure_invalid_site">Tukio la manifesti limeshindwa uthibitishaji wa sahihi au wa maudhui ya nSite.</string>
 </resources>

@@ -11189,4 +11189,14 @@
     <string name="notification_summary_period_7d">7 д</string>
     <string name="notification_summary_period_24h_description">Последние 24 часа</string>
     <string name="notification_summary_period_7d_description">Последние 7 дней</string>
+    <string name="nsite_event_omnibox_open">Открыть событие манифеста nSite</string>
+    <string name="nsite_event_invalid_title">Недопустимый идентификатор nSite</string>
+    <string name="nsite_event_resolving_title">Загрузка события nSite</string>
+    <string name="nsite_event_resolving_message">Получение запрошенного подписанного события манифеста nSite с ваших релеев.</string>
+    <string name="nsite_event_failure_title">Не удалось открыть nSite</string>
+    <string name="nsite_event_failure_invalid_identifier">Используйте npub или nprofile для корневого сайта, naddr типа 35128 для именованного сайта или nevent либо note для корневого или именованного события манифеста.</string>
+    <string name="nsite_event_failure_fetch">Не удалось получить запрошенное событие манифеста nSite с ваших релеев.</string>
+    <string name="nsite_event_failure_timeout">Истекло время ожидания запроса события манифеста nSite.</string>
+    <string name="nsite_event_failure_wrong_event">Полученное событие не соответствует запрошенному корневому или именованному манифесту nSite.</string>
+    <string name="nsite_event_failure_invalid_site">Событие манифеста не прошло проверку подписи или содержимого nSite.</string>
 </resources>

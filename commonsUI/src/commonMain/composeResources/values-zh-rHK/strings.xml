@@ -2972,4 +2972,14 @@
     <string name="notification_summary_period_7d">7天</string>
     <string name="notification_summary_period_24h_description">過去 24 小時</string>
     <string name="notification_summary_period_7d_description">過去 7 天</string>
+    <string name="nsite_event_omnibox_open">開啟 nSite 清單事件</string>
+    <string name="nsite_event_invalid_title">無效的 nSite 識別碼</string>
+    <string name="nsite_event_resolving_title">載入 nSite 事件</string>
+    <string name="nsite_event_resolving_message">正在從你的中繼擷取所要求的已簽署 nSite 清單事件。</string>
+    <string name="nsite_event_failure_title">無法開啟 nSite</string>
+    <string name="nsite_event_failure_invalid_identifier">根網站請使用 npub 或 nprofile，命名網站請使用 kind 35128 的 naddr，根網站或命名網站的清單事件請使用 nevent 或 note。</string>
+    <string name="nsite_event_failure_fetch">無法從你的中繼擷取所要求的 nSite 清單事件。</string>
+    <string name="nsite_event_failure_timeout">nSite 清單事件要求逾時。</string>
+    <string name="nsite_event_failure_wrong_event">擷取到的事件與所要求的根網站或命名 nSite 清單不符。</string>
+    <string name="nsite_event_failure_invalid_site">清單事件未通過簽署或 nSite 內容驗證。</string>
 </resources>

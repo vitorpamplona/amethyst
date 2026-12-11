@@ -34,7 +34,8 @@ import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.browser.NsiteFailure
 import com.vitorpamplona.amethyst.commons.browser.NsiteOutcome
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.nsite_event_cancel
+import com.vitorpamplona.amethyst.commons.resources.cancel
+import com.vitorpamplona.amethyst.commons.resources.close
 import com.vitorpamplona.amethyst.commons.resources.nsite_event_failure_fetch
 import com.vitorpamplona.amethyst.commons.resources.nsite_event_failure_invalid_identifier
 import com.vitorpamplona.amethyst.commons.resources.nsite_event_failure_invalid_site
@@ -43,7 +44,7 @@ import com.vitorpamplona.amethyst.commons.resources.nsite_event_failure_title
 import com.vitorpamplona.amethyst.commons.resources.nsite_event_failure_wrong_event
 import com.vitorpamplona.amethyst.commons.resources.nsite_event_resolving_message
 import com.vitorpamplona.amethyst.commons.resources.nsite_event_resolving_title
-import com.vitorpamplona.amethyst.commons.resources.nsite_event_retry
+import com.vitorpamplona.amethyst.commons.resources.retry
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import org.jetbrains.compose.resources.StringResource
 
@@ -67,7 +68,7 @@ fun NsiteNavigationDialog(
                     OriginalTarget(resolving)
                 }
             },
-            confirmButton = { TextButton(onClick = onDismiss) { Text(stringRes(Res.string.nsite_event_cancel)) } },
+            confirmButton = { TextButton(onClick = onDismiss) { Text(stringRes(Res.string.cancel)) } },
         )
     }
 
@@ -81,8 +82,20 @@ fun NsiteNavigationDialog(
                     OriginalTarget(outcome.original)
                 }
             },
-            confirmButton = { TextButton(onClick = { onRetry(outcome.original) }) { Text(stringRes(Res.string.nsite_event_retry)) } },
-            dismissButton = { TextButton(onClick = onDismiss) { Text(stringRes(Res.string.nsite_event_cancel)) } },
+            confirmButton = {
+                if (outcome.reason == NsiteFailure.INVALID_IDENTIFIER) {
+                    // The same text fails the same way: there is nothing to retry.
+                    TextButton(onClick = onDismiss) { Text(stringRes(Res.string.close)) }
+                } else {
+                    TextButton(onClick = { onRetry(outcome.original) }) { Text(stringRes(Res.string.retry)) }
+                }
+            },
+            dismissButton =
+                if (outcome.reason == NsiteFailure.INVALID_IDENTIFIER) {
+                    null
+                } else {
+                    { TextButton(onClick = onDismiss) { Text(stringRes(Res.string.cancel)) } }
+                },
         )
     }
 }

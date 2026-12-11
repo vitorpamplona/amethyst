@@ -11556,4 +11556,14 @@
         <item quantity="one">%2$s (%1$d KB) auf %3$s hochladen. Alle mit dem Link können die Datei sehen.</item>
         <item quantity="other">%2$s (%1$d KB) auf %3$s hochladen. Alle mit dem Link können die Datei sehen.</item>
     </plurals>
+    <string name="nsite_event_omnibox_open">nSite-Manifest-Event öffnen</string>
+    <string name="nsite_event_invalid_title">Ungültige nSite-Kennung</string>
+    <string name="nsite_event_resolving_title">nSite-Event laden</string>
+    <string name="nsite_event_resolving_message">Das angeforderte signierte nSite-Manifest-Event wird von deinen Relays abgerufen.</string>
+    <string name="nsite_event_failure_title">nSite konnte nicht geöffnet werden</string>
+    <string name="nsite_event_failure_invalid_identifier">Verwende ein npub oder nprofile für eine Stammseite, ein naddr der Art 35128 für eine benannte Seite oder ein nevent bzw. note für ein Stamm- oder benanntes Manifest-Event.</string>
+    <string name="nsite_event_failure_fetch">Das angeforderte nSite-Manifest-Event konnte nicht von deinen Relays abgerufen werden.</string>
+    <string name="nsite_event_failure_timeout">Die Anfrage nach dem nSite-Manifest-Event hat das Zeitlimit überschritten.</string>
+    <string name="nsite_event_failure_wrong_event">Das abgerufene Event passt nicht zum angeforderten Stamm- oder benannten nSite-Manifest.</string>
+    <string name="nsite_event_failure_invalid_site">Das Manifest-Event hat die Prüfung der Signatur oder des nSite-Inhalts nicht bestanden.</string>
 </resources>

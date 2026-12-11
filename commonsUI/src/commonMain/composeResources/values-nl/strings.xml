@@ -10393,4 +10393,14 @@
     <string name="notification_summary_period_7d">7 d</string>
     <string name="notification_summary_period_24h_description">Afgelopen 24 uur</string>
     <string name="notification_summary_period_7d_description">Afgelopen 7 dagen</string>
+    <string name="nsite_event_omnibox_open">nSite-manifestgebeurtenis openen</string>
+    <string name="nsite_event_invalid_title">Ongeldige nSite-identificatie</string>
+    <string name="nsite_event_resolving_title">nSite-gebeurtenis laden</string>
+    <string name="nsite_event_resolving_message">De gevraagde ondertekende nSite-manifestgebeurtenis wordt opgehaald van je relays.</string>
+    <string name="nsite_event_failure_title">nSite kon niet worden geopend</string>
+    <string name="nsite_event_failure_invalid_identifier">Gebruik een npub of nprofile voor een rootsite, een naddr van type 35128 voor een site met naam, of een nevent of note voor een root- of benoemde manifestgebeurtenis.</string>
+    <string name="nsite_event_failure_fetch">De gevraagde nSite-manifestgebeurtenis kon niet worden opgehaald van je relays.</string>
+    <string name="nsite_event_failure_timeout">Het verzoek om de nSite-manifestgebeurtenis is verlopen.</string>
+    <string name="nsite_event_failure_wrong_event">De opgehaalde gebeurtenis komt niet overeen met het gevraagde root- of benoemde nSite-manifest.</string>
+    <string name="nsite_event_failure_invalid_site">De manifestgebeurtenis is niet geslaagd voor de controle van de handtekening of de nSite-inhoud.</string>
 </resources>

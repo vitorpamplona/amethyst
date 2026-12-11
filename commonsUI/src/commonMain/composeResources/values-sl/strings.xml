@@ -11189,4 +11189,14 @@
     <string name="notification_summary_period_7d">7 d</string>
     <string name="notification_summary_period_24h_description">Zadnjih 24 ur</string>
     <string name="notification_summary_period_7d_description">Zadnjih 7 dni</string>
+    <string name="nsite_event_omnibox_open">Odpri dogodek manifesta nSite</string>
+    <string name="nsite_event_invalid_title">Neveljaven identifikator nSite</string>
+    <string name="nsite_event_resolving_title">Naloži dogodek nSite</string>
+    <string name="nsite_event_resolving_message">Pridobivanje zahtevanega podpisanega dogodka manifesta nSite iz vaših relejev.</string>
+    <string name="nsite_event_failure_title">nSite ni bilo mogoče odpreti</string>
+    <string name="nsite_event_failure_invalid_identifier">Za izhodiščno spletišče uporabite npub ali nprofile, za poimenovano spletišče naddr vrste 35128, za izhodiščni ali poimenovani dogodek manifesta pa nevent ali note.</string>
+    <string name="nsite_event_failure_fetch">Zahtevanega dogodka manifesta nSite ni bilo mogoče pridobiti iz vaših relejev.</string>
+    <string name="nsite_event_failure_timeout">Zahteva za dogodek manifesta nSite je potekla.</string>
+    <string name="nsite_event_failure_wrong_event">Pridobljeni dogodek se ne ujema z zahtevanim izhodiščnim ali poimenovanim manifestom nSite.</string>
+    <string name="nsite_event_failure_invalid_site">Dogodek manifesta ni prestal preverjanja podpisa ali vsebine nSite.</string>
 </resources>

@@ -3294,4 +3294,14 @@
     <string name="notification_summary_period_7d">7 дн</string>
     <string name="notification_summary_period_24h_description">Останні 24 години</string>
     <string name="notification_summary_period_7d_description">Останні 7 днів</string>
+    <string name="nsite_event_omnibox_open">Відкрити подію маніфесту nSite</string>
+    <string name="nsite_event_invalid_title">Недійсний ідентифікатор nSite</string>
+    <string name="nsite_event_resolving_title">Завантаження події nSite</string>
+    <string name="nsite_event_resolving_message">Отримання запитаної підписаної події маніфесту nSite з ваших релеїв.</string>
+    <string name="nsite_event_failure_title">Не вдалося відкрити nSite</string>
+    <string name="nsite_event_failure_invalid_identifier">Використовуйте npub або nprofile для кореневого сайту, naddr типу 35128 для іменованого сайту або nevent чи note для кореневої чи іменованої події маніфесту.</string>
+    <string name="nsite_event_failure_fetch">Не вдалося отримати запитану подію маніфесту nSite з ваших релеїв.</string>
+    <string name="nsite_event_failure_timeout">Минув час очікування запиту події маніфесту nSite.</string>
+    <string name="nsite_event_failure_wrong_event">Отримана подія не відповідає запитаному кореневому чи іменованому маніфесту nSite.</string>
+    <string name="nsite_event_failure_invalid_site">Подія маніфесту не пройшла перевірку підпису або вмісту nSite.</string>
 </resources>

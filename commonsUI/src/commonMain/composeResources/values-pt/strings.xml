@@ -11517,4 +11517,14 @@
         <item quantity="one">Enviar %2$s (%1$d KB) para %3$s. Qualquer pessoa com o link pode ver.</item>
         <item quantity="other">Enviar %2$s (%1$d KB) para %3$s. Qualquer pessoa com o link pode ver.</item>
     </plurals>
+    <string name="nsite_event_omnibox_open">Abrir evento de manifesto do nSite</string>
+    <string name="nsite_event_invalid_title">Identificador de nSite inválido</string>
+    <string name="nsite_event_resolving_title">Carregar evento do nSite</string>
+    <string name="nsite_event_resolving_message">Buscando nos seus relés o evento de manifesto assinado do nSite solicitado.</string>
+    <string name="nsite_event_failure_title">Não foi possível abrir o nSite</string>
+    <string name="nsite_event_failure_invalid_identifier">Use um npub ou nprofile para um site raiz, um naddr do tipo 35128 para um site nomeado, ou um nevent ou note para um evento de manifesto raiz ou nomeado.</string>
+    <string name="nsite_event_failure_fetch">Não foi possível buscar nos seus relés o evento de manifesto do nSite solicitado.</string>
+    <string name="nsite_event_failure_timeout">A solicitação do evento de manifesto do nSite expirou.</string>
+    <string name="nsite_event_failure_wrong_event">O evento obtido não corresponde ao manifesto do nSite raiz ou nomeado solicitado.</string>
+    <string name="nsite_event_failure_invalid_site">O evento de manifesto falhou na validação da assinatura ou do conteúdo do nSite.</string>
 </resources>

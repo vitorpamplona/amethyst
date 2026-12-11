@@ -165,12 +165,10 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.StringResource
 
 /** How many of the most recent history entries the idle browser home surfaces under "Recent". */
 private const val RECENTS_LIMIT = 12
-private const val NSITE_NAVIGATION_TIMEOUT_MS = 45_000L
 
 /**
  * The Browser tab — a **launcher**, not a content surface. The user types a URL here and each opened
@@ -230,7 +228,8 @@ private fun BrowserLauncher(
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
 
-    val nsiteJob = remember { arrayOfNulls<Job>(1) }
+    // Read only from callbacks, never in composition, so swapping the job does not recompose.
+    val nsiteJob = remember { mutableStateOf<Job?>(null) }
     var nsiteRequestId by remember { mutableStateOf(0L) }
     var nsiteResolving by remember { mutableStateOf<String?>(null) }
     var nsiteOutcome by remember { mutableStateOf<NsiteOutcome?>(null) }
@@ -240,7 +239,7 @@ private fun BrowserLauncher(
             NsiteCoordinator(NsiteManifestLoader(account.cache, accountViewModel.dataSources(), account)::load)
         }
     DisposableEffect(Unit) {
-        onDispose { nsiteJob[0]?.cancel() }
+        onDispose { nsiteJob.value?.cancel() }
     }
 
     // Checked from the clipboard's metadata whenever the field gains focus or the window comes back (the
@@ -325,22 +324,21 @@ private fun BrowserLauncher(
 
     fun dismissNsiteNavigation() {
         nsiteRequestId++
-        nsiteJob[0]?.cancel()
-        nsiteJob[0] = null
+        nsiteJob.value?.cancel()
+        nsiteJob.value = null
         nsiteResolving = null
         nsiteOutcome = null
     }
 
     fun openNsite(target: NsiteTarget) {
-        nsiteJob[0]?.cancel()
+        nsiteJob.value?.cancel()
         val requestId = ++nsiteRequestId
         nsiteOutcome = null
         nsiteResolving = target.original
-        nsiteJob[0] =
+        nsiteJob.value =
             scope.launch {
-                val outcome =
-                    withTimeoutOrNull(NSITE_NAVIGATION_TIMEOUT_MS) { nsiteCoordinator.resolve(target) }
-                        ?: NsiteOutcome.Failure(target.original, NsiteFailure.TIMEOUT)
+                // The loader bounds the wait and reports a timeout itself.
+                val outcome = nsiteCoordinator.resolve(target)
                 if (requestId != nsiteRequestId) return@launch
                 nsiteResolving = null
                 when (outcome) {
@@ -370,9 +368,7 @@ private fun BrowserLauncher(
                 return
             }
 
-            NsiteTargetParseResult.NotNsite -> {
-                Unit
-            }
+            NsiteTargetParseResult.NotNsite -> {}
         }
 
         val target = OmniboxInput.resolve(text, searchEngine.queryPrefix) ?: return

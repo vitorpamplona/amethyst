@@ -3154,4 +3154,14 @@
     <string name="notification_summary_period_7d">7 g</string>
     <string name="notification_summary_period_24h_description">Son 24 saat</string>
     <string name="notification_summary_period_7d_description">Son 7 gün</string>
+    <string name="nsite_event_omnibox_open">nSite manifest etkinliğini aç</string>
+    <string name="nsite_event_invalid_title">Geçersiz nSite tanımlayıcısı</string>
+    <string name="nsite_event_resolving_title">nSite etkinliğini yükle</string>
+    <string name="nsite_event_resolving_message">İstenen imzalı nSite manifest etkinliği relaylarınızdan alınıyor.</string>
+    <string name="nsite_event_failure_title">nSite açılamadı</string>
+    <string name="nsite_event_failure_invalid_identifier">Kök site için npub veya nprofile, adlandırılmış site için 35128 türünde naddr, kök veya adlandırılmış manifest etkinliği için nevent veya note kullanın.</string>
+    <string name="nsite_event_failure_fetch">İstenen nSite manifest etkinliği relaylarınızdan alınamadı.</string>
+    <string name="nsite_event_failure_timeout">nSite manifest etkinliği isteği zaman aşımına uğradı.</string>
+    <string name="nsite_event_failure_wrong_event">Alınan etkinlik, istenen kök veya adlandırılmış nSite manifestiyle eşleşmiyor.</string>
+    <string name="nsite_event_failure_invalid_site">Manifest etkinliği imza veya nSite içerik doğrulamasından geçemedi.</string>
 </resources>
