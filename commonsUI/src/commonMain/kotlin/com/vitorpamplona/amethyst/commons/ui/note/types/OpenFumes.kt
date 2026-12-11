@@ -51,7 +51,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.vitorpamplona.amethyst.commons.decentralizedLists.httpHost
 import com.vitorpamplona.amethyst.commons.decentralizedLists.httpUrl
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
@@ -138,6 +137,7 @@ import com.vitorpamplona.quartz.openfumes.points.tags.AwardReason
 import com.vitorpamplona.quartz.openfumes.priceReport.FuelPriceReportEvent
 import com.vitorpamplona.quartz.openfumes.priceReport.tags.ReportedPriceTag
 import com.vitorpamplona.quartz.openfumes.stationName.FuelStationNameEvent
+import com.vitorpamplona.quartz.openfumes.stationName.tags.NameEvidenceTag
 import com.vitorpamplona.quartz.openfumes.stationPrice.FuelStationPriceEvent
 import com.vitorpamplona.quartz.openfumes.stationPrice.tags.StationPriceTag
 import com.vitorpamplona.quartz.utils.toLongValue
@@ -205,18 +205,9 @@ fun RenderFuelPriceReport(
                 )
             }
         }
-    // A reading is what the pump displayed, recorded whether or not it matched: only one that
-    // differs from what was paid for that fuel (the credit price, when both are there) is news.
-    val mismatches =
-        remember(event) {
-            val prices = event.prices()
-            event.pumpReadings().mapNotNull { reading ->
-                val paid =
-                    prices.firstOrNull { it.fuel == reading.fuel && it.payment != PaymentType.CASH }
-                        ?: prices.firstOrNull { it.fuel == reading.fuel }
-                if (paid != null && paid.mills != reading.mills) PumpMismatch(reading.fuel, reading.mills, paid.mills) else null
-            }
-        }
+    // A reading is what the pump displayed, recorded whether or not it matched. Quartz keeps the
+    // scorer's rule: only a receipt's fuel counts, and within a cent of what was paid is a match.
+    val mismatches = remember(event) { event.pumpMismatches() }
 
     KindCard(
         icon = MaterialSymbols.Paid,
@@ -241,12 +232,6 @@ private fun <T> fuelThenCash(
 
 private val reportOrder = fuelThenCash<ReportedPriceTag>({ it.fuel }, { it.payment })
 private val stationOrder = fuelThenCash<StationPriceTag>({ it.fuel }, { it.payment })
-
-private class PumpMismatch(
-    val fuel: String,
-    val shownMills: Long,
-    val chargedMills: Long,
-)
 
 /** A station's current prices as the scorer keeps them (kind 31573), with pumps that charged more than they showed. */
 @Composable
@@ -545,16 +530,15 @@ internal class OpenFumesLinkTarget(
 )
 
 /**
- * A station name's evidence page, labelled with the host it really opens: `https` only, a plain
- * ASCII host with a dot in it, and nothing (a `user@`, a backslash, a space) that could make the
- * label name another site than the one it goes to. Null for anything else, which shows no link.
+ * A station name's evidence page, labelled with the host it really opens: Quartz's rule for an
+ * evidence link ([NameEvidenceTag.linkHost]: `https`, no `user@`, a plain lowercase host with a dot),
+ * and nothing (a backslash, a space) that a URL parser could read as another site than the label
+ * names. Null for anything else, which shows no link.
  */
 internal fun evidenceLink(url: String): OpenFumesLinkTarget? {
     val clean = httpUrl(url) ?: return null
-    if (!clean.startsWith("https://", ignoreCase = true)) return null
-    val host = httpHost(clean)
-    if ('.' !in host || host.endsWith('.') || host.any { it.code > 127 }) return null
-    return OpenFumesLinkTarget(host, clean)
+    val host = NameEvidenceTag.linkHost(clean) ?: return null
+    return OpenFumesLinkTarget(host.removePrefix("www."), clean)
 }
 
 /** What an EV charger costs (kind 1579): per kWh, minute, hour or session, or free. */

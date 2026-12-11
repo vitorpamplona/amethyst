@@ -51,6 +51,8 @@ import com.vitorpamplona.amethyst.commons.ui.theme.AmethystPreviewTheme
 import com.vitorpamplona.amethyst.commons.ui.theme.replyModifier
 import com.vitorpamplona.amethyst.commons.viewmodels.mockAccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.openfumes.priceReport.FuelPriceReportEvent
+import com.vitorpamplona.quartz.openfumes.priceReport.PumpMismatch
 import com.vitorpamplona.quartz.utils.EventFactory
 import com.vitorpamplona.quartz.utils.TimeUtils
 import io.mockk.mockk
@@ -63,6 +65,7 @@ import java.io.File
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -321,6 +324,32 @@ class OpenFumesRenderTest {
         ),
     )
 
+    /**
+     * Pump readings the scorer would not count: regular's pump is within a cent of its receipt,
+     * and premium's price came off a sign, not a receipt. Diesel's receipt and pump disagree.
+     */
+    private fun pumpReadingsReport() =
+        event(
+            "b2",
+            reporter,
+            1573,
+            arrayOf(
+                arrayOf("station", "osm:node/123456789"),
+                arrayOf("g", "dr5ru7"),
+                arrayOf("observed_at", (now - 3_600).toString()),
+                arrayOf("price", "regular", "2.899"),
+                arrayOf("price", "premium", "3.599"),
+                arrayOf("price", "diesel", "3.799"),
+                arrayOf("currency", "USD"),
+                arrayOf("unit", "gal"),
+                arrayOf("evidence", "receipt", "regular", "diesel"),
+                arrayOf("evidence", "sign", "premium"),
+                arrayOf("pump", "regular", "2.909"),
+                arrayOf("pump", "premium", "3.999"),
+                arrayOf("pump", "diesel", "3.999"),
+            ),
+        )
+
     /** A move whose `p` says neither `to` nor `from`. */
     private fun unmarkedKeyMove() =
         event(
@@ -454,6 +483,12 @@ class OpenFumesRenderTest {
     @Test fun freshClaimCase() = render("16-claim-fresh", claimFor("a9", "500", now - 2 * 86_400), 500)
 
     @Test fun stationNameLinksCase() = render("17-station-name-links", stationNameWithLinks(), 450)
+
+    @Test fun pumpReadingsCase() {
+        val report = pumpReadingsReport() as FuelPriceReportEvent
+        assertEquals(listOf(PumpMismatch("diesel", 3_999, 3_799)), report.pumpMismatches())
+        render("18-pump-readings", report, 900)
+    }
 
     private fun render(
         name: String,
