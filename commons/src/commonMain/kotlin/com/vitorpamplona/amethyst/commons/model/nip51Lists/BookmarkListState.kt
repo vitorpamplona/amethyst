@@ -247,11 +247,11 @@ class BookmarkListState(
     }
 
     /**
-     * A public edit copies [earlier]'s encrypted part as it is: the plaintext already held for it
-     * holds for this version too, so the screen does not ask the signer to decrypt it again.
+     * A public edit copies [earlier]'s encrypted part as it is: the plaintext already held for it,
+     * decrypted from a relay's copy or signed here, holds for this version too.
      */
     private fun BookmarkListEvent.keepingPrivateTagsOf(earlier: BookmarkListEvent): BookmarkListEvent {
-        if (content == earlier.content) privateLists.cachedPrivateTags(earlier)?.let { privateLists.put(this, it) }
+        privateLists.cachedPrivateTags(earlier)?.let { privateLists.put(this, it) }
         return this
     }
 

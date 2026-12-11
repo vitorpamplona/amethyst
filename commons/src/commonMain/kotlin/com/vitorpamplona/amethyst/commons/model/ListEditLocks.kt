@@ -21,8 +21,8 @@
 package com.vitorpamplona.amethyst.commons.model
 
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.core.awaitCreatedAtToSupersede
 import com.vitorpamplona.quartz.utils.TimeUtils
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -35,16 +35,16 @@ import kotlinx.coroutines.sync.withLock
  * on relays. [edit] holds the list's lock until the new version is in the cache, so the next edit
  * builds on it.
  *
- * Two versions signed in the same second tie, and NIP-01 keeps the one with the smaller id, so the
- * later edit would be dropped about half the time, even with a local key. An edit that starts in
- * the second of the one before it waits for the next second. Nobody sees the wait: the screen
+ * Each version must also be stamped after the one it replaces: NIP-01 keeps the newer `created_at`
+ * and breaks a tie on the smaller id, so a tie or an older stamp loses the edit. The stamp is
+ * quartz's [awaitCreatedAtToSupersede]: it waits out the second of this account's previous edit,
+ * and steps past a version stamped by a clock running ahead. Nobody sees the wait: the screen
  * already shows the edit from the tap ([PendingActions], [HiddenUsersState]).
  *
  * Keys are the list's state object: anything with a stable identity per list works.
  */
 class ListEditLocks(
     private val nowSeconds: () -> Long = { TimeUtils.now() },
-    private val sleep: suspend (Long) -> Unit = { delay(it) },
 ) {
     private class Slot {
         val lock = Mutex()
@@ -63,47 +63,31 @@ class ListEditLocks(
      * the cache before returning, all under [list]'s lock. Returns the new version, or null when
      * [build] had nothing to change.
      *
+     * [build] runs after the second of the previous edit has passed, so its own stamp wins over it.
      * [previousCreatedAt] reads, before [store], the `created_at` of the version the new one replaces.
-     * It covers a version this lock didn't sign: one that arrived from a relay or another device,
-     * or was loaded from the saved copy, in the same second. Then the edit is built again once that
-     * second is past, which costs a second signature, only in that rare case.
+     * It covers a version this lock didn't sign: one that arrived from a relay or another device, or
+     * was loaded from the saved copy, in the same second or from a clock running ahead. Then the
+     * version is signed again by [restamp] at a `created_at` that supersedes it: one more signature,
+     * only in that case, and the private part is not encrypted again.
      */
     suspend fun <T : Event> edit(
         list: Any,
         build: suspend () -> T?,
         previousCreatedAt: (T) -> Long? = { null },
+        restamp: suspend (event: T, createdAt: Long) -> T = { event, _ -> event },
         store: suspend (T) -> Unit,
     ): T? {
         val slot = slot(list)
         return slot.lock.withLock {
-            waitPast(slot.lastCreatedAt)
+            awaitCreatedAtToSupersede(slot.lastCreatedAt, nowSeconds)
             var event = build() ?: return@withLock null
-            val previous = previousCreatedAt(event)
-            if (previous != null && event.createdAt <= previous && waitPast(previous)) {
-                event = build() ?: return@withLock null
+            val newest = maxOf(slot.lastCreatedAt, previousCreatedAt(event) ?: Long.MIN_VALUE)
+            if (event.createdAt <= newest) {
+                event = restamp(event, awaitCreatedAtToSupersede(newest, nowSeconds))
             }
             store(event)
             slot.lastCreatedAt = event.createdAt
             event
         }
-    }
-
-    /**
-     * Waits until the clock is past [lastCreatedAt], and says whether it got there. At most a second
-     * in practice: versions are stamped with this clock. The cap covers a version from a device whose
-     * clock runs ahead, which no wait here can beat.
-     */
-    private suspend fun waitPast(lastCreatedAt: Long): Boolean {
-        var waited = 0L
-        while (nowSeconds() <= lastCreatedAt && waited < MAX_WAIT_MS) {
-            sleep(STEP_MS)
-            waited += STEP_MS
-        }
-        return nowSeconds() > lastCreatedAt
-    }
-
-    companion object {
-        private const val STEP_MS = 50L
-        private const val MAX_WAIT_MS = 2_000L
     }
 }

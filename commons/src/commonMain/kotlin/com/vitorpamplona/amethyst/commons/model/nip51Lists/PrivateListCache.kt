@@ -57,25 +57,33 @@ interface PrivateTagsSource<T : Event> {
 class PrivateListCache<T : Event>(
     private val source: PrivateTagsSource<T>,
 ) {
-    /** Event id → private tags of the versions signed here, oldest first; a few is enough. */
-    private val signedHere = MutableStateFlow<Map<HexKey, TagArray>>(emptyMap())
+    /**
+     * Encrypted content → private tags of the versions signed here, oldest first; a few is enough.
+     * Keyed by the ciphertext, not the event: a version re-signed at a later `created_at`
+     * ([ListEditLocks]) or edited only in its public tags carries the same ciphertext, and so the
+     * same plaintext, under a new id. The lists are the user's own, encrypted to themselves.
+     */
+    private val signedHere = MutableStateFlow<Map<String, TagArray>>(emptyMap())
 
     /** Remembers that [event], just signed here, holds [privateTags]: nothing needs decrypting. */
     fun put(
         event: T,
         privateTags: TagArray,
     ) {
-        signedHere.update { (it - event.id + (event.id to privateTags)).latest(SIGNED_HERE) }
+        if (event.content.isBlank()) return
+        signedHere.update { (it - event.content + (event.content to privateTags)).latest(SIGNED_HERE) }
     }
 
     fun remove(event: T) {
         source.remove(event)
-        signedHere.update { it - event.id }
+        signedHere.update { it - event.content }
     }
 
-    fun cachedPrivateTags(event: T): TagArray? = signedHere.value[event.id] ?: source.cached(event)
+    private fun signedHere(event: T): TagArray? = if (event.content.isBlank()) null else signedHere.value[event.content]
 
-    suspend fun privateTags(event: T): TagArray? = signedHere.value[event.id] ?: source.decrypt(event)
+    fun cachedPrivateTags(event: T): TagArray? = signedHere(event) ?: source.cached(event)
+
+    suspend fun privateTags(event: T): TagArray? = signedHere(event) ?: source.decrypt(event)
 
     suspend fun mergeTagList(event: T): TagArray = event.tags + (privateTags(event) ?: emptyArray())
 
@@ -169,4 +177,4 @@ private class LatestVersionsPrivateTags<T : PrivateReplaceableTagArrayEvent>(
 }
 
 /** The last [count] entries, in insertion order. */
-private fun <V> Map<HexKey, V>.latest(count: Int): Map<HexKey, V> = if (size <= count) this else entries.drop(size - count).associate { it.key to it.value }
+private fun <K, V> Map<K, V>.latest(count: Int): Map<K, V> = if (size <= count) this else entries.drop(size - count).associate { it.key to it.value }

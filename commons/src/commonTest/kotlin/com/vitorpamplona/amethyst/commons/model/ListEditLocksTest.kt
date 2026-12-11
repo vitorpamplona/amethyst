@@ -24,6 +24,8 @@ import com.vitorpamplona.quartz.nip01Core.core.Event
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -45,11 +47,14 @@ class ListEditLocksTest {
         sig = "0".repeat(128),
     )
 
+    /** A clock at second 100 that moves with the test's virtual time. */
+    private fun TestScope.clock(): () -> Long = { 100L + testScheduler.currentTime / 1000 }
+
     @Test
     fun aSecondEditBuildsOnlyOnceTheFirstIsStored() =
         runTest {
-            var clock = 100L
-            val locks = ListEditLocks(nowSeconds = { clock }, sleep = { clock++ })
+            val now = clock()
+            val locks = ListEditLocks(nowSeconds = now)
             val list = Any()
             val stored = mutableListOf<Int>()
             val signing = CompletableDeferred<Unit>()
@@ -58,20 +63,20 @@ class ListEditLocksTest {
             launch {
                 locks.edit(list, build = {
                     signing.await()
-                    version(1, clock)
+                    version(1, now())
                 }, store = { stored.add(1) })
             }
             launch {
                 locks.edit(list, build = {
                     secondSawStored = stored.size
-                    version(2, clock)
+                    version(2, now())
                 }, store = { stored.add(2) })
             }
             runCurrent()
             assertEquals(-1, secondSawStored, "the second edit waits while the first is with the signer")
 
             signing.complete(Unit)
-            runCurrent()
+            advanceUntilIdle()
             assertEquals(1, secondSawStored, "and then builds on the first one's result")
             assertEquals(listOf(1, 2), stored)
         }
@@ -79,52 +84,67 @@ class ListEditLocksTest {
     @Test
     fun anEditInTheSameSecondWaitsForTheNext() =
         runTest {
-            var clock = 100L
-            var slept = 0L
-            val locks =
-                ListEditLocks(nowSeconds = { clock }, sleep = {
-                    slept += it
-                    if (slept >= 300) clock = 101
-                })
+            val now = clock()
+            val locks = ListEditLocks(nowSeconds = now)
             val list = Any()
 
-            val first = locks.edit(list, build = { version(1, clock) }, store = {})!!
-            val second = locks.edit(list, build = { version(2, clock) }, store = {})!!
+            val first = locks.edit(list, build = { version(1, now()) }, store = {})!!
+            val second = locks.edit(list, build = { version(2, now()) }, store = {})!!
 
             assertTrue(second.createdAt > first.createdAt, "a tie would let NIP-01 drop either one")
-            assertEquals(300, slept)
+            assertEquals(1000, testScheduler.currentTime, "it waited out the first one's second")
         }
 
     @Test
-    fun anEditTyingAVersionFromElsewhereIsBuiltAgainInTheNextSecond() =
+    fun anEditTyingAVersionFromElsewhereIsSignedAgainPastIt() =
         runTest {
-            var clock = 100L
-            val locks = ListEditLocks(nowSeconds = { clock }, sleep = { clock = 101 })
+            val now = clock()
+            val locks = ListEditLocks(nowSeconds = now)
             var builds = 0
+            var restampedAt = -1L
 
             // The list arrived from a relay at 100, and the user edits it at 100.
-            val edit = locks.edit("follows", build = { version(++builds, clock) }, previousCreatedAt = { 100L }, store = {})!!
+            val edit =
+                locks.edit(
+                    "follows",
+                    build = { version(++builds, now()) },
+                    previousCreatedAt = { 100L },
+                    restamp = { event, createdAt ->
+                        restampedAt = createdAt
+                        version(99, createdAt)
+                    },
+                    store = {},
+                )!!
 
-            assertEquals(2, builds, "the tie would be dropped, so it is signed again")
+            assertEquals(1, builds, "the version is signed again, not built again")
+            assertEquals(101, restampedAt)
             assertEquals(101, edit.createdAt)
         }
 
     @Test
-    fun aVersionFromAClockFarAheadIsNotWaitedFor() =
+    fun aVersionFromAClockFarAheadIsSteppedPastNotLost() =
         runTest {
-            var clock = 100L
-            val locks = ListEditLocks(nowSeconds = { clock }, sleep = { clock += 0 })
-            var builds = 0
+            val now = clock()
+            val locks = ListEditLocks(nowSeconds = now)
 
-            locks.edit("follows", build = { version(++builds, clock) }, previousCreatedAt = { 500L }, store = {})
+            // Stamped by a device whose clock runs 400 s ahead: a version at 100 would lose to it.
+            val edit =
+                locks.edit(
+                    "follows",
+                    build = { version(1, now()) },
+                    previousCreatedAt = { 500L },
+                    restamp = { _, createdAt -> version(2, createdAt) },
+                    store = {},
+                )!!
 
-            assertEquals(1, builds, "no wait can beat it, so it is not signed twice")
+            assertEquals(501, edit.createdAt, "the edit must supersede what relays hold")
+            assertEquals(0, testScheduler.currentTime, "no wait can beat it, so none is made")
         }
 
     @Test
     fun differentListsDoNotWaitForEachOther() =
         runTest {
-            val locks = ListEditLocks(nowSeconds = { 100L }, sleep = { error("no wait across lists") })
+            val locks = ListEditLocks(nowSeconds = clock())
             val signing = CompletableDeferred<Unit>()
             var otherDone = false
 
@@ -136,13 +156,14 @@ class ListEditLocksTest {
             runCurrent()
 
             assertTrue(otherDone, "a mute does not wait for a follow")
+            assertEquals(0, testScheduler.currentTime)
             signing.complete(Unit)
         }
 
     @Test
     fun nothingToChangeStoresNothing() =
         runTest {
-            val locks = ListEditLocks(nowSeconds = { 100L }, sleep = { error("nothing was signed before") })
+            val locks = ListEditLocks(nowSeconds = clock())
             var stored = false
 
             val result = locks.edit("follows", build = { null }, store = { stored = true })

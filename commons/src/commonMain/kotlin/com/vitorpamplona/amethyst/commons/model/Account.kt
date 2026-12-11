@@ -2522,8 +2522,17 @@ class Account(
         list: Any,
         build: suspend () -> Event?,
     ) {
-        listEdits.edit(list, build, ::cachedVersionCreatedAt) { sendMyPublicAndPrivateOutbox(it) }
+        listEdits.edit(list, build, ::cachedVersionCreatedAt, ::restamp) { sendMyPublicAndPrivateOutbox(it) }
     }
+
+    /**
+     * [event] signed again at [createdAt], for [ListEditLocks]: same kind, tags and content, so an
+     * encrypted private part stays as it is. The client tag is already among the tags.
+     */
+    private suspend fun <T : Event> restamp(
+        event: T,
+        createdAt: Long,
+    ): T = signer.sign(EventTemplate<T>(createdAt, event.kind, event.tags, event.content))
 
     /** `created_at` of the version of [event]'s list in the cache, which [event] is to replace. */
     private fun cachedVersionCreatedAt(event: Event): Long? = (event as? AddressableEvent)?.let { cache.getAddressableNoteIfExists(it.address())?.event?.createdAt }
@@ -2535,7 +2544,7 @@ class Account(
     private suspend fun <T : Event> editListTracked(
         list: Any,
         build: suspend () -> T?,
-    ): T? = listEdits.edit(list, build, ::cachedVersionCreatedAt) { cache.justConsumeMyOwnEvent(it) }
+    ): T? = listEdits.edit(list, build, ::cachedVersionCreatedAt, ::restamp) { cache.justConsumeMyOwnEvent(it) }
 
     fun sendLiterallyEverywhere(event: Event) = broadcaster.sendLiterallyEverywhere(event)
 
@@ -3850,7 +3859,7 @@ class Account(
     }
 
     suspend fun deleteStatus(oldStatus: AddressableNote) {
-        listEdits.edit(statusEdits, { UserStatusAction.clear(oldStatus, signer) }, ::cachedVersionCreatedAt) { cleared ->
+        listEdits.edit(statusEdits, { UserStatusAction.clear(oldStatus, signer) }, ::cachedVersionCreatedAt, ::restamp) { cleared ->
             sendMyPublicAndPrivateOutbox(listOf(cleared, UserStatusAction.deletionOf(cleared, signer)))
         }
     }
