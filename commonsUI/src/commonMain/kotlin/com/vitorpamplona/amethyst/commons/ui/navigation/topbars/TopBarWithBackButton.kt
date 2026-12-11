@@ -21,14 +21,20 @@
 package com.vitorpamplona.amethyst.commons.ui.navigation.topbars
 
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.navigation.dock.ClaimPanelHeader
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.ArrowBackIcon
 
@@ -47,19 +53,42 @@ fun TopBarWithBackButton(
     // is no back arrow: a bar holding nothing but that name again is left out.
     if (nav.titleShownOutside() && actions === NoActions) return
 
+    val captionModifier = if (captionDescription != null) Modifier.semantics { contentDescription = captionDescription } else Modifier
+    // In a dock panel (a pinned screen) the panel's header is this bar: the caption and its back
+    // arrow in place of the panel's name, the actions beside the dock's buttons.
+    val canPop = nav.canPop()
+    val claimed =
+        ClaimPanelHeader(
+            title = {
+                if (canPop) {
+                    IconButton(nav::popBack, Modifier.size(32.dp)) { ArrowBackIcon() }
+                    Spacer(Modifier.width(4.dp))
+                }
+                Text(
+                    text = caption,
+                    style = MaterialTheme.typography.titleMedium,
+                    overflow = TextOverflow.Ellipsis,
+                    maxLines = 1,
+                    modifier = captionModifier.weight(1f, fill = false),
+                )
+            },
+            actions = actions,
+        )
+    if (claimed) return
+
     ShorterTopAppBar(
         title = {
             Text(
                 text = caption,
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 1,
-                modifier = if (captionDescription != null) Modifier.semantics { contentDescription = captionDescription } else Modifier,
+                modifier = captionModifier,
             )
         },
         actions = actions,
         navigationIcon = {
             // No arrow where there is nothing to go back to: a bottom-nav root, a tab, a window.
-            if (nav.canPop()) {
+            if (canPop) {
                 IconButton(nav::popBack) {
                     ArrowBackIcon()
                 }

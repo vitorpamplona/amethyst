@@ -100,14 +100,15 @@ of its own under it. Two ways to get there:
   and the menu rows go on top of the dock's menu (its own rows behind a *Panel layout* row). It
   returns false outside a dock panel and when the slot shows tabs, and the bar then draws itself as
   usual. Claim in the **bar composable**, not in each panel, so every screen using that bar gets it:
-  `ChatTopBar` (`codingAgentsUI/…/claudecode/ClaudeCodeChatScreen.kt`) and `DevicePanel`'s bar do.
+  `TopBarWithBackButton` (most screens, so most pinned columns), `ChatTopBar`
+  (`codingAgentsUI/…/claudecode/ClaudeCodeChatScreen.kt`) and `DevicePanel`'s bar do.
   Pass the overflow menu as `menu` rows, not as an `IconButton` in `actions`, or the header gets a
   second ⋮.
 
 A claimed header's back arrow follows `nav.canPop()` like any other: a panel's `DockPanelNav`
 answers false, a pinned screen's `ScreenPanelNav` answers for the panel's own history.
-**Known gap:** screens pinned as columns (`ScreenDockPanel.kt`) whose bar is `TopBarWithBackButton`
-or a screen's own bar still show their name twice; those bars don't claim yet.
+**Known gap:** a pinned screen whose bar is `TopBarExtensibleWithBackButton` or one of its own
+(a chat's, a search bar) still draws it under the dock's header; claim there when you touch one.
 
 ## Destinations
 
