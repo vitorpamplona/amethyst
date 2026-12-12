@@ -20,28 +20,426 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.relays.checkup.CheckStatus
+import com.vitorpamplona.amethyst.commons.relays.checkup.Evidence
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheck
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayReach
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayResult
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRoleResult
+import com.vitorpamplona.amethyst.commons.relays.checkup.ReplaceableState
+import com.vitorpamplona.amethyst.commons.relays.checkup.WriteOutcome
+import com.vitorpamplona.amethyst.commons.relays.health.RelayHealthStore
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_title
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_all_current
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_always
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_accepts_others
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_accepts_stranger_dm
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_accepts_stranger_reply
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_accepts_your_posts
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_again
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_asks_login
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_connects
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_finds_you
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_free
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_has_lists
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_hides
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_nip11
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_oldest
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_paid
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_public_read
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_relay_info
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_relay_info_missing
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_sample
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_supports_search
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_this_relay
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_connection
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_count_of
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_count_of_estimate
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_evidence
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_info
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_missing_lists
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_old_copy
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_sample
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_measured_by_app
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_never
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_no
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_refused_anonymous
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_refused_without_login
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_relay_rules
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_report_not_found
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_served_anonymous
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_used_for
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_write_accepted
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_write_accepted_in
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_write_after_login
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_yes
+import com.vitorpamplona.amethyst.commons.resources.relay_monitor_ms
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
+import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.FeesCard
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.LimitationsCard
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelayLatencyCard
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.displayUrl
 
-/** FOUNDATION PLACEHOLDER: replaced by the real screen (plan §4). */
+/*
+ * Screen C: everything the Checkup learned about one relay, across every role it holds. Also the
+ * side pane of the wide Checkup (A2).
+ */
+
 @Composable
 fun RelayCheckupReportScreen(
     url: String,
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
+    val relay = remember(url) { RelayUrlNormalizer.normalizeOrNull(url) ?: NormalizedRelayUrl(url) }
+    val checkup = accountViewModel.relayCheckup
+    val state by checkup.state.collectAsStateWithLifecycle()
+    val actions = rememberRelayCheckupActions(checkup, nav)
+    val healthStore = accountViewModel.host.relayHealth
+
+    RelayCheckupReportScaffold(
+        relay = relay,
+        result = state.relays[relay],
+        actions = actions,
+        nav = nav,
+        iconOf = {
+            LocalCache.appHost.nip11Cache
+                .getFromCache(it)
+                .icon
+        },
+        latency = { RelayLatencySection(it, healthStore) },
+    )
+}
+
+@Composable
+internal fun RelayCheckupReportScaffold(
+    relay: NormalizedRelayUrl,
+    result: RelayResult?,
+    actions: RelayCheckupActions,
+    nav: INav,
+    iconOf: RelayIconUrl,
+    latency: @Composable (NormalizedRelayUrl) -> Unit = {},
+) {
     Scaffold(
-        topBar = { TopBarWithBackButton(stringRes(Res.string.relay_checkup_title), nav) },
+        topBar = {
+            TopBarWithBackButton(caption = relay.displayUrl(), nav = nav) {
+                TextButton(onClick = { actions.openInfo(relay) }) {
+                    Text(stringRes(Res.string.relay_checkup_info))
+                }
+            }
+        },
     ) { padding ->
-        Text("TODO", Modifier.padding(padding))
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),
+            contentPadding = CheckupScreenPadding,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            relayReportItems(relay, result, actions, iconOf, latency, showHero = true)
+        }
+    }
+}
+
+/** The report's sections, as items of the caller's list: the screen's own, or the wide Checkup's side pane. */
+internal fun LazyListScope.relayReportItems(
+    relay: NormalizedRelayUrl,
+    result: RelayResult?,
+    actions: RelayCheckupActions,
+    iconOf: RelayIconUrl,
+    latency: @Composable (NormalizedRelayUrl) -> Unit,
+    showHero: Boolean,
+) {
+    if (result == null) {
+        item(key = "report-not-found") {
+            CheckupCard {
+                Text(stringRes(Res.string.relay_checkup_report_not_found), style = MaterialTheme.typography.bodyMedium)
+                FixButtons { PrimaryFix(stringRes(Res.string.relay_checkup_check_this_relay)) { actions.recheck(relay) } }
+            }
+        }
+        item(key = "report-latency") { latency(relay) }
+        return
+    }
+
+    if (showHero) item(key = "report-hero") { ReportHero(result, iconOf) }
+
+    if (result.common.isNotEmpty()) {
+        item(key = "report-connection") {
+            CheckupCard {
+                CardTitle(stringRes(Res.string.relay_checkup_connection))
+                Spacer(Modifier.height(6.dp))
+                result.common.forEach { RenderCheck(it, role = null) }
+            }
+        }
+    }
+
+    RelayRole.CHECKUP_ORDER.forEach { role ->
+        val roleResult = result.perRole[role] ?: return@forEach
+        item(key = "report-role-" + role.name) { RoleReportCard(result, roleResult, actions) }
+    }
+
+    item(key = "report-latency") { latency(relay) }
+
+    val info = result.common.firstNotNullOfOrNull { (it as? RelayCheck.Info)?.info }
+    val limitation = info?.limitation
+    val fees = info?.fees
+    if (limitation != null || fees != null) {
+        item(key = "report-rules-label") { SectionLabel(stringRes(Res.string.relay_checkup_relay_rules)) }
+        limitation?.let { item(key = "report-limitations") { LimitationsCard(it) } }
+        fees?.let { item(key = "report-fees") { FeesCard(it, info.payments_url) } }
+    }
+
+    if (result.evidence.isNotEmpty()) {
+        item(key = "report-evidence") { EvidenceCard(result.evidence) }
+    }
+
+    item(key = "report-check-again") {
+        FixButtons { SecondaryFix(stringRes(Res.string.relay_checkup_check_again)) { actions.recheck(relay) } }
+    }
+}
+
+@Composable
+internal fun ReportHero(
+    result: RelayResult,
+    iconOf: RelayIconUrl,
+) {
+    val worst = result.worstRoleResult()
+    val verdict = result.worst
+    val usedFor =
+        RelayRole.CHECKUP_ORDER
+            .filter { it in result.roles }
+            .map { stringRes(it.titleRes()) }
+            .joinToString(", ")
+    CheckupHero(
+        status = if (verdict.status == CheckStatus.NOT_TESTED) CheckStatus.RUNNING else verdict.status,
+        title = stringRes(reportHeadlineRes(verdict, worst?.role)),
+        subtitle = if (usedFor.isNotEmpty()) stringRes(Res.string.relay_checkup_used_for, usedFor) else null,
+    ) {
+        CheckupRelayIcon(result.relay, result.iconUrl(result.relay, iconOf), size = 44.dp)
+    }
+}
+
+@Composable
+internal fun RoleReportCard(
+    result: RelayResult,
+    roleResult: RelayRoleResult,
+    actions: RelayCheckupActions,
+) {
+    val role = roleResult.role
+    CheckupCard {
+        CardTitle(stringRes(role.titleRes())) { VerdictPill(roleResult.verdict) }
+        Spacer(Modifier.height(6.dp))
+        roleResult.checks.forEach { RenderCheck(it, role) }
+        explanationRes(role, roleResult.verdict)?.let { CardSubtitle(stringRes(it), Modifier.padding(top = 8.dp)) }
+        RelayFixes(result, roleResult, actions)
+    }
+}
+
+/** One [RelayCheck] as one or two report lines. [role] is null for the role-free connection checks. */
+@Composable
+internal fun RenderCheck(
+    check: RelayCheck,
+    role: RelayRole?,
+) {
+    when (check) {
+        is RelayCheck.Connects -> {
+            val ms = check.connectMs ?: check.readMs?.toInt()
+            val value =
+                if (check.reach == RelayReach.CONNECTED && ms != null) {
+                    stringRes(Res.string.relay_monitor_ms, ms)
+                } else {
+                    stringRes(check.reach.labelRes())
+                }
+            CheckLine(check.status, stringRes(Res.string.relay_checkup_check_connects), value)
+        }
+
+        is RelayCheck.Info -> {
+            if (check.info == null) {
+                CheckLine(
+                    check.status,
+                    stringRes(Res.string.relay_checkup_check_relay_info),
+                    stringRes(Res.string.relay_checkup_check_relay_info_missing),
+                    supporting = check.error,
+                )
+            } else {
+                CheckLine(
+                    if (check.paid) CheckStatus.WARN else CheckStatus.GOOD,
+                    stringRes(if (check.paid) Res.string.relay_checkup_check_paid else Res.string.relay_checkup_check_free),
+                    stringRes(Res.string.relay_checkup_check_nip11),
+                )
+                CheckLine(
+                    if (check.authRequired) CheckStatus.GOOD else CheckStatus.NOT_TESTED,
+                    stringRes(Res.string.relay_checkup_check_asks_login),
+                    stringRes(if (check.authRequired) Res.string.relay_checkup_always else Res.string.relay_checkup_never),
+                )
+            }
+        }
+
+        is RelayCheck.Write -> {
+            val label =
+                when {
+                    !check.asStranger -> Res.string.relay_checkup_check_accepts_your_posts
+                    role == RelayRole.INBOX -> Res.string.relay_checkup_check_accepts_stranger_reply
+                    role == RelayRole.DM_INBOX -> Res.string.relay_checkup_check_accepts_stranger_dm
+                    else -> Res.string.relay_checkup_check_accepts_others
+                }
+            val value =
+                when {
+                    check.outcome != WriteOutcome.ACCEPTED -> stringRes(check.outcome.labelRes())
+                    check.afterLogin -> stringRes(Res.string.relay_checkup_write_after_login)
+                    else -> check.elapsedMs?.let { stringRes(Res.string.relay_checkup_write_accepted_in, it.toInt()) } ?: stringRes(Res.string.relay_checkup_write_accepted)
+                }
+            val supporting = check.message?.takeIf { check.outcome != WriteOutcome.ACCEPTED && it.isNotBlank() }
+            CheckLine(check.status, stringRes(label), value, supporting)
+        }
+
+        is RelayCheck.Replaceables -> {
+            val stale = check.kinds.filterValues { it == ReplaceableState.STALE }.keys
+            val missing = check.kinds.filterValues { it == ReplaceableState.MISSING }.keys
+            val value =
+                buildList {
+                    if (stale.isNotEmpty()) add(stringRes(Res.string.relay_checkup_line_old_copy, stale.map { kindLabel(it) }.joinToString(", ")))
+                    if (missing.isNotEmpty()) add(stringRes(Res.string.relay_checkup_line_missing_lists, missing.map { kindLabel(it) }.joinToString(", ")))
+                }.ifEmpty { listOf(stringRes(Res.string.relay_checkup_all_current)) }
+                    .joinToString(" · ")
+            CheckLine(check.status, stringRes(Res.string.relay_checkup_check_has_lists), value)
+        }
+
+        is RelayCheck.Holds -> {
+            val noun = (role ?: RelayRole.LOCAL).dataNoun()
+            val value =
+                stringRes(
+                    if (check.exact) Res.string.relay_checkup_count_of else Res.string.relay_checkup_count_of_estimate,
+                    grouped(check.found),
+                    grouped(check.expected),
+                )
+            CheckLine(check.status, stringRes(noun.has), value)
+            check.oldestFound?.let {
+                CheckLine(CheckStatus.NOT_TESTED, stringRes(Res.string.relay_checkup_check_oldest), formatDay(it))
+            }
+        }
+
+        is RelayCheck.Anonymous -> {
+            if (check.shouldRefuse) {
+                val value =
+                    if (check.served == 0) {
+                        stringRes(Res.string.relay_checkup_refused_anonymous)
+                    } else {
+                        pluralStringRes(Res.plurals.relay_checkup_served_anonymous, check.served, check.served)
+                    }
+                CheckLine(check.status, stringRes(Res.string.relay_checkup_check_hides), value)
+            } else {
+                val value =
+                    if (check.status == CheckStatus.GOOD) {
+                        stringRes(Res.string.relay_checkup_yes)
+                    } else {
+                        stringRes(Res.string.relay_checkup_refused_without_login)
+                    }
+                CheckLine(check.status, stringRes(Res.string.relay_checkup_check_public_read), value, check.refusedMessage)
+            }
+        }
+
+        is RelayCheck.Search -> {
+            CheckLine(
+                if (check.supportsNip50) CheckStatus.GOOD else CheckStatus.BAD,
+                stringRes(Res.string.relay_checkup_check_supports_search),
+                stringRes(if (check.supportsNip50) Res.string.relay_checkup_yes else Res.string.relay_checkup_no),
+            )
+            if (check.supportsNip50) {
+                CheckLine(
+                    check.status,
+                    stringRes(Res.string.relay_checkup_check_finds_you),
+                    stringRes(if (check.foundUser) Res.string.relay_checkup_yes else Res.string.relay_checkup_no),
+                )
+            }
+        }
+
+        is RelayCheck.Sample -> {
+            CheckLine(
+                check.status,
+                stringRes(Res.string.relay_checkup_check_sample),
+                pluralStringRes(Res.plurals.relay_checkup_line_sample, check.events, check.events),
+            )
+        }
+    }
+}
+
+/** The raw REQ / EVENT / OK behind the checks, collapsed until asked for. */
+@Composable
+internal fun EvidenceCard(evidence: List<Evidence>) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    CheckupCard {
+        CardTitle(
+            stringRes(Res.string.relay_checkup_evidence),
+            Modifier.clickable { expanded = !expanded },
+        ) {
+            Icon(
+                if (expanded) MaterialSymbols.ExpandLess else MaterialSymbols.ExpandMore,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.grayText,
+            )
+        }
+        if (expanded) {
+            evidence.forEach { e ->
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "→ " + e.sent + "\n← " + e.received,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontFamily = FontFamily.Monospace,
+                    color = MaterialTheme.colorScheme.grayText,
+                )
+            }
+        }
+    }
+}
+
+/** The app's own response times for [relay], measured while it was in use, when the platform keeps them. */
+@Composable
+internal fun RelayLatencySection(
+    relay: NormalizedRelayUrl,
+    store: RelayHealthStore?,
+) {
+    if (store == null) return
+    val snapshots by store.latencySnapshots.collectAsState()
+    val slowRelays by store.slowRelays.collectAsState()
+    val latency = snapshots[relay]?.takeIf { it.samples.isNotEmpty() } ?: return
+    Column {
+        SectionLabel(stringRes(Res.string.relay_checkup_measured_by_app))
+        Spacer(Modifier.height(4.dp))
+        RelayLatencyCard(latency, slowRelays[relay])
     }
 }
