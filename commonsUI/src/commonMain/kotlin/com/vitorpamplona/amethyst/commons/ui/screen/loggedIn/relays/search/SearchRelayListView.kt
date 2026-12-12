@@ -37,6 +37,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.rememberExtendedNav
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.BasicRelaySetupInfo
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.BasicRelaySetupInfoDialog
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelayRole
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelayUrlEditField
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.relaySetupInfoBuilder
 import com.vitorpamplona.amethyst.commons.ui.theme.FeedPadding
@@ -90,6 +91,7 @@ fun LazyListScope.renderSearchItems(
             dragState = dragState,
             accountViewModel = accountViewModel,
             nav = nav,
+            role = RelayRole.SEARCH,
         )
     }
 

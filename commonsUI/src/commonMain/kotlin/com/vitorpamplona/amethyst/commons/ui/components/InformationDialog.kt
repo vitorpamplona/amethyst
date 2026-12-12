@@ -107,7 +107,8 @@ fun InformationDialog(
 }
 
 /**
- * A message the user has to see: a severity icon and color, the title, the message (selectable),
+ * A message the user has to see: an icon for its domain (or its severity) in the severity's color,
+ * an optional [visual] (where it broke, what it cost), the title, the message (selectable),
  * and, when there is one, the technical detail (a stack trace) folded behind "Details" with its own
  * copy button, so it is there for a bug report without being the first thing anyone reads.
  *
@@ -121,16 +122,23 @@ fun InformationDialog(
     buttonColors: ButtonColors = ButtonDefaults.buttonColors(),
     severity: ToastSeverity = ToastSeverity.WARNING,
     confirmLabel: String = stringRes(Res.string.close),
+    symbol: MaterialSymbol? = null,
+    visual: (@Composable () -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
-    val (symbol, tint) = severity.look()
+    val (severitySymbol, tint) = severity.look()
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        icon = { Icon(symbol = symbol, contentDescription = null, tint = tint, modifier = Modifier.size(32.dp)) },
+        // [symbol] names what the message is about (a signer, a payment, an upload); the severity
+        // still colours it.
+        icon = { Icon(symbol = symbol ?: severitySymbol, contentDescription = null, tint = tint, modifier = Modifier.size(32.dp)) },
         title = { Text(title, textAlign = TextAlign.Center) },
         text = {
             Column(Modifier.fillMaxWidth()) {
+                if (visual != null) {
+                    Box(Modifier.fillMaxWidth().padding(bottom = 12.dp), contentAlignment = Alignment.Center) { visual() }
+                }
                 SelectionContainer {
                     Text(textContent, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

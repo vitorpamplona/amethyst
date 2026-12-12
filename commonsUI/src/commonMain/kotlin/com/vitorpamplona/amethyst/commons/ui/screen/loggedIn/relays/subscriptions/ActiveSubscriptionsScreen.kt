@@ -57,6 +57,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.nip11RelayInfo.loadRelayInfo
@@ -236,7 +239,17 @@ private fun PurposeCard(
     ) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(10.dp).clip(CircleShape).background(accent))
+                Box(
+                    modifier = Modifier.size(28.dp).clip(CircleShape).background(accent.copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        symbol = SubPurposeLabels.symbolOf(row.purpose),
+                        contentDescription = null,
+                        tint = accent,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
                 Spacer(Modifier.width(10.dp))
                 Text(
                     text = stringRes(SubPurposeLabels.labelOf(row.purpose)),
@@ -346,6 +359,20 @@ private fun scopeLabel(scope: IFeedTopNavPerRelayFilter): String? =
 
         // The community and the relay already name themselves — the community through its own
         // entity row, the relay through the row's relay list — so repeating it here would be noise.
+        else -> null
+    }
+
+/** The kind of selection a discovery filter searches within, as a glyph beside [scopeLabel]. */
+private fun scopeSymbol(scope: IFeedTopNavPerRelayFilter): MaterialSymbol? =
+    when (scope) {
+        is GlobalTopNavPerRelayFilter -> MaterialSymbols.Public
+        is AllFollowsTopNavPerRelayFilter -> MaterialSymbols.Contacts
+        is AuthorsTopNavPerRelayFilter -> MaterialSymbols.Person
+        is MutedAuthorsTopNavPerRelayFilter -> MaterialSymbols.VolumeOff
+        is AllCommunitiesTopNavPerRelayFilter -> MaterialSymbols.Groups
+        is FavoriteAlgoFeedTopNavPerRelayFilter -> MaterialSymbols.AutoAwesome
+        is HashtagTopNavPerRelayFilter -> MaterialSymbols.Tag
+        is LocationTopNavPerRelayFilter -> MaterialSymbols.LocationOn
         else -> null
     }
 
@@ -493,6 +520,16 @@ private fun EntityBlock(
                     loadRobohash = false,
                 )
                 Spacer(Modifier.width(8.dp))
+            } else if (resolved == null) {
+                entity.scope?.let { scopeSymbol(it) }?.let { symbol ->
+                    Icon(
+                        symbol = symbol,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                }
             }
             // A geohash cell reads as a place everywhere else in the app, so it does here too. Same
             // helper the note headers and the geohash screen use, which means the same reverse-geocode

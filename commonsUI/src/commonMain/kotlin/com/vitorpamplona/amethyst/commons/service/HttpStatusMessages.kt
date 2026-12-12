@@ -20,72 +20,54 @@
  */
 package com.vitorpamplona.amethyst.commons.service
 
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.http_status_400
-import com.vitorpamplona.amethyst.commons.resources.http_status_401
-import com.vitorpamplona.amethyst.commons.resources.http_status_402
-import com.vitorpamplona.amethyst.commons.resources.http_status_403
-import com.vitorpamplona.amethyst.commons.resources.http_status_404
-import com.vitorpamplona.amethyst.commons.resources.http_status_405
-import com.vitorpamplona.amethyst.commons.resources.http_status_406
-import com.vitorpamplona.amethyst.commons.resources.http_status_407
-import com.vitorpamplona.amethyst.commons.resources.http_status_408
-import com.vitorpamplona.amethyst.commons.resources.http_status_409
-import com.vitorpamplona.amethyst.commons.resources.http_status_410
-import com.vitorpamplona.amethyst.commons.resources.http_status_411
-import com.vitorpamplona.amethyst.commons.resources.http_status_412
-import com.vitorpamplona.amethyst.commons.resources.http_status_413
-import com.vitorpamplona.amethyst.commons.resources.http_status_414
-import com.vitorpamplona.amethyst.commons.resources.http_status_415
-import com.vitorpamplona.amethyst.commons.resources.http_status_416
-import com.vitorpamplona.amethyst.commons.resources.http_status_417
-import com.vitorpamplona.amethyst.commons.resources.http_status_426
-import com.vitorpamplona.amethyst.commons.resources.http_status_500
-import com.vitorpamplona.amethyst.commons.resources.http_status_501
-import com.vitorpamplona.amethyst.commons.resources.http_status_502
-import com.vitorpamplona.amethyst.commons.resources.http_status_503
-import com.vitorpamplona.amethyst.commons.resources.http_status_504
-import com.vitorpamplona.amethyst.commons.resources.http_status_505
-import com.vitorpamplona.amethyst.commons.resources.http_status_506
-import com.vitorpamplona.amethyst.commons.resources.http_status_507
-import com.vitorpamplona.amethyst.commons.resources.http_status_508
-import com.vitorpamplona.amethyst.commons.resources.http_status_511
+import com.vitorpamplona.amethyst.commons.resources.http_bucket_forbidden
+import com.vitorpamplona.amethyst.commons.resources.http_bucket_login
+import com.vitorpamplona.amethyst.commons.resources.http_bucket_not_found
+import com.vitorpamplona.amethyst.commons.resources.http_bucket_payment
+import com.vitorpamplona.amethyst.commons.resources.http_bucket_server_down
+import com.vitorpamplona.amethyst.commons.resources.http_bucket_too_big
+import com.vitorpamplona.amethyst.commons.resources.http_bucket_unsupported
+import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import org.jetbrains.compose.resources.StringResource
+
+/**
+ * HTTP failures as the six things a person can act on (log in, pay, ask for access, check the link,
+ * send something smaller, wait for the server) plus "the server can't handle this" for protocol
+ * mismatches, each with a glyph. The code itself stays next to the words for a bug report.
+ */
+enum class HttpStatusBucket(
+    val symbol: MaterialSymbol,
+    val label: StringResource,
+) {
+    LOGIN_NEEDED(MaterialSymbols.Key, Res.string.http_bucket_login),
+    PAYMENT(MaterialSymbols.Paid, Res.string.http_bucket_payment),
+    NOT_ALLOWED(MaterialSymbols.Block, Res.string.http_bucket_forbidden),
+    NOT_FOUND(MaterialSymbols.QuestionMark, Res.string.http_bucket_not_found),
+    TOO_BIG(MaterialSymbols.Storage, Res.string.http_bucket_too_big),
+    SERVER_DOWN(MaterialSymbols.CloudOff, Res.string.http_bucket_server_down),
+    UNSUPPORTED(MaterialSymbols.Construction, Res.string.http_bucket_unsupported),
+}
 
 class HttpStatusMessages {
     companion object {
-        fun resourceIdFor(statusCode: Int = 0): StringResource? =
+        fun bucketFor(statusCode: Int = 0): HttpStatusBucket? =
             when (statusCode) {
-                400 -> Res.string.http_status_400
-                401 -> Res.string.http_status_401
-                402 -> Res.string.http_status_402
-                403 -> Res.string.http_status_403
-                404 -> Res.string.http_status_404
-                405 -> Res.string.http_status_405
-                406 -> Res.string.http_status_406
-                407 -> Res.string.http_status_407
-                408 -> Res.string.http_status_408
-                409 -> Res.string.http_status_409
-                410 -> Res.string.http_status_410
-                411 -> Res.string.http_status_411
-                412 -> Res.string.http_status_412
-                413 -> Res.string.http_status_413
-                414 -> Res.string.http_status_414
-                415 -> Res.string.http_status_415
-                416 -> Res.string.http_status_416
-                417 -> Res.string.http_status_417
-                426 -> Res.string.http_status_426
-                500 -> Res.string.http_status_500
-                501 -> Res.string.http_status_501
-                502 -> Res.string.http_status_502
-                503 -> Res.string.http_status_503
-                504 -> Res.string.http_status_504
-                505 -> Res.string.http_status_505
-                506 -> Res.string.http_status_506
-                507 -> Res.string.http_status_507
-                508 -> Res.string.http_status_508
-                511 -> Res.string.http_status_511
+                401, 407, 511 -> HttpStatusBucket.LOGIN_NEEDED
+                402 -> HttpStatusBucket.PAYMENT
+                403 -> HttpStatusBucket.NOT_ALLOWED
+                404, 410 -> HttpStatusBucket.NOT_FOUND
+                413, 414, 507 -> HttpStatusBucket.TOO_BIG
+                408, 500, 502, 503, 504 -> HttpStatusBucket.SERVER_DOWN
+                in 400..499, in 500..599 -> HttpStatusBucket.UNSUPPORTED
                 else -> null
             }
+
+        fun resourceIdFor(statusCode: Int = 0): StringResource? = bucketFor(statusCode)?.label
+
+        /** "Not allowed (HTTP 403)", or null for a code that is not an HTTP error. */
+        suspend fun describe(statusCode: Int): String? = resourceIdFor(statusCode)?.let { loadStringRes(it) + " (HTTP $statusCode)" }
     }
 }

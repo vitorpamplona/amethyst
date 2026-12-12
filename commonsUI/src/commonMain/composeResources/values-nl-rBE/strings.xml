@@ -96,8 +96,6 @@
     <string name="error_video_playback_failed_description">De codec of het formaat wordt niet ondersteund op dit apparaat (%1$s). Probeer het in uw browser te openen.</string>
     <string name="exercise_hiking">Wandelen</string>
     <string name="follow_list_mute_list">Gedempte lijst</string>
-    <string name="http_status_416">Bereik niet voldaan</string>
-    <string name="http_status_506">Variant verhandelt ook</string>
     <string name="image_saved_to_the_gallery">Afbeelding opgeslagen in galerij</string>
     <string name="kind_authored_podcasts">Gemaakt podcasts</string>
     <string name="kind_geohash_follows">Geohash-volgers</string>

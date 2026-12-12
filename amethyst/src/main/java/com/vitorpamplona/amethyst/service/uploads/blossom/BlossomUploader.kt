@@ -211,14 +211,8 @@ class BlossomUploader {
                 } else {
                     val errorMessage = response.headers.get(BlossomServerUrl.REASON_HEADER)
 
-                    val explanation = HttpStatusMessages.resourceIdFor(response.code)
-                    if (errorMessage != null) {
-                        throw RuntimeException(loadStringRes(Res.string.failed_to_upload_to_server_with_message, serverBaseUrl.displayUrl(), errorMessage))
-                    } else if (explanation != null) {
-                        throw RuntimeException(loadStringRes(Res.string.failed_to_upload_to_server_with_message, serverBaseUrl.displayUrl(), loadStringRes(explanation)))
-                    } else {
-                        throw RuntimeException(loadStringRes(Res.string.failed_to_upload_to_server_with_message, serverBaseUrl.displayUrl(), response.code.toString()))
-                    }
+                    val reason = errorMessage ?: HttpStatusMessages.describe(response.code) ?: response.code.toString()
+                    throw RuntimeException(loadStringRes(Res.string.failed_to_upload_to_server_with_message, serverBaseUrl.displayUrl(), reason))
                 }
             }
         }
@@ -270,12 +264,8 @@ class BlossomUploader {
                 if (response.isSuccessful) {
                     true
                 } else {
-                    val explanation = HttpStatusMessages.resourceIdFor(response.code)
-                    if (explanation != null) {
-                        throw RuntimeException(loadStringRes(Res.string.failed_to_delete_with_message, loadStringRes(explanation)))
-                    } else {
-                        throw RuntimeException(loadStringRes(Res.string.failed_to_delete_with_message, response.code))
-                    }
+                    val reason = HttpStatusMessages.describe(response.code) ?: response.code.toString()
+                    throw RuntimeException(loadStringRes(Res.string.failed_to_delete_with_message, reason))
                 }
             }
         }

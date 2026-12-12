@@ -35,16 +35,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.private_inbox_section
-import com.vitorpamplona.amethyst.commons.resources.private_inbox_section_explainer_profile
-import com.vitorpamplona.amethyst.commons.resources.public_home_section
-import com.vitorpamplona.amethyst.commons.resources.public_home_section_explainer_profile
-import com.vitorpamplona.amethyst.commons.resources.public_notif_section
-import com.vitorpamplona.amethyst.commons.resources.public_notif_section_explainer_profile
+import com.vitorpamplona.amethyst.commons.resources.relay_role_dm_gloss_other
+import com.vitorpamplona.amethyst.commons.resources.relay_role_inbox_gloss_other
+import com.vitorpamplona.amethyst.commons.resources.relay_role_outbox_gloss_other
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.RelayCompose
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.SettingsCategory
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelayRole
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelaySectionHeader
 import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.MyRelayInfo
@@ -66,30 +64,36 @@ fun RelayFeedView(
         state = rememberLazyListState(),
     ) {
         item {
-            SettingsCategory(
-                Res.string.public_home_section,
-                Res.string.public_home_section_explainer_profile,
-                Modifier.padding(top = 10.dp, bottom = 8.dp, start = 10.dp, end = 10.dp),
+            RelaySectionHeader(
+                role = RelayRole.OUTBOX,
+                count = null,
+                modifier = Modifier.padding(top = 10.dp, bottom = 8.dp, start = 10.dp, end = 10.dp),
+                gloss = Res.string.relay_role_outbox_gloss_other,
+                showExplainer = false,
             )
         }
         itemsIndexed(outboxListState, key = { _, item -> "outbox" + item.url.url }) { _, item ->
             RenderRelayRow(item, accountViewModel, nav)
         }
         item {
-            SettingsCategory(
-                Res.string.public_notif_section,
-                Res.string.public_notif_section_explainer_profile,
-                Modifier.padding(top = 24.dp, bottom = 8.dp, start = 10.dp, end = 10.dp),
+            RelaySectionHeader(
+                role = RelayRole.INBOX,
+                count = null,
+                modifier = Modifier.padding(top = 24.dp, bottom = 8.dp, start = 10.dp, end = 10.dp),
+                gloss = Res.string.relay_role_inbox_gloss_other,
+                showExplainer = false,
             )
         }
         itemsIndexed(inboxListState, key = { _, item -> "inbox" + item.url.url }) { _, item ->
             RenderRelayRow(item, accountViewModel, nav)
         }
         item {
-            SettingsCategory(
-                Res.string.private_inbox_section,
-                Res.string.private_inbox_section_explainer_profile,
-                Modifier.padding(top = 24.dp, bottom = 8.dp, start = 10.dp, end = 10.dp),
+            RelaySectionHeader(
+                role = RelayRole.DM_INBOX,
+                count = null,
+                modifier = Modifier.padding(top = 24.dp, bottom = 8.dp, start = 10.dp, end = 10.dp),
+                gloss = Res.string.relay_role_dm_gloss_other,
+                showExplainer = false,
             )
         }
         itemsIndexed(dmListState, key = { _, item -> "dminbox" + item.url.url }) { _, item ->

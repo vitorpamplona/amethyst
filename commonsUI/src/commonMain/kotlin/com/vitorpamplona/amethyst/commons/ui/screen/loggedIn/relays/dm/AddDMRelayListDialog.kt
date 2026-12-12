@@ -22,9 +22,7 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.dm
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -32,6 +30,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -39,8 +39,6 @@ import androidx.compose.ui.window.DialogProperties
 import com.vitorpamplona.amethyst.commons.defaults.DefaultDMRelayList
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.default_relays_longer
-import com.vitorpamplona.amethyst.commons.resources.dm_relays_not_found_editing
-import com.vitorpamplona.amethyst.commons.resources.dm_relays_not_found_examples2
 import com.vitorpamplona.amethyst.commons.resources.dm_relays_title
 import com.vitorpamplona.amethyst.commons.ui.components.SetDialogToEdgeToEdge
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
@@ -50,8 +48,9 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.relay
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.dm.DMRelayList
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.dm.DMRelayListViewModel
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.StdVertSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.imageModifier
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelayRole
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelayRoleIntroCard
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -109,22 +108,14 @@ fun AddDMRelayListDialog(
 
 @Composable
 private fun Explanation(postViewModel: DMRelayListViewModel) {
-    Card(modifier = MaterialTheme.colorScheme.imageModifier) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = stringRes(id = Res.string.dm_relays_not_found_editing),
-            )
-
-            Spacer(modifier = StdVertSpacer)
-
-            Text(
-                text = stringRes(id = Res.string.dm_relays_not_found_examples2),
-            )
-
-            Spacer(modifier = StdVertSpacer)
-
-            ResetDMRelaysLonger(postViewModel)
-        }
+    val relays by postViewModel.relays.collectAsStateWithLifecycle()
+    RelayRoleIntroCard(
+        role = RelayRole.DM_INBOX,
+        current = relays,
+        onAdd = { postViewModel.addRelay(relaySetupInfoBuilder(it)) },
+        modifier = MaterialTheme.colorScheme.imageModifier,
+    ) {
+        ResetDMRelaysLonger(postViewModel)
     }
 }
 

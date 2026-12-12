@@ -21,12 +21,18 @@
 package com.vitorpamplona.amethyst.commons.ui.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import com.vitorpamplona.amethyst.commons.ui.components.toasts.LocalConfirmations
 import com.vitorpamplona.quartz.utils.Log
 
 private val loggedNotice = ShortNotice { message -> Log.d("ShortNotice") { message } }
 
+/** No system toast here: the app's confirmation snackbar shows it, or the log when there is none. */
 @Composable
-actual fun rememberShortNotice(): ShortNotice = loggedNotice
+actual fun rememberShortNotice(): ShortNotice {
+    val sink = LocalConfirmations.current
+    return remember(sink) { if (sink == null) loggedNotice else ShortNotice { message -> sink.confirm(message) } }
+}
 
 @Composable
-actual fun rememberLongNotice(): ShortNotice = loggedNotice
+actual fun rememberLongNotice(): ShortNotice = rememberShortNotice()

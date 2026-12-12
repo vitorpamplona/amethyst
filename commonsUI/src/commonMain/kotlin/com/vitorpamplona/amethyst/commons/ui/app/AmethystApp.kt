@@ -77,6 +77,7 @@ import com.vitorpamplona.amethyst.commons.ui.broadcast.DisplayBroadcastProgress
 import com.vitorpamplona.amethyst.commons.ui.components.rememberCoarseLocationPermission
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.components.toasts.DisplayErrorMessages
+import com.vitorpamplona.amethyst.commons.ui.components.toasts.LocalConfirmations
 import com.vitorpamplona.amethyst.commons.ui.keystorage.KeyStorageHost
 import com.vitorpamplona.amethyst.commons.ui.layouts.LocalScreenLayout
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.LocalTabReselectCoordinator
@@ -389,6 +390,8 @@ private fun AppNavigation(
         LocalUserFinderAccount provides accountViewModel.account,
         LocalEventFinder provides accountViewModel.dataSources().eventFinder,
         LocalHiddenWordsFlow provides accountViewModel.account.hiddenUsers.flow,
+        // Short confirmations ("Copied") go to the snackbar on platforms without a system toast.
+        LocalConfirmations provides accountViewModel.toastManager,
     ) {
         val chrome = rememberLayoutChrome(nav, accountViewModel, root)
 

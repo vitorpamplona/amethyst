@@ -82,6 +82,7 @@ fun BasicRelaySetupInfoClickableRow(
     countResult: RelayCountResult? = null,
     accountViewModel: AccountViewModel,
     nav: INav,
+    role: RelayRole? = null,
 ) {
     val clipboardManager = LocalClipboard.current
     val scope = rememberCoroutineScope()
@@ -150,6 +151,13 @@ fun BasicRelaySetupInfoClickableRow(
 
                 UsedBy(item, accountViewModel, nav)
 
+                RelayFitnessChips(
+                    relay = item.relay,
+                    info = iconUrlFromRelayInfoDoc,
+                    role = role,
+                    showsPaid = item.paidRelay,
+                )
+
                 RelayEventCountRow(
                     countResult = countResult,
                     modifier = ReactionRowHeightChatMaxWidth,
@@ -159,7 +167,6 @@ fun BasicRelaySetupInfoClickableRow(
                     item = item,
                     onClick = onClick,
                     modifier = ReactionRowHeightChatMaxWidth,
-                    accountViewModel = accountViewModel,
                 )
 
                 RelayLatencyLine(

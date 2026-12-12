@@ -26,6 +26,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.relayauth.AuthPurposeKind
@@ -78,4 +80,29 @@ internal fun relayAuthPurposeLabelRes(kind: AuthPurposeKind): StringResource =
         AuthPurposeKind.THREAD -> Res.string.relay_auth_purpose_thread
         AuthPurposeKind.MY_OWN_RELAY -> Res.string.relay_auth_purpose_my_own_relay
         AuthPurposeKind.OTHER -> Res.string.relay_auth_purpose_other
+    }
+
+/** The glyph beside [relayAuthPurposeLabelRes]: the same job reads the same in the prompt and in the log. */
+internal fun relayAuthPurposeSymbol(kind: AuthPurposeKind): MaterialSymbol =
+    when (kind) {
+        AuthPurposeKind.SEND_DM -> MaterialSymbols.Mail
+        AuthPurposeKind.NOTIFY_INBOX -> MaterialSymbols.Reply
+        AuthPurposeKind.READ_OUTBOX -> MaterialSymbols.Download
+        AuthPurposeKind.POST_VENUE -> MaterialSymbols.Forum
+        AuthPurposeKind.READ_VENUE -> MaterialSymbols.Forum
+        AuthPurposeKind.MY_INBOX -> MaterialSymbols.MoveToInbox
+        AuthPurposeKind.THREAD -> MaterialSymbols.ChatBubble
+        AuthPurposeKind.MY_OWN_RELAY -> MaterialSymbols.Dns
+        AuthPurposeKind.OTHER -> MaterialSymbols.Key
+    }
+
+/**
+ * Which way the held-back data flows: true when the relay won't take something you send (a DM, a
+ * reply, a post), false when it won't hand you something to read, null when it is neither.
+ */
+internal fun relayAuthPurposeSends(kind: AuthPurposeKind): Boolean? =
+    when (kind) {
+        AuthPurposeKind.SEND_DM, AuthPurposeKind.NOTIFY_INBOX, AuthPurposeKind.POST_VENUE -> true
+        AuthPurposeKind.READ_OUTBOX, AuthPurposeKind.READ_VENUE, AuthPurposeKind.MY_INBOX, AuthPurposeKind.THREAD -> false
+        AuthPurposeKind.MY_OWN_RELAY, AuthPurposeKind.OTHER -> null
     }

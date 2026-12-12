@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -65,6 +66,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.relays.eventsync.EventSync
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.event_sync_activity_log
@@ -81,7 +84,6 @@ import com.vitorpamplona.amethyst.commons.resources.event_sync_done_duration
 import com.vitorpamplona.amethyst.commons.resources.event_sync_done_sent
 import com.vitorpamplona.amethyst.commons.resources.event_sync_done_title
 import com.vitorpamplona.amethyst.commons.resources.event_sync_error_title
-import com.vitorpamplona.amethyst.commons.resources.event_sync_events_sent
 import com.vitorpamplona.amethyst.commons.resources.event_sync_inbox_relays
 import com.vitorpamplona.amethyst.commons.resources.event_sync_less_than_until
 import com.vitorpamplona.amethyst.commons.resources.event_sync_log_new
@@ -96,12 +98,15 @@ import com.vitorpamplona.amethyst.commons.resources.event_sync_start_anyway
 import com.vitorpamplona.amethyst.commons.resources.event_sync_status_completed
 import com.vitorpamplona.amethyst.commons.resources.event_sync_status_connecting
 import com.vitorpamplona.amethyst.commons.resources.event_sync_status_downloading
+import com.vitorpamplona.amethyst.commons.resources.event_sync_lane_dms
+import com.vitorpamplona.amethyst.commons.resources.event_sync_lane_mentions
+import com.vitorpamplona.amethyst.commons.resources.event_sync_lane_source
+import com.vitorpamplona.amethyst.commons.resources.event_sync_lane_yours
+import com.vitorpamplona.amethyst.commons.resources.event_sync_stat_new
+import com.vitorpamplona.amethyst.commons.resources.event_sync_stat_received
+import com.vitorpamplona.amethyst.commons.resources.event_sync_stat_sent
 import com.vitorpamplona.amethyst.commons.resources.event_sync_status_error
-import com.vitorpamplona.amethyst.commons.resources.event_sync_step1
-import com.vitorpamplona.amethyst.commons.resources.event_sync_step2
-import com.vitorpamplona.amethyst.commons.resources.event_sync_step3
 import com.vitorpamplona.amethyst.commons.resources.event_sync_title
-import com.vitorpamplona.amethyst.commons.resources.event_sync_what_happens_body
 import com.vitorpamplona.amethyst.commons.resources.event_sync_what_happens_title
 import com.vitorpamplona.amethyst.commons.resources.event_sync_wifi_warning
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -110,9 +115,13 @@ import com.vitorpamplona.amethyst.commons.ui.note.DateTimeStyle
 import com.vitorpamplona.amethyst.commons.ui.note.formatDateTime
 import com.vitorpamplona.amethyst.commons.ui.note.timeAgoNoDotNoDay
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.backups.StatTile
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelayRole
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RoutingLane
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonColumn
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonRow
+import com.vitorpamplona.amethyst.commons.ui.theme.allGoodColor
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -296,17 +305,8 @@ private fun ExplanationCard(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = stringRes(Res.string.event_sync_what_happens_body),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Spacer(Modifier.height(12.dp))
-            StepRow(number = "1", text = stringRes(Res.string.event_sync_step1))
-            Spacer(Modifier.height(4.dp))
-            StepRow(number = "2", text = stringRes(Res.string.event_sync_step2))
-            Spacer(Modifier.height(4.dp))
-            StepRow(number = "3", text = stringRes(Res.string.event_sync_step3))
+            Spacer(Modifier.height(10.dp))
+            SyncLanes()
             Spacer(Modifier.height(10.dp))
 
             // ---- WiFi warning ----
@@ -318,12 +318,23 @@ private fun ExplanationCard(
                             containerColor = MaterialTheme.colorScheme.errorContainer,
                         ),
                 ) {
-                    Text(
-                        text = stringRes(Res.string.event_sync_wifi_warning),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onErrorContainer,
+                    Row(
                         modifier = Modifier.padding(16.dp),
-                    )
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            symbol = MaterialSymbols.DataUsage,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.size(24.dp),
+                        )
+                        Text(
+                            text = stringRes(Res.string.event_sync_wifi_warning),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                        )
+                    }
                 }
                 Spacer(Modifier.height(10.dp))
             }
@@ -377,11 +388,61 @@ private fun EventsReceivedStatement(state: EventSync.SyncState.Running) {
     val eventsSent by state.eventsSent.collectAsStateWithLifecycle()
     val eventsAccepted by state.eventsAccepted.collectAsStateWithLifecycle()
 
-    Text(
-        text = stringRes(Res.string.event_sync_events_sent, eventsAccepted, eventsSent, eventsReceived),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        StatTile(
+            value = formatCount(eventsReceived),
+            caption = stringRes(Res.string.event_sync_stat_received),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        StatTile(
+            value = formatCount(eventsSent),
+            caption = stringRes(Res.string.event_sync_stat_sent),
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.weight(1f),
+        )
+        StatTile(
+            value = formatCount(eventsAccepted),
+            caption = stringRes(Res.string.event_sync_stat_new),
+            color = MaterialTheme.colorScheme.allGoodColor,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+/**
+ * What the sync does, drawn instead of told: everything found on every relay this app has seen
+ * flows into the right list, your own events to your outbox, mentions of you to your inbox and
+ * your DMs to your DM relays, each lane in that list's colour.
+ */
+@Composable
+private fun SyncLanes() {
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f))
+                .padding(horizontal = 8.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Icon(
+                symbol = MaterialSymbols.Dns,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp),
+            )
+            Text(
+                text = stringRes(Res.string.event_sync_lane_source),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        RoutingLane(MaterialSymbols.EditNote, stringRes(Res.string.event_sync_lane_yours), RelayRole.OUTBOX, stringRes(Res.string.event_sync_outbox_relays))
+        RoutingLane(MaterialSymbols.AlternateEmail, stringRes(Res.string.event_sync_lane_mentions), RelayRole.INBOX, stringRes(Res.string.event_sync_inbox_relays))
+        RoutingLane(MaterialSymbols.Mail, stringRes(Res.string.event_sync_lane_dms), RelayRole.DM_INBOX, stringRes(Res.string.event_sync_dm_relays))
+    }
 }
 
 @Composable
@@ -853,28 +914,6 @@ private fun DateRangeFilterCard(
 // -------------------------------------------------------------------------
 // Helpers
 // -------------------------------------------------------------------------
-
-@Composable
-private fun StepRow(
-    number: String,
-    text: String,
-) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Text(
-            text = "$number.",
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-        )
-    }
-}
 
 /** Strips the WebSocket scheme and trailing slash for compact display. */
 private fun NormalizedRelayUrl.displayHost(): String =

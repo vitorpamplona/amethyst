@@ -2733,21 +2733,14 @@
     <string name="show_nprofile_as_a_qr_code">Show nprofile as a QR code</string>
     <string name="dm_relays_not_found">Set up your Private Inbox relays</string>
     <string name="dm_relays_not_found_description">This setting lets everybody know which relays to use when sending messages to you. Without them you might miss some messages.</string>
-    <string name="dm_relays_not_found_examples2">Good options are:\n - auth.nostr1.com (free)\n - inbox.nostr.wine (paid)\n - relay.0xchat.com (free)</string>
-    <string name="dm_relays_not_found_editing">Insert between 1–3 relays to serve as your private inbox. DM Inbox relays should accept any message from anyone, but only allow you to download them.</string>
     <string name="dm_relays_not_found_create_now">Set up now</string>
     <string name="recipient_missing_dm_relays">DM inbox relays not found. Messages cannot be delivered until they configure their relay list.</string>
     <string name="search_relays_not_found">Set up your Search relays</string>
     <string name="search_relays_not_found_description">Creating a relay list specifically designed for search and user tagging will improve these results.</string>
-    <string name="search_relays_not_found_editing">Insert between 1–3 relays to use when searching for content or tagging users. Make sure your chosen relays implement NIP-50</string>
     <string name="outbox_relays_not_found">Set up your Public Outbox relays to post</string>
     <string name="outbox_relays_not_found_description">Creating a relay list specifically designed to receive your content is crucial for your Nostr experience and the only way your followers can find you. </string>
-    <string name="outbox_relays_not_found_editing">Insert between 1–3 relays that receive your posts. Make sure they don't require payment if you are not paying to insert</string>
-    <string name="outbox_relays_not_found_examples">Good options are:\n - nos.lol\n - nostr.mom\n - nostr.bitcoiner.social</string>
     <string name="inbox_relays_not_found">Set up your Public Inbox relays to receive notifications</string>
     <string name="inbox_relays_not_found_description">Creating a relay list specifically designed to receive notifications is crucial for your Nostr experience. </string>
-    <string name="inbox_relays_not_found_editing">Insert between 1–3 relays that receive notifications for you. Make sure they don't require payment or web of trust from the sender otherwise you will only receive notifications from payers or long-term users</string>
-    <string name="inbox_relays_not_found_examples">Good options are:\n - nos.lol\n - nostr.mom\n - nostr.bitcoiner.social</string>
     <string name="relay_reorder">Reorder relay</string>
     <string name="trusted_relays_title">Trusted Relays</string>
     <string name="favorite_relays_title">Favorite Relay Feeds</string>
@@ -3326,17 +3319,12 @@
     <string name="namecoin_pin_cert_accept">Trust</string>
     <string name="namecoin_pin_cert_reject">Reject</string>
     <string name="event_sync_what_happens_title">What this does</string>
-    <string name="event_sync_what_happens_body">This tool scans every relay your app has seen and redistributes your events to the correct destinations: </string>
-    <string name="event_sync_step1">Download all events you authored and send them to your outbox relays.</string>
-    <string name="event_sync_step2">Download all events that mention you and send them to your inbox relays.</string>
-    <string name="event_sync_step3">Download all direct messages addressed to you and send them to your DM relays.</string>
-    <string name="event_sync_wifi_warning">⚠ You appear to be on a metered or mobile connection. This operation can transfer a very large amount of data. Connect to Wi-Fi before starting.</string>
+    <string name="event_sync_wifi_warning">You appear to be on a metered or mobile connection. This operation can transfer a very large amount of data. Connect to Wi-Fi before starting.</string>
     <string name="event_sync_mobile_data_dialog_title">Use Mobile Data?</string>
     <string name="event_sync_start">Start Sync</string>
     <string name="event_sync_start_anyway">Start Anyway (mobile data)</string>
     <string name="event_sync_cancel">Cancel</string>
     <string name="event_sync_relays_progress">Relays: %1$d / %2$d</string>
-    <string name="event_sync_events_sent">Events redistributed · New: %1$d · Sent: %2$d · Received: %3$d</string>
     <string name="event_sync_done_title">Sync complete</string>
     <plurals name="event_sync_done_sent">
         <item quantity="one">Forwarded %1$d event to destination relays out of %2$d received.</item>
@@ -3507,7 +3495,6 @@
     <string name="vanish_all_relays">ALL RELAYS</string>
     <string name="vanish_all_relays_warning">This will request ALL relays to delete everything associated with your key up to the selected date. This event will be broadcast as widely as possible. This action cannot be undone.</string>
     <string name="vanish_date_label">Delete data up to</string>
-    <string name="vanish_date_explainer">All your events created before this date will be requested for deletion from the selected relay.</string>
     <string name="vanish_reason_label">Reason (optional)</string>
     <string name="vanish_reason_placeholder">Reason or legal notice for the relay operator</string>
     <string name="vanish_send_request">Send Vanish Request</string>
@@ -4132,7 +4119,6 @@
     <string name="biometric_authentication_failed_explainer_with_error">Biometrics failed to authenticate the owner of this phone. Error: %1$s</string>
     <string name="block_only">Block</string>
     <string name="blocked_section">Blocked Relays</string>
-    <string name="blocked_section_explainer">Amethyst will never connect to these relays</string>
     <string name="blocked_users">Blocked Users</string>
     <string name="blossom_import_busy">A file sync is already running. Try importing again once it finishes.</string>
     <string name="blossom_import_disable_all">Disable all</string>
@@ -4698,7 +4684,6 @@
     <string name="favorite_notice_published">Published to relays</string>
     <string name="favorite_notice_uploaded">Uploaded a file</string>
     <string name="favorite_section">Favorite Relay Feeds</string>
-    <string name="favorite_section_explainer">Relays you frequently go to see their Global feed</string>
     <string name="feed_group_communities">Communities</string>
     <string name="feed_group_dvms">Feed Algorithms</string>
     <string name="feed_group_feeds">Feeds</string>
@@ -4897,35 +4882,6 @@
     <string name="home_content_type_wiki">Wiki pages</string>
     <string name="home_tab_everything">Everything</string>
     <string name="home_tabs_search_keywords" translatable="false">tabs, feeds, threads, conversations</string>
-    <string name="http_status_400">Bad Request - The server can’t or won’t process the request.</string>
-    <string name="http_status_401">Unauthorized - The user doesn’t have valid authentication credentials</string>
-    <string name="http_status_402">Payment Required - The server requires payment to complete the request</string>
-    <string name="http_status_403">Forbidden - The user doesn’t have access rights to make the request</string>
-    <string name="http_status_404">Not Found - The server can’t find the requested address</string>
-    <string name="http_status_405">Method Not Allowed - The server supports the request method, but not the target resource</string>
-    <string name="http_status_406">Not Acceptable - The server doesn’t find any content that satisfies the request.</string>
-    <string name="http_status_407">Proxy Authentication Required - The user doesn’t have valid authentication credentials</string>
-    <string name="http_status_408">Request Timeout - The server timed out waiting for somebody else</string>
-    <string name="http_status_409">Conflict - The server can’t fulfill the request because there’s a conflict with the resource</string>
-    <string name="http_status_410">Gone - The content requested has been permanently deleted from the server and will not be reinstated</string>
-    <string name="http_status_411">Length Required - The server rejects the request because it requires a defined</string>
-    <string name="http_status_412">Precondition Failed - The request's preconditions in the header fields that the server fails to meet</string>
-    <string name="http_status_413">Payload Too Large - The request is larger than the server’s defined limits, and the server refuses to process it</string>
-    <string name="http_status_414">URI Too Long - The url requested by the client is too long for the server to process. </string>
-    <string name="http_status_415">Unsupported Media Type - The request uses a media format the server does not support</string>
-    <string name="http_status_416">Range Not Satisfiable - The server can’t fulfill the value indicated in the request’s Range header field. </string>
-    <string name="http_status_417">Expectation Failed - The server can’t meet the requirements indicated by the Expect request header field</string>
-    <string name="http_status_426">Upgrade Required -  The server refuses to process the request using the current protocol unless the client upgrades to a different protocol.</string>
-    <string name="http_status_500">Internal Server Error - The server has encountered an unexpected error and cannot complete the request</string>
-    <string name="http_status_501">Not Implemented - The server can’t fulfill the request or doesn’t recognize the request method</string>
-    <string name="http_status_502">Bad Gateway - The server acts as a gateway and got an invalid response from the host</string>
-    <string name="http_status_503">Service Unavailable - This often occurs when a server is overloaded or down for maintenance</string>
-    <string name="http_status_504">Gateway Timeout - The server was acting as a gateway or proxy and timed out, waiting for a response</string>
-    <string name="http_status_505">HTTP Version Not Supported - The server doesn’t support the HTTP version in the request</string>
-    <string name="http_status_506">Variant Also Negotiates - The server has an internal configuration error</string>
-    <string name="http_status_507">Insufficient Storage - The server doesn’t have enough storage to process the request successfully</string>
-    <string name="http_status_508">Loop Detected - The server detects an infinite loop while processing the request</string>
-    <string name="http_status_511">Network Authentication Required - The client must be authenticated to access the network</string>
     <string name="illegal_behavior">Illegal Behavior</string>
     <string name="image_saved_to_the_gallery">Image saved to the phone's photo gallery</string>
     <string name="impersonation">Impersonation</string>
@@ -4941,7 +4897,6 @@
         <item quantity="other">%1$s only accepts payments of up to %2$s sats.</item>
     </plurals>
     <string name="indexer_section">Indexer Relays</string>
-    <string name="indexer_section_explainer">Relays that specialize in hosting everyone's metadata and relay lists, like purplepag.es. Amethyst will use these relays to find users that are not in your lists.</string>
     <string name="interest_set_creation_screen_title">New Interest Set</string>
     <string name="interest_set_rename">Rename</string>
     <string name="interest_sets_title">Hashtag Sets</string>
@@ -5152,7 +5107,6 @@
     <string name="light">Light</string>
     <string name="live_streams">Live Streams</string>
     <string name="local_section">Local Relays</string>
-    <string name="local_section_device_or_lan_explainer">Relays on this device or your local network. This list stays on this device.</string>
     <string name="location_change_place">Change place on the map</string>
     <string name="location_channels">Location Channels</string>
     <string name="location_pick_on_map">Pick a place on the map</string>
@@ -6023,8 +5977,6 @@
     <string name="privacy_policy_search_keywords" translatable="false">legal, terms, tos, policy, gdpr</string>
     <string name="private_conversation_notification">&lt;Unable to decrypt private message&gt;\n\nYou were cited in a private/encrypted conversation between %1$s and %2$s.</string>
     <string name="private_inbox_section">DM Inbox Relays</string>
-    <string name="private_inbox_section_explainer">Insert between 1–3 relays to serve as your private inbox. Others will use these relays to send DMs to you. DM Inbox relays should accept any message from anyone, but only allow you to download them. Good options are:\n - inbox.nostr.wine (paid)\n - auth.nostr1.com (free)\n - you.nostr1.com (personal relays - paid)</string>
-    <string name="private_inbox_section_explainer_profile">User receives DMs on these relays</string>
     <string name="private_message">Private Message</string>
     <string name="private_note">Make private: gift-wrap the note to the notified users only</string>
     <string name="private_note_locked">Replies to a private note always stay private</string>
@@ -6032,7 +5984,6 @@
     <string name="private_note_cannot_send_privately">Not sent: this kind of note can't be sent privately.</string>
     <string name="private_note_visible_to">Visible to</string>
     <string name="private_outbox_section">Private Home Relays</string>
-    <string name="private_outbox_section_explainer">Insert between 1–3 relays to store events no one else can see, like your Drafts and/or app settings. Ideally, these relays are either local or require authentication before downloading each user's content.</string>
     <string name="private_rumor_info_description">This note was delivered privately and is not signed. Only the tagged participants can see it, and nobody can prove to outsiders who wrote it.</string>
     <string name="private_rumor_info_title">Private Note</string>
     <string name="profanity_hateful_speech">Profanity / Hateful speech</string>
@@ -6057,12 +6008,9 @@
     <string name="public_chat_title">Public Chat Metadata</string>
     <string name="public_chats">Public Chats</string>
     <string name="public_home_section">Public Outbox/Home Relays</string>
-    <string name="public_home_section_explainer">This relay type stores all your content. Amethyst will send your posts here and others will use these relays to find your content. Insert between 1–3 relays. They can be personal relays, paid relays or public relays.</string>
-    <string name="public_home_section_explainer_profile">User is posting his content to these relays</string>
     <string name="public_message">Public Message</string>
     <string name="public_notif_section">Public Inbox Relays</string>
     <string name="public_notif_section_explainer">This relay type receives all replies, comments, likes and zaps to your posts. They can be paid or free relays. Limits set by the relay operator can limit the notifications you receive for the good and for the bad. For example, if you are being attacked by comment spam, paid relays can filter the spam out. Insert between 1–3 relays.</string>
-    <string name="public_notif_section_explainer_profile">User is receiving notifications on these relays</string>
     <string name="quick_action_copy_note_id">Note ID</string>
     <string name="quick_action_delete">Delete</string>
     <string name="quick_action_mute_thread">Mute thread</string>
@@ -6097,8 +6045,6 @@
     <string name="relay_auth_auto_message_strangers">\u2026I'm messaging anyone else</string>
     <string name="relay_auth_auto_my_relays_and_venues">\u2026it's my relay, or a room I joined or follow</string>
     <string name="relay_auth_auto_read_follows">\u2026I'm reading someone I follow</string>
-    <string name="relay_auth_exception_always">Always, set by you</string>
-    <string name="relay_auth_exception_never">Never, set by you</string>
     <plurals name="relay_auth_name_and_n_others">
         <item quantity="one">%1$s and %2$d other</item>
         <item quantity="other">%1$s and %2$d others</item>
@@ -6376,15 +6322,12 @@
         <item quantity="one">%1$d queued</item>
         <item quantity="other">%1$d queued</item>
     </plurals>
-    <string name="search_relays_not_found_examples">Good options are:\n%1$s</string>
     <string name="search_relays_title">Search Relays</string>
     <string name="grasp_section">GRASP Servers</string>
     <string name="grasp_section_explainer">Git servers that host your repositories (NIP-34, kind 10317). The Git screens ask them, and only them, for repositories. Without a list, ngit's defaults are asked.</string>
     <string name="grasp_servers_not_found">Choose where your repositories live</string>
     <string name="grasp_servers_not_found_description">Amethyst is asking ngit's default GRASP servers for repositories. Save your own GRASP server list so the app asks the servers you pick, and only those. Git clients that read the list, such as ngit, use it too.</string>
-    <string name="grasp_servers_not_found_editing">GRASP servers host your repositories and their announcements, in this order of preference. Remove a server to stop asking it. ngit's defaults are:\n%1$s</string>
     <string name="search_section">Search Relays</string>
-    <string name="search_section_explainer">List of relays to use when searching content or users. Tagging and search will not work if no options are available. Make sure they implement NIP-50.</string>
     <string name="searchable_events">searchable events</string>
     <string name="secret_key_copied_to_clipboard">Secret key (nsec) copied to clipboard</string>
     <string name="security_blocked_users_empty">You haven't blocked any users yet.</string>
@@ -6540,7 +6483,6 @@
     <string name="translations">Translations</string>
     <string name="translations_search_keywords" translatable="false">language, translate, locale, translation models, download, offline, wi-fi, mobile data</string>
     <string name="trusted_section">Trusted Relays</string>
-    <string name="trusted_section_explainer">Relays you trust to not need a Tor connection for</string>
     <string name="twitter" translatable="false">X Status w/ Proof</string>
     <string name="ui_feature_set_type_complete">Complete</string>
     <string name="ui_feature_set_type_complete_short">Full</string>
@@ -6660,9 +6602,7 @@
     <string name="block_hide_user"><![CDATA[Block & Hide User]]></string>
     <string name="rename">Rename</string>
     <string name="save">Save</string>
-    <string name="could_not_resolve_check_if_you_are_connected_if_the_server_is_up_and_if_the_lightning_address_is_correct_exception">Could not resolve %1$s. Check if you are connected, if the server is up and if the lightning address %2$s is correct.\n\nException was: %3$s</string>
     <string name="error_parsing_json_from_lightning_address_s_invoice_fetch_check_the_user_s_lightning_setup_with_user">Error Parsing JSON from %1$s's invoice fetch. Check the user's lightning setup</string>
-    <string name="the_receiver_s_lightning_service_at_is_not_available_it_was_calculated_from_the_lightning_address_error_check_if_the_server_is_up_and_if_the_lightning_address_is_correct">The receiver's lightning service at %1$s is not available. It was calculated from the lightning address "%2$s". Error: %3$s. Check if the server is up and if the lightning address is correct</string>
     <string name="unable_to_create_a_lightning_invoice_before_sending_the_zap_element_pr_not_found_in_the_resulting_json_with_user">Unable to create a lightning invoice from %1$s: Element pr not found in the resulting JSON.</string>
     <string name="unable_to_create_a_lightning_invoice_before_sending_the_zap_the_receiver_s_lightning_wallet_sent_the_following_error_with_user">Unable to create a lightning invoice. Message from %1$s: %2$s</string>
     <string name="marmot_invite_device_success">This device now receives your Marmot invites.</string>
@@ -7174,7 +7114,6 @@
     <string name="backup_review_gone">Gone</string>
     <string name="backup_review_hashtags_you_follow">Hashtags you follow</string>
     <string name="backup_review_inbox">Inbox</string>
-    <string name="backup_review_inbox_explainer">where others reach you</string>
     <string name="backup_review_joined">joined</string>
     <string name="backup_review_kept">kept</string>
     <string name="backup_review_kept_count">%1$s kept</string>
@@ -7201,7 +7140,6 @@
         <item quantity="other">%1$d offers removed</item>
     </plurals>
     <string name="backup_review_outbox">Outbox</string>
-    <string name="backup_review_outbox_explainer">where you publish</string>
     <plurals name="backup_review_payment_targets_gone">
         <item quantity="one">%1$d way to pay you removed</item>
         <item quantity="other">%1$d ways to pay you removed</item>
@@ -11677,13 +11615,8 @@
     <string name="nsite_event_omnibox_open">Open nSite manifest event</string>
     <string name="nsite_event_invalid_title">Invalid nSite identifier</string>
     <string name="nsite_event_resolving_title">Load nSite event</string>
-    <string name="nsite_event_resolving_message">Retrieving the requested signed nSite manifest event from your relays.</string>
     <string name="nsite_event_failure_title">nSite could not be opened</string>
     <string name="nsite_event_failure_invalid_identifier">Use an npub or nprofile for a root site, a kind 35128 naddr for a named site, or a nevent or note for a root or named manifest event.</string>
-    <string name="nsite_event_failure_fetch">The requested nSite manifest event could not be retrieved from your relays.</string>
-    <string name="nsite_event_failure_timeout">The nSite manifest event request timed out.</string>
-    <string name="nsite_event_failure_wrong_event">The retrieved event does not match the requested root or named nSite manifest.</string>
-    <string name="nsite_event_failure_invalid_site">The manifest event failed signature or nSite content validation.</string>
     <!-- show-dont-explain: shared visuals -->
     <string name="visual_access_host_reads">Host can read</string>
     <string name="visual_access_server_sees_who">Server sees who</string>
@@ -11691,4 +11624,64 @@
     <string name="visual_outcome_paid_unrecorded">Paid, no receipt</string>
     <string name="visual_explain">What is this?</string>
     <string name="visual_read_only">Read-only</string>
+    <!-- show-dont-explain: C -->
+    <string name="relay_role_outbox_gloss">Where you publish</string>
+    <string name="relay_role_inbox_gloss">Where others reach you</string>
+    <string name="relay_role_dm_gloss">Where your DMs arrive</string>
+    <string name="relay_role_keypackage_gloss">Lets others add you to groups</string>
+    <string name="relay_role_private_home_gloss">Drafts and settings only you see</string>
+    <string name="relay_role_proxy_gloss">All your feeds come through these</string>
+    <string name="relay_role_broadcast_gloss">Pushes your notes everywhere</string>
+    <string name="relay_role_indexer_gloss">Finds profiles and relay lists</string>
+    <string name="relay_role_search_gloss">Search and user tagging</string>
+    <string name="relay_role_grasp_gloss">Git servers for your repositories</string>
+    <string name="relay_role_local_gloss">This device or your network</string>
+    <string name="relay_role_trusted_gloss">Connect without Tor</string>
+    <string name="relay_role_favorite_gloss">Global feeds you visit</string>
+    <string name="relay_role_blocked_gloss">Amethyst never connects</string>
+    <string name="relay_role_not_published">Not published</string>
+    <string name="relay_role_outbox_gloss_other">Where they publish</string>
+    <string name="relay_role_inbox_gloss_other">Where others reach them</string>
+    <string name="relay_role_dm_gloss_other">Where their DMs arrive</string>
+    <string name="relay_flow_anyone">Anyone</string>
+    <string name="relay_flow_followers">Followers</string>
+    <string name="relay_flow_only_you">Only you</string>
+    <string name="relay_count_meter">Relays: %1$d (advised %2$d–%3$d)</string>
+    <string name="relay_fit_search_works">Search works</string>
+    <string name="relay_fit_no_search">No search</string>
+    <string name="relay_fit_only_you_read">Only you read</string>
+    <string name="relay_fit_anyone_reads">Anyone can read</string>
+    <string name="relay_suggestion_add">Add %1$s</string>
+    <string name="notice_cause_your_connection">Your connection</string>
+    <string name="notice_cause_receiver_setup">Receiver's setup</string>
+    <string name="notice_gauge_have">You have</string>
+    <string name="notice_gauge_need">Needed</string>
+    <string name="notice_gauge_fee">Fee</string>
+    <string name="notice_gauge_fee_limit">Your limit</string>
+    <string name="notice_hop_ln_server">Lightning server</string>
+    <string name="ln_server_not_answering">The lightning server for %1$s is not answering.</string>
+    <string name="ln_server_unreachable">Could not reach the lightning server for %1$s.</string>
+    <string name="http_bucket_login">Login needed</string>
+    <string name="http_bucket_payment">Payment required</string>
+    <string name="http_bucket_forbidden">Not allowed</string>
+    <string name="http_bucket_not_found">Not found</string>
+    <string name="http_bucket_too_big">Too big for this server</string>
+    <string name="http_bucket_server_down">Server is down or busy</string>
+    <string name="http_bucket_unsupported">The server can't handle this request</string>
+    <string name="hop_tor">Tor</string>
+    <string name="hop_internet">Internet</string>
+    <string name="nsite_step_address">Address</string>
+    <string name="nsite_step_fetch">Fetch</string>
+    <string name="nsite_step_verify">Verify</string>
+    <string name="nsite_failure_not_on_relays">Not found on your relays</string>
+    <string name="nsite_failure_relays_too_slow">Your relays took too long</string>
+    <string name="nsite_failure_different_site">Relays sent a different site</string>
+    <string name="nsite_failure_bad_signature">Signature or content is invalid</string>
+    <string name="event_sync_lane_source">From every relay you've seen</string>
+    <string name="event_sync_lane_yours">Yours</string>
+    <string name="event_sync_lane_mentions">Mentions</string>
+    <string name="event_sync_lane_dms">DMs</string>
+    <string name="event_sync_stat_received">Received</string>
+    <string name="event_sync_stat_sent">Sent</string>
+    <string name="event_sync_stat_new">New on relays</string>
 </resources>

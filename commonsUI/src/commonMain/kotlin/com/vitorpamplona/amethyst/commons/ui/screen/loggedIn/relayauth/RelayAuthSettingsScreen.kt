@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -66,10 +67,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.nip11RelayInfo.loadRelayInfo
 import com.vitorpamplona.amethyst.commons.relayClient.authCommand.compose.relayAuthPurposeLabelRes
+import com.vitorpamplona.amethyst.commons.relayClient.authCommand.compose.relayAuthPurposeSymbol
 import com.vitorpamplona.amethyst.commons.relayauth.AuthPurposeKind
 import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthDecision
 import com.vitorpamplona.amethyst.commons.relayauth.RelayAuthPermissionStore
@@ -83,8 +87,6 @@ import com.vitorpamplona.amethyst.commons.resources.relay_auth_auto_my_relays_an
 import com.vitorpamplona.amethyst.commons.resources.relay_auth_auto_read_follows
 import com.vitorpamplona.amethyst.commons.resources.relay_auth_blocked_row_desc
 import com.vitorpamplona.amethyst.commons.resources.relay_auth_blocked_section
-import com.vitorpamplona.amethyst.commons.resources.relay_auth_exception_always
-import com.vitorpamplona.amethyst.commons.resources.relay_auth_exception_never
 import com.vitorpamplona.amethyst.commons.resources.relay_auth_exception_removed_undo
 import com.vitorpamplona.amethyst.commons.resources.relay_auth_exceptions
 import com.vitorpamplona.amethyst.commons.resources.relay_auth_forget_session
@@ -342,7 +344,7 @@ fun RelayAuthSettingsScreen(
             }
 
             if (exceptionUrls.isEmpty()) {
-                item { EmptyCard(stringRes(Res.string.relay_auth_no_exceptions)) }
+                item { EmptyCard(MaterialSymbols.Tune, stringRes(Res.string.relay_auth_no_exceptions)) }
             } else {
                 itemsIndexed(exceptionUrls, key = { _, url -> "exception:$url" }) { index, url ->
                     GroupedRow(index, exceptionUrls.size) {
@@ -396,7 +398,7 @@ fun RelayAuthSettingsScreen(
             }
 
             if (blockedUrls.isEmpty()) {
-                item { EmptyCard(stringRes(Res.string.relay_auth_no_blocked)) }
+                item { EmptyCard(MaterialSymbols.Block, stringRes(Res.string.relay_auth_no_blocked)) }
             } else {
                 itemsIndexed(blockedUrls, key = { _, url -> "blocked:$url" }) { index, url ->
                     GroupedRow(index, blockedUrls.size) {
@@ -412,7 +414,7 @@ fun RelayAuthSettingsScreen(
             }
 
             if (logUrls.isEmpty()) {
-                item { EmptyCard(stringRes(Res.string.relay_auth_no_recent)) }
+                item { EmptyCard(MaterialSymbols.History, stringRes(Res.string.relay_auth_no_recent)) }
             } else {
                 itemsIndexed(logUrls, key = { _, url -> "log:$url" }) { index, url ->
                     GroupedRow(index, logUrls.size) {
@@ -469,19 +471,33 @@ private fun GroupHeader(title: String) {
 }
 
 @Composable
-private fun EmptyCard(text: String) {
+private fun EmptyCard(
+    symbol: MaterialSymbol,
+    text: String,
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Row(
             modifier = Modifier.padding(16.dp),
-        )
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                symbol,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.placeholderText,
+                modifier = Modifier.size(28.dp),
+            )
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -556,17 +572,8 @@ private fun ExceptionRow(
         url = url,
         accountViewModel = accountViewModel,
         nav = nav,
-        subtitle = {
-            Text(
-                text =
-                    stringRes(
-                        if (decision == RelayAuthDecision.ALLOW) Res.string.relay_auth_exception_always else Res.string.relay_auth_exception_never,
-                    ),
-                fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 2.dp),
-            )
-        },
+        // The segmented pair already shows which way the user ruled; a caption repeating it was noise.
+        subtitle = {},
         trailing = {
             DecisionSegments(decision, onDecision)
             IconButton(onClick = onRemove) {
@@ -633,9 +640,9 @@ private fun BlockedRow(
         },
         trailing = {
             Icon(
-                MaterialSymbols.Lock,
+                MaterialSymbols.Block,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = MaterialTheme.colorScheme.error,
                 modifier = Modifier.padding(end = 12.dp),
             )
         },
@@ -688,13 +695,24 @@ private fun PurposeChip(kind: AuthPurposeKind) {
         color = MaterialTheme.colorScheme.surfaceVariant,
         shape = RoundedCornerShape(100.dp),
     ) {
-        Text(
-            text = stringRes(relayAuthPurposeLabelRes(kind)),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Row(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-            maxLines = 1,
-        )
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                relayAuthPurposeSymbol(kind),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(12.dp),
+            )
+            Text(
+                text = stringRes(relayAuthPurposeLabelRes(kind)),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
     }
 }
 

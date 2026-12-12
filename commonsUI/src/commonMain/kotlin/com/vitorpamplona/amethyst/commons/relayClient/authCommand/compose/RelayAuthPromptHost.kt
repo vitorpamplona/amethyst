@@ -24,6 +24,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
+import com.vitorpamplona.amethyst.commons.ui.components.visual.GlyphDisc
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -274,12 +281,19 @@ private fun RelayAuthPromptDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                ReasonSentence(
-                    reason = reasonFor(primary?.kind, who, prompt.isMyOwnRelay),
-                    name = who,
-                    face = faces.firstOrNull(),
-                    accountViewModel = accountViewModel,
-                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    val kind = primary?.kind ?: if (prompt.isMyOwnRelay) AuthPurposeKind.MY_OWN_RELAY else null
+                    if (kind != null) PurposeBadge(kind)
+                    ReasonSentence(
+                        reason = reasonFor(primary?.kind, who, prompt.isMyOwnRelay),
+                        name = who,
+                        face = faces.firstOrNull(),
+                        accountViewModel = accountViewModel,
+                    )
+                }
 
                 // Everything else this relay is holding back, as one line instead of stacked sections.
                 secondaryLine(prompt.purposes, primary)?.let {
@@ -434,6 +448,38 @@ private fun RelayHeader(
  * The one variable line, with [face]'s avatar spliced in ahead of [name] so the person reads as part
  * of the sentence rather than a separate block to parse.
  */
+/**
+ * What the relay is holding back, as a glyph (a DM, a reply, a feed) with an arrow for its
+ * direction: up when it won't take what you send, down when it won't hand you what you read.
+ */
+@Composable
+private fun PurposeBadge(kind: AuthPurposeKind) {
+    val label = stringRes(relayAuthPurposeLabelRes(kind))
+    Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+        GlyphDisc(
+            symbol = relayAuthPurposeSymbol(kind),
+            tone = VisualTone.ACCENT,
+            contentDescription = label,
+            size = 36.dp,
+            solid = false,
+        )
+        relayAuthPurposeSends(kind)?.let { sends ->
+            Icon(
+                symbol = if (sends) MaterialSymbols.ArrowUpward else MaterialSymbols.ArrowDownward,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(16.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary)
+                        .padding(2.dp),
+            )
+        }
+    }
+}
+
 @Composable
 private fun ReasonSentence(
     reason: String,
