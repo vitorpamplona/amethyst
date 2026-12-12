@@ -1,0 +1,192 @@
+/*
+ * Copyright (c) 2025 Vitor Pamplona
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+ * Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+ * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package com.vitorpamplona.amethyst.service.images
+
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.os.SystemClock
+import androidx.core.net.toUri
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import coil3.EventListener
+import coil3.ImageLoader
+import coil3.decode.DecodeResult
+import coil3.decode.Decoder
+import coil3.request.ImageRequest
+import coil3.request.Options
+import coil3.request.SuccessResult
+import coil3.request.allowHardware
+import coil3.size.Size
+import coil3.toBitmap
+import com.vitorpamplona.amethyst.AvifInstrumentedTestSupport.appContext
+import com.vitorpamplona.amethyst.AvifInstrumentedTestSupport.copyAssetToCache
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class JxlDecodeInstrumentedTest {
+    private fun loader(builder: ImageLoader.Builder.() -> Unit = {}) =
+        ImageLoader
+            .Builder(appContext)
+            .components { add(JxlDecoder.Factory()) }
+            .memoryCache(null)
+            .diskCache(null)
+            .apply(builder)
+            .build()
+
+    private fun decodeAsset(path: String) =
+        runBlocking {
+            val result =
+                loader().execute(
+                    ImageRequest
+                        .Builder(appContext)
+                        .data(copyAssetToCache(path).toUri())
+                        .size(Size.ORIGINAL)
+                        .allowHardware(false)
+                        .build(),
+                )
+            assertTrue("Expected SuccessResult, got $result", result is SuccessResult)
+            (result as SuccessResult).image.toBitmap()
+        }
+
+    private fun assertRedLeftBlueRight(path: String) {
+        val bitmap = decodeAsset(path)
+        assertEquals(16, bitmap.width)
+        assertEquals(8, bitmap.height)
+        assertEquals(Color.RED, bitmap.getPixel(0, 0))
+        assertEquals(Color.RED, bitmap.getPixel(7, 7))
+        assertEquals(Color.BLUE, bitmap.getPixel(8, 0))
+        assertEquals(Color.BLUE, bitmap.getPixel(15, 7))
+    }
+
+    @Test
+    fun bareCodestreamDecodes() = assertRedLeftBlueRight("jxl/red-blue-16x8.jxl")
+
+    @Test
+    fun containerDecodes() = assertRedLeftBlueRight("jxl/red-blue-16x8-container.jxl")
+
+    @Test
+    fun decodesToTheRequestedSize() =
+        runBlocking {
+            val result =
+                loader().execute(
+                    ImageRequest
+                        .Builder(appContext)
+                        .data(copyAssetToCache("jxl/gradient-4096.jxl").toUri())
+                        .size(512, 512)
+                        .build(),
+                )
+            val bitmap = (result as SuccessResult).image.toBitmap()
+            assertEquals(512, bitmap.width)
+            assertEquals(512, bitmap.height)
+            // Hardware is allowed by default, but jxl-coder leaks the HardwareBuffer behind one.
+            assertNotEquals(Bitmap.Config.HARDWARE, bitmap.config)
+        }
+
+    /**
+     * Coil is told to call the decoder on the main thread; the decode must still leave it free. A
+     * heartbeat on the main thread measures its longest stall while a 16 MP image decodes, against
+     * the decode's own duration (Coil's decodeStart to decodeEnd): had the decode run there, the
+     * stall would last about as long as the decode.
+     */
+    @Test
+    fun decodeLeavesTheMainThreadFreeEvenWhenCoilCallsItThere() =
+        runBlocking {
+            // Loads libjxl first, so its one-time cost is not part of what is timed.
+            decodeAsset("jxl/red-blue-16x8.jxl")
+
+            var decodeStartMs = 0L
+            var decodeEndMs = 0L
+            val timing =
+                object : EventListener() {
+                    override fun decodeStart(
+                        request: ImageRequest,
+                        decoder: Decoder,
+                        options: Options,
+                    ) {
+                        decodeStartMs = SystemClock.uptimeMillis()
+                    }
+
+                    override fun decodeEnd(
+                        request: ImageRequest,
+                        decoder: Decoder,
+                        options: Options,
+                        result: DecodeResult?,
+                    ) {
+                        decodeEndMs = SystemClock.uptimeMillis()
+                    }
+                }
+            val mainDecoder = loader { eventListener(timing) }
+            val file = copyAssetToCache("jxl/gradient-4096.jxl")
+
+            // Only touched on the main thread.
+            var longestStallMs = 0L
+            var lastBeat = 0L
+
+            fun beat() {
+                val now = SystemClock.uptimeMillis()
+                if (lastBeat != 0L) longestStallMs = maxOf(longestStallMs, now - lastBeat)
+                lastBeat = now
+            }
+            val heartbeat =
+                launch(Dispatchers.Main) {
+                    while (isActive) {
+                        beat()
+                        delay(5)
+                    }
+                }
+            delay(50)
+
+            val result =
+                mainDecoder.execute(
+                    ImageRequest
+                        .Builder(appContext)
+                        .data(file.toUri())
+                        .size(Size.ORIGINAL)
+                        .allowHardware(false)
+                        .decoderCoroutineContext(Dispatchers.Main.immediate)
+                        .build(),
+                )
+            // One last beat, so a stall that ends just before the result arrives is counted
+            // before the heartbeat is cancelled out of its delay.
+            withContext(Dispatchers.Main) { beat() }
+            heartbeat.cancelAndJoin()
+            val decodeMs = decodeEndMs - decodeStartMs
+
+            assertTrue("Expected SuccessResult, got $result", result is SuccessResult)
+            assertEquals(4096, (result as SuccessResult).image.width)
+            assumeTrue("Decode too fast ($decodeMs ms) to tell a stall from jitter", decodeMs >= 100)
+            assertTrue(
+                "The main thread stalled $longestStallMs ms during a $decodeMs ms decode",
+                longestStallMs < decodeMs / 2,
+            )
+        }
+}
