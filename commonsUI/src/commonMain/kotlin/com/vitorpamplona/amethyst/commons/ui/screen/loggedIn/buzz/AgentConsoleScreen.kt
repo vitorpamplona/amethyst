@@ -404,7 +404,6 @@ private fun MetaRow(
     }
 }
 
-
 private fun formatCost(cost: Double): String = "$" + ((cost * 100).toLong() / 100.0).toString().let { padCents(it) }
 
 /** Pads a dollar string to exactly two decimals (e.g. "1.5" -> "1.50", "3" -> "3.00"). */

@@ -153,7 +153,6 @@ private fun FollowPackMetadataScaffold(
 
                 Spacer(modifier = DoubleVertSpacer)
 
-
                 ListName(postViewModel)
 
                 Spacer(modifier = DoubleVertSpacer)

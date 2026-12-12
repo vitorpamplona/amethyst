@@ -129,7 +129,6 @@ private fun BookmarkGroupMetadataScaffold(
 
                 Spacer(modifier = DoubleVertSpacer)
 
-
                 ListName(bookmarkGroupInfoViewModel)
 
                 Spacer(modifier = DoubleVertSpacer)

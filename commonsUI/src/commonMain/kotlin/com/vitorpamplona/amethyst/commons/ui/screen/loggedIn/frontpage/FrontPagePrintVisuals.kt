@@ -156,8 +156,14 @@ fun PrintFailureChain(
             brokenAfter = broken,
         )
         when (failure.charged()) {
-            true -> TonedPill(symbol = MaterialSymbols.Paid, label = stringRes(Res.string.front_page_charged), tone = VisualTone.BAD)
-            false -> TonedPill(symbol = MaterialSymbols.MoneyOff, label = stringRes(Res.string.front_page_not_charged), tone = VisualTone.GOOD)
+            true -> {
+                TonedPill(symbol = MaterialSymbols.Paid, label = stringRes(Res.string.front_page_charged), tone = VisualTone.BAD)
+            }
+
+            false -> {
+                TonedPill(symbol = MaterialSymbols.MoneyOff, label = stringRes(Res.string.front_page_not_charged), tone = VisualTone.GOOD)
+            }
+
             null -> {}
         }
     }

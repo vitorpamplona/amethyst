@@ -154,7 +154,6 @@ private fun PeopleListMetadataScaffold(
 
                 Spacer(modifier = DoubleVertSpacer)
 
-
                 ListName(postViewModel)
 
                 Spacer(modifier = DoubleVertSpacer)

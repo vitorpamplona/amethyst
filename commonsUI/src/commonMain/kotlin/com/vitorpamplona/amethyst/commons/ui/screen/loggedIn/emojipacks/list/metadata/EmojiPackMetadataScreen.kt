@@ -184,7 +184,9 @@ private fun EmojiPackMetadataScaffold(
 /** The pack as it will be listed: its cover (once picked), name and description. */
 @Composable
 private fun PackPreviewCard(viewModel: EmojiPackMetadataViewModel) {
-    val cover: Any? = viewModel.pickedMedia?.uri ?: viewModel.picture.value.text.ifBlank { null }
+    val cover: Any? =
+        viewModel.pickedMedia?.uri ?: viewModel.picture.value.text
+            .ifBlank { null }
     FormPreviewCard(
         title = viewModel.name.value.text,
         placeholder = stringRes(Res.string.form_preview_untitled),
