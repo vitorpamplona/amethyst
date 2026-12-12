@@ -1,0 +1,97 @@
+name: Build Arti (desktop)
+
+# Builds the desktop's Arti library (tools/arti-build/build-arti-desktop.sh) natively on one runner
+# per platform the desktop release ships, the platforms of create-release.yml's build-desktop
+# matrix. Each leg uploads its library as an artifact, to commit under
+# desktopApp/src/jvmMain/appResources/<os>-<arch>/ (tools/arti-build/README.md, "Desktop"). A leg
+# whose library is already committed fails when this source no longer builds those exact bytes:
+# the committed binary must be what the pinned source and toolchain produce.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/arti-build/**'
+      - '.github/workflows/build-arti-desktop.yml'
+  pull_request:
+    paths:
+      - 'tools/arti-build/**'
+      - 'desktopApp/src/jvmMain/appResources/*/libarti_android.*'
+      - 'desktopApp/src/jvmMain/appResources/*/arti_android.dll'
+      - '.github/workflows/build-arti-desktop.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-arti-desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04,     tag: linux-x64,     lib: libarti_android.so }
+          - { os: ubuntu-24.04-arm, tag: linux-arm64,   lib: libarti_android.so }
+          - { os: macos-15,         tag: macos-arm64,   lib: libarti_android.dylib }
+          - { os: windows-latest,   tag: windows-x64,   lib: arti_android.dll }
+          - { os: windows-11-arm,   tag: windows-arm64, lib: arti_android.dll }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Long paths (Windows)
+        if: runner.os == 'Windows'
+        run: git config --global core.longpaths true
+
+      - uses: actions/checkout@v7
+
+      # rust-toolchain.toml pins the compiler; rustup installs it on the first cargo call. Most
+      # hosted images ship rustup; install it where one does not.
+      - name: rustup
+        run: |
+          if command -v rustup >/dev/null 2>&1; then rustup --version; exit 0; fi
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            case "$RUNNER_ARCH" in
+              ARM64) triple=aarch64-pc-windows-msvc ;;
+              *)     triple=x86_64-pc-windows-msvc ;;
+            esac
+            curl -sSfL -o "$RUNNER_TEMP/rustup-init.exe" "https://static.rust-lang.org/rustup/dist/$triple/rustup-init.exe"
+            "$RUNNER_TEMP/rustup-init.exe" -y --default-toolchain none --profile minimal
+          else
+            curl -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain none --profile minimal
+          fi
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - name: Was a library committed?
+        id: committed
+        run: |
+          if git ls-files --error-unmatch "desktopApp/src/jvmMain/appResources/${{ matrix.tag }}/${{ matrix.lib }}" >/dev/null 2>&1; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build
+        run: tools/arti-build/build-arti-desktop.sh
+
+      - name: Same bytes as the committed library
+        if: steps.committed.outputs.present == 'true'
+        run: |
+          if git diff --quiet -- "desktopApp/src/jvmMain/appResources/${{ matrix.tag }}/${{ matrix.lib }}"; then
+            echo "Reproduced the committed ${{ matrix.tag }} library."
+          else
+            echo "::error::The committed ${{ matrix.tag }} library is not what this source builds. Commit the artifact of this run, or find what changed (tools/arti-build/README.md, \"Reproducible builds\")."
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: arti-desktop-${{ matrix.tag }}
+          path: desktopApp/src/jvmMain/appResources/${{ matrix.tag }}/${{ matrix.lib }}
+          if-no-files-found: warn

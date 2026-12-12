@@ -25,7 +25,13 @@ import com.vitorpamplona.amethyst.ui.tor.ArtiNative.startSocksProxy
 import com.vitorpamplona.amethyst.ui.tor.ArtiNative.stopSocksProxy
 
 /**
- * JNI bridge to the custom-built Arti native library (libarti_android.so).
+ * JNI bridge to the custom-built Arti native library (`tools/arti-build`): `libarti_android.so`
+ * in the APK, and the same crate built for the desktop host (`libarti_android.so`, `.dylib` or
+ * `arti_android.dll` in the desktop app's resources).
+ *
+ * The package is `com.vitorpamplona.amethyst.ui.tor`, not `…commons.*`, because the native side
+ * exports its functions as `Java_com_vitorpamplona_amethyst_ui_tor_ArtiNative_*`: renaming this
+ * class means rebuilding every committed library (Android's reproducible ones included).
  *
  * The native TorClient is created once via [initialize] and persists for the
  * app's lifetime — its state file lock is never released until the process exits.
@@ -35,7 +41,7 @@ import com.vitorpamplona.amethyst.ui.tor.ArtiNative.stopSocksProxy
  */
 object ArtiNative {
     init {
-        System.loadLibrary("arti_android")
+        loadArtiLibrary()
     }
 
     external fun getVersion(): String

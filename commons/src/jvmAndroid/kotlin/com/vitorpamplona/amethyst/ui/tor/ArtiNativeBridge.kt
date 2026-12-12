@@ -20,24 +20,18 @@
  */
 package com.vitorpamplona.amethyst.ui.tor
 
-import android.content.Context
 import com.vitorpamplona.amethyst.commons.tor.ArtiBridge
-import com.vitorpamplona.amethyst.commons.tor.TorService
-import kotlinx.coroutines.CoroutineScope
-import okio.FileSystem
-import okio.Path.Companion.toOkioPath
-import java.io.File
 
 /**
- * Android's [ArtiBridge]: the JNI calls of [ArtiNative] (`libarti_android.so`).
+ * The [ArtiBridge] of Android and the desktop: the JNI calls of [ArtiNative], over the same
+ * wrapper crate (`tools/arti-build`) built for each platform.
  *
- * [ArtiNative] stays in this package because its JNI symbol names (`Java_com_vitorpamplona_
- * amethyst_ui_tor_ArtiNative_*`) are compiled into the `.so`, and R8 keeps it and
- * [ArtiLogCallback] by name (`proguard-rules.pro`, `tools/r8-verify/reflection-contract.txt`).
+ * [ArtiNative] keeps its package because its JNI symbol names (`Java_com_vitorpamplona_
+ * amethyst_ui_tor_ArtiNative_*`) are compiled into the library, and Android's R8 keeps it and
+ * [ArtiLogCallback] by name (`amethyst/proguard-rules.pro`, `tools/r8-verify/reflection-contract.txt`).
  *
- * Touching [ArtiNative] runs `System.loadLibrary`, so this object never does it on its own: the
- * first bridge call [TorService] makes, on its IO dispatcher, loads the library, as it did before
- * the lifecycle moved to commons.
+ * Touching [ArtiNative] loads the library, so this object never does it on its own: the first
+ * bridge call `TorService` makes, on its IO dispatcher, loads it.
  */
 object ArtiNativeBridge : ArtiBridge {
     override fun setLogCallback(callback: (String) -> Unit) = ArtiNative.setLogCallback(ArtiLogCallback { callback(it) })
@@ -54,15 +48,3 @@ object ArtiNativeBridge : ArtiBridge {
 
     override fun destroy(): Int = ArtiNative.destroy()
 }
-
-/** The app's [TorService]: Arti over JNI, its state and cache in `<filesDir>/arti`. */
-fun androidTorService(
-    context: Context,
-    scope: CoroutineScope,
-): TorService =
-    TorService(
-        engine = ArtiNativeBridge,
-        dataDir = File(context.filesDir, "arti").toOkioPath(),
-        fileSystem = FileSystem.SYSTEM,
-        scope = scope,
-    )

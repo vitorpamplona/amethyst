@@ -42,7 +42,7 @@ import kotlin.system.measureTimeMillis
 /**
  * Tier-3 integration tests that drive the real Arti JNI shim on JVM, against the
  * Linux x86_64 host build of the same wrapper crate that powers Android. The .so
- * is checked in at `amethyst/src/test/native-libs/x86_64-linux/libarti_android.so`
+ * is checked in at `desktopApp/src/jvmMain/appResources/linux-x64/libarti_android.so`
  * and the Gradle test task sets `java.library.path` to point at it.
  *
  * **Layered safety net for our Tor stack:**
@@ -113,8 +113,8 @@ class TorArtiNativeIntegrationTest {
     /**
      * The host `.so` loads via `System.loadLibrary("arti_android")` and a trivial
      * JNI function returns. If this fails, every other Tor test is moot — typical
-     * causes are a stale `.so` after an arti version bump, a missing rebuild on
-     * the test native-libs path, or a build that didn't export the expected JNI
+     * causes are a stale `.so` after an arti version bump, a missing rebuild of
+     * the desktop's linux-x64 library, or a build that didn't export the expected JNI
      * symbol. Always runs (no `-P` gate).
      */
     @Test
@@ -467,7 +467,7 @@ class TorArtiNativeIntegrationTest {
         val os = System.getProperty("os.name")?.lowercase().orEmpty()
         assumeTrue(
             "Test .so is provided only for Linux x86_64 (was: $os $arch). " +
-                "To run elsewhere, rebuild with `./tools/arti-build/build-arti-host.sh`.",
+                "To run elsewhere, rebuild with `./tools/arti-build/build-arti-desktop.sh`.",
             os.contains("linux") && (arch == "amd64" || arch == "x86_64"),
         )
     }

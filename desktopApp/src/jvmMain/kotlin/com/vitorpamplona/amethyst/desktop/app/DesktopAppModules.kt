@@ -86,6 +86,7 @@ import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.Account
 import com.vitorpamplona.amethyst.commons.relayClient.user.UserFinderQueryState
 import com.vitorpamplona.amethyst.commons.relays.health.FileRelayHealthPersistence
 import com.vitorpamplona.amethyst.commons.relays.health.RelayLatencyMonitor
+import com.vitorpamplona.amethyst.commons.relays.health.TorCircuitHealthTracker
 import com.vitorpamplona.amethyst.commons.relays.nip11RelayInfo.Nip11CachedRetriever
 import com.vitorpamplona.amethyst.commons.routstr.DataStoreRoutstrPurchaseStore
 import com.vitorpamplona.amethyst.commons.routstr.RoutstrService
@@ -114,8 +115,10 @@ import com.vitorpamplona.amethyst.commons.service.upload.video.FfmpegLocator
 import com.vitorpamplona.amethyst.commons.state.UiSettingsState
 import com.vitorpamplona.amethyst.commons.tor.AccountsTorStateConnector
 import com.vitorpamplona.amethyst.commons.tor.TorRelayState
+import com.vitorpamplona.amethyst.commons.tor.TorManager
 import com.vitorpamplona.amethyst.commons.tor.TorSettings
 import com.vitorpamplona.amethyst.commons.tor.okHttpClientForRelay
+import com.vitorpamplona.amethyst.commons.tor.supportedOn
 import com.vitorpamplona.amethyst.commons.util.restrictToOwner
 import com.vitorpamplona.amethyst.desktop.napplet.DesktopNip46Consent
 import com.vitorpamplona.amethyst.desktop.network.runSleepResumeMonitor
@@ -127,7 +130,7 @@ import com.vitorpamplona.amethyst.desktop.service.media.GlobalMediaPlayer
 import com.vitorpamplona.amethyst.desktop.service.scheduledposts.DesktopScheduledPostScheduler
 import com.vitorpamplona.amethyst.desktop.service.scheduledposts.DesktopScheduledPostStore
 import com.vitorpamplona.amethyst.desktop.service.scheduledposts.OsScheduler
-import com.vitorpamplona.amethyst.desktop.tor.DesktopTorManager
+import com.vitorpamplona.amethyst.desktop.tor.DesktopTor
 import com.vitorpamplona.amethyst.desktop.update.DesktopAppUpdates
 import com.vitorpamplona.amethyst.desktop.update.InstallChannel
 import com.vitorpamplona.quartz.nip01Core.core.Address
@@ -262,9 +265,13 @@ class DesktopAppModules(
         runBlocking { UiSettingsStore(sharedSettingsStore).save(uiPrefs.toSettings()) }
     }
 
+    // A dev build on a host whose Arti library is not committed yet has no built-in Tor
+    // (DesktopTor.hasBuiltInTor): a stored "internal" then runs with Tor off rather than waiting on
+    // an engine that is not there. "External" (the user's own Tor or Orbot SOCKS port) always works.
     val torPrefs: TorSettingsStore =
         TorSettingsStore(
-            runBlocking { TorSettingsStore.torPreferences(sharedSettingsStore) } ?: TorSettings(),
+            (runBlocking { TorSettingsStore.torPreferences(sharedSettingsStore) } ?: TorSettings())
+                .supportedOn(hasInternalTor = DesktopTor.hasBuiltInTor, hasExternalTor = true),
             sharedSettingsStore,
             applicationIOScope,
         )
@@ -293,7 +300,11 @@ class DesktopAppModules(
 
     val uiState = UiSettingsState(uiPrefs, MutableStateFlow(false), applicationIOScope)
 
-    val torManager = DesktopTorManager(torPrefs.value.torType, torPrefs.value.externalSocksPort, applicationIOScope)
+    // The built-in Tor: the shared lifecycle (TorService, TorManager) over Arti's JNI library, the
+    // same engine, watchdogs and self-heal Android and iOS run. TorManager starts it while its status
+    // is collected (the relay pool's Tor route does, below).
+    private val torService = DesktopTor.torService(applicationIOScope)
+    val torManager = TorManager(torPrefs, torService, applicationIOScope)
 
     val keyCache = EncryptionKeyCache()
     private val surgeDns = SurgeDns()
@@ -426,6 +437,17 @@ class DesktopAppModules(
                     ?.value ?: emptySet()
             },
         )
+
+    // Self-heals the "Tor up but every circuit dead" state the lifecycle watchdogs can't see, as
+    // on Android and iOS: enough Tor-routed relay failures with no success restart Arti.
+    val torCircuitHealthTracker =
+        TorCircuitHealthTracker(
+            client = client,
+            isTorRouted = { torEvaluatorFlow.shouldUseTorForRelay(it) },
+            isTorActive = { torManager.isTorReady() },
+            isConnectivityActive = { connectivity.value is ConnectivityStatus.Active },
+            onCircuitsDead = { torManager.onTorCircuitsDead() },
+        ).also { it.register() }
 
     // Reconnects relays when Tor or the relay classification changes.
     val relayProxyClientConnector =
@@ -935,9 +957,13 @@ class DesktopAppModules(
         applicationIOScope.launch { relayLatencyMonitor }
 
         // After the computer sleeps, the relay sockets are dead though OkHttp still reports them
-        // open: re-dial every relay when a wake is detected.
+        // open: re-dial every relay when a wake is detected. Tor gets the same nudge Android gives
+        // it on returning to the foreground: a bootstrap the sleep froze is warm-reset.
         applicationIOScope.launch {
-            runSleepResumeMonitor { client.reconnect(onlyIfChanged = false, ignoreRetryDelays = true) }
+            runSleepResumeMonitor { asleepMs ->
+                torManager.onReturnToForeground(asleepMs)
+                client.reconnect(onlyIfChanged = false, ignoreRetryDelays = true)
+            }
         }
 
         // Resumes PoW mining jobs checkpointed before the last exit, for every loaded account.
