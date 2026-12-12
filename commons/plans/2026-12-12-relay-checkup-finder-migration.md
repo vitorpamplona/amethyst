@@ -179,6 +179,25 @@ AUTH, so the engine opens a separate anonymous client with no `RelayAuthenticato
 replaceable), `LEAKY` (privacy probe failed), `READ_ONLY`, `PAID`, `NEEDS_LOGIN`, `OFFLINE`,
 `NOT_TESTED`. This extends the assistant's `Verdict` with `STALE`, `LEAKY` and `READ_ONLY`.
 
+**Relay count per role (decided 2026-12-12): aim for 3.** A role with a single relay has no backup
+when it goes down, and nothing to compare it with. Besides the per-relay verdicts, each role gets
+a role-level advice:
+
+| Role | Advice |
+|---|---|
+| Outbox, Inbox, DM inbox, KeyPackage, Private home | **0 relays:** problem ("Nobody can reach you here"). **1 or 2 healthy relays:** warning, "Add N more. 3 is the ideal number", with a **Find a relay** button that opens the Finder for the role. **3:** good. **More than 3:** a soft note only: every extra outbox or inbox is one more relay that other people's apps have to read from or send to. |
+| Indexer, Search | fewer than 3 healthy: warning; more is fine |
+| Broadcast, Proxy, Favorite, Trusted | no count advice |
+
+The advice counts **healthy** relays. Three relays where one is offline show "Add 1 more", next to
+the offline relay's own problem. The existing list explainers say "Insert between 1–3 relays"
+(`public_home_section_explainer`, `private_inbox_section_explainer`, …). Reword them to
+recommend 3, and translate the rewording into every locale.
+
+**With a single relay**, "Holds" has no siblings to compare with. It compares against LocalCache's
+copy of the user's events plus a NIP-45 count from the indexers. The "add more relays" advice
+appears either way.
+
 **Cost:**
 - About three REQs per relay and role, one write and one NIP-11 fetch.
 - The engine deduplicates by relay URL, so a relay in four roles is opened once.
@@ -297,14 +316,15 @@ CLI.
 4. **Finder**, which needs NIP-66 discovery to be fast. Cache the 30166 set for a day.
 5. **Retire the Relay Sync entry** in Settings; keep the route for the assistant.
 
-## 9. Open questions
+## 9. Decisions
 
-- **Stranger writes leave traces.** The inbox and DM probes publish from a throwaway key. They are
-  ephemeral (20166) or expire in 10 minutes (1059), but some relays ignore NIP-40. Is that
-  acceptable, or should the Inbox and DM write probes be opt-in?
-- **Union as truth.** "Holds" compares with what the *other* relays of the role serve. With a
-  single relay in the role there is nothing to compare with. Fall back to LocalCache's copy and a
-  NIP-45 count from the indexers?
+- **Stranger writes are acceptable** (2026-12-12). The inbox and DM probes publish from a
+  throwaway key, and they run by default. They are ephemeral (20166) or expire in 10 minutes
+  (1059); some relays ignore NIP-40, and leaving those traces is an accepted cost.
+- **3 relays per data role** (2026-12-12). See "Relay count per role" in §4.
+
+## 10. Open questions
+
 - **Paid relays** reject the probe until the user pays. Show "Paid relay: open payment page"
   (NIP-11 `payments_url`) instead of a failure.
 - **GRASP** routing for public repo announcements is unconfirmed (§2.1). Check before adding

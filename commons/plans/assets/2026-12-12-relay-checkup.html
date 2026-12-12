@@ -197,7 +197,7 @@
           <div class="content">
             <div class="hero warn">
               <div class="ring"><span>11/14</span></div>
-              <div><div class="big">3 things need attention</div><div class="small">14 relays in 7 roles · checked 2 min ago</div></div>
+              <div><div class="big">4 things need attention</div><div class="small">14 relays in 7 roles · checked 2 min ago</div></div>
             </div>
 
             <div class="card">
@@ -227,8 +227,10 @@
             </div>
 
             <div class="card">
-              <h3>Where people reach you <span class="sp"></span><span class="pill good">Good</span></h3>
+              <h3>Where people reach you <span class="sp"></span><span class="pill warn">Add 1</span></h3>
               <div class="sub">2 relays · stranger replies accepted on both</div>
+              <div class="sub" style="color:var(--warn)">If one goes down, you only have one left. 3 is the ideal number.</div>
+              <div class="btns"><span class="btn">Find a relay</span></div>
             </div>
           </div>
         </div>
@@ -243,6 +245,8 @@
             from paged REQs, with a NIP-45 count for older history.</li>
           <li><b>Privacy is a first-class verdict.</b> "Leaky" means an anonymous connection (no AUTH) could fetch <code>1059 #p=[me]</code>.
             This needs a second, unauthenticated crawl client. The existing one always answers AUTH.</li>
+          <li><b>Aim for 3 relays per role.</b> A role with fewer than 3 healthy relays gets an "Add N" pill and a <b>Find a relay</b> button,
+            even when each of its relays is fine. With a single relay there is also nothing to compare it against.</li>
           <li><b>Healthy roles collapse</b> to one line, so the problems float up. Tapping a card or a row opens the per-relay report (C).</li>
           <li>The fix buttons route to existing engines: <b>Copy missing</b> runs <code>EventSync</code> with narrow targets,
             <b>Find a replacement</b> opens the Finder (D) for the role, and <b>Replace</b> opens Move (E).</li>
@@ -263,7 +267,7 @@
     </header>
     <div class="window">
             <div class="main">
-        <div class="appbar" style="padding-left:0"><span class="title">Relay Checkup</span><span class="pill warn">3 need attention</span>&nbsp;&nbsp;<span class="act">Run again</span></div>
+        <div class="appbar" style="padding-left:0"><span class="title">Relay Checkup</span><span class="pill warn">4 need attention</span>&nbsp;&nbsp;<span class="act">Run again</span></div>
         <table class="matrix">
           <tr><th>Relay</th><th>Posts</th><th>Reach you</th><th>DMs</th><th>Invites</th><th>Private</th><th>Index</th><th>Search</th><th>Ping</th></tr>
           <tr><td><b>nos.lol</b></td><td><span class="cell pill good">1,210/1,210</span></td><td><span class="cell pill good">Good</span></td><td></td><td><span class="cell pill good">Current</span></td><td></td><td></td><td></td><td>180 ms</td></tr>
