@@ -20,31 +20,6 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common
 
-import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.blocked_section
-import com.vitorpamplona.amethyst.commons.resources.blocked_section_explainer
-import com.vitorpamplona.amethyst.commons.resources.broadcast_section
-import com.vitorpamplona.amethyst.commons.resources.broadcast_section_explainer
-import com.vitorpamplona.amethyst.commons.resources.favorite_section
-import com.vitorpamplona.amethyst.commons.resources.favorite_section_explainer
-import com.vitorpamplona.amethyst.commons.resources.indexer_section
-import com.vitorpamplona.amethyst.commons.resources.indexer_section_explainer
-import com.vitorpamplona.amethyst.commons.resources.local_section
-import com.vitorpamplona.amethyst.commons.resources.local_section_device_or_lan_explainer
-import com.vitorpamplona.amethyst.commons.resources.private_inbox_section
-import com.vitorpamplona.amethyst.commons.resources.private_inbox_section_explainer
-import com.vitorpamplona.amethyst.commons.resources.private_outbox_section
-import com.vitorpamplona.amethyst.commons.resources.private_outbox_section_explainer
-import com.vitorpamplona.amethyst.commons.resources.proxy_section
-import com.vitorpamplona.amethyst.commons.resources.proxy_section_explainer
-import com.vitorpamplona.amethyst.commons.resources.public_home_section
-import com.vitorpamplona.amethyst.commons.resources.public_home_section_explainer
-import com.vitorpamplona.amethyst.commons.resources.public_notif_section
-import com.vitorpamplona.amethyst.commons.resources.public_notif_section_explainer
-import com.vitorpamplona.amethyst.commons.resources.search_section
-import com.vitorpamplona.amethyst.commons.resources.search_section_explainer
-import com.vitorpamplona.amethyst.commons.resources.trusted_section
-import com.vitorpamplona.amethyst.commons.resources.trusted_section_explainer
 import org.jetbrains.compose.resources.StringResource
 
 data class RelayListCollection(
@@ -63,24 +38,26 @@ data class RelayListCollection(
 ) {
     fun sections(): List<RelaySection> =
         listOf(
-            RelaySection("home", Res.string.public_home_section, Res.string.public_home_section_explainer, homeRelays),
-            RelaySection("notifications", Res.string.public_notif_section, Res.string.public_notif_section_explainer, notifRelays),
-            RelaySection("private_inbox", Res.string.private_inbox_section, Res.string.private_inbox_section_explainer, dmRelays),
-            RelaySection("private_outbox", Res.string.private_outbox_section, Res.string.private_outbox_section_explainer, privateOutboxRelays),
-            RelaySection("proxy", Res.string.proxy_section, Res.string.proxy_section_explainer, proxyRelays),
-            RelaySection("broadcast", Res.string.broadcast_section, Res.string.broadcast_section_explainer, broadcastRelays),
-            RelaySection("indexer", Res.string.indexer_section, Res.string.indexer_section_explainer, indexerRelays),
-            RelaySection("search", Res.string.search_section, Res.string.search_section_explainer, searchRelays),
-            RelaySection("local", Res.string.local_section, Res.string.local_section_device_or_lan_explainer, localRelays),
-            RelaySection("trusted", Res.string.trusted_section, Res.string.trusted_section_explainer, trustedRelays),
-            RelaySection("favorites", Res.string.favorite_section, Res.string.favorite_section_explainer, favoriteRelays),
-            RelaySection("blocked", Res.string.blocked_section, Res.string.blocked_section_explainer, blockedRelays),
+            RelaySection("home", RelayRole.OUTBOX, homeRelays),
+            RelaySection("notifications", RelayRole.INBOX, notifRelays),
+            RelaySection("private_inbox", RelayRole.DM_INBOX, dmRelays),
+            RelaySection("private_outbox", RelayRole.PRIVATE_HOME, privateOutboxRelays),
+            RelaySection("proxy", RelayRole.PROXY, proxyRelays),
+            RelaySection("broadcast", RelayRole.BROADCAST, broadcastRelays),
+            RelaySection("indexer", RelayRole.INDEXER, indexerRelays),
+            RelaySection("search", RelayRole.SEARCH, searchRelays),
+            RelaySection("local", RelayRole.LOCAL, localRelays),
+            RelaySection("trusted", RelayRole.TRUSTED, trustedRelays),
+            RelaySection("favorites", RelayRole.FAVORITE, favoriteRelays),
+            RelaySection("blocked", RelayRole.BLOCKED, blockedRelays),
         )
 }
 
 data class RelaySection(
     val fileName: String,
-    val titleRes: StringResource,
-    val descriptionRes: StringResource,
+    val role: RelayRole,
     val relays: List<BasicRelaySetupInfo>,
-)
+) {
+    val titleRes: StringResource get() = role.title
+    val descriptionRes: StringResource get() = role.gloss
+}

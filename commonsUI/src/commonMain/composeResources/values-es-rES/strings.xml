@@ -83,7 +83,6 @@
     <string name="failed_to_upload_to_server_with_message">Error al cargar a %1$s: %2$s</string>
     <string name="file_server_description">Elegir un servidor para cargar este archivo</string>
     <string name="hash_verification_failed">Este contenido ha cambiado. Es posible que el autor no haya visto o aprobado el cambio.</string>
-    <string name="http_status_416">Intervalo no satisfactorio: el servidor no puede satisfacer el valor indicado en el campo de cabecera del intervalo de la solicitud.</string>
     <string name="login_with_a_private_key_to_be_able_to_boost_posts">Estás usando una clave pública, que es solo de lectura. Inicia sesión con una clave privada para poder impulsar publicaciones.</string>
     <string name="media_added_to_profile_gallery">Contenido multimedia añadido a la galería del perfil</string>
     <string name="media_download_has_started_toast">La descarga del contenido multimedia ha comenzado…</string>

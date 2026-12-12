@@ -98,7 +98,6 @@ import com.vitorpamplona.amethyst.commons.resources.backup_review_dropped_count
 import com.vitorpamplona.amethyst.commons.resources.backup_review_dropped_tag
 import com.vitorpamplona.amethyst.commons.resources.backup_review_gone
 import com.vitorpamplona.amethyst.commons.resources.backup_review_inbox
-import com.vitorpamplona.amethyst.commons.resources.backup_review_inbox_explainer
 import com.vitorpamplona.amethyst.commons.resources.backup_review_joined
 import com.vitorpamplona.amethyst.commons.resources.backup_review_kept_count
 import com.vitorpamplona.amethyst.commons.resources.backup_review_key_removed
@@ -114,7 +113,6 @@ import com.vitorpamplona.amethyst.commons.resources.backup_review_newly_muted
 import com.vitorpamplona.amethyst.commons.resources.backup_review_not_set
 import com.vitorpamplona.amethyst.commons.resources.backup_review_nothing_here
 import com.vitorpamplona.amethyst.commons.resources.backup_review_outbox
-import com.vitorpamplona.amethyst.commons.resources.backup_review_outbox_explainer
 import com.vitorpamplona.amethyst.commons.resources.backup_review_private_added_body
 import com.vitorpamplona.amethyst.commons.resources.backup_review_private_added_title
 import com.vitorpamplona.amethyst.commons.resources.backup_review_private_changed_body
@@ -145,6 +143,8 @@ import com.vitorpamplona.amethyst.commons.ui.note.elements.BannerImage
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.LocalDisplaySettings
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.relayGroup.LoadRelayGroupChannel
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelayRole
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelayRoleTile
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.util.toShortDisplay
@@ -909,22 +909,27 @@ private fun LazyListScope.nip65Items(
     val outbox = lane(saved, new, writes)
     val inbox = lane(saved, new, reads)
 
-    laneItems("outbox", stringRes = Res.string.backup_review_outbox, subRes = Res.string.backup_review_outbox_explainer, rows = outbox, nav = nav)
-    laneItems("inbox", stringRes = Res.string.backup_review_inbox, subRes = Res.string.backup_review_inbox_explainer, rows = inbox, nav = nav)
+    laneItems("outbox", RelayRole.OUTBOX, stringRes = Res.string.backup_review_outbox, rows = outbox, nav = nav)
+    laneItems("inbox", RelayRole.INBOX, stringRes = Res.string.backup_review_inbox, rows = inbox, nav = nav)
 }
 
 private fun LazyListScope.laneItems(
     key: String,
+    role: RelayRole,
     stringRes: StringResource,
-    subRes: StringResource,
     rows: List<LaneRow>,
     nav: INav,
 ) {
     if (rows.isEmpty()) return
     item(key = "lane-$key", contentType = "lane-header") {
-        Row(Pad.padding(top = 18.dp, bottom = 6.dp).fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+        Row(
+            Pad.padding(top = 18.dp, bottom = 6.dp).fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            RelayRoleTile(role, Modifier.size(28.dp))
             Text(stringRes(stringRes), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-            Text(stringRes(subRes), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.placeholderText)
+            Text(stringRes(role.gloss), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.placeholderText)
         }
     }
     items(rows, key = { "lane-$key-${it.url}" }, contentType = { "lane-row" }) { LaneRelayRow(it, nav) }

@@ -28,6 +28,8 @@ import com.vitorpamplona.amethyst.commons.ui.components.toasts.multiline.MultiEr
 import com.vitorpamplona.amethyst.commons.ui.components.toasts.multiline.UserBasedErrorMessage
 import com.vitorpamplona.amethyst.commons.util.KmpLock
 import com.vitorpamplona.amethyst.commons.util.withLock
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.jetbrains.compose.resources.StringResource
 
@@ -61,9 +63,27 @@ class ToastManager : UserNoticeSink {
         }
     }
 
-    /** Headless code reports here through [UserNoticeSink]; the dialog words the notice. */
+    /**
+     * Confirmations ("Copied", "Payment sent"): brief and non-blocking, shown as a snackbar by
+     * [ConfirmationSnackbarHost] instead of a dialog that has to be closed.
+     */
+    val confirmations = MutableSharedFlow<Confirmation>(extraBufferCapacity = MAX_PENDING, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    /** A one-line confirmation in the snackbar. */
+    fun confirm(message: String) {
+        confirmations.tryEmit(Confirmation(message))
+    }
+
+    /**
+     * Headless code reports here through [UserNoticeSink]: a success becomes a snackbar, anything
+     * else the dialog that words the notice.
+     */
     override fun notify(notice: UserNotice) {
-        show(NoticeToastMsg(notice))
+        if (notice.isConfirmation()) {
+            confirmations.tryEmit(Confirmation(notice = notice))
+        } else {
+            show(NoticeToastMsg(notice))
+        }
     }
 
     fun toast(

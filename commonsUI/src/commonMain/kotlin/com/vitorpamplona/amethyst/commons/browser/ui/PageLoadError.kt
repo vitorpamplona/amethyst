@@ -50,6 +50,9 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.bottom_bar_category_you
+import com.vitorpamplona.amethyst.commons.resources.hop_internet
+import com.vitorpamplona.amethyst.commons.resources.hop_tor
 import com.vitorpamplona.amethyst.commons.resources.page_error_cleartext_body
 import com.vitorpamplona.amethyst.commons.resources.page_error_cleartext_title
 import com.vitorpamplona.amethyst.commons.resources.page_error_insecure_body
@@ -75,6 +78,8 @@ import com.vitorpamplona.amethyst.commons.resources.page_error_unreachable_body
 import com.vitorpamplona.amethyst.commons.resources.page_error_unreachable_title
 import com.vitorpamplona.amethyst.commons.resources.page_error_unreachable_tor_body
 import com.vitorpamplona.amethyst.commons.resources.try_again
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HopChain
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TrackStep
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.StringResource
@@ -125,6 +130,11 @@ fun PageLoadError(
                 modifier = Modifier.size(48.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            val route = failure.brokenRouteHop(viaTor)
+            if (route != null) {
+                Spacer(Modifier.height(20.dp))
+                PageRoute(host = host, viaTor = viaTor, brokenAfter = route)
+            }
             Spacer(Modifier.height(20.dp))
             Text(
                 text = stringRes(copy.title),
@@ -190,6 +200,42 @@ fun PageLoadError(
 
 private const val MIN_RETRY_SPINNER_MS = 700L
 
+/**
+ * The path the page request travels, with the link where it stopped drawn broken: offline breaks
+ * right after this device, a stopped Tor right after this device too, and a site that is missing,
+ * down or silent breaks just before the site. Null for failures that reached the site.
+ */
+private fun PageLoadFailure.brokenRouteHop(viaTor: Boolean): Int? {
+    val internet = if (viaTor) 2 else 1
+    return when (this) {
+        PageLoadFailure.OFFLINE -> 0
+        PageLoadFailure.PROXY_DOWN -> 0
+        PageLoadFailure.NOT_FOUND, PageLoadFailure.UNREACHABLE, PageLoadFailure.TIMED_OUT -> internet
+        else -> null
+    }
+}
+
+@Composable
+private fun PageRoute(
+    host: String,
+    viaTor: Boolean,
+    brokenAfter: Int,
+) {
+    val you = stringRes(Res.string.bottom_bar_category_you)
+    val tor = stringRes(Res.string.hop_tor)
+    val internet = stringRes(Res.string.hop_internet)
+    val hops =
+        remember(host, viaTor, you, tor, internet) {
+            buildList {
+                add(TrackStep(MaterialSymbols.PhoneAndroid, you))
+                if (viaTor) add(TrackStep(MaterialSymbols.VpnLock, tor))
+                add(TrackStep(MaterialSymbols.Language, internet))
+                add(TrackStep(MaterialSymbols.Dns, host))
+            }
+        }
+    HopChain(hops = hops, brokenAfter = brokenAfter)
+}
+
 private class PageErrorCopy(
     val symbol: MaterialSymbol,
     val title: StringResource,
@@ -199,12 +245,12 @@ private class PageErrorCopy(
 private fun PageLoadFailure.errorCopy(viaTor: Boolean): PageErrorCopy =
     when (this) {
         PageLoadFailure.NOT_FOUND -> {
-            PageErrorCopy(MaterialSymbols.PublicOff, Res.string.page_error_not_found_title, Res.string.page_error_not_found_body)
+            PageErrorCopy(MaterialSymbols.QuestionMark, Res.string.page_error_not_found_title, Res.string.page_error_not_found_body)
         }
 
         PageLoadFailure.UNREACHABLE -> {
             PageErrorCopy(
-                MaterialSymbols.PublicOff,
+                MaterialSymbols.CloudOff,
                 Res.string.page_error_unreachable_title,
                 if (viaTor) Res.string.page_error_unreachable_tor_body else Res.string.page_error_unreachable_body,
             )
@@ -215,11 +261,11 @@ private fun PageLoadFailure.errorCopy(viaTor: Boolean): PageErrorCopy =
         }
 
         PageLoadFailure.TIMED_OUT -> {
-            PageErrorCopy(MaterialSymbols.Timer, Res.string.page_error_timed_out_title, Res.string.page_error_timed_out_body)
+            PageErrorCopy(MaterialSymbols.TimerOff, Res.string.page_error_timed_out_title, Res.string.page_error_timed_out_body)
         }
 
         PageLoadFailure.OFFLINE -> {
-            PageErrorCopy(MaterialSymbols.PublicOff, Res.string.page_error_offline_title, Res.string.page_error_offline_body)
+            PageErrorCopy(MaterialSymbols.WifiOff, Res.string.page_error_offline_title, Res.string.page_error_offline_body)
         }
 
         PageLoadFailure.INSECURE -> {
@@ -231,7 +277,7 @@ private fun PageLoadFailure.errorCopy(viaTor: Boolean): PageErrorCopy =
         }
 
         PageLoadFailure.ONION_NEEDS_TOR -> {
-            PageErrorCopy(MaterialSymbols.Lock, Res.string.page_error_onion_title, Res.string.page_error_onion_body)
+            PageErrorCopy(MaterialSymbols.VpnLock, Res.string.page_error_onion_title, Res.string.page_error_onion_body)
         }
 
         PageLoadFailure.CLEARTEXT_BLOCKED -> {
@@ -239,6 +285,6 @@ private fun PageLoadFailure.errorCopy(viaTor: Boolean): PageErrorCopy =
         }
 
         PageLoadFailure.OTHER -> {
-            PageErrorCopy(MaterialSymbols.PublicOff, Res.string.page_error_other_title, Res.string.page_error_other_body)
+            PageErrorCopy(MaterialSymbols.Error, Res.string.page_error_other_title, Res.string.page_error_other_body)
         }
     }

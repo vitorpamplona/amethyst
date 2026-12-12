@@ -22,29 +22,36 @@ package com.vitorpamplona.amethyst.commons.browser.ui
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.browser.NsiteFailure
 import com.vitorpamplona.amethyst.commons.browser.NsiteOutcome
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.close
-import com.vitorpamplona.amethyst.commons.resources.nsite_event_failure_fetch
 import com.vitorpamplona.amethyst.commons.resources.nsite_event_failure_invalid_identifier
-import com.vitorpamplona.amethyst.commons.resources.nsite_event_failure_invalid_site
-import com.vitorpamplona.amethyst.commons.resources.nsite_event_failure_timeout
 import com.vitorpamplona.amethyst.commons.resources.nsite_event_failure_title
-import com.vitorpamplona.amethyst.commons.resources.nsite_event_failure_wrong_event
-import com.vitorpamplona.amethyst.commons.resources.nsite_event_resolving_message
 import com.vitorpamplona.amethyst.commons.resources.nsite_event_resolving_title
+import com.vitorpamplona.amethyst.commons.resources.nsite_failure_bad_signature
+import com.vitorpamplona.amethyst.commons.resources.nsite_failure_different_site
+import com.vitorpamplona.amethyst.commons.resources.nsite_failure_not_on_relays
+import com.vitorpamplona.amethyst.commons.resources.nsite_failure_relays_too_slow
+import com.vitorpamplona.amethyst.commons.resources.nsite_step_address
+import com.vitorpamplona.amethyst.commons.resources.nsite_step_fetch
+import com.vitorpamplona.amethyst.commons.resources.nsite_step_verify
 import com.vitorpamplona.amethyst.commons.resources.retry
+import com.vitorpamplona.amethyst.commons.ui.components.visual.StepTrack
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TrackStep
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import org.jetbrains.compose.resources.StringResource
 
@@ -62,9 +69,9 @@ fun NsiteNavigationDialog(
             title = { Text(stringRes(Res.string.nsite_event_resolving_title)) },
             text = {
                 Column {
-                    CircularProgressIndicator()
+                    NsiteSteps(current = FETCH_STEP, failed = false)
                     Spacer(Modifier.height(16.dp))
-                    Text(stringRes(Res.string.nsite_event_resolving_message))
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
                     OriginalTarget(resolving)
                 }
             },
@@ -78,6 +85,8 @@ fun NsiteNavigationDialog(
             title = { Text(stringRes(Res.string.nsite_event_failure_title)) },
             text = {
                 Column {
+                    NsiteSteps(current = outcome.reason.failedStep(), failed = true)
+                    Spacer(Modifier.height(16.dp))
                     Text(stringRes(outcome.reason.messageResource()))
                     OriginalTarget(outcome.original)
                 }
@@ -106,11 +115,42 @@ private fun OriginalTarget(target: String) {
     Text(target, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
+private const val ADDRESS_STEP = 0
+private const val FETCH_STEP = 1
+private const val VERIFY_STEP = 2
+
+/** Address → Fetch → Verify: how far opening the site got, and which stage broke. */
+@Composable
+private fun NsiteSteps(
+    current: Int,
+    failed: Boolean,
+) {
+    val address = stringRes(Res.string.nsite_step_address)
+    val fetch = stringRes(Res.string.nsite_step_fetch)
+    val verify = stringRes(Res.string.nsite_step_verify)
+    val steps =
+        remember(address, fetch, verify) {
+            listOf(
+                TrackStep(MaterialSymbols.Link, address),
+                TrackStep(MaterialSymbols.Dns, fetch),
+                TrackStep(MaterialSymbols.Verified, verify),
+            )
+        }
+    StepTrack(steps = steps, current = current, failed = failed)
+}
+
+private fun NsiteFailure.failedStep(): Int =
+    when (this) {
+        NsiteFailure.INVALID_IDENTIFIER -> ADDRESS_STEP
+        NsiteFailure.FETCH_FAILED, NsiteFailure.TIMEOUT -> FETCH_STEP
+        NsiteFailure.WRONG_EVENT, NsiteFailure.INVALID_SITE -> VERIFY_STEP
+    }
+
 private fun NsiteFailure.messageResource(): StringResource =
     when (this) {
         NsiteFailure.INVALID_IDENTIFIER -> Res.string.nsite_event_failure_invalid_identifier
-        NsiteFailure.FETCH_FAILED -> Res.string.nsite_event_failure_fetch
-        NsiteFailure.TIMEOUT -> Res.string.nsite_event_failure_timeout
-        NsiteFailure.WRONG_EVENT -> Res.string.nsite_event_failure_wrong_event
-        NsiteFailure.INVALID_SITE -> Res.string.nsite_event_failure_invalid_site
+        NsiteFailure.FETCH_FAILED -> Res.string.nsite_failure_not_on_relays
+        NsiteFailure.TIMEOUT -> Res.string.nsite_failure_relays_too_slow
+        NsiteFailure.WRONG_EVENT -> Res.string.nsite_failure_different_site
+        NsiteFailure.INVALID_SITE -> Res.string.nsite_failure_bad_signature
     }

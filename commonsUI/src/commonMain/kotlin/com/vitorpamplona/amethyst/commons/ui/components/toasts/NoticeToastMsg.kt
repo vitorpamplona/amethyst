@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.commons.notices.ActionFailed
 import com.vitorpamplona.amethyst.commons.notices.Bolt12OfferNotice
 import com.vitorpamplona.amethyst.commons.notices.CashuRedeemNotice
 import com.vitorpamplona.amethyst.commons.notices.ConcordNotice
+import com.vitorpamplona.amethyst.commons.notices.MarmotNotice
 import com.vitorpamplona.amethyst.commons.notices.PostNotSent
 import com.vitorpamplona.amethyst.commons.notices.SignerNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNotice
@@ -38,10 +39,22 @@ class NoticeToastMsg(
     override val dedupeKey: Any get() = notice
 }
 
+/** A notice that says something worked: shown as a brief snackbar, not a dialog. */
+fun UserNotice.isConfirmation(): Boolean =
+    when (this) {
+        Bolt12OfferNotice.PaymentSent, ConcordNotice.ChannelKeyRotated, is CashuRedeemNotice.Redeemed, MarmotNotice.ResetDone -> true
+        else -> false
+    }
+
 /** Confirmations read as information, failures with a cause as errors, the rest as warnings. */
 private fun UserNotice.severity(): ToastSeverity =
+    when {
+        isConfirmation() -> ToastSeverity.INFO
+        else -> severityOfFailure()
+    }
+
+private fun UserNotice.severityOfFailure(): ToastSeverity =
     when (this) {
-        Bolt12OfferNotice.PaymentSent, ConcordNotice.ChannelKeyRotated, is CashuRedeemNotice.Redeemed -> ToastSeverity.INFO
         is SignerNotice.Failed, is ActionFailed, is PostNotSent -> ToastSeverity.ERROR
         else -> ToastSeverity.WARNING
     }

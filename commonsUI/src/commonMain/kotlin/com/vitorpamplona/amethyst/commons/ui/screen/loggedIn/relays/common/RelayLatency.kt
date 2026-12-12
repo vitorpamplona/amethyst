@@ -20,11 +20,17 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -37,9 +43,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.relays.health.LatencyMetric
 import com.vitorpamplona.amethyst.commons.relays.health.RelayHealthStore
 import com.vitorpamplona.amethyst.commons.relays.health.RelayLatencySnapshot
@@ -53,16 +65,19 @@ import com.vitorpamplona.amethyst.commons.resources.relay_latency_query
 import com.vitorpamplona.amethyst.commons.resources.relay_latency_slow
 import com.vitorpamplona.amethyst.commons.resources.relay_latency_slow_detail
 import com.vitorpamplona.amethyst.commons.resources.relay_monitor_ms
+import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HealthScale
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
+import com.vitorpamplona.amethyst.commons.ui.components.visual.color
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.Font12SP
-import com.vitorpamplona.amethyst.commons.ui.theme.allGoodColor
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
-import com.vitorpamplona.amethyst.commons.ui.theme.warningColor
 import com.vitorpamplona.amethyst.commons.util.formatDecimal
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.StringResource
+import kotlin.math.sqrt
 
 /** The three response times shown, in the order a user thinks about them. */
 private val SHOWN_METRICS = listOf(LatencyMetric.OK_ACK, LatencyMetric.EOSE, LatencyMetric.FIRST_RESULT)
@@ -75,17 +90,25 @@ private fun LatencyMetric.label(): StringResource =
         LatencyMetric.PING -> Res.string.relay_latency_ping
     }
 
-@Composable
-private fun latencyColor(ms: Int): Color =
-    when {
-        ms < 300 -> MaterialTheme.colorScheme.allGoodColor
-        ms < 1000 -> MaterialTheme.colorScheme.warningColor
-        else -> MaterialTheme.colorScheme.error
+private fun LatencyMetric.symbol(): MaterialSymbol =
+    when (this) {
+        LatencyMetric.OK_ACK -> MaterialSymbols.Upload
+        LatencyMetric.EOSE -> MaterialSymbols.Download
+        LatencyMetric.FIRST_RESULT -> MaterialSymbols.AvTimer
+        LatencyMetric.PING -> MaterialSymbols.NetworkCheck
     }
 
+/** The colour of [ms] on the one latency scale every relay surface uses ([HealthScale]). */
+@Composable
+private fun latencyColor(ms: Int): Color = HealthScale.ofLatency(ms.toLong()).tone.color()
+
+/** A bar this long reads as "as slow as it gets"; the square root keeps fast relays distinguishable. */
+private const val BAR_FULL_MS = 2000f
+
 /**
- * One line of median response times for a relay row ("Post 120 ms · Query 340 ms · First 210 ms"),
- * with a "Slow N×" chip when the relay lags the others. Draws nothing until there are samples.
+ * The relay's median response times as three tiny bars (post, query, first result), each coloured on
+ * the shared latency scale, with a "Slow N×" chip when the relay lags the others. The numbers are in
+ * the tooltip and the accessibility label. Draws nothing until there are samples.
  */
 @Composable
 fun RelayLatencyLine(
@@ -103,35 +126,57 @@ fun RelayLatencyLine(
     val shown = SHOWN_METRICS.mapNotNull { metric -> snapshot.p50Of(metric)?.let { metric to it } }
     if (shown.isEmpty()) return
 
-    val parts = shown.map { (metric, ms) -> stringRes(metric.label()) + " " + stringRes(Res.string.relay_monitor_ms, ms) }
-
     Row(
-        modifier = modifier,
+        modifier = modifier.padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(
-            text = parts.joinToString(" · "),
-            fontSize = Font12SP,
-            maxLines = 1,
-            color = MaterialTheme.colorScheme.placeholderText,
-            modifier = Modifier.weight(1f, fill = false),
-        )
+        shown.forEach { (metric, ms) -> LatencyBar(metric, ms) }
         slowReason?.let { SlowChip(it) }
     }
 }
 
 @Composable
-private fun SlowChip(reason: SlowReason) {
-    Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.error.copy(alpha = 0.15f)) {
-        Text(
-            text = stringRes(Res.string.relay_latency_slow, formatDecimal(reason.multiplier, maxFractionDigits = 1)),
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.error,
-        )
+private fun LatencyBar(
+    metric: LatencyMetric,
+    ms: Int,
+) {
+    val text = stringRes(metric.label()) + " " + stringRes(Res.string.relay_monitor_ms, ms)
+    val color = latencyColor(ms)
+    val track = MaterialTheme.colorScheme.placeholderText.copy(alpha = 0.25f)
+    HoverTooltip(text = text) {
+        Row(
+            modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = text },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Icon(symbol = metric.symbol(), contentDescription = null, tint = MaterialTheme.colorScheme.placeholderText, modifier = Modifier.size(12.dp))
+            Box(
+                Modifier
+                    .width(28.dp)
+                    .height(5.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(track),
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxHeight()
+                        .fillMaxWidth(sqrt((ms / BAR_FULL_MS).coerceIn(0.04f, 1f)))
+                        .clip(RoundedCornerShape(50))
+                        .background(color),
+                )
+            }
+        }
     }
+}
+
+@Composable
+private fun SlowChip(reason: SlowReason) {
+    TonedPill(
+        symbol = MaterialSymbols.Speed,
+        label = stringRes(Res.string.relay_latency_slow, formatDecimal(reason.multiplier, maxFractionDigits = 1)),
+        tone = VisualTone.BAD,
+    )
 }
 
 /**

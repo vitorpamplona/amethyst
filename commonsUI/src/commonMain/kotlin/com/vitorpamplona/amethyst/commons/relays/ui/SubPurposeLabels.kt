@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.relays.ui
 
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurposeGroup
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -172,6 +174,47 @@ object SubPurposeLabels {
             SubPurpose.RELAY_INFO -> Res.string.relay_purpose_relay_info
 
             SubPurpose.OTHER -> Res.string.relay_purpose_other
+        }
+
+    /** The glyph that stands next to [labelOf] in the relay screens, so a job reads at a glance. */
+    fun symbolOf(purpose: SubPurpose): MaterialSymbol =
+        when (purpose) {
+            SubPurpose.ACCOUNT_DATA -> MaterialSymbols.ManageAccounts
+            SubPurpose.PROFILE_METADATA -> MaterialSymbols.Badge
+            SubPurpose.RELAY_LISTS -> MaterialSymbols.TravelExplore
+            SubPurpose.FOLLOW_LISTS -> MaterialSymbols.Contacts
+            SubPurpose.MODERATION -> MaterialSymbols.Flag
+            SubPurpose.WALLET -> MaterialSymbols.AccountBalanceWallet
+            SubPurpose.NUTZAP_INBOX -> MaterialSymbols.Savings
+            SubPurpose.MINT_DIRECTORY -> MaterialSymbols.Storefront
+            SubPurpose.NWC -> MaterialSymbols.Bolt
+            SubPurpose.SIGNER -> MaterialSymbols.Key
+            SubPurpose.NOTIFICATIONS -> MaterialSymbols.Notifications
+            SubPurpose.DIRECT_MESSAGES -> MaterialSymbols.Mail
+            SubPurpose.PUBLIC_CHATS -> MaterialSymbols.Forum
+            SubPurpose.RELAY_GROUPS -> MaterialSymbols.Groups
+            SubPurpose.EPHEMERAL_CHATS -> MaterialSymbols.Timelapse
+            SubPurpose.GEOHASH_CHATS -> MaterialSymbols.LocationOn
+            SubPurpose.LIVE_CHAT -> MaterialSymbols.Sensors
+            SubPurpose.COMMUNITY_CHATS -> MaterialSymbols.Chat
+            SubPurpose.ENCRYPTED_GROUPS -> MaterialSymbols.Lock
+            SubPurpose.COORDINATOR_GROUPS -> MaterialSymbols.Hub
+            SubPurpose.LIVE_ROOMS -> MaterialSymbols.Mic
+            SubPurpose.HOME_FEED -> MaterialSymbols.Home
+            SubPurpose.DISCOVER_FEED -> MaterialSymbols.Explore
+            SubPurpose.MEDIA_FEED -> MaterialSymbols.Image
+            SubPurpose.TAG_FEED -> MaterialSymbols.Tag
+            SubPurpose.COMMUNITY_FEED -> MaterialSymbols.Group
+            SubPurpose.TOPIC_FEED -> MaterialSymbols.Topic
+            SubPurpose.THREAD -> MaterialSymbols.ChatBubble
+            SubPurpose.USER_PROFILE -> MaterialSymbols.Person
+            SubPurpose.SEARCH -> MaterialSymbols.Search
+            SubPurpose.ENGAGEMENT -> MaterialSymbols.Favorite
+            SubPurpose.REFERENCED_EVENTS -> MaterialSymbols.Link
+            SubPurpose.ADD_ONS -> MaterialSymbols.Extension
+            SubPurpose.GAMES -> MaterialSymbols.SportsEsports
+            SubPurpose.RELAY_INFO -> MaterialSymbols.Info
+            SubPurpose.OTHER -> MaterialSymbols.MoreHoriz
         }
 
     /**

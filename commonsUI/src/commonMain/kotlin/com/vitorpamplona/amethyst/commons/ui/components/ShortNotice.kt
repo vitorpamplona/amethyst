@@ -28,8 +28,8 @@ fun interface ShortNotice {
 }
 
 /**
- * The platform's brief confirmation: an Android toast. Desktop and iOS have no system toast
- * wired yet and only log the message.
+ * The platform's brief confirmation: an Android toast. Desktop and iOS have no system toast and
+ * show it in the app's confirmation snackbar (`LocalConfirmations`).
  */
 @Composable
 expect fun rememberShortNotice(): ShortNotice

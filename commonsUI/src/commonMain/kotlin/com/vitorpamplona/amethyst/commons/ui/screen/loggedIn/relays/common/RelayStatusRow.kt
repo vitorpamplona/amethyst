@@ -23,20 +23,31 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.connection_success_rate_description
-import com.vitorpamplona.amethyst.commons.resources.errors
 import com.vitorpamplona.amethyst.commons.resources.read_from_relay
 import com.vitorpamplona.amethyst.commons.resources.read_from_relay_description
 import com.vitorpamplona.amethyst.commons.resources.spam
@@ -44,20 +55,22 @@ import com.vitorpamplona.amethyst.commons.resources.spam_description
 import com.vitorpamplona.amethyst.commons.resources.uptime
 import com.vitorpamplona.amethyst.commons.resources.write_to_relay
 import com.vitorpamplona.amethyst.commons.resources.write_to_relay_description
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HealthDot
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HealthLevel
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HealthScale
+import com.vitorpamplona.amethyst.commons.ui.layouts.LocalScreenLayout
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.Font12SP
 import com.vitorpamplona.amethyst.commons.ui.theme.HalfStartPadding
 import com.vitorpamplona.amethyst.commons.ui.theme.Size15Modifier
 import com.vitorpamplona.amethyst.commons.ui.theme.allGoodColor
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
-import com.vitorpamplona.amethyst.commons.ui.theme.redColorOnSecondSurface
 import com.vitorpamplona.amethyst.commons.ui.theme.warningColor
 import com.vitorpamplona.amethyst.commons.util.countToHumanReadable
 import com.vitorpamplona.amethyst.commons.util.countToHumanReadableBytes
-import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
-import com.vitorpamplona.amethyst.commons.viewmodels.mockAccountViewModel
 import com.vitorpamplona.quartz.nip01Core.relay.client.stats.RelayStat
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.normalizeRelayUrl
+import kotlinx.coroutines.launch
 
 @Composable
 @Preview
@@ -82,163 +95,119 @@ fun RelayStatusRowPreview() {
         ),
         onClick = {},
         modifier = Modifier,
-        accountViewModel = mockAccountViewModel(),
     )
 }
 
+/**
+ * Bytes read, bytes written, connection success and spam for a relay row. Each cell names itself in
+ * a tooltip (hover on desktop, long press on a phone) instead of a modal. Success is a health dot on
+ * the shared scale, with no number until the app has tried to connect.
+ */
 @Composable
 fun RelayStatusRow(
     item: BasicRelaySetupInfo,
     onClick: () -> Unit,
     modifier: Modifier,
-    accountViewModel: AccountViewModel,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceEvenly,
         modifier = modifier,
     ) {
+        StatCell(
+            symbol = MaterialSymbols.Download,
+            tint = MaterialTheme.colorScheme.allGoodColor,
+            value = countToHumanReadableBytes(item.relayStat.receivedBytes),
+            tooltip = stringRes(Res.string.read_from_relay) + ": " + stringRes(Res.string.read_from_relay_description),
+            weight = 1f,
+            onClick = onClick,
+        )
+
+        StatCell(
+            symbol = MaterialSymbols.Upload,
+            tint = MaterialTheme.colorScheme.allGoodColor,
+            value = countToHumanReadableBytes(item.relayStat.sentBytes),
+            tooltip = stringRes(Res.string.write_to_relay) + ": " + stringRes(Res.string.write_to_relay_description),
+            weight = 1f,
+            onClick = onClick,
+        )
+
+        val tries = item.relayStat.connectionTentatives
+        val rate = if (tries > 0) item.relayStat.connectionCompleted / tries.toDouble() else null
+        val level = HealthScale.ofSuccessRate(rate)
+        StatCell(
+            symbol = null,
+            health = level,
+            tint = MaterialTheme.colorScheme.placeholderText,
+            value = rate?.let { stringRes(Res.string.uptime, (it * 100).toInt()) } ?: "",
+            tooltip = stringRes(Res.string.connection_success_rate_description),
+            weight = 1.3f,
+            onClick = onClick,
+        )
+
+        StatCell(
+            symbol = MaterialSymbols.DeleteSweep,
+            tint = if (item.relayStat.spamCounter > 0) MaterialTheme.colorScheme.warningColor else MaterialTheme.colorScheme.allGoodColor,
+            value = countToHumanReadable(item.relayStat.spamCounter, "spam"),
+            tooltip = stringRes(Res.string.spam) + ": " + stringRes(Res.string.spam_description),
+            weight = 0.9f,
+            onClick = onClick,
+            modifier = Modifier.padding(end = 5.dp),
+            arrangement = Arrangement.End,
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RowScope.StatCell(
+    symbol: MaterialSymbol?,
+    tint: Color,
+    value: String,
+    tooltip: String,
+    weight: Float,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    health: HealthLevel? = null,
+    arrangement: Arrangement.Horizontal = Arrangement.Start,
+) {
+    val state = rememberTooltipState()
+    val scope = rememberCoroutineScope()
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+        tooltip = { PlainTooltip { Text(tooltip) } },
+        state = state,
+        // Hover opens it on large windows; on a phone the long press below does.
+        enableUserInput = LocalScreenLayout.current.isLargeScreen,
+        modifier = Modifier.weight(weight),
+    ) {
         Row(
             modifier =
-                Modifier.weight(1f).pointerInput(Unit) {
-                    detectTapGestures(
-                        onTap = {
-                            onClick()
-                        },
-                        onLongPress = {
-                            accountViewModel.toastManager.toast(
-                                Res.string.read_from_relay,
-                                Res.string.read_from_relay_description,
-                            )
-                        },
-                    )
-                },
-        ) {
-            Icon(
-                symbol = MaterialSymbols.Download,
-                contentDescription = stringRes(Res.string.read_from_relay),
-                modifier = Size15Modifier,
-                tint = MaterialTheme.colorScheme.allGoodColor,
-            )
-
-            Text(
-                text = countToHumanReadableBytes(item.relayStat.receivedBytes),
-                maxLines = 1,
-                fontSize = Font12SP,
-                modifier = HalfStartPadding,
-                color = MaterialTheme.colorScheme.placeholderText,
-            )
-        }
-
-        Row(
-            modifier =
-                Modifier.weight(1f).pointerInput(Unit) {
-                    detectTapGestures(
-                        onTap = {
-                            onClick()
-                        },
-                        onLongPress = {
-                            accountViewModel.toastManager.toast(
-                                Res.string.write_to_relay,
-                                Res.string.write_to_relay_description,
-                            )
-                        },
-                    )
-                },
-        ) {
-            Icon(
-                symbol = MaterialSymbols.Upload,
-                stringRes(Res.string.write_to_relay),
-                modifier = Size15Modifier,
-                tint = MaterialTheme.colorScheme.allGoodColor,
-            )
-
-            Text(
-                text = countToHumanReadableBytes(item.relayStat.sentBytes),
-                maxLines = 1,
-                fontSize = Font12SP,
-                modifier = HalfStartPadding,
-                color = MaterialTheme.colorScheme.placeholderText,
-            )
-        }
-
-        Row(
-            modifier =
-                Modifier.weight(1.3f).pointerInput(Unit) {
-                    detectTapGestures(
-                        onTap = {
-                            onClick()
-                        },
-                        onLongPress = {
-                            accountViewModel.toastManager.toast(
-                                Res.string.errors,
-                                Res.string.connection_success_rate_description,
-                            )
-                        },
-                    )
-                },
-        ) {
-            val successRate = ((item.relayStat.connectionCompleted / item.relayStat.connectionTentatives.toFloat()) * 100).toInt()
-
-            Icon(
-                symbol = MaterialSymbols.SyncProblem,
-                stringRes(Res.string.errors),
-                modifier = Size15Modifier,
-                tint =
-                    if (successRate < 10) {
-                        MaterialTheme.colorScheme.redColorOnSecondSurface
-                    } else if (successRate < 60) {
-                        MaterialTheme.colorScheme.warningColor
-                    } else {
-                        MaterialTheme.colorScheme.allGoodColor
+                modifier
+                    .semantics(mergeDescendants = true) { contentDescription = tooltip }
+                    .pointerInput(onClick) {
+                        detectTapGestures(
+                            onTap = { onClick() },
+                            onLongPress = { scope.launch { state.show() } },
+                        )
                     },
-            )
-
-            Text(
-                text = stringRes(Res.string.uptime, successRate),
-                maxLines = 1,
-                fontSize = Font12SP,
-                modifier = HalfStartPadding,
-                color = MaterialTheme.colorScheme.placeholderText,
-            )
-        }
-
-        Row(
-            modifier =
-                Modifier.weight(0.9f).padding(end = 5.dp).pointerInput(Unit) {
-                    detectTapGestures(
-                        onTap = {
-                            onClick()
-                        },
-                        onLongPress = {
-                            accountViewModel.toastManager.toast(
-                                Res.string.spam,
-                                Res.string.spam_description,
-                            )
-                        },
-                    )
-                },
-            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = arrangement,
         ) {
-            Icon(
-                symbol = MaterialSymbols.DeleteSweep,
-                stringRes(Res.string.spam),
-                modifier = Size15Modifier,
-                tint =
-                    if (item.relayStat.spamCounter > 0) {
-                        MaterialTheme.colorScheme.warningColor
-                    } else {
-                        MaterialTheme.colorScheme.allGoodColor
-                    },
-            )
-
-            Text(
-                text = countToHumanReadable(item.relayStat.spamCounter, "spam"),
-                maxLines = 1,
-                fontSize = Font12SP,
-                modifier = HalfStartPadding,
-                color = MaterialTheme.colorScheme.placeholderText,
-            )
+            if (health != null) {
+                HealthDot(health, contentDescription = null)
+            } else if (symbol != null) {
+                Icon(symbol = symbol, contentDescription = null, modifier = Size15Modifier, tint = tint)
+            }
+            if (value.isNotEmpty()) {
+                Text(
+                    text = value,
+                    maxLines = 1,
+                    fontSize = Font12SP,
+                    modifier = HalfStartPadding,
+                    color = MaterialTheme.colorScheme.placeholderText,
+                )
+            }
         }
     }
 }

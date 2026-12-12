@@ -170,13 +170,7 @@ class Nip96Client<Body>(
             } catch (e: Exception) {
                 null
             }
-        val explanation = HttpStatusMessages.resourceIdFor(response.status)
-        val reason =
-            when {
-                errorMessage != null -> errorMessage
-                explanation != null -> loadStringRes(explanation)
-                else -> response.status.toString()
-            }
+        val reason = errorMessage ?: HttpStatusMessages.describe(response.status) ?: response.status.toString()
         return RuntimeException(loadStringRes(Res.string.failed_to_upload_to_server_with_message, server.apiUrl.displayUrl(), reason))
     }
 
@@ -193,12 +187,8 @@ class Nip96Client<Body>(
         val response = transport.delete(server.apiUrl.removeSuffix("/") + "/" + withExtension(hash, extension), authorization)
         if (response.isSuccessful) return JsonMapper.fromJson<DeleteResult>(response.body).status == "success"
 
-        val explanation = HttpStatusMessages.resourceIdFor(response.status)
-        throw if (explanation != null) {
-            RuntimeException(loadStringRes(Res.string.failed_to_delete_with_message, loadStringRes(explanation)))
-        } else {
-            RuntimeException(loadStringRes(Res.string.failed_to_delete_with_message, response.status))
-        }
+        val reason = HttpStatusMessages.describe(response.status) ?: response.status.toString()
+        throw RuntimeException(loadStringRes(Res.string.failed_to_delete_with_message, reason))
     }
 
     /**

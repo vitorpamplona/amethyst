@@ -58,6 +58,8 @@ import com.vitorpamplona.amethyst.commons.resources.relay_info
 import com.vitorpamplona.amethyst.commons.ui.components.ClickableBox
 import com.vitorpamplona.amethyst.commons.ui.components.RobohashFallbackAsyncImage
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HealthLevel
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HealthScale
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.screen.LocalDisplaySettings
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -228,16 +230,15 @@ fun RenderRelayIcon(
             loadRobohash = loadRobohash,
         )
 
+        // The one latency scale (HealthScale) every relay surface uses.
         val textStyle =
-            remember(pingInMs) {
+            remember(pingInMs, green, yellow, red) {
                 TextStyle(
                     color =
-                        if (pingInMs <= 150) {
-                            green
-                        } else if (pingInMs <= 300) {
-                            yellow
-                        } else {
-                            red
+                        when (HealthScale.ofLatency(pingInMs.toLong())) {
+                            HealthLevel.GOOD -> green
+                            HealthLevel.SLOW -> yellow
+                            else -> red
                         },
                 )
             }

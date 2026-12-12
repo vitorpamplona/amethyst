@@ -20,10 +20,14 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.vanish
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -57,6 +61,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -78,7 +86,6 @@ import com.vitorpamplona.amethyst.commons.resources.vanish_all_relays_warning
 import com.vitorpamplona.amethyst.commons.resources.vanish_confirm_all_relays
 import com.vitorpamplona.amethyst.commons.resources.vanish_confirm_single_relay
 import com.vitorpamplona.amethyst.commons.resources.vanish_confirm_title
-import com.vitorpamplona.amethyst.commons.resources.vanish_date_explainer
 import com.vitorpamplona.amethyst.commons.resources.vanish_date_label
 import com.vitorpamplona.amethyst.commons.resources.vanish_reason_label
 import com.vitorpamplona.amethyst.commons.resources.vanish_reason_placeholder
@@ -103,6 +110,7 @@ import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
 import com.vitorpamplona.amethyst.commons.ui.theme.HorzHalfVertPadding
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonColumn
+import com.vitorpamplona.amethyst.commons.ui.theme.allGoodColor
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.mockAccountViewModel
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -282,13 +290,9 @@ fun RequestToVanishScreen(
                 fontWeight = FontWeight.SemiBold,
             )
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
-            Text(
-                text = stringRes(Res.string.vanish_date_explainer),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            VanishTimeline(dateLabel = formatDateTime(vanishDate * 1000, DateTimeStyle.MEDIUM, DateTimeStyle.SHORT))
 
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -418,6 +422,54 @@ fun RequestToVanishScreen(
         )
     }
 }
+
+/**
+ * What the date means, drawn: everything you posted before it (hatched, red) is asked to be erased,
+ * everything after it stays. Replaces the sentence that explained the same thing.
+ */
+@Composable
+private fun VanishTimeline(dateLabel: String) {
+    val erased = MaterialTheme.colorScheme.error
+    val kept = MaterialTheme.colorScheme.allGoodColor
+    val description = stringRes(Res.string.vanish_date_label) + " " + dateLabel
+    Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = description }) {
+        Row(Modifier.fillMaxWidth().height(20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Canvas(Modifier.weight(VANISH_ERASED_SHARE).fillMaxHeight().clip(RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp))) {
+                drawRect(erased.copy(alpha = 0.12f))
+                val step = 8.dp.toPx()
+                val stroke = 2.dp.toPx()
+                var x = -size.height
+                while (x < size.width) {
+                    drawLine(erased.copy(alpha = 0.55f), Offset(x, size.height), Offset(x + size.height, 0f), strokeWidth = stroke)
+                    x += step
+                }
+            }
+            Box(Modifier.width(3.dp).height(28.dp).background(MaterialTheme.colorScheme.onSurface))
+            Box(
+                Modifier
+                    .weight(1f - VANISH_ERASED_SHARE)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(topEnd = 6.dp, bottomEnd = 6.dp))
+                    .background(kept.copy(alpha = 0.18f)),
+            )
+        }
+        Spacer(Modifier.height(4.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Icon(MaterialSymbols.DeleteForever, contentDescription = null, tint = erased, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.weight(1f))
+            Text(
+                text = dateLabel,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+            )
+            Spacer(Modifier.width(8.dp))
+            Icon(MaterialSymbols.CheckCircle, contentDescription = null, tint = kept, modifier = Modifier.size(16.dp))
+        }
+    }
+}
+
+private const val VANISH_ERASED_SHARE = 0.72f
 
 @Composable
 private fun ConfirmVanishDialog(

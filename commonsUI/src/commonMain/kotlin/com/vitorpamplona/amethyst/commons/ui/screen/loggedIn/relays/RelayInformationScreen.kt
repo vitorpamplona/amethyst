@@ -108,7 +108,6 @@ import com.vitorpamplona.amethyst.commons.resources.max_subs
 import com.vitorpamplona.amethyst.commons.resources.maximum_event_tags
 import com.vitorpamplona.amethyst.commons.resources.minimum_pow
 import com.vitorpamplona.amethyst.commons.resources.minimum_prefix
-import com.vitorpamplona.amethyst.commons.resources.no
 import com.vitorpamplona.amethyst.commons.resources.not_available_acronym
 import com.vitorpamplona.amethyst.commons.resources.owner
 import com.vitorpamplona.amethyst.commons.resources.payment_required
@@ -157,9 +156,12 @@ import com.vitorpamplona.amethyst.commons.resources.time_in_the_past
 import com.vitorpamplona.amethyst.commons.resources.topics
 import com.vitorpamplona.amethyst.commons.resources.used_by
 import com.vitorpamplona.amethyst.commons.resources.version
-import com.vitorpamplona.amethyst.commons.resources.yes
 import com.vitorpamplona.amethyst.commons.ui.components.CrossfadeIfEnabled
 import com.vitorpamplona.amethyst.commons.ui.components.appendLink
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HealthScale
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
+import com.vitorpamplona.amethyst.commons.ui.components.visual.color
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.LoadUser
@@ -185,8 +187,6 @@ import com.vitorpamplona.amethyst.commons.ui.theme.SpacedBy10dp
 import com.vitorpamplona.amethyst.commons.ui.theme.StdHorzSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.StdVertSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonRow
-import com.vitorpamplona.amethyst.commons.ui.theme.allGoodColor
-import com.vitorpamplona.amethyst.commons.ui.theme.warningColor
 import com.vitorpamplona.amethyst.commons.util.timeDiffAgoShortish
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.mockAccountViewModel
@@ -972,17 +972,15 @@ fun LimitationsCard(lim: Nip11RelayInformation.RelayInformationLimitation) {
                     Text(stringRes(Res.string.access_control), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
-                    val yes = stringRes(Res.string.yes)
-                    val no = stringRes(Res.string.no)
-
-                    lim.auth_required?.let {
-                        InfoRow(MaterialSymbols.History, stringRes(Res.string.auth_required), if (it) yes else no)
-                    }
-                    lim.payment_required?.let {
-                        InfoRow(MaterialSymbols.Lock, stringRes(Res.string.payment_required), if (it) yes else no)
-                    }
-                    lim.restricted_writes?.let {
-                        InfoRow(MaterialSymbols.EditOff, stringRes(Res.string.restricted_writes), if (it) yes else no)
+                    // Presence chips: a gate the relay has is a solid chip, one it lacks is struck through.
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.padding(bottom = 4.dp),
+                    ) {
+                        lim.auth_required?.let { PresenceChip(MaterialSymbols.Key, stringRes(Res.string.auth_required), it) }
+                        lim.payment_required?.let { PresenceChip(MaterialSymbols.Paid, stringRes(Res.string.payment_required), it) }
+                        lim.restricted_writes?.let { PresenceChip(MaterialSymbols.EditOff, stringRes(Res.string.restricted_writes), it) }
                     }
 
                     val minPoW = lim.min_pow_difficulty
@@ -1468,16 +1466,27 @@ private fun RelayMonitorReportCard(
 }
 
 @Composable
+private fun PresenceChip(
+    symbol: MaterialSymbol,
+    label: String,
+    present: Boolean,
+) {
+    TonedPill(
+        symbol = symbol,
+        label = label,
+        tone = if (present) VisualTone.ACCENT else VisualTone.NEUTRAL,
+        struck = !present,
+        filled = present,
+    )
+}
+
+@Composable
 private fun RttChip(
     label: String,
     ms: Long,
 ) {
-    val color =
-        when {
-            ms < 200 -> MaterialTheme.colorScheme.allGoodColor
-            ms < 500 -> MaterialTheme.colorScheme.warningColor
-            else -> MaterialTheme.colorScheme.error
-        }
+    // The one latency scale every relay surface uses.
+    val color = HealthScale.ofLatency(ms).tone.color()
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = label,

@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -43,11 +44,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.backups.BackupEventType
 import com.vitorpamplona.amethyst.commons.model.backups.ReplaceableBackupConflict
@@ -367,9 +371,7 @@ private fun LeadConflictCard(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.size(40.dp).clip(CircleShape).background(tones.removedContainer()), contentAlignment = Alignment.Center) {
-                    Icon(symbol = MaterialSymbols.SyncProblem, contentDescription = null, tint = tones.removed)
-                }
+                ConflictTypeBadge(conflict.eventType, tones.removed, tones.removedContainer(), 40.dp)
                 Column(Modifier.weight(1f)) {
                     Text(headlineOf(conflict, counts), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     Text(
@@ -433,14 +435,74 @@ private fun ConflictPill(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Box(Modifier.size(32.dp).clip(CircleShape).background(tones.changedContainer()), contentAlignment = Alignment.Center) {
-                Icon(symbol = MaterialSymbols.SyncProblem, contentDescription = null, tint = tones.changed, modifier = Modifier.size(18.dp))
-            }
+            ConflictTypeBadge(conflict.eventType, tones.changed, tones.changedContainer(), 32.dp)
             Text(headlineOf(conflict, counts), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             AcceptButton(onAccept)
         }
     }
 }
+
+/**
+ * What changed, by its own glyph (the follow list, a relay list, the wallet), with a small sync-problem
+ * badge saying it changed elsewhere. Several conflicts stacked on Home no longer look identical.
+ */
+@Composable
+private fun ConflictTypeBadge(
+    type: BackupEventType,
+    tint: Color,
+    container: Color,
+    size: Dp,
+) {
+    Box(Modifier.size(size)) {
+        Box(Modifier.fillMaxSize().clip(CircleShape).background(container), contentAlignment = Alignment.Center) {
+            Icon(symbol = type.symbol(), contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.55f))
+        }
+        Icon(
+            symbol = MaterialSymbols.SyncProblem,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onError,
+            modifier =
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .size(size * 0.42f)
+                    .clip(CircleShape)
+                    .background(tint)
+                    .padding(1.dp),
+        )
+    }
+}
+
+/** The glyph each backed-up list goes by, matching the relay roles where it is a relay list. */
+fun BackupEventType.symbol(): MaterialSymbol =
+    when (this) {
+        BackupEventType.PROFILE -> MaterialSymbols.Person
+        BackupEventType.FOLLOW_LIST -> MaterialSymbols.Contacts
+        BackupEventType.MUTE_LIST -> MaterialSymbols.VolumeOff
+        BackupEventType.OUTBOX_INBOX_RELAYS -> MaterialSymbols.Outbox
+        BackupEventType.DM_RELAYS -> MaterialSymbols.MailLock
+        BackupEventType.KEY_PACKAGE_RELAYS -> MaterialSymbols.VpnKey
+        BackupEventType.SEARCH_RELAYS -> MaterialSymbols.Search
+        BackupEventType.INDEXER_RELAYS -> MaterialSymbols.TravelExplore
+        BackupEventType.RELAY_FEEDS -> MaterialSymbols.Star
+        BackupEventType.BLOCKED_RELAYS -> MaterialSymbols.Block
+        BackupEventType.TRUSTED_RELAYS -> MaterialSymbols.Handshake
+        BackupEventType.PRIVATE_OUTBOX_RELAYS -> MaterialSymbols.VisibilityLock
+        BackupEventType.APP_SETTINGS -> MaterialSymbols.Settings
+        BackupEventType.PUBLIC_CHATS -> MaterialSymbols.Forum
+        BackupEventType.COMMUNITIES -> MaterialSymbols.Groups
+        BackupEventType.HASHTAGS -> MaterialSymbols.Tag
+        BackupEventType.GEOHASHES -> MaterialSymbols.LocationOn
+        BackupEventType.FAVORITE_ALGO_FEEDS -> MaterialSymbols.AutoAwesome
+        BackupEventType.EPHEMERAL_CHATS -> MaterialSymbols.Timelapse
+        BackupEventType.RELAY_GROUPS -> MaterialSymbols.Groups
+        BackupEventType.CONCORD_COMMUNITIES -> MaterialSymbols.Hub
+        BackupEventType.TRUST_PROVIDERS -> MaterialSymbols.Verified
+        BackupEventType.CASHU_WALLET -> MaterialSymbols.AccountBalanceWallet
+        BackupEventType.NUTZAP_INFO -> MaterialSymbols.Savings
+        BackupEventType.PAYMENT_TARGETS -> MaterialSymbols.Bolt
+        BackupEventType.BOLT12_OFFERS -> MaterialSymbols.Bolt
+        BackupEventType.OTHER -> MaterialSymbols.Description
+    }
 
 /**
  * Confirms the change right from Home: the change was made on purpose in another app, so

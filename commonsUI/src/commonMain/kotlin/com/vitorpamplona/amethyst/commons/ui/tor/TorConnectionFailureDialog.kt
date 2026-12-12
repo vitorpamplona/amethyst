@@ -35,13 +35,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.bottom_bar_category_you
+import com.vitorpamplona.amethyst.commons.resources.hop_tor
+import com.vitorpamplona.amethyst.commons.resources.relay_list_screen_title
 import com.vitorpamplona.amethyst.commons.resources.tor_connection_failed_body
 import com.vitorpamplona.amethyst.commons.resources.tor_connection_failed_title
 import com.vitorpamplona.amethyst.commons.resources.tor_continue_without_for_session
 import com.vitorpamplona.amethyst.commons.resources.tor_keep_waiting
 import com.vitorpamplona.amethyst.commons.resources.tor_restart
 import com.vitorpamplona.amethyst.commons.tor.TorManager
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HopChain
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TrackStep
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 
 /**
@@ -74,7 +81,13 @@ fun TorConnectionFailureDialog(torManager: TorManager) {
     AlertDialog(
         onDismissRequest = { /* sticky — user must pick a button */ },
         title = { Text(stringRes(Res.string.tor_connection_failed_title)) },
-        text = { Text(stringRes(Res.string.tor_connection_failed_body)) },
+        icon = { Icon(MaterialSymbols.VpnLock, contentDescription = null) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                TorRoute()
+                Text(stringRes(Res.string.tor_connection_failed_body))
+            }
+        },
         confirmButton = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -101,4 +114,21 @@ fun TorConnectionFailureDialog(torManager: TorManager) {
             }
         },
     )
+}
+
+/** This device → Tor → relays, broken at the first link: Tor never finished connecting, so no relay was reached. */
+@Composable
+private fun TorRoute() {
+    val you = stringRes(Res.string.bottom_bar_category_you)
+    val tor = stringRes(Res.string.hop_tor)
+    val relays = stringRes(Res.string.relay_list_screen_title)
+    val hops =
+        remember(you, tor, relays) {
+            listOf(
+                TrackStep(MaterialSymbols.PhoneAndroid, you),
+                TrackStep(MaterialSymbols.VpnLock, tor),
+                TrackStep(MaterialSymbols.Dns, relays),
+            )
+        }
+    HopChain(hops = hops, brokenAfter = 0)
 }

@@ -40,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.defaults.DefaultDMRelayList
 import com.vitorpamplona.amethyst.commons.defaults.DefaultIndexerRelayList
@@ -48,42 +49,12 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.relays.ui.rememberRelayDragState
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.blocked_section
-import com.vitorpamplona.amethyst.commons.resources.blocked_section_explainer
-import com.vitorpamplona.amethyst.commons.resources.broadcast_section
-import com.vitorpamplona.amethyst.commons.resources.broadcast_section_explainer
-import com.vitorpamplona.amethyst.commons.resources.connected_section
-import com.vitorpamplona.amethyst.commons.resources.connected_section_description
 import com.vitorpamplona.amethyst.commons.resources.default_relays
 import com.vitorpamplona.amethyst.commons.resources.export_actions_dialog_title
 import com.vitorpamplona.amethyst.commons.resources.export_as_text
 import com.vitorpamplona.amethyst.commons.resources.export_as_zip
 import com.vitorpamplona.amethyst.commons.resources.export_relay_settings
-import com.vitorpamplona.amethyst.commons.resources.favorite_section
-import com.vitorpamplona.amethyst.commons.resources.favorite_section_explainer
-import com.vitorpamplona.amethyst.commons.resources.grasp_section
-import com.vitorpamplona.amethyst.commons.resources.grasp_section_explainer
-import com.vitorpamplona.amethyst.commons.resources.indexer_section
-import com.vitorpamplona.amethyst.commons.resources.indexer_section_explainer
-import com.vitorpamplona.amethyst.commons.resources.keypackage_section
-import com.vitorpamplona.amethyst.commons.resources.keypackage_section_explainer
-import com.vitorpamplona.amethyst.commons.resources.local_section
-import com.vitorpamplona.amethyst.commons.resources.local_section_device_or_lan_explainer
-import com.vitorpamplona.amethyst.commons.resources.private_inbox_section
-import com.vitorpamplona.amethyst.commons.resources.private_inbox_section_explainer
-import com.vitorpamplona.amethyst.commons.resources.private_outbox_section
-import com.vitorpamplona.amethyst.commons.resources.private_outbox_section_explainer
-import com.vitorpamplona.amethyst.commons.resources.proxy_section
-import com.vitorpamplona.amethyst.commons.resources.proxy_section_explainer
-import com.vitorpamplona.amethyst.commons.resources.public_home_section
-import com.vitorpamplona.amethyst.commons.resources.public_home_section_explainer
-import com.vitorpamplona.amethyst.commons.resources.public_notif_section
-import com.vitorpamplona.amethyst.commons.resources.public_notif_section_explainer
 import com.vitorpamplona.amethyst.commons.resources.relay_settings
-import com.vitorpamplona.amethyst.commons.resources.search_section
-import com.vitorpamplona.amethyst.commons.resources.search_section_explainer
-import com.vitorpamplona.amethyst.commons.resources.trusted_section
-import com.vitorpamplona.amethyst.commons.resources.trusted_section_explainer
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionDialog
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionRow
@@ -98,8 +69,13 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.blocked.Bloc
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.blocked.renderBlockedItems
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.broadcast.BroadcastRelayListViewModel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.broadcast.renderBroadcastItems
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.BasicRelaySetupInfo
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelayExporter
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelayListCollection
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelayRole
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelayRoutingDiagram
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelaySectionHeader
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelaySuggestionChips
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelayZipExporter
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.relaySetupInfoBuilder
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.connected.ConnectedRelayListViewModel
@@ -134,6 +110,7 @@ import com.vitorpamplona.amethyst.commons.ui.theme.SettingsCategoryFirstWithHorz
 import com.vitorpamplona.amethyst.commons.ui.theme.SettingsCategorySpacingWithHorzBorderModifier
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 
@@ -391,99 +368,66 @@ fun MappedAllRelayListView(
                     .imePaddingSafe(),
         ) {
             item {
-                SettingsCategory(
-                    Res.string.public_home_section,
-                    Res.string.public_home_section_explainer,
-                    SettingsCategoryFirstWithHorzBorderModifier,
-                )
+                RelayRoutingDiagram(Modifier.padding(horizontal = 10.dp, vertical = 8.dp))
+            }
+
+            item {
+                RelaySectionHeader(RelayRole.OUTBOX, homeFeedState.size, SettingsCategoryFirstWithHorzBorderModifier)
+                RoleSuggestions(RelayRole.OUTBOX, homeFeedState) { nip65ViewModel.addHomeRelay(relaySetupInfoBuilder(it)) }
             }
             renderNip65HomeItems(homeFeedState, nip65ViewModel, accountViewModel, nav, outboxCounts, homeDragState)
 
             item {
-                SettingsCategory(
-                    Res.string.public_notif_section,
-                    Res.string.public_notif_section_explainer,
-                    SettingsCategorySpacingWithHorzBorderModifier,
-                )
+                RelaySectionHeader(RelayRole.INBOX, notifFeedState.size, SettingsCategorySpacingWithHorzBorderModifier)
+                RoleSuggestions(RelayRole.INBOX, notifFeedState) { nip65ViewModel.addNotifRelay(relaySetupInfoBuilder(it)) }
             }
             renderNip65NotifItems(notifFeedState, nip65ViewModel, accountViewModel, nav, inboxCounts, notifDragState)
 
             item {
-                SettingsCategoryWithButton(
-                    Res.string.private_inbox_section,
-                    Res.string.private_inbox_section_explainer,
-                    SettingsCategorySpacingWithHorzBorderModifier,
-                    action = {
-                        ResetDMRelays(dmViewModel)
-                    },
-                )
+                RelaySectionHeader(RelayRole.DM_INBOX, dmFeedState.size, SettingsCategorySpacingWithHorzBorderModifier) {
+                    ResetDMRelays(dmViewModel)
+                }
+                RoleSuggestions(RelayRole.DM_INBOX, dmFeedState) { dmViewModel.addRelay(relaySetupInfoBuilder(it)) }
             }
             renderDMItems(dmFeedState, dmViewModel, accountViewModel, nav, dmCounts, dmDragState)
 
             item {
-                SettingsCategory(
-                    Res.string.keypackage_section,
-                    Res.string.keypackage_section_explainer,
-                    SettingsCategorySpacingWithHorzBorderModifier,
-                )
+                RelaySectionHeader(RelayRole.KEY_PACKAGES, keyPackageFeedState.size, SettingsCategorySpacingWithHorzBorderModifier)
             }
             renderKeyPackageItems(keyPackageFeedState, keyPackageViewModel, accountViewModel, nav, keyPackageCounts, keyPackageDragState)
 
             item {
-                SettingsCategory(
-                    Res.string.private_outbox_section,
-                    Res.string.private_outbox_section_explainer,
-                    SettingsCategorySpacingWithHorzBorderModifier,
-                )
+                RelaySectionHeader(RelayRole.PRIVATE_HOME, privateOutboxFeedState.size, SettingsCategorySpacingWithHorzBorderModifier)
             }
             renderPrivateOutboxItems(privateOutboxFeedState, privateOutboxViewModel, accountViewModel, nav, privateHomeCounts, privateOutboxDragState)
 
             item {
-                SettingsCategory(
-                    Res.string.proxy_section,
-                    Res.string.proxy_section_explainer,
-                    SettingsCategorySpacingWithHorzBorderModifier,
-                )
+                RelaySectionHeader(RelayRole.PROXY, proxyRelays.size, SettingsCategorySpacingWithHorzBorderModifier)
             }
             renderProxyItems(proxyRelays, proxyViewModel, accountViewModel, nav, proxyCounts, proxyDragState)
 
             item {
-                SettingsCategory(
-                    Res.string.broadcast_section,
-                    Res.string.broadcast_section_explainer,
-                    SettingsCategorySpacingWithHorzBorderModifier,
-                )
+                RelaySectionHeader(RelayRole.BROADCAST, broadcastRelays.size, SettingsCategorySpacingWithHorzBorderModifier)
             }
             renderBroadcastItems(broadcastRelays, broadcastViewModel, accountViewModel, nav, broadcastDragState)
 
             item {
-                SettingsCategoryWithButton(
-                    Res.string.indexer_section,
-                    Res.string.indexer_section_explainer,
-                    SettingsCategorySpacingWithHorzBorderModifier,
-                ) {
+                RelaySectionHeader(RelayRole.INDEXER, indexerRelays.size, SettingsCategorySpacingWithHorzBorderModifier) {
                     ResetIndexerRelays(indexerViewModel)
                 }
             }
             renderIndexerItems(indexerRelays, indexerViewModel, accountViewModel, nav, indexerCounts, indexerDragState)
 
             item {
-                SettingsCategoryWithButton(
-                    Res.string.search_section,
-                    Res.string.search_section_explainer,
-                    SettingsCategorySpacingWithHorzBorderModifier,
-                ) {
+                RelaySectionHeader(RelayRole.SEARCH, searchFeedState.size, SettingsCategorySpacingWithHorzBorderModifier) {
                     ResetSearchRelays(searchViewModel)
                 }
+                RoleSuggestions(RelayRole.SEARCH, searchFeedState) { searchViewModel.addRelay(relaySetupInfoBuilder(it)) }
             }
             renderSearchItems(searchFeedState, searchViewModel, accountViewModel, nav, searchCounts, searchDragState)
 
             item {
-                SettingsCategoryWithButton(
-                    Res.string.grasp_section,
-                    Res.string.grasp_section_explainer,
-                    SettingsCategorySpacingWithHorzBorderModifier,
-                ) {
+                RelaySectionHeader(RelayRole.GRASP, graspFeedState.size, SettingsCategorySpacingWithHorzBorderModifier) {
                     OutlinedButton(onClick = { graspViewModel.resetToDefaults() }) {
                         Text(stringRes(Res.string.default_relays))
                     }
@@ -492,51 +436,47 @@ fun MappedAllRelayListView(
             renderGraspItems(graspFeedState, graspViewModel, accountViewModel, nav, graspDragState)
 
             item {
-                SettingsCategory(
-                    Res.string.local_section,
-                    Res.string.local_section_device_or_lan_explainer,
-                    SettingsCategorySpacingWithHorzBorderModifier,
-                )
+                RelaySectionHeader(RelayRole.LOCAL, localFeedState.size, SettingsCategorySpacingWithHorzBorderModifier)
             }
             renderLocalItems(localFeedState, localViewModel, accountViewModel, nav, localDragState)
 
             item {
-                SettingsCategory(
-                    Res.string.trusted_section,
-                    Res.string.trusted_section_explainer,
-                    SettingsCategorySpacingWithHorzBorderModifier,
-                )
+                RelaySectionHeader(RelayRole.TRUSTED, trustedFeedState.size, SettingsCategorySpacingWithHorzBorderModifier)
             }
             renderTrustedItems(trustedFeedState, trustedViewModel, accountViewModel, nav, trustedDragState)
 
             item {
-                SettingsCategory(
-                    Res.string.favorite_section,
-                    Res.string.favorite_section_explainer,
-                    SettingsCategorySpacingWithHorzBorderModifier,
-                )
+                RelaySectionHeader(RelayRole.FAVORITE, relayFeedsFeedState.size, SettingsCategorySpacingWithHorzBorderModifier)
             }
             renderRelayFeedsItems(relayFeedsFeedState, relayFeedsViewModel, accountViewModel, nav, feedsDragState)
 
             item {
-                SettingsCategory(
-                    Res.string.blocked_section,
-                    Res.string.blocked_section_explainer,
-                    SettingsCategorySpacingWithHorzBorderModifier,
-                )
+                RelaySectionHeader(RelayRole.BLOCKED, blockedFeedState.size, SettingsCategorySpacingWithHorzBorderModifier)
             }
             renderBlockedItems(blockedFeedState, blockedViewModel, accountViewModel, nav, blockedDragState)
 
             item {
-                SettingsCategory(
-                    Res.string.connected_section,
-                    Res.string.connected_section_description,
-                    SettingsCategorySpacingWithHorzBorderModifier,
-                )
+                RelaySectionHeader(RelayRole.CONNECTED, null, SettingsCategorySpacingWithHorzBorderModifier)
             }
             renderConnectedItems(connectedRelays, connectedViewModel, accountViewModel, nav)
         }
     }
+}
+
+/** One-tap suggestions under an empty section, in place of the "Good options are:" lists. */
+@Composable
+private fun RoleSuggestions(
+    role: RelayRole,
+    current: List<BasicRelaySetupInfo>,
+    onAdd: (NormalizedRelayUrl) -> Unit,
+) {
+    if (current.isNotEmpty()) return
+    RelaySuggestionChips(
+        suggestions = role.suggestions(),
+        alreadyIn = emptySet(),
+        onAdd = onAdd,
+        modifier = Modifier.padding(start = 10.dp, end = 10.dp, bottom = 8.dp),
+    )
 }
 
 @Composable

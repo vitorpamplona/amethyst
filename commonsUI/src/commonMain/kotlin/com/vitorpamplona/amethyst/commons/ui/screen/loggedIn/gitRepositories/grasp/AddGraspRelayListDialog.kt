@@ -22,9 +22,7 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.gitRepositories.gr
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -32,26 +30,27 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.vitorpamplona.amethyst.commons.nip34Git.DEFAULT_GRASP_RELAYS
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.default_relays_longer
 import com.vitorpamplona.amethyst.commons.resources.grasp_section
-import com.vitorpamplona.amethyst.commons.resources.grasp_servers_not_found_editing
 import com.vitorpamplona.amethyst.commons.ui.components.SetDialogToEdgeToEdge
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.SavingTopBar
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelayRole
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelayRoleIntroCard
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.relaySetupInfoBuilder
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.grasp.GraspRelayList
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.grasp.GraspRelayListViewModel
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.StdVertSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.imageModifier
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.displayUrl
 
 /**
  * Edits the GRASP server list and publishes it as a kind 10317. With no list yet it starts from
@@ -99,21 +98,15 @@ fun AddGraspRelayListDialog(
                 modifier = Modifier.padding(16.dp, pad.calculateTopPadding(), 16.dp, pad.calculateBottomPadding()),
                 verticalArrangement = Arrangement.SpaceAround,
             ) {
-                Card(modifier = MaterialTheme.colorScheme.imageModifier) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            text =
-                                stringRes(
-                                    Res.string.grasp_servers_not_found_editing,
-                                    DEFAULT_GRASP_RELAYS.joinToString("\n") { " - ${it.displayUrl()}" },
-                                ),
-                        )
-
-                        Spacer(modifier = StdVertSpacer)
-
-                        OutlinedButton(onClick = { postViewModel.resetToDefaults() }) {
-                            Text(stringRes(Res.string.default_relays_longer))
-                        }
+                val relays by postViewModel.relays.collectAsStateWithLifecycle()
+                RelayRoleIntroCard(
+                    role = RelayRole.GRASP,
+                    current = relays,
+                    onAdd = { postViewModel.addRelay(relaySetupInfoBuilder(it)) },
+                    modifier = MaterialTheme.colorScheme.imageModifier,
+                ) {
+                    OutlinedButton(onClick = { postViewModel.resetToDefaults() }) {
+                        Text(stringRes(Res.string.default_relays_longer))
                     }
                 }
 

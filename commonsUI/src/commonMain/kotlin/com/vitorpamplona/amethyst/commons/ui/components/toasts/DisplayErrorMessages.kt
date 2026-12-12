@@ -46,6 +46,8 @@ fun DisplayErrorMessages(
 ) {
     val openDialogMsg = toastManager.toasts.collectAsStateWithLifecycle(null)
 
+    ConfirmationSnackbarHost(toastManager)
+
     openDialogMsg.value?.let { obj ->
         when (obj) {
             is ResourceToastMsg -> {

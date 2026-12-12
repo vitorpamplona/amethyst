@@ -112,7 +112,6 @@ import com.vitorpamplona.amethyst.commons.resources.concord_roles_v2_roles_unsup
 import com.vitorpamplona.amethyst.commons.resources.concord_roles_v2_title
 import com.vitorpamplona.amethyst.commons.resources.could_not_assemble_lnurl_from_lightning_address_check_the_user_s_setup
 import com.vitorpamplona.amethyst.commons.resources.could_not_fetch_invoice_from_details
-import com.vitorpamplona.amethyst.commons.resources.could_not_resolve_check_if_you_are_connected_if_the_server_is_up_and_if_the_lightning_address_is_correct_exception
 import com.vitorpamplona.amethyst.commons.resources.draft_note
 import com.vitorpamplona.amethyst.commons.resources.emoji_list_not_loaded_description
 import com.vitorpamplona.amethyst.commons.resources.emoji_list_not_loaded_title
@@ -128,6 +127,8 @@ import com.vitorpamplona.amethyst.commons.resources.incorrect_invoice_amount_sat
 import com.vitorpamplona.amethyst.commons.resources.it_s_not_possible_to_quote_to_a_draft_note
 import com.vitorpamplona.amethyst.commons.resources.lightning_amount_above_receiver_maximum
 import com.vitorpamplona.amethyst.commons.resources.lightning_amount_below_receiver_minimum
+import com.vitorpamplona.amethyst.commons.resources.ln_server_not_answering
+import com.vitorpamplona.amethyst.commons.resources.ln_server_unreachable
 import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_boost_posts
 import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_sign_events
 import com.vitorpamplona.amethyst.commons.resources.marmot_emoji_upload_failed
@@ -172,7 +173,6 @@ import com.vitorpamplona.amethyst.commons.resources.reset_marmot_success
 import com.vitorpamplona.amethyst.commons.resources.signer_illegal_state_exception_description
 import com.vitorpamplona.amethyst.commons.resources.signer_not_found_exception
 import com.vitorpamplona.amethyst.commons.resources.signer_not_found_exception_description
-import com.vitorpamplona.amethyst.commons.resources.the_receiver_s_lightning_service_at_is_not_available_it_was_calculated_from_the_lightning_address_error_check_if_the_server_is_up_and_if_the_lightning_address_is_correct
 import com.vitorpamplona.amethyst.commons.resources.unable_to_create_a_lightning_invoice_before_sending_the_zap_element_pr_not_found_in_the_resulting_json_with_user
 import com.vitorpamplona.amethyst.commons.resources.unable_to_create_a_lightning_invoice_before_sending_the_zap_the_receiver_s_lightning_wallet_sent_the_following_error
 import com.vitorpamplona.amethyst.commons.resources.unable_to_create_a_lightning_invoice_before_sending_the_zap_the_receiver_s_lightning_wallet_sent_the_following_error_with_user
@@ -231,11 +231,15 @@ sealed interface NoticeTxt {
     ) : NoticeTxt
 }
 
-/** The localized parts of a [UserNotice]; [cause] is shown as expandable details. */
+/**
+ * The localized parts of a [UserNotice]; [detail] (a raw server answer, an address) and [cause] are
+ * shown as expandable details, not in the message.
+ */
 class NoticeText(
     val title: StringResource,
     val message: NoticeTxt,
     val cause: Throwable? = null,
+    val detail: NoticeTxt? = null,
 )
 
 private fun raw(text: String?) = NoticeTxt.Raw(text.orEmpty())
@@ -257,7 +261,7 @@ private fun LnurlFailureDetail.txt(): NoticeTxt =
         }
 
         is LnurlFailureDetail.HttpStatus -> {
-            HttpStatusMessages.resourceIdFor(code)?.let { str(it) }
+            HttpStatusMessages.resourceIdFor(code)?.let { NoticeTxt.Sentences(listOf(str(it), raw("(HTTP $code)"))) }
                 ?: raw(reason.ifBlank { null } ?: code.toString())
         }
     }
@@ -528,7 +532,7 @@ fun UserNotice.text(): NoticeText =
         }
 
         is InvoiceNotice -> {
-            NoticeText(Res.string.error_unable_to_fetch_invoice, invoiceMessage())
+            NoticeText(Res.string.error_unable_to_fetch_invoice, invoiceMessage(), detail = invoiceDetail())
         }
 
         is ClinkDebitFailed -> {
@@ -611,21 +615,11 @@ private fun InvoiceNotice.invoiceMessage(): NoticeTxt =
         }
 
         is InvoiceNotice.ServiceUnavailable -> {
-            str(
-                Res.string.the_receiver_s_lightning_service_at_is_not_available_it_was_calculated_from_the_lightning_address_error_check_if_the_server_is_up_and_if_the_lightning_address_is_correct,
-                raw(url),
-                raw(lnAddress),
-                detail.txt(),
-            )
+            str(Res.string.ln_server_not_answering, raw(lnAddress))
         }
 
         is InvoiceNotice.CannotResolve -> {
-            str(
-                Res.string.could_not_resolve_check_if_you_are_connected_if_the_server_is_up_and_if_the_lightning_address_is_correct_exception,
-                raw(url),
-                raw(lnAddress),
-                raw(cause),
-            )
+            str(Res.string.ln_server_unreachable, raw(lnAddress))
         }
 
         is InvoiceNotice.CannotFetch -> {
@@ -686,6 +680,14 @@ private fun InvoiceNotice.invoiceMessage(): NoticeTxt =
         is InvoiceNotice.Unexpected -> {
             message?.let { raw(it) } ?: str(Res.string.error_parsing_error_message)
         }
+    }
+
+/** The server's address and raw answer, for the Details fold, when the message leaves them out. */
+private fun InvoiceNotice.invoiceDetail(): NoticeTxt? =
+    when (this) {
+        is InvoiceNotice.ServiceUnavailable -> NoticeTxt.Sentences(listOf(raw(url), detail.txt()))
+        is InvoiceNotice.CannotResolve -> NoticeTxt.Sentences(listOfNotNull(raw(url), cause?.let { raw(it) }))
+        else -> null
     }
 
 /** "[lnAddress] … 1,234 sats": the count picks the plural form, capped to what a plural takes. */
@@ -825,7 +827,9 @@ private fun NutzapNotice.SendAborted.txt(): NoticeTxt =
 object ResUserNoticeResolver : UserNoticeResolver {
     override suspend fun resolve(notice: UserNotice): ResolvedNotice {
         val text = notice.text()
-        return ResolvedNotice(loadStringRes(text.title), text.message.loadText())
+        val detail = text.detail?.loadText()
+        val message = text.message.loadText()
+        return ResolvedNotice(loadStringRes(text.title), if (detail != null) "$message\n\n$detail" else message)
     }
 }
 
@@ -837,12 +841,19 @@ fun NoticeDialog(
     onDismiss: () -> Unit,
 ) {
     val text = remember(notice) { notice.text() }
-    val moreInfo = remember(text) { text.cause?.let { "\n" + it.stackTraceToString() } }
+    val visuals = remember(notice) { notice.visuals() }
+    val detail = text.detail?.renderText()
+    val moreInfo =
+        remember(text, detail) {
+            listOfNotNull(detail, text.cause?.let { "\n" + it.stackTraceToString() }).joinToString("\n").ifEmpty { null }
+        }
     InformationDialog(
         title = stringRes(text.title),
         textContent = text.message.renderText(),
         moreInfo = moreInfo,
         severity = severity,
+        symbol = notice.glyph(),
+        visual = if (visuals.isEmpty()) null else ({ NoticeVisuals(visuals) }),
         onDismiss = onDismiss,
     )
 }

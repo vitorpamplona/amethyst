@@ -43,6 +43,7 @@ fun BasicRelaySetupInfoDialog(
     dragState: RelayDragState? = null,
     accountViewModel: AccountViewModel,
     nav: INav,
+    role: RelayRole? = null,
 ) {
     BasicRelaySetupInfoClickableRow(
         item = item,
@@ -57,5 +58,6 @@ fun BasicRelaySetupInfoDialog(
         countResult = countResult,
         accountViewModel = accountViewModel,
         nav = nav,
+        role = role,
     )
 }
