@@ -42,8 +42,6 @@ import com.vitorpamplona.amethyst.commons.resources.kc_misc_deletion_posts
 import com.vitorpamplona.amethyst.commons.resources.kc_misc_deletion_title
 import com.vitorpamplona.amethyst.commons.resources.kc_misc_dispute_outcome
 import com.vitorpamplona.amethyst.commons.resources.kc_misc_dispute_resolved
-import com.vitorpamplona.amethyst.commons.resources.kc_misc_geocache_verification_subtitle
-import com.vitorpamplona.amethyst.commons.resources.kc_misc_geocache_verification_title
 import com.vitorpamplona.amethyst.commons.resources.kc_misc_geohash
 import com.vitorpamplona.amethyst.commons.resources.kc_misc_label_namespace
 import com.vitorpamplona.amethyst.commons.resources.kc_misc_label_title
@@ -155,7 +153,6 @@ import com.vitorpamplona.quartz.nip71Video.views.tags.ViewPhase
 import com.vitorpamplona.quartz.nip88Polls.poll.PollEvent
 import com.vitorpamplona.quartz.nip88Polls.response.PollResponseEvent
 import com.vitorpamplona.quartz.nip94FileMetadata.tags.MimeTypeTag
-import com.vitorpamplona.quartz.nipCCGeocaching.verification.GeocacheVerificationEvent
 
 /*
  * Cards for a grab bag of kinds that used to fall through to the text renderer and print their
@@ -429,35 +426,6 @@ fun RenderFileStorage(baseNote: Note) {
         title = kindName(event.kind),
     ) {
         KindCardMeta(listOf(info.mimeType, info.bytes.takeIf { it > 0 }?.let { formatBytes(it) }))
-    }
-}
-
-// ---------------------------------------------------------------------------------------------
-// NIP-CC geocache verification (kind 7517)
-// ---------------------------------------------------------------------------------------------
-
-/** A geocache's proof of presence: who it was issued to and the cache it was issued at. */
-@Composable
-fun RenderGeocacheVerification(
-    baseNote: Note,
-    quotesLeft: Int,
-    backgroundColor: MutableState<Color>,
-    accountViewModel: AccountViewModel,
-    nav: INav,
-) {
-    val event = baseNote.event as? GeocacheVerificationEvent ?: return
-    val finderCache = remember(event) { event.finderCache() }
-
-    KindCard(
-        icon = MaterialSymbols.LocationOn,
-        title = stringRes(Res.string.kc_misc_geocache_verification_title),
-        subtitle = stringRes(Res.string.kc_misc_geocache_verification_subtitle),
-        tone = KindTone.Positive,
-    ) {
-        if (finderCache != null) {
-            KindCardUsers(listOf(finderCache.finderPubKey), accountViewModel, nav)
-            KindCardQuoteAddress(finderCache.cache, quotesLeft, backgroundColor, accountViewModel, nav)
-        }
     }
 }
 

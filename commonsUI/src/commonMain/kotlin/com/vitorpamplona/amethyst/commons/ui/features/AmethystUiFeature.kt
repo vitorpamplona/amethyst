@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.commons.features.AmethystFeatures
 import com.vitorpamplona.amethyst.commons.feeds.FeedContentState
 import com.vitorpamplona.amethyst.commons.model.navigation.NavBarItem
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.NavDestinations
+import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountFeedContentStates
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import kotlin.concurrent.Volatile
@@ -63,6 +64,14 @@ interface AmethystUiFeature {
         item: NavBarItem,
         states: AccountFeedContentStates,
     ): List<FeedContentState> = emptyList()
+
+    /** Drawn above a place's feed (`GeoHashScreen`), e.g. geocaching's "N caches here" chip. Nothing by default. */
+    @Composable
+    fun GeohashFeedHeader(
+        geohash: String,
+        accountViewModel: AccountViewModel,
+        nav: INav,
+    ) {}
 }
 
 /**

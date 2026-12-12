@@ -80,7 +80,6 @@ import com.vitorpamplona.amethyst.commons.resources.kc_list_external_identities
 import com.vitorpamplona.amethyst.commons.resources.kc_list_favorite_follow_sets
 import com.vitorpamplona.amethyst.commons.resources.kc_list_follow_set_count
 import com.vitorpamplona.amethyst.commons.resources.kc_list_gallery_entry
-import com.vitorpamplona.amethyst.commons.resources.kc_list_geocache_hunt
 import com.vitorpamplona.amethyst.commons.resources.kc_list_link
 import com.vitorpamplona.amethyst.commons.resources.kc_list_nutzap_info_off
 import com.vitorpamplona.amethyst.commons.resources.kc_list_nutzap_info_on
@@ -129,7 +128,6 @@ import com.vitorpamplona.amethyst.commons.ui.note.formatDateTime
 import com.vitorpamplona.amethyst.commons.ui.note.platform.LoadUrlPreview
 import com.vitorpamplona.amethyst.commons.ui.note.platform.ZoomableContentView
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.geocaches.GeocacheHuntRow
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.gallery.toMediaContents
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.header.Bolt12OfferChip
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.header.IdentityClaimRow
@@ -173,7 +171,6 @@ import com.vitorpamplona.quartz.nipA3PaymentTargets.PaymentTargetsEvent
 import com.vitorpamplona.quartz.nipB0WebBookmarks.WebBookmarkEvent
 import com.vitorpamplona.quartz.nipB1Bolt12Zaps.offer.Bolt12OfferListEvent
 import com.vitorpamplona.quartz.nipB7Blossom.BlossomServersEvent
-import com.vitorpamplona.quartz.nipCCGeocaching.curation.GeocacheCurationListEvent
 import com.vitorpamplona.quartz.nipF4Podcasts.authored.AuthoredPodcastsEvent
 import com.vitorpamplona.quartz.nipF4Podcasts.favorites.FavoritePodcastsListEvent
 import com.vitorpamplona.quartz.nipF4Podcasts.metadata.PodcastMetadataEvent
@@ -1263,22 +1260,5 @@ fun RenderWebBookmark(
         }
         KindCardText(baseNote, event.description(), backgroundColor, accountViewModel, nav)
         KindCardChips(hashtags)
-    }
-}
-
-/** NIP-CC kind 37517: a geocache hunt, drawn as the same row the Hunts tab uses, with progress. */
-@Composable
-fun RenderGeocacheCurationList(
-    baseNote: Note,
-    accountViewModel: AccountViewModel,
-    nav: INav,
-) {
-    val event = baseNote.event as? GeocacheCurationListEvent ?: return
-
-    KindCard(
-        icon = MaterialSymbols.Hiking,
-        title = stringRes(Res.string.kc_list_geocache_hunt),
-    ) {
-        GeocacheHuntRow(baseNote, event, accountViewModel, nav)
     }
 }

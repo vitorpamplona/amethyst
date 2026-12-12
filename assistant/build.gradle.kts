@@ -52,6 +52,8 @@ kotlin {
                 api(project(":commons"))
                 // The agent protocol: tools, events, approvals, transcripts.
                 api(project(":agentCore"))
+                // The feed tool's "geocaches" screen feed (its filter and relay REQ maker).
+                implementation(project(":feature:geocaches"))
                 implementation(libs.quartz)
                 // The messages tools read the account's Marmot and cordn groups; `:commons` keeps
                 // both bindings as `implementation`.

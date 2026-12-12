@@ -95,8 +95,8 @@ import kotlin.math.tan
  * the same maps with osmdroid; the tile filters and the pin are Android's.
  */
 
-/** OpenStreetMap's standard tiles, the ones osmdroid's MAPNIK source draws on Android. */
-internal fun osmTileUrl(
+/** OpenStreetMap's standard tiles, the ones osmdroid's MAPNIK source draws on Android. Public for the geocaches map tab (`:feature:geocachesUI`). */
+fun osmTileUrl(
     zoom: Int,
     x: Int,
     y: Int,
