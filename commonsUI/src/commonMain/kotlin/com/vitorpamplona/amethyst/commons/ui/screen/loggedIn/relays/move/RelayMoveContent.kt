@@ -722,9 +722,7 @@ private fun BottomAction(
             Button(onClick = actions.onDone, modifier = modifier) { Text(stringRes(Res.string.relay_move_done)) }
         }
 
-        else -> {
-            Unit
-        }
+        MoveStep.PLAN, MoveStep.COPYING, MoveStep.VERIFYING -> {}
     }
 }
 
