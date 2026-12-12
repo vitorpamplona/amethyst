@@ -756,11 +756,9 @@
     <string name="new_community_description">विवरण</string>
     <string name="new_community_rules">नियम (विकल्पात्मक)</string>
     <string name="new_community_pick_cover">आवरण चित्र जोडें</string>
-    <string name="new_community_pick_cover_hint">चित्र चुनने के लिए दबाएँ। वह आपके श्रव्यदृश्याभिलेख सेवासंगणक तक आरोहित किया जाएगा।</string>
     <string name="new_community_moderators_hint">नियामक अनुमति दे सकते हैं पत्र प्रकाशन के लिए। आप सदैव नियामक हैं।</string>
     <string name="new_community_add_moderator">नियामक जोडें</string>
     <string name="new_community_add_moderator_placeholder">नाम npub अथवा निप॰पाँच</string>
-    <string name="new_community_owner">स्वत्वधारी</string>
     <string name="new_community_relays_hint">पुनःप्रसारक चुनें जो अनुरोध स्वीकृतियाँ अथवा समुदाय कर्ता के उपतथ्य रखेंगे।</string>
     <string name="new_community_relay_marker_none">कोई भी</string>
     <string name="new_community_relay_marker_author">रचयिता</string>
@@ -2884,8 +2882,6 @@
     <string name="select_users_to_follow">प्रयोक्ता चुनें अनुचरण करने के लिए</string>
     <string name="profile_to_import_from">प्रयोक्ता परिचय जिससे आयात करना है</string>
     <string name="name_search_npub1_alice_example_com">खोज, npub1…, alice@example.com</string>
-    <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">npub एनप्रोफैल निप॰पाँच षोडशांक तथा नामरूप्य (.bit) का अवलम्बन करता है</string>
-    <string name="tip">पारितोषिक</string>
     <plurals name="accounts_found">
         <item quantity="one">%1$d लेखा प्राप्त</item>
         <item quantity="other">%1$d लेखाएँ प्राप्त</item>
@@ -2901,7 +2897,6 @@
     <string name="skip_for_now">अभी के लिए छोडें</string>
     <string name="fetching_follow_list">अनुचरण सूची प्राप्त की जा रही है…</string>
     <string name="no_follows_found">कोई अनुचरित नहीं</string>
-    <string name="import_follows_tips">किसी मित्र अथवा समूह नेता का परिचय प्रविष्ट करें। उनके npub अथवा निप॰पाँच पता अथवा नामरूप्य नाम जैसे कि alice@example.com अथवा id/alice का उपयोग आप कर सकते हैं खण्डश्रृंखला सत्यापित परिचयसूचकों के लिए।</string>
     <string name="select_all">सभी चुनें</string>
     <string name="namecoin_test_connection">संयोजन परीक्षण</string>
     <string name="namecoin_testing">सेवासंगणकों का परीक्षण…</string>
@@ -4247,7 +4242,6 @@
     <string name="gallery_type_modern">आधुनिक</string>
     <string name="geohash_chat">स्थानीय चर्चा</string>
     <string name="geohash_exclusive">स्थल विशेष पत्र</string>
-    <string name="geohash_exclusive_explainer">स्थल के अनुचर ही देखेंगे। आपके सामान्य अनुचर नहीं देखेंगे।</string>
     <plurals name="git_repo_item_count">
         <item quantity="one">%1$d वस्तु</item>
         <item quantity="other">%1$d वस्तुएँ</item>
@@ -10476,4 +10470,8 @@
     <string name="front_page_hop_page">पृष्ठ</string>
     <string name="front_page_charged">शुल्क लगा</string>
     <string name="front_page_not_charged">शुल्क नहीं लगा</string>
+    <string name="geohash_audience_followers_and_place">फ़ॉलोअर + स्थान</string>
+    <string name="geohash_audience_place_only">केवल स्थान</string>
+    <string name="git_new_repository_hosting_goal">2+ सर्वर</string>
+    <string name="import_follows_examples">इनके साथ काम करता है</string>
 </resources>

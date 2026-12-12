@@ -328,11 +328,9 @@
     <string name="new_community_description">คำอธิบาย</string>
     <string name="new_community_rules">กฎ (ไม่บังคับ)</string>
     <string name="new_community_pick_cover">เพิ่มรูปภาพปก</string>
-    <string name="new_community_pick_cover_hint">แตะเพื่อเลือกรูปภาพ — ระบบจะอัปโหลดไปยังเซิร์ฟเวอร์มีเดียของคุณ</string>
     <string name="new_community_moderators_hint">ผู้ดูแลสามารถอนุมัติโพสต์ได้ คุณเป็นผู้ดูแลเสมอ</string>
     <string name="new_community_add_moderator">เพิ่มผู้ดูแล</string>
     <string name="new_community_add_moderator_placeholder">ชื่อ, npub หรือ NIP-05</string>
-    <string name="new_community_owner">เจ้าของ</string>
     <string name="new_community_relays_hint">เลือก relay ที่จะโฮสต์คำขอ การอนุมัติ หรือข้อมูลเมตาของผู้สร้างชุมชน</string>
     <string name="new_community_relay_marker_none">ทั้งหมด</string>
     <string name="new_community_relay_marker_author">ผู้เขียน</string>
@@ -1459,8 +1457,6 @@
     <string name="select_users_to_follow">เลือกผู้ใช้ที่จะติดตาม</string>
     <string name="profile_to_import_from">โปรไฟล์ที่จะนำเข้าจาก</string>
     <string name="name_search_npub1_alice_example_com">ค้นหา, npub1…, alice@example.com</string>
-    <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">รองรับ npub, nprofile, NIP-05, hex และ Namecoin (.bit)</string>
-    <string name="tip">ทิป</string>
     <plurals name="accounts_found">
         <item quantity="other">พบ %1$d บัญชี</item>
     </plurals>
@@ -1473,7 +1469,6 @@
     <string name="skip_for_now">ข้ามไปก่อน</string>
     <string name="fetching_follow_list">กำลังดึงรายการติดตาม…</string>
     <string name="no_follows_found">ไม่พบรายการติดตาม</string>
-    <string name="import_follows_tips">ป้อนโปรไฟล์ของเพื่อนหรือผู้นำชุมชน คุณสามารถใช้ npub, ที่อยู่ NIP-05 หรือชื่อ Namecoin เช่น alice@example.bit หรือ id/alice สำหรับการยืนยันตัวตนผ่าน blockchain</string>
     <string name="select_all">เลือกทั้งหมด</string>
     <string name="namecoin_test_connection">ทดสอบการเชื่อมต่อ</string>
     <string name="namecoin_testing">กำลังทดสอบเซิร์ฟเวอร์…</string>
@@ -2146,7 +2141,6 @@
     <string name="gallery_type_classic">คลาสสิก</string>
     <string name="gallery_type_modern">ทันสมัย</string>
     <string name="geohash_exclusive">โพสต์เฉพาะตำแหน่งที่ตั้ง</string>
-    <string name="geohash_exclusive_explainer">เฉพาะผู้ติดตามตำแหน่งนั้นเท่านั้นที่จะเห็น ผู้ติดตามทั่วไปของคุณจะไม่เห็น</string>
     <string name="goal_progress">ได้รับทุน %1$s จากเป้าหมาย %2$s sats</string>
     <string name="h">ชม.</string>
     <string name="hash_verification_failed">เนื้อหามีการเปลี่ยนแปลง ผู้เขียนอาจไม่เห็นหรืออนุมัติการเปลี่ยนแปลง</string>
@@ -3182,4 +3176,8 @@
     <string name="front_page_hop_page">หน้า</string>
     <string name="front_page_charged">ถูกเรียกเก็บเงิน</string>
     <string name="front_page_not_charged">ไม่ถูกเรียกเก็บเงิน</string>
+    <string name="geohash_audience_followers_and_place">ผู้ติดตาม + สถานที่</string>
+    <string name="geohash_audience_place_only">เฉพาะสถานที่</string>
+    <string name="git_new_repository_hosting_goal">เซิร์ฟเวอร์ 2+ แห่ง</string>
+    <string name="import_follows_examples">ใช้ได้กับ</string>
 </resources>

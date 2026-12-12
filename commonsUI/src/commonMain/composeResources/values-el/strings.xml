@@ -330,11 +330,9 @@
     <string name="new_community_description">Περιγραφή</string>
     <string name="new_community_rules">Κανόνες (προαιρετικά)</string>
     <string name="new_community_pick_cover">Προσθήκη εξώφυλλου</string>
-    <string name="new_community_pick_cover_hint">Πατήστε για να επιλέξετε φωτογραφία — θα ανεβεί στον διακομιστή πολυμέσων σας.</string>
     <string name="new_community_moderators_hint">Οι συντονιστές μπορούν να εγκρίνουν αναρτήσεις. Είστε πάντα συντονιστής.</string>
     <string name="new_community_add_moderator">Προσθήκη συντονιστή</string>
     <string name="new_community_add_moderator_placeholder">Όνομα, npub ή NIP-05</string>
-    <string name="new_community_owner">Ιδιοκτήτης</string>
     <string name="new_community_relays_hint">Επιλέξτε relays που θα φιλοξενούν αιτήματα, εγκρίσεις ή τα μεταδεδομένα του δημιουργού της κοινότητας.</string>
     <string name="new_community_relay_marker_none">Οποιοδήποτε</string>
     <string name="new_community_relay_marker_author">Δημιουργός</string>
@@ -1477,8 +1475,6 @@
     <string name="select_users_to_follow">Επιλογή Χρηστών για Ακολούθηση</string>
     <string name="profile_to_import_from">Προφίλ για εισαγωγή από</string>
     <string name="name_search_npub1_alice_example_com">αναζήτηση, npub1…, alice@example.com</string>
-    <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">Υποστηρίζει npub, nprofile, NIP-05, hex και Namecoin (.bit)</string>
-    <string name="tip">Συμβουλή</string>
     <plurals name="accounts_found">
         <item quantity="one">%1$d λογαριασμός βρέθηκε</item>
         <item quantity="other">%1$d λογαριασμοί βρέθηκαν</item>
@@ -1494,7 +1490,6 @@
     <string name="skip_for_now">Παράλειψη προς το παρόν</string>
     <string name="fetching_follow_list">Λήψη λίστας ακολούθων…</string>
     <string name="no_follows_found">Δεν βρέθηκαν ακόλουθοι</string>
-    <string name="import_follows_tips">«Εισάγετε το προφίλ ενός φίλου ή αρχηγού κοινότητας. Μπορείτε να χρησιμοποιήσετε το npub τους, τη διεύθυνση NIP-05 ή ένα όνομα Namecoin όπως alice@example.bit ή id/alice για ταυτότητες επαληθευμένες από blockchain.»</string>
     <string name="select_all">Επιλογή Όλων</string>
     <string name="namecoin_test_connection">Δοκιμή Σύνδεσης</string>
     <string name="namecoin_testing">Δοκιμή διακομιστών…</string>
@@ -2192,7 +2187,6 @@
     <string name="gallery_type_classic">Κλασική</string>
     <string name="gallery_type_modern">Σύγχρονη</string>
     <string name="geohash_exclusive">Ανάρτηση αποκλειστικά τοποθεσίας</string>
-    <string name="geohash_exclusive_explainer">Μόνο οι ακόλουθοι της τοποθεσίας θα τη δουν. Οι γενικοί ακόλουθοί σας δεν θα τη δουν.</string>
     <string name="goal_progress">%1$s χρηματοδοτήθηκαν από στόχο %2$s sats</string>
     <string name="h">ω</string>
     <string name="hash_verification_failed">Το περιεχόμενο έχει αλλάξει. Ο συντάκτης μπορεί να μην έχει δει ή εγκρίνει την αλλαγή</string>
@@ -3118,4 +3112,8 @@
     <string name="front_page_hop_page">Σελίδα</string>
     <string name="front_page_charged">Χρεώθηκε</string>
     <string name="front_page_not_charged">Δεν χρεώθηκε</string>
+    <string name="geohash_audience_followers_and_place">Ακόλουθοι + τόπος</string>
+    <string name="geohash_audience_place_only">Μόνο τόπος</string>
+    <string name="git_new_repository_hosting_goal">2+ διακομιστές</string>
+    <string name="import_follows_examples">Λειτουργεί με</string>
 </resources>

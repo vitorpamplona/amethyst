@@ -328,11 +328,9 @@
     <string name="new_community_description">描述</string>
     <string name="new_community_rules">規則（選填）</string>
     <string name="new_community_pick_cover">新增封面圖片</string>
-    <string name="new_community_pick_cover_hint">點擊以選擇照片——它將上傳至您的媒體伺服器。</string>
     <string name="new_community_moderators_hint">版主可以審核貼文。您永遠是版主。</string>
     <string name="new_community_add_moderator">新增版主</string>
     <string name="new_community_add_moderator_placeholder">名稱、npub 或 NIP-05</string>
-    <string name="new_community_owner">擁有者</string>
     <string name="new_community_relays_hint">選擇將託管請求、審核或社群作者元資料的 relay。</string>
     <string name="new_community_relay_marker_none">任意</string>
     <string name="new_community_relay_marker_author">作者</string>
@@ -1481,8 +1479,6 @@
     <string name="select_users_to_follow">選擇要追蹤的用戶</string>
     <string name="profile_to_import_from">要匯入的個人資料</string>
     <string name="name_search_npub1_alice_example_com">搜尋、npub1…、alice@example.com</string>
-    <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">支援 npub、nprofile、NIP-05、hex 及 Namecoin（.bit）</string>
-    <string name="tip">小費</string>
     <plurals name="accounts_found">
         <item quantity="other">找到 %1$d 個帳號</item>
     </plurals>
@@ -1495,7 +1491,6 @@
     <string name="skip_for_now">暫時跳過</string>
     <string name="fetching_follow_list">正在取得追蹤清單…</string>
     <string name="no_follows_found">未找到任何追蹤對象</string>
-    <string name="import_follows_tips">「輸入朋友或社群領袖的個人資料。您可以使用他們的 npub、NIP-05 地址，或 Namecoin 名稱，例如 alice@example.bit 或 id/alice 用於區塊鏈驗證身份。」</string>
     <string name="select_all">全選</string>
     <string name="namecoin_test_connection">測試連線</string>
     <string name="namecoin_testing">正在測試伺服器…</string>
@@ -2182,7 +2177,6 @@
     <string name="gallery_type_classic">經典</string>
     <string name="gallery_type_modern">現代</string>
     <string name="geohash_exclusive">僅限特定位置的貼文</string>
-    <string name="geohash_exclusive_explainer">只有關注該地點的人才會看到此內容。您的一般追蹤者不會看到。</string>
     <string name="goal_progress">%2$s sats 目標中已籌得 %1$s</string>
     <string name="h">小時</string>
     <string name="hash_verification_failed">此內容已更改。作者可能沒有看到或批准更改</string>
@@ -3109,4 +3103,8 @@
     <string name="front_page_hop_page">頁面</string>
     <string name="front_page_charged">已扣款</string>
     <string name="front_page_not_charged">未扣款</string>
+    <string name="geohash_audience_followers_and_place">追蹤者 + 地點</string>
+    <string name="geohash_audience_place_only">僅限地點</string>
+    <string name="git_new_repository_hosting_goal">2 個以上伺服器</string>
+    <string name="import_follows_examples">支援</string>
 </resources>

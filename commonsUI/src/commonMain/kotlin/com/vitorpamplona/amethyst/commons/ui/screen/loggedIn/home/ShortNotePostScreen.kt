@@ -47,7 +47,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -79,8 +78,6 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.audience_send_privately
 import com.vitorpamplona.amethyst.commons.resources.disable_poll
 import com.vitorpamplona.amethyst.commons.resources.disable_private_note
-import com.vitorpamplona.amethyst.commons.resources.geohash_exclusive
-import com.vitorpamplona.amethyst.commons.resources.geohash_exclusive_explainer
 import com.vitorpamplona.amethyst.commons.resources.lightning_create_and_add_invoice
 import com.vitorpamplona.amethyst.commons.resources.lightning_invoice
 import com.vitorpamplona.amethyst.commons.resources.marmot_poll_question
@@ -129,6 +126,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.creators.expiration.Expiration
 import com.vitorpamplona.amethyst.commons.ui.note.creators.invoice.AddLnInvoiceButton
 import com.vitorpamplona.amethyst.commons.ui.note.creators.invoice.InvoiceRequest
 import com.vitorpamplona.amethyst.commons.ui.note.creators.location.AddGeoHashButton
+import com.vitorpamplona.amethyst.commons.ui.note.creators.location.GeoAudienceChooser
 import com.vitorpamplona.amethyst.commons.ui.note.creators.location.GeoHashPostSection
 import com.vitorpamplona.amethyst.commons.ui.note.creators.messagefield.MessageField
 import com.vitorpamplona.amethyst.commons.ui.note.creators.notify.AudienceFlap
@@ -158,7 +156,6 @@ import com.vitorpamplona.amethyst.commons.ui.note.platform.MAX_VOICE_RECORD_SECO
 import com.vitorpamplona.amethyst.commons.ui.note.types.ReplyRenderType
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.home.ObserveInboxRelayListAndDisplayIfNotFound
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.home.ShortNotePostViewModel
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsRow
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.text.onUiThread
 import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
@@ -562,12 +559,11 @@ private fun NewPostScreenBody(
 
                 if (postViewModel.wantsToAddGeoHash) {
                     GeoHashPostSection(postViewModel) {
-                        SettingsRow(
-                            Res.string.geohash_exclusive,
-                            Res.string.geohash_exclusive_explainer,
-                        ) {
-                            Switch(postViewModel.wantsExclusiveGeoPost, onCheckedChange = { postViewModel.wantsExclusiveGeoPost = it })
-                        }
+                        GeoAudienceChooser(
+                            exclusive = postViewModel.wantsExclusiveGeoPost,
+                            onExclusiveChange = { postViewModel.wantsExclusiveGeoPost = it },
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
                     }
                 }
 

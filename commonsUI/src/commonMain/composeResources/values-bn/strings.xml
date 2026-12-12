@@ -330,11 +330,9 @@
     <string name="new_community_description">বিবরণ</string>
     <string name="new_community_rules">নিয়ম (ঐচ্ছিক)</string>
     <string name="new_community_pick_cover">একটি কভার ছবি যোগ করুন</string>
-    <string name="new_community_pick_cover_hint">একটি ছবি বাছাই করতে ট্যাপ করুন — এটি আপনার মিডিয়া সার্ভারে আপলোড হবে।</string>
     <string name="new_community_moderators_hint">মডারেটররা পোস্ট অনুমোদন করতে পারে। আপনি সর্বদা একজন মডারেটর।</string>
     <string name="new_community_add_moderator">একজন মডারেটর যোগ করুন</string>
     <string name="new_community_add_moderator_placeholder">নাম, npub, বা NIP-05</string>
-    <string name="new_community_owner">মালিক</string>
     <string name="new_community_relays_hint">এমন relay-গুলি বাছুন যা অনুরোধ, অনুমোদন বা কমিউনিটি লেখকের মেটাডেটা হোস্ট করবে।</string>
     <string name="new_community_relay_marker_none">যেকোনো</string>
     <string name="new_community_relay_marker_author">লেখক</string>
@@ -1490,8 +1488,6 @@
     <string name="select_users_to_follow">অনুসরণ করার জন্য ব্যবহারকারী নির্বাচন করুন</string>
     <string name="profile_to_import_from">আমদানির জন্য প্রোফাইল</string>
     <string name="name_search_npub1_alice_example_com">অনুসন্ধান, npub1…, alice@example.com</string>
-    <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">npub, nprofile, NIP-05, hex, এবং Namecoin (.bit) সমর্থন করে</string>
-    <string name="tip">টিপ</string>
     <plurals name="accounts_found">
         <item quantity="one">%1$d অ্যাকাউন্ট পাওয়া গেছে</item>
         <item quantity="other">%1$d অ্যাকাউন্ট পাওয়া গেছে</item>
@@ -1507,7 +1503,6 @@
     <string name="skip_for_now">এখনের জন্য এড়িয়ে যান</string>
     <string name="fetching_follow_list">ফলো তালিকা আনা হচ্ছে…</string>
     <string name="no_follows_found">কোনো ফলো পাওয়া যায়নি</string>
-    <string name="import_follows_tips">কোনো বন্ধু বা কমিউনিটি নেতার প্রোফাইল লিখুন। আপনি তাদের npub, NIP-05 ঠিকানা, বা ব্লকচেইন-যাচাইকৃত পরিচয়ের জন্য alice@example.bit বা id/alice এর মতো Namecoin নাম ব্যবহার করতে পারেন।</string>
     <string name="select_all">সব নির্বাচন করুন</string>
     <string name="namecoin_test_connection">সংযোগ পরীক্ষা করুন</string>
     <string name="namecoin_testing">সার্ভার পরীক্ষা করা হচ্ছে…</string>
@@ -2216,7 +2211,6 @@
     <string name="gallery_type_classic">ক্লাসিক</string>
     <string name="gallery_type_modern">আধুনিক</string>
     <string name="geohash_exclusive">লোকেশন-এক্সক্লুসিভ পোস্ট</string>
-    <string name="geohash_exclusive_explainer">শুধুমাত্র লোকেশনের ফলোয়াররা এটি দেখতে পাবেন। আপনার সাধারণ ফলোয়াররা এটি দেখতে পাবেন না।</string>
     <string name="goal_progress">%2$s sats লক্ষ্যমাত্রার মধ্যে %1$s সংগ্রহ হয়েছে</string>
     <string name="h">h</string>
     <string name="hash_verification_failed">এই আধেয়র বিষয়বস্তু পরিবর্তিত হয়েছে। লেখক হয়তো পরিবর্তনটি দেখেন নি বা অনুমোদন করেন নি</string>
@@ -3175,4 +3169,8 @@
     <string name="front_page_hop_page">পৃষ্ঠা</string>
     <string name="front_page_charged">চার্জ হয়েছে</string>
     <string name="front_page_not_charged">চার্জ হয়নি</string>
+    <string name="geohash_audience_followers_and_place">অনুসারী + স্থান</string>
+    <string name="geohash_audience_place_only">শুধু স্থান</string>
+    <string name="git_new_repository_hosting_goal">২+ সার্ভার</string>
+    <string name="import_follows_examples">যেগুলো চলে</string>
 </resources>

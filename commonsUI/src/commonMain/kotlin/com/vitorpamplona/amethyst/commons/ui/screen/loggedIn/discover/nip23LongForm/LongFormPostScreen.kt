@@ -52,7 +52,6 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -88,8 +87,6 @@ import com.vitorpamplona.amethyst.commons.resources.add_header_image
 import com.vitorpamplona.amethyst.commons.resources.article_description_placeholder
 import com.vitorpamplona.amethyst.commons.resources.article_summary
 import com.vitorpamplona.amethyst.commons.resources.edit_article
-import com.vitorpamplona.amethyst.commons.resources.geohash_exclusive
-import com.vitorpamplona.amethyst.commons.resources.geohash_exclusive_explainer
 import com.vitorpamplona.amethyst.commons.resources.lightning_create_and_add_invoice
 import com.vitorpamplona.amethyst.commons.resources.lightning_invoice
 import com.vitorpamplona.amethyst.commons.resources.long_form_post_add_tag
@@ -122,6 +119,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.creators.contentWarning.Conten
 import com.vitorpamplona.amethyst.commons.ui.note.creators.emojiSuggestions.WatchAndLoadMyEmojiList
 import com.vitorpamplona.amethyst.commons.ui.note.creators.expiration.ExpirationDatePicker
 import com.vitorpamplona.amethyst.commons.ui.note.creators.invoice.InvoiceRequest
+import com.vitorpamplona.amethyst.commons.ui.note.creators.location.GeoAudienceChooser
 import com.vitorpamplona.amethyst.commons.ui.note.creators.location.GeoHashPostSection
 import com.vitorpamplona.amethyst.commons.ui.note.creators.messagefield.RefocusOn
 import com.vitorpamplona.amethyst.commons.ui.note.creators.messagefield.rememberMediaMarkerField
@@ -140,7 +138,6 @@ import com.vitorpamplona.amethyst.commons.ui.note.creators.zapraiser.ZapRaiserRe
 import com.vitorpamplona.amethyst.commons.ui.note.creators.zapsplits.ForwardZapTo
 import com.vitorpamplona.amethyst.commons.ui.richtext.LocalRichTextPlatform
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.home.ObserveInboxRelayListAndDisplayIfNotFound
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsRow
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.text.MentionPreservingInputTransformation
 import com.vitorpamplona.amethyst.commons.ui.text.onUiThread
@@ -495,12 +492,11 @@ private fun MarkdownPostScreenBody(
                         modifier = Modifier.padding(vertical = Size10dp, horizontal = Size10dp),
                     ) {
                         GeoHashPostSection(postViewModel) {
-                            SettingsRow(
-                                Res.string.geohash_exclusive,
-                                Res.string.geohash_exclusive_explainer,
-                            ) {
-                                Switch(postViewModel.wantsExclusiveGeoPost, onCheckedChange = { postViewModel.wantsExclusiveGeoPost = it })
-                            }
+                            GeoAudienceChooser(
+                                exclusive = postViewModel.wantsExclusiveGeoPost,
+                                onExclusiveChange = { postViewModel.wantsExclusiveGeoPost = it },
+                                modifier = Modifier.padding(top = 8.dp),
+                            )
                         }
                     }
                 }

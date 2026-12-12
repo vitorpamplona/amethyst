@@ -57,6 +57,8 @@ import com.vitorpamplona.amethyst.commons.resources.follow_pack_banner_title
 import com.vitorpamplona.amethyst.commons.resources.follow_pack_confirm_button
 import com.vitorpamplona.amethyst.commons.resources.follow_pack_confirm_text
 import com.vitorpamplona.amethyst.commons.resources.follow_pack_confirm_title
+import com.vitorpamplona.amethyst.commons.ui.components.visual.AvatarStack
+import com.vitorpamplona.amethyst.commons.ui.note.BaseUserPicture
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -80,6 +82,8 @@ fun FollowPackFollowAllBanner(
     var signing by remember { mutableStateOf(false) }
 
     FollowPackBannerCard(
+        membersToFollow = membersToFollow,
+        accountViewModel = accountViewModel,
         followed = memberCount - membersToFollow.size,
         total = memberCount,
         enabled = !signing,
@@ -133,6 +137,8 @@ fun rememberPackMembersToFollow(
 
 @Composable
 private fun FollowPackBannerCard(
+    membersToFollow: List<HexKey>,
+    accountViewModel: AccountViewModel,
     followed: Int,
     total: Int,
     enabled: Boolean,
@@ -154,11 +160,26 @@ private fun FollowPackBannerCard(
                     text = stringRes(Res.string.follow_pack_banner_title),
                     style = MaterialTheme.typography.titleMedium,
                 )
-                Text(
-                    text = pluralStringRes(Res.plurals.follow_pack_banner_progress, total, followed, total),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Row(
+                    modifier = Modifier.padding(top = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AvatarStack(
+                        items = membersToFollow,
+                        total = membersToFollow.size,
+                        size = 28.dp,
+                        max = 6,
+                        ring = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    ) { hex ->
+                        BaseUserPicture(baseUserHex = hex, size = 28.dp, accountViewModel = accountViewModel)
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = pluralStringRes(Res.plurals.follow_pack_banner_progress, total, followed, total),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 Spacer(modifier = Modifier.padding(top = 8.dp))
                 Button(
                     onClick = onFollow,

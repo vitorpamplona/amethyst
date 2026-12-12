@@ -341,11 +341,9 @@
     <string name="new_community_description">الوصف</string>
     <string name="new_community_rules">القواعد (اختياري)</string>
     <string name="new_community_pick_cover">إضافة صورة غلاف</string>
-    <string name="new_community_pick_cover_hint">اضغط لاختيار صورة — سيتم رفعها إلى خادم الوسائط الخاص بك.</string>
     <string name="new_community_moderators_hint">يمكن للمشرفين الموافقة على المنشورات. أنت دائماً مشرف.</string>
     <string name="new_community_add_moderator">إضافة مشرف</string>
     <string name="new_community_add_moderator_placeholder">الاسم أو npub أو NIP-05</string>
-    <string name="new_community_owner">المالك</string>
     <string name="new_community_relays_hint">اختر relays التي ستستضيف الطلبات أو الموافقات أو بيانات تعريف مؤلف المجتمع.</string>
     <string name="new_community_relay_marker_none">أي</string>
     <string name="new_community_relay_marker_author">المؤلف</string>
@@ -1560,8 +1558,6 @@
     <string name="select_users_to_follow">اختر المستخدمين للمتابعة</string>
     <string name="profile_to_import_from">الملف الشخصي للاستيراد منه</string>
     <string name="name_search_npub1_alice_example_com">بحث، npub1…، alice@example.com</string>
-    <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">يدعم npub وnprofile وNIP-05 والنظام الست عشري وNamecoin ‏(.bit)</string>
-    <string name="tip">نصيحة</string>
     <plurals name="accounts_found">
         <item quantity="zero">تم العثور على %1$d حساب</item>
         <item quantity="one">تم العثور على %1$d حساب</item>
@@ -1589,7 +1585,6 @@
     <string name="skip_for_now">تخطي في الوقت الحالي</string>
     <string name="fetching_follow_list">جارٍ جلب قائمة المتابَعين…</string>
     <string name="no_follows_found">لم يُعثر على متابَعين</string>
-    <string name="import_follows_tips">أدخل الملف الشخصي لصديق أو قائد مجتمع. يمكنك استخدام npub الخاص به أو عنوان NIP-05 أو اسم Namecoin مثل alice@example.bit أو id/alice للهويات الموثقة على البلوكشين.</string>
     <string name="select_all">تحديد الكل</string>
     <string name="namecoin_test_connection">اختبار الاتصال</string>
     <string name="namecoin_testing">جارٍ اختبار الخوادم…</string>
@@ -2380,7 +2375,6 @@
     <string name="gallery_type_classic">كلاسيكي</string>
     <string name="gallery_type_modern">حديث</string>
     <string name="geohash_exclusive">منشور حصري للموقع</string>
-    <string name="geohash_exclusive_explainer">سيراه فقط متابعو الموقع. لن يراه متابعوك العامون.</string>
     <string name="goal_progress">%1$s ممولة من هدف %2$s sat</string>
     <string name="h">س</string>
     <string name="hash_verification_failed">لقد تغير هذا المحتوى. ربما لم يشاهد مؤلفه التغيير أو يوافق عليه بعد.</string>
@@ -3437,4 +3431,8 @@
     <string name="front_page_hop_page">الصفحة</string>
     <string name="front_page_charged">تم الخصم</string>
     <string name="front_page_not_charged">لم يتم الخصم</string>
+    <string name="geohash_audience_followers_and_place">المتابعون + المكان</string>
+    <string name="geohash_audience_place_only">المكان فقط</string>
+    <string name="git_new_repository_hosting_goal">خادمان أو أكثر</string>
+    <string name="import_follows_examples">يعمل مع</string>
 </resources>

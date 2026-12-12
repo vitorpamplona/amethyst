@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.newUser
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -65,14 +66,14 @@ import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.relayClient.searchCommand.UserSearchDataSourceSubscription
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.import_follow_list
-import com.vitorpamplona.amethyst.commons.resources.import_follows_tips
+import com.vitorpamplona.amethyst.commons.resources.import_follows_examples
 import com.vitorpamplona.amethyst.commons.resources.name_search_npub1_alice_example_com
 import com.vitorpamplona.amethyst.commons.resources.profile_to_import_from
 import com.vitorpamplona.amethyst.commons.resources.skip_for_now
 import com.vitorpamplona.amethyst.commons.resources.start_with_a_great_feed_by_following_the_same_people_as_someone_you_trust
-import com.vitorpamplona.amethyst.commons.resources.supports_npub_nip_05_hex_and_namecoin_bit_d_id
-import com.vitorpamplona.amethyst.commons.resources.tip
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarExtensibleWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.UserLine
@@ -176,7 +177,6 @@ private fun InputSelectUserBody(
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(12.dp),
-            supportingText = { Text(stringRes(Res.string.supports_npub_nip_05_hex_and_namecoin_bit_d_id)) },
         )
 
         Spacer(Modifier.height(8.dp))
@@ -278,17 +278,21 @@ fun CustomWatchResponses(
             modifier = modifier.padding(24.dp),
         ) {
             Text(
-                stringRes(Res.string.tip),
+                stringRes(Res.string.import_follows_examples),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Spacer(Modifier.height(5.dp))
-            Text(
-                stringRes(Res.string.import_follows_tips),
-                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Spacer(Modifier.height(10.dp))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                TonedPill(symbol = MaterialSymbols.Key, label = "npub1\u2026", tone = VisualTone.NEUTRAL)
+                TonedPill(symbol = MaterialSymbols.AlternateEmail, label = "alice@example.com", tone = VisualTone.NEUTRAL)
+                TonedPill(symbol = MaterialSymbols.Verified, label = "alice@example.bit", tone = VisualTone.NEUTRAL)
+                TonedPill(symbol = MaterialSymbols.Verified, label = "id/alice", tone = VisualTone.NEUTRAL)
+            }
         }
     }
 }

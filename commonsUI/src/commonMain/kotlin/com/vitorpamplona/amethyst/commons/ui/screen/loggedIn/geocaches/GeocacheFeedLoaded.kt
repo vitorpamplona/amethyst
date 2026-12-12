@@ -26,7 +26,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -44,11 +43,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.feeds.FeedContentState
 import com.vitorpamplona.amethyst.commons.feeds.FeedState
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
@@ -62,6 +61,7 @@ import com.vitorpamplona.amethyst.commons.resources.geocache_sorted_by_recent
 import com.vitorpamplona.amethyst.commons.resources.geocache_use_my_location
 import com.vitorpamplona.amethyst.commons.service.georelay.GeoRelayDirectory
 import com.vitorpamplona.amethyst.commons.ui.components.CrossfadeIfEnabled
+import com.vitorpamplona.amethyst.commons.ui.components.EmptyState
 import com.vitorpamplona.amethyst.commons.ui.feeds.FeedError
 import com.vitorpamplona.amethyst.commons.ui.feeds.LoadingFeed
 import com.vitorpamplona.amethyst.commons.ui.feeds.rememberFeedItemAnimations
@@ -254,20 +254,13 @@ private fun DistanceSortHeader(
 
 @Composable
 private fun GeocacheEmpty(kind: GeocacheListKind) {
-    val message =
+    val (message, symbol) =
         when (kind) {
-            GeocacheListKind.NEARBY -> stringRes(Res.string.geocache_empty_nearby)
-            GeocacheListKind.HUNTS -> stringRes(Res.string.geocache_empty_hunts)
-            GeocacheListKind.FINDS -> stringRes(Res.string.geocache_empty_finds)
-            GeocacheListKind.MINE -> stringRes(Res.string.geocache_empty_mine)
+            GeocacheListKind.NEARBY -> Res.string.geocache_empty_nearby to MaterialSymbols.Explore
+            GeocacheListKind.HUNTS -> Res.string.geocache_empty_hunts to MaterialSymbols.TravelExplore
+            GeocacheListKind.FINDS -> Res.string.geocache_empty_finds to MaterialSymbols.CheckCircle
+            GeocacheListKind.MINE -> Res.string.geocache_empty_mine to MaterialSymbols.Inventory2
         }
 
-    Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-    }
+    EmptyState(title = stringRes(message), symbol = symbol)
 }

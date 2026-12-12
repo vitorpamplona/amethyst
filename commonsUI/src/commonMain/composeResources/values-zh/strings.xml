@@ -417,11 +417,9 @@
     <string name="new_community_description">描述</string>
     <string name="new_community_rules">规则 (可选)</string>
     <string name="new_community_pick_cover">添加封面图像</string>
-    <string name="new_community_pick_cover_hint">轻触选取一张照片 — 它将上传到您的媒体服务器。</string>
     <string name="new_community_moderators_hint">协管可以批准帖子。您始终是协管。</string>
     <string name="new_community_add_moderator">添加协管</string>
     <string name="new_community_add_moderator_placeholder">姓名, npub, 或 NIP-05</string>
-    <string name="new_community_owner">所有者</string>
     <string name="new_community_relays_hint">选择托管请求、批准或社区作者元数据的中继。</string>
     <string name="new_community_relay_marker_none">任何</string>
     <string name="new_community_relay_marker_author">作者</string>
@@ -1957,8 +1955,6 @@
     <string name="select_users_to_follow">选择要关注的用户</string>
     <string name="profile_to_import_from">要导入的配置文件</string>
     <string name="name_search_npub1_alice_example_com">搜索, npub1…, alice@example.com</string>
-    <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">支持npub, nprofile, NIP-05, hex, and namecoin (.bit, d, id/)</string>
-    <string name="tip">提示</string>
     <plurals name="accounts_found">
         <item quantity="other">找到 %1$d 个账户</item>
     </plurals>
@@ -1971,7 +1967,6 @@
     <string name="skip_for_now">暂时跳过</string>
     <string name="fetching_follow_list">正在获取关注列表…</string>
     <string name="no_follows_found">未找到关注项</string>
-    <string name="import_follows_tips">输入好友或社区领袖的配置文件。您可以使用他们的 npub、NIP-05地址或Namecoin 名称，例如alice@example.bit 或区块链验证的地址 id/alice。</string>
     <string name="select_all">全选</string>
     <string name="namecoin_test_connection">测试连接</string>
     <string name="namecoin_testing">正在测试服务器…</string>
@@ -2786,7 +2781,6 @@
     <string name="gallery_type_modern">现代</string>
     <string name="geohash_chat">位置聊天</string>
     <string name="geohash_exclusive">位置限定帖子</string>
-    <string name="geohash_exclusive_explainer">只有处于同一地理位置的关注者才能看到贴帖子。一般关注者无法看到。</string>
     <plurals name="git_repo_item_count">
         <item quantity="other">%1$d 个项目</item>
     </plurals>
@@ -10115,4 +10109,8 @@
     <string name="front_page_hop_page">页面</string>
     <string name="front_page_charged">已扣费</string>
     <string name="front_page_not_charged">未扣费</string>
+    <string name="geohash_audience_followers_and_place">关注者 + 地点</string>
+    <string name="geohash_audience_place_only">仅地点</string>
+    <string name="git_new_repository_hosting_goal">2 个以上服务器</string>
+    <string name="import_follows_examples">支持</string>
 </resources>

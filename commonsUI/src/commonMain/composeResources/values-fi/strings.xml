@@ -327,11 +327,9 @@
     <string name="new_community_description">Kuvaus</string>
     <string name="new_community_rules">Säännöt (valinnainen)</string>
     <string name="new_community_pick_cover">Lisää kansikuva</string>
-    <string name="new_community_pick_cover_hint">Napauta valitaksesi valokuva — se ladataan mediapalvelimellesi.</string>
     <string name="new_community_moderators_hint">Moderaattorit voivat hyväksyä julkaisuja. Olet aina moderaattori.</string>
     <string name="new_community_add_moderator">Lisää moderaattori</string>
     <string name="new_community_add_moderator_placeholder">Nimi, npub tai NIP-05</string>
-    <string name="new_community_owner">Omistaja</string>
     <string name="new_community_relays_hint">Valitse relayt, jotka isännöivät pyyntöjä, hyväksyntöjä tai yhteisön omistajan metatietoja.</string>
     <string name="new_community_relay_marker_none">Mikä tahansa</string>
     <string name="new_community_relay_marker_author">Tekijä</string>
@@ -1492,8 +1490,6 @@
     <string name="select_users_to_follow">Valitse seurattavat käyttäjät</string>
     <string name="profile_to_import_from">Profiili, josta tuodaan</string>
     <string name="name_search_npub1_alice_example_com">haku, npub1…, alice@example.com</string>
-    <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">Tukee npub-, nprofile-, NIP-05-, hex- ja Namecoin (.bit) -muotoja</string>
-    <string name="tip">Vinkki</string>
     <plurals name="accounts_found">
         <item quantity="one">%1$d tili löydetty</item>
         <item quantity="other">%1$d tiliä löydetty</item>
@@ -1509,7 +1505,6 @@
     <string name="skip_for_now">Ohita toistaiseksi</string>
     <string name="fetching_follow_list">Haetaan seurauslistaa…</string>
     <string name="no_follows_found">Seurattavia ei löydy</string>
-    <string name="import_follows_tips">Syötä ystäväsi tai yhteisön johtajan profiili. Voit käyttää heidän npub-tunnustaan, NIP-05-osoitettaan tai Namecoin-nimeä, kuten alice@example.bit tai id/alice lohkoketjuvarmennetuille henkilöllisyyksille.</string>
     <string name="select_all">Valitse kaikki</string>
     <string name="namecoin_test_connection">Testaa yhteys</string>
     <string name="namecoin_testing">Testataan palvelimia…</string>
@@ -2207,7 +2202,6 @@
     <string name="gallery_type_classic">Klassinen</string>
     <string name="gallery_type_modern">Moderni</string>
     <string name="geohash_exclusive">Sijaintiin rajattu julkaisu</string>
-    <string name="geohash_exclusive_explainer">Vain sijainnin seuraajat näkevät sen. Yleiset seuraajasi eivät näe sitä.</string>
     <string name="goal_progress">%1$s rahoitettu tavoitteesta %2$s sat</string>
     <string name="h">t</string>
     <string name="hash_verification_failed">Tämä sisältö on muuttunut. Kirjoittaja ei ehkä ole nähnyt tai hyväksynyt muutosta</string>
@@ -3157,4 +3151,8 @@
     <string name="front_page_hop_page">Sivu</string>
     <string name="front_page_charged">Veloitettu</string>
     <string name="front_page_not_charged">Ei veloitettu</string>
+    <string name="geohash_audience_followers_and_place">Seuraajat + paikka</string>
+    <string name="geohash_audience_place_only">Vain paikka</string>
+    <string name="git_new_repository_hosting_goal">2+ palvelinta</string>
+    <string name="import_follows_examples">Toimii näillä</string>
 </resources>

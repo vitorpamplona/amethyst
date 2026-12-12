@@ -783,11 +783,9 @@
     <string name="new_community_description">Description</string>
     <string name="new_community_rules">Rules (optional)</string>
     <string name="new_community_pick_cover">Add a cover image</string>
-    <string name="new_community_pick_cover_hint">Choose a photo. It will be uploaded to your media server.</string>
     <string name="new_community_moderators_hint">Moderators can approve posts. You are always a moderator.</string>
     <string name="new_community_add_moderator">Add a moderator</string>
     <string name="new_community_add_moderator_placeholder">Name, npub, or NIP-05</string>
-    <string name="new_community_owner">Owner</string>
     <string name="new_community_relays_hint">Pick relays that will host requests, approvals, or the community author's metadata.</string>
     <string name="new_community_relay_marker_none">Any</string>
     <string name="new_community_relay_marker_author">Author</string>
@@ -3286,8 +3284,6 @@
     <string name="select_users_to_follow">Select Users to Follow</string>
     <string name="profile_to_import_from">Profile to import from</string>
     <string name="name_search_npub1_alice_example_com">search, npub1…, alice@example.com</string>
-    <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">Supports npub, nprofile, NIP-05, hex, and Namecoin (.bit)</string>
-    <string name="tip">Tip</string>
     <plurals name="accounts_found">
         <item quantity="one">%1$d account found</item>
         <item quantity="other">%1$d accounts found</item>
@@ -3303,7 +3299,6 @@
     <string name="skip_for_now">Skip for now</string>
     <string name="fetching_follow_list">Fetching follow list…</string>
     <string name="no_follows_found">No follows found</string>
-    <string name="import_follows_tips">Enter the profile of a friend or community leader. You can use their npub, NIP-05 address, or a Namecoin name like alice@example.bit or id/alice for blockchain-verified identities.</string>
     <string name="select_all">Select All</string>
     <string name="namecoin_test_connection">Test Connection</string>
     <string name="namecoin_testing">Testing servers…</string>
@@ -4764,7 +4759,6 @@
     <string name="gallery_type_modern">Modern</string>
     <string name="geohash_chat">Location chat</string>
     <string name="geohash_exclusive">Location-exclusive Post</string>
-    <string name="geohash_exclusive_explainer">Only followers of the location will see it. Your general followers won't see it.</string>
     <plurals name="git_repo_item_count">
         <item quantity="one">%1$d item</item>
         <item quantity="other">%1$d items</item>
@@ -11700,4 +11694,8 @@
     <string name="front_page_hop_page">Page</string>
     <string name="front_page_charged">Charged</string>
     <string name="front_page_not_charged">Not charged</string>
+    <string name="geohash_audience_followers_and_place">Followers + place</string>
+    <string name="geohash_audience_place_only">Place only</string>
+    <string name="git_new_repository_hosting_goal">2+ servers</string>
+    <string name="import_follows_examples">Works with</string>
 </resources>

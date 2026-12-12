@@ -81,6 +81,7 @@ import com.vitorpamplona.amethyst.commons.resources.git_new_repository_descripti
 import com.vitorpamplona.amethyst.commons.resources.git_new_repository_euc
 import com.vitorpamplona.amethyst.commons.resources.git_new_repository_euc_help
 import com.vitorpamplona.amethyst.commons.resources.git_new_repository_euc_invalid
+import com.vitorpamplona.amethyst.commons.resources.git_new_repository_hosting_goal
 import com.vitorpamplona.amethyst.commons.resources.git_new_repository_hosting_help
 import com.vitorpamplona.amethyst.commons.resources.git_new_repository_identifier
 import com.vitorpamplona.amethyst.commons.resources.git_new_repository_identifier_help
@@ -109,6 +110,8 @@ import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
 import com.vitorpamplona.amethyst.commons.ui.components.formFieldColors
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.components.visual.CountMeter
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ExplainButton
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.CreatingTopBar
@@ -182,7 +185,7 @@ fun NewGitRepositoryScreen(
                     AboutFields(model, shortNpub)
                 }
 
-                FormSection(Res.string.git_new_repository_section_hosting, Res.string.git_new_repository_hosting_help) {
+                FormSection(Res.string.git_new_repository_section_hosting) {
                     HostingFields(model)
                 }
 
@@ -366,6 +369,26 @@ private fun AboutFields(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HostingFields(model: NewGitRepositoryViewModel) {
+    val picked = model.selectedGraspServers.size
+    val goal = stringRes(Res.string.git_new_repository_hosting_goal)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        CountMeter(
+            count = picked,
+            min = MIN_GRASP_SERVERS,
+            max = maxOf(MIN_GRASP_SERVERS, model.graspServers.size),
+            contentDescription = "$picked · $goal",
+        )
+        Text(
+            text = goal,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.grayText,
+        )
+        ExplainButton(
+            title = stringRes(Res.string.git_new_repository_section_hosting),
+            text = stringRes(Res.string.git_new_repository_hosting_help),
+        )
+    }
+
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         model.graspServers.forEach { choice ->
             FilterChip(
@@ -527,3 +550,6 @@ private fun AdvancedSection(model: NewGitRepositoryViewModel) {
 
 @Composable
 private fun monoBody(): TextStyle = MaterialTheme.typography.bodyLarge.merge(Mono)
+
+/** Servers to pick so the repository stays up if one goes away. */
+private const val MIN_GRASP_SERVERS = 2

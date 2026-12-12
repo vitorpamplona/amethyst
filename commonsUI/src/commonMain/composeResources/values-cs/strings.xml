@@ -775,11 +775,9 @@
     <string name="new_community_description">Popis</string>
     <string name="new_community_rules">Pravidla (volitelné)</string>
     <string name="new_community_pick_cover">Přidat titulní obrázek</string>
-    <string name="new_community_pick_cover_hint">Klepnutím vyberte fotografii — nahraje se na váš server médií.</string>
     <string name="new_community_moderators_hint">Moderátoři mohou schvalovat příspěvky. Vy jste vždy moderátor.</string>
     <string name="new_community_add_moderator">Přidat moderátora</string>
     <string name="new_community_add_moderator_placeholder">Jméno, npub nebo NIP-05</string>
-    <string name="new_community_owner">Vlastník</string>
     <string name="new_community_relays_hint">Vyberte relaye, které budou hostit žádosti, schválení nebo metadata autora komunity.</string>
     <string name="new_community_relay_marker_none">Jakýkoliv</string>
     <string name="new_community_relay_marker_author">Autor</string>
@@ -2955,8 +2953,6 @@
     <string name="select_users_to_follow">Vybrat uživatele ke sledování</string>
     <string name="profile_to_import_from">Profil, ze kterého importovat</string>
     <string name="name_search_npub1_alice_example_com">hledání jména, npub1…, alice@example.com</string>
-    <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">Podporuje npub, NIP-05, hex a Namecoin (.bit / d/ / id/)</string>
-    <string name="tip">Tip</string>
     <plurals name="accounts_found">
         <item quantity="one">Nalezen %1$d účet</item>
         <item quantity="few">Nalezeny %1$d účty</item>
@@ -2978,7 +2974,6 @@
     <string name="skip_for_now">Prozatím přeskočit</string>
     <string name="fetching_follow_list">Načítám seznam sledovaných…</string>
     <string name="no_follows_found">Žádní sledovaní nenalezeni</string>
-    <string name="import_follows_tips">Zadejte profil přítele nebo lídra komunity. Můžete použít jejich npub, NIP-05 adresu nebo Namecoin jméno jako alice@example.bit nebo id/alice pro identity ověřené blockchainem.</string>
     <string name="select_all">Vybrat vše</string>
     <string name="namecoin_test_connection">Otestovat připojení</string>
     <string name="namecoin_testing">Testování serverů…</string>
@@ -4407,7 +4402,6 @@
     <string name="gallery_type_modern">Moderní</string>
     <string name="geohash_chat">Chat podle polohy</string>
     <string name="geohash_exclusive">Lokace-Exkluzívní příspěvek</string>
-    <string name="geohash_exclusive_explainer">Uvidí to pouze následovníci umístění. Tvoji obecní následovníci to neuvidí.</string>
     <plurals name="git_repo_item_count">
         <item quantity="one">%1$d položka</item>
         <item quantity="few">%1$d položky</item>
@@ -12484,4 +12478,8 @@
     <string name="front_page_hop_page">Stránka</string>
     <string name="front_page_charged">Účtováno</string>
     <string name="front_page_not_charged">Neúčtováno</string>
+    <string name="geohash_audience_followers_and_place">Sledující + místo</string>
+    <string name="geohash_audience_place_only">Jen místo</string>
+    <string name="git_new_repository_hosting_goal">2+ servery</string>
+    <string name="import_follows_examples">Funguje s</string>
 </resources>

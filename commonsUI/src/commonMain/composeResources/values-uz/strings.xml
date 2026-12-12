@@ -332,11 +332,9 @@
     <string name="new_community_description">Tavsif</string>
     <string name="new_community_rules">Qoidalar (ixtiyoriy)</string>
     <string name="new_community_pick_cover">Muqova rasmini qo'shish</string>
-    <string name="new_community_pick_cover_hint">Rasm tanlash uchun bosing — u media serveringizga yuklanadi.</string>
     <string name="new_community_moderators_hint">Moderatorlar postlarni tasdiqlashi mumkin. Siz har doim moderatorsiz.</string>
     <string name="new_community_add_moderator">Moderator qo'shish</string>
     <string name="new_community_add_moderator_placeholder">Ism, npub yoki NIP-05</string>
-    <string name="new_community_owner">Egasi</string>
     <string name="new_community_relays_hint">So'rovlar, tasdiqlar yoki jamoa muallifining metama'lumotlarini joylashtiruvchi relaylarni tanlang.</string>
     <string name="new_community_relay_marker_none">Istalgan</string>
     <string name="new_community_relay_marker_author">Muallif</string>
@@ -1489,8 +1487,6 @@
     <string name="select_users_to_follow">Kuzatish uchun foydalanuvchilarni tanlang</string>
     <string name="profile_to_import_from">Import qilinadigan profil</string>
     <string name="name_search_npub1_alice_example_com">qidirish, npub1…, alice@example.com</string>
-    <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">npub, nprofile, NIP-05, hex va Namecoin (.bit) ni qo'llab-quvvatlaydi</string>
-    <string name="tip">Maslahat</string>
     <plurals name="accounts_found">
         <item quantity="one">%1$d ta hisob topildi</item>
         <item quantity="other">%1$d ta hisob topildi</item>
@@ -1506,7 +1502,6 @@
     <string name="skip_for_now">Hozircha o'tkazib yuborish</string>
     <string name="fetching_follow_list">Kuzatuv ro'yxati olinmoqda…</string>
     <string name="no_follows_found">Kuzatuvchilar topilmadi</string>
-    <string name="import_follows_tips">Do'st yoki hamjamiyat rahbarining profilini kiriting. Ularning npub, NIP-05 manzili yoki alice@example.bit yoki id/alice kabi Namecoin nomidan foydalanishingiz mumkin.</string>
     <string name="select_all">Barchasini tanlash</string>
     <string name="namecoin_test_connection">Ulanishni tekshirish</string>
     <string name="namecoin_testing">Serverlar tekshirilmoqda…</string>
@@ -2205,7 +2200,6 @@
     <string name="gallery_type_classic">Klassik</string>
     <string name="gallery_type_modern">Zamonaviy</string>
     <string name="geohash_exclusive">Faqat joylashuv uchun post</string>
-    <string name="geohash_exclusive_explainer">Uni faqat joylashuv kuzatuvchilari ko'radi. Umumiy kuzatuvchilaringiz uni ko'rmaydi.</string>
     <string name="goal_progress">%2$s sats maqsadidan %1$s moliyalashtirildi</string>
     <string name="h">s</string>
     <string name="hash_verification_failed">Bu kontent o'zgargan. Muallif o'zgarishni ko'rmagan yoki ma'qullamagan bo'lishi mumkin</string>
@@ -3164,4 +3158,8 @@
     <string name="front_page_hop_page">Sahifa</string>
     <string name="front_page_charged">Hisoblandi</string>
     <string name="front_page_not_charged">Hisoblanmadi</string>
+    <string name="geohash_audience_followers_and_place">Obunachilar + joy</string>
+    <string name="geohash_audience_place_only">Faqat joy</string>
+    <string name="git_new_repository_hosting_goal">2+ server</string>
+    <string name="import_follows_examples">Qo'llab-quvvatlanadi</string>
 </resources>

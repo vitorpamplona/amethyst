@@ -331,11 +331,9 @@
     <string name="new_community_description">விளக்கம்</string>
     <string name="new_community_rules">விதிகள் (விரும்பினால்)</string>
     <string name="new_community_pick_cover">அட்டை படத்தை சேர்க்கவும்</string>
-    <string name="new_community_pick_cover_hint">புகைப்படத்தை தேர்ந்தெடுக்க தட்டவும் — அது உங்கள் மீடியா சேவையகத்தில் பதிவேற்றப்படும்.</string>
     <string name="new_community_moderators_hint">மட்டுப்படுத்துவோர் இடுகைகளை அனுமதிக்கலாம். நீங்கள் எப்போதும் ஒரு மட்டுப்படுத்துபவராக இருப்பீர்கள்.</string>
     <string name="new_community_add_moderator">மட்டுப்படுத்துபவரை சேர்க்கவும்</string>
     <string name="new_community_add_moderator_placeholder">பெயர், npub, அல்லது NIP-05</string>
-    <string name="new_community_owner">உரிமையாளர்</string>
     <string name="new_community_relays_hint">கோரிக்கைகள், அனுமதிகள் அல்லது சமூக ஆசிரியரின் மெட்டாடேட்டாவை வழங்கும் relays ஐ தேர்ந்தெடுக்கவும்.</string>
     <string name="new_community_relay_marker_none">எதுவும்</string>
     <string name="new_community_relay_marker_author">ஆசிரியர்</string>
@@ -1491,8 +1489,6 @@
     <string name="select_users_to_follow">Follow செய்ய பயனர்களைத் தேர்ந்தெடு</string>
     <string name="profile_to_import_from">இறக்குமதி செய்ய சுயவிவரம்</string>
     <string name="name_search_npub1_alice_example_com">தேடல், npub1…, alice@example.com</string>
-    <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">npub, nprofile, NIP-05, hex மற்றும் Namecoin (.bit) ஆகியவற்றை ஆதரிக்கிறது</string>
-    <string name="tip">குறிப்பு</string>
     <plurals name="accounts_found">
         <item quantity="one">%1$d கணக்கு கண்டுபிடிக்கப்பட்டது</item>
         <item quantity="other">%1$d கணக்குகள் கண்டுபிடிக்கப்பட்டன</item>
@@ -1508,7 +1504,6 @@
     <string name="skip_for_now">இப்போது தவிர்</string>
     <string name="fetching_follow_list">Follow பட்டியலை பெறுகிறது…</string>
     <string name="no_follows_found">Follows எதுவும் கண்டுபிடிக்கப்படவில்லை</string>
-    <string name="import_follows_tips">ஒரு நண்பர் அல்லது சமூக தலைவரின் சுயவிவரத்தை உள்ளிடவும். அவர்களின் npub, NIP-05 முகவரி, அல்லது blockchain-சரிபார்க்கப்பட்ட அடையாளங்களுக்கு alice@example.bit அல்லது id/alice போன்ற Namecoin பெயரைப் பயன்படுத்தலாம்.</string>
     <string name="select_all">அனைத்தையும் தேர்ந்தெடு</string>
     <string name="namecoin_test_connection">இணைப்பை சோதி</string>
     <string name="namecoin_testing">சேவையகங்களை சோதிக்கிறது…</string>
@@ -2203,7 +2198,6 @@
     <string name="gallery_type_classic">கிளாசிக்</string>
     <string name="gallery_type_modern">நவீன</string>
     <string name="geohash_exclusive">இடம்-மட்டுமான இடுகை</string>
-    <string name="geohash_exclusive_explainer">இடத்தை பின்தொடர்பவர்கள் மட்டுமே அதை பார்ப்பார்கள். உங்கள் பொது பின்தொடர்பவர்கள் அதை பார்க்கமாட்டார்கள்.</string>
     <string name="goal_progress">%2$s sats இலக்கில் %1$s நிதியளிக்கப்பட்டது</string>
     <string name="h">ம</string>
     <string name="hash_verification_failed">படம் மாறிவிட்டது. மாற்றத்தை பயனர் பார்த்திருக்க மாட்டார்</string>
@@ -3253,4 +3247,8 @@
     <string name="front_page_hop_page">பக்கம்</string>
     <string name="front_page_charged">கட்டணம் வசூலிக்கப்பட்டது</string>
     <string name="front_page_not_charged">கட்டணம் இல்லை</string>
+    <string name="geohash_audience_followers_and_place">பின்தொடர்பவர்கள் + இடம்</string>
+    <string name="geohash_audience_place_only">இடம் மட்டும்</string>
+    <string name="git_new_repository_hosting_goal">2+ சேவையகங்கள்</string>
+    <string name="import_follows_examples">இவற்றுடன் வேலை செய்யும்</string>
 </resources>

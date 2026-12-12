@@ -333,11 +333,9 @@
     <string name="new_community_description">توضیحات</string>
     <string name="new_community_rules">قوانین (اختیاری)</string>
     <string name="new_community_pick_cover">افزودن تصویر جلد</string>
-    <string name="new_community_pick_cover_hint">برای انتخاب عکس ضربه بزنید — به سرور رسانه‌ای شما بارگذاری خواهد شد.</string>
     <string name="new_community_moderators_hint">مدیران می‌توانند پست‌ها را تأیید کنند. شما همیشه یک مدیر هستید.</string>
     <string name="new_community_add_moderator">افزودن مدیر</string>
     <string name="new_community_add_moderator_placeholder">نام، npub یا NIP-05</string>
-    <string name="new_community_owner">مالک</string>
     <string name="new_community_relays_hint">relay‌هایی را انتخاب کنید که درخواست‌ها، تأییدیه‌ها یا متادیتای نویسنده جامعه را میزبانی می‌کنند.</string>
     <string name="new_community_relay_marker_none">هر relay</string>
     <string name="new_community_relay_marker_author">نویسنده</string>
@@ -1505,8 +1503,6 @@
     <string name="select_users_to_follow">انتخاب کاربران برای دنبال‌کردن</string>
     <string name="profile_to_import_from">پروفایلی که از آن وارد می‌شود</string>
     <string name="name_search_npub1_alice_example_com">جستجو، npub1…، alice@example.com</string>
-    <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">پشتیبانی از npub، nprofile، NIP-05، hex و Namecoin ‎(.bit)</string>
-    <string name="tip">راهنمایی</string>
     <plurals name="accounts_found">
         <item quantity="one">%1$d حساب یافت شد</item>
         <item quantity="other">%1$d حساب یافت شد</item>
@@ -1522,7 +1518,6 @@
     <string name="skip_for_now">فعلاً رد شو</string>
     <string name="fetching_follow_list">در حال دریافت فهرست دنبال‌شدگان…</string>
     <string name="no_follows_found">هیچ دنبال‌شده‌ای یافت نشد</string>
-    <string name="import_follows_tips">«پروفایل یک دوست یا رهبر جامعه را وارد کنید. می‌توانید از npub، آدرس NIP-05 یا یک نام Namecoin مانند alice@example.bit یا id/alice برای هویت‌های تأییدشده با بلاک‌چین استفاده کنید.»</string>
     <string name="select_all">انتخاب همه</string>
     <string name="namecoin_test_connection">آزمایش اتصال</string>
     <string name="namecoin_testing">در حال آزمایش سرورها…</string>
@@ -2227,7 +2222,6 @@
     <string name="gallery_type_classic">کلاسیک</string>
     <string name="gallery_type_modern">مدرن</string>
     <string name="geohash_exclusive">پست اختصاصی مکان</string>
-    <string name="geohash_exclusive_explainer">فقط دنبال کنندگان این مکان می توانند آن را ببینند. دنبال کنندگان معمولی شما آن را نمی بینند.</string>
     <string name="goal_progress">%1$s از هدف %2$s sat تأمین شده</string>
     <string name="h">ساعت</string>
     <string name="hash_verification_failed">تصویر تغییر کرده است. ممکن است نویسنده تغییر را ندیده باشد.</string>
@@ -3253,4 +3247,8 @@
     <string name="front_page_hop_page">صفحه</string>
     <string name="front_page_charged">کسر شد</string>
     <string name="front_page_not_charged">کسر نشد</string>
+    <string name="geohash_audience_followers_and_place">دنبال‌کنندگان + مکان</string>
+    <string name="geohash_audience_place_only">فقط مکان</string>
+    <string name="git_new_repository_hosting_goal">۲+ سرور</string>
+    <string name="import_follows_examples">پشتیبانی از</string>
 </resources>

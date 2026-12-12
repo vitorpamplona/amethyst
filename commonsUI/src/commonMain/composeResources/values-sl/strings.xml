@@ -778,11 +778,9 @@
     <string name="new_community_description">opis</string>
     <string name="new_community_rules">Pravila (neobvezno)</string>
     <string name="new_community_pick_cover">Dodaj naslovno sliko</string>
-    <string name="new_community_pick_cover_hint">Dotakni se za izbiro slike – naložena bo v vaš medijski strežnik.</string>
     <string name="new_community_moderators_hint">Moderatorji lahko odobrijo objave. Vi ste vedno moderator.</string>
     <string name="new_community_add_moderator">Dodaj moderatorja</string>
     <string name="new_community_add_moderator_placeholder">Ime, npub, ali NIP-05</string>
-    <string name="new_community_owner">Lastnik</string>
     <string name="new_community_relays_hint">Izberite releje, ki bodo gostili zahtevke, odobritve ali metapodatke avtorja skupnosti.</string>
     <string name="new_community_relay_marker_none">Kateri koli</string>
     <string name="new_community_relay_marker_author">Avtor</string>
@@ -2958,8 +2956,6 @@
     <string name="select_users_to_follow">Izberite uporabnike, ki jim želite slediti</string>
     <string name="profile_to_import_from">Profil, iz katerega želite uvoziti</string>
     <string name="name_search_npub1_alice_example_com">Iskanje, npub1…, janez@example.com</string>
-    <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">Podpira npub, nprofile, NIP-05, hex in namecoin (.bit, d/, id/)</string>
-    <string name="tip">Daj napitnino</string>
     <plurals name="accounts_found">
         <item quantity="one">Najden %1$d račun</item>
         <item quantity="two">Najdena %1$d računa</item>
@@ -2981,7 +2977,6 @@
     <string name="skip_for_now">Preskoči za zdaj</string>
     <string name="fetching_follow_list">Pridobivanje seznama sledenih…</string>
     <string name="no_follows_found">Ni najdenih sledilcev</string>
-    <string name="import_follows_tips">Vnesite profil prijatelja ali vodje skupnosti. Uporabite lahko njihov npub, naslov NIP-05 ali ime Namecoin (npr. janez@primer.bit ali id/janez) za identitete, preverjene prek verige blokov.</string>
     <string name="select_all">Izberi vse</string>
     <string name="namecoin_test_connection">Test povezave</string>
     <string name="namecoin_testing">Testiranje strežnikov…</string>
@@ -4435,7 +4430,6 @@
     <string name="gallery_type_modern">Moderno</string>
     <string name="geohash_chat">Lokacijski klepet</string>
     <string name="geohash_exclusive">Lokacijsko-ekskluzivna objava</string>
-    <string name="geohash_exclusive_explainer">To bodo videli samo sledilci lokacije. Vaši splošni sledilci tega ne bodo videli.</string>
     <plurals name="git_repo_item_count">
         <item quantity="one">%1$d element</item>
         <item quantity="two">%1$d elementa</item>
@@ -11274,4 +11268,8 @@
     <string name="front_page_hop_page">Stran</string>
     <string name="front_page_charged">Zaračunano</string>
     <string name="front_page_not_charged">Ni zaračunano</string>
+    <string name="geohash_audience_followers_and_place">Sledilci + kraj</string>
+    <string name="geohash_audience_place_only">Samo kraj</string>
+    <string name="git_new_repository_hosting_goal">2+ strežnika</string>
+    <string name="import_follows_examples">Deluje z</string>
 </resources>

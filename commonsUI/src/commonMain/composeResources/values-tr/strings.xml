@@ -331,11 +331,9 @@
     <string name="new_community_description">Açıklama</string>
     <string name="new_community_rules">Kurallar (isteğe bağlı)</string>
     <string name="new_community_pick_cover">Kapak görseli ekle</string>
-    <string name="new_community_pick_cover_hint">Bir fotoğraf seçmek için dokunun — medya sunucunuza yüklenecektir.</string>
     <string name="new_community_moderators_hint">Moderatörler gönderileri onaylayabilir. Siz her zaman moderatörsünüz.</string>
     <string name="new_community_add_moderator">Moderatör ekle</string>
     <string name="new_community_add_moderator_placeholder">Ad, npub veya NIP-05</string>
-    <string name="new_community_owner">Sahip</string>
     <string name="new_community_relays_hint">İstekleri, onayları veya topluluk yazarının meta verilerini barındıracak relay'leri seçin.</string>
     <string name="new_community_relay_marker_none">Herhangi biri</string>
     <string name="new_community_relay_marker_author">Yazar</string>
@@ -1498,8 +1496,6 @@
     <string name="select_users_to_follow">Takip Edilecek Kullanıcıları Seçin</string>
     <string name="profile_to_import_from">İçe Aktarılacak Profil</string>
     <string name="name_search_npub1_alice_example_com">ara, npub1…, alice@example.com</string>
-    <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">npub, nprofile, NIP-05, hex ve Namecoin (.bit) destekler</string>
-    <string name="tip">İpucu</string>
     <plurals name="accounts_found">
         <item quantity="one">%1$d hesap bulundu</item>
         <item quantity="other">%1$d hesap bulundu</item>
@@ -1515,7 +1511,6 @@
     <string name="skip_for_now">Şimdilik atla</string>
     <string name="fetching_follow_list">Takip listesi alınıyor…</string>
     <string name="no_follows_found">Takip bulunamadı</string>
-    <string name="import_follows_tips">Bir arkadaşınızın veya topluluk liderinin profilini girin. npub, NIP-05 adresi veya alice@example.bit ya da id/alice gibi bir Namecoin adı kullanabilirsiniz.</string>
     <string name="select_all">Tümünü Seç</string>
     <string name="namecoin_test_connection">Bağlantıyı Test Et</string>
     <string name="namecoin_testing">Sunucular test ediliyor…</string>
@@ -2215,7 +2210,6 @@
     <string name="gallery_style_description">Galeri stilini seçin</string>
     <string name="gallery_type_classic">Klasik</string>
     <string name="geohash_exclusive">Yalnızca Konuma Özel Gönderi</string>
-    <string name="geohash_exclusive_explainer">Yalnızca konumu takip edenler görecektir. Genel takipçileriniz görmeyecektir.</string>
     <string name="goal_progress">%2$s sats hedefinin %1$s'i finanse edildi</string>
     <string name="h">s</string>
     <string name="hash_verification_failed">Bu içerik değişti. Yazar değişikliği görmemiş veya onaylamamış olabilir</string>
@@ -3253,4 +3247,8 @@
     <string name="front_page_hop_page">Sayfa</string>
     <string name="front_page_charged">Ücretlendirildi</string>
     <string name="front_page_not_charged">Ücret alınmadı</string>
+    <string name="geohash_audience_followers_and_place">Takipçiler + yer</string>
+    <string name="geohash_audience_place_only">Yalnızca yer</string>
+    <string name="git_new_repository_hosting_goal">2+ sunucu</string>
+    <string name="import_follows_examples">Desteklenenler</string>
 </resources>

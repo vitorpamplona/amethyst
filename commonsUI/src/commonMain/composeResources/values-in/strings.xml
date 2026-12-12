@@ -325,11 +325,9 @@
     <string name="new_community_description">Deskripsi</string>
     <string name="new_community_rules">Aturan (opsional)</string>
     <string name="new_community_pick_cover">Tambahkan gambar sampul</string>
-    <string name="new_community_pick_cover_hint">Ketuk untuk memilih foto — foto akan diunggah ke server media Anda.</string>
     <string name="new_community_moderators_hint">Moderator dapat menyetujui postingan. Anda selalu menjadi moderator.</string>
     <string name="new_community_add_moderator">Tambahkan moderator</string>
     <string name="new_community_add_moderator_placeholder">Nama, npub, atau NIP-05</string>
-    <string name="new_community_owner">Pemilik</string>
     <string name="new_community_relays_hint">Pilih relay yang akan menampung permintaan, persetujuan, atau metadata penulis komunitas.</string>
     <string name="new_community_relay_marker_none">Semua</string>
     <string name="new_community_relay_marker_author">Penulis</string>
@@ -1461,7 +1459,6 @@
     <string name="select_users_to_follow">Pilih Pengguna untuk Diikuti</string>
     <string name="profile_to_import_from">Profil untuk diimpor</string>
     <string name="name_search_npub1_alice_example_com">cari, npub1…, alice@example.com</string>
-    <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">Mendukung npub, nprofile, NIP-05, hex, dan Namecoin (.bit)</string>
     <plurals name="accounts_found">
         <item quantity="other">%1$d akun ditemukan</item>
     </plurals>
@@ -1474,7 +1471,6 @@
     <string name="skip_for_now">Lewati untuk sekarang</string>
     <string name="fetching_follow_list">Mengambil daftar ikut…</string>
     <string name="no_follows_found">Tidak ada ikutan yang ditemukan</string>
-    <string name="import_follows_tips">Masukkan profil teman atau pemimpin komunitas. Anda dapat menggunakan npub, alamat NIP-05, atau nama Namecoin seperti alice@example.bit atau id/alice untuk identitas yang diverifikasi blockchain.</string>
     <string name="select_all">Pilih Semua</string>
     <string name="namecoin_test_connection">Uji Koneksi</string>
     <string name="namecoin_testing">Menguji server…</string>
@@ -2141,7 +2137,6 @@
     <string name="gallery_style_description">Pilih gaya galeri</string>
     <string name="gallery_type_classic">Klasik</string>
     <string name="geohash_exclusive">Postingan Eksklusif Lokasi</string>
-    <string name="geohash_exclusive_explainer">Hanya pengikut lokasi yang akan melihatnya. Pengikut umum Anda tidak akan melihatnya.</string>
     <string name="goal_progress">%1$s didanai dari target %2$s sats</string>
     <string name="h">j</string>
     <string name="hash_verification_failed">Konten ini telah diubah. Pemilik mungkin tidak melihat atau menyetujui perubahan tersebut</string>
@@ -2922,7 +2917,6 @@
     <string name="language_preference_pair">%1$s → %2$s</string>
     <string name="follow_list_item_label">Follow Pack</string>
     <string name="share_of">%1$d/%2$d</string>
-    <string name="tip">Tip</string>
     <string name="event_sync_outbox_relays">Outbox</string>
     <string name="event_sync_inbox_relays">Inbox</string>
     <string name="event_sync_dm_relays">DMs</string>
@@ -3182,4 +3176,8 @@
     <string name="front_page_hop_page">Halaman</string>
     <string name="front_page_charged">Ditagih</string>
     <string name="front_page_not_charged">Tidak ditagih</string>
+    <string name="geohash_audience_followers_and_place">Pengikut + tempat</string>
+    <string name="geohash_audience_place_only">Hanya tempat</string>
+    <string name="git_new_repository_hosting_goal">2+ server</string>
+    <string name="import_follows_examples">Bisa dengan</string>
 </resources>

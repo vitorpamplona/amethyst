@@ -324,11 +324,9 @@
     <string name="new_community_name">Nom de communauté</string>
     <string name="new_community_rules">Règles (optionnel)</string>
     <string name="new_community_pick_cover">Ajouter une image de couverture</string>
-    <string name="new_community_pick_cover_hint">Appuyer pour choisir une photo — elle sera téléversée sur votre serveur multimédia.</string>
     <string name="new_community_moderators_hint">Les modérateurs peuvent approuver les publications. Vous êtes toujours modérateur.</string>
     <string name="new_community_add_moderator">Ajouter un modérateur</string>
     <string name="new_community_add_moderator_placeholder">Nom, npub, ou NIP-05</string>
-    <string name="new_community_owner">Propriétaire</string>
     <string name="new_community_relays_hint">Choisissez les relais qui hébergeront les demandes, les approbations ou les métadonnées de l'auteur de la communauté.</string>
     <string name="new_community_relay_marker_none">Tous</string>
     <string name="new_community_relay_marker_author">Auteur</string>
@@ -1612,8 +1610,6 @@
     <string name="select_users_to_follow">Sélectionnez les utilisateurs à suivre</string>
     <string name="profile_to_import_from">Profil à importer depuis</string>
     <string name="name_search_npub1_alice_example_com">recherche, npub1…, alice@exemple.com</string>
-    <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">Prend en charge npub, nprofile, NIP-05, hex et Namecoin (.bit)</string>
-    <string name="tip">Conseil</string>
     <plurals name="accounts_found">
         <item quantity="one">%1$d compte trouvé</item>
         <item quantity="other">%1$d comptes trouvés</item>
@@ -1629,7 +1625,6 @@
     <string name="skip_for_now">Ignorer pour le moment</string>
     <string name="fetching_follow_list">Récupération de la liste de suivi…</string>
     <string name="no_follows_found">Aucun abonnement trouvé</string>
-    <string name="import_follows_tips">« Entrez le profil d'un ami ou d'un leader de communauté. Vous pouvez utiliser son npub, son adresse NIP-05, ou un nom Namecoin comme alice@example.bit ou id/alice pour les identités vérifiées par blockchain. »</string>
     <string name="select_all">Tout sélectionner</string>
     <string name="namecoin_test_connection">Tester la connexion</string>
     <string name="namecoin_testing">Test des serveurs…</string>
@@ -2357,7 +2352,6 @@
     <string name="gallery_type_classic">Classique</string>
     <string name="gallery_type_modern">Moderne</string>
     <string name="geohash_exclusive">Post exclusif à la localisation</string>
-    <string name="geohash_exclusive_explainer">Seuls les abonnés à cette localisation le verront. Vos abonnés généraux ne le verront pas.</string>
     <string name="git_repositories">Dépôts Git</string>
     <string name="goal_progress">%1$s financés sur un objectif de %2$s sats</string>
     <string name="h">h</string>
@@ -10476,4 +10470,8 @@
     <string name="front_page_hop_page">Page</string>
     <string name="front_page_charged">Facturé</string>
     <string name="front_page_not_charged">Non facturé</string>
+    <string name="geohash_audience_followers_and_place">Abonnés + lieu</string>
+    <string name="geohash_audience_place_only">Lieu seulement</string>
+    <string name="git_new_repository_hosting_goal">2+ serveurs</string>
+    <string name="import_follows_examples">Fonctionne avec</string>
 </resources>

@@ -330,11 +330,9 @@
     <string name="new_community_description">説明</string>
     <string name="new_community_rules">ルール（任意）</string>
     <string name="new_community_pick_cover">カバー画像を追加</string>
-    <string name="new_community_pick_cover_hint">タップして写真を選択 — メディアサーバーにアップロードされます。</string>
     <string name="new_community_moderators_hint">モデレーターは投稿を承認できます。あなたは常にモデレーターです。</string>
     <string name="new_community_add_moderator">モデレーターを追加</string>
     <string name="new_community_add_moderator_placeholder">名前、npub、またはNIP-05</string>
-    <string name="new_community_owner">オーナー</string>
     <string name="new_community_relays_hint">リクエスト、承認、またはコミュニティ作成者のメタデータをホストするrelayを選択してください。</string>
     <string name="new_community_relay_marker_none">すべて</string>
     <string name="new_community_relay_marker_author">作成者</string>
@@ -1478,8 +1476,6 @@
     <string name="select_users_to_follow">フォローするユーザーを選択</string>
     <string name="profile_to_import_from">インポート元のプロフィール</string>
     <string name="name_search_npub1_alice_example_com">検索、npub1…、alice@example.com</string>
-    <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">npub、nprofile、NIP-05、hex、Namecoin（.bit）に対応</string>
-    <string name="tip">ヒント</string>
     <plurals name="accounts_found">
         <item quantity="other">%1$dアカウントが見つかりました</item>
     </plurals>
@@ -1492,7 +1488,6 @@
     <string name="skip_for_now">今はスキップ</string>
     <string name="fetching_follow_list">フォローリストを取得中…</string>
     <string name="no_follows_found">フォローが見つかりません</string>
-    <string name="import_follows_tips">「友人またはコミュニティリーダーのプロフィールを入力してください。npub、NIP-05アドレス、またはalice@example.bitやid/aliceのようなNamecoin名を使用して、ブロックチェーン認証済みIDを利用できます。」</string>
     <string name="select_all">すべて選択</string>
     <string name="namecoin_test_connection">接続テスト</string>
     <string name="namecoin_testing">サーバーをテスト中…</string>
@@ -2177,7 +2172,6 @@
     <string name="gallery_type_classic">クラシック</string>
     <string name="gallery_type_modern">モダン</string>
     <string name="geohash_exclusive">位置情報限定投稿</string>
-    <string name="geohash_exclusive_explainer">その位置のフォロワーのみに表示されます。一般のフォロワーには表示されません。</string>
     <string name="goal_progress">%2$s sats のゴールに対して %1$s を達成</string>
     <string name="h">時間</string>
     <string name="hash_verification_failed">画像が変更されています。作者は変更に気づいていないかもしれません</string>
@@ -10078,4 +10072,8 @@
     <string name="front_page_hop_page">ページ</string>
     <string name="front_page_charged">課金済み</string>
     <string name="front_page_not_charged">課金なし</string>
+    <string name="geohash_audience_followers_and_place">フォロワー + 場所</string>
+    <string name="geohash_audience_place_only">場所のみ</string>
+    <string name="git_new_repository_hosting_goal">2台以上のサーバー</string>
+    <string name="import_follows_examples">使える形式</string>
 </resources>

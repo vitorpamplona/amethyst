@@ -333,11 +333,9 @@
     <string name="new_community_description">Описание</string>
     <string name="new_community_rules">Правила (необязательно)</string>
     <string name="new_community_pick_cover">Добавить обложку</string>
-    <string name="new_community_pick_cover_hint">Нажмите, чтобы выбрать фото — оно будет загружено на ваш медиасервер.</string>
     <string name="new_community_moderators_hint">Модераторы могут одобрять посты. Вы всегда являетесь модератором.</string>
     <string name="new_community_add_moderator">Добавить модератора</string>
     <string name="new_community_add_moderator_placeholder">Имя, npub или NIP-05</string>
-    <string name="new_community_owner">Владелец</string>
     <string name="new_community_relays_hint">Выберите relay для размещения запросов, одобрений или метаданных автора сообщества.</string>
     <string name="new_community_relay_marker_none">Любой</string>
     <string name="new_community_relay_marker_author">Автор</string>
@@ -1527,8 +1525,6 @@
     <string name="select_users_to_follow">Выберите пользователей для подписки</string>
     <string name="profile_to_import_from">Профиль для импорта</string>
     <string name="name_search_npub1_alice_example_com">поиск, npub1…, alice@example.com</string>
-    <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">Поддерживает npub, nprofile, NIP-05, hex и Namecoin (.bit)</string>
-    <string name="tip">Подсказка</string>
     <plurals name="accounts_found">
         <item quantity="one">Найден %1$d аккаунт</item>
         <item quantity="few">Найдено %1$d аккаунта</item>
@@ -1550,7 +1546,6 @@
     <string name="skip_for_now">Пропустить пока</string>
     <string name="fetching_follow_list">Загрузка списка подписок…</string>
     <string name="no_follows_found">Подписки не найдены</string>
-    <string name="import_follows_tips">«Введите профиль друга или лидера сообщества. Вы можете использовать их npub, адрес NIP-05 или имя Namecoin, например alice@example.bit или id/alice для идентификаторов, верифицированных в блокчейне.»</string>
     <string name="select_all">Выбрать все</string>
     <string name="namecoin_test_connection">Проверить подключение</string>
     <string name="namecoin_testing">Проверка серверов…</string>
@@ -2305,7 +2300,6 @@
     <string name="gallery_type_classic">Классический</string>
     <string name="gallery_type_modern">Современный</string>
     <string name="geohash_exclusive">Публикация только для местоположения</string>
-    <string name="geohash_exclusive_explainer">Её увидят только подписчики этого местоположения. Ваши обычные подписчики не увидят её.</string>
     <string name="goal_progress">%1$s собрано из %2$s sat</string>
     <string name="h">ч</string>
     <string name="hash_verification_failed">Фото изменено. Автор мог не заметить изменение</string>
@@ -11274,4 +11268,8 @@
     <string name="front_page_hop_page">Страница</string>
     <string name="front_page_charged">Списано</string>
     <string name="front_page_not_charged">Не списано</string>
+    <string name="geohash_audience_followers_and_place">Подписчики + место</string>
+    <string name="geohash_audience_place_only">Только место</string>
+    <string name="git_new_repository_hosting_goal">2+ сервера</string>
+    <string name="import_follows_examples">Подходит</string>
 </resources>

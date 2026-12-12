@@ -330,11 +330,9 @@
     <string name="new_community_description">Opis</string>
     <string name="new_community_rules">Pravila (opciono)</string>
     <string name="new_community_pick_cover">Dodaj naslovnu sliku</string>
-    <string name="new_community_pick_cover_hint">Dodirnite za odabir fotografije — biće otpremljena na vaš medijski server.</string>
     <string name="new_community_moderators_hint">Moderatori mogu odobravati objave. Vi ste uvek moderator.</string>
     <string name="new_community_add_moderator">Dodaj moderatora</string>
     <string name="new_community_add_moderator_placeholder">Ime, npub ili NIP-05</string>
-    <string name="new_community_owner">Vlasnik</string>
     <string name="new_community_relays_hint">Odaberite relay-e koji će biti domaćini zahteva, odobrenja ili metapodataka autora zajednice.</string>
     <string name="new_community_relay_marker_none">Bilo koji</string>
     <string name="new_community_relay_marker_author">Autor</string>
@@ -1502,8 +1500,6 @@
     <string name="select_users_to_follow">Izaberite korisnike za praćenje</string>
     <string name="profile_to_import_from">Profil za uvoz</string>
     <string name="name_search_npub1_alice_example_com">pretraga, npub1…, alice@example.com</string>
-    <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">Podržava npub, nprofile, NIP-05, hex i Namecoin (.bit)</string>
-    <string name="tip">Savet</string>
     <plurals name="accounts_found">
         <item quantity="one">Pronađen %1$d nalog</item>
         <item quantity="few">Pronađena %1$d naloga</item>
@@ -1522,7 +1518,6 @@
     <string name="skip_for_now">Preskoči za sada</string>
     <string name="fetching_follow_list">Preuzimanje liste praćenja…</string>
     <string name="no_follows_found">Nisu pronađena praćenja</string>
-    <string name="import_follows_tips">Unesite profil prijatelja ili vođe zajednice. Možete koristiti njihov npub, NIP-05 adresu ili Namecoin ime poput alice@example.bit ili id/alice za identitete verifikovane na blockchainu.</string>
     <string name="select_all">Izaberi sve</string>
     <string name="namecoin_test_connection">Testiraj vezu</string>
     <string name="namecoin_testing">Testiranje servera…</string>
@@ -2241,7 +2236,6 @@
     <string name="gallery_type_classic">Klasično</string>
     <string name="gallery_type_modern">Moderno</string>
     <string name="geohash_exclusive">Objava isključivo za lokaciju</string>
-    <string name="geohash_exclusive_explainer">Videće je samo pratioci te lokacije. Vaši opšti pratioci je neće videti.</string>
     <string name="goal_progress">%1$s prikupljeno od cilja od %2$s sats</string>
     <string name="h">č</string>
     <string name="hash_verification_failed">Ovaj sadržaj se promenio. Autor možda nije video ili odobrio promenu</string>
@@ -3219,4 +3213,8 @@
     <string name="front_page_hop_page">Страница</string>
     <string name="front_page_charged">Наплаћено</string>
     <string name="front_page_not_charged">Није наплаћено</string>
+    <string name="geohash_audience_followers_and_place">Пратиоци + место</string>
+    <string name="geohash_audience_place_only">Само место</string>
+    <string name="git_new_repository_hosting_goal">2+ сервера</string>
+    <string name="import_follows_examples">Ради са</string>
 </resources>

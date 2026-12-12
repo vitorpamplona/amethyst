@@ -326,11 +326,9 @@
     <string name="new_community_description">Mô tả</string>
     <string name="new_community_rules">Quy tắc (tùy chọn)</string>
     <string name="new_community_pick_cover">Thêm ảnh bìa</string>
-    <string name="new_community_pick_cover_hint">Nhấn để chọn ảnh — ảnh sẽ được tải lên máy chủ phương tiện của bạn.</string>
     <string name="new_community_moderators_hint">Người kiểm duyệt có thể phê duyệt bài đăng. Bạn luôn là người kiểm duyệt.</string>
     <string name="new_community_add_moderator">Thêm người kiểm duyệt</string>
     <string name="new_community_add_moderator_placeholder">Tên, npub hoặc NIP-05</string>
-    <string name="new_community_owner">Chủ sở hữu</string>
     <string name="new_community_relays_hint">Chọn relay sẽ lưu trữ yêu cầu, phê duyệt hoặc siêu dữ liệu của tác giả cộng đồng.</string>
     <string name="new_community_relay_marker_none">Bất kỳ</string>
     <string name="new_community_relay_marker_author">Tác giả</string>
@@ -1466,8 +1464,6 @@
     <string name="select_users_to_follow">Chọn người dùng để theo dõi</string>
     <string name="profile_to_import_from">Hồ sơ để nhập từ đó</string>
     <string name="name_search_npub1_alice_example_com">tìm kiếm, npub1…, alice@example.com</string>
-    <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">Hỗ trợ npub, nprofile, NIP-05, hex và Namecoin (.bit)</string>
-    <string name="tip">Mẹo</string>
     <plurals name="accounts_found">
         <item quantity="other">Tìm thấy %1$d tài khoản</item>
     </plurals>
@@ -1480,7 +1476,6 @@
     <string name="skip_for_now">Bỏ qua cho bây giờ</string>
     <string name="fetching_follow_list">Đang tải danh sách theo dõi…</string>
     <string name="no_follows_found">Không tìm thấy người theo dõi</string>
-    <string name="import_follows_tips">Nhập hồ sơ của bạn bè hoặc người dẫn đầu cộng đồng. Bạn có thể sử dụng npub, địa chỉ NIP-05 hoặc tên Namecoin như alice@example.bit hoặc id/alice để xác minh danh tính qua blockchain.</string>
     <string name="select_all">Chọn tất cả</string>
     <string name="namecoin_test_connection">Kiểm tra kết nối</string>
     <string name="namecoin_testing">Đang kiểm tra máy chủ…</string>
@@ -2159,7 +2154,6 @@
     <string name="gallery_type_classic">Cổ điển</string>
     <string name="gallery_type_modern">Hiện đại</string>
     <string name="geohash_exclusive">Bài đăng giới hạn theo vị trí</string>
-    <string name="geohash_exclusive_explainer">Chỉ người theo dõi vị trí mới thấy được. Người theo dõi thông thường của bạn sẽ không thấy.</string>
     <string name="goal_progress">%1$s đã được tài trợ trong mục tiêu %2$s sats</string>
     <string name="h">g</string>
     <string name="hash_verification_failed">Nội dung này đã thay đổi. Tác giả có thể chưa thấy hoặc chưa phê duyệt thay đổi</string>
@@ -3077,4 +3071,8 @@
     <string name="front_page_hop_page">Trang</string>
     <string name="front_page_charged">Đã bị tính phí</string>
     <string name="front_page_not_charged">Không bị tính phí</string>
+    <string name="geohash_audience_followers_and_place">Người theo dõi + địa điểm</string>
+    <string name="geohash_audience_place_only">Chỉ địa điểm</string>
+    <string name="git_new_repository_hosting_goal">2+ máy chủ</string>
+    <string name="import_follows_examples">Hoạt động với</string>
 </resources>

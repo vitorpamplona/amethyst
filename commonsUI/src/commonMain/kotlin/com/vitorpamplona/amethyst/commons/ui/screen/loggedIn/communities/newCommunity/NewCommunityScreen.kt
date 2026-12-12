@@ -25,6 +25,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -38,8 +39,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -57,6 +56,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
@@ -64,11 +64,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.edit_community
+import com.vitorpamplona.amethyst.commons.resources.form_preview_untitled
 import com.vitorpamplona.amethyst.commons.resources.new_community
 import com.vitorpamplona.amethyst.commons.resources.new_community_add_moderator
 import com.vitorpamplona.amethyst.commons.resources.new_community_add_moderator_placeholder
@@ -76,9 +78,7 @@ import com.vitorpamplona.amethyst.commons.resources.new_community_description
 import com.vitorpamplona.amethyst.commons.resources.new_community_moderators_hint
 import com.vitorpamplona.amethyst.commons.resources.new_community_moderators_section
 import com.vitorpamplona.amethyst.commons.resources.new_community_name
-import com.vitorpamplona.amethyst.commons.resources.new_community_owner
 import com.vitorpamplona.amethyst.commons.resources.new_community_pick_cover
-import com.vitorpamplona.amethyst.commons.resources.new_community_pick_cover_hint
 import com.vitorpamplona.amethyst.commons.resources.new_community_relay_marker_approvals
 import com.vitorpamplona.amethyst.commons.resources.new_community_relay_marker_author
 import com.vitorpamplona.amethyst.commons.resources.new_community_relay_marker_none
@@ -98,10 +98,20 @@ import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.Nip05OrPubkeyLine
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.components.visual.AvatarStack
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ExplainButton
+import com.vitorpamplona.amethyst.commons.ui.components.visual.FormPreviewCard
+import com.vitorpamplona.amethyst.commons.ui.components.visual.FormPreviewTile
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberRole
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberRoleBadge
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberRolePill
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.ActionTopBar
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.CreatingTopBar
+import com.vitorpamplona.amethyst.commons.ui.note.BaseUserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.ShowUserSuggestionList
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.UserSuggestionState
@@ -226,6 +236,8 @@ private fun CommunityFormScreen(
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
+                CommunityPreviewCard(model, accountViewModel)
+
                 CommunityImagePicker(
                     model = model,
                     accountViewModel = accountViewModel,
@@ -272,7 +284,7 @@ private fun CommunityFormScreen(
 
                 HorizontalDivider()
 
-                SectionHeader(Res.string.new_community_moderators_section)
+                SectionHeader(Res.string.new_community_moderators_section, Res.string.new_community_moderators_hint)
                 ModeratorsSection(
                     model = model,
                     accountViewModel = accountViewModel,
@@ -281,7 +293,7 @@ private fun CommunityFormScreen(
 
                 HorizontalDivider()
 
-                SectionHeader(Res.string.new_community_relays_section)
+                SectionHeader(Res.string.new_community_relays_section, Res.string.new_community_relays_hint)
                 RelaysSection(
                     model = model,
                     accountViewModel = accountViewModel,
@@ -302,12 +314,64 @@ private fun CommunityFormScreen(
 }
 
 @Composable
-private fun SectionHeader(resourceId: StringResource) {
-    Text(
-        text = stringRes(resourceId),
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.SemiBold,
-    )
+private fun SectionHeader(
+    resourceId: StringResource,
+    explainer: StringResource? = null,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = stringRes(resourceId),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
+        if (explainer != null) {
+            ExplainButton(title = stringRes(resourceId), text = stringRes(explainer))
+        }
+    }
+}
+
+/** The community as it will be listed: cover, name, description, who moderates and how many relays host it. */
+@Composable
+private fun CommunityPreviewCard(
+    model: NewCommunityModel,
+    accountViewModel: AccountViewModel,
+) {
+    val cover = model.existingImageUrl?.ifBlank { null }
+    val moderators = listOf(accountViewModel.account.userProfile().pubkeyHex) + model.moderators.map { it.pubkeyHex }
+    FormPreviewCard(
+        title = model.name,
+        placeholder = stringRes(Res.string.form_preview_untitled),
+        description = model.description,
+        leading = {
+            FormPreviewTile(
+                symbol = MaterialSymbols.Groups,
+                image =
+                    cover?.let {
+                        {
+                            AsyncImage(
+                                model = it,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                    },
+            )
+        },
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            MemberRoleBadge(MemberRole.MODERATOR)
+            AvatarStack(moderators, size = 22.dp) { hex ->
+                BaseUserPicture(baseUserHex = hex, size = 22.dp, accountViewModel = accountViewModel)
+            }
+            if (model.relays.isNotEmpty()) {
+                TonedPill(symbol = MaterialSymbols.Dns, label = model.relays.size.toString(), tone = VisualTone.NEUTRAL)
+            }
+        }
+    }
 }
 
 @Composable
@@ -413,13 +477,6 @@ private fun CommunityImagePlaceholder(onClick: () -> Unit) {
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
             )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = stringRes(Res.string.new_community_pick_cover_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
         }
     }
 }
@@ -444,12 +501,6 @@ private fun ModeratorsSection(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = stringRes(Res.string.new_community_moderators_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
         // Current user is always a moderator (creator)
         SelectedModeratorRow(
             user = accountViewModel.account.userProfile(),
@@ -534,17 +585,9 @@ private fun SelectedModeratorRow(
         }
 
         if (isOwner) {
-            AssistChip(
-                onClick = {},
-                label = { Text(stringRes(Res.string.new_community_owner)) },
-                enabled = false,
-                colors =
-                    AssistChipDefaults.assistChipColors(
-                        disabledContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        disabledLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    ),
-            )
+            MemberRolePill(MemberRole.OWNER)
         } else if (onRemove != null) {
+            MemberRolePill(MemberRole.MODERATOR)
             IconButton(onClick = onRemove) {
                 Icon(
                     symbol = MaterialSymbols.Close,
@@ -564,12 +607,6 @@ private fun RelaysSection(
     nav: INav,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = stringRes(Res.string.new_community_relays_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
         model.relays.toList().forEach { entry ->
             val info = remember(entry.url) { relaySetupInfoBuilder(entry.url) }
 
@@ -606,27 +643,31 @@ private fun RelayMarkerChips(
     current: String?,
     onSelect: (String?) -> Unit,
 ) {
-    Row(
+    FlowRow(
         modifier = Modifier.fillMaxWidth().padding(start = 56.dp, bottom = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         RelayMarkerOption(
             label = stringRes(Res.string.new_community_relay_marker_none),
+            symbol = MaterialSymbols.Dns,
             selected = current == null,
             onClick = { onSelect(null) },
         )
         RelayMarkerOption(
             label = stringRes(Res.string.new_community_relay_marker_author),
+            symbol = MaterialSymbols.Person,
             selected = current == RelayTag.MARKER_AUTHOR,
             onClick = { onSelect(RelayTag.MARKER_AUTHOR) },
         )
         RelayMarkerOption(
             label = stringRes(Res.string.new_community_relay_marker_requests),
+            symbol = MaterialSymbols.Pending,
             selected = current == RelayTag.MARKER_REQUESTS,
             onClick = { onSelect(RelayTag.MARKER_REQUESTS) },
         )
         RelayMarkerOption(
             label = stringRes(Res.string.new_community_relay_marker_approvals),
+            symbol = MaterialSymbols.CheckCircle,
             selected = current == RelayTag.MARKER_APPROVALS,
             onClick = { onSelect(RelayTag.MARKER_APPROVALS) },
         )
@@ -636,6 +677,7 @@ private fun RelayMarkerChips(
 @Composable
 private fun RelayMarkerOption(
     label: String,
+    symbol: MaterialSymbol,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
@@ -643,5 +685,6 @@ private fun RelayMarkerOption(
         selected = selected,
         onClick = onClick,
         label = { Text(label, style = MaterialTheme.typography.labelSmall) },
+        leadingIcon = { Icon(symbol = symbol, contentDescription = null, modifier = Modifier.size(16.dp)) },
     )
 }

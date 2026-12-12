@@ -775,11 +775,9 @@
     <string name="new_community_description">Opis</string>
     <string name="new_community_rules">Reguły (opcjonalne)</string>
     <string name="new_community_pick_cover">Dodaj zdjęcie na okładkę</string>
-    <string name="new_community_pick_cover_hint">Dotknij, aby wybrać zdjęcie — zostanie ono przesłane na serwer multimediów.</string>
     <string name="new_community_moderators_hint">Moderatorzy mogą zatwierdzać posty. Zawsze jesteś moderatorem.</string>
     <string name="new_community_add_moderator">Dodaj moderatora</string>
     <string name="new_community_add_moderator_placeholder">Nazwa, npub lub NIP-05</string>
-    <string name="new_community_owner">Właściciel</string>
     <string name="new_community_relays_hint">Wybierz transmitery, które będą obsługiwać zapytania, zatwierdzenia lub metadane autora ze społeczności.</string>
     <string name="new_community_relay_marker_none">Dowolny</string>
     <string name="new_community_relay_marker_author">Autor</string>
@@ -2949,8 +2947,6 @@
     <string name="select_users_to_follow">Wybierz profile, które chcesz obserwować</string>
     <string name="profile_to_import_from">Profil do wczytania z</string>
     <string name="name_search_npub1_alice_example_com">wyszukaj, npub1…, alicja@domena.pl</string>
-    <string name="supports_npub_nip_05_hex_and_namecoin_bit_d_id">Obsługuje npub, nprofile, NIP-05, hex, i namecoin (.bit, d/, id/)</string>
-    <string name="tip">Porada</string>
     <plurals name="accounts_found">
         <item quantity="one">Znaleziono %1$d konto</item>
         <item quantity="few">Znaleziono %1$d konta</item>
@@ -2972,7 +2968,6 @@
     <string name="skip_for_now">Na razie pomiń</string>
     <string name="fetching_follow_list">Pobieranie listy obserwowanych…</string>
     <string name="no_follows_found">Nie znaleziono obserwowanych</string>
-    <string name="import_follows_tips">Wprowadź profil znajomego lub lidera społeczności. Możesz użyć ich npub-u, adresu NIP-05 lub nazwy jak alicja@domena.pl lub id/alicja dla zweryfikowanych przez blockchain tożsamości.</string>
     <string name="select_all">Wybierz Wszystkie</string>
     <string name="namecoin_test_connection">Test połączenia</string>
     <string name="namecoin_testing">Testowanie serwerów…</string>
@@ -4401,7 +4396,6 @@
     <string name="gallery_type_modern">Nowoczesny</string>
     <string name="geohash_chat">Lokalizacja czatu</string>
     <string name="geohash_exclusive">Post ekskluzywny dla lokalizacji</string>
-    <string name="geohash_exclusive_explainer">Tylko obserwatorzy z twojej lokalizacji to zobaczą. Twoi ogólni obserwatorzy nie zobaczą tego.</string>
     <plurals name="git_repo_item_count">
         <item quantity="one">%1$d element</item>
         <item quantity="few">%1$d elementów</item>
@@ -11274,4 +11268,8 @@
     <string name="front_page_hop_page">Strona</string>
     <string name="front_page_charged">Pobrano opłatę</string>
     <string name="front_page_not_charged">Bez opłaty</string>
+    <string name="geohash_audience_followers_and_place">Obserwujący + miejsce</string>
+    <string name="geohash_audience_place_only">Tylko miejsce</string>
+    <string name="git_new_repository_hosting_goal">2+ serwery</string>
+    <string name="import_follows_examples">Działa z</string>
 </resources>
