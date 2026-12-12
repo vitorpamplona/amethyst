@@ -186,9 +186,9 @@ private fun EmojiPackMetadataScaffold(
 private fun PackPreviewCard(viewModel: EmojiPackMetadataViewModel) {
     val cover: Any? = viewModel.pickedMedia?.uri ?: viewModel.picture.value.text.ifBlank { null }
     FormPreviewCard(
-        title = viewModel.name.value,
+        title = viewModel.name.value.text,
         placeholder = stringRes(Res.string.form_preview_untitled),
-        description = viewModel.description.value,
+        description = viewModel.description.value.text,
         leading = {
             FormPreviewTile(
                 symbol = MaterialSymbols.AddReaction,
