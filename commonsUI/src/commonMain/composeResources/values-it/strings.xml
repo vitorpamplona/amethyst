@@ -70,9 +70,6 @@
     <string name="your_profile_image">La tua immagine del profilo</string>
     <string name="scan_qr">Scansiona QR</string>
     <string name="show_anyway">Mostra comunque</string>
-    <string name="post_was_hidden">Questo post è stato nascosto perché menziona utenti o parole che hai nascosto</string>
-    <string name="post_was_flagged_as_inappropriate_by">Post segnalato da</string>
-    <string name="post_not_found">L'evento sta caricando o non può essere trovato nei tuoi relè</string>
     <string name="channel_image">Foto del canale</string>
     <string name="referenced_event_not_found">L'evento di riferimento non è stato trovato</string>
     <string name="could_not_decrypt_the_message">Impossibile decriptare il messaggio</string>
@@ -290,7 +287,6 @@
     <string name="report_dialog_additional_reason_placeholder">Facoltativamente fornisci un contesto aggiuntivo sulla tua segnalazione…</string>
     <string name="report_dialog_additional_reason_label">Contesto Aggiuntivo</string>
     <string name="report_dialog_select_reason_label">Motivo</string>
-    <string name="report_dialog_select_reason_placeholder">Seleziona un motivo…</string>
     <string name="report_dialog_post_report_btn">Pubblica una segnalazione</string>
     <string name="report_dialog_title">Blocca e Segnala</string>
     <string name="manual_zaps">Divisione zap manuale</string>
@@ -306,7 +302,6 @@
     <string name="schedule_post_pick_label">Programma per…</string>
     <string name="schedule_post_publishes_in">Pubblicazione tra %1$s</string>
     <string name="schedule_post_picker_time_title">Orario</string>
-    <string name="schedule_post_warning_title">Notifiche sempre attive disabilitate</string>
     <string name="schedule_post_preset_in_one_hour">Tra 1 ora</string>
     <string name="schedule_post_preset_tomorrow_morning">Domani alle 9:00</string>
     <string name="schedule_post_preset_next_monday_morning">Lunedì prossimo alle 9:00</string>
@@ -724,7 +719,6 @@
     <string name="battery_optimization_fix_now">Risolvi ora</string>
     <string name="content_warning">Avviso sui contenuti</string>
     <string name="content_warning_with_reason">Avviso: %1$s</string>
-    <string name="content_warning_explanation">Questo post contiene contenuti sensibili che alcune persone possono trovare offensivi o disturbanti</string>
     <string name="report_warning_threshold_title">Soglia di avviso segnalazioni</string>
     <string name="report_warning_threshold_explainer">Avvisa quando post o profili raggiungono questo numero di segnalazioni da persone che segui</string>
     <string name="show_sensitive_content_title">Mostra contenuti sensibili</string>
@@ -2282,16 +2276,6 @@
     <string name="light">Chiaro</string>
     <string name="live_streams">Dirette</string>
     <string name="local_section">Relay locali</string>
-    <string name="login_with_a_private_key_to_be_able_to_boost_posts">Accedi con una chiave privata per poter condividere i post</string>
-    <string name="login_with_a_private_key_to_be_able_to_follow">Accedi con una chiave privata per poter seguire</string>
-    <string name="login_with_a_private_key_to_be_able_to_hide_word">Stai usando una chiave pubblica che è di sola lettura. Accedi con una chiave privata per poter nascondere una parola o una frase</string>
-    <string name="login_with_a_private_key_to_be_able_to_reply">Accedi con una chiave privata per poter rispondere</string>
-    <string name="login_with_a_private_key_to_be_able_to_send_zaps">Accedi con una chiave privata per poter inviare gli Zap</string>
-    <string name="login_with_a_private_key_to_be_able_to_show_word">Stai usando una chiave pubblica che è di sola lettura. Accedi con una chiave privata per poter mostrare una parola o una frase</string>
-    <string name="login_with_a_private_key_to_be_able_to_sign_events">Stai usando una chiave pubblica che è di sola lettura. Accedi con una chiave privata per poter firmare eventi</string>
-    <string name="login_with_a_private_key_to_be_able_to_unfollow">Accedi con una chiave privata per poter smettere di seguire</string>
-    <string name="login_with_a_private_key_to_be_able_to_upload">Stai usando una chiave pubblica che è di sola lettura. Accedi con una chiave privata per poter caricare file</string>
-    <string name="login_with_a_private_key_to_like_posts">Accedi con una chiave privata per mettere mi piace ai post</string>
     <string name="longs">Video</string>
     <string name="manage_emoji_packs">I miei pacchetti emoji</string>
     <string name="marmot_adding_user">Aggiunta di %1$s…</string>
@@ -2448,10 +2432,7 @@
     <string name="no_lightning_address_set">Nessun indirizzo Lightning impostato</string>
     <string name="no_payment_app_found">Nessuna app trovata per gestire questo pagamento. Installa un portafoglio compatibile.</string>
     <string name="no_payment_app_found_for_type">Nessuna app installata per gestire i pagamenti %1$s. Installa un portafoglio compatibile.</string>
-    <string name="no_reaction_type_setup_long_press_to_change">Nessun tipo di reazione selezionato. Premi a lungo per cambiare</string>
-    <string name="no_reactions_setup">Nessuna reazione configurata</string>
     <string name="no_wallet_found">Nessun wallet trovato per pagare una fattura Lightning. Installa un wallet Lightning per usare gli zap</string>
-    <string name="no_zap_amount_setup_long_press_to_change">Nessun ammontare per gli Zap impostato. Tieni premuto per cambiare</string>
     <string name="notification_settings">Notifiche</string>
     <string name="notification_settings_section_categories">Categorie</string>
     <string name="notification_settings_section_delivery">Consegna</string>
@@ -2533,14 +2514,9 @@
     <string name="poll_single_choice">Scelta singola</string>
     <string name="poll_unable_to_vote">Impossibile votare</string>
     <string name="polls">Sondaggi</string>
-    <plurals name="post_was_hidden_due_to_too_many_hashtags">
-        <item quantity="one">Questo post ha più di %1$d hashtag</item>
-        <item quantity="other">Questo post ha più di %1$d hashtag</item>
-    </plurals>
     <string name="preview_card_image_for">Anteprima immagine per %1$s</string>
     <string name="privacy_options">Opzioni privacy</string>
     <string name="privacy_policy">Informativa sulla privacy</string>
-    <string name="private_conversation_notification">&lt;Incapace di decriptare il messaggio privato&gt;\n\nSei stato citato in una conversazione privata/criptata tra %1$s e %2$s.</string>
     <string name="private_inbox_section">Relay casella DM</string>
     <string name="private_message">Messaggio privato</string>
     <string name="private_note">Rendi privato: gift-wrap la nota solo agli utenti notificati</string>
@@ -3194,4 +3170,24 @@
     <string name="event_sync_stat_received">Ricevuti</string>
     <string name="event_sync_stat_sent">Inviati</string>
     <string name="event_sync_stat_new">Nuovi sui relay</string>
+    <!-- show-dont-explain: E1 -->
+    <string name="note_gate_reported">Segnalato</string>
+    <string name="note_gate_muted_user">Utente silenziato</string>
+    <string name="note_gate_muted_thread">Thread silenziato</string>
+    <string name="note_gate_hidden_hashtag">Hashtag nascosto</string>
+    <string name="note_gate_hidden_word">Parola nascosta</string>
+    <string name="note_gate_likely_bot">Probabile bot</string>
+    <string name="note_gate_too_many_hashtags">Troppi hashtag</string>
+    <string name="note_gate_deleting">Eliminazione</string>
+    <string name="note_gate_hidden">Nascosto</string>
+    <string name="note_gate_not_found">Non trovato</string>
+    <string name="note_reported_previews_off">Anteprime disattivate</string>
+    <string name="read_only_body">Hai effettuato l'accesso con una chiave pubblica, che può solo leggere. Accedi con la tua chiave privata o un'app di firma per pubblicare, reagire, inviare zap e seguire.</string>
+    <string name="read_only_login_with_key">Accedi con la tua chiave</string>
+    <string name="key_not_kept_badge">Chiave non conservata su questo dispositivo</string>
+    <string name="composer_readers_see">I lettori vedono</string>
+    <string name="schedule_post_status_on_time">Pubblicato in orario</string>
+    <string name="schedule_post_status_may_wait">Potrebbe attendere finché non apri l'app</string>
+    <string name="git_merge_strategy_apply_short">Applicato sopra %1$s</string>
+    <string name="zap_amounts_ask_each_time">Chiedi ogni volta</string>
 </resources>

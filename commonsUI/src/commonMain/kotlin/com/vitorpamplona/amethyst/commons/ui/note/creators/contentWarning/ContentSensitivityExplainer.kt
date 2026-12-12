@@ -22,22 +22,17 @@ package com.vitorpamplona.amethyst.commons.ui.note.creators.contentWarning
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -45,9 +40,11 @@ import com.vitorpamplona.amethyst.commons.resources.add_sensitive_content_descri
 import com.vitorpamplona.amethyst.commons.resources.add_sensitive_content_explainer
 import com.vitorpamplona.amethyst.commons.resources.add_sensitive_content_label
 import com.vitorpamplona.amethyst.commons.resources.content_warning
+import com.vitorpamplona.amethyst.commons.ui.components.ContentWarningNote
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
+import com.vitorpamplona.amethyst.commons.ui.note.creators.ComposerPanelHeader
+import com.vitorpamplona.amethyst.commons.ui.note.creators.ReadersSee
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 
 @Composable
@@ -56,52 +53,35 @@ fun ContentSensitivityExplainer(
     onDescriptionChange: (String) -> Unit,
 ) {
     Column(Modifier.fillMaxWidth()) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 5.dp),
-        ) {
-            Box(
-                Modifier
-                    .height(20.dp)
-                    .width(25.dp),
-            ) {
-                Icon(
-                    symbol = MaterialSymbols.VisibilityOff,
-                    contentDescription = stringRes(id = Res.string.content_warning),
-                    modifier =
-                        Modifier
-                            .size(18.dp)
-                            .align(Alignment.BottomStart),
-                    tint = Color.Red,
-                )
-                Icon(
-                    symbol = MaterialSymbols.Warning,
-                    contentDescription = stringRes(id = Res.string.content_warning),
-                    modifier =
-                        Modifier
-                            .size(10.dp)
-                            .align(Alignment.TopEnd),
-                    tint = Color.Yellow,
-                )
-            }
-
-            Text(
-                text = stringRes(Res.string.add_sensitive_content_label),
-                fontSize = 20.sp,
-                fontWeight = FontWeight.W500,
-                modifier = Modifier.padding(start = 10.dp),
-            )
-        }
-
-        HorizontalDivider(thickness = DividerThickness)
-
-        Text(
-            text = stringRes(Res.string.add_sensitive_content_explainer),
-            color = MaterialTheme.colorScheme.placeholderText,
-            modifier = Modifier.padding(vertical = 10.dp),
+        ComposerPanelHeader(
+            title = stringRes(Res.string.add_sensitive_content_label),
+            explanation = stringRes(Res.string.add_sensitive_content_explainer),
+            icon = {
+                Box(
+                    Modifier
+                        .height(20.dp)
+                        .width(25.dp),
+                ) {
+                    Icon(
+                        symbol = MaterialSymbols.VisibilityOff,
+                        contentDescription = stringRes(id = Res.string.content_warning),
+                        modifier =
+                            Modifier
+                                .size(18.dp)
+                                .align(Alignment.BottomStart),
+                        tint = Color.Red,
+                    )
+                    Icon(
+                        symbol = MaterialSymbols.Warning,
+                        contentDescription = stringRes(id = Res.string.content_warning),
+                        modifier =
+                            Modifier
+                                .size(10.dp)
+                                .align(Alignment.TopEnd),
+                        tint = Color.Yellow,
+                    )
+                }
+            },
         )
 
         SpellCheckedOutlinedTextField(
@@ -116,5 +96,9 @@ fun ContentSensitivityExplainer(
             },
             singleLine = true,
         )
+
+        ReadersSee {
+            ContentWarningNote(description.ifBlank { null }) {}
+        }
     }
 }

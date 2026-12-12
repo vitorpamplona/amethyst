@@ -62,13 +62,13 @@ import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.emoji_pack_emoji_count
 import com.vitorpamplona.amethyst.commons.resources.kind_emoji_packs
-import com.vitorpamplona.amethyst.commons.resources.nip51_list_has_private_members
 import com.vitorpamplona.amethyst.commons.search.EmojiSearch
 import com.vitorpamplona.amethyst.commons.ui.components.AddButton
 import com.vitorpamplona.amethyst.commons.ui.components.CrossfadeIfEnabled
 import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
 import com.vitorpamplona.amethyst.commons.ui.components.RemoveButton
 import com.vitorpamplona.amethyst.commons.ui.components.ShowMoreButton
+import com.vitorpamplona.amethyst.commons.ui.components.visual.PrivateCountChip
 import com.vitorpamplona.amethyst.commons.ui.note.fadeIntoNoteBackground
 import com.vitorpamplona.amethyst.commons.ui.note.types.lists.hidesPrivateMembers
 import com.vitorpamplona.amethyst.commons.ui.note.types.lists.listTitle
@@ -76,7 +76,6 @@ import com.vitorpamplona.amethyst.commons.ui.note.types.lists.loadPrivateItems
 import com.vitorpamplona.amethyst.commons.ui.note.types.lists.rememberAllMembers
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.richtext.CreateTextWithEmoji
-import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
 import com.vitorpamplona.quartz.nip30CustomEmoji.pack.EmojiPackEvent
@@ -234,11 +233,7 @@ internal fun EmojiPackHeader(
         }
 
         if (allEmojis.isEmpty() && noteEvent.hidesPrivateMembers(privateEmojis)) {
-            Text(
-                text = stringRes(Res.string.nip51_list_has_private_members),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            PrivateCountChip(count = null)
         }
     }
 }

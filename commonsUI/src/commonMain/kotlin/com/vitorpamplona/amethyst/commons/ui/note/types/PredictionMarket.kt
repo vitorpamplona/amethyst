@@ -278,7 +278,7 @@ private fun MarketStatusPill(status: PredictionMarketStatus) {
         PredictionMarketStatus.CLOSED -> {
             StatusPill(
                 label = stringRes(Res.string.prediction_market_status_closed),
-                symbol = MaterialSymbols.Lock,
+                symbol = MaterialSymbols.EventBusy,
                 container = MaterialTheme.colorScheme.surfaceVariant,
                 content = MaterialTheme.colorScheme.onSurfaceVariant,
             )

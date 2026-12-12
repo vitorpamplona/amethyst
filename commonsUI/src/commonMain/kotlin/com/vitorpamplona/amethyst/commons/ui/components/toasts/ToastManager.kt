@@ -22,6 +22,8 @@ package com.vitorpamplona.amethyst.commons.ui.components.toasts
 
 import androidx.compose.runtime.Stable
 import com.vitorpamplona.amethyst.commons.model.User
+import com.vitorpamplona.amethyst.commons.notices.NoteActionNotice
+import com.vitorpamplona.amethyst.commons.notices.SignerNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeSink
 import com.vitorpamplona.amethyst.commons.ui.components.toasts.multiline.MultiErrorToastMsg
@@ -79,11 +81,19 @@ class ToastManager : UserNoticeSink {
      * else the dialog that words the notice.
      */
     override fun notify(notice: UserNotice) {
-        if (notice.isConfirmation()) {
+        // A read-only refusal opens the read-only sheet, whichever action hit it.
+        if (notice == SignerNotice.ReadOnly || notice == NoteActionNotice.ReadOnlyCannotBoost) {
+            readOnly()
+        } else if (notice.isConfirmation()) {
             confirmations.tryEmit(Confirmation(notice = notice))
         } else {
             show(NoticeToastMsg(notice))
         }
+    }
+
+    /** Opens the read-only sheet: what a public-key login can do, and the way to log in with a key. */
+    fun readOnly() {
+        show(ReadOnlyToastMsg)
     }
 
     fun toast(

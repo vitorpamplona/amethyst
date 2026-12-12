@@ -480,7 +480,7 @@ private fun capabilitySymbol(domain: String): MaterialSymbol =
         "resource" -> MaterialSymbols.Language
         "upload" -> MaterialSymbols.Upload
         "shell" -> MaterialSymbols.Tune
-        else -> MaterialSymbols.Lock
+        else -> MaterialSymbols.Extension
     }
 
 /** A primary-colored, single-line clickable URL that opens in the platform's default handler. */

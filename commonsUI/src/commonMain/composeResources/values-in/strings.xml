@@ -67,9 +67,6 @@
     <string name="your_profile_image">Foto Profil Anda</string>
     <string name="scan_qr">Memindai QR</string>
     <string name="show_anyway">Tetap tampilkan</string>
-    <string name="post_was_hidden">Postingan ini disembunyikan karena menyebut pengguna atau kata yang Anda sembunyikan</string>
-    <string name="post_was_flagged_as_inappropriate_by">Postingan dilaporkan oleh</string>
-    <string name="post_not_found">Event sedang dimuat atau tidak dapat ditemukan dalam daftar relay Anda</string>
     <string name="channel_image">Gambar Kanal</string>
     <string name="referenced_event_not_found">Referensi event tidak dapat ditemukan</string>
     <string name="could_not_decrypt_the_message">Tidak dapat mendekripsi pesan</string>
@@ -290,7 +287,6 @@
     <string name="report_dialog_additional_reason_placeholder">Secara opsional, berikan konteks tambahan tentang laporan Anda…</string>
     <string name="report_dialog_additional_reason_label">Konteks tambahan</string>
     <string name="report_dialog_select_reason_label">Alasan</string>
-    <string name="report_dialog_select_reason_placeholder">Pilih Alasan…</string>
     <string name="report_dialog_post_report_btn">Laporan Post</string>
     <string name="report_dialog_title">Blokir dan Laporkan</string>
     <string name="manual_zaps">Pembagian Zap Manual</string>
@@ -306,7 +302,6 @@
     <string name="schedule_post_pick_label">Jadwalkan untuk…</string>
     <string name="schedule_post_publishes_in">Diterbitkan dalam %1$s</string>
     <string name="schedule_post_picker_time_title">Waktu</string>
-    <string name="schedule_post_warning_title">Notifikasi selalu aktif dinonaktifkan</string>
     <string name="schedule_post_preset_in_one_hour">Dalam 1 jam</string>
     <string name="schedule_post_preset_tomorrow_morning">Besok pukul 9 pagi</string>
     <string name="schedule_post_preset_next_monday_morning">Senin depan pukul 9 pagi</string>
@@ -722,7 +717,6 @@
     <string name="battery_optimization_fix_now">Perbaiki sekarang</string>
     <string name="content_warning">Peringatan Konten</string>
     <string name="content_warning_with_reason">Peringatan: %1$s</string>
-    <string name="content_warning_explanation">Post ini mengandung konten sensitif yang mungkin dianggap menyinggung atau mengganggu oleh sebagian orang</string>
     <string name="report_warning_threshold_title">Ambang batas peringatan laporan</string>
     <string name="report_warning_threshold_explainer">Memperingatkan saat postingan atau profil mencapai jumlah laporan ini dari orang yang Anda ikuti</string>
     <string name="show_sensitive_content_title">Tampilkan konten sensitif</string>
@@ -2232,16 +2226,6 @@
     <string name="leave">Keluar</string>
     <string name="light">Terang</string>
     <string name="local_section">Relay Lokal</string>
-    <string name="login_with_a_private_key_to_be_able_to_boost_posts">Anda memakai kunci publik dan kunci publik hanya dapat membaca saja. Silahkan login dengan kunci privat agar dapat mengirim postingan</string>
-    <string name="login_with_a_private_key_to_be_able_to_follow">Anda memakai kunci publik dan kunci publik hanya dapat membaca saja. Silahkan login dengan kunci privat agar dapat mengikuti</string>
-    <string name="login_with_a_private_key_to_be_able_to_hide_word">Anda memakai kunci publik dan kunci publik hanya dapat membaca saja. Silahkan login dengan kunci privat agar dapat menyembunyikan kata atau kalimat</string>
-    <string name="login_with_a_private_key_to_be_able_to_reply">Anda memakai kunci publik dan kunci publik hanya dapat membaca saja. Silahkan login dengan kunci privat agar dapat membalas</string>
-    <string name="login_with_a_private_key_to_be_able_to_send_zaps">Anda memakai kunci publik dan kunci publik hanya dapat membaca saja. Silahkan login dengan kunci privat agar dapat mengirimkan zap</string>
-    <string name="login_with_a_private_key_to_be_able_to_show_word">Anda memakai kunci publik dan kunci publik hanya dapat membaca saja. Silahkan login dengan kunci privat agar dapat menampilkan kata atau kalimat</string>
-    <string name="login_with_a_private_key_to_be_able_to_sign_events">Anda menggunakan kunci publik dan kunci publik bersifat hanya-baca. Masuk dengan kunci privat untuk dapat menandatangani event</string>
-    <string name="login_with_a_private_key_to_be_able_to_unfollow">Anda memakai kunci publik dan kunci publik hanya dapat membaca saja. Silahkan login dengan kunci privat agar dapat tidak mengikuti</string>
-    <string name="login_with_a_private_key_to_be_able_to_upload">Anda menggunakan kunci publik dan kunci publik bersifat hanya-baca. Masuk dengan kunci privat untuk dapat mengunggah</string>
-    <string name="login_with_a_private_key_to_like_posts">Anda memakai kunci publik dan kunci publik hanya dapat membaca saja. Silahkan login dengan kunci privat untuk menyukai postingan</string>
     <string name="longs">Video</string>
     <string name="manage_emoji_packs">Paket Emoji Saya</string>
     <string name="marmot_adding_user">Menambahkan %1$s…</string>
@@ -2392,10 +2376,7 @@
     <string name="no_lightning_address_set">Tidak ada Alamat Lightning yang ditetapkan</string>
     <string name="no_payment_app_found">Tidak ada aplikasi yang ditemukan untuk menangani pembayaran ini. Silakan instal dompet yang kompatibel.</string>
     <string name="no_payment_app_found_for_type">Tidak ada aplikasi yang terinstal untuk menangani pembayaran %1$s. Silakan instal dompet yang kompatibel.</string>
-    <string name="no_reaction_type_setup_long_press_to_change">Tidak ada jenis reaksi yang dipilih sebelumnya untuk pengguna ini. Tekan lama tombol hati untuk mengubahnya</string>
-    <string name="no_reactions_setup">Tidak mengatur reaksi</string>
     <string name="no_wallet_found">Tidak ada Dompet yang ditemukan untuk membayar faktur Lightning. Silakan instal dompet Lightning untuk menggunakan zap</string>
-    <string name="no_zap_amount_setup_long_press_to_change">Jumlah Zap belum diatur. Tekan lama untuk mengubah</string>
     <string name="notification_settings">Notifikasi</string>
     <string name="notification_settings_section_categories">Kategori</string>
     <string name="notification_settings_section_delivery">Pengiriman</string>
@@ -2474,13 +2455,9 @@
     <string name="polls">Polling</string>
     <string name="post">Posting</string>
     <string name="post_noun">Postingan</string>
-    <plurals name="post_was_hidden_due_to_too_many_hashtags">
-        <item quantity="other">Postingan ini memiliki lebih dari %1$d hashtag</item>
-    </plurals>
     <string name="preview_card_image_for">Preview gambar untuk %1$s</string>
     <string name="privacy_options">Opsi Privasi</string>
     <string name="privacy_policy">Kebijakan Privasi</string>
-    <string name="private_conversation_notification">&lt;Gagal mendekripsi pesan rahasia&gt;\n\n Anda dikutip dalam percakapan pribadi/terenkripsi antara %1$s dan %2$s.</string>
     <string name="private_inbox_section">Relay Kotak Masuk DM</string>
     <string name="private_message">Pesan Pribadi</string>
     <string name="private_note">Jadikan pribadi: bungkus catatan sebagai hadiah hanya untuk pengguna yang diberitahu</string>
@@ -2738,7 +2715,6 @@
     <!-- WalletScrutiny build verifications (kind 30301) -->
     <string name="git_status_draft">Draft</string>
     <string name="relay_monitor_ms">%1$d ms</string>
-    <string name="post_not_found_short">👀</string>
     <string name="malware">Malware</string>
     <string name="fork">Fork</string>
     <string name="send_payment_method_lightning">Lightning</string>
@@ -3247,4 +3223,24 @@
     <string name="event_sync_stat_received">Diterima</string>
     <string name="event_sync_stat_sent">Terkirim</string>
     <string name="event_sync_stat_new">Baru di relai</string>
+    <!-- show-dont-explain: E1 -->
+    <string name="note_gate_reported">Dilaporkan</string>
+    <string name="note_gate_muted_user">Pengguna dibisukan</string>
+    <string name="note_gate_muted_thread">Utas dibisukan</string>
+    <string name="note_gate_hidden_hashtag">Tagar tersembunyi</string>
+    <string name="note_gate_hidden_word">Kata tersembunyi</string>
+    <string name="note_gate_likely_bot">Kemungkinan bot</string>
+    <string name="note_gate_too_many_hashtags">Terlalu banyak tagar</string>
+    <string name="note_gate_deleting">Menghapus</string>
+    <string name="note_gate_hidden">Tersembunyi</string>
+    <string name="note_gate_not_found">Tidak ditemukan</string>
+    <string name="note_reported_previews_off">Pratinjau mati</string>
+    <string name="read_only_body">Anda masuk dengan kunci publik, yang hanya bisa membaca. Masuk dengan kunci privat atau aplikasi penanda tangan untuk memposting, bereaksi, mengirim zap, dan mengikuti.</string>
+    <string name="read_only_login_with_key">Masuk dengan kunci Anda</string>
+    <string name="key_not_kept_badge">Kunci tidak disimpan di perangkat ini</string>
+    <string name="composer_readers_see">Pembaca melihat</string>
+    <string name="schedule_post_status_on_time">Terbit tepat waktu</string>
+    <string name="schedule_post_status_may_wait">Mungkin menunggu sampai Anda membuka aplikasi</string>
+    <string name="git_merge_strategy_apply_short">Diterapkan di atas %1$s</string>
+    <string name="zap_amounts_ask_each_time">Tanya setiap kali</string>
 </resources>

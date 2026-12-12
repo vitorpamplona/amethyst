@@ -209,7 +209,8 @@ private fun RenderTrustedAssertion(
                         } ?: stringRes(Res.string.nip85_score_for_identifier)
                     }
                 },
-            subtitle = stringRes(if (isContactCard) Res.string.nip85_contact_card_private else Res.string.nip85_score_explainer),
+            subtitle = if (isContactCard) stringRes(Res.string.nip85_contact_card_private) else null,
+            explanation = if (isContactCard) null else stringRes(Res.string.nip85_score_explainer),
         )
 
         AssertionSubject(event, quotesLeft, backgroundColor, accountViewModel, nav)

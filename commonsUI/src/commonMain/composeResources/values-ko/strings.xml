@@ -68,9 +68,6 @@
     <string name="your_profile_image">내 프로필 사진</string>
     <string name="scan_qr">QR 스캔</string>
     <string name="show_anyway">그래도 표시</string>
-    <string name="post_was_hidden">숨긴 사용자나 단어가 포함되어 이 게시물이 숨겨졌습니다</string>
-    <string name="post_was_flagged_as_inappropriate_by">이 게시물을 뮤트하거나 신고한 사람:</string>
-    <string name="post_not_found">이벤트를 불러오는 중이거나 내 relay 목록에서 찾을 수 없습니다</string>
     <string name="channel_image">채널 이미지</string>
     <string name="referenced_event_not_found">참조된 이벤트를 찾을 수 없습니다</string>
     <string name="could_not_decrypt_the_message">메시지를 복호화할 수 없습니다</string>
@@ -290,7 +287,6 @@
     <string name="report_dialog_additional_reason_placeholder">신고에 대한 추가 내용을 선택적으로 입력하세요…</string>
     <string name="report_dialog_additional_reason_label">추가 내용</string>
     <string name="report_dialog_select_reason_label">이유</string>
-    <string name="report_dialog_select_reason_placeholder">이유를 선택하세요…</string>
     <string name="report_dialog_post_report_btn">신고 게시</string>
     <string name="report_dialog_title">차단 및 신고</string>
     <string name="manual_zaps">수동 Zap 분배</string>
@@ -306,7 +302,6 @@
     <string name="schedule_post_pick_label">일정 예약…</string>
     <string name="schedule_post_publishes_in">%1$s 후 게시</string>
     <string name="schedule_post_picker_time_title">시간</string>
-    <string name="schedule_post_warning_title">상시 알림이 비활성화됨</string>
     <string name="schedule_post_preset_in_one_hour">1시간 후</string>
     <string name="schedule_post_preset_tomorrow_morning">내일 오전 9시</string>
     <string name="schedule_post_preset_next_monday_morning">다음 주 월요일 오전 9시</string>
@@ -729,7 +724,6 @@
     <string name="battery_optimization_fix_now">지금 수정</string>
     <string name="content_warning">콘텐츠 경고</string>
     <string name="content_warning_with_reason">경고: %1$s</string>
-    <string name="content_warning_explanation">이 게시물에는 일부 사람들이 불쾌하거나 불편하게 느낄 수 있는 민감한 콘텐츠가 포함되어 있습니다</string>
     <string name="report_warning_threshold_title">신고 경고 임계값</string>
     <string name="report_warning_threshold_explainer">팔로우하는 사람들로부터 이 횟수만큼 신고를 받으면 게시물이나 프로필에 경고를 표시합니다</string>
     <string name="show_sensitive_content_title">민감한 콘텐츠 표시</string>
@@ -2266,16 +2260,6 @@
     <string name="light">라이트</string>
     <string name="live_streams">라이브 스트림</string>
     <string name="local_section">로컬 Relay</string>
-    <string name="login_with_a_private_key_to_be_able_to_boost_posts">공개 키로 로그인 중입니다. 공개 키는 읽기 전용입니다. 게시물을 부스트하려면 개인 키로 로그인하세요</string>
-    <string name="login_with_a_private_key_to_be_able_to_follow">공개 키로 로그인 중입니다. 공개 키는 읽기 전용입니다. 팔로우하려면 개인 키로 로그인하세요</string>
-    <string name="login_with_a_private_key_to_be_able_to_hide_word">공개 키로 로그인 중입니다. 공개 키는 읽기 전용입니다. 단어나 문장을 숨기려면 개인 키로 로그인하세요</string>
-    <string name="login_with_a_private_key_to_be_able_to_reply">공개 키로 로그인 중입니다. 공개 키는 읽기 전용입니다. 답글을 달려면 개인 키로 로그인하세요</string>
-    <string name="login_with_a_private_key_to_be_able_to_send_zaps">공개 키로 로그인 중입니다. 공개 키는 읽기 전용입니다. Zap을 보내려면 개인 키로 로그인하세요</string>
-    <string name="login_with_a_private_key_to_be_able_to_show_word">공개 키로 로그인 중입니다. 공개 키는 읽기 전용입니다. 단어나 문장을 표시하려면 개인 키로 로그인하세요</string>
-    <string name="login_with_a_private_key_to_be_able_to_sign_events">공개 키로 로그인 중입니다. 공개 키는 읽기 전용입니다. 이벤트에 서명하려면 개인 키로 로그인하세요</string>
-    <string name="login_with_a_private_key_to_be_able_to_unfollow">공개 키로 로그인 중입니다. 공개 키는 읽기 전용입니다. 언팔로우하려면 개인 키로 로그인하세요</string>
-    <string name="login_with_a_private_key_to_be_able_to_upload">공개 키로 로그인 중입니다. 공개 키는 읽기 전용입니다. 업로드하려면 개인 키로 로그인하세요</string>
-    <string name="login_with_a_private_key_to_like_posts">공개 키로 로그인 중입니다. 공개 키는 읽기 전용입니다. 좋아요를 누르려면 개인 키로 로그인하세요</string>
     <string name="longs">동영상</string>
     <string name="m">분</string>
     <string name="manage_emoji_packs">내 Emoji 팩</string>
@@ -2428,10 +2412,7 @@
     <string name="no_lightning_address_set">설정된 Lightning 주소 없음</string>
     <string name="no_payment_app_found">이 결제를 처리할 앱을 찾을 수 없습니다. 호환 가능한 지갑을 설치하세요.</string>
     <string name="no_payment_app_found_for_type">%1$s 결제를 처리할 앱이 설치되어 있지 않습니다. 호환 가능한 지갑을 설치하세요.</string>
-    <string name="no_reaction_type_setup_long_press_to_change">이 사용자에 대해 미리 선택된 반응 유형이 없습니다. 하트 버튼을 길게 눌러 변경하세요</string>
-    <string name="no_reactions_setup">반응 설정 없음</string>
     <string name="no_wallet_found">Lightning 인보이스를 결제할 지갑을 찾을 수 없습니다. zap을 사용하려면 Lightning 지갑을 설치하세요</string>
-    <string name="no_zap_amount_setup_long_press_to_change">Zap 금액이 설정되지 않았습니다. 길게 눌러 변경하세요</string>
     <string name="notification_settings">알림</string>
     <string name="notification_settings_section_categories">카테고리</string>
     <string name="notification_settings_section_delivery">전달</string>
@@ -2510,13 +2491,9 @@
     <string name="polls">투표</string>
     <string name="post">게시</string>
     <string name="post_noun">게시물</string>
-    <plurals name="post_was_hidden_due_to_too_many_hashtags">
-        <item quantity="other">이 게시물에 해시태그가 %1$d개를 초과합니다</item>
-    </plurals>
     <string name="preview_card_image_for">%1$s의 미리보기 카드 이미지</string>
     <string name="privacy_options">개인 정보 옵션</string>
     <string name="privacy_policy">개인정보 처리방침</string>
-    <string name="private_conversation_notification">&lt;개인 메시지를 복호화할 수 없습니다&gt;\n\n%1$s와 %2$s 사이의 개인/암호화된 대화에서 회원님이 언급되었습니다.</string>
     <string name="private_inbox_section">DM 수신함 Relay</string>
     <string name="private_message">비공개 메시지</string>
     <string name="private_note">비공개로 만들기: 알림을 받는 사용자에게만 노트를 gift-wrap으로 전송</string>
@@ -3156,4 +3133,24 @@
     <string name="event_sync_stat_received">수신</string>
     <string name="event_sync_stat_sent">전송</string>
     <string name="event_sync_stat_new">릴레이에 새로 추가</string>
+    <!-- show-dont-explain: E1 -->
+    <string name="note_gate_reported">신고됨</string>
+    <string name="note_gate_muted_user">뮤트한 사용자</string>
+    <string name="note_gate_muted_thread">뮤트한 스레드</string>
+    <string name="note_gate_hidden_hashtag">숨긴 해시태그</string>
+    <string name="note_gate_hidden_word">숨긴 단어</string>
+    <string name="note_gate_likely_bot">봇으로 추정</string>
+    <string name="note_gate_too_many_hashtags">해시태그가 너무 많음</string>
+    <string name="note_gate_deleting">삭제 중</string>
+    <string name="note_gate_hidden">숨김</string>
+    <string name="note_gate_not_found">찾을 수 없음</string>
+    <string name="note_reported_previews_off">미리보기 꺼짐</string>
+    <string name="read_only_body">공개 키로 로그인해 읽기만 할 수 있습니다. 게시, 반응, 잽, 팔로우를 하려면 개인 키나 서명 앱으로 로그인하세요.</string>
+    <string name="read_only_login_with_key">내 키로 로그인</string>
+    <string name="key_not_kept_badge">이 기기에 키가 보관되지 않음</string>
+    <string name="composer_readers_see">독자에게 보이는 모습</string>
+    <string name="schedule_post_status_on_time">제시간에 게시됨</string>
+    <string name="schedule_post_status_may_wait">앱을 열 때까지 기다릴 수 있음</string>
+    <string name="git_merge_strategy_apply_short">%1$s 위에 적용됨</string>
+    <string name="zap_amounts_ask_each_time">매번 묻기</string>
 </resources>

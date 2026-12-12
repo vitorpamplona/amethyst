@@ -78,9 +78,7 @@ import com.vitorpamplona.amethyst.commons.resources.dm_relays_title
 import com.vitorpamplona.amethyst.commons.resources.favorite_relays_title
 import com.vitorpamplona.amethyst.commons.resources.indexer_relays_title
 import com.vitorpamplona.amethyst.commons.resources.keypackage_section
-import com.vitorpamplona.amethyst.commons.resources.kind_card_private_relays_hidden
 import com.vitorpamplona.amethyst.commons.resources.kind_good_wiki_relays
-import com.vitorpamplona.amethyst.commons.resources.nip51_list_has_private_members
 import com.vitorpamplona.amethyst.commons.resources.paid_relay
 import com.vitorpamplona.amethyst.commons.resources.private_outbox_section
 import com.vitorpamplona.amethyst.commons.resources.proxy_relays_title
@@ -97,6 +95,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
+import com.vitorpamplona.amethyst.commons.ui.components.visual.PrivateCountChip
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.RenderRelayIcon
 import com.vitorpamplona.amethyst.commons.ui.note.types.lists.hidesPrivateMembers
@@ -146,6 +145,8 @@ class RelayListSection(
     val title: String,
     val description: String?,
     val relays: List<NormalizedRelayUrl>,
+    /** Some of its relays are encrypted to the author: drawn as a lock and "Private" beside the count. */
+    val sealed: Boolean = false,
 )
 
 /** Above this many tags a list is parsed off the main thread; below it, parsing inline costs less than a blank frame. */
@@ -230,21 +231,20 @@ fun observeRelayListSections(
         }
 
         is PrivateOutboxRelayListEvent -> {
-            // The private half stays encrypted and is only noted.
-            val hidden = if (event.content.isNotEmpty()) stringRes(Res.string.kind_card_private_relays_hidden) else null
-            parsedSections(event, listOf(stringRes(Res.string.private_outbox_section)), listOf(hidden)) { listOf(event.publicRelays()) }
+            // The private half stays encrypted and is only marked.
+            val sections = parsedSections(event, listOf(stringRes(Res.string.private_outbox_section))) { listOf(event.publicRelays()) }
+            val sealed = event.content.isNotEmpty()
+            remember(sections, sealed) { sections?.map { RelayListSection(it.title, it.description, it.relays, sealed) } }
         }
 
         is GoodWikiRelayListEvent -> {
             val private by loadPrivateItems(event, accountViewModel) { event.privateRelays(it) }
             val public = parsedRelays(event) { listOf(event.publicRelays()) }?.firstOrNull() ?: return null
             val title = stringRes(Res.string.kind_good_wiki_relays)
-            // Only said when there is nothing else to show: an all-private list should read as closed, not broken.
-            val hidden = stringRes(Res.string.nip51_list_has_private_members)
-            remember(public, private, title, hidden) {
+            // Marked when it keeps relays only the author can read.
+            remember(public, private, title) {
                 val all = private?.let { public + it } ?: public
-                val description = if (event.hidesPrivateMembers(private) && all.isEmpty()) hidden else null
-                listOf(RelayListSection(title, description, all))
+                listOf(RelayListSection(title, null, all, sealed = event.hidesPrivateMembers(private)))
             }
         }
 
@@ -382,6 +382,10 @@ fun RelayListSectionHeader(
                     maxLines = 1,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                 )
+            }
+            if (section.sealed) {
+                Spacer(Modifier.width(6.dp))
+                PrivateCountChip(count = null)
             }
         }
 

@@ -20,9 +20,12 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.note.types
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,33 +33,39 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.EmptyTagList
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.navigation.routeFor
 import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeFor
 import com.vitorpamplona.amethyst.commons.model.toImmutableListOfLists
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.channel_invite_unknown_actor
-import com.vitorpamplona.amethyst.commons.resources.private_conversation_notification
+import com.vitorpamplona.amethyst.commons.resources.kind_card_private_pill
 import com.vitorpamplona.amethyst.commons.ui.components.SensitivityWarning
 import com.vitorpamplona.amethyst.commons.ui.components.TranslatableRichTextViewer
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.LoadDecryptedContent
+import com.vitorpamplona.amethyst.commons.ui.note.NoteAuthorPicture
+import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.elements.DisplayUncitedHashtags
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.privateDM.header.ChatroomHeader
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.kindName
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.theme.Size25dp
 import com.vitorpamplona.amethyst.commons.ui.theme.StdVertSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.ui.theme.replyModifier
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hasHashtags
 import com.vitorpamplona.quartz.nip04Dm.messages.EncryptedDmEvent
 import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKeyable
-import com.vitorpamplona.quartz.nip19Bech32.toNpub
 
 @Composable
 fun RenderPrivateMessage(
@@ -131,23 +140,26 @@ fun RenderPrivateMessage(
             }
         }
     } else {
-        val recipient = noteEvent.recipientPubKeyBytes()?.toNpub() ?: stringRes(Res.string.channel_invite_unknown_actor)
-
-        TranslatableRichTextViewer(
-            stringRes(
-                id = Res.string.private_conversation_notification,
-                "@${note.author?.pubkeyNpub()}",
-                "@$recipient",
-            ),
-            canPreview = !makeItShort,
-            quotesLeft = 0,
-            modifier = Modifier.fillMaxWidth(),
-            tags = EmptyTagList,
-            backgroundColor = backgroundColor,
-            id = note.idHex,
-            callbackUri = note.toNostrUri(),
-            accountViewModel = accountViewModel,
-            nav = nav,
-        )
+        // Sealed between two other people: a locked card with both faces, not a sentence with raw npubs.
+        val recipient = remember(noteEvent) { noteEvent.recipientPubKeyBytes()?.toHexKey() }
+        KindCard(
+            icon = MaterialSymbols.Lock,
+            title = kindName(noteEvent.kind),
+            tone = KindTone.Neutral,
+            status = stringRes(Res.string.kind_card_private_pill),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                NoteAuthorPicture(baseNote = note, size = Size25dp, accountViewModel = accountViewModel, nav = nav)
+                Icon(
+                    symbol = MaterialSymbols.SwapHoriz,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.placeholderText,
+                    modifier = Modifier.size(18.dp),
+                )
+                if (recipient != null) {
+                    UserPicture(userHex = recipient, size = Size25dp, accountViewModel = accountViewModel, nav = nav)
+                }
+            }
+        }
     }
 }

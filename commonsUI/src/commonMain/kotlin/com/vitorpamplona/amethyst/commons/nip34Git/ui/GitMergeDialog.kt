@@ -110,12 +110,18 @@ import com.vitorpamplona.amethyst.commons.resources.git_merge_step_push
 import com.vitorpamplona.amethyst.commons.resources.git_merge_step_state
 import com.vitorpamplona.amethyst.commons.resources.git_merge_step_status
 import com.vitorpamplona.amethyst.commons.resources.git_merge_strategy_apply
+import com.vitorpamplona.amethyst.commons.resources.git_merge_strategy_apply_short
 import com.vitorpamplona.amethyst.commons.resources.git_merge_strategy_merge_commit
 import com.vitorpamplona.amethyst.commons.resources.git_merge_title
 import com.vitorpamplona.amethyst.commons.resources.git_merge_with_git
 import com.vitorpamplona.amethyst.commons.resources.git_merge_with_git_patches
 import com.vitorpamplona.amethyst.commons.resources.git_status_mark_merged_with_git
 import com.vitorpamplona.amethyst.commons.ui.components.CommandLine
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ExplainButton
+import com.vitorpamplona.amethyst.commons.ui.components.visual.GlyphDisc
+import com.vitorpamplona.amethyst.commons.ui.components.visual.StepTrack
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TrackStep
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import com.vitorpamplona.amethyst.commons.ui.note.StatusKind
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -208,11 +214,13 @@ fun GitMergeDialog(
                     is GitMergeUiState.Idle -> {}
 
                     is GitMergeUiState.Checking -> {
+                        MergeTrack(state.step.ordinal)
                         Progress(checkStepLabel(state.step))
                     }
 
                     is GitMergeUiState.Merging -> {
                         MergeSummary(state.ready)
+                        MergeTrack(GitMergeCheckStep.entries.size + state.step.ordinal)
                         Progress(
                             when (state.step) {
                                 GitMergeStep.PUBLISHING_STATE_AND_PUSHING -> stringRes(Res.string.git_merge_step_push)
@@ -321,6 +329,62 @@ private fun Progress(label: String) {
     }
 }
 
+/**
+ * The seven stages a merge goes through, checks then publishing, as a glyph track: the line under
+ * it names the current one, so the dialog shows how far along it is instead of a lone spinner.
+ */
+@Composable
+private fun MergeTrack(current: Int) {
+    val steps =
+        remember {
+            listOf(
+                TrackStep(MaterialSymbols.Dns, ""),
+                TrackStep(MaterialSymbols.History, ""),
+                TrackStep(MaterialSymbols.Download, ""),
+                TrackStep(MaterialSymbols.CallMerge, ""),
+                TrackStep(MaterialSymbols.Checklist, ""),
+                TrackStep(MaterialSymbols.Upload, ""),
+                TrackStep(MaterialSymbols.TaskAlt, ""),
+            )
+        }
+    StepTrack(steps = steps, current = current)
+}
+
+/**
+ * How the commits land, as a pictogram: a merge commit joining two lines, or the commits replayed
+ * one by one on the branch tip (the why is behind the (i)).
+ */
+@Composable
+private fun MergeStrategyLine(
+    applyToTip: Boolean,
+    branch: String,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        GlyphDisc(
+            symbol = if (applyToTip) MaterialSymbols.Commit else MaterialSymbols.CallMerge,
+            tone = if (applyToTip) VisualTone.WARN else VisualTone.NEUTRAL,
+            contentDescription = null,
+            size = 28.dp,
+        )
+        Text(
+            text =
+                if (applyToTip) {
+                    stringRes(Res.string.git_merge_strategy_apply_short, branch)
+                } else {
+                    stringRes(Res.string.git_merge_strategy_merge_commit)
+                },
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        if (applyToTip) {
+            ExplainButton(
+                title = stringRes(Res.string.git_merge_strategy_apply_short, branch),
+                text = stringRes(Res.string.git_merge_strategy_apply, branch),
+            )
+        }
+    }
+}
+
 private const val COMMITS_SHOWN = 5
 
 /** What goes in: its commits, the issues it closes, where it lands, and the mirrors it can't reach. */
@@ -349,11 +413,7 @@ private fun MergeSummary(ready: GitMergeCheck.Ready) {
             Text(pluralStringRes(Res.plurals.git_merge_more_commits, more, more), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText)
         }
     }
-    if (merge.plan.strategy == GitMergeStrategy.APPLY_TO_TIP) {
-        Text(stringRes(Res.string.git_merge_strategy_apply, merge.branch), style = MaterialTheme.typography.bodySmall)
-    } else {
-        Text(stringRes(Res.string.git_merge_strategy_merge_commit), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText)
-    }
+    MergeStrategyLine(merge.plan.strategy == GitMergeStrategy.APPLY_TO_TIP, merge.branch)
     ready.resolutions.forEach { IssueLine(MaterialSymbols.CheckCircle, stringRes(Res.string.git_merge_closes, issueLabel(it))) }
 
     val servers =

@@ -31,8 +31,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -40,6 +38,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.SelectableDates
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -60,6 +59,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.confirm
+import com.vitorpamplona.amethyst.commons.resources.drawer_settings_always_on
 import com.vitorpamplona.amethyst.commons.resources.next
 import com.vitorpamplona.amethyst.commons.resources.schedule_post
 import com.vitorpamplona.amethyst.commons.resources.schedule_post_helper
@@ -70,12 +70,17 @@ import com.vitorpamplona.amethyst.commons.resources.schedule_post_preset_in_one_
 import com.vitorpamplona.amethyst.commons.resources.schedule_post_preset_next_monday_morning
 import com.vitorpamplona.amethyst.commons.resources.schedule_post_preset_tomorrow_morning
 import com.vitorpamplona.amethyst.commons.resources.schedule_post_publishes_in
+import com.vitorpamplona.amethyst.commons.resources.schedule_post_status_may_wait
+import com.vitorpamplona.amethyst.commons.resources.schedule_post_status_on_time
 import com.vitorpamplona.amethyst.commons.resources.schedule_post_time_label
 import com.vitorpamplona.amethyst.commons.resources.schedule_post_warning_multi
 import com.vitorpamplona.amethyst.commons.resources.schedule_post_warning_single
-import com.vitorpamplona.amethyst.commons.resources.schedule_post_warning_title
 import com.vitorpamplona.amethyst.commons.search.calendar.LocalClock
 import com.vitorpamplona.amethyst.commons.search.calendar.SearchDate
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ExplainButton
+import com.vitorpamplona.amethyst.commons.ui.components.visual.GlyphDisc
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
+import com.vitorpamplona.amethyst.commons.ui.components.visual.color
 import com.vitorpamplona.amethyst.commons.ui.note.rememberIs24HourClock
 import com.vitorpamplona.amethyst.commons.ui.note.timeAheadNoDot
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -98,6 +103,7 @@ fun ScheduleAtPicker(
     onChanged: (Long) -> Unit,
     alwaysOnEnabled: Boolean = true,
     hasMultipleAccounts: Boolean = false,
+    onToggleAlwaysOn: (() -> Unit)? = null,
 ) {
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
@@ -133,7 +139,7 @@ fun ScheduleAtPicker(
                     .padding(bottom = 5.dp),
         ) {
             Icon(
-                symbol = MaterialSymbols.Timer,
+                symbol = MaterialSymbols.Schedule,
                 contentDescription = stringRes(Res.string.schedule_post_time_label),
                 modifier = Modifier.size(20.dp),
                 tint = MaterialTheme.colorScheme.primary,
@@ -143,21 +149,22 @@ fun ScheduleAtPicker(
                 text = stringRes(Res.string.schedule_post),
                 fontSize = 20.sp,
                 fontWeight = FontWeight.W500,
-                modifier = Modifier.padding(start = 10.dp),
+                modifier = Modifier.padding(start = 10.dp).weight(1f),
+            )
+
+            ExplainButton(
+                title = stringRes(Res.string.schedule_post),
+                text = stringRes(Res.string.schedule_post_helper),
             )
         }
 
         HorizontalDivider(thickness = DividerThickness)
 
-        Text(
-            text = stringRes(Res.string.schedule_post_helper),
-            color = MaterialTheme.colorScheme.placeholderText,
-            modifier = Modifier.padding(vertical = 10.dp),
+        ReliabilityRow(
+            alwaysOnEnabled = alwaysOnEnabled,
+            hasMultipleAccounts = hasMultipleAccounts,
+            onToggleAlwaysOn = onToggleAlwaysOn,
         )
-
-        if (!alwaysOnEnabled) {
-            ReliabilityWarning(hasMultipleAccounts = hasMultipleAccounts)
-        }
 
         PresetChips(onPick = onChanged)
 
@@ -169,7 +176,7 @@ fun ScheduleAtPicker(
                 modifier = Modifier.padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(MaterialSymbols.Timer, contentDescription = stringRes(Res.string.schedule_post_pick_time))
+                Icon(MaterialSymbols.ScheduleSend, contentDescription = stringRes(Res.string.schedule_post_pick_time))
                 Spacer(Modifier.width(12.dp))
 
                 if (scheduledForSec < TimeUtils.oneMinuteFromNow()) {
@@ -225,31 +232,41 @@ fun ScheduleAtPicker(
     }
 }
 
+/**
+ * Whether the post will go out on time, as a status: green when the always-on service will fire
+ * it in the background, amber when it waits for the app to be open, with the switch that fixes it
+ * right on the row. The long why sits behind the (i).
+ */
 @Composable
-private fun ReliabilityWarning(hasMultipleAccounts: Boolean) {
-    Card(
-        modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
-        colors =
-            CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.errorContainer,
-            ),
+private fun ReliabilityRow(
+    alwaysOnEnabled: Boolean,
+    hasMultipleAccounts: Boolean,
+    onToggleAlwaysOn: (() -> Unit)?,
+) {
+    val tone = if (alwaysOnEnabled) VisualTone.GOOD else VisualTone.WARN
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    symbol = MaterialSymbols.Timer,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                    tint = MaterialTheme.colorScheme.onErrorContainer,
-                )
-                Text(
-                    text = stringRes(Res.string.schedule_post_warning_title),
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                    modifier = Modifier.padding(start = 8.dp),
-                )
-            }
-            Text(
+        GlyphDisc(
+            symbol = if (alwaysOnEnabled) MaterialSymbols.TaskAlt else MaterialSymbols.SyncProblem,
+            tone = tone,
+            contentDescription = null,
+            size = 28.dp,
+        )
+        Text(
+            text =
+                stringRes(
+                    if (alwaysOnEnabled) Res.string.schedule_post_status_on_time else Res.string.schedule_post_status_may_wait,
+                ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = tone.color(),
+            modifier = Modifier.weight(1f),
+        )
+        if (!alwaysOnEnabled) {
+            ExplainButton(
+                title = stringRes(Res.string.schedule_post_status_may_wait),
                 text =
                     stringRes(
                         if (hasMultipleAccounts) {
@@ -258,9 +275,15 @@ private fun ReliabilityWarning(hasMultipleAccounts: Boolean) {
                             Res.string.schedule_post_warning_single
                         },
                     ),
-                color = MaterialTheme.colorScheme.onErrorContainer,
-                modifier = Modifier.padding(top = 6.dp),
             )
+        }
+        if (onToggleAlwaysOn != null) {
+            Text(
+                text = stringRes(Res.string.drawer_settings_always_on),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.placeholderText,
+            )
+            Switch(checked = alwaysOnEnabled, onCheckedChange = { onToggleAlwaysOn() })
         }
     }
 }

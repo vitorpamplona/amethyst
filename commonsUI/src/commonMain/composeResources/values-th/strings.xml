@@ -68,9 +68,6 @@
     <string name="your_profile_image">รูปโปรไฟล์</string>
     <string name="scan_qr">แสกน QR</string>
     <string name="show_anyway">แสดง</string>
-    <string name="post_was_hidden">โน๊ตนี้ถูกซ่อนเนื่องจากมีเนื้อหา หรือผู้ใช้ ที่ท่านไม่อยากเห็น</string>
-    <string name="post_was_flagged_as_inappropriate_by">โพสต์ถูกรายงานว่าไม่เหมาะสมโดย</string>
-    <string name="post_not_found">ไม่พบโพสต์นี้</string>
     <string name="channel_image">รูปของ channel</string>
     <string name="referenced_event_not_found">ไม่พบ event ที่อ้างอิง</string>
     <string name="could_not_decrypt_the_message">ไม่สามารถเข้ารหัสข้อความได้</string>
@@ -293,7 +290,6 @@
     <string name="report_dialog_additional_reason_placeholder">ระบุข้อความเพิ่มเติมเกี่ยวกับรายงานของคุณ (ไม่บังคับ)</string>
     <string name="report_dialog_additional_reason_label">ข้อความเพิ่มเติม</string>
     <string name="report_dialog_select_reason_label">เหตุผล</string>
-    <string name="report_dialog_select_reason_placeholder">เลือกเหตุผล…</string>
     <string name="report_dialog_post_report_btn">รายงานโพสต์</string>
     <string name="report_dialog_title">บล๊อกและรายงาน</string>
     <string name="manual_zaps">การแบ่ง Zap แบบกำหนดเอง</string>
@@ -309,7 +305,6 @@
     <string name="schedule_post_pick_label">กำหนดเวลาสำหรับ…</string>
     <string name="schedule_post_publishes_in">จะเผยแพร่ใน %1$s</string>
     <string name="schedule_post_picker_time_title">เวลา</string>
-    <string name="schedule_post_warning_title">ปิดการแจ้งเตือนตลอดเวลา</string>
     <string name="schedule_post_preset_in_one_hour">อีก 1 ชั่วโมง</string>
     <string name="schedule_post_preset_tomorrow_morning">พรุ่งนี้ 9 โมงเช้า</string>
     <string name="schedule_post_preset_next_monday_morning">จันทร์หน้า 9 โมงเช้า</string>
@@ -726,7 +721,6 @@
     <string name="battery_optimization_fix_now">แก้ไขตอนนี้</string>
     <string name="content_warning">คําเตือนเนื้อหา</string>
     <string name="content_warning_with_reason">คำเตือน: %1$s</string>
-    <string name="content_warning_explanation">โพสต์นี้มีเนื้อหาที่ละเอียดอ่อนซึ่งบางคนอาจพบว่าไม่เหมาะสมหรือรบกวน</string>
     <string name="report_warning_threshold_title">เกณฑ์การเตือนรายงาน</string>
     <string name="report_warning_threshold_explainer">เตือนเมื่อโพสต์หรือโปรไฟล์ได้รับรายงานถึงจำนวนนี้จากคนที่คุณติดตาม</string>
     <string name="show_sensitive_content_title">แสดงเนื้อหาที่ละเอียดอ่อน</string>
@@ -2139,16 +2133,6 @@
     <string name="leave">ออก</string>
     <string name="light">สว่าง</string>
     <string name="local_section">รีเลย์ในพื้นที่ของคุณ</string>
-    <string name="login_with_a_private_key_to_be_able_to_boost_posts">เข้าสู่ระบบด้วย private key เพื่อบูสโพสต์</string>
-    <string name="login_with_a_private_key_to_be_able_to_follow">เข้าสู่ระบบด้วย private key เพื่อติดตาม</string>
-    <string name="login_with_a_private_key_to_be_able_to_hide_word">เข้าสู่ระบบด้วย private key เพื่อเพิ่มการซ่อนข้อความ</string>
-    <string name="login_with_a_private_key_to_be_able_to_reply">เข้าสู่ระบบด้วย private key เพื่อตอบกลับ</string>
-    <string name="login_with_a_private_key_to_be_able_to_send_zaps">เข้าสู่ระบบด้วย private key เพื่อส่ง zaps</string>
-    <string name="login_with_a_private_key_to_be_able_to_show_word">เข้าสู่ระบบด้วย private key เพื่อแก้ไขการซ่อนข้อความ</string>
-    <string name="login_with_a_private_key_to_be_able_to_sign_events">คุณกำลังใช้คีย์สาธารณะซึ่งอ่านได้อย่างเดียว เข้าสู่ระบบด้วยคีย์ส่วนตัวเพื่อลงนามเหตุการณ์</string>
-    <string name="login_with_a_private_key_to_be_able_to_unfollow">เข้าสู่ระบบด้วย private key เพื่อเลิกติดตาม</string>
-    <string name="login_with_a_private_key_to_be_able_to_upload">คุณกำลังใช้คีย์สาธารณะซึ่งอ่านได้อย่างเดียว เข้าสู่ระบบด้วยคีย์ส่วนตัวเพื่ออัปโหลดไฟล์</string>
-    <string name="login_with_a_private_key_to_like_posts">เข้าสู่ระบบด้วย private key เพื่อถูกใจโพสต์</string>
     <string name="longs">วิดีโอ</string>
     <string name="m">เดือน</string>
     <string name="manage_emoji_packs">แพ็ค Emoji ของฉัน</string>
@@ -2297,10 +2281,7 @@
     <string name="no_lightning_address_set">ไม่ได้ตั้งค่า Lightning Address</string>
     <string name="no_payment_app_found">ไม่พบแอปสำหรับการชำระเงินนี้ กรุณาติดตั้งกระเป๋าเงินที่รองรับ</string>
     <string name="no_payment_app_found_for_type">ไม่มีแอปที่ติดตั้งสำหรับการชำระเงิน %1$s กรุณาติดตั้งกระเป๋าเงินที่รองรับ</string>
-    <string name="no_reaction_type_setup_long_press_to_change">ไม่มีการเลือกประเภทของ reaction กดค้างเพื่อเปลี่ยน</string>
-    <string name="no_reactions_setup">ไม่มีรายการ reaction</string>
     <string name="no_wallet_found">ไม่พบกระเป๋า Lightning โปรดติดตั้งแอพกระเป๋า Lightning ก่อน</string>
-    <string name="no_zap_amount_setup_long_press_to_change">ไม่มีการตั้งค่าจำนวนเพื่อ zap กดค้างเพื่อตั้งค่า</string>
     <string name="notification_settings">การแจ้งเตือน</string>
     <string name="notification_settings_section_categories">หมวดหมู่</string>
     <string name="notification_settings_section_delivery">การส่ง</string>
@@ -2378,13 +2359,9 @@
     <string name="polls">โพล</string>
     <string name="post">โพสต์</string>
     <string name="post_noun">โพสต์</string>
-    <plurals name="post_was_hidden_due_to_too_many_hashtags">
-        <item quantity="other">โพสต์นี้มีแฮชแท็กมากกว่า %1$d รายการ</item>
-    </plurals>
     <string name="preview_card_image_for">รูปตัวอย่างสำหรับ %1$s</string>
     <string name="privacy_options">ตัวเลือกความเป็นส่วนตัว</string>
     <string name="privacy_policy">นโยบายความเป็นส่วนตัว</string>
-    <string name="private_conversation_notification">&lt;ไม่สามารถถอดรหัสข้อความส่วนตัวได้&gt;\n\nคุณถูกอ้างถึงในการสนทนาส่วนตัว/เข้ารหัสระหว่าง %1$s และ %2$s.</string>
     <string name="private_inbox_section">รีเลย์ขาเข้าของ DM</string>
     <string name="private_message">ข้อความส่วนตัว</string>
     <string name="private_note">ทำให้เป็นส่วนตัว: gift-wrap โน้ตไปยังผู้ใช้ที่ได้รับการแจ้งเตือนเท่านั้น</string>
@@ -2644,7 +2621,6 @@
     <!-- Kanban boards (kind 30301) and cards (kind 30302) -->
     <!-- WalletScrutiny build verifications (kind 30301) -->
     <string name="relay_monitor_ms">%1$d ms</string>
-    <string name="post_not_found_short">👀</string>
     <string name="wallet_add_clink_title">CLINK Debit</string>
     <string name="send_payment_method_lightning">Lightning</string>
     <string name="send_payment_method_onchain">On-chain</string>
@@ -3247,4 +3223,24 @@
     <string name="event_sync_stat_received">ได้รับ</string>
     <string name="event_sync_stat_sent">ส่งแล้ว</string>
     <string name="event_sync_stat_new">ใหม่บนรีเลย์</string>
+    <!-- show-dont-explain: E1 -->
+    <string name="note_gate_reported">ถูกรายงาน</string>
+    <string name="note_gate_muted_user">ผู้ใช้ที่ปิดเสียง</string>
+    <string name="note_gate_muted_thread">เธรดที่ปิดเสียง</string>
+    <string name="note_gate_hidden_hashtag">แฮชแท็กที่ซ่อน</string>
+    <string name="note_gate_hidden_word">คำที่ซ่อน</string>
+    <string name="note_gate_likely_bot">น่าจะเป็นบอต</string>
+    <string name="note_gate_too_many_hashtags">แฮชแท็กมากเกินไป</string>
+    <string name="note_gate_deleting">กำลังลบ</string>
+    <string name="note_gate_hidden">ซ่อนอยู่</string>
+    <string name="note_gate_not_found">ไม่พบ</string>
+    <string name="note_reported_previews_off">ปิดการแสดงตัวอย่าง</string>
+    <string name="read_only_body">คุณเข้าสู่ระบบด้วยกุญแจสาธารณะ ซึ่งอ่านได้อย่างเดียว เข้าสู่ระบบด้วยกุญแจส่วนตัวหรือแอปลงนามเพื่อโพสต์ แสดงความรู้สึก ส่ง zap และติดตาม</string>
+    <string name="read_only_login_with_key">เข้าสู่ระบบด้วยกุญแจของคุณ</string>
+    <string name="key_not_kept_badge">ไม่ได้เก็บกุญแจไว้ในอุปกรณ์นี้</string>
+    <string name="composer_readers_see">ผู้อ่านจะเห็น</string>
+    <string name="schedule_post_status_on_time">เผยแพร่ตรงเวลา</string>
+    <string name="schedule_post_status_may_wait">อาจรอจนกว่าคุณจะเปิดแอป</string>
+    <string name="git_merge_strategy_apply_short">นำไปใช้บน %1$s</string>
+    <string name="zap_amounts_ask_each_time">ถามทุกครั้ง</string>
 </resources>

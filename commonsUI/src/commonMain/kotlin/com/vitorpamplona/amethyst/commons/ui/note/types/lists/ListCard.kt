@@ -44,9 +44,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.nip51_list_has_private_members
 import com.vitorpamplona.amethyst.commons.ui.components.ShowMoreButton
+import com.vitorpamplona.amethyst.commons.ui.components.visual.PrivateCountChip
 import com.vitorpamplona.amethyst.commons.ui.note.fadeIntoNoteBackground
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -112,13 +111,9 @@ fun <T> ListCard(
     // exists for the case that would otherwise be a title and blank space — an all-private list,
     // which is what divine.video publishes — so that it reads as closed rather than as broken.
     if (hasUnreadablePrivateItems && items.isEmpty()) {
-        Text(
-            text = stringRes(Res.string.nip51_list_has_private_members),
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 2.dp),
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Box(Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 2.dp), contentAlignment = Alignment.Center) {
+            PrivateCountChip(count = null)
+        }
     }
 
     PagedMemberColumn(items, backgroundColor, Modifier.fillMaxWidth().padding(top = 5.dp), itemContent = itemContent)

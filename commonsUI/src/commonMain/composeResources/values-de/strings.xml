@@ -324,10 +324,6 @@
     <string name="your_profile_image">Dein Profilbild</string>
     <string name="scan_qr">QR-Code scannen</string>
     <string name="show_anyway">Trotzdem anzeigen</string>
-    <string name="post_was_hidden">Dieser Beitrag wurde ausgeblendet, weil er Ihre ausgeblendeten Benutzer oder Wörter erwähnt</string>
-    <string name="post_was_flagged_as_inappropriate_by">Der Beitrag wurde als unangemessen gekennzeichnet von</string>
-    <string name="post_not_found">Ereignis wird geladen oder kann nicht in deiner Relay-Liste gefunden werden</string>
-    <string name="post_not_found_short">👀</string>
     <string name="channel_image">Kanalbild</string>
     <string name="referenced_event_not_found">Referenziertes Ereignis nicht gefunden</string>
     <string name="could_not_decrypt_the_message">Nachricht konnte nicht entschlüsselt werden</string>
@@ -712,7 +708,6 @@
     <string name="report_dialog_additional_reason_placeholder">Optional weitere Informationen zu deiner Meldung angeben…</string>
     <string name="report_dialog_additional_reason_label">Zusätzlicher Kontext</string>
     <string name="report_dialog_select_reason_label">Grund</string>
-    <string name="report_dialog_select_reason_placeholder">Grund auswählen…</string>
     <string name="report_dialog_post_report_btn">Meldung veröffentlichen</string>
     <string name="report_dialog_title">Blockieren und melden</string>
     <string name="manual_zaps">Manuelle Zap-Splits</string>
@@ -728,7 +723,6 @@
     <string name="schedule_post_pick_label">Planen für…</string>
     <string name="schedule_post_publishes_in">Veröffentlicht in %1$s</string>
     <string name="schedule_post_picker_time_title">Zeit</string>
-    <string name="schedule_post_warning_title">Dauerbenachrichtigungen deaktiviert</string>
     <string name="schedule_post_preset_in_one_hour">In 1 Stunde</string>
     <string name="schedule_post_preset_tomorrow_morning">Morgen 9 Uhr</string>
     <string name="schedule_post_preset_next_monday_morning">Nächsten Montag 9 Uhr</string>
@@ -1605,7 +1599,6 @@
     <string name="battery_optimization_fix_now">Jetzt beheben</string>
     <string name="content_warning">Inhaltswarnung</string>
     <string name="content_warning_with_reason">Warnung: %1$s</string>
-    <string name="content_warning_explanation">Dieser Beitrag enthält sensiblen Inhalt, den einige Personen als beleidigend oder verstörend empfinden könnten</string>
     <string name="report_warning_threshold_title">Warnschwelle für Meldungen</string>
     <string name="report_warning_threshold_explainer">Warnt, wenn Beiträge oder Profile diese Anzahl an Meldungen von Personen erreichen, denen du folgst</string>
     <string name="show_sensitive_content_title">Heiklen Inhalt anzeigen</string>
@@ -4456,16 +4449,6 @@
     <string name="remote_signer_auth_cannot_open">Keine App auf diesem Gerät kann diese Seite öffnen. Kopiere die Adresse in einen Browser.</string>
     <string name="remote_signer_relay_apply">Relay verwenden</string>
     <string name="remote_signer_default_relays">Standard-Relays verwenden</string>
-    <string name="login_with_a_private_key_to_be_able_to_boost_posts">Du verwendest einen öffentlichen Schlüssel und öffentliche Schlüssel sind schreibgeschützt. Mit einem privaten Schlüssel anmelden, um Beiträge boosten zu können</string>
-    <string name="login_with_a_private_key_to_be_able_to_follow">Du verwendest einen öffentlichen Schlüssel und öffentliche Schlüssel sind schreibgeschützt. Mit einem privaten Schlüssel anmelden, um folgen zu können</string>
-    <string name="login_with_a_private_key_to_be_able_to_hide_word">Du verwendest einen öffentlichen Schlüssel, und öffentliche Schlüssel sind nur lesbar. Melden Sie sich mit einem privaten Schlüssel an, um ein Wort oder einen Satz auszublenden</string>
-    <string name="login_with_a_private_key_to_be_able_to_reply">Du verwendest einen öffentlichen Schlüssel und öffentliche Schlüssel sind schreibgeschützt. Mit einem privaten Schlüssel anmelden, um antworten zu können</string>
-    <string name="login_with_a_private_key_to_be_able_to_send_zaps">Du verwendest einen öffentlichen Schlüssel und öffentliche Schlüssel sind schreibgeschützt. Mit einem privaten Schlüssel anmelden, um Zaps senden zu können</string>
-    <string name="login_with_a_private_key_to_be_able_to_show_word">Du verwendest einen öffentlichen Schlüssel und öffentliche Schlüssel sind schreibgeschützt. Mit einem privaten Schlüssel anmelden, um ein Wort oder einen Satz anzeigen zu können</string>
-    <string name="login_with_a_private_key_to_be_able_to_sign_events">Du verwendest einen öffentlichen Schlüssel, der nur lesbar ist. Melde dich mit einem privaten Schlüssel an, um Ereignisse zu signieren</string>
-    <string name="login_with_a_private_key_to_be_able_to_unfollow">Du verwendest einen öffentlichen Schlüssel und öffentliche Schlüssel sind schreibgeschützt. Mit einem privaten Schlüssel anmelden, um nicht mehr zu folgen</string>
-    <string name="login_with_a_private_key_to_be_able_to_upload">Du verwendest einen öffentlichen Schlüssel, der nur lesbar ist. Melde dich mit einem privaten Schlüssel an, um hochladen zu können</string>
-    <string name="login_with_a_private_key_to_like_posts">Du verwendest einen öffentlichen Schlüssel und öffentliche Schlüssel sind schreibgeschützt. Mit einem privaten Schlüssel anmelden, um Beiträge zu liken</string>
     <string name="longs">Videos</string>
     <string name="m">m</string>
     <string name="manage_emoji_packs">Meine Emoji-Pakete</string>
@@ -4872,7 +4855,6 @@
     <string name="goal_ends_in">Endet in %1$s</string>
     <string name="calendar_time_in_zone">%1$s (%2$s)</string>
     <string name="calendar_time_zone">Zeitzone: %1$s</string>
-    <string name="nip51_list_has_private_members">Diese Liste hat private Mitglieder, die nur ihr Autor sehen kann</string>
     <plurals name="nip82_downloads_count">
         <item quantity="one">%1$d Download</item>
         <item quantity="other">%1$d Downloads</item>
@@ -4883,11 +4865,8 @@
     <string name="no_lightning_address_set">Keine Lightning-Adresse festgelegt</string>
     <string name="no_payment_app_found">Keine App gefunden, die diese Zahlung verarbeiten kann. Bitte installiere eine kompatible Wallet.</string>
     <string name="no_payment_app_found_for_type">Es ist keine App installiert, die Zahlungen vom Typ %1$s verarbeiten kann. Bitte installiere eine kompatible Wallet.</string>
-    <string name="no_reaction_type_setup_long_press_to_change">Keine Reaktionstypen ausgewählt. Lange drücken, um zu ändern</string>
-    <string name="no_reactions_setup">Keine Reaktionen eingerichtet</string>
     <string name="no_wallet_found">Keine Wallets gefunden, um eine Lightning-Rechnung zu bezahlen. Installiere eine Lightning-Wallet, um Zaps zu verwenden</string>
     <string name="pay_elsewhere_title">Mit einer anderen Wallet bezahlen</string>
-    <string name="no_zap_amount_setup_long_press_to_change">Kein Zap-Betrag festgelegt. Lang drücken, um dies zu ändern</string>
     <string name="notification_service_accounts_title">Im Hintergrund aktive Konten</string>
     <string name="notification_service_master_description">Hauptschalter für Echtzeit-Benachrichtigungen im Hintergrund. Schalte ihn aus, um Akku zu sparen — wie ein Flugmodus. Wenn ausgeschaltet, bleibt kein Konto im Hintergrund verbunden, und es bleibt ausgeschaltet (auch nach Neustarts), bis du es wieder einschaltest.</string>
     <string name="notification_service_master_title">Hintergrund-Benachrichtigungsdienst</string>
@@ -5053,10 +5032,6 @@
     <string name="polls">Umfragen</string>
     <string name="post">Posten</string>
     <string name="post_noun">Beitrag</string>
-    <plurals name="post_was_hidden_due_to_too_many_hashtags">
-        <item quantity="one">Dieser Beitrag hat mehr als %1$d Hashtag</item>
-        <item quantity="other">Dieser Beitrag hat mehr als %1$d Hashtags</item>
-    </plurals>
     <string name="pow_category_comments">Kommentare</string>
     <string name="pow_category_gift_wraps">Verpackungen privater Nachrichten</string>
     <string name="pow_category_long_form">Langform &amp; Highlights</string>
@@ -5117,7 +5092,6 @@
     <string name="preview_card_image_for">Vorschaukartenbild für %1$s</string>
     <string name="privacy_options">Privatsphäre-Optionen</string>
     <string name="privacy_policy">Datenschutzerklärung</string>
-    <string name="private_conversation_notification">&lt;Private Nachricht kann nicht entschlüsselt werden&gt;\n\nDu wurdest in einer privaten/verschlüsselten Unterhaltung zwischen %1$s und %2$s erwähnt.</string>
     <string name="private_inbox_section">DM-Posteingangs-Relays</string>
     <string name="private_message">Private Nachricht</string>
     <string name="private_note">Privat machen: Die Notiz nur für die benachrichtigten Nutzer als Gift-Wrap verpacken</string>
@@ -6923,7 +6897,6 @@
     <string name="nip85_designation_title">Vertrauensfestlegung</string>
     <string name="nip85_designation_explainer">Die Dienste, denen diese Person vertraut, Werte und Listen für sie zu berechnen, und wo jeder davon veröffentlicht.</string>
     <string name="nip85_designation_none">Kein Vertrauensanbieter festgelegt</string>
-    <string name="nip85_designation_private_entries">Einige Einträge sind privat und nur für den Autor lesbar</string>
     <string name="nip85_designation_private_entry">Privat</string>
     <string name="nip85_designation_no_relay">Kein Relay angegeben</string>
     <string name="nip85_service_rank">Rang</string>
@@ -7140,7 +7113,6 @@
     <string name="open_markets_product_not_found">Produkt wird gesucht…</string>
     <string name="kind_card_private_pill">Privat</string>
     <string name="kind_card_sats">%1$s sats</string>
-    <string name="kind_card_private_relays_hidden">Die Relays sind verschlüsselt: Nur der Autor kann sie sehen.</string>
     <string name="kind_card_linked_event">Verknüpftes Ereignis</string>
     <string name="kind_card_more">+%1$d</string>
     <string name="unknown_kind_title">Typ %1$d</string>
@@ -10236,8 +10208,6 @@
     </plurals>
     <string name="hidden_words_lists_copy_link">Link kopieren</string>
     <string name="hidden_words_lists_share_in_a_note">In einer Notiz teilen</string>
-    <string name="hidden_words_lists_hidden_by_list">Dieser Beitrag wurde von der Liste %1$s versteckt</string>
-    <string name="hidden_words_lists_matched">Treffer: %1$s</string>
     <string name="hidden_words_lists_view_list">Liste ansehen</string>
     <plurals name="lightning_amount_below_receiver_minimum">
         <item quantity="one">%1$s nimmt nur Zahlungen ab %2$s Sat an.</item>
@@ -10840,7 +10810,6 @@
     <string name="chat_preview_hidden">Nachricht ausgeblendet</string>
     <string name="hide_reply_bots_title">Antwort-Bots ausblenden</string>
     <string name="security_off">Aus</string>
-    <string name="reply_hidden_as_bot">Diese Antwort wurde als wahrscheinlicher Bot ausgeblendet</string>
     <string name="bottom_bar_settings_style">Stil</string>
     <string name="bottom_bar_settings_native_title">System-Tab-Leiste</string>
     <string name="bottom_bar_settings_native_description">Verwendet die Glas-Tab-Leiste von iOS statt der von Amethyst</string>
@@ -11588,4 +11557,24 @@
     <string name="event_sync_stat_received">Empfangen</string>
     <string name="event_sync_stat_sent">Gesendet</string>
     <string name="event_sync_stat_new">Neu auf Relays</string>
+    <!-- show-dont-explain: E1 -->
+    <string name="note_gate_reported">Gemeldet</string>
+    <string name="note_gate_muted_user">Stummgeschaltet</string>
+    <string name="note_gate_muted_thread">Thread stummgeschaltet</string>
+    <string name="note_gate_hidden_hashtag">Verborgener Hashtag</string>
+    <string name="note_gate_hidden_word">Verborgenes Wort</string>
+    <string name="note_gate_likely_bot">Vermutlich ein Bot</string>
+    <string name="note_gate_too_many_hashtags">Zu viele Hashtags</string>
+    <string name="note_gate_deleting">Wird gelöscht</string>
+    <string name="note_gate_hidden">Verborgen</string>
+    <string name="note_gate_not_found">Nicht gefunden</string>
+    <string name="note_reported_previews_off">Vorschauen aus</string>
+    <string name="read_only_body">Du bist mit einem öffentlichen Schlüssel angemeldet, der nur lesen kann. Melde dich mit deinem privaten Schlüssel oder einer Signer-App an, um zu posten, zu reagieren, zu zappen und zu folgen.</string>
+    <string name="read_only_login_with_key">Mit deinem Schlüssel anmelden</string>
+    <string name="key_not_kept_badge">Schlüssel nicht auf diesem Gerät gespeichert</string>
+    <string name="composer_readers_see">Leser sehen</string>
+    <string name="schedule_post_status_on_time">Erscheint pünktlich</string>
+    <string name="schedule_post_status_may_wait">Wartet eventuell, bis du die App öffnest</string>
+    <string name="git_merge_strategy_apply_short">Auf %1$s angewendet</string>
+    <string name="zap_amounts_ask_each_time">Jedes Mal fragen</string>
 </resources>

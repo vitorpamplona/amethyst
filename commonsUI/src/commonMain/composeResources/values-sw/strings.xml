@@ -70,9 +70,6 @@
     <string name="your_profile_image">Picha ya Wasifu Wako</string>
     <string name="scan_qr">Changanua QR</string>
     <string name="show_anyway">Onyesha Hata hivyo</string>
-    <string name="post_was_hidden">Chapisho hili lilifichwa kwa sababu linataja watumiaji au maneno yaliyofichwa yako</string>
-    <string name="post_was_flagged_as_inappropriate_by">Chapisho liliripotiwa na</string>
-    <string name="post_not_found">Tukio linapakia au halipatikani kwenye orodha yako ya upeanaji</string>
     <string name="channel_image">Picha ya Kituo</string>
     <string name="referenced_event_not_found">Tukio linalorejelewa halijapatikana</string>
     <string name="could_not_decrypt_the_message">Haikuweza kusimbua ujumbe</string>
@@ -292,7 +289,6 @@
     <string name="report_dialog_additional_reason_placeholder">Toa muktadha wa ziada ikiwa unataka…</string>
     <string name="report_dialog_additional_reason_label">Muktadha wa Ziada</string>
     <string name="report_dialog_select_reason_label">Sababu</string>
-    <string name="report_dialog_select_reason_placeholder">Chagua sababu…</string>
     <string name="report_dialog_post_report_btn">Chapisha Ripoti</string>
     <string name="report_dialog_title">Zuia na Ripoti</string>
     <string name="manual_zaps">Mgawanyo wa Zap wa Mkono</string>
@@ -308,7 +304,6 @@
     <string name="schedule_post_pick_label">Panga kwa…</string>
     <string name="schedule_post_publishes_in">Inachapishwa ndani ya %1$s</string>
     <string name="schedule_post_picker_time_title">Wakati</string>
-    <string name="schedule_post_warning_title">Arifa za kudumu zimezimwa</string>
     <string name="schedule_post_preset_in_one_hour">Baada ya saa 1</string>
     <string name="schedule_post_preset_tomorrow_morning">Kesho saa 9 asubuhi</string>
     <string name="schedule_post_preset_next_monday_morning">Jumatatu ijayo saa 9 asubuhi</string>
@@ -731,7 +726,6 @@
     <string name="battery_optimization_fix_now">Rekebisha sasa</string>
     <string name="content_warning">Onyo la Yaliyomo</string>
     <string name="content_warning_with_reason">Onyo: %1$s</string>
-    <string name="content_warning_explanation">Chapisho hili lina yaliyomo nyeti ambayo baadhi ya watu wanaweza kuona kama ya kuchukiza au kusumbua</string>
     <string name="report_warning_threshold_title">Kizingiti cha onyo la ripoti</string>
     <string name="report_warning_threshold_explainer">Inaonya wakati machapisho au wasifu yanafikia idadi hii ya ripoti kutoka kwa watu unaowasiliana</string>
     <string name="show_sensitive_content_title">Onyesha maudhui nyeti</string>
@@ -2309,16 +2303,6 @@
     <string name="light">Mwanga</string>
     <string name="live_streams">Mtiririko wa Moja kwa Moja</string>
     <string name="local_section">Relay za Ndani</string>
-    <string name="login_with_a_private_key_to_be_able_to_boost_posts">Ingia kwa kutumia ufunguo wa Faragha ili uweze kuboresha machapisho</string>
-    <string name="login_with_a_private_key_to_be_able_to_follow">Ingia kwa kutumia Ufunguo wa Faragha ili uweze Kufuata</string>
-    <string name="login_with_a_private_key_to_be_able_to_hide_word">Unatumia maneno ya umma na funguo za umma ni za kusoma tu. Ingia kwa kutumia ua Faragha ili kuweza kuficha neno au sentensi</string>
-    <string name="login_with_a_private_key_to_be_able_to_reply">Ingia kwa kutumia Ufunguo wa Faragha ili uweze kujibu</string>
-    <string name="login_with_a_private_key_to_be_able_to_send_zaps">Ingia kwa kutumia ufunguo wa Faragha ili uweze kutuma Zaps</string>
-    <string name="login_with_a_private_key_to_be_able_to_show_word">Unatumia maneno ya umma na maneno ya umma ni ya kusoma tu. Ingia kwa kutumia maneno ya Faragha ili kuweza kuonyesha neno au sentensi</string>
-    <string name="login_with_a_private_key_to_be_able_to_sign_events">Unatumia maneno ya umma na maneno ya umma ni ya kusoma tu. Ingia kwa kutumia maneno ya Faragha ili kuweza kujisajili kwa matukio</string>
-    <string name="login_with_a_private_key_to_be_able_to_unfollow">Ingia kwa kutumia Ufunguo wa Faragha ili uweze Kuacha Kufuata</string>
-    <string name="login_with_a_private_key_to_be_able_to_upload">Unatumia maneno ya umma na maneno ya umma ni ya kusoma tu. Ingia kwa kutumia maneno ya Faragha ili kuweza kupakia</string>
-    <string name="login_with_a_private_key_to_like_posts">Ingia kwa kutumia ufunguo wa Faragha ili kupenda Machapisho</string>
     <string name="longs">Video</string>
     <string name="m">d</string>
     <string name="manage_emoji_packs">Pakiti Zangu za Emoji</string>
@@ -2475,10 +2459,7 @@
     <string name="no_lightning_address_set">Hakuna Anwani ya Lightning Imewekwa</string>
     <string name="no_payment_app_found">Hakuna programu iliyopatikana kushughulikia malipo haya. Tafadhali sakinisha mkoba unaooana nayo.</string>
     <string name="no_payment_app_found_for_type">Hakuna programu iliyosakinishwa kushughulikia malipo ya %1$s. Tafadhali sakinisha mkoba unaooana nayo.</string>
-    <string name="no_reaction_type_setup_long_press_to_change">Hakuna aina za majibu zilizochaguliwa. Bonyeza kwa muda mrefu kubadilisha</string>
-    <string name="no_reactions_setup">Hakuna mpangilio wa mwitikio</string>
     <string name="no_wallet_found">Hakuna Mikoba iliyopatikana kulipa ankara ya lightning. Tafadhali sakinisha mkoba wa Lightning kutumia zap</string>
-    <string name="no_zap_amount_setup_long_press_to_change">Hakuna Usanidi wa Kiasi cha Zap. Bonyeza kwa Muda mrefu ili kubadilisha</string>
     <string name="notification_settings">Arifa</string>
     <string name="notification_settings_section_categories">Makundi</string>
     <string name="notification_settings_section_delivery">Uwasilishaji</string>
@@ -2564,14 +2545,9 @@
     <string name="polls">Kura</string>
     <string name="post">Tuma</string>
     <string name="post_noun">Chapisho</string>
-    <plurals name="post_was_hidden_due_to_too_many_hashtags">
-        <item quantity="one">Chapisho hili lina zaidi ya hashtagi %1$d</item>
-        <item quantity="other">Chapisho hili lina zaidi ya hashtagi %1$d</item>
-    </plurals>
     <string name="preview_card_image_for">Hakiki Picha ya Kadi ya %1$s</string>
     <string name="privacy_options">Chaguzi za Faragha</string>
     <string name="privacy_policy">Sera ya Faragha</string>
-    <string name="private_conversation_notification">&lt;Haiwezi kuifanyia utawala ujumbe binafsi uliofichwa&gt;\n\nUlinukuliwa katika mazungumzo ya faragha/yaliyofichwa kati ya %1$s na %2$s.</string>
     <string name="private_inbox_section">Relay za Sanduku la DM</string>
     <string name="private_message">Ujumbe wa Siri</string>
     <string name="private_note">Fanya faragha: funga kumbuka kwa watumiaji waliotarajiwa tu</string>
@@ -3223,4 +3199,24 @@
     <string name="event_sync_stat_received">Zilizopokelewa</string>
     <string name="event_sync_stat_sent">Zilizotumwa</string>
     <string name="event_sync_stat_new">Mpya kwenye relei</string>
+    <!-- show-dont-explain: E1 -->
+    <string name="note_gate_reported">Imeripotiwa</string>
+    <string name="note_gate_muted_user">Mtumiaji aliyenyamazishwa</string>
+    <string name="note_gate_muted_thread">Mazungumzo yaliyonyamazishwa</string>
+    <string name="note_gate_hidden_hashtag">Hashtag iliyofichwa</string>
+    <string name="note_gate_hidden_word">Neno lililofichwa</string>
+    <string name="note_gate_likely_bot">Huenda ni boti</string>
+    <string name="note_gate_too_many_hashtags">Hashtag nyingi mno</string>
+    <string name="note_gate_deleting">Inafutwa</string>
+    <string name="note_gate_hidden">Imefichwa</string>
+    <string name="note_gate_not_found">Haikupatikana</string>
+    <string name="note_reported_previews_off">Onyesho la awali limezimwa</string>
+    <string name="read_only_body">Umeingia kwa ufunguo wa umma, ambao unaweza kusoma tu. Ingia kwa ufunguo wako binafsi au programu ya kusaini ili kuchapisha, kujibu kwa hisia, kutuma zap na kufuata.</string>
+    <string name="read_only_login_with_key">Ingia kwa ufunguo wako</string>
+    <string name="key_not_kept_badge">Ufunguo haujahifadhiwa kwenye kifaa hiki</string>
+    <string name="composer_readers_see">Wasomaji wanaona</string>
+    <string name="schedule_post_status_on_time">Inachapishwa kwa wakati</string>
+    <string name="schedule_post_status_may_wait">Huenda ikasubiri hadi ufungue programu</string>
+    <string name="git_merge_strategy_apply_short">Imetumika juu ya %1$s</string>
+    <string name="zap_amounts_ask_each_time">Uliza kila mara</string>
 </resources>

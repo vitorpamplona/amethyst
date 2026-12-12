@@ -21,8 +21,11 @@
 package com.vitorpamplona.amethyst.commons.ui.feeds
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -48,6 +51,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.chats.privateDM.history.ChatHistoryPhase
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.chats_history_gate_auto_body
 import com.vitorpamplona.amethyst.commons.resources.chats_history_gate_auto_title
@@ -66,6 +72,8 @@ import com.vitorpamplona.amethyst.commons.resources.chats_history_gate_start_bod
 import com.vitorpamplona.amethyst.commons.resources.chats_history_gate_start_title
 import com.vitorpamplona.amethyst.commons.resources.chats_history_gate_stop
 import com.vitorpamplona.amethyst.commons.resources.retry
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HealthDot
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HealthLevel
 import com.vitorpamplona.amethyst.commons.ui.note.DateTimeStyle
 import com.vitorpamplona.amethyst.commons.ui.note.formatDateTime
 import com.vitorpamplona.quartz.nip01Core.relay.client.paging.RelayPagingProgress
@@ -185,15 +193,15 @@ fun ChatHistoryGateCard(
                     }
 
                     incomplete -> {
-                        HistoryGlyph("…", MaterialTheme.colorScheme.error)
+                        HistoryGlyph(MaterialSymbols.CloudOff, MaterialTheme.colorScheme.error)
                     }
 
                     phase == ChatHistoryPhase.END -> {
-                        HistoryGlyph("✓", MaterialTheme.colorScheme.primary)
+                        HistoryGlyph(MaterialSymbols.TaskAlt, MaterialTheme.colorScheme.primary)
                     }
 
                     else -> {
-                        HistoryGlyph("⋯", MaterialTheme.colorScheme.onSurfaceVariant)
+                        HistoryGlyph(MaterialSymbols.History, MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -212,6 +220,7 @@ fun ChatHistoryGateCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                if (relayProgress.size > 1) RelayDots(relayProgress)
                 when {
                     phase == ChatHistoryPhase.PAUSED -> GateAction(stringResource(Res.string.chats_history_gate_continue), primary = true, onResume)
 
@@ -229,10 +238,39 @@ fun ChatHistoryGateCard(
 
 @Composable
 private fun HistoryGlyph(
-    glyph: String,
+    symbol: MaterialSymbol,
     color: Color,
 ) {
-    Text(glyph, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = color)
+    Icon(symbol = symbol, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
+}
+
+private const val MAX_RELAY_DOTS = 16
+
+/**
+ * One dot per relay, in how far each got: green when it has nothing older, red when it stopped
+ * answering, grey while it is still paging. The relay list behind the card names them.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RelayDots(relayProgress: Map<NormalizedRelayUrl, RelayPagingProgress>) {
+    val rows = remember(relayProgress) { relayProgress.entries.sortedBy { it.value.reachedUntil }.take(MAX_RELAY_DOTS) }
+    FlowRow(
+        modifier = Modifier.padding(top = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        rows.forEach { (relay, p) ->
+            HealthDot(
+                level =
+                    when {
+                        p.done -> HealthLevel.GOOD
+                        p.stalled -> HealthLevel.DOWN
+                        else -> HealthLevel.UNKNOWN
+                    },
+                contentDescription = relayShortName(relay),
+            )
+        }
+    }
 }
 
 @Composable

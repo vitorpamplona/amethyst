@@ -342,10 +342,6 @@
     <string name="your_profile_image">Tvoja slika profila</string>
     <string name="scan_qr">Skeniraj QR kodo</string>
     <string name="show_anyway">Vseeno prikaži</string>
-    <string name="post_was_hidden">To sporočilo je skrito, ker je omenjena nekatera od skritih uporabnikov ali besed</string>
-    <string name="post_was_flagged_as_inappropriate_by">Sporočilo je bilo utišano ali prijavljeno s strani</string>
-    <string name="post_not_found">Dogodek se nalaga ali pa ni najden v tvojih relejih</string>
-    <string name="post_not_found_short">👀</string>
     <string name="channel_image">Slika kanala</string>
     <string name="referenced_event_not_found">Referenčni dogodek ni najden</string>
     <string name="could_not_decrypt_the_message">Dešifriranje sporočila ni uspelo</string>
@@ -737,7 +733,6 @@
     <string name="report_dialog_additional_reason_placeholder">Poljubno lahko dodaš dodatna pojasnila glede vaše prijave…</string>
     <string name="report_dialog_additional_reason_label">Dodaten kontekst</string>
     <string name="report_dialog_select_reason_label">Razlog</string>
-    <string name="report_dialog_select_reason_placeholder">Izberi razlog…</string>
     <string name="report_dialog_post_report_btn">Objavi prijavo</string>
     <string name="report_dialog_title">Blokiraj in prijavi</string>
     <string name="manual_zaps">Ročno razdeli zape</string>
@@ -753,7 +748,6 @@
     <string name="schedule_post_pick_label">Načrtovano za…</string>
     <string name="schedule_post_publishes_in">Objavljleno v %1$s</string>
     <string name="schedule_post_picker_time_title">Čas</string>
-    <string name="schedule_post_warning_title">Trajna obvestila so izklopljena</string>
     <string name="schedule_post_preset_in_one_hour">Čez 1 uro</string>
     <string name="schedule_post_preset_tomorrow_morning">Jutri ob 9 AM</string>
     <string name="schedule_post_preset_next_monday_morning">Naslednji Petek ob 9 AM</string>
@@ -1648,7 +1642,6 @@
     <string name="battery_optimization_fix_now">Popravi zdaj</string>
     <string name="content_warning">Opozorilo o vsebini</string>
     <string name="content_warning_with_reason">Opozorilo: %1$s</string>
-    <string name="content_warning_explanation">Ta objava vsebuje občutljivo vsebino, ki jo lahko nekateri smatrajo za žaljivo ali vznemirjajočo</string>
     <string name="report_warning_threshold_title">Prag za opozorilo o prijavah</string>
     <string name="report_warning_threshold_explainer">Prikaže opozorilo, ko objave ali profili dosežejo toliko prijav s strani ljudi, ki jim slediš</string>
     <string name="show_sensitive_content_title">Prikaži občutljivo vsebino</string>
@@ -4677,16 +4670,6 @@
     <string name="remote_signer_auth_cannot_open">Nobena aplikacija tukaj ne more odpreti te strani. Kopirajte naslov v brskalnik.</string>
     <string name="remote_signer_relay_apply">Uporabi rele</string>
     <string name="remote_signer_default_relays">Uporabi privzete releje</string>
-    <string name="login_with_a_private_key_to_be_able_to_boost_posts">Uporabljaš javni ključ in javni ključi omogočajo le branje. Prijavi se s privatnim ključem za posredovanje sporočila</string>
-    <string name="login_with_a_private_key_to_be_able_to_follow">Uporabljaš javni ključ in javni ključi omogočajo le branje. Prijavi se s privatnim ključem, za sledenje uporabnika</string>
-    <string name="login_with_a_private_key_to_be_able_to_hide_word">Uporabljaš javni ključ in javni ključi omogočajo le branje. Prijavi se s privatnim ključem, za cenzuro besed ali stavkov</string>
-    <string name="login_with_a_private_key_to_be_able_to_reply">Uporabljaš javni ključ in javni ključi omogočajo le branje. Prijavi se s privatnim ključem, da omogočiš tudi pisanje</string>
-    <string name="login_with_a_private_key_to_be_able_to_send_zaps">Uporabljaš javni ključ in javni ključi omogočajo le branje. Prijavite se s privatnim ključem, da boste lahko pošiljali Zape</string>
-    <string name="login_with_a_private_key_to_be_able_to_show_word">Uporabljaš javni ključ in javni ključi omogočajo le branje. Prijavi se s privatnim ključem, za prikaz skritih besed in stavkov</string>
-    <string name="login_with_a_private_key_to_be_able_to_sign_events">Uporabljaš javni ključ in javni ključi omogočajo le branje. Za podpisovanje se je potrebno prijaviti s privatnim ključem</string>
-    <string name="login_with_a_private_key_to_be_able_to_unfollow">Uporabljaš javni ključ in javni ključi omogočajo le branje. Prijavi se s privatnim ključem, za odstranitev iz seznama sledljivih</string>
-    <string name="login_with_a_private_key_to_be_able_to_upload">Uporabljaš javni ključ in javni ključi omogočajo le branje. Za nalaganje se je potrebno prijaviti s privatnim ključem</string>
-    <string name="login_with_a_private_key_to_like_posts">Uporabljaš javni ključ in javni ključi omogočajo le branje. Prijavi se s privatnim ključem za všečkanje sporočila</string>
     <string name="longs">Videoposnetki</string>
     <string name="m">m</string>
     <string name="manage_emoji_packs">Moji emoji paketi</string>
@@ -5155,7 +5138,6 @@
     <string name="goal_ends_in">Konča se čez %1$s</string>
     <string name="calendar_time_in_zone">%1$s (%2$s)</string>
     <string name="calendar_time_zone">Časovni pas: %1$s</string>
-    <string name="nip51_list_has_private_members">Ta seznam ima zasebne člane, ki jih vidi samo njegov avtor</string>
     <plurals name="nip82_downloads_count">
         <item quantity="one">%1$d prenos</item>
         <item quantity="two">%1$d prenosa</item>
@@ -5168,11 +5150,8 @@
     <string name="no_lightning_address_set">Lightning naslov ni nastavljen</string>
     <string name="no_payment_app_found">Ni aplikacije za tovrstno plačilo. Namestite združljivo denarnico.</string>
     <string name="no_payment_app_found_for_type">Ni nameščene aplikacije za plačila %1$s. Namesti združljivo denarnico.</string>
-    <string name="no_reaction_type_setup_long_press_to_change">Za tega uporabnika niso predhodno izbrane nobene vrste reakcij. Dolgo pritisnite na gumb za srce, da jih spremenite</string>
-    <string name="no_reactions_setup">Ni nastavitev za odzive</string>
     <string name="no_wallet_found">Denarnica za plačilo z "lightning" ni najdena. Prosimo, namestite "lightning" denarnico da boste lahko Zap-ali ostale</string>
     <string name="pay_elsewhere_title">Plačaj z drugo denarnico</string>
-    <string name="no_zap_amount_setup_long_press_to_change">Nimaš nastavljene Zap vsote. Za spremembo uporabi daljši pritisk</string>
     <string name="notification_service_accounts_title">Aktivni računi v ozadju</string>
     <string name="notification_service_master_description">Glavno stikalo za sprotna obvestila v ozadju. Izklopite za varčevanje z baterijo — podobno kot način letenja. Ko je stikalo izklopljeno, noben račun v ozadju ne ostane povezan, nastavitev pa se ohrani (tudi po ponovnem zagonu), dokler je znova ne vklopite.</string>
     <string name="notification_service_master_title">Storitev obveščanja v ozadju</string>
@@ -5368,12 +5347,6 @@
     <string name="polls">Glasovanja</string>
     <string name="post">Pošlji</string>
     <string name="post_noun">Objava</string>
-    <plurals name="post_was_hidden_due_to_too_many_hashtags">
-        <item quantity="one">Ta objava ima več kot %1$d ključnik</item>
-        <item quantity="two">Ta objava ima več kot %1$d ključnika</item>
-        <item quantity="few">Ta objava ima več kot %1$d ključnike</item>
-        <item quantity="other">Ta objava ima več kot %1$d ključnikov</item>
-    </plurals>
     <string name="pow_category_comments">Komentarji</string>
     <string name="pow_category_gift_wraps">Ovoji zasebnih sporočil</string>
     <string name="pow_category_long_form">Dolg zapis in poudarki</string>
@@ -5452,7 +5425,6 @@
     <string name="preview_card_image_for">Predogled kartne slike za %1$s</string>
     <string name="privacy_options">Nastavitve zasebnosti</string>
     <string name="privacy_policy">Izjava o zasebnosti</string>
-    <string name="private_conversation_notification">&lt;Unable to decrypt private message&gt;\n\nOmenjeni ste bili v zasebnem/šifriranem pogovoru med %1$s in %2$s.</string>
     <string name="private_inbox_section">Releji predala zasebnih sporočil</string>
     <string name="private_message">Zasebno sporočilo</string>
     <string name="private_note">Nastavi kot zasebno: šifriraj zapis le za obveščene uporabnike</string>
@@ -7436,7 +7408,6 @@
     <string name="nip85_designation_title">Določitev zaupanja</string>
     <string name="nip85_designation_explainer">Storitve, ki jim ta oseba zaupa pri izračunu ocen in seznamov zase, in kje vsaka od njih objavlja.</string>
     <string name="nip85_designation_none">Ponudnik zaupanja ni določen</string>
-    <string name="nip85_designation_private_entries">Nekateri vnosi so zasebni in jih lahko prebere samo avtor</string>
     <string name="nip85_designation_private_entry">Zasebno</string>
     <string name="nip85_designation_no_relay">Rele ni naveden</string>
     <string name="nip85_service_rank">Uvrstitev</string>
@@ -7677,7 +7648,6 @@
     <string name="open_markets_product_not_found">Iskanje izdelka…</string>
     <string name="kind_card_private_pill">Zasebno</string>
     <string name="kind_card_sats">%1$s satov</string>
-    <string name="kind_card_private_relays_hidden">Njegovi releji so šifrirani: vidi jih lahko samo avtor.</string>
     <string name="kind_card_linked_event">Povezan dogodek</string>
     <string name="kind_card_more">+%1$d</string>
     <string name="unknown_kind_title">Tip(kind) %1$d</string>
@@ -11225,4 +11195,24 @@
     <string name="event_sync_stat_received">Prejeto</string>
     <string name="event_sync_stat_sent">Poslano</string>
     <string name="event_sync_stat_new">Novo na relejih</string>
+    <!-- show-dont-explain: E1 -->
+    <string name="note_gate_reported">Prijavljeno</string>
+    <string name="note_gate_muted_user">Utišan uporabnik</string>
+    <string name="note_gate_muted_thread">Utišana nit</string>
+    <string name="note_gate_hidden_hashtag">Skrita oznaka</string>
+    <string name="note_gate_hidden_word">Skrita beseda</string>
+    <string name="note_gate_likely_bot">Verjetno bot</string>
+    <string name="note_gate_too_many_hashtags">Preveč oznak</string>
+    <string name="note_gate_deleting">Brisanje</string>
+    <string name="note_gate_hidden">Skrito</string>
+    <string name="note_gate_not_found">Ni najdeno</string>
+    <string name="note_reported_previews_off">Predogledi izklopljeni</string>
+    <string name="read_only_body">Prijavljeni ste z javnim ključem, ki lahko samo bere. Za objavljanje, odzive, zape in sledenje se prijavite z zasebnim ključem ali aplikacijo za podpisovanje.</string>
+    <string name="read_only_login_with_key">Prijava s ključem</string>
+    <string name="key_not_kept_badge">Ključ ni shranjen v tej napravi</string>
+    <string name="composer_readers_see">Bralci vidijo</string>
+    <string name="schedule_post_status_on_time">Objavi se pravočasno</string>
+    <string name="schedule_post_status_may_wait">Lahko počaka, da odprete aplikacijo</string>
+    <string name="git_merge_strategy_apply_short">Uveljavljeno na %1$s</string>
+    <string name="zap_amounts_ask_each_time">Vprašaj vsakič</string>
 </resources>

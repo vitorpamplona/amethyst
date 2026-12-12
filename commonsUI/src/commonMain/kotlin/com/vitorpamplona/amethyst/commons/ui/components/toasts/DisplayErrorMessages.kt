@@ -34,6 +34,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.toasts.ThrowableToastMsg
 import com.vitorpamplona.amethyst.commons.ui.components.toasts.ToastManager
 import com.vitorpamplona.amethyst.commons.ui.components.toasts.multiline.MultiErrorToastMsg
 import com.vitorpamplona.amethyst.commons.ui.components.toasts.multiline.MultiUserErrorMessageDialog
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ReadOnlySheet
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -43,6 +44,7 @@ fun DisplayErrorMessages(
     toastManager: ToastManager,
     accountViewModel: AccountViewModel,
     nav: INav,
+    onLoginWithKey: (() -> Unit)? = null,
 ) {
     val openDialogMsg = toastManager.toasts.collectAsStateWithLifecycle(null)
 
@@ -108,6 +110,10 @@ fun DisplayErrorMessages(
 
             is MultiErrorToastMsg -> {
                 MultiUserErrorMessageDialog(obj, accountViewModel, nav)
+            }
+
+            is ReadOnlyToastMsg -> {
+                ReadOnlySheet(onLogin = onLoginWithKey) { toastManager.clearToasts() }
             }
 
             is NoticeToastMsg -> {

@@ -32,7 +32,7 @@ import com.vitorpamplona.amethyst.commons.model.mediaServers.DEFAULT_MEDIA_SERVE
 import com.vitorpamplona.amethyst.commons.model.mediaServers.ServerName
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.failed_to_upload_media_no_details
-import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_sign_events
+import com.vitorpamplona.amethyst.commons.resources.read_only_body
 import com.vitorpamplona.amethyst.commons.resources.read_only_user
 import com.vitorpamplona.amethyst.commons.resources.upload_no_image_url_returned
 import com.vitorpamplona.amethyst.commons.service.upload.SuspendableConfirmation
@@ -190,7 +190,7 @@ class NewBadgeModel : ViewModel() {
             } catch (_: SignerExceptions.ReadOnlyException) {
                 onError(
                     loadStringRes(Res.string.read_only_user),
-                    loadStringRes(Res.string.login_with_a_private_key_to_be_able_to_sign_events),
+                    loadStringRes(Res.string.read_only_body),
                 )
                 isUploading = false
                 return@launch

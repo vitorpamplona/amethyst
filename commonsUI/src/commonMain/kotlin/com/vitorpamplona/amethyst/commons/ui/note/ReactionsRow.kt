@@ -142,19 +142,13 @@ import com.vitorpamplona.amethyst.commons.resources.fork
 import com.vitorpamplona.amethyst.commons.resources.it_s_not_possible_to_react_to_a_draft_note
 import com.vitorpamplona.amethyst.commons.resources.it_s_not_possible_to_reply_to_a_draft_note
 import com.vitorpamplona.amethyst.commons.resources.it_s_not_possible_to_zap_to_a_draft_note
-import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_reply
-import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_send_zaps
-import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_like_posts
 import com.vitorpamplona.amethyst.commons.resources.no_payment_app_found_for_type
-import com.vitorpamplona.amethyst.commons.resources.no_reaction_type_setup_long_press_to_change
-import com.vitorpamplona.amethyst.commons.resources.no_reactions_setup
 import com.vitorpamplona.amethyst.commons.resources.no_wallet_found
 import com.vitorpamplona.amethyst.commons.resources.open_all_reactions_to_this_post
 import com.vitorpamplona.amethyst.commons.resources.payment_targets
 import com.vitorpamplona.amethyst.commons.resources.payto_amount_set_in_app
 import com.vitorpamplona.amethyst.commons.resources.quick_zap_amounts
 import com.vitorpamplona.amethyst.commons.resources.quote
-import com.vitorpamplona.amethyst.commons.resources.read_only_user
 import com.vitorpamplona.amethyst.commons.service.ZapPaymentHandler
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.RecordAudioBox
 import com.vitorpamplona.amethyst.commons.ui.components.AnimatedBorderTextCornerRadius
@@ -164,6 +158,8 @@ import com.vitorpamplona.amethyst.commons.ui.components.GenericLoadable
 import com.vitorpamplona.amethyst.commons.ui.components.rememberShortNotice
 import com.vitorpamplona.amethyst.commons.ui.components.toasts.multiline.UserBasedErrorMessage
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
+import com.vitorpamplona.amethyst.commons.ui.components.visual.lockedIf
+import com.vitorpamplona.amethyst.commons.ui.components.visual.showReadOnly
 import com.vitorpamplona.amethyst.commons.ui.layouts.NoteHorizontalPadding
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.CASHU_PREFERRED_BELOW_SATS
@@ -320,6 +316,9 @@ private fun InnerReactionRow(
     // A group thread (kind 11) and its comments are not attached to the channel as gatherers, so
     // the event's own `h` tag says it too: a boost would copy it, a quote or fork cite it, in public.
     val isRelayGroupMessage = baseNote.inGatherers?.any { it is RelayGroupChannel } == true || baseNote.event?.isGroupScoped() == true
+    // A public-key login can't reply, boost, react or zap: those read as off before the tap, and a
+    // tap opens the read-only sheet instead of failing into a message.
+    val actionTint = MaterialTheme.colorScheme.placeholderText.lockedIf(!accountViewModel.isWriteable())
 
     GenericInnerReactionRow(
         showReactionDetail = showReactionDetail,
@@ -337,7 +336,7 @@ private fun InnerReactionRow(
                 ReactionRowAction.Reply -> {
                     ReplyReactionWithDialog(
                         baseNote,
-                        MaterialTheme.colorScheme.placeholderText,
+                        actionTint,
                         accountViewModel,
                         nav,
                         showCounter = item.showCounter,
@@ -351,7 +350,7 @@ private fun InnerReactionRow(
                         BoostWithDialog(
                             baseNote,
                             editState,
-                            MaterialTheme.colorScheme.placeholderText,
+                            actionTint,
                             accountViewModel,
                             nav,
                             showCounter = item.showCounter,
@@ -362,7 +361,7 @@ private fun InnerReactionRow(
                 ReactionRowAction.Like -> {
                     LikeReaction(
                         baseNote,
-                        MaterialTheme.colorScheme.placeholderText,
+                        actionTint,
                         accountViewModel,
                         nav,
                         showCounter = item.showCounter,
@@ -375,7 +374,7 @@ private fun InnerReactionRow(
                     // rails are suppressed for them.
                     ZapReaction(
                         baseNote,
-                        MaterialTheme.colorScheme.placeholderText,
+                        actionTint,
                         accountViewModel,
                         nav = nav,
                         showCounter = item.showCounter,
@@ -856,10 +855,7 @@ fun ReplyReaction(
                 if (accountViewModel.isWriteable()) {
                     onPress()
                 } else {
-                    accountViewModel.toastManager.toast(
-                        Res.string.read_only_user,
-                        Res.string.login_with_a_private_key_to_be_able_to_reply,
-                    )
+                    accountViewModel.showReadOnly()
                 }
             }
         },
@@ -1100,6 +1096,7 @@ fun LikeReaction(
                 baseNote,
                 onMultipleChoices = { wantsToReact = true },
                 onWantsToSignReaction = { accountViewModel.reactToOrDelete(baseNote) },
+                onSetup = { nav.nav(Route.UpdateReactionType) },
             )
         },
         onLongClick = { nav.nav(Route.UpdateReactionType) },
@@ -1216,6 +1213,7 @@ private fun likeClick(
     baseNote: Note,
     onMultipleChoices: () -> Unit,
     onWantsToSignReaction: () -> Unit,
+    onSetup: () -> Unit,
 ) {
     if (baseNote.isDraft()) {
         accountViewModel.toastManager.toast(
@@ -1227,18 +1225,13 @@ private fun likeClick(
 
     val choices = accountViewModel.reactionChoices()
     when {
+        // Nothing to react with yet: open the picker the long press opens, instead of a toast about it.
         choices.isEmpty() -> {
-            accountViewModel.toastManager.toast(
-                Res.string.no_reactions_setup,
-                Res.string.no_reaction_type_setup_long_press_to_change,
-            )
+            onSetup()
         }
 
         !accountViewModel.isWriteable() -> {
-            accountViewModel.toastManager.toast(
-                Res.string.read_only_user,
-                Res.string.login_with_a_private_key_to_like_posts,
-            )
+            accountViewModel.showReadOnly()
         }
 
         choices.size == 1 -> {
@@ -1490,10 +1483,7 @@ fun zapClick(
         }
 
         !accountViewModel.isWriteable() -> {
-            accountViewModel.toastManager.toast(
-                Res.string.error_dialog_zap_error,
-                Res.string.login_with_a_private_key_to_be_able_to_send_zaps,
-            )
+            accountViewModel.showReadOnly()
         }
 
         choices.size == 1 -> {

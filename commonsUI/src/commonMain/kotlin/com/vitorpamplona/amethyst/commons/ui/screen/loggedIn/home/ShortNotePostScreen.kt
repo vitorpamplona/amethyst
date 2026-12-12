@@ -553,6 +553,7 @@ private fun NewPostScreenBody(
                             onChanged = { postViewModel.scheduledForSec = it },
                             alwaysOnEnabled = alwaysOnEnabled,
                             hasMultipleAccounts = hasMultipleAccounts,
+                            onToggleAlwaysOn = { accountViewModel.account.settings.toggleAlwaysOnNotificationService() },
                         )
                     }
                 }

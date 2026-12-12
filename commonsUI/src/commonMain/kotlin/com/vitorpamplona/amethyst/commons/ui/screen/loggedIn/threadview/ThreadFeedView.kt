@@ -148,6 +148,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.RenderApproveButton
 import com.vitorpamplona.amethyst.commons.ui.note.RenderCodeSnippetHeaderForThread
 import com.vitorpamplona.amethyst.commons.ui.note.RenderDraft
 import com.vitorpamplona.amethyst.commons.ui.note.RenderNoteRow
+import com.vitorpamplona.amethyst.commons.ui.note.ReportedHeaderMark
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
 import com.vitorpamplona.amethyst.commons.ui.note.WatchNoteEvent
@@ -986,6 +987,8 @@ private fun FullBleedNoteCompose(
                     if (isDraft) {
                         DisplayDraft()
                     }
+
+                    ReportedHeaderMark(baseNote, accountViewModel, nav)
 
                     DisplayOtsIfInOriginal(baseNote, editState, accountViewModel)
                 }

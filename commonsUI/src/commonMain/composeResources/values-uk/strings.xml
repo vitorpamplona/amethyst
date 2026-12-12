@@ -75,9 +75,6 @@
     <string name="your_profile_image">Ваше фото профілю</string>
     <string name="scan_qr">Сканувати QR</string>
     <string name="show_anyway">Показати</string>
-    <string name="post_was_hidden">Цей пост приховано, оскільки він згадує ваших прихованих користувачів або слова</string>
-    <string name="post_was_flagged_as_inappropriate_by">Допис було відмічено як недоречний</string>
-    <string name="post_not_found">допис не знайдено</string>
     <string name="channel_image">Фото каналу</string>
     <string name="referenced_event_not_found">Пов'язану подію не знайдено</string>
     <string name="could_not_decrypt_the_message">Не вдалося розшифрувати повідомлення</string>
@@ -297,7 +294,6 @@
     <string name="report_dialog_additional_reason_placeholder">За бажанням надайте додаткову інформацію</string>
     <string name="report_dialog_additional_reason_label">Додаткова інформація</string>
     <string name="report_dialog_select_reason_label">Причина</string>
-    <string name="report_dialog_select_reason_placeholder">Оберіть причину…</string>
     <string name="report_dialog_post_report_btn">Відправити скаргу</string>
     <string name="report_dialog_title">Заблокувати та поскаржитися</string>
     <string name="manual_zaps">Ручний розподіл zap</string>
@@ -313,7 +309,6 @@
     <string name="schedule_post_pick_label">Запланувати на…</string>
     <string name="schedule_post_publishes_in">Публікується через %1$s</string>
     <string name="schedule_post_picker_time_title">Час</string>
-    <string name="schedule_post_warning_title">Постійні сповіщення вимкнено</string>
     <string name="schedule_post_preset_in_one_hour">Через 1 годину</string>
     <string name="schedule_post_preset_tomorrow_morning">Завтра о 9:00</string>
     <string name="schedule_post_preset_next_monday_morning">Наступного понеділка о 9:00</string>
@@ -749,7 +744,6 @@
     <string name="battery_optimization_fix_now">Виправити зараз</string>
     <string name="content_warning">Попередження про контент</string>
     <string name="content_warning_with_reason">Попередження: %1$s</string>
-    <string name="content_warning_explanation">Цей пост містить чутливий контент, який деякі люди можуть знайти образливим</string>
     <string name="report_warning_threshold_title">Поріг попередження про скарги</string>
     <string name="report_warning_threshold_explainer">Попереджає, коли пости або профілі отримують таку кількість скарг від людей, за якими ви стежите</string>
     <string name="show_sensitive_content_title">Показувати чутливий вміст</string>
@@ -2377,16 +2371,6 @@
     <string name="light">Світла</string>
     <string name="live_streams">Прямі трансляції</string>
     <string name="local_section">Локальні relay-сервери</string>
-    <string name="login_with_a_private_key_to_be_able_to_boost_posts">Увійдіть з приватним ключем щоб просувати дописи</string>
-    <string name="login_with_a_private_key_to_be_able_to_follow">Ви використовуєте відкритий ключ, і відкриті ключі доступні лише для читання. Увійдіть за допомогою закритого ключа, щоб мати можливість стежити</string>
-    <string name="login_with_a_private_key_to_be_able_to_hide_word">Ви використовуєте відкритий ключ, і відкриті ключі доступні лише для читання. Увійдіть за допомогою закритого ключа, щоб мати можливість приховати слово або речення</string>
-    <string name="login_with_a_private_key_to_be_able_to_reply">Увійдіть з приватним ключем щоб відповісти</string>
-    <string name="login_with_a_private_key_to_be_able_to_send_zaps">Увійдіть з приватним ключем щоб запати</string>
-    <string name="login_with_a_private_key_to_be_able_to_show_word">Ви використовуєте відкритий ключ, і відкриті ключі доступні лише для читання. Увійдіть за допомогою закритого ключа, щоб мати можливість показати слово або речення</string>
-    <string name="login_with_a_private_key_to_be_able_to_sign_events">Ви використовуєте публічний ключ, а публічні ключі доступні лише для читання. Увійдіть за допомогою приватного ключа, щоб мати можливість підписувати події</string>
-    <string name="login_with_a_private_key_to_be_able_to_unfollow">Ви використовуєте відкритий ключ, і відкриті ключі доступні лише для читання. Увійдіть за допомогою закритого ключа, щоб мати можливість скасувати підписку</string>
-    <string name="login_with_a_private_key_to_be_able_to_upload">Ви використовуєте публічний ключ, а публічні ключі доступні лише для читання. Увійдіть за допомогою приватного ключа, щоб мати можливість завантажувати файли</string>
-    <string name="login_with_a_private_key_to_like_posts">Увійдіть з приватним ключем щоб лайкати дописи</string>
     <string name="longs">Відео</string>
     <string name="m">хв</string>
     <string name="manage_emoji_packs">Мої пакети емодзі</string>
@@ -2556,10 +2540,7 @@
     <string name="no_lightning_address_set">Lightning адресу не встановлено</string>
     <string name="no_payment_app_found">Не знайдено програми для обробки цього платежу. Будь ласка, встановіть сумісний гаманець.</string>
     <string name="no_payment_app_found_for_type">Не встановлено програми для обробки платежів %1$s. Будь ласка, встановіть сумісний гаманець.</string>
-    <string name="no_reaction_type_setup_long_press_to_change">Для цього користувача не вибрано жодного типу реакції. Довге натискання на кнопку серця, щоб змінити</string>
-    <string name="no_reactions_setup">Реакції не налаштовані</string>
     <string name="no_wallet_found">Не знайдено гаманців для оплати Lightning інвойсу. Встановіть Lightning гаманець для використання зап</string>
-    <string name="no_zap_amount_setup_long_press_to_change">Не налаштовані запи. Натисніть та утримуйте для налаштування</string>
     <string name="notification_settings">Сповіщення</string>
     <string name="notification_settings_section_categories">Категорії</string>
     <string name="notification_settings_section_delivery">Доставка</string>
@@ -2656,16 +2637,9 @@
     <string name="polls">Опитування</string>
     <string name="post">Надіслати</string>
     <string name="post_noun">Допис</string>
-    <plurals name="post_was_hidden_due_to_too_many_hashtags">
-        <item quantity="one">Цей пост містить більше ніж %1$d хештег</item>
-        <item quantity="few">Цей пост містить більше ніж %1$d хештеги</item>
-        <item quantity="many">Цей пост містить більше ніж %1$d хештегів</item>
-        <item quantity="other">Цей пост містить більше ніж %1$d хештега</item>
-    </plurals>
     <string name="preview_card_image_for">Перегляд для %1$s</string>
     <string name="privacy_options">Параметри конфіденційності</string>
     <string name="privacy_policy">Політика конфіденційності</string>
-    <string name="private_conversation_notification">&lt;Не вдалося розшифрувати повідомлення&gt;\n\nпВас згадали в приватному/зашифрованому чаті між %1$s і %2$s.</string>
     <string name="private_inbox_section">Relay-сервери для вхідних DM</string>
     <string name="private_message">Приватне повідомлення</string>
     <string name="private_note">Зробити приватним: надіслати нотатку у gift-wrap лише повідомленим користувачам</string>
@@ -2942,7 +2916,6 @@
     <!-- Mostro instance terms (kind 38385) -->
     <!-- Kanban boards (kind 30301) and cards (kind 30302) -->
     <!-- WalletScrutiny build verifications (kind 30301) -->
-    <string name="post_not_found_short">👀</string>
     <string name="chat_zap_amount_suffix">zapped %1$s sats</string>
     <string name="clink_lightning_offer">CLINK Offer</string>
     <string name="clink_offer_label">CLINK Offer (noffer)</string>
@@ -3460,4 +3433,24 @@
     <string name="event_sync_stat_received">Отримано</string>
     <string name="event_sync_stat_sent">Надіслано</string>
     <string name="event_sync_stat_new">Нові на реле</string>
+    <!-- show-dont-explain: E1 -->
+    <string name="note_gate_reported">Є скарги</string>
+    <string name="note_gate_muted_user">Прихований користувач</string>
+    <string name="note_gate_muted_thread">Прихована гілка</string>
+    <string name="note_gate_hidden_hashtag">Прихований хештег</string>
+    <string name="note_gate_hidden_word">Приховане слово</string>
+    <string name="note_gate_likely_bot">Схоже на бота</string>
+    <string name="note_gate_too_many_hashtags">Забагато хештегів</string>
+    <string name="note_gate_deleting">Видалення</string>
+    <string name="note_gate_hidden">Приховано</string>
+    <string name="note_gate_not_found">Не знайдено</string>
+    <string name="note_reported_previews_off">Попередній перегляд вимкнено</string>
+    <string name="read_only_body">Ви увійшли з публічним ключем, який дозволяє лише читати. Увійдіть з приватним ключем або через застосунок-підписувач, щоб публікувати, реагувати, надсилати запи й підписуватися.</string>
+    <string name="read_only_login_with_key">Увійти з ключем</string>
+    <string name="key_not_kept_badge">Ключ не збережено на цьому пристрої</string>
+    <string name="composer_readers_see">Читачі побачать</string>
+    <string name="schedule_post_status_on_time">Опублікується вчасно</string>
+    <string name="schedule_post_status_may_wait">Може чекати, доки ви не відкриєте застосунок</string>
+    <string name="git_merge_strategy_apply_short">Застосовано поверх %1$s</string>
+    <string name="zap_amounts_ask_each_time">Питати щоразу</string>
 </resources>

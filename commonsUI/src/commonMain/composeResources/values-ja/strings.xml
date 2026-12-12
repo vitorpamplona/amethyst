@@ -68,9 +68,6 @@
     <string name="your_profile_image">プロフィール画像</string>
     <string name="scan_qr">QRコードをスキャン</string>
     <string name="show_anyway">それでも表示する</string>
-    <string name="post_was_hidden">このポストは、非表示にしているユーザーまたはワードが含まれているため隠されています</string>
-    <string name="post_was_flagged_as_inappropriate_by">このユーザによって投稿が不適切なものとしてマークされています:</string>
-    <string name="post_not_found">投稿が見つかりません</string>
     <string name="channel_image">チャンネル画像</string>
     <string name="referenced_event_not_found">参照先のイベントが見つかりません</string>
     <string name="could_not_decrypt_the_message">メッセージが復号できませんでした</string>
@@ -295,7 +292,6 @@
     <string name="report_dialog_additional_reason_placeholder">任意でレポートに関する追加情報を提供する</string>
     <string name="report_dialog_additional_reason_label">追加の情報</string>
     <string name="report_dialog_select_reason_label">理由</string>
-    <string name="report_dialog_select_reason_placeholder">理由を選択…</string>
     <string name="report_dialog_post_report_btn">通報を送信</string>
     <string name="report_dialog_title">ブロックと通報</string>
     <string name="manual_zaps">手動Zapスプリット</string>
@@ -311,7 +307,6 @@
     <string name="schedule_post_pick_label">予約する時刻…</string>
     <string name="schedule_post_publishes_in">%1$s後に公開</string>
     <string name="schedule_post_picker_time_title">時刻</string>
-    <string name="schedule_post_warning_title">常時通知が無効です</string>
     <string name="schedule_post_preset_in_one_hour">1時間後</string>
     <string name="schedule_post_preset_tomorrow_morning">明日の午前9時</string>
     <string name="schedule_post_preset_next_monday_morning">来週月曜日の午前9時</string>
@@ -736,7 +731,6 @@
     <string name="battery_optimization_fix_now">今すぐ修正</string>
     <string name="content_warning">コンテンツ警告</string>
     <string name="content_warning_with_reason">警告: %1$s</string>
-    <string name="content_warning_explanation">この投稿には、一部の人々が不快や不穏に感じる可能性のあるセンシティブな内容が含まれています</string>
     <string name="report_warning_threshold_title">報告警告のしきい値</string>
     <string name="report_warning_threshold_explainer">フォロー中の人からの報告がこの件数に達した投稿やプロフィールに警告します</string>
     <string name="show_sensitive_content_title">センシティブなコンテンツを表示</string>
@@ -2279,16 +2273,6 @@
     <string name="light">ライト</string>
     <string name="live_streams">ライブ配信</string>
     <string name="local_section">ローカル Relay</string>
-    <string name="login_with_a_private_key_to_be_able_to_boost_posts">秘密鍵でログインすると投稿をブーストできます</string>
-    <string name="login_with_a_private_key_to_be_able_to_follow">秘密鍵でログインするとフォローすることができます</string>
-    <string name="login_with_a_private_key_to_be_able_to_hide_word">公開鍵でログインしています。公開鍵は読み取り専用です。ワードやフレーズを非表示にするには、秘密鍵でログインしてください</string>
-    <string name="login_with_a_private_key_to_be_able_to_reply">秘密鍵でログインするとリプライできます</string>
-    <string name="login_with_a_private_key_to_be_able_to_send_zaps">秘密鍵でログインするとザップすることができます</string>
-    <string name="login_with_a_private_key_to_be_able_to_show_word">公開鍵でログインしています。公開鍵は読み取り専用です。ワードやフレーズを表示するには、秘密鍵でログインしてください</string>
-    <string name="login_with_a_private_key_to_be_able_to_sign_events">公開鍵でログインしています。公開鍵は読み取り専用です。イベントに署名するには、秘密鍵でログインしてください</string>
-    <string name="login_with_a_private_key_to_be_able_to_unfollow">秘密鍵でログインするとフォロー解除することができます</string>
-    <string name="login_with_a_private_key_to_be_able_to_upload">公開鍵でログインしています。公開鍵は読み取り専用です。アップロードするには、秘密鍵でログインしてください</string>
-    <string name="login_with_a_private_key_to_like_posts">秘密鍵でログインするといいねができます</string>
     <string name="longs">動画</string>
     <string name="m">分</string>
     <string name="manage_emoji_packs">マイ絵文字パック</string>
@@ -2440,10 +2424,7 @@
     <string name="no_lightning_address_set">Lightning アドレスが設定されていません</string>
     <string name="no_payment_app_found">この支払いを処理できるアプリが見つかりません。対応するウォレットをインストールしてください。</string>
     <string name="no_payment_app_found_for_type">%1$s の支払いを処理できるアプリがインストールされていません。対応するウォレットをインストールしてください。</string>
-    <string name="no_reaction_type_setup_long_press_to_change">リアクションタイプが選択されていません。長押しして変更</string>
-    <string name="no_reactions_setup">リアクションが設定されていません</string>
     <string name="no_wallet_found">Lightning 請求書を支払うウォレットが見つかりません。zap を使用するには Lightning ウォレットをインストールしてください</string>
-    <string name="no_zap_amount_setup_long_press_to_change">ザップ額が未設定です。長押しで変更</string>
     <string name="notification_settings">通知</string>
     <string name="notification_settings_section_categories">カテゴリ</string>
     <string name="notification_settings_section_delivery">配信</string>
@@ -2523,13 +2504,9 @@
     <string name="polls">投票</string>
     <string name="post">送信</string>
     <string name="post_noun">投稿</string>
-    <plurals name="post_was_hidden_due_to_too_many_hashtags">
-        <item quantity="other">このポストには %1$d 件以上のハッシュタグが含まれています</item>
-    </plurals>
     <string name="preview_card_image_for">%1$sのプレビューカード画像</string>
     <string name="privacy_options">プライバシーオプション</string>
     <string name="privacy_policy">プライバシーポリシー</string>
-    <string name="private_conversation_notification">&lt;プライベートメッセージの復号に失敗しました&gt;\n\n%1$s と %2$s のプライベート/暗号化された会話であなたが言及されました。</string>
     <string name="private_inbox_section">DM 受信 Relay</string>
     <string name="private_message">プライベートメッセージ</string>
     <string name="private_note">プライベートにする：通知ユーザーのみへのgift-wrapノート</string>
@@ -2792,7 +2769,6 @@
     <!-- Kanban boards (kind 30301) and cards (kind 30302) -->
     <!-- WalletScrutiny build verifications (kind 30301) -->
     <string name="relay_monitor_ms">%1$d ms</string>
-    <string name="post_not_found_short">👀</string>
     <string name="send_payment_method_lightning">Lightning</string>
     <string name="send_payment_method_cashu">Cashu</string>
     <string name="secret_visible_text_placeholder">😎</string>
@@ -5472,7 +5448,6 @@
     <string name="goal_ends_in">%1$s 後に終了</string>
     <string name="calendar_time_in_zone">%1$s (%2$s)</string>
     <string name="calendar_time_zone">タイムゾーン: %1$s</string>
-    <string name="nip51_list_has_private_members">このリストには作成者だけが見られる非公開メンバーがいます</string>
     <plurals name="nip82_downloads_count">
         <item quantity="other">%1$d 件のダウンロード</item>
     </plurals>
@@ -7112,7 +7087,6 @@
     <string name="nip85_designation_title">信頼の指定</string>
     <string name="nip85_designation_explainer">この人がスコアとリストの計算を任せている信頼サービスと、それぞれの公開先。</string>
     <string name="nip85_designation_none">信頼プロバイダーが指定されていません</string>
-    <string name="nip85_designation_private_entries">一部の項目は非公開で、作成者だけが読めます</string>
     <string name="nip85_designation_private_entry">非公開</string>
     <string name="nip85_designation_no_relay">relay の指定なし</string>
     <string name="nip85_service_rank">ランク</string>
@@ -7317,7 +7291,6 @@
     <string name="open_markets_product_not_found">商品を探しています…</string>
     <string name="kind_card_private_pill">非公開</string>
     <string name="kind_card_sats">%1$s sats</string>
-    <string name="kind_card_private_relays_hidden">relay は暗号化されており、作成者だけが見られます。</string>
     <string name="kind_card_linked_event">リンクされたイベント</string>
     <string name="kind_card_more">+%1$d</string>
     <string name="unknown_kind_title">Kind %1$d</string>
@@ -10032,4 +10005,24 @@
     <string name="event_sync_stat_received">受信</string>
     <string name="event_sync_stat_sent">送信</string>
     <string name="event_sync_stat_new">リレーで新規</string>
+    <!-- show-dont-explain: E1 -->
+    <string name="note_gate_reported">報告済み</string>
+    <string name="note_gate_muted_user">ミュート中のユーザー</string>
+    <string name="note_gate_muted_thread">ミュート中のスレッド</string>
+    <string name="note_gate_hidden_hashtag">非表示のハッシュタグ</string>
+    <string name="note_gate_hidden_word">非表示の単語</string>
+    <string name="note_gate_likely_bot">ボットの可能性</string>
+    <string name="note_gate_too_many_hashtags">ハッシュタグが多すぎます</string>
+    <string name="note_gate_deleting">削除中</string>
+    <string name="note_gate_hidden">非表示</string>
+    <string name="note_gate_not_found">見つかりません</string>
+    <string name="note_reported_previews_off">プレビューオフ</string>
+    <string name="read_only_body">公開鍵でログインしているため、読むことしかできません。投稿、リアクション、Zap、フォローをするには、秘密鍵か署名アプリでログインしてください。</string>
+    <string name="read_only_login_with_key">鍵でログイン</string>
+    <string name="key_not_kept_badge">この端末に鍵は保存されていません</string>
+    <string name="composer_readers_see">読者に見える表示</string>
+    <string name="schedule_post_status_on_time">時間どおりに公開</string>
+    <string name="schedule_post_status_may_wait">アプリを開くまで待つ場合があります</string>
+    <string name="git_merge_strategy_apply_short">%1$s の上に適用</string>
+    <string name="zap_amounts_ask_each_time">毎回確認</string>
 </resources>

@@ -75,9 +75,6 @@
     <string name="your_profile_image">Фото профиля</string>
     <string name="scan_qr">Сканировать QR</string>
     <string name="show_anyway">Показать</string>
-    <string name="post_was_hidden">Данный пост был скрыт, потому что упоминает скрытых ваши пользователей</string>
-    <string name="post_was_flagged_as_inappropriate_by">Запись была помечена как неуместная</string>
-    <string name="post_not_found">запись не найдена</string>
     <string name="channel_image">Фото канала</string>
     <string name="referenced_event_not_found">Связанное событие не найдено</string>
     <string name="could_not_decrypt_the_message">Не удалось расшифровать сообщение</string>
@@ -298,7 +295,6 @@
     <string name="report_dialog_additional_reason_placeholder">По желанию предоставьте дополнительную информацию</string>
     <string name="report_dialog_additional_reason_label">Дополнительная информация</string>
     <string name="report_dialog_select_reason_label">Причина</string>
-    <string name="report_dialog_select_reason_placeholder">Выберите причину…</string>
     <string name="report_dialog_post_report_btn">Отправить жалобу</string>
     <string name="report_dialog_title">Заблокировать и пожаловаться</string>
     <string name="manual_zaps">Ручное разделение zap</string>
@@ -314,7 +310,6 @@
     <string name="schedule_post_pick_label">Запланировать на…</string>
     <string name="schedule_post_publishes_in">Публикуется через %1$s</string>
     <string name="schedule_post_picker_time_title">Время</string>
-    <string name="schedule_post_warning_title">Постоянные уведомления отключены</string>
     <string name="schedule_post_preset_in_one_hour">Через 1 час</string>
     <string name="schedule_post_preset_tomorrow_morning">Завтра в 9:00</string>
     <string name="schedule_post_preset_next_monday_morning">В следующий понедельник в 9:00</string>
@@ -748,7 +743,6 @@
     <string name="battery_optimization_fix_now">Исправить сейчас</string>
     <string name="content_warning">Предупреждение о контенте</string>
     <string name="content_warning_with_reason">Предупреждение: %1$s</string>
-    <string name="content_warning_explanation">Этот пост содержит чувствительный контент, который некоторые могут счесть оскорбительным или тревожащим</string>
     <string name="report_warning_threshold_title">Порог предупреждения о жалобах</string>
     <string name="report_warning_threshold_explainer">Предупреждает, когда публикации или профили набирают столько жалоб от людей, на которых вы подписаны</string>
     <string name="show_sensitive_content_title">Показывать чувствительный контент</string>
@@ -2389,16 +2383,6 @@
     <string name="light">Светлая</string>
     <string name="live_streams">Прямые трансляции</string>
     <string name="local_section">Локальные Relays</string>
-    <string name="login_with_a_private_key_to_be_able_to_boost_posts">Вы используете публичный ключ, они - только для чтения. Войдите в систему приватным ключом, чтобы продвигать записи</string>
-    <string name="login_with_a_private_key_to_be_able_to_follow">Вы используете публичный ключ, они - только для чтения. Войдите в систему приватным ключом, чтобы иметь возможность подписаться</string>
-    <string name="login_with_a_private_key_to_be_able_to_hide_word">Вы используете публичный ключ, они - только для чтения. Войдите в систему приватным ключом, чтобы иметь возможность скрыть слово или предложение</string>
-    <string name="login_with_a_private_key_to_be_able_to_reply">Вы используете публичный ключ, они - только для чтения. Войдите в систему приватным ключом, чтобы ответить</string>
-    <string name="login_with_a_private_key_to_be_able_to_send_zaps">Войдите с приватным ключом чтобы запать</string>
-    <string name="login_with_a_private_key_to_be_able_to_show_word">Вы используете публичный ключ, они - только для чтения. Войдите в систему приватным ключом, чтобы иметь возможность показать слово или предложение</string>
-    <string name="login_with_a_private_key_to_be_able_to_sign_events">Вы используете публичный ключ. Войдите приватным ключом, чтобы редактировать</string>
-    <string name="login_with_a_private_key_to_be_able_to_unfollow">Вы используете публичный ключ, они - только для чтения. Войдите в систему приватным ключом, чтобы иметь возможность отписаться</string>
-    <string name="login_with_a_private_key_to_be_able_to_upload">Вы используете публичный ключ, они - только для чтения. Войдите в систему приватным ключом, чтобы иметь возможность загружать</string>
-    <string name="login_with_a_private_key_to_like_posts">Вы используете публичный ключ, они - только для чтения. Войдите с приватным ключом, чтобы лайкать посты</string>
     <string name="longs">Видео</string>
     <string name="m">м</string>
     <string name="manage_emoji_packs">Мои наборы эмодзи</string>
@@ -2568,10 +2552,7 @@
     <string name="no_lightning_address_set">Lightning-адрес не задан</string>
     <string name="no_payment_app_found">Не найдено приложение для обработки этого платежа. Пожалуйста, установите совместимый кошелёк.</string>
     <string name="no_payment_app_found_for_type">Не найдено приложение для обработки платежей %1$s. Пожалуйста, установите совместимый кошелёк.</string>
-    <string name="no_reaction_type_setup_long_press_to_change">Типы реакций для этого пользователя не выбраны. Удерживайте кнопку сердечка, чтобы изменить</string>
-    <string name="no_reactions_setup">Реакции не настроены</string>
     <string name="no_wallet_found">Не найдено кошельков для оплаты Lightning-счёта. Установите Lightning-кошелёк для использования зап</string>
-    <string name="no_zap_amount_setup_long_press_to_change">Не настроены запы. Нажмите и удерживайте для настройки</string>
     <string name="notification_settings">Уведомления</string>
     <string name="notification_settings_section_categories">Категории</string>
     <string name="notification_settings_section_delivery">Доставка</string>
@@ -2667,16 +2648,9 @@
     <string name="polls">Опросы</string>
     <string name="post">Отправить</string>
     <string name="post_noun">Публикация</string>
-    <plurals name="post_was_hidden_due_to_too_many_hashtags">
-        <item quantity="one">Этот пост имеет более чем %1$d хэштег</item>
-        <item quantity="few">Этот пост имеет более чем %1$d хэштегов</item>
-        <item quantity="many">Этот пост имеет более чем %1$d хэштегов</item>
-        <item quantity="other">Этот пост имеет более чем %1$d хэштегов</item>
-    </plurals>
     <string name="preview_card_image_for">Предпросмотр для %1$s</string>
     <string name="privacy_options">Настройки конфиденциальности</string>
     <string name="privacy_policy">Политика конфиденциальности</string>
-    <string name="private_conversation_notification">&lt;Не удалось расшифровать сообщение!&gt;\n\nВас упомянули в приватном/зашифрованном чате между %1$s и %2$s.</string>
     <string name="private_message">Личное сообщение</string>
     <string name="private_note">Сделать приватным: gift-wrap заметка только для уведомлённых пользователей</string>
     <string name="private_note_locked">Ответы на приватную заметку всегда остаются приватными</string>
@@ -2953,7 +2927,6 @@
     <!-- Mostro instance terms (kind 38385) -->
     <!-- Kanban boards (kind 30301) and cards (kind 30302) -->
     <!-- WalletScrutiny build verifications (kind 30301) -->
-    <string name="post_not_found_short">👀</string>
     <string name="fork">Fork</string>
     <string name="clink_lightning_offer">CLINK Offer</string>
     <string name="clink_offer_label">CLINK Offer (noffer)</string>
@@ -5931,7 +5904,6 @@
     <string name="goal_ends_in">Завершится через %1$s</string>
     <string name="calendar_time_in_zone">%1$s (%2$s)</string>
     <string name="calendar_time_zone">Часовой пояс: %1$s</string>
-    <string name="nip51_list_has_private_members">В этом списке есть скрытые участники, видимые только автору</string>
     <plurals name="nip82_downloads_count">
         <item quantity="one">%1$d загрузка</item>
         <item quantity="few">%1$d загрузки</item>
@@ -7880,7 +7852,6 @@
     <string name="nip85_designation_title">Назначение доверия</string>
     <string name="nip85_designation_explainer">Службы, которым этот человек доверяет расчёт оценок и списков для себя, и где каждая из них публикует.</string>
     <string name="nip85_designation_none">Провайдер доверия не назначен</string>
-    <string name="nip85_designation_private_entries">Некоторые записи приватны, их может читать только автор</string>
     <string name="nip85_designation_private_entry">Приватно</string>
     <string name="nip85_designation_no_relay">Relay не указан</string>
     <string name="nip85_service_rank">Рейтинг</string>
@@ -8121,7 +8092,6 @@
     <string name="open_markets_product_not_found">Ищем товар…</string>
     <string name="kind_card_private_pill">Приватно</string>
     <string name="kind_card_sats">%1$s sats</string>
-    <string name="kind_card_private_relays_hidden">Его relay зашифрованы: их видит только автор.</string>
     <string name="kind_card_linked_event">Связанное событие</string>
     <string name="kind_card_more">+%1$d</string>
     <string name="unknown_kind_title">Kind %1$d</string>
@@ -11225,4 +11195,24 @@
     <string name="event_sync_stat_received">Получено</string>
     <string name="event_sync_stat_sent">Отправлено</string>
     <string name="event_sync_stat_new">Новые на релеях</string>
+    <!-- show-dont-explain: E1 -->
+    <string name="note_gate_reported">Есть жалобы</string>
+    <string name="note_gate_muted_user">Скрытый пользователь</string>
+    <string name="note_gate_muted_thread">Скрытая ветка</string>
+    <string name="note_gate_hidden_hashtag">Скрытый хештег</string>
+    <string name="note_gate_hidden_word">Скрытое слово</string>
+    <string name="note_gate_likely_bot">Похоже на бота</string>
+    <string name="note_gate_too_many_hashtags">Слишком много хештегов</string>
+    <string name="note_gate_deleting">Удаление</string>
+    <string name="note_gate_hidden">Скрыто</string>
+    <string name="note_gate_not_found">Не найдено</string>
+    <string name="note_reported_previews_off">Превью отключены</string>
+    <string name="read_only_body">Вы вошли по публичному ключу, который позволяет только читать. Войдите с приватным ключом или через приложение-подписчик, чтобы публиковать, реагировать, отправлять запы и подписываться.</string>
+    <string name="read_only_login_with_key">Войти с ключом</string>
+    <string name="key_not_kept_badge">Ключ не сохранён на этом устройстве</string>
+    <string name="composer_readers_see">Читатели увидят</string>
+    <string name="schedule_post_status_on_time">Опубликуется вовремя</string>
+    <string name="schedule_post_status_may_wait">Может ждать, пока вы не откроете приложение</string>
+    <string name="git_merge_strategy_apply_short">Применено поверх %1$s</string>
+    <string name="zap_amounts_ask_each_time">Спрашивать каждый раз</string>
 </resources>

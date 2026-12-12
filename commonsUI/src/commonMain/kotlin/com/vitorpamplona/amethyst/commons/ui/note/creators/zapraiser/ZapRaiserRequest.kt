@@ -21,33 +21,34 @@
 package com.vitorpamplona.amethyst.commons.ui.note.creators.zapraiser
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.vitorpamplona.amethyst.commons.hashtags.CustomHashTagIcons
 import com.vitorpamplona.amethyst.commons.hashtags.Lightning
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.model.composer.IZapRaiser
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.sats_to_complete
 import com.vitorpamplona.amethyst.commons.resources.zapraiser
 import com.vitorpamplona.amethyst.commons.resources.zapraiser_explainer
 import com.vitorpamplona.amethyst.commons.resources.zapraiser_target_amount_in_sats
+import com.vitorpamplona.amethyst.commons.ui.note.creators.ComposerPanelHeader
+import com.vitorpamplona.amethyst.commons.ui.note.creators.ReadersSee
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
 import com.vitorpamplona.amethyst.commons.ui.theme.Size20Modifier
+import com.vitorpamplona.amethyst.commons.ui.theme.fundraiserProgressColor
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 
 @Composable
@@ -56,32 +57,20 @@ fun ZapRaiserRequest(
     model: IZapRaiser,
 ) {
     Column {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().padding(bottom = 5.dp),
-        ) {
-            Icon(
-                imageVector = CustomHashTagIcons.Lightning,
-                null,
-                modifier = Size20Modifier,
-                tint = Color.Unspecified,
-            )
-
-            Text(
-                text = titleText ?: stringRes(Res.string.zapraiser),
-                fontSize = 20.sp,
-                fontWeight = FontWeight.W500,
-                modifier = Modifier.padding(start = 10.dp),
-            )
-        }
-
-        HorizontalDivider(thickness = DividerThickness)
-
-        Text(
-            text = stringRes(Res.string.zapraiser_explainer),
-            color = MaterialTheme.colorScheme.placeholderText,
-            modifier = Modifier.padding(vertical = 10.dp),
+        ComposerPanelHeader(
+            title = titleText ?: stringRes(Res.string.zapraiser),
+            explanation = stringRes(Res.string.zapraiser_explainer),
+            icon = {
+                Icon(
+                    imageVector = CustomHashTagIcons.Lightning,
+                    null,
+                    modifier = Size20Modifier,
+                    tint = Color.Unspecified,
+                )
+            },
         )
+
+        Spacer(Modifier.height(10.dp))
 
         OutlinedTextField(
             label = { Text(text = stringRes(Res.string.zapraiser_target_amount_in_sats)) },
@@ -114,5 +103,24 @@ fun ZapRaiserRequest(
                 ),
             singleLine = true,
         )
+
+        model.zapRaiserAmount.value?.let { target ->
+            ReadersSee {
+                // A fresh post starts at 0%: the bar and line the feed draws under a zapraiser.
+                LinearProgressIndicator(
+                    progress = { 0f },
+                    modifier = Modifier.fillMaxWidth().height(4.dp),
+                    color = MaterialTheme.colorScheme.fundraiserProgressColor,
+                    gapSize = 0.dp,
+                    strokeCap = StrokeCap.Square,
+                    drawStopIndicator = {},
+                )
+                Text(
+                    text = stringRes(Res.string.sats_to_complete, "0%", target.toString()),
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                )
+            }
+        }
     }
 }

@@ -70,9 +70,6 @@
     <string name="your_profile_image">প্রোফাইল ছবি</string>
     <string name="scan_qr">QR স্ক্যান করুন</string>
     <string name="show_anyway">যাহোক, দেখান</string>
-    <string name="post_was_hidden">এই পোস্টটি লুকানো ছিল কারণ এটি আপনার লুকানো ব্যবহারকারী বা শব্দ উল্লেখ করে</string>
-    <string name="post_was_flagged_as_inappropriate_by">পোস্টটি কারো দ্বারা অভিযুক্ত হয়েছে</string>
-    <string name="post_not_found">ইভেন্টটি লোড হচ্ছে অথবা আপনার রিলে তালিকায় এটি পাওয়া যাচ্ছে না</string>
     <string name="channel_image">চ্যানেল ইমেজ</string>
     <string name="referenced_event_not_found">উল্লেখিত ইভেন্টটি পাওয়া যায় নি</string>
     <string name="could_not_decrypt_the_message">মেসেজটি ডিক্রিপ্ট করা যায় নি</string>
@@ -295,7 +292,6 @@
     <string name="report_dialog_additional_reason_placeholder">আপনি চাইলে আপনার অভিযোগের সাথে অতিরিক্ত অনুসঙ্গ যোগ করতে পারেন…</string>
     <string name="report_dialog_additional_reason_label">সংযোজিত অনুসঙ্গ</string>
     <string name="report_dialog_select_reason_label">কারণ</string>
-    <string name="report_dialog_select_reason_placeholder">একটি কারণ নির্বাচন করুন…</string>
     <string name="report_dialog_post_report_btn">অভিযোগ পেশ করুন</string>
     <string name="report_dialog_title">ব্লক করুন এবং অভিযোগ পেশ করুন</string>
     <string name="manual_zaps">ম্যানুয়াল Zap বিভাজন</string>
@@ -311,7 +307,6 @@
     <string name="schedule_post_pick_label">এর জন্য নির্ধারণ করুন…</string>
     <string name="schedule_post_publishes_in">%1$s-এ প্রকাশিত হবে</string>
     <string name="schedule_post_picker_time_title">সময়</string>
-    <string name="schedule_post_warning_title">সর্বদা-চালু বিজ্ঞপ্তি অক্ষম</string>
     <string name="schedule_post_preset_in_one_hour">১ ঘণ্টার মধ্যে</string>
     <string name="schedule_post_preset_tomorrow_morning">আগামীকাল সকাল ৯টা</string>
     <string name="schedule_post_preset_next_monday_morning">আগামী সোমবার সকাল ৯টা</string>
@@ -736,7 +731,6 @@
     <string name="battery_optimization_fix_now">এখনই ঠিক করুন</string>
     <string name="content_warning">আধেয় বিষয়ক সতর্কতা</string>
     <string name="content_warning_with_reason">সতর্কতা: %1$s</string>
-    <string name="content_warning_explanation">এই পোস্টে সংবেদনশীল উপাদান রয়েছে যা কারো জন্য আপত্তিকর কিংবা সমস্যাজনক হতে পারে</string>
     <string name="report_warning_threshold_title">রিপোর্ট সতর্কতার সীমা</string>
     <string name="report_warning_threshold_explainer">আপনি যাদের ফলো করেন তাদের এত সংখ্যক রিপোর্টে পোস্ট বা প্রোফাইলে সতর্ক করে</string>
     <string name="show_sensitive_content_title">সংবেদনশীল কন্টেন্ট দেখান</string>
@@ -2323,16 +2317,6 @@
     <string name="light">উজ্জ্বল</string>
     <string name="live_streams">লাইভ স্ট্রিম</string>
     <string name="local_section">স্থানীয় Relay</string>
-    <string name="login_with_a_private_key_to_be_able_to_boost_posts">পোস্টগুলি বুস্ট করতে ব্যক্তিগত চাবি দিয়ে লগ ইন করুন</string>
-    <string name="login_with_a_private_key_to_be_able_to_follow">কাউকে অনুসরণ করতে ব্যক্তিগত চাবি দিয়ে লগইন করুন</string>
-    <string name="login_with_a_private_key_to_be_able_to_hide_word">পোস্টগুলি বুস্ট করতে ব্যক্তিগত চাবি দিয়ে লগ ইন করুন</string>
-    <string name="login_with_a_private_key_to_be_able_to_reply">প্রতিউত্তর দিতে ব্যক্তিগত চাবি দিয়ে লগ ইন করুন</string>
-    <string name="login_with_a_private_key_to_be_able_to_send_zaps">কাউকে জ্যাপ পাঠাতে ব্যক্তিগত চাবি দিয়ে লগ ইন করুন</string>
-    <string name="login_with_a_private_key_to_be_able_to_show_word">পোস্টগুলি বুস্ট করতে ব্যক্তিগত চাবি দিয়ে লগ ইন করুন</string>
-    <string name="login_with_a_private_key_to_be_able_to_sign_events">আপনি একটি পাবলিক কী ব্যবহার করছেন এবং পাবলিক কীগুলি শুধুমাত্র পড়ার জন্য। ইভেন্টে সাইন করতে সক্ষম হতে একটি প্রাইভেট কী দিয়ে লগইন করুন</string>
-    <string name="login_with_a_private_key_to_be_able_to_unfollow">কাউকে আনফলো করতে ব্যক্তিগত চাবি দিয়ে লগ ইন করুন</string>
-    <string name="login_with_a_private_key_to_be_able_to_upload">আপনি একটি পাবলিক কী ব্যবহার করছেন এবং পাবলিক কীগুলি শুধুমাত্র পড়ার জন্য। আপলোড করতে সক্ষম হতে একটি প্রাইভেট কী দিয়ে লগইন করুন</string>
-    <string name="login_with_a_private_key_to_like_posts">পোস্টগুলি লাইক করতে ব্যক্তিগত চাবি দিয়ে লগ ইন করুন</string>
     <string name="longs">ভিডিও</string>
     <string name="m">m</string>
     <string name="manage_emoji_packs">আমার ইমোজি প্যাক</string>
@@ -2490,10 +2474,7 @@
     <string name="no_lightning_address_set">কোনো বিজলি-ঠিকানা সেট করা নেই</string>
     <string name="no_payment_app_found">এই পেমেন্ট পরিচালনার জন্য কোনো অ্যাপ পাওয়া যায়নি। একটি সামঞ্জস্যপূর্ণ ওয়ালেট ইনস্টল করুন।</string>
     <string name="no_payment_app_found_for_type">%1$s পেমেন্ট পরিচালনার জন্য কোনো অ্যাপ ইনস্টল নেই। একটি সামঞ্জস্যপূর্ণ ওয়ালেট ইনস্টল করুন।</string>
-    <string name="no_reaction_type_setup_long_press_to_change">প্রতিক্রিয়ার কোনো ধরন বেছে নেওয়া হয়নি। পরিবর্তন করতে দীর্ঘক্ষণ চাপুন</string>
-    <string name="no_reactions_setup">কোন প্রতিক্রিয়া সেটআপ</string>
     <string name="no_wallet_found">Lightning ইনভয়েস পরিশোধ করার জন্য কোনো ওয়ালেট পাওয়া যায়নি। Zap ব্যবহার করতে একটি Lightning ওয়ালেট ইনস্টল করুন</string>
-    <string name="no_zap_amount_setup_long_press_to_change">জ্যাপের কোনো পরিমাণ নির্দিষ্ট করা নেই। এটি পরিবর্তন করতে চাইলে দীর্ঘক্ষণ চাপুন</string>
     <string name="notification_settings">বিজ্ঞপ্তি</string>
     <string name="notification_settings_section_categories">বিভাগ</string>
     <string name="notification_settings_section_delivery">ডেলিভারি</string>
@@ -2579,14 +2560,9 @@
     <string name="polls">পোল</string>
     <string name="post">পেশ করুন</string>
     <string name="post_noun">পোস্ট</string>
-    <plurals name="post_was_hidden_due_to_too_many_hashtags">
-        <item quantity="one">এই পোস্টে %1$d টির বেশি হ্যাশট্যাগ আছে</item>
-        <item quantity="other">এই পোস্টে %1$d টির বেশি হ্যাশট্যাগ আছে</item>
-    </plurals>
     <string name="preview_card_image_for">%1$s এর জন্য কার্ড ইমেজের পূর্বরূপ দেখুন</string>
     <string name="privacy_options">গোপনীয়তার বিকল্প</string>
     <string name="privacy_policy">গোপনীয়তা নীতি</string>
-    <string name="private_conversation_notification">&lt;Unable to decrypt private message&gt;\n\nআপনাকে %1$s এবং %2$s এর মধ্যে একটি ব্যক্তিগত/এনক্রিপ্টেড কথোপকথনে উদ্ধৃত করা হয়েছে৷</string>
     <string name="private_inbox_section">DM ইনবক্স Relay</string>
     <string name="private_message">ব্যক্তিগত বার্তা</string>
     <string name="private_note">ব্যক্তিগত করুন: শুধুমাত্র বিজ্ঞাপিত ব্যবহারকারীদের কাছে নোট গিফট-র‍্যাপ করুন</string>
@@ -3241,4 +3217,24 @@
     <string name="event_sync_stat_received">প্রাপ্ত</string>
     <string name="event_sync_stat_sent">পাঠানো</string>
     <string name="event_sync_stat_new">রিলেতে নতুন</string>
+    <!-- show-dont-explain: E1 -->
+    <string name="note_gate_reported">রিপোর্ট করা</string>
+    <string name="note_gate_muted_user">মিউট করা ব্যবহারকারী</string>
+    <string name="note_gate_muted_thread">মিউট করা থ্রেড</string>
+    <string name="note_gate_hidden_hashtag">লুকানো হ্যাশট্যাগ</string>
+    <string name="note_gate_hidden_word">লুকানো শব্দ</string>
+    <string name="note_gate_likely_bot">সম্ভবত বট</string>
+    <string name="note_gate_too_many_hashtags">অনেক বেশি হ্যাশট্যাগ</string>
+    <string name="note_gate_deleting">মুছে ফেলা হচ্ছে</string>
+    <string name="note_gate_hidden">লুকানো</string>
+    <string name="note_gate_not_found">পাওয়া যায়নি</string>
+    <string name="note_reported_previews_off">প্রিভিউ বন্ধ</string>
+    <string name="read_only_body">আপনি একটি পাবলিক কী দিয়ে লগইন করেছেন, যা শুধু পড়তে পারে। পোস্ট, রিঅ্যাক্ট, জ্যাপ ও ফলো করতে আপনার প্রাইভেট কী বা একটি সাইনার অ্যাপ দিয়ে লগইন করুন।</string>
+    <string name="read_only_login_with_key">আপনার কী দিয়ে লগইন করুন</string>
+    <string name="key_not_kept_badge">এই ডিভাইসে কী রাখা হয়নি</string>
+    <string name="composer_readers_see">পাঠকেরা দেখবেন</string>
+    <string name="schedule_post_status_on_time">সময়মতো প্রকাশিত হবে</string>
+    <string name="schedule_post_status_may_wait">অ্যাপ খোলা পর্যন্ত অপেক্ষা করতে পারে</string>
+    <string name="git_merge_strategy_apply_short">%1$s-এর উপরে প্রয়োগ করা হয়েছে</string>
+    <string name="zap_amounts_ask_each_time">প্রতিবার জিজ্ঞেস করুন</string>
 </resources>

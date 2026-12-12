@@ -20,7 +20,6 @@
  */
 package com.vitorpamplona.amethyst.commons.llamagarden.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -31,9 +30,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -45,11 +44,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -111,7 +110,10 @@ import com.vitorpamplona.amethyst.commons.resources.llama_garden_vram_help
 import com.vitorpamplona.amethyst.commons.resources.llama_garden_vram_placeholder
 import com.vitorpamplona.amethyst.commons.resources.publish
 import com.vitorpamplona.amethyst.commons.ui.components.FormTextField
+import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
+import com.vitorpamplona.amethyst.commons.ui.components.InformationDialog
 import com.vitorpamplona.amethyst.commons.ui.components.LabeledField
+import com.vitorpamplona.amethyst.commons.ui.components.toasts.ToastSeverity
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.ActionTopBar
@@ -125,8 +127,6 @@ import com.vitorpamplona.quartz.llamagarden.torrent.tags.FileClassTag
 import com.vitorpamplona.quartz.llamagarden.torrent.tags.HfMatchTag
 import com.vitorpamplona.quartz.llamagarden.torrent.tags.ModelKindTag
 import org.jetbrains.compose.resources.StringResource
-
-private val NoticeShape = RoundedCornerShape(14.dp)
 
 /**
  * The llama.garden actions that are not about one listing, under the header of a llama.garden kind's
@@ -223,8 +223,6 @@ fun RequestModelScreen(
                 NumberField(vram, { vram = it.filter(Char::isDigit) }, Res.string.llama_garden_vram_placeholder, imeAction = ImeAction.Done)
             }
         }
-
-        PowNotice()
     }
 }
 
@@ -375,8 +373,6 @@ fun AddTorrentScreen(
                 }
             }
         }
-
-        PowNotice()
     }
 }
 
@@ -402,6 +398,7 @@ private fun FormScaffold(
                     onPost()
                     nav.popBack()
                 },
+                additionalActions = { PowMark() },
             )
         },
     ) { pad ->
@@ -480,20 +477,20 @@ private fun NumberField(
     )
 }
 
-/** What the viewer tells people before they publish: the wait is proof of work, and why. */
+/**
+ * The proof-of-work mark beside Publish: the wait after tapping it is mining, as llama.garden asks.
+ * Hover names it on a desktop window; a tap opens the why.
+ */
 @Composable
-private fun PowNotice() {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clip(NoticeShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .padding(14.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Icon(MaterialSymbols.Bolt, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-        Text(stringRes(Res.string.llama_garden_pow_notice), style = MaterialTheme.typography.bodySmall)
+private fun PowMark() {
+    var open by remember { mutableStateOf(false) }
+    val notice = stringRes(Res.string.llama_garden_pow_notice)
+    HoverTooltip(text = notice) {
+        IconButton(onClick = { open = true }) {
+            Icon(MaterialSymbols.Manufacturing, contentDescription = notice, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+        }
+    }
+    if (open) {
+        InformationDialog(title = stringRes(Res.string.publish), textContent = notice, severity = ToastSeverity.INFO, onDismiss = { open = false })
     }
 }

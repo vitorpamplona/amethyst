@@ -23,14 +23,12 @@ package com.vitorpamplona.amethyst.commons.ui.note.types
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -41,18 +39,17 @@ import com.vitorpamplona.amethyst.commons.nip34Git.ui.statusKind
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.verdictColor
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.verdictLabel
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.git_proposed_explanation
 import com.vitorpamplona.amethyst.commons.resources.git_status_applied_as_commits
 import com.vitorpamplona.amethyst.commons.resources.git_status_merge_commit
 import com.vitorpamplona.amethyst.commons.resources.git_timeline_reviewed
 import com.vitorpamplona.amethyst.commons.resources.git_timeline_set_status
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
+import com.vitorpamplona.amethyst.commons.ui.note.GitProposedMark
 import com.vitorpamplona.amethyst.commons.ui.note.GitStatusPill
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.StdVertSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
-import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip34Git.issue.GitIssueEvent
 import com.vitorpamplona.quartz.nip34Git.review.GitReviewEvent
@@ -87,15 +84,8 @@ fun RenderGitStatusEvent(
             color = MaterialTheme.colorScheme.grayText,
         )
         GitStatusPill(kind, forIssue = target is GitIssueEvent)
-    }
-    if (!authorised) {
         // Anyone can publish a status; this one doesn't change the item.
-        Text(
-            text = stringRes(Res.string.git_proposed_explanation),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.placeholderText,
-            modifier = Modifier.padding(top = 2.dp),
-        )
+        if (!authorised) GitProposedMark()
     }
 
     // NIP-34: the content is "<markdown text>", drawn as a note's text is (links, mentions,

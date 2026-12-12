@@ -70,9 +70,6 @@
     <string name="your_profile_image">Profiilikuvasi</string>
     <string name="scan_qr">Skannaa QR</string>
     <string name="show_anyway">Näytä silti</string>
-    <string name="post_was_hidden">Tämä julkaisu piilotettiin, koska se mainitsee piilottamasi käyttäjät tai sanat</string>
-    <string name="post_was_flagged_as_inappropriate_by">Viesti mykistettiin tai raportoitiin käyttäjän toimesta</string>
-    <string name="post_not_found">Tapahtumaa ladataan tai sitä ei löydy relelistalta</string>
     <string name="channel_image">Kanavan kuva</string>
     <string name="referenced_event_not_found">Viitattua tapahtumaa ei löytynyt</string>
     <string name="could_not_decrypt_the_message">Viestin purku epäonnistui</string>
@@ -292,7 +289,6 @@
     <string name="report_dialog_additional_reason_placeholder">Voit antaa lisäkontekstia ilmoituksellesi valinnaisesti…</string>
     <string name="report_dialog_additional_reason_label">Lisäkonteksti</string>
     <string name="report_dialog_select_reason_label">Syy</string>
-    <string name="report_dialog_select_reason_placeholder">Valitse syy…</string>
     <string name="report_dialog_post_report_btn">Lähetä ilmoitus</string>
     <string name="report_dialog_title">Estä ja ilmoita</string>
     <string name="manual_zaps">Manuaaliset zap-jaot</string>
@@ -308,7 +304,6 @@
     <string name="schedule_post_pick_label">Ajasta…</string>
     <string name="schedule_post_publishes_in">Julkaistaan %1$s kuluttua</string>
     <string name="schedule_post_picker_time_title">Aika</string>
-    <string name="schedule_post_warning_title">Jatkuvat ilmoitukset poistettu käytöstä</string>
     <string name="schedule_post_preset_in_one_hour">1 tunnin kuluttua</string>
     <string name="schedule_post_preset_tomorrow_morning">Huomenna klo 9</string>
     <string name="schedule_post_preset_next_monday_morning">Ensi maanantai klo 9</string>
@@ -732,7 +727,6 @@
     <string name="battery_optimization_fix_now">Korjaa nyt</string>
     <string name="content_warning">Sisältövaroitus</string>
     <string name="content_warning_with_reason">Varoitus: %1$s</string>
-    <string name="content_warning_explanation">Tämä viesti sisältää herkkää sisältöä, joka voi olla loukkaavaa tai häiritsevää joillekin ihmisille</string>
     <string name="report_warning_threshold_title">Ilmoitusvaroituksen kynnys</string>
     <string name="report_warning_threshold_explainer">Varoittaa kun julkaisut tai profiilit saavuttavat tämän verran ilmoituksia seuraamiltasi henkilöiltä</string>
     <string name="show_sensitive_content_title">Näytä arkaluonteinen sisältö</string>
@@ -2308,16 +2302,6 @@
     <string name="light">Vaalea</string>
     <string name="live_streams">Suoralähetykset</string>
     <string name="local_section">Paikalliset relait</string>
-    <string name="login_with_a_private_key_to_be_able_to_boost_posts">Kirjaudu sisään yksityisellä avaimella tehostaaksesi viestejä</string>
-    <string name="login_with_a_private_key_to_be_able_to_follow">Kirjaudu sisään yksityisellä avaimella voidaksesi seurata</string>
-    <string name="login_with_a_private_key_to_be_able_to_hide_word">Käytät julkista avainta ja julkiset avaimet ovat vain luku -tilassa. Kirjaudu yksityisellä avaimella, jotta voit piilottaa sanan tai lauseen</string>
-    <string name="login_with_a_private_key_to_be_able_to_reply">Kirjaudu sisään yksityisellä avaimella viestehin vastaamiseksi</string>
-    <string name="login_with_a_private_key_to_be_able_to_send_zaps">Kirjaudu sisään yksityisellä avaimella Zapien lähettämiseksi</string>
-    <string name="login_with_a_private_key_to_be_able_to_show_word">Käytät julkista avainta ja julkiset avaimet ovat vain luettavissa. Kirjaudu yksityisellä avaimella, jotta voit näyttää sanan tai lauseen</string>
-    <string name="login_with_a_private_key_to_be_able_to_sign_events">Käytät julkista avainta, ja julkiset avaimet ovat vain luku -tilassa. Kirjaudu sisään yksityisellä avaimella voidaksesi allekirjoittaa tapahtumia</string>
-    <string name="login_with_a_private_key_to_be_able_to_unfollow">Kirjaudu sisään yksityisellä avaimella seuraamisen lopettamiseksi</string>
-    <string name="login_with_a_private_key_to_be_able_to_upload">Käytät julkista avainta, ja julkiset avaimet ovat vain luku -tilassa. Kirjaudu sisään yksityisellä avaimella voidaksesi ladata tiedostoja</string>
-    <string name="login_with_a_private_key_to_like_posts">Kirjaudu sisään yksityisellä avaimella tykätäksesi viesteistä</string>
     <string name="longs">Videot</string>
     <string name="manage_emoji_packs">Omat emoji-paketit</string>
     <string name="marmot_adding_user">Lisätään %1$s…</string>
@@ -2474,10 +2458,7 @@
     <string name="no_lightning_address_set">Ei Lightning-osoitetta asetettuna</string>
     <string name="no_payment_app_found">Sovellusta, joka käsittelee tämän maksun, ei löydy. Asenna yhteensopiva lompakko.</string>
     <string name="no_payment_app_found_for_type">Sovellusta, joka käsittelee %1$s-maksuja, ei ole asennettu. Asenna yhteensopiva lompakko.</string>
-    <string name="no_reaction_type_setup_long_press_to_change">Ei valittu reaktiotyyppejä. Pidä pitkään painettuna vaihtaaksesi.</string>
-    <string name="no_reactions_setup">Ei reaktioita asetettu</string>
     <string name="no_wallet_found">Ei löytynyt lompakkoja Lightning-laskun maksamiseksi. Asenna Lightning-lompakko zapatäksesi</string>
-    <string name="no_zap_amount_setup_long_press_to_change">Zap-määrää ei ole asetettu. Pidä painiketta pohjassa vaihtaaksesi sitä</string>
     <string name="notification_settings">Ilmoitukset</string>
     <string name="notification_settings_section_categories">Kategoriat</string>
     <string name="notification_settings_section_delivery">Toimitus</string>
@@ -2560,14 +2541,9 @@
     <string name="polls">Äänestykset</string>
     <string name="post">Lähetä</string>
     <string name="post_noun">Julkaisu</string>
-    <plurals name="post_was_hidden_due_to_too_many_hashtags">
-        <item quantity="one">Tässä julkaisussa on enemmän kuin %1$d aihetunniste</item>
-        <item quantity="other">Tässä julkaisussa on enemmän kuin %1$d aihetunnistetta</item>
-    </plurals>
     <string name="preview_card_image_for">Esikatsele kortin kuvaa kohteelle %1$s</string>
     <string name="privacy_options">Tietosuoja-asetukset</string>
     <string name="privacy_policy">Tietosuojakäytäntö</string>
-    <string name="private_conversation_notification">&lt;Ei voitu purkaa yksityisviestiä&gt;\n\nSinut mainittiin yksityisessä/salatussa keskustelussa kohteiden %1$s ja %2$s välillä.</string>
     <string name="private_inbox_section">DM-saapuneiden relayit</string>
     <string name="private_message">Yksityinen viesti</string>
     <string name="private_note">Tee yksityiseksi: kääri muistiinpano lahjapaketiksi vain ilmoitetuille käyttäjille</string>
@@ -3223,4 +3199,24 @@
     <string name="event_sync_stat_received">Vastaanotettu</string>
     <string name="event_sync_stat_sent">Lähetetty</string>
     <string name="event_sync_stat_new">Uusia välittimillä</string>
+    <!-- show-dont-explain: E1 -->
+    <string name="note_gate_reported">Ilmiannettu</string>
+    <string name="note_gate_muted_user">Mykistetty käyttäjä</string>
+    <string name="note_gate_muted_thread">Mykistetty ketju</string>
+    <string name="note_gate_hidden_hashtag">Piilotettu aihetunniste</string>
+    <string name="note_gate_hidden_word">Piilotettu sana</string>
+    <string name="note_gate_likely_bot">Todennäköisesti botti</string>
+    <string name="note_gate_too_many_hashtags">Liikaa aihetunnisteita</string>
+    <string name="note_gate_deleting">Poistetaan</string>
+    <string name="note_gate_hidden">Piilotettu</string>
+    <string name="note_gate_not_found">Ei löytynyt</string>
+    <string name="note_reported_previews_off">Esikatselut pois</string>
+    <string name="read_only_body">Kirjauduit julkisella avaimella, jolla voi vain lukea. Kirjaudu yksityisellä avaimellasi tai allekirjoitussovelluksella julkaistaksesi, reagoidaksesi, zapataksesi ja seurataksesi.</string>
+    <string name="read_only_login_with_key">Kirjaudu avaimellasi</string>
+    <string name="key_not_kept_badge">Avainta ei säilytetä tällä laitteella</string>
+    <string name="composer_readers_see">Lukijat näkevät</string>
+    <string name="schedule_post_status_on_time">Julkaistaan ajallaan</string>
+    <string name="schedule_post_status_may_wait">Voi odottaa, kunnes avaat sovelluksen</string>
+    <string name="git_merge_strategy_apply_short">Sovellettu haaran %1$s päälle</string>
+    <string name="zap_amounts_ask_each_time">Kysy joka kerta</string>
 </resources>

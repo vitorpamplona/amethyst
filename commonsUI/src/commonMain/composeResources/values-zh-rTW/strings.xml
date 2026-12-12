@@ -69,9 +69,6 @@
     <string name="your_profile_image">頭像圖片</string>
     <string name="scan_qr">掃描 QR</string>
     <string name="show_anyway">一直顯示</string>
-    <string name="post_was_hidden">此帖被隱藏，因爲它提到了你隱藏的用戶或單詞</string>
-    <string name="post_was_flagged_as_inappropriate_by">貼文被標記為不當</string>
-    <string name="post_not_found">事件正在加載或無法在你的中繼器列表中找到</string>
     <string name="channel_image">頻道圖片</string>
     <string name="referenced_event_not_found">未找到相關事件</string>
     <string name="could_not_decrypt_the_message">無法解密消息</string>
@@ -293,7 +290,6 @@
     <string name="report_dialog_additional_reason_placeholder">可選擇提供關於你的舉報的附加背景…</string>
     <string name="report_dialog_additional_reason_label">附加背景</string>
     <string name="report_dialog_select_reason_label">原因</string>
-    <string name="report_dialog_select_reason_placeholder">選擇原因…</string>
     <string name="report_dialog_post_report_btn">發佈舉報</string>
     <string name="report_dialog_title">屏蔽並舉報</string>
     <string name="manual_zaps">手動 Zap 分配</string>
@@ -309,7 +305,6 @@
     <string name="schedule_post_pick_label">排程至…</string>
     <string name="schedule_post_publishes_in">將在 %1$s 後發布</string>
     <string name="schedule_post_picker_time_title">時間</string>
-    <string name="schedule_post_warning_title">常駐通知已停用</string>
     <string name="schedule_post_preset_in_one_hour">1 小時後</string>
     <string name="schedule_post_preset_tomorrow_morning">明天上午 9 點</string>
     <string name="schedule_post_preset_next_monday_morning">下週一上午 9 點</string>
@@ -735,7 +730,6 @@
     <string name="battery_optimization_fix_now">立即修正</string>
     <string name="content_warning">內容警告</string>
     <string name="content_warning_with_reason">警告：%1$s</string>
-    <string name="content_warning_explanation">這個帖子含有敏感內容，一些人可能會覺得有冒犯性或令人不安</string>
     <string name="report_warning_threshold_title">舉報警告閾值</string>
     <string name="report_warning_threshold_explainer">當貼文或個人資料的舉報次數達到您追蹤的人所設定的數量時發出警告</string>
     <string name="show_sensitive_content_title">顯示敏感內容</string>
@@ -2283,16 +2277,6 @@
     <string name="light">淺色</string>
     <string name="live_streams">直播</string>
     <string name="local_section">本地中繼器</string>
-    <string name="login_with_a_private_key_to_be_able_to_boost_posts">你正在使用公鑰，公鑰是只讀的。使用私鑰登錄以便提升貼文</string>
-    <string name="login_with_a_private_key_to_be_able_to_follow">你正在使用公鑰，公鑰是只讀的。使用私鑰登錄以便關注</string>
-    <string name="login_with_a_private_key_to_be_able_to_hide_word">你正在使用公鑰，公鑰是只讀的。使用私鑰登錄以便能夠隱藏單詞或句子</string>
-    <string name="login_with_a_private_key_to_be_able_to_reply">你正在使用公鑰，公鑰是只讀的。使用私鑰登錄以便回覆</string>
-    <string name="login_with_a_private_key_to_be_able_to_send_zaps">你正在使用公鑰，公鑰是只讀的。使用私鑰登錄以便發送打閃</string>
-    <string name="login_with_a_private_key_to_be_able_to_show_word">你正在使用公鑰，公鑰是只讀的。使用私鑰登錄以便能夠顯示單詞或句子</string>
-    <string name="login_with_a_private_key_to_be_able_to_sign_events">您正在使用公鑰，公鑰為唯讀模式。請使用私鑰登入以便簽署事件</string>
-    <string name="login_with_a_private_key_to_be_able_to_unfollow">你正在使用公鑰，公鑰是只讀的。使用私鑰登錄以便取關</string>
-    <string name="login_with_a_private_key_to_be_able_to_upload">您正在使用公鑰，公鑰為唯讀模式。請使用私鑰登入以便上傳</string>
-    <string name="login_with_a_private_key_to_like_posts">使用私鑰登錄以便點贊貼文</string>
     <string name="longs">影片</string>
     <string name="m">分</string>
     <string name="manage_emoji_packs">我的 Emoji 包</string>
@@ -2444,10 +2428,7 @@
     <string name="no_lightning_address_set">未設定閃電地址</string>
     <string name="no_payment_app_found">找不到可處理此付款的應用程式。請安裝相容的錢包。</string>
     <string name="no_payment_app_found_for_type">未安裝可處理 %1$s 付款的應用程式。請安裝相容的錢包。</string>
-    <string name="no_reaction_type_setup_long_press_to_change">未選擇回應類型。長按可更改</string>
-    <string name="no_reactions_setup">沒有設置回應</string>
     <string name="no_wallet_found">找不到支付閃電發票的錢包。請安裝一個閃電錢包來使用打閃</string>
-    <string name="no_zap_amount_setup_long_press_to_change">沒有設置打閃金額。長按以更改</string>
     <string name="notification_settings">通知</string>
     <string name="notification_settings_section_categories">類別</string>
     <string name="notification_settings_section_delivery">傳送</string>
@@ -2526,13 +2507,9 @@
     <string name="polls">投票</string>
     <string name="post">發佈</string>
     <string name="post_noun">貼文</string>
-    <plurals name="post_was_hidden_due_to_too_many_hashtags">
-        <item quantity="other">此貼文含有超過 %1$d 個主題標籤</item>
-    </plurals>
     <string name="preview_card_image_for">預覽 %1$s 卡片圖片</string>
     <string name="privacy_options">隱私選項</string>
     <string name="privacy_policy">隱私政策</string>
-    <string name="private_conversation_notification">&lt;無法解密私人消息&gt;\n\n你被 %1$s 和 %2$s 之間的私人/加密對話引用。</string>
     <string name="private_inbox_section">私信收件匣中繼</string>
     <string name="private_message">私人訊息</string>
     <string name="private_note">設為私密：將筆記以禮物包裝方式傳送給被通知的使用者</string>
@@ -3175,4 +3152,24 @@
     <string name="event_sync_stat_received">已接收</string>
     <string name="event_sync_stat_sent">已傳送</string>
     <string name="event_sync_stat_new">中繼器上新增</string>
+    <!-- show-dont-explain: E1 -->
+    <string name="note_gate_reported">已被檢舉</string>
+    <string name="note_gate_muted_user">已隱藏的使用者</string>
+    <string name="note_gate_muted_thread">已靜音的討論串</string>
+    <string name="note_gate_hidden_hashtag">已隱藏的主題標籤</string>
+    <string name="note_gate_hidden_word">已隱藏的字詞</string>
+    <string name="note_gate_likely_bot">疑似機器人</string>
+    <string name="note_gate_too_many_hashtags">主題標籤過多</string>
+    <string name="note_gate_deleting">正在刪除</string>
+    <string name="note_gate_hidden">已隱藏</string>
+    <string name="note_gate_not_found">找不到</string>
+    <string name="note_reported_previews_off">預覽已關閉</string>
+    <string name="read_only_body">你以公鑰登入，只能閱讀。請用私鑰或簽署應用程式登入，才能發文、回應、Zap 及追蹤。</string>
+    <string name="read_only_login_with_key">使用你的金鑰登入</string>
+    <string name="key_not_kept_badge">金鑰未儲存在此裝置上</string>
+    <string name="composer_readers_see">讀者看到</string>
+    <string name="schedule_post_status_on_time">準時發布</string>
+    <string name="schedule_post_status_may_wait">可能要等你開啟應用程式才發布</string>
+    <string name="git_merge_strategy_apply_short">套用在 %1$s 之上</string>
+    <string name="zap_amounts_ask_each_time">每次詢問</string>
 </resources>

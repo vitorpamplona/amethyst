@@ -45,12 +45,11 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_subscribe
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_unsubscribe
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_untitled
-import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_sign_events
 import com.vitorpamplona.amethyst.commons.resources.more_options
-import com.vitorpamplona.amethyst.commons.resources.read_only_user
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
+import com.vitorpamplona.amethyst.commons.ui.components.visual.showReadOnly
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 
@@ -82,7 +81,7 @@ internal fun MuteSetSwitchRow(
 }
 
 /** What the mute set screens show instead of signing when the account has no private key. */
-internal fun AccountViewModel.toastReadOnly() = toastManager.toast(Res.string.read_only_user, Res.string.login_with_a_private_key_to_be_able_to_sign_events)
+internal fun AccountViewModel.toastReadOnly() = showReadOnly()
 
 /**
  * Subscribe or Unsubscribe, as [isSubscribed] says: the card's button and the detail screen's.

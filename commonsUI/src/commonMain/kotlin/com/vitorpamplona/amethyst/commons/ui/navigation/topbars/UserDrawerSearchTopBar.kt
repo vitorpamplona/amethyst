@@ -44,6 +44,7 @@ import com.vitorpamplona.amethyst.commons.search.SearchQuery
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.LocalIconButtonSize
 import com.vitorpamplona.amethyst.commons.ui.components.RobohashFallbackAsyncImage
+import com.vitorpamplona.amethyst.commons.ui.components.visual.AccountAvatarWithBadge
 import com.vitorpamplona.amethyst.commons.ui.layouts.LocalScreenLayout
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.ShorterTopAppBar
@@ -147,18 +148,21 @@ fun LoggedInUserPictureDrawer(
         val buttonSize = LocalIconButtonSize.current
         val pictureModifier = if (buttonSize.isSpecified) Modifier.size(buttonSize - 6.dp).clip(CircleShape) else HeaderPictureModifier
 
-        RobohashFallbackAsyncImage(
-            robot = accountViewModel.userProfile().pubkeyHex,
-            model = profilePicture,
-            contentDescription = stringRes(id = Res.string.your_profile_image),
-            modifier = pictureModifier,
-            contentScale = ContentScale.Crop,
-            loadProfilePicture = LocalDisplaySettings.current.showProfilePictures,
-            loadRobohash = LocalDisplaySettings.current.loadRobohash,
-            autoPlayGif =
-                accountViewModel.settings.autoPlayVideosFlow
-                    .collectAsStateWithLifecycle()
-                    .value,
-        )
+        // The read-only eye, or the key-not-kept key, stays on the account's picture.
+        AccountAvatarWithBadge(accountViewModel, badgeSize = 14.dp) {
+            RobohashFallbackAsyncImage(
+                robot = accountViewModel.userProfile().pubkeyHex,
+                model = profilePicture,
+                contentDescription = stringRes(id = Res.string.your_profile_image),
+                modifier = pictureModifier,
+                contentScale = ContentScale.Crop,
+                loadProfilePicture = LocalDisplaySettings.current.showProfilePictures,
+                loadRobohash = LocalDisplaySettings.current.loadRobohash,
+                autoPlayGif =
+                    accountViewModel.settings.autoPlayVideosFlow
+                        .collectAsStateWithLifecycle()
+                        .value,
+            )
+        }
     }
 }

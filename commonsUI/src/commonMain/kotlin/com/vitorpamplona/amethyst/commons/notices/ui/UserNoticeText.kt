@@ -129,8 +129,6 @@ import com.vitorpamplona.amethyst.commons.resources.lightning_amount_above_recei
 import com.vitorpamplona.amethyst.commons.resources.lightning_amount_below_receiver_minimum
 import com.vitorpamplona.amethyst.commons.resources.ln_server_not_answering
 import com.vitorpamplona.amethyst.commons.resources.ln_server_unreachable
-import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_boost_posts
-import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_sign_events
 import com.vitorpamplona.amethyst.commons.resources.marmot_emoji_upload_failed
 import com.vitorpamplona.amethyst.commons.resources.marmot_group_default_name
 import com.vitorpamplona.amethyst.commons.resources.marmot_media_epoch_moved
@@ -160,6 +158,7 @@ import com.vitorpamplona.amethyst.commons.resources.pow_settings_title
 import com.vitorpamplona.amethyst.commons.resources.private_note_cannot_send_privately
 import com.vitorpamplona.amethyst.commons.resources.private_note_cited_publicly
 import com.vitorpamplona.amethyst.commons.resources.private_rumor_info_title
+import com.vitorpamplona.amethyst.commons.resources.read_only_body
 import com.vitorpamplona.amethyst.commons.resources.read_only_user
 import com.vitorpamplona.amethyst.commons.resources.relay_group_create_not_followed
 import com.vitorpamplona.amethyst.commons.resources.relay_group_create_not_followed_title
@@ -290,7 +289,7 @@ fun NwcFailure.txt(): NoticeTxt =
 fun UserNotice.text(): NoticeText =
     when (this) {
         SignerNotice.ReadOnly -> {
-            text(Res.string.read_only_user, Res.string.login_with_a_private_key_to_be_able_to_sign_events)
+            text(Res.string.read_only_user, Res.string.read_only_body)
         }
 
         SignerNotice.UnauthorizedDecryption -> {
@@ -336,7 +335,7 @@ fun UserNotice.text(): NoticeText =
         }
 
         NoteActionNotice.ReadOnlyCannotBoost -> {
-            text(Res.string.read_only_user, Res.string.login_with_a_private_key_to_be_able_to_boost_posts)
+            text(Res.string.read_only_user, Res.string.read_only_body)
         }
 
         NoteActionNotice.CitesPrivateNote -> {

@@ -140,6 +140,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.LocalIconButtonSize
 import com.vitorpamplona.amethyst.commons.ui.components.RobohashFallbackAsyncImage
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
+import com.vitorpamplona.amethyst.commons.ui.components.visual.AccountAvatarWithBadge
 import com.vitorpamplona.amethyst.commons.ui.layouts.LocalScreenLayout
 import com.vitorpamplona.amethyst.commons.ui.layouts.LocalTitleBarOverlay
 import com.vitorpamplona.amethyst.commons.ui.layouts.NavigationStyle
@@ -403,24 +404,27 @@ fun ProfileContentTemplate(
         }
 
         Column(modifier = modifier) {
-            RobohashFallbackAsyncImage(
-                robot = profilePubHex,
-                model = profilePicture,
-                contentDescription = stringRes(id = Res.string.profile_image),
-                modifier =
-                    Modifier
-                        .width(100.dp)
-                        .height(100.dp)
-                        .clip(shape = CircleShape)
-                        .border(3.dp, MaterialTheme.colorScheme.onBackground, CircleShape)
-                        .clickable(onClick = onClick),
-                loadProfilePicture = LocalDisplaySettings.current.showProfilePictures,
-                loadRobohash = LocalDisplaySettings.current.loadRobohash,
-                autoPlayGif =
-                    accountViewModel.settings.autoPlayVideosFlow
-                        .collectAsStateWithLifecycle()
-                        .value,
-            )
+            // The read-only eye, or the key-not-kept key, stays on the account's picture.
+            AccountAvatarWithBadge(accountViewModel, badgeSize = 26.dp) {
+                RobohashFallbackAsyncImage(
+                    robot = profilePubHex,
+                    model = profilePicture,
+                    contentDescription = stringRes(id = Res.string.profile_image),
+                    modifier =
+                        Modifier
+                            .width(100.dp)
+                            .height(100.dp)
+                            .clip(shape = CircleShape)
+                            .border(3.dp, MaterialTheme.colorScheme.onBackground, CircleShape)
+                            .clickable(onClick = onClick),
+                    loadProfilePicture = LocalDisplaySettings.current.showProfilePictures,
+                    loadRobohash = LocalDisplaySettings.current.loadRobohash,
+                    autoPlayGif =
+                        accountViewModel.settings.autoPlayVideosFlow
+                            .collectAsStateWithLifecycle()
+                            .value,
+                )
+            }
 
             if (bestDisplayName != null) {
                 if (accountMenu != null) {

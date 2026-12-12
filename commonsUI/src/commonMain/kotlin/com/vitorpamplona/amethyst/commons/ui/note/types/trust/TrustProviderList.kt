@@ -47,7 +47,6 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.nip85_designation_explainer
 import com.vitorpamplona.amethyst.commons.resources.nip85_designation_no_relay
 import com.vitorpamplona.amethyst.commons.resources.nip85_designation_none
-import com.vitorpamplona.amethyst.commons.resources.nip85_designation_private_entries
 import com.vitorpamplona.amethyst.commons.resources.nip85_designation_private_entry
 import com.vitorpamplona.amethyst.commons.resources.nip85_designation_title
 import com.vitorpamplona.amethyst.commons.resources.nip85_service_address_lists
@@ -64,6 +63,7 @@ import com.vitorpamplona.amethyst.commons.resources.nip85_service_note_metric
 import com.vitorpamplona.amethyst.commons.resources.nip85_service_people_lists
 import com.vitorpamplona.amethyst.commons.resources.nip85_service_rank
 import com.vitorpamplona.amethyst.commons.resources.nip85_service_reporters
+import com.vitorpamplona.amethyst.commons.ui.components.visual.PrivateCountChip
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.LoadUser
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
@@ -126,7 +126,7 @@ fun RenderTrustProviderList(
         TrustCardHeader(
             symbol = MaterialSymbols.Security,
             title = stringRes(Res.string.nip85_designation_title),
-            subtitle = stringRes(Res.string.nip85_designation_explainer),
+            explanation = stringRes(Res.string.nip85_designation_explainer),
         )
 
         if (providers.isEmpty() && !hidesPrivateRows) {
@@ -144,11 +144,7 @@ fun RenderTrustProviderList(
         }
 
         if (hidesPrivateRows) {
-            Text(
-                text = stringRes(Res.string.nip85_designation_private_entries),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            PrivateCountChip(count = null)
         }
     }
 }

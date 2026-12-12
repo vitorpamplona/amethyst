@@ -22,7 +22,7 @@ package com.vitorpamplona.amethyst.commons.ui.uploads
 
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.failed_to_upload_media_no_details
-import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_sign_events
+import com.vitorpamplona.amethyst.commons.resources.read_only_body
 import com.vitorpamplona.amethyst.commons.resources.read_only_user
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
@@ -45,7 +45,7 @@ suspend fun <T> signForUpload(
     } catch (_: SignerExceptions.ReadOnlyException) {
         onError(
             loadStringRes(Res.string.read_only_user),
-            loadStringRes(Res.string.login_with_a_private_key_to_be_able_to_sign_events),
+            loadStringRes(Res.string.read_only_body),
         )
         null
     } catch (e: SignerExceptions.ManuallyUnauthorizedException) {

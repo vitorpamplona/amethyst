@@ -33,7 +33,6 @@ import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
 import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46ConsentPrompter
 import com.vitorpamplona.amethyst.commons.notices.NoteActionNotice
 import com.vitorpamplona.amethyst.commons.notices.PostNotSent
-import com.vitorpamplona.amethyst.commons.notices.SignerNotice
 import com.vitorpamplona.amethyst.commons.relayClient.assemblers.CashuMintDirectoryFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.nip47WalletConnect.NWCPaymentFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.RelaySubscriptionsCoordinator
@@ -50,6 +49,7 @@ import com.vitorpamplona.amethyst.commons.tor.TorRelaySettings
 import com.vitorpamplona.amethyst.commons.tor.TorSettingsFlow
 import com.vitorpamplona.amethyst.commons.tor.TorType
 import com.vitorpamplona.amethyst.commons.ui.components.toasts.NoticeToastMsg
+import com.vitorpamplona.amethyst.commons.ui.components.toasts.ReadOnlyToastMsg
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModelHost
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -284,8 +284,8 @@ class ShortNotePostSignerFailureTest {
 
             assertEquals("read-only key", postViewModel.message.text.toString())
             assertFalse(postViewModel.isPosting)
-            val toast = assertIs<NoticeToastMsg>(accountViewModel.toastManager.toasts.value, "the user must be told")
-            assertEquals(SignerNotice.ReadOnly, toast.notice)
+            // A read-only refusal opens the read-only sheet, which offers to log in with a key.
+            assertEquals<Any?>(ReadOnlyToastMsg, accountViewModel.toastManager.toasts.value, "the user must be told")
         }
 
     @Test

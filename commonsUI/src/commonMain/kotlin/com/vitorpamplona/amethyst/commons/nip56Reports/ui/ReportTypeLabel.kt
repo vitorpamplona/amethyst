@@ -21,6 +21,8 @@
 package com.vitorpamplona.amethyst.commons.nip56Reports.ui
 
 import androidx.compose.runtime.Composable
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.explicit_content
 import com.vitorpamplona.amethyst.commons.resources.harassment
@@ -57,4 +59,21 @@ fun reportTypeLabel(type: ReportType?): String =
         ReportType.HARASSMENT -> stringRes(Res.string.harassment)
         ReportType.VIOLENCE -> stringRes(Res.string.violence)
         null -> stringRes(Res.string.other)
+    }
+
+/**
+ * The glyph of a NIP-56 report reason, the same on the report dialog, a report card and a reported
+ * note's placeholder. None of them is Lock, Gavel or VisibilityOff, which mean other things.
+ */
+fun reportTypeSymbol(type: ReportType?): MaterialSymbol =
+    when (type) {
+        ReportType.SPAM -> MaterialSymbols.Campaign
+        ReportType.PROFANITY -> MaterialSymbols.RecordVoiceOver
+        ReportType.IMPERSONATION -> MaterialSymbols.AssignmentInd
+        ReportType.NUDITY, ReportType.EXPLICIT -> MaterialSymbols.HideImage
+        ReportType.ILLEGAL -> MaterialSymbols.Policy
+        ReportType.MALWARE -> MaterialSymbols.GppBad
+        ReportType.VIOLENCE -> MaterialSymbols.LocalFireDepartment
+        ReportType.HARASSMENT -> MaterialSymbols.PanTool
+        ReportType.OTHER, null -> MaterialSymbols.Flag
     }

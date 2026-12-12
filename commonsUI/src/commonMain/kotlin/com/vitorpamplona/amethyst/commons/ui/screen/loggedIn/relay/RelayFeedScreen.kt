@@ -29,11 +29,8 @@ import com.vitorpamplona.amethyst.commons.profile.ui.FollowButton
 import com.vitorpamplona.amethyst.commons.profile.ui.UnfollowButton
 import com.vitorpamplona.amethyst.commons.relay.dal.SingleRelayFeedViewModel
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserIsFollowingRelay
-import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_follow
-import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_unfollow
-import com.vitorpamplona.amethyst.commons.resources.read_only_user
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.components.visual.showReadOnly
 import com.vitorpamplona.amethyst.commons.ui.feeds.WatchLifecycleAndUpdateModel
 import com.vitorpamplona.amethyst.commons.ui.layouts.DisappearingScaffold
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.FabBottomBarPadded
@@ -125,23 +122,17 @@ fun RelayFeedActionOptions(
     val isFollowingRelay by observeUserIsFollowingRelay(relayUrl, accountViewModel)
 
     if (isFollowingRelay) {
-        UnfollowButton {
+        UnfollowButton(locked = !accountViewModel.isWriteable()) {
             if (!accountViewModel.isWriteable()) {
-                accountViewModel.toastManager.toast(
-                    Res.string.read_only_user,
-                    Res.string.login_with_a_private_key_to_be_able_to_unfollow,
-                )
+                accountViewModel.showReadOnly()
             } else {
                 accountViewModel.unfollowRelayFeed(relayUrl)
             }
         }
     } else {
-        FollowButton {
+        FollowButton(locked = !accountViewModel.isWriteable()) {
             if (!accountViewModel.isWriteable()) {
-                accountViewModel.toastManager.toast(
-                    Res.string.read_only_user,
-                    Res.string.login_with_a_private_key_to_be_able_to_follow,
-                )
+                accountViewModel.showReadOnly()
             } else {
                 accountViewModel.followRelayFeed(relayUrl)
             }

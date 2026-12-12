@@ -31,7 +31,7 @@ import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.OwnedEmojiPack
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_sign_events
+import com.vitorpamplona.amethyst.commons.resources.read_only_body
 import com.vitorpamplona.amethyst.commons.resources.read_only_user
 import com.vitorpamplona.amethyst.commons.service.uploads.MediaUploader
 import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
@@ -112,7 +112,7 @@ class EmojiPackMetadataViewModel : ViewModel() {
                 } catch (e: SignerExceptions.ReadOnlyException) {
                     onError(
                         loadStringRes(Res.string.read_only_user),
-                        loadStringRes(Res.string.login_with_a_private_key_to_be_able_to_sign_events),
+                        loadStringRes(Res.string.read_only_body),
                     )
                     isWorking = false
                     return@launch

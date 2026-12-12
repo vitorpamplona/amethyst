@@ -20,12 +20,14 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.note.creators.zapsplits
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -39,6 +41,8 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.vitorpamplona.amethyst.commons.model.User
+import com.vitorpamplona.amethyst.commons.model.composer.SplitItem
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.load_from_text
 import com.vitorpamplona.amethyst.commons.resources.zap_split_explainer
@@ -49,18 +53,26 @@ import com.vitorpamplona.amethyst.commons.ui.actions.rememberUrlUserTagOutputTra
 import com.vitorpamplona.amethyst.commons.ui.components.OutlinedThinPaddingTextField
 import com.vitorpamplona.amethyst.commons.ui.note.BaseUserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
+import com.vitorpamplona.amethyst.commons.ui.note.creators.ComposerPanelHeader
+import com.vitorpamplona.amethyst.commons.ui.note.creators.ReadersSee
 import com.vitorpamplona.amethyst.commons.ui.note.creators.zapsplits.IZapField
 import com.vitorpamplona.amethyst.commons.ui.note.creators.zapsplits.ZapSplitIcon
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.backups.BarSegment
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.backups.LegendItem
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.backups.SplitBar
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.text.MentionPreservingInputTransformation
-import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
 import com.vitorpamplona.amethyst.commons.ui.theme.DoubleHorzSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.Size10dp
 import com.vitorpamplona.amethyst.commons.ui.theme.Size55dp
+import com.vitorpamplona.amethyst.commons.ui.theme.allGoodColor
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
+import com.vitorpamplona.amethyst.commons.ui.theme.warningColor
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import kotlin.math.round
+import kotlin.math.roundToInt
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ForwardZapTo(
     postViewModel: IZapField,
@@ -69,33 +81,15 @@ fun ForwardZapTo(
     Column(
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 5.dp),
-        ) {
-            ZapSplitIcon()
-
-            Text(
-                text = stringRes(Res.string.zap_split_title),
-                fontSize = 20.sp,
-                fontWeight = FontWeight.W500,
-                modifier = Modifier.padding(horizontal = 10.dp).weight(1f),
-            )
-
-            OutlinedButton(onClick = { postViewModel.updateZapFromText() }) {
-                Text(text = stringRes(Res.string.load_from_text))
-            }
-        }
-
-        HorizontalDivider(thickness = DividerThickness)
-
-        Text(
-            text = stringRes(Res.string.zap_split_explainer),
-            color = MaterialTheme.colorScheme.placeholderText,
-            modifier = Modifier.padding(vertical = 10.dp),
+        ComposerPanelHeader(
+            title = stringRes(Res.string.zap_split_title),
+            explanation = stringRes(Res.string.zap_split_explainer),
+            icon = { ZapSplitIcon() },
+            actions = {
+                OutlinedButton(onClick = { postViewModel.updateZapFromText() }) {
+                    Text(text = stringRes(Res.string.load_from_text))
+                }
+            },
         )
 
         postViewModel.forwardZapTo.value.items.forEachIndexed { index, splitItem ->
@@ -149,5 +143,39 @@ fun ForwardZapTo(
             singleLine = true,
             textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
         )
+
+        ZapSplitPreview(postViewModel.forwardZapTo.value.items)
+    }
+}
+
+/**
+ * Each zap, cut the way the splits above cut it: one bar segment and one legend entry per
+ * receiver, so the author sees the shares instead of reading how forwarding works.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ZapSplitPreview(items: List<SplitItem<User>>) {
+    val shares = items.filter { it.percentage > 0f }
+    if (shares.isEmpty()) return
+    val palette =
+        listOf(
+            MaterialTheme.colorScheme.primary,
+            MaterialTheme.colorScheme.tertiary,
+            MaterialTheme.colorScheme.secondary,
+            MaterialTheme.colorScheme.allGoodColor,
+            MaterialTheme.colorScheme.warningColor,
+        )
+    val total = shares.sumOf { (it.percentage * 100).roundToInt() }.coerceAtLeast(1)
+    ReadersSee {
+        SplitBar(
+            segments = shares.mapIndexed { index, item -> BarSegment((item.percentage * 100).roundToInt(), palette[index % palette.size]) },
+            height = 10.dp,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            shares.forEachIndexed { index, item ->
+                val share = (item.percentage * 100).roundToInt() * 100 / total
+                LegendItem(palette[index % palette.size], "${item.key.toBestDisplayName()} $share%")
+            }
+        }
     }
 }

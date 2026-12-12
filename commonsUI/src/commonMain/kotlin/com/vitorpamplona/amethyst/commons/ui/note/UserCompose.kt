@@ -43,10 +43,8 @@ import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.observe
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserAboutMe
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.follow
-import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_follow
-import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_unfollow
-import com.vitorpamplona.amethyst.commons.resources.read_only_user
 import com.vitorpamplona.amethyst.commons.ui.components.LocalReadOnlyPreview
+import com.vitorpamplona.amethyst.commons.ui.components.visual.showReadOnly
 import com.vitorpamplona.amethyst.commons.ui.layouts.listItem.SlimListItem
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.ShowUserButton
@@ -109,23 +107,17 @@ fun ShowFollowingOrUnfollowingButton(
     val isFollowing = observeShownFollowOf(baseAuthor, accountViewModel)
 
     if (isFollowing) {
-        UnfollowButton(true) {
+        UnfollowButton(true, locked = !accountViewModel.isWriteable()) {
             if (!accountViewModel.isWriteable()) {
-                accountViewModel.toastManager.toast(
-                    Res.string.read_only_user,
-                    Res.string.login_with_a_private_key_to_be_able_to_unfollow,
-                )
+                accountViewModel.showReadOnly()
             } else {
                 accountViewModel.unfollow(baseAuthor)
             }
         }
     } else {
-        FollowButton(Res.string.follow, true) {
+        FollowButton(Res.string.follow, true, locked = !accountViewModel.isWriteable()) {
             if (!accountViewModel.isWriteable()) {
-                accountViewModel.toastManager.toast(
-                    Res.string.read_only_user,
-                    Res.string.login_with_a_private_key_to_be_able_to_follow,
-                )
+                accountViewModel.showReadOnly()
             } else {
                 accountViewModel.follow(baseAuthor)
             }

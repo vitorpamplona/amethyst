@@ -68,7 +68,7 @@ import com.vitorpamplona.amethyst.commons.resources.concord_join_step_connect
 import com.vitorpamplona.amethyst.commons.resources.concord_join_step_list
 import com.vitorpamplona.amethyst.commons.resources.concord_join_step_sign
 import com.vitorpamplona.amethyst.commons.resources.concord_redeeming_invite
-import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_sign_events
+import com.vitorpamplona.amethyst.commons.resources.read_only_body
 import com.vitorpamplona.amethyst.commons.resources.retry
 import com.vitorpamplona.amethyst.commons.ui.components.ConcordInvitePreviewRow
 import com.vitorpamplona.amethyst.commons.ui.components.visual.ExplainButton
@@ -153,7 +153,7 @@ fun ConcordInviteScreen(
                     accountViewModel.account.concord.joinConcordViaInvite(link)
                 } catch (_: SignerExceptions.ReadOnlyException) {
                     // An npub login can never join: say why instead of offering a retry that loops.
-                    state = RedeemState.Failed(Res.string.login_with_a_private_key_to_be_able_to_sign_events, canRetry = false)
+                    state = RedeemState.Failed(Res.string.read_only_body, canRetry = false)
                     return@LaunchedEffect
                 } catch (_: SignerExceptions.ManuallyUnauthorizedException) {
                     // The user said no in their signer app: back to the Join button, nothing was sent.
@@ -366,6 +366,6 @@ private fun inviteFailureGlyph(messageRes: StringResource): MaterialSymbol =
         Res.string.concord_invite_failed_incompatible -> MaterialSymbols.BrokenImage
         Res.string.concord_invite_failed_invalid -> MaterialSymbols.LinkOff
         Res.string.concord_invite_failed_not_saved -> MaterialSymbols.SyncProblem
-        Res.string.login_with_a_private_key_to_be_able_to_sign_events -> MaterialSymbols.VisibilityOff
+        Res.string.read_only_body -> MaterialSymbols.VisibilityOff
         else -> MaterialSymbols.CloudOff
     }

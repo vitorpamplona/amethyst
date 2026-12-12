@@ -22,17 +22,21 @@ package com.vitorpamplona.amethyst.commons.nip56Reports.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -68,15 +72,12 @@ import com.vitorpamplona.amethyst.commons.resources.report_dialog_profanity
 import com.vitorpamplona.amethyst.commons.resources.report_dialog_reminder_public
 import com.vitorpamplona.amethyst.commons.resources.report_dialog_report_btn
 import com.vitorpamplona.amethyst.commons.resources.report_dialog_select_reason_label
-import com.vitorpamplona.amethyst.commons.resources.report_dialog_select_reason_placeholder
 import com.vitorpamplona.amethyst.commons.resources.report_dialog_spam
 import com.vitorpamplona.amethyst.commons.resources.report_dialog_title
 import com.vitorpamplona.amethyst.commons.resources.report_malware
 import com.vitorpamplona.amethyst.commons.resources.violence
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
-import com.vitorpamplona.amethyst.commons.ui.components.TextSpinner
-import com.vitorpamplona.amethyst.commons.ui.components.TitleExplainer
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.ComposerDialog
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.ComposerSize
@@ -85,7 +86,6 @@ import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
 import com.vitorpamplona.amethyst.commons.ui.theme.LightRedColor
 import com.vitorpamplona.quartz.nip56Reports.ReportType
-import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.StringResource
 
 /** The NIP-56 reasons the dialog offers, in display order, with their labels. */
@@ -105,7 +105,7 @@ private val ReportReasons =
  * NIP-56 report with the chosen reason and optional text (the host also hides the author).
  * Both close the dialog through [onDismiss] afterwards.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ReportDialog(
     onBlock: () -> Unit,
@@ -114,10 +114,6 @@ fun ReportDialog(
     /** Who will see the report: everyone by default, or only the members of the message's group. */
     reminder: StringResource = Res.string.report_dialog_reminder_public,
 ) {
-    val labels = ReportReasons.map { stringRes(it.second) }
-    // Keyed on the labels so a locale change while the dialog is open relabels the spinner;
-    // typing in the reason field recomposes with equal labels and reuses the list.
-    val reasonOptions = remember(labels) { labels.map { TitleExplainer(it) }.toImmutableList() }
     var additionalReason by remember { mutableStateOf("") }
     var selectedReason by remember { mutableIntStateOf(-1) }
 
@@ -172,13 +168,21 @@ fun ReportDialog(
                 SpacerH16()
                 Text(stringRes(reminder))
                 SpacerH16()
-                TextSpinner(
-                    label = stringRes(Res.string.report_dialog_select_reason_label),
-                    placeholder = stringRes(Res.string.report_dialog_select_reason_placeholder),
-                    options = reasonOptions,
-                    onSelect = { selectedReason = it },
+                Text(stringRes(Res.string.report_dialog_select_reason_label), style = MaterialTheme.typography.labelLarge)
+                // A glyph per reason, the same one the report card and a reported note's flag show.
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                )
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    ReportReasons.forEachIndexed { index, (type, label) ->
+                        FilterChip(
+                            selected = selectedReason == index,
+                            onClick = { selectedReason = index },
+                            label = { Text(stringRes(label)) },
+                            leadingIcon = { Icon(symbol = reportTypeSymbol(type), contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        )
+                    }
+                }
                 SpacerH16()
                 SpellCheckedOutlinedTextField(
                     value = additionalReason,

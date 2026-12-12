@@ -45,13 +45,8 @@ import com.vitorpamplona.amethyst.commons.profile.ui.UnfollowButton
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserIsFollowingHashtag
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserIsMutingHashtag
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_follow
-import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_hide_word
-import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_show_word
-import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_unfollow
 import com.vitorpamplona.amethyst.commons.resources.more_options
 import com.vitorpamplona.amethyst.commons.resources.mute_hashtag
-import com.vitorpamplona.amethyst.commons.resources.read_only_user
 import com.vitorpamplona.amethyst.commons.resources.unmute_hashtag
 import com.vitorpamplona.amethyst.commons.search.SearchSeed
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
@@ -59,6 +54,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.components.visual.showReadOnly
 import com.vitorpamplona.amethyst.commons.ui.feeds.WatchLifecycleAndUpdateModel
 import com.vitorpamplona.amethyst.commons.ui.layouts.DisappearingScaffold
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.FabBottomBarPadded
@@ -175,23 +171,17 @@ fun HashtagActionOptions(
     val isFollowingTag by observeUserIsFollowingHashtag(tag, accountViewModel)
 
     if (isFollowingTag) {
-        UnfollowButton {
+        UnfollowButton(locked = !accountViewModel.isWriteable()) {
             if (!accountViewModel.isWriteable()) {
-                accountViewModel.toastManager.toast(
-                    Res.string.read_only_user,
-                    Res.string.login_with_a_private_key_to_be_able_to_unfollow,
-                )
+                accountViewModel.showReadOnly()
             } else {
                 accountViewModel.unfollowHashtag(tag)
             }
         }
     } else {
-        FollowButton {
+        FollowButton(locked = !accountViewModel.isWriteable()) {
             if (!accountViewModel.isWriteable()) {
-                accountViewModel.toastManager.toast(
-                    Res.string.read_only_user,
-                    Res.string.login_with_a_private_key_to_be_able_to_follow,
-                )
+                accountViewModel.showReadOnly()
             } else {
                 accountViewModel.followHashtag(tag)
             }
@@ -225,10 +215,7 @@ fun HashtagMuteMenu(
                     onClick = {
                         menuOpen = false
                         if (!accountViewModel.isWriteable()) {
-                            accountViewModel.toastManager.toast(
-                                Res.string.read_only_user,
-                                Res.string.login_with_a_private_key_to_be_able_to_show_word,
-                            )
+                            accountViewModel.showReadOnly()
                         } else {
                             accountViewModel.showHashtag(tag)
                         }
@@ -241,10 +228,7 @@ fun HashtagMuteMenu(
                     onClick = {
                         menuOpen = false
                         if (!accountViewModel.isWriteable()) {
-                            accountViewModel.toastManager.toast(
-                                Res.string.read_only_user,
-                                Res.string.login_with_a_private_key_to_be_able_to_hide_word,
-                            )
+                            accountViewModel.showReadOnly()
                         } else {
                             accountViewModel.hideHashtag(tag)
                         }

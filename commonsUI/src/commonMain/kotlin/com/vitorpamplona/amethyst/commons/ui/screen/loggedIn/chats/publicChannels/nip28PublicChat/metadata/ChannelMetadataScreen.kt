@@ -51,7 +51,6 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.about_us
 import com.vitorpamplona.amethyst.commons.resources.channel_name
 import com.vitorpamplona.amethyst.commons.resources.description
-import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_sign_events
 import com.vitorpamplona.amethyst.commons.resources.my_awesome_group
 import com.vitorpamplona.amethyst.commons.resources.picture_url
 import com.vitorpamplona.amethyst.commons.resources.public_chat
@@ -59,10 +58,10 @@ import com.vitorpamplona.amethyst.commons.resources.public_chat_explainer
 import com.vitorpamplona.amethyst.commons.resources.public_chat_relays_explainer
 import com.vitorpamplona.amethyst.commons.resources.public_chat_relays_title
 import com.vitorpamplona.amethyst.commons.resources.public_chat_title
-import com.vitorpamplona.amethyst.commons.resources.read_only_user
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.SelectSingleFromGallery
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.components.visual.showReadOnly
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -170,10 +169,7 @@ private fun ChannelMetadataScaffold(
                             }
                             nav.popBack()
                         } catch (e: SignerExceptions.ReadOnlyException) {
-                            accountViewModel.toastManager.toast(
-                                Res.string.read_only_user,
-                                Res.string.login_with_a_private_key_to_be_able_to_sign_events,
-                            )
+                            accountViewModel.showReadOnly()
                         }
                     },
                 )
@@ -190,10 +186,7 @@ private fun ChannelMetadataScaffold(
                             postViewModel.createOrUpdate { }
                             nav.popBack()
                         } catch (e: SignerExceptions.ReadOnlyException) {
-                            accountViewModel.toastManager.toast(
-                                Res.string.read_only_user,
-                                Res.string.login_with_a_private_key_to_be_able_to_sign_events,
-                            )
+                            accountViewModel.showReadOnly()
                         }
                     },
                 )

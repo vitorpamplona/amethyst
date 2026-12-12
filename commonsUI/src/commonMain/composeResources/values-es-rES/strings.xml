@@ -4,7 +4,6 @@
     <string name="profile_banner">Banner de perfil</string>
     <string name="show_qr">Mostrar el QR</string>
     <string name="scan_qr">Escanear el QR</string>
-    <string name="post_was_flagged_as_inappropriate_by">Post marcado como inapropiado por</string>
     <string name="referenced_event_not_found">Evento referenciado no encontrado</string>
     <string name="group_picture">Imagen de grupo</string>
     <string name="copy_user_pubkey">Copiar pubkey del usuario</string>
@@ -83,13 +82,11 @@
     <string name="failed_to_upload_to_server_with_message">Error al cargar a %1$s: %2$s</string>
     <string name="file_server_description">Elegir un servidor para cargar este archivo</string>
     <string name="hash_verification_failed">Este contenido ha cambiado. Es posible que el autor no haya visto o aprobado el cambio.</string>
-    <string name="login_with_a_private_key_to_be_able_to_boost_posts">Estás usando una clave pública, que es solo de lectura. Inicia sesión con una clave privada para poder impulsar publicaciones.</string>
     <string name="media_added_to_profile_gallery">Contenido multimedia añadido a la galería del perfil</string>
     <string name="media_download_has_started_toast">La descarga del contenido multimedia ha comenzado…</string>
     <string name="new_threads">Temas nuevos</string>
     <string name="no_lightning_address_set">La dirección de Lightning no se ha configurado</string>
     <string name="no_wallet_found">No se encontraron monederos para pagar una factura de Lightning. Instala un monedero de Lightning para usar zaps.</string>
-    <string name="no_zap_amount_setup_long_press_to_change">Falta la configuración de zaps por defecto. Mantén pulsado unos segundos para cambiarla</string>
     <string name="nudity">Desnudos</string>
     <string name="preview_card_image_for">Imagen de vista previa para %1$s</string>
     <string name="profanity_hateful_speech">Blasfemias / Discurso de odio</string>

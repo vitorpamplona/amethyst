@@ -70,9 +70,6 @@
     <string name="your_profile_image">Via Profila Bildo</string>
     <string name="scan_qr">Skani QR</string>
     <string name="show_anyway">Montri Ĉiukaze</string>
-    <string name="post_was_hidden">Tiu ĉi afiŝo estis kaŝita ĉar ĝi mencias viajn kaŝitajn uzantojn aŭ vortojn</string>
-    <string name="post_was_flagged_as_inappropriate_by">La afiŝo estis denuncita kiel netaŭga de</string>
-    <string name="post_not_found">Afiŝo ŝarĝanta aŭ netrovita en via listo de plusendiloj</string>
     <string name="channel_image">Kanala Bildo</string>
     <string name="referenced_event_not_found">Referencita evento netrovita</string>
     <string name="could_not_decrypt_the_message">Mesaĝo nemalĉifrebla</string>
@@ -297,7 +294,6 @@
     <string name="report_dialog_additional_reason_placeholder">Laŭvole doni ekstran kuntekston pri via denunco…</string>
     <string name="report_dialog_additional_reason_label">Ekstra Kunteksto</string>
     <string name="report_dialog_select_reason_label">Kialo</string>
-    <string name="report_dialog_select_reason_placeholder">Ekelti kialon…</string>
     <string name="report_dialog_post_report_btn">Afiŝi Denuncon</string>
     <string name="report_dialog_title">Bloki kaj Denunci</string>
     <string name="manual_zaps">Manlibraj Zap-Dividoj</string>
@@ -313,7 +309,6 @@
     <string name="schedule_post_pick_label">Plani por…</string>
     <string name="schedule_post_publishes_in">Publikiĝas en %1$s</string>
     <string name="schedule_post_picker_time_title">Tempo</string>
-    <string name="schedule_post_warning_title">Ĉiam-ŝaltitaj sciigoj malŝaltitaj</string>
     <string name="schedule_post_preset_in_one_hour">Post 1 horo</string>
     <string name="schedule_post_preset_tomorrow_morning">Morgaŭ 9:00</string>
     <string name="schedule_post_preset_next_monday_morning">Venontan Lundon 9:00</string>
@@ -741,7 +736,6 @@
     <string name="battery_optimization_fix_now">Ripari nun</string>
     <string name="content_warning">Enhava averto</string>
     <string name="content_warning_with_reason">Averto: %1$s</string>
-    <string name="content_warning_explanation">Ĉi tiu afiŝo enhavas delikatan enhavon, kiu povas ofendi aŭ ĝeni iujn</string>
     <string name="report_warning_threshold_title">Raportavertosojlo</string>
     <string name="report_warning_threshold_explainer">Avertas kiam afiŝoj aŭ profiloj atingas tiom da raportoj de personoj kiujn vi sekvas</string>
     <string name="show_sensitive_content_title">Montri sentivan enhavon</string>
@@ -2329,16 +2323,6 @@
     <string name="light">Hela</string>
     <string name="live_streams">Rekta dissendo</string>
     <string name="local_section">Lokaj Relay-oj</string>
-    <string name="login_with_a_private_key_to_be_able_to_boost_posts">Ensaluti per sekreta ŝlosilo por impulsi afiŝojn</string>
-    <string name="login_with_a_private_key_to_be_able_to_follow">Ensalutu per sekreta ŝlosilo por sekvi</string>
-    <string name="login_with_a_private_key_to_be_able_to_hide_word">Vi uzas publikan ŝlosilon kaj publikaj ŝlosiloj estas nur-legitaj. Ensalutu per Privata ŝlosilo por povi kaŝi vorton aŭ frazon</string>
-    <string name="login_with_a_private_key_to_be_able_to_reply">Ensaluti per sekreta ŝlosilo por respondi</string>
-    <string name="login_with_a_private_key_to_be_able_to_send_zaps">Ensaluti per sekreta ŝlosilo por sendi zapojn</string>
-    <string name="login_with_a_private_key_to_be_able_to_show_word">Vi uzas publikan ŝlosilon kaj publikaj ŝlosiloj estas nur-legitaj. Ensalutu per Privata ŝlosilo por povi montri vorton aŭ frazon</string>
-    <string name="login_with_a_private_key_to_be_able_to_sign_events">Vi uzas publikan ŝlosilon kaj publikaj ŝlosiloj estas nur-legitaj. Ensalutu per Privata ŝlosilo por povi subskribi eventojn</string>
-    <string name="login_with_a_private_key_to_be_able_to_unfollow">Ensalutu per sekreta ŝlosilo por malsekvi</string>
-    <string name="login_with_a_private_key_to_be_able_to_upload">Vi uzas publikan ŝlosilon kaj publikaj ŝlosiloj estas nur-legitaj. Ensalutu per Privata ŝlosilo por povi alŝuti</string>
-    <string name="login_with_a_private_key_to_like_posts">Ensaluti per sekreta ŝlosilo por ŝati afiŝojn</string>
     <string name="longs">Videoj</string>
     <string name="manage_emoji_packs">Miaj Emodžio-Pakoj</string>
     <string name="marmot_adding_user">Aldonante %1$s…</string>
@@ -2496,10 +2480,7 @@
     <string name="no_lightning_address_set">Neniu Lightning-Adreso agordita</string>
     <string name="no_payment_app_found">Neniu aplikaĵo trovis por trakti tiun ĉi pagon. Bonvolu instali kongruan monujon.</string>
     <string name="no_payment_app_found_for_type">Neniu aplikaĵo instalita por trakti %1$s-pagojn. Bonvolu instali kongruan monujon.</string>
-    <string name="no_reaction_type_setup_long_press_to_change">Neniaj reagoj selektitaj. Premu longe por ŝanĝi</string>
-    <string name="no_reactions_setup">Neniaj reagoj agordita</string>
     <string name="no_wallet_found">Neniuj Monujoj trovitaj por pagi Lightning-fakturon. Bonvolu instali Lightning-monujon por uzi Zaps</string>
-    <string name="no_zap_amount_setup_long_press_to_change">Neniu kvanto da zapoj agordita. Longe premi por ŝanĝigi</string>
     <string name="notification_settings">Sciigoj</string>
     <string name="notification_settings_section_categories">Kategorioj</string>
     <string name="notification_settings_section_delivery">Liverado</string>
@@ -2584,14 +2565,9 @@
     <string name="polls">Balotadoj</string>
     <string name="post">Afiŝi</string>
     <string name="post_noun">Afiŝo</string>
-    <plurals name="post_was_hidden_due_to_too_many_hashtags">
-        <item quantity="one">Ĉi tiu afiŝo havas pli ol %1$d kromnomon</item>
-        <item quantity="other">Ĉi tiu afiŝo havas pli ol %1$d kromnomojn</item>
-    </plurals>
     <string name="preview_card_image_for">Antaŭrigardi Bildon de %1$s</string>
     <string name="privacy_options">Privatecaj Opcioj</string>
     <string name="privacy_policy">Privateca Politiko</string>
-    <string name="private_conversation_notification">&lt;Privata mesaĝo nemalĉifrebla.&gt;\n\nVi estis citita en privata konversacio inter %1$s kaj %2$s.</string>
     <string name="private_inbox_section">DM Enskatolaj Relay-oj</string>
     <string name="private_message">Privata Mesaĝo</string>
     <string name="private_note">Fari privata: donaci la noton nur al sciigitaj uzantoj</string>
@@ -2860,7 +2836,6 @@
     <!-- Kanban boards (kind 30301) and cards (kind 30302) -->
     <!-- WalletScrutiny build verifications (kind 30301) -->
     <string name="relay_monitor_ms">%1$d ms</string>
-    <string name="post_not_found_short">👀</string>
     <string name="malware">Malware</string>
     <string name="send_payment_method_lightning">Lightning</string>
     <string name="send_payment_method_cashu">Cashu</string>
@@ -3318,4 +3293,24 @@
     <string name="event_sync_stat_received">Ricevitaj</string>
     <string name="event_sync_stat_sent">Senditaj</string>
     <string name="event_sync_stat_new">Novaj en relajsoj</string>
+    <!-- show-dont-explain: E1 -->
+    <string name="note_gate_reported">Raportita</string>
+    <string name="note_gate_muted_user">Silentigita uzanto</string>
+    <string name="note_gate_muted_thread">Silentigita fadeno</string>
+    <string name="note_gate_hidden_hashtag">Kaŝita kradvorto</string>
+    <string name="note_gate_hidden_word">Kaŝita vorto</string>
+    <string name="note_gate_likely_bot">Verŝajne roboto</string>
+    <string name="note_gate_too_many_hashtags">Tro da kradvortoj</string>
+    <string name="note_gate_deleting">Forigante</string>
+    <string name="note_gate_hidden">Kaŝita</string>
+    <string name="note_gate_not_found">Ne trovita</string>
+    <string name="note_reported_previews_off">Antaŭrigardoj malŝaltitaj</string>
+    <string name="read_only_body">Vi ensalutis per publika ŝlosilo, kiu povas nur legi. Ensalutu per via privata ŝlosilo aŭ subskriba aplikaĵo por afiŝi, reagi, zapi kaj sekvi.</string>
+    <string name="read_only_login_with_key">Ensaluti per via ŝlosilo</string>
+    <string name="key_not_kept_badge">Ŝlosilo ne konservita en ĉi tiu aparato</string>
+    <string name="composer_readers_see">Legantoj vidas</string>
+    <string name="schedule_post_status_on_time">Aperos ĝustatempe</string>
+    <string name="schedule_post_status_may_wait">Eble atendos ĝis vi malfermos la aplikaĵon</string>
+    <string name="git_merge_strategy_apply_short">Aplikita sur %1$s</string>
+    <string name="zap_amounts_ask_each_time">Demandi ĉiufoje</string>
 </resources>

@@ -342,10 +342,6 @@
     <string name="your_profile_image">Váš profilový obrázek</string>
     <string name="scan_qr">Skenovat QR kód</string>
     <string name="show_anyway">Přesto zobrazit</string>
-    <string name="post_was_hidden">Tento příspěvek byl skryt, protože zmiňuje vaše skryté uživatele nebo slova</string>
-    <string name="post_was_flagged_as_inappropriate_by">Příspěvek byl ztlumený nebo nahlášen</string>
-    <string name="post_not_found">Příspěvek se načítá nebo nemůže být nalezena ve vašem seznamu relací</string>
-    <string name="post_not_found_short">👀</string>
     <string name="channel_image">Obrázek kanálu</string>
     <string name="referenced_event_not_found">Odkazovaná událost nebyla nalezena</string>
     <string name="could_not_decrypt_the_message">Nepodařilo se dešifrovat zprávu</string>
@@ -734,7 +730,6 @@
     <string name="report_dialog_additional_reason_placeholder">Volitelně poskytněte další kontext k vaší zprávě…</string>
     <string name="report_dialog_additional_reason_label">Další kontext</string>
     <string name="report_dialog_select_reason_label">Důvod</string>
-    <string name="report_dialog_select_reason_placeholder">Vyberte důvod…</string>
     <string name="report_dialog_post_report_btn">Odeslat zprávu</string>
     <string name="report_dialog_title">Blokovat a nahlásit</string>
     <string name="manual_zaps">Manuální zap rozdělení</string>
@@ -750,7 +745,6 @@
     <string name="schedule_post_pick_label">Naplánovat na…</string>
     <string name="schedule_post_publishes_in">Publikováno za %1$s</string>
     <string name="schedule_post_picker_time_title">Čas</string>
-    <string name="schedule_post_warning_title">Trvalá oznámení vypnuta</string>
     <string name="schedule_post_preset_in_one_hour">Za 1 hodinu</string>
     <string name="schedule_post_preset_tomorrow_morning">Zítra v 9:00</string>
     <string name="schedule_post_preset_next_monday_morning">Příští pondělí v 9:00</string>
@@ -1645,7 +1639,6 @@
     <string name="battery_optimization_fix_now">Opravit</string>
     <string name="content_warning">Upozornění na obsah</string>
     <string name="content_warning_with_reason">Upozornění: %1$s</string>
-    <string name="content_warning_explanation">Tento příspěvek obsahuje citlivý obsah, který může být pro některé lidi urážlivý nebo rušivý</string>
     <string name="report_warning_threshold_title">Práh varování o nahlášeních</string>
     <string name="report_warning_threshold_explainer">Upozorní, když příspěvky nebo profily dosáhnou tohoto počtu nahlášení od lidí, které sledujete</string>
     <string name="show_sensitive_content_title">Zobrazit citlivý obsah</string>
@@ -4644,16 +4637,6 @@
     <string name="remote_signer_auth_cannot_open">Tuto stránku tu neumí otevřít žádná aplikace. Zkopírujte adresu do prohlížeče.</string>
     <string name="remote_signer_relay_apply">Použít relay</string>
     <string name="remote_signer_default_relays">Použít výchozí relaye</string>
-    <string name="login_with_a_private_key_to_be_able_to_boost_posts">Pro zvýšení příspěvků se přihlaste s privátním klíčem</string>
-    <string name="login_with_a_private_key_to_be_able_to_follow">Přihlaste se pomocí soukromého klíče, abyste mohli následovat</string>
-    <string name="login_with_a_private_key_to_be_able_to_hide_word">Používáte veřejný klíč a veřejné klíče jsou pouze pro čtení. Přihlaste se pomocí soukromého klíče, abyste mohli skrýt slovo nebo větu</string>
-    <string name="login_with_a_private_key_to_be_able_to_reply">Pro odpověď se přihlaste s privátním klíčem</string>
-    <string name="login_with_a_private_key_to_be_able_to_send_zaps">Přihlaste se pomocí soukromého klíče, abyste mohli odesílat Zapy</string>
-    <string name="login_with_a_private_key_to_be_able_to_show_word">Používáte veřejný klíč a veřejné klíče jsou pouze pro čtení. Přihlaste se pomocí soukromého klíče, abyste mohli zobrazit slovo nebo větu</string>
-    <string name="login_with_a_private_key_to_be_able_to_sign_events">Používáte veřejný klíč, který je pouze pro čtení. Přihlaste se pomocí soukromého klíče, abyste mohli podepisovat události</string>
-    <string name="login_with_a_private_key_to_be_able_to_unfollow">Přihlaste se pomocí soukromého klíče, abyste mohli zrušit sledování</string>
-    <string name="login_with_a_private_key_to_be_able_to_upload">Používáte veřejný klíč, který je pouze pro čtení. Přihlaste se pomocí soukromého klíče, abyste mohli nahrávat</string>
-    <string name="login_with_a_private_key_to_like_posts">Přihlásit se pomocí soukromého klíče pro označení příspěvků jako líbivé</string>
     <string name="longs">Videa</string>
     <string name="m">m</string>
     <string name="manage_emoji_packs">Moje emoji balíčky</string>
@@ -5122,7 +5105,6 @@
     <string name="goal_ends_in">Končí za %1$s</string>
     <string name="calendar_time_in_zone">%1$s (%2$s)</string>
     <string name="calendar_time_zone">Časové pásmo: %1$s</string>
-    <string name="nip51_list_has_private_members">Tento seznam má soukromé členy, které vidí jen jeho autor</string>
     <plurals name="nip82_downloads_count">
         <item quantity="one">%1$d stažení</item>
         <item quantity="few">%1$d stažení</item>
@@ -5135,11 +5117,8 @@
     <string name="no_lightning_address_set">Není nastavena žádná Lightning adresa</string>
     <string name="no_payment_app_found">Nebyla nalezena žádná aplikace pro zpracování této platby. Nainstalujte prosím kompatibilní peněženku.</string>
     <string name="no_payment_app_found_for_type">Není nainstalována žádná aplikace pro platby typu %1$s. Nainstalujte prosím kompatibilní peněženku.</string>
-    <string name="no_reaction_type_setup_long_press_to_change">Nebyly vybrány žádné typy reakcí. Dlouhým stiskem změňte</string>
-    <string name="no_reactions_setup">Žádné nastavení reakcí</string>
     <string name="no_wallet_found">Nebyly nalezeny žádné peněženky pro platbu bleskové faktury. Prosím, nainstalujte si bleskovou peněženku pro použití Zapů</string>
     <string name="pay_elsewhere_title">Zaplatit jinou peněženkou</string>
-    <string name="no_zap_amount_setup_long_press_to_change">Není nastaveno množství Zap. Dlouhým stisknutím změňte</string>
     <string name="notification_service_accounts_title">Účty aktivní na pozadí</string>
     <string name="notification_service_master_description">Hlavní vypínač pro oznámení na pozadí v reálném čase. Vypnutím ušetříte baterii — jako režim letadlo. Když je vypnutý, žádný účet nezůstává připojený na pozadí a zůstane vypnutý (i po restartech), dokud jej znovu nezapnete.</string>
     <string name="notification_service_master_title">Služba oznámení na pozadí</string>
@@ -5335,12 +5314,6 @@
     <string name="polls">Ankety</string>
     <string name="post">Publikovat</string>
     <string name="post_noun">Příspěvek</string>
-    <plurals name="post_was_hidden_due_to_too_many_hashtags">
-        <item quantity="one">Tento příspěvek má více než %1$d hashtag</item>
-        <item quantity="few">Tento příspěvek má více než %1$d hashtagy</item>
-        <item quantity="many">Tento příspěvek má více než %1$d hashtagů</item>
-        <item quantity="other">Tento příspěvek má více než %1$d hashtagů</item>
-    </plurals>
     <string name="pow_category_comments">Komentáře</string>
     <string name="pow_category_gift_wraps">Obálky soukromých zpráv</string>
     <string name="pow_category_long_form">Dlouhé texty a zvýraznění</string>
@@ -5419,7 +5392,6 @@
     <string name="preview_card_image_for">Náhled obrázku karty pro %1$s</string>
     <string name="privacy_options">Nastavení ochrany soukromí</string>
     <string name="privacy_policy">Zásady ochrany soukromí</string>
-    <string name="private_conversation_notification">&lt;Nelze dešifrovat soukromou zprávu&gt;\n\nByl jste zmíněn v soukromé/zašifrované konverzaci mezi %1$s a %2$s.</string>
     <string name="private_inbox_section">DM schránka relé</string>
     <string name="private_message">Soukromá zpráva</string>
     <string name="private_note">Učinit soukromým: zabalit poznámku jako gift-wrap pouze pro oznámené uživatele</string>
@@ -7403,7 +7375,6 @@
     <string name="nip85_designation_title">Určení důvěry</string>
     <string name="nip85_designation_explainer">Služby, kterým tato osoba důvěřuje při výpočtu skóre a seznamů, a kde každá z nich publikuje.</string>
     <string name="nip85_designation_none">Není určen žádný poskytovatel důvěry</string>
-    <string name="nip85_designation_private_entries">Některé položky jsou soukromé a může je číst jen autor</string>
     <string name="nip85_designation_private_entry">Soukromé</string>
     <string name="nip85_designation_no_relay">Relay nebyl uveden</string>
     <string name="nip85_service_rank">Hodnocení</string>
@@ -7644,7 +7615,6 @@
     <string name="open_markets_product_not_found">Hledání produktu…</string>
     <string name="kind_card_private_pill">Soukromé</string>
     <string name="kind_card_sats">%1$s sats</string>
-    <string name="kind_card_private_relays_hidden">Relaye jsou zašifrované: vidí je jen autor.</string>
     <string name="kind_card_linked_event">Propojená událost</string>
     <string name="kind_card_more">+%1$d</string>
     <string name="unknown_kind_title">Typ %1$d</string>
@@ -10995,8 +10965,6 @@
     </plurals>
     <string name="hidden_words_lists_copy_link">Kopírovat odkaz</string>
     <string name="hidden_words_lists_share_in_a_note">Sdílet v poznámce</string>
-    <string name="hidden_words_lists_hidden_by_list">Tento příspěvek skryl seznam %1$s</string>
-    <string name="hidden_words_lists_matched">Shoda: %1$s</string>
     <string name="hidden_words_lists_view_list">Zobrazit seznam</string>
     <plurals name="lightning_amount_below_receiver_minimum">
         <item quantity="one">%1$s přijímá jen platby alespoň %2$s sat.</item>
@@ -11639,7 +11607,6 @@
     <string name="chat_preview_hidden">Zpráva skryta</string>
     <string name="hide_reply_bots_title">Skrýt boty v odpovědích</string>
     <string name="security_off">Vypnuto</string>
-    <string name="reply_hidden_as_bot">Tato odpověď byla skryta jako pravděpodobný bot</string>
     <string name="bottom_bar_settings_style">Styl</string>
     <string name="bottom_bar_settings_native_title">Systémová lišta karet</string>
     <string name="bottom_bar_settings_native_description">Používá vlastní skleněnou lištu karet systému iOS místo lišty Amethystu</string>
@@ -12431,4 +12398,24 @@
     <string name="event_sync_stat_received">Přijato</string>
     <string name="event_sync_stat_sent">Odesláno</string>
     <string name="event_sync_stat_new">Nové na relay</string>
+    <!-- show-dont-explain: E1 -->
+    <string name="note_gate_reported">Nahlášeno</string>
+    <string name="note_gate_muted_user">Ztlumený uživatel</string>
+    <string name="note_gate_muted_thread">Ztlumené vlákno</string>
+    <string name="note_gate_hidden_hashtag">Skrytý hashtag</string>
+    <string name="note_gate_hidden_word">Skryté slovo</string>
+    <string name="note_gate_likely_bot">Nejspíš bot</string>
+    <string name="note_gate_too_many_hashtags">Příliš mnoho hashtagů</string>
+    <string name="note_gate_deleting">Mazání</string>
+    <string name="note_gate_hidden">Skryto</string>
+    <string name="note_gate_not_found">Nenalezeno</string>
+    <string name="note_reported_previews_off">Náhledy vypnuty</string>
+    <string name="read_only_body">Přihlásili jste se veřejným klíčem, který umí jen číst. Chcete-li přispívat, reagovat, posílat zapy a sledovat, přihlaste se soukromým klíčem nebo podpisovou aplikací.</string>
+    <string name="read_only_login_with_key">Přihlásit se klíčem</string>
+    <string name="key_not_kept_badge">Klíč není v tomto zařízení uložen</string>
+    <string name="composer_readers_see">Čtenáři uvidí</string>
+    <string name="schedule_post_status_on_time">Vyjde včas</string>
+    <string name="schedule_post_status_may_wait">Může počkat, než otevřete aplikaci</string>
+    <string name="git_merge_strategy_apply_short">Použito navrch %1$s</string>
+    <string name="zap_amounts_ask_each_time">Pokaždé se zeptat</string>
 </resources>

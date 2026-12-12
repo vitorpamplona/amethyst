@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,7 +35,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -63,15 +61,15 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.content_warning
-import com.vitorpamplona.amethyst.commons.resources.content_warning_explanation
-import com.vitorpamplona.amethyst.commons.resources.content_warning_with_reason
 import com.vitorpamplona.amethyst.commons.resources.show_anyway
 import com.vitorpamplona.amethyst.commons.richtext.MediaUrlImage
 import com.vitorpamplona.amethyst.commons.ui.components.CrossfadeIfEnabled
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
+import com.vitorpamplona.amethyst.commons.ui.note.GateEvidenceChip
+import com.vitorpamplona.amethyst.commons.ui.note.NoteGateCard
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.ButtonBorder
 import com.vitorpamplona.amethyst.commons.ui.theme.ButtonPadding
-import com.vitorpamplona.amethyst.commons.ui.theme.PaddingHorizontal12Modifier
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonColumn
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -356,82 +354,22 @@ private fun ContentWarningOverlayBody(
     }
 }
 
+/**
+ * The placeholder of sensitive content: the hidden-content glyph, "Content warning", the author's
+ * reason as a chip, and Show Anyway. The same card as every other hidden note.
+ */
 @Composable
 fun ContentWarningNote(
     reason: String?,
     onDismiss: () -> Unit,
 ) {
-    Column {
-        Row(modifier = PaddingHorizontal12Modifier) {
-            Column(modifier = Modifier.padding(start = 10.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                    Box(
-                        Modifier
-                            .height(80.dp)
-                            .width(90.dp),
-                    ) {
-                        Icon(
-                            symbol = MaterialSymbols.Visibility,
-                            contentDescription = stringRes(Res.string.content_warning),
-                            modifier =
-                                Modifier
-                                    .size(70.dp)
-                                    .align(Alignment.BottomStart),
-                            tint = MaterialTheme.colorScheme.onBackground,
-                        )
-                        Icon(
-                            symbol = MaterialSymbols.Warning,
-                            contentDescription = stringRes(Res.string.content_warning),
-                            modifier =
-                                Modifier
-                                    .size(30.dp)
-                                    .align(Alignment.TopEnd),
-                            tint = MaterialTheme.colorScheme.onBackground,
-                        )
-                    }
-                }
-
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                    Text(
-                        text =
-                            if (reason.isNullOrBlank()) {
-                                stringRes(Res.string.content_warning)
-                            } else {
-                                stringRes(Res.string.content_warning_with_reason, reason)
-                            },
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp,
-                        softWrap = true,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-
-                if (reason.isNullOrBlank()) {
-                    Row {
-                        Text(
-                            text = stringRes(Res.string.content_warning_explanation),
-                            color = Color.Gray,
-                            modifier = Modifier.padding(top = 10.dp),
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-                }
-
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                    FilledTonalButton(
-                        modifier = Modifier.padding(top = 10.dp),
-                        onClick = onDismiss,
-                        shape = ButtonBorder,
-                        contentPadding = ButtonPadding,
-                    ) {
-                        Text(
-                            text = stringRes(Res.string.show_anyway),
-                        )
-                    }
-                }
-            }
-        }
-    }
+    NoteGateCard(
+        symbol = MaterialSymbols.VisibilityOff,
+        title = stringRes(Res.string.content_warning),
+        tone = VisualTone.WARN,
+        onShow = onDismiss,
+        evidence = if (reason.isNullOrBlank()) null else ({ GateEvidenceChip(MaterialSymbols.Warning, reason, maxLines = 2) }),
+    )
 }
 
 fun collectContentWarningReasons(event: Event): Set<String> {

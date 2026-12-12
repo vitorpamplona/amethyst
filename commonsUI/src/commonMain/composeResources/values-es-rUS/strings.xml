@@ -6,7 +6,6 @@
     <string name="open_poll">segundos</string>
     <string name="account_settings">Configuraciones de la cuenta</string>
     <string name="automatically_play_videos">Reproducción de vídeo</string>
-    <string name="private_conversation_notification">&lt;No se pudo desencriptar el mensaje privado&gt;\n\nTe citaron en una conversación privada o encriptada entre %1$s y %2$s.</string>
     <string name="public_chat_explainer">Los chats públicos son visibles para todos en Nostr y cualquiera puede participar en ellos. Son ideales para comunidades abiertas alrededor de temas específicos. La moderación puede controlarse eliminando mensajes en sus relés.</string>
     <plurals name="scheduled_posts_subtitle_due_suffix">
         <item quantity="one"> · %1$d vencen en 1h</item>
