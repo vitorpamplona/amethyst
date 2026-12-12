@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.theme
 
+import androidx.compose.foundation.IndicationNodeFactory
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material.ripple.RippleAlpha
 import androidx.compose.material3.ColorScheme
@@ -33,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
@@ -136,7 +139,7 @@ fun isDarkTheme(
  * passes the OS's own UI font and an icon weight that matches its icons. [typography] is the type
  * scale before the font family is applied: the desktop passes one sized for desktop reading.
  * [showHover] false hides the hover layer: the desktop clears it while its window is in the
- * background, as native apps do.
+ * background and while the wheel scrolls, as native apps do. See [HoverGatedIndication].
  */
 @Composable
 fun AmethystMaterialTheme(
@@ -165,7 +168,11 @@ fun AmethystMaterialTheme(
             Density(density.density, density.fontScale * fontSize.scale)
         }
 
-    val rippleConfiguration = remember(darkTheme, showHover) { amethystRippleConfiguration(darkTheme, showHover) }
+    val rippleConfiguration = remember(darkTheme) { amethystRippleConfiguration(darkTheme) }
+
+    // Hover turns on and off through the indication, not the ripple configuration: a new
+    // configuration replaces every ripple, and the new ones lose the hover already under the pointer.
+    val hoverAllowed = rememberUpdatedState(showHover)
 
     MaterialTheme(
         colorScheme = colors,
@@ -173,9 +180,16 @@ fun AmethystMaterialTheme(
         shapes = Shapes,
         content = {
             ProvideAppIcons(weight = iconWeight) {
+                // Read inside MaterialTheme, whose LocalIndication is the ripple this one gates.
+                val indication = LocalIndication.current
+                val gatedIndication =
+                    remember(indication) {
+                        (indication as? IndicationNodeFactory)?.let { HoverGatedIndication(it, hoverAllowed) } ?: indication
+                    }
                 CompositionLocalProvider(
                     LocalDensity provides scaledDensity,
                     LocalRippleConfiguration provides rippleConfiguration,
+                    LocalIndication provides gatedIndication,
                     LocalProfilePictureCache provides profilePictureCache,
                     LocalDisplaySettings provides displaySettings,
                     // Performance mode turns decorative animations (crossfades) off app-wide.
@@ -209,22 +223,14 @@ fun FontFamilyType.toFontFamily(): FontFamily? =
  * RippleConfiguration.Focus) only cover focus: the hover layer has no public setting yet.
  */
 @Suppress("DEPRECATION")
-fun amethystRippleConfiguration(
-    darkTheme: Boolean,
-    showHover: Boolean = true,
-): RippleConfiguration {
+fun amethystRippleConfiguration(darkTheme: Boolean): RippleConfiguration {
     val defaults = RippleDefaults.RippleAlpha
     return RippleConfiguration(
         rippleAlpha =
             RippleAlpha(
                 draggedAlpha = defaults.draggedAlpha,
                 focusedAlpha = defaults.focusedAlpha,
-                hoveredAlpha =
-                    when {
-                        !showHover -> 0f
-                        darkTheme -> defaults.hoveredAlpha
-                        else -> LIGHT_HOVER_ALPHA
-                    },
+                hoveredAlpha = if (darkTheme) defaults.hoveredAlpha else LIGHT_HOVER_ALPHA,
                 pressedAlpha = defaults.pressedAlpha,
             ),
     )
