@@ -129,11 +129,10 @@ class HiddenNoteByMeUiTest {
     @Test
     fun withNoListItReadsAsItAlwaysHas() {
         showPlaceholder(hiddenBy = null)
-        assertTrue(shown("This post was hidden because it mentions your hidden users or words"))
+        assertTrue(shown("Hidden"))
         assertTrue(shown("Show Anyway"))
         assertFalse(shown("View list"))
-        assertFalse(shown("Matched"))
-        assertFalse(shown("hidden by the list"))
+        assertFalse(shown("Phishing domains"))
         assertEquals(1, clickableCount())
 
         compose.onNodeWithText("Show Anyway").performClick()
@@ -143,9 +142,9 @@ class HiddenNoteByMeUiTest {
     @Test
     fun aListWordNamesTheListAndTheWordWithBothButtons() {
         showPlaceholder(HiddenWordSource(phishing, "hwl-phish-word"))
-        assertTrue(shown("This post was hidden by the list Phishing domains"))
-        assertTrue(shown("Matched: hwl-phish-word"))
-        assertFalse(shown("mentions your hidden users or words"))
+        assertTrue(shown("Phishing domains"))
+        assertTrue(shown("hwl-phish-word"))
+        assertFalse(shown("Hidden word"))
         assertEquals(2, clickableCount())
 
         compose.onNodeWithText("View list").performClick()
@@ -160,17 +159,17 @@ class HiddenNoteByMeUiTest {
     @Test
     fun aListWithNoTitleReadsUntitledList() {
         showPlaceholder(HiddenWordSource(subscribedSet("untitled", null, "spam"), "spam"))
-        assertTrue(shown("This post was hidden by the list Untitled list"))
+        assertTrue(shown("Untitled list"))
     }
 
     @Test
     fun aWordThatIsAUrlIsPlainText() {
         val word = "https://claim-airdrop.example/verify"
         showPlaceholder(HiddenWordSource(phishing, word))
-        assertTrue(shown("Matched: $word"))
+        assertTrue(shown(word))
         assertEquals(2, clickableCount(), "only the two buttons take a click")
 
-        compose.onNodeWithText("Matched: $word").performClick()
+        compose.onNodeWithText(word).performClick()
         assertEquals(0, showAnywayTaps.get())
         assertEquals(emptyList(), viewListTaps)
     }
@@ -179,7 +178,7 @@ class HiddenNoteByMeUiTest {
     fun aWordThatIsANostrUriIsPlainText() {
         val word = "nostr:npub180cvv07tjdrrgpa0j7j7tmnyl2yr6yr7l8j4s3evf6u64th6gkwsyjh6w6"
         showPlaceholder(HiddenWordSource(phishing, word))
-        assertTrue(shown("Matched: $word"))
+        assertTrue(shown(word))
         assertEquals(2, clickableCount(), "only the two buttons take a click")
     }
 
@@ -190,11 +189,11 @@ class HiddenNoteByMeUiTest {
         assertTrue(word.length >= 200)
         showPlaceholder(HiddenWordSource(subscribedSet("long", title, word), word), Modifier.width(320.dp))
 
-        val sentence = layoutOf("This post was hidden by the list")
-        assertTrue(sentence.lineCount <= 3, "the sentence takes ${sentence.lineCount} lines")
+        val sentence = layoutOf("Wallet drainers")
+        assertTrue(sentence.lineCount <= 2, "the title takes ${sentence.lineCount} lines")
         assertTrue(sentence.hasVisualOverflow, "the long title is cut, not wrapped further")
 
-        val matched = layoutOf("Matched:")
+        val matched = layoutOf("https://claim-airdrop.example/")
         assertTrue(matched.lineCount <= 2, "the word takes ${matched.lineCount} lines")
         assertTrue(matched.hasVisualOverflow, "the long word is cut, not wrapped further")
 

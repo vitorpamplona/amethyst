@@ -39,6 +39,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.EmptyTagList
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.nip56Reports.ui.reportTypeLabel
+import com.vitorpamplona.amethyst.commons.nip56Reports.ui.reportTypeSymbol
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.report_card_title
 import com.vitorpamplona.amethyst.commons.ui.components.TranslatableRichTextViewer
@@ -81,7 +82,7 @@ fun RenderReport(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Icon(
-                symbol = MaterialSymbols.Report,
+                symbol = if (reportTypes.size == 1) reportTypeSymbol(reportTypes.first()) else MaterialSymbols.Report,
                 contentDescription = null,
                 modifier = Modifier.size(22.dp),
                 tint = MaterialTheme.colorScheme.error,

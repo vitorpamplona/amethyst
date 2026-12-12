@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings
 
+import com.vitorpamplona.amethyst.commons.ui.components.visual.showReadOnly
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -63,9 +64,6 @@ import com.vitorpamplona.amethyst.commons.feeds.StringFeedState
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.hidden_words
 import com.vitorpamplona.amethyst.commons.resources.hide_new_word_label
-import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_hide_word
-import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_show_word
-import com.vitorpamplona.amethyst.commons.resources.read_only_user
 import com.vitorpamplona.amethyst.commons.resources.security_hidden_words_empty
 import com.vitorpamplona.amethyst.commons.settings.dal.HiddenWordsFeedViewModel
 import com.vitorpamplona.amethyst.commons.ui.components.AddButton
@@ -102,10 +100,7 @@ fun HiddenWordsScreen(
                 onCancel = { selected = emptySet() },
                 onUnblock = {
                     if (!accountViewModel.isWriteable()) {
-                        accountViewModel.toastManager.toast(
-                            Res.string.read_only_user,
-                            Res.string.login_with_a_private_key_to_be_able_to_show_word,
-                        )
+                        accountViewModel.showReadOnly()
                     } else {
                         accountViewModel.showWords(selected.toList())
                         selected = emptySet()
@@ -270,10 +265,7 @@ private fun showWordIfWritable(
     word: String,
 ) {
     if (!accountViewModel.isWriteable()) {
-        accountViewModel.toastManager.toast(
-            Res.string.read_only_user,
-            Res.string.login_with_a_private_key_to_be_able_to_show_word,
-        )
+        accountViewModel.showReadOnly()
     } else {
         accountViewModel.showWord(word)
     }
@@ -284,10 +276,7 @@ private fun hideIfWritable(
     currentWordToAdd: MutableState<String>,
 ) {
     if (!accountViewModel.isWriteable()) {
-        accountViewModel.toastManager.toast(
-            Res.string.read_only_user,
-            Res.string.login_with_a_private_key_to_be_able_to_hide_word,
-        )
+        accountViewModel.showReadOnly()
     } else {
         accountViewModel.hide(currentWordToAdd.value.trim())
         currentWordToAdd.value = ""

@@ -20,6 +20,9 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.navigation.topbars
 
+import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
+import com.vitorpamplona.amethyst.commons.ui.components.visual.lockedIf
+import com.vitorpamplona.amethyst.commons.ui.components.visual.showReadOnly
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
@@ -125,10 +128,7 @@ import com.vitorpamplona.amethyst.commons.resources.follow_list_people_list_summ
 import com.vitorpamplona.amethyst.commons.resources.follow_list_relay_summary
 import com.vitorpamplona.amethyst.commons.resources.follow_list_teleport
 import com.vitorpamplona.amethyst.commons.resources.follow_list_teleport_summary
-import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_follow
-import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_unfollow
 import com.vitorpamplona.amethyst.commons.resources.open_dropdown_menu
-import com.vitorpamplona.amethyst.commons.resources.read_only_user
 import com.vitorpamplona.amethyst.commons.resources.select_an_option
 import com.vitorpamplona.amethyst.commons.resources.unfollow_geohash
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
@@ -229,18 +229,16 @@ fun FeedFilterSpinner(
                         if (favoriteAlgoFeedAddress != null) {
                             val mayBeDown by rememberDvmMayBeDown(favoriteAlgoFeedAddress, accountViewModel)
                             val offlineLabel = stringRes(Res.string.dvm_offline)
-                            Text(
-                                text = if (mayBeDown) "$currentText \u2022" else currentText,
-                                color = if (mayBeDown) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier =
-                                    if (mayBeDown) {
-                                        Modifier.semantics { contentDescription = "$currentText, $offlineLabel" }
-                                    } else {
-                                        Modifier
-                                    },
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = currentText,
+                                    color = if (mayBeDown) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                )
+                                if (mayBeDown) DvmOfflineMark(offlineLabel)
+                            }
                         } else {
                             Text(
                                 text = currentText,
@@ -333,10 +331,7 @@ private fun FollowLocationToggle(
     val isFollowing by observeUserIsFollowingGeohash(tag, accountViewModel)
     IconButton(onClick = {
         if (!accountViewModel.isWriteable()) {
-            accountViewModel.toastManager.toast(
-                Res.string.read_only_user,
-                if (isFollowing) Res.string.login_with_a_private_key_to_be_able_to_unfollow else Res.string.login_with_a_private_key_to_be_able_to_follow,
-            )
+            accountViewModel.showReadOnly()
         } else if (isFollowing) {
             accountViewModel.unfollowGeohash(tag)
         } else {
@@ -350,7 +345,7 @@ private fun FollowLocationToggle(
                     if (isFollowing) Res.string.unfollow_geohash else Res.string.follow_geohash,
                 ),
             modifier = Size20Modifier,
-            tint = if (isFollowing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = (if (isFollowing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant).lockedIf(!accountViewModel.isWriteable()),
         )
     }
 }
@@ -470,22 +465,20 @@ fun RenderOption(
                     false
                 }
             val offlineLabel = stringRes(Res.string.dvm_offline)
-            Text(
-                text = if (mayBeDown) "$name \u2022" else name,
-                fontSize = Font14SP,
-                color =
-                    if (mayBeDown) {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
-                modifier =
-                    if (mayBeDown) {
-                        Modifier.semantics { contentDescription = "$name, $offlineLabel" }
-                    } else {
-                        Modifier
-                    },
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = name,
+                    fontSize = Font14SP,
+                    color =
+                        if (mayBeDown) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (mayBeDown) DvmOfflineMark(offlineLabel)
+            }
         }
 
         // Pure names: no relay subscription needed.
@@ -648,12 +641,18 @@ private fun GroupSection(
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                             color = Color.Transparent,
                         ) {
-                            Text(
-                                text = name,
-                                fontSize = 13.sp,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(start = 10.dp, end = 14.dp, top = 7.dp, bottom = 7.dp),
+                            ) {
+                                FeedIcon(item = entry, modifier = Size16Modifier)
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = name,
+                                    fontSize = 13.sp,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
                         }
                     }
                 }
@@ -736,7 +735,7 @@ private fun FeedIcon(
             }
 
             is TopFilter.AllFollows -> {
-                MaterialSymbols.Groups
+                MaterialSymbols.Diversity3
             }
 
             is TopFilter.AllUserFollows -> {
@@ -744,7 +743,7 @@ private fun FeedIcon(
             }
 
             is TopFilter.DefaultFollows -> {
-                MaterialSymbols.Groups
+                MaterialSymbols.Group
             }
 
             is TopFilter.MuteList -> {
@@ -768,12 +767,16 @@ private fun FeedIcon(
             }
 
             else -> {
+                // One glyph per source, so the picker reads as where each feed comes from.
                 when (item.name) {
                     is GeoHashName -> MaterialSymbols.LocationOn
-                    is RelayName -> MaterialSymbols.Storage
-                    is CommunityName -> MaterialSymbols.Groups
+                    is RelayName -> MaterialSymbols.Dns
+                    is CommunityName -> MaterialSymbols.Forum
                     is PeopleListName -> MaterialSymbols.AutoMirrored.ViewList
                     is FavoriteAlgoFeedName -> MaterialSymbols.AutoAwesome
+                    is HashtagName -> MaterialSymbols.Tag
+                    is InterestSetName -> MaterialSymbols.Interests
+                    is CustomFeedName -> MaterialSymbols.Tune
                     else -> MaterialSymbols.Person
                 }
             }
@@ -784,4 +787,17 @@ private fun FeedIcon(
         modifier = modifier,
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+}
+
+/** A feed's DVM did not answer lately: a cloud that is off beside its name, the words for screen readers and on hover. */
+@Composable
+private fun DvmOfflineMark(label: String) {
+    HoverTooltip(label) {
+        Icon(
+            symbol = MaterialSymbols.CloudOff,
+            contentDescription = label,
+            modifier = Modifier.padding(start = 4.dp).size(14.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }

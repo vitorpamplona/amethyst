@@ -70,9 +70,6 @@
     <string name="your_profile_image">உங்கள் சுயவிவர படம்</string>
     <string name="scan_qr">QR ஐ ஸ்கேன் செய்யவும்</string>
     <string name="show_anyway">பரவாயில்லை, காட்டவும்</string>
-    <string name="post_was_hidden">இந்த இடுகை மறைக்கப்பட்டது, ஏனெனில் இது உங்கள் மறைக்கப்பட்ட பயனர்கள் அல்லது வார்த்தைகளைக் குறிப்பிடுகிறது</string>
-    <string name="post_was_flagged_as_inappropriate_by">குறிப்பு தகாதது என குறிக்கப்பட்டது. குறித்தவர்</string>
-    <string name="post_not_found">குறிப்பு கிடைக்கவில்லை</string>
     <string name="channel_image">சேனல் படம்</string>
     <string name="referenced_event_not_found">குறிப்பிடப்பட்ட நிகழ்வு கிடைக்கவில்லை</string>
     <string name="could_not_decrypt_the_message">செய்தியை மறைகுறியாக்க முடியவில்லை</string>
@@ -304,7 +301,6 @@
     <string name="report_dialog_additional_reason_placeholder">உங்கள் அறிக்கையைப் பற்றிய கூடுதல் சூழலை விருப்பமாக வழங்கவும்…</string>
     <string name="report_dialog_additional_reason_label">கூடுதல் சூழல்</string>
     <string name="report_dialog_select_reason_label">காரணம்</string>
-    <string name="report_dialog_select_reason_placeholder">ஒரு காரணத்தைத் தெரிவு செய்க…</string>
     <string name="report_dialog_post_report_btn">புகார் அளிக்கவும்</string>
     <string name="report_dialog_title">தடு மற்றும் புகாரளி</string>
     <string name="manual_zaps">கைமுறை Zap பிரிவுகள்</string>
@@ -320,7 +316,6 @@
     <string name="schedule_post_pick_label">இதற்காக திட்டமிடவும்…</string>
     <string name="schedule_post_publishes_in">%1$s இல் வெளியிடப்படும்</string>
     <string name="schedule_post_picker_time_title">நேரம்</string>
-    <string name="schedule_post_warning_title">எப்போதும் இயங்கும் அறிவிப்புகள் முடக்கப்பட்டுள்ளன</string>
     <string name="schedule_post_preset_in_one_hour">1 மணி நேரத்தில்</string>
     <string name="schedule_post_preset_tomorrow_morning">நாளை காலை 9 மணிக்கு</string>
     <string name="schedule_post_preset_next_monday_morning">அடுத்த திங்கள் காலை 9 மணிக்கு</string>
@@ -767,7 +762,6 @@
     <string name="battery_optimization_fix_now">இப்போதே சரிசெய்</string>
     <string name="content_warning">உள்ளடக்க எச்சரிக்கை</string>
     <string name="content_warning_with_reason">எச்சரிக்கை: %1$s</string>
-    <string name="content_warning_explanation">இந்த குறிப்பின் உள்ளடக்கம் சிலருக்கு அவமதிப்பாகவோ அருவெறுப்பாகவோ இருக்கலாம்</string>
     <string name="report_warning_threshold_title">அறிக்கை எச்சரிக்கை வரம்பு</string>
     <string name="report_warning_threshold_explainer">நீங்கள் தொடரும் நபர்களிடமிருந்து இந்த எண்ணிக்கையில் அறிக்கைகளை பெறும்போது இடுகைகள் அல்லது சுயவிவரங்களை பற்றி எச்சரிக்கிறது</string>
     <string name="show_sensitive_content_title">உணர்திறன் உள்ளடக்கத்தை காட்டு</string>
@@ -2406,16 +2400,6 @@
     <string name="light">வெளிச்சம்</string>
     <string name="live_streams">நேரடி ஒளிபரப்புகள்</string>
     <string name="local_section">உள்ளூர் Relays</string>
-    <string name="login_with_a_private_key_to_be_able_to_boost_posts">குறிப்புகளை உயர்த்த ஒரு தனிப்பட்ட சாவியுடன் உள்நுழைக</string>
-    <string name="login_with_a_private_key_to_be_able_to_follow">நீங்கள் பொது விசையைப் பயன்படுத்துகிறீர்கள், பொது விசைகள் படிக்க மட்டுமே பயன்படும். பின்தொடர முடியுமாறு தனிப்பட்ட விசையுடன் உள்நுழைக</string>
-    <string name="login_with_a_private_key_to_be_able_to_hide_word">நீங்கள் பொது விசையைப் பயன்படுத்துகிறீர்கள், பொது விசைகள் படிக்க மட்டுமே பயன்படும். ஒரு வார்த்தை அல்லது வாக்கியத்தை மறைக்க தனிப்பட்ட விசையுடன் உள்நுழைக</string>
-    <string name="login_with_a_private_key_to_be_able_to_reply">பதிலளிக்க ஒரு தனிப்பட்ட சாவியுடன் உள்நுழைக</string>
-    <string name="login_with_a_private_key_to_be_able_to_send_zaps">ஜாப்களை அனுப்ப ஒரு தனிப்பட்ட சாவியுடன் உள்நுழைக</string>
-    <string name="login_with_a_private_key_to_be_able_to_show_word">நீங்கள் பொது விசையைப் பயன்படுத்துகிறீர்கள், பொது விசைகள் படிக்க மட்டுமே பயன்படும். ஒரு வார்த்தை அல்லது வாக்கியத்தை காட்ட தனிப்பட்ட விசையுடன் உள்நுழைக</string>
-    <string name="login_with_a_private_key_to_be_able_to_sign_events">நீங்கள் பொது விசையைப் பயன்படுத்துகிறீர்கள், பொது விசைகள் படிக்க மட்டுமே பயன்படும். நிகழ்வுகளில் கையெழுத்திட தனிப்பட்ட விசையுடன் உள்நுழைக</string>
-    <string name="login_with_a_private_key_to_be_able_to_unfollow">நீங்கள் பொது விசையைப் பயன்படுத்துகிறீர்கள், பொது விசைகள் படிக்க மட்டுமே பயன்படும். பின்தொடர்வதை நிறுத்த தனிப்பட்ட விசையுடன் உள்நுழைக</string>
-    <string name="login_with_a_private_key_to_be_able_to_upload">நீங்கள் பொது விசையைப் பயன்படுத்துகிறீர்கள், பொது விசைகள் படிக்க மட்டுமே பயன்படும். பதிவேற்ற தனிப்பட்ட விசையுடன் உள்நுழைக</string>
-    <string name="login_with_a_private_key_to_like_posts">குறிப்புகளை விரும்புவதற்கு தனிப்பட்ட சாவியுடன் உள்நுழைக</string>
     <string name="longs">வீடியோக்கள்</string>
     <string name="m">நி</string>
     <string name="manage_emoji_packs">என் Emoji தொகுப்புகள்</string>
@@ -2571,10 +2555,7 @@
     <string name="no_lightning_address_set">Lightning முகவரி அமைக்கப்படவில்லை</string>
     <string name="no_payment_app_found">இந்த கட்டணத்தை கையாள எந்த பயன்பாடும் கிடைக்கவில்லை. பொருந்தும் பணப்பை நிறுவவும்.</string>
     <string name="no_payment_app_found_for_type">%1$s கட்டணங்களை கையாள எந்த பயன்பாடும் நிறுவப்படவில்லை. பொருந்தும் பணப்பை நிறுவவும்.</string>
-    <string name="no_reaction_type_setup_long_press_to_change">எந்த ரியாக்ஷனும் தேர்ந்தெடுக்கவில்லை. மாற்ற நீண்ட நேரம் அழுத்தவும்</string>
-    <string name="no_reactions_setup">எந்த எதிர்வினையும் அமைக்கப்படவில்லை</string>
     <string name="no_wallet_found">lightning இன்வாய்ஸை செலுத்த வாலட்கள் எதுவும் கிடைக்கவில்லை. Zap களை பயன்படுத்த Lightning வாலட்டை நிறுவுக</string>
-    <string name="no_zap_amount_setup_long_press_to_change">ஜாப் தொகை அமைப்பு இல்லை. மாற்ற நீண்ட நேரம் அழுத்தவும்</string>
     <string name="notification_settings">அறிவிப்புகள்</string>
     <string name="notification_settings_section_categories">வகைகள்</string>
     <string name="notification_settings_section_delivery">வழங்கல்</string>
@@ -2665,14 +2646,9 @@
     <string name="polls">வாக்கெடுப்புகள்</string>
     <string name="post">பதிவு</string>
     <string name="post_noun">பதிவு</string>
-    <plurals name="post_was_hidden_due_to_too_many_hashtags">
-        <item quantity="one">இந்த இடுகையில் %1$d hashtag-ஐ விட அதிகம் உள்ளது</item>
-        <item quantity="other">இந்த இடுகையில் %1$d hashtags-ஐ விட அதிகம் உள்ளது</item>
-    </plurals>
     <string name="preview_card_image_for">%1$s க்கான முன்னோட்ட அட்டைப் படம்</string>
     <string name="privacy_options">தனியுரிமை விருப்பங்கள்</string>
     <string name="privacy_policy">தனியுரிமைக் கொள்கை</string>
-    <string name="private_conversation_notification">தனிப்பட்ட செய்தியை மறைக்குறியாக்க இயலவில்லை \n \n %1$s மற்றும் %2$s க்கு இடையே தனிப்பட்ட/ குறியாக்கப்பட்ட உரையாடலில் நீங்கள் மேற்கோள் காட்டப்பட்டீர்கள்.</string>
     <string name="private_inbox_section">DM இன்பாக்ஸ் Relays</string>
     <string name="private_inbox_section_explainer">உங்கள் தனிப்பட்ட இன்பாக்ஸாக 1–3 relays சேர்க்கவும். மற்றவர்கள் உங்களுக்கு DMs அனுப்ப இந்த relays பயன்படுத்துவார்கள். DM இன்பாக்ஸ் relays யாரிடமிருந்தும் எந்த செய்தியும் ஏற்றுக்கொள்ள வேண்டும், ஆனால் நீங்கள் மட்டுமே அவற்றை பதிவிறக்க அனுமதிக்க வேண்டும். நல்ல விருப்பங்கள்:\n - inbox.nostr.wine (கட்டணம்)\n - auth.nostr1.com (இலவசம்)\n - you.nostr1.com (தனிப்பட்ட relays - கட்டணம்)</string>
     <string name="private_inbox_section_explainer_profile">பயனர் இந்த relays-ல் DMs பெறுகிறார்</string>
@@ -2969,7 +2945,6 @@
     <!-- Kanban boards (kind 30301) and cards (kind 30302) -->
     <!-- WalletScrutiny build verifications (kind 30301) -->
     <string name="relay_monitor_ms">%1$d ms</string>
-    <string name="post_not_found_short">👀</string>
     <string name="fork">Fork</string>
     <string name="send_payment_method_lightning">Lightning</string>
     <string name="send_payment_method_cashu">Cashu</string>
@@ -3232,4 +3207,24 @@
     <string name="visual_outcome_paid_unrecorded">செலுத்தப்பட்டது, ரசீது இல்லை</string>
     <string name="visual_explain">இது என்ன?</string>
     <string name="visual_read_only">படிக்க மட்டும்</string>
+    <!-- show-dont-explain: E1 -->
+    <string name="note_gate_reported">புகாரளிக்கப்பட்டது</string>
+    <string name="note_gate_muted_user">முடக்கப்பட்ட பயனர்</string>
+    <string name="note_gate_muted_thread">முடக்கப்பட்ட இழை</string>
+    <string name="note_gate_hidden_hashtag">மறைக்கப்பட்ட ஹேஷ்டேக்</string>
+    <string name="note_gate_hidden_word">மறைக்கப்பட்ட சொல்</string>
+    <string name="note_gate_likely_bot">போட் ஆக இருக்கலாம்</string>
+    <string name="note_gate_too_many_hashtags">அதிகமான ஹேஷ்டேக்குகள்</string>
+    <string name="note_gate_deleting">நீக்கப்படுகிறது</string>
+    <string name="note_gate_hidden">மறைக்கப்பட்டது</string>
+    <string name="note_gate_not_found">கிடைக்கவில்லை</string>
+    <string name="note_reported_previews_off">முன்னோட்டங்கள் முடக்கப்பட்டன</string>
+    <string name="read_only_body">நீங்கள் படிக்க மட்டுமே முடியும் பொது விசையுடன் உள்நுழைந்துள்ளீர்கள். இடுகையிட, எதிர்வினையாற்ற, ஜாப் செய்ய, பின்தொடர உங்கள் தனிப்பட்ட விசை அல்லது கையொப்ப செயலியுடன் உள்நுழையவும்.</string>
+    <string name="read_only_login_with_key">உங்கள் விசையுடன் உள்நுழைக</string>
+    <string name="key_not_kept_badge">இந்தச் சாதனத்தில் விசை வைக்கப்படவில்லை</string>
+    <string name="composer_readers_see">வாசகர்கள் பார்ப்பது</string>
+    <string name="schedule_post_status_on_time">சரியான நேரத்தில் வெளியாகும்</string>
+    <string name="schedule_post_status_may_wait">செயலியைத் திறக்கும் வரை காத்திருக்கலாம்</string>
+    <string name="git_merge_strategy_apply_short">%1$s மேல் பயன்படுத்தப்பட்டது</string>
+    <string name="zap_amounts_ask_each_time">ஒவ்வொரு முறையும் கேள்</string>
 </resources>

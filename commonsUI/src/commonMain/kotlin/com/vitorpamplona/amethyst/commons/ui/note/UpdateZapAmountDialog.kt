@@ -58,8 +58,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInParent
@@ -77,6 +81,7 @@ import com.vitorpamplona.amethyst.commons.resources.add
 import com.vitorpamplona.amethyst.commons.resources.new_amount_in_sats
 import com.vitorpamplona.amethyst.commons.resources.quick_zap_amounts
 import com.vitorpamplona.amethyst.commons.resources.quick_zap_amounts_explainer
+import com.vitorpamplona.amethyst.commons.resources.zap_amounts_ask_each_time
 import com.vitorpamplona.amethyst.commons.resources.remove
 import com.vitorpamplona.amethyst.commons.resources.zap_payto_section
 import com.vitorpamplona.amethyst.commons.resources.zap_payto_section_explainer
@@ -96,6 +101,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.TextSpinner
 import com.vitorpamplona.amethyst.commons.ui.components.TitleExplainer
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ExplainButton
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.ButtonBorder
@@ -175,18 +181,18 @@ fun UpdateZapAmountContent(
     ) {
         // ── Section 1: Quick Zap Amounts ──────────────────────────────────────
 
-        Text(
-            text = stringRes(Res.string.quick_zap_amounts),
-            color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.titleSmall,
-            modifier = SettingsCategoryFirstModifier,
-        )
-        Text(
-            text = stringRes(Res.string.quick_zap_amounts_explainer),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.placeholderText,
-            modifier = Modifier.padding(bottom = 6.dp),
-        )
+        Row(modifier = SettingsCategoryFirstModifier, verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringRes(Res.string.quick_zap_amounts),
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.weight(1f),
+            )
+            ExplainButton(
+                title = stringRes(Res.string.quick_zap_amounts),
+                text = stringRes(Res.string.quick_zap_amounts_explainer),
+            )
+        }
 
         // Amount chips — long-press a chip to drag it to a new position; the X
         // removes it. animateContentSize smooths add/remove. Identity (and the
@@ -204,6 +210,9 @@ fun UpdateZapAmountContent(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
+            // An empty list means the zap button asks for an amount each time: show that chip
+            // instead of saying so.
+            if (postViewModel.amountSet.isEmpty()) AskEachTimeChip()
             postViewModel.amountSet.forEach { amountInSats ->
                 key(amountInSats) {
                     val dragging = draggingAmount == amountInSats
@@ -383,6 +392,37 @@ fun UpdateZapAmountContent(
  * here, so the rails are the ones a preset of this size could use (cashu,
  * Lightning, and on-chain at/above the minimum).
  */
+/** The dashed chip of an empty amount list: the zap button will ask for an amount every time. */
+@Composable
+private fun AskEachTimeChip() {
+    val outline = MaterialTheme.colorScheme.outline
+    Row(
+        modifier =
+            Modifier
+                .drawBehind {
+                    drawRoundRect(
+                        color = outline,
+                        cornerRadius = CornerRadius(size.height / 2),
+                        style = Stroke(width = 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))),
+                    )
+                }.padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(
+            symbol = MaterialSymbols.Edit,
+            contentDescription = null,
+            modifier = Modifier.size(16.dp),
+            tint = MaterialTheme.colorScheme.placeholderText,
+        )
+        Text(
+            text = stringRes(Res.string.zap_amounts_ask_each_time),
+            color = MaterialTheme.colorScheme.placeholderText,
+            style = MaterialTheme.typography.labelLarge,
+        )
+    }
+}
+
 @Composable
 private fun ZapAmountPresetChip(
     amountInSats: Long,
@@ -399,9 +439,16 @@ private fun ZapAmountPresetChip(
         modifier = modifier,
     ) {
         Row(
-            modifier = Modifier.padding(start = 4.dp, end = 2.dp, top = 3.dp, bottom = 3.dp),
+            modifier = Modifier.padding(start = 2.dp, end = 2.dp, top = 3.dp, bottom = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            // Hold and drag to reorder: the handle says so without a sentence.
+            Icon(
+                symbol = MaterialSymbols.DragIndicator,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+                tint = MaterialTheme.colorScheme.placeholderText,
+            )
             Row(
                 modifier =
                     Modifier

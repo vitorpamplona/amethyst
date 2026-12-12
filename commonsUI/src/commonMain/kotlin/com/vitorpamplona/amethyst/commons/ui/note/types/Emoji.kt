@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.note.types
 
+import com.vitorpamplona.amethyst.commons.ui.components.visual.PrivateCountChip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -62,7 +63,6 @@ import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.emoji_pack_emoji_count
 import com.vitorpamplona.amethyst.commons.resources.kind_emoji_packs
-import com.vitorpamplona.amethyst.commons.resources.nip51_list_has_private_members
 import com.vitorpamplona.amethyst.commons.search.EmojiSearch
 import com.vitorpamplona.amethyst.commons.ui.components.AddButton
 import com.vitorpamplona.amethyst.commons.ui.components.CrossfadeIfEnabled
@@ -234,11 +234,7 @@ internal fun EmojiPackHeader(
         }
 
         if (allEmojis.isEmpty() && noteEvent.hidesPrivateMembers(privateEmojis)) {
-            Text(
-                text = stringRes(Res.string.nip51_list_has_private_members),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            PrivateCountChip(count = null)
         }
     }
 }

@@ -69,9 +69,6 @@
     <string name="your_profile_image">Votre Photo de Profil</string>
     <string name="scan_qr">Scanner le QR code</string>
     <string name="show_anyway">Montrer quand même</string>
-    <string name="post_was_hidden">Ce message a été masqué car il mentionne vos utilisateurs ou mots cachés</string>
-    <string name="post_was_flagged_as_inappropriate_by">Post signalé inapproprié par</string>
-    <string name="post_not_found">L'événement est en cours de chargement ou ne peut pas être trouvé dans votre liste de relais</string>
     <string name="channel_image">Image du canal</string>
     <string name="referenced_event_not_found">référence de l'évènement non trouvée</string>
     <string name="could_not_decrypt_the_message">Impossible de déchiffrer le message</string>
@@ -298,7 +295,6 @@
     <string name="report_dialog_additional_reason_placeholder">Fournir un contexte optionnel supplémentaire sur votre signalement…</string>
     <string name="report_dialog_additional_reason_label">Contexte additionnel</string>
     <string name="report_dialog_select_reason_label">Raison</string>
-    <string name="report_dialog_select_reason_placeholder">Sélectionner une raison…</string>
     <string name="report_dialog_post_report_btn">Publier le signalement</string>
     <string name="report_dialog_title">Bloquer et Signaler</string>
     <string name="manual_zaps">Division manuelle de zaps</string>
@@ -314,7 +310,6 @@
     <string name="schedule_post_pick_label">Planifier pour…</string>
     <string name="schedule_post_publishes_in">Publication dans %1$s</string>
     <string name="schedule_post_picker_time_title">Heure</string>
-    <string name="schedule_post_warning_title">Notifications permanentes désactivées</string>
     <string name="schedule_post_preset_in_one_hour">Dans 1 heure</string>
     <string name="schedule_post_preset_tomorrow_morning">Demain à 9 h</string>
     <string name="schedule_post_preset_next_monday_morning">Lundi prochain à 9 h</string>
@@ -822,7 +817,6 @@
     <string name="battery_optimization_fix_now">Corriger maintenant</string>
     <string name="content_warning">Avertissement de contenu</string>
     <string name="content_warning_with_reason">Attention : %1$s</string>
-    <string name="content_warning_explanation">Ce message contient du contenu sensible que certaines personnes peuvent trouver offensant ou dérangeant</string>
     <string name="report_warning_threshold_title">Seuil d'avertissement de signalement</string>
     <string name="report_warning_threshold_explainer">Avertit lorsque des publications ou des profils atteignent ce nombre de signalements de personnes que vous suivez</string>
     <string name="show_sensitive_content_title">Afficher le contenu sensible</string>
@@ -2574,16 +2568,6 @@
     <string name="light">Clair</string>
     <string name="live_streams">Diffusions en direct</string>
     <string name="local_section">Relais locaux</string>
-    <string name="login_with_a_private_key_to_be_able_to_boost_posts">Connectez vous avec une clé privée pour pouvoir booster des posts</string>
-    <string name="login_with_a_private_key_to_be_able_to_follow">Connectez-vous avec une clé privée pour Suivre</string>
-    <string name="login_with_a_private_key_to_be_able_to_hide_word">Vous utilisez une clé publique et les clés publiques sont en lecture seule. Connectez-vous avec une clé privée pour pouvoir masquer un mot ou une phrase</string>
-    <string name="login_with_a_private_key_to_be_able_to_reply">Connectez vous avec une clé privée pour pouvoir répondre</string>
-    <string name="login_with_a_private_key_to_be_able_to_send_zaps">Connectez vous avec une clé privée pour pouvoir envoyer des zaps</string>
-    <string name="login_with_a_private_key_to_be_able_to_show_word">Vous utilisez une clé publique et les clés publiques sont en lecture seule. Connectez-vous avec une clé privée pour pouvoir afficher un mot ou une phrase</string>
-    <string name="login_with_a_private_key_to_be_able_to_sign_events">Vous utilisez une clé publique et les clés publiques sont en lecture seule. Connectez-vous avec une clé privée pour pouvoir signer des événements</string>
-    <string name="login_with_a_private_key_to_be_able_to_unfollow">Connectez-vous avec une clé privée pour ne plus Suivre</string>
-    <string name="login_with_a_private_key_to_be_able_to_upload">Vous utilisez une clé publique et les clés publiques sont en lecture seule. Connectez-vous avec une clé privée pour pouvoir téléverser</string>
-    <string name="login_with_a_private_key_to_like_posts">Connectez vous avec une clé privée pour pouvoir aimer des posts</string>
     <string name="longs">Vidéos</string>
     <string name="m">m</string>
     <string name="manage_emoji_packs">Mes packs d'emojis</string>
@@ -2746,10 +2730,7 @@
     <string name="no_lightning_address_set">Adresse Lightning non définie</string>
     <string name="no_payment_app_found">Aucune application trouvée pour traiter ce paiement. Veuillez installer un portefeuille compatible.</string>
     <string name="no_payment_app_found_for_type">Aucune application installée pour traiter les paiements %1$s. Veuillez installer un portefeuille compatible.</string>
-    <string name="no_reaction_type_setup_long_press_to_change">Aucun type de réaction sélectionné. Appuyer longuement pour changer</string>
-    <string name="no_reactions_setup">Aucune réaction configurée</string>
     <string name="no_wallet_found">Aucun portefeuille trouvé pour payer une facture lightning. Veuillez installer un portefeuille Lightning pour utiliser les zaps</string>
-    <string name="no_zap_amount_setup_long_press_to_change">Aucun montant sélectionné pour le zap. Appui long pour modifier</string>
     <string name="notification_settings">Notifications</string>
     <string name="notification_settings_section_categories">Catégories</string>
     <string name="notification_settings_section_delivery">Livraison</string>
@@ -2866,10 +2847,6 @@
     <string name="polls">Sondages</string>
     <string name="post">Envoyer</string>
     <string name="post_noun">Publication</string>
-    <plurals name="post_was_hidden_due_to_too_many_hashtags">
-        <item quantity="one">Ce message a plus de %1$d hashtag</item>
-        <item quantity="other">Ce message a plus de %1$d hashtags</item>
-    </plurals>
     <plurals name="pow_estimate_days">
         <item quantity="one">%1$d jour</item>
         <item quantity="other">%1$d jours</item>
@@ -2884,7 +2861,6 @@
     <string name="preview_card_image_for">Aperçu de l'image pour %1$s</string>
     <string name="privacy_options">Options de confidentialité</string>
     <string name="privacy_policy">Politique de confidentialité</string>
-    <string name="private_conversation_notification">&lt;Impossible de déchiffrer le message privé&gt;\n\nVous avez été cité dans une conversation privée/cryptée entre %1$s et %2$s.</string>
     <string name="private_inbox_section">Relais de la boîte de réception MP</string>
     <string name="private_inbox_section_explainer">Insérez de 1 à 3 relais pour servir de boîte de réception privée. Les autres utilisateurs utiliseront ces relais pour vous envoyer des MPs. Les relais de la boîte de réception MP doivent accepter tout message de tout le monde, mais ne vous permet que de les télécharger. De bonnes options sont:\n - inbox.nostr.wine (payant)\n - auth.nostr1.com (gratuit)\n - you.nostr1.com (relais personnels - payant)</string>
     <string name="private_inbox_section_explainer_profile">L'utilisateur reçoit les MPs sur ces relais</string>
@@ -3191,7 +3167,6 @@
     <string name="road_event_police">Police</string>
     <string name="relay_monitor_relay_type">Type</string>
     <string name="relay_monitor_ms">%1$d ms</string>
-    <string name="post_not_found_short">👀</string>
     <string name="violence">Violence</string>
     <string name="original">original</string>
     <string name="fork">Fork</string>
@@ -5878,7 +5853,6 @@
     <string name="goal_ends_in">Se termine dans %1$s</string>
     <string name="calendar_time_in_zone">%1$s (%2$s)</string>
     <string name="calendar_time_zone">Fuseau horaire : %1$s</string>
-    <string name="nip51_list_has_private_members">Cette liste a des membres privés que seul son auteur peut voir</string>
     <plurals name="nip82_downloads_count">
         <item quantity="one">%1$d téléchargement</item>
         <item quantity="other">%1$d téléchargements</item>
@@ -7631,7 +7605,6 @@
     <string name="nip85_designation_title">Désignation de confiance</string>
     <string name="nip85_designation_explainer">Les services auxquels cette personne fait confiance pour calculer ses scores et listes, et où chacun publie.</string>
     <string name="nip85_designation_none">Aucun fournisseur de confiance désigné</string>
-    <string name="nip85_designation_private_entries">Certaines entrées sont privées et seul l'auteur peut les lire</string>
     <string name="nip85_designation_private_entry">Privé</string>
     <string name="nip85_designation_no_relay">Aucun relais indiqué</string>
     <string name="nip85_service_rank">Rang</string>
@@ -7848,7 +7821,6 @@
     <string name="open_markets_product_not_found">Recherche du produit…</string>
     <string name="kind_card_private_pill">Privé</string>
     <string name="kind_card_sats">%1$s sats</string>
-    <string name="kind_card_private_relays_hidden">Ses relais sont chiffrés : seul l'auteur peut les voir.</string>
     <string name="kind_card_linked_event">Événement lié</string>
     <string name="kind_card_more">+%1$d</string>
     <string name="unknown_kind_title">Kind %1$d</string>
@@ -10467,4 +10439,24 @@
     <string name="visual_outcome_paid_unrecorded">Payé, sans reçu</string>
     <string name="visual_explain">Qu'est-ce que c'est ?</string>
     <string name="visual_read_only">Lecture seule</string>
+    <!-- show-dont-explain: E1 -->
+    <string name="note_gate_reported">Signalé</string>
+    <string name="note_gate_muted_user">Utilisateur masqué</string>
+    <string name="note_gate_muted_thread">Fil masqué</string>
+    <string name="note_gate_hidden_hashtag">Hashtag masqué</string>
+    <string name="note_gate_hidden_word">Mot masqué</string>
+    <string name="note_gate_likely_bot">Probablement un bot</string>
+    <string name="note_gate_too_many_hashtags">Trop de hashtags</string>
+    <string name="note_gate_deleting">Suppression</string>
+    <string name="note_gate_hidden">Masqué</string>
+    <string name="note_gate_not_found">Introuvable</string>
+    <string name="note_reported_previews_off">Aperçus désactivés</string>
+    <string name="read_only_body">Vous êtes connecté avec une clé publique, qui ne permet que de lire. Connectez-vous avec votre clé privée ou une app de signature pour publier, réagir, zapper et suivre.</string>
+    <string name="read_only_login_with_key">Se connecter avec votre clé</string>
+    <string name="key_not_kept_badge">Clé non conservée sur cet appareil</string>
+    <string name="composer_readers_see">Les lecteurs voient</string>
+    <string name="schedule_post_status_on_time">Publié à l'heure</string>
+    <string name="schedule_post_status_may_wait">Peut attendre que vous ouvriez l'app</string>
+    <string name="git_merge_strategy_apply_short">Appliqué sur %1$s</string>
+    <string name="zap_amounts_ask_each_time">Demander à chaque fois</string>
 </resources>

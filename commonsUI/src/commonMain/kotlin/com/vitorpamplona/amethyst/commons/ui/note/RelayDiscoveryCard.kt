@@ -144,7 +144,7 @@ fun RelayDiscoveryCard(noteEvent: RelayDiscoveryEvent) {
         // Requirements
         if (requirements.isNotEmpty()) {
             DiscoveryInfoRow(
-                icon = if (requirementsLocked) MaterialSymbols.Lock else MaterialSymbols.LockOpen,
+                icon = if (requirementsLocked) MaterialSymbols.Rule else MaterialSymbols.Public,
                 label = stringResource(Res.string.relay_monitor_requirements),
                 value = requirementsValue,
             )

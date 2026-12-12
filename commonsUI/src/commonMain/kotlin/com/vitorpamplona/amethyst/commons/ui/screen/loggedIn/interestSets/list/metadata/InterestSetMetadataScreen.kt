@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.interestSets.list.metadata
 
+import com.vitorpamplona.amethyst.commons.ui.components.visual.showReadOnly
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -43,8 +44,6 @@ import com.vitorpamplona.amethyst.commons.resources.interest_set_creation_screen
 import com.vitorpamplona.amethyst.commons.resources.interest_set_name_label
 import com.vitorpamplona.amethyst.commons.resources.interest_set_name_placeholder
 import com.vitorpamplona.amethyst.commons.resources.interest_set_rename
-import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_sign_events
-import com.vitorpamplona.amethyst.commons.resources.read_only_user
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -122,10 +121,7 @@ fun InterestSetMetadataTopBar(
                     viewModel.createOrUpdate()
                     nav.popBack()
                 } catch (_: SignerExceptions.ReadOnlyException) {
-                    accountViewModel.toastManager.toast(
-                        Res.string.read_only_user,
-                        Res.string.login_with_a_private_key_to_be_able_to_sign_events,
-                    )
+                    accountViewModel.showReadOnly()
                 }
             },
         )
@@ -142,10 +138,7 @@ fun InterestSetMetadataTopBar(
                     viewModel.createOrUpdate()
                     nav.popBack()
                 } catch (_: SignerExceptions.ReadOnlyException) {
-                    accountViewModel.toastManager.toast(
-                        Res.string.read_only_user,
-                        Res.string.login_with_a_private_key_to_be_able_to_sign_events,
-                    )
+                    accountViewModel.showReadOnly()
                 }
             },
         )

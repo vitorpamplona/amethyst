@@ -70,9 +70,6 @@
     <string name="your_profile_image">Η εικόνα προφίλ σου</string>
     <string name="scan_qr">Σάρωση QR Code</string>
     <string name="show_anyway">Εμφάνισέ το πάραυτα</string>
-    <string name="post_was_hidden">Αυτή η ανάρτηση αποκρύφθηκε επειδή αναφέρει κρυφούς χρήστες ή λέξεις σου</string>
-    <string name="post_was_flagged_as_inappropriate_by">Έγινε αναφορά της δημοσίευσης από</string>
-    <string name="post_not_found">Η δημοσίευση φορτώνει ή δεν μπορεί να βρεθεί από τα relay σας</string>
     <string name="channel_image">Εικόνα Καναλιού</string>
     <string name="referenced_event_not_found">Η δημοσίευση δεν βρέθηκε</string>
     <string name="could_not_decrypt_the_message">Αδυναμία αποκρυπτογράφησης μηνύματος</string>
@@ -303,7 +300,6 @@
     <string name="report_dialog_additional_reason_placeholder">Προαιρετικά παρέχετε επιπλέον πληροφορίες σχετικά με την αναφορά σας…</string>
     <string name="report_dialog_additional_reason_label">Πρόσθετο Περιεχόμενο</string>
     <string name="report_dialog_select_reason_label">Αιτία</string>
-    <string name="report_dialog_select_reason_placeholder">Επιλέξτε μια αιτία…</string>
     <string name="report_dialog_post_report_btn">Αναφορά Δημοσίευσης</string>
     <string name="report_dialog_title">Αποκλεισμός και Αναφορά</string>
     <string name="manual_zaps">Χειροκίνητες Διαιρέσεις Zap</string>
@@ -319,7 +315,6 @@
     <string name="schedule_post_pick_label">Προγραμματισμός για…</string>
     <string name="schedule_post_publishes_in">Δημοσιεύεται σε %1$s</string>
     <string name="schedule_post_picker_time_title">Ώρα</string>
-    <string name="schedule_post_warning_title">Οι ειδοποιήσεις πάντα ενεργές είναι απενεργοποιημένες</string>
     <string name="schedule_post_preset_in_one_hour">Σε 1 ώρα</string>
     <string name="schedule_post_preset_tomorrow_morning">Αύριο 9 π.μ.</string>
     <string name="schedule_post_preset_next_monday_morning">Επόμενη Δευτέρα 9 π.μ.</string>
@@ -762,7 +757,6 @@
     <string name="battery_optimization_fix_now">Επίλυση τώρα</string>
     <string name="content_warning">Προειδοποίηση περιεχομένου</string>
     <string name="content_warning_with_reason">Προειδοποίηση: %1$s</string>
-    <string name="content_warning_explanation">Αυτή η ανάρτηση περιέχει ευαίσθητο περιεχόμενο το οποίο μερικοί άνθρωποι μπορεί να βρουν προσβλητικό ή ενοχλητικό</string>
     <string name="report_warning_threshold_title">Κατώφλι προειδοποίησης αναφορών</string>
     <string name="report_warning_threshold_explainer">Προειδοποιεί όταν αναρτήσεις ή προφίλ φτάνουν αυτόν τον αριθμό αναφορών από άτομα που ακολουθείτε</string>
     <string name="show_sensitive_content_title">Εμφάνιση ευαίσθητου περιεχομένου</string>
@@ -2380,16 +2374,6 @@
     <string name="light">Φωτεινό</string>
     <string name="live_streams">Ζωντανές Μεταδόσεις</string>
     <string name="local_section">Τοπικά Relay</string>
-    <string name="login_with_a_private_key_to_be_able_to_boost_posts">Συνδεθείτε με το "Μυστικό Κλειδί" σας για να προωθείτε δημοσιεύσεις</string>
-    <string name="login_with_a_private_key_to_be_able_to_follow">Συνδεθείτε με το "Μυστικό Κλειδί" σας για να ακολουθήσετε κάποιον</string>
-    <string name="login_with_a_private_key_to_be_able_to_hide_word">Συνδεθείτε με το "Μυστικό Κλειδί" σας ώστε να μπορείτε να αποκλείετε ανεπιθύμητες λέξεις ή φράσεις</string>
-    <string name="login_with_a_private_key_to_be_able_to_reply">Συνδεθείτε με το "Μυστικό Κλειδί" σας για να απαντάτε σε δημοσιεύσεις</string>
-    <string name="login_with_a_private_key_to_be_able_to_send_zaps">Συνδεθείτε με το "Μυστικό Κλειδί" σας ώστε να μπορείτε να στέλνετε Zaps. Δηλαδή μικροποσά Bitcoin σε όποιον επιθυμείτε</string>
-    <string name="login_with_a_private_key_to_be_able_to_show_word">Συνδεθείτε με το "Μυστικό Κλειδί" σας ώστε να μπορείτε να αναζητάτε συγκεκριμένες λέξεις ή φράσεις</string>
-    <string name="login_with_a_private_key_to_be_able_to_sign_events">Χρησιμοποιείς δημόσιο κλειδί και τα δημόσια κλειδιά είναι μόνο για ανάγνωση. Συνδέσου με ιδιωτικό κλειδί για να μπορείς να υπογράφεις συμβάντα</string>
-    <string name="login_with_a_private_key_to_be_able_to_unfollow">Συνδεθείτε με το "Μυστικό Κλειδί" σας για να σταματήσετε να ακολουθείτε κάποιον</string>
-    <string name="login_with_a_private_key_to_be_able_to_upload">Χρησιμοποιείς δημόσιο κλειδί και τα δημόσια κλειδιά είναι μόνο για ανάγνωση. Συνδέσου με ιδιωτικό κλειδί για να μπορείς να ανεβάσεις αρχεία</string>
-    <string name="login_with_a_private_key_to_like_posts">Συνδεθείτε με το "Μυστικό Κλειδί" σας για να δηλώσετε ότι σας αρέσει μια δημοσίευση</string>
     <string name="longs">Βίντεο</string>
     <string name="m">λ</string>
     <string name="manage_emoji_packs">Τα Πακέτα Emoji Μου</string>
@@ -2546,10 +2530,7 @@
     <string name="no_lightning_address_set">Δεν έχει οριστεί διεύθυνση Lightning</string>
     <string name="no_payment_app_found">Δεν βρέθηκε εφαρμογή για αυτή την πληρωμή. Εγκαταστήστε ένα συμβατό πορτοφόλι.</string>
     <string name="no_payment_app_found_for_type">Δεν είναι εγκατεστημένη εφαρμογή για πληρωμές %1$s. Εγκαταστήστε ένα συμβατό πορτοφόλι.</string>
-    <string name="no_reaction_type_setup_long_press_to_change">Δεν έχουν επιλεγεί εικονίδια αντίδρασης. Πατήστε παρατεταμένα το κουμπί της καρδιάς για αλλαγή</string>
-    <string name="no_reactions_setup">Καμία ρύθμιση αντιδράσεων</string>
     <string name="no_wallet_found">Δε βρέθηκε ψηφιακό πορτοφόλι για πληρωμή Lightning. Παρακαλώ εγκαταστήστε ένα πορτοφόλι Lightning για να χρησιμοποιήσετε τα zaps</string>
-    <string name="no_zap_amount_setup_long_press_to_change">Το ποσό του Zap δεν έχει ρυθμιστεί. Πατήστε παρατεταμένα για να το ρυθμίσετε και να Zapάρετε</string>
     <string name="notification_settings">Ειδοποιήσεις</string>
     <string name="notification_settings_section_categories">Κατηγορίες</string>
     <string name="notification_settings_section_delivery">Παράδοση</string>
@@ -2640,14 +2621,9 @@
     <string name="polls">Δημοσκοπήσεις</string>
     <string name="post">Δημοσίευση</string>
     <string name="post_noun">Ανάρτηση</string>
-    <plurals name="post_was_hidden_due_to_too_many_hashtags">
-        <item quantity="one">Αυτή η ανάρτηση έχει περισσότερα από %1$d hashtag</item>
-        <item quantity="other">Αυτή η ανάρτηση έχει περισσότερα από %1$d hashtags</item>
-    </plurals>
     <string name="preview_card_image_for">Προεπισκόπηση Κάρτα Εικόνας για %1$s</string>
     <string name="privacy_options">Επιλογές απορρήτου</string>
     <string name="privacy_policy">Πολιτική απορρήτου</string>
-    <string name="private_conversation_notification">&lt;Unable to decrypt private message&gt;\n\nΕιδοποίηση ιδιωτικής συνομιλίας μεταξύ %1$s και %2$s.</string>
     <string name="private_inbox_section">Relay Εισερχόμενων DM</string>
     <string name="private_inbox_section_explainer">Εισάγετε από 1 έως 3 relay ως ιδιωτικό σας εισερχόμενο. Άλλοι θα χρησιμοποιούν αυτά τα relay για να σας στέλνουν DM. Τα relay εισερχόμενων DM θα πρέπει να δέχονται οποιοδήποτε μήνυμα από οποιονδήποτε, αλλά να επιτρέπουν μόνο σε εσάς να τα κατεβάζετε. Καλές επιλογές είναι:\n - inbox.nostr.wine (επί πληρωμή)\n - auth.nostr1.com (δωρεάν)\n - you.nostr1.com (προσωπικά relay - επί πληρωμή)</string>
     <string name="private_inbox_section_explainer_profile">Ο χρήστης λαμβάνει DM σε αυτά τα relay</string>
@@ -3097,4 +3073,24 @@
     <string name="visual_outcome_paid_unrecorded">Πληρώθηκε, χωρίς απόδειξη</string>
     <string name="visual_explain">Τι είναι αυτό;</string>
     <string name="visual_read_only">Μόνο ανάγνωση</string>
+    <!-- show-dont-explain: E1 -->
+    <string name="note_gate_reported">Αναφέρθηκε</string>
+    <string name="note_gate_muted_user">Σε σίγαση</string>
+    <string name="note_gate_muted_thread">Νήμα σε σίγαση</string>
+    <string name="note_gate_hidden_hashtag">Κρυφό hashtag</string>
+    <string name="note_gate_hidden_word">Κρυφή λέξη</string>
+    <string name="note_gate_likely_bot">Πιθανώς bot</string>
+    <string name="note_gate_too_many_hashtags">Πάρα πολλά hashtag</string>
+    <string name="note_gate_deleting">Διαγράφεται</string>
+    <string name="note_gate_hidden">Κρυφό</string>
+    <string name="note_gate_not_found">Δεν βρέθηκε</string>
+    <string name="note_reported_previews_off">Προεπισκοπήσεις ανενεργές</string>
+    <string name="read_only_body">Συνδεθήκατε με δημόσιο κλειδί, που επιτρέπει μόνο ανάγνωση. Συνδεθείτε με το ιδιωτικό σας κλειδί ή μια εφαρμογή υπογραφής για να δημοσιεύετε, να αντιδράτε, να στέλνετε zap και να ακολουθείτε.</string>
+    <string name="read_only_login_with_key">Σύνδεση με το κλειδί σας</string>
+    <string name="key_not_kept_badge">Το κλειδί δεν φυλάσσεται σε αυτή τη συσκευή</string>
+    <string name="composer_readers_see">Οι αναγνώστες βλέπουν</string>
+    <string name="schedule_post_status_on_time">Δημοσιεύεται στην ώρα του</string>
+    <string name="schedule_post_status_may_wait">Μπορεί να περιμένει μέχρι να ανοίξετε την εφαρμογή</string>
+    <string name="git_merge_strategy_apply_short">Εφαρμόστηκε πάνω στο %1$s</string>
+    <string name="zap_amounts_ask_each_time">Ερώτηση κάθε φορά</string>
 </resources>

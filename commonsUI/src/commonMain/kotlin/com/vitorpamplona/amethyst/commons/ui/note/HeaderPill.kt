@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -48,6 +49,23 @@ import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
  */
 @Composable
 fun HeaderPill(
+    symbol: MaterialSymbol,
+    text: String,
+    modifier: Modifier = Modifier,
+    contentDescription: String? = null,
+    iconTint: Color? = null,
+    onClick: (() -> Unit)? = null,
+) {
+    // On a desktop window the mark names itself on hover; phones read it on tap ([onClick]).
+    if (contentDescription != null) {
+        HoverTooltip(text = contentDescription) { HeaderPillBody(symbol = symbol, text = text, modifier = modifier, contentDescription = contentDescription, iconTint = iconTint, onClick = onClick) }
+    } else {
+        HeaderPillBody(symbol = symbol, text = text, modifier = modifier, contentDescription = contentDescription, iconTint = iconTint, onClick = onClick)
+    }
+}
+
+@Composable
+private fun HeaderPillBody(
     symbol: MaterialSymbol,
     text: String,
     modifier: Modifier = Modifier,

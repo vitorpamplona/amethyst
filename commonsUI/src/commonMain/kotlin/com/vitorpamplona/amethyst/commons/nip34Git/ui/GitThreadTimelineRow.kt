@@ -21,7 +21,6 @@
 package com.vitorpamplona.amethyst.commons.nip34Git.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,7 +35,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
@@ -71,8 +69,6 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.git_pr_pushed
 import com.vitorpamplona.amethyst.commons.resources.git_pr_pushed_rebased
 import com.vitorpamplona.amethyst.commons.resources.git_pr_update_description
-import com.vitorpamplona.amethyst.commons.resources.git_proposed
-import com.vitorpamplona.amethyst.commons.resources.git_proposed_explanation
 import com.vitorpamplona.amethyst.commons.resources.git_timeline_patch_added
 import com.vitorpamplona.amethyst.commons.resources.git_timeline_patch_revision
 import com.vitorpamplona.amethyst.commons.resources.git_timeline_pushed
@@ -81,6 +77,7 @@ import com.vitorpamplona.amethyst.commons.resources.git_timeline_renamed
 import com.vitorpamplona.amethyst.commons.resources.git_timeline_reviewed
 import com.vitorpamplona.amethyst.commons.resources.git_timeline_set_status
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
+import com.vitorpamplona.amethyst.commons.ui.note.GitProposedMark
 import com.vitorpamplona.amethyst.commons.ui.note.GitStatusPill
 import com.vitorpamplona.amethyst.commons.ui.note.NoteAuthorPicture
 import com.vitorpamplona.amethyst.commons.ui.note.NoteUsernameDisplay
@@ -100,7 +97,6 @@ import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestUpdateEvent
 import com.vitorpamplona.quartz.nip34Git.review.GitReviewEvent
 import com.vitorpamplona.quartz.nip34Git.status.GitStatusEvent
 
-private val LabelShape = RoundedCornerShape(6.dp)
 
 /**
  * The NIP-34 events a thread draws as one-line timeline entries instead of posts: status changes
@@ -472,34 +468,12 @@ private fun TimelineRowLayout(
                     color = MaterialTheme.colorScheme.grayText,
                 )
                 inline()
-                if (!authorised) TimelineLabel(stringRes(Res.string.git_proposed))
+                if (!authorised) GitProposedMark()
                 Text(text = timeAgo(baseNote.createdAt(), prefix = "· "), style = gitMetaStyle(), maxLines = 1)
             }
 
             body()
-
-            if (!authorised) {
-                Text(
-                    text = stringRes(Res.string.git_proposed_explanation),
-                    style = gitMetaStyle(),
-                    modifier = Modifier.padding(top = 2.dp),
-                )
-            }
         }
     }
 }
 
-@Composable
-private fun TimelineLabel(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
-        modifier =
-            Modifier
-                .clip(LabelShape)
-                .border(1.dp, MaterialTheme.colorScheme.subtleBorder, LabelShape)
-                .padding(horizontal = 6.dp, vertical = 1.dp),
-    )
-}

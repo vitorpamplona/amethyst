@@ -45,6 +45,7 @@ import com.vitorpamplona.amethyst.commons.actions.ConcordActions
 import com.vitorpamplona.amethyst.commons.model.ConcordInviteResult
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.read_only_body
 import com.vitorpamplona.amethyst.commons.resources.concord_invite_card_join
 import com.vitorpamplona.amethyst.commons.resources.concord_invite_card_subtitle
 import com.vitorpamplona.amethyst.commons.resources.concord_invite_failed
@@ -58,7 +59,6 @@ import com.vitorpamplona.amethyst.commons.resources.concord_invite_preview_expla
 import com.vitorpamplona.amethyst.commons.resources.concord_invite_preview_relays
 import com.vitorpamplona.amethyst.commons.resources.concord_invite_preview_unknown_name
 import com.vitorpamplona.amethyst.commons.resources.concord_redeeming_invite
-import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_sign_events
 import com.vitorpamplona.amethyst.commons.resources.retry
 import com.vitorpamplona.amethyst.commons.ui.components.ConcordInvitePreviewRow
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -137,7 +137,7 @@ fun ConcordInviteScreen(
                     accountViewModel.account.concord.joinConcordViaInvite(link)
                 } catch (_: SignerExceptions.ReadOnlyException) {
                     // An npub login can never join: say why instead of offering a retry that loops.
-                    state = RedeemState.Failed(Res.string.login_with_a_private_key_to_be_able_to_sign_events, canRetry = false)
+                    state = RedeemState.Failed(Res.string.read_only_body, canRetry = false)
                     return@LaunchedEffect
                 } catch (_: SignerExceptions.ManuallyUnauthorizedException) {
                     // The user said no in their signer app: back to the Join button, nothing was sent.

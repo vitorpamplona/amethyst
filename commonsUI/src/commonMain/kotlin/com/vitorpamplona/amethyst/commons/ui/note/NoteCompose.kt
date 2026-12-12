@@ -4084,14 +4084,15 @@ fun DisplayOtsIfInOriginal(
     }
 }
 
+/** A draft: the edit-note glyph, the word for screen readers and on hover. */
 @Composable
 fun DisplayDraft() {
-    QuietMark(text = stringRes(Res.string.draft))
+    QuietMark(symbol = MaterialSymbols.EditNote, contentDescription = stringRes(Res.string.draft))
 }
 
 @Composable
 fun DisplayDraftChat() {
-    QuietMark(text = stringRes(Res.string.draft))
+    QuietMark(symbol = MaterialSymbols.EditNote, contentDescription = stringRes(Res.string.draft))
 }
 
 @Composable
@@ -4139,6 +4140,8 @@ fun FirstUserInfoRow(
         if (isDraft) {
             DisplayDraft()
         }
+
+        ReportedHeaderMark(baseNote, accountViewModel, nav)
 
         if (isDraft) {
             ObserveDraftEvent(baseNote, accountViewModel) { draftNote ->

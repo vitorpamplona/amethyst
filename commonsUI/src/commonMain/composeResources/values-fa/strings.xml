@@ -70,9 +70,6 @@
     <string name="your_profile_image">تصویر نمایه شما</string>
     <string name="scan_qr">اسکن کد QR</string>
     <string name="show_anyway">بهر حال نشان بده</string>
-    <string name="post_was_hidden">این پست پنهان شده چون به کلمات یا کاربران پنهان شده شما اشاره دارد</string>
-    <string name="post_was_flagged_as_inappropriate_by">این یادداشت توسط این افراد گزارش شده:</string>
-    <string name="post_not_found">این یادداشت یافت نشد</string>
     <string name="channel_image">تصویر کانال</string>
     <string name="referenced_event_not_found">رویداد مورد نظر یافت نشد</string>
     <string name="could_not_decrypt_the_message">پیام رمزگشایی نشد</string>
@@ -306,7 +303,6 @@
     <string name="report_dialog_additional_reason_placeholder">در صورت تمایل توضیحاتی به گزارش خود بیفزایید…</string>
     <string name="report_dialog_additional_reason_label">توضیحات اضافه</string>
     <string name="report_dialog_select_reason_label">دلایل</string>
-    <string name="report_dialog_select_reason_placeholder">دلیلی انتخاب کنید…</string>
     <string name="report_dialog_post_report_btn">گزارش یادداشت</string>
     <string name="report_dialog_title">بلاک و گزارش</string>
     <string name="manual_zaps">تقسیم‌بندی دستی Zap</string>
@@ -322,7 +318,6 @@
     <string name="schedule_post_pick_label">زمان‌بندی برای…</string>
     <string name="schedule_post_publishes_in">در %1$s منتشر می‌شود</string>
     <string name="schedule_post_picker_time_title">زمان</string>
-    <string name="schedule_post_warning_title">اعلان‌های همیشه‌روشن غیرفعال است</string>
     <string name="schedule_post_preset_in_one_hour">در ۱ ساعت</string>
     <string name="schedule_post_preset_tomorrow_morning">فردا ساعت ۹ صبح</string>
     <string name="schedule_post_preset_next_monday_morning">دوشنبه آینده ساعت ۹ صبح</string>
@@ -771,7 +766,6 @@
     <string name="battery_optimization_fix_now">رفع الان</string>
     <string name="content_warning">هشدار محتوا</string>
     <string name="content_warning_with_reason">هشدار: %1$s</string>
-    <string name="content_warning_explanation">این یادداشت حاوی محتوای حساس است که ممکن است از نظر برخی توهین آمیز یا مشوش کننده باشد</string>
     <string name="report_warning_threshold_title">آستانه هشدار گزارش</string>
     <string name="report_warning_threshold_explainer">وقتی پست‌ها یا پروفایل‌ها به این تعداد گزارش از افرادی که دنبال می‌کنید برسند هشدار می‌دهد</string>
     <string name="show_sensitive_content_title">نمایش محتوای حساس</string>
@@ -2440,16 +2434,6 @@
     <string name="light">روشن</string>
     <string name="live_streams">پخش زنده</string>
     <string name="local_section">رله های محلی</string>
-    <string name="login_with_a_private_key_to_be_able_to_boost_posts">با کلید خصوصی وارد شوید تا بتوانید یادداشت را بازنشر کنید</string>
-    <string name="login_with_a_private_key_to_be_able_to_follow">با یک کلید خصوصی وارد شوید تا بتوانید دنبال کنید</string>
-    <string name="login_with_a_private_key_to_be_able_to_hide_word">دارید از کلید عمومی استفاده می کنید و با کلید عمومی فقط می توان خواند. با کلید خصوصی وارد شوید تا بتوانید کلمه یا جمله ای را پنهان کنید.</string>
-    <string name="login_with_a_private_key_to_be_able_to_reply">با کلید خصوصی وارد شوید تا بتوانید پاسخ دهید</string>
-    <string name="login_with_a_private_key_to_be_able_to_send_zaps">با کلید خصوصی وارد شوید تا بتوانید زپ کنید</string>
-    <string name="login_with_a_private_key_to_be_able_to_show_word">دارید از کلید عمومی استفاده می کنید و با کلید عمومی فقط می توان خواند. با کلید خصوصی وارد شوید تا بتوانید کلمه یا جمله ای را آشکار کنید</string>
-    <string name="login_with_a_private_key_to_be_able_to_sign_events">شما از یک کلید عمومی استفاده می‌کنید و کلیدهای عمومی فقط خواندنی هستند. برای امضا کردن رویدادها با یک کلید خصوصی وارد شوید</string>
-    <string name="login_with_a_private_key_to_be_able_to_unfollow">با یک کلید خصوصی وارد شوید تا بتوانید دنبال کردن را لغو کنید</string>
-    <string name="login_with_a_private_key_to_be_able_to_upload">شما از یک کلید عمومی استفاده می‌کنید و کلیدهای عمومی فقط خواندنی هستند. برای آپلود کردن با یک کلید خصوصی وارد شوید</string>
-    <string name="login_with_a_private_key_to_like_posts">با کلید خصوصی وارد شوید تا بتوانید یادداشت را لایک کنید</string>
     <string name="longs">ویدیوها</string>
     <string name="m">دقیقه</string>
     <string name="manage_emoji_packs">بسته‌های ایموجی من</string>
@@ -2607,10 +2591,7 @@
     <string name="no_lightning_address_set">آدرس لایتنینگ تنظیم نشده است</string>
     <string name="no_payment_app_found">هیچ اپلیکیشنی برای پردازش این پرداخت پیدا نشد. لطفاً یک کیف پول سازگار نصب کنید.</string>
     <string name="no_payment_app_found_for_type">هیچ اپلیکیشنی برای پردازش پرداخت‌های %1$s نصب نشده. لطفاً یک کیف پول سازگار نصب کنید.</string>
-    <string name="no_reaction_type_setup_long_press_to_change">هیچ نوع واکنشی انتخاب نشده. نگه دارید تا تغییر دهید</string>
-    <string name="no_reactions_setup">هیچ واکنشی تنظیم نشده است</string>
     <string name="no_wallet_found">هیچ کیف پولی برای پرداخت صورتحساب لایتنینگ یافت نشد. لطفا یک کیف پول لایتنینگی برای استفاده از زپ نصب کنید</string>
-    <string name="no_zap_amount_setup_long_press_to_change">مقداری برای زپ تعیین نشده. نگه دارید تا تغییر دهید</string>
     <string name="notification_settings">اعلان‌ها</string>
     <string name="notification_settings_section_categories">دسته‌بندی‌ها</string>
     <string name="notification_settings_section_delivery">ارسال</string>
@@ -2701,14 +2682,9 @@
     <string name="polls">نظرسنجی‌ها</string>
     <string name="post">ارسال</string>
     <string name="post_noun">پست</string>
-    <plurals name="post_was_hidden_due_to_too_many_hashtags">
-        <item quantity="one">این پست بیش از %1$d هشتگ دارد</item>
-        <item quantity="other">این پست بیش از %1$d هشتگ دارد</item>
-    </plurals>
     <string name="preview_card_image_for">%1$s پیش نمایش تصویر کارت برای</string>
     <string name="privacy_options">گزینه های حریم خصوصی</string>
     <string name="privacy_policy">سیاست حریم خصوصی</string>
-    <string name="private_conversation_notification">&lt;پیام خصوصی رمزگشایی نشد&gt;\\n\nدر یک پیام خصوصی/رمزنگاری شده بین %1$s و %2$s نام شما آمده بود.</string>
     <string name="private_inbox_section">رله های صندوق دریافت پیام خصوصی</string>
     <string name="private_inbox_section_explainer">بین ۱-۳ رله به عنوان رله صندوق ورودی خصوصی وارد کنید. دیگران از این رله ها برای ارسال پیام خصوصی به شما استفاده خواهند کرد. رله های صندوق دریافت پیام خصوصی می بایست هر پیامی از هر کسی را بپذیرند، اما فقط بگذارند شما آن ها را بارگیری کنید. انتخاب های خوب شامل: - inbox.nostr.wine (پولی) - auth.nostr1.com (رایگان) - you.nostr1.com (رله پولی یا شخصی)</string>
     <string name="private_inbox_section_explainer_profile">کاربر DM ها را روی این relay ها دریافت می‌کند</string>
@@ -3012,7 +2988,6 @@
     <!-- Kanban boards (kind 30301) and cards (kind 30302) -->
     <!-- WalletScrutiny build verifications (kind 30301) -->
     <string name="relay_monitor_ms">%1$d ms</string>
-    <string name="post_not_found_short">👀</string>
     <string name="send_payment_method_lightning">Lightning</string>
     <string name="send_payment_method_cashu">Cashu</string>
     <string name="secret_visible_text_placeholder">😎</string>
@@ -3232,4 +3207,24 @@
     <string name="visual_outcome_paid_unrecorded">پرداخت شد، بدون رسید</string>
     <string name="visual_explain">این چیست؟</string>
     <string name="visual_read_only">فقط خواندنی</string>
+    <!-- show-dont-explain: E1 -->
+    <string name="note_gate_reported">گزارش‌شده</string>
+    <string name="note_gate_muted_user">کاربر بی‌صدا</string>
+    <string name="note_gate_muted_thread">رشته بی‌صدا</string>
+    <string name="note_gate_hidden_hashtag">هشتگ پنهان</string>
+    <string name="note_gate_hidden_word">واژه پنهان</string>
+    <string name="note_gate_likely_bot">احتمالاً ربات</string>
+    <string name="note_gate_too_many_hashtags">هشتگ‌های بیش از حد</string>
+    <string name="note_gate_deleting">در حال حذف</string>
+    <string name="note_gate_hidden">پنهان</string>
+    <string name="note_gate_not_found">یافت نشد</string>
+    <string name="note_reported_previews_off">پیش‌نمایش خاموش</string>
+    <string name="read_only_body">با یک کلید عمومی وارد شده‌اید که فقط می‌تواند بخواند. برای پست گذاشتن، واکنش، زپ و دنبال کردن با کلید خصوصی یا یک اپ امضاکننده وارد شوید.</string>
+    <string name="read_only_login_with_key">با کلید خود وارد شوید</string>
+    <string name="key_not_kept_badge">کلید روی این دستگاه نگه داشته نشده</string>
+    <string name="composer_readers_see">خوانندگان می‌بینند</string>
+    <string name="schedule_post_status_on_time">به‌موقع منتشر می‌شود</string>
+    <string name="schedule_post_status_may_wait">ممکن است تا باز کردن اپ صبر کند</string>
+    <string name="git_merge_strategy_apply_short">روی %1$s اعمال شد</string>
+    <string name="zap_amounts_ask_each_time">هر بار بپرس</string>
 </resources>

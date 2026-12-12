@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.note
 
+import com.vitorpamplona.amethyst.commons.ui.components.visual.showReadOnly
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -84,13 +85,11 @@ import com.vitorpamplona.amethyst.commons.polls.PollOption
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteZaps
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.error_dialog_zap_error
-import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_send_zaps
 import com.vitorpamplona.amethyst.commons.resources.no_wallet_found
 import com.vitorpamplona.amethyst.commons.resources.one_vote_per_user_on_atomic_votes
 import com.vitorpamplona.amethyst.commons.resources.poll_author_no_vote
 import com.vitorpamplona.amethyst.commons.resources.poll_is_closed_explainer
 import com.vitorpamplona.amethyst.commons.resources.poll_unable_to_vote
-import com.vitorpamplona.amethyst.commons.resources.read_only_user
 import com.vitorpamplona.amethyst.commons.resources.zaps
 import com.vitorpamplona.amethyst.commons.service.ZapPaymentHandler
 import com.vitorpamplona.amethyst.commons.ui.components.ScopedViewModelStore
@@ -582,10 +581,7 @@ fun ZapVote(
                 onClick = {
                     when {
                         !accountViewModel.isWriteable() -> {
-                            accountViewModel.toastManager.toast(
-                                Res.string.read_only_user,
-                                Res.string.login_with_a_private_key_to_be_able_to_send_zaps,
-                            )
+                            accountViewModel.showReadOnly()
                         }
 
                         pollViewModel.isPollClosed() -> {

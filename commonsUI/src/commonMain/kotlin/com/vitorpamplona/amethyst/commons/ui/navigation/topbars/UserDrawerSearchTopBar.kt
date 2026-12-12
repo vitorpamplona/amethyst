@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.navigation.topbars
 
+import com.vitorpamplona.amethyst.commons.ui.components.visual.AccountAvatarWithBadge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -147,18 +148,21 @@ fun LoggedInUserPictureDrawer(
         val buttonSize = LocalIconButtonSize.current
         val pictureModifier = if (buttonSize.isSpecified) Modifier.size(buttonSize - 6.dp).clip(CircleShape) else HeaderPictureModifier
 
-        RobohashFallbackAsyncImage(
-            robot = accountViewModel.userProfile().pubkeyHex,
-            model = profilePicture,
-            contentDescription = stringRes(id = Res.string.your_profile_image),
-            modifier = pictureModifier,
-            contentScale = ContentScale.Crop,
-            loadProfilePicture = LocalDisplaySettings.current.showProfilePictures,
-            loadRobohash = LocalDisplaySettings.current.loadRobohash,
-            autoPlayGif =
-                accountViewModel.settings.autoPlayVideosFlow
-                    .collectAsStateWithLifecycle()
-                    .value,
-        )
+        // The read-only eye, or the key-not-kept key, stays on the account's picture.
+        AccountAvatarWithBadge(accountViewModel, badgeSize = 14.dp) {
+            RobohashFallbackAsyncImage(
+                robot = accountViewModel.userProfile().pubkeyHex,
+                model = profilePicture,
+                contentDescription = stringRes(id = Res.string.your_profile_image),
+                modifier = pictureModifier,
+                contentScale = ContentScale.Crop,
+                loadProfilePicture = LocalDisplaySettings.current.showProfilePictures,
+                loadRobohash = LocalDisplaySettings.current.loadRobohash,
+                autoPlayGif =
+                    accountViewModel.settings.autoPlayVideosFlow
+                        .collectAsStateWithLifecycle()
+                        .value,
+            )
+        }
     }
 }

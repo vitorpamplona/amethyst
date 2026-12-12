@@ -345,10 +345,6 @@
     <string name="your_profile_image">Your Profile Picture</string>
     <string name="scan_qr">Scan QR</string>
     <string name="show_anyway">Show Anyway</string>
-    <string name="post_was_hidden">This post was hidden because it mentions your hidden users or words</string>
-    <string name="post_was_flagged_as_inappropriate_by">Post was muted or reported by</string>
-    <string name="post_not_found">Event is loading or can't be found in your relay list</string>
-    <string name="post_not_found_short">👀</string>
     <string name="channel_image">Channel Image</string>
     <string name="referenced_event_not_found">Referenced event not found</string>
     <string name="could_not_decrypt_the_message">Could not decrypt the message</string>
@@ -757,7 +753,6 @@
     <string name="report_dialog_additional_reason_placeholder">Optionally provide additional context about your report…</string>
     <string name="report_dialog_additional_reason_label">Additional Context</string>
     <string name="report_dialog_select_reason_label">Reason</string>
-    <string name="report_dialog_select_reason_placeholder">Select a reason…</string>
     <string name="report_dialog_post_report_btn">Post Report</string>
     <string name="report_dialog_title">Block and Report</string>
     <string name="manual_zaps">Manual Zap Splits</string>
@@ -773,7 +768,6 @@
     <string name="schedule_post_pick_label">Schedule for…</string>
     <string name="schedule_post_publishes_in">Publishes in %1$s</string>
     <string name="schedule_post_picker_time_title">Time</string>
-    <string name="schedule_post_warning_title">Always-on notifications disabled</string>
     <string name="schedule_post_preset_in_one_hour">In 1 hour</string>
     <string name="schedule_post_preset_tomorrow_morning">Tomorrow 9 AM</string>
     <string name="schedule_post_preset_next_monday_morning">Next Monday 9 AM</string>
@@ -1713,7 +1707,6 @@
     <string name="battery_optimization_fix_now">Fix now</string>
     <string name="content_warning">Content warning</string>
     <string name="content_warning_with_reason">Warning: %1$s</string>
-    <string name="content_warning_explanation">This post contains sensitive content which some people may find offensive or disturbing</string>
     <string name="report_warning_threshold_title">Report warning threshold</string>
     <string name="report_warning_threshold_explainer">Warns when posts or profiles reach this many reports from people you follow</string>
     <string name="show_sensitive_content_title">Show sensitive content</string>
@@ -1724,7 +1717,6 @@
     <string name="hide_reply_bots_title">Hide reply bots</string>
     <string name="hide_reply_bots_explainer">Hides replies from people you don't follow posted within this many seconds of the post they answer</string>
     <string name="security_off">Off</string>
-    <string name="reply_hidden_as_bot">This reply was hidden as a likely bot</string>
     <string name="zapraiser">Zapraiser</string>
     <string name="zapraiser_explainer">Adds a target amount of sats to raise for this post. Supporting clients may show this as a progress bar to incentivize donations</string>
     <string name="zapraiser_target_amount_in_sats">Target Amount in Sats</string>
@@ -4856,8 +4848,6 @@
     </plurals>
     <string name="hidden_words_lists_copy_link">Copy link</string>
     <string name="hidden_words_lists_share_in_a_note">Share in a note</string>
-    <string name="hidden_words_lists_hidden_by_list">This post was hidden by the list %1$s</string>
-    <string name="hidden_words_lists_matched">Matched: %1$s</string>
     <string name="hidden_words_lists_view_list">View list</string>
     <string name="hide_community_rules_violations_explainer">Drops posts from community feeds when the community publishes a NIP-9B rules document and an event would fail it. No effect when a community has no structured rules.</string>
     <string name="hide_community_rules_violations_title">Hide posts that violate community rules</string>
@@ -5261,16 +5251,6 @@
     <string name="remote_signer_auth_cannot_open">No app here can open this page. Copy the address into a browser.</string>
     <string name="remote_signer_relay_apply">Use relay</string>
     <string name="remote_signer_default_relays">Use the default relays</string>
-    <string name="login_with_a_private_key_to_be_able_to_boost_posts">You are using a public key and public keys are read-only. Login with a Private key to be able to boost posts</string>
-    <string name="login_with_a_private_key_to_be_able_to_follow">You are using a public key and public keys are read-only. Login with a Private key to be able to follow</string>
-    <string name="login_with_a_private_key_to_be_able_to_hide_word">You are using a public key and public keys are read-only. Login with a Private key to be able to hide a word or sentence</string>
-    <string name="login_with_a_private_key_to_be_able_to_reply">You are using a public key and public keys are read-only. Login with a Private key to be able to reply</string>
-    <string name="login_with_a_private_key_to_be_able_to_send_zaps">You are using a public key and public keys are read-only. Login with a Private key to be able to send zaps</string>
-    <string name="login_with_a_private_key_to_be_able_to_show_word">You are using a public key and public keys are read-only. Login with a Private key to be able to show a word or sentence</string>
-    <string name="login_with_a_private_key_to_be_able_to_sign_events">You are using a public key and public keys are read-only. Login with a Private key to be able to sign for events</string>
-    <string name="login_with_a_private_key_to_be_able_to_unfollow">You are using a public key and public keys are read-only. Login with a Private key to be able to unfollow</string>
-    <string name="login_with_a_private_key_to_be_able_to_upload">You are using a public key and public keys are read-only. Login with a Private key to be able to upload</string>
-    <string name="login_with_a_private_key_to_like_posts">You are using a public key and public keys are read-only. Login with a Private key to like posts</string>
     <string name="longs">Videos</string>
     <string name="m">m</string>
     <string name="manage_emoji_packs">My Emoji Packs</string>
@@ -5728,7 +5708,6 @@
     <string name="goal_ends_in">Ends in %1$s</string>
     <string name="calendar_time_in_zone">%1$s (%2$s)</string>
     <string name="calendar_time_zone">Time zone: %1$s</string>
-    <string name="nip51_list_has_private_members">This list has private members only its author can see</string>
     <plurals name="nip82_downloads_count">
         <item quantity="one">%1$d download</item>
         <item quantity="other">%1$d downloads</item>
@@ -5739,12 +5718,9 @@
     <string name="no_lightning_address_set">No Lightning Address set</string>
     <string name="no_payment_app_found">No app found to handle this payment. Please install a compatible wallet.</string>
     <string name="no_payment_app_found_for_type">No app installed to handle %1$s payments. Please install a compatible wallet.</string>
-    <string name="no_reaction_type_setup_long_press_to_change">No reaction types pre-selected for this user. Long press on the heart button to change</string>
-    <string name="no_reactions_setup">No reactions setup</string>
     <string name="no_wallet_found">No Wallets found to pay a lightning invoice. Please install a Lightning wallet to use zaps</string>
     <string name="pay_elsewhere_title">Pay with another wallet</string>
     <string name="pay_elsewhere_description">No app on this computer can pay this. Scan the code with a wallet on your phone, or copy it into any Lightning wallet.</string>
-    <string name="no_zap_amount_setup_long_press_to_change">No Zap Amount Setup. Long Press to change</string>
     <string name="notification_service_accounts_title">Accounts active in the background</string>
     <string name="notification_service_master_description">Master switch for real-time background notifications. Turn off to save battery — like an airplane mode. When off, no account stays connected in the background, and it stays off (across restarts) until you turn it back on.</string>
     <string name="notification_service_master_title">Background notification service</string>
@@ -5945,10 +5921,6 @@
     <string name="post_noun">Post</string>
     <string name="publish">Publish</string>
     <string name="composer_pop_out">Open in a separate window</string>
-    <plurals name="post_was_hidden_due_to_too_many_hashtags">
-        <item quantity="one">This post has more than %1$d hashtag</item>
-        <item quantity="other">This post has more than %1$d hashtags</item>
-    </plurals>
     <string name="pow_category_comments">Comments</string>
     <string name="pow_category_comments_explainer">Replies to articles, files and other content</string>
     <string name="pow_category_gift_wraps">Private message wraps</string>
@@ -6021,7 +5993,6 @@
     <string name="privacy_options_search_keywords" translatable="false">tor, orbot, proxy, privacy, anonymous</string>
     <string name="privacy_policy">Privacy Policy</string>
     <string name="privacy_policy_search_keywords" translatable="false">legal, terms, tos, policy, gdpr</string>
-    <string name="private_conversation_notification">&lt;Unable to decrypt private message&gt;\n\nYou were cited in a private/encrypted conversation between %1$s and %2$s.</string>
     <string name="private_inbox_section">DM Inbox Relays</string>
     <string name="private_inbox_section_explainer">Insert between 1–3 relays to serve as your private inbox. Others will use these relays to send DMs to you. DM Inbox relays should accept any message from anyone, but only allow you to download them. Good options are:\n - inbox.nostr.wine (paid)\n - auth.nostr1.com (free)\n - you.nostr1.com (personal relays - paid)</string>
     <string name="private_inbox_section_explainer_profile">User receives DMs on these relays</string>
@@ -8043,7 +8014,6 @@
     <string name="nip85_designation_title">Trust designation</string>
     <string name="nip85_designation_explainer">The services this person trusts to compute scores and lists for them, and where each one publishes.</string>
     <string name="nip85_designation_none">No trust provider designated</string>
-    <string name="nip85_designation_private_entries">Some entries are private and only the author can read them</string>
     <string name="nip85_designation_private_entry">Private</string>
     <string name="nip85_designation_no_relay">No relay given</string>
     <string name="nip85_service_rank">Rank</string>
@@ -8260,7 +8230,6 @@
     <string name="open_markets_product_not_found">Looking for the product…</string>
     <string name="kind_card_private_pill">Private</string>
     <string name="kind_card_sats">%1$s sats</string>
-    <string name="kind_card_private_relays_hidden">Its relays are encrypted: only the author can see them.</string>
     <string name="kind_card_linked_event">Linked event</string>
     <string name="kind_card_more">+%1$d</string>
     <string name="unknown_kind_title">Kind %1$d</string>
@@ -11691,4 +11660,24 @@
     <string name="visual_outcome_paid_unrecorded">Paid, no receipt</string>
     <string name="visual_explain">What is this?</string>
     <string name="visual_read_only">Read-only</string>
+    <!-- show-dont-explain: E1 -->
+    <string name="note_gate_reported">Reported</string>
+    <string name="note_gate_muted_user">Muted user</string>
+    <string name="note_gate_muted_thread">Muted thread</string>
+    <string name="note_gate_hidden_hashtag">Hidden hashtag</string>
+    <string name="note_gate_hidden_word">Hidden word</string>
+    <string name="note_gate_likely_bot">Likely bot</string>
+    <string name="note_gate_too_many_hashtags">Too many hashtags</string>
+    <string name="note_gate_deleting">Deleting</string>
+    <string name="note_gate_hidden">Hidden</string>
+    <string name="note_gate_not_found">Not found</string>
+    <string name="note_reported_previews_off">Previews off</string>
+    <string name="read_only_body">You logged in with a public key, which can only read. Log in with your private key or a signer app to post, react, zap and follow.</string>
+    <string name="read_only_login_with_key">Log in with your key</string>
+    <string name="key_not_kept_badge">Key not kept on this device</string>
+    <string name="composer_readers_see">Readers see</string>
+    <string name="schedule_post_status_on_time">Publishes on time</string>
+    <string name="schedule_post_status_may_wait">May wait until you open the app</string>
+    <string name="git_merge_strategy_apply_short">Applied on top of %1$s</string>
+    <string name="zap_amounts_ask_each_time">Ask each time</string>
 </resources>

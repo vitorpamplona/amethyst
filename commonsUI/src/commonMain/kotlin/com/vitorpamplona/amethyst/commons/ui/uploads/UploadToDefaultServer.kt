@@ -22,8 +22,8 @@ package com.vitorpamplona.amethyst.commons.ui.uploads
 
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.read_only_body
 import com.vitorpamplona.amethyst.commons.resources.failed_to_upload_media_no_details
-import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_upload
 import com.vitorpamplona.amethyst.commons.resources.metadata_strip_failed_title
 import com.vitorpamplona.amethyst.commons.resources.metadata_strip_failed_upload_cancelled
 import com.vitorpamplona.amethyst.commons.resources.server_did_not_provide_a_url_after_uploading
@@ -81,7 +81,7 @@ suspend fun uploadToDefaultServerWithMetadata(
                 onStrippingFailed = { false },
             )
         } catch (_: SignerExceptions.ReadOnlyException) {
-            onError(loadStringRes(Res.string.failed_to_upload_media_no_details), loadStringRes(Res.string.login_with_a_private_key_to_be_able_to_upload))
+            onError(loadStringRes(Res.string.failed_to_upload_media_no_details), loadStringRes(Res.string.read_only_body))
             return null
         } catch (e: Exception) {
             if (e is CancellationException) throw e

@@ -57,6 +57,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.action_dismiss
 import com.vitorpamplona.amethyst.commons.resources.action_try_again
@@ -174,23 +177,13 @@ fun DmHistoryLoadingCard(
                     Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
                         when (state) {
                             HistoryPhase.CaughtUp -> {
-                                Text(
-                                    "✓",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
+                                Icon(symbol = MaterialSymbols.TaskAlt, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                             }
 
                             HistoryPhase.Incomplete -> {
                                 // Same glyph the per-relay dialog uses for a stalled relay, same error colour —
                                 // signals "stopped early, some relays didn't answer", not "done".
-                                Text(
-                                    "…",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.error,
-                                )
+                                Icon(symbol = MaterialSymbols.CloudOff, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
                             }
 
                             HistoryPhase.Loading -> {
@@ -200,12 +193,7 @@ fun DmHistoryLoadingCard(
                                     // Paused: not caught up, but not actively loading (the auto-fill stopped short
                                     // of exhaustion, or we're between pages). Show a static "more" glyph so the
                                     // icon slot is never blank — resumes on scroll.
-                                    Text(
-                                        "⋯",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
+                                    Icon(symbol = MaterialSymbols.History, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
                                 }
                             }
                         }
@@ -317,12 +305,14 @@ fun DmHistoryRelayDialog(
                 rows.forEach { (relay, p) ->
                     Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = relayStateGlyph(p),
-                                color = relayStateColor(p),
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.width(22.dp),
-                            )
+                            Box(Modifier.width(22.dp)) {
+                                Icon(
+                                    symbol = relayStateGlyph(p),
+                                    contentDescription = null,
+                                    tint = relayStateColor(p),
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
                             Text(
                                 text = relayShortName(relay),
                                 modifier = Modifier.weight(1f),
@@ -359,11 +349,11 @@ private fun StalledRetryHint() {
     )
 }
 
-private fun relayStateGlyph(p: RelayPagingProgress) =
+private fun relayStateGlyph(p: RelayPagingProgress): MaterialSymbol =
     when {
-        p.done -> "✓"
-        p.stalled -> "…"
-        else -> "↓"
+        p.done -> MaterialSymbols.TaskAlt
+        p.stalled -> MaterialSymbols.CloudOff
+        else -> MaterialSymbols.Download
     }
 
 @Composable
@@ -374,7 +364,7 @@ private fun relayStateColor(p: RelayPagingProgress): Color =
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
-private fun relayShortName(relay: NormalizedRelayUrl): String =
+internal fun relayShortName(relay: NormalizedRelayUrl): String =
     relay.url
         .substringAfter("://")
         .trimEnd('/')
@@ -382,7 +372,7 @@ private fun relayShortName(relay: NormalizedRelayUrl): String =
 
 /**
  * Popup shown when an in-stream "Loading" marker is tapped: the relays whose window sits at that point
- * in the stream, each with its protocol tag, state glyph (✓ done · … stalled · ↓ reaching) and how far
+ * in the stream, each with its protocol tag, state glyph (done, stalled, still reaching) and how far
  * back it has paged — so the otherwise-terse `Loading: ↓ N` divider stops being a dead end and its
  * meaning is explorable. A stalled relay also gets the retry-on-reopen hint. Deepest-reaching first.
  */

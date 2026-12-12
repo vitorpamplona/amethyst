@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.navigation.drawer
 
+import com.vitorpamplona.amethyst.commons.ui.components.visual.AccountAvatarWithBadge
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -403,6 +404,8 @@ fun ProfileContentTemplate(
         }
 
         Column(modifier = modifier) {
+            // The read-only eye, or the key-not-kept key, stays on the account's picture.
+            AccountAvatarWithBadge(accountViewModel, badgeSize = 26.dp) {
             RobohashFallbackAsyncImage(
                 robot = profilePubHex,
                 model = profilePicture,
@@ -421,6 +424,7 @@ fun ProfileContentTemplate(
                         .collectAsStateWithLifecycle()
                         .value,
             )
+            }
 
             if (bestDisplayName != null) {
                 if (accountMenu != null) {

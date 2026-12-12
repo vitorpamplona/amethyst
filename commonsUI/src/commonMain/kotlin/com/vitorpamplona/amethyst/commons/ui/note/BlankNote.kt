@@ -21,15 +21,11 @@
 package com.vitorpamplona.amethyst.commons.ui.note
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,43 +33,34 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.LiveHiddenUsers
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.NoteHiddenReason
+import com.vitorpamplona.amethyst.commons.model.hiddenReason
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.HiddenWordSource
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.SubscribedMuteSet
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteSets.hiddenWordSource
+import com.vitorpamplona.amethyst.commons.nip56Reports.ui.reportTypeLabel
+import com.vitorpamplona.amethyst.commons.nip56Reports.ui.reportTypeSymbol
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_hidden_by_list
-import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_matched
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_view_list
-import com.vitorpamplona.amethyst.commons.resources.post_not_found
-import com.vitorpamplona.amethyst.commons.resources.post_not_found_short
-import com.vitorpamplona.amethyst.commons.resources.post_was_flagged_as_inappropriate_by
-import com.vitorpamplona.amethyst.commons.resources.post_was_hidden
-import com.vitorpamplona.amethyst.commons.resources.post_was_hidden_due_to_too_many_hashtags
-import com.vitorpamplona.amethyst.commons.resources.reply_hidden_as_bot
-import com.vitorpamplona.amethyst.commons.resources.show_anyway
+import com.vitorpamplona.amethyst.commons.resources.note_gate_reported
+import com.vitorpamplona.amethyst.commons.resources.note_gate_too_many_hashtags
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
-import com.vitorpamplona.amethyst.commons.ui.note.NoteAuthorPicture
-import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
-import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.muteSets.muteSetTitle
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.ButtonBorder
-import com.vitorpamplona.amethyst.commons.ui.theme.ButtonPadding
-import com.vitorpamplona.amethyst.commons.ui.theme.Size35dp
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonColumn
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.mockAccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Address
+import com.vitorpamplona.quartz.nip04Dm.messages.EncryptedDmEvent
 import com.vitorpamplona.quartz.nip51Lists.muteSet.MuteSetEvent
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentSetOf
@@ -86,40 +73,13 @@ fun BlankNotePreview() {
     ThemeComparisonColumn { BlankNote() }
 }
 
+/** A note whose event has not arrived: a shimmer while it loads, then "Not found" with a cloud that is off. */
 @Composable
 fun BlankNote(
     modifier: Modifier = Modifier,
     shortPreview: Boolean = false,
 ) {
-    Column(modifier = modifier) {
-        Row {
-            Column {
-                Row(
-                    modifier =
-                        Modifier.padding(
-                            start = 20.dp,
-                            end = 20.dp,
-                            bottom = 8.dp,
-                            top = 8.dp,
-                        ),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
-                ) {
-                    Text(
-                        text =
-                            if (shortPreview) {
-                                stringRes(Res.string.post_not_found_short)
-                            } else {
-                                stringRes(Res.string.post_not_found)
-                            },
-                        modifier = Modifier.padding(30.dp),
-                        color = Color.Gray,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            }
-        }
-    }
+    MissingNotePlaceholder(modifier, shortPreview)
 }
 
 @Composable
@@ -128,6 +88,7 @@ fun HiddenNotePreview() {
     ThemeComparisonColumn(
         toPreview = {
             HiddenNote(
+                note = Note("a".repeat(64)),
                 reports = persistentSetOf(),
                 isHiddenAuthor = true,
                 accountViewModel = mockAccountViewModel(),
@@ -143,6 +104,7 @@ fun HiddenNoteExcessiveHashtagsPreview() {
     ThemeComparisonColumn(
         toPreview = {
             HiddenNote(
+                note = Note("a".repeat(64)),
                 reports = persistentSetOf(),
                 isHiddenAuthor = false,
                 hasExcessiveHashtags = true,
@@ -154,9 +116,14 @@ fun HiddenNoteExcessiveHashtagsPreview() {
     )
 }
 
+/**
+ * The placeholder of a note others flagged: a flag, "Reported", the reasons the reporters gave as
+ * glyph chips, and their faces. Too many hashtags shows as a "#" chip with the limit.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HiddenNote(
+    note: Note,
     reports: ImmutableSet<Note>,
     isHiddenAuthor: Boolean,
     accountViewModel: AccountViewModel,
@@ -167,63 +134,29 @@ fun HiddenNote(
     onClick: () -> Unit,
 ) {
     val hasReporters = isHiddenAuthor || reports.isNotEmpty()
-    Column(modifier = modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(
-            modifier = Modifier.padding(horizontal = 20.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
+    val onlyHashtags = hasExcessiveHashtags && !hasReporters
+    val types = remember(note, reports) { reportTypesFor(note, reports) }
+    NoteGateCard(
+        symbol = if (onlyHashtags) MaterialSymbols.Tag else MaterialSymbols.Flag,
+        title = stringRes(if (onlyHashtags) Res.string.note_gate_too_many_hashtags else Res.string.note_gate_reported),
+        tone = if (onlyHashtags) VisualTone.NEUTRAL else VisualTone.WARN,
+        modifier = modifier,
+        onShow = onClick,
+    ) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.padding(30.dp),
-            ) {
-                if (hasExcessiveHashtags) {
-                    Text(
-                        text = pluralStringRes(Res.plurals.post_was_hidden_due_to_too_many_hashtags, hashtagLimit, hashtagLimit),
-                        color = Color.Gray,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-
-                if (hasReporters || !hasExcessiveHashtags) {
-                    Text(
-                        text = stringRes(Res.string.post_was_flagged_as_inappropriate_by),
-                        color = Color.Gray,
-                        modifier =
-                            if (hasExcessiveHashtags) {
-                                Modifier.padding(top = 10.dp)
-                            } else {
-                                Modifier
-                            },
-                    )
-                    FlowRow(modifier = Modifier.padding(top = 10.dp)) {
-                        if (isHiddenAuthor) {
-                            UserPicture(
-                                user = accountViewModel.userProfile(),
-                                size = Size35dp,
-                                nav = nav,
-                                accountViewModel = accountViewModel,
-                            )
-                        }
-                        reports.forEach {
-                            NoteAuthorPicture(
-                                baseNote = it,
-                                size = Size35dp,
-                                accountViewModel = accountViewModel,
-                                nav = nav,
-                            )
-                        }
-                    }
-                }
-
-                FilledTonalButton(
-                    modifier = Modifier.padding(top = 10.dp),
-                    onClick = onClick,
-                    shape = ButtonBorder,
-                    contentPadding = ButtonPadding,
-                ) {
-                    Text(text = stringRes(Res.string.show_anyway))
-                }
+            if (hasExcessiveHashtags) GateEvidenceChip(MaterialSymbols.Tag, "> $hashtagLimit")
+            types.forEach { GateEvidenceChip(reportTypeSymbol(it), reportTypeLabel(it)) }
+            if (hasReporters) {
+                GateFaces(
+                    notes = reports.toList(),
+                    me = if (isHiddenAuthor) accountViewModel.userProfile() else null,
+                    accountViewModel = accountViewModel,
+                    nav = nav,
+                )
             }
         }
     }
@@ -293,9 +226,9 @@ private fun previewHiddenWordSource(
 )
 
 /**
- * The placeholder of a quoted, boosted or replying [note] the account hides. When one subscribed
- * list's word alone hides it, it names the list and the word and offers the list's screen; for
- * every other reason it reads as it always has.
+ * The placeholder of a quoted, boosted or replying [note] the account hides: the reason's glyph and
+ * name. When one subscribed list's word alone hides it, it names the list and the word and offers
+ * the list's screen.
  */
 @Composable
 fun HiddenNoteByMe(
@@ -307,16 +240,30 @@ fun HiddenNoteByMe(
 ) {
     val choices by accountViewModel.account.hiddenUsers.flow
         .collectAsStateWithLifecycle()
-    // Hidden only for coming too fast: say so, not "mentions your hidden users or words".
-    val tooFastReply = remember(note, choices) { !note.isHiddenFor(choices) && accountViewModel.account.isTooFastReply(note) }
+    val reason =
+        remember(note, choices) {
+            note.hiddenReason(choices)
+                ?: if (accountViewModel.account.isTooFastReply(note)) {
+                    NoteHiddenReason.TOO_FAST
+                } else if (note.event is EncryptedDmEvent) {
+                    NoteHiddenReason.HIDDEN_WORD
+                } else {
+                    null
+                }
+        }
     HiddenNoteByMe(
         modifier = modifier,
+        reason = reason,
         hiddenBy = rememberHiddenWordSource(note, accountViewModel),
+        hiddenHashtag = if (reason == NoteHiddenReason.HIDDEN_HASHTAG) remember(note, choices) { note.firstHiddenHashtag(choices) } else null,
         onViewList = { nav.nav(Route.MuteSetView(it.curator, it.address.dTag)) },
-        tooFastReply = tooFastReply,
         onClick = onShowAnyway,
     )
 }
+
+/** The first of [note]'s hashtags the account mutes, as written in the note. */
+private fun Note.firstHiddenHashtag(choices: LiveHiddenUsers): String? =
+    event?.tags?.firstOrNull { it.size > 1 && it[0] == "t" && it[1].lowercase() in choices.hiddenHashtags }?.get(1)
 
 /**
  * The subscribed list and word that alone hide [note], or null. Collects the account's hidden
@@ -356,86 +303,46 @@ internal fun rememberHiddenWordSource(
 }
 
 /**
- * The placeholder of a note the account hides. With [hiddenBy], it names the list and the matched
- * word, both as plain text with capped lines (a word is often a long spam link, and must not become
- * tappable), and adds View list beside Show Anyway.
+ * The placeholder of a note the account hides: the [reason]'s glyph and name. With [hiddenBy], it
+ * names the list and the matched word instead, both plain text cut to a line (a word is often a long
+ * spam link, and must not become tappable), and adds View list beside Show Anyway.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HiddenNoteByMe(
     modifier: Modifier = Modifier,
+    reason: NoteHiddenReason? = null,
     hiddenBy: HiddenWordSource? = null,
+    hiddenHashtag: String? = null,
     onViewList: (SubscribedMuteSet) -> Unit = {},
-    tooFastReply: Boolean = false,
     onClick: () -> Unit,
 ) {
-    Column(modifier = modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(
-            modifier = Modifier.padding(horizontal = 20.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
+    if (hiddenBy == null) {
+        NoteGateCard(
+            symbol = reason.gateSymbol(),
+            title = reason.gateTitle(),
+            modifier = modifier,
+            onShow = onClick,
+            evidence = hiddenHashtag?.let { { GateEvidenceChip(MaterialSymbols.Tag, it) } },
+        )
+    } else {
+        NoteGateCard(
+            symbol = MaterialSymbols.FilterAlt,
+            title = muteSetTitle(hiddenBy.set.title),
+            modifier = modifier,
+            onShow = onClick,
         ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.padding(30.dp),
+            // Wraps rather than clips on a reply several levels deep.
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
-                if (hiddenBy == null) {
-                    Text(
-                        text = stringRes(if (tooFastReply) Res.string.reply_hidden_as_bot else Res.string.post_was_hidden),
-                        color = Color.Gray,
-                        textAlign = TextAlign.Center,
-                    )
-
-                    ShowAnywayButton(onClick, Modifier.padding(top = 10.dp))
-                } else {
-                    Text(
-                        text = stringRes(Res.string.hidden_words_lists_hidden_by_list, muteSetTitle(hiddenBy.set.title)),
-                        color = Color.Gray,
-                        textAlign = TextAlign.Center,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = stringRes(Res.string.hidden_words_lists_matched, hiddenBy.word),
-                        color = Color.Gray,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
-
-                    // Wraps rather than clips on a reply several levels deep.
-                    FlowRow(
-                        modifier = Modifier.padding(top = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        ShowAnywayButton(onClick)
-                        FilledTonalButton(
-                            onClick = { onViewList(hiddenBy.set) },
-                            shape = ButtonBorder,
-                            contentPadding = ButtonPadding,
-                        ) {
-                            Text(text = stringRes(Res.string.hidden_words_lists_view_list))
-                        }
-                    }
+                GateEvidenceChip(MaterialSymbols.Block, hiddenBy.word, maxLines = 2)
+                TextButton(onClick = { onViewList(hiddenBy.set) }) {
+                    Text(text = stringRes(Res.string.hidden_words_lists_view_list), maxLines = 1)
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun ShowAnywayButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    FilledTonalButton(
-        modifier = modifier,
-        onClick = onClick,
-        shape = ButtonBorder,
-        contentPadding = ButtonPadding,
-    ) {
-        Text(text = stringRes(Res.string.show_anyway))
     }
 }

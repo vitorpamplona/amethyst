@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.ui.uploads
 
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.read_only_body
 import com.vitorpamplona.amethyst.commons.resources.avif_metadata_strip_failed
 import com.vitorpamplona.amethyst.commons.resources.blossom_payment_required
 import com.vitorpamplona.amethyst.commons.resources.could_not_check_downloaded_file
@@ -28,7 +29,6 @@ import com.vitorpamplona.amethyst.commons.resources.could_not_download_from_the_
 import com.vitorpamplona.amethyst.commons.resources.could_not_open_the_compressed_file
 import com.vitorpamplona.amethyst.commons.resources.failed_to_upload_media
 import com.vitorpamplona.amethyst.commons.resources.file_too_large_to_encrypt
-import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_upload
 import com.vitorpamplona.amethyst.commons.resources.media_crop_upload_failed
 import com.vitorpamplona.amethyst.commons.resources.media_trim_upload_failed
 import com.vitorpamplona.amethyst.commons.resources.server_did_not_provide_a_url_after_uploading
@@ -44,7 +44,7 @@ val UploadingState.Error.errorResource: StringResource
         when (error) {
             UploadError.COULD_NOT_CHECK_DOWNLOADED_FILE -> Res.string.could_not_check_downloaded_file
             UploadError.COULD_NOT_OPEN_COMPRESSED_FILE -> Res.string.could_not_open_the_compressed_file
-            UploadError.LOGIN_WITH_PRIVATE_KEY -> Res.string.login_with_a_private_key_to_be_able_to_upload
+            UploadError.LOGIN_WITH_PRIVATE_KEY -> Res.string.read_only_body
             UploadError.FAILED_TO_UPLOAD_MEDIA -> Res.string.failed_to_upload_media
             UploadError.BLOSSOM_PAYMENT_REQUIRED -> Res.string.blossom_payment_required
             UploadError.SERVER_DID_NOT_PROVIDE_URL -> Res.string.server_did_not_provide_a_url_after_uploading

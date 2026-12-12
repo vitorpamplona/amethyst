@@ -52,6 +52,7 @@ import com.vitorpamplona.amethyst.commons.notices.UserNoticeResolver
 import com.vitorpamplona.amethyst.commons.notices.V4VNotice
 import com.vitorpamplona.amethyst.commons.notices.ZapNotice
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.read_only_body
 import com.vitorpamplona.amethyst.commons.resources.action_failed_description
 import com.vitorpamplona.amethyst.commons.resources.action_failed_title
 import com.vitorpamplona.amethyst.commons.resources.bolt12_offers
@@ -128,8 +129,6 @@ import com.vitorpamplona.amethyst.commons.resources.incorrect_invoice_amount_sat
 import com.vitorpamplona.amethyst.commons.resources.it_s_not_possible_to_quote_to_a_draft_note
 import com.vitorpamplona.amethyst.commons.resources.lightning_amount_above_receiver_maximum
 import com.vitorpamplona.amethyst.commons.resources.lightning_amount_below_receiver_minimum
-import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_boost_posts
-import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_sign_events
 import com.vitorpamplona.amethyst.commons.resources.marmot_emoji_upload_failed
 import com.vitorpamplona.amethyst.commons.resources.marmot_group_default_name
 import com.vitorpamplona.amethyst.commons.resources.marmot_media_epoch_moved
@@ -286,7 +285,7 @@ fun NwcFailure.txt(): NoticeTxt =
 fun UserNotice.text(): NoticeText =
     when (this) {
         SignerNotice.ReadOnly -> {
-            text(Res.string.read_only_user, Res.string.login_with_a_private_key_to_be_able_to_sign_events)
+            text(Res.string.read_only_user, Res.string.read_only_body)
         }
 
         SignerNotice.UnauthorizedDecryption -> {
@@ -332,7 +331,7 @@ fun UserNotice.text(): NoticeText =
         }
 
         NoteActionNotice.ReadOnlyCannotBoost -> {
-            text(Res.string.read_only_user, Res.string.login_with_a_private_key_to_be_able_to_boost_posts)
+            text(Res.string.read_only_user, Res.string.read_only_body)
         }
 
         NoteActionNotice.CitesPrivateNote -> {

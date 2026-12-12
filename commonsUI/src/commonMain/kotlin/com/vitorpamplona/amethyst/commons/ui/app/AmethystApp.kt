@@ -36,7 +36,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
@@ -44,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.account.AccountSessionManager
 import com.vitorpamplona.amethyst.commons.account.AccountState
+import com.vitorpamplona.amethyst.commons.account.ui.AddAccountDialog
 import com.vitorpamplona.amethyst.commons.account.ui.LoginOrSignupScreen
 import com.vitorpamplona.amethyst.commons.account.ui.RemoteSignerAuthPrompt
 import com.vitorpamplona.amethyst.commons.appupdate.ui.AppUpdateHost
@@ -453,7 +456,12 @@ private fun AppNavigation(
 
         root.NavigationEffects(accountViewModel, nav, sessionManager)
 
-        DisplayErrorMessages(accountViewModel.toastManager, accountViewModel, nav)
+        // The read-only sheet's "Log in with your key" opens the same form as Add New Account.
+        var loginWithKey by remember { mutableStateOf(false) }
+        DisplayErrorMessages(accountViewModel.toastManager, accountViewModel, nav) { loginWithKey = true }
+        if (loginWithKey) {
+            AddAccountDialog(null, sessionManager) { loginWithKey = false }
+        }
         DisplayNotifyMessages(accountViewModel, nav)
         // Marmot device groups: a sibling's link request, an unknown sign-in, this device unlinked.
         MarmotDevicesPromptHost(accountViewModel, nav)

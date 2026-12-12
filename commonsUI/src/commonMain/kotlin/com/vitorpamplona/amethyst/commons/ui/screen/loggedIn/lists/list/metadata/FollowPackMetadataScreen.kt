@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.lists.list.metadata
 
+import com.vitorpamplona.amethyst.commons.ui.components.visual.showReadOnly
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -49,9 +50,7 @@ import com.vitorpamplona.amethyst.commons.resources.follow_pack_creation_name_la
 import com.vitorpamplona.amethyst.commons.resources.follow_pack_edit_list_metadata
 import com.vitorpamplona.amethyst.commons.resources.follow_pack_explainer
 import com.vitorpamplona.amethyst.commons.resources.follow_pack_title
-import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_sign_events
 import com.vitorpamplona.amethyst.commons.resources.picture_url
-import com.vitorpamplona.amethyst.commons.resources.read_only_user
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.SelectSingleFromGallery
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
@@ -179,10 +178,7 @@ fun FollowPackMetadataTopBar(
                     postViewModel.createOrUpdate()
                     nav.popBack()
                 } catch (e: SignerExceptions.ReadOnlyException) {
-                    accountViewModel.toastManager.toast(
-                        Res.string.read_only_user,
-                        Res.string.login_with_a_private_key_to_be_able_to_sign_events,
-                    )
+                    accountViewModel.showReadOnly()
                 }
             },
         )
@@ -199,10 +195,7 @@ fun FollowPackMetadataTopBar(
                     postViewModel.createOrUpdate()
                     nav.popBack()
                 } catch (e: SignerExceptions.ReadOnlyException) {
-                    accountViewModel.toastManager.toast(
-                        Res.string.read_only_user,
-                        Res.string.login_with_a_private_key_to_be_able_to_sign_events,
-                    )
+                    accountViewModel.showReadOnly()
                 }
             },
         )

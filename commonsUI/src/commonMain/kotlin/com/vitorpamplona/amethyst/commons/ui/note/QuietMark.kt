@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -46,6 +47,22 @@ import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
  */
 @Composable
 fun QuietMark(
+    text: String? = null,
+    symbol: MaterialSymbol? = null,
+    contentDescription: String? = null,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
+    // On a desktop window the mark names itself on hover; phones read it on tap ([onClick]).
+    if (contentDescription != null) {
+        HoverTooltip(text = contentDescription) { QuietMarkBody(text = text, symbol = symbol, contentDescription = contentDescription, modifier = modifier, onClick = onClick) }
+    } else {
+        QuietMarkBody(text = text, symbol = symbol, contentDescription = contentDescription, modifier = modifier, onClick = onClick)
+    }
+}
+
+@Composable
+private fun QuietMarkBody(
     text: String? = null,
     symbol: MaterialSymbol? = null,
     contentDescription: String? = null,

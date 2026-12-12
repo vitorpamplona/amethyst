@@ -131,6 +131,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.CheckAndDisplayEditStatus
 import com.vitorpamplona.amethyst.commons.ui.note.CheckHiddenFeedWatchBlockAndReport
 import com.vitorpamplona.amethyst.commons.ui.note.DisplayDraft
+import com.vitorpamplona.amethyst.commons.ui.note.ReportedHeaderMark
 import com.vitorpamplona.amethyst.commons.ui.note.DisplayOtsIfInOriginal
 import com.vitorpamplona.amethyst.commons.ui.note.ExpandMoreIcon
 import com.vitorpamplona.amethyst.commons.ui.note.Expiration
@@ -986,6 +987,8 @@ private fun FullBleedNoteCompose(
                     if (isDraft) {
                         DisplayDraft()
                     }
+
+                    ReportedHeaderMark(baseNote, accountViewModel, nav)
 
                     DisplayOtsIfInOriginal(baseNote, editState, accountViewModel)
                 }

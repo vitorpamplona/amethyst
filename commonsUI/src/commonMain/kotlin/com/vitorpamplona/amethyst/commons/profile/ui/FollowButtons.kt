@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.profile.ui
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -36,6 +37,7 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.follow
 import com.vitorpamplona.amethyst.commons.resources.follow_set_profile_actions_menu_description
 import com.vitorpamplona.amethyst.commons.resources.unfollow
+import com.vitorpamplona.amethyst.commons.resources.visual_read_only
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.ButtonBorder
 import com.vitorpamplona.amethyst.commons.ui.theme.ButtonPadding
@@ -43,19 +45,19 @@ import com.vitorpamplona.amethyst.commons.ui.theme.LeftHalfCircleButtonBorder
 import com.vitorpamplona.amethyst.commons.ui.theme.ZeroPadding
 import org.jetbrains.compose.resources.StringResource
 
+/**
+ * Follow. [locked] (a read-only login) draws it faded behind a key that is off, so it reads as off
+ * before the tap; the tap still reaches [onClick], which opens the read-only sheet.
+ */
 @Composable
 fun FollowButton(
     text: StringResource = Res.string.follow,
     // Needed for when browsing a user's profile, for list functionality.
     isInProfileActions: Boolean = false,
+    locked: Boolean = false,
     onClick: () -> Unit,
 ) {
-    FilledTonalButton(
-        modifier = Modifier.padding(horizontal = 3.dp),
-        onClick = onClick,
-        shape = if (isInProfileActions) LeftHalfCircleButtonBorder else ButtonBorder,
-        contentPadding = ButtonPadding,
-    ) {
+    LockableTonalButton(locked, isInProfileActions, onClick) {
         Text(text = stringRes(text), textAlign = TextAlign.Center)
     }
 }
@@ -63,15 +65,45 @@ fun FollowButton(
 @Composable
 fun UnfollowButton(
     isInProfileActions: Boolean = false,
+    locked: Boolean = false,
     onClick: () -> Unit,
 ) {
+    LockableTonalButton(locked, isInProfileActions, onClick) {
+        Text(text = stringRes(Res.string.unfollow))
+    }
+}
+
+@Composable
+private fun LockableTonalButton(
+    locked: Boolean,
+    isInProfileActions: Boolean,
+    onClick: () -> Unit,
+    label: @Composable () -> Unit,
+) {
+    val colors = ButtonDefaults.filledTonalButtonColors()
     FilledTonalButton(
         modifier = Modifier.padding(horizontal = 3.dp),
         onClick = onClick,
         shape = if (isInProfileActions) LeftHalfCircleButtonBorder else ButtonBorder,
         contentPadding = ButtonPadding,
+        colors =
+            if (locked) {
+                colors.copy(
+                    containerColor = colors.disabledContainerColor,
+                    contentColor = colors.disabledContentColor,
+                )
+            } else {
+                colors
+            },
     ) {
-        Text(text = stringRes(Res.string.unfollow))
+        if (locked) {
+            Icon(
+                symbol = MaterialSymbols.KeyOff,
+                contentDescription = stringRes(Res.string.visual_read_only),
+                modifier = Modifier.size(16.dp).padding(end = 2.dp),
+            )
+        }
+        label()
     }
 }
 

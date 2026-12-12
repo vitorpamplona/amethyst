@@ -21,6 +21,8 @@
 package com.vitorpamplona.amethyst.commons.ui.note
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -29,6 +31,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,11 +45,18 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.git_proposed
+import com.vitorpamplona.amethyst.commons.resources.git_proposed_explanation
 import com.vitorpamplona.amethyst.commons.resources.git_status_closed
 import com.vitorpamplona.amethyst.commons.resources.git_status_draft
 import com.vitorpamplona.amethyst.commons.resources.git_status_merged
 import com.vitorpamplona.amethyst.commons.resources.git_status_open
 import com.vitorpamplona.amethyst.commons.resources.git_status_resolved
+import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
+import com.vitorpamplona.amethyst.commons.ui.components.InformationDialog
+import com.vitorpamplona.amethyst.commons.ui.components.toasts.ToastSeverity
+import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.theme.subtleBorder
 import org.jetbrains.compose.resources.stringResource
 
 private val PillShape = RoundedCornerShape(8.dp)
@@ -164,3 +177,43 @@ internal data class StatusStyle(
     val container: Color,
     val content: Color,
 )
+
+/**
+ * The ghost pill a status, label or review carries when its author can't change the item (anyone may
+ * publish one; only the author or a maintainer's counts). An outline instead of a fill, so it reads
+ * as "not applied" at a glance; the why is one hover or tap away instead of a sentence under it.
+ */
+@Composable
+fun GitProposedMark(modifier: Modifier = Modifier) {
+    var open by remember { mutableStateOf(false) }
+    val label = stringRes(Res.string.git_proposed)
+    val explanation = stringRes(Res.string.git_proposed_explanation)
+    HoverTooltip(text = explanation) {
+        Row(
+            modifier =
+                modifier
+                    .clip(PillShape)
+                    .border(1.dp, MaterialTheme.colorScheme.subtleBorder, PillShape)
+                    .clickable { open = true }
+                    .padding(horizontal = 6.dp, vertical = 1.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Icon(
+                symbol = MaterialSymbols.Pending,
+                contentDescription = null,
+                modifier = Modifier.size(12.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
+    }
+    if (open) {
+        InformationDialog(title = label, textContent = explanation, severity = ToastSeverity.INFO, onDismiss = { open = false })
+    }
+}

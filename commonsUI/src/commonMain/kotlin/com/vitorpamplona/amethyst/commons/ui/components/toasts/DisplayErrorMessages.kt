@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.ui.components.toasts
 
 import androidx.compose.runtime.Composable
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ReadOnlySheet
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.notices.ui.NoticeDialog
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -43,6 +44,7 @@ fun DisplayErrorMessages(
     toastManager: ToastManager,
     accountViewModel: AccountViewModel,
     nav: INav,
+    onLoginWithKey: (() -> Unit)? = null,
 ) {
     val openDialogMsg = toastManager.toasts.collectAsStateWithLifecycle(null)
 
@@ -106,6 +108,10 @@ fun DisplayErrorMessages(
 
             is MultiErrorToastMsg -> {
                 MultiUserErrorMessageDialog(obj, accountViewModel, nav)
+            }
+
+            is ReadOnlyToastMsg -> {
+                ReadOnlySheet(onLogin = onLoginWithKey) { toastManager.clearToasts() }
             }
 
             is NoticeToastMsg -> {

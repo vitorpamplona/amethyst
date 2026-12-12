@@ -20,6 +20,9 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.note
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +32,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.persistentSetOf
 
 @Composable
 fun CheckHiddenFeedWatchBlockAndReport(
@@ -69,14 +74,18 @@ fun WatchBlockAndReport(
 
     when {
         showAnyway.value -> {
-            normalNote(true)
+            ProvideReportedMark(note, isHidden.relevantReports) { normalNote(true) }
         }
 
         !isHidden.isPostHidden -> {
             if (isHidden.isAcceptable) {
-                normalNote(isHidden.canPreview)
+                // Reported, but not enough to hide it: shown with a flag in its header, previews off.
+                ProvideReportedMark(note, if (isHidden.canPreview) persistentSetOf() else isHidden.relevantReports) {
+                    normalNote(isHidden.canPreview)
+                }
             } else {
                 HiddenNote(
+                    note = note,
                     reports = isHidden.relevantReports,
                     isHiddenAuthor = isHidden.isHiddenAuthor,
                     hasExcessiveHashtags = isHidden.hasExcessiveHashtags,
@@ -95,5 +104,29 @@ fun WatchBlockAndReport(
                 showAnyway.value = true
             }
         }
+    }
+}
+
+/** The reports behind the flag in a shown note's header: for [noteId] only, so a quote inside it draws none. */
+@Immutable
+class ReportedMarkState(
+    val noteId: String,
+    val reports: ImmutableSet<Note>,
+)
+
+/** Set by [WatchBlockAndReport] around a reported note it still shows; read by the note's header. */
+val LocalReportedMark = compositionLocalOf<ReportedMarkState?> { null }
+
+@Composable
+private fun ProvideReportedMark(
+    note: Note,
+    reports: ImmutableSet<Note>,
+    content: @Composable () -> Unit,
+) {
+    if (reports.isEmpty()) {
+        content()
+    } else {
+        val state = remember(note, reports) { ReportedMarkState(note.idHex, reports) }
+        CompositionLocalProvider(LocalReportedMark provides state, content = content)
     }
 }

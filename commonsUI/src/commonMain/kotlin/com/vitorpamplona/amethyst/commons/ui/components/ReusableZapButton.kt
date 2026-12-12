@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.components
 
+import com.vitorpamplona.amethyst.commons.ui.components.visual.showReadOnly
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -41,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.relayClient.user.UserFinderFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -48,9 +50,7 @@ import com.vitorpamplona.amethyst.commons.resources.donate_now
 import com.vitorpamplona.amethyst.commons.resources.draft_note
 import com.vitorpamplona.amethyst.commons.resources.error_dialog_zap_error
 import com.vitorpamplona.amethyst.commons.resources.it_s_not_possible_to_zap_to_a_draft_note
-import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_send_zaps
 import com.vitorpamplona.amethyst.commons.resources.no_wallet_found
-import com.vitorpamplona.amethyst.commons.resources.no_zap_amount_setup_long_press_to_change
 import com.vitorpamplona.amethyst.commons.resources.thank_you
 import com.vitorpamplona.amethyst.commons.service.ZapPaymentHandler
 import com.vitorpamplona.amethyst.commons.ui.components.CrossfadeIfEnabled
@@ -127,6 +127,7 @@ fun ReusableZapButton(
                 onPayViaIntent = {
                     payViaIntentOrManualSplit(it, walletLauncher, noWalletFoundStr, accountViewModel, nav, onPaymentError = { zappingProgress = 0f })
                 },
+                onSetup = { nav.nav(Route.UpdateZapAmount()) },
             )
         },
         modifier = Modifier.fillMaxWidth(),
@@ -266,6 +267,7 @@ private fun handleZapClick(
     onMultipleChoices: (List<Long>) -> Unit,
     onError: (String, String, User?) -> Unit,
     onPayViaIntent: (ImmutableList<ZapPaymentHandler.Payable>) -> Unit,
+    onSetup: () -> Unit,
 ) {
     if (baseNote.isDraft()) {
         accountViewModel.toastManager.toast(
@@ -278,18 +280,13 @@ private fun handleZapClick(
     val choices = zapAmountChoices ?: accountViewModel.zapAmountChoices()
 
     when {
+        // No amounts yet: open the amount editor the long press opens, instead of a toast about it.
         choices.isEmpty() -> {
-            accountViewModel.toastManager.toast(
-                Res.string.error_dialog_zap_error,
-                Res.string.no_zap_amount_setup_long_press_to_change,
-            )
+            onSetup()
         }
 
         !accountViewModel.isWriteable() -> {
-            accountViewModel.toastManager.toast(
-                Res.string.error_dialog_zap_error,
-                Res.string.login_with_a_private_key_to_be_able_to_send_zaps,
-            )
+            accountViewModel.showReadOnly()
         }
 
         choices.size == 1 -> {

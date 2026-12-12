@@ -24,13 +24,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.SelectableDates
@@ -48,9 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.composer.IExpiration
@@ -66,9 +64,10 @@ import com.vitorpamplona.amethyst.commons.search.calendar.LocalClock
 import com.vitorpamplona.amethyst.commons.search.calendar.SearchDate
 import com.vitorpamplona.amethyst.commons.ui.note.rememberIs24HourClock
 import com.vitorpamplona.amethyst.commons.ui.note.timeAheadNoDot
+import com.vitorpamplona.amethyst.commons.ui.note.HeaderPill
+import com.vitorpamplona.amethyst.commons.ui.note.creators.ComposerPanelHeader
+import com.vitorpamplona.amethyst.commons.ui.note.creators.ReadersSee
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
-import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.currentTimeMillis
 
@@ -101,35 +100,20 @@ fun ExpirationDatePicker(model: IExpiration) {
         )
 
     Column(Modifier.fillMaxWidth()) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 5.dp),
-        ) {
-            Icon(
-                symbol = MaterialSymbols.Timer,
-                contentDescription = stringRes(Res.string.expiration_date_label),
-                modifier = Modifier.size(20.dp),
-                tint = Color(0xFFFF6600),
-            )
-
-            Text(
-                text = stringRes(Res.string.expiration_date_label),
-                fontSize = 20.sp,
-                fontWeight = FontWeight.W500,
-                modifier = Modifier.padding(start = 10.dp),
-            )
-        }
-
-        HorizontalDivider(thickness = DividerThickness)
-
-        Text(
-            text = stringRes(Res.string.expiration_date_explainer),
-            color = MaterialTheme.colorScheme.placeholderText,
-            modifier = Modifier.padding(vertical = 10.dp),
+        ComposerPanelHeader(
+            title = stringRes(Res.string.expiration_date_label),
+            explanation = stringRes(Res.string.expiration_date_explainer),
+            icon = {
+                Icon(
+                    symbol = MaterialSymbols.Timer,
+                    contentDescription = stringRes(Res.string.expiration_date_label),
+                    modifier = Modifier.size(20.dp),
+                    tint = Color(0xFFFF6600),
+                )
+            },
         )
+
+        Spacer(Modifier.height(10.dp))
 
         OutlinedCard(
             onClick = { showDatePicker = true },
@@ -150,6 +134,16 @@ fun ExpirationDatePicker(model: IExpiration) {
                         style = MaterialTheme.typography.bodyLarge,
                     )
                 }
+            }
+        }
+
+        if (model.expirationDate >= TimeUtils.oneMinuteFromNow()) {
+            ReadersSee {
+                HeaderPill(
+                    symbol = MaterialSymbols.Timer,
+                    text = timeAheadNoDot(model.expirationDate),
+                    contentDescription = stringRes(Res.string.expiration_date_label),
+                )
             }
         }
     }

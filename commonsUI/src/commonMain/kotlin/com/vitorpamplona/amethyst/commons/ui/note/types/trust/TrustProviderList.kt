@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.note.types.trust
 
+import com.vitorpamplona.amethyst.commons.ui.components.visual.PrivateCountChip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -47,7 +48,6 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.nip85_designation_explainer
 import com.vitorpamplona.amethyst.commons.resources.nip85_designation_no_relay
 import com.vitorpamplona.amethyst.commons.resources.nip85_designation_none
-import com.vitorpamplona.amethyst.commons.resources.nip85_designation_private_entries
 import com.vitorpamplona.amethyst.commons.resources.nip85_designation_private_entry
 import com.vitorpamplona.amethyst.commons.resources.nip85_designation_title
 import com.vitorpamplona.amethyst.commons.resources.nip85_service_address_lists
@@ -126,7 +126,7 @@ fun RenderTrustProviderList(
         TrustCardHeader(
             symbol = MaterialSymbols.Security,
             title = stringRes(Res.string.nip85_designation_title),
-            subtitle = stringRes(Res.string.nip85_designation_explainer),
+            explanation = stringRes(Res.string.nip85_designation_explainer),
         )
 
         if (providers.isEmpty() && !hidesPrivateRows) {
@@ -144,11 +144,7 @@ fun RenderTrustProviderList(
         }
 
         if (hidesPrivateRows) {
-            Text(
-                text = stringRes(Res.string.nip85_designation_private_entries),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            PrivateCountChip(count = null)
         }
     }
 }

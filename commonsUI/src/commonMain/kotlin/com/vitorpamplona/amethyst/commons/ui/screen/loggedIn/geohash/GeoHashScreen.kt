@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.geohash
 
+import com.vitorpamplona.amethyst.commons.ui.components.visual.showReadOnly
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,9 +34,6 @@ import com.vitorpamplona.amethyst.commons.profile.ui.UnfollowButton
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserIsFollowingGeohash
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.geohash_chat_open
-import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_follow
-import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_unfollow
-import com.vitorpamplona.amethyst.commons.resources.read_only_user
 import com.vitorpamplona.amethyst.commons.search.SearchSeed
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
@@ -156,23 +154,17 @@ fun GeoHashActionOptions(
     val isFollowingTag by observeUserIsFollowingGeohash(tag, accountViewModel)
 
     if (isFollowingTag) {
-        UnfollowButton {
+        UnfollowButton(locked = !accountViewModel.isWriteable()) {
             if (!accountViewModel.isWriteable()) {
-                accountViewModel.toastManager.toast(
-                    Res.string.read_only_user,
-                    Res.string.login_with_a_private_key_to_be_able_to_unfollow,
-                )
+                accountViewModel.showReadOnly()
             } else {
                 accountViewModel.unfollowGeohash(tag)
             }
         }
     } else {
-        FollowButton {
+        FollowButton(locked = !accountViewModel.isWriteable()) {
             if (!accountViewModel.isWriteable()) {
-                accountViewModel.toastManager.toast(
-                    Res.string.read_only_user,
-                    Res.string.login_with_a_private_key_to_be_able_to_follow,
-                )
+                accountViewModel.showReadOnly()
             } else {
                 accountViewModel.followGeohash(tag)
             }
