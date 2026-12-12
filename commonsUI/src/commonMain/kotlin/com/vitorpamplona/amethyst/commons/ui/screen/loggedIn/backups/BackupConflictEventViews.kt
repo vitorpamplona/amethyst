@@ -73,8 +73,6 @@ import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChann
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.channel.observeChannel
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserInfo
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelayRoleTile
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelayRole
 import com.vitorpamplona.amethyst.commons.resources.backup_entry_hashtag
 import com.vitorpamplona.amethyst.commons.resources.backup_entry_mint
 import com.vitorpamplona.amethyst.commons.resources.backup_entry_nutzap_key
@@ -145,6 +143,8 @@ import com.vitorpamplona.amethyst.commons.ui.note.elements.BannerImage
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.LocalDisplaySettings
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.relayGroup.LoadRelayGroupChannel
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelayRole
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelayRoleTile
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.util.toShortDisplay

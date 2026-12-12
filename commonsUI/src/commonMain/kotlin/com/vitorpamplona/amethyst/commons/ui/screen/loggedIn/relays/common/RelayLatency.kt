@@ -23,26 +23,14 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
-import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
-import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
-import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
-import com.vitorpamplona.amethyst.commons.ui.components.visual.HealthScale
-import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
-import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
-import com.vitorpamplona.amethyst.commons.ui.components.visual.color
-import kotlin.math.sqrt
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -55,9 +43,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.relays.health.LatencyMetric
 import com.vitorpamplona.amethyst.commons.relays.health.RelayHealthStore
 import com.vitorpamplona.amethyst.commons.relays.health.RelayLatencySnapshot
@@ -71,6 +65,11 @@ import com.vitorpamplona.amethyst.commons.resources.relay_latency_query
 import com.vitorpamplona.amethyst.commons.resources.relay_latency_slow
 import com.vitorpamplona.amethyst.commons.resources.relay_latency_slow_detail
 import com.vitorpamplona.amethyst.commons.resources.relay_monitor_ms
+import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HealthScale
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
+import com.vitorpamplona.amethyst.commons.ui.components.visual.color
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.util.formatDecimal
@@ -78,6 +77,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.StringResource
+import kotlin.math.sqrt
 
 /** The three response times shown, in the order a user thinks about them. */
 private val SHOWN_METRICS = listOf(LatencyMetric.OK_ACK, LatencyMetric.EOSE, LatencyMetric.FIRST_RESULT)
@@ -151,7 +151,13 @@ private fun LatencyBar(
             horizontalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             Icon(symbol = metric.symbol(), contentDescription = null, tint = MaterialTheme.colorScheme.placeholderText, modifier = Modifier.size(12.dp))
-            Box(Modifier.width(28.dp).height(5.dp).clip(RoundedCornerShape(50)).background(track)) {
+            Box(
+                Modifier
+                    .width(28.dp)
+                    .height(5.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(track),
+            ) {
                 Box(
                     Modifier
                         .fillMaxHeight()

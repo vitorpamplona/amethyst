@@ -145,10 +145,13 @@ sealed interface NoticeVisual {
 fun InvoiceNotice.pathVisual(): NoticeVisual? =
     when (this) {
         is InvoiceNotice.CannotResolve -> NoticeVisual.LightningPath(0, NoticeCause.YOUR_CONNECTION)
+
         is InvoiceNotice.CannotAssembleLnurl, is InvoiceNotice.ServiceUnavailable, is InvoiceNotice.CannotFetch -> NoticeVisual.LightningPath(0, NoticeCause.RECEIVER_SETUP)
+
         is InvoiceNotice.AddressJsonInvalid, is InvoiceNotice.CallbackNotFound, is InvoiceNotice.InvoiceJsonInvalid,
         is InvoiceNotice.InvoiceMissing, is InvoiceNotice.WalletRefused, is InvoiceNotice.ReceiverFailed,
         -> NoticeVisual.LightningPath(1, NoticeCause.RECEIVER_SETUP)
+
         else -> null
     }
 

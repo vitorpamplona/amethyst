@@ -112,8 +112,6 @@ import com.vitorpamplona.amethyst.commons.resources.concord_roles_v2_roles_unsup
 import com.vitorpamplona.amethyst.commons.resources.concord_roles_v2_title
 import com.vitorpamplona.amethyst.commons.resources.could_not_assemble_lnurl_from_lightning_address_check_the_user_s_setup
 import com.vitorpamplona.amethyst.commons.resources.could_not_fetch_invoice_from_details
-import com.vitorpamplona.amethyst.commons.resources.ln_server_not_answering
-import com.vitorpamplona.amethyst.commons.resources.ln_server_unreachable
 import com.vitorpamplona.amethyst.commons.resources.draft_note
 import com.vitorpamplona.amethyst.commons.resources.emoji_list_not_loaded_description
 import com.vitorpamplona.amethyst.commons.resources.emoji_list_not_loaded_title
@@ -129,6 +127,8 @@ import com.vitorpamplona.amethyst.commons.resources.incorrect_invoice_amount_sat
 import com.vitorpamplona.amethyst.commons.resources.it_s_not_possible_to_quote_to_a_draft_note
 import com.vitorpamplona.amethyst.commons.resources.lightning_amount_above_receiver_maximum
 import com.vitorpamplona.amethyst.commons.resources.lightning_amount_below_receiver_minimum
+import com.vitorpamplona.amethyst.commons.resources.ln_server_not_answering
+import com.vitorpamplona.amethyst.commons.resources.ln_server_unreachable
 import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_boost_posts
 import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_sign_events
 import com.vitorpamplona.amethyst.commons.resources.marmot_emoji_upload_failed

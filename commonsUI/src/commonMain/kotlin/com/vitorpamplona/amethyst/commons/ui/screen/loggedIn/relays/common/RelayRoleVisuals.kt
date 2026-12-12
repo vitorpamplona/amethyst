@@ -61,9 +61,9 @@ import com.vitorpamplona.amethyst.commons.nip34Git.DEFAULT_GRASP_RELAYS
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.auth_required
 import com.vitorpamplona.amethyst.commons.resources.blocked_section
+import com.vitorpamplona.amethyst.commons.resources.bottom_bar_category_you
 import com.vitorpamplona.amethyst.commons.resources.broadcast_section
 import com.vitorpamplona.amethyst.commons.resources.broadcast_section_explainer
-import com.vitorpamplona.amethyst.commons.resources.bottom_bar_category_you
 import com.vitorpamplona.amethyst.commons.resources.connected_section
 import com.vitorpamplona.amethyst.commons.resources.connected_section_description
 import com.vitorpamplona.amethyst.commons.resources.event_sync_dm_relays
@@ -118,8 +118,8 @@ import com.vitorpamplona.amethyst.commons.ui.components.visual.ExplainButton
 import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
 import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import com.vitorpamplona.amethyst.commons.ui.note.RenderRelayIcon
-import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.LocalDisplaySettings
+import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.ui.theme.warningColor
