@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.features
 
 import com.vitorpamplona.amethyst.commons.nip64Chess.ui.ChessUiFeature
 import com.vitorpamplona.amethyst.commons.ui.features.AmethystUiFeatures
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.workouts.WorkoutsUiFeature
 
 /**
  * Every feature module the apps ship, installed once by each front end at start-up, before it
@@ -32,5 +33,6 @@ object AllFeatures {
     fun install() =
         AmethystUiFeatures.install(
             ChessUiFeature,
+            WorkoutsUiFeature,
         )
 }

@@ -395,30 +395,6 @@
     <string name="app_definition_by">দ্বারা</string>
     <string name="app_definition_available_on">পাওয়া যাচ্ছে</string>
     <string name="platform_web">ওয়েব</string>
-    <string name="workout">ওয়ার্কআউট</string>
-    <string name="workout_title">শিরোনাম</string>
-    <string name="workout_duration">সময়কাল</string>
-    <string name="workout_distance">দূরত্ব</string>
-    <string name="workout_pace">গতি</string>
-    <string name="workout_speed">বেগ</string>
-    <string name="workout_elevation">উচ্চতা বৃদ্ধি</string>
-    <string name="workout_elevation_loss">উচ্চতা হ্রাস</string>
-    <string name="workout_calories">ক্যালোরি</string>
-    <string name="workout_steps">পদক্ষেপ</string>
-    <string name="workout_heart_rate">হৃদস্পন্দন</string>
-    <string name="workout_max_heart_rate">সর্বোচ্চ হৃদস্পন্দন</string>
-    <string name="workout_sets">সেট</string>
-    <string name="workout_reps">রেপ</string>
-    <string name="workout_weight">ওজন</string>
-    <string name="workout_exercises">ব্যায়াম</string>
-    <string name="workout_volume">ভলিউম</string>
-    <string name="workout_notes">নোট</string>
-    <string name="workout_hours">ঘণ্টা</string>
-    <string name="workout_minutes">মিনিট</string>
-    <string name="workout_seconds">সেকেন্ড</string>
-    <string name="workout_suggestion_connect_button">সংযোগ করুন</string>
-    <string name="workout_suggestion_distance_km">%1$s কিমি</string>
-    <string name="workout_from_health_connect">Health Connect থেকে</string>
     <!-- Workout duration totals. %1$d is hours, %2$d is minutes; reorder and re-abbreviate
          freely — these are English abbreviations for hour/minute/second. -->
     <string name="nsite_none_found">এখনো কোনো nSite পাওয়া যায়নি।</string>
@@ -2152,18 +2128,6 @@
     <string name="event_sync_title">Relay সিঙ্ক</string>
     <string name="events_from_you">আপনার থেকে ইভেন্ট</string>
     <string name="events_to_you">আপনার কাছে ইভেন্ট</string>
-    <string name="exercise_circuit">সার্কিট</string>
-    <string name="exercise_cycling">সাইক্লিং</string>
-    <string name="exercise_diet">ডায়েট</string>
-    <string name="exercise_fasting">উপবাস</string>
-    <string name="exercise_hiking">হাইকিং</string>
-    <string name="exercise_meditation">ধ্যান</string>
-    <string name="exercise_rowing">রোয়িং</string>
-    <string name="exercise_running">দৌড়ানো</string>
-    <string name="exercise_strength">শক্তি প্রশিক্ষণ</string>
-    <string name="exercise_swimming">সাঁতার</string>
-    <string name="exercise_walking">হাঁটা</string>
-    <string name="exercise_yoga">যোগব্যায়াম</string>
     <string name="expand">প্রসারিত করুন</string>
     <string name="expiration_date_label">মেয়াদ শেষের তারিখ</string>
     <string name="export_relay_settings">relay সেটিংস এক্সপোর্ট করুন</string>
@@ -2588,7 +2552,6 @@
     <string name="new_product">নতুন পণ্য</string>
     <string name="new_requests">নয়া অনুরোধসমূহ</string>
     <string name="new_threads">নতুন থ্রেড</string>
-    <string name="new_workout">নতুন ওয়ার্কআউট</string>
     <string name="no_blossom_apps_found_description">Blossom অ্যাপ পাওয়া যায়নি। এই ফাইলটি দেখতে একটি স্থানীয় Blossom অ্যাপ ইনস্টল করুন</string>
     <string name="no_blossom_apps_found_title">Blossom লিংক খোলা যাচ্ছে না</string>
     <string name="no_camera_app_found">এই ডিভাইসে কোনো ক্যামেরা অ্যাপ পাওয়া যায়নি</string>

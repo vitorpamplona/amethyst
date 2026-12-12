@@ -392,29 +392,6 @@
     <string name="app_definition_by">na</string>
     <string name="app_definition_available_on">Inapatikana kwenye</string>
     <string name="platform_web">Wavuti</string>
-    <string name="workout">Mazoezi</string>
-    <string name="workout_title">Kichwa</string>
-    <string name="workout_duration">Muda</string>
-    <string name="workout_distance">Umbali</string>
-    <string name="workout_pace">Kasi ya hatua</string>
-    <string name="workout_speed">Kasi</string>
-    <string name="workout_elevation">Kupanda kwa mwinuko</string>
-    <string name="workout_elevation_loss">Kushuka kwa mwinuko</string>
-    <string name="workout_calories">Kalori</string>
-    <string name="workout_steps">Hatua</string>
-    <string name="workout_heart_rate">Kiwango cha moyo</string>
-    <string name="workout_max_heart_rate">Kiwango cha juu cha moyo</string>
-    <string name="workout_sets">Seti</string>
-    <string name="workout_reps">Marudio</string>
-    <string name="workout_weight">Uzito</string>
-    <string name="workout_exercises">Mazoezi</string>
-    <string name="workout_volume">Kiasi</string>
-    <string name="workout_notes">Maelezo</string>
-    <string name="workout_hours">Masaa</string>
-    <string name="workout_minutes">Dakika</string>
-    <string name="workout_seconds">Sekunde</string>
-    <string name="workout_suggestion_connect_button">Unganisha</string>
-    <string name="workout_from_health_connect">Kutoka Health Connect</string>
     <!-- Workout duration totals. %1$d is hours, %2$d is minutes; reorder and re-abbreviate
          freely — these are English abbreviations for hour/minute/second. -->
     <string name="nsite_none_found">Bado hakuna nSites zilizopatikana.</string>
@@ -2143,17 +2120,6 @@
     <string name="event_sync_title">Usawazishaji wa Relay</string>
     <string name="events_from_you">matukio kutoka kwako</string>
     <string name="events_to_you">matukio kwako</string>
-    <string name="exercise_circuit">Mzunguko</string>
-    <string name="exercise_cycling">Kupanda baiskeli</string>
-    <string name="exercise_diet">Lishe</string>
-    <string name="exercise_fasting">Kufunga</string>
-    <string name="exercise_hiking">Kupanda mlima</string>
-    <string name="exercise_meditation">Kutafakari</string>
-    <string name="exercise_rowing">Kupiga makasia</string>
-    <string name="exercise_running">Kukimbia</string>
-    <string name="exercise_strength">Nguvu</string>
-    <string name="exercise_swimming">Kuogelea</string>
-    <string name="exercise_walking">Kutembea</string>
     <string name="expand">Panua</string>
     <string name="expiration_date_label">Tarehe ya Kumalizika</string>
     <string name="export_relay_settings">Hamisha mipangilio ya relay</string>
@@ -2573,7 +2539,6 @@
     <string name="new_product">Bidhaa Mpya</string>
     <string name="new_requests">Maombi Mapya</string>
     <string name="new_threads">Nyuzi Mpya</string>
-    <string name="new_workout">Mazoezi Mapya</string>
     <string name="no_blossom_apps_found_description">Programu za Blossom hazikupatikana. Tafadhali sakinisha programu ya Blossom ya ndani kuona faili hili</string>
     <string name="no_blossom_apps_found_title">Haiwezi kufungua viungo vya Blossom</string>
     <string name="no_camera_app_found">Hakuna programu ya kamera iliyopatikana kwenye kifaa hiki</string>

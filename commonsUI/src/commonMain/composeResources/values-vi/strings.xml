@@ -390,29 +390,6 @@
     <string name="app_definition_handles">Xử lý</string>
     <string name="app_definition_by">bởi</string>
     <string name="app_definition_available_on">Có trên</string>
-    <string name="workout">Bài tập</string>
-    <string name="workout_title">Tiêu đề</string>
-    <string name="workout_duration">Thời gian</string>
-    <string name="workout_distance">Quãng đường</string>
-    <string name="workout_pace">Nhịp độ</string>
-    <string name="workout_speed">Tốc độ</string>
-    <string name="workout_elevation">Độ tăng độ cao</string>
-    <string name="workout_elevation_loss">Độ giảm độ cao</string>
-    <string name="workout_calories">Calo</string>
-    <string name="workout_steps">Số bước</string>
-    <string name="workout_heart_rate">Nhịp tim</string>
-    <string name="workout_max_heart_rate">Nhịp tim tối đa</string>
-    <string name="workout_sets">Hiệp</string>
-    <string name="workout_reps">Lần lặp</string>
-    <string name="workout_weight">Cân nặng</string>
-    <string name="workout_exercises">Bài tập</string>
-    <string name="workout_volume">Khối lượng</string>
-    <string name="workout_notes">Ghi chú</string>
-    <string name="workout_hours">Giờ</string>
-    <string name="workout_minutes">Phút</string>
-    <string name="workout_seconds">Giây</string>
-    <string name="workout_suggestion_connect_button">Kết nối</string>
-    <string name="workout_from_health_connect">Từ Health Connect</string>
     <!-- Workout duration totals. %1$d is hours, %2$d is minutes; reorder and re-abbreviate
          freely — these are English abbreviations for hour/minute/second. -->
     <string name="nsite_none_found">Chưa tìm thấy nSite nào.</string>
@@ -2097,16 +2074,6 @@
     <string name="event_sync_title">Đồng bộ Relay</string>
     <string name="events_from_you">sự kiện từ bạn</string>
     <string name="events_to_you">sự kiện gửi đến bạn</string>
-    <string name="exercise_cycling">Đạp xe</string>
-    <string name="exercise_diet">Chế độ ăn</string>
-    <string name="exercise_fasting">Nhịn ăn</string>
-    <string name="exercise_hiking">Leo núi</string>
-    <string name="exercise_meditation">Thiền định</string>
-    <string name="exercise_rowing">Chèo thuyền</string>
-    <string name="exercise_running">Chạy bộ</string>
-    <string name="exercise_strength">Tập sức mạnh</string>
-    <string name="exercise_swimming">Bơi lội</string>
-    <string name="exercise_walking">Đi bộ</string>
     <string name="expand">Mở rộng</string>
     <string name="expiration_date_label">Ngày hết hạn</string>
     <string name="export_relay_settings">Xuất cài đặt relay</string>
@@ -2514,7 +2481,6 @@
     <string name="new_product">Sản phẩm mới</string>
     <string name="new_requests">Yêu cầu mới</string>
     <string name="new_threads">Chủ đề mới</string>
-    <string name="new_workout">Bài tập mới</string>
     <string name="no_blossom_apps_found_description">Không tìm thấy ứng dụng Blossom. Vui lòng cài đặt ứng dụng Blossom cục bộ để xem tệp này</string>
     <string name="no_blossom_apps_found_title">Không thể mở liên kết Blossom</string>
     <string name="no_camera_app_found">Không tìm thấy ứng dụng camera trên thiết bị này</string>

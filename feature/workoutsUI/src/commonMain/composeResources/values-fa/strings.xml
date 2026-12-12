@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout">تمرین</string>
+    <string name="workout_title">عنوان</string>
+    <string name="workout_duration">مدت زمان</string>
+    <string name="workout_distance">مسافت</string>
+    <string name="workout_pace">سرعت</string>
+    <string name="workout_speed">سرعت حرکت</string>
+    <string name="workout_elevation">اختلاف ارتفاع (صعود)</string>
+    <string name="workout_elevation_loss">اختلاف ارتفاع (نزول)</string>
+    <string name="workout_calories">کالری</string>
+    <string name="workout_steps">قدم‌ها</string>
+    <string name="workout_heart_rate">ضربان قلب</string>
+    <string name="workout_max_heart_rate">حداکثر ضربان قلب</string>
+    <string name="workout_sets">ست‌ها</string>
+    <string name="workout_reps">تکرارها</string>
+    <string name="workout_weight">وزن</string>
+    <string name="workout_exercises">تمرینات</string>
+    <string name="workout_volume">حجم</string>
+    <string name="workout_notes">یادداشت‌ها</string>
+    <string name="workout_hours">ساعت‌ها</string>
+    <string name="workout_minutes">دقیقه‌ها</string>
+    <string name="workout_seconds">ثانیه‌ها</string>
+    <string name="workout_suggestion_connect_button">اتصال</string>
+    <string name="workout_suggestion_distance_km">%1$s کیلومتر</string>
+    <string name="workout_from_health_connect">از Health Connect</string>
+    <string name="exercise_circuit">سرکیت</string>
+    <string name="exercise_cycling">دوچرخه‌سواری</string>
+    <string name="exercise_diet">رژیم غذایی</string>
+    <string name="exercise_fasting">روزه‌داری</string>
+    <string name="exercise_hiking">کوه‌نوردی</string>
+    <string name="exercise_meditation">مدیتیشن</string>
+    <string name="exercise_rowing">قایقرانی</string>
+    <string name="exercise_running">دویدن</string>
+    <string name="exercise_strength">قدرتی</string>
+    <string name="exercise_swimming">شنا</string>
+    <string name="exercise_walking">پیاده‌روی</string>
+    <string name="exercise_yoga">یوگا</string>
+    <string name="new_workout">تمرین جدید</string>
+    <string name="exercise_amrap">AMRAP</string>
+    <string name="exercise_emom">EMOM</string>
+</resources>

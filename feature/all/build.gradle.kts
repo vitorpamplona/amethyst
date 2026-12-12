@@ -38,6 +38,7 @@ kotlin {
         commonMain {
             dependencies {
                 api(project(":feature:chessUI"))
+                api(project(":feature:workoutsUI"))
             }
         }
     }

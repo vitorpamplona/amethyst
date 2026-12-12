@@ -395,29 +395,6 @@
     <string name="app_definition_handles">İşler</string>
     <string name="app_definition_by">tarafından</string>
     <string name="app_definition_available_on">Şurada mevcut</string>
-    <string name="workout">Egzersiz</string>
-    <string name="workout_title">Başlık</string>
-    <string name="workout_duration">Süre</string>
-    <string name="workout_distance">Mesafe</string>
-    <string name="workout_pace">Tempo</string>
-    <string name="workout_speed">Hız</string>
-    <string name="workout_elevation">Yükseklik kazanımı</string>
-    <string name="workout_elevation_loss">Yükseklik kaybı</string>
-    <string name="workout_calories">Kalori</string>
-    <string name="workout_steps">Adım</string>
-    <string name="workout_heart_rate">Kalp atış hızı</string>
-    <string name="workout_max_heart_rate">Maks. kalp atış hızı</string>
-    <string name="workout_sets">Set</string>
-    <string name="workout_reps">Tekrar</string>
-    <string name="workout_weight">Ağırlık</string>
-    <string name="workout_exercises">Egzersizler</string>
-    <string name="workout_volume">Hacim</string>
-    <string name="workout_notes">Notlar</string>
-    <string name="workout_hours">Saat</string>
-    <string name="workout_minutes">Dakika</string>
-    <string name="workout_seconds">Saniye</string>
-    <string name="workout_suggestion_connect_button">Bağlan</string>
-    <string name="workout_from_health_connect">Health Connect'ten</string>
     <!-- Workout duration totals. %1$d is hours, %2$d is minutes; reorder and re-abbreviate
          freely — these are English abbreviations for hour/minute/second. -->
     <string name="nsite_none_found">Henüz hiç nSite bulunamadı.</string>
@@ -2154,17 +2131,6 @@
     <string name="event_sync_title">Relay Senkronizasyonu</string>
     <string name="events_from_you">sizden etkinlikler</string>
     <string name="events_to_you">size etkinlikler</string>
-    <string name="exercise_circuit">Devre</string>
-    <string name="exercise_cycling">Bisiklet</string>
-    <string name="exercise_diet">Diyet</string>
-    <string name="exercise_fasting">Oruç</string>
-    <string name="exercise_hiking">Doğa yürüyüşü</string>
-    <string name="exercise_meditation">Meditasyon</string>
-    <string name="exercise_rowing">Kürek çekme</string>
-    <string name="exercise_running">Koşu</string>
-    <string name="exercise_strength">Kuvvet</string>
-    <string name="exercise_swimming">Yüzme</string>
-    <string name="exercise_walking">Yürüyüş</string>
     <string name="expand">Genişlet</string>
     <string name="expiration_date_label">Son Kullanma Tarihi</string>
     <string name="export_relay_settings">Relay ayarlarını dışa aktar</string>
@@ -2577,7 +2543,6 @@
     <string name="new_product">Yeni Ürün</string>
     <string name="new_requests">Yeni İstekler</string>
     <string name="new_threads">Yeni Threadler</string>
-    <string name="new_workout">Yeni Egzersiz</string>
     <string name="no_blossom_apps_found_description">Blossom uygulamaları bulunamadı. Lütfen bu dosyayı görüntülemek için yerel bir Blossom uygulaması yükleyin</string>
     <string name="no_blossom_apps_found_title">Blossom bağlantıları açılamıyor</string>
     <string name="no_camera_app_found">Bu cihazda kamera uygulaması bulunamadı</string>
@@ -2985,7 +2950,6 @@
     <string name="platform_web">Web</string>
     <string name="platform_android">Android</string>
     <string name="platform_ios">iOS</string>
-    <string name="workout_suggestion_distance_km">%1$s km</string>
     <string name="nip82_version_label">v%1$s</string>
     <string name="nests_servers_relay_label">Relay</string>
     <string name="add_hashtag_label_field">Hashtag</string>
@@ -3027,9 +2991,6 @@
 </plurals>
     <string name="classifieds_category_fitness">Fitness</string>
     <string name="dms">DMs</string>
-    <string name="exercise_amrap">AMRAP</string>
-    <string name="exercise_emom">EMOM</string>
-    <string name="exercise_yoga">Yoga</string>
     <string name="follow_list_global">Global</string>
     <string name="gallery_type_modern">Modern</string>
     <string name="keypackages">KeyPackages</string>

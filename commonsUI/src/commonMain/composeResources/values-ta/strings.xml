@@ -396,30 +396,6 @@
     <string name="app_definition_by">ஆல்</string>
     <string name="app_definition_available_on">இதில் கிடைக்கிறது</string>
     <string name="platform_web">இணையம்</string>
-    <string name="workout">உடற்பயிற்சி</string>
-    <string name="workout_title">தலைப்பு</string>
-    <string name="workout_duration">கால அளவு</string>
-    <string name="workout_distance">தூரம்</string>
-    <string name="workout_pace">வேகம் (நேரம்/தூரம்)</string>
-    <string name="workout_speed">வேகம்</string>
-    <string name="workout_elevation">உயரம் ஏற்றம்</string>
-    <string name="workout_elevation_loss">உயரம் இறக்கம்</string>
-    <string name="workout_calories">கலோரிகள்</string>
-    <string name="workout_steps">அடிகள்</string>
-    <string name="workout_heart_rate">இதயத் துடிப்பு</string>
-    <string name="workout_max_heart_rate">அதிகபட்ச இதயத் துடிப்பு</string>
-    <string name="workout_sets">தொகுப்புகள்</string>
-    <string name="workout_reps">மீண்டும் செய்கைகள்</string>
-    <string name="workout_weight">எடை</string>
-    <string name="workout_exercises">பயிற்சிகள்</string>
-    <string name="workout_volume">அளவு</string>
-    <string name="workout_notes">குறிப்புகள்</string>
-    <string name="workout_hours">மணிநேரங்கள்</string>
-    <string name="workout_minutes">நிமிடங்கள்</string>
-    <string name="workout_seconds">வினாடிகள்</string>
-    <string name="workout_suggestion_connect_button">இணைக்கவும்</string>
-    <string name="workout_suggestion_distance_km">%1$s கி.மீ</string>
-    <string name="workout_from_health_connect">Health Connect இலிருந்து</string>
     <!-- Workout duration totals. %1$d is hours, %2$d is minutes; reorder and re-abbreviate
          freely — these are English abbreviations for hour/minute/second. -->
     <string name="nsite_none_found">இன்னும் nSites எதுவும் கிடைக்கவில்லை.</string>
@@ -2142,18 +2118,6 @@
     <string name="event_sync_title">Relay ஒத்திசைவு</string>
     <string name="events_from_you">உங்களிடமிருந்து நிகழ்வுகள்</string>
     <string name="events_to_you">உங்களுக்கான நிகழ்வுகள்</string>
-    <string name="exercise_circuit">சுற்று பயிற்சி</string>
-    <string name="exercise_cycling">சைக்கிள் ஓட்டுதல்</string>
-    <string name="exercise_diet">உணவு முறை</string>
-    <string name="exercise_fasting">உண்ணாவிரதம்</string>
-    <string name="exercise_hiking">மலையேற்றம்</string>
-    <string name="exercise_meditation">தியானம்</string>
-    <string name="exercise_rowing">படகு ஓட்டுதல்</string>
-    <string name="exercise_running">ஓட்டம்</string>
-    <string name="exercise_strength">வலிமை பயிற்சி</string>
-    <string name="exercise_swimming">நீச்சல்</string>
-    <string name="exercise_walking">நடைப்பயணம்</string>
-    <string name="exercise_yoga">யோகா</string>
     <string name="expand">விரிவாக்கு</string>
     <string name="expiration_date_label">காலாவதி தேதி</string>
     <string name="export_relay_settings">Relay அமைப்புகளை ஏற்றுமதி செய்</string>
@@ -2561,7 +2525,6 @@
     <string name="new_product">புதிய தயாரிப்பு</string>
     <string name="new_requests">புதிய கோரிக்கைகள்</string>
     <string name="new_threads">புதிய இழைகள்</string>
-    <string name="new_workout">புதிய உடற்பயிற்சி</string>
     <string name="no_blossom_apps_found_description">Blossom செயலிகள் கண்டுபிடிக்கப்படவில்லை. இந்த கோப்பை பார்க்க உள்ளூர் Blossom செயலியை நிறுவுக</string>
     <string name="no_blossom_apps_found_title">Blossom இணைப்புகளை திறக்க முடியவில்லை</string>
     <string name="no_camera_app_found">இந்த சாதனத்தில் கேமரா செயலி எதுவும் கண்டுபிடிக்கப்படவில்லை</string>
@@ -3029,8 +2992,6 @@
     </plurals>
     <string name="dms">DMs</string>
     <string name="emoji_sets">Emojis</string>
-    <string name="exercise_amrap">AMRAP</string>
-    <string name="exercise_emom">EMOM</string>
     <string name="feed_group_hashtags">Hashtags</string>
     <string name="feed_group_relays">Relays</string>
     <string name="follow_packs">Follow Packs</string>

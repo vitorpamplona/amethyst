@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout">Harjoitus</string>
+    <string name="workout_title">Otsikko</string>
+    <string name="workout_duration">Kesto</string>
+    <string name="workout_distance">Matka</string>
+    <string name="workout_pace">Tahti</string>
+    <string name="workout_speed">Nopeus</string>
+    <string name="workout_elevation">Korkeusnousu</string>
+    <string name="workout_elevation_loss">Korkeuslasku</string>
+    <string name="workout_calories">Kalorit</string>
+    <string name="workout_steps">Askeleet</string>
+    <string name="workout_heart_rate">Syke</string>
+    <string name="workout_max_heart_rate">Maksimisyke</string>
+    <string name="workout_sets">Sarjat</string>
+    <string name="workout_reps">Toistot</string>
+    <string name="workout_weight">Paino</string>
+    <string name="workout_exercises">Harjoitusliikkeet</string>
+    <string name="workout_volume">Volyymi</string>
+    <string name="workout_notes">Muistiinpanot</string>
+    <string name="workout_hours">Tunnit</string>
+    <string name="workout_minutes">Minuutit</string>
+    <string name="workout_seconds">Sekunnit</string>
+    <string name="workout_suggestion_connect_button">Yhdistä</string>
+    <string name="workout_from_health_connect">Health Connectista</string>
+    <string name="exercise_circuit">Kiertoharjoittelu</string>
+    <string name="exercise_cycling">Pyöräily</string>
+    <string name="exercise_diet">Ruokavalio</string>
+    <string name="exercise_fasting">Paasto</string>
+    <string name="exercise_hiking">Vaellus</string>
+    <string name="exercise_meditation">Meditaatio</string>
+    <string name="exercise_rowing">Soutu</string>
+    <string name="exercise_running">Juoksu</string>
+    <string name="exercise_strength">Voimaharjoittelu</string>
+    <string name="exercise_swimming">Uinti</string>
+    <string name="exercise_walking">Kävely</string>
+    <string name="exercise_yoga">Jooga</string>
+    <string name="new_workout">Uusi harjoitus</string>
+</resources>

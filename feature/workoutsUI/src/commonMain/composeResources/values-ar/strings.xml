@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout">تمرين</string>
+    <string name="workout_title">العنوان</string>
+    <string name="workout_duration">المدة</string>
+    <string name="workout_distance">المسافة</string>
+    <string name="workout_pace">الوتيرة</string>
+    <string name="workout_speed">السرعة</string>
+    <string name="workout_elevation">ارتفاع المستوى</string>
+    <string name="workout_elevation_loss">انخفاض المستوى</string>
+    <string name="workout_calories">السعرات الحرارية</string>
+    <string name="workout_steps">الخطوات</string>
+    <string name="workout_heart_rate">معدل ضربات القلب</string>
+    <string name="workout_max_heart_rate">الحد الأقصى لمعدل ضربات القلب</string>
+    <string name="workout_sets">المجموعات</string>
+    <string name="workout_reps">التكرارات</string>
+    <string name="workout_weight">الوزن</string>
+    <string name="workout_exercises">التمارين</string>
+    <string name="workout_volume">الحجم</string>
+    <string name="workout_notes">ملاحظات</string>
+    <string name="workout_hours">ساعات</string>
+    <string name="workout_minutes">دقائق</string>
+    <string name="workout_seconds">ثوانٍ</string>
+    <string name="workout_suggestion_connect_button">ربط</string>
+    <string name="workout_suggestion_distance_km">%1$s كم</string>
+    <string name="workout_from_health_connect">من Health Connect</string>
+    <string name="exercise_circuit">التمرين الدائري</string>
+    <string name="exercise_cycling">ركوب الدراجة</string>
+    <string name="exercise_diet">الحمية الغذائية</string>
+    <string name="exercise_fasting">الصيام</string>
+    <string name="exercise_hiking">التنزه</string>
+    <string name="exercise_meditation">التأمل</string>
+    <string name="exercise_rowing">التجديف</string>
+    <string name="exercise_running">الجري</string>
+    <string name="exercise_strength">تمارين القوة</string>
+    <string name="exercise_swimming">السباحة</string>
+    <string name="exercise_walking">المشي</string>
+    <string name="exercise_yoga">اليوغا</string>
+    <string name="new_workout">تمرين جديد</string>
+</resources>

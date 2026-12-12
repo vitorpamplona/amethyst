@@ -58,15 +58,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
-import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.my_fitness_connect_banner
-import com.vitorpamplona.amethyst.commons.resources.my_fitness_connect_button
-import com.vitorpamplona.amethyst.commons.resources.my_fitness_connect_message
-import com.vitorpamplona.amethyst.commons.resources.my_fitness_connect_title
-import com.vitorpamplona.amethyst.commons.resources.my_fitness_empty_history
-import com.vitorpamplona.amethyst.commons.resources.my_fitness_loading_metrics
-import com.vitorpamplona.amethyst.commons.resources.my_fitness_title
-import com.vitorpamplona.amethyst.commons.resources.workout_suggestion_connect_details
 import com.vitorpamplona.amethyst.commons.ui.layouts.DisappearingScaffold
 import com.vitorpamplona.amethyst.commons.ui.layouts.LocalDisappearingScaffoldPadding
 import com.vitorpamplona.amethyst.commons.ui.layouts.rememberFeedContentPadding
@@ -78,9 +69,18 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.workouts.fitness.Fi
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.workouts.fitness.FitnessGoalsDialog
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.amethyst.commons.workouts.resources.my_fitness_connect_banner
+import com.vitorpamplona.amethyst.commons.workouts.resources.my_fitness_connect_button
+import com.vitorpamplona.amethyst.commons.workouts.resources.my_fitness_connect_message
+import com.vitorpamplona.amethyst.commons.workouts.resources.my_fitness_connect_title
+import com.vitorpamplona.amethyst.commons.workouts.resources.my_fitness_empty_history
+import com.vitorpamplona.amethyst.commons.workouts.resources.my_fitness_loading_metrics
+import com.vitorpamplona.amethyst.commons.workouts.resources.my_fitness_title
+import com.vitorpamplona.amethyst.commons.workouts.resources.workout_suggestion_connect_details
 import com.vitorpamplona.amethyst.service.workouts.health.HealthConnectManager
 import com.vitorpamplona.amethyst.ui.screen.loggedIn.workouts.health.HealthConnectRationaleActivity
 import com.vitorpamplona.amethyst.ui.screen.loggedIn.workouts.suggestion.toNewWorkoutRoute
+import com.vitorpamplona.amethyst.commons.workouts.resources.Res as WorkoutsRes
 
 /**
  * The user's own training, summarised: how much they did this week against last, what they
@@ -129,7 +129,7 @@ fun MyFitnessScreen(
     // be pinned to the bottom bar, and a bare Scaffold would make that bar vanish on arrival.
     DisappearingScaffold(
         isInvertedLayout = false,
-        topBar = { TopBarWithBackButton(stringRes(Res.string.my_fitness_title), nav) },
+        topBar = { TopBarWithBackButton(stringRes(WorkoutsRes.string.my_fitness_title), nav) },
         bottomBar = {
             AppBottomBar(Route.MyFitness, nav, accountViewModel) { route ->
                 if (route != Route.MyFitness) nav.navBottomBar(route)
@@ -154,7 +154,7 @@ fun MyFitnessScreen(
                         } else {
                             CenteredBox {
                                 Text(
-                                    text = stringRes(Res.string.my_fitness_empty_history),
+                                    text = stringRes(WorkoutsRes.string.my_fitness_empty_history),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(horizontal = 32.dp),
@@ -228,15 +228,15 @@ private fun ConnectBanner(
 ) {
     OutlinedCard(shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringRes(Res.string.my_fitness_connect_title), style = MaterialTheme.typography.titleSmall)
+            Text(stringRes(WorkoutsRes.string.my_fitness_connect_title), style = MaterialTheme.typography.titleSmall)
             Text(
-                text = stringRes(Res.string.my_fitness_connect_banner),
+                text = stringRes(WorkoutsRes.string.my_fitness_connect_banner),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-                TextButton(onClick = onDetails) { Text(stringRes(Res.string.workout_suggestion_connect_details)) }
-                TextButton(onClick = onConnect) { Text(stringRes(Res.string.my_fitness_connect_button)) }
+                TextButton(onClick = onDetails) { Text(stringRes(WorkoutsRes.string.workout_suggestion_connect_details)) }
+                TextButton(onClick = onConnect) { Text(stringRes(WorkoutsRes.string.my_fitness_connect_button)) }
             }
         }
     }
@@ -261,7 +261,7 @@ private fun MetricsPendingNote() {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-            text = stringRes(Res.string.my_fitness_loading_metrics),
+            text = stringRes(WorkoutsRes.string.my_fitness_loading_metrics),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -288,15 +288,15 @@ private fun ConnectPrompt(
                 )
             }
         }
-        Text(stringRes(Res.string.my_fitness_connect_title), style = MaterialTheme.typography.titleMedium)
+        Text(stringRes(WorkoutsRes.string.my_fitness_connect_title), style = MaterialTheme.typography.titleMedium)
         Text(
-            text = stringRes(Res.string.my_fitness_connect_message),
+            text = stringRes(WorkoutsRes.string.my_fitness_connect_message),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onDetails) { Text(stringRes(Res.string.workout_suggestion_connect_details)) }
-            Button(onClick = onConnect) { Text(stringRes(Res.string.my_fitness_connect_button)) }
+            TextButton(onClick = onDetails) { Text(stringRes(WorkoutsRes.string.workout_suggestion_connect_details)) }
+            Button(onClick = onConnect) { Text(stringRes(WorkoutsRes.string.my_fitness_connect_button)) }
         }
     }
 }

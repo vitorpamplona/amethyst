@@ -393,30 +393,6 @@
     <string name="app_definition_by">由</string>
     <string name="app_definition_available_on">可用於</string>
     <string name="platform_web">網頁</string>
-    <string name="workout">運動</string>
-    <string name="workout_title">標題</string>
-    <string name="workout_duration">時長</string>
-    <string name="workout_distance">距離</string>
-    <string name="workout_pace">配速</string>
-    <string name="workout_speed">速度</string>
-    <string name="workout_elevation">爬升高度</string>
-    <string name="workout_elevation_loss">下降高度</string>
-    <string name="workout_calories">卡路里</string>
-    <string name="workout_steps">步數</string>
-    <string name="workout_heart_rate">心率</string>
-    <string name="workout_max_heart_rate">最高心率</string>
-    <string name="workout_sets">組數</string>
-    <string name="workout_reps">次數</string>
-    <string name="workout_weight">重量</string>
-    <string name="workout_exercises">運動項目</string>
-    <string name="workout_volume">總量</string>
-    <string name="workout_notes">備註</string>
-    <string name="workout_hours">小時</string>
-    <string name="workout_minutes">分鐘</string>
-    <string name="workout_seconds">秒</string>
-    <string name="workout_suggestion_connect_button">連接</string>
-    <string name="workout_suggestion_distance_km">%1$s 公里</string>
-    <string name="workout_from_health_connect">來自 Health Connect</string>
     <!-- Workout duration totals. %1$d is hours, %2$d is minutes; reorder and re-abbreviate
          freely — these are English abbreviations for hour/minute/second. -->
     <string name="nsite_none_found">尚未找到任何 nSite。</string>
@@ -2118,18 +2094,6 @@
     <string name="event_sync_title">Relay 同步</string>
     <string name="events_from_you">來自您的事件</string>
     <string name="events_to_you">發給您的事件</string>
-    <string name="exercise_circuit">循環訓練</string>
-    <string name="exercise_cycling">騎自行車</string>
-    <string name="exercise_diet">飲食</string>
-    <string name="exercise_fasting">禁食</string>
-    <string name="exercise_hiking">健行</string>
-    <string name="exercise_meditation">冥想</string>
-    <string name="exercise_rowing">划船</string>
-    <string name="exercise_running">跑步</string>
-    <string name="exercise_strength">重量訓練</string>
-    <string name="exercise_swimming">游泳</string>
-    <string name="exercise_walking">步行</string>
-    <string name="exercise_yoga">瑜伽</string>
     <string name="expand">展開</string>
     <string name="expiration_date_label">到期日</string>
     <string name="export_relay_settings">匯出 relay 設定</string>
@@ -2542,7 +2506,6 @@
     <string name="new_product">新商品</string>
     <string name="new_requests">新請求</string>
     <string name="new_threads">新動態</string>
-    <string name="new_workout">新運動記錄</string>
     <string name="no_blossom_apps_found_description">找不到 Blossom 應用程式。請安裝本地 Blossom 應用程式以查看此檔案</string>
     <string name="no_blossom_apps_found_title">無法開啟 Blossom 連結</string>
     <string name="no_camera_app_found">此裝置上找不到相機應用程式</string>

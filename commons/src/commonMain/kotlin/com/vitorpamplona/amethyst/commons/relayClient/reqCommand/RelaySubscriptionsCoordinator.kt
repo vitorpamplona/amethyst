@@ -102,7 +102,6 @@ import com.vitorpamplona.amethyst.commons.relayClient.user.UserFinderFilterAssem
 import com.vitorpamplona.amethyst.commons.relayClient.video.VideoFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.wallet.OnchainZapsFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.wiki.WikiFilterAssembler
-import com.vitorpamplona.amethyst.commons.relayClient.workouts.WorkoutsFilterAssembler
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.RelayOfflineTracker
 import com.vitorpamplona.quartz.nip01Core.relay.client.auth.IAuthStatus
@@ -222,7 +221,6 @@ class RelaySubscriptionsCoordinator(
     // The reply to the request the open DVM content-discovery screen sent.
     val dvmReplies = DvmReplyFilterAssembler(client)
     val pictures = PicturesFilterAssembler(client)
-    val workouts = WorkoutsFilterAssembler(client)
     val gitRepositories = GitRepositoriesFilterAssembler(client)
     val highlights = HighlightsFilterAssembler(client)
     val calendars = CalendarsFilterAssembler(client)
@@ -291,7 +289,6 @@ class RelaySubscriptionsCoordinator(
             pollResponses,
             dvmReplies,
             pictures,
-            workouts,
             gitRepositories,
             highlights,
             calendars,

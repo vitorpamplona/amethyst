@@ -391,29 +391,6 @@
     <string name="app_definition_handles">Käsittelee</string>
     <string name="app_definition_by">tekijä</string>
     <string name="app_definition_available_on">Saatavilla</string>
-    <string name="workout">Harjoitus</string>
-    <string name="workout_title">Otsikko</string>
-    <string name="workout_duration">Kesto</string>
-    <string name="workout_distance">Matka</string>
-    <string name="workout_pace">Tahti</string>
-    <string name="workout_speed">Nopeus</string>
-    <string name="workout_elevation">Korkeusnousu</string>
-    <string name="workout_elevation_loss">Korkeuslasku</string>
-    <string name="workout_calories">Kalorit</string>
-    <string name="workout_steps">Askeleet</string>
-    <string name="workout_heart_rate">Syke</string>
-    <string name="workout_max_heart_rate">Maksimisyke</string>
-    <string name="workout_sets">Sarjat</string>
-    <string name="workout_reps">Toistot</string>
-    <string name="workout_weight">Paino</string>
-    <string name="workout_exercises">Harjoitusliikkeet</string>
-    <string name="workout_volume">Volyymi</string>
-    <string name="workout_notes">Muistiinpanot</string>
-    <string name="workout_hours">Tunnit</string>
-    <string name="workout_minutes">Minuutit</string>
-    <string name="workout_seconds">Sekunnit</string>
-    <string name="workout_suggestion_connect_button">Yhdistä</string>
-    <string name="workout_from_health_connect">Health Connectista</string>
     <!-- Workout duration totals. %1$d is hours, %2$d is minutes; reorder and re-abbreviate
          freely — these are English abbreviations for hour/minute/second. -->
     <string name="nsite_none_found">nSitejä ei löydy vielä.</string>
@@ -2143,18 +2120,6 @@
     <string name="event_sync_title">Relay-synkronointi</string>
     <string name="events_from_you">tapahtumat sinulta</string>
     <string name="events_to_you">tapahtumat sinulle</string>
-    <string name="exercise_circuit">Kiertoharjoittelu</string>
-    <string name="exercise_cycling">Pyöräily</string>
-    <string name="exercise_diet">Ruokavalio</string>
-    <string name="exercise_fasting">Paasto</string>
-    <string name="exercise_hiking">Vaellus</string>
-    <string name="exercise_meditation">Meditaatio</string>
-    <string name="exercise_rowing">Soutu</string>
-    <string name="exercise_running">Juoksu</string>
-    <string name="exercise_strength">Voimaharjoittelu</string>
-    <string name="exercise_swimming">Uinti</string>
-    <string name="exercise_walking">Kävely</string>
-    <string name="exercise_yoga">Jooga</string>
     <string name="expand">Laajenna</string>
     <string name="expiration_date_label">Vanhentumispäivä</string>
     <string name="export_relay_settings">Vie relay-asetukset</string>
@@ -2572,7 +2537,6 @@
     <string name="new_product">Uusi tuote</string>
     <string name="new_requests">Uudet pyynnöt</string>
     <string name="new_threads">Uudet keskustelut</string>
-    <string name="new_workout">Uusi harjoitus</string>
     <string name="no_blossom_apps_found_description">Blossom-sovelluksia ei löydetty. Asenna paikallinen Blossom-sovellus nähdäksesi tämän tiedoston</string>
     <string name="no_blossom_apps_found_title">Blossom-linkkejä ei voi avata</string>
     <string name="no_camera_app_found">Tässä laitteessa ei ole kamerasovellusta</string>

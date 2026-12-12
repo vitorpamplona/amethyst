@@ -394,29 +394,6 @@
     <string name="app_definition_handles">Ručke</string>
     <string name="app_definition_by">od</string>
     <string name="app_definition_available_on">Dostupno na</string>
-    <string name="workout">Trening</string>
-    <string name="workout_title">Naslov</string>
-    <string name="workout_duration">Trajanje</string>
-    <string name="workout_distance">Razdaljina</string>
-    <string name="workout_pace">Tempo</string>
-    <string name="workout_speed">Brzina</string>
-    <string name="workout_elevation">Dobitak nadmorske visine</string>
-    <string name="workout_elevation_loss">Gubitak nadmorske visine</string>
-    <string name="workout_calories">Kalorije</string>
-    <string name="workout_steps">Koraci</string>
-    <string name="workout_heart_rate">Puls</string>
-    <string name="workout_max_heart_rate">Maksimalni puls</string>
-    <string name="workout_sets">Serije</string>
-    <string name="workout_reps">Ponavljanja</string>
-    <string name="workout_weight">Težina</string>
-    <string name="workout_exercises">Vežbe</string>
-    <string name="workout_volume">Obim</string>
-    <string name="workout_notes">Beleške</string>
-    <string name="workout_hours">Sati</string>
-    <string name="workout_minutes">Minuti</string>
-    <string name="workout_seconds">Sekunde</string>
-    <string name="workout_suggestion_connect_button">Poveži</string>
-    <string name="workout_from_health_connect">Iz Health Connect-a</string>
     <!-- Workout duration totals. %1$d is hours, %2$d is minutes; reorder and re-abbreviate
          freely — these are English abbreviations for hour/minute/second. -->
     <string name="nsite_none_found">Još uvek nema pronađenih nSites.</string>
@@ -2177,18 +2154,6 @@
     <string name="event_sync_title">Sinhronizacija relay-a</string>
     <string name="events_from_you">događaji od vas</string>
     <string name="events_to_you">događaji upućeni vama</string>
-    <string name="exercise_circuit">Krug</string>
-    <string name="exercise_cycling">Vožnja bicikla</string>
-    <string name="exercise_diet">Dijeta</string>
-    <string name="exercise_fasting">Post</string>
-    <string name="exercise_hiking">Planinarenje</string>
-    <string name="exercise_meditation">Meditacija</string>
-    <string name="exercise_rowing">Veslanje</string>
-    <string name="exercise_running">Trčanje</string>
-    <string name="exercise_strength">Snaga</string>
-    <string name="exercise_swimming">Plivanje</string>
-    <string name="exercise_walking">Hodanje</string>
-    <string name="exercise_yoga">Joga</string>
     <string name="expand">Proširi</string>
     <string name="expiration_date_label">Datum isteka</string>
     <string name="export_relay_settings">Izvezi podešavanja relay-a</string>
@@ -2614,7 +2579,6 @@
     <string name="new_product">Novi proizvod</string>
     <string name="new_requests">Novi zahtevi</string>
     <string name="new_threads">Nove niti</string>
-    <string name="new_workout">Novi trening</string>
     <string name="no_blossom_apps_found_description">Blossom aplikacije nisu pronađene. Instalirajte lokalnu Blossom aplikaciju da biste videli ovu datoteku</string>
     <string name="no_blossom_apps_found_title">Nije moguće otvoriti Blossom veze</string>
     <string name="no_camera_app_found">Na ovom uređaju nije pronađena aplikacija za kameru</string>

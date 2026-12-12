@@ -52,6 +52,8 @@ kotlin {
                 api(project(":commons"))
                 // The agent protocol: tools, events, approvals, transcripts.
                 api(project(":agentCore"))
+                // The Workouts feed the reading tools list (makeWorkoutsFilter, WorkoutFeedFilter).
+                implementation(project(":feature:workouts"))
                 implementation(libs.quartz)
                 // The messages tools read the account's Marmot and cordn groups; `:commons` keeps
                 // both bindings as `implementation`.

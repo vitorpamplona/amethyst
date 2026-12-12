@@ -311,8 +311,6 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet.WalletSendSc
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet.WalletTransactionsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet.wizard.CashuWalletWizardScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.webBookmarks.WebBookmarksScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.workouts.NewWorkoutScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.workouts.WorkoutsScreen
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.wiki.ui.WikiPostScreen
 import com.vitorpamplona.amethyst.commons.wiki.ui.WikiTopicScreen
@@ -355,7 +353,6 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEnd<Route.ProfileAppRecommendations> { ProfileAppRecommendationsScreen(accountViewModel, nav) }
     composerArgs<Route.AwardBadge>(ComposerSize.FORM) { AwardBadgeScreen(it.kind, it.pubKeyHex, it.dTag, accountViewModel, nav) }
     composableFromEndArgs<Route.Pictures> { PicturesScreen(accountViewModel, nav, it.attachments, it.message) }
-    composableFromEnd<Route.Workouts> { WorkoutsScreen(accountViewModel, nav) }
     // The dashboard sizes its own columns; Explore caps its feed to the reading width itself.
     composableFromEnd<Route.GitRepositories>(capWidth = false) { GitRepositoriesScreen(accountViewModel, nav) }
     composer<Route.NewGitRepository>(ComposerSize.FORM, NavFamily.END) { NewGitRepositoryScreen(accountViewModel, nav) }
@@ -790,13 +787,6 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     }
     composer<Route.NewGoal>(ComposerSize.FORM) {
         NewGoalScreen(
-            accountViewModel = accountViewModel,
-            nav = nav,
-        )
-    }
-    composerArgs<Route.NewWorkout>(ComposerSize.FORM) {
-        NewWorkoutScreen(
-            prefill = it,
             accountViewModel = accountViewModel,
             nav = nav,
         )

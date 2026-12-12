@@ -63,25 +63,25 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.BooleanType
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
-import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.workout_from_health_connect
-import com.vitorpamplona.amethyst.commons.resources.workout_suggestion_combined_sessions
-import com.vitorpamplona.amethyst.commons.resources.workout_suggestion_connect_button
-import com.vitorpamplona.amethyst.commons.resources.workout_suggestion_connect_details
-import com.vitorpamplona.amethyst.commons.resources.workout_suggestion_connect_message
-import com.vitorpamplona.amethyst.commons.resources.workout_suggestion_connect_title
-import com.vitorpamplona.amethyst.commons.resources.workout_suggestion_distance_km
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.workouts.labelRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.workouts.symbol
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.amethyst.commons.workouts.resources.workout_from_health_connect
+import com.vitorpamplona.amethyst.commons.workouts.resources.workout_suggestion_combined_sessions
+import com.vitorpamplona.amethyst.commons.workouts.resources.workout_suggestion_connect_button
+import com.vitorpamplona.amethyst.commons.workouts.resources.workout_suggestion_connect_details
+import com.vitorpamplona.amethyst.commons.workouts.resources.workout_suggestion_connect_message
+import com.vitorpamplona.amethyst.commons.workouts.resources.workout_suggestion_connect_title
+import com.vitorpamplona.amethyst.commons.workouts.resources.workout_suggestion_distance_km
 import com.vitorpamplona.amethyst.service.workouts.health.HealthConnectManager
 import com.vitorpamplona.amethyst.ui.screen.loggedIn.workouts.health.HealthConnectRationaleActivity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.Instant
+import com.vitorpamplona.amethyst.commons.workouts.resources.Res as WorkoutsRes
 
 /**
  * Health Connect integration for the New Workout composer — the single place the
@@ -163,7 +163,7 @@ fun DetectedWorkoutCarousel(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(
-                    text = stringRes(Res.string.workout_from_health_connect),
+                    text = stringRes(WorkoutsRes.string.workout_from_health_connect),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 4.dp),
@@ -217,11 +217,11 @@ private fun ConnectCard(
             }
             Column(modifier = Modifier.padding(start = 12.dp)) {
                 Text(
-                    text = stringRes(Res.string.workout_suggestion_connect_title),
+                    text = stringRes(WorkoutsRes.string.workout_suggestion_connect_title),
                     style = MaterialTheme.typography.titleSmall,
                 )
                 Text(
-                    text = stringRes(Res.string.workout_suggestion_connect_message),
+                    text = stringRes(WorkoutsRes.string.workout_suggestion_connect_message),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -236,10 +236,10 @@ private fun ConnectCard(
             // Health Connect: the user should be able to read what Amethyst reads and why
             // before deciding to grant anything.
             TextButton(onClick = onDetails) {
-                Text(stringRes(Res.string.workout_suggestion_connect_details))
+                Text(stringRes(WorkoutsRes.string.workout_suggestion_connect_details))
             }
             Button(onClick = onConnect) {
-                Text(stringRes(Res.string.workout_suggestion_connect_button))
+                Text(stringRes(WorkoutsRes.string.workout_suggestion_connect_button))
             }
         }
     }
@@ -249,12 +249,12 @@ private fun ConnectCard(
 private fun summaryLine(workout: DetectedWorkout): String {
     val parts = mutableListOf<String>()
     workout.distanceMeters?.takeIf { it > 0 }?.let {
-        parts.add(stringRes(Res.string.workout_suggestion_distance_km, "%.2f".format(it / 1000.0)))
+        parts.add(stringRes(WorkoutsRes.string.workout_suggestion_distance_km, "%.2f".format(it / 1000.0)))
     }
     parts.add(formatWorkoutDuration(workout.durationSeconds))
     if (workout.sessionCount > 1) {
         val sessions = workout.sessionCount
-        parts.add(pluralStringRes(Res.plurals.workout_suggestion_combined_sessions, sessions, sessions))
+        parts.add(pluralStringRes(WorkoutsRes.plurals.workout_suggestion_combined_sessions, sessions, sessions))
     }
     return parts.joinToString(" · ")
 }

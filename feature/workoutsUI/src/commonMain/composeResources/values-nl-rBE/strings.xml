@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout_notes">Notities</string>
+    <string name="exercise_hiking">Wandelen</string>
+    <string name="new_workout">Nieuwe workout</string>
+</resources>

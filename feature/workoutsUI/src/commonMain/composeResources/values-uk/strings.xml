@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout">Тренування</string>
+    <string name="workout_title">Назва</string>
+    <string name="workout_duration">Тривалість</string>
+    <string name="workout_distance">Відстань</string>
+    <string name="workout_pace">Темп</string>
+    <string name="workout_speed">Швидкість</string>
+    <string name="workout_elevation">Набір висоти</string>
+    <string name="workout_elevation_loss">Втрата висоти</string>
+    <string name="workout_calories">Калорії</string>
+    <string name="workout_steps">Кроки</string>
+    <string name="workout_heart_rate">Пульс</string>
+    <string name="workout_max_heart_rate">Максимальний пульс</string>
+    <string name="workout_sets">Підходи</string>
+    <string name="workout_reps">Повторення</string>
+    <string name="workout_weight">Вага</string>
+    <string name="workout_exercises">Вправи</string>
+    <string name="workout_volume">Об'єм</string>
+    <string name="workout_notes">Нотатки</string>
+    <string name="workout_hours">Години</string>
+    <string name="workout_minutes">Хвилини</string>
+    <string name="workout_seconds">Секунди</string>
+    <string name="workout_suggestion_connect_button">Підключити</string>
+    <string name="workout_suggestion_distance_km">%1$s км</string>
+    <string name="workout_from_health_connect">З Health Connect</string>
+    <string name="exercise_circuit">Кругове тренування</string>
+    <string name="exercise_cycling">Велоспорт</string>
+    <string name="exercise_diet">Дієта</string>
+    <string name="exercise_fasting">Голодування</string>
+    <string name="exercise_hiking">Туристичний похід</string>
+    <string name="exercise_meditation">Медитація</string>
+    <string name="exercise_rowing">Веслування</string>
+    <string name="exercise_running">Біг</string>
+    <string name="exercise_strength">Силові вправи</string>
+    <string name="exercise_swimming">Плавання</string>
+    <string name="exercise_walking">Ходьба</string>
+    <string name="exercise_yoga">Йога</string>
+    <string name="new_workout">Нове тренування</string>
+    <string name="exercise_amrap">AMRAP</string>
+    <string name="exercise_emom">EMOM</string>
+</resources>

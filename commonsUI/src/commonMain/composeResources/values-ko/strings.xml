@@ -390,29 +390,6 @@
     <string name="app_definition_by">제작자</string>
     <string name="app_definition_available_on">사용 가능 플랫폼</string>
     <string name="platform_web">웹</string>
-    <string name="workout">운동</string>
-    <string name="workout_title">제목</string>
-    <string name="workout_duration">시간</string>
-    <string name="workout_distance">거리</string>
-    <string name="workout_pace">페이스</string>
-    <string name="workout_speed">속도</string>
-    <string name="workout_elevation">고도 상승</string>
-    <string name="workout_elevation_loss">고도 하강</string>
-    <string name="workout_calories">칼로리</string>
-    <string name="workout_steps">걸음 수</string>
-    <string name="workout_heart_rate">심박수</string>
-    <string name="workout_max_heart_rate">최대 심박수</string>
-    <string name="workout_sets">세트</string>
-    <string name="workout_reps">횟수</string>
-    <string name="workout_weight">무게</string>
-    <string name="workout_exercises">운동 종목</string>
-    <string name="workout_volume">볼륨</string>
-    <string name="workout_notes">메모</string>
-    <string name="workout_hours">시간</string>
-    <string name="workout_minutes">분</string>
-    <string name="workout_seconds">초</string>
-    <string name="workout_suggestion_connect_button">연결</string>
-    <string name="workout_from_health_connect">Health Connect에서</string>
     <!-- Workout duration totals. %1$d is hours, %2$d is minutes; reorder and re-abbreviate
          freely — these are English abbreviations for hour/minute/second. -->
     <string name="nsite_none_found">아직 발견된 nSite가 없습니다.</string>
@@ -2103,18 +2080,6 @@
     <string name="event_sync_title">Relay 동기화</string>
     <string name="events_from_you">나의 이벤트</string>
     <string name="events_to_you">나에게 온 이벤트</string>
-    <string name="exercise_circuit">서킷</string>
-    <string name="exercise_cycling">자전거</string>
-    <string name="exercise_diet">식이요법</string>
-    <string name="exercise_fasting">단식</string>
-    <string name="exercise_hiking">하이킹</string>
-    <string name="exercise_meditation">명상</string>
-    <string name="exercise_rowing">조정</string>
-    <string name="exercise_running">달리기</string>
-    <string name="exercise_strength">근력 운동</string>
-    <string name="exercise_swimming">수영</string>
-    <string name="exercise_walking">걷기</string>
-    <string name="exercise_yoga">요가</string>
     <string name="expand">펼치기</string>
     <string name="expiration_date_label">만료 날짜</string>
     <string name="export_relay_settings">relay 설정 내보내기</string>
@@ -2526,7 +2491,6 @@
     <string name="new_product">새 상품</string>
     <string name="new_requests">새 요청</string>
     <string name="new_threads">새 스레드</string>
-    <string name="new_workout">새 운동</string>
     <string name="no_blossom_apps_found_description">Blossom 앱을 찾을 수 없습니다. 이 파일을 보려면 로컬 Blossom 앱을 설치하세요</string>
     <string name="no_blossom_apps_found_title">Blossom 링크를 열 수 없음</string>
     <string name="no_camera_app_found">이 기기에서 카메라 앱을 찾을 수 없습니다</string>

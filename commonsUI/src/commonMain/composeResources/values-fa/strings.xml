@@ -398,30 +398,6 @@
     <string name="app_definition_by">توسط</string>
     <string name="app_definition_available_on">در دسترس در</string>
     <string name="platform_web">وب</string>
-    <string name="workout">تمرین</string>
-    <string name="workout_title">عنوان</string>
-    <string name="workout_duration">مدت زمان</string>
-    <string name="workout_distance">مسافت</string>
-    <string name="workout_pace">سرعت</string>
-    <string name="workout_speed">سرعت حرکت</string>
-    <string name="workout_elevation">اختلاف ارتفاع (صعود)</string>
-    <string name="workout_elevation_loss">اختلاف ارتفاع (نزول)</string>
-    <string name="workout_calories">کالری</string>
-    <string name="workout_steps">قدم‌ها</string>
-    <string name="workout_heart_rate">ضربان قلب</string>
-    <string name="workout_max_heart_rate">حداکثر ضربان قلب</string>
-    <string name="workout_sets">ست‌ها</string>
-    <string name="workout_reps">تکرارها</string>
-    <string name="workout_weight">وزن</string>
-    <string name="workout_exercises">تمرینات</string>
-    <string name="workout_volume">حجم</string>
-    <string name="workout_notes">یادداشت‌ها</string>
-    <string name="workout_hours">ساعت‌ها</string>
-    <string name="workout_minutes">دقیقه‌ها</string>
-    <string name="workout_seconds">ثانیه‌ها</string>
-    <string name="workout_suggestion_connect_button">اتصال</string>
-    <string name="workout_suggestion_distance_km">%1$s کیلومتر</string>
-    <string name="workout_from_health_connect">از Health Connect</string>
     <!-- Workout duration totals. %1$d is hours, %2$d is minutes; reorder and re-abbreviate
          freely — these are English abbreviations for hour/minute/second. -->
     <string name="nsite_none_found">هنوز هیچ nSite ای یافت نشد.</string>
@@ -2163,18 +2139,6 @@
     <string name="event_sync_title">همگام‌سازی relay</string>
     <string name="events_from_you">رویدادهای شما</string>
     <string name="events_to_you">رویدادهای ارسال‌شده به شما</string>
-    <string name="exercise_circuit">سرکیت</string>
-    <string name="exercise_cycling">دوچرخه‌سواری</string>
-    <string name="exercise_diet">رژیم غذایی</string>
-    <string name="exercise_fasting">روزه‌داری</string>
-    <string name="exercise_hiking">کوه‌نوردی</string>
-    <string name="exercise_meditation">مدیتیشن</string>
-    <string name="exercise_rowing">قایقرانی</string>
-    <string name="exercise_running">دویدن</string>
-    <string name="exercise_strength">قدرتی</string>
-    <string name="exercise_swimming">شنا</string>
-    <string name="exercise_walking">پیاده‌روی</string>
-    <string name="exercise_yoga">یوگا</string>
     <string name="expand">گسترش دادن</string>
     <string name="expiration_date_label">تاریخ انقضا</string>
     <string name="export_relay_settings">خروجی تنظیمات relay</string>
@@ -2597,7 +2561,6 @@
     <string name="new_product">محصول جدید</string>
     <string name="new_requests">در خواست جدید</string>
     <string name="new_threads">رشته جدید</string>
-    <string name="new_workout">تمرین جدید</string>
     <string name="no_blossom_apps_found_description">برنامه‌های Blossom یافت نشدند. لطفاً یک برنامه Blossom محلی نصب کنید تا این فایل را ببینید</string>
     <string name="no_blossom_apps_found_title">باز کردن لینک‌های Blossom ممکن نیست</string>
     <string name="no_camera_app_found">هیچ اپلیکیشن دوربینی در این دستگاه پیدا نشد</string>
@@ -3051,8 +3014,6 @@
     <item quantity="one">%1$d mint</item>
     <item quantity="other">%1$d mint</item>
 </plurals>
-    <string name="exercise_amrap">AMRAP</string>
-    <string name="exercise_emom">EMOM</string>
     <string name="keypackages">KeyPackages</string>
     <string name="kind_gift_wraps">GiftWraps</string>
     <string name="kind_nip">NIP</string>

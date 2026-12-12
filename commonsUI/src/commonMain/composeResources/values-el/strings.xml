@@ -394,29 +394,6 @@
     <string name="app_definition_handles">Χειρίζεται</string>
     <string name="app_definition_by">από</string>
     <string name="app_definition_available_on">Διαθέσιμο σε</string>
-    <string name="workout">Προπόνηση</string>
-    <string name="workout_title">Τίτλος</string>
-    <string name="workout_duration">Διάρκεια</string>
-    <string name="workout_distance">Απόσταση</string>
-    <string name="workout_pace">Ρυθμός</string>
-    <string name="workout_speed">Ταχύτητα</string>
-    <string name="workout_elevation">Υψομετρική άνοδος</string>
-    <string name="workout_elevation_loss">Υψομετρική κάθοδος</string>
-    <string name="workout_calories">Θερμίδες</string>
-    <string name="workout_steps">Βήματα</string>
-    <string name="workout_heart_rate">Καρδιακοί παλμοί</string>
-    <string name="workout_max_heart_rate">Μέγιστοι καρδιακοί παλμοί</string>
-    <string name="workout_sets">Σετ</string>
-    <string name="workout_reps">Επαναλήψεις</string>
-    <string name="workout_weight">Βάρος</string>
-    <string name="workout_exercises">Ασκήσεις</string>
-    <string name="workout_volume">Όγκος</string>
-    <string name="workout_notes">Σημειώσεις</string>
-    <string name="workout_hours">Ώρες</string>
-    <string name="workout_minutes">Λεπτά</string>
-    <string name="workout_seconds">Δευτερόλεπτα</string>
-    <string name="workout_suggestion_connect_button">Σύνδεση</string>
-    <string name="workout_from_health_connect">Από το Health Connect</string>
     <!-- Workout duration totals. %1$d is hours, %2$d is minutes; reorder and re-abbreviate
          freely — these are English abbreviations for hour/minute/second. -->
     <string name="nsite_none_found">Δεν βρέθηκαν nSites ακόμα.</string>
@@ -2131,16 +2108,6 @@
     <string name="event_sync_title">Συγχρονισμός Relay</string>
     <string name="events_from_you">συμβάντα από εσάς</string>
     <string name="events_to_you">συμβάντα προς εσάς</string>
-    <string name="exercise_cycling">Ποδηλασία</string>
-    <string name="exercise_diet">Δίαιτα</string>
-    <string name="exercise_fasting">Νηστεία</string>
-    <string name="exercise_hiking">Πεζοπορία</string>
-    <string name="exercise_meditation">Διαλογισμός</string>
-    <string name="exercise_rowing">Κωπηλασία</string>
-    <string name="exercise_running">Τρέξιμο</string>
-    <string name="exercise_strength">Δύναμη</string>
-    <string name="exercise_swimming">Κολύμβηση</string>
-    <string name="exercise_walking">Περπάτημα</string>
     <string name="expand">Ανάπτυξη</string>
     <string name="expiration_date_label">Ημερομηνία Λήξης</string>
     <string name="export_relay_settings">Εξαγωγή ρυθμίσεων relay</string>
@@ -2536,7 +2503,6 @@
     <string name="new_product">Νέο Προϊόν</string>
     <string name="new_requests">Νέα Αιτήματα</string>
     <string name="new_threads">Νέα Νήματα</string>
-    <string name="new_workout">Νέα Προπόνηση</string>
     <string name="no_blossom_apps_found_description">Δεν βρέθηκαν εφαρμογές Blossom. Εγκαταστήστε μια τοπική εφαρμογή Blossom για να δείτε αυτό το αρχείο</string>
     <string name="no_blossom_apps_found_title">Δεν είναι δυνατό το άνοιγμα συνδέσμων Blossom</string>
     <string name="no_camera_app_found">Δεν βρέθηκε εφαρμογή κάμερας σε αυτή τη συσκευή</string>

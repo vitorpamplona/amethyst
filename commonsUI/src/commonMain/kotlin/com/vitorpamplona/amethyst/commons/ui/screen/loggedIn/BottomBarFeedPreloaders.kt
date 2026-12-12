@@ -57,7 +57,6 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.publicChats.datasou
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.shorts.datasource.ShortsFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.softwareapps.datasource.SoftwareAppsFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.video.datasource.VideoFilterAssemblerSubscription
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.workouts.datasource.WorkoutsFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountFeedContentStates
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 
@@ -127,9 +126,8 @@ private fun PreloadFor(
             PicturesFilterAssemblerSubscription(accountViewModel)
         }
 
-        NavBarItem.WORKOUTS -> {
-            WorkoutsFilterAssemblerSubscription(accountViewModel)
-        }
+        // A feature module's item: handled above.
+        NavBarItem.WORKOUTS -> {}
 
         // Both geocaching entries ride the same subscription: GeocacheFeedKinds fetches
         // listings, found logs and curation lists together, so the Hunts shortcut needs no
@@ -345,10 +343,6 @@ private fun AccountFeedContentStates.feedsShownBy(
 
         NavBarItem.PICTURES -> {
             listOf(picturesFeed)
-        }
-
-        NavBarItem.WORKOUTS -> {
-            listOf(workoutsFeed)
         }
 
         NavBarItem.GEOCACHES, NavBarItem.GEOCACHE_HUNTS -> {

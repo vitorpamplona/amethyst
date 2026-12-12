@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout">การออกกำลังกาย</string>
+    <string name="workout_title">ชื่อเรื่อง</string>
+    <string name="workout_duration">ระยะเวลา</string>
+    <string name="workout_distance">ระยะทาง</string>
+    <string name="workout_pace">เพซ</string>
+    <string name="workout_speed">ความเร็ว</string>
+    <string name="workout_elevation">ความสูงที่ปีนขึ้น</string>
+    <string name="workout_elevation_loss">ความสูงที่ลดลง</string>
+    <string name="workout_calories">แคลอรี</string>
+    <string name="workout_steps">ก้าว</string>
+    <string name="workout_heart_rate">อัตราการเต้นของหัวใจ</string>
+    <string name="workout_max_heart_rate">อัตราการเต้นของหัวใจสูงสุด</string>
+    <string name="workout_sets">เซต</string>
+    <string name="workout_reps">ครั้ง</string>
+    <string name="workout_weight">น้ำหนัก</string>
+    <string name="workout_exercises">ท่าออกกำลังกาย</string>
+    <string name="workout_volume">ปริมาณ</string>
+    <string name="workout_notes">บันทึก</string>
+    <string name="workout_hours">ชั่วโมง</string>
+    <string name="workout_minutes">นาที</string>
+    <string name="workout_seconds">วินาที</string>
+    <string name="workout_suggestion_connect_button">เชื่อมต่อ</string>
+    <string name="workout_suggestion_distance_km">%1$s กม.</string>
+    <string name="workout_from_health_connect">จาก Health Connect</string>
+    <string name="exercise_circuit">เซอร์กิต</string>
+    <string name="exercise_cycling">ปั่นจักรยาน</string>
+    <string name="exercise_diet">อาหาร</string>
+    <string name="exercise_fasting">อดอาหาร</string>
+    <string name="exercise_hiking">เดินป่า</string>
+    <string name="exercise_meditation">ทำสมาธิ</string>
+    <string name="exercise_rowing">พาย</string>
+    <string name="exercise_running">วิ่ง</string>
+    <string name="exercise_strength">ฝึกความแข็งแกร่ง</string>
+    <string name="exercise_swimming">ว่ายน้ำ</string>
+    <string name="exercise_walking">เดิน</string>
+    <string name="exercise_yoga">โยคะ</string>
+    <string name="new_workout">การออกกำลังกายใหม่</string>
+    <string name="exercise_amrap">AMRAP</string>
+    <string name="exercise_emom">EMOM</string>
+</resources>

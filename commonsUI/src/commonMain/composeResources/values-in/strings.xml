@@ -389,28 +389,6 @@
     <string name="app_definition_handles">Menangani</string>
     <string name="app_definition_by">oleh</string>
     <string name="app_definition_available_on">Tersedia di</string>
-    <string name="workout">Latihan</string>
-    <string name="workout_title">Judul</string>
-    <string name="workout_duration">Durasi</string>
-    <string name="workout_distance">Jarak</string>
-    <string name="workout_pace">Kecepatan</string>
-    <string name="workout_speed">Kelajuan</string>
-    <string name="workout_elevation">Kenaikan elevasi</string>
-    <string name="workout_elevation_loss">Penurunan elevasi</string>
-    <string name="workout_calories">Kalori</string>
-    <string name="workout_steps">Langkah</string>
-    <string name="workout_heart_rate">Detak jantung</string>
-    <string name="workout_max_heart_rate">Detak jantung maksimum</string>
-    <string name="workout_sets">Set</string>
-    <string name="workout_reps">Repetisi</string>
-    <string name="workout_weight">Berat</string>
-    <string name="workout_exercises">Latihan fisik</string>
-    <string name="workout_notes">Catatan</string>
-    <string name="workout_hours">Jam</string>
-    <string name="workout_minutes">Menit</string>
-    <string name="workout_seconds">Detik</string>
-    <string name="workout_suggestion_connect_button">Hubungkan</string>
-    <string name="workout_from_health_connect">Dari Health Connect</string>
     <!-- Workout duration totals. %1$d is hours, %2$d is minutes; reorder and re-abbreviate
          freely — these are English abbreviations for hour/minute/second. -->
     <string name="nsite_none_found">Belum ada nSites ditemukan.</string>
@@ -2084,16 +2062,6 @@
     <string name="event_sync_title">Sinkronisasi Relay</string>
     <string name="events_from_you">acara dari Anda</string>
     <string name="events_to_you">acara kepada Anda</string>
-    <string name="exercise_circuit">Sirkuit</string>
-    <string name="exercise_cycling">Bersepeda</string>
-    <string name="exercise_fasting">Puasa</string>
-    <string name="exercise_hiking">Mendaki</string>
-    <string name="exercise_meditation">Meditasi</string>
-    <string name="exercise_rowing">Mendayung</string>
-    <string name="exercise_running">Berlari</string>
-    <string name="exercise_strength">Kekuatan</string>
-    <string name="exercise_swimming">Berenang</string>
-    <string name="exercise_walking">Berjalan</string>
     <string name="expand">Perluas</string>
     <string name="expiration_date_label">Tanggal Kedaluwarsa</string>
     <string name="export_relay_settings">Ekspor pengaturan relay</string>
@@ -2488,7 +2456,6 @@
     <string name="new_product">Produk Baru</string>
     <string name="new_requests">Permintaan Baru</string>
     <string name="new_threads">Utas baru</string>
-    <string name="new_workout">Latihan Baru</string>
     <string name="no_blossom_apps_found_description">Aplikasi Blossom tidak ditemukan. Silakan instal aplikasi Blossom lokal untuk melihat file ini</string>
     <string name="no_blossom_apps_found_title">Tidak dapat membuka tautan Blossom</string>
     <string name="no_camera_app_found">Tidak ada aplikasi kamera yang ditemukan di perangkat ini</string>
@@ -2890,8 +2857,6 @@
     <string name="platform_web">Web</string>
     <string name="platform_android">Android</string>
     <string name="platform_ios">iOS</string>
-    <string name="workout_volume">Volume</string>
-    <string name="workout_suggestion_distance_km">%1$s km</string>
     <string name="nip82_version_label">v%1$s</string>
     <string name="nest_lobby_host_label">Host</string>
     <string name="nest_role_host">Host</string>
@@ -2955,10 +2920,6 @@
     <string name="discover_marketplace">Marketplace</string>
     <string name="dms">DMs</string>
     <string name="edit_music_playlist">Edit playlist</string>
-    <string name="exercise_amrap">AMRAP</string>
-    <string name="exercise_diet">Diet</string>
-    <string name="exercise_emom">EMOM</string>
-    <string name="exercise_yoga">Yoga</string>
     <string name="filter_spam_from_strangers_title">Filter spam</string>
     <string name="follow_list_global">Global</string>
     <string name="follow_pack_edit_list_metadata">Edit Follow Pack</string>

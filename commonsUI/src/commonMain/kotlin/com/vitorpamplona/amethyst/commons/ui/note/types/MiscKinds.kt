@@ -96,17 +96,6 @@ import com.vitorpamplona.amethyst.commons.resources.kc_misc_video_view_loops
 import com.vitorpamplona.amethyst.commons.resources.kc_misc_video_view_started
 import com.vitorpamplona.amethyst.commons.resources.kc_misc_video_view_title
 import com.vitorpamplona.amethyst.commons.resources.kc_misc_video_view_watched
-import com.vitorpamplona.amethyst.commons.resources.kc_misc_workout_difficulty
-import com.vitorpamplona.amethyst.commons.resources.kc_misc_workout_duration
-import com.vitorpamplona.amethyst.commons.resources.kc_misc_workout_exercises
-import com.vitorpamplona.amethyst.commons.resources.kc_misc_workout_interval_meta
-import com.vitorpamplona.amethyst.commons.resources.kc_misc_workout_reps
-import com.vitorpamplona.amethyst.commons.resources.kc_misc_workout_rest_rounds_meta
-import com.vitorpamplona.amethyst.commons.resources.kc_misc_workout_rest_sets_meta
-import com.vitorpamplona.amethyst.commons.resources.kc_misc_workout_rounds_count
-import com.vitorpamplona.amethyst.commons.resources.kc_misc_workout_sets
-import com.vitorpamplona.amethyst.commons.resources.kc_misc_workout_template_title
-import com.vitorpamplona.amethyst.commons.resources.kc_misc_workout_weight_kg
 import com.vitorpamplona.amethyst.commons.resources.paid
 import com.vitorpamplona.amethyst.commons.ui.components.LoadNote
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -116,16 +105,11 @@ import com.vitorpamplona.amethyst.commons.ui.note.LoadOts
 import com.vitorpamplona.amethyst.commons.ui.note.formatDateTime
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.kindName
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.workouts.labelRes
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.workouts.symbol
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.util.formatDecimal
 import com.vitorpamplona.amethyst.commons.util.formatGrouped
 import com.vitorpamplona.amethyst.commons.util.toShortDisplay
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
-import com.vitorpamplona.quartz.experimental.fitness.workout.WorkoutTemplateEvent
-import com.vitorpamplona.quartz.experimental.fitness.workout.tags.DurationTag
-import com.vitorpamplona.quartz.experimental.fitness.workout.tags.ExerciseType
 import com.vitorpamplona.quartz.experimental.interactiveStories.InteractiveStoryReadingStateEvent
 import com.vitorpamplona.quartz.experimental.nip95.data.FileStorageEvent
 import com.vitorpamplona.quartz.nip01Core.core.Address
@@ -880,107 +864,5 @@ fun RenderVideoView(
             video != null -> KindCardQuoteAddress(video, quotesLeft, backgroundColor, accountViewModel, nav)
             version != null -> KindCardQuoteEvent(version, quotesLeft, backgroundColor, accountViewModel, nav)
         }
-    }
-}
-
-// ---------------------------------------------------------------------------------------------
-// NIP-101e workout template (kind 33402)
-// ---------------------------------------------------------------------------------------------
-
-@Immutable
-private class MiscTemplateExercise(
-    val name: String,
-    val sets: Int,
-    val reps: Int?,
-    val weightKg: Double?,
-)
-
-/** Everything a workout template card reads from the tags, parsed once per event. */
-@Immutable
-private class MiscTemplateInfo(
-    val title: String?,
-    val typeCode: String?,
-    val topics: List<String>,
-    val exercises: List<MiscTemplateExercise>,
-    val rounds: Int?,
-    val intervalSeconds: Int?,
-    val restBetweenSetsSeconds: Int?,
-    val restBetweenRoundsSeconds: Int?,
-    val durationSeconds: Long?,
-    val difficulty: String?,
-)
-
-private fun WorkoutTemplateEvent.templateInfo() =
-    MiscTemplateInfo(
-        title = title(),
-        typeCode = workoutTypeCode(),
-        topics = topics().distinct().map { "#$it" },
-        exercises =
-            exerciseGroups().map { group ->
-                MiscTemplateExercise(
-                    name = group.displayName() ?: group.reference,
-                    sets = group.sets.size,
-                    reps =
-                        group.sets
-                            .mapNotNull { it.reps }
-                            .distinct()
-                            .singleOrNull(),
-                    weightKg = group.topWeightKg(),
-                )
-            },
-        rounds = rounds(),
-        intervalSeconds = intervalSeconds(),
-        restBetweenSetsSeconds = restBetweenSetsSeconds(),
-        restBetweenRoundsSeconds = restBetweenRoundsSeconds(),
-        durationSeconds = durationSeconds(),
-        difficulty = difficulty()?.replaceFirstChar { it.uppercaseChar() },
-    )
-
-/** A workout plan: its type, structure (rounds, timing, rest), the exercises and the notes. */
-@Composable
-fun RenderWorkoutTemplate(
-    baseNote: Note,
-    backgroundColor: MutableState<Color>,
-    accountViewModel: AccountViewModel,
-    nav: INav,
-) {
-    val event = baseNote.event as? WorkoutTemplateEvent ?: return
-    val info = remember(event) { event.templateInfo() }
-    val type = remember(info) { info.typeCode?.let { ExerciseType.parse(it) } }
-
-    val typeLabel = type?.let { stringRes(it.labelRes()) } ?: info.typeCode?.replaceFirstChar { it.uppercaseChar() }
-    val templateLabel = stringRes(Res.string.kc_misc_workout_template_title)
-    val exerciseLabels =
-        info.exercises.map {
-            listOfNotNull(
-                it.name,
-                pluralStringRes(Res.plurals.kc_misc_workout_sets, it.sets, it.sets),
-                it.reps?.let { reps -> stringRes(Res.string.kc_misc_workout_reps, reps) },
-                it.weightKg?.let { kg -> stringRes(Res.string.kc_misc_workout_weight_kg, formatDecimal(kg, 1)) },
-            ).joinToString(" · ")
-        }
-
-    KindCard(
-        icon = type.symbol(),
-        title = info.title ?: templateLabel,
-        subtitle = listOfNotNull(typeLabel, templateLabel.takeIf { info.title != null }).joinToString(" · ").ifBlank { null },
-    ) {
-        // The plan's structure as one line: "3 rounds · 40 seconds intervals · 90 seconds rest between sets".
-        KindCardMeta(
-            listOf(
-                info.rounds?.let { pluralStringRes(Res.plurals.kc_misc_workout_rounds_count, it, it) },
-                info.intervalSeconds?.let { stringRes(Res.string.kc_misc_workout_interval_meta, durationLabel(it.toLong())) },
-                info.restBetweenSetsSeconds?.let { stringRes(Res.string.kc_misc_workout_rest_sets_meta, durationLabel(it.toLong())) },
-                info.restBetweenRoundsSeconds?.let { stringRes(Res.string.kc_misc_workout_rest_rounds_meta, durationLabel(it.toLong())) },
-            ),
-        )
-        KindCardField(stringRes(Res.string.kc_misc_workout_duration), info.durationSeconds?.let { DurationTag.formatTime(it) })
-        KindCardField(stringRes(Res.string.kc_misc_workout_difficulty), info.difficulty)
-        if (exerciseLabels.isNotEmpty()) {
-            KindCardSection(pluralStringRes(Res.plurals.kc_misc_workout_exercises, exerciseLabels.size, exerciseLabels.size))
-            KindCardChips(exerciseLabels, max = 4)
-        }
-        KindCardText(baseNote, event.content, backgroundColor, accountViewModel, nav)
-        KindCardChips(info.topics, max = 6)
     }
 }

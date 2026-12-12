@@ -47,7 +47,6 @@ import com.vitorpamplona.amethyst.commons.relayClient.polls.makePollsFilter
 import com.vitorpamplona.amethyst.commons.relayClient.shorts.makeShortsFilter
 import com.vitorpamplona.amethyst.commons.relayClient.softwareapps.makeSoftwareAppsFilter
 import com.vitorpamplona.amethyst.commons.relayClient.video.makePictureAndVideoFilter
-import com.vitorpamplona.amethyst.commons.relayClient.workouts.makeWorkoutsFilter
 import com.vitorpamplona.amethyst.commons.relays.MutableTime
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip53LiveActivities.presence.MeetingRoomPresenceEvent
@@ -97,7 +96,6 @@ class SingleRelayFeedFilterTest {
             "makePollsFilter" to ::makePollsFilter,
             "makePublicChatsFilter" to ::makePublicChatsFilter,
             "makeShortsFilter" to ::makeShortsFilter,
-            "makeWorkoutsFilter" to ::makeWorkoutsFilter,
             "makeContentDVMsFilter" to ::makeContentDVMsFilter,
             "makeSoftwareAppsFilter" to { s, since, d -> makeSoftwareAppsFilter(s, since, d) },
         )

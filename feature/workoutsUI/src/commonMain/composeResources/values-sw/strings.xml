@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout">Mazoezi</string>
+    <string name="workout_title">Kichwa</string>
+    <string name="workout_duration">Muda</string>
+    <string name="workout_distance">Umbali</string>
+    <string name="workout_pace">Kasi ya hatua</string>
+    <string name="workout_speed">Kasi</string>
+    <string name="workout_elevation">Kupanda kwa mwinuko</string>
+    <string name="workout_elevation_loss">Kushuka kwa mwinuko</string>
+    <string name="workout_calories">Kalori</string>
+    <string name="workout_steps">Hatua</string>
+    <string name="workout_heart_rate">Kiwango cha moyo</string>
+    <string name="workout_max_heart_rate">Kiwango cha juu cha moyo</string>
+    <string name="workout_sets">Seti</string>
+    <string name="workout_reps">Marudio</string>
+    <string name="workout_weight">Uzito</string>
+    <string name="workout_exercises">Mazoezi</string>
+    <string name="workout_volume">Kiasi</string>
+    <string name="workout_notes">Maelezo</string>
+    <string name="workout_hours">Masaa</string>
+    <string name="workout_minutes">Dakika</string>
+    <string name="workout_seconds">Sekunde</string>
+    <string name="workout_suggestion_connect_button">Unganisha</string>
+    <string name="workout_from_health_connect">Kutoka Health Connect</string>
+    <string name="exercise_circuit">Mzunguko</string>
+    <string name="exercise_cycling">Kupanda baiskeli</string>
+    <string name="exercise_diet">Lishe</string>
+    <string name="exercise_fasting">Kufunga</string>
+    <string name="exercise_hiking">Kupanda mlima</string>
+    <string name="exercise_meditation">Kutafakari</string>
+    <string name="exercise_rowing">Kupiga makasia</string>
+    <string name="exercise_running">Kukimbia</string>
+    <string name="exercise_strength">Nguvu</string>
+    <string name="exercise_swimming">Kuogelea</string>
+    <string name="exercise_walking">Kutembea</string>
+    <string name="new_workout">Mazoezi Mapya</string>
+</resources>

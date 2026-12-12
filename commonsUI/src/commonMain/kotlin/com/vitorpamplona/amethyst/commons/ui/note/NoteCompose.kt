@@ -471,7 +471,6 @@ import com.vitorpamplona.amethyst.commons.ui.note.types.RenderWorkflowApprovalDe
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderWorkflowDefinition
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderWorkflowLifecycle
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderWorkflowTrigger
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderWorkoutTemplate
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderZapPoll
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderZapReceipt
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderZapRequest
@@ -510,8 +509,6 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.Re
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.RenderConcordTimerNotice
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.nip28PublicChat.RenderPublicChatChannelHeader
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.podcasts.PodcastTrailerListItem
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.workouts.ExerciseTemplateDisplay
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.workouts.WorkoutDisplay
 import com.vitorpamplona.amethyst.commons.ui.state.produceCachedStateAsync
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DoubleVertSpacer
@@ -671,9 +668,6 @@ import com.vitorpamplona.quartz.experimental.decoupling.transfer.response.Encryp
 import com.vitorpamplona.quartz.experimental.edits.TextNoteModificationEvent
 import com.vitorpamplona.quartz.experimental.ephemChat.chat.EphemeralChatEvent
 import com.vitorpamplona.quartz.experimental.ephemChat.list.EphemeralChatListEvent
-import com.vitorpamplona.quartz.experimental.fitness.workout.ExerciseTemplateEvent
-import com.vitorpamplona.quartz.experimental.fitness.workout.WorkoutRecordEvent
-import com.vitorpamplona.quartz.experimental.fitness.workout.WorkoutTemplateEvent
 import com.vitorpamplona.quartz.experimental.forks.IForkableEvent
 import com.vitorpamplona.quartz.experimental.interactiveStories.InteractiveStoryBaseEvent
 import com.vitorpamplona.quartz.experimental.interactiveStories.InteractiveStoryReadingStateEvent
@@ -2591,14 +2585,6 @@ internal fun RenderNoteRow(
                 }
             }
 
-            is WorkoutRecordEvent -> {
-                WorkoutDisplay(baseNote, backgroundColor, canPreview, quotesLeft, accountViewModel, nav)
-            }
-
-            is ExerciseTemplateEvent -> {
-                ExerciseTemplateDisplay(baseNote, backgroundColor, canPreview, quotesLeft, accountViewModel, nav)
-            }
-
             is BaseVoiceEvent -> {
                 RenderVoiceTrack(baseNote, accountViewModel, nav)
             }
@@ -3087,10 +3073,6 @@ internal fun RenderNoteRow(
 
             is VideoViewEvent -> {
                 RenderVideoView(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            }
-
-            is WorkoutTemplateEvent -> {
-                RenderWorkoutTemplate(baseNote, backgroundColor, accountViewModel, nav)
             }
 
             // Other apps' formats on the RoboSats (31986), mint-recommendation (38000) and Mostro

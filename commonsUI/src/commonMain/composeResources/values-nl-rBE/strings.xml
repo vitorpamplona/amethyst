@@ -20,7 +20,6 @@
     <string name="new_community_pick_cover">Cover-afbeelding toevoegen</string>
     <string name="profile_apps_empty_hint">Aanbevolen de Nostr-apps die je gebruikt zodat anderen ze kunnen ontdekken.</string>
     <string name="profile_app_recommendations_search_empty">Geen apps gevonden voor uw zoekopdracht.</string>
-    <string name="workout_notes">Notities</string>
     <string name="nest_connecting_resolving">Ruimte oplossen</string>
     <string name="nest_join">Join nest</string>
     <string name="nest_force_mute">Spreker forceren te dempen</string>
@@ -94,7 +93,6 @@
     <string name="draft_note">Conceptnotitie</string>
     <string name="error_video_playback_failed">Dit video kan niet worden afgespeeld</string>
     <string name="error_video_playback_failed_description">De codec of het formaat wordt niet ondersteund op dit apparaat (%1$s). Probeer het in uw browser te openen.</string>
-    <string name="exercise_hiking">Wandelen</string>
     <string name="follow_list_mute_list">Gedempte lijst</string>
     <string name="http_status_416">Bereik niet voldaan</string>
     <string name="http_status_506">Variant verhandelt ook</string>
@@ -134,7 +132,6 @@
     <string name="napplet_consent_upload">Deze nApplet wil een bestand uploaden naar uw mediaserver.</string>
     <string name="nest_presence_on_stage">is het podium op gegaan</string>
     <string name="new_community_rules_kind_short_video">Short video (22)</string>
-    <string name="new_workout">Nieuwe workout</string>
     <string name="nsites">nSites</string>
     <string name="nutzap_failed_no_recipient">Geen ontvanger-pubkey op de notitie</string>
     <string name="nutzap_failed_private_note">Nutzaps zijn openbaar en zouden deze privénotitie onthullen. Gebruik in plaats daarvan een Lightning-zap.</string>

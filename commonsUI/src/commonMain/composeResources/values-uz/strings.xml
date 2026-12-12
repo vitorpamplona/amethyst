@@ -396,29 +396,6 @@
     <string name="app_definition_handles">Boshqaradi</string>
     <string name="app_definition_by">tomonidan</string>
     <string name="app_definition_available_on">Mavjud</string>
-    <string name="workout">Mashq</string>
-    <string name="workout_title">Sarlavha</string>
-    <string name="workout_duration">Davomiyligi</string>
-    <string name="workout_distance">Masofa</string>
-    <string name="workout_pace">Sur'at</string>
-    <string name="workout_speed">Tezlik</string>
-    <string name="workout_elevation">Balandlik ko'tarilishi</string>
-    <string name="workout_elevation_loss">Balandlik tushishi</string>
-    <string name="workout_calories">Kaloriya</string>
-    <string name="workout_steps">Qadamlar</string>
-    <string name="workout_heart_rate">Yurak urishi</string>
-    <string name="workout_max_heart_rate">Maksimal yurak urishi</string>
-    <string name="workout_sets">Seriyalar</string>
-    <string name="workout_reps">Takrorlar</string>
-    <string name="workout_weight">Og'irlik</string>
-    <string name="workout_exercises">Mashqlar</string>
-    <string name="workout_volume">Hajm</string>
-    <string name="workout_notes">Izohlar</string>
-    <string name="workout_hours">Soatlar</string>
-    <string name="workout_minutes">Daqiqalar</string>
-    <string name="workout_seconds">Soniyalar</string>
-    <string name="workout_suggestion_connect_button">Ulash</string>
-    <string name="workout_from_health_connect">Health Connect orqali</string>
     <!-- Workout duration totals. %1$d is hours, %2$d is minutes; reorder and re-abbreviate
          freely — these are English abbreviations for hour/minute/second. -->
     <string name="nsite_none_found">Hali nSite topilmadi.</string>
@@ -2143,17 +2120,6 @@
     <string name="event_sync_title">Relay sinxronizatsiyasi</string>
     <string name="events_from_you">sizdan kelgan voqealar</string>
     <string name="events_to_you">sizga kelgan voqealar</string>
-    <string name="exercise_circuit">Sirkuit</string>
-    <string name="exercise_cycling">Velosiped minish</string>
-    <string name="exercise_diet">Parhez</string>
-    <string name="exercise_fasting">Ro'za</string>
-    <string name="exercise_hiking">Piyoda sayohat</string>
-    <string name="exercise_meditation">Meditatsiya</string>
-    <string name="exercise_rowing">Eshkak eshish</string>
-    <string name="exercise_running">Yugurish</string>
-    <string name="exercise_strength">Kuch mashqlari</string>
-    <string name="exercise_swimming">Suzish</string>
-    <string name="exercise_walking">Yurish</string>
     <string name="expand">Kengaytirish</string>
     <string name="expiration_date_label">Muddati tugash sanasi</string>
     <string name="export_relay_settings">Relay sozlamalarini eksport qilish</string>
@@ -2577,7 +2543,6 @@
     <string name="new_product">Yangi mahsulot</string>
     <string name="new_requests">Yangi so'rovlar</string>
     <string name="new_threads">Yangi mavzular</string>
-    <string name="new_workout">Yangi mashq</string>
     <string name="no_blossom_apps_found_description">Blossom ilovalari topilmadi. Bu faylni ko'rish uchun mahalliy Blossom ilovasini o'rnating</string>
     <string name="no_blossom_apps_found_title">Blossom havolalarini ochib bo'lmaydi</string>
     <string name="no_camera_app_found">Bu qurilmada kamera ilovasi topilmadi</string>

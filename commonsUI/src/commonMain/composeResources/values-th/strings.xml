@@ -392,30 +392,6 @@
     <string name="app_definition_by">โดย</string>
     <string name="app_definition_available_on">ใช้ได้บน</string>
     <string name="platform_web">เว็บ</string>
-    <string name="workout">การออกกำลังกาย</string>
-    <string name="workout_title">ชื่อเรื่อง</string>
-    <string name="workout_duration">ระยะเวลา</string>
-    <string name="workout_distance">ระยะทาง</string>
-    <string name="workout_pace">เพซ</string>
-    <string name="workout_speed">ความเร็ว</string>
-    <string name="workout_elevation">ความสูงที่ปีนขึ้น</string>
-    <string name="workout_elevation_loss">ความสูงที่ลดลง</string>
-    <string name="workout_calories">แคลอรี</string>
-    <string name="workout_steps">ก้าว</string>
-    <string name="workout_heart_rate">อัตราการเต้นของหัวใจ</string>
-    <string name="workout_max_heart_rate">อัตราการเต้นของหัวใจสูงสุด</string>
-    <string name="workout_sets">เซต</string>
-    <string name="workout_reps">ครั้ง</string>
-    <string name="workout_weight">น้ำหนัก</string>
-    <string name="workout_exercises">ท่าออกกำลังกาย</string>
-    <string name="workout_volume">ปริมาณ</string>
-    <string name="workout_notes">บันทึก</string>
-    <string name="workout_hours">ชั่วโมง</string>
-    <string name="workout_minutes">นาที</string>
-    <string name="workout_seconds">วินาที</string>
-    <string name="workout_suggestion_connect_button">เชื่อมต่อ</string>
-    <string name="workout_suggestion_distance_km">%1$s กม.</string>
-    <string name="workout_from_health_connect">จาก Health Connect</string>
     <!-- Workout duration totals. %1$d is hours, %2$d is minutes; reorder and re-abbreviate
          freely — these are English abbreviations for hour/minute/second. -->
     <string name="nsite_none_found">ยังไม่พบ nSites</string>
@@ -2085,18 +2061,6 @@
     <string name="event_sync_title">การซิงค์ Relay</string>
     <string name="events_from_you">event จากคุณ</string>
     <string name="events_to_you">event ถึงคุณ</string>
-    <string name="exercise_circuit">เซอร์กิต</string>
-    <string name="exercise_cycling">ปั่นจักรยาน</string>
-    <string name="exercise_diet">อาหาร</string>
-    <string name="exercise_fasting">อดอาหาร</string>
-    <string name="exercise_hiking">เดินป่า</string>
-    <string name="exercise_meditation">ทำสมาธิ</string>
-    <string name="exercise_rowing">พาย</string>
-    <string name="exercise_running">วิ่ง</string>
-    <string name="exercise_strength">ฝึกความแข็งแกร่ง</string>
-    <string name="exercise_swimming">ว่ายน้ำ</string>
-    <string name="exercise_walking">เดิน</string>
-    <string name="exercise_yoga">โยคะ</string>
     <string name="expand">ขยาย</string>
     <string name="expiration_date_label">วันหมดอายุ</string>
     <string name="export_relay_settings">ส่งออกการตั้งค่า relay</string>
@@ -2395,7 +2359,6 @@
     <string name="new_product">สินค้าใหม่</string>
     <string name="new_requests">ส่งคำขอใหม่</string>
     <string name="new_threads">เธรดใหม่</string>
-    <string name="new_workout">การออกกำลังกายใหม่</string>
     <string name="no_blossom_apps_found_description">ไม่พบแอป Blossom กรุณาติดตั้งแอป Blossom ในเครื่องเพื่อดูไฟล์นี้</string>
     <string name="no_blossom_apps_found_title">ไม่สามารถเปิดลิงก์ Blossom ได้</string>
     <string name="no_camera_app_found">ไม่พบแอปกล้องในอุปกรณ์นี้</string>
@@ -2863,8 +2826,6 @@
     <string name="call_bluetooth">Bluetooth</string>
     <string name="discover_follows">Follow Packs</string>
     <string name="dms">DMs</string>
-    <string name="exercise_amrap">AMRAP</string>
-    <string name="exercise_emom">EMOM</string>
     <string name="feed_group_hashtags">Hashtags</string>
     <string name="feed_group_relays">Relays</string>
     <string name="follow_packs">Follow Packs</string>

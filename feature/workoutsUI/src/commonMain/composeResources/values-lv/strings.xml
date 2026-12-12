@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout">Treniņš</string>
+    <string name="workout_title">Nosaukums</string>
+    <string name="workout_duration">Ilgums</string>
+    <string name="workout_pace">Temps</string>
+    <string name="workout_speed">Ātrums</string>
+    <string name="workout_elevation">Augstuma pieaugums</string>
+    <string name="workout_elevation_loss">Augstuma zudums</string>
+    <string name="workout_calories">Kalorijas</string>
+    <string name="workout_steps">Soļi</string>
+    <string name="workout_heart_rate">Sirdsdarbība</string>
+    <string name="workout_max_heart_rate">Maksimālā sirdsdarbība</string>
+    <string name="workout_sets">Sērijas</string>
+    <string name="workout_reps">Atkārtojumi</string>
+    <string name="workout_weight">Svars</string>
+    <string name="workout_exercises">Vingrinājumi</string>
+    <string name="workout_volume">Apjoms</string>
+    <string name="workout_notes">Piezīmes</string>
+    <string name="workout_hours">Stundas</string>
+    <string name="workout_minutes">Minūtes</string>
+    <string name="workout_seconds">Sekundes</string>
+    <string name="workout_suggestion_connect_button">Savienot</string>
+    <string name="workout_from_health_connect">No Health Connect</string>
+    <string name="exercise_circuit">Apļa treniņš</string>
+    <string name="exercise_cycling">Riteņbraukšana</string>
+    <string name="exercise_diet">Diēta</string>
+    <string name="exercise_fasting">Gavēnis</string>
+    <string name="exercise_hiking">Pārgājiens</string>
+    <string name="exercise_meditation">Meditācija</string>
+    <string name="exercise_rowing">Airēšana</string>
+    <string name="exercise_running">Skriešana</string>
+    <string name="exercise_strength">Spēka treniņš</string>
+    <string name="exercise_swimming">Peldēšana</string>
+    <string name="exercise_walking">Pastaiga</string>
+    <string name="exercise_yoga">Joga</string>
+    <string name="new_workout">Jauns treniņš</string>
+</resources>

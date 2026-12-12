@@ -397,30 +397,6 @@
     <string name="app_definition_by">від</string>
     <string name="app_definition_available_on">Доступно на</string>
     <string name="platform_web">Веб</string>
-    <string name="workout">Тренування</string>
-    <string name="workout_title">Назва</string>
-    <string name="workout_duration">Тривалість</string>
-    <string name="workout_distance">Відстань</string>
-    <string name="workout_pace">Темп</string>
-    <string name="workout_speed">Швидкість</string>
-    <string name="workout_elevation">Набір висоти</string>
-    <string name="workout_elevation_loss">Втрата висоти</string>
-    <string name="workout_calories">Калорії</string>
-    <string name="workout_steps">Кроки</string>
-    <string name="workout_heart_rate">Пульс</string>
-    <string name="workout_max_heart_rate">Максимальний пульс</string>
-    <string name="workout_sets">Підходи</string>
-    <string name="workout_reps">Повторення</string>
-    <string name="workout_weight">Вага</string>
-    <string name="workout_exercises">Вправи</string>
-    <string name="workout_volume">Об'єм</string>
-    <string name="workout_notes">Нотатки</string>
-    <string name="workout_hours">Години</string>
-    <string name="workout_minutes">Хвилини</string>
-    <string name="workout_seconds">Секунди</string>
-    <string name="workout_suggestion_connect_button">Підключити</string>
-    <string name="workout_suggestion_distance_km">%1$s км</string>
-    <string name="workout_from_health_connect">З Health Connect</string>
     <!-- Workout duration totals. %1$d is hours, %2$d is minutes; reorder and re-abbreviate
          freely — these are English abbreviations for hour/minute/second. -->
     <string name="nsite_none_found">nSites ще не знайдено.</string>
@@ -2233,18 +2209,6 @@
     <string name="event_sync_title">Синхронізація relay</string>
     <string name="events_from_you">події від вас</string>
     <string name="events_to_you">події до вас</string>
-    <string name="exercise_circuit">Кругове тренування</string>
-    <string name="exercise_cycling">Велоспорт</string>
-    <string name="exercise_diet">Дієта</string>
-    <string name="exercise_fasting">Голодування</string>
-    <string name="exercise_hiking">Туристичний похід</string>
-    <string name="exercise_meditation">Медитація</string>
-    <string name="exercise_rowing">Веслування</string>
-    <string name="exercise_running">Біг</string>
-    <string name="exercise_strength">Силові вправи</string>
-    <string name="exercise_swimming">Плавання</string>
-    <string name="exercise_walking">Ходьба</string>
-    <string name="exercise_yoga">Йога</string>
     <string name="expand">Розгорнути</string>
     <string name="expiration_date_label">Дата завершення</string>
     <string name="export_relay_settings">Експортувати налаштування relay-серверів</string>
@@ -2654,7 +2618,6 @@
     <string name="new_product">Новий продукт</string>
     <string name="new_requests">Нові запити</string>
     <string name="new_threads">Нові треди</string>
-    <string name="new_workout">Нове тренування</string>
     <string name="no_blossom_apps_found_description">Blossom додатки не знайдено. Встановіть локальний Blossom додаток, щоб переглянути цей файл</string>
     <string name="no_blossom_apps_found_title">Неможливо відкрити Blossom посилання</string>
     <string name="no_camera_app_found">На цьому пристрої не знайдено застосунок камери</string>
@@ -3143,8 +3106,6 @@
     <item quantity="other">%1$d mint</item>
 </plurals>
     <string name="dms">DMs</string>
-    <string name="exercise_amrap">AMRAP</string>
-    <string name="exercise_emom">EMOM</string>
     <string name="follow_packs">Follow Packs</string>
     <string name="keypackages">KeyPackages</string>
     <string name="kind_blossom_auth">Blossom Auth</string>

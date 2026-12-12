@@ -91,7 +91,6 @@ import com.vitorpamplona.amethyst.commons.shorts.dal.ShortsFeedFilter
 import com.vitorpamplona.amethyst.commons.softwareapps.dal.SoftwareAppsFeedFilter
 import com.vitorpamplona.amethyst.commons.video.dal.VideoFeedFilter
 import com.vitorpamplona.amethyst.commons.webBookmarks.dal.WebBookmarkFeedFilter
-import com.vitorpamplona.amethyst.commons.workouts.dal.WorkoutFeedFilter
 import com.vitorpamplona.amethyst.commons.wot.network.TrustVerdicts
 import com.vitorpamplona.quartz.nip01Core.relay.client.paging.RelayLoadingCursors
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
@@ -211,7 +210,6 @@ class AccountFeedContentStates(
     val communitiesList = FeedContentState(CommunitiesFeedFilter(account), scope, LocalCache, lazy = true)
 
     val picturesFeed = FeedContentState(PictureFeedFilter(account).withCandidates(), scope, LocalCache, lazy = true, refreshOnResume = false)
-    val workoutsFeed = FeedContentState(WorkoutFeedFilter(account).withCandidates(), scope, LocalCache, lazy = true, refreshOnResume = false)
 
     /**
      * Every calendar RSVP (kind 31925) the account has seen, held while these feeds live. The
@@ -269,7 +267,6 @@ class AccountFeedContentStates(
                 discoverKeptCurrent,
                 keptCurrent(pollsFeed, account.livePollsFollowLists),
                 keptCurrent(picturesFeed, account.livePicturesFollowLists),
-                keptCurrent(workoutsFeed, account.liveWorkoutsFollowLists),
                 keptCurrent(highlightsFeed, account.liveHighlightsFollowLists),
                 keptCurrent(badgesFeed, account.liveBadgesFollowLists),
                 keptCurrent(browseEmojiSetsFeed, account.liveBrowseEmojiSetsFollowLists),
@@ -783,7 +780,6 @@ class AccountFeedContentStates(
             browseEmojiSetsFeed,
             communitiesList,
             picturesFeed,
-            workoutsFeed,
             gitRepositoriesFeed,
             nipsFeed,
             highlightsFeed,
@@ -872,7 +868,6 @@ class AccountFeedContentStates(
         communitiesList.updateFeedWith(newNotes)
 
         picturesFeed.updateFeedWith(newNotes)
-        workoutsFeed.updateFeedWith(newNotes)
         gitRepositoriesFeed.updateFeedWith(newNotes)
         nipsFeed.updateFeedWith(newNotes)
         highlightsFeed.updateFeedWith(newNotes)
@@ -943,7 +938,6 @@ class AccountFeedContentStates(
         communitiesList.deleteFromFeed(newNotes)
 
         picturesFeed.deleteFromFeed(newNotes)
-        workoutsFeed.deleteFromFeed(newNotes)
         gitRepositoriesFeed.deleteFromFeed(newNotes)
         nipsFeed.deleteFromFeed(newNotes)
         highlightsFeed.deleteFromFeed(newNotes)
@@ -1010,7 +1004,6 @@ class AccountFeedContentStates(
         communitiesList.trimToSize(maxItems)
 
         picturesFeed.trimToSize(maxItems)
-        workoutsFeed.trimToSize(maxItems)
         gitRepositoriesFeed.trimToSize(maxItems)
         nipsFeed.trimToSize(maxItems)
         highlightsFeed.trimToSize(maxItems)

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout">運動</string>
+    <string name="workout_title">標題</string>
+    <string name="workout_duration">時長</string>
+    <string name="workout_distance">距離</string>
+    <string name="workout_pace">配速</string>
+    <string name="workout_speed">速度</string>
+    <string name="workout_elevation">爬升高度</string>
+    <string name="workout_elevation_loss">下降高度</string>
+    <string name="workout_calories">卡路里</string>
+    <string name="workout_steps">步數</string>
+    <string name="workout_heart_rate">心率</string>
+    <string name="workout_max_heart_rate">最高心率</string>
+    <string name="workout_sets">組數</string>
+    <string name="workout_reps">次數</string>
+    <string name="workout_weight">重量</string>
+    <string name="workout_exercises">運動項目</string>
+    <string name="workout_volume">總量</string>
+    <string name="workout_notes">備註</string>
+    <string name="workout_hours">小時</string>
+    <string name="workout_minutes">分鐘</string>
+    <string name="workout_seconds">秒</string>
+    <string name="workout_suggestion_connect_button">連接</string>
+    <string name="workout_suggestion_distance_km">%1$s 公里</string>
+    <string name="workout_from_health_connect">來自 Health Connect</string>
+    <string name="exercise_circuit">循環訓練</string>
+    <string name="exercise_cycling">騎自行車</string>
+    <string name="exercise_diet">飲食</string>
+    <string name="exercise_fasting">禁食</string>
+    <string name="exercise_hiking">健行</string>
+    <string name="exercise_meditation">冥想</string>
+    <string name="exercise_rowing">划船</string>
+    <string name="exercise_running">跑步</string>
+    <string name="exercise_strength">重量訓練</string>
+    <string name="exercise_swimming">游泳</string>
+    <string name="exercise_walking">步行</string>
+    <string name="exercise_yoga">瑜伽</string>
+    <string name="new_workout">新運動記錄</string>
+</resources>

@@ -397,29 +397,6 @@
     <string name="app_definition_by">de</string>
     <string name="app_definition_available_on">Disponebla sur</string>
     <string name="platform_web">Retejo</string>
-    <string name="workout">Ekzercado</string>
-    <string name="workout_title">Titolo</string>
-    <string name="workout_duration">Daŭro</string>
-    <string name="workout_distance">Distanco</string>
-    <string name="workout_pace">Rapideco</string>
-    <string name="workout_speed">Rapido</string>
-    <string name="workout_elevation">Altecogajno</string>
-    <string name="workout_elevation_loss">Altecoperdo</string>
-    <string name="workout_calories">Kalorioj</string>
-    <string name="workout_steps">Paŝoj</string>
-    <string name="workout_heart_rate">Korfrekvenco</string>
-    <string name="workout_max_heart_rate">Maksimuma korfrekvenco</string>
-    <string name="workout_sets">Serioj</string>
-    <string name="workout_reps">Ripetoj</string>
-    <string name="workout_weight">Pezo</string>
-    <string name="workout_exercises">Ekzercoj</string>
-    <string name="workout_volume">Volumo</string>
-    <string name="workout_notes">Notoj</string>
-    <string name="workout_hours">Horoj</string>
-    <string name="workout_minutes">Minutoj</string>
-    <string name="workout_seconds">Sekundoj</string>
-    <string name="workout_suggestion_connect_button">Konekti</string>
-    <string name="workout_from_health_connect">El Health Connect</string>
     <!-- Workout duration totals. %1$d is hours, %2$d is minutes; reorder and re-abbreviate
          freely — these are English abbreviations for hour/minute/second. -->
     <string name="nsite_none_found">Ankoraŭ neniuj nSite-oj trovitaj.</string>
@@ -2161,18 +2138,6 @@
     <string name="event_sync_title">relay-a Sinkronigo</string>
     <string name="events_from_you">eventoj de vi</string>
     <string name="events_to_you">eventoj al vi</string>
-    <string name="exercise_circuit">Cirkvito</string>
-    <string name="exercise_cycling">Biciklado</string>
-    <string name="exercise_diet">Dieto</string>
-    <string name="exercise_fasting">Fastado</string>
-    <string name="exercise_hiking">Tura marŝado</string>
-    <string name="exercise_meditation">Meditado</string>
-    <string name="exercise_rowing">Remado</string>
-    <string name="exercise_running">Kurado</string>
-    <string name="exercise_strength">Fortekzercado</string>
-    <string name="exercise_swimming">Naĝado</string>
-    <string name="exercise_walking">Promeno</string>
-    <string name="exercise_yoga">Jogo</string>
     <string name="expand">Etendi</string>
     <string name="expiration_date_label">Limdato</string>
     <string name="export_relay_settings">Eksporti relay-agordojn</string>
@@ -2594,7 +2559,6 @@
     <string name="new_product">Nova produkto</string>
     <string name="new_requests">Novaj Petoj</string>
     <string name="new_threads">Novaj Fadenoj</string>
-    <string name="new_workout">Nova Ekzercado</string>
     <string name="no_blossom_apps_found_description">Blossom-aplikaĵoj ne trovitaj. Bonvolu instali lokan Blossom-aplikaĵon por vidi ĉi tiun dosieron</string>
     <string name="no_blossom_apps_found_title">Ne eblas malfermi Blossom-ligilojn</string>
     <string name="no_camera_app_found">Neniu fotila app trovita sur tiu ĉi aparato</string>
@@ -3009,7 +2973,6 @@
     <string name="secret_visible_text_placeholder">😎</string>
     <string name="platform_android">Android</string>
     <string name="platform_ios">iOS</string>
-    <string name="workout_suggestion_distance_km">%1$s km</string>
     <string name="nip82_version_label">v%1$s</string>
     <string name="nests_servers_add_relay_field">Relay (WebTransport) URL</string>
     <string name="nests_servers_relay_label">Relay</string>
@@ -3046,8 +3009,6 @@
     </plurals>
     <string name="call_bluetooth">Bluetooth</string>
     <string name="dms">DMs</string>
-    <string name="exercise_amrap">AMRAP</string>
-    <string name="exercise_emom">EMOM</string>
     <string name="h">h</string>
     <string name="keypackages">KeyPackages</string>
     <string name="kind_gift_wraps">GiftWraps</string>

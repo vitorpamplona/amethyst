@@ -406,30 +406,6 @@
     <string name="app_definition_by">بواسطة</string>
     <string name="app_definition_available_on">متاح على</string>
     <string name="platform_web">ويب</string>
-    <string name="workout">تمرين</string>
-    <string name="workout_title">العنوان</string>
-    <string name="workout_duration">المدة</string>
-    <string name="workout_distance">المسافة</string>
-    <string name="workout_pace">الوتيرة</string>
-    <string name="workout_speed">السرعة</string>
-    <string name="workout_elevation">ارتفاع المستوى</string>
-    <string name="workout_elevation_loss">انخفاض المستوى</string>
-    <string name="workout_calories">السعرات الحرارية</string>
-    <string name="workout_steps">الخطوات</string>
-    <string name="workout_heart_rate">معدل ضربات القلب</string>
-    <string name="workout_max_heart_rate">الحد الأقصى لمعدل ضربات القلب</string>
-    <string name="workout_sets">المجموعات</string>
-    <string name="workout_reps">التكرارات</string>
-    <string name="workout_weight">الوزن</string>
-    <string name="workout_exercises">التمارين</string>
-    <string name="workout_volume">الحجم</string>
-    <string name="workout_notes">ملاحظات</string>
-    <string name="workout_hours">ساعات</string>
-    <string name="workout_minutes">دقائق</string>
-    <string name="workout_seconds">ثوانٍ</string>
-    <string name="workout_suggestion_connect_button">ربط</string>
-    <string name="workout_suggestion_distance_km">%1$s كم</string>
-    <string name="workout_from_health_connect">من Health Connect</string>
     <!-- Workout duration totals. %1$d is hours, %2$d is minutes; reorder and re-abbreviate
          freely — these are English abbreviations for hour/minute/second. -->
     <string name="nsite_none_found">لم يتم العثور على nSites بعد.</string>
@@ -2318,18 +2294,6 @@
     <string name="event_sync_title">مزامنة المرحّل</string>
     <string name="events_from_you">أحداث منك</string>
     <string name="events_to_you">أحداث إليك</string>
-    <string name="exercise_circuit">التمرين الدائري</string>
-    <string name="exercise_cycling">ركوب الدراجة</string>
-    <string name="exercise_diet">الحمية الغذائية</string>
-    <string name="exercise_fasting">الصيام</string>
-    <string name="exercise_hiking">التنزه</string>
-    <string name="exercise_meditation">التأمل</string>
-    <string name="exercise_rowing">التجديف</string>
-    <string name="exercise_running">الجري</string>
-    <string name="exercise_strength">تمارين القوة</string>
-    <string name="exercise_swimming">السباحة</string>
-    <string name="exercise_walking">المشي</string>
-    <string name="exercise_yoga">اليوغا</string>
     <string name="expand">توسيع</string>
     <string name="expiration_date_label">تاريخ انتهاء الصلاحية</string>
     <string name="export_relay_settings">تصدير إعدادات الـ relay</string>
@@ -2768,7 +2732,6 @@
     <string name="new_product">منتج جديد</string>
     <string name="new_requests">طلبات جديدة</string>
     <string name="new_threads">المنشورات</string>
-    <string name="new_workout">تمرين جديد</string>
     <string name="no_blossom_apps_found_description">لم يتم العثور على تطبيقات Blossom. يرجى تثبيت تطبيق Blossom محلي لعرض هذا الملف</string>
     <string name="no_blossom_apps_found_title">تعذّر فتح روابط Blossom</string>
     <string name="no_camera_app_found">لم يتم العثور على تطبيق كاميرا في هذا الجهاز</string>
