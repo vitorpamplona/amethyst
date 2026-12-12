@@ -563,7 +563,6 @@
     </plurals>
     <string name="concord_invite_preview_unknown_name">Ime skupnosti je razkrito šele, ko se ji pridružite</string>
     <string name="concord_invite_preview_explainer">Pridružitev se poveže z releji tega povabila, objavi obvestilo o pridružitvi, podpisano z vašim računom, in doda skupnost na vaš seznam. Dokler ne tapnete »Pridruži se«, se ne pošlje ničesar.</string>
-    <string name="concord_invite_preview_relays">Releji, s katerimi se bo povezalo to povabilo: %1$s</string>
     <string name="concord_home_empty">Pridružili se niste še nobenemu kanalu Concord. Ustvarite ga ali odprite povezavo do povabila.</string>
     <string name="concord_show_all_channels">Prikaži vse kanale</string>
     <string name="concord_open_channel">Odpri kanal</string>
@@ -608,7 +607,6 @@
     <string name="concord_members_empty">Za zdaj ni lastnika, skrbnikov ali blokiranih članov za prikaz.</string>
     <string name="concord_members_remove">Odstrani iz skupnosti</string>
     <string name="concord_members_remove_title">Odstranim člana?</string>
-    <string name="concord_members_remove_message">S tem se zamenja šifrirni ključ skupnosti, tako da ta član ne more več brati ničesar, kar bo poslano kasneje. Vsem ostalim se ključ samodejno posodobi. Tega ni mogoče razveljaviti.</string>
     <string name="concord_members_remove_confirm">Odstrani</string>
     <string name="concord_members_roles">Vloge…</string>
     <string name="concord_members_roles_message">Izberite vse vloge, ki jih mora imeti ta član. Odznačitev vloge jo odstrani.</string>
@@ -622,7 +620,6 @@
     <string name="concord_role_left">Zapustil</string>
     <string name="concord_members_kick">Odstrani</string>
     <string name="concord_members_kick_title">Odstraniš tega člana?</string>
-    <string name="concord_members_kick_message">Njihove vloge se odstranijo in njihova aplikacija prejme zahtevo, naj zapusti skupnost. Odstranitev je sporazumna: ne spremeni nobenega ključa in član se lahko znova pridruži s povabilom. Če mu želiš preprečiti dostop, ga raje prepovej ali odstrani.</string>
     <string name="concord_members_kick_failed">Tega člana ni bilo mogoče odstraniti.</string>
     <string name="concord_kicked_title">Odstranjeni iz skupnosti</string>
     <string name="concord_kicked_message">Moderator te je odstranil iz %1$s. Znova se lahko pridružiš z novim povabilom.</string>
@@ -793,22 +790,18 @@
     <string name="new_community_relay_marker_requests">Zahtevki</string>
     <string name="new_community_relay_marker_approvals">Odobritve</string>
     <string name="new_community_rules_hint">Objavi strojno berljiv dokument s pravili (NIP-9B) skupaj s skupnostjo. Nostr odjemalci, ki to podpirajo, blokirajo neustrezne objave še pred pošiljanjem.</string>
-    <string name="new_community_rules_kinds_hint">Tapnite za odobritev tipa (kind). Pridržite tip (kind) za nastavitev omejitev velikosti dogodka ali dnevnih objav.</string>
     <string name="new_community_rules_kind_custom_label">Poljuben tip (kind)</string>
     <string name="new_community_rules_kind_add">Dodaj tip (kind)</string>
     <string name="new_community_rules_limits_title">Omejitve za tip (kind) %1$d</string>
     <string name="new_community_rules_limits_max_bytes">Največja velikost dogodka (bajtov)</string>
     <string name="new_community_rules_limits_max_per_day">Največje število objav na avtorja na dan</string>
-    <string name="new_community_rules_limits_unlimited">Pustite prazno za brez omejitev</string>
     <string name="new_community_rules_limits_save">Shrani omejitve</string>
-    <string name="new_community_rules_banned_hint">Ti javni ključi ne morejo objavljati v skupnosti.</string>
     <string name="new_community_rules_banned_add">Dodaj blokiranega uporabnika</string>
     <string name="new_community_rules_banned_placeholder">Ime, npub, ali NIP-05</string>
     <string name="new_community_rules_wot_hint">Dovoli le avtorje, ki so od korenskega javnega ključa oddaljeni največ N skokov. Če je pogojev več, je dostop odobren, ko je izpolnjen vsaj eden.</string>
     <string name="new_community_rules_wot_root">Korenski npub ali hex javni ključ</string>
     <string name="new_community_rules_wot_depth">Globina</string>
     <string name="new_community_rules_wot_add">Dodaj WoT vrata</string>
-    <string name="new_community_rules_max_event_size_hint">Bajtov \u2014 pustite prazno za brez omejitve.</string>
     <string name="accept_badge">Sprejmi</string>
     <string name="reject_badge">Zavrni</string>
     <string name="unaccept_badge">Odstrani iz profila</string>
@@ -1246,7 +1239,6 @@
     <string name="nest_state_speaking">Zdaj govori</string>
     <string name="nest_state_mic_open">Mikrofon odprt</string>
     <string name="nest_leave_host_title">Prekini to gnezdo</string>
-    <string name="nest_leave_host_body">Ste gostitelj. Če zaprete sobo, boste prekinili povezavo vsem. Izberite »Zapusti«, če se želite vrniti pozneje – soba se samodejno zapre po 8 urah neaktivnosti.</string>
     <string name="nest_leave_host_close">Zapri sobo</string>
     <string name="nest_leave_host_just_leave">Zapusti</string>
     <string name="nest_live_chip">V ŽIVO</string>
@@ -1262,9 +1254,6 @@
     <string name="nest_overflow_menu">Možnosti sobe</string>
     <string name="nest_hand_raise_queue_title">Dvignjene roke</string>
     <string name="nest_hand_raise_approve">Odobri</string>
-    <string name="nest_promote_speaker">Povišaj v govorca</string>
-    <string name="nest_promote_moderator">Povišaj v moderatorja</string>
-    <string name="nest_demote_listener">Ponižaj v poslušalca</string>
     <string name="nest_force_mute">Prisilno utišaj govorca</string>
     <string name="nest_kick_action">Izloči</string>
     <string name="nest_participant_view_profile">Poglej profil</string>
@@ -1272,7 +1261,6 @@
     <string name="nest_participant_zap_split_unsupported">Razpršeni zapi znotraj gnezda niso podprti. Za pošiljanje odprite profil uporabnika.</string>
     <string name="nest_force_mute_note">Nostr odjemalci, ki tega ukaza ne upoštevajo, ga lahko prezrejo.</string>
     <string name="nest_confirm_kick_title">Odstranim iz sobe?</string>
-    <string name="nest_confirm_kick_body">Uporabnik %1$s bo odstranjen iz avdio prostora in seznama udeležencev. Ponovno se lahko pridruži, če ima povezavo do sobe.</string>
     <string name="nest_confirm_kick_confirm">Odstrani</string>
     <string name="nest_confirm_force_mute_title">Prisilno utišam govorca?</string>
     <string name="nest_confirm_force_mute_body">Nostr odjemalcu uporabnika %1$s pošlje zahtevek za utišanje mikrofona. Nekateri Nostr odjemalci lahko ta ukaz prezrejo.</string>
@@ -1893,7 +1881,6 @@
     <string name="relay_group_assign_role">Dodeli vlogo: %1$s</string>
     <string name="relay_group_demote_member">Odvzemi vlogo</string>
     <string name="relay_group_remove_user">Odstrani iz skupine</string>
-    <string name="relay_group_remove_user_confirm">Odstrani %1$s iz te skupine? Izgubili bodo dostop, dokler jih ponovno ne dodate ali povabite.</string>
     <string name="relay_group_menu_members">Člani</string>
     <string name="relay_group_menu_edit">Uredi skupino</string>
     <string name="relay_group_threads_title">Nizi objav</string>
@@ -1952,11 +1939,8 @@
     <string name="relay_group_parent_empty">Tukaj trenutno ni nobenih drugih skupin.</string>
     <string name="relay_group_section_permissions">Dovoljenja</string>
     <string name="relay_group_flag_invite_only">Samo s povabilom</string>
-    <string name="relay_group_flag_invite_only_desc">Za vstop je potrebno povabilo ali odobritev.</string>
     <string name="relay_group_flag_restricted">Pošiljanje samo za člane</string>
-    <string name="relay_group_flag_restricted_desc">Samo člani lahko pošiljajo sporočila</string>
     <string name="relay_group_flag_hidden">Skrito</string>
-    <string name="relay_group_flag_hidden_desc">Skrij to skupino iz javnega imenika releja.</string>
     <string name="relay_group_favorite_relay">Dodaj ta rele med priljubljene</string>
     <string name="relay_group_threads_empty">Še ni nizov objav. Začni jih z + gumbom.</string>
     <string name="relay_group_threads_empty_read_only">Še ni niza objav</string>
@@ -3461,15 +3445,13 @@
     <string name="marmot_leave_group">Zapusti skupino</string>
     <string name="marmot_this_group">ta skupina</string>
     <string name="marmot_leave_group_confirm">Ste prepričani, da želite zapustiti skupino "%1$s"? Po tem ne boste več prejemali sporočil iz te skupine.</string>
-    <string name="marmot_keypackage_required">Če želite osebo dodati, mora najprej objaviti svoj KeyPackage (kind: 30443).</string>
+    <string name="marmot_keypackage_required">Če želite osebo dodati, mora najprej objaviti svoj KeyPackage.</string>
     <string name="marmot_add_to_group">Dodaj v skupino</string>
     <string name="marmot_add_member">Dodaj člana</string>
     <string name="marmot_add_member_action">Dodaj člana</string>
     <string name="marmot_add_member_placeholder">Ime, npub, ali NIP-05</string>
     <string name="marmot_member_suffix_you"> (vi)</string>
-    <string name="marmot_member_suffix_admin"> - administrator</string>
     <string name="marmot_remove_member">Odstrani člana</string>
-    <string name="marmot_remove_member_confirm">Ste prepričani, da želite odstraniti »%1$s« iz te skupine?</string>
     <string name="marmot_grant">Podeli</string>
     <string name="marmot_grant_admin_privileges">Podeli administratorske pravice</string>
     <string name="marmot_grant_admin_title">Podeli administratorske pravice</string>
@@ -4103,9 +4085,7 @@
     <string name="concord_channel_delete_message">Želite izbrisati kanal #%1$s? Tega ni mogoče razveljaviti, kanala pa tudi ni mogoče ponovno ustvariti z istim ID-jem.</string>
     <string name="concord_channel_delete_title">Izbrišem kanal?</string>
     <string name="concord_channel_make_private">Naredi zasebno</string>
-    <string name="concord_channel_make_private_message">#%1$s od zdaj naprej dobi svoj ključ, vloga »%2$s« pa odloča, kdo ga lahko bere. Te vloge še nihče nima: podeli jo članom, ki naj bi imeli dostop. Že objavljena sporočila ostanejo berljiva vsem v skupnosti.</string>
     <string name="concord_channel_make_public">Naredi javno</string>
-    <string name="concord_channel_make_public_message">Vsak član skupnosti bo od zdaj naprej lahko bral #%1$s. Sporočila, objavljena, ko je bil kanal zaseben, ostanejo berljiva samo članom, ki so imeli njegov ključ.</string>
     <string name="concord_channel_name_label">Ime kanala</string>
     <string name="concord_channel_no_messages">Še ni sporočil</string>
     <string name="concord_channel_private_hint">Berejo ga lahko samo člani z njegovo vlogo za dostop. Podeli vlogo, da jih spustiš noter; če jo odvzameš, se ključ kanala zamenja.</string>
@@ -4169,8 +4149,6 @@
     </plurals>
     <string name="concord_members_ban">Blokiraj</string>
     <string name="concord_members_ban_title">Prepoveš člana?</string>
-    <string name="concord_members_ban_message">Ne morejo več objavljati in njihova sporočila so skrita pred vsemi. Druge aplikacije lahko skupnost odstranijo s seznama. Nova sporočila lahko še berejo, dokler jih tudi ti ne odstraniš iz skupnosti. Prepoved lahko pozneje prekličeš.</string>
-    <string name="concord_members_ban_message_refound">Ne morejo več objavljati in njihova sporočila so skrita pred vsemi. Ta skupnost je zasebna, zato prepoved zamenja tudi njene ključe: izgubijo dostop do novih sporočil. Prepoved lahko pozneje prekličeš, a za branje bodo potrebovali novo povabilo.</string>
     <string name="concord_members_make_admin">Povišaj v administratorja</string>
     <string name="concord_members_remove_admin">Odstrani skrbnika</string>
     <string name="concord_members_roles_failed">Vloge tega člana ni bilo mogoče posodobiti.</string>
@@ -5745,7 +5723,6 @@
     <string name="relay_group_delete_confirm">Želite izbrisati »%1$s«? S tem boste skupino in njeno zgodovino odstranili za vse. Dejanja ni mogoče razveljaviti.</string>
     <string name="relay_group_edit_title">Uredi skupino</string>
     <string name="relay_group_flag_private">Zasebno</string>
-    <string name="relay_group_flag_private_desc">Samo člani lahko berejo sporočila.</string>
     <plurals name="relay_group_member_count">
         <item quantity="one">%1$d član</item>
         <item quantity="two">%1$d člana</item>
@@ -7024,24 +7001,15 @@
         <item quantity="few">%1$d osebe lahko dodajajo in odstranjujejo</item>
         <item quantity="other">%1$d oseb lahko dodaja in odstranjuje</item>
     </plurals>
-    <string name="cordn_create_admin_only_me_on">Samo ti lahko povabiš, odstraniš člane ali spremeniš podatke skupine. To lahko pozneje prepustiš komu drugemu.</string>
     <string name="cordn_create_coordinator_change">Spremeni</string>
     <string name="cordn_create_coordinator_discover">Poišči koordinatorje</string>
     <string name="cordn_create_coordinator_hide">Končano</string>
     <string name="cordn_create_coordinator_new">Drug koordinator</string>
     <string name="cordn_create_coordinator_pubkey">Javni ključ koordinatorja (hex ali npub)</string>
     <string name="cordn_create_coordinator_relays">Releji, na katerih odgovarja, eden na vrstico</string>
-    <plurals name="cordn_create_coverage_all">
-        <item quantity="one">Doseže tvojo %1$d osebo</item>
-        <item quantity="two">Doseže tvoji %1$d osebi</item>
-        <item quantity="few">Doseže tvoje %1$d osebe</item>
-        <item quantity="other">Doseže vse tvoje %1$d oseb</item>
-    </plurals>
-    <string name="cordn_create_coverage_partial">Doseže %1$d od %2$d &#8212; ostali bi izostali</string>
     <string name="cordn_create_coverage_unknown">Ni preverjeno &#8212; ob izbiri bo sledilo vprašanje</string>
     <string name="cordn_create_description">Opis (neobvezno)</string>
-    <string name="cordn_create_egalitarian">Vsi lahko dodajajo in odstranjujejo</string>
-    <string name="cordn_create_egalitarian_note">Vsi v skupini lahko povabijo, odstranijo člane in spremenijo podatke skupine. Vsak član lahko pozneje imenuje skrbnike, s čimer se to konča.</string>
+    <string name="cordn_create_egalitarian_note">Vsi lahko vabijo, odstranjujejo in preimenujejo. Pozneje nihče ne more imenovati skrbnikov.</string>
     <string name="cordn_create_explainer">Skupino cordn ureja en koordinator, ki ga izbereš. Skupina se ustvari na tej napravi — koordinator izve zanjo šele, ko nekoga povabiš ali pošlješ sporočilo.</string>
     <string name="cordn_create_failed">Skupine ni bilo mogoče ustvariti.</string>
     <string name="cordn_create_name">Ime skupine</string>
@@ -7092,7 +7060,6 @@
         <item quantity="few">%1$d skupine</item>
         <item quantity="other">%1$d skupin</item>
     </plurals>
-    <string name="cordn_groups_down_note">Iz teh skupin ne prihaja nič. Amethyst poskuša znova.</string>
     <string name="cordn_groups_manage">Koordinatorji</string>
     <string name="cordn_groups_menu_invitations">Povabila</string>
     <string name="cordn_groups_none">Ni še cordn skupin</string>
@@ -7101,7 +7068,6 @@
     <string name="cordn_info_add_member_none">S tem imenom ni bilo mogoče nikogar najti.</string>
     <string name="cordn_info_add_member_note">Dodati jih je mogoče le, če so na tem koordinatorju objavili ključni paket.</string>
     <string name="cordn_info_add_member_placeholder">Ime, npub ali ime@domena</string>
-    <string name="cordn_info_admin_badge">Skrbnik</string>
     <plurals name="cordn_info_admins_kept">
         <item quantity="one">Skrbnik skupine (%1$d) ostane tak, kot je.</item>
         <item quantity="two">Skrbnika skupine (%1$d) ostaneta taka, kot sta.</item>
@@ -7118,7 +7084,6 @@
     <string name="cordn_info_gid">ID skupine</string>
     <string name="cordn_info_has_key_package">Lahko se doda na tem koordinatorju</string>
     <string name="cordn_info_members">Člani</string>
-    <string name="cordn_info_remove_confirm_body">%1$s od tu ne bo več prejemal/a sporočil. Kar je že prebral/a, ostane pri njem/njej, in tega ni mogoče razveljaviti — treba bi bilo znova poslati povabilo.</string>
     <string name="cordn_info_remove_confirm_title">Odstranim iz skupine?</string>
     <string name="cordn_info_remove_member">Odstrani</string>
     <string name="cordn_info_save">Shrani</string>
@@ -8918,9 +8883,6 @@
     <string name="agent_work_deny">Zavrni</string>
     <string name="agent_work_upvote">Podpri</string>
     <string name="agent_work_compose_description">Opiši, kaj naj agent naredi. Ves kanal to vidi in spremlja njegovo delo.</string>
-    <string name="agent_work_require_approval">Zahtevaj odobritev pred pošiljanjem</string>
-    <string name="agent_work_require_approval_on">Človek ga odobri, preden se zahtevek za združitev (PR) odpre (zagon poteka dela).</string>
-    <string name="agent_work_require_approval_off">Svoj zahtevek za združitev (PR) pošlje neposredno, brez odobritve (opravilo).</string>
     <string name="agent_work_file_with_gate">Vloži — z odobritvijo</string>
     <string name="agent_work_file_direct">Vloži — pošlji neposredno</string>
     <string name="agent_work_empty_title">Ni še dela agentov</string>
@@ -11237,4 +11199,49 @@
     <string name="chat_trait_one_order">En vrstni red sporočil</string>
     <string name="chat_trait_discoverable">Najdljivo</string>
     <string name="chat_trait_one_relay">En rele</string>
+    <string name="visual_consequence_can_post">Lahko objavlja</string>
+    <string name="visual_consequence_reads_new">Bere nova sporočila</string>
+    <string name="visual_consequence_keys_rotate">Ključi se zamenjajo</string>
+    <string name="visual_consequence_keys_unchanged">Ključi ostanejo</string>
+    <string name="visual_consequence_can_rejoin">Se lahko vrne</string>
+    <string name="visual_consequence_needs_invite">Potrebno novo vabilo</string>
+    <string name="visual_consequence_messages_hidden">Sporočila skrita</string>
+    <string name="visual_consequence_asked_to_leave">Pozvan k odhodu</string>
+    <string name="visual_consequence_keeps_history">Prebrano ostane</string>
+    <string name="visual_consequence_reversible">Lahko razveljavite</string>
+    <string name="visual_consequence_cannot_undo">Ni mogoče razveljaviti</string>
+    <string name="concord_members_ban_note">Nekatere aplikacije skupnost odstranijo s seznama izključenega člana.</string>
+    <string name="cordn_create_mode_admins">Skrbniki</string>
+    <string name="nest_role_listener">Poslušalec</string>
+    <string name="nest_role_speaker">Govornik</string>
+    <string name="nest_kick_audio_off">Odklopljen od zvoka</string>
+    <string name="nest_leave_close_effect">Vsi se odklopijo</string>
+    <string name="nest_leave_just_effect">Ostane odprta, zapre se po 8 h nedejavnosti</string>
+    <string name="composer_blocked_invite_only">Samo s povabilom</string>
+    <string name="composer_blocked_members_only">Tu objavljajo le člani</string>
+    <string name="composer_blocked_dissolved">Razpuščeno: samo branje</string>
+    <string name="composer_blocked_banned">Tu ste izključeni</string>
+    <string name="composer_blocked_no_key">Ni ključa za ta kanal</string>
+    <string name="composer_blocked_cut">Odstranjeni s kanala</string>
+    <string name="composer_blocked_awaiting_reinvite">Čaka na ponovno dodajanje</string>
+    <string name="composer_blocked_nip17_off">Zasebna sporočila so izklopljena</string>
+    <string name="cordn_composer_offline">Koordinator ni povezan</string>
+    <string name="concord_join_step_connect">Poveže se z njenimi releji</string>
+    <string name="concord_join_step_sign">Podpiše pridružitev</string>
+    <string name="concord_join_step_list">Doda na vaš seznam</string>
+    <string name="concord_join_nothing_sent">Nič ni poslano, dokler ne tapnete Pridruži se.</string>
+    <string name="visual_access_find">Najti</string>
+    <string name="visual_access_join">Pridružiti se</string>
+    <string name="visual_access_read">Brati</string>
+    <string name="visual_access_post">Objavljati</string>
+    <string name="visual_who_anyone">Kdorkoli</string>
+    <string name="visual_who_members">Člani</string>
+    <string name="visual_who_invited">Povabljeni</string>
+    <string name="cordn_health_retrying">Ponovni poskus</string>
+    <string name="visual_timeline_before">Že poslano</string>
+    <string name="visual_timeline_after">Od zdaj naprej</string>
+    <string name="visual_who_key_holders">Imetniki ključa</string>
+    <string name="concord_channel_role_empty">Te vloge še nihče nima</string>
+    <string name="agent_work_mode_gate">Najprej odobri</string>
+    <string name="agent_work_mode_direct">Takoj izdaj</string>
 </resources>

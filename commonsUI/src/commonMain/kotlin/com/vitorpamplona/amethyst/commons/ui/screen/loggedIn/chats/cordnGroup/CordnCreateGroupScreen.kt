@@ -20,10 +20,23 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.cordnGroup
 
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ExplainButton
+import com.vitorpamplona.amethyst.commons.ui.components.visual.GlyphDisc
+import com.vitorpamplona.amethyst.commons.ui.components.visual.CountMeter
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import com.vitorpamplona.amethyst.commons.resources.cordn_create_mode_admins
+import com.vitorpamplona.amethyst.commons.resources.kc_buzz_permanent
+import com.vitorpamplona.amethyst.commons.resources.notification_tab_everyone
+import com.vitorpamplona.amethyst.commons.ui.components.visual.GlyphLabel
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,7 +53,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -77,18 +89,14 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_coordinators_stale_not
 import com.vitorpamplona.amethyst.commons.resources.cordn_create_action
 import com.vitorpamplona.amethyst.commons.resources.cordn_create_action_invite
 import com.vitorpamplona.amethyst.commons.resources.cordn_create_admin_count
-import com.vitorpamplona.amethyst.commons.resources.cordn_create_admin_only_me_on
 import com.vitorpamplona.amethyst.commons.resources.cordn_create_coordinator_change
 import com.vitorpamplona.amethyst.commons.resources.cordn_create_coordinator_discover
 import com.vitorpamplona.amethyst.commons.resources.cordn_create_coordinator_hide
 import com.vitorpamplona.amethyst.commons.resources.cordn_create_coordinator_new
 import com.vitorpamplona.amethyst.commons.resources.cordn_create_coordinator_pubkey
 import com.vitorpamplona.amethyst.commons.resources.cordn_create_coordinator_relays
-import com.vitorpamplona.amethyst.commons.resources.cordn_create_coverage_all
-import com.vitorpamplona.amethyst.commons.resources.cordn_create_coverage_partial
 import com.vitorpamplona.amethyst.commons.resources.cordn_create_coverage_unknown
 import com.vitorpamplona.amethyst.commons.resources.cordn_create_description
-import com.vitorpamplona.amethyst.commons.resources.cordn_create_egalitarian
 import com.vitorpamplona.amethyst.commons.resources.cordn_create_egalitarian_note
 import com.vitorpamplona.amethyst.commons.resources.cordn_create_explainer
 import com.vitorpamplona.amethyst.commons.resources.cordn_create_failed
@@ -594,27 +602,43 @@ fun CordnCreateGroupScreen(
             // makes: which of the people being added can add and remove others.
             // Choosing anybody at all must include yourself, or the group is
             // born unadministrable, so "you" is never one of the toggles.
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringRes(Res.string.cordn_create_egalitarian), style = MaterialTheme.typography.bodyMedium)
+            // Two pictured choices instead of a switch and a paragraph: a shield for "admins
+            // decide", a crowd for "everyone decides". The second is permanent, so it says so.
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                SegmentedButton(
+                    selected = !draft.egalitarian,
+                    onClick = { draft.egalitarian = false },
+                    shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                    icon = { Icon(symbol = MaterialSymbols.Shield, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                ) {
+                    Text(stringRes(Res.string.cordn_create_mode_admins))
+                }
+                SegmentedButton(
+                    selected = draft.egalitarian,
+                    onClick = { draft.egalitarian = true },
+                    shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                    icon = { Icon(symbol = MaterialSymbols.Groups, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                ) {
+                    Text(stringRes(Res.string.notification_tab_everyone))
+                }
+            }
+            if (draft.egalitarian) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    TonedPill(symbol = MaterialSymbols.LockClock, label = stringRes(Res.string.kc_buzz_permanent), tone = VisualTone.WARN)
                     Text(
-                        text =
-                            if (draft.egalitarian) {
-                                stringRes(Res.string.cordn_create_egalitarian_note)
-                            } else if (draft.coAdmins.isEmpty()) {
-                                stringRes(Res.string.cordn_create_admin_only_me_on)
-                            } else {
-                                pluralStringRes(Res.plurals.cordn_create_admin_count, draft.coAdmins.size + 1, draft.coAdmins.size + 1)
-                            },
+                        text = stringRes(Res.string.cordn_create_egalitarian_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Switch(checked = draft.egalitarian, onCheckedChange = { draft.egalitarian = it })
+            } else {
+                GlyphLabel(
+                    symbol = MaterialSymbols.Shield,
+                    text = pluralStringRes(Res.plurals.cordn_create_admin_count, draft.coAdmins.size + 1, draft.coAdmins.size + 1),
+                )
             }
 
             config?.let {
@@ -890,6 +914,24 @@ private fun RosterSummary(
     }
 }
 
+/** "Reaches 3 of 5" as pips for a small roster and as a "3/40" chip past that, green when everyone is reached. */
+@Composable
+private fun ReachMeter(
+    reached: Int,
+    total: Int,
+) {
+    val description = "$reached/$total"
+    if (total <= 8) {
+        CountMeter(count = reached, min = total, max = total, contentDescription = description)
+    } else {
+        TonedPill(
+            symbol = MaterialSymbols.Groups,
+            label = description,
+            tone = if (reached >= total) VisualTone.GOOD else VisualTone.WARN,
+        )
+    }
+}
+
 /** How many faces the summary row shows before it just counts. */
 private const val FACES = 5
 
@@ -937,22 +979,14 @@ private fun CoordinatorSummary(
                         // Says which of the three it is: reaches everybody,
                         // leaves somebody out, or was never asked. The third is
                         // not the second.
-                        val reached = coverage?.reachable?.size
-                        Text(
-                            text =
-                                when {
-                                    coverage == null || !coverage.answered -> stringRes(Res.string.cordn_create_coverage_unknown)
-                                    reached == rosterSize -> pluralStringRes(Res.plurals.cordn_create_coverage_all, rosterSize, rosterSize)
-                                    else -> stringRes(Res.string.cordn_create_coverage_partial, reached ?: 0, rosterSize)
-                                },
-                            style = MaterialTheme.typography.labelSmall,
-                            color =
-                                if (coverage != null && coverage.answered && reached != rosterSize) {
-                                    MaterialTheme.colorScheme.error
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                        )
+                        val reached = coverage?.reachable?.size ?: 0
+                        if (coverage == null || !coverage.answered) {
+                            GlyphLabel(symbol = MaterialSymbols.Help, text = stringRes(Res.string.cordn_create_coverage_unknown))
+                        } else {
+                            // How many of your people it reaches, as pips (a count past a
+                            // handful): full and green, or short and amber.
+                            ReachMeter(reached, rosterSize)
+                        }
                     }
                 }
             }
@@ -998,13 +1032,17 @@ private fun CordnCreationOutcome(
         title = { Text(stringRes(Res.string.cordn_create_outcome_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = stringRes(Res.string.cordn_create_outcome_explainer),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-
                 val attempted = creation.outcomes.associateBy { it.pubKey }
+                // How many invitations went out, as the same meter the coordinator picker uses;
+                // why they can fail one by one is behind the (i).
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    ReachMeter(roster.count { attempted[it]?.sent == true }, roster.size)
+                    Spacer(Modifier.weight(1f))
+                    ExplainButton(
+                        title = stringRes(Res.string.cordn_create_outcome_title),
+                        text = stringRes(Res.string.cordn_create_outcome_explainer),
+                    )
+                }
                 roster.forEach { member ->
                     val outcome = attempted[member]
                     Row(
@@ -1012,7 +1050,18 @@ private fun CordnCreationOutcome(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        UserPicture(userHex = member, size = 26.dp, accountViewModel = accountViewModel, nav = nav)
+                        // Each face wears its outcome: waiting, no key here, or refused.
+                        Box {
+                            UserPicture(userHex = member, size = 30.dp, accountViewModel = accountViewModel, nav = nav)
+                            val (symbol, tone) =
+                                when {
+                                    outcome == null -> MaterialSymbols.KeyOff to VisualTone.WARN
+                                    outcome.sent -> MaterialSymbols.HourglassTop to VisualTone.GOOD
+                                    outcome.joinedWithoutWelcome -> MaterialSymbols.MailLock to VisualTone.WARN
+                                    else -> MaterialSymbols.Block to VisualTone.BAD
+                                }
+                            GlyphDisc(symbol = symbol, tone = tone, contentDescription = null, size = 14.dp, modifier = Modifier.align(Alignment.BottomEnd))
+                        }
                         Column(Modifier.weight(1f)) {
                             Text(
                                 text = observeUserNameByHex(member, accountViewModel),

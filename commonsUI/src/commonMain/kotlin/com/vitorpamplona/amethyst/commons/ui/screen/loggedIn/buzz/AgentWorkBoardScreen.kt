@@ -48,6 +48,9 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -61,7 +64,6 @@ import androidx.compose.material3.SheetState
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -90,6 +92,8 @@ import com.vitorpamplona.amethyst.commons.model.buzz.AgentWorkItem
 import com.vitorpamplona.amethyst.commons.model.buzz.AgentWorkKind
 import com.vitorpamplona.amethyst.commons.model.buzz.AgentWorkState
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.agent_work_mode_direct
+import com.vitorpamplona.amethyst.commons.resources.agent_work_mode_gate
 import com.vitorpamplona.amethyst.commons.resources.agent_work_compose_description
 import com.vitorpamplona.amethyst.commons.resources.agent_work_deny
 import com.vitorpamplona.amethyst.commons.resources.agent_work_empty_description
@@ -97,9 +101,6 @@ import com.vitorpamplona.amethyst.commons.resources.agent_work_empty_title
 import com.vitorpamplona.amethyst.commons.resources.agent_work_file_direct
 import com.vitorpamplona.amethyst.commons.resources.agent_work_file_with_gate
 import com.vitorpamplona.amethyst.commons.resources.agent_work_new_task
-import com.vitorpamplona.amethyst.commons.resources.agent_work_require_approval
-import com.vitorpamplona.amethyst.commons.resources.agent_work_require_approval_off
-import com.vitorpamplona.amethyst.commons.resources.agent_work_require_approval_on
 import com.vitorpamplona.amethyst.commons.resources.agent_work_source_direct
 import com.vitorpamplona.amethyst.commons.resources.agent_work_source_gated
 import com.vitorpamplona.amethyst.commons.resources.agent_work_toast_decision_failed
@@ -115,6 +116,7 @@ import com.vitorpamplona.amethyst.commons.resources.buzz_workflow_denied_toast
 import com.vitorpamplona.amethyst.commons.resources.buzz_workflow_gate_awaiting
 import com.vitorpamplona.amethyst.commons.resources.buzz_workflow_pill_needs_approval
 import com.vitorpamplona.amethyst.commons.resources.buzz_workflow_pill_queued
+import com.vitorpamplona.amethyst.commons.resources.buzz_workflow_pill_approved
 import com.vitorpamplona.amethyst.commons.resources.buzz_workflow_pill_shipped
 import com.vitorpamplona.amethyst.commons.resources.buzz_workflow_pill_working
 import com.vitorpamplona.amethyst.commons.resources.buzz_workflow_readonly_approver
@@ -124,6 +126,8 @@ import com.vitorpamplona.amethyst.commons.resources.buzz_workflow_view_pr
 import com.vitorpamplona.amethyst.commons.resources.buzz_workflow_waiting_for_approval
 import com.vitorpamplona.amethyst.commons.resources.buzz_workflow_waiting_on
 import com.vitorpamplona.amethyst.commons.resources.cancel
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HopChain
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TrackStep
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
 import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
@@ -565,23 +569,29 @@ private fun NewTaskSheet(
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 3,
             )
-            Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(14.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+            // Approve first files a workflow run that waits at a gate; ship directly files a job.
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                SegmentedButton(
+                    selected = requireApproval,
+                    onClick = { requireApproval = true },
+                    shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                    icon = { Icon(symbol = MaterialSymbols.Gavel, contentDescription = null, modifier = Modifier.size(18.dp)) },
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(stringRes(Res.string.agent_work_require_approval), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                        Text(
-                            if (requireApproval) stringRes(Res.string.agent_work_require_approval_on) else stringRes(Res.string.agent_work_require_approval_off),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Switch(checked = requireApproval, onCheckedChange = { requireApproval = it })
+                    Text(stringRes(Res.string.agent_work_mode_gate))
+                }
+                SegmentedButton(
+                    selected = !requireApproval,
+                    onClick = { requireApproval = false },
+                    shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                    icon = { Icon(symbol = MaterialSymbols.Bolt, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                ) {
+                    Text(stringRes(Res.string.agent_work_mode_direct))
                 }
             }
+            val working = TrackStep(MaterialSymbols.Bolt, stringRes(Res.string.buzz_workflow_pill_working))
+            val gate = TrackStep(MaterialSymbols.Gavel, stringRes(Res.string.buzz_workflow_pill_approved))
+            val shipped = TrackStep(MaterialSymbols.CallMerge, stringRes(Res.string.buzz_workflow_pill_shipped))
+            HopChain(hops = if (requireApproval) listOf(working, gate, shipped) else listOf(working, shipped))
             Button(onClick = { onSubmit(task.trim(), requireApproval) }, enabled = task.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
                 Icon(symbol = if (requireApproval) MaterialSymbols.Gavel else MaterialSymbols.Bolt, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))

@@ -20,6 +20,16 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.cordnGroup
 
+import com.vitorpamplona.amethyst.commons.resources.kc_buzz_permanent
+import com.vitorpamplona.amethyst.commons.resources.notification_tab_everyone
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConsequenceDialog
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ExplainButton
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberConsequences
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberRole
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberRoleBadge
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberSubject
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +43,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -92,7 +103,6 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_info_add_member
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_add_member_none
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_add_member_note
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_add_member_placeholder
-import com.vitorpamplona.amethyst.commons.resources.cordn_info_admin_badge
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_admins_kept
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_coordinator
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_coordinator_key
@@ -104,7 +114,6 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_info_epoch
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_gid
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_has_key_package
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_members
-import com.vitorpamplona.amethyst.commons.resources.cordn_info_remove_confirm_body
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_remove_confirm_title
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_remove_member
 import com.vitorpamplona.amethyst.commons.resources.cordn_info_save
@@ -417,12 +426,18 @@ private fun CordnGroupInfo(
             // be set up. With admins present the badges below say who they are, and
             // a count of them adds nothing.
             if (admins.isEmpty()) {
-                Text(
-                    text = stringRes(Res.string.cordn_info_egalitarian),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Row(
                     modifier = Modifier.padding(top = 2.dp, bottom = 4.dp),
-                )
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    TonedPill(symbol = MaterialSymbols.Groups, label = stringRes(Res.string.notification_tab_everyone), tone = VisualTone.ACCENT)
+                    TonedPill(symbol = MaterialSymbols.LockClock, label = stringRes(Res.string.kc_buzz_permanent), tone = VisualTone.WARN)
+                    ExplainButton(
+                        title = stringRes(Res.string.cordn_info_members),
+                        text = stringRes(Res.string.cordn_info_egalitarian),
+                    )
+                }
             }
 
             members.forEach { member ->
@@ -431,19 +446,18 @@ private fun CordnGroupInfo(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    UserPicture(userHex = member, size = 28.dp, accountViewModel = accountViewModel, nav = nav)
+                    // Admins wear the shared role badge on their face, as in every group kind.
+                    Box {
+                        UserPicture(userHex = member, size = 32.dp, accountViewModel = accountViewModel, nav = nav)
+                        if (member in admins) {
+                            MemberRoleBadge(MemberRole.ADMIN, Modifier.align(Alignment.BottomEnd), size = 14.dp)
+                        }
+                    }
                     Text(
                         text = observeUserNameByHex(member, accountViewModel),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.weight(1f),
                     )
-                    if (member in admins) {
-                        Text(
-                            text = stringRes(Res.string.cordn_info_admin_badge),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
 
                     // Never against yourself: cordn has no self-removal, and the
                     // manager refuses it, so offering the button would only be a
@@ -527,26 +541,22 @@ private fun CordnGroupInfo(
                 // A plain confirm rather than the shared quick-action dialog: that
                 // one offers "don't ask again", which for an irreversible removal
                 // would be a setting nobody should be nudged into.
-                AlertDialog(
-                    onDismissRequest = { removing = null },
-                    title = { Text(stringRes(Res.string.cordn_info_remove_confirm_title)) },
-                    text = {
-                        Text(stringRes(Res.string.cordn_info_remove_confirm_body, removingName))
+                ConsequenceDialog(
+                    title = stringRes(Res.string.cordn_info_remove_confirm_title),
+                    consequences =
+                        listOf(
+                            MemberConsequences.cannotReadNew(),
+                            MemberConsequences.keepsHistory(),
+                            MemberConsequences.needsNewInvite(),
+                            MemberConsequences.irreversible(),
+                        ),
+                    confirmLabel = stringRes(Res.string.cordn_info_remove_member),
+                    onConfirm = {
+                        removing = null
+                        runAdmin(removingName) { it.removeMember(coordinatorPubKey, room.gid, target) }
                     },
-                    confirmButton = {
-                        TextButton(onClick = {
-                            removing = null
-                            runAdmin(removingName) { it.removeMember(coordinatorPubKey, room.gid, target) }
-                        }) {
-                            Text(
-                                text = stringRes(Res.string.cordn_info_remove_member),
-                                color = MaterialTheme.colorScheme.error,
-                            )
-                        }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = { removing = null }) { Text(stringRes(Res.string.cancel)) }
-                    },
+                    onDismiss = { removing = null },
+                    subject = { MemberSubject(removingName) { UserPicture(userHex = target, size = 32.dp, accountViewModel = accountViewModel, nav = nav) } },
                 )
             }
 

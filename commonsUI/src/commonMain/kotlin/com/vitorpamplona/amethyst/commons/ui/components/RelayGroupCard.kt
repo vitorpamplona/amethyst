@@ -29,11 +29,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -49,14 +47,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChannel
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.relay_group_badge_invite_only
-import com.vitorpamplona.amethyst.commons.resources.relay_group_badge_private
 import com.vitorpamplona.amethyst.commons.resources.relay_group_field_banner
 import com.vitorpamplona.amethyst.commons.resources.relay_group_member_count
 import com.vitorpamplona.amethyst.commons.resources.relay_group_open
+import com.vitorpamplona.amethyst.commons.ui.components.visual.AccessWho
+import com.vitorpamplona.amethyst.commons.ui.components.visual.GroupAccess
+import com.vitorpamplona.amethyst.commons.ui.components.visual.GroupAccessStrip
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.LocalDisplaySettings
@@ -115,14 +115,8 @@ private fun RelayGroupCardContent(
     val memberCount = channel.memberCount()
     val relayLabel = channel.groupId.relayUrl.displayUrl()
 
-    // Closed (invite-only) is the more actionable signal to a prospective joiner than
-    // private, so it wins when both are set. Null for a plain open group.
-    val statusBadge =
-        when {
-            channel.isClosed() -> stringRes(Res.string.relay_group_badge_invite_only)
-            channel.isPrivate() -> stringRes(Res.string.relay_group_badge_private)
-            else -> null
-        }
+    // Only the doors an outsider can't pass (join, read, post…) are drawn; an open group shows none.
+    val access = channel.groupAccess()
 
     // Shown only when the group actually has an about, so description-less groups stay
     // compact. It appears (a small one-time grow) once the relay-signed metadata loads.
@@ -180,9 +174,7 @@ private fun RelayGroupCardContent(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false),
                         )
-                        if (statusBadge != null) {
-                            StatusPill(statusBadge)
-                        }
+                        GroupAccessStrip(access, compact = true)
                     }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -239,18 +231,20 @@ private fun RelayGroupCardContent(
     }
 }
 
-/** A small tonal pill flagging group visibility/join policy (e.g. Private / Invite-only). */
-@Composable
-private fun StatusPill(text: String) {
-    Surface(
-        shape = RoundedCornerShape(6.dp),
-        color = MaterialTheme.colorScheme.secondaryContainer,
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+/**
+ * What an outsider may do in this group. On Buzz one `private` switch hides the channel and makes it
+ * invite-only and members-read, and an announce channel lets only its members post; elsewhere each
+ * NIP-29 flag maps to one door.
+ */
+fun RelayGroupChannel.groupAccess(): GroupAccess =
+    if (BuzzRelayDialect.isBuzz(groupId.relayUrl)) {
+        val private = isPrivate()
+        GroupAccess(
+            find = if (private) AccessWho.MEMBERS else AccessWho.ANYONE,
+            join = if (private) AccessWho.INVITED else AccessWho.ANYONE,
+            read = if (private) AccessWho.MEMBERS else AccessWho.ANYONE,
+            post = if (requiresMembershipToPost()) AccessWho.MEMBERS else AccessWho.ANYONE,
         )
+    } else {
+        GroupAccess.fromNip29Flags(hidden = isHidden(), closed = isClosed(), private = isPrivate(), restricted = isRestricted())
     }
-}

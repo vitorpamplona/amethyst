@@ -20,6 +20,15 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord
 
+import androidx.compose.ui.graphics.Color
+import com.vitorpamplona.amethyst.commons.resources.concord_members_ban_note
+import com.vitorpamplona.amethyst.commons.ui.components.visual.Consequence
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConsequenceDialog
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConsequenceGlyphs
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberConsequences
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberRole
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberRolePill
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,7 +39,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
@@ -38,7 +46,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -62,18 +69,14 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.back
 import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.concord_members_ban
-import com.vitorpamplona.amethyst.commons.resources.concord_members_ban_message
-import com.vitorpamplona.amethyst.commons.resources.concord_members_ban_message_refound
 import com.vitorpamplona.amethyst.commons.resources.concord_members_ban_title
 import com.vitorpamplona.amethyst.commons.resources.concord_members_empty
 import com.vitorpamplona.amethyst.commons.resources.concord_members_kick
-import com.vitorpamplona.amethyst.commons.resources.concord_members_kick_message
 import com.vitorpamplona.amethyst.commons.resources.concord_members_kick_title
 import com.vitorpamplona.amethyst.commons.resources.concord_members_make_admin
 import com.vitorpamplona.amethyst.commons.resources.concord_members_remove
 import com.vitorpamplona.amethyst.commons.resources.concord_members_remove_admin
 import com.vitorpamplona.amethyst.commons.resources.concord_members_remove_confirm
-import com.vitorpamplona.amethyst.commons.resources.concord_members_remove_message
 import com.vitorpamplona.amethyst.commons.resources.concord_members_remove_title
 import com.vitorpamplona.amethyst.commons.resources.concord_members_roles
 import com.vitorpamplona.amethyst.commons.resources.concord_members_roles_message
@@ -83,12 +86,7 @@ import com.vitorpamplona.amethyst.commons.resources.concord_members_roles_save
 import com.vitorpamplona.amethyst.commons.resources.concord_members_roles_title
 import com.vitorpamplona.amethyst.commons.resources.concord_members_title
 import com.vitorpamplona.amethyst.commons.resources.concord_members_unban
-import com.vitorpamplona.amethyst.commons.resources.concord_role_admin
-import com.vitorpamplona.amethyst.commons.resources.concord_role_banned
 import com.vitorpamplona.amethyst.commons.resources.concord_role_editor_open
-import com.vitorpamplona.amethyst.commons.resources.concord_role_kicked
-import com.vitorpamplona.amethyst.commons.resources.concord_role_left
-import com.vitorpamplona.amethyst.commons.resources.concord_role_owner
 import com.vitorpamplona.amethyst.commons.resources.more_options
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
@@ -106,7 +104,6 @@ import com.vitorpamplona.quartz.concord.cord02Community.GuestbookEntry
 import com.vitorpamplona.quartz.concord.cord04Roles.ConcordPermissions
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import kotlinx.coroutines.flow.MutableStateFlow
-import org.jetbrains.compose.resources.StringResource
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon as SymbolIcon
 
 /**
@@ -342,7 +339,11 @@ private fun ConcordMemberRow(
 
     var confirmKick by remember { mutableStateOf(false) }
     if (confirmKick) {
-        ConcordKickMemberDialog(
+        ConsequenceDialog(
+            title = stringRes(Res.string.concord_members_kick_title),
+            // A kick is cooperative (CORD-04 §6): their app is asked to leave, no key changes.
+            consequences = kickConsequences(),
+            confirmLabel = stringRes(Res.string.concord_members_kick),
             onConfirm = {
                 accountViewModel.kickConcordMember(communityId, entry.pubkey)
                 confirmKick = false
@@ -355,10 +356,11 @@ private fun ConcordMemberRow(
     // community from a banned member's list on sight, so a mis-tap still costs them the community.
     var confirmBan by remember { mutableStateOf(false) }
     if (confirmBan) {
-        ConcordConfirmMemberActionDialog(
-            title = Res.string.concord_members_ban_title,
-            message = if (banRotatesKeys) Res.string.concord_members_ban_message_refound else Res.string.concord_members_ban_message,
-            confirm = Res.string.concord_members_ban,
+        ConsequenceDialog(
+            title = stringRes(Res.string.concord_members_ban_title),
+            consequences = banConsequences(banRotatesKeys),
+            confirmLabel = stringRes(Res.string.concord_members_ban),
+            note = stringRes(Res.string.concord_members_ban_note),
             onConfirm = {
                 accountViewModel.setConcordBan(communityId, entry.pubkey, ban = true)
                 confirmBan = false
@@ -369,10 +371,11 @@ private fun ConcordMemberRow(
 
     var confirmRemove by remember { mutableStateOf(false) }
     if (confirmRemove) {
-        ConcordConfirmMemberActionDialog(
-            title = Res.string.concord_members_remove_title,
-            message = Res.string.concord_members_remove_message,
-            confirm = Res.string.concord_members_remove_confirm,
+        ConsequenceDialog(
+            title = stringRes(Res.string.concord_members_remove_title),
+            // A hard removal rotates the community key (CORD-06).
+            consequences = removeConsequences(),
+            confirmLabel = stringRes(Res.string.concord_members_remove_confirm),
             onConfirm = {
                 accountViewModel.removeConcordMember(communityId, entry.pubkey)
                 confirmRemove = false
@@ -439,7 +442,7 @@ private fun ConcordMemberRow(
                         }
                         if (canKick) {
                             DropdownMenuItem(
-                                text = { Text(stringRes(Res.string.concord_members_kick)) },
+                                text = { MenuLabelWithConsequences(stringRes(Res.string.concord_members_kick), kickConsequences()) },
                                 onClick = {
                                     confirmKick = true
                                     expanded = false
@@ -449,7 +452,13 @@ private fun ConcordMemberRow(
                         }
                         if (canBan) {
                             DropdownMenuItem(
-                                text = { Text(stringRes(if (isBanned) Res.string.concord_members_unban else Res.string.concord_members_ban)) },
+                                text = {
+                                    if (isBanned) {
+                                        Text(stringRes(Res.string.concord_members_unban))
+                                    } else {
+                                        MenuLabelWithConsequences(stringRes(Res.string.concord_members_ban), banConsequences(banRotatesKeys))
+                                    }
+                                },
                                 onClick = {
                                     // Unbanning restores access, so only a ban asks first.
                                     if (isBanned) accountViewModel.setConcordBan(communityId, entry.pubkey, ban = false) else confirmBan = true
@@ -461,10 +470,7 @@ private fun ConcordMemberRow(
                         if (canRemove) {
                             DropdownMenuItem(
                                 text = {
-                                    Text(
-                                        stringRes(Res.string.concord_members_remove),
-                                        color = MaterialTheme.colorScheme.error,
-                                    )
+                                    MenuLabelWithConsequences(stringRes(Res.string.concord_members_remove), removeConsequences(), MaterialTheme.colorScheme.error)
                                 },
                                 onClick = {
                                     confirmRemove = true
@@ -480,51 +486,80 @@ private fun ConcordMemberRow(
     }
 }
 
-/** A small pill labelling the member's standing (owner / role name / banned / kicked / left; plain members render nothing). */
+/**
+ * The member's standing as the shared role pill (owner / admin / banned / kicked / left; plain
+ * members render nothing). A custom granted role keeps its own name, wearing the admin shield.
+ */
 @Composable
 private fun MemberBadge(
     membership: ConcordMembership,
     roleName: String?,
     departure: GuestbookAction?,
 ) {
-    val label =
-        when {
-            membership == ConcordMembership.BANNED -> stringRes(Res.string.concord_role_banned)
+    when {
+        membership == ConcordMembership.BANNED -> MemberRolePill(MemberRole.BANNED)
+        departure == GuestbookAction.KICK -> MemberRolePill(MemberRole.KICKED)
+        departure == GuestbookAction.LEAVE -> MemberRolePill(MemberRole.LEFT)
+        membership == ConcordMembership.OWNER -> MemberRolePill(MemberRole.OWNER)
+        // Show the actual granted role ("Admin", "Moderator", or a custom role) rather than a
+        // one-size-fits-all badge; fall back to the generic "Admin" label if a role-holder's
+        // role name somehow didn't resolve.
+        roleName != null -> TonedPill(symbol = MemberRole.ADMIN.symbol, label = roleName, tone = MemberRole.ADMIN.tone)
+        membership == ConcordMembership.ADMIN -> MemberRolePill(MemberRole.ADMIN)
+    }
+}
 
-            departure == GuestbookAction.KICK -> stringRes(Res.string.concord_role_kicked)
+@Composable
+private fun kickConsequences() =
+    listOf(
+        MemberConsequences.askedToLeave(),
+        MemberConsequences.rolesRemoved(),
+        MemberConsequences.keysUnchanged(),
+        MemberConsequences.canRejoin(),
+    )
 
-            departure == GuestbookAction.LEAVE -> stringRes(Res.string.concord_role_left)
-
-            membership == ConcordMembership.OWNER -> stringRes(Res.string.concord_role_owner)
-
-            // Show the actual granted role ("Admin", "Moderator", or a custom role) rather than a
-            // one-size-fits-all badge; fall back to the generic "Admin" label if a role-holder's
-            // role name somehow didn't resolve.
-            roleName != null -> roleName
-
-            membership == ConcordMembership.ADMIN -> stringRes(Res.string.concord_role_admin)
-
-            else -> return
-        }
-    val container =
-        when {
-            membership == ConcordMembership.BANNED -> MaterialTheme.colorScheme.errorContainer
-            departure != null -> MaterialTheme.colorScheme.surfaceVariant
-            else -> MaterialTheme.colorScheme.primaryContainer
-        }
-    val content =
-        when {
-            membership == ConcordMembership.BANNED -> MaterialTheme.colorScheme.onErrorContainer
-            departure != null -> MaterialTheme.colorScheme.onSurfaceVariant
-            else -> MaterialTheme.colorScheme.onPrimaryContainer
-        }
-    Surface(shape = RoundedCornerShape(6.dp), color = container) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = content,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+/**
+ * A ban stops posting and hides their messages. In a Private community it also re-founds the keys,
+ * so they stop reading too; otherwise they keep reading new messages until removed.
+ */
+@Composable
+private fun banConsequences(rotatesKeys: Boolean) =
+    if (rotatesKeys) {
+        listOf(
+            MemberConsequences.cannotPost(),
+            MemberConsequences.messagesHidden(),
+            MemberConsequences.keysRotate(),
+            MemberConsequences.cannotReadNew(),
+            MemberConsequences.reversible(),
+            MemberConsequences.needsNewInvite(),
         )
+    } else {
+        listOf(
+            MemberConsequences.cannotPost(),
+            MemberConsequences.messagesHidden(),
+            MemberConsequences.stillReadsNew(),
+            MemberConsequences.reversible(),
+        )
+    }
+
+@Composable
+private fun removeConsequences() =
+    listOf(
+        MemberConsequences.keysRotate(),
+        MemberConsequences.cannotReadNew(),
+        MemberConsequences.irreversible(),
+    )
+
+/** An overflow item's label with its consequences as glyphs underneath, so the menu itself tells kick, ban and remove apart. */
+@Composable
+private fun MenuLabelWithConsequences(
+    label: String,
+    consequences: List<Consequence>,
+    color: Color = Color.Unspecified,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(label, color = color)
+        ConsequenceGlyphs(consequences)
     }
 }
 
@@ -578,51 +613,6 @@ private fun ConcordRolesDialog(
         confirmButton = {
             TextButton(onClick = { onConfirm(selected.toList()) }) {
                 Text(stringRes(Res.string.concord_members_roles_save))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringRes(Res.string.cancel)) }
-        },
-    )
-}
-
-/** Confirms a Kick — spells out that it is cooperative and re-joinable (CORD-04 §6). */
-@Composable
-private fun ConcordKickMemberDialog(
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringRes(Res.string.concord_members_kick_title)) },
-        text = { Text(stringRes(Res.string.concord_members_kick_message)) },
-        confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(stringRes(Res.string.concord_members_kick), color = MaterialTheme.colorScheme.error)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringRes(Res.string.cancel)) }
-        },
-    )
-}
-
-/** Confirms a hard removal — spells out that it rotates the community key (CORD-06). */
-@Composable
-private fun ConcordConfirmMemberActionDialog(
-    title: StringResource,
-    message: StringResource,
-    confirm: StringResource,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringRes(title)) },
-        text = { Text(stringRes(message)) },
-        confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(stringRes(confirm), color = MaterialTheme.colorScheme.error)
             }
         },
         dismissButton = {

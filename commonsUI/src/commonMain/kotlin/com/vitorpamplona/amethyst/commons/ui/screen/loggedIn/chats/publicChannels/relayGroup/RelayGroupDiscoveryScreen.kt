@@ -69,15 +69,15 @@ import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChann
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.toGroupConstraints
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserName
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.relay_group_badge_invite_only
 import com.vitorpamplona.amethyst.commons.resources.relay_group_badge_live
-import com.vitorpamplona.amethyst.commons.resources.relay_group_badge_private
 import com.vitorpamplona.amethyst.commons.resources.relay_group_browse_title
 import com.vitorpamplona.amethyst.commons.resources.relay_group_favorite_relay
 import com.vitorpamplona.amethyst.commons.resources.relay_group_member_count
 import com.vitorpamplona.amethyst.commons.resources.relay_group_message_count_short_capped
 import com.vitorpamplona.amethyst.commons.resources.relay_group_relay_group_count
 import com.vitorpamplona.amethyst.commons.resources.select_list_to_filter
+import com.vitorpamplona.amethyst.commons.ui.components.groupAccess
+import com.vitorpamplona.amethyst.commons.ui.components.visual.GroupAccessStrip
 import com.vitorpamplona.amethyst.commons.ui.components.RobohashFallbackAsyncImage
 import com.vitorpamplona.amethyst.commons.ui.feeds.RefresheableBox
 import com.vitorpamplona.amethyst.commons.ui.feeds.RenderFeedContentState
@@ -104,7 +104,6 @@ import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.FeedPadding
 import com.vitorpamplona.amethyst.commons.ui.theme.Size20dp
 import com.vitorpamplona.amethyst.commons.ui.theme.Size25dp
-import com.vitorpamplona.amethyst.commons.ui.theme.warningColor
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -616,8 +615,8 @@ private fun RelayGroupPreviewLine(
 
 /**
  * The top badge on a row's right edge. A live audio room (NIP-53 / LiveKit) wins with a green
- * pulsing "LIVE"; otherwise invite-only, then private. Open groups show nothing here so the row
- * stays quiet.
+ * pulsing "LIVE"; otherwise the doors an outsider can't pass. Open groups show nothing here so the
+ * row stays quiet.
  */
 @Composable
 private fun RelayGroupStatusPill(channel: RelayGroupChannel) {
@@ -640,31 +639,10 @@ private fun RelayGroupStatusPill(channel: RelayGroupChannel) {
             }
         }
 
-        // `closed` alone doesn't mean invite-only on Buzz (it stamps every channel); only badge it
-        // where membership is actually required to participate.
-        channel.requiresMembershipToPost() && channel.isClosed() -> {
-            TonalTextPill(stringRes(Res.string.relay_group_badge_invite_only))
+        // The doors an outsider can't pass, as the same glyphs the group cards and settings use.
+        else -> {
+            GroupAccessStrip(channel.groupAccess(), compact = true)
         }
-
-        channel.isPrivate() -> {
-            TonalTextPill(stringRes(Res.string.relay_group_badge_private))
-        }
-
-        else -> {}
-    }
-}
-
-/** A small amber tonal status pill (invite-only / private). */
-@Composable
-private fun TonalTextPill(label: String) {
-    Surface(shape = RoundedCornerShape(6.dp), color = MaterialTheme.colorScheme.warningColor.copy(alpha = 0.16f)) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.warningColor,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-        )
     }
 }
 

@@ -20,6 +20,10 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.privateDM
 
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.resources.composer_blocked_nip17_off
+import com.vitorpamplona.amethyst.commons.resources.open_messages_settings
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ComposerBlockedBar
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -73,7 +77,6 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.privateDM.dat
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.privateDM.header.DmReportWarningCard
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.privateDM.send.ChatNewMessageViewModel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.privateDM.send.PrivateMessageEditFieldRow
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.Nip17OffNotice
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DoubleVertSpacer
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -380,10 +383,12 @@ fun ChatroomViewUI(
                 nav,
             )
         } else {
-            Nip17OffNotice(
-                text = stringRes(Res.string.chat_composer_off_with_nip17),
-                onOpenMessagesSettings = { nav.nav(Route.MessagesSettings) },
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            ComposerBlockedBar(
+                symbol = MaterialSymbols.MailLock,
+                label = stringRes(Res.string.composer_blocked_nip17_off),
+                explain = stringRes(Res.string.chat_composer_off_with_nip17),
+                actionLabel = stringRes(Res.string.open_messages_settings),
+                onAction = { nav.nav(Route.MessagesSettings) },
             )
         }
     }

@@ -540,7 +540,6 @@
     </plurals>
     <string name="concord_invite_preview_unknown_name">Der Name der Community wird erst nach dem Beitritt angezeigt</string>
     <string name="concord_invite_preview_explainer">Beim Beitreten verbindest du dich mit den Relays dieser Einladung, veröffentlichst eine mit deinem Konto signierte Beitrittsankündigung und fügst die Community deiner Liste hinzu. Es wird nichts gesendet, bis du auf Beitreten tippst.</string>
-    <string name="concord_invite_preview_relays">Relays, die diese Einladung kontaktieren wird: %1$s</string>
     <string name="concord_home_empty">Du bist noch keinen Concord-Kanälen beigetreten. Erstelle einen oder öffne einen Einladungslink.</string>
     <string name="concord_show_all_channels">Alle Kanäle anzeigen</string>
     <string name="concord_open_channel">Kanal öffnen</string>
@@ -585,7 +584,6 @@
     <string name="concord_members_empty">Noch kein Eigentümer, keine Admins oder gesperrten Mitglieder anzuzeigen.</string>
     <string name="concord_members_remove">Aus Community entfernen</string>
     <string name="concord_members_remove_title">Mitglied entfernen?</string>
-    <string name="concord_members_remove_message">Dies rotiert den Verschlüsselungsschlüssel der Community, sodass dieses Mitglied nichts mehr lesen kann, was danach gesendet wird. Für alle anderen wird der Schlüssel automatisch erneuert. Dies kann nicht rückgängig gemacht werden.</string>
     <string name="concord_members_remove_confirm">Entfernen</string>
     <string name="concord_members_roles">Rollen…</string>
     <string name="concord_members_roles_message">Wähle jede Rolle aus, die dieses Mitglied haben soll. Das Abwählen einer Rolle entfernt sie.</string>
@@ -599,7 +597,6 @@
     <string name="concord_role_left">Ausgetreten</string>
     <string name="concord_members_kick">Rauswerfen</string>
     <string name="concord_members_kick_title">Dieses Mitglied rauswerfen?</string>
-    <string name="concord_members_kick_message">Seine Rollen werden entfernt und seine App wird aufgefordert, die Community zu verlassen. Ein Rauswurf beruht auf Kooperation: Er ändert keine Schlüssel, und das Mitglied kann mit einer Einladung wieder beitreten. Um den Zugriff zu entziehen, sperre oder entferne es stattdessen.</string>
     <string name="concord_members_kick_failed">Dieses Mitglied konnte nicht rausgeworfen werden.</string>
     <string name="concord_kicked_title">Aus Community entfernt</string>
     <string name="concord_kicked_message">Ein Moderator hat dich aus %1$s entfernt. Mit einer neuen Einladung kannst du wieder beitreten.</string>
@@ -768,22 +765,18 @@
     <string name="new_community_relay_marker_requests">Anfragen</string>
     <string name="new_community_relay_marker_approvals">Genehmigungen</string>
     <string name="new_community_rules_hint">Veröffentlicht ein maschinenlesbares Regeldokument (NIP-9B) zusammen mit der Community. Unterstützende Clients blockieren nicht passende Beiträge bereits vor dem Senden.</string>
-    <string name="new_community_rules_kinds_hint">Tippe, um einen Typ zuzulassen. Halte einen Typ gedrückt, um Größen- oder Tageslimits pro Ereignis festzulegen.</string>
     <string name="new_community_rules_kind_custom_label">Eigener Typ</string>
     <string name="new_community_rules_kind_add">Typ hinzufügen</string>
     <string name="new_community_rules_limits_title">Limits für Typ %1$d</string>
     <string name="new_community_rules_limits_max_bytes">Maximale Ereignisgröße (Bytes)</string>
     <string name="new_community_rules_limits_max_per_day">Maximale Beiträge pro Autor und Tag</string>
-    <string name="new_community_rules_limits_unlimited">Leer lassen für kein Limit</string>
     <string name="new_community_rules_limits_save">Limits speichern</string>
-    <string name="new_community_rules_banned_hint">Diese Pubkeys können nicht in die Community posten.</string>
     <string name="new_community_rules_banned_add">Gesperrten Benutzer hinzufügen</string>
     <string name="new_community_rules_banned_placeholder">Name, npub oder NIP-05</string>
     <string name="new_community_rules_wot_hint">Erlaubt nur Autoren, die innerhalb von N Schritten von einem Wurzel-Pubkey erreichbar sind. Mehrere Schranken bestehen, wenn eine besteht.</string>
     <string name="new_community_rules_wot_root">Wurzel-npub oder Hex-Pubkey</string>
     <string name="new_community_rules_wot_depth">Tiefe</string>
     <string name="new_community_rules_wot_add">WoT-Schranke hinzufügen</string>
-    <string name="new_community_rules_max_event_size_hint">Bytes — leer lassen für keine globale Obergrenze.</string>
     <string name="accept_badge">Annehmen</string>
     <string name="reject_badge">Ablehnen</string>
     <string name="unaccept_badge">Aus Profil entfernen</string>
@@ -1207,7 +1200,6 @@
     <string name="nest_state_speaking">Spricht gerade</string>
     <string name="nest_state_mic_open">Mikrofon offen</string>
     <string name="nest_leave_host_title">Dieses Nest beenden?</string>
-    <string name="nest_leave_host_body">Du bist der Gastgeber. Wenn du den Raum schließt, werden alle getrennt. Wähle "Nur verlassen", wenn du später zurückkehren möchtest — der Raum wird nach 8 Stunden Inaktivität automatisch geschlossen.</string>
     <string name="nest_leave_host_close">Raum schließen</string>
     <string name="nest_leave_host_just_leave">Nur verlassen</string>
     <string name="nest_live_chip">LIVE</string>
@@ -1223,9 +1215,6 @@
     <string name="nest_overflow_menu">Raumaktionen</string>
     <string name="nest_hand_raise_queue_title">Erhobene Hände</string>
     <string name="nest_hand_raise_approve">Genehmigen</string>
-    <string name="nest_promote_speaker">Zum Sprecher befördern</string>
-    <string name="nest_promote_moderator">Zum Moderator befördern</string>
-    <string name="nest_demote_listener">Zum Zuhörer herabstufen</string>
     <string name="nest_force_mute">Sprecher stummschalten erzwingen</string>
     <string name="nest_kick_action">Rauswerfen</string>
     <string name="nest_participant_view_profile">Profil ansehen</string>
@@ -1233,7 +1222,6 @@
     <string name="nest_participant_zap_split_unsupported">Geteilte Zaps werden innerhalb eines Nests nicht unterstützt. Öffne den Profilbildschirm zum Senden.</string>
     <string name="nest_force_mute_note">Wird möglicherweise von Clients ignoriert, die diesen Befehl nicht unterstützen.</string>
     <string name="nest_confirm_kick_title">Aus Raum entfernen?</string>
-    <string name="nest_confirm_kick_body">%1$s wird aus dem Audiobereich entfernt und aus der Teilnehmerliste gestrichen. Mit dem Raum-Link kann %1$s erneut beitreten.</string>
     <string name="nest_confirm_kick_confirm">Entfernen</string>
     <string name="nest_confirm_force_mute_title">Stummschalten des Sprechers erzwingen?</string>
     <string name="nest_confirm_force_mute_body">Fordert den Client von %1$s auf, das Mikrofon stummzuschalten. Manche Clients ignorieren diesen Befehl.</string>
@@ -1840,7 +1828,6 @@
     <string name="relay_group_assign_role">Rolle zuweisen: %1$s</string>
     <string name="relay_group_demote_member">Rolle entfernen</string>
     <string name="relay_group_remove_user">Aus Gruppe entfernen</string>
-    <string name="relay_group_remove_user_confirm">%1$s aus dieser Gruppe entfernen? Sie verlieren den Zugriff, bis sie erneut hinzugefügt oder eingeladen werden.</string>
     <string name="relay_group_menu_members">Mitglieder</string>
     <string name="relay_group_menu_edit">Gruppe bearbeiten</string>
     <string name="relay_group_threads_title">Threads</string>
@@ -1899,11 +1886,8 @@
     <string name="relay_group_parent_empty">Noch keine anderen Gruppen auf diesem Relay</string>
     <string name="relay_group_section_permissions">Berechtigungen</string>
     <string name="relay_group_flag_invite_only">Nur mit Einladung</string>
-    <string name="relay_group_flag_invite_only_desc">Personen müssen eingeladen oder genehmigt werden, um beizutreten.</string>
     <string name="relay_group_flag_restricted">Nur Mitglieder posten</string>
-    <string name="relay_group_flag_restricted_desc">Nur Mitglieder können Nachrichten posten.</string>
     <string name="relay_group_flag_hidden">Nicht gelistet</string>
-    <string name="relay_group_flag_hidden_desc">Diese Gruppe aus dem öffentlichen Verzeichnis des Relays ausblenden.</string>
     <string name="relay_group_favorite_relay">Dieses Relay favorisieren</string>
     <string name="relay_group_threads_empty">Noch keine Threads. Starte einen mit der +-Schaltfläche.</string>
     <string name="relay_group_threads_empty_read_only">Noch keine Threads.</string>
@@ -3337,15 +3321,13 @@
     <string name="marmot_leave_group">Gruppe verlassen</string>
     <string name="marmot_this_group">diese Gruppe</string>
     <string name="marmot_leave_group_confirm">Möchten Sie "%1$s" wirklich verlassen? Sie erhalten keine Nachrichten mehr von dieser Gruppe.</string>
-    <string name="marmot_keypackage_required">Diese Person muss ein KeyPackage (kind:30443) veröffentlicht haben, um hinzugefügt werden zu können.</string>
+    <string name="marmot_keypackage_required">Diese Person muss ein KeyPackage veröffentlicht haben, um hinzugefügt werden zu können.</string>
     <string name="marmot_add_to_group">Zur Gruppe hinzufügen</string>
     <string name="marmot_add_member">Mitglied hinzufügen</string>
     <string name="marmot_add_member_action">Mitglied hinzufügen</string>
     <string name="marmot_add_member_placeholder">Name, npub oder NIP-05</string>
     <string name="marmot_member_suffix_you"> (du)</string>
-    <string name="marmot_member_suffix_admin"> - Administrator</string>
     <string name="marmot_remove_member">Mitglied entfernen</string>
-    <string name="marmot_remove_member_confirm">Möchten Sie "%1$s" wirklich aus dieser Gruppe entfernen?</string>
     <string name="marmot_grant">Erteilen</string>
     <string name="marmot_grant_admin_privileges">Administratorrechte erteilen</string>
     <string name="marmot_grant_admin_title">Administratorrechte erteilen</string>
@@ -3915,9 +3897,7 @@
     <string name="concord_channel_delete_message">#%1$s löschen? Dies kann nicht rückgängig gemacht werden und der Kanal kann nicht mit derselben ID neu erstellt werden.</string>
     <string name="concord_channel_delete_title">Kanal löschen?</string>
     <string name="concord_channel_make_private">Privat machen</string>
-    <string name="concord_channel_make_private_message">#%1$s erhält ab jetzt einen eigenen Schlüssel, und die Rolle „%2$s“ bestimmt, wer ihn lesen kann. Noch hat niemand diese Rolle: Weise sie den Mitgliedern zu, die Zugriff haben sollen. Bereits gepostete Nachrichten bleiben für alle in der Community lesbar.</string>
     <string name="concord_channel_make_public">Öffentlich machen</string>
-    <string name="concord_channel_make_public_message">Ab jetzt kann jedes Mitglied der Community #%1$s lesen. Nachrichten, die gepostet wurden, als der Kanal privat war, bleiben nur für die Mitglieder lesbar, die seinen Schlüssel hatten.</string>
     <string name="concord_channel_name_label">Kanalname</string>
     <string name="concord_channel_no_messages">Noch keine Nachrichten</string>
     <string name="concord_channel_private_hint">Nur Mitglieder mit der Zugriffsrolle können ihn lesen. Weise die Rolle zu, um ihnen Zugang zu geben; beim Entziehen wird der Kanalschlüssel rotiert.</string>
@@ -3979,8 +3959,6 @@
     </plurals>
     <string name="concord_members_ban">Sperren</string>
     <string name="concord_members_ban_title">Mitglied sperren?</string>
-    <string name="concord_members_ban_message">Das Mitglied kann nicht mehr posten, und seine Nachrichten sind für alle ausgeblendet. Andere Apps entfernen die Community möglicherweise aus ihrer Liste. Neue Nachrichten kann es weiterhin lesen, bis du es auch aus der Community entfernst. Du kannst die Sperre später aufheben.</string>
-    <string name="concord_members_ban_message_refound">Das Mitglied kann nicht mehr posten, und seine Nachrichten sind für alle ausgeblendet. Diese Community ist privat, daher rotiert das Sperren auch ihre Schlüssel: Das Mitglied verliert den Zugriff auf neue Nachrichten. Du kannst die Sperre später aufheben, aber es braucht dann eine neue Einladung, um wieder mitzulesen.</string>
     <string name="concord_members_make_admin">Zum Admin machen</string>
     <string name="concord_members_remove_admin">Admin entfernen</string>
     <string name="concord_members_roles_failed">Die Rollen dieses Mitglieds konnten nicht aktualisiert werden.</string>
@@ -5406,7 +5384,6 @@
     <string name="relay_group_delete_confirm">„%1$s“ löschen? Damit werden die Gruppe und ihr Verlauf für alle entfernt, und das lässt sich nicht rückgängig machen.</string>
     <string name="relay_group_edit_title">Gruppe bearbeiten</string>
     <string name="relay_group_flag_private">Privat</string>
-    <string name="relay_group_flag_private_desc">Nur Mitglieder können Nachrichten lesen.</string>
     <plurals name="relay_group_member_count">
         <item quantity="one">%1$d Mitglied</item>
         <item quantity="other">%1$d Mitglieder</item>
@@ -6563,22 +6540,15 @@
         <item quantity="one">%1$d Person kann hinzufügen und entfernen</item>
         <item quantity="other">%1$d Personen können hinzufügen und entfernen</item>
     </plurals>
-    <string name="cordn_create_admin_only_me_on">Nur du kannst einladen, Mitglieder entfernen oder die Gruppendetails ändern. Du kannst das später an jemand anderen übergeben.</string>
     <string name="cordn_create_coordinator_change">Ändern</string>
     <string name="cordn_create_coordinator_discover">Koordinatoren finden</string>
     <string name="cordn_create_coordinator_hide">Fertig</string>
     <string name="cordn_create_coordinator_new">Anderer Koordinator</string>
     <string name="cordn_create_coordinator_pubkey">Öffentlicher Schlüssel des Koordinators (hex oder npub)</string>
     <string name="cordn_create_coordinator_relays">Relays, auf denen er antwortet, eines pro Zeile</string>
-    <plurals name="cordn_create_coverage_all">
-        <item quantity="one">Erreicht deine %1$d Person</item>
-        <item quantity="other">Erreicht alle %1$d deiner Personen</item>
-    </plurals>
-    <string name="cordn_create_coverage_partial">Erreicht %1$d von %2$d — die übrigen blieben außen vor</string>
     <string name="cordn_create_coverage_unknown">Nicht geprüft — bei Auswahl wird nachgefragt</string>
     <string name="cordn_create_description">Beschreibung (optional)</string>
-    <string name="cordn_create_egalitarian">Alle können hinzufügen und entfernen</string>
-    <string name="cordn_create_egalitarian_note">Alle in der Gruppe können einladen, Mitglieder entfernen und die Details ändern. Jedes Mitglied kann später Admins ernennen, womit das endet.</string>
+    <string name="cordn_create_egalitarian_note">Alle können einladen, entfernen und umbenennen. Admins kann später niemand mehr ernennen.</string>
     <string name="cordn_create_explainer">Eine cordn-Gruppe wird von einem Koordinator deiner Wahl geordnet. Die Gruppe wird auf diesem Gerät erstellt — der Koordinator erfährt erst von ihr, wenn du jemanden einlädst oder eine Nachricht sendest.</string>
     <string name="cordn_create_failed">Die Gruppe konnte nicht erstellt werden.</string>
     <string name="cordn_create_name">Gruppenname</string>
@@ -6623,7 +6593,6 @@
         <item quantity="one">%1$d Gruppe</item>
         <item quantity="other">%1$d Gruppen</item>
     </plurals>
-    <string name="cordn_groups_down_note">Aus diesen Gruppen kommt nichts an. Amethyst versucht es weiter.</string>
     <string name="cordn_groups_manage">Koordinatoren</string>
     <string name="cordn_groups_menu_invitations">Einladungen</string>
     <string name="cordn_groups_none">Noch keine cordn-Gruppen</string>
@@ -6632,7 +6601,6 @@
     <string name="cordn_info_add_member_none">Niemand mit diesem Namen gefunden.</string>
     <string name="cordn_info_add_member_note">Personen können nur hinzugefügt werden, wenn sie ein KeyPackage bei diesem Koordinator veröffentlicht haben.</string>
     <string name="cordn_info_add_member_placeholder">Name, npub oder name@domain</string>
-    <string name="cordn_info_admin_badge">Admin</string>
     <plurals name="cordn_info_admins_kept">
         <item quantity="one">Der %1$d Admin der Gruppe bleibt unverändert.</item>
         <item quantity="other">Die %1$d Admins der Gruppe bleiben unverändert.</item>
@@ -6647,7 +6615,6 @@
     <string name="cordn_info_gid">Gruppen-ID</string>
     <string name="cordn_info_has_key_package">Kann über diesen Koordinator hinzugefügt werden</string>
     <string name="cordn_info_members">Mitglieder</string>
-    <string name="cordn_info_remove_confirm_body">%1$s erhält von hier keine Nachrichten mehr. Bereits Gelesenes bleibt erhalten, und das lässt sich nicht rückgängig machen — die Person müsste erneut eingeladen werden.</string>
     <string name="cordn_info_remove_confirm_title">Aus der Gruppe entfernen?</string>
     <string name="cordn_info_remove_member">Entfernen</string>
     <string name="cordn_info_save">Speichern</string>
@@ -8344,9 +8311,6 @@
     <string name="agent_work_deny">Ablehnen</string>
     <string name="agent_work_upvote">Hochstufen</string>
     <string name="agent_work_compose_description">Beschreibe, was der Agent tun soll. Der ganze Kanal sieht es und schaut ihm bei der Arbeit zu.</string>
-    <string name="agent_work_require_approval">Vor der Auslieferung Genehmigung verlangen</string>
-    <string name="agent_work_require_approval_on">Ein Mensch genehmigt es, bevor der PR geöffnet wird (ein Workflow-Lauf).</string>
-    <string name="agent_work_require_approval_off">Liefert seinen PR direkt aus, ohne Freigabe (ein Job).</string>
     <string name="agent_work_file_with_gate">Einreichen — mit Genehmigung</string>
     <string name="agent_work_file_direct">Einreichen — direkt ausliefern</string>
     <string name="agent_work_empty_title">Noch keine Agentenarbeit</string>
@@ -11602,4 +11566,49 @@
     <string name="chat_trait_one_order">Eine Nachrichtenreihenfolge</string>
     <string name="chat_trait_discoverable">Auffindbar</string>
     <string name="chat_trait_one_relay">Ein Relay</string>
+    <string name="visual_consequence_can_post">Kann posten</string>
+    <string name="visual_consequence_reads_new">Liest neue Nachrichten</string>
+    <string name="visual_consequence_keys_rotate">Schlüssel wechseln</string>
+    <string name="visual_consequence_keys_unchanged">Schlüssel bleiben</string>
+    <string name="visual_consequence_can_rejoin">Kann wieder beitreten</string>
+    <string name="visual_consequence_needs_invite">Braucht neue Einladung</string>
+    <string name="visual_consequence_messages_hidden">Nachrichten verborgen</string>
+    <string name="visual_consequence_asked_to_leave">Zum Gehen aufgefordert</string>
+    <string name="visual_consequence_keeps_history">Behält Gelesenes</string>
+    <string name="visual_consequence_reversible">Rückgängig machbar</string>
+    <string name="visual_consequence_cannot_undo">Nicht rückgängig</string>
+    <string name="concord_members_ban_note">Manche Apps entfernen die Community aus der Liste gesperrter Mitglieder.</string>
+    <string name="cordn_create_mode_admins">Admins</string>
+    <string name="nest_role_listener">Zuhörer</string>
+    <string name="nest_role_speaker">Sprecher</string>
+    <string name="nest_kick_audio_off">Vom Ton getrennt</string>
+    <string name="nest_leave_close_effect">Alle werden getrennt</string>
+    <string name="nest_leave_just_effect">Bleibt offen, schließt nach 8 h Leerlauf</string>
+    <string name="composer_blocked_invite_only">Nur mit Einladung</string>
+    <string name="composer_blocked_members_only">Nur Mitglieder posten hier</string>
+    <string name="composer_blocked_dissolved">Aufgelöst: nur lesen</string>
+    <string name="composer_blocked_banned">Du bist hier gesperrt</string>
+    <string name="composer_blocked_no_key">Kein Schlüssel für diesen Kanal</string>
+    <string name="composer_blocked_cut">Aus dem Kanal entfernt</string>
+    <string name="composer_blocked_awaiting_reinvite">Wartet auf erneutes Hinzufügen</string>
+    <string name="composer_blocked_nip17_off">Private Nachrichten sind aus</string>
+    <string name="cordn_composer_offline">Koordinator nicht verbunden</string>
+    <string name="concord_join_step_connect">Verbindet sich mit ihren Relays</string>
+    <string name="concord_join_step_sign">Signiert den Beitritt</string>
+    <string name="concord_join_step_list">Fügt zu deiner Liste hinzu</string>
+    <string name="concord_join_nothing_sent">Nichts wird gesendet, bevor du auf Beitreten tippst.</string>
+    <string name="visual_access_find">Finden</string>
+    <string name="visual_access_join">Beitreten</string>
+    <string name="visual_access_read">Lesen</string>
+    <string name="visual_access_post">Posten</string>
+    <string name="visual_who_anyone">Alle</string>
+    <string name="visual_who_members">Mitglieder</string>
+    <string name="visual_who_invited">Eingeladene</string>
+    <string name="cordn_health_retrying">Erneuter Versuch</string>
+    <string name="visual_timeline_before">Schon gesendet</string>
+    <string name="visual_timeline_after">Ab jetzt</string>
+    <string name="visual_who_key_holders">Schlüsselinhaber</string>
+    <string name="concord_channel_role_empty">Noch niemand hat diese Rolle</string>
+    <string name="agent_work_mode_gate">Erst freigeben</string>
+    <string name="agent_work_mode_direct">Direkt ausliefern</string>
 </resources>

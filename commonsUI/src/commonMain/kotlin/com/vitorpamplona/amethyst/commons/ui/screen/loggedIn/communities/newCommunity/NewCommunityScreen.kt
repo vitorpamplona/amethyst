@@ -86,6 +86,7 @@ import com.vitorpamplona.amethyst.commons.resources.new_community_relay_marker_r
 import com.vitorpamplona.amethyst.commons.resources.new_community_relays_hint
 import com.vitorpamplona.amethyst.commons.resources.new_community_relays_section
 import com.vitorpamplona.amethyst.commons.resources.new_community_rules
+import com.vitorpamplona.amethyst.commons.resources.new_community_rules_hint
 import com.vitorpamplona.amethyst.commons.resources.new_community_rules_section
 import com.vitorpamplona.amethyst.commons.resources.remove
 import com.vitorpamplona.amethyst.commons.resources.save
@@ -95,6 +96,7 @@ import com.vitorpamplona.amethyst.commons.ui.actions.uploads.ShowImageUploadGall
 import com.vitorpamplona.amethyst.commons.ui.components.BannerImageTileMaxWidth
 import com.vitorpamplona.amethyst.commons.ui.components.FormImageTile
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ExplainButton
 import com.vitorpamplona.amethyst.commons.ui.components.Nip05OrPubkeyLine
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
@@ -290,7 +292,7 @@ private fun CommunityFormScreen(
 
                 HorizontalDivider()
 
-                SectionHeader(Res.string.new_community_rules_section)
+                SectionHeader(Res.string.new_community_rules_section, explain = Res.string.new_community_rules_hint)
                 CommunityRulesEditorSection(
                     model = model,
                     accountViewModel = accountViewModel,
@@ -302,12 +304,19 @@ private fun CommunityFormScreen(
 }
 
 @Composable
-private fun SectionHeader(resourceId: StringResource) {
-    Text(
-        text = stringRes(resourceId),
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.SemiBold,
-    )
+private fun SectionHeader(
+    resourceId: StringResource,
+    explain: StringResource? = null,
+) {
+    val title = stringRes(resourceId)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
+        if (explain != null) ExplainButton(title = title, text = stringRes(explain))
+    }
 }
 
 @Composable

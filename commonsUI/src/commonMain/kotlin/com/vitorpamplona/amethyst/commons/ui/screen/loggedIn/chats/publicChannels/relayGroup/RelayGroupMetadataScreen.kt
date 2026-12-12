@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
@@ -87,13 +88,9 @@ import com.vitorpamplona.amethyst.commons.resources.relay_group_field_picture
 import com.vitorpamplona.amethyst.commons.resources.relay_group_field_topics
 import com.vitorpamplona.amethyst.commons.resources.relay_group_field_topics_hint
 import com.vitorpamplona.amethyst.commons.resources.relay_group_flag_hidden
-import com.vitorpamplona.amethyst.commons.resources.relay_group_flag_hidden_desc
 import com.vitorpamplona.amethyst.commons.resources.relay_group_flag_invite_only
-import com.vitorpamplona.amethyst.commons.resources.relay_group_flag_invite_only_desc
 import com.vitorpamplona.amethyst.commons.resources.relay_group_flag_private
-import com.vitorpamplona.amethyst.commons.resources.relay_group_flag_private_desc
 import com.vitorpamplona.amethyst.commons.resources.relay_group_flag_restricted
-import com.vitorpamplona.amethyst.commons.resources.relay_group_flag_restricted_desc
 import com.vitorpamplona.amethyst.commons.resources.relay_group_location_add
 import com.vitorpamplona.amethyst.commons.resources.relay_group_location_add_desc
 import com.vitorpamplona.amethyst.commons.resources.relay_group_location_clear
@@ -105,6 +102,8 @@ import com.vitorpamplona.amethyst.commons.resources.relay_group_section_permissi
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.components.visual.GroupAccess
+import com.vitorpamplona.amethyst.commons.ui.components.visual.GroupAccessStrip
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.CreatingTopBar
@@ -487,11 +486,26 @@ private fun GroupMetadataFields(viewModel: RelayGroupMetadataViewModel) {
         color = MaterialTheme.colorScheme.primary,
     )
 
+    // What someone outside will be able to do, redrawn as each switch below flips.
+    if (!viewModel.isBuzzRelay) {
+        GroupAccessStrip(
+            access =
+                GroupAccess.fromNip29Flags(
+                    hidden = viewModel.isHidden,
+                    closed = viewModel.isClosed,
+                    private = viewModel.isPrivate,
+                    restricted = viewModel.isRestricted,
+                ),
+            modifier = Modifier.padding(top = 10.dp),
+        )
+    }
+
     // Buzz's `visibility`: open = searchable and anyone may join, private = hidden and invite-only.
     // One switch covers both, so it keeps NIP-29's private flag but says what Buzz actually does.
     LabeledSwitchRow(
         label = stringRes(if (viewModel.isBuzzRelay) Res.string.buzz_channel_flag_private else Res.string.relay_group_flag_private),
-        description = stringRes(if (viewModel.isBuzzRelay) Res.string.buzz_channel_flag_private_desc else Res.string.relay_group_flag_private_desc),
+        symbol = MaterialSymbols.Visibility,
+        description = if (viewModel.isBuzzRelay) stringRes(Res.string.buzz_channel_flag_private_desc) else null,
         checked = viewModel.isPrivate,
     ) {
         viewModel.isPrivate = it
@@ -506,7 +520,7 @@ private fun GroupMetadataFields(viewModel: RelayGroupMetadataViewModel) {
 
     LabeledSwitchRow(
         label = stringRes(Res.string.relay_group_flag_invite_only),
-        description = stringRes(Res.string.relay_group_flag_invite_only_desc),
+        symbol = MaterialSymbols.PersonAdd,
         checked = viewModel.isClosed,
     ) {
         viewModel.isClosed = it
@@ -514,7 +528,7 @@ private fun GroupMetadataFields(viewModel: RelayGroupMetadataViewModel) {
     }
     LabeledSwitchRow(
         label = stringRes(Res.string.relay_group_flag_restricted),
-        description = stringRes(Res.string.relay_group_flag_restricted_desc),
+        symbol = MaterialSymbols.AutoMirrored.Send,
         checked = viewModel.isRestricted,
     ) {
         viewModel.isRestricted = it
@@ -522,7 +536,7 @@ private fun GroupMetadataFields(viewModel: RelayGroupMetadataViewModel) {
     }
     LabeledSwitchRow(
         label = stringRes(Res.string.relay_group_flag_hidden),
-        description = stringRes(Res.string.relay_group_flag_hidden_desc),
+        symbol = MaterialSymbols.Search,
         checked = viewModel.isHidden,
     ) {
         viewModel.isHidden = it
@@ -712,7 +726,8 @@ private fun SelectedLocationCard(
 @Composable
 private fun LabeledSwitchRow(
     label: String,
-    description: String,
+    symbol: MaterialSymbol,
+    description: String? = null,
     checked: Boolean,
     onChange: (Boolean) -> Unit,
 ) {
@@ -721,13 +736,21 @@ private fun LabeledSwitchRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        Icon(
+            symbol = symbol,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(22.dp),
+        )
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (description != null) {
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         Switch(checked = checked, onCheckedChange = onChange)
     }

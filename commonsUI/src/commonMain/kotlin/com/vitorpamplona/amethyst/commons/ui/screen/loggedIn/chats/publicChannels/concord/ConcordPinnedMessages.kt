@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -47,6 +48,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -75,6 +78,8 @@ import com.vitorpamplona.amethyst.commons.resources.concord_pinned_unavailable
 import com.vitorpamplona.amethyst.commons.resources.message_edited
 import com.vitorpamplona.amethyst.commons.resources.relay_group_pinned_content_description
 import com.vitorpamplona.amethyst.commons.resources.relay_group_unpin_message
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
+import com.vitorpamplona.amethyst.commons.ui.components.visual.color
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.TranslatableRichTextViewer
 import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
@@ -266,12 +271,22 @@ fun ConcordPinnedMessagesSheet(
                             ?.encodeToByteArray()
                             ?.size ?: 0
                     }
-                Text(
-                    text = stringRes(Res.string.concord_pinned_budget, pins.count, ConcordPins.MAX_ENTRIES, bytes * 100 / ConcordPins.MAX_CONTENT_BYTES),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.placeholderText,
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
+                val percent = bytes * 100 / ConcordPins.MAX_CONTENT_BYTES
+                val budget = stringRes(Res.string.concord_pinned_budget, pins.count, ConcordPins.MAX_ENTRIES, percent)
+                // Two gauges, pins against the cap and bytes against the size budget; the sentence is
+                // their description for screen readers.
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .semantics(mergeDescendants = true) { contentDescription = budget },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    BudgetGauge(MaterialSymbols.PushPin, pins.count.toFloat() / ConcordPins.MAX_ENTRIES, "${pins.count}/${ConcordPins.MAX_ENTRIES}", Modifier.weight(1f))
+                    BudgetGauge(MaterialSymbols.DataUsage, percent / 100f, "$percent%", Modifier.weight(1f))
+                }
             }
             if (shown.isNotEmpty()) {
                 Text(
@@ -327,6 +342,32 @@ private fun PinNotice(
     ) {
         Icon(symbol = symbol, contentDescription = null, tint = MaterialTheme.colorScheme.placeholderText, modifier = Modifier.size(20.dp))
         Text(text = stringRes(text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.placeholderText)
+    }
+}
+
+/** One budget as a short bar with its figure: amber past 80%, red when full. */
+@Composable
+private fun BudgetGauge(
+    symbol: MaterialSymbol,
+    fraction: Float,
+    figure: String,
+    modifier: Modifier = Modifier,
+) {
+    val tone =
+        when {
+            fraction >= 1f -> VisualTone.BAD
+            fraction >= 0.8f -> VisualTone.WARN
+            else -> VisualTone.NEUTRAL
+        }
+    val color = if (tone == VisualTone.NEUTRAL) MaterialTheme.colorScheme.primary else tone.color()
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Icon(symbol = symbol, contentDescription = null, tint = MaterialTheme.colorScheme.placeholderText, modifier = Modifier.size(14.dp))
+        LinearProgressIndicator(
+            progress = { fraction.coerceIn(0f, 1f) },
+            color = color,
+            modifier = Modifier.weight(1f),
+        )
+        Text(text = figure, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.placeholderText)
     }
 }
 

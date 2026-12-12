@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.marmotGroup
 
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConversationHeaderMarks
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConversationKind
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -117,11 +119,14 @@ fun MarmotGroupChatScreen(
                             } else {
                                 Text(stringRes(Res.string.marmot_group_default_name))
                             }
-                            if (memberCount > 0) {
-                                Text(
-                                    text = pluralStringRes(Res.plurals.marmot_member_count, memberCount, memberCount),
-                                    style = MaterialTheme.typography.bodySmall,
-                                )
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                ConversationHeaderMarks(ConversationKind.MARMOT)
+                                if (memberCount > 0) {
+                                    Text(
+                                        text = pluralStringRes(Res.plurals.marmot_member_count, memberCount, memberCount),
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                }
                             }
                         }
                     }

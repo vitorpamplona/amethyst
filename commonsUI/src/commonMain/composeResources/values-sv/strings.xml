@@ -540,7 +540,6 @@
     </plurals>
     <string name="concord_invite_preview_unknown_name">Gemenskapens namn visas först efter att du gått med</string>
     <string name="concord_invite_preview_explainer">Att gå med ansluter till inbjudningens reläer, publicerar ett anslutningsmeddelande signerat av ditt konto och lägger till gemenskapen i din lista. Inget skickas förrän du trycker på Gå med.</string>
-    <string name="concord_invite_preview_relays">Reläer som inbjudan kommer att kontakta: %1$s</string>
     <string name="concord_home_empty">Du har inte gått med i några Concord-kanaler än. Skapa en, eller öppna en inbjudningslänk.</string>
     <string name="concord_show_all_channels">Visa alla kanaler</string>
     <string name="concord_open_channel">Öppna kanal</string>
@@ -585,7 +584,6 @@
     <string name="concord_members_empty">Ingen ägare, admins eller bannlysta medlemmar att visa än.</string>
     <string name="concord_members_remove">Ta bort från gemenskapen</string>
     <string name="concord_members_remove_title">Ta bort medlem?</string>
-    <string name="concord_members_remove_message">Detta roterar gemenskapens krypteringsnyckel så att den här medlemmen inte längre kan läsa något som skickas därefter. Alla andra får automatiskt en ny nyckel. Detta kan inte ångras.</string>
     <string name="concord_members_remove_confirm">Ta bort</string>
     <string name="concord_members_roles">Roller…</string>
     <string name="concord_members_roles_message">Välj alla roller som den här medlemmen ska ha. Att avmarkera en roll tar bort den.</string>
@@ -599,7 +597,6 @@
     <string name="concord_role_left">Lämnade</string>
     <string name="concord_members_kick">Sparka ut</string>
     <string name="concord_members_kick_title">Sparka ut den här medlemmen?</string>
-    <string name="concord_members_kick_message">Deras roller tas bort och deras app ombeds lämna gemenskapen. En utsparkning bygger på samarbete: den ändrar inga nycklar, och de kan gå med igen med en inbjudan. Bannlys eller ta bort dem i stället för att stänga av deras åtkomst.</string>
     <string name="concord_members_kick_failed">Kunde inte sparka ut den här medlemmen.</string>
     <string name="concord_kicked_title">Borttagen från gemenskapen</string>
     <string name="concord_kicked_message">En moderator tog bort dig från %1$s. Du kan gå med igen med en ny inbjudan.</string>
@@ -768,22 +765,18 @@
     <string name="new_community_relay_marker_requests">Förfrågningar</string>
     <string name="new_community_relay_marker_approvals">Godkännanden</string>
     <string name="new_community_rules_hint">Publicerar ett maskinläsbart regeldokument (NIP-9B) tillsammans med gemenskapen. Klienter som stödjer det blockerar inlägg som inte matchar innan de skickas.</string>
-    <string name="new_community_rules_kinds_hint">Tryck för att tillåta en typ. Tryck och håll på en typ för att ställa in storleks- eller dagliga inläggsgränser per händelse.</string>
     <string name="new_community_rules_kind_custom_label">Anpassad typ</string>
     <string name="new_community_rules_kind_add">Lägg till typ</string>
     <string name="new_community_rules_limits_title">Gränser för typ %1$d</string>
     <string name="new_community_rules_limits_max_bytes">Max händelsestorlek (byte)</string>
     <string name="new_community_rules_limits_max_per_day">Max inlägg per författare per dag</string>
-    <string name="new_community_rules_limits_unlimited">Lämna tomt för obegränsat</string>
     <string name="new_community_rules_limits_save">Spara gränser</string>
-    <string name="new_community_rules_banned_hint">Dessa pubkeys kan inte posta i gemenskapen.</string>
     <string name="new_community_rules_banned_add">Lägg till blockerad användare</string>
     <string name="new_community_rules_banned_placeholder">Namn, npub eller NIP-05</string>
     <string name="new_community_rules_wot_hint">Tillåt endast författare nåbara från en rot-pubkey inom N hopp. Flera grindar passerar om någon passerar.</string>
     <string name="new_community_rules_wot_root">Rot-npub eller hex-pubkey</string>
     <string name="new_community_rules_wot_depth">Djup</string>
     <string name="new_community_rules_wot_add">Lägg till WoT-grind</string>
-    <string name="new_community_rules_max_event_size_hint">Byte — lämna tomt för ingen global gräns.</string>
     <string name="accept_badge">Acceptera</string>
     <string name="reject_badge">Avvisa</string>
     <string name="unaccept_badge">Ta bort från profil</string>
@@ -1207,7 +1200,6 @@
     <string name="nest_state_speaking">Talar nu</string>
     <string name="nest_state_mic_open">Mikrofon på</string>
     <string name="nest_leave_host_title">Avsluta det här nestet?</string>
-    <string name="nest_leave_host_body">Du är värden. Att stänga rummet kopplar bort alla. Välj "Bara lämna" om du vill komma tillbaka senare — rummet stängs automatiskt efter 8 timmars inaktivitet.</string>
     <string name="nest_leave_host_close">Stäng rum</string>
     <string name="nest_leave_host_just_leave">Bara lämna</string>
     <string name="nest_live_chip">LIVE</string>
@@ -1223,9 +1215,6 @@
     <string name="nest_overflow_menu">Rumsåtgärder</string>
     <string name="nest_hand_raise_queue_title">Räckta händer</string>
     <string name="nest_hand_raise_approve">Godkänn</string>
-    <string name="nest_promote_speaker">Befordra till talare</string>
-    <string name="nest_promote_moderator">Befordra till moderator</string>
-    <string name="nest_demote_listener">Degradera till lyssnare</string>
     <string name="nest_force_mute">Tvångstysta talare</string>
     <string name="nest_kick_action">Sparka ut</string>
     <string name="nest_participant_view_profile">Visa profil</string>
@@ -1233,7 +1222,6 @@
     <string name="nest_participant_zap_split_unsupported">Delade zaps stöds inte inifrån ett nest. Öppna profilskärmen för att skicka.</string>
     <string name="nest_force_mute_note">Kan ignoreras av klienter som inte stödjer kommandot.</string>
     <string name="nest_confirm_kick_title">Sparka ut från rummet?</string>
-    <string name="nest_confirm_kick_body">%1$s tas bort från ljudplanet och från deltagarlistan. De kan återansluta om de får länken till rummet.</string>
     <string name="nest_confirm_kick_confirm">Sparka ut</string>
     <string name="nest_confirm_force_mute_title">Tysta talare påtvingat?</string>
     <string name="nest_confirm_force_mute_body">Ber %1$s:s klient att stänga av mikrofonen. Vissa klienter kan ignorera detta kommando.</string>
@@ -1840,7 +1828,6 @@
     <string name="relay_group_assign_role">Tilldela roll: %1$s</string>
     <string name="relay_group_demote_member">Ta bort roll</string>
     <string name="relay_group_remove_user">Ta bort från grupp</string>
-    <string name="relay_group_remove_user_confirm">Ta bort %1$s från den här gruppen? De förlorar åtkomst tills de läggs till eller bjuds in igen.</string>
     <string name="relay_group_menu_members">Medlemmar</string>
     <string name="relay_group_menu_edit">Redigera grupp</string>
     <string name="relay_group_threads_title">Trådar</string>
@@ -1899,11 +1886,8 @@
     <string name="relay_group_parent_empty">Inga andra grupper på det här reläet än</string>
     <string name="relay_group_section_permissions">Behörigheter</string>
     <string name="relay_group_flag_invite_only">Endast inbjudan</string>
-    <string name="relay_group_flag_invite_only_desc">Personer måste bjudas in eller godkännas för att gå med.</string>
     <string name="relay_group_flag_restricted">Publicering endast för medlemmar</string>
-    <string name="relay_group_flag_restricted_desc">Endast medlemmar kan publicera meddelanden.</string>
     <string name="relay_group_flag_hidden">Ej listad</string>
-    <string name="relay_group_flag_hidden_desc">Dölj den här gruppen från reläets offentliga katalog.</string>
     <string name="relay_group_favorite_relay">Favoritmarkera det här reläet</string>
     <string name="relay_group_threads_empty">Inga trådar ännu. Starta en med +-knappen.</string>
     <string name="relay_group_threads_empty_read_only">Inga trådar än.</string>
@@ -3337,15 +3321,13 @@
     <string name="marmot_leave_group">Lämna grupp</string>
     <string name="marmot_this_group">den här gruppen</string>
     <string name="marmot_leave_group_confirm">Är du säker på att du vill lämna "%1$s"? Du kommer inte längre att ta emot meddelanden från den här gruppen.</string>
-    <string name="marmot_keypackage_required">De måste ha publicerat ett KeyPackage (kind:30443) för att kunna läggas till.</string>
+    <string name="marmot_keypackage_required">De måste ha publicerat ett KeyPackage för att kunna läggas till.</string>
     <string name="marmot_add_to_group">Lägg till i grupp</string>
     <string name="marmot_add_member">Lägg till medlem</string>
     <string name="marmot_add_member_action">Lägg till medlem</string>
     <string name="marmot_add_member_placeholder">Namn, npub eller NIP-05</string>
     <string name="marmot_member_suffix_you"> (du)</string>
-    <string name="marmot_member_suffix_admin"> - administratör</string>
     <string name="marmot_remove_member">Ta bort medlem</string>
-    <string name="marmot_remove_member_confirm">Är du säker på att du vill ta bort "%1$s" från den här gruppen?</string>
     <string name="marmot_grant">Bevilja</string>
     <string name="marmot_grant_admin_privileges">Bevilja administratörsbehörighet</string>
     <string name="marmot_grant_admin_title">Bevilja administratörsbehörighet</string>
@@ -3915,9 +3897,7 @@
     <string name="concord_channel_delete_message">Radera #%1$s? Detta kan inte ångras och kanalen kan inte återskapas med samma id.</string>
     <string name="concord_channel_delete_title">Radera kanal?</string>
     <string name="concord_channel_make_private">Gör privat</string>
-    <string name="concord_channel_make_private_message">#%1$s får en egen nyckel från och med nu, och rollen ”%2$s” avgör vem som kan läsa den. Ingen har den rollen än: tilldela den till de medlemmar som ska ha åtkomst. Meddelanden som redan publicerats förblir läsbara för alla i gemenskapen.</string>
     <string name="concord_channel_make_public">Gör offentlig</string>
-    <string name="concord_channel_make_public_message">Alla medlemmar i gemenskapen kommer att kunna läsa #%1$s från och med nu. Meddelanden som publicerades medan den var privat förblir läsbara endast för de medlemmar som hade dess nyckel.</string>
     <string name="concord_channel_name_label">Kanalnamn</string>
     <string name="concord_channel_no_messages">Inga meddelanden än</string>
     <string name="concord_channel_private_hint">Endast medlemmar med dess åtkomstroll kan läsa den. Tilldela rollen för att släppa in dem; att återkalla den roterar kanalens nyckel.</string>
@@ -3979,8 +3959,6 @@
     </plurals>
     <string name="concord_members_ban">Bannlys</string>
     <string name="concord_members_ban_title">Bannlys medlem?</string>
-    <string name="concord_members_ban_message">De kan inte längre publicera, och deras meddelanden döljs för alla. Andra appar kan ta bort gemenskapen från sin lista. De kan fortfarande läsa nya meddelanden tills du även tar bort dem från gemenskapen. Du kan häva bannlysningen senare.</string>
-    <string name="concord_members_ban_message_refound">De kan inte längre publicera, och deras meddelanden döljs för alla. Den här gemenskapen är privat, så bannlysningen roterar även dess nycklar: de förlorar åtkomsten till nya meddelanden. Du kan häva bannlysningen senare, men de behöver en ny inbjudan för att kunna läsa igen.</string>
     <string name="concord_members_make_admin">Gör till admin</string>
     <string name="concord_members_remove_admin">Ta bort admin</string>
     <string name="concord_members_roles_failed">Kunde inte uppdatera den här medlemmens roller.</string>
@@ -5406,7 +5384,6 @@
     <string name="relay_group_delete_confirm">Radera ”%1$s”? Det tar bort gruppen och dess historik för alla, och kan inte ångras.</string>
     <string name="relay_group_edit_title">Redigera grupp</string>
     <string name="relay_group_flag_private">Privat</string>
-    <string name="relay_group_flag_private_desc">Endast medlemmar kan läsa meddelanden.</string>
     <plurals name="relay_group_member_count">
         <item quantity="one">%1$d medlem</item>
         <item quantity="other">%1$d medlemmar</item>
@@ -6561,22 +6538,15 @@
         <item quantity="one">%1$d person kan lägga till och ta bort</item>
         <item quantity="other">%1$d personer kan lägga till och ta bort</item>
     </plurals>
-    <string name="cordn_create_admin_only_me_on">Bara du kan bjuda in, ta bort medlemmar eller ändra gruppens uppgifter. Du kan lämna över det till någon annan senare.</string>
     <string name="cordn_create_coordinator_change">Ändra</string>
     <string name="cordn_create_coordinator_discover">Hitta koordinatorer</string>
     <string name="cordn_create_coordinator_hide">Klar</string>
     <string name="cordn_create_coordinator_new">En annan koordinator</string>
     <string name="cordn_create_coordinator_pubkey">Koordinatorns publika nyckel (hex eller npub)</string>
     <string name="cordn_create_coordinator_relays">Reläer den svarar på, ett per rad</string>
-    <plurals name="cordn_create_coverage_all">
-        <item quantity="one">Når %1$d person — alla du valt</item>
-        <item quantity="other">Når alla dina %1$d personer</item>
-    </plurals>
-    <string name="cordn_create_coverage_partial">Når %1$d av %2$d — resten skulle bli utanför</string>
     <string name="cordn_create_coverage_unknown">Inte kontrollerad — den tillfrågas om du väljer den</string>
     <string name="cordn_create_description">Beskrivning (valfritt)</string>
-    <string name="cordn_create_egalitarian">Alla kan lägga till och ta bort</string>
-    <string name="cordn_create_egalitarian_note">Alla i gruppen kan bjuda in, ta bort medlemmar och ändra gruppens uppgifter. Vilken medlem som helst kan utse admins senare, vilket upphäver detta.</string>
+    <string name="cordn_create_egalitarian_note">Alla kan bjuda in, ta bort och byta namn. Ingen kan utse administratörer senare.</string>
     <string name="cordn_create_explainer">En cordn-grupp ordnas av en koordinator du väljer. Gruppen skapas på den här enheten — koordinatorn får veta att gruppen finns först när du bjuder in någon eller skickar ett meddelande.</string>
     <string name="cordn_create_failed">Gruppen kunde inte skapas.</string>
     <string name="cordn_create_name">Gruppnamn</string>
@@ -6621,7 +6591,6 @@
         <item quantity="one">%1$d grupp</item>
         <item quantity="other">%1$d grupper</item>
     </plurals>
-    <string name="cordn_groups_down_note">Inget kommer fram från de här grupperna. Amethyst fortsätter att försöka.</string>
     <string name="cordn_groups_manage">Koordinatorer</string>
     <string name="cordn_groups_menu_invitations">Inbjudningar</string>
     <string name="cordn_groups_none">Inga cordn-grupper ännu</string>
@@ -6630,7 +6599,6 @@
     <string name="cordn_info_add_member_none">Ingen hittades med det namnet.</string>
     <string name="cordn_info_add_member_note">De kan bara läggas till om de har publicerat ett nyckelpaket till den här koordinatorn.</string>
     <string name="cordn_info_add_member_placeholder">Namn, npub eller namn@domän</string>
-    <string name="cordn_info_admin_badge">Admin</string>
     <plurals name="cordn_info_admins_kept">
         <item quantity="one">Gruppens %1$d admin förblir oförändrad.</item>
         <item quantity="other">Gruppens %1$d admins förblir oförändrade.</item>
@@ -6645,7 +6613,6 @@
     <string name="cordn_info_gid">Grupp-id</string>
     <string name="cordn_info_has_key_package">Kan läggas till via den här koordinatorn</string>
     <string name="cordn_info_members">Medlemmar</string>
-    <string name="cordn_info_remove_confirm_body">%1$s slutar ta emot meddelanden härifrån. De behåller det de redan har läst, och detta kan inte ångras — de skulle behöva bjudas in igen.</string>
     <string name="cordn_info_remove_confirm_title">Ta bort från gruppen?</string>
     <string name="cordn_info_remove_member">Ta bort</string>
     <string name="cordn_info_save">Spara</string>
@@ -8342,9 +8309,6 @@
     <string name="agent_work_deny">Neka</string>
     <string name="agent_work_upvote">Rösta upp</string>
     <string name="agent_work_compose_description">Beskriv vad agenten ska göra. Hela kanalen ser det och följer arbetet.</string>
-    <string name="agent_work_require_approval">Kräv godkännande innan leverans</string>
-    <string name="agent_work_require_approval_on">En människa godkänner innan PR:en öppnas (en arbetsflödeskörning).</string>
-    <string name="agent_work_require_approval_off">Levererar sin PR direkt, utan spärr (ett jobb).</string>
     <string name="agent_work_file_with_gate">Skapa — med godkännandespärr</string>
     <string name="agent_work_file_direct">Skapa — leverera direkt</string>
     <string name="agent_work_empty_title">Inget agentarbete ännu</string>
@@ -11563,4 +11527,49 @@
     <string name="chat_trait_one_order">En meddelandeordning</string>
     <string name="chat_trait_discoverable">Upptäckbar</string>
     <string name="chat_trait_one_relay">Ett relä</string>
+    <string name="visual_consequence_can_post">Kan skriva</string>
+    <string name="visual_consequence_reads_new">Läser nya meddelanden</string>
+    <string name="visual_consequence_keys_rotate">Nycklar byts</string>
+    <string name="visual_consequence_keys_unchanged">Nycklar oförändrade</string>
+    <string name="visual_consequence_can_rejoin">Kan gå med igen</string>
+    <string name="visual_consequence_needs_invite">Behöver ny inbjudan</string>
+    <string name="visual_consequence_messages_hidden">Meddelanden dolda</string>
+    <string name="visual_consequence_asked_to_leave">Ombeds lämna</string>
+    <string name="visual_consequence_keeps_history">Behåller det lästa</string>
+    <string name="visual_consequence_reversible">Kan ångras</string>
+    <string name="visual_consequence_cannot_undo">Kan inte ångras</string>
+    <string name="concord_members_ban_note">Vissa appar tar bort gemenskapen från en bannlyst medlems lista.</string>
+    <string name="cordn_create_mode_admins">Administratörer</string>
+    <string name="nest_role_listener">Lyssnare</string>
+    <string name="nest_role_speaker">Talare</string>
+    <string name="nest_kick_audio_off">Bortkopplad från ljudet</string>
+    <string name="nest_leave_close_effect">Alla kopplas från</string>
+    <string name="nest_leave_just_effect">Förblir öppet, stängs efter 8 h utan aktivitet</string>
+    <string name="composer_blocked_invite_only">Endast inbjudna</string>
+    <string name="composer_blocked_members_only">Bara medlemmar skriver här</string>
+    <string name="composer_blocked_dissolved">Upplöst: skrivskyddad</string>
+    <string name="composer_blocked_banned">Du är bannlyst här</string>
+    <string name="composer_blocked_no_key">Ingen nyckel till kanalen</string>
+    <string name="composer_blocked_cut">Borttagen från kanalen</string>
+    <string name="composer_blocked_awaiting_reinvite">Väntar på att läggas till igen</string>
+    <string name="composer_blocked_nip17_off">Privata meddelanden är av</string>
+    <string name="cordn_composer_offline">Koordinatorn är inte ansluten</string>
+    <string name="concord_join_step_connect">Ansluter till dess reläer</string>
+    <string name="concord_join_step_sign">Signerar anslutningen</string>
+    <string name="concord_join_step_list">Lägger till i din lista</string>
+    <string name="concord_join_nothing_sent">Inget skickas förrän du trycker på Gå med.</string>
+    <string name="visual_access_find">Hitta</string>
+    <string name="visual_access_join">Gå med</string>
+    <string name="visual_access_read">Läsa</string>
+    <string name="visual_access_post">Posta</string>
+    <string name="visual_who_anyone">Alla</string>
+    <string name="visual_who_members">Medlemmar</string>
+    <string name="visual_who_invited">Inbjudna</string>
+    <string name="cordn_health_retrying">Försöker igen</string>
+    <string name="visual_timeline_before">Redan skickade</string>
+    <string name="visual_timeline_after">Från och med nu</string>
+    <string name="visual_who_key_holders">Nyckelinnehavare</string>
+    <string name="concord_channel_role_empty">Ingen har den här rollen än</string>
+    <string name="agent_work_mode_gate">Godkänn först</string>
+    <string name="agent_work_mode_direct">Leverera direkt</string>
 </resources>

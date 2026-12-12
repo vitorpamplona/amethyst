@@ -21,16 +21,9 @@
 package com.vitorpamplona.amethyst.commons.marmot.ui
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.marmot_retention_1d
 import com.vitorpamplona.amethyst.commons.resources.marmot_retention_1h
@@ -38,6 +31,7 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_retention_1w
 import com.vitorpamplona.amethyst.commons.resources.marmot_retention_footer
 import com.vitorpamplona.amethyst.commons.resources.marmot_retention_off
 import com.vitorpamplona.amethyst.commons.resources.marmot_retention_title
+import com.vitorpamplona.amethyst.commons.ui.components.visual.DisappearingTimerChips
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 
 /**
@@ -75,25 +69,14 @@ fun MarmotRetentionPicker(
             stringRes(Res.string.marmot_retention_title),
             style = MaterialTheme.typography.titleSmall,
         )
-        MarmotRetentionChoice.entries.forEach { choice ->
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier =
-                    Modifier
-                        .selectable(
-                            selected = choice == selected,
-                            enabled = enabled,
-                            onClick = { onSelect(choice) },
-                        ).padding(vertical = 2.dp),
-            ) {
-                RadioButton(
-                    selected = choice == selected,
-                    onClick = { onSelect(choice) },
-                    enabled = enabled,
-                )
-                Text(stringRes(choice.label()))
-            }
-        }
+        DisappearingTimerChips(
+            options = MarmotRetentionChoice.entries,
+            selected = selected,
+            label = { stringRes(it.label()) },
+            isOff = { it == MarmotRetentionChoice.OFF },
+            onSelect = onSelect,
+            enabled = enabled,
+        )
         Text(
             stringRes(Res.string.marmot_retention_footer),
             style = MaterialTheme.typography.bodySmall,

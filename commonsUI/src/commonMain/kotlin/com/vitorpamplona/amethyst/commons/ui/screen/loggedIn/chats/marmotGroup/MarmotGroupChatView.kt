@@ -20,9 +20,11 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.marmotGroup
 
-import androidx.compose.foundation.layout.Arrangement
+import com.vitorpamplona.amethyst.commons.resources.composer_blocked_awaiting_reinvite
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ComposerBlockedBar
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberRole
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -46,7 +48,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.chats.marmotGroup.MarmotGroupFeedViewModel
@@ -211,7 +212,12 @@ fun MarmotGroupChatView(
         val awaitingReinvite by chatroom.awaitingReinvite.collectAsStateWithLifecycle()
         val gate = outboundGate
         if (awaitingReinvite) {
-            MarmotGroupNoticeRow(stringRes(Res.string.marmot_awaiting_reinvite))
+            ComposerBlockedBar(
+                symbol = MaterialSymbols.HourglassTop,
+                label = stringRes(Res.string.composer_blocked_awaiting_reinvite),
+                tone = VisualTone.WARN,
+                explain = stringRes(Res.string.marmot_awaiting_reinvite),
+            )
         } else if (gate != null) {
             MarmotGroupClosedComposer(gate)
         } else {
@@ -490,26 +496,9 @@ private fun MarmotOutOfSyncBanner(
  */
 @Composable
 private fun MarmotGroupClosedComposer(gate: LocalOutboundGate) {
-    val message =
-        when (gate) {
-            LocalOutboundGate.DISBANDING -> stringRes(Res.string.marmot_group_composer_disbanding)
-            LocalOutboundGate.LEAVING -> stringRes(Res.string.marmot_group_composer_leaving)
-            LocalOutboundGate.REMOVED -> stringRes(Res.string.marmot_group_composer_removed)
-        }
-    MarmotGroupNoticeRow(message)
-}
-
-@Composable
-private fun MarmotGroupNoticeRow(message: String) {
-    Row(
-        modifier = EditFieldModifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.Center,
-    ) {
-        Text(
-            text = message,
-            color = MaterialTheme.colorScheme.placeholderText,
-            style = MaterialTheme.typography.bodySmall,
-            textAlign = TextAlign.Center,
-        )
+    when (gate) {
+        LocalOutboundGate.DISBANDING -> ComposerBlockedBar(MaterialSymbols.HourglassTop, stringRes(Res.string.marmot_group_composer_disbanding), tone = VisualTone.WARN)
+        LocalOutboundGate.LEAVING -> ComposerBlockedBar(MaterialSymbols.AutoMirrored.ExitToApp, stringRes(Res.string.marmot_group_composer_leaving))
+        LocalOutboundGate.REMOVED -> ComposerBlockedBar(MemberRole.KICKED.symbol, stringRes(Res.string.marmot_group_composer_removed), tone = VisualTone.BAD)
     }
 }

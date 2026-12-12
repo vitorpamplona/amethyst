@@ -22,11 +22,13 @@ package com.vitorpamplona.amethyst.commons.napplet.ui
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -65,6 +67,8 @@ import com.vitorpamplona.amethyst.commons.resources.napplet_consent_hide_event
 import com.vitorpamplona.amethyst.commons.resources.napplet_consent_not_now
 import com.vitorpamplona.amethyst.commons.resources.napplet_consent_show_event
 import com.vitorpamplona.amethyst.commons.ui.components.RobohashFallbackAsyncImage
+import com.vitorpamplona.amethyst.commons.ui.components.visual.GlyphDisc
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 
 /**
@@ -94,28 +98,49 @@ fun NappletConsentCard(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             val isBrowser = info.coordinate.startsWith("browser:")
-            FavoriteAppIcon(
-                app =
-                    if (isBrowser) {
-                        FavoriteApp.WebApp(info.coordinate.substringAfter(':'), info.appletTitle, 0L, info.iconUrl)
-                    } else {
-                        FavoriteApp.NostrApp(info.coordinate, info.appletTitle, 0L, info.iconUrl)
-                    },
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(56.dp),
-            )
+            Box {
+                FavoriteAppIcon(
+                    app =
+                        if (isBrowser) {
+                            FavoriteApp.WebApp(info.coordinate.substringAfter(':'), info.appletTitle, 0L, info.iconUrl)
+                        } else {
+                            FavoriteApp.NostrApp(info.coordinate, info.appletTitle, 0L, info.iconUrl)
+                        },
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(56.dp),
+                )
+                // What it asks for, on the icon: a key or a bolt reads before any sentence does.
+                info.capability?.let { capability ->
+                    GlyphDisc(
+                        symbol = capability.symbol(),
+                        tone = capability.riskTone(),
+                        contentDescription = stringRes(capability.labelRes()),
+                        modifier = Modifier.align(Alignment.BottomEnd).offset(x = 6.dp, y = 6.dp),
+                        size = 26.dp,
+                    )
+                }
+            }
             Text(
                 info.appletTitle,
                 style = MaterialTheme.typography.titleLarge,
                 textAlign = TextAlign.Center,
             )
             if (info.capabilityLabel.isNotBlank()) {
-                Text(
-                    info.capabilityLabel,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
+                val capability = info.capability
+                if (capability != null) {
+                    TonedPill(
+                        symbol = capability.symbol(),
+                        label = info.capabilityLabel,
+                        tone = capability.riskTone(),
+                    )
+                } else {
+                    Text(
+                        info.capabilityLabel,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
             // A website's title is already its host; repeating the URL under it says nothing.
             if (!info.coordinate.startsWith("browser:")) {

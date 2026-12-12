@@ -20,16 +20,18 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.marmotGroup
 
-import androidx.compose.foundation.ExperimentalFoundationApi
+import com.vitorpamplona.amethyst.commons.ui.components.GroupRelayStrip
+import com.vitorpamplona.amethyst.commons.ui.components.visual.GlyphLabel
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConsequenceDialog
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberConsequences
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberRole
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberRoleBadge
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberSubject
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -59,7 +61,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -67,7 +68,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
-import com.vitorpamplona.amethyst.commons.model.nip11RelayInfo.loadRelayInfo
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.back
 import com.vitorpamplona.amethyst.commons.resources.cancel
@@ -106,13 +106,11 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_leave_group_confirm
 import com.vitorpamplona.amethyst.commons.resources.marmot_legacy_group_no_disband
 import com.vitorpamplona.amethyst.commons.resources.marmot_member_count
 import com.vitorpamplona.amethyst.commons.resources.marmot_member_removed
-import com.vitorpamplona.amethyst.commons.resources.marmot_member_suffix_admin
 import com.vitorpamplona.amethyst.commons.resources.marmot_member_suffix_you
 import com.vitorpamplona.amethyst.commons.resources.marmot_relay_last_event
 import com.vitorpamplona.amethyst.commons.resources.marmot_relay_no_events
 import com.vitorpamplona.amethyst.commons.resources.marmot_relays_header
 import com.vitorpamplona.amethyst.commons.resources.marmot_remove_member
-import com.vitorpamplona.amethyst.commons.resources.marmot_remove_member_confirm
 import com.vitorpamplona.amethyst.commons.resources.marmot_retention_active
 import com.vitorpamplona.amethyst.commons.resources.marmot_revoke
 import com.vitorpamplona.amethyst.commons.resources.marmot_revoke_admin_confirm
@@ -129,27 +127,23 @@ import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.rememberLongNotice
 import com.vitorpamplona.amethyst.commons.ui.components.rememberShortNotice
-import com.vitorpamplona.amethyst.commons.ui.components.util.setText
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.LoadUser
-import com.vitorpamplona.amethyst.commons.ui.note.RenderRelayIcon
+import com.vitorpamplona.amethyst.commons.ui.note.ClickableUserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.ShowUserSuggestionList
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.UserSuggestionState
 import com.vitorpamplona.amethyst.commons.ui.note.timeAgo
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
-import com.vitorpamplona.amethyst.commons.ui.screen.LocalDisplaySettings
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.marmotGroup.marmotGroupTitle
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.marmotGroup.marmotOtherMembers
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.rooms.MarmotChatSettingsMenuItems
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.MediumRelayIconModifier
 import com.vitorpamplona.amethyst.commons.ui.theme.SuggestionListDefaultHeightChat
 import com.vitorpamplona.amethyst.commons.ui.theme.allGoodColor
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
-import com.vitorpamplona.amethyst.commons.ui.theme.ripple24dp
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.marmot.client.GroupMemberInfo
 import com.vitorpamplona.marmot.groups.MarmotGroupPermissions
@@ -340,7 +334,6 @@ fun MarmotGroupInfoScreen(
                         GroupRelayStrip(
                             relayUrls = groupRelays,
                             relayActivity = relayActivity,
-                            accountViewModel = accountViewModel,
                             nav = nav,
                         )
                     }
@@ -671,11 +664,10 @@ private fun AddMemberInline(
                 accountViewModel = accountViewModel,
                 modifier = SuggestionListDefaultHeightChat,
                 onEmpty = {
-                    Text(
-                        stringRes(Res.string.marmot_keypackage_required),
+                    GlyphLabel(
+                        symbol = MaterialSymbols.KeyOff,
+                        text = stringRes(Res.string.marmot_keypackage_required),
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 },
                 trailingContent = { user ->
@@ -743,22 +735,22 @@ fun MemberRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        UserPicture(
-            userHex = member.pubkey,
-            size = 36.dp,
-            accountViewModel = accountViewModel,
-            nav = nav,
-        )
+        // Admins wear the shared role badge on their face instead of a " - admin" suffix.
+        Box {
+            UserPicture(
+                userHex = member.pubkey,
+                size = 36.dp,
+                accountViewModel = accountViewModel,
+                nav = nav,
+            )
+            if (isAdmin) {
+                MemberRoleBadge(MemberRole.ADMIN, Modifier.align(Alignment.BottomEnd), size = 16.dp)
+            }
+        }
         Column(modifier = Modifier.weight(1f)) {
             LoadUser(baseUserHex = member.pubkey) { user ->
                 val displayName = user?.toBestDisplayName() ?: stringRes(Res.string.marmot_user_fallback_name, member.pubkey.take(16))
-                val youSuffix = stringRes(Res.string.marmot_member_suffix_you)
-                val adminSuffix = stringRes(Res.string.marmot_member_suffix_admin)
-                val suffix =
-                    buildString {
-                        if (isMe) append(youSuffix)
-                        if (isAdmin) append(adminSuffix)
-                    }
+                val suffix = if (isMe) stringRes(Res.string.marmot_member_suffix_you) else ""
                 Text(
                     text = "$displayName$suffix",
                     style = MaterialTheme.typography.bodyMedium,
@@ -771,7 +763,7 @@ fun MemberRow(
         if (canPromote) {
             IconButton(onClick = onPromoteClick) {
                 Icon(
-                    symbol = MaterialSymbols.StarBorder,
+                    symbol = MaterialSymbols.AddModerator,
                     contentDescription = stringRes(Res.string.marmot_grant_admin_privileges),
                     tint = MaterialTheme.colorScheme.primary,
                 )
@@ -779,7 +771,7 @@ fun MemberRow(
         } else if (canDemote) {
             IconButton(onClick = onDemoteClick) {
                 Icon(
-                    symbol = MaterialSymbols.Star,
+                    symbol = MaterialSymbols.RemoveModerator,
                     contentDescription = stringRes(Res.string.marmot_revoke_admin_privileges),
                     tint = MaterialTheme.colorScheme.primary,
                 )
@@ -861,26 +853,24 @@ private fun ConfirmRemoveMemberDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringRes(Res.string.marmot_remove_member)) },
-        text = {
-            LoadUser(baseUserHex = memberPubkey) { user ->
-                val name = user?.toBestDisplayName() ?: stringRes(Res.string.marmot_user_fallback_name, memberPubkey.take(16))
-                Text(stringRes(Res.string.marmot_remove_member_confirm, name))
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(stringRes(Res.string.remove), color = MaterialTheme.colorScheme.error)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringRes(Res.string.cancel))
-            }
-        },
-    )
+    LoadUser(baseUserHex = memberPubkey) { user ->
+        val name = user?.toBestDisplayName() ?: stringRes(Res.string.marmot_user_fallback_name, memberPubkey.take(16))
+        // A removal is an MLS commit: the group moves to new keys without them.
+        ConsequenceDialog(
+            title = stringRes(Res.string.marmot_remove_member),
+            consequences =
+                listOf(
+                    MemberConsequences.keysRotate(),
+                    MemberConsequences.cannotReadNew(),
+                    MemberConsequences.keepsHistory(),
+                    MemberConsequences.needsNewInvite(),
+                ),
+            confirmLabel = stringRes(Res.string.remove),
+            onConfirm = onConfirm,
+            onDismiss = onDismiss,
+            subject = { MemberSubject(name) { ClickableUserPicture(baseUserHex = memberPubkey, size = 32.dp, accountViewModel = accountViewModel) } },
+        )
+    }
 }
 
 @Composable
@@ -943,110 +933,6 @@ private fun ConfirmRevokeAdminDialog(
 
 /** Window (in seconds) within which a relay is considered actively carrying this group's traffic. */
 private const val RELAY_ACTIVITY_WINDOW_SECS = 7L * 24 * 60 * 60
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun GroupRelayStrip(
-    relayUrls: List<String>,
-    relayActivity: Map<NormalizedRelayUrl, Long>,
-    accountViewModel: AccountViewModel,
-    nav: INav,
-) {
-    val normalized =
-        remember(relayUrls) {
-            relayUrls.mapNotNull { url -> url.normalizeRelayUrlOrNull()?.let { url to it } }
-        }
-
-    if (normalized.isEmpty()) return
-
-    FlowRow(
-        modifier = Modifier.padding(start = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        val nowSeconds = TimeUtils.now()
-        normalized.forEach { (raw, relay) ->
-            val lastSeen = relayActivity[relay]
-            val isActive = lastSeen != null && (nowSeconds - lastSeen) <= RELAY_ACTIVITY_WINDOW_SECS
-            GroupRelayTile(
-                relay = relay,
-                fallbackUrl = raw,
-                isActive = isActive,
-                accountViewModel = accountViewModel,
-                nav = nav,
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-fun GroupRelayTile(
-    relay: NormalizedRelayUrl,
-    fallbackUrl: String,
-    isActive: Boolean,
-    accountViewModel: AccountViewModel,
-    nav: INav,
-) {
-    val relayInfo by loadRelayInfo(relay)
-    val clipboardManager = LocalClipboard.current
-    val scope = rememberCoroutineScope()
-
-    val clickableModifier =
-        remember(relay) {
-            Modifier
-                .size(35.dp)
-                .combinedClickable(
-                    indication = ripple24dp,
-                    interactionSource = MutableInteractionSource(),
-                    onLongClick = {
-                        scope.launch {
-                            clipboardManager.setText(relay.url)
-                        }
-                    },
-                    onClick = { nav.nav(Route.RelayInfo(relay.url)) },
-                )
-        }
-
-    Box(
-        modifier = clickableModifier,
-        contentAlignment = Alignment.Center,
-    ) {
-        RenderRelayIcon(
-            displayUrl = relayInfo.id ?: fallbackUrl,
-            iconUrl = relayInfo.icon,
-            loadProfilePicture = LocalDisplaySettings.current.showProfilePictures,
-            pingInMs = 0,
-            loadRobohash = LocalDisplaySettings.current.loadRobohash,
-            iconModifier = MediumRelayIconModifier,
-        )
-
-        val dotColor =
-            if (isActive) {
-                MaterialTheme.colorScheme.allGoodColor
-            } else {
-                MaterialTheme.colorScheme.placeholderText
-            }
-
-        Box(
-            modifier =
-                Modifier
-                    .align(Alignment.BottomEnd)
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surface)
-                    .padding(1.dp),
-        ) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(6.dp)
-                        .clip(CircleShape)
-                        .background(dotColor),
-            )
-        }
-    }
-}
 
 /**
  * Detailed per-relay listing showing URL, connection-status dot, and the

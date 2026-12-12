@@ -20,6 +20,13 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.cordnGroup
 
+import androidx.compose.runtime.produceState
+import com.vitorpamplona.amethyst.commons.resources.cordn_composer_offline
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ComposerBlockedBar
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
+import kotlinx.coroutines.delay
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConversationHeaderMarks
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConversationKind
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -263,6 +270,15 @@ private fun CordnGroupChat(
         accountViewModel.account.cordnRuntime
             ?.sessionOrNull(room.coordinatorPubKey)
             ?.manager
+
+    // Whether the coordinator's session is open. The runtime exposes no flow for it, so it is
+    // re-asked every few seconds while it is closed; once open it stays until the screen leaves.
+    val hasSession by produceState(initialValue = manager() != null, room.coordinatorPubKey) {
+        while (!value) {
+            delay(3_000)
+            value = manager() != null
+        }
+    }
 
     // One place for every outbound action, so none of them can go quiet again.
     // Returns false when it failed, which is what lets the composer put the
@@ -677,85 +693,96 @@ private fun CordnGroupChat(
                 )
             }
 
-            CordnComposer(
-                room = room,
-                accountViewModel = accountViewModel,
-                // Picking a file no longer sends it. A cordn attachment is encrypted,
-                // uploaded and announced to the room in one irreversible action, so it
-                // gets the same confirm-first treatment as anything else that cannot be
-                // taken back.
-                onAttach = { uri, mimeType ->
-                    uploadState.load(persistentListOf(SelectedMedia(uri, mimeType ?: uploader.mimeType(uri))))
-                },
-                // Recording no longer sends. It goes to the preview above the field,
-                // where it can be played back, re-recorded or dropped first.
-                pendingVoice = pendingVoice,
-                onVoiceNote = { recording ->
-                    // Re-recording replaces what was there; the old file is a temp
-                    // file this screen owns, so it goes now rather than being leaked.
-                    pendingVoice?.file?.let(::discardRecording)
-                    pendingVoice = recording
-                },
-                onRemoveVoice = {
-                    pendingVoice?.file?.let(::discardRecording)
-                    pendingVoice = null
-                },
-                attaching = attaching,
-                // The field hands its own text over rather than the screen reading
-                // `room.draft`: the two are kept in step by a snapshot collector, which
-                // settles a frame later, and a send must use what is on screen now.
-                onSend = { typed ->
-                    val text = typed.trim()
-
-                    val voice = pendingVoice
-                    if (voice != null) {
+            // No session means nothing can be sent: say so where the composer would be,
+            // rather than letting a typed message fail into a toast.
+            if (!hasSession) {
+                ComposerBlockedBar(
+                    symbol = MaterialSymbols.CloudOff,
+                    label = stringRes(Res.string.cordn_composer_offline),
+                    tone = VisualTone.WARN,
+                    explain = noSession,
+                )
+            } else {
+                CordnComposer(
+                    room = room,
+                    accountViewModel = accountViewModel,
+                    // Picking a file no longer sends it. A cordn attachment is encrypted,
+                    // uploaded and announced to the room in one irreversible action, so it
+                    // gets the same confirm-first treatment as anything else that cannot be
+                    // taken back.
+                    onAttach = { uri, mimeType ->
+                        uploadState.load(persistentListOf(SelectedMedia(uri, mimeType ?: uploader.mimeType(uri))))
+                    },
+                    // Recording no longer sends. It goes to the preview above the field,
+                    // where it can be played back, re-recorded or dropped first.
+                    pendingVoice = pendingVoice,
+                    onVoiceNote = { recording ->
+                        // Re-recording replaces what was there; the old file is a temp
+                        // file this screen owns, so it goes now rather than being leaked.
+                        pendingVoice?.file?.let(::discardRecording)
+                        pendingVoice = recording
+                    },
+                    onRemoveVoice = {
+                        pendingVoice?.file?.let(::discardRecording)
                         pendingVoice = null
+                    },
+                    attaching = attaching,
+                    // The field hands its own text over rather than the screen reading
+                    // `room.draft`: the two are kept in step by a snapshot collector, which
+                    // settles a frame later, and a send must use what is on screen now.
+                    onSend = { typed ->
+                        val text = typed.trim()
+
+                        val voice = pendingVoice
+                        if (voice != null) {
+                            pendingVoice = null
+                            room.draft.value = ""
+                            scope.launch {
+                                attaching = true
+                                attachError = null
+                                try {
+                                    sendVoiceNote(services, accountViewModel, room, voice, text)
+                                } catch (e: Exception) {
+                                    currentCoroutineContext().ensureActive()
+                                    Log.w("CordnGroupChat", "voice note failed in ${room.gid}: ${e.message}", e)
+                                    attachError = e.message ?: uploadFailed
+                                } finally {
+                                    attaching = false
+                                }
+                            }
+                            return@CordnComposer
+                        }
+
+                        if (text.isEmpty()) return@CordnComposer
+
+                        val reply = replyingTo
+                        val edit = editing
                         room.draft.value = ""
+                        replyingTo = null
+                        editing = null
+
                         scope.launch {
-                            attaching = true
-                            attachError = null
-                            try {
-                                sendVoiceNote(services, accountViewModel, room, voice, text)
-                            } catch (e: Exception) {
-                                currentCoroutineContext().ensureActive()
-                                Log.w("CordnGroupChat", "voice note failed in ${room.gid}: ${e.message}", e)
-                                attachError = e.message ?: uploadFailed
-                            } finally {
-                                attaching = false
+                            val sent =
+                                trySend {
+                                    it.post(
+                                        gid = room.gid,
+                                        content = text,
+                                        replyTo = reply?.target(),
+                                        editTo = edit?.target(),
+                                    )
+                                }
+                            if (!sent) {
+                                // Hand the message back rather than lose it, and put
+                                // the reply or edit it belonged to back with it, so
+                                // trying again means pressing send and nothing else.
+                                room.draft.value = text
+                                replyingTo = reply
+                                editing = edit
                             }
                         }
-                        return@CordnComposer
-                    }
-
-                    if (text.isEmpty()) return@CordnComposer
-
-                    val reply = replyingTo
-                    val edit = editing
-                    room.draft.value = ""
-                    replyingTo = null
-                    editing = null
-
-                    scope.launch {
-                        val sent =
-                            trySend {
-                                it.post(
-                                    gid = room.gid,
-                                    content = text,
-                                    replyTo = reply?.target(),
-                                    editTo = edit?.target(),
-                                )
-                            }
-                        if (!sent) {
-                            // Hand the message back rather than lose it, and put
-                            // the reply or edit it belonged to back with it, so
-                            // trying again means pressing send and nothing else.
-                            room.draft.value = text
-                            replyingTo = reply
-                            editing = edit
-                        }
-                    }
-                },
-            )
+                    },
+                )
+            }
         }
     }
 }
@@ -1056,11 +1083,14 @@ private fun CordnChatTopBar(
                 }
                 Column {
                     Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (members.isNotEmpty()) {
-                        Text(
-                            text = pluralStringRes(Res.plurals.cordn_member_count, members.size, members.size),
-                            style = MaterialTheme.typography.bodySmall,
-                        )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        ConversationHeaderMarks(ConversationKind.CORDN)
+                        if (members.isNotEmpty()) {
+                            Text(
+                                text = pluralStringRes(Res.plurals.cordn_member_count, members.size, members.size),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
                     }
                 }
             }
