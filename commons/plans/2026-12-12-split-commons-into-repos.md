@@ -1,0 +1,344 @@
+# Split `commons` and `commonsUI` into repos
+
+Status: proposed, nothing started. Written 2026-12-12. Every number below was measured on this
+branch's tip (`claude/funny-thompson-j5zklj`), with the scripts in "How the numbers were taken".
+
+## Goal
+
+`commons` (337k lines of main code, 160k of tests) and `commonsUI` (462k main, 28k tests) become
+a set of repos, each with its own `AGENTS.md`, CI and Magpie releases, like quartz and the MLS
+bindings did. Each repo builds and tests on its own. The app repo keeps only the shims
+(`amethyst`, `desktopApp`, `iosApp`), `cli` and the app-level wiring, consuming everything else
+through `gradle/magpie.lock` and a `-P<name>Dir` switch for local checkouts.
+
+What "done" means:
+
+1. No repo depends on the app repo, and the repos form a DAG: no cycles between them.
+2. Every repo builds and tests for Android, JVM and iOS in its own CI.
+3. The app repo builds with no `-P…Dir`, from released artifacts only.
+4. The string catalog, the icon font and the agent checks work in every repo that has strings
+   or icons.
+
+## The finding that decides the order: one big cycle
+
+A repo split needs an acyclic module graph, and the package graph inside `commons` is not one.
+
+- **One strongly connected component holds 76 of `commons`' ~120 top-level packages and
+  307,750 of its 337k main lines.** `model` (98k), `relayClient` (44k), `service` (25k),
+  `viewmodels`, `feeds`, `actions`, `notices`, `relays`, `account`, `util` and nearly every
+  feature package (`cashu`, `wot`, `tor`, `napplet`, `frontpage`, `nip34Git`, `nip64Chess`,
+  `richtext`, …) all reach each other.
+- **Only 14 packages, 6,519 lines, never reach `model`:** `sno`, `blurhash`, `privacylock`,
+  `onchain`, `qrcode`, `drss`, `cyberspace`, `relayManagement`, `defaults`, `clink`, `kanban`,
+  `nip53LiveActivities`, `playback`, `walletScrutiny`.
+- The cycle is held by **back-edges from the core into the features**, not only the expected
+  feature→core edges. The largest:
+
+  | From the core | Into | Imports |
+  |---|---|---|
+  | `model` | `util` | 141 |
+  | `relayClient` | `util` / `relayauth` / `defaults` | 38 / 27 / 13 |
+  | `model` | `cashu` | 24 |
+  | `model` | `connectedApps` | 15 |
+  | `service` | `tor` | 10 |
+  | `model` | `cordn` / `wot` / `relayauth` | 9 / 8 / 7 |
+  | `viewmodels` | `wot` / `discover` / `geocaches` / `home` / `polls` | 9 / 7 / 4 / 4 / 4 |
+  | `account` | `marmot` / `domain` / `localSigner` / `cashu` / `keystorage` | 7 / 7 / 5 / 4 / 4 |
+  | `model` | `richtext` / `search` / `onchain` / `tor` / `browser` / `audio` / `dvms` | 6 / 6 / 5 / 4 / 3 / 3 / 3 |
+
+  And some small edges let leaves back into the core: `util` → `notices` (4) and `model` (1),
+  `tor` → `account.AccountCacheState` and `model.Account`, `cashu` → `notices` and
+  `relayClient.subscriptions.SubPurpose`, `content` → `model.ImmutableListOfLists`.
+
+`commonsUI` has the same shape in UI terms:
+
+- **`ui.note` (92,660 lines) is the hub.** Almost every screen imports it, and it imports
+  `model` 630 times.
+- **`ui.navigation` imports 66 screen packages.** The nav host knows every screen by name, so no
+  screen can leave without taking the nav host with it.
+- **One string catalog**: 9,845 `<string>` and 442 `<plurals>`, × 41 locales, generated as one
+  `Res` in `com.vitorpamplona.amethyst.commons.resources`. Every screen imports it, and the
+  shims import it 678 times.
+
+So **the work is first a modularization, and only then a repo move.** Copying today's packages
+into repos would give repos that depend on each other in a circle, which Gradle cannot resolve
+and Magpie cannot release in order.
+
+## Is a repo the right unit? The lockstep cost
+
+In the last week of history (Dec 5–12; this clone is shallow), 78 commits touched `commons`:
+
+- 45 (58%) also touched `commonsUI`;
+- 32 (41%) also touched a shim or another consumer (`amethyst`, `desktopApp`, `iosApp`, `cli`,
+  `assistant`, `codingAgents`, `nappletHost`).
+
+Each of those becomes a release plus a version bump when the two sides live in different repos.
+A feature such as Hidden Words Lists, which touched quartz, `commons`, `commonsUI` and `amy` at
+once, would span four repos instead of two.
+
+Most of what the split buys does not need separate repos: incremental compile avoidance,
+ownership, smaller units for review and for agents, and an enforced layering. Separate Gradle
+modules in this repo give all of that. **Separate repos add two things only: independent release
+cycles, and consumers outside Amethyst.**
+
+The rule this plan applies, the same one AGENTS.md uses for the protocol libraries:
+
+> A piece of `commons`/`commonsUI` gets its own repo when **another client would use it**
+> (amy counts only for code that is not Amethyst's account and feed model), **or** when it is
+> stable enough that it changes with the app in fewer than ~10% of commits, measured over 30
+> days of history. Everything else becomes a Gradle module in this repo.
+
+Phases 1–4 are the modularization that any split needs. Phase 5 moves the modules that pass the
+gate into repos. It is a decision per module, not one for all of them.
+
+## Target layout
+
+```
+Libraries (own repos, Magpie)          ── no Account, no LocalCache ──
+  quartz  (+ absorbs the protocol leaves: NIP-86 relay management, CLINK offers,
+           NIP-53 top-zappers aggregator, on-chain zap splitter, kanban board codec)
+  nests-kmp      ← nestsClient (MoQ audio rooms)
+  cashu-kmp      ← cashu/, CashuWalletOps, the mint client (NIP-60/61 events stay in quartz)
+  content-kmp    ← richtext, content, rendering, emojicoder, unicodeEmoji, preview
+  avatars-kmp    ← blurhash, thumbhash, base64Image, robohash, sno
+  napplet-kmp    ← napplet host protocol (NIP-5D broker, NAP-* handlers), connectedApps' protocol half
+  tor-kmp        ← TorManager, TorSettings, the routing policy
+
+amethyst-core (repo or module group; Phase 5 decides)
+  :core-base     util, notices, defaults, domain, storage, the HTTP role port,
+                 ImmutableListOfLists, SubPurpose/ExplainedFilter (no model)
+  :core-model    model, LocalCache/EventCache, account, keystorage, localSigner
+  :core-relay    relayClient, relays, relayauth
+  :core-feeds    feeds, actions, viewmodels base (BaseAccountViewModel), state, settings
+  :core-ui       theme, components, icons + icon font, layouts, stringRes,
+                 the shared strings (Res)
+  :core-note     ui.note, ui.feeds, ui.actions: the note card and its renderers
+
+Features (module pairs: :feature-x headless + :feature-x-ui; in the app repo by default)
+  git (nip34Git, gitRepo, gitDashboard, gitRepositories)  chess (nip64Chess)
+  wallet (wallet, paymentTargets, bolt12Offers, onchain UI)  chats (chats, publicChats)
+  marmot / cordn groups  nests UI  calendars  geocaches  podcasts / music / drss
+  workouts / fitness  marketplace (nip15, nip99, products)  frontpage / routstr / agents
+  buzz  wot  discover / followPacks / communities  browser / napplet UI  devtools  …
+
+App repo (amethyst)
+  :app-shell     ui.navigation (nav host, bar / rail / drawer), the screen registry,
+                 the service graph builder
+  amethyst, desktopApp, iosApp, nappletHost, cli, assistant*, codingAgents*, …
+```
+
+Dependencies only point down: libraries ← core-base ← core-model ← core-relay ← core-feeds ←
+features ← app-shell ← shims. `core-ui` and `core-note` sit beside `core-feeds` on the UI side.
+
+## Phases
+
+### Phase 0: guardrails (small)
+
+1. **A package-cycle ratchet.** Add `tools/agent-hooks/package_cycle_check.py`: compute the
+   strongly connected components of `commons` and `commonsUI` from imports, as the scripts below
+   do, and fail when the largest one grows in packages or lines over a baseline file. Each later
+   phase lowers the baseline. Run it before a push and in CI's `lint` job, like the other checks.
+2. **Clear desktop-only dependencies out of `commons/jvmMain`.** It carries `java-keyring`,
+   `dbus-java`, the Nucleus notification shims, `thumbnailator`, `commons-imaging` and `apksig`
+   (for `amy releases publish`). Move each behind the port it already implements, with the
+   actual in `desktopApp` or `cli`. Otherwise every repo extracted from `commons` inherits a
+   desktop's OS libraries.
+3. **Publish `nestsClient`.** `commons` depends on `project(":nestsClient")` with `api`, so
+   `commons` cannot leave the repo before it. Move it to `nests-kmp` first (it already has its
+   own plans, 18.7k lines of tests and only quic-kmp below it). This is the one Phase-5 move
+   worth doing early.
+
+### Phase 1: extract the leaves (medium)
+
+Each leaf first becomes an in-repo KMP module with the same packages (the
+`2026-09-12-commons-ui-split.md` method: `git mv`, no import changes), then a repo in Phase 5.
+
+1. **`:core-base`.** `util`, `notices`, `defaults`, `domain`, `storage`, the
+   `IRoleBasedHttpClientBuilder` port, `ImmutableListOfLists` / `EmptyTagList`, and
+   `SubPurpose` / `ExplainedFilter`. First cut its 5 edges into the core: `util` →
+   `notices` stays inside the module, and `util` → `model.ImmutableListOfLists` moves with the
+   class. Every other leaf needs this module, so it comes first.
+2. **Leaves that are already free:** the 14 packages above. Their protocol pieces go to quartz
+   (`relayManagement`'s NIP-86 executor, `clink`, `onchain`'s zap splitter,
+   `nip53LiveActivities`' aggregator, `kanban`'s board codec, `walletScrutiny`'s verdict) by the
+   existing "what goes where" rule. The avatar generators (`sno`, `blurhash`, plus
+   `commonsUI/robohash`, 7.4k lines with no commons imports) start `:avatars`. App features
+   (`privacylock`, `drss`, `playback`, `decentralizedLists`, `cyberspace`) become feature
+   modules in Phase 3.
+3. **Leaves that need ≤3 edges cut:**
+   - `tor`: replace `account.AccountCacheState` and `model.Account` with a
+     `TorAccountPolicy` interface the account implements; replace `DualHttpClientManager` with
+     the HTTP role port.
+   - `cashu`: move `CashuMeltNotice`, `CashuMeltOutcome` and `NutzapNotice` into the module.
+     They are cashu's own types, which `notices` re-exports.
+   - `content` / `richtext` / `rendering` / `preview` / `emojicoder` / `unicodeEmoji`: their
+     edges are `ImmutableListOfLists` (now in core-base), `actions.ConcordActions`,
+     `BlossomAuthorHints`, `CaptionTrack`, `EmojiPackState.EmojiMedia` and the HTTP port. Pass
+     the four app types in as interfaces. This is the `content-kmp` the 2026-11-25
+     content-parsing plan already wants for amy and iOS. Do the two plans together.
+   - `moderation`, `nipACWebRtcCalls`, `keystorage`, `localSigner`, `mavenReleases`,
+     `relayauth`: two or three imports each, all of `Note`, `Account` or `LocalCache`. Pass the
+     data in, or depend on a narrow interface in core-base.
+
+Exit: the largest component no longer holds any of these packages, and the ratchet baseline is
+lowered.
+
+### Phase 2: cut the core → feature back-edges (large; the real work)
+
+This phase breaks the 300k-line cycle. Most of it is in `Account` (5,451 lines),
+`AccountSettings` (2,319), `EventCache` (5,148) and `BaseAccountViewModel` (3,621), so it also
+shrinks the four largest headless files.
+
+1. **An account-feature registry.** `Account` holds per-feature state today: the Cashu wallet,
+   Marmot and cordn groups, WoT, connected apps, search history, browser state. Introduce
+   `AccountFeature` (a lifecycle with `attach(account)`, `onEvent`, `close`) and a typed
+   registry on `Account` (`account.feature<CashuWalletState>()`). Each feature module
+   contributes its feature through a `FeatureModule` list that the app shell assembles, so
+   `Account` stops importing them. Move one feature per PR, starting with the ones with the
+   fewest call sites: `dvms`, `browser`, `audio`, `search`, `onchain`, then `wot`, `cordn`,
+   `connectedApps`, `cashu`, `marmot`.
+2. **The same for `EventCache` / `LocalCache` consumers.** Feature-specific indexes on the
+   cache (git repositories, chess games, calendars, geocaches) become `CacheIndex`
+   contributions registered by their feature, not fields of `EventCache`.
+3. **`viewmodels` → features.** `BaseAccountViewModel` reaches into `wot`, `discover`,
+   `geocaches`, `home` and `polls`. Move each of those calls into its feature's own ViewModel,
+   or behind a contributed interface.
+4. **`relayClient` → `relayauth`, `chats`, `search`, `tor`.** The filter assemblers for chats
+   and search move to their features. `relayauth` and the Tor routing come in as core-base
+   ports.
+5. **`model` → `richtext` / `actions.ConcordActions`.** The parsed-content cache on `Note`
+   becomes a `content-kmp` type stored on the note, not one `model` builds itself.
+
+Exit: `core-model`, `core-relay` and `core-feeds` compile as modules that no feature module is
+needed for. The ratchet's largest component is the core (~200k lines) alone.
+
+### Phase 3: feature verticals (large, but parallel and mechanical once Phase 2 is done)
+
+Each feature becomes a headless module plus a UI module, for example
+`:feature-git` (`nip34Git`, `gitRepo`, `gitDashboard`, `gitRepositories`: 5.4k lines) plus
+`:feature-git-ui` (`commonsUI/nip34Git` and `ui.screen.loggedIn.gitRepo`: 9.3k lines). Start
+with the most self-contained, measured by imports out of the feature: chess, git, workouts /
+fitness, marketplace, calendars, geocaches, podcasts / music / drss, then wallet, buzz, nests,
+napplet / browser, frontpage / routstr / agents, chats last (47.9k UI lines, 244 imports of
+`ui.note`).
+
+Each feature module brings:
+
+- its own `composeResources` with its strings, in all 41 locales (see "Strings" below);
+- its routes and `INav` entries, contributed to the shell (see Phase 4.2);
+- its tests, moved out of `commons/jvmTest` and `commonsUI` with it.
+
+### Phase 4: split `commonsUI` (large)
+
+1. **`:core-ui` and `:core-note`.** `ui.theme`, `ui.components`, `icons` (plus the icon font
+   and `icon_font_check.py`'s path), `ui.layouts` and `stringRes` go to `:core-ui`. `ui.note`
+   (92.7k lines), `ui.feeds` and `ui.actions` go to `:core-note`. `ui.note` then still imports
+   `model` 630 times, which is fine: it is a core module on top of `core-model`.
+2. **Invert navigation.** Instead of `ui.navigation` importing 66 screen packages, each
+   feature-UI module exposes a `ScreenContributions` (its `Route` subtypes and their entries in
+   the destination table that `NavigationHost`'s `entryProvider` reads through
+   `destinations.entryFor`). `:app-shell` concatenates the contributions into that one table. The routes themselves (`model.navigation.Route`) are already in
+   `commons`. Each feature keeps its own `Route` subtypes, and core keeps only the routes that
+   core screens own.
+3. **Settings, relays, profile, home, notifications** are the core-adjacent screens. Decide per
+   screen whether it is a feature (most of settings is) or the shell.
+
+### Phase 5: repo moves, each behind the gate
+
+For each candidate, in this order: `nests-kmp` (Phase 0), `avatars-kmp`, `content-kmp`,
+`cashu-kmp`, `tor-kmp`, `napplet-kmp`. Then, only if it passes the gate, `amethyst-core` (the
+six core modules together, one repo). Feature modules stay in the app repo unless one gets an
+outside consumer.
+
+Each move follows the steps quartz, marmot-kmp and kiko-kmp already took:
+
+1. `git filter-repo --path <module>/ --path <plans>/` into a new repo under `vitorpamplona/`,
+   so history and blame survive.
+2. Give the repo its own `AGENTS.md` (+ `CLAUDE.md` = `@AGENTS.md`), CI for Android / JVM /
+   iOS, the Magpie release workflow signed with the `releases` key, and a Magpie group
+   `com.vitorpamplona.<name>`.
+3. Here: add `magpie { group(…) }` in `settings.gradle.kts`, the `-P<name>Dir` `includeBuild`
+   substitution block, a `libs.versions.toml` entry, and the AGENTS.md "Libraries" row. Commit
+   the `magpie.lock` change with the version bump.
+4. Keep the packages (`com.vitorpamplona.amethyst.commons.*`) on the first release, so no
+   import changes anywhere. Rename later, in its own change, if wanted.
+
+**Gate for `amethyst-core`.** Over 30 days of history after Phase 4, fewer than 10% of the
+commits that touch the core modules also touch a feature or shim, *or* a second app is built on
+it. If neither holds, the core stays here as modules. Moving it would turn ~40% of commits
+into release-and-bump round trips for no outside consumer.
+
+## Strings across modules and repos
+
+Compose resources generate one `Res` per module, so the single catalog must be split.
+
+- **The rule:** a string lives in the lowest module that uses it. Shared words (OK, Cancel,
+  Retry, the note actions) stay in `:core-ui`. Each feature's own strings move with the feature.
+  Write `tools/strings-migrate/split_catalog.py` (on top of `migrate.py`, which already moves
+  keys across every locale byte for byte) to move keys by usage: one key used by one module
+  goes there, a key used by two goes down to their common base.
+- **`Res` package per module:** `…commons.resources` stays for `:core-ui`; features use
+  `…commons.<feature>.resources`. Shim imports of moved keys change. 678 imports today, mostly
+  in screens still in `amethyst/` that will have moved by then.
+- **The checks.** `compose_escaping_check.py`, `orphan_strings_check.py` and
+  `locale_layout_check.py` already glob `*/src/*/composeResources`, so new modules in this repo
+  are covered. `plural_candidates_check.py` and the `find-missing-translations` skill name
+  `commonsUI/src/commonMain/composeResources` directly: make them take every catalog they find.
+  For other repos, publish `tools/agent-hooks` as a small shared repo (or a vendored copy with a
+  version line that `agent_config_check.py` compares), so every repo runs the same checks.
+- **Translations stay complete:** every module's catalog has all 41 locales. A new locale is
+  added to every catalog at once, with a check that compares their locale lists.
+
+## What else moves with the code
+
+- **Skills and docs.** `agent_config_check.py` fails when a path cited by a skill does not
+  exist, so each move updates `account-state`, `relay-client`, `compose-expert`,
+  `kotlin-multiplatform` and the two `ARCHITECTURE.md` files in the same change. A skill whose
+  subject leaves (for example `relay-client`) moves to the new repo, as `nostr-expert` did.
+- **`verifyKmpPurity`** (`gradle/kmp-purity.gradle.kts`) is applied per module. Copy it into
+  each repo's build logic.
+- **Tests.** `commons/jvmTest` runs ~550 classes in two forks. Each test moves with the code it
+  tests. Tests that need a socket relay stay where `geode` is (this repo), as quartz's do.
+- **The iOS purity of `jvmAndroid`** (the iOS plan's A0 ratchet) applies per module.
+- **`codingAgents`, `assistant`, `nappletHost`, `cli`** depend on `:commons` / `:commonsUI`
+  with `api`. Each moves to the narrowest modules it uses. `cli` must not pick up any UI module
+  (today's rule).
+
+## Risks
+
+- **Phase 2 touches `Account`, the object everything uses**, while feature work continues.
+  Land it as one feature per PR, each with the ratchet lowered, never as a long-lived branch.
+- **Compose stability.** `commons` applies the Compose compiler only so that unannotated
+  classes get `@StabilityInferred`. Removing it turned 20→28 / 33→65 / 90→149 composable
+  parameters unstable. Every new headless module must apply it too, or recomposition costs go
+  up silently.
+- **Magpie release overhead per repo**, and the three-mains alignment gate (`ngit-pr`)
+  multiplied by the number of repos. Keep the repo count small: this plan proposes six library
+  repos, plus core only if it passes the gate.
+- **The two-process rule** (`:napplet`) applies to whatever moves into `napplet-kmp`: code
+  reachable from the sandbox process must stay free of `Amethyst.instance` and app singletons.
+
+## Order and size
+
+| Phase | Size | Depends on |
+|---|---|---|
+| 0 Guardrails, jvmMain cleanup, `nests-kmp` | S–M | — |
+| 1 `:core-base` + leaves | M | 0 |
+| 2 Cut the core → feature edges | L | 1 |
+| 3 Feature verticals | L (parallel) | 2 |
+| 4 `commonsUI` split, navigation inversion, strings | L | 2, partly 3 |
+| 5 Repo moves behind the gate | S each | 1 (leaves), 4 (core) |
+
+Phases 0–1 and the leaf repos in Phase 5 pay off early and on their own. Phases 2–4 also pay
+off without any repo move: smaller modules, faster incremental builds, and the four largest
+headless files cut down.
+
+## How the numbers were taken
+
+Package graph: every `import com.vitorpamplona.amethyst.commons.<pkg>` in the main source sets
+(any `src/*Main*`, tests excluded), grouped by the first package segment under `commons` (for
+`commonsUI`, `ui.screen.loggedIn.<x>` and `ui.<x>`). The components come from Tarjan's algorithm
+over that graph. Lines are `\n` counts of `.kt` files. Lockstep: `git log --name-only` over the
+clone's history (2026-12-05 to 2026-12-12; the clone is shallow), counting commits that touch
+`commons/` together with `commonsUI/` or a consumer module. Re-measure over a longer history
+before Phase 5's gate.
