@@ -54,8 +54,6 @@ import com.vitorpamplona.amethyst.commons.resources.devtools_search_keywords
 import com.vitorpamplona.amethyst.commons.resources.devtools_title
 import com.vitorpamplona.amethyst.commons.resources.drawer_search_keywords
 import com.vitorpamplona.amethyst.commons.resources.drawer_settings
-import com.vitorpamplona.amethyst.commons.resources.event_sync_search_keywords
-import com.vitorpamplona.amethyst.commons.resources.event_sync_title
 import com.vitorpamplona.amethyst.commons.resources.favorite_dvms_search_keywords
 import com.vitorpamplona.amethyst.commons.resources.favorite_dvms_title
 import com.vitorpamplona.amethyst.commons.resources.home_tabs_search_keywords
@@ -95,6 +93,8 @@ import com.vitorpamplona.amethyst.commons.resources.reactions_settings
 import com.vitorpamplona.amethyst.commons.resources.reactions_settings_search_keywords
 import com.vitorpamplona.amethyst.commons.resources.relay_auth_search_keywords
 import com.vitorpamplona.amethyst.commons.resources.relay_auth_settings_title
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_search_keywords
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_title
 import com.vitorpamplona.amethyst.commons.resources.relay_setup
 import com.vitorpamplona.amethyst.commons.resources.relay_setup_search_keywords
 import com.vitorpamplona.amethyst.commons.resources.relays
@@ -172,7 +172,7 @@ fun buildSettingsCatalog(
                         icon = SettingsIcon.Painter(Res.drawable.relays, 4),
                         keywordsRes = Res.string.relay_setup_search_keywords,
                     ) { nav.nav(Route.EditRelays) },
-                    symEntry(Res.string.event_sync_title, MaterialSymbols.Sync, Res.string.event_sync_search_keywords, Route.EventSync),
+                    symEntry(Res.string.relay_checkup_title, MaterialSymbols.Checklist, Res.string.relay_checkup_search_keywords, Route.RelayCheckup),
                     symEntry(Res.string.route_import_follows, MaterialSymbols.GroupAdd, Res.string.import_follows_search_keywords, Route.ImportFollowsSelectUser),
                     symEntry(Res.string.media_servers, MaterialSymbols.CloudUpload, Res.string.media_servers_search_keywords, Route.EditMediaServers),
                     symEntry(Res.string.nests_servers_title, MaterialSymbols.CloudUpload, Res.string.nests_servers_search_keywords, Route.EditNestsServers),

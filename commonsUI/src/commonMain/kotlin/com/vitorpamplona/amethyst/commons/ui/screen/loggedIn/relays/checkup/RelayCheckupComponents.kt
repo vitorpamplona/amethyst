@@ -1,0 +1,376 @@
+/*
+ * Copyright (c) 2025 Vitor Pamplona
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+ * Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+ * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.relays.checkup.CheckStatus
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayVerdict
+import com.vitorpamplona.amethyst.commons.ui.note.RenderRelayIcon
+import com.vitorpamplona.amethyst.commons.ui.screen.LocalDisplaySettings
+import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.theme.grayText
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.displayUrl
+
+/*
+ * The building blocks the Checkup's screens share: pills, dots, check lines, the relay row and
+ * the card. Colours always come from a [CheckStatus], so every screen reads the same way.
+ */
+
+internal val CheckupCardShape = RoundedCornerShape(16.dp)
+internal val CheckupScreenPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp)
+
+/** A rounded label tinted by [status]: "Good", "Missing", "Add 1". */
+@Composable
+internal fun StatusPill(
+    text: String,
+    status: CheckStatus,
+    modifier: Modifier = Modifier,
+) {
+    val color = status.color()
+    Surface(shape = RoundedCornerShape(50), color = color.copy(alpha = 0.15f), modifier = modifier) {
+        Text(
+            text = text,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = color,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+internal fun VerdictPill(
+    verdict: RelayVerdict,
+    modifier: Modifier = Modifier,
+    snoozed: Boolean = false,
+) = StatusPill(stringRes(verdict.labelRes()), if (snoozed) CheckStatus.NOT_TESTED else verdict.status, modifier)
+
+@Composable
+internal fun StatusDot(
+    status: CheckStatus,
+    modifier: Modifier = Modifier,
+    size: Dp = 8.dp,
+) {
+    Box(
+        modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(status.color()),
+    )
+}
+
+/** One line of a report: a dot, what was checked and what came back ("Connects ... 210 ms"). */
+@Composable
+internal fun CheckLine(
+    status: CheckStatus,
+    label: String,
+    value: String?,
+    supporting: String? = null,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        StatusDot(status, Modifier.padding(top = 6.dp))
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodyMedium)
+            if (supporting != null) {
+                Text(
+                    text = supporting,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontFamily = FontFamily.Monospace,
+                    color = MaterialTheme.colorScheme.grayText,
+                )
+            }
+        }
+        if (value != null) {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (status == CheckStatus.WARN || status == CheckStatus.BAD) status.color() else MaterialTheme.colorScheme.grayText,
+                textAlign = TextAlign.End,
+                modifier = Modifier.widthIn(max = 200.dp),
+            )
+        }
+    }
+}
+
+/** The Checkup's card: an outlined, rounded surface like the mockup's. */
+@Composable
+internal fun CheckupCard(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface)
+    if (onClick != null) {
+        OutlinedCard(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = CheckupCardShape, colors = colors) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), content = content)
+        }
+    } else {
+        OutlinedCard(modifier = modifier.fillMaxWidth(), shape = CheckupCardShape, colors = colors) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), content = content)
+        }
+    }
+}
+
+/** A card's title with an optional pill on the far end. */
+@Composable
+internal fun CardTitle(
+    title: String,
+    modifier: Modifier = Modifier,
+    trailing: @Composable RowScope.() -> Unit = {},
+) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f),
+        )
+        trailing()
+    }
+}
+
+@Composable
+internal fun CardSubtitle(
+    text: String,
+    modifier: Modifier = Modifier,
+    status: CheckStatus? = null,
+) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = if (status == CheckStatus.WARN || status == CheckStatus.BAD) status.color() else MaterialTheme.colorScheme.grayText,
+        modifier = modifier.padding(top = 2.dp),
+    )
+}
+
+@Composable
+internal fun SectionLabel(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = modifier.padding(start = 4.dp, top = 8.dp, bottom = 2.dp),
+    )
+}
+
+/** The relay's own icon (NIP-11 `icon`, robohash when it has none), the app's relay favicon. */
+@Composable
+internal fun CheckupRelayIcon(
+    relay: NormalizedRelayUrl,
+    iconUrl: String?,
+    size: Dp = 32.dp,
+) {
+    val display = LocalDisplaySettings.current
+    RenderRelayIcon(
+        displayUrl = relay.displayUrl(),
+        iconUrl = iconUrl,
+        loadProfilePicture = display.showProfilePictures,
+        loadRobohash = display.loadRobohash,
+        pingInMs = 0,
+        iconModifier = Modifier.size(size).clip(CircleShape),
+    )
+}
+
+/**
+ * A relay in a list: icon, URL, one line under it, and a trailing pill or dot. [below] holds
+ * whatever hangs under the row, a progress bar or the fix buttons.
+ */
+@Composable
+internal fun CheckupRelayRow(
+    relay: NormalizedRelayUrl,
+    iconUrl: String?,
+    line: String?,
+    lineStatus: CheckStatus? = null,
+    onClick: (() -> Unit)? = null,
+    trailing: @Composable () -> Unit = {},
+    below: (@Composable ColumnScope.() -> Unit)? = null,
+) {
+    val rowModifier =
+        if (onClick != null) {
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick)
+        } else {
+            Modifier.fillMaxWidth()
+        }
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Row(
+            modifier = rowModifier,
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(RelayRowGap),
+        ) {
+            CheckupRelayIcon(relay, iconUrl, RelayRowIconSize)
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = relay.displayUrl(),
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (line != null) {
+                    Text(
+                        text = line,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (lineStatus == CheckStatus.WARN || lineStatus == CheckStatus.BAD) lineStatus.color() else MaterialTheme.colorScheme.grayText,
+                    )
+                }
+            }
+            trailing()
+        }
+        if (below != null) {
+            // Under the URL, not under the icon, so the fixes read as the row's own.
+            Column(Modifier.fillMaxWidth().padding(start = RelayRowIconSize + RelayRowGap), content = below)
+        }
+    }
+}
+
+private val RelayRowIconSize = 32.dp
+private val RelayRowGap = 12.dp
+
+/** The row of fix buttons under a problem; wraps on narrow windows. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun FixButtons(
+    modifier: Modifier = Modifier,
+    content: @Composable FlowRowScope.() -> Unit,
+) {
+    FlowRow(
+        modifier = modifier.fillMaxWidth().padding(top = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        content = content,
+    )
+}
+
+private val FixButtonPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+
+@Composable
+internal fun PrimaryFix(
+    text: String,
+    onClick: () -> Unit,
+) {
+    Button(onClick = onClick, contentPadding = FixButtonPadding) {
+        Text(text, style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+@Composable
+internal fun SecondaryFix(
+    text: String,
+    onClick: () -> Unit,
+) {
+    OutlinedButton(onClick = onClick, contentPadding = FixButtonPadding) {
+        Text(text, style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+/** The hero's ring: how many relays are fine, out of all of them. */
+@Composable
+internal fun ProgressRing(
+    good: Int,
+    total: Int,
+    status: CheckStatus,
+    text: String,
+    size: Dp = 64.dp,
+) {
+    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(size)) {
+        CircularProgressIndicator(
+            progress = { if (total == 0) 0f else good.toFloat() / total },
+            modifier = Modifier.size(size),
+            color = status.color(),
+            trackColor = status.color().copy(alpha = 0.2f),
+            strokeWidth = 6.dp,
+        )
+        Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** A tinted banner at the top of a screen: a leading visual, a headline and a line under it. */
+@Composable
+internal fun CheckupHero(
+    status: CheckStatus,
+    title: String,
+    subtitle: String?,
+    modifier: Modifier = Modifier,
+    leading: @Composable () -> Unit,
+) {
+    Surface(
+        shape = CheckupCardShape,
+        color = status.color().copy(alpha = 0.10f),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            leading()
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                if (subtitle != null) {
+                    Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.grayText)
+                }
+            }
+        }
+    }
+}

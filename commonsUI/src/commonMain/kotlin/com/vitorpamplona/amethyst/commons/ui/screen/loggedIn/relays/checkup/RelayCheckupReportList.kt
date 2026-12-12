@@ -1,0 +1,580 @@
+/*
+ * Copyright (c) 2025 Vitor Pamplona
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+ * Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+ * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.relays.checkup.CheckStatus
+import com.vitorpamplona.amethyst.commons.relays.checkup.CheckupFailure
+import com.vitorpamplona.amethyst.commons.relays.checkup.FindabilityRow
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheck
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckupState
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayResult
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRoleResult
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayVerdict
+import com.vitorpamplona.amethyst.commons.relays.checkup.RoleCountAdvice
+import com.vitorpamplona.amethyst.commons.relays.checkup.RoleSummary
+import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_advanced
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_advice_empty
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_advice_more
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_advice_none_healthy
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_advice_single
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_advice_too_few
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_all_good
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_again
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_copy_missing
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_copy_n_missing
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_failure_title
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_find_a_relay
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_find_replacement
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_findability_sub
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_findability_title
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_gather_all
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_gather_all_sub
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_in_roles
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_intro_body
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_intro_note
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_intro_title
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_keep
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_kept
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_log_in
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_missing_on
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_missing_on_more
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_needs_attention
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_nothing_to_send
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_old_copy_on
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_old_copy_on_more
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_open_payment
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_open_relay_settings
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_pill_add
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_pill_empty
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_pill_issues
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_pill_up_to_date
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_relay_count
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_replace_private
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_ring_fraction
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_all_good
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_send_latest
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_sending
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_sent_to
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_start
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_try_again
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_up_to_date
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_verdict_not_tested
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_verdict_stale
+import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
+import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.theme.grayText
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.displayUrl
+import kotlinx.coroutines.launch
+
+/*
+ * Screen A1: the last report, grouped by role, for phone-width windows.
+ */
+
+/** Resolves a relay's icon URL (its NIP-11 `icon`); null draws the robohash. */
+typealias RelayIconUrl = (NormalizedRelayUrl) -> String?
+
+internal fun RelayCheckupState.isBad(): Boolean =
+    relays.values.any { r -> r.perRole.values.any { it.verdict.status == CheckStatus.BAD && !isSnoozed(r.relay, it.role) } } ||
+        roles.any { it.advice == RoleCountAdvice.EMPTY } ||
+        findability.any { it.status == CheckStatus.BAD }
+
+internal fun RelayCheckupState.overallStatus(): CheckStatus =
+    when {
+        problemCount == 0 -> CheckStatus.GOOD
+        isBad() -> CheckStatus.BAD
+        else -> CheckStatus.WARN
+    }
+
+/** The roles worth a card: every role with relays, and the empty ones the count advice flags. */
+internal fun RelayCheckupState.shownRoles(): List<RoleSummary> {
+    val byRole = roles.associateBy { it.role }
+    return RelayRole.CHECKUP_ORDER.mapNotNull { role ->
+        byRole[role]?.takeIf { it.relays.isNotEmpty() || it.advice != RoleCountAdvice.OK }
+    }
+}
+
+/** The relay's icon from what the check read (NIP-11), else from [fallback]. */
+internal fun RelayResult?.iconUrl(
+    relay: NormalizedRelayUrl,
+    fallback: RelayIconUrl,
+): String? = this?.common?.firstNotNullOfOrNull { (it as? RelayCheck.Info)?.info?.icon } ?: fallback(relay)
+
+@Composable
+internal fun CheckupReportList(
+    state: RelayCheckupState,
+    actions: RelayCheckupActions,
+    iconOf: RelayIconUrl,
+    onStart: () -> Unit,
+    contentPadding: PaddingValues,
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = contentPadding,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        state.failure?.let { failure -> item(key = "failure") { CheckupFailureCard(failure, actions, onStart) } }
+        if (state.relays.isNotEmpty()) {
+            item(key = "hero") { CheckupSummaryHero(state) }
+            if (state.findability.isNotEmpty()) {
+                item(key = "findability") { FindabilityCard(state.findability, actions) }
+            }
+            items(state.shownRoles(), key = { "role-" + it.role.name }) { summary ->
+                RoleCard(summary, state, actions, iconOf)
+            }
+        }
+        advancedItems(actions)
+    }
+}
+
+internal fun LazyListScope.advancedItems(actions: RelayCheckupActions) {
+    item(key = "advanced-label") { SectionLabel(stringRes(Res.string.relay_checkup_advanced)) }
+    item(key = "advanced") { GatherAllRow(actions) }
+}
+
+@Composable
+internal fun GatherAllRow(actions: RelayCheckupActions) {
+    CheckupCard(onClick = actions.gatherAll) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Icon(MaterialSymbols.Sync, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Column(Modifier.weight(1f)) {
+                Text(stringRes(Res.string.relay_checkup_gather_all), style = MaterialTheme.typography.bodyLarge)
+                CardSubtitle(stringRes(Res.string.relay_checkup_gather_all_sub))
+            }
+            Icon(MaterialSymbols.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.grayText)
+        }
+    }
+}
+
+/** "Relay count in roles · checked 2 min ago" */
+@Composable
+internal fun summaryLine(state: RelayCheckupState): String {
+    val roleCount = state.roles.count { it.relays.isNotEmpty() }
+    val count =
+        pluralStringRes(Res.plurals.relay_checkup_relay_count, state.relays.size, state.relays.size) + " " +
+            pluralStringRes(Res.plurals.relay_checkup_in_roles, roleCount, roleCount)
+    return listOfNotNull(count, checkedAgo(state.finishedAt)).joinToString(" · ")
+}
+
+@Composable
+internal fun CheckupSummaryHero(state: RelayCheckupState) {
+    val total = state.relays.size
+    val good = state.relays.values.count { it.worst == RelayVerdict.GOOD }
+    val problems = state.problemCount
+    val status = state.overallStatus()
+    CheckupHero(
+        status = status,
+        title =
+            if (problems == 0) {
+                stringRes(Res.string.relay_checkup_all_good)
+            } else {
+                pluralStringRes(Res.plurals.relay_checkup_needs_attention, problems, problems)
+            },
+        subtitle = summaryLine(state),
+    ) {
+        ProgressRing(good, total, status, stringRes(Res.string.relay_checkup_ring_fraction, good, total))
+    }
+}
+
+@Composable
+internal fun CheckupIntro(
+    onStart: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    CheckupCard(modifier) {
+        Icon(
+            MaterialSymbols.Checklist,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(40.dp),
+        )
+        Spacer(Modifier.height(12.dp))
+        Text(
+            stringRes(Res.string.relay_checkup_intro_title),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(stringRes(Res.string.relay_checkup_intro_body), style = MaterialTheme.typography.bodyMedium)
+        Spacer(Modifier.height(8.dp))
+        CardSubtitle(stringRes(Res.string.relay_checkup_intro_note))
+        Spacer(Modifier.height(16.dp))
+        Button(onClick = onStart, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+            Text(stringRes(Res.string.relay_checkup_start), style = MaterialTheme.typography.titleSmall)
+        }
+    }
+}
+
+@Composable
+internal fun CheckupFailureCard(
+    failure: CheckupFailure,
+    actions: RelayCheckupActions,
+    onStart: () -> Unit,
+) {
+    CheckupCard {
+        CardTitle(stringRes(Res.string.relay_checkup_failure_title)) {
+            Icon(MaterialSymbols.Error, contentDescription = null, tint = CheckStatus.BAD.color())
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(stringRes(failure.messageRes()), style = MaterialTheme.typography.bodyMedium)
+        FixButtons {
+            if (failure == CheckupFailure.NO_RELAYS) {
+                PrimaryFix(stringRes(Res.string.relay_checkup_open_relay_settings), actions.openRelaySettings)
+                SecondaryFix(stringRes(Res.string.relay_checkup_try_again), onStart)
+            } else {
+                PrimaryFix(stringRes(Res.string.relay_checkup_try_again), onStart)
+            }
+        }
+    }
+}
+
+/** The "Send latest lists" button, with what it did once it is done. */
+@Composable
+internal fun SendLatestListsButton(actions: RelayCheckupActions) {
+    val scope = rememberCoroutineScope()
+    var sending by remember { mutableStateOf(false) }
+    var sentTo by remember { mutableStateOf<Int?>(null) }
+    FixButtons {
+        PrimaryFix(
+            text = if (sending) stringRes(Res.string.relay_checkup_sending) else stringRes(Res.string.relay_checkup_send_latest),
+            onClick = {
+                if (!sending) {
+                    sending = true
+                    scope.launch {
+                        try {
+                            sentTo = actions.republish()
+                        } finally {
+                            sending = false
+                        }
+                    }
+                }
+            },
+        )
+    }
+    sentTo?.let { n ->
+        CardSubtitle(
+            if (n == 0) stringRes(Res.string.relay_checkup_nothing_to_send) else pluralStringRes(Res.plurals.relay_checkup_sent_to, n, n),
+            Modifier.padding(top = 4.dp),
+        )
+    }
+}
+
+@Composable
+internal fun findabilityValue(row: FindabilityRow): String =
+    when {
+        row.stale.size == 1 -> {
+            stringRes(Res.string.relay_checkup_old_copy_on, row.stale.first().displayUrl())
+        }
+
+        row.stale.size > 1 -> {
+            pluralStringRes(Res.plurals.relay_checkup_old_copy_on_more, row.stale.size - 1, row.stale.first().displayUrl(), row.stale.size - 1)
+        }
+
+        row.missing.size == 1 -> {
+            stringRes(Res.string.relay_checkup_missing_on, row.missing.first().displayUrl())
+        }
+
+        row.missing.size > 1 -> {
+            pluralStringRes(Res.plurals.relay_checkup_missing_on_more, row.missing.size - 1, row.missing.first().displayUrl(), row.missing.size - 1)
+        }
+
+        else -> {
+            stringRes(Res.string.relay_checkup_up_to_date, row.upToDate, row.total)
+        }
+    }
+
+@Composable
+internal fun FindabilityCard(
+    rows: List<FindabilityRow>,
+    actions: RelayCheckupActions,
+) {
+    val worst = rows.maxByOrNull { it.status.severity }?.status ?: CheckStatus.NOT_TESTED
+    val needsFix = worst == CheckStatus.WARN || worst == CheckStatus.BAD
+    CheckupCard {
+        CardTitle(stringRes(Res.string.relay_checkup_findability_title)) {
+            if (needsFix) {
+                StatusPill(stringRes(Res.string.relay_checkup_verdict_stale), worst)
+            } else if (worst == CheckStatus.GOOD) {
+                StatusPill(stringRes(Res.string.relay_checkup_pill_up_to_date), worst)
+            }
+        }
+        CardSubtitle(stringRes(Res.string.relay_checkup_findability_sub))
+        Spacer(Modifier.height(8.dp))
+        rows.forEach { row -> CheckLine(row.status, kindLabel(row.kind), findabilityValue(row)) }
+        if (needsFix) SendLatestListsButton(actions)
+    }
+}
+
+private fun RelayRoleResult.isProblem() = verdict.status == CheckStatus.WARN || verdict.status == CheckStatus.BAD
+
+@Composable
+internal fun RoleCard(
+    summary: RoleSummary,
+    state: RelayCheckupState,
+    actions: RelayCheckupActions,
+    iconOf: RelayIconUrl,
+) {
+    val role = summary.role
+    val rows = summary.relays.map { url -> url to state.relays[url] }
+    val problems = rows.mapNotNull { (url, r) -> r?.perRole?.get(role)?.takeIf { it.isProblem() && !state.isSnoozed(url, role) } }
+    val countProblem = summary.advice == RoleCountAdvice.EMPTY || summary.advice == RoleCountAdvice.TOO_FEW
+    val healthy = problems.isEmpty() && !countProblem
+    var expanded by remember(role, healthy) { mutableStateOf(!healthy) }
+
+    CheckupCard(onClick = if (healthy) ({ expanded = !expanded }) else null) {
+        CardTitle(stringRes(role.titleRes())) { RolePill(summary, problems) }
+        if (!expanded) {
+            CardSubtitle(pluralStringRes(Res.plurals.relay_checkup_role_all_good, summary.relays.size, summary.relays.size))
+            return@CheckupCard
+        }
+        CardSubtitle(stringRes(role.subtitleRes()))
+        Spacer(Modifier.height(4.dp))
+        rows.forEachIndexed { index, (url, result) ->
+            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            val roleResult = result?.perRole?.get(role)
+            val snoozed = state.isSnoozed(url, role)
+            val evidence = if (result != null && roleResult != null) evidenceLine(result, roleResult) else stringRes(Res.string.relay_checkup_verdict_not_tested)
+            CheckupRelayRow(
+                relay = url,
+                iconUrl = result.iconUrl(url, iconOf),
+                line = if (snoozed) evidence + " · " + stringRes(Res.string.relay_checkup_kept) else evidence,
+                lineStatus = if (snoozed) null else roleResult?.verdict?.status,
+                onClick = { actions.openReport(url) },
+                trailing = { VerdictPill(roleResult?.verdict ?: RelayVerdict.NOT_TESTED, snoozed = snoozed) },
+                below =
+                    if (result != null && roleResult != null && roleResult.isProblem() && !snoozed) {
+                        { RelayFixes(result, roleResult, actions) }
+                    } else {
+                        null
+                    },
+            )
+        }
+        RoleAdvice(summary, actions)
+    }
+}
+
+@Composable
+private fun RolePill(
+    summary: RoleSummary,
+    problems: List<RelayRoleResult>,
+) {
+    when {
+        summary.advice == RoleCountAdvice.EMPTY -> {
+            StatusPill(stringRes(Res.string.relay_checkup_pill_empty), CheckStatus.BAD)
+        }
+
+        problems.size == 1 -> {
+            VerdictPill(problems.first().verdict)
+        }
+
+        problems.size > 1 -> {
+            StatusPill(
+                pluralStringRes(Res.plurals.relay_checkup_pill_issues, problems.size, problems.size),
+                problems.maxBy { it.verdict.status.severity }.verdict.status,
+            )
+        }
+
+        summary.advice == RoleCountAdvice.TOO_FEW -> {
+            StatusPill(stringRes(Res.string.relay_checkup_pill_add, summary.toAdd), CheckStatus.WARN)
+        }
+
+        else -> {
+            VerdictPill(RelayVerdict.GOOD)
+        }
+    }
+}
+
+/** The role's count advice: aim for 3 relays (plan §4, "Relay count per role"). */
+@Composable
+internal fun RoleAdvice(
+    summary: RoleSummary,
+    actions: RelayCheckupActions,
+) {
+    val role = summary.role
+    when (summary.advice) {
+        RoleCountAdvice.EMPTY -> {
+            CardSubtitle(stringRes(Res.string.relay_checkup_advice_empty), Modifier.padding(top = 6.dp), CheckStatus.BAD)
+            if (role.findable) {
+                FixButtons { PrimaryFix(stringRes(Res.string.relay_checkup_find_a_relay)) { actions.findRelay(role) } }
+            }
+        }
+
+        RoleCountAdvice.TOO_FEW -> {
+            val text = roleAdviceText(summary) ?: ""
+            CardSubtitle(text, Modifier.padding(top = 6.dp), CheckStatus.WARN)
+            if (role.findable) {
+                FixButtons { SecondaryFix(stringRes(Res.string.relay_checkup_find_a_relay)) { actions.findRelay(role) } }
+            }
+        }
+
+        RoleCountAdvice.MORE_THAN_IDEAL -> {
+            CardSubtitle(pluralStringRes(Res.plurals.relay_checkup_advice_more, summary.relays.size, summary.relays.size), Modifier.padding(top = 6.dp))
+        }
+
+        RoleCountAdvice.OK -> {}
+    }
+}
+
+/** The role's count advice in words; null when the count is fine. */
+@Composable
+internal fun roleAdviceText(summary: RoleSummary): String? =
+    when (summary.advice) {
+        RoleCountAdvice.EMPTY -> {
+            stringRes(Res.string.relay_checkup_advice_empty)
+        }
+
+        RoleCountAdvice.TOO_FEW -> {
+            when (summary.healthy) {
+                0 -> stringRes(Res.string.relay_checkup_advice_none_healthy)
+                1 -> stringRes(Res.string.relay_checkup_advice_single)
+                else -> pluralStringRes(Res.plurals.relay_checkup_advice_too_few, summary.healthy - 1, summary.healthy - 1)
+            }
+        }
+
+        RoleCountAdvice.MORE_THAN_IDEAL -> {
+            pluralStringRes(Res.plurals.relay_checkup_advice_more, summary.relays.size, summary.relays.size)
+        }
+
+        RoleCountAdvice.OK -> {
+            null
+        }
+    }
+
+/** The fixes for one relay's problem in one role: one primary action, and a way out. */
+@Composable
+internal fun RelayFixes(
+    result: RelayResult,
+    roleResult: RelayRoleResult,
+    actions: RelayCheckupActions,
+    snoozed: Boolean = false,
+) {
+    val relay = result.relay
+    val role = roleResult.role
+    val scope = rememberCoroutineScope()
+    val findReplacement = stringRes(Res.string.relay_checkup_find_replacement)
+    val keep = stringRes(Res.string.relay_checkup_keep)
+    FixButtons {
+        when (roleResult.verdict) {
+            RelayVerdict.MISSING_DATA -> {
+                val missing = roleResult.holds?.missing ?: 0
+                val copy =
+                    if (missing > 0) {
+                        pluralStringRes(Res.plurals.relay_checkup_copy_n_missing, missing, grouped(missing))
+                    } else {
+                        stringRes(Res.string.relay_checkup_copy_missing)
+                    }
+                PrimaryFix(copy) { actions.copyMissing(relay, role) }
+                SecondaryFix(findReplacement) { actions.findReplacement(role, relay) }
+            }
+
+            RelayVerdict.STALE -> {
+                PrimaryFix(stringRes(Res.string.relay_checkup_send_latest)) { scope.launch { val _ = actions.republish() } }
+                if (!snoozed) SecondaryFix(keep) { actions.keep(relay, role) }
+            }
+
+            RelayVerdict.LEAKY -> {
+                PrimaryFix(stringRes(Res.string.relay_checkup_replace_private)) { actions.findReplacement(role, relay) }
+                if (!snoozed) SecondaryFix(keep) { actions.keep(relay, role) }
+            }
+
+            RelayVerdict.READ_ONLY, RelayVerdict.OFFLINE -> {
+                PrimaryFix(findReplacement) { actions.findReplacement(role, relay) }
+                if (roleResult.verdict == RelayVerdict.OFFLINE) {
+                    SecondaryFix(stringRes(Res.string.relay_checkup_check_again)) { actions.recheck(relay) }
+                }
+                if (!snoozed) SecondaryFix(keep) { actions.keep(relay, role) }
+            }
+
+            RelayVerdict.PAID -> {
+                val paymentsUrl =
+                    result.common.firstNotNullOfOrNull { (it as? RelayCheck.Info)?.paymentsUrl }
+                        ?: roleResult.checks.firstNotNullOfOrNull { (it as? RelayCheck.Info)?.paymentsUrl }
+                if (paymentsUrl != null) {
+                    PrimaryFix(stringRes(Res.string.relay_checkup_open_payment)) { actions.openUrl(paymentsUrl) }
+                    SecondaryFix(findReplacement) { actions.findReplacement(role, relay) }
+                } else {
+                    PrimaryFix(findReplacement) { actions.findReplacement(role, relay) }
+                }
+            }
+
+            RelayVerdict.NEEDS_LOGIN -> {
+                if (role.servesStrangers()) {
+                    // Other people's apps don't log in: logging in ourselves fixes nothing here.
+                    PrimaryFix(findReplacement) { actions.findReplacement(role, relay) }
+                } else {
+                    PrimaryFix(stringRes(Res.string.relay_checkup_log_in)) { actions.logIn(relay) }
+                }
+                if (!snoozed) SecondaryFix(keep) { actions.keep(relay, role) }
+            }
+
+            RelayVerdict.SLOW -> {
+                SecondaryFix(findReplacement) { actions.findReplacement(role, relay) }
+                if (!snoozed) SecondaryFix(keep) { actions.keep(relay, role) }
+            }
+
+            RelayVerdict.GOOD, RelayVerdict.NOT_TESTED -> {}
+        }
+    }
+}
+
+@Composable
+internal fun CenteredColumn(
+    contentPadding: PaddingValues,
+    content: LazyListScope.() -> Unit,
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = contentPadding,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        content = content,
+    )
+}
