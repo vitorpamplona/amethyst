@@ -11623,4 +11623,11 @@
     <string name="search_help_direct_title">Direktsuche</string>
     <string name="search_help_direct_description">Füge eine vollständige öffentliche Kennung ein, optional mit dem Präfix nostr:. Eine 64-stellige hex-ID, eine vollständige NIP-05-Adresse (alice@example.com) oder ein Namecoin-Name (name.bit, user@name.bit, d/name, id/name) funktioniert ebenfalls.</string>
     <string name="search_help_relays_note">Strukturierte Filter schalten die Ergebnisse auf Beiträge um. Relay-Ergebnisse und die Unterstützung von Sprach-/Domain-Erweiterungen hängen von deinen Such-Relays ab.</string>
+    <!-- show-dont-explain: shared visuals -->
+    <string name="visual_access_host_reads">Host kann mitlesen</string>
+    <string name="visual_access_server_sees_who">Server sieht, wer</string>
+    <string name="visual_outcome_handed_off">An Wallet übergeben</string>
+    <string name="visual_outcome_paid_unrecorded">Bezahlt, kein Beleg</string>
+    <string name="visual_explain">Was ist das?</string>
+    <string name="visual_read_only">Nur lesen</string>
 </resources>

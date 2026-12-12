@@ -3154,4 +3154,11 @@
     <string name="search_help_direct_title">Pencarian langsung</string>
     <string name="search_help_direct_description">Tempel satu pengenal publik lengkap, boleh diawali nostr:. ID hex 64 karakter, alamat NIP-05 lengkap (alice@example.com), atau nama Namecoin (name.bit, user@name.bit, d/name, id/name) juga berfungsi.</string>
     <string name="search_help_relays_note">Filter terstruktur mengalihkan hasil ke Catatan. Hasil relay dan dukungan ekstensi bahasa/domain bergantung pada relay pencarian Anda.</string>
+    <!-- show-dont-explain: shared visuals -->
+    <string name="visual_access_host_reads">Host dapat membaca</string>
+    <string name="visual_access_server_sees_who">Server melihat siapa</string>
+    <string name="visual_outcome_handed_off">Dikirim ke dompet</string>
+    <string name="visual_outcome_paid_unrecorded">Dibayar, tanpa tanda terima</string>
+    <string name="visual_explain">Apa ini?</string>
+    <string name="visual_read_only">Hanya baca</string>
 </resources>

@@ -11258,4 +11258,11 @@
     <string name="search_help_direct_title">Прямой поиск</string>
     <string name="search_help_direct_description">Вставьте один полный публичный идентификатор, при желании с префиксом nostr:. Также подойдут 64-символьный ID hex, полный адрес NIP-05 (alice@example.com) или имя Namecoin (name.bit, user@name.bit, d/name, id/name).</string>
     <string name="search_help_relays_note">Структурные фильтры переключают результаты на Заметки. Результаты relay и поддержка расширений языка/домена зависят от ваших поисковых relay.</string>
+    <!-- show-dont-explain: shared visuals -->
+    <string name="visual_access_host_reads">Хост может читать</string>
+    <string name="visual_access_server_sees_who">Сервер видит кто</string>
+    <string name="visual_outcome_handed_off">Передано в кошелёк</string>
+    <string name="visual_outcome_paid_unrecorded">Оплачено, без чека</string>
+    <string name="visual_explain">Что это?</string>
+    <string name="visual_read_only">Только чтение</string>
 </resources>

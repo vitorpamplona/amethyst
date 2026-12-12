@@ -20,12 +20,16 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -35,8 +39,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.action_refresh
 import com.vitorpamplona.amethyst.commons.resources.action_try_again
@@ -68,7 +75,9 @@ fun LoadingState(
 }
 
 /**
- * A centered empty state with title, optional description, and optional refresh action.
+ * A centered empty state with an optional glyph in a halo, a title, optional description, and an
+ * optional refresh action. Give it a [symbol] naming what is missing (a feed, a list, a wallet) so the
+ * screen reads at a glance instead of only through its sentence.
  *
  * The optional `description` is wrapped in a [SelectionContainer] so users can
  * select and copy it. `EmptyState` is reused as the in-feed error renderer
@@ -82,6 +91,7 @@ fun EmptyState(
     description: String? = null,
     onRefresh: (() -> Unit)? = null,
     refreshLabel: String? = null,
+    symbol: MaterialSymbol? = null,
 ) {
     val actualRefreshLabel = refreshLabel ?: stringResource(Res.string.action_refresh)
 
@@ -90,6 +100,10 @@ fun EmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
+        if (symbol != null) {
+            EmptyStateHalo(symbol)
+            Spacer(Modifier.height(16.dp))
+        }
         Text(
             title,
             style = MaterialTheme.typography.titleMedium,
@@ -186,4 +200,23 @@ fun FeedErrorState(
         modifier = modifier,
         onRetry = onRetry,
     )
+}
+
+/** The haloed glyph that leads an empty state: [symbol] in the accent on a soft disc of it. */
+@Composable
+fun EmptyStateHalo(
+    symbol: MaterialSymbol,
+    modifier: Modifier = Modifier,
+) {
+    val accent = MaterialTheme.colorScheme.primary
+    Box(
+        modifier =
+            modifier
+                .size(72.dp)
+                .clip(CircleShape)
+                .background(accent.copy(alpha = 0.12f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(symbol = symbol, contentDescription = null, tint = accent, modifier = Modifier.size(36.dp))
+    }
 }

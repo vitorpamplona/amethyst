@@ -3225,4 +3225,11 @@
     <string name="search_help_direct_title">Doğrudan arama</string>
     <string name="search_help_direct_description">Tam bir genel tanımlayıcı yapıştırın; isteğe bağlı olarak başına nostr: ekleyebilirsiniz. 64 karakterlik hex kimlik, tam bir NIP-05 adresi (alice@example.com) veya bir Namecoin adı (name.bit, user@name.bit, d/name, id/name) da çalışır.</string>
     <string name="search_help_relays_note">Yapılandırılmış filtreler sonuçları Notlar sekmesine geçirir. Relay sonuçları ve dil/alan adı uzantısı desteği arama relay'lerinize bağlıdır.</string>
+    <!-- show-dont-explain: shared visuals -->
+    <string name="visual_access_host_reads">Sunucu okuyabilir</string>
+    <string name="visual_access_server_sees_who">Sunucu kimin olduğunu görür</string>
+    <string name="visual_outcome_handed_off">Cüzdana gönderildi</string>
+    <string name="visual_outcome_paid_unrecorded">Ödendi, makbuz yok</string>
+    <string name="visual_explain">Bu nedir?</string>
+    <string name="visual_read_only">Salt okunur</string>
 </resources>

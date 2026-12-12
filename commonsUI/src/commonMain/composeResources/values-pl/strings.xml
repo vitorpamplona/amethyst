@@ -11258,4 +11258,11 @@
     <string name="search_help_direct_title">Bezpośrednie wyszukiwanie</string>
     <string name="search_help_direct_description">Wklej jeden pełny publiczny identyfikator, opcjonalnie z przedrostkiem nostr:. Działa też 64-znakowe ID hex, pełny adres NIP-05 (alice@example.com) lub nazwa Namecoin (name.bit, user@name.bit, d/name, id/name).</string>
     <string name="search_help_relays_note">Filtry strukturalne przełączają wyniki na Wpisy. Wyniki z transmiterów i obsługa rozszerzeń języka/domeny zależą od Twoich transmiterów wyszukujących.</string>
+    <!-- show-dont-explain: shared visuals -->
+    <string name="visual_access_host_reads">Host może czytać</string>
+    <string name="visual_access_server_sees_who">Serwer widzi kto</string>
+    <string name="visual_outcome_handed_off">Przekazano do portfela</string>
+    <string name="visual_outcome_paid_unrecorded">Zapłacono, brak potwierdzenia</string>
+    <string name="visual_explain">Co to jest?</string>
+    <string name="visual_read_only">Tylko do odczytu</string>
 </resources>

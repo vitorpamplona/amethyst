@@ -3211,4 +3211,11 @@
     <string name="search_help_direct_title">Tiešā meklēšana</string>
     <string name="search_help_direct_description">Ielīmējiet vienu pilnu publisko identifikatoru, pēc izvēles ar priedēkli nostr:. Darbojas arī 64 rakstzīmju hex ID, pilna NIP-05 adrese (alice@example.com) vai Namecoin vārds (name.bit, user@name.bit, d/name, id/name).</string>
     <string name="search_help_relays_note">Strukturētie filtri pārslēdz rezultātus uz Ziņas. Relay rezultāti un valodas/domēna paplašinājumu atbalsts ir atkarīgi no jūsu meklēšanas relay.</string>
+    <!-- show-dont-explain: shared visuals -->
+    <string name="visual_access_host_reads">Resursdators var lasīt</string>
+    <string name="visual_access_server_sees_who">Serveris redz, kas</string>
+    <string name="visual_outcome_handed_off">Nosūtīts uz maku</string>
+    <string name="visual_outcome_paid_unrecorded">Samaksāts, bez kvīts</string>
+    <string name="visual_explain">Kas tas ir?</string>
+    <string name="visual_read_only">Tikai lasāms</string>
 </resources>

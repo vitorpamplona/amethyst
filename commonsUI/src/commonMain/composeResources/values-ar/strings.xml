@@ -3409,4 +3409,11 @@
     <string name="search_help_direct_title">بحث مباشر</string>
     <string name="search_help_direct_description">الصق معرّفًا عامًا كاملًا واحدًا، مع البادئة nostr: أو بدونها. يعمل أيضًا معرّف hex من 64 حرفًا، أو عنوان NIP-05 كامل (alice@example.com)، أو اسم Namecoin (name.bit، user@name.bit، d/name، id/name).</string>
     <string name="search_help_relays_note">المرشّحات المنظّمة تحوّل النتائج إلى الملاحظات. تعتمد نتائج المرحلات ودعم امتدادات اللغة/النطاق على مرحلات البحث لديك.</string>
+    <!-- show-dont-explain: shared visuals -->
+    <string name="visual_access_host_reads">المضيف يستطيع القراءة</string>
+    <string name="visual_access_server_sees_who">الخادم يرى من يتحدث</string>
+    <string name="visual_outcome_handed_off">أُرسلت إلى المحفظة</string>
+    <string name="visual_outcome_paid_unrecorded">مدفوع، بلا إيصال</string>
+    <string name="visual_explain">ما هذا؟</string>
+    <string name="visual_read_only">للقراءة فقط</string>
 </resources>

@@ -10460,4 +10460,11 @@
     <string name="search_help_direct_title">Recherche directe</string>
     <string name="search_help_direct_description">Collez un identifiant public complet, éventuellement précédé de nostr:. Un identifiant hex de 64 caractères, une adresse NIP-05 complète (alice@example.com) ou un nom Namecoin (name.bit, user@name.bit, d/name, id/name) fonctionnent aussi.</string>
     <string name="search_help_relays_note">Les filtres structurés basculent les résultats vers Notes. Les résultats des relais et la prise en charge des extensions de langue/domaine dépendent de vos relais de recherche.</string>
+    <!-- show-dont-explain: shared visuals -->
+    <string name="visual_access_host_reads">L'hôte peut lire</string>
+    <string name="visual_access_server_sees_who">Le serveur voit qui</string>
+    <string name="visual_outcome_handed_off">Envoyé au portefeuille</string>
+    <string name="visual_outcome_paid_unrecorded">Payé, sans reçu</string>
+    <string name="visual_explain">Qu'est-ce que c'est ?</string>
+    <string name="visual_read_only">Lecture seule</string>
 </resources>

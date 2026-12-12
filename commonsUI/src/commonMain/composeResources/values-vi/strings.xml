@@ -3049,4 +3049,11 @@
     <string name="search_help_direct_title">Tra cứu trực tiếp</string>
     <string name="search_help_direct_description">Dán một định danh công khai đầy đủ, có thể kèm tiền tố nostr:. ID hex 64 ký tự, địa chỉ NIP-05 đầy đủ (alice@example.com) hoặc tên Namecoin (name.bit, user@name.bit, d/name, id/name) cũng dùng được.</string>
     <string name="search_help_relays_note">Bộ lọc có cấu trúc sẽ chuyển kết quả sang Ghi chú. Kết quả từ relay và việc hỗ trợ phần mở rộng ngôn ngữ/tên miền phụ thuộc vào relay tìm kiếm của bạn.</string>
+    <!-- show-dont-explain: shared visuals -->
+    <string name="visual_access_host_reads">Máy chủ có thể đọc</string>
+    <string name="visual_access_server_sees_who">Máy chủ thấy ai</string>
+    <string name="visual_outcome_handed_off">Đã gửi đến ví</string>
+    <string name="visual_outcome_paid_unrecorded">Đã trả, không có biên nhận</string>
+    <string name="visual_explain">Đây là gì?</string>
+    <string name="visual_read_only">Chỉ đọc</string>
 </resources>

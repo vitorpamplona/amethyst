@@ -11258,4 +11258,11 @@
     <string name="search_help_direct_title">Neposredno iskanje</string>
     <string name="search_help_direct_description">Prilepi en celoten javni identifikator, po želji s predpono nostr:. Deluje tudi 64-znakovni ID hex, celoten naslov NIP-05 (alice@example.com) ali ime Namecoin (name.bit, user@name.bit, d/name, id/name).</string>
     <string name="search_help_relays_note">Strukturirani filtri preklopijo zadetke na Zapiske. Zadetki relejev in podpora razširitvam jezika/domene so odvisni od tvojih iskalnih relejev.</string>
+    <!-- show-dont-explain: shared visuals -->
+    <string name="visual_access_host_reads">Gostitelj lahko bere</string>
+    <string name="visual_access_server_sees_who">Strežnik vidi, kdo</string>
+    <string name="visual_outcome_handed_off">Poslano v denarnico</string>
+    <string name="visual_outcome_paid_unrecorded">Plačano, brez potrdila</string>
+    <string name="visual_explain">Kaj je to?</string>
+    <string name="visual_read_only">Samo za branje</string>
 </resources>

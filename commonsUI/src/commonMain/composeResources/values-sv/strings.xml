@@ -11584,4 +11584,11 @@
     <string name="search_help_direct_title">Direktsökning</string>
     <string name="search_help_direct_description">Klistra in en fullständig offentlig identifierare, gärna med prefixet nostr:. Ett hex-ID på 64 tecken, en fullständig NIP-05-adress (alice@example.com) eller ett Namecoin-namn (name.bit, user@name.bit, d/name, id/name) fungerar också.</string>
     <string name="search_help_relays_note">Strukturerade filter växlar resultaten till Anteckningar. Reläresultat och stöd för språk-/domäntillägg beror på dina sökreläer.</string>
+    <!-- show-dont-explain: shared visuals -->
+    <string name="visual_access_host_reads">Värden kan läsa</string>
+    <string name="visual_access_server_sees_who">Servern ser vem</string>
+    <string name="visual_outcome_handed_off">Skickat till plånboken</string>
+    <string name="visual_outcome_paid_unrecorded">Betalt, inget kvitto</string>
+    <string name="visual_explain">Vad är det här?</string>
+    <string name="visual_read_only">Skrivskyddad</string>
 </resources>

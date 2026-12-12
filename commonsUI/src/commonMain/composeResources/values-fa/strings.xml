@@ -3225,4 +3225,11 @@
     <string name="search_help_direct_title">جستجوی مستقیم</string>
     <string name="search_help_direct_description">یک شناسه عمومی کامل را جای‌گذاری کنید، در صورت تمایل با پیشوند nostr:. شناسه hex ۶۴ نویسه‌ای، نشانی کامل NIP-05 (alice@example.com) یا نام Namecoin (name.bit، user@name.bit، d/name، id/name) هم کار می‌کند.</string>
     <string name="search_help_relays_note">فیلترهای ساختاریافته نتایج را به یادداشت‌ها می‌برند. نتایج رله‌ها و پشتیبانی از افزونه‌های زبان/دامنه به رله‌های جستجوی شما بستگی دارد.</string>
+    <!-- show-dont-explain: shared visuals -->
+    <string name="visual_access_host_reads">میزبان می‌تواند بخواند</string>
+    <string name="visual_access_server_sees_who">سرور می‌بیند چه کسی</string>
+    <string name="visual_outcome_handed_off">به کیف پول فرستاده شد</string>
+    <string name="visual_outcome_paid_unrecorded">پرداخت شد، بدون رسید</string>
+    <string name="visual_explain">این چیست؟</string>
+    <string name="visual_read_only">فقط خواندنی</string>
 </resources>

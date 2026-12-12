@@ -10460,4 +10460,11 @@
     <string name="search_help_direct_title">सीधी खोज</string>
     <string name="search_help_direct_description">एक पूर्ण सार्वजनिक परिचायक चिपकाएँ, वैकल्पिक रूप से nostr: उपसर्ग के साथ। 64 अक्षरों का hex परिचय, पूर्ण NIP-05 पता (alice@example.com), अथवा Namecoin नाम (name.bit, user@name.bit, d/name, id/name) भी कार्य करते हैं।</string>
     <string name="search_help_relays_note">संरचित छलनियाँ परिणामों को टीकाएँ पर ले जाती हैं। पुनःप्रसारक परिणाम और भाषा/डोमेन विस्तारों का समर्थन आपके खोज पुनःप्रसारकों पर निर्भर करता है।</string>
+    <!-- show-dont-explain: shared visuals -->
+    <string name="visual_access_host_reads">होस्ट पढ़ सकता है</string>
+    <string name="visual_access_server_sees_who">सर्वर देखता है कौन</string>
+    <string name="visual_outcome_handed_off">वॉलेट को भेजा गया</string>
+    <string name="visual_outcome_paid_unrecorded">भुगतान हुआ, रसीद नहीं</string>
+    <string name="visual_explain">यह क्या है?</string>
+    <string name="visual_read_only">केवल पढ़ने के लिए</string>
 </resources>

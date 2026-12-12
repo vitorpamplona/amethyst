@@ -3129,4 +3129,11 @@
     <string name="search_help_direct_title">Utafutaji wa moja kwa moja</string>
     <string name="search_help_direct_description">Bandika kitambulisho kimoja kamili cha umma, ukipenda kikiwa na kiambishi nostr:. Kitambulisho cha hex chenye herufi 64, anwani kamili ya NIP-05 (alice@example.com) au jina la Namecoin (name.bit, user@name.bit, d/name, id/name) pia hufanya kazi.</string>
     <string name="search_help_relays_note">Vichujio vilivyopangwa hubadilisha matokeo kwenda Kumbuka. Matokeo ya relay na usaidizi wa viendelezi vya lugha/kikoa hutegemea relay zako za utafutaji.</string>
+    <!-- show-dont-explain: shared visuals -->
+    <string name="visual_access_host_reads">Mwenyeji anaweza kusoma</string>
+    <string name="visual_access_server_sees_who">Seva inaona nani</string>
+    <string name="visual_outcome_handed_off">Imetumwa kwa pochi</string>
+    <string name="visual_outcome_paid_unrecorded">Imelipwa, hakuna risiti</string>
+    <string name="visual_explain">Hiki ni nini?</string>
+    <string name="visual_read_only">Kusoma tu</string>
 </resources>

@@ -3090,4 +3090,11 @@
     <string name="search_help_direct_title">Άμεση αναζήτηση</string>
     <string name="search_help_direct_description">Επικολλήστε ένα πλήρες δημόσιο αναγνωριστικό, προαιρετικά με το πρόθεμα nostr:. Λειτουργεί επίσης ένα ID hex 64 χαρακτήρων, μια πλήρης διεύθυνση NIP-05 (alice@example.com) ή ένα όνομα Namecoin (name.bit, user@name.bit, d/name, id/name).</string>
     <string name="search_help_relays_note">Τα δομημένα φίλτρα αλλάζουν τα αποτελέσματα σε Σημειώσεις. Τα αποτελέσματα των relay και η υποστήριξη επεκτάσεων γλώσσας/τομέα εξαρτώνται από τα relay αναζήτησής σας.</string>
+    <!-- show-dont-explain: shared visuals -->
+    <string name="visual_access_host_reads">Ο διακομιστής μπορεί να διαβάσει</string>
+    <string name="visual_access_server_sees_who">Ο διακομιστής βλέπει ποιος</string>
+    <string name="visual_outcome_handed_off">Στάλθηκε στο πορτοφόλι</string>
+    <string name="visual_outcome_paid_unrecorded">Πληρώθηκε, χωρίς απόδειξη</string>
+    <string name="visual_explain">Τι είναι αυτό;</string>
+    <string name="visual_read_only">Μόνο ανάγνωση</string>
 </resources>

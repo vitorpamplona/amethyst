@@ -3147,4 +3147,11 @@
     <string name="search_help_direct_title">সরাসরি খোঁজা</string>
     <string name="search_help_direct_description">একটি সম্পূর্ণ পাবলিক আইডেন্টিফায়ার পেস্ট করুন, চাইলে nostr: উপসর্গসহ। ৬৪-অক্ষরের hex ID, পূর্ণ NIP-05 ঠিকানা (alice@example.com) বা Namecoin নাম (name.bit, user@name.bit, d/name, id/name) ও কাজ করে।</string>
     <string name="search_help_relays_note">কাঠামোবদ্ধ ফিল্টার ফলাফলকে নোট-এ নিয়ে যায়। relay ফলাফল এবং ভাষা/ডোমেইন এক্সটেনশনের সমর্থন আপনার সার্চ relay-এর উপর নির্ভর করে।</string>
+    <!-- show-dont-explain: shared visuals -->
+    <string name="visual_access_host_reads">হোস্ট পড়তে পারে</string>
+    <string name="visual_access_server_sees_who">সার্ভার দেখে কে</string>
+    <string name="visual_outcome_handed_off">ওয়ালেটে পাঠানো হয়েছে</string>
+    <string name="visual_outcome_paid_unrecorded">পরিশোধিত, রসিদ নেই</string>
+    <string name="visual_explain">এটা কী?</string>
+    <string name="visual_read_only">শুধু পড়া</string>
 </resources>

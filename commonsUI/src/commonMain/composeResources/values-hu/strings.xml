@@ -10460,4 +10460,11 @@
     <string name="search_help_direct_title">Közvetlen keresés</string>
     <string name="search_help_direct_description">Illesszen be egy teljes nyilvános azonosítót, akár nostr: előtaggal. Egy 64 karakteres hex azonosító, egy teljes NIP-05 cím (alice@example.com) vagy egy Namecoin név (name.bit, user@name.bit, d/name, id/name) is működik.</string>
     <string name="search_help_relays_note">A strukturált szűrők a Bejegyzések találataira váltanak. Az átjátszók találatai és a nyelvi/domainbővítmények támogatása a keresési átjátszóktól függ.</string>
+    <!-- show-dont-explain: shared visuals -->
+    <string name="visual_access_host_reads">A szerver olvashatja</string>
+    <string name="visual_access_server_sees_who">A szerver látja, ki</string>
+    <string name="visual_outcome_handed_off">Átadva a tárcának</string>
+    <string name="visual_outcome_paid_unrecorded">Kifizetve, nincs nyugta</string>
+    <string name="visual_explain">Mi ez?</string>
+    <string name="visual_read_only">Csak olvasható</string>
 </resources>

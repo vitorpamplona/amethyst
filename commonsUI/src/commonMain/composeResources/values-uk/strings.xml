@@ -3367,4 +3367,11 @@
     <string name="search_help_direct_title">Прямий пошук</string>
     <string name="search_help_direct_description">Вставте один повний публічний ідентифікатор, за бажанням із префіксом nostr:. Також працюють 64-символьний hex ID, повна адреса NIP-05 (alice@example.com) або ім'я Namecoin (name.bit, user@name.bit, d/name, id/name).</string>
     <string name="search_help_relays_note">Структуровані фільтри перемикають результати на Нотатки. Результати relay-серверів і підтримка розширень мови/домену залежать від ваших relay-серверів для пошуку.</string>
+    <!-- show-dont-explain: shared visuals -->
+    <string name="visual_access_host_reads">Хост може читати</string>
+    <string name="visual_access_server_sees_who">Сервер бачить хто</string>
+    <string name="visual_outcome_handed_off">Передано в гаманець</string>
+    <string name="visual_outcome_paid_unrecorded">Сплачено, без квитанції</string>
+    <string name="visual_explain">Що це?</string>
+    <string name="visual_read_only">Лише читання</string>
 </resources>

@@ -10677,4 +10677,11 @@
     <string name="search_help_direct_title">Búsqueda directa</string>
     <string name="search_help_direct_description">Pega un identificador público completo, opcionalmente con el prefijo nostr:. También sirve un ID hex de 64 caracteres, una dirección NIP-05 completa (alice@example.com) o un nombre Namecoin (name.bit, user@name.bit, d/name, id/name).</string>
     <string name="search_help_relays_note">Los filtros estructurados cambian los resultados a Notas. Los resultados de relés y la compatibilidad con extensiones de idioma/dominio dependen de tus relés de búsqueda.</string>
+    <!-- show-dont-explain: shared visuals -->
+    <string name="visual_access_host_reads">El anfitrión puede leer</string>
+    <string name="visual_access_server_sees_who">El servidor ve quién</string>
+    <string name="visual_outcome_handed_off">Enviado a la billetera</string>
+    <string name="visual_outcome_paid_unrecorded">Pagado, sin recibo</string>
+    <string name="visual_explain">¿Qué es esto?</string>
+    <string name="visual_read_only">Solo lectura</string>
 </resources>

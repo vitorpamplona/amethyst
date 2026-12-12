@@ -3154,4 +3154,11 @@
     <string name="search_help_direct_title">ค้นหาโดยตรง</string>
     <string name="search_help_direct_description">วางตัวระบุสาธารณะแบบเต็มหนึ่งรายการ จะมี nostr: นำหน้าหรือไม่ก็ได้ ID แบบ hex 64 ตัวอักษร ที่อยู่ NIP-05 แบบเต็ม (alice@example.com) หรือชื่อ Namecoin (name.bit, user@name.bit, d/name, id/name) ก็ใช้ได้เช่นกัน</string>
     <string name="search_help_relays_note">ตัวกรองแบบมีโครงสร้างจะเปลี่ยนผลลัพธ์ไปที่แท็บโน้ต ผลลัพธ์จากรีเลย์และการรองรับส่วนขยายภาษา/โดเมนขึ้นอยู่กับรีเลย์ค้นหาของคุณ</string>
+    <!-- show-dont-explain: shared visuals -->
+    <string name="visual_access_host_reads">โฮสต์อ่านได้</string>
+    <string name="visual_access_server_sees_who">เซิร์ฟเวอร์เห็นว่าใคร</string>
+    <string name="visual_outcome_handed_off">ส่งไปยังกระเป๋าเงินแล้ว</string>
+    <string name="visual_outcome_paid_unrecorded">ชำระแล้ว ไม่มีใบเสร็จ</string>
+    <string name="visual_explain">นี่คืออะไร</string>
+    <string name="visual_read_only">อ่านอย่างเดียว</string>
 </resources>

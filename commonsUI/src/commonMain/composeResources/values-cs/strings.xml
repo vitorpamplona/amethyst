@@ -12468,4 +12468,11 @@
     <string name="search_help_direct_title">Přímé vyhledání</string>
     <string name="search_help_direct_description">Vložte jeden úplný veřejný identifikátor, volitelně s předponou nostr:. Funguje i 64znakové hex ID, úplná adresa NIP-05 (alice@example.com) nebo jméno Namecoin (name.bit, user@name.bit, d/name, id/name).</string>
     <string name="search_help_relays_note">Strukturované filtry přepnou výsledky na Poznámky. Výsledky z relé a podpora rozšíření jazyka/domény závisí na vašich vyhledávacích relé.</string>
+    <!-- show-dont-explain: shared visuals -->
+    <string name="visual_access_host_reads">Hostitel může číst</string>
+    <string name="visual_access_server_sees_who">Server vidí kdo</string>
+    <string name="visual_outcome_handed_off">Předáno peněžence</string>
+    <string name="visual_outcome_paid_unrecorded">Zaplaceno, bez potvrzení</string>
+    <string name="visual_explain">Co to je?</string>
+    <string name="visual_read_only">Jen pro čtení</string>
 </resources>

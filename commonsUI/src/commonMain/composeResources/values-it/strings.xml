@@ -3099,4 +3099,11 @@
     <string name="search_help_direct_title">Ricerca diretta</string>
     <string name="search_help_direct_description">Incolla un identificatore pubblico completo, eventualmente preceduto da nostr:. Funzionano anche un ID hex di 64 caratteri, un indirizzo NIP-05 completo (alice@example.com) o un nome Namecoin (name.bit, user@name.bit, d/name, id/name).</string>
     <string name="search_help_relays_note">I filtri strutturati spostano i risultati su Note. I risultati dei relay e il supporto alle estensioni di lingua/dominio dipendono dai tuoi relay di ricerca.</string>
+    <!-- show-dont-explain: shared visuals -->
+    <string name="visual_access_host_reads">L'host può leggere</string>
+    <string name="visual_access_server_sees_who">Il server vede chi</string>
+    <string name="visual_outcome_handed_off">Inviato al wallet</string>
+    <string name="visual_outcome_paid_unrecorded">Pagato, senza ricevuta</string>
+    <string name="visual_explain">Cos'è?</string>
+    <string name="visual_read_only">Sola lettura</string>
 </resources>

@@ -3225,4 +3225,11 @@
     <string name="search_help_direct_title">நேரடித் தேடல்</string>
     <string name="search_help_direct_description">ஒரு முழுமையான பொது அடையாளங்காட்டியை ஒட்டவும், விரும்பினால் nostr: முன்னொட்டுடன். 64-எழுத்து hex ID, முழு NIP-05 முகவரி (alice@example.com) அல்லது Namecoin பெயர் (name.bit, user@name.bit, d/name, id/name) கூட வேலை செய்யும்.</string>
     <string name="search_help_relays_note">கட்டமைக்கப்பட்ட வடிகட்டிகள் முடிவுகளை குறிப்புகள் தாவலுக்கு மாற்றும். Relay முடிவுகளும் மொழி/டொமைன் நீட்டிப்பு ஆதரவும் உங்கள் தேடல் relays-ஐப் பொறுத்தது.</string>
+    <!-- show-dont-explain: shared visuals -->
+    <string name="visual_access_host_reads">ஹோஸ்ட் படிக்க முடியும்</string>
+    <string name="visual_access_server_sees_who">யார் என்று சேவையகம் பார்க்கும்</string>
+    <string name="visual_outcome_handed_off">வாலெட்டுக்கு அனுப்பப்பட்டது</string>
+    <string name="visual_outcome_paid_unrecorded">செலுத்தப்பட்டது, ரசீது இல்லை</string>
+    <string name="visual_explain">இது என்ன?</string>
+    <string name="visual_read_only">படிக்க மட்டும்</string>
 </resources>

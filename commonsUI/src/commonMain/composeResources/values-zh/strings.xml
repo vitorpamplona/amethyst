@@ -10099,4 +10099,11 @@
     <string name="search_help_direct_title">直接查找</string>
     <string name="search_help_direct_description">粘贴一个完整的公开标识符，可带 nostr: 前缀。也支持 64 位 hex ID、完整的 NIP-05 地址（alice@example.com）或 Namecoin 名称（name.bit、user@name.bit、d/name、id/name）。</string>
     <string name="search_help_relays_note">结构化筛选条件会将结果切换到笔记。中继结果以及对语言/域名扩展的支持取决于你的搜索中继。</string>
+    <!-- show-dont-explain: shared visuals -->
+    <string name="visual_access_host_reads">主机可读</string>
+    <string name="visual_access_server_sees_who">服务器可见是谁</string>
+    <string name="visual_outcome_handed_off">已交给钱包</string>
+    <string name="visual_outcome_paid_unrecorded">已付款，无收据</string>
+    <string name="visual_explain">这是什么？</string>
+    <string name="visual_read_only">只读</string>
 </resources>

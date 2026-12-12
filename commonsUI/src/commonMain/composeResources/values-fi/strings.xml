@@ -3129,4 +3129,11 @@
     <string name="search_help_direct_title">Suora haku</string>
     <string name="search_help_direct_description">Liitä yksi täydellinen julkinen tunniste, halutessasi nostr:-etuliitteellä. Myös 64-merkkinen hex-ID, täydellinen NIP-05-osoite (alice@example.com) tai Namecoin-nimi (name.bit, user@name.bit, d/name, id/name) toimii.</string>
     <string name="search_help_relays_note">Rakenteiset suodattimet vaihtavat tulokset Muistiinpanot-välilehdelle. Relaytulokset ja kieli-/verkkotunnuslaajennusten tuki riippuvat hakurelayistasi.</string>
+    <!-- show-dont-explain: shared visuals -->
+    <string name="visual_access_host_reads">Isäntä voi lukea</string>
+    <string name="visual_access_server_sees_who">Palvelin näkee kuka</string>
+    <string name="visual_outcome_handed_off">Lähetetty lompakkoon</string>
+    <string name="visual_outcome_paid_unrecorded">Maksettu, ei kuittia</string>
+    <string name="visual_explain">Mikä tämä on?</string>
+    <string name="visual_read_only">Vain luku</string>
 </resources>

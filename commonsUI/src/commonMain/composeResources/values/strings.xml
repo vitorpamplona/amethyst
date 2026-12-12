@@ -11684,4 +11684,11 @@
     <string name="nsite_event_failure_timeout">The nSite manifest event request timed out.</string>
     <string name="nsite_event_failure_wrong_event">The retrieved event does not match the requested root or named nSite manifest.</string>
     <string name="nsite_event_failure_invalid_site">The manifest event failed signature or nSite content validation.</string>
+    <!-- show-dont-explain: shared visuals -->
+    <string name="visual_access_host_reads">Host can read</string>
+    <string name="visual_access_server_sees_who">Server sees who</string>
+    <string name="visual_outcome_handed_off">Sent to wallet</string>
+    <string name="visual_outcome_paid_unrecorded">Paid, no receipt</string>
+    <string name="visual_explain">What is this?</string>
+    <string name="visual_read_only">Read-only</string>
 </resources>
