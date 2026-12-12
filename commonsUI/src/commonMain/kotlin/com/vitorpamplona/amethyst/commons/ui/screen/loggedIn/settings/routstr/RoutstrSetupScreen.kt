@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.routstr
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,6 +65,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.font.FontFamily
@@ -85,6 +87,7 @@ import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.close
 import com.vitorpamplona.amethyst.commons.resources.copied_to_clipboard
 import com.vitorpamplona.amethyst.commons.resources.copy_to_clipboard
+import com.vitorpamplona.amethyst.commons.resources.ic_tor
 import com.vitorpamplona.amethyst.commons.resources.no_wallet_found
 import com.vitorpamplona.amethyst.commons.resources.refresh
 import com.vitorpamplona.amethyst.commons.resources.retry
@@ -155,6 +158,9 @@ import com.vitorpamplona.amethyst.commons.resources.routstr_show_invoice
 import com.vitorpamplona.amethyst.commons.resources.routstr_show_key
 import com.vitorpamplona.amethyst.commons.resources.routstr_show_key_warning
 import com.vitorpamplona.amethyst.commons.resources.routstr_show_stale
+import com.vitorpamplona.amethyst.commons.resources.routstr_step_invoice
+import com.vitorpamplona.amethyst.commons.resources.routstr_step_key
+import com.vitorpamplona.amethyst.commons.resources.routstr_step_pay
 import com.vitorpamplona.amethyst.commons.resources.routstr_tagline
 import com.vitorpamplona.amethyst.commons.resources.routstr_title
 import com.vitorpamplona.amethyst.commons.resources.routstr_token_not_taken
@@ -196,8 +202,16 @@ import com.vitorpamplona.amethyst.commons.ui.components.PlatformBackHandler
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.components.util.getText
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ExplainButton
+import com.vitorpamplona.amethyst.commons.ui.components.visual.GlyphDisc
+import com.vitorpamplona.amethyst.commons.ui.components.visual.StepTrack
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TrackStep
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
+import com.vitorpamplona.amethyst.commons.ui.components.visual.color
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
+import com.vitorpamplona.amethyst.commons.ui.painterRes
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.QrCodeDrawer
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -209,6 +223,7 @@ import com.vitorpamplona.quartz.nipFAAgentKeys.tags.AgentKeyTag
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.material3.Icon as PainterIcon
 
 /** What the node panel is showing under the node: nothing yet, buying a key, or adding one. */
 private enum class NodeMode { NONE, BUY, HAVE_KEY }
@@ -421,11 +436,11 @@ private fun NodeRow(
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Badge(seenText(node.lastSeen), if (node.isFresh()) PillGood else MaterialTheme.colorScheme.onSurfaceVariant)
-                node.version?.let { Badge(stringRes(Res.string.routstr_version, it.substringBefore('+'))) }
-                Badge(pluralStringRes(Res.plurals.routstr_mints_count, node.mints.size, node.mints.size))
-                if (node.hasHttps) Badge(stringRes(Res.string.routstr_badge_https))
-                if (node.hasOnion) Badge(stringRes(Res.string.routstr_badge_onion))
+                SeenPill(node.lastSeen, node.isFresh())
+                node.version?.let { VersionPill(it) }
+                MintsPill(node.mints.size)
+                if (node.hasHttps) TonedPill(MaterialSymbols.Lock, null, VisualTone.GOOD, contentDescription = stringRes(Res.string.routstr_badge_https))
+                if (node.hasOnion) OnionPill()
             }
             Text(
                 if (node.models.isEmpty()) stringRes(Res.string.routstr_models_none) else stringRes(Res.string.routstr_models_list, node.models.take(4).joinToString(", ") + if (node.models.size > 4) "…" else ""),
@@ -439,12 +454,48 @@ private fun NodeRow(
 }
 
 @Composable
-private fun Badge(
-    text: String,
-    color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+private fun SeenPill(
+    lastSeen: Long,
+    fresh: Boolean,
+) = TonedPill(MaterialSymbols.Schedule, seenText(lastSeen), if (fresh) VisualTone.GOOD else VisualTone.NEUTRAL)
+
+@Composable
+private fun VersionPill(version: String) = TonedPill(MaterialSymbols.Code, stringRes(Res.string.routstr_version, version.substringBefore('+')), VisualTone.NEUTRAL)
+
+@Composable
+private fun MintsPill(count: Int) = TonedPill(MaterialSymbols.Toll, pluralStringRes(Res.plurals.routstr_mints_count, count, count), VisualTone.NEUTRAL)
+
+/** The node also answers on an onion address: the Tor onion, in the pill shape of its https lock. */
+@Composable
+private fun OnionPill() {
+    val color = VisualTone.GOOD.color()
+    Box(
+        modifier =
+            Modifier
+                .clip(CircleShape)
+                .background(color.copy(alpha = 0.12f))
+                .padding(horizontal = 8.dp, vertical = 3.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        PainterIcon(
+            painter = painterRes(Res.drawable.ic_tor, 2),
+            contentDescription = stringRes(Res.string.routstr_badge_onion),
+            tint = color,
+            modifier = Modifier.size(14.dp),
+        )
+    }
+}
+
+/** One of the node's addresses, led by how it is reached: the lock for https, the onion for Tor. */
+@Composable
+private fun AddressLine(
+    url: String,
+    onion: Boolean,
 ) {
-    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
-        Text(text, style = MaterialTheme.typography.labelSmall, color = color, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (onion) OnionPill() else TonedPill(MaterialSymbols.Lock, null, VisualTone.GOOD, contentDescription = stringRes(Res.string.routstr_badge_https))
+        Spacer(Modifier.width(8.dp))
+        Text(url, style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -491,33 +542,36 @@ private fun NodeDetailPanel(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(node.displayName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                     if (detail.verification == RoutstrVerification.Verified) {
-                        Icon(MaterialSymbols.CheckCircle, contentDescription = null, tint = PillGood, modifier = Modifier.size(18.dp), filled = true)
-                        Spacer(Modifier.width(4.dp))
-                        Text(stringRes(Res.string.routstr_verified), style = MaterialTheme.typography.labelLarge, color = PillGood)
+                        TonedPill(MaterialSymbols.Verified, stringRes(Res.string.routstr_verified), VisualTone.GOOD, filled = true)
+                        ExplainButton(stringRes(Res.string.routstr_verified), stringRes(Res.string.routstr_verified_hint))
+                    } else if (detail.verification == RoutstrVerification.Mismatch) {
+                        GlyphDisc(MaterialSymbols.GppBad, VisualTone.BAD, contentDescription = null, size = 22.dp)
                     } else if (detail.verification == RoutstrVerification.Checking) {
                         CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                     }
                 }
                 node.about?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-                Text(
-                    when (detail.verification) {
-                        RoutstrVerification.Verified -> stringRes(Res.string.routstr_verified_hint)
-                        RoutstrVerification.Mismatch -> stringRes(Res.string.routstr_mismatch)
-                        RoutstrVerification.Typed -> stringRes(Res.string.routstr_typed)
-                        RoutstrVerification.Unknown -> stringRes(Res.string.routstr_unknown)
-                        RoutstrVerification.Checking -> ""
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (detail.verification == RoutstrVerification.Mismatch) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                // Verified is the seal above; the other verdicts say what is wrong.
+                if (detail.verification != RoutstrVerification.Verified && detail.verification != RoutstrVerification.Checking) {
+                    Text(
+                        when (detail.verification) {
+                            RoutstrVerification.Verified -> ""
+                            RoutstrVerification.Mismatch -> stringRes(Res.string.routstr_mismatch)
+                            RoutstrVerification.Typed -> stringRes(Res.string.routstr_typed)
+                            RoutstrVerification.Unknown -> stringRes(Res.string.routstr_unknown)
+                            RoutstrVerification.Checking -> ""
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (detail.verification == RoutstrVerification.Mismatch) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (detail.verification != RoutstrVerification.Typed) Badge(seenText(node.lastSeen))
-                    node.version?.let { Badge(stringRes(Res.string.routstr_version, it.substringBefore('+'))) }
-                    Badge(pluralStringRes(Res.plurals.routstr_mints_count, node.mints.size, node.mints.size))
+                    if (detail.verification != RoutstrVerification.Typed) SeenPill(node.lastSeen, node.isFresh())
+                    node.version?.let { VersionPill(it) }
+                    MintsPill(node.mints.size)
                 }
-                listOfNotNull(node.httpsUrl, node.onionUrl).forEach {
-                    Text(it, style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
+                node.httpsUrl?.let { AddressLine(it, onion = false) }
+                node.onionUrl?.let { AddressLine(it, onion = true) }
             }
         }
 
@@ -715,6 +769,10 @@ private fun InvoiceView(
     var copied by remember(bolt11) { mutableStateOf(false) }
     var launchError by remember(bolt11) { mutableStateOf<String?>(null) }
 
+    PurchaseTrack(
+        current = if (state.paidByWallet || state.outcome == RoutstrPurchaseOutcome.PaidNoKeyYet) 2 else 1,
+        failed = state.payError != null || state.outcome is RoutstrPurchaseOutcome.Failed,
+    )
     Text(satsText(state.purchase.amountSats), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
     if (hasWallet && !state.paidByWallet && state.payRequested && !state.paying) {
         // The wallet was asked once: it may still pay, so it is never asked again. The node is.
@@ -791,6 +849,21 @@ private fun FinishedView(
 ) {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
+    when (state.outcome) {
+        is RoutstrPurchaseOutcome.KeySaved, RoutstrPurchaseOutcome.ToppedUp -> {
+            PurchaseTrack(current = 3)
+        }
+
+        RoutstrPurchaseOutcome.KeyNotSaved -> {
+            PurchaseTrack(current = 2, failed = true)
+        }
+
+        RoutstrPurchaseOutcome.Expired -> {
+            PurchaseTrack(current = 1, failed = true)
+        }
+
+        else -> {}
+    }
     when (val outcome = state.outcome) {
         is RoutstrPurchaseOutcome.KeySaved -> {
             DoneLine(stringRes(Res.string.routstr_key_saved), nav)
@@ -832,6 +905,24 @@ private fun FinishedView(
             OutlinedButton(onClick = viewModel::resetBuy) { Text(stringRes(Res.string.retry)) }
         }
     }
+}
+
+/** Invoice → Pay → Key: how far a Lightning purchase got, and which step broke. */
+@Composable
+private fun PurchaseTrack(
+    current: Int,
+    failed: Boolean = false,
+) {
+    StepTrack(
+        steps =
+            listOf(
+                TrackStep(MaterialSymbols.Receipt, stringRes(Res.string.routstr_step_invoice)),
+                TrackStep(MaterialSymbols.Bolt, stringRes(Res.string.routstr_step_pay)),
+                TrackStep(MaterialSymbols.Key, stringRes(Res.string.routstr_step_key)),
+            ),
+        current = current,
+        failed = failed,
+    )
 }
 
 @Composable

@@ -141,7 +141,7 @@ internal fun ConnectivityType.shortLabelRes(): StringResource =
 @Composable
 fun SettingsRow(
     name: StringResource,
-    description: StringResource,
+    description: StringResource?,
     selectedItems: ImmutableList<TitleExplainer>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
@@ -160,7 +160,7 @@ fun SettingsRow(
 @Composable
 fun SettingsRow(
     name: StringResource,
-    description: StringResource,
+    description: StringResource?,
     modifier: Modifier = Modifier.fillMaxWidth(),
     content: @Composable () -> Unit,
 ) {
@@ -178,13 +178,15 @@ fun SettingsRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                text = stringRes(description),
-                style = MaterialTheme.typography.bodySmall,
-                color = Color.Gray,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-            )
+            if (description != null) {
+                Text(
+                    text = stringRes(description),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.Gray,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
 
         Column(

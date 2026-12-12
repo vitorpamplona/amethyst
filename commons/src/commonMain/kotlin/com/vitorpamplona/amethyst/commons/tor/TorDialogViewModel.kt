@@ -47,27 +47,28 @@ class TorDialogViewModel : ViewModel() {
 
     val progressNotification = mutableStateOf(false)
 
-    val preset =
+    /** The routing flags as they stand, for the coverage grid and the preset they match. */
+    val flags =
         derivedStateOf {
-            whichPreset(
-                TorSettings(
-                    torType = TorType.INTERNAL,
-                    externalSocksPort = -1,
-                    onionRelaysViaTor = onionRelaysViaTor.value,
-                    dmRelaysViaTor = dmRelaysViaTor.value,
-                    newRelaysViaTor = newRelaysViaTor.value,
-                    trustedRelaysViaTor = trustedRelaysViaTor.value,
-                    urlPreviewsViaTor = urlPreviewsViaTor.value,
-                    profilePicsViaTor = profilePicsViaTor.value,
-                    imagesViaTor = imagesViaTor.value,
-                    videosViaTor = videosViaTor.value,
-                    moneyOperationsViaTor = moneyOperationsViaTor.value,
-                    nip05VerificationsViaTor = nip05VerificationsViaTor.value,
-                    mediaUploadsViaTor = mediaUploadsViaTor.value,
-                    appletsAndWebsitesViaTor = appletsAndWebsitesViaTor.value,
-                ),
+            TorSettings(
+                torType = TorType.INTERNAL,
+                externalSocksPort = -1,
+                onionRelaysViaTor = onionRelaysViaTor.value,
+                dmRelaysViaTor = dmRelaysViaTor.value,
+                newRelaysViaTor = newRelaysViaTor.value,
+                trustedRelaysViaTor = trustedRelaysViaTor.value,
+                urlPreviewsViaTor = urlPreviewsViaTor.value,
+                profilePicsViaTor = profilePicsViaTor.value,
+                imagesViaTor = imagesViaTor.value,
+                videosViaTor = videosViaTor.value,
+                moneyOperationsViaTor = moneyOperationsViaTor.value,
+                nip05VerificationsViaTor = nip05VerificationsViaTor.value,
+                mediaUploadsViaTor = mediaUploadsViaTor.value,
+                appletsAndWebsitesViaTor = appletsAndWebsitesViaTor.value,
             )
         }
+
+    val preset = derivedStateOf { whichPreset(flags.value) }
 
     /** The last port that was actually saved, kept when the field is hidden and holds junk. */
     private var savedSocksPort = TorSettings().externalSocksPort

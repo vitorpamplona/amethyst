@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -32,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalUriHandler
@@ -40,8 +42,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.appupdate.AppUpdateController
 import com.vitorpamplona.amethyst.commons.appupdate.AppUpdateState
+import com.vitorpamplona.amethyst.commons.appupdate.UpdateFailure
 import com.vitorpamplona.amethyst.commons.appupdate.UpdateMethod
 import com.vitorpamplona.amethyst.commons.appupdate.canInstall
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.app_update_auto_check
@@ -61,8 +65,16 @@ import com.vitorpamplona.amethyst.commons.resources.app_update_restart
 import com.vitorpamplona.amethyst.commons.resources.app_update_retry
 import com.vitorpamplona.amethyst.commons.resources.app_update_section
 import com.vitorpamplona.amethyst.commons.resources.app_update_skipped
+import com.vitorpamplona.amethyst.commons.resources.app_update_step_download
+import com.vitorpamplona.amethyst.commons.resources.app_update_step_install
+import com.vitorpamplona.amethyst.commons.resources.app_update_step_restart
+import com.vitorpamplona.amethyst.commons.resources.app_update_step_verify
 import com.vitorpamplona.amethyst.commons.resources.app_update_up_to_date
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
+import com.vitorpamplona.amethyst.commons.ui.components.visual.StepTrack
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TrackStep
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import com.vitorpamplona.amethyst.commons.ui.note.timeAbsoluteNoDot
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsDivider
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsSection
@@ -99,10 +111,27 @@ private fun UpdateStatusRow(controller: AppUpdateController) {
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            text = stringRes(Res.string.app_update_current_version, controller.currentVersion),
-            style = MaterialTheme.typography.titleMedium,
-        )
+        val pending =
+            when (val s = state) {
+                is AppUpdateState.Available -> s.update
+                is AppUpdateState.Downloading -> s.update
+                is AppUpdateState.ReadyToRestart -> s.update
+                is AppUpdateState.Failed -> s.update
+                else -> null
+            }
+        val isSkipped = pending != null && pending.version == skipped
+
+        VersionChips(controller.currentVersion, pending?.version, isSkipped)
+
+        val selfUpdating = controller.method is UpdateMethod.SelfInstall || controller.method is UpdateMethod.SystemInstaller
+        val track = if (selfUpdating && pending != null && pending.canInstall && !isSkipped) updateTrackPosition(state) else null
+        if (track != null) {
+            StepTrack(
+                steps = updateSteps(controller.method is UpdateMethod.SelfInstall),
+                current = track.first,
+                failed = track.second,
+            )
+        }
 
         val status: String? =
             when (val s = state) {
@@ -123,19 +152,20 @@ private fun UpdateStatusRow(controller: AppUpdateController) {
                 }
 
                 is AppUpdateState.Available -> {
-                    if (s.update.version == skipped) {
-                        stringRes(Res.string.app_update_skipped, s.update.version)
-                    } else {
-                        stringRes(Res.string.app_update_available_title, s.update.version)
+                    when {
+                        s.update.version == skipped -> stringRes(Res.string.app_update_skipped, s.update.version)
+                        track != null -> null
+                        else -> stringRes(Res.string.app_update_available_title, s.update.version)
                     }
                 }
 
+                // The track above shows these two.
                 is AppUpdateState.Downloading -> {
-                    stringRes(Res.string.app_update_downloading, s.update.version)
+                    if (track != null) null else stringRes(Res.string.app_update_downloading, s.update.version)
                 }
 
                 is AppUpdateState.ReadyToRestart -> {
-                    stringRes(Res.string.app_update_ready, s.update.version)
+                    if (track != null) null else stringRes(Res.string.app_update_ready, s.update.version)
                 }
 
                 is AppUpdateState.Failed -> {
@@ -146,13 +176,9 @@ private fun UpdateStatusRow(controller: AppUpdateController) {
             Text(text = it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
-        val pending =
-            when (val s = state) {
-                is AppUpdateState.Available -> s.update
-                is AppUpdateState.Failed -> s.update
-                else -> null
-            }
-        if (pending != null || (controller.method !is UpdateMethod.SelfInstall && controller.method !is UpdateMethod.SystemInstaller)) {
+        // The steps of a self-install are the track; the sentence stays for every other way to update.
+        val offered = state is AppUpdateState.Available || state is AppUpdateState.Failed
+        if ((offered && pending != null && track == null && !isSkipped) || !selfUpdating) {
             Text(
                 text = updateMethodText(controller.method, pending?.canInstall ?: true),
                 style = MaterialTheme.typography.bodySmall,
@@ -212,3 +238,76 @@ private fun CommandRow(command: String) {
         }
     }
 }
+
+/** Amethyst [current] → [next]: the update as two version chips instead of a sentence. */
+@Composable
+private fun VersionChips(
+    current: String,
+    next: String?,
+    skipped: Boolean,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = stringRes(Res.string.app_update_current_version, current),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        if (next != null) {
+            Icon(
+                symbol = MaterialSymbols.AutoMirrored.ArrowForward,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
+            TonedPill(
+                symbol = MaterialSymbols.Update,
+                label = next,
+                tone = if (skipped) VisualTone.NEUTRAL else VisualTone.ACCENT,
+                struck = skipped,
+            )
+        }
+    }
+}
+
+@Composable
+private fun updateSteps(restarts: Boolean): List<TrackStep> =
+    listOf(
+        TrackStep(MaterialSymbols.Download, stringRes(Res.string.app_update_step_download)),
+        TrackStep(MaterialSymbols.Verified, stringRes(Res.string.app_update_step_verify)),
+        if (restarts) {
+            TrackStep(MaterialSymbols.RestartAlt, stringRes(Res.string.app_update_step_restart))
+        } else {
+            TrackStep(MaterialSymbols.InstallDesktop, stringRes(Res.string.app_update_step_install))
+        },
+    )
+
+/** Where [state] sits on Download → Verify → Restart, and whether that step failed; null when off the track. */
+private fun updateTrackPosition(state: AppUpdateState): Pair<Int, Boolean>? =
+    when (state) {
+        is AppUpdateState.Available -> {
+            0 to false
+        }
+
+        is AppUpdateState.Downloading -> {
+            0 to false
+        }
+
+        is AppUpdateState.ReadyToRestart -> {
+            2 to false
+        }
+
+        is AppUpdateState.Failed -> {
+            when (state.failure) {
+                UpdateFailure.DOWNLOAD_FAILED -> 0 to true
+                UpdateFailure.VERIFICATION_FAILED -> 1 to true
+                UpdateFailure.NOT_WRITABLE, UpdateFailure.INSTALL_FAILED -> 2 to true
+                UpdateFailure.CHECK_FAILED -> null
+            }
+        }
+
+        else -> {
+            null
+        }
+    }

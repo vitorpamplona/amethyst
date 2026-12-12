@@ -57,6 +57,8 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.appupdate.AppUpdateState
+import com.vitorpamplona.amethyst.commons.appupdate.ui.LocalAppUpdates
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.dock.PanelId
@@ -64,12 +66,18 @@ import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.amethyst_assistant
 import com.vitorpamplona.amethyst.commons.resources.amethyst_assistant_card
+import com.vitorpamplona.amethyst.commons.resources.app_update_ready_title
+import com.vitorpamplona.amethyst.commons.resources.backup_keys_nudge_title
 import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.claude_code_settings_assistant_ask
+import com.vitorpamplona.amethyst.commons.resources.privacy_lock_title
 import com.vitorpamplona.amethyst.commons.resources.reset_marmot_confirm_action
 import com.vitorpamplona.amethyst.commons.resources.reset_marmot_confirm_body
 import com.vitorpamplona.amethyst.commons.resources.reset_marmot_confirm_title
 import com.vitorpamplona.amethyst.commons.resources.settings_search_no_results
+import com.vitorpamplona.amethyst.commons.tor.TorType
+import com.vitorpamplona.amethyst.commons.ui.components.visual.GlyphDisc
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import com.vitorpamplona.amethyst.commons.ui.keystorage.LocalKeyStorage
 import com.vitorpamplona.amethyst.commons.ui.navigation.dock.LocalDockController
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.LocalNavDestinations
@@ -78,15 +86,20 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.SettingsSearchTopBar
 import com.vitorpamplona.amethyst.commons.ui.platform.AppBottomBar
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
+import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
+import com.vitorpamplona.amethyst.commons.ui.privacylock.LocalPrivacyLockSettings
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.keyBackup.rememberShowBackupKeysNudge
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsDivider
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsItem
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsSection
 import com.vitorpamplona.amethyst.commons.ui.settings.SettingsCategory
 import com.vitorpamplona.amethyst.commons.ui.settings.SettingsEntry
 import com.vitorpamplona.amethyst.commons.ui.settings.SettingsIcon
+import com.vitorpamplona.amethyst.commons.ui.settings.SettingsStatus
 import com.vitorpamplona.amethyst.commons.ui.settings.filterSettings
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonColumn
+import com.vitorpamplona.amethyst.commons.ui.tor.OnionMark
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.mockAccountViewModel
 import kotlinx.coroutines.launch
@@ -199,7 +212,7 @@ fun AllSettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
                     if (hasAssistant && query.isBlank()) SettingsAssistantCard { askAssistant(null) }
-                    filtered.forEach { category -> SettingsCategoryCard(category) }
+                    filtered.forEach { category -> SettingsCategoryCard(category, accountViewModel) }
                 }
             }
         }
@@ -266,23 +279,31 @@ private fun SettingsAssistantCard(onClick: () -> Unit) {
 }
 
 @Composable
-private fun SettingsCategoryCard(category: SettingsCategory) {
+private fun SettingsCategoryCard(
+    category: SettingsCategory,
+    accountViewModel: AccountViewModel,
+) {
     SettingsSection(category.titleRes, category.isDanger) {
         category.entries.forEachIndexed { index, entry ->
             if (index > 0) SettingsDivider()
-            SettingsEntryRow(entry)
+            SettingsEntryRow(entry, accountViewModel)
         }
     }
 }
 
 @Composable
-private fun SettingsEntryRow(entry: SettingsEntry) {
+private fun SettingsEntryRow(
+    entry: SettingsEntry,
+    accountViewModel: AccountViewModel,
+) {
+    val trailing: @Composable () -> Unit = { entry.status?.let { SettingsStatusMark(it, accountViewModel) } }
     when (val icon = entry.icon) {
         is SettingsIcon.Symbol -> {
             SettingsItem(
                 title = entry.titleRes,
                 icon = icon.symbol,
                 isDanger = entry.isDanger,
+                trailing = trailing,
                 onClick = entry.onClick,
             )
         }
@@ -293,8 +314,52 @@ private fun SettingsEntryRow(entry: SettingsEntry) {
                 iconPainter = icon.iconPainter,
                 iconPainterRef = icon.iconPainterRef,
                 isDanger = entry.isDanger,
+                trailing = trailing,
                 onClick = entry.onClick,
             )
+        }
+    }
+}
+
+/**
+ * The state a row carries at its end: a lock while any privacy lock is set, the onion while Tor
+ * runs, a warning while the key is not backed up, an arrow while an update waits. Nothing when the
+ * state is the default, so a mark always means "look here".
+ */
+@Composable
+private fun SettingsStatusMark(
+    status: SettingsStatus,
+    accountViewModel: AccountViewModel,
+) {
+    when (status) {
+        SettingsStatus.PRIVACY_LOCK -> {
+            val settings = LocalPrivacyLockSettings.current ?: return
+            val app by settings.lockApp.collectAsState()
+            val messages by settings.lockMessages.collectAsState()
+            val wallet by settings.lockWallet.collectAsState()
+            if (app || messages || wallet) {
+                GlyphDisc(MaterialSymbols.Lock, VisualTone.GOOD, contentDescription = stringRes(Res.string.privacy_lock_title), size = 22.dp)
+            }
+        }
+
+        SettingsStatus.TOR -> {
+            val torType by LocalAppServices.current.torSettings.torType
+                .collectAsState()
+            if (torType != TorType.OFF) OnionMark(on = true, modifier = Modifier.size(18.dp))
+        }
+
+        SettingsStatus.KEY_BACKUP -> {
+            if (rememberShowBackupKeysNudge(accountViewModel)) {
+                GlyphDisc(MaterialSymbols.Warning, VisualTone.WARN, contentDescription = stringRes(Res.string.backup_keys_nudge_title), size = 22.dp)
+            }
+        }
+
+        SettingsStatus.APP_UPDATE -> {
+            val updates = LocalAppUpdates.current ?: return
+            val state by updates.state.collectAsState()
+            if (state is AppUpdateState.Available || state is AppUpdateState.ReadyToRestart) {
+                GlyphDisc(MaterialSymbols.Update, VisualTone.ACCENT, contentDescription = stringRes(Res.string.app_update_ready_title), size = 22.dp)
+            }
         }
     }
 }

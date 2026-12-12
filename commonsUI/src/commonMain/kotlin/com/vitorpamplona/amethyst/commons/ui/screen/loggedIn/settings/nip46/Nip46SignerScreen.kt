@@ -32,6 +32,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -41,6 +43,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -75,6 +78,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.connectedApps.nip46.Nip46PermissionAuthorizer
@@ -105,6 +109,9 @@ import com.vitorpamplona.amethyst.commons.resources.nip46_signer_copied
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_copy
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_explainer
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_hero_title
+import com.vitorpamplona.amethyst.commons.resources.nip46_signer_hop_apps
+import com.vitorpamplona.amethyst.commons.resources.nip46_signer_hop_key
+import com.vitorpamplona.amethyst.commons.resources.nip46_signer_hop_relays
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_live
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_manage_apps
 import com.vitorpamplona.amethyst.commons.resources.nip46_signer_paste_link
@@ -124,6 +131,11 @@ import com.vitorpamplona.amethyst.commons.resources.nip46_signer_turn_on
 import com.vitorpamplona.amethyst.commons.ui.components.rememberLongNotice
 import com.vitorpamplona.amethyst.commons.ui.components.rememberShortNotice
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ExplainButton
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HealthDot
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HealthLevel
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HopChain
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TrackStep
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
@@ -135,6 +147,8 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.SimpleQrCode
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.util.toShortDisplay
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.displayUrl
 import com.vitorpamplona.quartz.nip19Bech32.entities.NPub
 import com.vitorpamplona.quartz.nip46RemoteSigner.NostrConnectURI
 import kotlinx.coroutines.launch
@@ -233,6 +247,10 @@ fun Nip46SignerScreen(
                     connectedCount = connectedCount,
                     onToggleOff = { signer.setEnabled(false) },
                 )
+
+                if (relays.isNotEmpty()) {
+                    SignerRelayDots(relays, connectedRelays)
+                }
 
                 if (relays.isEmpty()) {
                     WarningCard(stringRes(Res.string.nip46_signer_status_no_relays))
@@ -386,33 +404,29 @@ private fun DisabledHero(onEnable: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        Box(
-            modifier =
-                Modifier
-                    .size(104.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                MaterialSymbols.Key,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(52.dp),
+        // What the signer does, drawn: another app's request reaches your key through your relays.
+        HopChain(
+            hops =
+                listOf(
+                    TrackStep(MaterialSymbols.Apps, stringRes(Res.string.nip46_signer_hop_apps)),
+                    TrackStep(MaterialSymbols.Dns, stringRes(Res.string.nip46_signer_hop_relays)),
+                    TrackStep(MaterialSymbols.Key, stringRes(Res.string.nip46_signer_hop_key)),
+                ),
+            modifier = Modifier.widthIn(max = 420.dp),
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringRes(Res.string.nip46_signer_hero_title),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+            )
+            ExplainButton(
+                title = stringRes(Res.string.nip46_signer_hero_title),
+                text = stringRes(Res.string.nip46_signer_explainer),
+                modifier = Modifier.padding(start = 4.dp),
             )
         }
-        Text(
-            stringRes(Res.string.nip46_signer_hero_title),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            stringRes(Res.string.nip46_signer_explainer),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
         Button(
             onClick = onEnable,
             modifier =
@@ -470,6 +484,39 @@ private fun LiveStatusCard(
                 )
             }
             Switch(checked = true, onCheckedChange = { onToggleOff() })
+        }
+    }
+}
+
+/** Each relay the signer listens on, with a dot that is green while Amethyst is connected to it. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SignerRelayDots(
+    relays: Set<NormalizedRelayUrl>,
+    connected: Set<NormalizedRelayUrl>,
+) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        relays.forEach { relay ->
+            Row(
+                modifier =
+                    Modifier
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                HealthDot(if (relay in connected) HealthLevel.GOOD else HealthLevel.DOWN)
+                Text(
+                    relay.displayUrl(),
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

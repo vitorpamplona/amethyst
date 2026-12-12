@@ -20,12 +20,16 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.cordn
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -50,6 +54,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.cordn.ui.SettingsFormBlock
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.cordn.CordnRuntime
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cordn_coordinators_none
@@ -71,6 +76,8 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_keypackages_topup_note
 import com.vitorpamplona.amethyst.commons.resources.cordn_keypackages_withdraw_all
 import com.vitorpamplona.amethyst.commons.resources.cordn_keypackages_withdraw_orphans
 import com.vitorpamplona.amethyst.commons.ui.components.EmptyState
+import com.vitorpamplona.amethyst.commons.ui.components.visual.GlyphDisc
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
@@ -222,6 +229,7 @@ private fun CoordinatorKeyPackages(
         val single = loaded.count { !it.lastResort }
         val hasLastResort = loaded.any { it.lastResort }
 
+        KeyPackagePips(single, hasLastResort)
         Text(
             text = pluralStringRes(Res.plurals.cordn_keypackages_summary, single, single),
             style = MaterialTheme.typography.bodyMedium,
@@ -339,6 +347,47 @@ private fun CoordinatorKeyPackages(
             text = stringRes(Res.string.cordn_keypackages_topup_note),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+private const val PIPS_SHOWN = 10
+
+/**
+ * The published packages as tickets: one pip per single-use package (each invitation takes one),
+ * then the last-resort one that never runs out, drawn hollow and red when it is missing.
+ */
+@Composable
+private fun KeyPackagePips(
+    single: Int,
+    hasLastResort: Boolean,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        repeat(single.coerceAtMost(PIPS_SHOWN)) {
+            GlyphDisc(MaterialSymbols.Key, VisualTone.GOOD, contentDescription = null, size = 20.dp)
+        }
+        if (single > PIPS_SHOWN) {
+            Text("+${single - PIPS_SHOWN}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (single == 0) {
+            GlyphDisc(MaterialSymbols.Key, VisualTone.BAD, contentDescription = null, size = 20.dp, solid = false)
+        }
+        Box(
+            Modifier
+                .padding(horizontal = 4.dp)
+                .width(1.dp)
+                .height(16.dp)
+                .background(MaterialTheme.colorScheme.outlineVariant),
+        )
+        GlyphDisc(
+            MaterialSymbols.Repeat,
+            if (hasLastResort) VisualTone.ACCENT else VisualTone.BAD,
+            contentDescription = null,
+            size = 20.dp,
+            solid = hasLastResort,
         )
     }
 }

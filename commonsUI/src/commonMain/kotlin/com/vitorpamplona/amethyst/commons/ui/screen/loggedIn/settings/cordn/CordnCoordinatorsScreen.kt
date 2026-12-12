@@ -108,6 +108,8 @@ import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HealthDot
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HealthLevel
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
@@ -460,11 +462,23 @@ private fun HealthLine(state: CoordinatorHealth.State) {
             else -> stringRes(Res.string.cordn_coordinators_health_ok)
         }
 
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodySmall,
-        color = if (state.isDown) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    // The same dot every server row uses; unknown is grey, not red: nothing has been asked yet.
+    val level =
+        when {
+            state.isUnknown -> HealthLevel.UNKNOWN
+            state.isDown -> HealthLevel.DOWN
+            state.consecutiveFailures > 0 -> HealthLevel.SLOW
+            else -> HealthLevel.GOOD
+        }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        HealthDot(level, contentDescription = null)
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodySmall,
+            color = if (state.isDown) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 6.dp),
+        )
+    }
 }
 
 /**

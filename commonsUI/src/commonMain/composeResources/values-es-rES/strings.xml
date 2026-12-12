@@ -98,7 +98,6 @@
     <string name="record_a_message_description">Haz clic y mantén pulsado para grabar un mensaje</string>
     <string name="server_did_not_provide_a_url_after_uploading">El servidor no proporcionó una URL después de la carga</string>
     <string name="signer_not_found_exception_description">¿Se ha desinstalado la app del firmante? Comprueba si el firmante está instalado y tiene esta cuenta. Cierra sesión y vuelve a iniciar sesión en la app del firmante si ha cambiado.</string>
-    <string name="tor_full_privacy_explainer">Oculta tu IP en todas las conexiones</string>
     <string name="unable_to_create_a_lightning_invoice_before_sending_the_zap_the_receiver_s_lightning_wallet_sent_the_following_error">No se pudo crear una factura de Lightning antes de enviar el zap. El monedero de Lightning del destinatario envió el siguiente error: %1$s.</string>
     <string name="user_does_not_have_a_lightning_address_setup_to_receive_sats">El usuario no tiene una configuración de dirección Lightning para recibir sats</string>
     <string name="video_download_has_started_toast">La descarga del vídeo ha comenzado…</string>
