@@ -11229,4 +11229,5 @@
     <string name="cordn_migrate_hop_this">Этот телефон</string>
     <string name="cordn_migrate_hop_copy">Зашифрованная копия</string>
     <string name="cordn_migrate_hop_new">Новый телефон</string>
+    <string name="new_conversation_ephemeral_con_1">Без истории</string>
 </resources>

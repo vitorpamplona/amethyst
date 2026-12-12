@@ -10650,4 +10650,5 @@
     <string name="cordn_migrate_hop_this">Este teléfono</string>
     <string name="cordn_migrate_hop_copy">Copia cifrada</string>
     <string name="cordn_migrate_hop_new">Teléfono nuevo</string>
+    <string name="new_conversation_ephemeral_con_1">Sin historial</string>
 </resources>

@@ -10433,4 +10433,5 @@
     <string name="cordn_migrate_hop_this">यह फ़ोन</string>
     <string name="cordn_migrate_hop_copy">एन्क्रिप्टेड कॉपी</string>
     <string name="cordn_migrate_hop_new">नया फ़ोन</string>
+    <string name="new_conversation_ephemeral_con_1">कोई इतिहास नहीं</string>
 </resources>

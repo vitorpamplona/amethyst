@@ -11555,4 +11555,5 @@
     <string name="cordn_migrate_hop_this">Este telefone</string>
     <string name="cordn_migrate_hop_copy">Cópia criptografada</string>
     <string name="cordn_migrate_hop_new">Novo telefone</string>
+    <string name="new_conversation_ephemeral_con_1">Sem histórico</string>
 </resources>

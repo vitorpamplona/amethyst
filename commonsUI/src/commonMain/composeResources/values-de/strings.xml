@@ -11594,4 +11594,5 @@
     <string name="cordn_migrate_hop_this">Dieses Handy</string>
     <string name="cordn_migrate_hop_copy">Verschlüsselte Kopie</string>
     <string name="cordn_migrate_hop_new">Neues Handy</string>
+    <string name="new_conversation_ephemeral_con_1">Kein Verlauf</string>
 </resources>

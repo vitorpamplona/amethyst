@@ -12437,4 +12437,5 @@
     <string name="cordn_migrate_hop_this">Tento telefon</string>
     <string name="cordn_migrate_hop_copy">Šifrovaná kopie</string>
     <string name="cordn_migrate_hop_new">Nový telefon</string>
+    <string name="new_conversation_ephemeral_con_1">Žádná historie</string>
 </resources>

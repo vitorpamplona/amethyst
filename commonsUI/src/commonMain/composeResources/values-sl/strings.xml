@@ -11229,4 +11229,5 @@
     <string name="cordn_migrate_hop_this">Ta telefon</string>
     <string name="cordn_migrate_hop_copy">Šifrirana kopija</string>
     <string name="cordn_migrate_hop_new">Nov telefon</string>
+    <string name="new_conversation_ephemeral_con_1">Brez zgodovine</string>
 </resources>

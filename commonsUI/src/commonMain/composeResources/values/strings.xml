@@ -11655,4 +11655,5 @@
     <string name="cordn_migrate_hop_this">This phone</string>
     <string name="cordn_migrate_hop_copy">Encrypted copy</string>
     <string name="cordn_migrate_hop_new">New phone</string>
+    <string name="new_conversation_ephemeral_con_1">No history</string>
 </resources>

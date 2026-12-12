@@ -10433,4 +10433,5 @@
     <string name="cordn_migrate_hop_this">Deze telefoon</string>
     <string name="cordn_migrate_hop_copy">Versleutelde kopie</string>
     <string name="cordn_migrate_hop_new">Nieuwe telefoon</string>
+    <string name="new_conversation_ephemeral_con_1">Geen geschiedenis</string>
 </resources>

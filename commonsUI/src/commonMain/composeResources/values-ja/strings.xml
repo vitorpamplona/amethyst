@@ -10036,4 +10036,5 @@
     <string name="cordn_migrate_hop_this">この端末</string>
     <string name="cordn_migrate_hop_copy">暗号化コピー</string>
     <string name="cordn_migrate_hop_new">新しい端末</string>
+    <string name="new_conversation_ephemeral_con_1">履歴なし</string>
 </resources>

@@ -10433,4 +10433,5 @@
     <string name="cordn_migrate_hop_this">Ce téléphone</string>
     <string name="cordn_migrate_hop_copy">Copie chiffrée</string>
     <string name="cordn_migrate_hop_new">Nouveau téléphone</string>
+    <string name="new_conversation_ephemeral_con_1">Pas d'historique</string>
 </resources>

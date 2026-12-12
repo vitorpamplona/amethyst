@@ -11555,4 +11555,5 @@
     <string name="cordn_migrate_hop_this">Den här telefonen</string>
     <string name="cordn_migrate_hop_copy">Krypterad kopia</string>
     <string name="cordn_migrate_hop_new">Ny telefon</string>
+    <string name="new_conversation_ephemeral_con_1">Ingen historik</string>
 </resources>
