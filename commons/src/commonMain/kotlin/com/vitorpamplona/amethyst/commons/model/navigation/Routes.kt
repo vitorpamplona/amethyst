@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.model.navigation
 
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.BookmarkType
 import com.vitorpamplona.amethyst.commons.notifications.NotificationTypeFilter
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.search.QuerySerializer
 import com.vitorpamplona.amethyst.commons.search.SearchQuery
 import com.vitorpamplona.quartz.nip01Core.core.Address
@@ -743,6 +744,27 @@ sealed class Route {
     @Serializable object ActiveSubscriptions : Route()
 
     @Serializable object EventSync : Route()
+
+    /** Relay Checkup: every relay in every list, tested for its job. */
+    @Serializable object RelayCheckup : Route()
+
+    /** The Checkup's report for one relay, across every role it holds. */
+    @Serializable data class RelayCheckupReport(
+        val url: String,
+    ) : Route()
+
+    /** Relay Finder for one role; [replacing] is the relay a Checkup problem wants gone. */
+    @Serializable data class RelayFinder(
+        val role: RelayRole,
+        val replacing: String? = null,
+    ) : Route()
+
+    /** Relay Move: copy [roles]' events to [to], verify, then switch from [from]. A null [from] only fills [to] ("Copy missing"). */
+    @Serializable data class RelayMove(
+        val to: String? = null,
+        val from: String? = null,
+        val roles: List<RelayRole> = emptyList(),
+    ) : Route()
 
     /** Developer tools hub: NIP-19 converter, event inspector, kind crawler, relay console. */
     @Serializable object DevTools : Route()
