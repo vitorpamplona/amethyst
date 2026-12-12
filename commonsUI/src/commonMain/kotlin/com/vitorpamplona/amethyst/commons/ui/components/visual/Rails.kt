@@ -55,7 +55,6 @@ import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.BitcoinOrange
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import org.jetbrains.compose.resources.StringResource
-import androidx.compose.material3.Icon as M3Icon
 
 /**
  * The ways money moves in the app. Each rail has exactly one mark ([RailMark]), used on wallet
@@ -132,7 +131,7 @@ private fun BrandMark(
     contentDescription: String?,
     modifier: Modifier,
 ) {
-    M3Icon(
+    Icon(
         imageVector = icon,
         contentDescription = contentDescription,
         // Brand marks carry their own colours.

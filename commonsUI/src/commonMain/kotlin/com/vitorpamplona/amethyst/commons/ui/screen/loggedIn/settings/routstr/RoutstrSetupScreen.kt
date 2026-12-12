@@ -223,7 +223,6 @@ import com.vitorpamplona.quartz.nipFAAgentKeys.tags.AgentKeyTag
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import androidx.compose.material3.Icon as PainterIcon
 
 /** What the node panel is showing under the node: nothing yet, buying a key, or adding one. */
 private enum class NodeMode { NONE, BUY, HAVE_KEY }
@@ -477,7 +476,7 @@ private fun OnionPill() {
                 .padding(horizontal = 8.dp, vertical = 3.dp),
         contentAlignment = Alignment.Center,
     ) {
-        PainterIcon(
+        Icon(
             painter = painterRes(Res.drawable.ic_tor, 2),
             contentDescription = stringRes(Res.string.routstr_badge_onion),
             tint = color,

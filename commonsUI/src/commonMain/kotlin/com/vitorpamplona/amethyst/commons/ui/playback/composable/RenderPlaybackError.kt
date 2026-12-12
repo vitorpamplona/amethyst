@@ -55,7 +55,6 @@ import com.vitorpamplona.amethyst.commons.resources.ic_tor
 import com.vitorpamplona.amethyst.commons.ui.painterRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.quartz.utils.Log
-import androidx.compose.material3.Icon as M3Icon
 
 /**
  * Overlay shown on top of the video surface when the player reports an unrecoverable
@@ -109,7 +108,7 @@ fun RenderPlaybackError(
                     if (current.isTorRefusal) {
                         // Tor said no, not the codec: the onion with a "refused" badge.
                         Box(Modifier.size(52.dp)) {
-                            M3Icon(
+                            Icon(
                                 painter = painterRes(Res.drawable.ic_tor, 2),
                                 contentDescription = null,
                                 modifier = Modifier.size(48.dp).align(Alignment.Center),
