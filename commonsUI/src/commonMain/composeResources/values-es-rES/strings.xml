@@ -113,4 +113,5 @@
     <string name="relay_finder_add">Añadir</string>
     <string name="relay_finder_empty_body">Nadie a quien sigues usa un relé para esto, y los monitores de relés no respondieron. Inténtalo más tarde o añade un relé a mano en tu configuración de relés.</string>
     <string name="relay_finder_add_another">Añadir otro</string>
+    <string name="relay_move_switch_add">Añadir %1$s</string>
 </resources>
