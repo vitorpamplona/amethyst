@@ -98,6 +98,29 @@ class ClaudePlanUsageTest {
     }
 
     @Test
+    fun extraNotesBetweenUsedAndResetsAreSkipped() {
+        // `/usage` in Claude Code 2.1.339 late in the week: a `day N of 7` note before the reset.
+        val text =
+            """
+            Current week (all models): 42% used · day 6 of 7 · resets Dec 13 at 4am (America/New_York)
+            Current week (Fable): 0% used · resets Dec 13 at 4am (America/New_York)
+            """.trimIndent()
+        val usage = ClaudePlanUsage.fromUsageText(text, now)!!
+        assertEquals(listOf("seven_day", "seven_day_fable"), usage.windows.map { it.key })
+        assertEquals(listOf(42, 0), usage.windows.map { it.usedPercent })
+        assertEquals(ZonedDateTime.of(2026, 12, 13, 4, 0, 0, 0, now.zone).toEpochSecond(), usage.windows[0].resetsAt)
+        assertEquals(42, usage.tightest?.usedPercent)
+    }
+
+    @Test
+    fun aNoteWithoutAResetStillCounts() {
+        val usage = ClaudePlanUsage.fromUsageText("Current week (all models): 42% used · day 6 of 7", now)!!
+        assertEquals(42, usage.windows.single().usedPercent)
+        assertNull(usage.windows.single().resetsAt)
+        assertNull(usage.windows.single().resetsText)
+    }
+
+    @Test
     fun noPlanNoWindows() {
         assertNull(ClaudePlanUsage.fromUsageText("You are using an API key. Usage is billed per token.", now))
     }

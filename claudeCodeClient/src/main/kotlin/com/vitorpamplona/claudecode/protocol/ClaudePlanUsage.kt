@@ -87,8 +87,12 @@ object ClaudePlanUsage {
 
     private fun titled(word: String) = word.replace('_', ' ').replaceFirstChar { it.titlecase(Locale.ROOT) }
 
-    /** `Current week (all models): 22% used · resets Dec 13 at 4am (America/New_York)` */
-    private val USAGE_LINE = Regex("""^\s*Current (session|week)(?: \(([^)]+)\))?\s*:\s*(\d{1,3})% used(?:\s*\S\s*resets (.+?))?\s*$""", RegexOption.IGNORE_CASE)
+    /**
+     * `Current week (all models): 22% used · resets Dec 13 at 4am (America/New_York)`, with any
+     * `·`-separated notes around the reset (`42% used · day 6 of 7 · resets …`) skipped.
+     */
+    private val USAGE_LINE =
+        Regex("""^\s*Current (session|week)(?: \(([^)]+)\))?\s*:\s*(\d{1,3})% used(?:.*?\bresets ([^·]+?))?(?:\s*·.*)?\s*$""", RegexOption.IGNORE_CASE)
 
     /**
      * The windows in `/usage`'s text; null when it lists none (an API key, no plan). The text is
