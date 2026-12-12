@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
@@ -45,7 +46,8 @@ import com.vitorpamplona.amethyst.commons.napplet.webxdc.WebxdcApp
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.webxdc_card_kind
 import com.vitorpamplona.amethyst.commons.resources.webxdc_start
-import com.vitorpamplona.amethyst.commons.resources.webxdc_unverified
+import com.vitorpamplona.amethyst.commons.ui.components.Integrity
+import com.vitorpamplona.amethyst.commons.ui.components.IntegrityMark
 import com.vitorpamplona.amethyst.commons.ui.platform.InlineWebxdcSurface
 import com.vitorpamplona.amethyst.commons.ui.platform.rememberAppLauncher
 import com.vitorpamplona.amethyst.commons.ui.platform.runsNappletsInline
@@ -82,13 +84,7 @@ fun WebxdcCard(
     val launcher = rememberAppLauncher()
     val uriHandler = LocalUriHandler.current
     val title = app.title ?: remember(app.url) { app.url.substringBefore('?').substringAfterLast('/') }
-    val unverified = stringResource(Res.string.webxdc_unverified)
-    val details =
-        remember(app, unverified) {
-            listOfNotNull(app.sizeBytes?.let(::countToHumanReadableBytes), unverified.takeIf { app.hash == null })
-                .joinToString(" · ")
-                .ifEmpty { null }
-        }
+    val details = remember(app) { app.sizeBytes?.let(::countToHumanReadableBytes) }
     val stageKey = remember(app, postId, poster) { if (postId != null && poster != null) app.stageKey(poster, postId) else null }
     val start =
         if (launcher.opensWebxdc && postId != null && poster != null && stageKey != null) {
@@ -131,13 +127,21 @@ fun WebxdcCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                details?.let {
-                    Text(
-                        text = it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                    )
+                if (details != null || app.hash == null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        details?.let {
+                            Text(
+                                text = it,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                            )
+                        }
+                        // No hash in the post: the shared "can't check it" mark, not a sentence.
+                        if (app.hash == null) {
+                            IntegrityMark(Integrity.NO_HASH, modifier = Modifier.size(24.dp), iconSize = 16.dp)
+                        }
+                    }
                 }
             }
 

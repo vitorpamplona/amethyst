@@ -48,8 +48,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.vitorpamplona.amethyst.commons.hashtags.Cashu
-import com.vitorpamplona.amethyst.commons.hashtags.CustomHashTagIcons
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.User
@@ -68,6 +66,8 @@ import com.vitorpamplona.amethyst.commons.resources.send_payment_method_lightnin
 import com.vitorpamplona.amethyst.commons.resources.send_payment_method_onchain
 import com.vitorpamplona.amethyst.commons.ui.components.rememberShortNotice
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
+import com.vitorpamplona.amethyst.commons.ui.components.visual.PaymentRail
+import com.vitorpamplona.amethyst.commons.ui.components.visual.RailMark
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.LoadAddressableNote
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
@@ -212,12 +212,7 @@ private fun RailAndTargetChips(
                 copyValue = lud16,
                 onClick = { openSendPayment(ProfilePaymentMethod.LIGHTNING) },
             ) {
-                Icon(
-                    symbol = MaterialSymbols.Bolt,
-                    contentDescription = null,
-                    tint = BitcoinOrange,
-                    modifier = Size16Modifier,
-                )
+                RailMark(PaymentRail.LIGHTNING, size = 16.dp)
             }
         }
 
@@ -228,12 +223,7 @@ private fun RailAndTargetChips(
                 copyValue = remember(clinkOffer) { clinkOffer.encode() },
                 onClick = { openSendPayment(ProfilePaymentMethod.CLINK) },
             ) {
-                Icon(
-                    symbol = MaterialSymbols.Bolt,
-                    contentDescription = null,
-                    tint = BitcoinOrange,
-                    modifier = Size16Modifier,
-                )
+                RailMark(PaymentRail.CLINK, size = 16.dp)
             }
         }
 
@@ -247,12 +237,7 @@ private fun RailAndTargetChips(
                 copyValue = remember(baseUser.pubkeyHex) { TaprootAddress.fromPubKey(baseUser.pubkeyHex) },
                 onClick = { openSendPayment(ProfilePaymentMethod.ONCHAIN) },
             ) {
-                Icon(
-                    symbol = MaterialSymbols.CurrencyBitcoin,
-                    contentDescription = null,
-                    tint = BitcoinOrange,
-                    modifier = Size16Modifier,
-                )
+                RailMark(PaymentRail.ONCHAIN, size = 16.dp)
             }
         }
 
@@ -263,15 +248,7 @@ private fun RailAndTargetChips(
                 copyValue = cashuMintUrl,
                 onClick = { openSendPayment(ProfilePaymentMethod.CASHU) },
             ) {
-                // The Cashu vector is a monochrome outline drawn in black,
-                // meant to be tinted like a Material Symbol — untinted it
-                // disappears on dark backgrounds.
-                Icon(
-                    imageVector = CustomHashTagIcons.Cashu,
-                    contentDescription = null,
-                    tint = CashuPurple,
-                    modifier = Size16Modifier,
-                )
+                RailMark(PaymentRail.CASHU, size = 16.dp)
             }
         }
 

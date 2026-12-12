@@ -81,10 +81,6 @@ import com.vitorpamplona.amethyst.commons.resources.send_payment_onchain_txid
 import com.vitorpamplona.amethyst.commons.resources.send_payment_pay_button
 import com.vitorpamplona.amethyst.commons.resources.send_payment_pay_button_empty
 import com.vitorpamplona.amethyst.commons.resources.send_payment_paying_via
-import com.vitorpamplona.amethyst.commons.resources.send_payment_receipt_cashu
-import com.vitorpamplona.amethyst.commons.resources.send_payment_receipt_clink
-import com.vitorpamplona.amethyst.commons.resources.send_payment_receipt_onchain
-import com.vitorpamplona.amethyst.commons.resources.send_payment_receipt_onchain_address
 import com.vitorpamplona.amethyst.commons.resources.send_payment_requesting_invoice
 import com.vitorpamplona.amethyst.commons.resources.send_payment_requesting_invoice_nostr
 import com.vitorpamplona.amethyst.commons.resources.send_payment_sending_nutzap
@@ -94,17 +90,18 @@ import com.vitorpamplona.amethyst.commons.resources.send_payment_source_external
 import com.vitorpamplona.amethyst.commons.resources.send_payment_source_onchain_wallet
 import com.vitorpamplona.amethyst.commons.resources.send_payment_success
 import com.vitorpamplona.amethyst.commons.resources.send_payment_title
+import com.vitorpamplona.amethyst.commons.resources.visual_outcome_handed_off
+import com.vitorpamplona.amethyst.commons.resources.visual_outcome_paid_unrecorded
 import com.vitorpamplona.amethyst.commons.resources.zap_type_anonymous
-import com.vitorpamplona.amethyst.commons.resources.zap_type_anonymous_explainer
 import com.vitorpamplona.amethyst.commons.resources.zap_type_nonzap
-import com.vitorpamplona.amethyst.commons.resources.zap_type_nonzap_explainer
 import com.vitorpamplona.amethyst.commons.resources.zap_type_private
-import com.vitorpamplona.amethyst.commons.resources.zap_type_private_explainer
 import com.vitorpamplona.amethyst.commons.resources.zap_type_public
-import com.vitorpamplona.amethyst.commons.resources.zap_type_public_explainer
 import com.vitorpamplona.amethyst.commons.service.ClinkOfferPayer
 import com.vitorpamplona.amethyst.commons.service.nwc.nwcFailureDetail
 import com.vitorpamplona.amethyst.commons.service.nwc.nwcTimeoutMessage
+import com.vitorpamplona.amethyst.commons.ui.components.visual.PaymentOutcome
+import com.vitorpamplona.amethyst.commons.ui.components.visual.PaymentRail
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ZapTypeChoice
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
@@ -256,12 +253,12 @@ private fun SendPaymentLoaded(
                 bolt11PaymentSources
                     .map { source ->
                         // The cashu source's label is localized; NWC/CLINK names are user-set.
-                        if (source is PaymentSource.Cashu) {
-                            PaymentFromUi(source.id, cashuMeltSourceLabel)
-                        } else {
-                            PaymentFromUi(source.id, source.name)
+                        when (source) {
+                            is PaymentSource.Cashu -> PaymentFromUi(source.id, cashuMeltSourceLabel, PaymentRail.CASHU)
+                            is PaymentSource.ClinkDebit -> PaymentFromUi(source.id, source.name, PaymentRail.CLINK)
+                            is PaymentSource.Nwc -> PaymentFromUi(source.id, source.name, PaymentRail.NWC)
                         }
-                    } + PaymentFromUi(EXTERNAL_WALLET_APP_ID, externalWalletLabel, isExternal = true)
+                    } + PaymentFromUi(EXTERNAL_WALLET_APP_ID, externalWalletLabel, PaymentRail.EXTERNAL)
             ).toImmutableList()
         }
     var selectedBolt11SourceId by remember {
@@ -439,6 +436,8 @@ private fun SendPaymentLoaded(
     val buildingTxLabel = stringRes(Res.string.send_payment_building_tx)
     val successTitle = stringRes(Res.string.send_payment_success)
     val sentToWalletLabel = stringRes(Res.string.send_payment_sent_to_wallet)
+    val handedOffTitle = stringRes(Res.string.visual_outcome_handed_off)
+    val paidUnrecordedTitle = stringRes(Res.string.visual_outcome_paid_unrecorded)
     val clinkNoResponseLabel = stringRes(Res.string.clink_debit_no_response)
     val noWalletFoundStr = stringRes(Res.string.no_wallet_found)
     val invoiceErrorLabel = stringRes(Res.string.error_dialog_pay_invoice_error)
@@ -504,9 +503,22 @@ private fun SendPaymentLoaded(
                     scope.launch {
                         postStage(
                             when (outcome) {
-                                is CashuMeltOutcome.Paid, is CashuMeltOutcome.PaidUnrecorded -> PaymentFlowStage.Success(successTitle)
-                                is CashuMeltOutcome.NotPaid -> PaymentFlowStage.Failure(outcome.failure.loadText())
-                                is CashuMeltOutcome.Unconfirmed -> PaymentFlowStage.NotConfirmed(outcome.failure.loadText())
+                                is CashuMeltOutcome.Paid -> {
+                                    PaymentFlowStage.Success(successTitle)
+                                }
+
+                                // Paid, so never "Try again": its own glyph and the notice that says not to pay twice.
+                                is CashuMeltOutcome.PaidUnrecorded -> {
+                                    PaymentFlowStage.Success(paidUnrecordedTitle, outcome.failure.loadText(), PaymentOutcome.PAID_UNRECORDED)
+                                }
+
+                                is CashuMeltOutcome.NotPaid -> {
+                                    PaymentFlowStage.Failure(outcome.failure.loadText())
+                                }
+
+                                is CashuMeltOutcome.Unconfirmed -> {
+                                    PaymentFlowStage.NotConfirmed(outcome.failure.loadText())
+                                }
                             },
                         )
                     }
@@ -520,7 +532,7 @@ private fun SendPaymentLoaded(
                     walletLauncher.payInvoice(
                         invoice,
                         noWalletFoundStr,
-                        onPaid = { scope.launch { postStage(PaymentFlowStage.Success(successTitle, sentToWalletLabel)) } },
+                        onPaid = { scope.launch { postStage(PaymentFlowStage.Success(handedOffTitle, sentToWalletLabel, PaymentOutcome.HANDED_OFF)) } },
                         onError = { scope.launch { postStage(PaymentFlowStage.Failure(it)) } },
                     )
                 }
@@ -670,11 +682,11 @@ private fun SendPaymentLoaded(
             }
 
             ProfilePaymentMethod.ONCHAIN -> {
-                remember(onchainWalletLabel) { persistentListOf(PaymentFromUi(ONCHAIN_WALLET_SOURCE_ID, onchainWalletLabel)) }
+                remember(onchainWalletLabel) { persistentListOf(PaymentFromUi(ONCHAIN_WALLET_SOURCE_ID, onchainWalletLabel, PaymentRail.ONCHAIN)) }
             }
 
             ProfilePaymentMethod.CASHU -> {
-                remember(cashuWalletLabel) { persistentListOf(PaymentFromUi(CASHU_WALLET_SOURCE_ID, cashuWalletLabel, isCashu = true)) }
+                remember(cashuWalletLabel) { persistentListOf(PaymentFromUi(CASHU_WALLET_SOURCE_ID, cashuWalletLabel, PaymentRail.CASHU)) }
             }
 
             null -> {
@@ -692,19 +704,16 @@ private fun SendPaymentLoaded(
     val receiptNote =
         when {
             selectedMethod == ProfilePaymentMethod.CLINK -> {
-                stringRes(Res.string.send_payment_receipt_clink)
+                ReceiptNote(published = false)
             }
 
             selectedMethod == ProfilePaymentMethod.ONCHAIN && onchainAddressTarget != null -> {
-                stringRes(Res.string.send_payment_receipt_onchain_address, onchainAddressTarget.shortenMiddle())
+                ReceiptNote(published = false, address = onchainAddressTarget.shortenMiddle())
             }
 
-            selectedMethod == ProfilePaymentMethod.ONCHAIN -> {
-                stringRes(Res.string.send_payment_receipt_onchain)
-            }
-
-            selectedMethod == ProfilePaymentMethod.CASHU -> {
-                stringRes(Res.string.send_payment_receipt_cashu)
+            // The on-chain zap receipt and the nutzap event are both public on Nostr.
+            selectedMethod == ProfilePaymentMethod.ONCHAIN || selectedMethod == ProfilePaymentMethod.CASHU -> {
+                ReceiptNote(published = true)
             }
 
             else -> {
@@ -852,22 +861,18 @@ private const val CASHU_WALLET_SOURCE_ID = "cashu-wallet"
  * this would otherwise be rebuilt on every keystroke of the amount field.
  */
 @Composable
-private fun rememberLightningZapTypeOptions(): ImmutableList<ZapTypeOption> {
+private fun rememberLightningZapTypeOptions(): ImmutableList<ZapTypeChoice> {
     val publicLabel = stringRes(Res.string.zap_type_public)
-    val publicExplainer = stringRes(Res.string.zap_type_public_explainer)
     val privateLabel = stringRes(Res.string.zap_type_private)
-    val privateExplainer = stringRes(Res.string.zap_type_private_explainer)
     val anonymousLabel = stringRes(Res.string.zap_type_anonymous)
-    val anonymousExplainer = stringRes(Res.string.zap_type_anonymous_explainer)
     val nonzapLabel = stringRes(Res.string.zap_type_nonzap)
-    val nonzapExplainer = stringRes(Res.string.zap_type_nonzap_explainer)
 
     return remember {
         persistentListOf(
-            ZapTypeOption(ZapReceiptEvent.ZapType.PUBLIC, publicLabel, publicExplainer),
-            ZapTypeOption(ZapReceiptEvent.ZapType.PRIVATE, privateLabel, privateExplainer),
-            ZapTypeOption(ZapReceiptEvent.ZapType.ANONYMOUS, anonymousLabel, anonymousExplainer),
-            ZapTypeOption(ZapReceiptEvent.ZapType.NONZAP, nonzapLabel, nonzapExplainer),
+            ZapTypeChoice(ZapReceiptEvent.ZapType.PUBLIC, publicLabel),
+            ZapTypeChoice(ZapReceiptEvent.ZapType.PRIVATE, privateLabel),
+            ZapTypeChoice(ZapReceiptEvent.ZapType.ANONYMOUS, anonymousLabel),
+            ZapTypeChoice(ZapReceiptEvent.ZapType.NONZAP, nonzapLabel),
         )
     }
 }

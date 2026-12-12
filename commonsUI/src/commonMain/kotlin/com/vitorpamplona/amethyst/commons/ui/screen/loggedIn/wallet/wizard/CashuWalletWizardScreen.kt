@@ -77,28 +77,33 @@ import com.vitorpamplona.amethyst.commons.resources.cashu_wizard_analyzing
 import com.vitorpamplona.amethyst.commons.resources.cashu_wizard_create
 import com.vitorpamplona.amethyst.commons.resources.cashu_wizard_invalid
 import com.vitorpamplona.amethyst.commons.resources.cashu_wizard_main_label
+import com.vitorpamplona.amethyst.commons.resources.cashu_wizard_merge_main
+import com.vitorpamplona.amethyst.commons.resources.cashu_wizard_merge_older
 import com.vitorpamplona.amethyst.commons.resources.cashu_wizard_mints_label
-import com.vitorpamplona.amethyst.commons.resources.cashu_wizard_multiple_description
 import com.vitorpamplona.amethyst.commons.resources.cashu_wizard_multiple_title
 import com.vitorpamplona.amethyst.commons.resources.cashu_wizard_no_funds
-import com.vitorpamplona.amethyst.commons.resources.cashu_wizard_none_description
 import com.vitorpamplona.amethyst.commons.resources.cashu_wizard_none_title
 import com.vitorpamplona.amethyst.commons.resources.cashu_wizard_old_label
 import com.vitorpamplona.amethyst.commons.resources.cashu_wizard_recover_funds
+import com.vitorpamplona.amethyst.commons.resources.cashu_wizard_recover_short
 import com.vitorpamplona.amethyst.commons.resources.cashu_wizard_recoverable
 import com.vitorpamplona.amethyst.commons.resources.cashu_wizard_recovered
 import com.vitorpamplona.amethyst.commons.resources.cashu_wizard_retry
 import com.vitorpamplona.amethyst.commons.resources.cashu_wizard_searching
-import com.vitorpamplona.amethyst.commons.resources.cashu_wizard_searching_description
 import com.vitorpamplona.amethyst.commons.resources.cashu_wizard_searching_progress
 import com.vitorpamplona.amethyst.commons.resources.cashu_wizard_set_main
 import com.vitorpamplona.amethyst.commons.resources.cashu_wizard_set_main_first
-import com.vitorpamplona.amethyst.commons.resources.cashu_wizard_single_description
 import com.vitorpamplona.amethyst.commons.resources.cashu_wizard_single_title
+import com.vitorpamplona.amethyst.commons.resources.cashu_wizard_step_choose
+import com.vitorpamplona.amethyst.commons.resources.cashu_wizard_step_find
+import com.vitorpamplona.amethyst.commons.resources.cashu_wizard_step_ready
 import com.vitorpamplona.amethyst.commons.resources.cashu_wizard_title
 import com.vitorpamplona.amethyst.commons.resources.cashu_wizard_use_wallet
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HopChain
+import com.vitorpamplona.amethyst.commons.ui.components.visual.StepTrack
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TrackStep
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.util.formatGrouped
@@ -189,6 +194,9 @@ fun CashuWalletWizardScreen(
                         .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                // Where the user is: find, choose, ready.
+                WizardTrack(state, adoptState)
+                Spacer(Modifier.height(8.dp))
                 when (state) {
                     is WizardState.Idle -> {
                         BusyState(stringRes(Res.string.cashu_wizard_searching), null)
@@ -320,13 +328,6 @@ private fun CrawlingState(state: WizardState.Crawling) {
         fontWeight = FontWeight.SemiBold,
         textAlign = TextAlign.Center,
     )
-    Spacer(Modifier.height(6.dp))
-    Text(
-        text = stringRes(Res.string.cashu_wizard_searching_description),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-    )
     Spacer(Modifier.height(20.dp))
     LinearProgressIndicator(
         progress = { animatedFraction },
@@ -356,13 +357,6 @@ private fun NoWalletContent(onCreate: () -> Unit) {
         fontWeight = FontWeight.Bold,
         textAlign = TextAlign.Center,
     )
-    Spacer(Modifier.height(12.dp))
-    Text(
-        text = stringRes(Res.string.cashu_wizard_none_description),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-    )
     Spacer(Modifier.height(24.dp))
     Button(onClick = onCreate, modifier = Modifier.fillMaxWidth()) {
         Text(stringRes(Res.string.cashu_wizard_create))
@@ -385,13 +379,6 @@ private fun SingleContent(
         text = stringRes(Res.string.cashu_wizard_single_title),
         style = MaterialTheme.typography.headlineSmall,
         fontWeight = FontWeight.Bold,
-        textAlign = TextAlign.Center,
-    )
-    Spacer(Modifier.height(12.dp))
-    Text(
-        text = stringRes(Res.string.cashu_wizard_single_description),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
     )
     Spacer(Modifier.height(20.dp))
@@ -461,12 +448,15 @@ private fun MultipleContent(
         fontWeight = FontWeight.Bold,
         textAlign = TextAlign.Center,
     )
-    Spacer(Modifier.height(12.dp))
-    Text(
-        text = stringRes(Res.string.cashu_wizard_multiple_description),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
+    Spacer(Modifier.height(16.dp))
+    // Older wallets merge into the newest one.
+    HopChain(
+        hops =
+            listOf(
+                TrackStep(MaterialSymbols.Layers, stringRes(Res.string.cashu_wizard_merge_older)),
+                TrackStep(MaterialSymbols.CallMerge, stringRes(Res.string.cashu_wizard_recover_short)),
+                TrackStep(MaterialSymbols.Star, stringRes(Res.string.cashu_wizard_merge_main)),
+            ),
     )
     Spacer(Modifier.height(20.dp))
 
@@ -706,4 +696,28 @@ private fun ErrorContent(
     Button(onClick = onRetry, modifier = Modifier.fillMaxWidth()) {
         Text(stringRes(Res.string.cashu_wizard_retry))
     }
+}
+
+/** The wizard's three steps: find the wallet on relays, choose what to use, ready. */
+@Composable
+private fun WizardTrack(
+    state: WizardState,
+    adoptState: AdoptState,
+) {
+    val current =
+        when (state) {
+            is WizardState.Idle, is WizardState.Crawling, is WizardState.Analyzing, is WizardState.Error -> 0
+            is WizardState.NoWallet, is WizardState.Single, is WizardState.Multiple -> if (adoptState is AdoptState.Done) 3 else 1
+        }
+    StepTrack(
+        steps =
+            listOf(
+                TrackStep(MaterialSymbols.Search, stringRes(Res.string.cashu_wizard_step_find)),
+                TrackStep(MaterialSymbols.AccountBalanceWallet, stringRes(Res.string.cashu_wizard_step_choose)),
+                TrackStep(MaterialSymbols.CheckCircle, stringRes(Res.string.cashu_wizard_step_ready)),
+            ),
+        current = current,
+        failed = state is WizardState.Error,
+        modifier = Modifier.padding(bottom = 8.dp),
+    )
 }

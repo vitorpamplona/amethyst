@@ -110,7 +110,6 @@
     <string name="pinned_notes">Закреплённые заметки</string>
     <string name="public_bookmark_add_action_label">Добавить в публичные закладки</string>
     <string name="private_bookmark_add_action_label">Добавить в личные закладки</string>
-    <string name="zap_type_section_explainer">Определяет, как отображается ваша личность при отправке Zap.</string>
     <string name="wallet_connect_connect_app">Подключить кошелёк</string>
     <string name="pledge_amount_in_sats">Сумма взноса в sats</string>
     <string name="poll_zap_value_min">Минимум Zap</string>
@@ -119,11 +118,6 @@
     <string name="custom_zaps_add_a_message_example">Спасибо за всю вашу работу!</string>
     <string name="lightning_create_and_add_invoice">Создать и добавить</string>
     <string name="zap_type">Тип Zap</string>
-    <string name="zap_type_explainer">Тип Zap для всех вариантов</string>
-    <string name="zap_type_public_explainer">Все могут видеть транзакцию и сообщение</string>
-    <string name="zap_type_private_explainer">Отправитель и получатель видят друг друга и могут читать сообщение</string>
-    <string name="zap_type_anonymous_explainer">Получатель и общественность не знают, кто отправил платёж</string>
-    <string name="zap_type_nonzap_explainer">Нет следов в Nostr, только в Lightning</string>
     <string name="invalid_port_number">Неверный номер порта</string>
     <string name="contact">Контакт</string>
     <string name="cashu_copy_token">Скопировать токен</string>

@@ -64,6 +64,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.DEFAULT_ONCHAIN_ZAP_SATS
 import com.vitorpamplona.amethyst.commons.model.MIN_ONCHAIN_ZAP_SATS
@@ -90,7 +91,6 @@ import com.vitorpamplona.amethyst.commons.resources.onchain_send_close
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_comment_label
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_done
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_dont_split
-import com.vitorpamplona.amethyst.commons.resources.onchain_send_failed_at
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_fee_eta_fast
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_fee_eta_normal
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_fee_eta_slow
@@ -122,6 +122,10 @@ import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
 import com.vitorpamplona.amethyst.commons.ui.components.namecoin.NamecoinResolutionRow
 import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
+import com.vitorpamplona.amethyst.commons.ui.components.visual.PaymentOutcome
+import com.vitorpamplona.amethyst.commons.ui.components.visual.PaymentOutcomePill
+import com.vitorpamplona.amethyst.commons.ui.components.visual.StepTrack
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TrackStep
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
@@ -991,6 +995,7 @@ private fun SendingState() {
 @Composable
 private fun SuccessBody(result: OnchainZapSendResult.Success) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SendStageTrack(current = OnchainZapSendStage.entries.size)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 symbol = MaterialSymbols.CheckCircle,
@@ -1022,6 +1027,12 @@ private fun SuccessBody(result: OnchainZapSendResult.Success) {
 @Composable
 private fun FailureBody(result: OnchainZapSendResult.Failure) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Which stage broke, in red, with the ones it never reached greyed.
+        SendStageTrack(current = result.stage.ordinal, failed = true)
+        if (result.broadcastTxid != null) {
+            // The coins left: only the Nostr receipt is missing.
+            PaymentOutcomePill(PaymentOutcome.PAID_UNRECORDED)
+        }
         Text(
             text = result.userMessageText(),
             style = MaterialTheme.typography.bodyLarge,
@@ -1041,10 +1052,32 @@ private fun FailureBody(result: OnchainZapSendResult.Failure) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Text(
-            text = stringRes(Res.string.onchain_send_failed_at, stringRes(result.stage.labelRes())),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+    }
+}
+
+/** The glyph of one stage of an on-chain send, for [SendStageTrack]. */
+private fun OnchainZapSendStage.symbol(): MaterialSymbol =
+    when (this) {
+        OnchainZapSendStage.LOADING_UTXOS -> MaterialSymbols.AccountBalanceWallet
+        OnchainZapSendStage.BUILDING -> MaterialSymbols.Construction
+        OnchainZapSendStage.SIGNING -> MaterialSymbols.Key
+        OnchainZapSendStage.BROADCASTING -> MaterialSymbols.CellTower
+        OnchainZapSendStage.PUBLISHING -> MaterialSymbols.Receipt
+    }
+
+/** Coins → build → sign → broadcast → receipt; every stage before [current] is done. */
+@Composable
+private fun SendStageTrack(
+    current: Int,
+    failed: Boolean = false,
+) {
+    // Done stages in bitcoin orange, like the rest of the on-chain flow.
+    MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(primary = MaterialTheme.colorScheme.bitcoinColor)) {
+        StepTrack(
+            steps = OnchainZapSendStage.entries.map { TrackStep(it.symbol(), stringRes(it.labelRes())) },
+            current = current,
+            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+            failed = failed,
         )
     }
 }

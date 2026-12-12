@@ -39,13 +39,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.action_scan
 import com.vitorpamplona.amethyst.commons.resources.close
 import com.vitorpamplona.amethyst.commons.resources.copied_to_clipboard
 import com.vitorpamplona.amethyst.commons.resources.copy_to_clipboard
-import com.vitorpamplona.amethyst.commons.resources.pay_elsewhere_description
+import com.vitorpamplona.amethyst.commons.resources.pay_elsewhere_other_wallet
+import com.vitorpamplona.amethyst.commons.resources.pay_elsewhere_this_device
 import com.vitorpamplona.amethyst.commons.resources.pay_elsewhere_title
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HopChain
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TrackStep
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.QrCodeDrawer
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import kotlinx.coroutines.launch
@@ -74,7 +79,15 @@ fun PayElsewhereDialog(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(stringRes(Res.string.pay_elsewhere_description))
+                // No wallet here: this device shows the code, a wallet on another device scans it.
+                HopChain(
+                    hops =
+                        listOf(
+                            TrackStep(MaterialSymbols.Computer, stringRes(Res.string.pay_elsewhere_this_device)),
+                            TrackStep(MaterialSymbols.QrCodeScanner, stringRes(Res.string.action_scan)),
+                            TrackStep(MaterialSymbols.PhoneAndroid, stringRes(Res.string.pay_elsewhere_other_wallet)),
+                        ),
+                )
                 QrCodeDrawer(contents = uri, modifier = Modifier.size(240.dp))
                 Text(
                     text = payment,

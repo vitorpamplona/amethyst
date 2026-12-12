@@ -130,15 +130,16 @@ private fun failureWords(
         }
 
         MediaLoadFailure.REFUSED -> {
+            // Refused is Block, not Lock: Lock means end-to-end encrypted everywhere else.
             FailureWords(
-                MaterialSymbols.Lock,
+                MaterialSymbols.Block,
                 stringRes(Res.string.media_failed_refused, host),
                 stringRes(Res.string.media_failed_refused_detail),
             )
         }
 
         MediaLoadFailure.PAYMENT_REQUIRED -> {
-            FailureWords(MaterialSymbols.Lock, stringRes(Res.string.media_failed_payment, host), null)
+            FailureWords(MaterialSymbols.Paid, stringRes(Res.string.media_failed_payment, host), null)
         }
 
         MediaLoadFailure.NOT_MEDIA -> {

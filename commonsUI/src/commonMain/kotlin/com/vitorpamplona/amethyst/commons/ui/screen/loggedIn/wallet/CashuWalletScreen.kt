@@ -35,8 +35,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -74,13 +76,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.vitorpamplona.amethyst.commons.hashtags.Cashu
-import com.vitorpamplona.amethyst.commons.hashtags.CustomHashTagIcons
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
+import com.vitorpamplona.amethyst.commons.notices.CashuMeltNotice
 import com.vitorpamplona.amethyst.commons.notices.ui.renderText
 import com.vitorpamplona.amethyst.commons.notices.ui.txt
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.account.nip60Cashu.CashuWalletHistoryEoseManager
@@ -103,6 +104,9 @@ import com.vitorpamplona.amethyst.commons.resources.cashu_discard_invoice
 import com.vitorpamplona.amethyst.commons.resources.cashu_discovering
 import com.vitorpamplona.amethyst.commons.resources.cashu_discovering_description
 import com.vitorpamplona.amethyst.commons.resources.cashu_done
+import com.vitorpamplona.amethyst.commons.resources.cashu_flow_fee
+import com.vitorpamplona.amethyst.commons.resources.cashu_flow_unknown_mint
+import com.vitorpamplona.amethyst.commons.resources.cashu_flow_your_mint
 import com.vitorpamplona.amethyst.commons.resources.cashu_get_quote
 import com.vitorpamplona.amethyst.commons.resources.cashu_getting_quote
 import com.vitorpamplona.amethyst.commons.resources.cashu_history
@@ -117,7 +121,7 @@ import com.vitorpamplona.amethyst.commons.resources.cashu_mints
 import com.vitorpamplona.amethyst.commons.resources.cashu_move_coins_body
 import com.vitorpamplona.amethyst.commons.resources.cashu_move_coins_done
 import com.vitorpamplona.amethyst.commons.resources.cashu_move_coins_export_token
-import com.vitorpamplona.amethyst.commons.resources.cashu_move_coins_fee_hint
+import com.vitorpamplona.amethyst.commons.resources.cashu_move_coins_leave_fee
 import com.vitorpamplona.amethyst.commons.resources.cashu_move_coins_move
 import com.vitorpamplona.amethyst.commons.resources.cashu_move_coins_no_trusted
 import com.vitorpamplona.amethyst.commons.resources.cashu_move_coins_title
@@ -134,7 +138,6 @@ import com.vitorpamplona.amethyst.commons.resources.cashu_pending_quotes_subtitl
 import com.vitorpamplona.amethyst.commons.resources.cashu_pending_quotes_title
 import com.vitorpamplona.amethyst.commons.resources.cashu_pick_mint
 import com.vitorpamplona.amethyst.commons.resources.cashu_quote_confirm
-import com.vitorpamplona.amethyst.commons.resources.cashu_receive_invoice_explainer
 import com.vitorpamplona.amethyst.commons.resources.cashu_received_amount
 import com.vitorpamplona.amethyst.commons.resources.cashu_redeem_button
 import com.vitorpamplona.amethyst.commons.resources.cashu_redeemed_amount
@@ -142,14 +145,18 @@ import com.vitorpamplona.amethyst.commons.resources.cashu_redeeming
 import com.vitorpamplona.amethyst.commons.resources.cashu_request_invoice
 import com.vitorpamplona.amethyst.commons.resources.cashu_requesting_invoice
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_title
+import com.vitorpamplona.amethyst.commons.resources.cashu_step_ecash
+import com.vitorpamplona.amethyst.commons.resources.cashu_step_invoice
+import com.vitorpamplona.amethyst.commons.resources.cashu_step_pay
+import com.vitorpamplona.amethyst.commons.resources.cashu_step_payment
+import com.vitorpamplona.amethyst.commons.resources.cashu_step_quote
 import com.vitorpamplona.amethyst.commons.resources.cashu_token_label
-import com.vitorpamplona.amethyst.commons.resources.cashu_token_ready
 import com.vitorpamplona.amethyst.commons.resources.cashu_untrusted_mint_badge
 import com.vitorpamplona.amethyst.commons.resources.cashu_untrusted_mint_move
-import com.vitorpamplona.amethyst.commons.resources.cashu_untrusted_mint_subtitle
 import com.vitorpamplona.amethyst.commons.resources.cashu_untrusted_mint_title
 import com.vitorpamplona.amethyst.commons.resources.cashu_waiting_for_payment
 import com.vitorpamplona.amethyst.commons.resources.cashu_wallet_title
+import com.vitorpamplona.amethyst.commons.resources.paid
 import com.vitorpamplona.amethyst.commons.resources.paste_from_clipboard
 import com.vitorpamplona.amethyst.commons.resources.topup_mint_action
 import com.vitorpamplona.amethyst.commons.resources.wallet_add_cashu_title
@@ -162,6 +169,17 @@ import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedText
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.components.util.getText
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HealthDot
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HealthLevel
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HopChain
+import com.vitorpamplona.amethyst.commons.ui.components.visual.PaymentOutcome
+import com.vitorpamplona.amethyst.commons.ui.components.visual.PaymentOutcomeGlyph
+import com.vitorpamplona.amethyst.commons.ui.components.visual.PaymentOutcomePill
+import com.vitorpamplona.amethyst.commons.ui.components.visual.PaymentRail
+import com.vitorpamplona.amethyst.commons.ui.components.visual.StepTrack
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TrackStep
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.DateTimeStyle
 import com.vitorpamplona.amethyst.commons.ui.note.LoadUser
@@ -178,6 +196,7 @@ import com.vitorpamplona.amethyst.commons.wallet.CashuRebalanceFlowState
 import com.vitorpamplona.amethyst.commons.wallet.CashuRedeemFlowState
 import com.vitorpamplona.amethyst.commons.wallet.CashuSendTokenFlowState
 import com.vitorpamplona.amethyst.commons.wallet.CashuWalletViewModel
+import com.vitorpamplona.amethyst.commons.wallet.MintPingState
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip60Cashu.history.CashuSpendingHistoryEvent
 import com.vitorpamplona.quartz.nip60Cashu.history.SpendingDirection
@@ -281,8 +300,16 @@ fun CashuWalletScreen(
     ) { padding ->
         when {
             walletEvent != null -> {
+                // Every mint is probed on open, so each row carries a live health dot.
+                val mintHealth by viewModel.mintVerifications.collectAsState()
+                LaunchedEffect(displayMints) {
+                    displayMints.forEach { mint ->
+                        if (viewModel.mintVerifications.value[mint.trim().trimEnd('/')] == null) viewModel.verifyMint(mint)
+                    }
+                }
                 CashuWalletContent(
                     modifier = Modifier.padding(padding),
+                    mintHealth = mintHealth,
                     balanceSats = balanceSats,
                     mints = displayMints,
                     mintBalances = mintBalances,
@@ -457,6 +484,7 @@ private fun EmptyCashuWallet(
 @Composable
 private fun CashuWalletContent(
     modifier: Modifier,
+    mintHealth: Map<String, MintPingState>,
     balanceSats: Long,
     mints: List<String>,
     mintBalances: Map<String, Long>,
@@ -531,6 +559,7 @@ private fun CashuWalletContent(
             val isUntrusted = mint in unconfiguredMints
             MintRow(
                 mint = mint,
+                health = mintHealth[mint.trim().trimEnd('/')].healthLevel(),
                 balanceSats = mintBalances[mint] ?: 0L,
                 untrusted = isUntrusted,
                 onTopUp = { onTopUpMint(mint) },
@@ -737,11 +766,17 @@ private fun UntrustedMintBanner(
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onErrorContainer,
                 )
-                Text(
-                    text = stringRes(Res.string.cashu_untrusted_mint_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.8f),
-                )
+                // Unknown mint -> one you trust, as glyphs.
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.padding(top = 2.dp),
+                ) {
+                    val tint = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.8f)
+                    Icon(MaterialSymbols.GppMaybe, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
+                    Icon(MaterialSymbols.AutoMirrored.ArrowForward, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
+                    Icon(MaterialSymbols.VerifiedUser, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
+                }
             }
             Text(
                 text = stringRes(Res.string.cashu_untrusted_mint_move),
@@ -790,6 +825,16 @@ private fun EvacuateMintDialog(
                 Text(
                     text = stringRes(Res.string.cashu_move_coins_body, sourceMint, sourceBalance.toString()),
                     style = MaterialTheme.typography.bodySmall,
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                // Where the coins go: the unknown mint pays a Lightning fee to reach one you trust.
+                HopChain(
+                    hops =
+                        listOf(
+                            TrackStep(MaterialSymbols.GppMaybe, stringRes(Res.string.cashu_flow_unknown_mint)),
+                            TrackStep(MaterialSymbols.Bolt, stringRes(Res.string.cashu_flow_fee)),
+                            TrackStep(MaterialSymbols.VerifiedUser, stringRes(Res.string.cashu_flow_your_mint)),
+                        ),
                 )
                 Spacer(modifier = Modifier.height(12.dp))
 
@@ -841,12 +886,8 @@ private fun EvacuateMintDialog(
                             label = { Text(stringRes(Res.string.cashu_amount_sats)) },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            supportingText = { Text(stringRes(Res.string.cashu_move_coins_leave_fee)) },
                             modifier = Modifier.fillMaxWidth(),
-                        )
-                        Text(
-                            text = stringRes(Res.string.cashu_move_coins_fee_hint),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         MintPicker(trustedTargets, target, { target = it })
@@ -864,11 +905,10 @@ private fun EvacuateMintDialog(
                     }
 
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-                    TextButton(onClick = onWithdrawLightning) {
-                        Text(stringRes(Res.string.cashu_move_coins_withdraw_ln))
-                    }
-                    TextButton(onClick = onExportToken) {
-                        Text(stringRes(Res.string.cashu_move_coins_export_token))
+                    // The two other exits, as tiles.
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ActionTile(MaterialSymbols.Bolt, stringRes(Res.string.cashu_move_coins_withdraw_ln), onWithdrawLightning, Modifier.weight(1f))
+                        ActionTile(MaterialSymbols.Token, stringRes(Res.string.cashu_move_coins_export_token), onExportToken, Modifier.weight(1f))
                     }
                 }
             }
@@ -991,6 +1031,7 @@ private fun ActionTile(
 @Composable
 private fun MintRow(
     mint: String,
+    health: HealthLevel,
     balanceSats: Long,
     untrusted: Boolean,
     onTopUp: () -> Unit,
@@ -1016,19 +1057,16 @@ private fun MintRow(
             modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                imageVector = CustomHashTagIcons.Cashu,
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-            )
+            HealthDot(health)
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = mint, style = MaterialTheme.typography.bodyMedium)
                 if (untrusted) {
-                    Text(
-                        text = stringRes(Res.string.cashu_untrusted_mint_badge),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.error,
+                    TonedPill(
+                        symbol = MaterialSymbols.GppMaybe,
+                        label = stringRes(Res.string.cashu_untrusted_mint_badge),
+                        tone = VisualTone.BAD,
+                        modifier = Modifier.padding(top = 2.dp),
                     )
                 }
             }
@@ -1255,34 +1293,19 @@ private fun ReceiveDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringRes(Res.string.cashu_action_receive)) },
         text = {
-            Column {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                ReceiveTrack(state)
+                Spacer(modifier = Modifier.height(12.dp))
                 when (val s = state) {
                     is CashuMintFlowState.AwaitingPayment -> {
-                        Text(
-                            stringRes(Res.string.cashu_receive_invoice_explainer, s.amountSats.toString()),
-                            style = MaterialTheme.typography.bodySmall,
+                        // The invoice as a QR with the Lightning mark and the amount, one line to copy.
+                        RailQrCard(
+                            rail = PaymentRail.LIGHTNING,
+                            amountSats = s.amountSats,
+                            payload = s.flow.invoice,
+                            copyLabel = stringRes(Res.string.cashu_copy_invoice),
+                            onCopy = { scope.launch { clipboard.setText(s.flow.invoice) } },
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        OutlinedTextField(
-                            value = s.flow.invoice,
-                            onValueChange = {},
-                            readOnly = true,
-                            label = { Text(stringRes(Res.string.cashu_invoice_bolt11)) },
-                            maxLines = 5,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        TextButton(onClick = {
-                            scope.launch { clipboard.setText(s.flow.invoice) }
-                        }) {
-                            Icon(
-                                symbol = MaterialSymbols.ContentPaste,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(stringRes(Res.string.cashu_copy_invoice))
-                        }
                         Spacer(modifier = Modifier.height(4.dp))
                         // The mint is polled every 3s in the background. We
                         // keep the invoice on screen and only toggle this
@@ -1313,7 +1336,7 @@ private fun ReceiveDialog(
                     }
 
                     is CashuMintFlowState.Completed -> {
-                        Text(stringRes(Res.string.cashu_received_amount, s.amountSats.toString()))
+                        OutcomeLine(PaymentOutcome.PAID, stringRes(Res.string.cashu_received_amount, s.amountSats.toString()))
                     }
 
                     is CashuMintFlowState.Error -> {
@@ -1472,6 +1495,8 @@ private fun SendLnDialog(
         title = { Text(stringRes(Res.string.cashu_action_send_ln)) },
         text = {
             Column {
+                MeltTrack(state)
+                Spacer(modifier = Modifier.height(12.dp))
                 when (val s = state) {
                     is CashuMeltFlowState.Quoting -> {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1500,10 +1525,13 @@ private fun SendLnDialog(
                     }
 
                     is CashuMeltFlowState.Completed -> {
-                        Text(stringRes(Res.string.cashu_paid_amount, s.paidAmount.toString(), s.fees.toString()))
+                        OutcomeLine(PaymentOutcome.PAID, stringRes(Res.string.cashu_paid_amount, s.paidAmount.toString(), s.fees.toString()))
                     }
 
                     is CashuMeltFlowState.Error -> {
+                        // Not every melt error is a failure: one may still pay, one paid unrecorded.
+                        PaymentOutcomePill(s.failure.meltOutcome())
+                        Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             // A melt the wallet rolled back is explained in its own words.
                             text = s.failure?.txt()?.renderText() ?: s.message,
@@ -1622,25 +1650,14 @@ private fun SendTokenDialog(
                     }
 
                     is CashuSendTokenFlowState.Ready -> {
-                        Text(stringRes(Res.string.cashu_token_ready, s.amount.toString()))
-                        Spacer(modifier = Modifier.height(8.dp))
-                        OutlinedTextField(
-                            value = s.token,
-                            onValueChange = {},
-                            readOnly = true,
-                            maxLines = 6,
-                            modifier = Modifier.fillMaxWidth(),
+                        // The token is bearer money: a QR with the Cashu mark and the amount, one line to copy.
+                        RailQrCard(
+                            rail = PaymentRail.CASHU,
+                            amountSats = s.amount,
+                            payload = s.token,
+                            copyLabel = stringRes(Res.string.cashu_copy_token),
+                            onCopy = { scope.launch { clipboard.setText(s.token) } },
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        TextButton(onClick = { scope.launch { clipboard.setText(s.token) } }) {
-                            Icon(
-                                symbol = MaterialSymbols.ContentPaste,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(stringRes(Res.string.cashu_copy_token))
-                        }
                     }
 
                     is CashuSendTokenFlowState.Error -> {
@@ -1743,7 +1760,7 @@ private fun RedeemDialog(
                     }
 
                     is CashuRedeemFlowState.Completed -> {
-                        Text(stringRes(Res.string.cashu_redeemed_amount, s.amount.toString()))
+                        OutcomeLine(PaymentOutcome.PAID, stringRes(Res.string.cashu_redeemed_amount, s.amount.toString()))
                     }
 
                     is CashuRedeemFlowState.Error -> {
@@ -1807,5 +1824,71 @@ private fun TokenInput(
         IconButton(onClick = onPaste) {
             Icon(MaterialSymbols.ContentPaste, contentDescription = stringRes(Res.string.paste_from_clipboard))
         }
+    }
+}
+
+/** Receive: invoice, payment, ecash. */
+@Composable
+private fun ReceiveTrack(state: CashuMintFlowState) {
+    val current =
+        when (state) {
+            CashuMintFlowState.Idle, CashuMintFlowState.Requesting, is CashuMintFlowState.Error -> 0
+            is CashuMintFlowState.AwaitingPayment -> 1
+            is CashuMintFlowState.Completing -> 2
+            is CashuMintFlowState.Completed -> 3
+        }
+    StepTrack(
+        steps =
+            listOf(
+                TrackStep(MaterialSymbols.Receipt, stringRes(Res.string.cashu_step_invoice)),
+                TrackStep(MaterialSymbols.Bolt, stringRes(Res.string.cashu_step_payment)),
+                TrackStep(MaterialSymbols.Token, stringRes(Res.string.cashu_step_ecash)),
+            ),
+        current = current,
+        failed = state is CashuMintFlowState.Error,
+    )
+}
+
+/** Pay a Lightning invoice from ecash: quote, pay, done. */
+@Composable
+private fun MeltTrack(state: CashuMeltFlowState) {
+    val current =
+        when (state) {
+            CashuMeltFlowState.Idle, CashuMeltFlowState.Quoting -> 0
+            is CashuMeltFlowState.Quoted, CashuMeltFlowState.Paying -> 1
+            is CashuMeltFlowState.Completed -> 3
+            is CashuMeltFlowState.Error -> 1
+        }
+    StepTrack(
+        steps =
+            listOf(
+                TrackStep(MaterialSymbols.RequestQuote, stringRes(Res.string.cashu_step_quote)),
+                TrackStep(MaterialSymbols.Bolt, stringRes(Res.string.cashu_step_pay)),
+                TrackStep(MaterialSymbols.CheckCircle, stringRes(Res.string.paid)),
+            ),
+        current = current,
+        // A melt that may still pay, or paid unrecorded, is not drawn as broken.
+        failed = state is CashuMeltFlowState.Error && state.failure.meltOutcome() == PaymentOutcome.FAILED,
+    )
+}
+
+/** How a melt error ended: paid but unrecorded and not-yet-confirmed are not failures. */
+private fun CashuMeltNotice?.meltOutcome(): PaymentOutcome =
+    when (this) {
+        is CashuMeltNotice.PaidUnrecorded -> PaymentOutcome.PAID_UNRECORDED
+        is CashuMeltNotice.Unconfirmed -> PaymentOutcome.PENDING
+        else -> PaymentOutcome.FAILED
+    }
+
+/** The outcome glyph and the sentence that carries the amounts. */
+@Composable
+private fun OutcomeLine(
+    outcome: PaymentOutcome,
+    text: String,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        PaymentOutcomeGlyph(outcome, size = 24.dp)
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(text)
     }
 }

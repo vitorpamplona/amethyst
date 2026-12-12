@@ -34,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.platform.LocalClipboard
@@ -47,18 +48,19 @@ import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.ReaderException
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeReader
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.qrcode.ScannedPayload
 import com.vitorpamplona.amethyst.commons.qrcode.classifyScannedPayload
 import com.vitorpamplona.amethyst.commons.qrcode.ui.ScanOutcomeSheet
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.close
 import com.vitorpamplona.amethyst.commons.resources.qr_scanner_clipboard_empty
-import com.vitorpamplona.amethyst.commons.resources.qr_scanner_desktop_hint
 import com.vitorpamplona.amethyst.commons.resources.qr_scanner_desktop_title
 import com.vitorpamplona.amethyst.commons.resources.qr_scanner_no_code_in_image
 import com.vitorpamplona.amethyst.commons.resources.qr_scanner_paste
 import com.vitorpamplona.amethyst.commons.resources.qr_scanner_scan_image
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
+import com.vitorpamplona.amethyst.commons.ui.components.visual.BigActionTile
 import com.vitorpamplona.amethyst.commons.ui.platform.DesktopFileChooser
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.ScanOutcome
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -128,67 +130,72 @@ fun DesktopQrScannerDialog(
         }
     }
 
+    val pickImage: () -> Unit = pick@{
+        // enabled only catches up at the next recomposition; a second click can land first.
+        if (busy) return@pick
+        busy = true
+        scope.launch {
+            try {
+                val file = pickImageFile(pickTitle) ?: return@launch
+                val code = withContext(Dispatchers.IO) { readImageFile(file)?.let(::decodeQrCode) }
+                if (code == null) notice = noCodeInImage else submit(code)
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    val pasteClip: () -> Unit = paste@{
+        if (busy) return@paste
+        busy = true
+        scope.launch {
+            try {
+                when (val clip = withContext(Dispatchers.IO) { readClipboardForQr() }) {
+                    is QrClip.Text -> {
+                        submit(clip.text)
+                    }
+
+                    is QrClip.Picture -> {
+                        val code = withContext(Dispatchers.IO) { decodeQrCode(clip.image) }
+                        if (code == null) notice = noCodeInImage else submit(code)
+                    }
+
+                    null -> {
+                        notice = clipboardEmpty
+                    }
+                }
+            } finally {
+                busy = false
+            }
+        }
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringRes(Res.string.qr_scanner_desktop_title)) },
         text = {
+            // No camera here: the two ways in, a picture of the code or the clipboard, as tiles.
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringRes(Res.string.qr_scanner_desktop_hint))
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    BigActionTile(
+                        symbol = MaterialSymbols.Image,
+                        label = stringRes(Res.string.qr_scanner_scan_image),
+                        onClick = pickImage,
+                        modifier = Modifier.weight(1f),
+                        enabled = !busy,
+                    )
+                    BigActionTile(
+                        symbol = MaterialSymbols.ContentPaste,
+                        label = stringRes(Res.string.qr_scanner_paste),
+                        onClick = pasteClip,
+                        modifier = Modifier.weight(1f),
+                        enabled = !busy,
+                    )
+                }
                 notice?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
         },
-        confirmButton = {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(
-                    enabled = !busy,
-                    onClick = {
-                        // enabled only catches up at the next recomposition; a second click can land first.
-                        if (busy) return@TextButton
-                        busy = true
-                        scope.launch {
-                            try {
-                                val file = pickImageFile(pickTitle) ?: return@launch
-                                val code = withContext(Dispatchers.IO) { readImageFile(file)?.let(::decodeQrCode) }
-                                if (code == null) notice = noCodeInImage else submit(code)
-                            } finally {
-                                busy = false
-                            }
-                        }
-                    },
-                ) {
-                    Text(stringRes(Res.string.qr_scanner_scan_image))
-                }
-                TextButton(
-                    enabled = !busy,
-                    onClick = {
-                        if (busy) return@TextButton
-                        busy = true
-                        scope.launch {
-                            try {
-                                when (val clip = withContext(Dispatchers.IO) { readClipboardForQr() }) {
-                                    is QrClip.Text -> {
-                                        submit(clip.text)
-                                    }
-
-                                    is QrClip.Picture -> {
-                                        val code = withContext(Dispatchers.IO) { decodeQrCode(clip.image) }
-                                        if (code == null) notice = noCodeInImage else submit(code)
-                                    }
-
-                                    null -> {
-                                        notice = clipboardEmpty
-                                    }
-                                }
-                            } finally {
-                                busy = false
-                            }
-                        }
-                    },
-                ) {
-                    Text(stringRes(Res.string.qr_scanner_paste))
-                }
-            }
-        },
+        confirmButton = {},
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringRes(Res.string.close)) }
         },

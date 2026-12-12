@@ -35,10 +35,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.qrcode.ScannedPayload
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.qr_scanner_copy
@@ -57,6 +60,8 @@ import com.vitorpamplona.amethyst.commons.resources.qr_scanner_open_link
 import com.vitorpamplona.amethyst.commons.resources.qr_scanner_try_again
 import com.vitorpamplona.amethyst.commons.resources.qr_scanner_unsupported_secret
 import com.vitorpamplona.amethyst.commons.resources.qr_scanner_unsupported_title
+import com.vitorpamplona.amethyst.commons.ui.components.visual.GlyphDisc
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.quartz.nip19Bech32.entities.NSec
 
@@ -97,11 +102,21 @@ fun ScanOutcomeSheet(
                     .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = stringRes(Res.string.qr_scanner_unsupported_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-            )
+            // What the code holds, at a glance: a key (amber: never shown), a wallet link, a web page.
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                GlyphDisc(
+                    symbol = payloadSymbol(payload),
+                    tone = if (payload.containsSecret) VisualTone.WARN else VisualTone.ACCENT,
+                    contentDescription = null,
+                    size = 40.dp,
+                    solid = false,
+                )
+                Text(
+                    text = stringRes(Res.string.qr_scanner_unsupported_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
 
             Text(
                 text = explain(payload),
@@ -203,3 +218,16 @@ private fun explain(payload: ScannedPayload): String {
     val explainSecret = payload.containsSecret && payload !is ScannedPayload.HexKey
     return if (explainSecret) kind + "\n\n" + stringRes(Res.string.qr_scanner_unsupported_secret) else kind
 }
+
+/** The glyph of what a scanned code holds. */
+private fun payloadSymbol(payload: ScannedPayload): MaterialSymbol =
+    when (payload) {
+        is ScannedPayload.Nostr -> if (payload.entity is NSec) MaterialSymbols.Key else MaterialSymbols.Tag
+        is ScannedPayload.WalletConnect -> MaterialSymbols.AccountBalanceWallet
+        is ScannedPayload.Bunker, is ScannedPayload.NostrConnect -> MaterialSymbols.Handshake
+        is ScannedPayload.PrivateKey, is ScannedPayload.HexKey -> MaterialSymbols.Key
+        is ScannedPayload.Lightning -> MaterialSymbols.Bolt
+        is ScannedPayload.Cashu -> MaterialSymbols.Token
+        is ScannedPayload.Web -> MaterialSymbols.Language
+        is ScannedPayload.Unknown -> MaterialSymbols.AutoMirrored.Article
+    }

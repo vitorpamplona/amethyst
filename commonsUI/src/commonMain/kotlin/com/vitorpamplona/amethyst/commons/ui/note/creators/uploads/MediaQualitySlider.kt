@@ -21,10 +21,12 @@
 package com.vitorpamplona.amethyst.commons.ui.note.creators.uploads
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,6 +36,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -69,8 +72,6 @@ import com.vitorpamplona.amethyst.commons.resources.close
 import com.vitorpamplona.amethyst.commons.resources.media_compression_images_up_to
 import com.vitorpamplona.amethyst.commons.resources.media_compression_preview_compressed
 import com.vitorpamplona.amethyst.commons.resources.media_compression_preview_original
-import com.vitorpamplona.amethyst.commons.resources.media_compression_preview_tap_compressed
-import com.vitorpamplona.amethyst.commons.resources.media_compression_preview_tap_original
 import com.vitorpamplona.amethyst.commons.resources.media_compression_preview_tap_zoom
 import com.vitorpamplona.amethyst.commons.resources.media_compression_preview_uncompressed
 import com.vitorpamplona.amethyst.commons.resources.media_compression_preview_zoom_hint
@@ -87,6 +88,9 @@ import com.vitorpamplona.amethyst.commons.resources.video_hdr_converted
 import com.vitorpamplona.amethyst.commons.resources.video_hdr_converted_codec
 import com.vitorpamplona.amethyst.commons.resources.video_hdr_converted_device
 import com.vitorpamplona.amethyst.commons.resources.video_hdr_kept
+import com.vitorpamplona.amethyst.commons.resources.video_hdr_short
+import com.vitorpamplona.amethyst.commons.resources.video_hdr_title
+import com.vitorpamplona.amethyst.commons.resources.video_sdr_short
 import com.vitorpamplona.amethyst.commons.service.uploads.CompressorQuality
 import com.vitorpamplona.amethyst.commons.service.uploads.HdrUploadOutcome
 import com.vitorpamplona.amethyst.commons.service.uploads.ImageCompressionPreview
@@ -103,8 +107,12 @@ import com.vitorpamplona.amethyst.commons.service.uploads.video.VideoInfo
 import com.vitorpamplona.amethyst.commons.service.uploads.video.VideoStandard
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.edgeToEdgeDialogProperties
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ExplainButton
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.QuoteBorder
+import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import com.vitorpamplona.amethyst.commons.util.formatFileSize
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -256,7 +264,23 @@ fun VideoHdrHint(
             HdrUploadOutcome.CONVERTED_BY_CODEC -> if (offersH265) Res.string.video_hdr_converted_codec else Res.string.video_hdr_converted
             HdrUploadOutcome.CONVERTED_BY_DEVICE -> Res.string.video_hdr_converted_device
         }
-    UploadHintLine(stringRes(text), modifier)
+    // HDR stays HDR, or HDR → SDR: the outcome at a glance, the caveat behind the "?".
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        val hdr = stringRes(Res.string.video_hdr_short)
+        if (outcome == HdrUploadOutcome.KEPT) {
+            TonedPill(symbol = MaterialSymbols.HdrOn, label = hdr, tone = VisualTone.GOOD)
+        } else {
+            TonedPill(symbol = MaterialSymbols.HdrOn, label = hdr, tone = VisualTone.NEUTRAL, struck = true)
+            Icon(
+                symbol = MaterialSymbols.AutoMirrored.ArrowForward,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+                tint = MaterialTheme.colorScheme.placeholderText,
+            )
+            TonedPill(symbol = MaterialSymbols.Movie, label = stringRes(Res.string.video_sdr_short), tone = VisualTone.WARN)
+        }
+        ExplainButton(title = stringRes(Res.string.video_hdr_title), text = stringRes(text))
+    }
 }
 
 /** The small grey line the upload dialogs use for a note about the picked video. */
@@ -323,6 +347,7 @@ private fun CompressionPreview(
     val results = remember(image) { mutableStateMapOf<CompressorQuality, ImageCompressionPreview?>() }
     var lastPreview by remember(image) { mutableStateOf<ImageCompressionPreview?>(null) }
     var zoomed by remember(image) { mutableStateOf(false) }
+    var flipped by remember(image) { mutableStateOf(false) }
 
     DisposableEffect(image) {
         onDispose {
@@ -375,7 +400,24 @@ private fun CompressionPreview(
                         .clickable(enabled = stats != null, onClickLabel = zoomLabel) { zoomed = true },
                 contentAlignment = Alignment.Center,
             ) {
-                ComparisonImages(originalUri, compressedUri, showOriginal = compressedUri == null, modifier = Modifier.fillMaxSize())
+                ComparisonImages(originalUri, compressedUri, showOriginal = compressedUri == null || flipped, modifier = Modifier.fillMaxSize())
+
+                // Tap to zoom: a mark on the picture instead of a sentence under it.
+                if (stats != null) {
+                    Icon(
+                        symbol = MaterialSymbols.ZoomOutMap,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier =
+                            Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(6.dp)
+                                .size(24.dp)
+                                .clip(CircleShape)
+                                .background(Color.Black.copy(alpha = 0.5f))
+                                .padding(4.dp),
+                    )
+                }
 
                 if (loading) {
                     Box(
@@ -389,21 +431,14 @@ private fun CompressionPreview(
         }
 
         ComparisonLegend(
-            hint =
-                when {
-                    !compresses -> stringRes(Res.string.media_compression_preview_uncompressed)
-
-                    // The first level is still compressing: keep the line so the layout doesn't grow when it lands.
-                    stats == null -> ""
-
-                    else -> zoomLabel
-                },
+            hint = if (!compresses) stringRes(Res.string.media_compression_preview_uncompressed) else null,
             original = stats?.original,
             compressed = if (compresses) stats?.compressed else null,
-            showOriginal = compressedUri == null,
+            showOriginal = compressedUri == null || flipped,
             stale = loading,
             hintColor = MaterialTheme.colorScheme.primary,
             highlightColor = MaterialTheme.colorScheme.onSurface,
+            onShowOriginal = if (compressedUri != null) ({ show: Boolean -> flipped = show }) else null,
         )
     }
 
@@ -492,7 +527,7 @@ internal fun ComparisonImages(
  */
 @Composable
 private fun ComparisonLegend(
-    hint: String,
+    hint: String?,
     original: ImageFileStats?,
     compressed: ImageFileStats?,
     showOriginal: Boolean,
@@ -500,47 +535,74 @@ private fun ComparisonLegend(
     hintColor: Color,
     highlightColor: Color,
     modifier: Modifier = Modifier,
+    onShowOriginal: ((Boolean) -> Unit)? = null,
 ) {
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(
-            text = hint,
-            style = MaterialTheme.typography.bodySmall,
-            color = hintColor,
-            textAlign = TextAlign.Center,
-        )
-        StatsLine(
-            label = stringRes(Res.string.media_compression_preview_compressed),
-            stats = compressed,
-            color = if (!showOriginal && !stale) highlightColor else Color.Gray,
-        )
-        StatsLine(
-            label = stringRes(Res.string.media_compression_preview_original),
-            stats = original,
-            color = if (showOriginal) highlightColor else Color.Gray,
-        )
+        if (!hint.isNullOrEmpty()) {
+            Text(
+                text = hint,
+                style = MaterialTheme.typography.bodySmall,
+                color = hintColor,
+                textAlign = TextAlign.Center,
+            )
+        }
+        // Compressed | Original, each with its size: the selected one is the picture on screen.
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (compressed != null) {
+                StatsToggle(
+                    label = stringRes(Res.string.media_compression_preview_compressed),
+                    stats = compressed,
+                    selected = !showOriginal,
+                    dimmed = stale,
+                    color = highlightColor,
+                    onClick = onShowOriginal?.let { { it(false) } },
+                )
+            }
+            StatsToggle(
+                label = stringRes(Res.string.media_compression_preview_original),
+                stats = original,
+                selected = showOriginal,
+                dimmed = false,
+                color = highlightColor,
+                onClick = onShowOriginal?.let { { it(true) } },
+            )
+        }
     }
 }
 
+/** One side of the comparison: its name over its pixels and bytes, outlined while on screen. */
 @Composable
-private fun StatsLine(
+private fun StatsToggle(
     label: String,
     stats: ImageFileStats?,
+    selected: Boolean,
+    dimmed: Boolean,
     color: Color,
+    onClick: (() -> Unit)?,
 ) {
+    if (stats == null) return
     val parts =
         listOfNotNull(
-            if (stats?.width != null && stats.height != null) "${stats.width} × ${stats.height}" else null,
-            stats?.bytes?.let { formatFileSize(it) },
+            if (stats.width != null && stats.height != null) "${stats.width} × ${stats.height}" else null,
+            stats.bytes?.let { formatFileSize(it) },
         )
-    Text(
-        text = if (stats == null) "" else "$label: " + parts.joinToString(" · "),
-        style = MaterialTheme.typography.bodySmall,
-        color = color,
-    )
+    val tint = if (selected && !dimmed) color else Color.Gray
+    Column(
+        modifier =
+            Modifier
+                .clip(RoundedCornerShape(10.dp))
+                .border(1.dp, if (selected) tint else Color.Gray.copy(alpha = 0.4f), RoundedCornerShape(10.dp))
+                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(text = label, style = MaterialTheme.typography.labelMedium, color = tint)
+        Text(text = parts.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = tint)
+    }
 }
 
 /**
@@ -620,21 +682,14 @@ private fun CompressionZoomDialog(
             }
 
             ComparisonLegend(
-                hint =
-                    listOfNotNull(
-                        stringRes(Res.string.media_compression_preview_zoom_hint),
-                        when {
-                            compressedUri == null -> null
-                            showOriginal -> stringRes(Res.string.media_compression_preview_tap_compressed)
-                            else -> stringRes(Res.string.media_compression_preview_tap_original)
-                        },
-                    ).joinToString("\n"),
+                hint = stringRes(Res.string.media_compression_preview_zoom_hint),
                 original = original,
                 compressed = compressed,
                 showOriginal = showOriginal,
                 stale = stale,
                 hintColor = Color.White,
                 highlightColor = Color.White,
+                onShowOriginal = if (compressedUri != null) ({ show: Boolean -> flipped = show }) else null,
                 modifier =
                     Modifier
                         .align(Alignment.BottomCenter)

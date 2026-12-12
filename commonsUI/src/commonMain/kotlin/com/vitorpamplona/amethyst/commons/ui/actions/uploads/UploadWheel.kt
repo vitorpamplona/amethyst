@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.ui.actions.uploads
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -47,6 +48,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.service.uploads.UploadStatus
 import com.vitorpamplona.amethyst.commons.service.uploads.UploadingState
 
@@ -63,13 +67,40 @@ fun UploadWheel(
     trackColor: Color = ProgressIndicatorDefaults.circularDeterminateTrackColor,
     strokeWidth: Dp = ProgressIndicatorDefaults.CircularStrokeWidth,
 ) {
-    if (status.state is UploadingState.Sending) {
-        CircularProgressIndicator(modifier = modifier, color = color, strokeWidth = strokeWidth, trackColor = trackColor)
-    } else {
-        val animated by animateFloatAsState(status.progress.toFloat(), ProgressIndicatorDefaults.ProgressAnimationSpec)
-        CircularProgressIndicator(progress = { animated }, modifier = modifier, color = color, strokeWidth = strokeWidth, trackColor = trackColor)
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val ring = Modifier.size(maxWidth, maxHeight)
+        if (status.state is UploadingState.Sending) {
+            CircularProgressIndicator(modifier = ring, color = color, strokeWidth = strokeWidth, trackColor = trackColor)
+        } else {
+            val animated by animateFloatAsState(status.progress.toFloat(), ProgressIndicatorDefaults.ProgressAnimationSpec)
+            CircularProgressIndicator(progress = { animated }, modifier = ring, color = color, strokeWidth = strokeWidth, trackColor = trackColor)
+        }
+        // The stage's glyph inside the ring, so a glance tells compressing from sending from
+        // checking. A wheel too small to hold one keeps just its ring.
+        if (maxWidth >= 28.dp) {
+            val failed = status.state is UploadingState.Error
+            Icon(
+                symbol = uploadingStateSymbol(status.state),
+                contentDescription = null,
+                modifier = Modifier.size(maxWidth * 0.45f),
+                tint = if (failed) MaterialTheme.colorScheme.error else color,
+            )
+        }
     }
 }
+
+/** The glyph of an upload's stage, drawn inside its [UploadWheel]. */
+fun uploadingStateSymbol(state: UploadingState): MaterialSymbol =
+    when (state) {
+        is UploadingState.Ready -> MaterialSymbols.Pending
+        is UploadingState.Compressing -> MaterialSymbols.Compress
+        is UploadingState.Uploading, is UploadingState.Sending -> MaterialSymbols.CloudUpload
+        is UploadingState.ServerProcessing -> MaterialSymbols.Dns
+        is UploadingState.Downloading -> MaterialSymbols.CloudDownload
+        is UploadingState.Hashing -> MaterialSymbols.Fingerprint
+        is UploadingState.Finished -> MaterialSymbols.Check
+        is UploadingState.Error -> MaterialSymbols.Error
+    }
 
 /** The colours of an upload's wheel and of the word that names its stage. */
 @Immutable

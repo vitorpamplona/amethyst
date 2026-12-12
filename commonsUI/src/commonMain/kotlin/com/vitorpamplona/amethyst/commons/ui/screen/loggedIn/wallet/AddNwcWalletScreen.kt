@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -36,6 +37,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -55,10 +57,14 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcBackupState
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.accessibility_scan_qr_code
+import com.vitorpamplona.amethyst.commons.resources.action_paste
+import com.vitorpamplona.amethyst.commons.resources.action_scan
 import com.vitorpamplona.amethyst.commons.resources.back
 import com.vitorpamplona.amethyst.commons.resources.couldnt_find_nwc_wallets
-import com.vitorpamplona.amethyst.commons.resources.couldnt_find_nwc_wallets_description
 import com.vitorpamplona.amethyst.commons.resources.ic_qrcode
+import com.vitorpamplona.amethyst.commons.resources.now_playing_share_in_app
+import com.vitorpamplona.amethyst.commons.resources.nwc_flow_new_connection
+import com.vitorpamplona.amethyst.commons.resources.nwc_flow_wallet_app
 import com.vitorpamplona.amethyst.commons.resources.paste_from_clipboard
 import com.vitorpamplona.amethyst.commons.resources.wallet_add_nwc_title
 import com.vitorpamplona.amethyst.commons.resources.wallet_already_connected
@@ -75,6 +81,10 @@ import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.rememberShortNotice
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.components.util.getText
+import com.vitorpamplona.amethyst.commons.ui.components.visual.BigActionTile
+import com.vitorpamplona.amethyst.commons.ui.components.visual.GlyphLabel
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HopChain
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TrackStep
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.loadPluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
@@ -84,6 +94,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.SimpleQrCode
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DoubleHorzSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.Size24Modifier
+import com.vitorpamplona.amethyst.commons.ui.theme.warningColor
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip47WalletConnect.Nip47DeepLink
 import com.vitorpamplona.quartz.nip47WalletConnect.Nip47WalletConnect
@@ -109,6 +120,8 @@ fun AddNwcWalletScreen(
     val noneFoundMsg = stringRes(Res.string.wallet_backup_none_found)
     val alreadyConnectedMsg = stringRes(Res.string.wallet_already_connected)
     var qrScanning by remember { mutableStateOf(false) }
+    // No app on this device answered the NWC connect link: show the other two ways in, inline.
+    var noWalletApp by remember { mutableStateOf(false) }
     var showBackupPrompt by remember { mutableStateOf(false) }
     val backupEnabled by walletViewModel.backupEnabled.collectAsState()
     val backupCardDismissed by walletViewModel.backupCardDismissed.collectAsState()
@@ -189,10 +202,7 @@ fun AddNwcWalletScreen(
                                 ),
                             )
                         } catch (_: IllegalArgumentException) {
-                            accountViewModel.toastManager.toast(
-                                Res.string.couldnt_find_nwc_wallets,
-                                Res.string.couldnt_find_nwc_wallets_description,
-                            )
+                            noWalletApp = true
                         }
                     },
                 ) {
@@ -236,6 +246,26 @@ fun AddNwcWalletScreen(
                         tint = MaterialTheme.colorScheme.primary,
                     )
                 }
+            }
+
+            if (noWalletApp) {
+                Spacer(modifier = Modifier.height(16.dp))
+                NoNwcWalletAppPanel(
+                    onPaste = {
+                        scope.launch {
+                            val clipText = clipboardManager.getText()
+                            if (clipText != null) {
+                                nwcUri = clipText
+                                error = null
+                                noWalletApp = false
+                            }
+                        }
+                    },
+                    onScan = {
+                        qrScanning = true
+                        noWalletApp = false
+                    },
+                )
             }
 
             if (qrScanning) {
@@ -344,6 +374,46 @@ fun AddNwcWalletScreen(
                     }
                 },
             )
+        }
+    }
+}
+
+/**
+ * Shown when no wallet app took the NWC connect link: the path a connection takes (your wallet
+ * app makes it, Amethyst receives it) and the two other ways to bring it in, as big tiles.
+ * Replaces a numbered toast that pointed at the paste and scan icons it covered.
+ */
+@Composable
+private fun NoNwcWalletAppPanel(
+    onPaste: () -> Unit,
+    onScan: () -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            GlyphLabel(
+                symbol = MaterialSymbols.Warning,
+                text = stringRes(Res.string.couldnt_find_nwc_wallets),
+                tint = MaterialTheme.colorScheme.warningColor,
+            )
+            HopChain(
+                hops =
+                    listOf(
+                        TrackStep(MaterialSymbols.AccountBalanceWallet, stringRes(Res.string.nwc_flow_wallet_app)),
+                        TrackStep(MaterialSymbols.AddLink, stringRes(Res.string.nwc_flow_new_connection)),
+                        TrackStep(MaterialSymbols.Devices, stringRes(Res.string.now_playing_share_in_app)),
+                    ),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                BigActionTile(MaterialSymbols.ContentPaste, stringRes(Res.string.action_paste), onPaste, Modifier.weight(1f))
+                BigActionTile(MaterialSymbols.QrCodeScanner, stringRes(Res.string.action_scan), onScan, Modifier.weight(1f))
+            }
         }
     }
 }
