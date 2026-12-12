@@ -3701,7 +3701,7 @@
         <item quantity="one">%1$d relay</item>
         <item quantity="other">%1$d relayta</item>
     </plurals>
-    <string name="relay_move_switch_note">Muut sovellukset alkavat ohjata seuraajasi tänne muutamassa minuutissa.</string>
+    <string name="relay_move_switch_note">Muutaman minuutin kuluttua seuraajiesi sovellukset alkavat etsiä julkaisujasi täältä.</string>
     <string name="relay_move_remove_old">Poista vanha relay</string>
     <string name="relay_move_keep_old">Pidä vanha relay</string>
     <string name="relay_move_switch">Vaihda</string>

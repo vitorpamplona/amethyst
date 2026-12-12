@@ -11032,7 +11032,7 @@
         <item quantity="one">%1$d पुनःप्रसारक</item>
         <item quantity="other">%1$d पुनःप्रसारक</item>
     </plurals>
-    <string name="relay_move_switch_note">कुछ ही मिनटों में अन्य क्रमक आपके अनुचरों को यहाँ भेजना आरम्भ कर देंगे।</string>
+    <string name="relay_move_switch_note">कुछ ही मिनटों में आपके अनुचरों के क्रमक आपके पत्र यहाँ खोजना आरम्भ कर देंगे।</string>
     <string name="relay_move_remove_old">पुराना पुनःप्रसारक हटाएँ</string>
     <string name="relay_move_keep_old">पुराना पुनःप्रसारक रखें</string>
     <string name="relay_move_switch">बदलें</string>

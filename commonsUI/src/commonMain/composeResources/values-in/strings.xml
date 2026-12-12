@@ -3684,7 +3684,7 @@
     <plurals name="relay_move_switch_indexers_count">
         <item quantity="other">%1$d relay</item>
     </plurals>
-    <string name="relay_move_switch_note">Dalam beberapa menit, aplikasi lain akan mulai mengarahkan pengikut Anda ke sini.</string>
+    <string name="relay_move_switch_note">Dalam beberapa menit, aplikasi pengikut Anda akan mulai mencari postingan Anda di sini.</string>
     <string name="relay_move_remove_old">Hapus relay lama</string>
     <string name="relay_move_keep_old">Pertahankan relay lama</string>
     <string name="relay_move_switch">Ganti</string>

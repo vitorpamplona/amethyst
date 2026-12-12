@@ -3592,7 +3592,7 @@
     <plurals name="relay_move_switch_indexers_count">
         <item quantity="other">relay %1$d개</item>
     </plurals>
-    <string name="relay_move_switch_note">몇 분 안에 다른 앱이 내 팔로워를 이곳으로 보내기 시작합니다.</string>
+    <string name="relay_move_switch_note">몇 분 안에 내 팔로워의 앱이 이곳에서 내 게시물을 찾기 시작합니다.</string>
     <string name="relay_move_remove_old">이전 relay 제거</string>
     <string name="relay_move_keep_old">이전 relay 유지</string>
     <string name="relay_move_switch">전환</string>

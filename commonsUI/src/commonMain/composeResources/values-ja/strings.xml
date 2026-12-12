@@ -10592,7 +10592,7 @@
     <plurals name="relay_move_switch_indexers_count">
         <item quantity="other">%1$d 個の relay</item>
     </plurals>
-    <string name="relay_move_switch_note">数分以内に、ほかのアプリがあなたのフォロワーをここに送り始めます。</string>
+    <string name="relay_move_switch_note">数分以内に、フォロワーのアプリがここであなたの投稿を探し始めます。</string>
     <string name="relay_move_remove_old">古い relay を削除</string>
     <string name="relay_move_keep_old">古い relay を残す</string>
     <string name="relay_move_switch">切り替え</string>

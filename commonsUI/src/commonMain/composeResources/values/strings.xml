@@ -6631,7 +6631,7 @@
         <item quantity="one">%1$d relay</item>
         <item quantity="other">%1$d relays</item>
     </plurals>
-    <string name="relay_move_switch_note">Other apps will start sending your followers here within minutes.</string>
+    <string name="relay_move_switch_note">Within minutes, your followers' apps will start looking for your posts here.</string>
     <string name="relay_move_remove_old">Remove the old relay</string>
     <string name="relay_move_keep_old">Keep the old relay</string>
     <string name="relay_move_switch">Switch</string>
