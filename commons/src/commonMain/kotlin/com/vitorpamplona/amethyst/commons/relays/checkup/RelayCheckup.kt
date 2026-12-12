@@ -21,13 +21,31 @@
 package com.vitorpamplona.amethyst.commons.relays.checkup
 
 import androidx.compose.runtime.Stable
+import com.vitorpamplona.amethyst.commons.util.KmpLock
+import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.collections.immutable.toImmutableSet
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 
 /** Tests one relay for the jobs in [roles]. The Finder and Move's preflight use it on relays not in any list yet. */
 interface RelayChecker {
@@ -45,39 +63,228 @@ interface RelayChecker {
  * The Relay Checkup (plan §4): every relay in every list, tested for the job the list asks of it.
  * Account-scoped (one per `BaseAccountViewModel`, like [com.vitorpamplona.amethyst.commons.relays.eventsync.EventSync])
  * so a run survives leaving the screen and the last report is there when the screen opens again.
+ * The report lives in memory only.
  *
- * FOUNDATION STUB: the public API is fixed; the engine behind it is filled in by the engine work.
+ * The checks themselves are [RelayCheckupEngine]'s; this holder runs them over the account's
+ * relays (at most [RelayCheckupEngine.PARALLEL_RELAYS] at once, [RelayCheckupEngine.MAX_RELAYS] in
+ * all), streams each relay's result into [state], and derives the role summaries and the
+ * "Can others find you?" rows from them.
  */
 @Stable
 class RelayCheckup(
-    private val deps: RelayToolsDeps,
+    private val subject: RelayCheckupSubject,
+    private val scope: CoroutineScope,
 ) : RelayChecker {
+    constructor(deps: RelayToolsDeps) : this(AccountCheckupSubject(deps), deps.scope)
+
+    private val engine = RelayCheckupEngine(subject)
+    private val lock = KmpLock()
+    private var job: Job? = null
+    private val rechecks = HashMap<NormalizedRelayUrl, Job>()
+    private var roles: Set<RelayRole> = RelayRole.CHECKUP_ORDER.toSet()
+
     private val _state = MutableStateFlow(RelayCheckupState())
     val state: StateFlow<RelayCheckupState> = _state.asStateFlow()
 
     /** Runs the checks on every relay of [roles]. Ignored while a run is going. */
-    fun start(roles: Set<RelayRole> = RelayRole.CHECKUP_ORDER.toSet()) {}
+    fun start(roles: Set<RelayRole> = RelayRole.CHECKUP_ORDER.toSet()) {
+        lock.withLock {
+            if (job?.isActive == true) return
+            this.roles = roles
+            val targets = targetsOf(roles)
+            val now = TimeUtils.now()
+            val snoozed = _state.value.snoozed
+            if (targets.isEmpty()) {
+                _state.value = RelayCheckupState(CheckupPhase.DONE, now, now, failure = CheckupFailure.NO_RELAYS, snoozed = snoozed).let { it.copy(roles = summaries(it.relays)) }
+                return
+            }
+            val tested = targets.entries.take(RelayCheckupEngine.MAX_RELAYS)
+            val relays =
+                targets.entries.associate { (relay, rs) ->
+                    relay to if (tested.any { it.key == relay }) RelayResult(relay, rs.toImmutableSet()) else RelayCheckupEngine.notTested(relay, rs)
+                }
+            _state.value = RelayCheckupState(CheckupPhase.RUNNING, startedAt = now, relays = relays.toImmutableMap(), roles = summaries(relays), snoozed = snoozed)
+            job =
+                scope.launch {
+                    var signFailed = false
+                    try {
+                        engine.newRun().use { run ->
+                            val permits = Semaphore(RelayCheckupEngine.PARALLEL_RELAYS)
+                            coroutineScope {
+                                tested.forEach { (relay, rs) ->
+                                    launch { permits.withPermit { engine.checkRelay(run, relay, rs) { publish(it) } } }
+                                }
+                            }
+                            signFailed = run.signFailed
+                        }
+                    } finally {
+                        withContext(NonCancellable) { finish(if (signFailed) CheckupFailure.SIGNER_CANNOT_SIGN else null) }
+                    }
+                }
+        }
+    }
 
     /** Stops the run; what finished stays in the report. */
-    fun stop() {}
+    fun stop() {
+        lock.withLock { job }?.cancel()
+    }
 
     /** Re-runs the checks on one relay only, in every role it holds. */
-    fun recheck(relay: NormalizedRelayUrl) {}
+    fun recheck(relay: NormalizedRelayUrl) {
+        lock.withLock {
+            if (rechecks[relay]?.isActive == true) return
+            val rs = subject.rolesOf(relay, roles).ifEmpty { _state.value.relays[relay]?.roles ?: return }
+            publish(RelayResult(relay, rs.toImmutableSet()))
+            rechecks[relay] =
+                scope.launch {
+                    engine.newRun().use { run -> engine.checkRelay(run, relay, rs) { publish(it) } }
+                }
+        }
+    }
 
     /**
      * Sends the user's latest 0, 3, 10002, 10050 and 10051 to every relay the findability check
      * found stale or missing, then rechecks findability. Returns how many relays it sent to.
      */
-    suspend fun republishLatestLists(): Int = 0
+    suspend fun republishLatestLists(): Int {
+        val kindsPerRelay = LinkedHashMap<NormalizedRelayUrl, MutableSet<Int>>()
+        _state.value.findability.forEach { row ->
+            (row.stale + row.missing).forEach { kindsPerRelay.getOrPut(it) { mutableSetOf() }.add(row.kind) }
+        }
+        if (kindsPerRelay.isEmpty()) return 0
+        val sent =
+            coroutineScope {
+                kindsPerRelay
+                    .map { (relay, kinds) ->
+                        async {
+                            val events = kinds.mapNotNull { subject.latestOwn(it) }
+                            if (events.isEmpty()) {
+                                null
+                            } else {
+                                subject.republish(events, setOf(relay))
+                                relay
+                            }
+                        }
+                    }.awaitAll()
+                    .filterNotNull()
+            }
+        engine.newRun().use { run ->
+            coroutineScope {
+                sent.forEach { relay ->
+                    _state.value.relays[relay]?.let { previous -> launch { publish(engine.refreshReplaceables(run, previous)) } }
+                }
+            }
+        }
+        return sent.size
+    }
 
-    /** Hides [relay]'s problem in [role] until it changes (reuses `RelayHealthStore`'s snooze where it can). */
+    /** Hides [relay]'s problem in [role] until its verdict changes. In memory, per account. */
     fun snooze(
         relay: NormalizedRelayUrl,
         role: RelayRole,
-    ) {}
+    ) {
+        _state.update { s ->
+            val verdict =
+                s.relays[relay]
+                    ?.perRole
+                    ?.get(role)
+                    ?.verdict ?: return@update s
+            s.copy(snoozed = (s.snoozed.filterNot { it.relay == relay && it.role == role } + SnoozedProblem(relay, role, verdict)).toImmutableSet())
+        }
+    }
 
     override fun check(
         relay: NormalizedRelayUrl,
         roles: Set<RelayRole>,
-    ): Flow<RelayResult> = flowOf(RelayResult(relay, roles.toImmutableSet(), RelayCheckPhase.DONE))
+    ): Flow<RelayResult> =
+        channelFlow {
+            engine.newRun().use { run -> engine.checkRelay(run, relay, roles) { send(it) } }
+        }
+
+    private fun targetsOf(roles: Set<RelayRole>): Map<NormalizedRelayUrl, Set<RelayRole>> {
+        val map = LinkedHashMap<NormalizedRelayUrl, MutableSet<RelayRole>>()
+        RelayRole.CHECKUP_ORDER.filter { it in roles }.forEach { role ->
+            subject.relaysIn(role).forEach { map.getOrPut(it) { mutableSetOf() }.add(role) }
+        }
+        return map
+    }
+
+    private fun RelayCheckupSubject.rolesOf(
+        relay: NormalizedRelayUrl,
+        roles: Set<RelayRole>,
+    ): Set<RelayRole> = roles.filterTo(LinkedHashSet()) { relay in relaysIn(it) }
+
+    private fun publish(result: RelayResult) {
+        _state.update { s ->
+            val relays = s.relays + (result.relay to result)
+            s.copy(
+                relays = relays.toImmutableMap(),
+                roles = summaries(relays),
+                findability = findability(relays),
+                snoozed = s.snoozed.filterNot { stillSnoozed(it, result) == false }.toImmutableSet(),
+            )
+        }
+    }
+
+    /** Null when [result] says nothing about [snooze]; false when its verdict changed. */
+    private fun stillSnoozed(
+        snooze: SnoozedProblem,
+        result: RelayResult,
+    ): Boolean? {
+        if (snooze.relay != result.relay || result.phase != RelayCheckPhase.DONE) return null
+        val verdict = result.perRole[snooze.role]?.verdict ?: return null
+        return verdict == snooze.verdict
+    }
+
+    private fun finish(failure: CheckupFailure?) {
+        _state.update { s ->
+            // Relays the run did not get to keep their roles, with no verdict.
+            val relays =
+                s.relays.mapValues { (relay, result) ->
+                    if (result.phase == RelayCheckPhase.DONE) result else RelayCheckupEngine.notTested(relay, result.roles)
+                }
+            s.copy(
+                phase = CheckupPhase.DONE,
+                finishedAt = TimeUtils.now(),
+                relays = relays.toImmutableMap(),
+                roles = summaries(relays),
+                findability = findability(relays),
+                failure = failure,
+            )
+        }
+    }
+
+    private fun summaries(relays: Map<NormalizedRelayUrl, RelayResult>): ImmutableList<RoleSummary> =
+        RelayRole.CHECKUP_ORDER
+            .filter { it in roles }
+            .map { role ->
+                RelayCheckClassifier.roleSummaryOf(role, subject.relaysIn(role)) { relay ->
+                    val result = relays[relay] ?: return@roleSummaryOf RelayVerdict.NOT_TESTED
+                    if (result.phase == RelayCheckPhase.DONE) result.perRole[role]?.verdict ?: RelayVerdict.NOT_TESTED else null
+                }
+            }.toImmutableList()
+
+    private fun findability(relays: Map<NormalizedRelayUrl, RelayResult>): ImmutableList<FindabilityRow> {
+        val lookedAt = RoleExpectations.FINDABILITY_ROLES.filter { it in roles }
+        if (lookedAt.isEmpty()) return persistentListOf()
+        val readable =
+            lookedAt
+                .flatMap { subject.relaysIn(it) }
+                .distinct()
+                .mapNotNull { relays[it] }
+                .filter { r -> r.phase == RelayCheckPhase.DONE && r.common.any { it is RelayCheck.Connects && it.reach == RelayReach.CONNECTED } }
+        return RoleExpectations.FINDABILITY_KINDS
+            .filter { subject.latestOwn(it) != null }
+            .map { kind ->
+                val states =
+                    readable
+                        .mapNotNull { r ->
+                            lookedAt
+                                .firstNotNullOfOrNull { role ->
+                                    r.perRole[role]?.checks?.firstNotNullOfOrNull { (it as? RelayCheck.Replaceables)?.kinds?.get(kind) }
+                                }?.let { r.relay to it }
+                        }.toMap()
+                RelayCheckClassifier.findabilityRowOf(kind, states)
+            }.toImmutableList()
+    }
 }

@@ -28,6 +28,7 @@ import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.persistentSetOf
 
 /*
  * The shared result model of the Relay Checkup (plan §4). The engine fills it, the Checkup, Finder
@@ -260,15 +261,32 @@ data class RelayCheckupState(
     val findability: ImmutableList<FindabilityRow> = persistentListOf(),
     /** Set when the run could not start or stopped early. */
     val failure: CheckupFailure? = null,
+    /** Problems the user snoozed: they keep their verdict but leave [problemCount] until the verdict changes. */
+    val snoozed: ImmutableSet<SnoozedProblem> = persistentSetOf(),
 ) {
     val relaysDone: Int get() = relays.values.count { it.phase == RelayCheckPhase.DONE }
 
-    /** Problems the hero counts: every non-good (relay, role) pair, every role short of relays, every stale index row. */
+    fun isSnoozed(
+        relay: NormalizedRelayUrl,
+        role: RelayRole,
+    ): Boolean = snoozed.any { it.relay == relay && it.role == role }
+
+    /** Problems the hero counts: every non-good (relay, role) pair not snoozed, every role short of relays, every stale index row. */
     val problemCount: Int
         get() =
-            relays.values.sumOf { r -> r.perRole.values.count { it.verdict.status == CheckStatus.WARN || it.verdict.status == CheckStatus.BAD } } +
+            relays.values.sumOf { r ->
+                r.perRole.values.count { (it.verdict.status == CheckStatus.WARN || it.verdict.status == CheckStatus.BAD) && !isSnoozed(r.relay, it.role) }
+            } +
                 roles.count { it.advice == RoleCountAdvice.TOO_FEW || it.advice == RoleCountAdvice.EMPTY } +
                 findability.count { it.status == CheckStatus.WARN || it.status == CheckStatus.BAD }
 }
 
 enum class CheckupFailure { NO_RELAYS, OFFLINE, SIGNER_CANNOT_SIGN }
+
+/** A problem the user chose to hide: [relay]'s [verdict] in [role]. A different verdict brings it back. */
+@Immutable
+data class SnoozedProblem(
+    val relay: NormalizedRelayUrl,
+    val role: RelayRole,
+    val verdict: RelayVerdict,
+)
