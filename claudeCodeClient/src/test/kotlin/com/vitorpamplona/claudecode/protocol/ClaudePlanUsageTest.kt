@@ -121,6 +121,16 @@ class ClaudePlanUsageTest {
     }
 
     @Test
+    fun anUnfamiliarTailCostsTheResetNotTheFigure() {
+        // Any lone symbol starts a note, and a note after the reset stays out of it.
+        val bullet = ClaudePlanUsage.fromUsageText("Current week (all models): 42% used • resets Dec 13 at 4am (America/New_York) • day 6 of 7", now)!!
+        assertEquals(ZonedDateTime.of(2026, 12, 13, 4, 0, 0, 0, now.zone).toEpochSecond(), bullet.windows.single().resetsAt)
+        val dash = ClaudePlanUsage.fromUsageText("Current week (all models): 42% used - pace: ahead", now)!!
+        assertEquals(42, dash.windows.single().usedPercent)
+        assertNull(dash.windows.single().resetsAt)
+    }
+
+    @Test
     fun noPlanNoWindows() {
         assertNull(ClaudePlanUsage.fromUsageText("You are using an API key. Usage is billed per token.", now))
     }
