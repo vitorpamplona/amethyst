@@ -23,17 +23,41 @@ package com.vitorpamplona.amethyst.commons.relays.move
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import com.vitorpamplona.amethyst.commons.relays.checkup.CheckStatus
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheck
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayChecker
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayReach
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayResult
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayToolsDeps
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayVerdict
+import com.vitorpamplona.amethyst.commons.relays.checkup.WriteOutcome
+import com.vitorpamplona.amethyst.commons.relays.checkup.relaysIn
+import com.vitorpamplona.amethyst.commons.relays.checkup.replaceRelay
+import com.vitorpamplona.amethyst.commons.relays.eventsync.CopySpec
+import com.vitorpamplona.amethyst.commons.relays.eventsync.CopyTargets
+import com.vitorpamplona.amethyst.commons.relays.eventsync.EventCopier
+import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageEvent
+import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageRelayListEvent
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.utils.Log
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableSet
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /** The Move wizard's steps (plan §6). FILL_ONLY moves skip SWITCH ("Copy missing" from the Checkup). */
 enum class MoveStep { PLAN, PREFLIGHT, COPYING, VERIFYING, SWITCH, DONE }
@@ -54,6 +78,12 @@ data class MoveSourceProgress(
     val newEvents: Int,
     /** The `until` of the page being read, for "page 6 · 2025-03". */
     val pageUntil: Long?,
+    /** Pages read so far. */
+    val pages: Int = 0,
+    /** Events of the plan's roles this source served. */
+    val found: Int = 0,
+    /** True while this source is read over NIP-77. */
+    val negentropy: Boolean = false,
 )
 
 enum class MoveFailure { DESTINATION_REFUSES_WRITES, DESTINATION_OFFLINE, NO_SOURCES, LIST_NOT_SAVED }
@@ -72,40 +102,334 @@ data class RelayMoveState(
     val refused: Int = 0,
     /** True while the copy uses NIP-77 negentropy with at least one source. */
     val negentropy: Boolean = false,
+    /** A source the copy is reconciling over NIP-77 right now, for "Using fast sync (NIP-77) with …". */
+    val negentropyWith: NormalizedRelayUrl? = null,
     val sources: ImmutableList<MoveSourceProgress> = persistentListOf(),
     /** The Checkup's checks re-run on the destination after the copy. */
     val verify: RelayResult? = null,
     val failure: MoveFailure? = null,
-)
+    /** True while the preflight or the verify checks run. */
+    val checking: Boolean = false,
+    /** True when [stop] paused a copy; [RelayMove.startCopy] resumes it. */
+    val paused: Boolean = false,
+) {
+    /** Answered events: what the progress bar shows against [total]. */
+    val processed: Int get() = copied + alreadyThere + refused
+
+    /** True when the preflight finished without a blocking problem. */
+    val canStartCopy: Boolean get() = step == MoveStep.PREFLIGHT && !checking && failure == null && plan != null
+}
+
+/** What [RelayMove] needs from the account. [AccountRelayMoveHost] is the app's; tests give their own. */
+interface RelayMoveHost {
+    val pubKey: String
+
+    /** Lives as long as the account: a copy keeps going when the screen closes. */
+    val scope: CoroutineScope
+
+    val copier: EventCopier
+
+    fun relaysIn(role: RelayRole): List<NormalizedRelayUrl>
+
+    /** Every relay the app has seen worth reading, busiest first. */
+    fun knownRelays(): List<NormalizedRelayUrl>
+
+    /** One publish of [role]'s list with [relay] added, taking [replacing]'s place when given. */
+    suspend fun replaceRelay(
+        role: RelayRole,
+        relay: NormalizedRelayUrl,
+        replacing: NormalizedRelayUrl?,
+    ): Boolean
+}
 
 /**
  * Relay Move (plan §6): copy a role's events to a new relay, verify, then switch the list.
  * Account-scoped so a copy keeps going when the user leaves the screen.
  *
- * FOUNDATION STUB: the public API is fixed; the engine is filled in by the Move work.
+ * PLAN → PREFLIGHT ([plan] runs [RelayChecker.check] on the destination) → COPYING ([startCopy]:
+ * [com.vitorpamplona.amethyst.commons.relays.eventsync.EventCopier] from `from` + the roles'
+ * other relays + every known relay, to `to` only, over NIP-77 where both ends speak it) →
+ * VERIFYING (the checks again) → SWITCH ([switch]) → DONE. A plan without `from` ("Copy missing")
+ * goes from VERIFYING straight to DONE.
  */
 @Stable
 class RelayMove(
-    private val deps: RelayToolsDeps,
+    private val host: RelayMoveHost,
     private val checker: RelayChecker,
 ) {
+    constructor(deps: RelayToolsDeps, checker: RelayChecker) : this(AccountRelayMoveHost(deps), checker)
+
+    companion object {
+        private const val TAG = "RelayMove"
+
+        /** How often the copy's counters reach [state]. */
+        const val PROGRESS_TICK_MS = 250L
+
+        /** Roles whose relays should hold what the user authored. */
+        val AUTHORED_ROLES = setOf(RelayRole.OUTBOX, RelayRole.PRIVATE_HOME, RelayRole.KEY_PACKAGE, RelayRole.LOCAL)
+
+        /** Roles the Move can fill: the ones whose relays hold the user's events. */
+        val MOVABLE_ROLES = listOf(RelayRole.OUTBOX, RelayRole.INBOX, RelayRole.DM_INBOX, RelayRole.PRIVATE_HOME, RelayRole.KEY_PACKAGE)
+
+        val KEY_PACKAGE_KINDS = listOf(KeyPackageEvent.KIND, KeyPackageRelayListEvent.KIND)
+
+        private val OFFLINE_REACH = setOf(RelayReach.OFFLINE, RelayReach.TIMEOUT, RelayReach.BLOCKED)
+        private val REFUSING_VERDICTS = setOf(RelayVerdict.READ_ONLY, RelayVerdict.PAID, RelayVerdict.NEEDS_LOGIN)
+        private val REFUSED_WRITES = setOf(WriteOutcome.PAYMENT_REQUIRED, WriteOutcome.RESTRICTED, WriteOutcome.POW, WriteOutcome.REJECTED, WriteOutcome.AUTH_REQUIRED)
+
+        /** Why the destination cannot take the move, from the preflight; null when it can or nothing says otherwise. */
+        fun preflightFailure(result: RelayResult?): MoveFailure? {
+            if (result == null) return null
+            val connects = result.common.firstNotNullOfOrNull { it as? RelayCheck.Connects }
+            if (connects != null && connects.reach in OFFLINE_REACH) return MoveFailure.DESTINATION_OFFLINE
+            val verdicts = result.perRole.values.map { it.verdict }
+            if (RelayVerdict.OFFLINE in verdicts) return MoveFailure.DESTINATION_OFFLINE
+            if (verdicts.any { it in REFUSING_VERDICTS }) return MoveFailure.DESTINATION_REFUSES_WRITES
+            // A missing write check (not run yet, or not run for these roles) is "unknown, allow".
+            val write = result.common.firstNotNullOfOrNull { (it as? RelayCheck.Write)?.takeIf { w -> !w.asStranger } } ?: return null
+            return when (write.outcome) {
+                in REFUSED_WRITES -> MoveFailure.DESTINATION_REFUSES_WRITES
+                WriteOutcome.UNREACHABLE -> MoveFailure.DESTINATION_OFFLINE
+                else -> null
+            }
+        }
+
+        /** The destination per event category: `to` for every category one of [roles] holds. */
+        fun targetsFor(plan: MovePlan): CopyTargets {
+            val to = setOf(plan.to)
+            return CopyTargets(
+                authored = if (plan.roles.any { it in AUTHORED_ROLES }) to else emptySet(),
+                mentions = if (RelayRole.INBOX in plan.roles) to else emptySet(),
+                dms = if (RelayRole.DM_INBOX in plan.roles) to else emptySet(),
+            )
+        }
+
+        /** Narrows the copy when the only role is the key package one: only key packages and their list. */
+        fun kindsFor(roles: Set<RelayRole>): List<Int>? = if (roles == setOf(RelayRole.KEY_PACKAGE)) KEY_PACKAGE_KINDS else null
+    }
+
     private val _state = MutableStateFlow(RelayMoveState())
     val state: StateFlow<RelayMoveState> = _state.asStateFlow()
+
+    private var job: Job? = null
+
+    private val copyRunning: Boolean
+        get() = _state.value.step == MoveStep.COPYING && !_state.value.paused && job?.isActive == true
 
     /** Sets the plan and runs the preflight on [to]. Replaces a finished move; ignored while one is copying. */
     fun plan(
         from: NormalizedRelayUrl?,
         to: NormalizedRelayUrl,
         roles: Set<RelayRole>,
-    ) {}
+    ) {
+        if (copyRunning) return
+        job?.cancel()
+        val plan = MovePlan(from, to, roles.ifEmpty { defaultRoles(from) }.toImmutableSet())
+        val sources = sourcesFor(plan)
+        _state.value =
+            RelayMoveState(
+                step = MoveStep.PREFLIGHT,
+                plan = plan,
+                checking = true,
+                sources = sources.map { MoveSourceProgress(it, CheckStatus.NOT_TESTED, 0, null) }.toImmutableList(),
+            )
+        job =
+            host.scope.launch(Dispatchers.IO) {
+                val result = runChecks(plan) { r -> _state.update { if (it.plan == plan) it.copy(preflight = r) else it } }
+                val failure =
+                    preflightFailure(result)
+                        ?: if (sources.isEmpty() && !targetsFor(plan).isEmpty()) MoveFailure.NO_SOURCES else null
+                _state.update { if (it.plan == plan) it.copy(checking = false, failure = failure) else it }
+            }
+    }
 
-    fun startCopy() {}
+    /** Starts the copy after a good preflight, resumes a paused one, or copies again after the verify. */
+    fun startCopy() {
+        val current = _state.value
+        val plan = current.plan ?: return
+        if (copyRunning || current.checking) return
+        if (current.step == MoveStep.PLAN || (current.step == MoveStep.PREFLIGHT && current.failure != null)) return
+        job?.cancel()
+        job = host.scope.launch(Dispatchers.IO) { copyThenVerify(plan) }
+    }
 
-    fun stop() {}
+    /** Pauses the copy ([startCopy] resumes it), or cancels a check that is running. */
+    fun stop() {
+        job?.cancel()
+        _state.update {
+            when (it.step) {
+                MoveStep.COPYING -> it.copy(paused = true, negentropy = false, negentropyWith = null)
+                else -> it.copy(checking = false)
+            }
+        }
+    }
 
-    /** Adds the destination to every planned role and, when [removeOld], removes [MovePlan.from], in one publish per list. */
-    suspend fun switch(removeOld: Boolean): Boolean = false
+    /**
+     * Adds the destination to every planned role and, when [removeOld], removes [MovePlan.from],
+     * in one publish per list. Runs in the account's scope, so it finishes if the screen closes.
+     */
+    suspend fun switch(removeOld: Boolean): Boolean {
+        val plan = _state.value.plan ?: return false
+        if (_state.value.step != MoveStep.SWITCH) return false
+        return host.scope
+            .async(Dispatchers.IO) {
+                var saved = true
+                plan.roles.forEach { role ->
+                    val replacing = if (removeOld) plan.from else null
+                    if (!host.replaceRelay(role, plan.to, replacing)) saved = false
+                }
+                _state.update {
+                    if (it.plan != plan) {
+                        it
+                    } else if (saved) {
+                        it.copy(step = MoveStep.DONE, failure = null)
+                    } else {
+                        it.copy(failure = MoveFailure.LIST_NOT_SAVED)
+                    }
+                }
+                saved
+            }.await()
+    }
 
     /** Back to PLAN with no plan, once DONE or after a failure. */
-    fun reset() {}
+    fun reset() {
+        job?.cancel()
+        job = null
+        _state.value = RelayMoveState()
+    }
+
+    private fun defaultRoles(from: NormalizedRelayUrl?): Set<RelayRole> {
+        val held = from?.let { relay -> MOVABLE_ROLES.filterTo(mutableSetOf()) { relay in host.relaysIn(it) } }
+        return if (held.isNullOrEmpty()) setOf(RelayRole.OUTBOX) else held
+    }
+
+    /** `from`, then the roles' other relays, then every relay the app knows; never the destination. */
+    private fun sourcesFor(plan: MovePlan): List<NormalizedRelayUrl> =
+        buildList {
+            plan.from?.let { add(it) }
+            plan.roles.forEach { addAll(host.relaysIn(it)) }
+            addAll(host.knownRelays())
+        }.distinct() - plan.to
+
+    /** Collects [RelayChecker.check] on the destination, reporting each step; null when it fails. */
+    private suspend fun runChecks(
+        plan: MovePlan,
+        onResult: (RelayResult) -> Unit,
+    ): RelayResult? {
+        var last: RelayResult? = null
+        try {
+            checker.check(plan.to, plan.roles).collect {
+                last = it
+                onResult(it)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Checks on ${plan.to.url} failed", e)
+        }
+        return last
+    }
+
+    private suspend fun copyThenVerify(plan: MovePlan) {
+        val targets = targetsFor(plan)
+        if (!targets.isEmpty()) {
+            val sources = sourcesFor(plan)
+            if (sources.isEmpty()) {
+                _state.update { it.copy(failure = MoveFailure.NO_SOURCES) }
+                return
+            }
+            val spec =
+                CopySpec(
+                    pubKey = host.pubKey,
+                    sources = sources,
+                    targets = targets,
+                    kinds = kindsFor(plan.roles),
+                    useNegentropy = true,
+                )
+            val tracker = MoveCopyTracker(plan.to, sources)
+            _state.update {
+                it.copy(
+                    step = MoveStep.COPYING,
+                    paused = false,
+                    failure = null,
+                    verify = null,
+                    copied = 0,
+                    alreadyThere = 0,
+                    refused = 0,
+                    total = 0,
+                    sources = tracker.sources(),
+                )
+            }
+            coroutineScope {
+                val ticker =
+                    launch {
+                        while (true) {
+                            delay(PROGRESS_TICK_MS)
+                            publish(tracker)
+                        }
+                    }
+                try {
+                    host.copier.copy(spec, tracker)
+                } finally {
+                    ticker.cancel()
+                    publish(tracker)
+                }
+            }
+        }
+
+        _state.update { it.copy(step = MoveStep.VERIFYING, checking = true, negentropy = false, negentropyWith = null) }
+        val verify = runChecks(plan) { r -> _state.update { it.copy(verify = r) } }
+        _state.update {
+            it.copy(
+                step = if (plan.from == null) MoveStep.DONE else MoveStep.SWITCH,
+                checking = false,
+                verify = verify ?: it.verify,
+            )
+        }
+    }
+
+    private fun publish(tracker: MoveCopyTracker) {
+        val sources = tracker.sources()
+        val reconciling = tracker.reconcilingSource()
+        _state.update {
+            it.copy(
+                copied = tracker.copied(),
+                alreadyThere = tracker.alreadyThere(),
+                refused = tracker.refused(),
+                total = tracker.total(),
+                sources = sources,
+                negentropy = reconciling != null,
+                negentropyWith = reconciling,
+            )
+        }
+    }
+}
+
+/** [RelayMoveHost] over the account's [RelayToolsDeps]. */
+class AccountRelayMoveHost(
+    private val deps: RelayToolsDeps,
+) : RelayMoveHost {
+    override val pubKey: String get() = deps.account.signer.pubKey
+    override val scope: CoroutineScope get() = deps.scope
+
+    override val copier =
+        EventCopier(
+            clientBuilder = deps.crawlClient,
+            nip77Hint = { relay ->
+                deps.account.cache.appHost
+                    .relayInfo(relay)
+                    ?.supported_nips
+                    ?.let { "77" in it }
+            },
+        )
+
+    override fun relaysIn(role: RelayRole) = deps.account.relaysIn(role)
+
+    override fun knownRelays() = deps.knownRelays()
+
+    override suspend fun replaceRelay(
+        role: RelayRole,
+        relay: NormalizedRelayUrl,
+        replacing: NormalizedRelayUrl?,
+    ) = deps.account.replaceRelay(role, relay, replacing)
 }
