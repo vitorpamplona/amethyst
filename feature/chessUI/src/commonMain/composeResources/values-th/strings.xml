@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="new_chess_game">เกมหมากรุกใหม่</string>
+    <string name="chess_loading_game">กำลังโหลดเกม…</string>
+    <string name="chess_game_not_found">ไม่พบเกม</string>
+</resources>

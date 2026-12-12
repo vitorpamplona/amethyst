@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="new_chess_game">新棋局</string>
+    <string name="chess_loading_game">載入遊戲中…</string>
+    <string name="chess_game_not_found">找不到棋局</string>
+</resources>

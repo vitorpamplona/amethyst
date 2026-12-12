@@ -30,12 +30,12 @@ import com.vitorpamplona.amethyst.commons.model.UiSettingsFlow
 import com.vitorpamplona.amethyst.commons.model.navigation.BottomBarEntry
 import com.vitorpamplona.amethyst.commons.model.navigation.NavBarItem
 import com.vitorpamplona.amethyst.commons.nipsOnNostr.ui.datasource.AllNipsSubscription
+import com.vitorpamplona.amethyst.commons.ui.features.AmethystUiFeatures
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.articles.datasource.ArticlesFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.badges.datasource.BadgesFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.calendars.datasource.CalendarsFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord.datasource.ConcordChannelSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.rooms.datasource.ChatroomListFilterAssemblerSubscription
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chess.datasource.ChessLobbyFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.communities.list.datasource.CommunitiesListFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.discover.datasource.DiscoveryFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.emojipacks.browse.datasource.BrowseEmojiSetsFilterAssemblerSubscription
@@ -91,6 +91,13 @@ private fun PreloadFor(
     item: NavBarItem,
     accountViewModel: AccountViewModel,
 ) {
+    // An item a feature module owns preloads through it (AmethystUiFeature.Preload).
+    val feature = AmethystUiFeatures.featureOf(item)
+    if (feature != null) {
+        feature.Preload(item, accountViewModel)
+        return
+    }
+
     when (item) {
         NavBarItem.HOME -> {
             HomeFilterAssemblerSubscription(accountViewModel)
@@ -141,9 +148,8 @@ private fun PreloadFor(
             HighlightsFilterAssemblerSubscription(accountViewModel)
         }
 
-        NavBarItem.CHESS -> {
-            ChessLobbyFilterAssemblerSubscription(accountViewModel)
-        }
+        // A feature module's item: handled above.
+        NavBarItem.CHESS -> {}
 
         NavBarItem.SOFTWARE_APPS -> {
             SoftwareAppsFilterAssemblerSubscription(accountViewModel)
@@ -302,7 +308,7 @@ private fun AccountFeedContentStates.feedsShownBy(
     item: NavBarItem,
     ui: UiSettingsFlow,
 ): List<FeedContentState> =
-    when (item) {
+    AmethystUiFeatures.featureOf(item)?.feedsShownBy(item, this) ?: when (item) {
         // Only the tabs Settings shows: Everything walks the whole cache, and a hidden tab's feed
         // is built when the tab comes back and its page collects it.
         NavBarItem.HOME -> {
@@ -355,10 +361,6 @@ private fun AccountFeedContentStates.feedsShownBy(
 
         NavBarItem.HIGHLIGHTS -> {
             listOf(highlightsFeed)
-        }
-
-        NavBarItem.CHESS -> {
-            listOf(chessLobbyFeed)
         }
 
         NavBarItem.SOFTWARE_APPS -> {

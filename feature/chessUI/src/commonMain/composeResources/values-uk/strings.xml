@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="new_chess_game">Нова шахова партія</string>
+    <string name="chess_loading_game">Завантаження гри…</string>
+    <string name="chess_game_not_found">Гру не знайдено</string>
+</resources>

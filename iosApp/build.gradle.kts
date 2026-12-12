@@ -332,6 +332,7 @@ kotlin {
                 dependencies {
                     implementation(project(":commons"))
                     implementation(project(":commonsUI"))
+                    implementation(project(":feature:all"))
                     // The assistant on the user's AI key (its screen, dock panel and tools).
                     implementation(project(":assistantUI"))
                     implementation(libs.quartz)

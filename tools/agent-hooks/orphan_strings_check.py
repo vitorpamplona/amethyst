@@ -29,6 +29,7 @@ NAMED = re.compile(r'<(?:string|plurals|string-array)\s+[^>]*name="([^"]+)"')
 ROOTS = (
     ("*/src/*/res/values", "Android lint [ExtraTranslation] error — aborts the build"),
     ("*/src/*/composeResources/values", "dead translation — key no longer exists in the default catalog"),
+    ("feature/*/src/*/composeResources/values", "dead translation — key no longer exists in the default catalog"),
 )
 
 

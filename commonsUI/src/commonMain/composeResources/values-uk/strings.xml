@@ -1516,9 +1516,6 @@
     <string name="poll_submit">Надіслати</string>
     <string name="poll_view_results">Переглянути результати</string>
     <string name="restart">Перезапустити</string>
-    <string name="new_chess_game">Нова шахова партія</string>
-    <string name="chess_loading_game">Завантаження гри…</string>
-    <string name="chess_game_not_found">Гру не знайдено</string>
     <plurals name="badge_and_n_others">
         <item quantity="one"> та %1$d інший</item>
         <item quantity="few"> та %1$d інші</item>

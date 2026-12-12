@@ -1453,9 +1453,6 @@
     <string name="poll_submit">ส่ง</string>
     <string name="poll_view_results">ดูผลลัพธ์</string>
     <string name="restart">เริ่มใหม่</string>
-    <string name="new_chess_game">เกมหมากรุกใหม่</string>
-    <string name="chess_loading_game">กำลังโหลดเกม…</string>
-    <string name="chess_game_not_found">ไม่พบเกม</string>
     <plurals name="badge_and_n_others">
         <item quantity="other"> และอีก %1$d คน</item>
     </plurals>

@@ -119,6 +119,8 @@ import com.vitorpamplona.amethyst.commons.ui.components.LocalExpandedTextGutter
 import com.vitorpamplona.amethyst.commons.ui.components.LocalMediaBleed
 import com.vitorpamplona.amethyst.commons.ui.components.ProvideMediaBleed
 import com.vitorpamplona.amethyst.commons.ui.components.RobohashFallbackAsyncImage
+import com.vitorpamplona.amethyst.commons.ui.features.NoteKindRenderers
+import com.vitorpamplona.amethyst.commons.ui.features.NoteRowArgs
 import com.vitorpamplona.amethyst.commons.ui.feeds.LocalFirstShown
 import com.vitorpamplona.amethyst.commons.ui.layouts.GenericRepostLayout
 import com.vitorpamplona.amethyst.commons.ui.layouts.NoteComposeLayout
@@ -267,7 +269,6 @@ import com.vitorpamplona.amethyst.commons.ui.note.types.RenderChargingPriceRepor
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderChat
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderChatMessage
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderChatMessageEncryptedFile
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderChessGame
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCiCoordinatorAdvertisement
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCiJobResult
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCiManualTrigger
@@ -362,17 +363,11 @@ import com.vitorpamplona.amethyst.commons.ui.note.types.RenderHttpAuth
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderIdentityProof
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderInteractiveStory
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderInteractiveStoryReadingState
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderJesterChess
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderLabel
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderLearningResource
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderLiveActivityChatMessage
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderLiveActivityEvent
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderLiveActivityRaid
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderLiveChessAccept
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderLiveChessChallenge
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderLiveChessDrawOffer
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderLiveChessGameEnd
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderLiveChessMove
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderLongFormContent
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderLongFormDraft
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderMagazine
@@ -904,13 +899,6 @@ import com.vitorpamplona.quartz.nip60Cashu.wallet.CashuWalletEvent
 import com.vitorpamplona.quartz.nip61Nutzaps.info.NutzapInfoEvent
 import com.vitorpamplona.quartz.nip61Nutzaps.nutzap.NutzapEvent
 import com.vitorpamplona.quartz.nip62RequestToVanish.RequestToVanishEvent
-import com.vitorpamplona.quartz.nip64Chess.challenge.accept.LiveChessGameAcceptEvent
-import com.vitorpamplona.quartz.nip64Chess.challenge.offer.LiveChessGameChallengeEvent
-import com.vitorpamplona.quartz.nip64Chess.draw.LiveChessDrawOfferEvent
-import com.vitorpamplona.quartz.nip64Chess.end.LiveChessGameEndEvent
-import com.vitorpamplona.quartz.nip64Chess.game.ChessGameEvent
-import com.vitorpamplona.quartz.nip64Chess.jester.JesterEvent
-import com.vitorpamplona.quartz.nip64Chess.move.LiveChessMoveEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.nip66RelayMonitor.discovery.RelayDiscoveryEvent
 import com.vitorpamplona.quartz.nip66RelayMonitor.monitor.RelayMonitorEvent
@@ -1749,6 +1737,15 @@ internal fun RenderNoteRow(
     // The kind cards below read the row's quote budget and preview permission from here, so a card
     // quoted inside another (or inside itself) never quotes deeper than the row allows.
     ProvideKindCardRow(quotesLeft, canPreview && !makeItShort) {
+        // A kind whose card lives in a feature module (AmethystUiFeature.noteCards).
+        val featureCard = baseNote.event?.let(NoteKindRenderers::find)
+        if (featureCard != null) {
+            featureCard(
+                NoteRowArgs(baseNote, backgroundColor, makeItShort, canPreview, quotesLeft, unPackReply, editState, accountViewModel, nav, isBoostedNote, mediaBleed, boostedHeaderShown),
+            )
+            return@ProvideKindCardRow
+        }
+
         when (val noteEvent = baseNote.event) {
             is MetadataEvent -> {
                 RenderProfileCard(baseNote, backgroundColor, accountViewModel, nav)
@@ -2203,33 +2200,6 @@ internal fun RenderNoteRow(
 
             is CyberspaceBagEvent -> {
                 RenderCyberspaceBag(baseNote, accountViewModel)
-            }
-
-            is ChessGameEvent -> {
-                RenderChessGame(
-                    baseNote,
-                    backgroundColor,
-                    accountViewModel,
-                    nav,
-                )
-            }
-
-            is LiveChessGameChallengeEvent -> {
-                RenderLiveChessChallenge(
-                    baseNote,
-                    backgroundColor,
-                    accountViewModel,
-                    nav,
-                )
-            }
-
-            is LiveChessGameEndEvent -> {
-                RenderLiveChessGameEnd(
-                    baseNote,
-                    backgroundColor,
-                    accountViewModel,
-                    nav,
-                )
             }
 
             is CashuMintEvent -> {
@@ -3081,22 +3051,6 @@ internal fun RenderNoteRow(
 
             is LongFormDraftEvent -> {
                 RenderLongFormDraft(baseNote, accountViewModel)
-            }
-
-            is JesterEvent -> {
-                RenderJesterChess(baseNote, accountViewModel, nav)
-            }
-
-            is LiveChessGameAcceptEvent -> {
-                RenderLiveChessAccept(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            }
-
-            is LiveChessMoveEvent -> {
-                RenderLiveChessMove(baseNote, backgroundColor, accountViewModel, nav)
-            }
-
-            is LiveChessDrawOfferEvent -> {
-                RenderLiveChessDrawOffer(baseNote, backgroundColor, accountViewModel, nav)
             }
 
             is P2POrderEvent -> {

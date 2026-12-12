@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="new_chess_game">بازی شطرنج جدید</string>
+    <string name="chess_loading_game">در حال بارگذاری بازی…</string>
+    <string name="chess_game_not_found">بازی یافت نشد</string>
+</resources>

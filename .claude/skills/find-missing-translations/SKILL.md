@@ -18,8 +18,9 @@ Each catalog's counts are its own; report them separately.
 |--|--|--|
 | **commonsUI** (Compose resources, Android + Desktop) | `commonsUI/src/commonMain/composeResources/values/strings.xml` | Every feature string: the large catalog, where nearly all gaps are |
 | **amethyst** (Android `res/`) | `amethyst/src/main/res/values/strings.xml` | The synchronous-platform tier only: small, and shrinking as keys move out |
+| **feature UI modules** (Compose resources) | `feature/chessUI/src/commonMain/composeResources/values/strings.xml` (one per `feature/<x>UI`) | The strings only that feature uses; its own `Res` (`…commons.<x>.resources`) |
 
-- New keys always go in commonsUI. A feature key found in the amethyst tree belongs in commonsUI: move it with `tools/strings-migrate/migrate.py <keys…>` (moves every locale byte-for-byte), don't translate it in place.
+- New keys always go in commonsUI, or in the catalog of the `feature/<x>UI` module that alone uses them. A feature key found in the amethyst tree belongs in commonsUI: move it with `tools/strings-migrate/migrate.py <keys…>` (moves every locale byte-for-byte), don't translate it in place.
 - The two trees' locale dirs need not match: enumerate `values-*` under each base, don't assume.
 - A key name present in both trees does **not** mean the same English. Copy an existing translation across trees only when the two English values are byte-identical; otherwise translate fresh (or copy from the key whose *value* matches).
 - The trees escape differently. commonsUI authors edge whitespace raw, never quote-wrapped, and `\'` renders literally there; copying Android-style `"replying to "` or `\'` into commonsUI is a bug. `tools/agent-hooks/compose_escaping_check.py` catches it (CI and pre-push).
@@ -88,7 +89,7 @@ Diff `<string>` **and** `<plurals>` separately (a missing `<plurals>` never show
 
 ```bash
 keys() { grep "<$2 name=" "$1" | grep -v 'translatable="false"' | sed 's/.*name="\([^"]*\)".*/\1/' | sort -u; }
-for base in commonsUI/src/commonMain/composeResources amethyst/src/main/res; do
+for base in commonsUI/src/commonMain/composeResources feature/*/src/commonMain/composeResources amethyst/src/main/res; do
   echo "## $base"
   for l in cs de sv pt; do
     for t in string plurals; do
@@ -175,7 +176,7 @@ def one_is_exactly_1(d):   # values-es-rES -> es_ES; `in` is the old code for In
     else: return False
     return [n for n in range(1000) if r(n) == 'one'] == [1]
 
-for base in ['commonsUI/src/commonMain/composeResources', 'amethyst/src/main/res']:
+for base in ['commonsUI/src/commonMain/composeResources', *glob.glob('feature/*/src/commonMain/composeResources'), 'amethyst/src/main/res']:
     d = io.open(f'{base}/values/strings.xml', encoding='utf-8').read()
     ds = {m[1]: sig(m[2]) for m in S.finditer(d)}
     dp = {m[1]: {it[1]: sig(it[2]) for it in I.finditer(m[2])} for m in P.finditer(d)}

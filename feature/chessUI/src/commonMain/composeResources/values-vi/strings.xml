@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="new_chess_game">Trò chơi cờ vua mới</string>
+    <string name="chess_loading_game">Đang tải trò chơi…</string>
+    <string name="chess_game_not_found">Không tìm thấy trò chơi</string>
+</resources>

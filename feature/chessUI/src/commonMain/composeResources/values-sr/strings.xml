@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="new_chess_game">Nova partija šaha</string>
+    <string name="chess_loading_game">Učitavanje partije…</string>
+    <string name="chess_game_not_found">Partija nije pronađena</string>
+</resources>

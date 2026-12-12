@@ -155,6 +155,11 @@ count, NIP-77 sync) already exist as `INostrClient` extension functions in
 Extensions don't show up as members, so grep there before writing a subscribe/collect loop.
 
 - **The libraries** (above): protocol, crypto, headless group clients. No UI, app state or storage.
+- **`commonsBase/`, `feature/<x>`, `feature/<x>UI`**: `commons` and `commonsUI` split further,
+  same packages: `commonsBase` holds the leaves (`util`, `notices`, `defaults`, …) under the core;
+  a feature (today chess) lives in its own pair and plugs in through `AmethystFeature` /
+  `AmethystUiFeature`; the core never imports it (`commons/ARCHITECTURE.md`, "The modules under
+  `commons`").
 - **`commons/`**: shared **headless** code for every front end and `cli`: models, state holders,
   **ViewModels** (never under a `ui.*` package), the relay client, services. Compose *runtime*
   only (`@Stable`, snapshot state); no Compose UI, Coil or `Res`, which the build enforces.
@@ -242,7 +247,8 @@ version. Quartz client tests needing a socket relay (`KtorRelay`) live in `geode
 ## Strings
 
 **MANDATORY: every new user-visible string goes in `commonsUI` Compose resources**,
-`commonsUI/src/commonMain/composeResources/values/strings.xml` — **never** in
+`commonsUI/src/commonMain/composeResources/values/strings.xml` (or, for a feature in its own
+module, `feature/<x>UI`'s catalog, read through its own `Res`) — **never** in
 `amethyst/src/main/res/values/strings.xml`, even for an Android-only screen. A
 screen cannot move to `commonsUI` (or be rendered by Desktop) while its labels
 live in Android `res/`, and every key added there has to be migrated back out

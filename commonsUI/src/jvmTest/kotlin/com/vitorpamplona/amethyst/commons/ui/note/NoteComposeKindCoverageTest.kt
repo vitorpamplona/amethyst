@@ -39,7 +39,8 @@ import kotlin.test.fail
  * "Unsupported" where the kind has a renderer to write. Nothing else notices, so this test reads
  * both sources and checks that each class the factory constructs is matched by an `is` branch of
  * `RenderNoteRow` or `AcceptableNote`, directly or through a supertype (resolved by reflection, so
- * a base-class branch like `is DvmRequestEvent` covers its subclasses).
+ * a base-class branch like `is DvmRequestEvent` covers its subclasses), or registered as a feature
+ * module's card (`noteCard<Foo>` in `feature/<name>/src/commonMain`, see `NoteKindRenderers`).
  *
  * Adding a kind to Quartz therefore needs a card here, or an entry in [TEXT_CARD_KINDS] saying
  * why the text card is the right one.
@@ -92,7 +93,7 @@ class NoteComposeKindCoverageTest {
     @Test
     fun everyFactoryClassHasACard() {
         val factoryClasses = factoryClasses()
-        val branchClasses = dispatchBranchClasses()
+        val branchClasses = dispatchBranchClasses() + featureCardClasses()
 
         // Guards against a parser that silently stopped matching: both lists run to the hundreds.
         assertTrue("only ${factoryClasses.size} EventFactory classes found", factoryClasses.size > 300)
@@ -117,7 +118,7 @@ class NoteComposeKindCoverageTest {
     @Test
     fun textCardKindsAreStillNeeded() {
         val factoryClasses = factoryClasses()
-        val branchClasses = dispatchBranchClasses()
+        val branchClasses = dispatchBranchClasses() + featureCardClasses()
 
         TEXT_CARD_KINDS.forEach { kind ->
             assertTrue("${kind.name} is no longer built by EventFactory; drop it from TEXT_CARD_KINDS", kind in factoryClasses)
@@ -158,6 +159,20 @@ class NoteComposeKindCoverageTest {
             .mapNotNull(::load)
             .toList()
     }
+
+    /** The classes feature modules register cards for: every `noteCard<Foo>` under `feature/`. */
+    private fun featureCardClasses(): List<Class<*>> =
+        File(repoRoot, "feature")
+            .walkTopDown()
+            .filter { it.isFile && it.extension == "kt" && "/src/commonMain/" in it.invariantSeparatorsPath }
+            .flatMap { file ->
+                val source = file.readText()
+                val imports = imports(source)
+                Regex("""\bnoteCard<([A-Z]\w*)>""")
+                    .findAll(stripComments(source))
+                    .map { imports[it.groupValues[1]] ?: fail("${file.name}: noteCard<${it.groupValues[1]}> has no import") }
+                    .map { fqn -> load(fqn) ?: fail("${file.name}: $fqn does not load") }
+            }.toList()
 
     private fun load(fqn: String): Class<*>? =
         try {

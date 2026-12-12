@@ -51,7 +51,7 @@ LAYOUT_WS = re.compile(r"[\r\n\t]")
 
 def find_violations(root: Path):
     found = defaultdict(lambda: defaultdict(int))
-    for path in sorted(root.glob(CATALOG)):
+    for path in sorted([*root.glob(CATALOG), *root.glob("feature/" + CATALOG)]):
         text = path.read_text(encoding="utf-8", errors="replace")
         for esc in ANDROID_ESCAPE.findall(text):
             found[path][f"\\{esc}"] += 1

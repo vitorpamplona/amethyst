@@ -235,43 +235,6 @@ class ConcordPinEvidence(
     private fun orderMsOf(rumor: Event): Long = ChannelChat.orderingMs(rumor) ?: (rumor.createdAt * 1000)
 }
 
-/** Why a pin write did or did not publish. Everything but [PUBLISHED] publishes nothing. */
-enum class ConcordPinOutcome {
-    PUBLISHED,
-    ALREADY_PINNED,
-    NOT_PINNED,
-
-    /** The head already says what the write would say (a duty already done by someone else). */
-    NOTHING_TO_DO,
-    NOT_WRITEABLE,
-
-    /** Neither the owner nor a PIN_MESSAGES holder (a banned holder included). */
-    NOT_AUTHORIZED,
-
-    /** No Control Plane write key (`control_root`) at this epoch (CORD-02 §2). */
-    NO_WRITE_KEY,
-
-    /** The community or channel has not folded yet: there is no list to build on. */
-    NOT_FOLDED,
-
-    /** A Private Channel whose current key this account does not hold: the list cannot be sealed. */
-    NO_CHANNEL_KEY,
-
-    /** The current list is sealed under a key this client never held — MUST withhold the write. */
-    LIST_UNAVAILABLE,
-
-    /** The message's original wrap (and so its seal) is not held, so it cannot be proven. */
-    MESSAGE_UNAVAILABLE,
-
-    /** The entry would not verify (not a message or reply, or not openable at its epoch). */
-    UNVERIFIABLE,
-    TOO_MANY_PINS,
-    TOO_LARGE,
-
-    /** The edition was built but no relay acknowledged it, so it may not have landed. */
-    NOT_CONFIRMED,
-}
-
 class ConcordPinWrite(
     val outcome: ConcordPinOutcome,
     /** The Control Plane wrap to publish when [outcome] is [ConcordPinOutcome.PUBLISHED]. */

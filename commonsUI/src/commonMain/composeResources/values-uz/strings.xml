@@ -1482,9 +1482,6 @@
     <string name="poll_submit">Yuborish</string>
     <string name="poll_view_results">Natijalarni ko'rish</string>
     <string name="restart">Qayta boshlash</string>
-    <string name="new_chess_game">Yangi shaxmat o'yini</string>
-    <string name="chess_loading_game">O'yin yuklanmoqda…</string>
-    <string name="chess_game_not_found">O'yin topilmadi</string>
     <plurals name="badge_and_n_others">
         <item quantity="one"> va yana %1$d kishi</item>
         <item quantity="other"> va yana %1$d kishi</item>

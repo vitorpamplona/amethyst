@@ -41,6 +41,7 @@ import androidx.compose.ui.window.ComposeUIViewController
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import com.vitorpamplona.amethyst.commons.features.AllFeatures
 import com.vitorpamplona.amethyst.commons.model.ThemeType
 import com.vitorpamplona.amethyst.commons.ui.app.AmethystApp
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.LocalNativeBottomBar
@@ -84,6 +85,8 @@ fun installLaunchHandlers() {
  */
 @Suppress("ktlint:standard:function-naming", "FunctionName")
 fun MainViewController(): UIViewController {
+    // The feature modules, before the first touch of `modules` builds the relay coordinator.
+    AllFeatures.install()
     val root = IosAppRoot(modules)
     val services = IosAppServices(modules)
     val platform = IosAppPlatform(modules)

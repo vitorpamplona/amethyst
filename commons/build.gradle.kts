@@ -75,6 +75,9 @@ kotlin {
     sourceSets {
         commonMain {
             dependencies {
+                // The bottom of the shared layer (util, notices, defaults, ...). `api`: every consumer
+                // of commons used those packages when they lived here.
+                api(project(":commonsBase"))
                 implementation(libs.quartz)
                 // The headless cart runtime that plays 128x128 fantasy-console carts in notes:
                 // kiko-player runs one in real time and brings kiko itself. `api` because
@@ -84,11 +87,6 @@ kotlin {
                 implementation(libs.djot)
                 // Markdown into the document model (commons/content), on every target.
                 implementation(libs.jetbrains.markdown)
-                // Chess engine behind ChessEngine: move validation and legal move generation for
-                // live NIP-64 games, on every target (Kotlin Multiplatform, iOS variants published).
-                // NOTE: 1.0.4+ uses Java 21's removeLast() which crashes on Android API < 34
-                // TODO: Test if 1.0.0 works, or fork library to fix
-                implementation(libs.kchesslib)
                 // The MLS bindings: Marmot (MarmotManager and the group pipeline) and cordn.
                 implementation(libs.marmot)
                 implementation(libs.cordn)

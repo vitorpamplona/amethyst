@@ -24,6 +24,7 @@ import android.app.Application
 import android.content.ComponentCallbacks2
 import android.os.Build
 import com.vitorpamplona.amethyst.commons.favorites.FavoriteApp
+import com.vitorpamplona.amethyst.commons.features.AllFeatures
 import com.vitorpamplona.amethyst.commons.napplet.blobs.NappletBlobHttp
 import com.vitorpamplona.amethyst.commons.service.QuicLogBridge
 import com.vitorpamplona.amethyst.commons.service.connectivity.LocalNetworkAccess
@@ -157,6 +158,8 @@ class Amethyst : Application() {
         LocalNetworkAccess.isBlockedByPlatform = { !hasLocalNetworkPermission() }
 
         NappletBlobHttp.userAgent = APP_AGENT
+        // The feature modules, before AppModules builds the relay coordinator and loads the account.
+        AllFeatures.install()
         instance = AppModules(this)
 
         // Keeps the ~650 relay/ingest worker threads a cold start spawns from starving the UI

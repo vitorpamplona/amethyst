@@ -31,6 +31,30 @@
   Desktop app render one UI; see
   [`plans/2026-09-27-one-ui-android-desktop.md`](plans/2026-09-27-one-ui-android-desktop.md).
 
+### The modules under `commons`
+
+`commons` is itself split into Gradle modules that keep the same
+`com.vitorpamplona.amethyst.commons.*` packages (a module boundary, not a
+rename), so moving a file between them changes no import:
+
+| Module | Holds | May depend on |
+|--------|-------|---------------|
+| `commonsBase` | Leaves every layer uses: `util` (all expect/actuals), `notices` (`UserNotice`, sealed, so the whole package), `defaults`, `domain`, `storage`, `emojicoder` | quartz, crypto-kmp |
+| `commons` | The core: `model` (`Note`, `User`, `LocalCache`, `Account`), feeds, relay client, ViewModels, services | `commonsBase` (`api`) |
+| `feature:<x>` | One feature's headless code (today `feature:chess`: NIP-64 engine, lobby filters, assemblers) | `commons` |
+| `feature:<x>UI` | That feature's screens, note cards and strings, with its own `Res` (`com.vitorpamplona.amethyst.commons.<x>.resources`) | `feature:<x>`, `commonsUI` |
+| `feature:all` | Bundles every feature; the apps depend on it and call `AllFeatures.install()` at start-up | every `feature:<x>UI` |
+
+The core never imports a feature. A feature plugs in through registries:
+`AmethystFeature` (`commons/features/`) adds relay data sources
+(`RelaySubscriptionsCoordinator.feature<T>()`) and feeds
+(`AccountFeedContentStates.feature<T>()`); `AmethystUiFeature`
+(`commonsUI/ui/features/`) adds nav destinations, bottom-bar preloaders and
+note cards (`NoteKindRenderers.noteCard<Event>`). `amy` depends on the
+headless `feature:<x>` modules it needs. `tools/agent-hooks/package_cycle_check.py`
+ratchets the package cycle inside `commons` and `commonsUI` so it only shrinks.
+Plan: [`plans/2026-12-12-split-commons-into-repos.md`](plans/2026-12-12-split-commons-into-repos.md).
+
 > The goal is **"write it once in `commons`"**. Before adding a manager, cache,
 > filter, ViewModel, or composable to an app module, check whether it already
 > exists here or belongs here. See the "Where does my code go?" guide below.
@@ -158,7 +182,6 @@ type (`LazyListState`, `TextFieldValue`, `TextFieldState`) goes to `commonsUI`.
 ### Mixed (documented debt — see §4)
 | Package        | UI? | Purpose |
 |----------------|-----|---------|
-| `nip64Chess`   | mixed | Live-chess feature: game/lobby/subscription logic here; board/lobby composables in `commonsUI` under `nip64Chess/ui`. (Mirrors `quartz/.../nip64Chess`.) |
 | `domain`       | no  | Currently only `domain/nip46` (Nostr Connect signer flows). Sparse; candidate to fold into a clearer home. |
 
 ---

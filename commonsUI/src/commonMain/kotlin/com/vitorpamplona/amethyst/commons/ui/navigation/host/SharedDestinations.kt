@@ -123,8 +123,6 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.relayGroup.RelayGroupThreadsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.rooms.MessagesScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.share.ShareToDMScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chess.ChessGameScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chess.ChessLobbyScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.communities.CommunityScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.communities.list.CommunitiesScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.communities.newCommunity.EditCommunityScreen
@@ -435,7 +433,6 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composer<Route.NewPodcastTrailer>(ComposerSize.FORM, NavFamily.END) { NewPodcastTrailerScreen(accountViewModel, nav) }
     composerArgs<Route.NewMusicTrack>(ComposerSize.FORM, NavFamily.END) { NewMusicTrackScreen(editDTag = it.dTag, accountViewModel = accountViewModel, nav = nav) }
     composerArgs<Route.NewMusicPlaylist>(ComposerSize.FORM, NavFamily.END) { NewMusicPlaylistScreen(editDTag = it.dTag, accountViewModel = accountViewModel, nav = nav) }
-    composableCapped<Route.Chess> { ChessLobbyScreen(accountViewModel, nav) }
     composableFromEnd<Route.Wallet> { WalletScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.WalletSend> { WalletSendScreen(it.walletId, accountViewModel, nav) }
     composableFromEndArgs<Route.WalletReceive> { WalletReceiveScreen(it.walletId, accountViewModel, nav) }
@@ -573,7 +570,6 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEndArgs<Route.Geohash> { GeoHashScreen(it, accountViewModel, nav) }
     composableFromEndArgs<Route.Url> { UrlScreen(it, accountViewModel, nav) }
     composableFromEndArgs<Route.RelayFeed> { RelayFeedScreen(it, accountViewModel, nav) }
-    composableFromEndArgs<Route.ChessGame>(capWidth = false) { ChessGameScreen(it.gameId, accountViewModel, nav) }
     composableFromEndArgs<Route.RelayInfo> { RelayInformationScreen(it.url, accountViewModel, nav) }
     composableFromEndArgs<Route.BackupConflictReview> { BackupConflictReviewScreen(it.slot, accountViewModel, nav) }
     composableFromEndArgs<Route.RelayManagement> { RelayManagementScreen(it.url, accountViewModel, nav) }

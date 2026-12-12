@@ -1464,9 +1464,6 @@
     <string name="poll_submit">Invia</string>
     <string name="poll_view_results">Visualizza risultati</string>
     <string name="restart">Riavvia</string>
-    <string name="new_chess_game">Nuova partita a scacchi</string>
-    <string name="chess_loading_game">Caricamento partita…</string>
-    <string name="chess_game_not_found">Partita non trovata</string>
     <plurals name="badge_and_n_others">
         <item quantity="one"> e %1$d altro</item>
         <item quantity="other"> e altri %1$d</item>

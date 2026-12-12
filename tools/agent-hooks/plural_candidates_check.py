@@ -43,6 +43,7 @@ import sys
 CATALOGS = {
     "commonsUI": "commonsUI/src/commonMain/composeResources/values/strings.xml",
     "amethyst": "amethyst/src/main/res/values/strings.xml",
+    "feature:chessUI": "feature/chessUI/src/commonMain/composeResources/values/strings.xml",
 }
 
 # Same as the find-missing-translations skill's scan: raw text, no XML parser.

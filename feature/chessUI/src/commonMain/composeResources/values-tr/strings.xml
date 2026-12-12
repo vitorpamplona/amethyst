@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="new_chess_game">Yeni Satranç Oyunu</string>
+    <string name="chess_loading_game">Oyun yükleniyor…</string>
+    <string name="chess_game_not_found">Oyun Bulunamadı</string>
+</resources>

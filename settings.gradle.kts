@@ -97,8 +97,14 @@ include(":nappletHost")
 include(":benchmark")
 include(":baselineprofile")
 include(":geode")
+include(":commonsBase")
 include(":commons")
 include(":commonsUI")
+// Feature modules: each sits above the core (:commons / :commonsUI) and plugs into it through
+// AmethystFeature / AmethystUiFeature; the core never imports one. commons/plans/2026-12-12-split-commons-into-repos.md
+include(":feature:chess")
+include(":feature:chessUI")
+include(":feature:all")
 // The desktop's coding-agent and device screens: headless, then Compose. Out of :commons and
 // :commonsUI so the rest of the shared code (and amy) doesn't compile them.
 include(":assistant")

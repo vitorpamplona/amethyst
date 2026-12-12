@@ -77,6 +77,7 @@ import com.vitorpamplona.amethyst.commons.ui.broadcast.DisplayBroadcastProgress
 import com.vitorpamplona.amethyst.commons.ui.components.rememberCoarseLocationPermission
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.components.toasts.DisplayErrorMessages
+import com.vitorpamplona.amethyst.commons.ui.features.AmethystUiFeatures
 import com.vitorpamplona.amethyst.commons.ui.keystorage.KeyStorageHost
 import com.vitorpamplona.amethyst.commons.ui.layouts.LocalScreenLayout
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.LocalTabReselectCoordinator
@@ -363,6 +364,8 @@ private fun AppNavigation(
         remember(accountViewModel, offersInAppWallets) {
             NavDestinations().apply {
                 sharedDestinations(accountViewModel)
+                // The screens of the installed feature modules.
+                AmethystUiFeatures.all.forEach { feature -> with(feature) { destinations(accountViewModel) } }
                 if (!offersInAppWallets) withdraw(IN_APP_WALLET_ROUTES)
                 root.registerDestinations(this, accountViewModel)
             }

@@ -1485,9 +1485,6 @@
     <string name="poll_submit">Lähetä</string>
     <string name="poll_view_results">Näytä tulokset</string>
     <string name="restart">Käynnistä uudelleen</string>
-    <string name="new_chess_game">Uusi shakkipeli</string>
-    <string name="chess_loading_game">Ladataan peliä…</string>
-    <string name="chess_game_not_found">Peliä ei löydy</string>
     <plurals name="badge_and_n_others">
         <item quantity="one"> ja %1$d muu</item>
         <item quantity="other"> ja %1$d muuta</item>

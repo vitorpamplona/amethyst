@@ -195,7 +195,7 @@ touch it if you want the optional NIP-89 handler address / relay hint variants.
 
 ### Modify Default Relays
 
-Edit `commons/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/defaults/Constants.kt`
+Edit `commonsBase/src/commonMain/kotlin/com/vitorpamplona/amethyst/commons/defaults/Constants.kt`
 (see also `AmethystDefaults.kt` and `DefaultDmIndexerRelays.kt` in the same folder).
 
 ## Troubleshooting

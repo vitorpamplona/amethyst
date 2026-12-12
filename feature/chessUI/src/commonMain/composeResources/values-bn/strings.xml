@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="new_chess_game">নতুন দাবা খেলা</string>
+    <string name="chess_loading_game">খেলা লোড হচ্ছে…</string>
+    <string name="chess_game_not_found">খেলা পাওয়া যায়নি</string>
+</resources>

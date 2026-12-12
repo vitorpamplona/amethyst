@@ -38,6 +38,8 @@ import com.vitorpamplona.amethyst.commons.discover.nip90DVMs.DiscoverNIP89FeedFi
 import com.vitorpamplona.amethyst.commons.discover.nip99Classifieds.DiscoverMarketplaceFeedFilter
 import com.vitorpamplona.amethyst.commons.drafts.dal.DraftEventsFeedFilter
 import com.vitorpamplona.amethyst.commons.emojipacks.browse.dal.BrowseEmojiSetsFeedFilter
+import com.vitorpamplona.amethyst.commons.features.AmethystFeatures
+import com.vitorpamplona.amethyst.commons.features.FeatureFeeds
 import com.vitorpamplona.amethyst.commons.feeds.ChannelFeedContentState
 import com.vitorpamplona.amethyst.commons.feeds.FeedContentState
 import com.vitorpamplona.amethyst.commons.feeds.OwnedUniverseFeedFilter
@@ -68,7 +70,6 @@ import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
 import com.vitorpamplona.amethyst.commons.music.dal.MusicPlaylistsFeedFilter
 import com.vitorpamplona.amethyst.commons.music.dal.MusicTracksFeedFilter
 import com.vitorpamplona.amethyst.commons.nests.dal.NestsFeedFilter
-import com.vitorpamplona.amethyst.commons.nip64Chess.dal.ChessLobbyFeedFilter
 import com.vitorpamplona.amethyst.commons.nipsOnNostr.dal.NipsFeedFilter
 import com.vitorpamplona.amethyst.commons.notifications.CardFeedContentState
 import com.vitorpamplona.amethyst.commons.notifications.NotificationSummaryState
@@ -92,16 +93,12 @@ import com.vitorpamplona.amethyst.commons.video.dal.VideoFeedFilter
 import com.vitorpamplona.amethyst.commons.webBookmarks.dal.WebBookmarkFeedFilter
 import com.vitorpamplona.amethyst.commons.workouts.dal.WorkoutFeedFilter
 import com.vitorpamplona.amethyst.commons.wot.network.TrustVerdicts
-import com.vitorpamplona.quartz.nip01Core.core.isTagged
 import com.vitorpamplona.quartz.nip01Core.relay.client.paging.RelayLoadingCursors
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip01Core.tags.people.isTaggedUser
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
 import com.vitorpamplona.quartz.nip52Calendar.rsvp.CalendarRSVPEvent
 import com.vitorpamplona.quartz.nip56Reports.ReportEvent
-import com.vitorpamplona.quartz.nip64Chess.jester.JesterEvent
-import com.vitorpamplona.quartz.nip64Chess.jester.JesterProtocol
 import com.vitorpamplona.quartz.nip90Dvms.dvmHeartbeat.DvmHeartbeatEvent
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CoroutineScope
@@ -167,7 +164,7 @@ class AccountFeedContentStates(
      * feed's first rebuild, which is also its one walk of the cache; then it follows new notes,
      * held weakly like the cache, until the account's scope ends.
      */
-    private fun <F : OwnedUniverseFeedFilter> F.withCandidates(set: CandidateSet = CandidateSet(LocalCache, scope, universe, weak = true)): F = apply { candidates = set }
+    fun <F : OwnedUniverseFeedFilter> F.withCandidates(set: CandidateSet = CandidateSet(LocalCache, scope, universe, weak = true)): F = apply { candidates = set }
 
     // What Account.isAcceptable reads besides the note and the mutes.
     private val acceptableInputs =
@@ -178,7 +175,7 @@ class AccountFeedContentStates(
             account.settings.syncedSettings.security.hideRepliesFasterThanSeconds,
         )
 
-    private fun keptCurrent(
+    fun keptCurrent(
         feed: FeedContentState,
         list: StateFlow<IFeedTopNavFilter>?,
         vararg inputs: Flow<*>,
@@ -216,10 +213,6 @@ class AccountFeedContentStates(
     val picturesFeed = FeedContentState(PictureFeedFilter(account).withCandidates(), scope, LocalCache, lazy = true, refreshOnResume = false)
     val workoutsFeed = FeedContentState(WorkoutFeedFilter(account).withCandidates(), scope, LocalCache, lazy = true, refreshOnResume = false)
 
-    // Kept current, not rebuilt on resume: a move reaches it as its game (ChessLobbyFeedFilter.applyFilter
-    // maps a move to its start) and the update sorts the list again by activity.
-    val chessLobbyFeed = FeedContentState(ChessLobbyFeedFilter(account).withCandidates(), scope, LocalCache, lazy = true, refreshOnResume = false)
-
     /**
      * Every calendar RSVP (kind 31925) the account has seen, held while these feeds live. The
      * calendar subscription loads them for the "Friends going" lens, but its feed lists
@@ -229,20 +222,6 @@ class AccountFeedContentStates(
      */
     val calendarRsvps by lazy { HeldNotes(LocalCache, scope) { note -> note.event is CalendarRSVPEvent } }
 
-    /**
-     * The account's own chess games (started, moved in, or challenging it), held while these feeds
-     * live: the lobby lists them whatever the top bar picked, but its feed only holds the listed
-     * ones. Holds the cursors of the lobby's own-games subscription too. Made when the lobby opens.
-     */
-    val chessMine by lazy {
-        val me = account.userProfile().pubkeyHex
-        val challengeRef = JesterProtocol.privateStartRef(me)
-        HeldNotes(LocalCache, scope) { note ->
-            val event = note.event
-            event is JesterEvent &&
-                (event.pubKey == me || event.isTaggedUser(me) || event.tags.isTagged("e", challengeRef))
-        }
-    }
     val gitRepositoriesFeed = FeedContentState(GitRepositoriesFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
     val nipsFeed = FeedContentState(NipsFeedFilter(account), scope, LocalCache, lazy = true)
     val highlightsFeed = FeedContentState(HighlightsFeedFilter(account).withCandidates(), scope, LocalCache, lazy = true, refreshOnResume = false)
@@ -267,42 +246,50 @@ class AccountFeedContentStates(
     val podcastsFeed = FeedContentState(PodcastsFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
     val softwareAppsFeed = FeedContentState(SoftwareAppsFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
 
+    /**
+     * The feeds of the installed features ([AmethystFeatures]), made with this account's own. Built
+     * here, after every helper they may call ([withCandidates], [keptCurrent]).
+     */
+    val features: List<FeatureFeeds> = AmethystFeatures.all.mapNotNull { it.feeds(this) }
+
+    /** The feeds of the installed feature of type [T]. Throws when that feature is not installed. */
+    inline fun <reified T : FeatureFeeds> feature(): T = features.firstNotNullOf { it as? T }
+
     // Sorted by date and reading nothing but their events, their list and the mutes, like Home: kept
     // current by FeedsKeptCurrent instead of rebuilt each time their screen comes back. Polls'
     // open/closed tabs, calendar appointments, Nests and Relay groups compare against the clock,
     // and Chat, Live and Messages sort by activity that never reaches them as feed items, so those
-    // still rebuild on resume. Chess sorts by activity too, but its activity is moves, which reach
-    // it as their games. Drafts and web bookmarks are read off the account, not the
-    // cache, so theirs is cheap.
+    // still rebuild on resume. Drafts and web bookmarks are read off the account, not the
+    // cache, so theirs is cheap. A feature's feeds say for themselves (FeatureFeeds.keptCurrent).
     private val keptCurrent =
-        listOf(
-            homeKeptCurrent,
-            videoKeptCurrent,
-            discoverKeptCurrent,
-            keptCurrent(pollsFeed, account.livePollsFollowLists),
-            keptCurrent(picturesFeed, account.livePicturesFollowLists),
-            keptCurrent(workoutsFeed, account.liveWorkoutsFollowLists),
-            keptCurrent(highlightsFeed, account.liveHighlightsFollowLists),
-            keptCurrent(chessLobbyFeed, account.liveChessFollowLists),
-            keptCurrent(badgesFeed, account.liveBadgesFollowLists),
-            keptCurrent(browseEmojiSetsFeed, account.liveBrowseEmojiSetsFollowLists),
-            keptCurrent(gitRepositoriesFeed, account.liveGitRepositoriesFollowLists),
-            keptCurrent(calendarCollectionsFeed, account.liveCalendarsFollowLists),
-            keptCurrent(productsFeed, account.liveProductsFollowLists),
-            keptCurrent(geocachesFeed, account.liveGeocachesFollowLists),
-            keptCurrent(geocacheHuntsFeed, account.liveGeocachesFollowLists),
-            keptCurrent(geocacheFindsFeed, null),
-            keptCurrent(geocacheMineFeed, null),
-            keptCurrent(articlesFeed, account.liveArticlesFollowLists),
-            keptCurrent(followPacksFeed, account.liveFollowPacksFollowLists),
-            keptCurrent(shortsFeed, account.liveShortsFollowLists, *acceptableInputs),
-            keptCurrent(longsFeed, account.liveLongsFollowLists, *acceptableInputs),
-            keptCurrent(podcastEpisodesFeed, account.livePodcastEpisodesFollowLists, *acceptableInputs),
-            keptCurrent(musicTracksFeed, account.liveMusicTracksFollowLists, *acceptableInputs),
-            keptCurrent(musicPlaylistsFeed, account.liveMusicPlaylistsFollowLists, *acceptableInputs),
-            keptCurrent(podcastsFeed, account.livePodcastsFollowLists, *acceptableInputs),
-            keptCurrent(softwareAppsFeed, account.liveSoftwareAppsFollowLists, *acceptableInputs),
-        )
+        features.flatMap { it.keptCurrent } +
+            listOf(
+                homeKeptCurrent,
+                videoKeptCurrent,
+                discoverKeptCurrent,
+                keptCurrent(pollsFeed, account.livePollsFollowLists),
+                keptCurrent(picturesFeed, account.livePicturesFollowLists),
+                keptCurrent(workoutsFeed, account.liveWorkoutsFollowLists),
+                keptCurrent(highlightsFeed, account.liveHighlightsFollowLists),
+                keptCurrent(badgesFeed, account.liveBadgesFollowLists),
+                keptCurrent(browseEmojiSetsFeed, account.liveBrowseEmojiSetsFollowLists),
+                keptCurrent(gitRepositoriesFeed, account.liveGitRepositoriesFollowLists),
+                keptCurrent(calendarCollectionsFeed, account.liveCalendarsFollowLists),
+                keptCurrent(productsFeed, account.liveProductsFollowLists),
+                keptCurrent(geocachesFeed, account.liveGeocachesFollowLists),
+                keptCurrent(geocacheHuntsFeed, account.liveGeocachesFollowLists),
+                keptCurrent(geocacheFindsFeed, null),
+                keptCurrent(geocacheMineFeed, null),
+                keptCurrent(articlesFeed, account.liveArticlesFollowLists),
+                keptCurrent(followPacksFeed, account.liveFollowPacksFollowLists),
+                keptCurrent(shortsFeed, account.liveShortsFollowLists, *acceptableInputs),
+                keptCurrent(longsFeed, account.liveLongsFollowLists, *acceptableInputs),
+                keptCurrent(podcastEpisodesFeed, account.livePodcastEpisodesFollowLists, *acceptableInputs),
+                keptCurrent(musicTracksFeed, account.liveMusicTracksFollowLists, *acceptableInputs),
+                keptCurrent(musicPlaylistsFeed, account.liveMusicPlaylistsFollowLists, *acceptableInputs),
+                keptCurrent(podcastsFeed, account.livePodcastsFollowLists, *acceptableInputs),
+                keptCurrent(softwareAppsFeed, account.liveSoftwareAppsFollowLists, *acceptableInputs),
+            )
 
     // Account.isAcceptable hides reported authors, and a report is not an item of these feeds:
     // see updateFeedsWith.
@@ -797,7 +784,6 @@ class AccountFeedContentStates(
             communitiesList,
             picturesFeed,
             workoutsFeed,
-            chessLobbyFeed,
             gitRepositoriesFeed,
             nipsFeed,
             highlightsFeed,
@@ -826,7 +812,7 @@ class AccountFeedContentStates(
             notificationsEveryone,
             drafts,
             webBookmarks,
-        ).filterIsInstance<RelayCursorHolder>()
+        ).plus(features.flatMap { it.feeds }).filterIsInstance<RelayCursorHolder>()
     }
 
     /**
@@ -887,7 +873,6 @@ class AccountFeedContentStates(
 
         picturesFeed.updateFeedWith(newNotes)
         workoutsFeed.updateFeedWith(newNotes)
-        chessLobbyFeed.updateFeedWith(newNotes)
         gitRepositoriesFeed.updateFeedWith(newNotes)
         nipsFeed.updateFeedWith(newNotes)
         highlightsFeed.updateFeedWith(newNotes)
@@ -923,6 +908,8 @@ class AccountFeedContentStates(
         drafts.updateFeedWith(newNotes)
 
         webBookmarks.updateFeedWith(newNotes)
+
+        features.forEach { feature -> feature.feeds.forEach { it.updateFeedWith(newNotes) } }
     }
 
     fun deleteNotes(newNotes: Set<Note>) {
@@ -957,7 +944,6 @@ class AccountFeedContentStates(
 
         picturesFeed.deleteFromFeed(newNotes)
         workoutsFeed.deleteFromFeed(newNotes)
-        chessLobbyFeed.deleteFromFeed(newNotes)
         gitRepositoriesFeed.deleteFromFeed(newNotes)
         nipsFeed.deleteFromFeed(newNotes)
         highlightsFeed.deleteFromFeed(newNotes)
@@ -993,6 +979,8 @@ class AccountFeedContentStates(
         drafts.deleteFromFeed(newNotes)
 
         webBookmarks.deleteFromFeed(newNotes)
+
+        features.forEach { feature -> feature.feeds.forEach { it.deleteFromFeed(newNotes) } }
     }
 
     fun trimFeedsToSize(maxItems: Int) {
@@ -1023,7 +1011,6 @@ class AccountFeedContentStates(
 
         picturesFeed.trimToSize(maxItems)
         workoutsFeed.trimToSize(maxItems)
-        chessLobbyFeed.trimToSize(maxItems)
         gitRepositoriesFeed.trimToSize(maxItems)
         nipsFeed.trimToSize(maxItems)
         highlightsFeed.trimToSize(maxItems)
@@ -1054,6 +1041,8 @@ class AccountFeedContentStates(
 
         drafts.trimToSize(maxItems)
         webBookmarks.trimToSize(maxItems)
+
+        features.forEach { feature -> feature.feeds.forEach { it.trimToSize(maxItems) } }
     }
 
     fun destroy() {
@@ -1063,5 +1052,7 @@ class AccountFeedContentStates(
         notificationSummary.destroy()
 
         feedListOptions.destroy()
+
+        features.forEach { it.destroy() }
     }
 }

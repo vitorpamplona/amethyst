@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="new_chess_game">Uusi shakkipeli</string>
+    <string name="chess_loading_game">Ladataan peliä…</string>
+    <string name="chess_game_not_found">Peliä ei löydy</string>
+</resources>

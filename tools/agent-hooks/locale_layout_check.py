@@ -33,7 +33,7 @@ ELEMENT = re.compile(
     re.M | re.S,
 )
 FULL_FILES = {"zh-rTW", "zh-rHK"}
-ROOTS = ("*/src/*/res", "*/src/*/composeResources")
+ROOTS = ("*/src/*/res", "*/src/*/composeResources", "feature/*/src/*/composeResources")
 
 
 def norm(text):

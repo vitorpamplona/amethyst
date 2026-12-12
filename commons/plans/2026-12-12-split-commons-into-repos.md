@@ -1,7 +1,9 @@
 # Split `commons` and `commonsUI` into repos
 
-Status: proposed, nothing started. Written 2026-12-12. Every number below was measured on this
-branch's tip (`claude/funny-thompson-j5zklj`), with the scripts in "How the numbers were taken".
+Status: modules first, repos later. The first cut is in (see "First cut: results"): the
+feature extension points, `:commonsBase`, and chess as `:feature:chess` + `:feature:chessUI`.
+Written 2026-12-12. The numbers in the sections after the results were measured before the cut,
+with the scripts in "How the numbers were taken".
 
 ## Goal
 
@@ -18,6 +20,63 @@ What "done" means:
 3. The app repo builds with no `-P…Dir`, from released artifacts only.
 4. The string catalog, the icon font and the agent checks work in every repo that has strings
    or icons.
+
+## First cut: results
+
+Modules before repos: each step below is an in-repo Gradle module with the same packages, so no
+import changed. What went in:
+
+- **Extension points**, so the core never imports a feature: `AmethystFeature`
+  (`commons/features/`: relay data sources, feeds), `AmethystUiFeature` (`commonsUI/ui/features/`:
+  nav destinations, bottom-bar preloaders, note cards through `NoteKindRenderers.noteCard<T>`), and
+  `:feature:all`, which each app depends on and installs at start-up (`AllFeatures.install()`).
+- **`:feature:chess`** (engine, lobby filters, assemblers, 75 tests) and **`:feature:chessUI`**
+  (lobby and game screens, the seven chess note cards, 71 strings in every locale they had, its
+  own `Res`). `kchesslib` left `commons`. What stays in the core: `Route.Chess`/`ChessGame`,
+  `NavBarItem.CHESS`, `Account.liveChessFollowLists`, `JesterEnding`, `AbandonedChessGames`
+  (core routes and filters read them).
+- **`:commonsBase`**: `util` (all expect/actuals), `notices` (sealed, so whole), `defaults`,
+  `domain`, `storage`, `emojicoder`, 140 files and 115 tests. `commons` depends on it with `api`.
+- **Guardrails**: `package_cycle_check.py` (pre-push, CI), the string checks and the
+  translation skill now see `feature/*` catalogs.
+
+Builds: Android (`:amethyst:compilePlayDebugKotlin`), Desktop and iOS
+(`:iosApp:compileKotlinIosSimulatorArm64`) compile. Tests pass: `commonsBase` 115, `feature:chess`
+75, `commons` 6,596 (together the 6,786 `commons` had before), `commonsUI`, `desktopApp`, `cli`.
+The desktop app, run headless, opens the chess lobby, loads open games from relays with their
+cards and opens a game, with no exception in the log.
+
+**Incremental desktop compile** (`:desktopApp:compileKotlin`, one probe function appended to one
+file, from a settled build, same container, 1 worker):
+
+| Change | Before | After | Compile tasks that ran after |
+|---|---|---|---|
+| chess logic, ABI (`ChessEngine.kt`) | 134 s | 6 s | chess, chessUI, all, desktopApp |
+| chess UI, body only (`ChessBoard.kt`) | 292 s | 8 s | chessUI, all, desktopApp |
+| chess UI, ABI (`ChessBoard.kt`) | 268 s | 8 s | chessUI, all, desktopApp |
+| `util`, ABI (`CountFormat.kt`) | 141 s | 16 s | every module, each with almost nothing to recompile |
+| core model, ABI (`Note.kt`) | 403 s | 411 s | every module |
+
+**Tests a chess change reruns:** before, all of `commons:jvmTest` (6,786 tests, 329 s); after,
+`feature:chess:jvmTest` (75 tests, under 1 s of test time).
+
+**The package cycle:** `commons`' largest import cycle went from 76 packages (294k lines) to 70
+(285k); `commonsUI`'s from 147 to 146. The baseline file holds the new numbers.
+
+**Verdict.** Better, where the code left the two big modules: an edit there costs seconds instead
+of minutes, since Kotlin's incremental compile pays a fixed cost of about two minutes (`commons`)
+or four to five (`commonsUI`) whenever a file *inside* the module changes, and almost nothing
+when only a dependency's ABI changes. An edit inside the core costs the same as before (`Note.kt`:
+403 s vs 411 s), so the gain grows only as more code moves out: every feature extracted takes its
+edits out of the slow path, and Phase 2 is what lets the core itself shrink. Not measured: a cold
+build (the same code compiles, so no change is expected with one worker; more modules can only
+help Gradle's parallelism on a machine with more), and Android incremental builds.
+
+What the chess cut taught for the next features: feeds and data sources move cleanly through the
+registries; note cards need `NoteRowArgs` (the row's parameters) and nothing else; strings move key
+by key in every locale, byte for byte; the core's `NoteComposeKindCoverageTest` now also scans
+`feature/**` for `noteCard<T>`. The leftovers in the core (routes, nav item, account follow list)
+are the Phase-2 work: a route registry and an account-feature registry.
 
 ## The finding that decides the order: one big cycle
 

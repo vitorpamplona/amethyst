@@ -33,6 +33,8 @@ import com.vitorpamplona.amethyst.commons.chats.publicChannels.relayGroup.dataso
 import com.vitorpamplona.amethyst.commons.chats.publicChannels.relayGroup.datasource.RelayGroupsDiscoveryFilterAssembler
 import com.vitorpamplona.amethyst.commons.chats.publicChannels.relayGroup.datasource.RelayGroupsOnRelayFilterAssembler
 import com.vitorpamplona.amethyst.commons.chats.rooms.datasource.ChatroomListFilterAssembler
+import com.vitorpamplona.amethyst.commons.features.AmethystFeatures
+import com.vitorpamplona.amethyst.commons.features.FeatureDataSources
 import com.vitorpamplona.amethyst.commons.followPacks.feed.datasource.FollowPackFeedFilterAssembler
 import com.vitorpamplona.amethyst.commons.hashtag.datasource.HashtagFilterAssembler
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
@@ -47,9 +49,6 @@ import com.vitorpamplona.amethyst.commons.relayClient.badges.profile.ProfileBadg
 import com.vitorpamplona.amethyst.commons.relayClient.calendars.CalendarsFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.channel.ChannelFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.channel.relayGroup.RelayGroupOpenThreadsFilterAssembler
-import com.vitorpamplona.amethyst.commons.relayClient.chess.ChessFilterAssembler
-import com.vitorpamplona.amethyst.commons.relayClient.chess.ChessGameFilterAssembler
-import com.vitorpamplona.amethyst.commons.relayClient.chess.ChessLobbyGamesFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.communities.CommunityFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.communities.list.CommunitiesListFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.discover.DiscoveryFilterAssembler
@@ -208,9 +207,12 @@ class RelaySubscriptionsCoordinator(
     val relayInfoNip66 = RelayInfoNip66FilterAssembler(client)
     val followPacks = FollowPackFeedFilterAssembler(client)
     val followPacksList = FollowPacksFilterAssembler(client)
-    val chess = ChessFilterAssembler(client)
-    val chessLobbyGames = ChessLobbyGamesFilterAssembler(cache, client)
-    val chessGame = ChessGameFilterAssembler(cache, client)
+
+    /** The relay subscriptions of the installed features ([AmethystFeatures]). */
+    val features: List<FeatureDataSources> = AmethystFeatures.all.mapNotNull { it.dataSources(cache, client) }
+
+    /** The relay subscriptions of the installed feature of type [T]. Throws when it is not installed. */
+    inline fun <reified T : FeatureDataSources> feature(): T = features.firstNotNullOf { it as? T }
 
     val polls = PollsFilterAssembler(client)
 
@@ -337,13 +339,13 @@ class RelaySubscriptionsCoordinator(
             urls,
             relayFeed,
             relayInfoNip66,
-            chess,
-            chessLobbyGames,
-            chessGame,
             nwc,
             onchainZaps,
             cashuMintDirectory,
         )
 
-    fun destroy() = all.forEach { it.destroy() }
+    fun destroy() {
+        all.forEach { it.destroy() }
+        features.forEach { feature -> feature.all.forEach { it.destroy() } }
+    }
 }

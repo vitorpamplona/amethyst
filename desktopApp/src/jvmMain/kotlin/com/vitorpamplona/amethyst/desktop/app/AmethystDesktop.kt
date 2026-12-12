@@ -56,6 +56,7 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeService
+import com.vitorpamplona.amethyst.commons.features.AllFeatures
 import com.vitorpamplona.amethyst.commons.model.navigation.NavBarItem
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.desktop_tray_open
@@ -161,6 +162,9 @@ private const val RAISE_SETTLE_MS = 150L
  */
 @OptIn(ExperimentalComposeUiApi::class, FlowPreview::class)
 fun main(args: Array<String>) {
+    // The feature modules, before anything builds a relay coordinator or loads an account.
+    AllFeatures.install()
+
     // The folder the JVM writes this start's class archive to at exit, in every mode below.
     StartupArchive.prepare()
 

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="new_chess_game">Jauna šaha spēle</string>
+    <string name="chess_loading_game">Ielādē spēli…</string>
+    <string name="chess_game_not_found">Spēle nav atrasta</string>
+</resources>

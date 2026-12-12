@@ -1496,9 +1496,6 @@
     <string name="poll_submit">Sendi</string>
     <string name="poll_view_results">Vidi rezultojn</string>
     <string name="restart">Rekomenci</string>
-    <string name="new_chess_game">Nova Ŝaka Ludo</string>
-    <string name="chess_loading_game">Ŝargante ludon…</string>
-    <string name="chess_game_not_found">Ludo Ne Trovita</string>
     <plurals name="badge_and_n_others">
         <item quantity="one"> kaj %1$d alia</item>
         <item quantity="other"> kaj %1$d aliaj</item>
