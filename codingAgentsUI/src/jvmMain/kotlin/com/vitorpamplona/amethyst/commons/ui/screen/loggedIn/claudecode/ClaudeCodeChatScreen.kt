@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -309,6 +310,7 @@ import com.vitorpamplona.amethyst.commons.ui.feeds.rememberForeverLazyListState
 import com.vitorpamplona.amethyst.commons.ui.layouts.LocalScreenLayout
 import com.vitorpamplona.amethyst.commons.ui.layouts.PaneSplitter
 import com.vitorpamplona.amethyst.commons.ui.markdown.codeColors
+import com.vitorpamplona.amethyst.commons.ui.navigation.dock.ClaimPanelHeader
 import com.vitorpamplona.amethyst.commons.ui.navigation.dock.LocalDockController
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.ShorterTopAppBar
@@ -579,6 +581,16 @@ fun ClaudeCodeChatScreen(
                         subtitle = if (state.kind == ChatKind.SETTINGS) null else subtitle(state, workspace),
                         nav = nav,
                         onTitleClick = { renaming = true },
+                        menu = { dismiss ->
+                            ChatMenuRows(
+                                canRunApp = canRunApp && !runningApp,
+                                canEnd = state.status != ChatStatus.NOT_STARTED && state.status != ChatStatus.ENDED,
+                                onRename = { renaming = true },
+                                onRunApp = { viewModel.runApp() },
+                                onEnd = { viewModel.endSession() },
+                                dismiss = dismiss,
+                            )
+                        },
                     ) {
                         // With the panel, the session's output is in it, not here. Without it, one
                         // button holds it all: the branch's changes, the workspace's pull requests and
@@ -624,13 +636,6 @@ fun ClaudeCodeChatScreen(
                                 }
                             }
                         }
-                        ChatMenu(
-                            canRunApp = canRunApp && !runningApp,
-                            canEnd = state.status != ChatStatus.NOT_STARTED && state.status != ChatStatus.ENDED,
-                            onRename = { renaming = true },
-                            onRunApp = { viewModel.runApp() },
-                            onEnd = { viewModel.endSession() },
-                        )
                     }
                 },
             ) { padding ->
@@ -837,6 +842,11 @@ private fun subtitle(
     return listOfNotNull(name, git.branch).joinToString(" · ")
 }
 
+/**
+ * A coding-agent screen's top bar. In a dock panel it is the panel's header instead (see
+ * [ClaimPanelHeader]): the [title] in place of the panel's name, the [actions] beside the dock's
+ * buttons, and the [menu] rows on top of the dock's menu, so the panel shows one header, not two.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ChatTopBar(
@@ -844,48 +854,83 @@ internal fun ChatTopBar(
     subtitle: String?,
     nav: INav,
     onTitleClick: (() -> Unit)? = null,
+    menu: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit,
 ) {
-    ShorterTopAppBar(
-        title = {
-            Column {
-                if (onTitleClick != null) {
-                    // A click on the name renames the session; a pencil on hover says it can.
-                    val hover = remember { MutableInteractionSource() }
-                    val hovered by hover.collectIsHoveredAsState()
-                    HoverTooltip(stringRes(Res.string.rename)) {
-                        Row(
-                            Modifier.clip(RoundedCornerShape(6.dp)).hoverable(hover).clickable(onClick = onTitleClick),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                title,
-                                style = MaterialTheme.typography.titleMedium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false),
-                            )
-                            Icon(
-                                MaterialSymbols.Edit,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.grayText,
-                                modifier = Modifier.padding(start = 4.dp).size(16.dp).alpha(if (hovered) 1f else 0f),
-                            )
-                        }
-                    }
-                } else {
-                    Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    // A panel's nav says whether it has a history to go back in: none for the assistant's, the
+    // panel's own for a pinned screen.
+    val canGoBack = nav.canPop()
+    val claimed =
+        ClaimPanelHeader(
+            title = {
+                if (canGoBack) {
+                    IconButton(onClick = nav::popBack, modifier = Modifier.size(32.dp)) { ArrowBackIcon() }
+                    Spacer(Modifier.width(4.dp))
                 }
-                subtitle?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                ChatTitle(title, subtitle, onTitleClick, Modifier.weight(1f, fill = false))
+            },
+            actions = actions,
+            menu = menu,
+        )
+    if (claimed) return
+    ShorterTopAppBar(
+        title = { ChatTitle(title, subtitle, onTitleClick) },
+        navigationIcon = {
+            if (canGoBack) IconButton(onClick = nav::popBack) { ArrowBackIcon() }
+        },
+        actions = {
+            actions()
+            if (menu != null) {
+                var open by remember { mutableStateOf(false) }
+                Box {
+                    IconButton(onClick = { open = true }) { Icon(MaterialSymbols.MoreVert, contentDescription = null) }
+                    RoundedDropdownMenu(expanded = open, onDismissRequest = { open = false }) { menu { open = false } }
                 }
             }
         },
-        navigationIcon = {
-            if (nav.canPop()) IconButton(onClick = nav::popBack) { ArrowBackIcon() }
-        },
-        actions = actions,
     )
+}
+
+/** The chat's name, which renames it on a click when [onTitleClick] is set, over its [subtitle]. */
+@Composable
+private fun ChatTitle(
+    title: String,
+    subtitle: String?,
+    onTitleClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier) {
+        if (onTitleClick != null) {
+            // A click on the name renames the session; a pencil on hover says it can.
+            val hover = remember { MutableInteractionSource() }
+            val hovered by hover.collectIsHoveredAsState()
+            HoverTooltip(stringRes(Res.string.rename)) {
+                Row(
+                    Modifier.clip(RoundedCornerShape(6.dp)).hoverable(hover).clickable(onClick = onTitleClick),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    Icon(
+                        MaterialSymbols.Edit,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.grayText,
+                        modifier = Modifier.padding(start = 4.dp).size(16.dp).alpha(if (hovered) 1f else 0f),
+                    )
+                }
+            }
+        } else {
+            Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        subtitle?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
 }
 
 /** What the header's counts cover: "Changes · 3 commits ahead of origin/main · 2 files not committed". */
@@ -2221,32 +2266,28 @@ internal fun MenuRow(
     }
 }
 
+/** The chat's own rows of its top bar's menu (or of the dock's, in a panel). */
 @Composable
-private fun ChatMenu(
+private fun ColumnScope.ChatMenuRows(
     canRunApp: Boolean,
     canEnd: Boolean,
     onRename: () -> Unit,
     onRunApp: () -> Unit,
     onEnd: () -> Unit,
+    dismiss: () -> Unit,
 ) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { open = true }) { Icon(MaterialSymbols.MoreVert, contentDescription = null) }
-        RoundedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            RoundedMenuSection {
-                MenuRow(stringRes(Res.string.rename)) {
-                    open = false
-                    onRename()
-                }
-                MenuRow(stringRes(Res.string.claude_code_run_app), enabled = canRunApp) {
-                    open = false
-                    onRunApp()
-                }
-                MenuRow(stringRes(Res.string.claude_code_end_session), enabled = canEnd) {
-                    open = false
-                    onEnd()
-                }
-            }
+    RoundedMenuSection {
+        MenuRow(stringRes(Res.string.rename)) {
+            dismiss()
+            onRename()
+        }
+        MenuRow(stringRes(Res.string.claude_code_run_app), enabled = canRunApp) {
+            dismiss()
+            onRunApp()
+        }
+        MenuRow(stringRes(Res.string.claude_code_end_session), enabled = canEnd) {
+            dismiss()
+            onEnd()
         }
     }
 }

@@ -27,8 +27,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.neverEqualPolicy
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 
@@ -41,16 +42,48 @@ import androidx.compose.runtime.staticCompositionLocalOf
  */
 @Stable
 class PanelHeaderSlot internal constructor() {
-    // Never equal: Compose keeps a composable lambda's instance and swaps what it captured, so the
-    // same instance set again still has to redraw the header, or it shows what the content had first.
-    internal var title: (@Composable RowScope.() -> Unit)? by mutableStateOf(null, neverEqualPolicy())
-    internal var actions: (@Composable RowScope.() -> Unit)? by mutableStateOf(null, neverEqualPolicy())
-    internal var menu: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)? by mutableStateOf(null, neverEqualPolicy())
+    /**
+     * Every bar that claims the header while it is composed, oldest first; the header draws the
+     * newest. Several overlap for a moment (a pinned screen and the one it opened, while one animates
+     * out), so the one leaving hands the header back to the one still there instead of clearing it.
+     */
+    private val claims = mutableStateListOf<Claim>()
+
+    internal val title: (@Composable RowScope.() -> Unit)? get() = claims.lastOrNull()?.title
+    internal val actions: (@Composable RowScope.() -> Unit)? get() = claims.lastOrNull()?.actions
+    internal val menu: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)? get() = claims.lastOrNull()?.menu
 
     /** Whether the header shows tabs, where the [title] has no room: the content then draws its own bar. */
     internal var tabbed by mutableStateOf(false)
 
-    internal val claimed: Boolean get() = title != null || actions != null || menu != null
+    internal val claimed: Boolean get() = claims.isNotEmpty()
+
+    /**
+     * Sets [owner]'s claim, keeping its place among the others. A new [Claim] each time, never equal
+     * to the last: Compose keeps a composable lambda's instance and swaps what it captured, so the
+     * same instance set again still has to redraw the header.
+     */
+    internal fun claim(
+        owner: Any,
+        title: @Composable RowScope.() -> Unit,
+        actions: @Composable RowScope.() -> Unit,
+        menu: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)?,
+    ) {
+        val claim = Claim(owner, title, actions, menu)
+        val at = claims.indexOfFirst { it.owner === owner }
+        if (at < 0) claims.add(claim) else claims[at] = claim
+    }
+
+    internal fun release(owner: Any) {
+        claims.removeAll { it.owner === owner }
+    }
+
+    private class Claim(
+        val owner: Any,
+        val title: @Composable RowScope.() -> Unit,
+        val actions: @Composable RowScope.() -> Unit,
+        val menu: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)?,
+    )
 }
 
 /** The header slot of the dock panel this is drawn in; null outside a dock panel. */
@@ -69,18 +102,9 @@ fun ClaimPanelHeader(
 ): Boolean {
     val slot = LocalPanelHeaderSlot.current ?: return false
     if (slot.tabbed) return false
+    val owner = remember(slot) { Any() }
     // Every time the content composes, so the header draws what the content has now.
-    SideEffect {
-        slot.title = title
-        slot.actions = actions
-        slot.menu = menu
-    }
-    DisposableEffect(slot) {
-        onDispose {
-            slot.title = null
-            slot.actions = null
-            slot.menu = null
-        }
-    }
+    SideEffect { slot.claim(owner, title, actions, menu) }
+    DisposableEffect(slot) { onDispose { slot.release(owner) } }
     return true
 }

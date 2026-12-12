@@ -69,6 +69,7 @@ import com.vitorpamplona.amethyst.commons.ui.layouts.LocalScreenLayout
 import com.vitorpamplona.amethyst.commons.ui.layouts.cornerResizeCursor
 import com.vitorpamplona.amethyst.commons.ui.layouts.horizontalResizeCursor
 import com.vitorpamplona.amethyst.commons.ui.layouts.verticalResizeCursor
+import com.vitorpamplona.amethyst.commons.ui.navigation.dock.LocalPanelHeaderSlot
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
 import com.vitorpamplona.amethyst.commons.unicodeEmoji.ui.EmojiPanelHost
 
@@ -133,20 +134,24 @@ fun ComposerDialog(
     popOut: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    if (composersOpenAsDialogs()) {
-        Dialog(
-            onDismissRequest = onDismissRequest,
-            properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false),
-        ) {
-            ComposerCard(size, popOut, content)
-        }
-    } else {
-        Dialog(
-            onDismissRequest = onDismissRequest,
-            properties = edgeToEdgeDialogProperties(dismissOnClickOutside = false),
-        ) {
-            SetDialogToEdgeToEdge()
-            content()
+    // A composer opened from a screen pinned to the dock keeps its own bar: the panel's header is
+    // behind the dialog, not over the composer.
+    CompositionLocalProvider(LocalPanelHeaderSlot provides null) {
+        if (composersOpenAsDialogs()) {
+            Dialog(
+                onDismissRequest = onDismissRequest,
+                properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false),
+            ) {
+                ComposerCard(size, popOut, content)
+            }
+        } else {
+            Dialog(
+                onDismissRequest = onDismissRequest,
+                properties = edgeToEdgeDialogProperties(dismissOnClickOutside = false),
+            ) {
+                SetDialogToEdgeToEdge()
+                content()
+            }
         }
     }
 }
