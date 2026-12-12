@@ -276,7 +276,6 @@ import com.vitorpamplona.amethyst.commons.resources.front_page_violation_image
 import com.vitorpamplona.amethyst.commons.resources.front_page_violation_link
 import com.vitorpamplona.amethyst.commons.resources.front_page_violation_markup
 import com.vitorpamplona.amethyst.commons.resources.front_page_violation_quote
-import com.vitorpamplona.amethyst.commons.resources.more_options
 import com.vitorpamplona.amethyst.commons.resources.quick_action_share
 import com.vitorpamplona.amethyst.commons.resources.relay_settings
 import com.vitorpamplona.amethyst.commons.resources.retry
@@ -292,7 +291,6 @@ import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.PillColors
 import com.vitorpamplona.amethyst.commons.ui.components.PillTextField
 import com.vitorpamplona.amethyst.commons.ui.components.PlatformBackHandler
-import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.rememberFileBytesAccess
@@ -510,19 +508,45 @@ fun FrontPageScreen(
         topBar = {
             if (paper == null) {
                 // The print view: nothing to print again, read or download; only what the menu holds.
-                if (openPast == null && addToBar == null) {
-                    TopBarWithBackButton(stringRes(Res.string.front_page_title), nav)
-                } else {
-                    TopBarWithBackButton(stringRes(Res.string.front_page_title), nav) {
-                        OverflowMenu { close ->
-                            openPast?.let { PastEditionsItem(close, it) }
-                            addToBar?.let { AddToBarItem(close, it) }
-                        }
-                    }
-                }
+                TopBarWithBackButton(
+                    stringRes(Res.string.front_page_title),
+                    nav,
+                    menu =
+                        if (openPast == null && addToBar == null) {
+                            null
+                        } else {
+                            { close ->
+                                RoundedMenuSection {
+                                    openPast?.let { PastEditionsItem(close, it) }
+                                    addToBar?.let { AddToBarItem(close, it) }
+                                }
+                            }
+                        },
+                )
             } else {
                 val canDownload = page?.html != null
-                TopBarWithBackButton(relativeTitle(paperDay, today.day), barNav, captionDescription = relativeDescription(paperDay, today.day)) {
+                TopBarWithBackButton(
+                    relativeTitle(paperDay, today.day),
+                    barNav,
+                    captionDescription = relativeDescription(paperDay, today.day),
+                    menu =
+                        if ((compactBar && canDownload) || openPast != null || addToBar != null) {
+                            { close ->
+                                RoundedMenuSection {
+                                    if (compactBar && canDownload) {
+                                        MenuItem(MaterialSymbols.Download, stringRes(Res.string.front_page_download)) {
+                                            close()
+                                            download(page)
+                                        }
+                                    }
+                                    openPast?.let { PastEditionsItem(close, it) }
+                                    addToBar?.let { AddToBarItem(close, it) }
+                                }
+                            }
+                        } else {
+                            null
+                        },
+                ) {
                     // Printing again is today's: the print sheet also holds the schedule and the
                     // publish switch, so they stay reachable while today's paper shows.
                     if (past == null && gate != FrontPageGate.UNSUPPORTED) {
@@ -548,18 +572,6 @@ fun FrontPageScreen(
                     if (!compactBar && canDownload) {
                         IconButton(onClick = { download(page) }) {
                             Icon(MaterialSymbols.Download, contentDescription = stringRes(Res.string.front_page_download))
-                        }
-                    }
-                    if ((compactBar && canDownload) || openPast != null || addToBar != null) {
-                        OverflowMenu { close ->
-                            if (compactBar && canDownload) {
-                                MenuItem(MaterialSymbols.Download, stringRes(Res.string.front_page_download)) {
-                                    close()
-                                    download(page)
-                                }
-                            }
-                            openPast?.let { PastEditionsItem(close, it) }
-                            addToBar?.let { AddToBarItem(close, it) }
                         }
                     }
                 }
@@ -1670,20 +1682,6 @@ private fun ScheduleWarnings(
     }
     // A runner that missed its first morning: there is no earlier print to date the warning from.
     if (schedule.missedSince == null && schedule.missedDue != null) ScheduleProblem(stringRes(Res.string.front_page_assistant_not_printed), modifier)
-}
-
-/** The top bar's ⋮: the actions that don't earn an icon of their own. */
-@Composable
-private fun OverflowMenu(content: @Composable ColumnScope.(close: () -> Unit) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { open = true }) {
-            Icon(MaterialSymbols.MoreVert, contentDescription = stringRes(Res.string.more_options))
-        }
-        RoundedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            RoundedMenuSection { content { open = false } }
-        }
-    }
 }
 
 @Composable

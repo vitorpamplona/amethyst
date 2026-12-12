@@ -122,7 +122,9 @@ internal fun PanelHeader(
     val colors = MaterialTheme.colorScheme
     val slot = controller.headerSlot(active)
     val tabbed = tabs.size > 1
-    SideEffect { slot.tabbed = tabbed }
+    // Every panel of the slot, not just the active one: a tab picked next must already know it is a
+    // tab, or its bar claims a header that shows tabs and the panel has no bar for a frame.
+    SideEffect { tabs.forEach { controller.headerSlot(it).tabbed = tabbed } }
     val ownTitle = slot.title.takeUnless { tabbed }
     Row(
         modifier

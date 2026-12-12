@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeService
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.devices_title
+import com.vitorpamplona.amethyst.commons.ui.navigation.dock.LocalPanelHeaderSlot
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.claudecode.ChatTopBar
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -62,8 +63,10 @@ fun DevicesScreen(
                 ?.let(::File)
         }
     // A pinned view ([view]) sits in a dock column whose own header already names it, so it
-    // draws no top bar of its own and starts level with the Devices panel beside it.
-    Scaffold(topBar = { if (view == null) ChatTopBar(title = stringRes(Res.string.devices_title), subtitle = chat?.state?.value?.title, nav = nav) {} }) { padding ->
+    // draws no top bar of its own and starts level with the Devices panel beside it. In any dock
+    // panel the device bar below claims the header: a second claim here would fight it for it.
+    val inPanel = LocalPanelHeaderSlot.current != null
+    Scaffold(topBar = { if (view == null && !inPanel) ChatTopBar(title = stringRes(Res.string.devices_title), subtitle = chat?.state?.value?.title, nav = nav) {} }) { padding ->
         Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             val modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth().fillMaxHeight()
             // A pinned view follows the chat in front, as the Devices panel does: that chat's

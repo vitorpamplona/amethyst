@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.cordnGroup
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,7 +37,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -65,10 +65,7 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_groups_none_invited_hi
 import com.vitorpamplona.amethyst.commons.resources.cordn_groups_title
 import com.vitorpamplona.amethyst.commons.resources.cordn_hub_link
 import com.vitorpamplona.amethyst.commons.resources.cordn_invitations_entry_action
-import com.vitorpamplona.amethyst.commons.resources.more_options
 import com.vitorpamplona.amethyst.commons.ui.components.EmptyState
-import com.vitorpamplona.amethyst.commons.ui.components.IconButton
-import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -121,9 +118,7 @@ fun CordnGroupListScreen(
 
     Scaffold(
         topBar = {
-            TopBarWithBackButton(stringRes(Res.string.cordn_groups_title), nav) {
-                CordnGroupListMenu(nav)
-            }
+            TopBarWithBackButton(stringRes(Res.string.cordn_groups_title), nav, menu = { close -> CordnGroupListMenu(nav, close) })
         },
         bottomBar = {
             AppBottomBar(Route.CordnGroupList, nav, accountViewModel) { route ->
@@ -339,32 +334,29 @@ private const val DIMMED = 0.55f
  * squeezed the title at phone width, and none of these is a daily action.
  */
 @Composable
-private fun CordnGroupListMenu(nav: INav) {
-    var menuOpen by remember { mutableStateOf(false) }
-    IconButton(onClick = { menuOpen = true }) {
-        Icon(symbol = MaterialSymbols.MoreVert, contentDescription = stringRes(Res.string.more_options))
-    }
-    RoundedDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-        RoundedMenuSection {
-            CordnGroupListMenuItem(Res.string.cordn_create_action, MaterialSymbols.Add) {
-                menuOpen = false
-                nav.nav(Route.CordnCreateGroup)
-            }
-            // Invitations are fetched only when someone opens that screen (every call to a
-            // coordinator is metadata, spec/00.md §8), so this is a plain way in, never a badge.
-            CordnGroupListMenuItem(Res.string.cordn_groups_menu_invitations, MaterialSymbols.MoveToInbox) {
-                menuOpen = false
-                nav.nav(Route.CordnInvitations)
-            }
-            // Where a cordn1… or cordn.net link someone shared gets pasted, scanned and joined.
-            CordnGroupListMenuItem(Res.string.cordn_hub_link, MaterialSymbols.Link) {
-                menuOpen = false
-                nav.nav(Route.CordnLink())
-            }
-            CordnGroupListMenuItem(Res.string.cordn_groups_manage, MaterialSymbols.Dns) {
-                menuOpen = false
-                nav.nav(Route.CordnCoordinators)
-            }
+private fun ColumnScope.CordnGroupListMenu(
+    nav: INav,
+    close: () -> Unit,
+) {
+    RoundedMenuSection {
+        CordnGroupListMenuItem(Res.string.cordn_create_action, MaterialSymbols.Add) {
+            close()
+            nav.nav(Route.CordnCreateGroup)
+        }
+        // Invitations are fetched only when someone opens that screen (every call to a
+        // coordinator is metadata, spec/00.md §8), so this is a plain way in, never a badge.
+        CordnGroupListMenuItem(Res.string.cordn_groups_menu_invitations, MaterialSymbols.MoveToInbox) {
+            close()
+            nav.nav(Route.CordnInvitations)
+        }
+        // Where a cordn1… or cordn.net link someone shared gets pasted, scanned and joined.
+        CordnGroupListMenuItem(Res.string.cordn_hub_link, MaterialSymbols.Link) {
+            close()
+            nav.nav(Route.CordnLink())
+        }
+        CordnGroupListMenuItem(Res.string.cordn_groups_manage, MaterialSymbols.Dns) {
+            close()
+            nav.nav(Route.CordnCoordinators)
         }
     }
 }

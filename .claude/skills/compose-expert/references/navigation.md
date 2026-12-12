@@ -102,8 +102,13 @@ of its own under it. Two ways to get there:
   usual. Claim in the **bar composable**, not in each panel, so every screen using that bar gets it:
   `TopBarWithBackButton` (most screens, so most pinned columns), `ChatTopBar`
   (`codingAgentsUI/…/claudecode/ClaudeCodeChatScreen.kt`) and `DevicePanel`'s bar do.
-  Pass the overflow menu as `menu` rows, not as an `IconButton` in `actions`, or the header gets a
-  second ⋮.
+  Pass the overflow menu as `menu` rows (`TopBarWithBackButton(…, menu = { close -> … })`), not as
+  a ⋮ `IconButton` in `actions`, or the header gets a second ⋮.
+- **One claimant per screen.** Claims stack: the header shows the newest bar and hands it back to
+  the one still composed when it leaves, so a pinned screen and the one it opened can overlap. Two
+  bars of one screen claiming at once still fight (a screen that wraps a bar which claims, like
+  `DevicesScreen` around `DevicePanel`, skips its own bar in a panel: `LocalPanelHeaderSlot.current`).
+  `ComposerDialog` clears the slot, so a composer opened from a pinned screen keeps its own bar.
 
 A claimed header's back arrow follows `nav.canPop()` like any other: a panel's `DockPanelNav`
 answers false, a pinned screen's `ScreenPanelNav` answers for the panel's own history.
