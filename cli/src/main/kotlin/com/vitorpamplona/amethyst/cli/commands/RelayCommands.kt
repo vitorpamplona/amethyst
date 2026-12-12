@@ -94,7 +94,7 @@ import java.io.File
  */
 object RelayCommands {
     private const val SHORT_USAGE =
-        "relay <outbox|inbox|nip65|dm|key-package|search|private|blocked|trusted|proxy|indexer|broadcast|feeds|add|remove|list|publish-lists|info|probe> …"
+        "relay <outbox|inbox|nip65|dm|key-package|search|private|blocked|trusted|proxy|indexer|broadcast|feeds|add|remove|list|publish-lists|info|probe|checkup> …"
 
     val USAGE: String =
         """
@@ -113,6 +113,10 @@ object RelayCommands {
         |  relay list                    print every configured relay bucket
         |  relay publish-lists           broadcast every configured relay list
         |  relay info URL                fetch + print a relay's NIP-11 info document (stateless)
+        |  relay checkup [--role R]...   test every relay of every list for its job (reach, NIP-11,
+        |                                 writes, holds your events, privacy, search) as the
+        |                                 app's Relay Checkup does; --role limits it (outbox,
+        |                                 inbox, dm, key-package, private, indexer, search, …)
         |  relay probe [--timeout SECS]  relay census: mass-connect every relay the store
         |    [--concurrency N]            knows and record live/dead + measured rtt-open
         |    [--file PATH]                into the reachability cache (NIP-66 kind:30166),
@@ -230,6 +234,13 @@ object RelayCommands {
 
     private fun flatFor(token: String): Flat? = FLATS.firstOrNull { it.matches(token) }
 
+    /** The relays of the flat bucket [noun] (`dm`, `indexer`, …) as the local store holds them, decrypted. */
+    internal suspend fun flatRelays(
+        ctx: Context,
+        self: HexKey,
+        noun: String,
+    ): List<NormalizedRelayUrl> = flatFor(noun)?.read?.invoke(ctx, self).orEmpty()
+
     /** The two facet-nouns that edit the read/write markers of kind:10002. */
     private enum class Facet(
         val noun: String,
@@ -267,6 +278,10 @@ object RelayCommands {
             // (it needs no account); routed here too for when one exists.
             "info" -> {
                 info(rest)
+            }
+
+            "checkup" -> {
+                RelayCheckupCommand.run(dataDir, rest)
             }
 
             "probe" -> {
