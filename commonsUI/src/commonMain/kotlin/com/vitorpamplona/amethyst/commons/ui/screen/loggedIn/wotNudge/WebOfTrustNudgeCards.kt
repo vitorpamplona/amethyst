@@ -109,7 +109,6 @@ import com.vitorpamplona.amethyst.commons.resources.wot_nudge_not_now
 import com.vitorpamplona.amethyst.commons.resources.wot_nudge_ready_action
 import com.vitorpamplona.amethyst.commons.resources.wot_nudge_ready_body
 import com.vitorpamplona.amethyst.commons.resources.wot_nudge_ready_title
-import com.vitorpamplona.amethyst.commons.resources.wot_nudge_rings_body
 import com.vitorpamplona.amethyst.commons.resources.wot_nudge_rings_follow_count
 import com.vitorpamplona.amethyst.commons.resources.wot_nudge_rings_in_circle
 import com.vitorpamplona.amethyst.commons.resources.wot_nudge_rings_title
@@ -373,8 +372,8 @@ fun CircleRingsCard(
             }
         } else {
             val working = activation is CircleActivation.Working
+            // The three tiles below say what rises to the top; no sentence repeating them.
             NudgeTitle(stringRes(Res.string.wot_nudge_rings_title))
-            NudgeBody(stringRes(Res.string.wot_nudge_rings_body))
             Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 BenefitTile(MaterialSymbols.Forum, stringRes(Res.string.wot_nudge_benefit_replies), Modifier.weight(1f))

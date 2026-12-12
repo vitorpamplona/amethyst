@@ -126,6 +126,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.settings.SettingsCategory
 import com.vitorpamplona.amethyst.commons.ui.settings.SettingsEntry
 import com.vitorpamplona.amethyst.commons.ui.settings.SettingsIcon
+import com.vitorpamplona.amethyst.commons.ui.settings.SettingsStatus
 import org.jetbrains.compose.resources.StringResource
 
 /**
@@ -152,6 +153,7 @@ fun buildSettingsCatalog(
         symbol: MaterialSymbol,
         keywordsRes: StringResource,
         route: Route,
+        status: SettingsStatus? = null,
     ) = if (!canOpen(route)) {
         null
     } else {
@@ -159,6 +161,7 @@ fun buildSettingsCatalog(
             titleRes = titleRes,
             icon = SettingsIcon.Symbol(symbol),
             keywordsRes = keywordsRes,
+            status = status,
         ) { nav.nav(route) }
     }
 
@@ -193,7 +196,7 @@ fun buildSettingsCatalog(
                     symEntry(Res.string.payment_targets, MaterialSymbols.Payment, Res.string.payment_targets_search_keywords, Route.EditPaymentTargets),
                     symEntry(Res.string.bolt12_offers, MaterialSymbols.Payment, Res.string.bolt12_offers_search_keywords, Route.EditBolt12Offers),
                     symEntry(Res.string.security_filters, MaterialSymbols.Security, Res.string.security_filters_search_keywords, Route.SecurityFilters),
-                    symEntry(Res.string.privacy_lock_title, MaterialSymbols.Lock, Res.string.privacy_lock_search_keywords, Route.PrivacyLockSettings),
+                    symEntry(Res.string.privacy_lock_title, MaterialSymbols.Lock, Res.string.privacy_lock_search_keywords, Route.PrivacyLockSettings, SettingsStatus.PRIVACY_LOCK),
                     symEntry(Res.string.web_of_trust, MaterialSymbols.Shield, Res.string.web_of_trust_search_keywords, Route.WebOfTrust),
                     symEntry(Res.string.translations, MaterialSymbols.Translate, Res.string.translations_search_keywords, Route.UserSettings),
                     symEntry(Res.string.napplet_permissions_title, MaterialSymbols.Apps, Res.string.napplet_connected_apps_search_keywords, Route.ConnectedApps),
@@ -219,8 +222,9 @@ fun buildSettingsCatalog(
                         titleRes = Res.string.privacy_options,
                         icon = SettingsIcon.Painter(Res.drawable.ic_tor, 1),
                         keywordsRes = Res.string.privacy_options_search_keywords,
+                        status = SettingsStatus.TOR,
                     ) { nav.nav(Route.PrivacyOptions) },
-                    symEntry(Res.string.ui_preferences, MaterialSymbols.Settings, Res.string.ui_preferences_search_keywords, Route.Settings),
+                    symEntry(Res.string.ui_preferences, MaterialSymbols.Settings, Res.string.ui_preferences_search_keywords, Route.Settings, SettingsStatus.APP_UPDATE),
                     symEntry(Res.string.route_home, MaterialSymbols.Home, Res.string.home_tabs_search_keywords, Route.HomeTabsSettings),
                     symEntry(Res.string.notification_settings, MaterialSymbols.Notifications, Res.string.notification_settings_search_keywords, Route.NotificationSettings),
                     symEntry(Res.string.compose_settings, MaterialSymbols.Edit, Res.string.compose_search_keywords, Route.ComposeSettings),
@@ -250,6 +254,7 @@ fun buildSettingsCatalog(
                                 icon = SettingsIcon.Symbol(MaterialSymbols.Key),
                                 keywordsRes = Res.string.backup_keys_search_keywords,
                                 isDanger = true,
+                                status = if (hasPrivateKey) SettingsStatus.KEY_BACKUP else null,
                             ) { nav.nav(Route.AccountBackup) },
                         )
                     }

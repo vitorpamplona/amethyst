@@ -26,6 +26,8 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -83,6 +85,9 @@ import com.vitorpamplona.amethyst.commons.resources.namecoin_backend_electrumx_l
 import com.vitorpamplona.amethyst.commons.resources.namecoin_badge_custom
 import com.vitorpamplona.amethyst.commons.resources.namecoin_badge_default
 import com.vitorpamplona.amethyst.commons.resources.namecoin_cert_fingerprint
+import com.vitorpamplona.amethyst.commons.resources.namecoin_chain_custom
+import com.vitorpamplona.amethyst.commons.resources.namecoin_chain_node
+import com.vitorpamplona.amethyst.commons.resources.namecoin_chain_public
 import com.vitorpamplona.amethyst.commons.resources.namecoin_custom_servers_exclusive
 import com.vitorpamplona.amethyst.commons.resources.namecoin_device_info
 import com.vitorpamplona.amethyst.commons.resources.namecoin_diagnostics
@@ -132,6 +137,8 @@ import com.vitorpamplona.amethyst.commons.resources.namecoin_testing
 import com.vitorpamplona.amethyst.commons.resources.namecoin_testing_next_server
 import com.vitorpamplona.amethyst.commons.resources.namecoin_tls_info
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import com.vitorpamplona.amethyst.commons.ui.note.DateTimeStyle
 import com.vitorpamplona.amethyst.commons.ui.note.formatDateTime
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
@@ -143,8 +150,8 @@ import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.NamecoinCoreRpcConf
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.RpcProbeResult
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.ServerTestResult
 import com.vitorpamplona.quartz.utils.currentTimeMillis
-import kotlinx.coroutines.launch
 import kotlin.math.roundToLong
+import kotlinx.coroutines.launch
 
 /**
  * Complete settings section for Namecoin ElectrumX server configuration.
@@ -701,24 +708,9 @@ private fun ActiveServersDisplay(settings: NamecoinSettings) {
                 fontWeight = FontWeight.Medium,
             )
             if (isCustom) {
-                Text(
-                    stringRes(Res.string.namecoin_badge_custom),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF4A90D9),
-                    modifier =
-                        Modifier
-                            .background(
-                                Color(0xFF4A90D9).copy(alpha = 0.1f),
-                                RoundedCornerShape(4.dp),
-                            ).padding(horizontal = 6.dp, vertical = 2.dp),
-                )
+                TonedPill(MaterialSymbols.Dns, stringRes(Res.string.namecoin_badge_custom), VisualTone.ACCENT)
             } else {
-                Text(
-                    stringRes(Res.string.namecoin_badge_default),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                TonedPill(MaterialSymbols.Public, stringRes(Res.string.namecoin_badge_default), VisualTone.NEUTRAL)
             }
         }
         Spacer(Modifier.height(6.dp))
@@ -1296,6 +1288,8 @@ private fun FallbacksSection(
         )
 
         Spacer(Modifier.height(8.dp))
+        LookupChain(settings)
+        Spacer(Modifier.height(8.dp))
 
         if (settings.backend == NamecoinBackend.NAMECOIN_CORE_RPC) {
             ToggleRow(
@@ -1330,6 +1324,50 @@ private fun FallbacksSection(
                 settings.backend == NamecoinBackend.NAMECOIN_CORE_RPC ||
                     settings.hasCustomServers,
         )
+    }
+}
+
+/**
+ * The order a name lookup tries its sources, left to right: the backend first, then each fallback,
+ * lit while its switch below is on and struck through while it is off.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LookupChain(settings: NamecoinSettings) {
+    val hops =
+        buildList {
+            if (settings.backend == NamecoinBackend.NAMECOIN_CORE_RPC) {
+                add(Triple(MaterialSymbols.Storage, stringRes(Res.string.namecoin_chain_node), true))
+                if (settings.hasCustomServers) add(Triple(MaterialSymbols.Dns, stringRes(Res.string.namecoin_chain_custom), settings.fallbackToCustomElectrumx))
+                add(Triple(MaterialSymbols.Public, stringRes(Res.string.namecoin_chain_public), settings.fallbackToDefaultElectrumx))
+            } else if (settings.hasCustomServers) {
+                add(Triple(MaterialSymbols.Dns, stringRes(Res.string.namecoin_chain_custom), true))
+                add(Triple(MaterialSymbols.Public, stringRes(Res.string.namecoin_chain_public), settings.fallbackToDefaultElectrumx))
+            } else {
+                add(Triple(MaterialSymbols.Public, stringRes(Res.string.namecoin_chain_public), true))
+            }
+        }
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        hops.forEachIndexed { index, (symbol, label, on) ->
+            if (index > 0) {
+                Icon(
+                    symbol = MaterialSymbols.AutoMirrored.ArrowForward,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+            TonedPill(
+                symbol = symbol,
+                label = label,
+                tone = if (on) (if (index == 0) VisualTone.ACCENT else VisualTone.WARN) else VisualTone.NEUTRAL,
+                struck = !on,
+            )
+        }
     }
 }
 

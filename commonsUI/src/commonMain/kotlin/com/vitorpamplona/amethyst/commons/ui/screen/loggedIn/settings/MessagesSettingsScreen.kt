@@ -20,8 +20,40 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.Surface
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.Role
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
+import com.vitorpamplona.amethyst.commons.resources.cordn_link_coordinator
+import com.vitorpamplona.amethyst.commons.resources.drawer_settings_hidden
+import com.vitorpamplona.amethyst.commons.resources.messages_chip_calls
+import com.vitorpamplona.amethyst.commons.resources.messages_chip_legacy
+import com.vitorpamplona.amethyst.commons.resources.messages_off_not_downloaded
+import com.vitorpamplona.amethyst.commons.resources.new_conversation_ephemeral_con_1
+import com.vitorpamplona.amethyst.commons.resources.new_conversation_location_chip
+import com.vitorpamplona.amethyst.commons.resources.new_conversation_marmot_chip
+import com.vitorpamplona.amethyst.commons.resources.new_conversation_public_chat_chip
+import com.vitorpamplona.amethyst.commons.resources.new_conversation_relay_group_chip
+import com.vitorpamplona.amethyst.commons.resources.relay_group_section_channels
+import com.vitorpamplona.amethyst.commons.resources.security_off
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConversationKind
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConversationKindTile
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ReadAccess
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ReadAccessChip
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
+import com.vitorpamplona.amethyst.commons.ui.components.visual.legibleAccent
+import com.vitorpamplona.amethyst.commons.ui.theme.grayText
+import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,40 +90,25 @@ import com.vitorpamplona.amethyst.commons.model.chats.ChatFeedType
 import com.vitorpamplona.amethyst.commons.model.concord.ConcordViewMode
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupViewMode
-import com.vitorpamplona.amethyst.commons.napplet.ui.PolicyCard
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.chat_type_concord_desc
 import com.vitorpamplona.amethyst.commons.resources.chat_type_concord_title
-import com.vitorpamplona.amethyst.commons.resources.chat_type_cordn_desc
 import com.vitorpamplona.amethyst.commons.resources.chat_type_cordn_title
-import com.vitorpamplona.amethyst.commons.resources.chat_type_ephemeral_desc
 import com.vitorpamplona.amethyst.commons.resources.chat_type_ephemeral_title
-import com.vitorpamplona.amethyst.commons.resources.chat_type_geohash_desc
 import com.vitorpamplona.amethyst.commons.resources.chat_type_geohash_title
-import com.vitorpamplona.amethyst.commons.resources.chat_type_marmot_desc
 import com.vitorpamplona.amethyst.commons.resources.chat_type_marmot_title
-import com.vitorpamplona.amethyst.commons.resources.chat_type_nip04_desc
 import com.vitorpamplona.amethyst.commons.resources.chat_type_nip04_title
-import com.vitorpamplona.amethyst.commons.resources.chat_type_nip17_desc
 import com.vitorpamplona.amethyst.commons.resources.chat_type_nip17_title
-import com.vitorpamplona.amethyst.commons.resources.chat_type_nip28_desc
 import com.vitorpamplona.amethyst.commons.resources.chat_type_nip28_title
-import com.vitorpamplona.amethyst.commons.resources.chat_type_nip29_desc
 import com.vitorpamplona.amethyst.commons.resources.chat_type_nip29_title
 import com.vitorpamplona.amethyst.commons.resources.concord_view_grouped
-import com.vitorpamplona.amethyst.commons.resources.concord_view_grouped_desc
 import com.vitorpamplona.amethyst.commons.resources.concord_view_inline
-import com.vitorpamplona.amethyst.commons.resources.concord_view_inline_desc
 import com.vitorpamplona.amethyst.commons.resources.concord_view_mode_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_entry_desc
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_title
-import com.vitorpamplona.amethyst.commons.resources.messages_load_types_desc
 import com.vitorpamplona.amethyst.commons.resources.messages_load_types_title
 import com.vitorpamplona.amethyst.commons.resources.messages_settings
 import com.vitorpamplona.amethyst.commons.resources.relay_group_view_grouped
-import com.vitorpamplona.amethyst.commons.resources.relay_group_view_grouped_desc
 import com.vitorpamplona.amethyst.commons.resources.relay_group_view_inline
-import com.vitorpamplona.amethyst.commons.resources.relay_group_view_inline_desc
 import com.vitorpamplona.amethyst.commons.resources.relay_group_view_mode_title
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -111,28 +128,103 @@ fun MessagesSettingsScreenPreview() {
 }
 
 /**
- * A single toggleable Messages conversation type, with a distinct accent color that carries over onto
- * its Switch so the (long) list reads as a colorful palette instead of a wall of grey rows.
+ * A single toggleable Messages conversation type. Its tile and accent come from the shared
+ * [ConversationKind], so the row wears the same mark as the conversation in the inbox, and its chips
+ * say who can read it and what is special about it instead of a sentence per row.
  */
 private data class ChatFeedTypeUi(
     val type: ChatFeedType,
     val titleRes: StringResource,
-    val descRes: StringResource,
-    val accent: Color,
+    val kind: ConversationKind,
+    val access: ReadAccess?,
+    val protocol: String?,
+    val extra: ChatTypeExtra?,
+)
+
+/** The one fact that sets a type apart from its neighbours, as a glyph and a word. */
+private data class ChatTypeExtra(
+    val symbol: MaterialSymbol,
+    val label: StringResource,
+    val tone: VisualTone,
+    /** Struck through while the type is off: NIP-17's calls go off with it. */
+    val goesOffWithType: Boolean = false,
 )
 
 // Ordered by how central each type is to the inbox (private first, exotic last).
 private val CHAT_FEED_TYPES =
     listOf(
-        ChatFeedTypeUi(ChatFeedType.NIP17, Res.string.chat_type_nip17_title, Res.string.chat_type_nip17_desc, Color(0xFF2EBD85)),
-        ChatFeedTypeUi(ChatFeedType.NIP04, Res.string.chat_type_nip04_title, Res.string.chat_type_nip04_desc, Color(0xFFF6A609)),
-        ChatFeedTypeUi(ChatFeedType.NIP28, Res.string.chat_type_nip28_title, Res.string.chat_type_nip28_desc, Color(0xFF2E90FA)),
-        ChatFeedTypeUi(ChatFeedType.NIP29, Res.string.chat_type_nip29_title, Res.string.chat_type_nip29_desc, Color(0xFF9E77ED)),
-        ChatFeedTypeUi(ChatFeedType.MARMOT, Res.string.chat_type_marmot_title, Res.string.chat_type_marmot_desc, Color(0xFF5B6AD0)),
-        ChatFeedTypeUi(ChatFeedType.CONCORD, Res.string.chat_type_concord_title, Res.string.chat_type_concord_desc, Color(0xFFEC4899)),
-        ChatFeedTypeUi(ChatFeedType.CORDN, Res.string.chat_type_cordn_title, Res.string.chat_type_cordn_desc, Color(0xFF14B8A6)),
-        ChatFeedTypeUi(ChatFeedType.GEOHASH, Res.string.chat_type_geohash_title, Res.string.chat_type_geohash_desc, Color(0xFFEF4444)),
-        ChatFeedTypeUi(ChatFeedType.EPHEMERAL, Res.string.chat_type_ephemeral_title, Res.string.chat_type_ephemeral_desc, Color(0xFF06B6D4)),
+        ChatFeedTypeUi(
+            ChatFeedType.NIP17,
+            Res.string.chat_type_nip17_title,
+            ConversationKind.DIRECT,
+            ReadAccess.END_TO_END,
+            "NIP-17",
+            ChatTypeExtra(MaterialSymbols.Call, Res.string.messages_chip_calls, VisualTone.ACCENT, goesOffWithType = true),
+        ),
+        ChatFeedTypeUi(
+            ChatFeedType.NIP04,
+            Res.string.chat_type_nip04_title,
+            ConversationKind.DIRECT,
+            ReadAccess.SERVER_SEES_WHO,
+            "NIP-04",
+            ChatTypeExtra(MaterialSymbols.History, Res.string.messages_chip_legacy, VisualTone.WARN),
+        ),
+        ChatFeedTypeUi(
+            ChatFeedType.NIP28,
+            Res.string.chat_type_nip28_title,
+            ConversationKind.PUBLIC_CHANNEL,
+            ReadAccess.PUBLIC,
+            "NIP-28",
+            ChatTypeExtra(MaterialSymbols.GroupAdd, Res.string.new_conversation_public_chat_chip, VisualTone.NEUTRAL),
+        ),
+        ChatFeedTypeUi(
+            ChatFeedType.NIP29,
+            Res.string.chat_type_nip29_title,
+            ConversationKind.RELAY_GROUP,
+            ReadAccess.HOST_READS,
+            "NIP-29",
+            ChatTypeExtra(MaterialSymbols.Shield, Res.string.new_conversation_relay_group_chip, VisualTone.NEUTRAL),
+        ),
+        ChatFeedTypeUi(
+            ChatFeedType.MARMOT,
+            Res.string.chat_type_marmot_title,
+            ConversationKind.MARMOT,
+            ReadAccess.END_TO_END,
+            "MLS",
+            ChatTypeExtra(MaterialSymbols.PhonelinkLock, Res.string.new_conversation_marmot_chip, VisualTone.NEUTRAL),
+        ),
+        ChatFeedTypeUi(
+            ChatFeedType.CONCORD,
+            Res.string.chat_type_concord_title,
+            ConversationKind.CONCORD,
+            ReadAccess.END_TO_END,
+            null,
+            ChatTypeExtra(MaterialSymbols.Tag, Res.string.relay_group_section_channels, VisualTone.NEUTRAL),
+        ),
+        ChatFeedTypeUi(
+            ChatFeedType.CORDN,
+            Res.string.chat_type_cordn_title,
+            ConversationKind.CORDN,
+            ReadAccess.SERVER_SEES_WHO,
+            null,
+            ChatTypeExtra(MaterialSymbols.Hub, Res.string.cordn_link_coordinator, VisualTone.NEUTRAL),
+        ),
+        ChatFeedTypeUi(
+            ChatFeedType.GEOHASH,
+            Res.string.chat_type_geohash_title,
+            ConversationKind.GEOHASH,
+            ReadAccess.PUBLIC,
+            null,
+            ChatTypeExtra(MaterialSymbols.PinDrop, Res.string.new_conversation_location_chip, VisualTone.NEUTRAL),
+        ),
+        ChatFeedTypeUi(
+            ChatFeedType.EPHEMERAL,
+            Res.string.chat_type_ephemeral_title,
+            ConversationKind.EPHEMERAL,
+            ReadAccess.PUBLIC,
+            null,
+            ChatTypeExtra(MaterialSymbols.TimerOff, Res.string.new_conversation_ephemeral_con_1, VisualTone.NEUTRAL),
+        ),
     )
 
 /**
@@ -169,10 +261,8 @@ fun MessagesSettingsScreen(
                 ),
         ) {
             item {
-                SectionHeader(
-                    title = stringRes(Res.string.messages_load_types_title),
-                    description = stringRes(Res.string.messages_load_types_desc),
-                )
+                SectionHeader(title = stringRes(Res.string.messages_load_types_title))
+                OffMeansLegend()
             }
 
             item {
@@ -230,18 +320,20 @@ fun MessagesSettingsScreen(
                 }
                 item {
                     ViewModeCards {
-                        PolicyCard(
+                        InboxModeCard(
+                            modifier = Modifier.weight(1f),
                             selected = mode == RelayGroupViewMode.INLINE,
-                            symbol = MaterialSymbols.AutoMirrored.ViewList,
                             label = stringRes(Res.string.relay_group_view_inline),
-                            description = stringRes(Res.string.relay_group_view_inline_desc),
+                            kind = ConversationKind.RELAY_GROUP,
+                            grouped = false,
                             onClick = { accountViewModel.account.settings.updateRelayGroupViewMode(RelayGroupViewMode.INLINE) },
                         )
-                        PolicyCard(
+                        InboxModeCard(
+                            modifier = Modifier.weight(1f),
                             selected = mode == RelayGroupViewMode.GROUPED,
-                            symbol = MaterialSymbols.Folder,
                             label = stringRes(Res.string.relay_group_view_grouped),
-                            description = stringRes(Res.string.relay_group_view_grouped_desc),
+                            kind = ConversationKind.RELAY_GROUP,
+                            grouped = true,
                             onClick = { accountViewModel.account.settings.updateRelayGroupViewMode(RelayGroupViewMode.GROUPED) },
                         )
                     }
@@ -254,18 +346,20 @@ fun MessagesSettingsScreen(
                 }
                 item {
                     ViewModeCards {
-                        PolicyCard(
+                        InboxModeCard(
+                            modifier = Modifier.weight(1f),
                             selected = concordMode == ConcordViewMode.INLINE,
-                            symbol = MaterialSymbols.AutoMirrored.ViewList,
                             label = stringRes(Res.string.concord_view_inline),
-                            description = stringRes(Res.string.concord_view_inline_desc),
+                            kind = ConversationKind.CONCORD,
+                            grouped = false,
                             onClick = { accountViewModel.account.settings.updateConcordViewMode(ConcordViewMode.INLINE) },
                         )
-                        PolicyCard(
+                        InboxModeCard(
+                            modifier = Modifier.weight(1f),
                             selected = concordMode == ConcordViewMode.GROUPED,
-                            symbol = MaterialSymbols.Folder,
                             label = stringRes(Res.string.concord_view_grouped),
-                            description = stringRes(Res.string.concord_view_grouped_desc),
+                            kind = ConversationKind.CONCORD,
+                            grouped = true,
                             onClick = { accountViewModel.account.settings.updateConcordViewMode(ConcordViewMode.GROUPED) },
                         )
                     }
@@ -297,59 +391,95 @@ private fun SectionHeader(
     }
 }
 
+/** "Off" → hidden here, not downloaded: what a switch below does, as two chips instead of a sentence. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun OffMeansLegend() {
+    FlowRow(
+        modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringRes(Res.string.security_off),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.grayText,
+        )
+        Icon(
+            symbol = MaterialSymbols.AutoMirrored.ArrowForward,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.grayText,
+            modifier = Modifier.size(14.dp),
+        )
+        TonedPill(symbol = MaterialSymbols.VisibilityOff, label = stringRes(Res.string.drawer_settings_hidden), tone = VisualTone.NEUTRAL)
+        TonedPill(symbol = MaterialSymbols.CloudOff, label = stringRes(Res.string.messages_off_not_downloaded), tone = VisualTone.NEUTRAL)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ChatTypeToggleRow(
     ui: ChatFeedTypeUi,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
-    // Fade the accent badge out when off, so the palette itself signals what's active.
-    val badgeColor by animateColorAsState(
-        targetValue = if (checked) ui.accent else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),
-        label = "badgeColor",
-    )
+    val accent = ui.kind.legibleAccent()
+    // Fade the tile to grey when off, so the palette itself signals what's active.
+    val tileAlpha by animateFloatAsState(targetValue = if (checked) 1f else 0.35f, label = "tileAlpha")
 
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .clickable { onCheckedChange(!checked) }
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier =
-                Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(badgeColor.copy(alpha = 0.16f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(14.dp)
-                        .clip(CircleShape)
-                        .background(badgeColor),
-            )
-        }
+        ConversationKindTile(
+            kind = ui.kind,
+            size = 36.dp,
+            modifier = Modifier.alpha(tileAlpha),
+        )
 
         Column(
             Modifier
                 .weight(1f)
                 .padding(start = 16.dp, end = 12.dp),
         ) {
-            Text(
-                text = stringRes(ui.titleRes),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-                text = stringRes(ui.descRes),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 2.dp),
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringRes(ui.titleRes),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (ui.protocol != null) {
+                    Text(
+                        text = ui.protocol,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.placeholderText,
+                        modifier = Modifier.padding(start = 6.dp),
+                        maxLines = 1,
+                    )
+                }
+            }
+            FlowRow(
+                modifier = Modifier.padding(top = 4.dp).alpha(if (checked) 1f else 0.6f),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                if (ui.access != null) ReadAccessChip(ui.access)
+                if (ui.extra != null) {
+                    TonedPill(
+                        symbol = ui.extra.symbol,
+                        label = stringRes(ui.extra.label),
+                        tone = ui.extra.tone,
+                        struck = ui.extra.goesOffWithType && !checked,
+                    )
+                }
+            }
         }
 
         Switch(
@@ -358,16 +488,106 @@ private fun ChatTypeToggleRow(
             colors =
                 SwitchDefaults.colors(
                     checkedThumbColor = Color.White,
-                    checkedTrackColor = ui.accent,
-                    checkedBorderColor = ui.accent,
+                    checkedTrackColor = accent,
+                    checkedBorderColor = accent,
                 ),
         )
     }
 }
 
-/** Stacks the bordered selection cards (one per mode) with the same spacing the Relay Authentication
- *  "When to authenticate" picker uses. */
+/** The two inbox layouts side by side, as wireframes of the inbox they produce. */
 @Composable
-private fun ViewModeCards(content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+private fun ViewModeCards(content: @Composable RowScope.() -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+}
+
+/**
+ * One inbox layout as a small wireframe: inline puts each group or channel in the list as its own
+ * row among your chats; grouped folds them into one row with a count.
+ */
+@Composable
+private fun InboxModeCard(
+    selected: Boolean,
+    label: String,
+    kind: ConversationKind,
+    grouped: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val borderColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
+    val bgColor = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f) else MaterialTheme.colorScheme.surface
+    Surface(
+        modifier =
+            modifier
+                .border(width = if (selected) 2.dp else 1.dp, color = borderColor, shape = RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(12.dp))
+                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+        shape = RoundedCornerShape(12.dp),
+        color = bgColor,
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (grouped) {
+                WireframeRow(lead = { ConversationKindTile(kind = kind, size = 18.dp) }, count = 3)
+                WireframeRow(lead = { WireframeAvatar() })
+                WireframeRow(lead = { WireframeAvatar() })
+                Spacer(Modifier.height(24.dp))
+            } else {
+                WireframeRow(lead = { ConversationKindTile(kind = kind, size = 18.dp) })
+                WireframeRow(lead = { WireframeAvatar() })
+                WireframeRow(lead = { ConversationKindTile(kind = kind, size = 18.dp) })
+                WireframeRow(lead = { ConversationKindTile(kind = kind, size = 18.dp) })
+                WireframeRow(lead = { WireframeAvatar() })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f),
+                )
+                if (selected) {
+                    Icon(
+                        symbol = MaterialSymbols.Check,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WireframeAvatar() {
+    Box(
+        Modifier
+            .size(18.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f)),
+    )
+}
+
+@Composable
+private fun WireframeRow(
+    lead: @Composable () -> Unit,
+    count: Int? = null,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        lead()
+        Box(
+            Modifier
+                .weight(1f)
+                .height(6.dp)
+                .clip(RoundedCornerShape(3.dp))
+                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
+        )
+        if (count != null) {
+            Text(
+                text = "$count",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+    }
 }

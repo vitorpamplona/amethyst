@@ -20,20 +20,24 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -46,9 +50,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.privacylock.InactivityTimer
 import com.vitorpamplona.amethyst.commons.privacylock.LocalPrivacyLockState
@@ -56,13 +63,17 @@ import com.vitorpamplona.amethyst.commons.privacylock.LockScope
 import com.vitorpamplona.amethyst.commons.privacylock.PrivacyLockSettings
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
+import com.vitorpamplona.amethyst.commons.resources.kind_card_private_pill
+import com.vitorpamplona.amethyst.commons.resources.privacy_lock_after_15m
+import com.vitorpamplona.amethyst.commons.resources.privacy_lock_after_1h
+import com.vitorpamplona.amethyst.commons.resources.privacy_lock_after_1m
+import com.vitorpamplona.amethyst.commons.resources.privacy_lock_after_5m
+import com.vitorpamplona.amethyst.commons.resources.privacy_lock_after_never
 import com.vitorpamplona.amethyst.commons.resources.privacy_lock_app
-import com.vitorpamplona.amethyst.commons.resources.privacy_lock_app_description
 import com.vitorpamplona.amethyst.commons.resources.privacy_lock_explanation
 import com.vitorpamplona.amethyst.commons.resources.privacy_lock_explanation_password
 import com.vitorpamplona.amethyst.commons.resources.privacy_lock_locks
 import com.vitorpamplona.amethyst.commons.resources.privacy_lock_messages
-import com.vitorpamplona.amethyst.commons.resources.privacy_lock_messages_description
 import com.vitorpamplona.amethyst.commons.resources.privacy_lock_not_available
 import com.vitorpamplona.amethyst.commons.resources.privacy_lock_password
 import com.vitorpamplona.amethyst.commons.resources.privacy_lock_password_change
@@ -78,16 +89,15 @@ import com.vitorpamplona.amethyst.commons.resources.privacy_lock_password_set_de
 import com.vitorpamplona.amethyst.commons.resources.privacy_lock_password_too_short
 import com.vitorpamplona.amethyst.commons.resources.privacy_lock_password_wrong
 import com.vitorpamplona.amethyst.commons.resources.privacy_lock_timeout
-import com.vitorpamplona.amethyst.commons.resources.privacy_lock_timeout_15m
-import com.vitorpamplona.amethyst.commons.resources.privacy_lock_timeout_1h
-import com.vitorpamplona.amethyst.commons.resources.privacy_lock_timeout_1m
-import com.vitorpamplona.amethyst.commons.resources.privacy_lock_timeout_5m
-import com.vitorpamplona.amethyst.commons.resources.privacy_lock_timeout_never
 import com.vitorpamplona.amethyst.commons.resources.privacy_lock_title
 import com.vitorpamplona.amethyst.commons.resources.privacy_lock_too_many_attempts
 import com.vitorpamplona.amethyst.commons.resources.privacy_lock_wallet
-import com.vitorpamplona.amethyst.commons.resources.privacy_lock_wallet_description
+import com.vitorpamplona.amethyst.commons.resources.relay_group_card_public
 import com.vitorpamplona.amethyst.commons.resources.save
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ExplainButton
+import com.vitorpamplona.amethyst.commons.ui.components.visual.GlyphDisc
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
@@ -96,6 +106,8 @@ import com.vitorpamplona.amethyst.commons.ui.privacylock.LocalCredentialPrompter
 import com.vitorpamplona.amethyst.commons.ui.privacylock.LocalPrivacyLockSettings
 import com.vitorpamplona.amethyst.commons.ui.privacylock.PromptResult
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.theme.allGoodColor
+import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 
@@ -104,11 +116,11 @@ private const val MIN_LOCK_PASSWORD_LENGTH = 6
 
 private fun InactivityTimer.label(): StringResource =
     when (this) {
-        InactivityTimer.OneMin -> Res.string.privacy_lock_timeout_1m
-        InactivityTimer.FiveMin -> Res.string.privacy_lock_timeout_5m
-        InactivityTimer.FifteenMin -> Res.string.privacy_lock_timeout_15m
-        InactivityTimer.OneHour -> Res.string.privacy_lock_timeout_1h
-        InactivityTimer.Never -> Res.string.privacy_lock_timeout_never
+        InactivityTimer.OneMin -> Res.string.privacy_lock_after_1m
+        InactivityTimer.FiveMin -> Res.string.privacy_lock_after_5m
+        InactivityTimer.FifteenMin -> Res.string.privacy_lock_after_15m
+        InactivityTimer.OneHour -> Res.string.privacy_lock_after_1h
+        InactivityTimer.Never -> Res.string.privacy_lock_after_never
     }
 
 /**
@@ -200,37 +212,49 @@ private fun PrivacyLockSettingsBody(
         Unit
     }
 
-    Text(
-        text = stringRes(if (prompter.usesPassword) Res.string.privacy_lock_explanation_password else Res.string.privacy_lock_explanation),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    // The app drawn small with a padlock on each area that is locked: what the switches below guard.
+    LockMapPictogram(
+        lockApp = lockApp,
+        lockMessages = lockMessages,
+        lockWallet = lockWallet,
+        usesPassword = prompter.usesPassword,
+        explanation = stringRes(if (prompter.usesPassword) Res.string.privacy_lock_explanation_password else Res.string.privacy_lock_explanation),
     )
 
     SettingsSection(Res.string.privacy_lock_locks) {
-        SettingsSwitchTile(MaterialSymbols.Lock, Res.string.privacy_lock_app, Res.string.privacy_lock_app_description, lockApp) { setLock(LockScope.App, it) }
+        SettingsSwitchTile(MaterialSymbols.Lock, Res.string.privacy_lock_app, null, lockApp, { setLock(LockScope.App, it) })
         SettingsDivider()
-        SettingsSwitchTile(MaterialSymbols.Mail, Res.string.privacy_lock_messages, Res.string.privacy_lock_messages_description, lockMessages) { setLock(LockScope.Messages, it) }
+        SettingsSwitchTile(
+            icon = MaterialSymbols.Mail,
+            title = Res.string.privacy_lock_messages,
+            description = null,
+            checked = lockMessages,
+            onCheckedChange = { setLock(LockScope.Messages, it) },
+            below = {
+                // Private chats lock, public ones stay open.
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    TonedPill(MaterialSymbols.Lock, stringRes(Res.string.kind_card_private_pill), if (lockMessages) VisualTone.GOOD else VisualTone.NEUTRAL)
+                    TonedPill(MaterialSymbols.LockOpen, stringRes(Res.string.relay_group_card_public), VisualTone.NEUTRAL)
+                }
+            },
+        )
         SettingsDivider()
-        SettingsSwitchTile(MaterialSymbols.AccountBalanceWallet, Res.string.privacy_lock_wallet, Res.string.privacy_lock_wallet_description, lockWallet) { setLock(LockScope.Wallet, it) }
+        SettingsSwitchTile(MaterialSymbols.AccountBalanceWallet, Res.string.privacy_lock_wallet, null, lockWallet, { setLock(LockScope.Wallet, it) })
     }
 
     SettingsSection(Res.string.privacy_lock_timeout) {
-        InactivityTimer.entries.forEach { option ->
-            val longer = (option.millis ?: Long.MAX_VALUE) > (timer.millis ?: Long.MAX_VALUE)
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            if (option != timer) {
-                                if (longer) confirmThen { settings.setInactivityTimer(option) } else settings.setInactivityTimer(option)
-                            }
-                        }.padding(horizontal = 16.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RadioButton(selected = option == timer, onClick = null)
-                Text(stringRes(option.label()), modifier = Modifier.padding(start = 12.dp))
-            }
+        Column(Modifier.padding(16.dp)) {
+            SegmentedChoiceRow(
+                options = InactivityTimer.entries,
+                labelRes = { it.label() },
+                selected = timer,
+                onSelect = { option ->
+                    val longer = (option.millis ?: Long.MAX_VALUE) > (timer.millis ?: Long.MAX_VALUE)
+                    if (option != timer) {
+                        if (longer) confirmThen { settings.setInactivityTimer(option) } else settings.setInactivityTimer(option)
+                    }
+                },
+            )
         }
     }
 
@@ -278,6 +302,84 @@ private fun PrivacyLockSettingsBody(
                 enableAfterPassword?.let { val _ = enableLock(it) }
                 enableAfterPassword = null
             },
+        )
+    }
+}
+
+/**
+ * The app in miniature: three areas (everything, messages, wallet) with a padlock on each one a
+ * lock guards, the whole frame locked when the app lock is on, and the key the locks open with.
+ */
+@Composable
+private fun LockMapPictogram(
+    lockApp: Boolean,
+    lockMessages: Boolean,
+    lockWallet: Boolean,
+    usesPassword: Boolean,
+    explanation: String,
+) {
+    val frameColor = if (lockApp) MaterialTheme.colorScheme.allGoodColor else MaterialTheme.colorScheme.outlineVariant
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.weight(1f)) {
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .border(if (lockApp) 2.dp else 1.dp, frameColor, RoundedCornerShape(16.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainer)
+                        .padding(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                LockArea(MaterialSymbols.Home, lockApp, Modifier.weight(1f))
+                LockArea(MaterialSymbols.Mail, lockApp || lockMessages, Modifier.weight(1f))
+                LockArea(MaterialSymbols.AccountBalanceWallet, lockApp || lockWallet, Modifier.weight(1f))
+            }
+            if (lockApp) {
+                GlyphDisc(
+                    symbol = MaterialSymbols.Lock,
+                    tone = VisualTone.GOOD,
+                    contentDescription = stringRes(Res.string.privacy_lock_app),
+                    size = 24.dp,
+                    modifier = Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-6).dp),
+                )
+            }
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(
+                symbol = if (usesPassword) MaterialSymbols.Password else MaterialSymbols.Fingerprint,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(32.dp),
+            )
+            ExplainButton(title = stringRes(Res.string.privacy_lock_title), text = explanation)
+        }
+    }
+}
+
+@Composable
+private fun LockArea(
+    symbol: MaterialSymbol,
+    locked: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val tint = if (locked) MaterialTheme.colorScheme.allGoodColor else MaterialTheme.colorScheme.grayText
+    Column(
+        modifier =
+            modifier
+                .clip(RoundedCornerShape(10.dp))
+                .background(if (locked) tint.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surface)
+                .padding(vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(symbol = symbol, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(22.dp))
+        Icon(
+            symbol = if (locked) MaterialSymbols.Lock else MaterialSymbols.LockOpen,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(16.dp),
+            filled = locked,
         )
     }
 }

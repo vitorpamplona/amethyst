@@ -25,14 +25,12 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -46,15 +44,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -64,62 +59,32 @@ import com.vitorpamplona.amethyst.commons.resources.privacy_options
 import com.vitorpamplona.amethyst.commons.resources.settings_section_tor_engine
 import com.vitorpamplona.amethyst.commons.resources.settings_section_tor_routing
 import com.vitorpamplona.amethyst.commons.resources.tor_not_available_on_this_device
-import com.vitorpamplona.amethyst.commons.resources.tor_preset
-import com.vitorpamplona.amethyst.commons.resources.tor_preset_explainer
 import com.vitorpamplona.amethyst.commons.resources.tor_progress_notification_description
 import com.vitorpamplona.amethyst.commons.resources.tor_progress_notification_title
-import com.vitorpamplona.amethyst.commons.resources.tor_use_applets_and_websites
-import com.vitorpamplona.amethyst.commons.resources.tor_use_applets_and_websites_explainer
-import com.vitorpamplona.amethyst.commons.resources.tor_use_dm_relays
-import com.vitorpamplona.amethyst.commons.resources.tor_use_dm_relays_explainer
-import com.vitorpamplona.amethyst.commons.resources.tor_use_images
-import com.vitorpamplona.amethyst.commons.resources.tor_use_images_explainer
-import com.vitorpamplona.amethyst.commons.resources.tor_use_media_uploads
-import com.vitorpamplona.amethyst.commons.resources.tor_use_media_uploads_explainer
-import com.vitorpamplona.amethyst.commons.resources.tor_use_money_operations
-import com.vitorpamplona.amethyst.commons.resources.tor_use_money_operations_explainer
-import com.vitorpamplona.amethyst.commons.resources.tor_use_new_relays
-import com.vitorpamplona.amethyst.commons.resources.tor_use_new_relays_explainer
-import com.vitorpamplona.amethyst.commons.resources.tor_use_nip05_verification
-import com.vitorpamplona.amethyst.commons.resources.tor_use_nip05_verification_explainer
-import com.vitorpamplona.amethyst.commons.resources.tor_use_onion_address
-import com.vitorpamplona.amethyst.commons.resources.tor_use_onion_address_explainer
-import com.vitorpamplona.amethyst.commons.resources.tor_use_trusted_relays
-import com.vitorpamplona.amethyst.commons.resources.tor_use_trusted_relays_explainer
-import com.vitorpamplona.amethyst.commons.resources.tor_use_url_previews
-import com.vitorpamplona.amethyst.commons.resources.tor_use_url_previews_explainer
-import com.vitorpamplona.amethyst.commons.resources.tor_use_videos
-import com.vitorpamplona.amethyst.commons.resources.tor_use_videos_explainer
 import com.vitorpamplona.amethyst.commons.resources.use_internal_tor
-import com.vitorpamplona.amethyst.commons.resources.use_internal_tor_explainer
 import com.vitorpamplona.amethyst.commons.tor.TorPresetType
 import com.vitorpamplona.amethyst.commons.tor.TorSettingsFlow
 import com.vitorpamplona.amethyst.commons.tor.TorType
-import com.vitorpamplona.amethyst.commons.tor.explainerId
 import com.vitorpamplona.amethyst.commons.tor.resourceId
-import com.vitorpamplona.amethyst.commons.tor.torDefaultPreset
-import com.vitorpamplona.amethyst.commons.tor.torFullyPrivate
-import com.vitorpamplona.amethyst.commons.tor.torOnlyWhenNeededPreset
-import com.vitorpamplona.amethyst.commons.tor.torSmallPayloadsPreset
 import com.vitorpamplona.amethyst.commons.tor.whichPreset
-import com.vitorpamplona.amethyst.commons.ui.components.SpinnerSelectionDialog
-import com.vitorpamplona.amethyst.commons.ui.components.TitleExplainer
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SegmentedChoiceTile
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SegmentedChoiceRow
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsBlockTile
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsControlRow
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsDivider
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsSection
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsSwitchTile
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonRow
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
+import com.vitorpamplona.amethyst.commons.ui.tor.TorCoverageGrid
+import com.vitorpamplona.amethyst.commons.ui.tor.TorPresetPicker
+import com.vitorpamplona.amethyst.commons.ui.tor.TorRoute
+import com.vitorpamplona.amethyst.commons.ui.tor.settingsOrNull
 import com.vitorpamplona.amethyst.commons.ui.tor.torEngineChoices
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.jetbrains.compose.resources.StringResource
 
@@ -202,29 +167,7 @@ fun PrivacyOptionsContent(
             Column {
                 Spacer(Modifier.height(20.dp))
                 SettingsSection(Res.string.settings_section_tor_routing) {
-                    PresetTile(torSettings)
-                    SettingsDivider()
-                    TorSwitchTile(torSettings.onionRelaysViaTor, MaterialSymbols.Public, Res.string.tor_use_onion_address, Res.string.tor_use_onion_address_explainer)
-                    SettingsDivider()
-                    TorSwitchTile(torSettings.dmRelaysViaTor, MaterialSymbols.Mail, Res.string.tor_use_dm_relays, Res.string.tor_use_dm_relays_explainer)
-                    SettingsDivider()
-                    TorSwitchTile(torSettings.newRelaysViaTor, MaterialSymbols.Dns, Res.string.tor_use_new_relays, Res.string.tor_use_new_relays_explainer)
-                    SettingsDivider()
-                    TorSwitchTile(torSettings.trustedRelaysViaTor, MaterialSymbols.Shield, Res.string.tor_use_trusted_relays, Res.string.tor_use_trusted_relays_explainer)
-                    SettingsDivider()
-                    TorSwitchTile(torSettings.moneyOperationsViaTor, MaterialSymbols.CurrencyBitcoin, Res.string.tor_use_money_operations, Res.string.tor_use_money_operations_explainer)
-                    SettingsDivider()
-                    TorSwitchTile(torSettings.nip05VerificationsViaTor, MaterialSymbols.AlternateEmail, Res.string.tor_use_nip05_verification, Res.string.tor_use_nip05_verification_explainer)
-                    SettingsDivider()
-                    TorSwitchTile(torSettings.urlPreviewsViaTor, MaterialSymbols.Link, Res.string.tor_use_url_previews, Res.string.tor_use_url_previews_explainer)
-                    SettingsDivider()
-                    TorSwitchTile(torSettings.imagesViaTor, MaterialSymbols.Image, Res.string.tor_use_images, Res.string.tor_use_images_explainer)
-                    SettingsDivider()
-                    TorSwitchTile(torSettings.videosViaTor, MaterialSymbols.Videocam, Res.string.tor_use_videos, Res.string.tor_use_videos_explainer)
-                    SettingsDivider()
-                    TorSwitchTile(torSettings.mediaUploadsViaTor, MaterialSymbols.CloudUpload, Res.string.tor_use_media_uploads, Res.string.tor_use_media_uploads_explainer)
-                    SettingsDivider()
-                    TorSwitchTile(torSettings.appletsAndWebsitesViaTor, MaterialSymbols.Language, Res.string.tor_use_applets_and_websites, Res.string.tor_use_applets_and_websites_explainer)
+                    TorRoutingBlock(torSettings)
                 }
             }
         }
@@ -238,15 +181,18 @@ private fun TorEngineTile(
     torSettings: TorSettingsFlow,
     torType: TorType,
 ) {
-    SegmentedChoiceTile(
+    SettingsBlockTile(
         icon = MaterialSymbols.Security,
-        title = Res.string.use_internal_tor,
-        description = Res.string.use_internal_tor_explainer,
-        options = torEngineChoices(LocalAppPlatform.current.supportsExternalTor),
-        labelRes = { it.resourceId },
-        selected = torType,
-        onSelect = { torSettings.torType.tryEmit(it) },
-    )
+        title = stringRes(Res.string.use_internal_tor),
+        description = null,
+    ) {
+        SegmentedChoiceRow(
+            options = torEngineChoices(LocalAppPlatform.current.supportsExternalTor),
+            labelRes = { it.resourceId },
+            selected = torType,
+            onSelect = { torSettings.torType.tryEmit(it) },
+        )
+    }
 }
 
 @Composable
@@ -282,52 +228,45 @@ private fun OrbotPortTile(torSettings: TorSettingsFlow) {
     }
 }
 
+/**
+ * The presets, each drawn as the coverage it lights, over the coverage grid itself: what goes
+ * through Tor is seen at a glance and toggled in place, one tile per kind of traffic.
+ */
 @Composable
-private fun PresetTile(torSettings: TorSettingsFlow) {
-    // propertyWatchFlow re-emits a full TorSettings on every toggle change, so the preset label
-    // re-derives live (flipping to "Custom" the moment the flags stop matching a named preset).
+private fun TorRoutingBlock(torSettings: TorSettingsFlow) {
+    // propertyWatchFlow re-emits a full TorSettings on every toggle change, so the preset re-derives
+    // live (flipping to "Custom" the moment the flags stop matching a named preset).
     val current by torSettings.propertyWatchFlow.collectAsStateWithLifecycle(initialValue = torSettings.toSettings())
-    val preset = whichPreset(current)
-    var showPicker by remember { mutableStateOf(false) }
-
-    SettingsControlRow(
-        icon = MaterialSymbols.Tune,
-        title = stringRes(Res.string.tor_preset),
-        description = stringRes(Res.string.tor_preset_explainer),
-        onClick = { showPicker = true },
+    Column(
+        modifier = Modifier.padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = stringRes(preset.resourceId),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = 140.dp),
-            )
-            Icon(
-                symbol = MaterialSymbols.ChevronRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 4.dp).size(20.dp),
-            )
-        }
-    }
-
-    if (showPicker) {
-        val options =
-            TorPresetType.entries
-                .map { TitleExplainer(stringRes(it.resourceId), stringRes(it.explainerId)) }
-                .toImmutableList()
-        SpinnerSelectionDialog(
-            options = options,
-            onDismiss = { showPicker = false },
-        ) { index ->
-            showPicker = false
-            torSettings.applyPreset(TorPresetType.entries[index])
-        }
+        TorPresetPicker(
+            current = whichPreset(current),
+            currentSettings = current,
+            onSelect = { torSettings.applyPreset(it) },
+        )
+        TorCoverageGrid(
+            isOn = { it.isOn(current) },
+            onToggle = { route, on -> torSettings.flowOf(route).tryEmit(on) },
+        )
     }
 }
+
+private fun TorSettingsFlow.flowOf(route: TorRoute): MutableStateFlow<Boolean> =
+    when (route) {
+        TorRoute.ONION -> onionRelaysViaTor
+        TorRoute.DM_RELAYS -> dmRelaysViaTor
+        TorRoute.OTHER_RELAYS -> newRelaysViaTor
+        TorRoute.YOUR_RELAYS -> trustedRelaysViaTor
+        TorRoute.MONEY -> moneyOperationsViaTor
+        TorRoute.NIP05 -> nip05VerificationsViaTor
+        TorRoute.URL_PREVIEWS -> urlPreviewsViaTor
+        TorRoute.IMAGES -> imagesViaTor
+        TorRoute.VIDEOS -> videosViaTor
+        TorRoute.UPLOADS -> mediaUploadsViaTor
+        TorRoute.WEB -> appletsAndWebsitesViaTor
+    }
 
 @Composable
 private fun TorSwitchTile(
@@ -353,14 +292,7 @@ private fun TorSwitchTile(
  * they match none of the named presets.
  */
 private fun TorSettingsFlow.applyPreset(preset: TorPresetType) {
-    val settings =
-        when (preset) {
-            TorPresetType.ONLY_WHEN_NEEDED -> torOnlyWhenNeededPreset
-            TorPresetType.DEFAULT -> torDefaultPreset
-            TorPresetType.SMALL_PAYLOADS -> torSmallPayloadsPreset
-            TorPresetType.FULL_PRIVACY -> torFullyPrivate
-            TorPresetType.CUSTOM -> return
-        }
+    val settings = preset.settingsOrNull() ?: return
     onionRelaysViaTor.tryEmit(settings.onionRelaysViaTor)
     dmRelaysViaTor.tryEmit(settings.dmRelaysViaTor)
     newRelaysViaTor.tryEmit(settings.newRelaysViaTor)

@@ -87,6 +87,9 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_link_preparing
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_rate_limited
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_start_failed
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_starting
+import com.vitorpamplona.amethyst.commons.resources.marmot_link_step_compare
+import com.vitorpamplona.amethyst.commons.resources.marmot_link_step_connect
+import com.vitorpamplona.amethyst.commons.resources.marmot_link_step_join
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_title_existing
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_title_move
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_title_new
@@ -95,6 +98,8 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_link_waiting_answer
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_waiting_other
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_waiting_request
 import com.vitorpamplona.amethyst.commons.resources.try_again
+import com.vitorpamplona.amethyst.commons.ui.components.visual.StepTrack
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TrackStep
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
@@ -173,6 +178,20 @@ fun MarmotDeviceLinkContent(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
+        linkTrackPosition(state)?.let { (current, failed) ->
+            StepTrack(
+                steps =
+                    listOf(
+                        TrackStep(MaterialSymbols.Link, stringRes(Res.string.marmot_link_step_connect)),
+                        TrackStep(MaterialSymbols.EmojiEmotions, stringRes(Res.string.marmot_link_step_compare)),
+                        TrackStep(MaterialSymbols.GroupAdd, stringRes(Res.string.marmot_link_step_join)),
+                    ),
+                current = current,
+                failed = failed,
+                modifier = Modifier.widthIn(max = 420.dp),
+            )
+        }
+
         when (state) {
             DeviceLinkScreenState.Starting -> {
                 Progress(Res.string.marmot_link_starting)
@@ -320,6 +339,43 @@ private fun Outcome(
     title?.let { Text(it, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center) }
     Text(body, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 480.dp))
 }
+
+/**
+ * Where the link stands on Connect → Compare → Join, and whether that step broke; null for the
+ * states that are not part of a run (already linked). The sentence under the spinner says whom it
+ * waits for; this says how far along it is.
+ */
+private fun linkTrackPosition(state: DeviceLinkScreenState): Pair<Int, Boolean>? =
+    when (state) {
+        DeviceLinkScreenState.Starting,
+        DeviceLinkScreenState.WaitingForRequest,
+        DeviceLinkScreenState.WaitingForAnswer,
+        -> 0 to false
+
+        is DeviceLinkScreenState.Comparing -> 1 to false
+
+        DeviceLinkScreenState.Preparing,
+        DeviceLinkScreenState.WaitingForOtherDevice,
+        DeviceLinkScreenState.Joining,
+        -> 2 to false
+
+        is DeviceLinkScreenState.Linked -> 3 to false
+
+        DeviceLinkScreenState.CompetingRequests,
+        is DeviceLinkScreenState.RateLimited,
+        DeviceLinkScreenState.StartFailed,
+        -> 0 to true
+
+        is DeviceLinkScreenState.Ended -> {
+            when (state.reason) {
+                DeviceLinkEndReason.CODES_DIFFER, DeviceLinkEndReason.VERIFICATION_FAILED -> 1 to true
+                DeviceLinkEndReason.CANNOT_LINK, DeviceLinkEndReason.LINK_FAILED -> 2 to true
+                else -> 0 to true
+            }
+        }
+
+        DeviceLinkScreenState.AlreadyLinked -> null
+    }
 
 fun endReasonText(reason: DeviceLinkEndReason): StringResource =
     when (reason) {

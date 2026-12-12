@@ -51,41 +51,14 @@ import com.vitorpamplona.amethyst.commons.resources.connect_through_your_orbot_s
 import com.vitorpamplona.amethyst.commons.resources.invalid_port_number
 import com.vitorpamplona.amethyst.commons.resources.orbot_socks_port
 import com.vitorpamplona.amethyst.commons.resources.privacy_options
+import com.vitorpamplona.amethyst.commons.resources.settings_section_tor_routing
 import com.vitorpamplona.amethyst.commons.resources.tor_not_available_on_this_device
-import com.vitorpamplona.amethyst.commons.resources.tor_preset
-import com.vitorpamplona.amethyst.commons.resources.tor_preset_explainer
 import com.vitorpamplona.amethyst.commons.resources.tor_progress_notification_description
 import com.vitorpamplona.amethyst.commons.resources.tor_progress_notification_title
-import com.vitorpamplona.amethyst.commons.resources.tor_use_applets_and_websites
-import com.vitorpamplona.amethyst.commons.resources.tor_use_applets_and_websites_explainer
-import com.vitorpamplona.amethyst.commons.resources.tor_use_dm_relays
-import com.vitorpamplona.amethyst.commons.resources.tor_use_dm_relays_explainer
-import com.vitorpamplona.amethyst.commons.resources.tor_use_images
-import com.vitorpamplona.amethyst.commons.resources.tor_use_images_explainer
-import com.vitorpamplona.amethyst.commons.resources.tor_use_media_uploads
-import com.vitorpamplona.amethyst.commons.resources.tor_use_media_uploads_explainer
-import com.vitorpamplona.amethyst.commons.resources.tor_use_money_operations
-import com.vitorpamplona.amethyst.commons.resources.tor_use_money_operations_explainer
-import com.vitorpamplona.amethyst.commons.resources.tor_use_new_relays
-import com.vitorpamplona.amethyst.commons.resources.tor_use_new_relays_explainer
-import com.vitorpamplona.amethyst.commons.resources.tor_use_nip05_verification
-import com.vitorpamplona.amethyst.commons.resources.tor_use_nip05_verification_explainer
-import com.vitorpamplona.amethyst.commons.resources.tor_use_onion_address
-import com.vitorpamplona.amethyst.commons.resources.tor_use_onion_address_explainer
-import com.vitorpamplona.amethyst.commons.resources.tor_use_trusted_relays
-import com.vitorpamplona.amethyst.commons.resources.tor_use_trusted_relays_explainer
-import com.vitorpamplona.amethyst.commons.resources.tor_use_url_previews
-import com.vitorpamplona.amethyst.commons.resources.tor_use_url_previews_explainer
-import com.vitorpamplona.amethyst.commons.resources.tor_use_videos
-import com.vitorpamplona.amethyst.commons.resources.tor_use_videos_explainer
 import com.vitorpamplona.amethyst.commons.resources.use_internal_tor
-import com.vitorpamplona.amethyst.commons.resources.use_internal_tor_explainer
 import com.vitorpamplona.amethyst.commons.tor.TorDialogViewModel
-import com.vitorpamplona.amethyst.commons.tor.TorPresetType
 import com.vitorpamplona.amethyst.commons.tor.TorSettings
 import com.vitorpamplona.amethyst.commons.tor.TorType
-import com.vitorpamplona.amethyst.commons.tor.explainerId
-import com.vitorpamplona.amethyst.commons.tor.parseTorPresetType
 import com.vitorpamplona.amethyst.commons.tor.resourceId
 import com.vitorpamplona.amethyst.commons.ui.components.SetDialogToEdgeToEdge
 import com.vitorpamplona.amethyst.commons.ui.components.TitleExplainer
@@ -98,7 +71,6 @@ import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.Size10dp
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonColumn
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CancellationException
 import org.jetbrains.compose.resources.StringResource
@@ -208,7 +180,7 @@ fun PrivacySettingsBody(dialogViewModel: TorDialogViewModel) {
         val engines = torEngineChoices(LocalAppPlatform.current.supportsExternalTor)
         SettingsRow(
             Res.string.use_internal_tor,
-            Res.string.use_internal_tor_explainer,
+            null,
             engines.map { TitleExplainer(stringRes(it.resourceId)) }.toImmutableList(),
             engines.indexOf(dialogViewModel.torType.value).coerceAtLeast(0),
         ) {
@@ -266,98 +238,37 @@ fun PrivacySettingsBody(dialogViewModel: TorDialogViewModel) {
             modifier = Modifier.padding(horizontal = 5.dp),
             verticalArrangement = Arrangement.spacedBy(Size10dp),
         ) {
-            SettingsRow(
-                Res.string.tor_preset,
-                Res.string.tor_preset_explainer,
-                persistentListOf(
-                    TitleExplainer(stringRes(TorPresetType.ONLY_WHEN_NEEDED.resourceId), stringRes(TorPresetType.ONLY_WHEN_NEEDED.explainerId)),
-                    TitleExplainer(stringRes(TorPresetType.DEFAULT.resourceId), stringRes(TorPresetType.DEFAULT.explainerId)),
-                    TitleExplainer(stringRes(TorPresetType.SMALL_PAYLOADS.resourceId), stringRes(TorPresetType.SMALL_PAYLOADS.explainerId)),
-                    TitleExplainer(stringRes(TorPresetType.FULL_PRIVACY.resourceId), stringRes(TorPresetType.FULL_PRIVACY.explainerId)),
-                    TitleExplainer(stringRes(TorPresetType.CUSTOM.resourceId), stringRes(TorPresetType.CUSTOM.explainerId)),
-                ),
-                dialogViewModel.preset.value.screenCode,
-            ) {
-                dialogViewModel.setPreset(parseTorPresetType(it))
-            }
-
-            SwitchSettingsRow(
-                Res.string.tor_use_onion_address,
-                Res.string.tor_use_onion_address_explainer,
-                dialogViewModel.onionRelaysViaTor,
+            Text(
+                text = stringRes(Res.string.settings_section_tor_routing),
+                style = MaterialTheme.typography.titleMedium,
             )
-
-            SwitchSettingsRow(
-                Res.string.tor_use_dm_relays,
-                Res.string.tor_use_dm_relays_explainer,
-                dialogViewModel.dmRelaysViaTor,
+            TorPresetPicker(
+                current = dialogViewModel.preset.value,
+                currentSettings = dialogViewModel.flags.value,
+                onSelect = { dialogViewModel.setPreset(it) },
             )
-
-            SwitchSettingsRow(
-                Res.string.tor_use_new_relays,
-                Res.string.tor_use_new_relays_explainer,
-                dialogViewModel.newRelaysViaTor,
-            )
-
-            SwitchSettingsRow(
-                Res.string.tor_use_trusted_relays,
-                Res.string.tor_use_trusted_relays_explainer,
-                dialogViewModel.trustedRelaysViaTor,
-            )
-
-            SwitchSettingsRow(
-                Res.string.tor_use_money_operations,
-                Res.string.tor_use_money_operations_explainer,
-                dialogViewModel.moneyOperationsViaTor,
-            )
-
-            /*
-             * Too hard to separate Coil into regular images and profile pics
-             SwitchSettingsRow(
-             Res.string.tor_use_profile_pictures,
-             Res.string.tor_use_profile_pictures_explainer,
-             dialogViewModel.profilePicsViaTor,
-             )
-             */
-
-            SwitchSettingsRow(
-                Res.string.tor_use_nip05_verification,
-                Res.string.tor_use_nip05_verification_explainer,
-                dialogViewModel.nip05VerificationsViaTor,
-            )
-
-            SwitchSettingsRow(
-                Res.string.tor_use_url_previews,
-                Res.string.tor_use_url_previews_explainer,
-                dialogViewModel.urlPreviewsViaTor,
-            )
-
-            SwitchSettingsRow(
-                Res.string.tor_use_images,
-                Res.string.tor_use_images_explainer,
-                dialogViewModel.imagesViaTor,
-            )
-
-            SwitchSettingsRow(
-                Res.string.tor_use_videos,
-                Res.string.tor_use_videos_explainer,
-                dialogViewModel.videosViaTor,
-            )
-
-            SwitchSettingsRow(
-                Res.string.tor_use_media_uploads,
-                Res.string.tor_use_media_uploads_explainer,
-                dialogViewModel.mediaUploadsViaTor,
-            )
-
-            SwitchSettingsRow(
-                Res.string.tor_use_applets_and_websites,
-                Res.string.tor_use_applets_and_websites_explainer,
-                dialogViewModel.appletsAndWebsitesViaTor,
+            TorCoverageGrid(
+                isOn = { it.isOn(dialogViewModel.flags.value) },
+                onToggle = { route, on -> dialogViewModel.stateOf(route).value = on },
             )
         }
     }
 }
+
+private fun TorDialogViewModel.stateOf(route: TorRoute): MutableState<Boolean> =
+    when (route) {
+        TorRoute.ONION -> onionRelaysViaTor
+        TorRoute.DM_RELAYS -> dmRelaysViaTor
+        TorRoute.OTHER_RELAYS -> newRelaysViaTor
+        TorRoute.YOUR_RELAYS -> trustedRelaysViaTor
+        TorRoute.MONEY -> moneyOperationsViaTor
+        TorRoute.NIP05 -> nip05VerificationsViaTor
+        TorRoute.URL_PREVIEWS -> urlPreviewsViaTor
+        TorRoute.IMAGES -> imagesViaTor
+        TorRoute.VIDEOS -> videosViaTor
+        TorRoute.UPLOADS -> mediaUploadsViaTor
+        TorRoute.WEB -> appletsAndWebsitesViaTor
+    }
 
 @Composable
 fun SwitchSettingsRow(

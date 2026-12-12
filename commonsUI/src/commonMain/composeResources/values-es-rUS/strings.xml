@@ -13,5 +13,4 @@
         <item quantity="one"> · %1$d vencen en 1h</item>
         <item quantity="other"> · %1$d vencen en 1h</item>
     </plurals>
-    <string name="tor_full_privacy_explainer">Oculta tu IP en todas las conexiones</string>
 </resources>

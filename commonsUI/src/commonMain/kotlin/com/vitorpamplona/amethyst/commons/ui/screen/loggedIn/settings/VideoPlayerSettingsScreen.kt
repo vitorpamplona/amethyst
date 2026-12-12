@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,6 +34,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -49,6 +51,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -59,32 +62,31 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.VideoButtonLocation
 import com.vitorpamplona.amethyst.commons.model.VideoPlayerAction
 import com.vitorpamplona.amethyst.commons.model.VideoPlayerButtonItem
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.video_player_cond_has_captions
+import com.vitorpamplona.amethyst.commons.resources.video_player_cond_hls
+import com.vitorpamplona.amethyst.commons.resources.video_player_cond_if_supported
+import com.vitorpamplona.amethyst.commons.resources.video_player_cond_not_live
+import com.vitorpamplona.amethyst.commons.resources.video_player_cond_not_local
 import com.vitorpamplona.amethyst.commons.resources.video_player_settings
 import com.vitorpamplona.amethyst.commons.resources.video_player_settings_action_captions
-import com.vitorpamplona.amethyst.commons.resources.video_player_settings_action_captions_description
 import com.vitorpamplona.amethyst.commons.resources.video_player_settings_action_cast
-import com.vitorpamplona.amethyst.commons.resources.video_player_settings_action_cast_description
 import com.vitorpamplona.amethyst.commons.resources.video_player_settings_action_download
-import com.vitorpamplona.amethyst.commons.resources.video_player_settings_action_download_description
 import com.vitorpamplona.amethyst.commons.resources.video_player_settings_action_fullscreen
-import com.vitorpamplona.amethyst.commons.resources.video_player_settings_action_fullscreen_description
 import com.vitorpamplona.amethyst.commons.resources.video_player_settings_action_mute
-import com.vitorpamplona.amethyst.commons.resources.video_player_settings_action_mute_description
 import com.vitorpamplona.amethyst.commons.resources.video_player_settings_action_pip
-import com.vitorpamplona.amethyst.commons.resources.video_player_settings_action_pip_description
 import com.vitorpamplona.amethyst.commons.resources.video_player_settings_action_quality
-import com.vitorpamplona.amethyst.commons.resources.video_player_settings_action_quality_description
 import com.vitorpamplona.amethyst.commons.resources.video_player_settings_action_share
-import com.vitorpamplona.amethyst.commons.resources.video_player_settings_action_share_description
-import com.vitorpamplona.amethyst.commons.resources.video_player_settings_description
 import com.vitorpamplona.amethyst.commons.resources.video_player_settings_location_overflow
 import com.vitorpamplona.amethyst.commons.resources.video_player_settings_location_top_bar
 import com.vitorpamplona.amethyst.commons.resources.video_player_settings_reorder
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
@@ -92,8 +94,10 @@ import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.Size20dp
 import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonRow
+import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.mockAccountViewModel
+import org.jetbrains.compose.resources.StringResource
 
 @Composable
 @Preview(device = "spec:width=2100px,height=2340px,dpi=440")
@@ -153,10 +157,9 @@ fun VideoPlayerSettingsContent(accountViewModel: AccountViewModel) {
     ) {
         Spacer(modifier = Modifier.height(16.dp))
 
-        Text(
-            text = stringRes(Res.string.video_player_settings_description),
-            style = MaterialTheme.typography.bodyMedium,
-            color = Color.Gray,
+        // The player as these buttons build it: reorders and moves with every drag and chip below.
+        PlayerChromePreview(
+            items = items,
             modifier = Modifier.padding(bottom = 16.dp, start = Size20dp, end = Size20dp),
         )
 
@@ -268,7 +271,7 @@ private fun VideoPlayerButtonItemCard(
     modifier: Modifier = Modifier,
 ) {
     val actionName = videoPlayerActionName(item.action)
-    val actionDescription = videoPlayerActionDescription(item.action)
+    val condition = item.action.shownOnlyWhen()
 
     Column(
         modifier =
@@ -290,21 +293,28 @@ private fun VideoPlayerButtonItemCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = actionName,
-                    style = MaterialTheme.typography.bodyLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = actionDescription,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.Gray,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+            Icon(
+                symbol = item.action.symbol(),
+                contentDescription = null,
+                modifier = Modifier.padding(end = 8.dp).size(22.dp),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                text = actionName,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            if (condition != null) {
+                TonedPill(
+                    symbol = condition.first,
+                    label = stringRes(condition.second),
+                    tone = VisualTone.NEUTRAL,
+                    modifier = Modifier.padding(start = 4.dp),
                 )
             }
+            Spacer(Modifier.weight(1f))
 
             Box(
                 modifier =
@@ -342,11 +352,13 @@ private fun VideoPlayerButtonItemCard(
                 selected = item.location == VideoButtonLocation.TopBar,
                 onClick = { onSelectLocation(VideoButtonLocation.TopBar) },
                 label = { Text(stringRes(Res.string.video_player_settings_location_top_bar)) },
+                leadingIcon = { Icon(MaterialSymbols.KeyboardArrowUp, contentDescription = null, modifier = Modifier.size(18.dp)) },
             )
             FilterChip(
                 selected = item.location == VideoButtonLocation.OverflowMenu,
                 onClick = { onSelectLocation(VideoButtonLocation.OverflowMenu) },
                 label = { Text(stringRes(Res.string.video_player_settings_location_overflow)) },
+                leadingIcon = { Icon(MaterialSymbols.MoreVert, contentDescription = null, modifier = Modifier.size(18.dp)) },
             )
         }
     }
@@ -365,15 +377,109 @@ fun videoPlayerActionName(action: VideoPlayerAction): String =
         VideoPlayerAction.Captions -> stringRes(Res.string.video_player_settings_action_captions)
     }
 
-@Composable
-fun videoPlayerActionDescription(action: VideoPlayerAction): String =
-    when (action) {
-        VideoPlayerAction.Fullscreen -> stringRes(Res.string.video_player_settings_action_fullscreen_description)
-        VideoPlayerAction.Mute -> stringRes(Res.string.video_player_settings_action_mute_description)
-        VideoPlayerAction.Quality -> stringRes(Res.string.video_player_settings_action_quality_description)
-        VideoPlayerAction.Share -> stringRes(Res.string.video_player_settings_action_share_description)
-        VideoPlayerAction.Download -> stringRes(Res.string.video_player_settings_action_download_description)
-        VideoPlayerAction.PictureInPicture -> stringRes(Res.string.video_player_settings_action_pip_description)
-        VideoPlayerAction.Cast -> stringRes(Res.string.video_player_settings_action_cast_description)
-        VideoPlayerAction.Captions -> stringRes(Res.string.video_player_settings_action_captions_description)
+/** The glyph each button wears in the player, so the settings row and the player match. */
+private fun VideoPlayerAction.symbol(): MaterialSymbol =
+    when (this) {
+        VideoPlayerAction.Fullscreen -> MaterialSymbols.ZoomOutMap
+        VideoPlayerAction.Mute -> MaterialSymbols.AutoMirrored.VolumeOff
+        VideoPlayerAction.Quality -> MaterialSymbols.Settings
+        VideoPlayerAction.Share -> MaterialSymbols.Share
+        VideoPlayerAction.Download -> MaterialSymbols.SaveAlt
+        VideoPlayerAction.PictureInPicture -> MaterialSymbols.PictureInPicture
+        VideoPlayerAction.Cast -> MaterialSymbols.Cast
+        VideoPlayerAction.Captions -> MaterialSymbols.ClosedCaption
     }
+
+/** When a button is left out of the player, as a glyph and a few words; null for always shown. */
+private fun VideoPlayerAction.shownOnlyWhen(): Pair<MaterialSymbol, StringResource>? =
+    when (this) {
+        VideoPlayerAction.Quality -> MaterialSymbols.HighQuality to Res.string.video_player_cond_hls
+        VideoPlayerAction.Download -> MaterialSymbols.Sensors to Res.string.video_player_cond_not_live
+        VideoPlayerAction.PictureInPicture -> MaterialSymbols.Devices to Res.string.video_player_cond_if_supported
+        VideoPlayerAction.Cast -> MaterialSymbols.Wifi to Res.string.video_player_cond_not_local
+        VideoPlayerAction.Captions -> MaterialSymbols.Subtitles to Res.string.video_player_cond_has_captions
+        VideoPlayerAction.Fullscreen, VideoPlayerAction.Mute, VideoPlayerAction.Share -> null
+    }
+
+/**
+ * A miniature player: the top-bar buttons in their order over a dark frame, and the overflow
+ * menu's buttons listed under its dots, so dragging a row or moving it to the menu shows its effect.
+ */
+@Composable
+private fun PlayerChromePreview(
+    items: List<VideoPlayerButtonItem>,
+    modifier: Modifier = Modifier,
+) {
+    val top = items.filter { it.location == VideoButtonLocation.TopBar }
+    val overflow = items.filter { it.location == VideoButtonLocation.OverflowMenu }
+    val frame = Color.Black.copy(alpha = 0.88f)
+    Box(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(150.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(frame),
+    ) {
+        Icon(
+            symbol = MaterialSymbols.PlayArrow,
+            contentDescription = null,
+            tint = Color.White.copy(alpha = 0.85f),
+            modifier = Modifier.align(Alignment.Center).size(44.dp),
+            filled = true,
+        )
+        Row(
+            modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            top.forEach {
+                Icon(
+                    symbol = it.action.symbol(),
+                    contentDescription = videoPlayerActionName(it.action),
+                    tint = Color.White,
+                    modifier = Modifier.padding(4.dp).size(20.dp),
+                )
+            }
+            if (overflow.isNotEmpty()) {
+                Icon(
+                    symbol = MaterialSymbols.MoreVert,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.padding(4.dp).size(20.dp),
+                )
+            }
+        }
+        if (overflow.isNotEmpty()) {
+            Column(
+                modifier =
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 40.dp, end = 10.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(MaterialTheme.colorScheme.surface)
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                overflow.take(4).forEach {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(
+                            symbol = it.action.symbol(),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        WireLine(width = 34.dp, height = 4.dp)
+                    }
+                }
+                if (overflow.size > 4) {
+                    Text(
+                        text = "+${overflow.size - 4}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.grayText,
+                    )
+                }
+            }
+        }
+    }
+}

@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.cordn.ui.BusyLabel
 import com.vitorpamplona.amethyst.commons.cordn.ui.SettingsFormBlock
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.cordn.CordnRuntime
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.SubPurpose
 import com.vitorpamplona.amethyst.commons.relayClient.subscriptions.taggedAs
@@ -65,6 +66,9 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_migrate_exposure_body
 import com.vitorpamplona.amethyst.commons.resources.cordn_migrate_exposure_title
 import com.vitorpamplona.amethyst.commons.resources.cordn_migrate_handed_off
 import com.vitorpamplona.amethyst.commons.resources.cordn_migrate_handed_off_desc
+import com.vitorpamplona.amethyst.commons.resources.cordn_migrate_hop_copy
+import com.vitorpamplona.amethyst.commons.resources.cordn_migrate_hop_new
+import com.vitorpamplona.amethyst.commons.resources.cordn_migrate_hop_this
 import com.vitorpamplona.amethyst.commons.resources.cordn_migrate_import
 import com.vitorpamplona.amethyst.commons.resources.cordn_migrate_importing
 import com.vitorpamplona.amethyst.commons.resources.cordn_migrate_no_groups
@@ -79,6 +83,8 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_migrate_section_send
 import com.vitorpamplona.amethyst.commons.resources.cordn_migrate_sign_in_first
 import com.vitorpamplona.amethyst.commons.resources.cordn_migrate_title
 import com.vitorpamplona.amethyst.commons.ui.components.EmptyState
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HopChain
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TrackStep
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
@@ -148,6 +154,15 @@ fun CordnMigrateScreen(
                 HandedOff(runtime)
                 return@Column
             }
+
+            HopChain(
+                hops =
+                    listOf(
+                        TrackStep(MaterialSymbols.PhoneAndroid, stringRes(Res.string.cordn_migrate_hop_this)),
+                        TrackStep(MaterialSymbols.EnhancedEncryption, stringRes(Res.string.cordn_migrate_hop_copy)),
+                        TrackStep(MaterialSymbols.PhoneAndroid, stringRes(Res.string.cordn_migrate_hop_new)),
+                    ),
+            )
 
             Text(
                 text = stringRes(Res.string.cordn_migrate_explainer),

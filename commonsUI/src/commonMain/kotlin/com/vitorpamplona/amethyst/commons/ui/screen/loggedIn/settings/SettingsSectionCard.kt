@@ -216,8 +216,9 @@ private fun SettingsItemRow(
 fun SettingsControlRow(
     icon: MaterialSymbol,
     title: String,
-    description: String,
+    description: String?,
     onClick: (() -> Unit)? = null,
+    below: (@Composable () -> Unit)? = null,
     trailing: @Composable () -> Unit,
 ) {
     Row(
@@ -243,30 +244,40 @@ fun SettingsControlRow(
                     .padding(start = 16.dp, end = 12.dp),
         ) {
             Text(text = title, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (description != null) {
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (below != null) {
+                Box(Modifier.padding(top = 6.dp)) { below() }
+            }
         }
         trailing()
     }
 }
 
-/** A [SettingsControlRow] whose trailing control is a [Switch]; tapping anywhere toggles. */
+/**
+ * A [SettingsControlRow] whose trailing control is a [Switch]; tapping anywhere toggles. [below]
+ * draws under the title what the switch does (a sample, a pictogram) in place of a description.
+ */
 @Composable
 fun SettingsSwitchTile(
     icon: MaterialSymbol,
     title: StringResource,
-    description: StringResource,
+    description: StringResource?,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
+    below: (@Composable () -> Unit)? = null,
 ) {
     SettingsControlRow(
         icon = icon,
         title = stringRes(title),
-        description = stringRes(description),
+        description = description?.let { stringRes(it) },
         onClick = { onCheckedChange(!checked) },
+        below = below,
     ) {
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
@@ -360,7 +371,7 @@ fun SettingsSubControlRow(
 fun SettingsBlockTile(
     icon: MaterialSymbol,
     title: String,
-    description: String,
+    description: String?,
     content: @Composable () -> Unit,
 ) {
     Row(
@@ -385,11 +396,13 @@ fun SettingsBlockTile(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(text = title, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (description != null) {
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             content()
         }
     }

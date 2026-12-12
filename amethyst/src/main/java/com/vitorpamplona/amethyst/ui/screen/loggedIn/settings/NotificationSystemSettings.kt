@@ -23,12 +23,11 @@ package com.vitorpamplona.amethyst.ui.screen.loggedIn.settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -45,8 +44,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,6 +55,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.vitorpamplona.amethyst.LocalPreferences
 import com.vitorpamplona.amethyst.commons.account.AccountInfo
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -73,6 +71,9 @@ import com.vitorpamplona.amethyst.commons.resources.notification_service_master_
 import com.vitorpamplona.amethyst.commons.resources.notification_settings_categories_explainer
 import com.vitorpamplona.amethyst.commons.resources.notification_settings_section_categories
 import com.vitorpamplona.amethyst.commons.resources.notification_settings_section_delivery
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ExplainButton
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import com.vitorpamplona.amethyst.commons.ui.note.ClickableUserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.LoadUser
 import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
@@ -110,9 +111,16 @@ fun AndroidNotificationDeliverySettings(accountViewModel: AccountViewModel) {
         SettingsSwitchTile(
             icon = MaterialSymbols.Notifications,
             title = Res.string.notification_service_master_title,
-            description = Res.string.notification_service_master_description,
+            description = null,
             checked = master,
             onCheckedChange = { LocalPreferences.setNotificationServiceEnabled(it) },
+            below = {
+                // What off means (no account connected, kept across restarts) sits behind the info button.
+                ExplainButton(
+                    title = stringRes(Res.string.notification_service_master_title),
+                    text = stringRes(Res.string.notification_service_master_description),
+                )
+            },
         )
     }
 
@@ -285,50 +293,16 @@ fun AndroidNotificationCategorySettings() {
 private fun ChannelStatusBadge(status: NotificationChannels.ChannelStatus) {
     when (status) {
         NotificationChannels.ChannelStatus.ON -> {
-            StatusChip(
-                label = stringRes(Res.string.notification_channel_status_on),
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            )
+            TonedPill(MaterialSymbols.NotificationsActive, stringRes(Res.string.notification_channel_status_on), VisualTone.GOOD)
         }
 
         NotificationChannels.ChannelStatus.SILENT -> {
-            StatusChip(
-                label = stringRes(Res.string.notification_channel_status_silent),
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            TonedPill(MaterialSymbols.AutoMirrored.VolumeOff, stringRes(Res.string.notification_channel_status_silent), VisualTone.NEUTRAL)
         }
 
         NotificationChannels.ChannelStatus.OFF -> {
-            StatusChip(
-                label = stringRes(Res.string.notification_channel_status_off),
-                containerColor = MaterialTheme.colorScheme.errorContainer,
-                contentColor = MaterialTheme.colorScheme.onErrorContainer,
-            )
+            TonedPill(MaterialSymbols.NotificationsOff, stringRes(Res.string.notification_channel_status_off), VisualTone.BAD)
         }
-    }
-}
-
-@Composable
-private fun StatusChip(
-    label: String,
-    containerColor: Color,
-    contentColor: Color,
-) {
-    Box(
-        modifier =
-            Modifier
-                .clip(RoundedCornerShape(50))
-                .background(containerColor)
-                .padding(horizontal = 10.dp, vertical = 2.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = contentColor,
-        )
     }
 }
 
@@ -356,17 +330,25 @@ private fun BatteryOptimizationBanner() {
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                text = stringRes(Res.string.battery_optimization_title),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onErrorContainer,
-            )
-            Text(
-                text = stringRes(Res.string.battery_optimization_description),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onErrorContainer,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    symbol = MaterialSymbols.BatteryAlert,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier.size(20.dp),
+                )
+                Text(
+                    text = stringRes(Res.string.battery_optimization_title),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier.weight(1f).padding(start = 8.dp),
+                )
+                ExplainButton(
+                    title = stringRes(Res.string.battery_optimization_title),
+                    text = stringRes(Res.string.battery_optimization_description),
+                )
+            }
             Button(
                 onClick = { BatteryOptimizationHelper.requestBatteryOptimizationExemption(context) },
             ) {

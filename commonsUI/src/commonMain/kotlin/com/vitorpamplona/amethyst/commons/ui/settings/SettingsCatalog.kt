@@ -47,8 +47,15 @@ data class SettingsEntry(
     val icon: SettingsIcon,
     val keywordsRes: StringResource? = null,
     val isDanger: Boolean = false,
+    val status: SettingsStatus? = null,
     val onClick: () -> Unit,
 )
+
+/**
+ * A live state a settings row shows at its end, so the index says what is on without opening the
+ * page: a lock that is set, Tor running, a key not yet backed up, an update waiting.
+ */
+enum class SettingsStatus { PRIVACY_LOCK, TOR, KEY_BACKUP, APP_UPDATE }
 
 /** One category card on the settings screen. */
 data class SettingsCategory(

@@ -26,8 +26,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -110,6 +112,11 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_sign_in_mine
 import com.vitorpamplona.amethyst.commons.resources.marmot_sign_in_not_me
 import com.vitorpamplona.amethyst.commons.resources.remove
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ExplainButton
+import com.vitorpamplona.amethyst.commons.ui.components.visual.GlyphDisc
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
+import com.vitorpamplona.amethyst.commons.ui.components.visual.color
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.note.timeAgoNoDot
@@ -211,7 +218,7 @@ fun MarmotDevicesContent(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        Explainer(stringRes(Res.string.marmot_devices_explainer))
+        DeviceGroupPictogram(if (model.runtimeOn) snapshot.devices else emptyList())
 
         if (model.switchAvailable) {
             SettingsSection(Res.string.marmot_devices_section_switch) {
@@ -225,8 +232,9 @@ fun MarmotDevicesContent(
                 if (model.switchOn != model.runtimeOn) {
                     SettingsDivider()
                     NoticeRow(
-                        MaterialSymbols.Info,
+                        MaterialSymbols.RestartAlt,
                         stringRes(if (model.switchOn) Res.string.marmot_devices_restart_on else Res.string.marmot_devices_restart_off),
+                        tint = VisualTone.WARN.color(),
                     )
                 }
             }
@@ -379,7 +387,6 @@ private fun DeviceRow(
                 .joinToString(" · ")
                 .takeIf { it.isNotEmpty() }
                 ?.let(::add)
-            statusLabel(device.status)?.let { add(stringRes(it)) }
             if (device.lastActiveAt != null) {
                 add(stringRes(Res.string.marmot_devices_last_active, timeAgoNoDot(device.lastActiveAt)))
             } else if (device.linkedAt > 0) {
@@ -391,23 +398,19 @@ private fun DeviceRow(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconBox(MaterialSymbols.PhonelinkLock, MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
+        IconBox(deviceSymbol(device), MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
         Column(Modifier.weight(1f).padding(start = 16.dp, end = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(deviceName(device), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f, fill = false))
                 if (device.isThisDevice) {
-                    Text(
-                        text = stringRes(Res.string.marmot_devices_this_device),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer,
-                        modifier =
-                            Modifier
-                                .padding(start = 8.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(MaterialTheme.colorScheme.tertiaryContainer)
-                                .padding(horizontal = 8.dp, vertical = 2.dp),
+                    TonedPill(
+                        symbol = MaterialSymbols.PhonelinkLock,
+                        label = stringRes(Res.string.marmot_devices_this_device),
+                        tone = VisualTone.ACCENT,
+                        modifier = Modifier.padding(start = 8.dp),
                     )
                 }
+                StatusPill(device.status, Modifier.padding(start = 8.dp))
             }
             if (details.isNotEmpty()) {
                 Text(details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -434,13 +437,91 @@ private fun DeviceRow(
     }
 }
 
-private fun statusLabel(status: DeviceStatusV1): StringResource? =
+/** A device that is not plainly active says so in a pill: paused, signing out, or moved to another group. */
+@Composable
+private fun StatusPill(
+    status: DeviceStatusV1,
+    modifier: Modifier = Modifier,
+) {
     when (status) {
-        DeviceStatusV1.ACTIVE -> null
-        DeviceStatusV1.INACTIVE -> Res.string.marmot_devices_status_inactive
-        DeviceStatusV1.LEAVING -> Res.string.marmot_devices_status_leaving
-        DeviceStatusV1.MOVED -> Res.string.marmot_devices_status_moved
+        DeviceStatusV1.ACTIVE -> {}
+        DeviceStatusV1.INACTIVE -> TonedPill(MaterialSymbols.Schedule, stringRes(Res.string.marmot_devices_status_inactive), VisualTone.NEUTRAL, modifier)
+        DeviceStatusV1.LEAVING -> TonedPill(MaterialSymbols.AutoMirrored.Logout, stringRes(Res.string.marmot_devices_status_leaving), VisualTone.WARN, modifier)
+        DeviceStatusV1.MOVED -> TonedPill(MaterialSymbols.AutoMirrored.DriveFileMove, stringRes(Res.string.marmot_devices_status_moved), VisualTone.NEUTRAL, modifier)
     }
+}
+
+private val DESKTOP_PLATFORMS = listOf("desktop", "linux", "mac", "windows", "jvm")
+
+/** A computer for a desktop client, a phone for everything else. */
+private fun deviceSymbol(device: LinkedDevice): MaterialSymbol =
+    if (DESKTOP_PLATFORMS.any { device.platform.contains(it, ignoreCase = true) }) MaterialSymbols.Computer else MaterialSymbols.PhoneAndroid
+
+/**
+ * What a device group is, drawn: this account's devices (the real ones once linked) joined through
+ * your Marmot chats, and the things that stay in step between them. The full sentence, with the
+ * seven-emoji check, is behind the info button.
+ */
+@Composable
+private fun DeviceGroupPictogram(devices: List<LinkedDevice>) {
+    val shown =
+        devices.take(3).map { deviceSymbol(it) to it.isThisDevice }.ifEmpty {
+            listOf(MaterialSymbols.PhoneAndroid to true, MaterialSymbols.Computer to false)
+        }
+    val line = MaterialTheme.colorScheme.outlineVariant
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            shown.forEachIndexed { index, (symbol, mine) ->
+                if (index > 0) {
+                    Box(Modifier.width(18.dp).height(2.dp).background(line))
+                    Icon(MaterialSymbols.SyncAlt, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                    Box(Modifier.width(18.dp).height(2.dp).background(line))
+                }
+                Box(
+                    modifier =
+                        Modifier
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        symbol = symbol,
+                        contentDescription = null,
+                        tint = if (mine) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+            }
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            listOf(
+                MaterialSymbols.Lock,
+                MaterialSymbols.History,
+                MaterialSymbols.DoneAll,
+                MaterialSymbols.PushPin,
+                MaterialSymbols.NotificationsOff,
+                MaterialSymbols.Archive,
+            ).forEach { GlyphDisc(it, VisualTone.NEUTRAL, contentDescription = null, size = 26.dp, solid = false) }
+            ExplainButton(
+                title = stringRes(Res.string.marmot_devices_title),
+                text = stringRes(Res.string.marmot_devices_explainer),
+            )
+        }
+    }
+}
 
 @Composable
 private fun SignInRow(
@@ -497,12 +578,13 @@ private fun LinkEntry(
 private fun NoticeRow(
     symbol: MaterialSymbol,
     text: String,
+    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(symbol = symbol, contentDescription = null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(symbol = symbol, contentDescription = null, modifier = Modifier.size(20.dp), tint = tint)
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium,

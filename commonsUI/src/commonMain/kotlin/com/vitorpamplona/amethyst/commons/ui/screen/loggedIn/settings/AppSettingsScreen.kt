@@ -23,6 +23,8 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -78,7 +80,6 @@ import com.vitorpamplona.amethyst.commons.resources.automatically_show_url_previ
 import com.vitorpamplona.amethyst.commons.resources.autoplay_videos
 import com.vitorpamplona.amethyst.commons.resources.autoplay_videos_description
 import com.vitorpamplona.amethyst.commons.resources.chat_layout
-import com.vitorpamplona.amethyst.commons.resources.chat_layout_description
 import com.vitorpamplona.amethyst.commons.resources.font_family
 import com.vitorpamplona.amethyst.commons.resources.font_family_description
 import com.vitorpamplona.amethyst.commons.resources.font_family_monospace_short
@@ -96,7 +97,6 @@ import com.vitorpamplona.amethyst.commons.resources.navigation_layout_stack
 import com.vitorpamplona.amethyst.commons.resources.navigation_layout_tabs
 import com.vitorpamplona.amethyst.commons.resources.navigation_layout_windows
 import com.vitorpamplona.amethyst.commons.resources.note_layout
-import com.vitorpamplona.amethyst.commons.resources.note_layout_description
 import com.vitorpamplona.amethyst.commons.resources.settings_section_appearance
 import com.vitorpamplona.amethyst.commons.resources.settings_section_general
 import com.vitorpamplona.amethyst.commons.resources.settings_section_media
@@ -112,6 +112,7 @@ import com.vitorpamplona.amethyst.commons.resources.xwayland_rendering_descripti
 import com.vitorpamplona.amethyst.commons.resources.xwayland_rendering_restart
 import com.vitorpamplona.amethyst.commons.ui.components.SpinnerSelectionDialog
 import com.vitorpamplona.amethyst.commons.ui.components.TitleExplainer
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ExplainButton
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
@@ -329,29 +330,39 @@ private fun UiModeTile(sharedPrefs: UiSettingsFlow) {
 @Composable
 private fun NoteLayoutTile(sharedPrefs: UiSettingsFlow) {
     val noteLayout by sharedPrefs.noteLayout.collectAsState()
-    SegmentedChoiceTile(
+    // The preview is the explanation: the real note layout, redrawn as each option is picked.
+    SettingsBlockTile(
         icon = MaterialSymbols.AutoMirrored.Feed,
-        title = Res.string.note_layout,
-        description = Res.string.note_layout_description,
-        options = NoteLayoutType.entries,
-        labelRes = { it.resourceId },
-        selected = noteLayout,
-        onSelect = { sharedPrefs.noteLayout.tryEmit(it) },
-    )
+        title = stringRes(Res.string.note_layout),
+        description = null,
+    ) {
+        NoteLayoutPreview(noteLayout)
+        SegmentedChoiceRow(
+            options = NoteLayoutType.entries,
+            labelRes = { it.resourceId },
+            selected = noteLayout,
+            onSelect = { sharedPrefs.noteLayout.tryEmit(it) },
+        )
+    }
 }
 
 @Composable
 private fun ChatLayoutTile(sharedPrefs: UiSettingsFlow) {
     val chatLayout by sharedPrefs.chatLayout.collectAsState()
-    SegmentedChoiceTile(
+    SettingsBlockTile(
         icon = MaterialSymbols.AutoMirrored.Chat,
-        title = Res.string.chat_layout,
-        description = Res.string.chat_layout_description,
-        options = ChatLayoutType.entries,
-        labelRes = { it.resourceId },
-        selected = chatLayout,
-        onSelect = { sharedPrefs.chatLayout.tryEmit(it) },
-    )
+        title = stringRes(Res.string.chat_layout),
+        description = null,
+    ) {
+        PictogramChoiceRow(
+            options = ChatLayoutType.entries,
+            selected = chatLayout,
+            onSelect = { sharedPrefs.chatLayout.tryEmit(it) },
+            label = { stringRes(it.resourceId) },
+        ) {
+            ChatLayoutPictogram(it, Modifier.height(64.dp))
+        }
+    }
 }
 
 @Composable
@@ -436,24 +447,37 @@ private fun NavigationLayoutTile(
     layouts: List<NavigationLayoutType>,
 ) {
     val layout by sharedPrefs.navigationLayout.collectAsState()
-    SegmentedChoiceTile(
+    SettingsBlockTile(
         icon = MaterialSymbols.Dashboard,
-        title = Res.string.navigation_layout,
-        description = Res.string.navigation_layout_description,
-        options = layouts,
-        labelRes = {
-            when (it) {
-                // The deck is never offered: older builds' deck runs as the stack, its columns in the dock.
-                NavigationLayoutType.STACK, NavigationLayoutType.DECK -> Res.string.navigation_layout_stack
-
-                NavigationLayoutType.TABS -> Res.string.navigation_layout_tabs
-
-                NavigationLayoutType.WINDOWS -> Res.string.navigation_layout_windows
-            }
-        },
-        selected = layout,
-        onSelect = { sharedPrefs.navigationLayout.tryEmit(it) },
-    )
+        title = stringRes(Res.string.navigation_layout),
+        description = null,
+    ) {
+        PictogramChoiceRow(
+            options = layouts,
+            // The deck is never offered: older builds' deck runs as the stack, its columns in the dock.
+            selected = if (layout == NavigationLayoutType.DECK) NavigationLayoutType.STACK else layout,
+            onSelect = { sharedPrefs.navigationLayout.tryEmit(it) },
+            label = {
+                stringRes(
+                    when (it) {
+                        NavigationLayoutType.STACK, NavigationLayoutType.DECK -> Res.string.navigation_layout_stack
+                        NavigationLayoutType.TABS -> Res.string.navigation_layout_tabs
+                        NavigationLayoutType.WINDOWS -> Res.string.navigation_layout_windows
+                    },
+                )
+            },
+        ) {
+            NavigationLayoutPictogram(it)
+        }
+        // What the pictures can't show: closing tabs and windows, and where panels come from.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.weight(1f))
+            ExplainButton(
+                title = stringRes(Res.string.navigation_layout),
+                text = stringRes(Res.string.navigation_layout_description),
+            )
+        }
+    }
 }
 
 @Composable

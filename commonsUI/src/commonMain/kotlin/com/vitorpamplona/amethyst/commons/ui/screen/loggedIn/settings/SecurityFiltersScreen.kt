@@ -45,15 +45,12 @@ import com.vitorpamplona.amethyst.commons.model.parseWarningType
 import com.vitorpamplona.amethyst.commons.model.resourceId
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.blocked_users
-import com.vitorpamplona.amethyst.commons.resources.filter_spam_from_strangers_explainer
 import com.vitorpamplona.amethyst.commons.resources.filter_spam_from_strangers_title
 import com.vitorpamplona.amethyst.commons.resources.hidden_words
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_title
 import com.vitorpamplona.amethyst.commons.resources.hide_community_rules_violations_explainer
 import com.vitorpamplona.amethyst.commons.resources.hide_community_rules_violations_title
-import com.vitorpamplona.amethyst.commons.resources.hide_reply_bots_explainer
 import com.vitorpamplona.amethyst.commons.resources.hide_reply_bots_title
-import com.vitorpamplona.amethyst.commons.resources.max_hashtag_limit_explainer
 import com.vitorpamplona.amethyst.commons.resources.max_hashtag_limit_title
 import com.vitorpamplona.amethyst.commons.resources.report_warning_threshold_explainer
 import com.vitorpamplona.amethyst.commons.resources.report_warning_threshold_title
@@ -63,7 +60,6 @@ import com.vitorpamplona.amethyst.commons.resources.security_section_blocked_con
 import com.vitorpamplona.amethyst.commons.resources.security_section_filtering_preferences
 import com.vitorpamplona.amethyst.commons.resources.security_unlimited
 import com.vitorpamplona.amethyst.commons.resources.settings_muted_threads_title
-import com.vitorpamplona.amethyst.commons.resources.show_sensitive_content_explainer
 import com.vitorpamplona.amethyst.commons.resources.show_sensitive_content_title
 import com.vitorpamplona.amethyst.commons.resources.spamming_users
 import com.vitorpamplona.amethyst.commons.resources.warn_when_posts_have_reports_from_your_follows_explainer
@@ -125,7 +121,7 @@ private fun SensitiveContentTile(accountViewModel: AccountViewModel) {
     SettingsBlockTile(
         icon = MaterialSymbols.Visibility,
         title = stringRes(Res.string.show_sensitive_content_title),
-        description = stringRes(Res.string.show_sensitive_content_explainer),
+        description = null,
     ) {
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
             options.forEachIndexed { index, type ->
@@ -138,6 +134,7 @@ private fun SensitiveContentTile(accountViewModel: AccountViewModel) {
                 }
             }
         }
+        SensitiveContentSample(current)
     }
 }
 
@@ -150,9 +147,10 @@ private fun FilterSpamTile(accountViewModel: AccountViewModel) {
     SettingsSwitchTile(
         icon = MaterialSymbols.FilterAlt,
         title = Res.string.filter_spam_from_strangers_title,
-        description = Res.string.filter_spam_from_strangers_explainer,
+        description = null,
         checked = filterSpam,
         onCheckedChange = accountViewModel::updateFilterSpam,
+        below = { RepeatSpamSample(filterSpam) },
     )
 }
 
@@ -207,7 +205,8 @@ private fun MaxHashtagsTile(accountViewModel: AccountViewModel) {
     SettingsControlRow(
         icon = MaterialSymbols.Tag,
         title = stringRes(Res.string.max_hashtag_limit_title),
-        description = stringRes(Res.string.max_hashtag_limit_explainer),
+        description = null,
+        below = { HashtagLimitSample(maxHashtags) },
     ) {
         SettingsStepper(
             value = maxHashtags,
@@ -228,7 +227,8 @@ private fun TooFastRepliesTile(accountViewModel: AccountViewModel) {
     SettingsControlRow(
         icon = MaterialSymbols.Timer,
         title = stringRes(Res.string.hide_reply_bots_title),
-        description = stringRes(Res.string.hide_reply_bots_explainer),
+        description = null,
+        below = { ReplyBotSample(seconds) },
     ) {
         SettingsStepper(
             value = seconds,

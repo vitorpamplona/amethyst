@@ -63,6 +63,8 @@ import com.vitorpamplona.amethyst.commons.resources.namecoin_resolution_timeout
 import com.vitorpamplona.amethyst.commons.resources.namecoin_resolution_unknown_error
 import com.vitorpamplona.amethyst.commons.search.SearchSegment
 import com.vitorpamplona.amethyst.commons.search.SearchTokenizer
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
@@ -384,29 +386,7 @@ private fun ResolvedRow(
 
 @Composable
 private fun NamecoinBadge() {
-    Surface(
-        shape = RoundedCornerShape(6.dp),
-        color = MaterialTheme.colorScheme.primaryContainer,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Icon(
-                symbol = MaterialSymbols.Link,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(14.dp),
-            )
-            Text(
-                text = stringRes(Res.string.namecoin_resolution_badge),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
-    }
+    TonedPill(MaterialSymbols.Link, stringRes(Res.string.namecoin_resolution_badge), VisualTone.ACCENT)
 }
 
 @Composable
