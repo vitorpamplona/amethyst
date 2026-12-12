@@ -20,19 +20,10 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.cordnGroup
 
-import com.vitorpamplona.amethyst.commons.resources.kc_buzz_permanent
-import com.vitorpamplona.amethyst.commons.resources.notification_tab_everyone
-import com.vitorpamplona.amethyst.commons.ui.components.visual.ConsequenceDialog
-import com.vitorpamplona.amethyst.commons.ui.components.visual.ExplainButton
-import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberConsequences
-import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberRole
-import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberRoleBadge
-import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberSubject
-import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
-import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -43,7 +34,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -131,10 +121,20 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_share_copied
 import com.vitorpamplona.amethyst.commons.resources.cordn_share_copy
 import com.vitorpamplona.amethyst.commons.resources.cordn_share_explainer
 import com.vitorpamplona.amethyst.commons.resources.cordn_share_title
+import com.vitorpamplona.amethyst.commons.resources.kc_buzz_permanent
+import com.vitorpamplona.amethyst.commons.resources.notification_tab_everyone
 import com.vitorpamplona.amethyst.commons.ui.components.EmptyState
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConsequenceDialog
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ExplainButton
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberConsequences
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberRole
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberRoleBadge
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberSubject
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture

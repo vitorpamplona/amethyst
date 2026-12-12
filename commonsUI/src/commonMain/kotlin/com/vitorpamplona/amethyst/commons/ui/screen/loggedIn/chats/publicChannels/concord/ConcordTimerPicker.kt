@@ -23,8 +23,8 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChanne
 import androidx.compose.runtime.Composable
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.concord_timer_off
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.concordTimerText
 import com.vitorpamplona.amethyst.commons.ui.components.visual.DisappearingTimerChips
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.concordTimerText
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordDisappearing
 

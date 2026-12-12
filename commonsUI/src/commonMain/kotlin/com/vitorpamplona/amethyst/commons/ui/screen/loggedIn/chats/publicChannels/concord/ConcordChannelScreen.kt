@@ -20,17 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord
 
-import com.vitorpamplona.amethyst.commons.resources.composer_blocked_banned
-import com.vitorpamplona.amethyst.commons.resources.composer_blocked_cut
-import com.vitorpamplona.amethyst.commons.resources.composer_blocked_dissolved
-import com.vitorpamplona.amethyst.commons.resources.composer_blocked_no_key
-import com.vitorpamplona.amethyst.commons.ui.components.visual.ComposerBlockedBar
-import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberRole
-import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.ui.Alignment
-import com.vitorpamplona.amethyst.commons.ui.components.visual.ConversationHeaderMarks
-import com.vitorpamplona.amethyst.commons.ui.components.visual.ConversationKind
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -55,6 +45,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -81,6 +72,10 @@ import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserInfo
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.back
 import com.vitorpamplona.amethyst.commons.resources.chat_composer_hint
+import com.vitorpamplona.amethyst.commons.resources.composer_blocked_banned
+import com.vitorpamplona.amethyst.commons.resources.composer_blocked_cut
+import com.vitorpamplona.amethyst.commons.resources.composer_blocked_dissolved
+import com.vitorpamplona.amethyst.commons.resources.composer_blocked_no_key
 import com.vitorpamplona.amethyst.commons.resources.concord_banned_notice
 import com.vitorpamplona.amethyst.commons.resources.concord_dissolved_read_only
 import com.vitorpamplona.amethyst.commons.resources.concord_private_channel_cut
@@ -102,6 +97,11 @@ import com.vitorpamplona.amethyst.commons.ui.components.rememberLongNotice
 import com.vitorpamplona.amethyst.commons.ui.components.rememberShortNotice
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.components.sendOnEnter
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ComposerBlockedBar
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConversationHeaderMarks
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConversationKind
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberRole
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import com.vitorpamplona.amethyst.commons.ui.feeds.DmHistoryLoadingCard
 import com.vitorpamplona.amethyst.commons.ui.feeds.RelayReachCursor
 import com.vitorpamplona.amethyst.commons.ui.feeds.RelayReachMarkers

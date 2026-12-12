@@ -20,29 +20,15 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
-import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
-import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
-import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
-import com.vitorpamplona.amethyst.commons.resources.concord_join_nothing_sent
-import com.vitorpamplona.amethyst.commons.resources.concord_join_step_connect
-import com.vitorpamplona.amethyst.commons.resources.concord_join_step_list
-import com.vitorpamplona.amethyst.commons.resources.concord_join_step_sign
-import com.vitorpamplona.amethyst.commons.ui.components.visual.ExplainButton
-import com.vitorpamplona.amethyst.commons.ui.components.visual.HopChain
-import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
-import com.vitorpamplona.amethyst.commons.ui.components.visual.TrackStep
-import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
-import com.vitorpamplona.amethyst.commons.ui.theme.warningColor
-import org.jetbrains.compose.resources.StringResource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
@@ -60,6 +46,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.actions.ConcordActions
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.ConcordInviteResult
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -74,15 +63,26 @@ import com.vitorpamplona.amethyst.commons.resources.concord_invite_failed_not_sa
 import com.vitorpamplona.amethyst.commons.resources.concord_invite_failed_revoked
 import com.vitorpamplona.amethyst.commons.resources.concord_invite_preview_explainer
 import com.vitorpamplona.amethyst.commons.resources.concord_invite_preview_unknown_name
+import com.vitorpamplona.amethyst.commons.resources.concord_join_nothing_sent
+import com.vitorpamplona.amethyst.commons.resources.concord_join_step_connect
+import com.vitorpamplona.amethyst.commons.resources.concord_join_step_list
+import com.vitorpamplona.amethyst.commons.resources.concord_join_step_sign
 import com.vitorpamplona.amethyst.commons.resources.concord_redeeming_invite
 import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_sign_events
 import com.vitorpamplona.amethyst.commons.resources.retry
 import com.vitorpamplona.amethyst.commons.ui.components.ConcordInvitePreviewRow
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ExplainButton
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HopChain
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TrackStep
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.theme.warningColor
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.concord.cord05Invites.ParsedInviteLink
 import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
+import org.jetbrains.compose.resources.StringResource
 
 private sealed interface RedeemState {
     /** Showing the local preview, waiting for the user to tap Join. Nothing has been sent. */

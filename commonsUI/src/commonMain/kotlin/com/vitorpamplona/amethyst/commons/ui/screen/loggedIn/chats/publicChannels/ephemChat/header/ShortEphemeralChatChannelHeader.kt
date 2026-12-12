@@ -20,8 +20,6 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.ephemChat.header
 
-import com.vitorpamplona.amethyst.commons.ui.components.visual.ConversationHeaderMarks
-import com.vitorpamplona.amethyst.commons.ui.components.visual.ConversationKind
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -46,6 +44,8 @@ import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserIsFollowin
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.profile_image
 import com.vitorpamplona.amethyst.commons.ui.components.RobohashFallbackAsyncImage
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConversationHeaderMarks
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConversationKind
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.screen.LocalDisplaySettings
 import com.vitorpamplona.amethyst.commons.ui.stringRes

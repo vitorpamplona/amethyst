@@ -20,13 +20,6 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.cordnGroup
 
-import androidx.compose.runtime.produceState
-import com.vitorpamplona.amethyst.commons.resources.cordn_composer_offline
-import com.vitorpamplona.amethyst.commons.ui.components.visual.ComposerBlockedBar
-import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
-import kotlinx.coroutines.delay
-import com.vitorpamplona.amethyst.commons.ui.components.visual.ConversationHeaderMarks
-import com.vitorpamplona.amethyst.commons.ui.components.visual.ConversationKind
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,6 +49,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -84,6 +78,7 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_action_editing
 import com.vitorpamplona.amethyst.commons.resources.cordn_action_unpin
 import com.vitorpamplona.amethyst.commons.resources.cordn_chat_empty_description
 import com.vitorpamplona.amethyst.commons.resources.cordn_chat_empty_title
+import com.vitorpamplona.amethyst.commons.resources.cordn_composer_offline
 import com.vitorpamplona.amethyst.commons.resources.cordn_group_info
 import com.vitorpamplona.amethyst.commons.resources.cordn_group_unavailable
 import com.vitorpamplona.amethyst.commons.resources.cordn_group_untitled
@@ -116,6 +111,10 @@ import com.vitorpamplona.amethyst.commons.ui.components.EmptyState
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.LocalIconButtonIconSize
 import com.vitorpamplona.amethyst.commons.ui.components.LocalIconButtonSize
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ComposerBlockedBar
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConversationHeaderMarks
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConversationKind
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import com.vitorpamplona.amethyst.commons.ui.feeds.rememberFeedItemAnimations
 import com.vitorpamplona.amethyst.commons.ui.layouts.DisappearingScaffold
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
@@ -168,6 +167,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext

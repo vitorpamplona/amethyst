@@ -20,13 +20,6 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.marmotGroup
 
-import com.vitorpamplona.amethyst.commons.ui.components.GroupRelayStrip
-import com.vitorpamplona.amethyst.commons.ui.components.visual.GlyphLabel
-import com.vitorpamplona.amethyst.commons.ui.components.visual.ConsequenceDialog
-import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberConsequences
-import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberRole
-import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberRoleBadge
-import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberSubject
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -122,16 +115,23 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_user_fallback_name
 import com.vitorpamplona.amethyst.commons.resources.members
 import com.vitorpamplona.amethyst.commons.resources.more_options
 import com.vitorpamplona.amethyst.commons.resources.remove
+import com.vitorpamplona.amethyst.commons.ui.components.GroupRelayStrip
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.rememberLongNotice
 import com.vitorpamplona.amethyst.commons.ui.components.rememberShortNotice
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConsequenceDialog
+import com.vitorpamplona.amethyst.commons.ui.components.visual.GlyphLabel
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberConsequences
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberRole
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberRoleBadge
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberSubject
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
-import com.vitorpamplona.amethyst.commons.ui.note.LoadUser
 import com.vitorpamplona.amethyst.commons.ui.note.ClickableUserPicture
+import com.vitorpamplona.amethyst.commons.ui.note.LoadUser
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.ShowUserSuggestionList
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.UserSuggestionState

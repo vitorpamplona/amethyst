@@ -20,14 +20,6 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.screen
 
-import androidx.compose.material3.OutlinedCard
-import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
-import com.vitorpamplona.amethyst.commons.resources.nest_confirm_cancel
-import com.vitorpamplona.amethyst.commons.resources.nest_leave_close_effect
-import com.vitorpamplona.amethyst.commons.resources.nest_leave_just_effect
-import com.vitorpamplona.amethyst.commons.ui.components.visual.Consequence
-import com.vitorpamplona.amethyst.commons.ui.components.visual.ConsequenceRow
-import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,12 +29,13 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
@@ -64,13 +57,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.nest_confirm_cancel
 import com.vitorpamplona.amethyst.commons.resources.nest_edit_title
+import com.vitorpamplona.amethyst.commons.resources.nest_leave_close_effect
 import com.vitorpamplona.amethyst.commons.resources.nest_leave_host_close
 import com.vitorpamplona.amethyst.commons.resources.nest_leave_host_close_failed
 import com.vitorpamplona.amethyst.commons.resources.nest_leave_host_just_leave
 import com.vitorpamplona.amethyst.commons.resources.nest_leave_host_title
+import com.vitorpamplona.amethyst.commons.resources.nest_leave_just_effect
 import com.vitorpamplona.amethyst.commons.resources.nest_minimize_description
 import com.vitorpamplona.amethyst.commons.resources.nest_overflow_menu
 import com.vitorpamplona.amethyst.commons.resources.nest_share_action
@@ -84,6 +81,9 @@ import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.TextSharer
 import com.vitorpamplona.amethyst.commons.ui.components.rememberTextSharer
+import com.vitorpamplona.amethyst.commons.ui.components.visual.Consequence
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConsequenceRow
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.ShorterTopAppBar
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.LocalNestRoomHost

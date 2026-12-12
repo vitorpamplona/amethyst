@@ -20,8 +20,6 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.stage
 
-import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberRole
-import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberRoleBadge
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -78,6 +76,8 @@ import com.vitorpamplona.amethyst.commons.resources.nest_stage_empty
 import com.vitorpamplona.amethyst.commons.resources.nest_state_mic_open
 import com.vitorpamplona.amethyst.commons.resources.nest_state_muted
 import com.vitorpamplona.amethyst.commons.resources.nest_state_speaking
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberRole
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberRoleBadge
 import com.vitorpamplona.amethyst.commons.ui.note.ClickableUserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes

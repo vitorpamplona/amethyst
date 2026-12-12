@@ -20,34 +20,15 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.participants
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
-import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
-import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
-import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
-import com.vitorpamplona.amethyst.commons.resources.nest_kick_audio_off
-import com.vitorpamplona.amethyst.commons.resources.nest_role_host
-import com.vitorpamplona.amethyst.commons.resources.nest_role_listener
-import com.vitorpamplona.amethyst.commons.resources.nest_role_moderator
-import com.vitorpamplona.amethyst.commons.resources.nest_role_speaker
-import com.vitorpamplona.amethyst.commons.ui.components.visual.Consequence
-import com.vitorpamplona.amethyst.commons.ui.components.visual.ConsequenceDialog
-import com.vitorpamplona.amethyst.commons.ui.components.visual.GlyphDisc
-import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberConsequences
-import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberRole
-import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberSubject
-import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
-import com.vitorpamplona.amethyst.commons.ui.note.ClickableUserPicture
-import org.jetbrains.compose.resources.StringResource
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -63,10 +44,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewModelScope
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserInfo
@@ -84,6 +70,7 @@ import com.vitorpamplona.amethyst.commons.resources.nest_force_mute_note
 import com.vitorpamplona.amethyst.commons.resources.nest_hush_local
 import com.vitorpamplona.amethyst.commons.resources.nest_hush_local_restore
 import com.vitorpamplona.amethyst.commons.resources.nest_kick_action
+import com.vitorpamplona.amethyst.commons.resources.nest_kick_audio_off
 import com.vitorpamplona.amethyst.commons.resources.nest_no_app_to_open_link
 import com.vitorpamplona.amethyst.commons.resources.nest_participant_follow
 import com.vitorpamplona.amethyst.commons.resources.nest_participant_mute
@@ -92,11 +79,23 @@ import com.vitorpamplona.amethyst.commons.resources.nest_participant_unmute
 import com.vitorpamplona.amethyst.commons.resources.nest_participant_view_profile
 import com.vitorpamplona.amethyst.commons.resources.nest_participant_zap
 import com.vitorpamplona.amethyst.commons.resources.nest_participant_zap_split_unsupported
+import com.vitorpamplona.amethyst.commons.resources.nest_role_host
+import com.vitorpamplona.amethyst.commons.resources.nest_role_listener
+import com.vitorpamplona.amethyst.commons.resources.nest_role_moderator
+import com.vitorpamplona.amethyst.commons.resources.nest_role_speaker
 import com.vitorpamplona.amethyst.commons.resources.nest_toast_host_action_failed_template_null
 import com.vitorpamplona.amethyst.commons.resources.nest_toast_host_action_failed_title
 import com.vitorpamplona.amethyst.commons.resources.no_wallet_found
 import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
 import com.vitorpamplona.amethyst.commons.ui.components.toasts.multiline.UserBasedErrorMessage
+import com.vitorpamplona.amethyst.commons.ui.components.visual.Consequence
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConsequenceDialog
+import com.vitorpamplona.amethyst.commons.ui.components.visual.GlyphDisc
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberConsequences
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberRole
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberSubject
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
+import com.vitorpamplona.amethyst.commons.ui.note.ClickableUserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
 import com.vitorpamplona.amethyst.commons.ui.note.ZapCustomDialog
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.LocalNestRoomHost
@@ -118,6 +117,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 
 /**
  * Per-participant context sheet (T2 #2). Long-press on any participant
@@ -681,7 +681,14 @@ private fun RoleLadder(
                 Text(
                     text = stringRes(rung.label),
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (selected) MaterialTheme.colorScheme.primary else if (pickable) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
+                    color =
+                        if (selected) {
+                            MaterialTheme.colorScheme.primary
+                        } else if (pickable) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.outline
+                        },
                     maxLines = 1,
                 )
             }

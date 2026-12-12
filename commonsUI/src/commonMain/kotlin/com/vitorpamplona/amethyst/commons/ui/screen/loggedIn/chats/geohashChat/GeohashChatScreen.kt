@@ -20,9 +20,6 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.geohashChat
 
-import com.vitorpamplona.amethyst.commons.resources.relays
-import com.vitorpamplona.amethyst.commons.ui.components.visual.ConversationHeaderMarks
-import com.vitorpamplona.amethyst.commons.ui.components.visual.ConversationKind
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -77,11 +74,14 @@ import com.vitorpamplona.amethyst.commons.resources.geohash_chat_post_as_self_ti
 import com.vitorpamplona.amethyst.commons.resources.geohash_chat_posting_anonymously
 import com.vitorpamplona.amethyst.commons.resources.geohash_chat_posting_as_yourself
 import com.vitorpamplona.amethyst.commons.resources.geohash_chat_relays_title
+import com.vitorpamplona.amethyst.commons.resources.relays
 import com.vitorpamplona.amethyst.commons.resources.save
 import com.vitorpamplona.amethyst.commons.search.SearchSeed
 import com.vitorpamplona.amethyst.commons.ui.components.RobohashFallbackAsyncImage
 import com.vitorpamplona.amethyst.commons.ui.components.rememberCoarseLocationPermission
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConversationHeaderMarks
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConversationKind
 import com.vitorpamplona.amethyst.commons.ui.feeds.WatchLifecycleAndUpdateModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.layouts.DisappearingScaffold

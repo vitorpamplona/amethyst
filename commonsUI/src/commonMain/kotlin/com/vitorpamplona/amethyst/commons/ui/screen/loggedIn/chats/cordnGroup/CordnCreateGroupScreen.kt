@@ -20,23 +20,11 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.cordnGroup
 
-import com.vitorpamplona.amethyst.commons.ui.components.visual.ExplainButton
-import com.vitorpamplona.amethyst.commons.ui.components.visual.GlyphDisc
-import com.vitorpamplona.amethyst.commons.ui.components.visual.CountMeter
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import com.vitorpamplona.amethyst.commons.resources.cordn_create_mode_admins
-import com.vitorpamplona.amethyst.commons.resources.kc_buzz_permanent
-import com.vitorpamplona.amethyst.commons.resources.notification_tab_everyone
-import com.vitorpamplona.amethyst.commons.ui.components.visual.GlyphLabel
-import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
-import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -53,6 +41,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -100,6 +91,7 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_create_description
 import com.vitorpamplona.amethyst.commons.resources.cordn_create_egalitarian_note
 import com.vitorpamplona.amethyst.commons.resources.cordn_create_explainer
 import com.vitorpamplona.amethyst.commons.resources.cordn_create_failed
+import com.vitorpamplona.amethyst.commons.resources.cordn_create_mode_admins
 import com.vitorpamplona.amethyst.commons.resources.cordn_create_name
 import com.vitorpamplona.amethyst.commons.resources.cordn_create_no_coordinator
 import com.vitorpamplona.amethyst.commons.resources.cordn_create_outcome_explainer
@@ -120,9 +112,17 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_create_unreachable_cou
 import com.vitorpamplona.amethyst.commons.resources.cordn_group_unavailable
 import com.vitorpamplona.amethyst.commons.resources.cordn_group_unavailable_detail
 import com.vitorpamplona.amethyst.commons.resources.cordn_member_count
+import com.vitorpamplona.amethyst.commons.resources.kc_buzz_permanent
+import com.vitorpamplona.amethyst.commons.resources.notification_tab_everyone
 import com.vitorpamplona.amethyst.commons.ui.components.EmptyState
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
+import com.vitorpamplona.amethyst.commons.ui.components.visual.CountMeter
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ExplainButton
+import com.vitorpamplona.amethyst.commons.ui.components.visual.GlyphDisc
+import com.vitorpamplona.amethyst.commons.ui.components.visual.GlyphLabel
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.ActionTopBar
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture

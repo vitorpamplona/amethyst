@@ -20,15 +20,6 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord
 
-import androidx.compose.ui.graphics.Color
-import com.vitorpamplona.amethyst.commons.resources.concord_members_ban_note
-import com.vitorpamplona.amethyst.commons.ui.components.visual.Consequence
-import com.vitorpamplona.amethyst.commons.ui.components.visual.ConsequenceDialog
-import com.vitorpamplona.amethyst.commons.ui.components.visual.ConsequenceGlyphs
-import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberConsequences
-import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberRole
-import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberRolePill
-import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -57,6 +48,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -69,6 +61,7 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.back
 import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.concord_members_ban
+import com.vitorpamplona.amethyst.commons.resources.concord_members_ban_note
 import com.vitorpamplona.amethyst.commons.resources.concord_members_ban_title
 import com.vitorpamplona.amethyst.commons.resources.concord_members_empty
 import com.vitorpamplona.amethyst.commons.resources.concord_members_kick
@@ -92,6 +85,13 @@ import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
+import com.vitorpamplona.amethyst.commons.ui.components.visual.Consequence
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConsequenceDialog
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConsequenceGlyphs
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberConsequences
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberRole
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberRolePill
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
@@ -498,13 +498,18 @@ private fun MemberBadge(
 ) {
     when {
         membership == ConcordMembership.BANNED -> MemberRolePill(MemberRole.BANNED)
+
         departure == GuestbookAction.KICK -> MemberRolePill(MemberRole.KICKED)
+
         departure == GuestbookAction.LEAVE -> MemberRolePill(MemberRole.LEFT)
+
         membership == ConcordMembership.OWNER -> MemberRolePill(MemberRole.OWNER)
+
         // Show the actual granted role ("Admin", "Moderator", or a custom role) rather than a
         // one-size-fits-all badge; fall back to the generic "Admin" label if a role-holder's
         // role name somehow didn't resolve.
         roleName != null -> TonedPill(symbol = MemberRole.ADMIN.symbol, label = roleName, tone = MemberRole.ADMIN.tone)
+
         membership == ConcordMembership.ADMIN -> MemberRolePill(MemberRole.ADMIN)
     }
 }
