@@ -25,10 +25,7 @@ import com.vitorpamplona.amethyst.commons.model.NoteState
 import com.vitorpamplona.amethyst.commons.model.cache.ICacheProvider
 import com.vitorpamplona.quartz.experimental.ephemChat.chat.RoomId
 import com.vitorpamplona.quartz.experimental.ephemChat.list.EphemeralChatListEvent
-import com.vitorpamplona.quartz.experimental.ephemChat.list.tags.RoomIdTag
-import com.vitorpamplona.quartz.nip01Core.core.TagArray
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
-import com.vitorpamplona.quartz.nip51Lists.removeParsing
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
@@ -94,30 +91,18 @@ class EphemeralChatListState(
                 signer = signer,
             )
         } else {
-            decryptionCache.cachedPrivateLists.edit(ephemeralChatList, private = { it.plusElement(channel.roomId.toTagArray()) }, resign = ::resign)
+            EphemeralChatListEvent.add(ephemeralChatList, channel.roomId, isPrivate = true, signer = signer, cache = decryptionCache.cachedPrivateLists)
         }
     }
 
     suspend fun unfollow(channel: EphemeralChatChannel): EphemeralChatListEvent? {
         val ephemeralChatList = getEphemeralChatList()
         return if (ephemeralChatList != null) {
-            decryptionCache.cachedPrivateLists.edit(
-                ephemeralChatList,
-                public = { it.removeParsing(RoomIdTag::parse, channel.roomId) },
-                private = { it.removeParsing(RoomIdTag::parse, channel.roomId) },
-                resign = ::resign,
-            )
+            EphemeralChatListEvent.remove(ephemeralChatList, channel.roomId, signer = signer, cache = decryptionCache.cachedPrivateLists)
         } else {
             null
         }
     }
-
-    // Built on the plaintext the screen already decrypted, and the new version's is kept: an edit
-    // costs the signer an encryption and a signature, not two more decryptions.
-    private suspend fun resign(
-        publicTags: TagArray,
-        privateTags: TagArray,
-    ) = EphemeralChatListEvent.resign(tags = publicTags, privateTags = privateTags, signer = signer)
 
     init {
         settings.ephemeralChatList()?.let { event ->

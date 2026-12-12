@@ -26,7 +26,6 @@ import com.vitorpamplona.amethyst.commons.model.NoteState
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.muteList.MuteListDecryptionCache
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
-import com.vitorpamplona.quartz.nip01Core.core.TagArray
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip51Lists.muteList.MuteListEvent
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.EventTag
@@ -34,7 +33,6 @@ import com.vitorpamplona.quartz.nip51Lists.muteList.tags.HashtagTag
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.MuteTag
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.UserTag
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.WordTag
-import com.vitorpamplona.quartz.nip51Lists.removeAny
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
@@ -191,20 +189,12 @@ class MuteListState(
     private suspend fun addPrivately(
         muteList: MuteListEvent,
         mute: MuteTag,
-    ) = decryptionCache.cachedPrivateLists.edit(muteList, private = { it.plusElement(mute.toTagArray()) }, resign = ::resign)
+    ) = MuteListEvent.add(muteList, mute, isPrivate = true, signer = signer, cache = decryptionCache.cachedPrivateLists)
 
     private suspend fun removeEverywhere(
         muteList: MuteListEvent,
         mutes: List<MuteTag>,
-    ): MuteListEvent {
-        val ids = mutes.map { it.toTagIdOnly() }
-        return decryptionCache.cachedPrivateLists.edit(muteList, public = { it.removeAny(ids) }, private = { it.removeAny(ids) }, resign = ::resign)
-    }
-
-    private suspend fun resign(
-        publicTags: TagArray,
-        privateTags: TagArray,
-    ) = MuteListEvent.resign(publicTags = publicTags, privateTags = privateTags, signer = signer)
+    ) = MuteListEvent.removeAll(muteList, mutes, signer = signer, cache = decryptionCache.cachedPrivateLists)
 
     init {
         settings.backupMuteList?.let { event ->

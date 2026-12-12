@@ -27,6 +27,8 @@ import com.vitorpamplona.quartz.nip89AppHandlers.clientTag.NostrSignerWithClient
 /**
  * A signer that forwards every call to [inner], adding something on the way (the Android app's
  * resource metering). Lets shared code see through a platform decorator to the signer underneath.
+ * Its class forwards `finalTags` too, or the tags the signer stamps go missing from ids built ahead
+ * of signing (a NIP-17 rumor, a mined template).
  */
 interface ForwardingNostrSigner {
     val inner: NostrSigner
