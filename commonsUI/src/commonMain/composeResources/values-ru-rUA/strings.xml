@@ -164,9 +164,6 @@
     <string name="bookmark_list_explainer">Метаданные списков закладок видны всем в Nostr. Только личные записи зашифрованы.</string>
     <string name="boost">Репост</string>
     <string name="cancel">Отмена</string>
-    <string name="classifieds_category_collectibles">Коллекционные предметы</string>
-    <string name="classifieds_category_crafts">Рукоделие</string>
-    <string name="classifieds_category_pets">Животные</string>
     <string name="connection_success_rate_description">Процент успешных подключений к relay</string>
     <string name="conversations">Беседы</string>
     <string name="copied_note_id_to_clipboard">ID записи (@note1) скопирован в буфер обмена</string>

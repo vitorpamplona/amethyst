@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="classifieds_category_collectibles">Коллекционные предметы</string>
+    <string name="classifieds_category_crafts">Рукоделие</string>
+    <string name="classifieds_category_pets">Животные</string>
+</resources>

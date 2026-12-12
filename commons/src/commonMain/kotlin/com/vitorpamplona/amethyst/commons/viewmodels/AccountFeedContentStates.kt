@@ -83,7 +83,6 @@ import com.vitorpamplona.amethyst.commons.polls.dal.ClosedPollsFeedFilter
 import com.vitorpamplona.amethyst.commons.polls.dal.OpenPollsFeedFilter
 import com.vitorpamplona.amethyst.commons.polls.dal.PollsFeedFilter
 import com.vitorpamplona.amethyst.commons.polls.dal.pollsUniverse
-import com.vitorpamplona.amethyst.commons.products.dal.ProductsFeedFilter
 import com.vitorpamplona.amethyst.commons.publicChats.dal.PublicChatsFeedFilter
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.HeldNotes
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.RelayCursorHolder
@@ -228,7 +227,6 @@ class AccountFeedContentStates(
     val relayGroupsDiscoveryFeed = FeedContentState(RelayGroupDiscoveryFeedFilter(account), scope, LocalCache, lazy = true)
     val calendarAppointmentsFeed = FeedContentState(CalendarAppointmentsFeedFilter(account), scope, LocalCache, lazy = true)
     val calendarCollectionsFeed = FeedContentState(CalendarCollectionsFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
-    val productsFeed = FeedContentState(ProductsFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
     val geocachesFeed = FeedContentState(GeocachesFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
     val geocacheFindsFeed = FeedContentState(GeocacheFindsFeedFilter(account).withCandidates(), scope, LocalCache, lazy = true, refreshOnResume = false)
     val geocacheMineFeed = FeedContentState(GeocacheMineFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
@@ -275,7 +273,6 @@ class AccountFeedContentStates(
                 keptCurrent(browseEmojiSetsFeed, account.liveBrowseEmojiSetsFollowLists),
                 keptCurrent(gitRepositoriesFeed, account.liveGitRepositoriesFollowLists),
                 keptCurrent(calendarCollectionsFeed, account.liveCalendarsFollowLists),
-                keptCurrent(productsFeed, account.liveProductsFollowLists),
                 keptCurrent(geocachesFeed, account.liveGeocachesFollowLists),
                 keptCurrent(geocacheHuntsFeed, account.liveGeocachesFollowLists),
                 keptCurrent(geocacheFindsFeed, null),
@@ -788,7 +785,6 @@ class AccountFeedContentStates(
             nipsFeed,
             highlightsFeed,
             relayGroupsDiscoveryFeed,
-            productsFeed,
             geocachesFeed,
             geocacheFindsFeed,
             geocacheMineFeed,
@@ -877,7 +873,6 @@ class AccountFeedContentStates(
         nipsFeed.updateFeedWith(newNotes)
         highlightsFeed.updateFeedWith(newNotes)
         relayGroupsDiscoveryFeed.updateFeedWith(newNotes)
-        productsFeed.updateFeedWith(newNotes)
         geocachesFeed.updateFeedWith(newNotes)
         geocacheFindsFeed.updateFeedWith(newNotes)
         geocacheMineFeed.updateFeedWith(newNotes)
@@ -948,7 +943,6 @@ class AccountFeedContentStates(
         nipsFeed.deleteFromFeed(newNotes)
         highlightsFeed.deleteFromFeed(newNotes)
         relayGroupsDiscoveryFeed.deleteFromFeed(newNotes)
-        productsFeed.deleteFromFeed(newNotes)
         geocachesFeed.deleteFromFeed(newNotes)
         geocacheFindsFeed.deleteFromFeed(newNotes)
         geocacheMineFeed.deleteFromFeed(newNotes)
@@ -1017,7 +1011,6 @@ class AccountFeedContentStates(
         relayGroupsDiscoveryFeed.trimToSize(maxItems)
         calendarAppointmentsFeed.trimToSize(maxItems)
         calendarCollectionsFeed.trimToSize(maxItems)
-        productsFeed.trimToSize(maxItems)
         geocachesFeed.trimToSize(maxItems)
         geocacheFindsFeed.trimToSize(maxItems)
         geocacheMineFeed.trimToSize(maxItems)

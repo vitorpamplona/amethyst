@@ -84,7 +84,6 @@ import com.vitorpamplona.amethyst.commons.relayClient.podcasts.PodcastEpisodesFi
 import com.vitorpamplona.amethyst.commons.relayClient.podcasts.PodcastsFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.polls.PollsFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.polls.results.PollResponsesFilterAssembler
-import com.vitorpamplona.amethyst.commons.relayClient.products.ProductsFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.profile.UserProfileFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.publicChats.PublicChatsFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.relay.RelayFeedFilterAssembler
@@ -226,7 +225,6 @@ class RelaySubscriptionsCoordinator(
     val gitRepositories = GitRepositoriesFilterAssembler(client)
     val highlights = HighlightsFilterAssembler(client)
     val calendars = CalendarsFilterAssembler(client)
-    val products = ProductsFilterAssembler(client)
     val geocaches = GeocachesFilterAssembler(client)
     val shorts = ShortsFilterAssembler(client)
     val publicChats = PublicChatsFilterAssembler(client)
@@ -295,7 +293,6 @@ class RelaySubscriptionsCoordinator(
             gitRepositories,
             highlights,
             calendars,
-            products,
             shorts,
             publicChats,
             followPacksList,

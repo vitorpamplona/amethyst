@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="send_the_seller_a_message">Lähetä myyjälle viesti</string>
+    <string name="classifieds_title">Otsikko</string>
+    <string name="classifieds_condition">Kunto</string>
+    <string name="classifieds_category">Kategoria</string>
+    <string name="classifieds_price">Hinta (satseissa)</string>
+    <string name="classifieds_location">Sijainti</string>
+    <string name="classifieds_location_placeholder">Kaupunki, osavaltio, maa</string>
+    <string name="classifieds_condition_new">Uusi</string>
+    <string name="classifieds_condition_new_explainer">Se on upouusi, alkuperäisessä pakkauksessa</string>
+    <string name="classifieds_condition_like_new">Kuin uusi</string>
+    <string name="classifieds_condition_like_new_explainer">Sitä on käytetty, mutta käytön merkkejä ei ole</string>
+    <string name="classifieds_condition_good">Hyvä</string>
+    <string name="classifieds_condition_good_explainer">Siinä on joitakin pinnallisia käytön jälkiä</string>
+    <string name="classifieds_condition_fair">Reilu</string>
+    <string name="classifieds_condition_fair_explainer">Se on edelleen hyväksyttävässä ja toimivassa kunnossa</string>
+    <string name="classifieds_category_accessories">Asusteet</string>
+    <string name="classifieds_category_art">Taide</string>
+    <string name="classifieds_category_books">Kirjat</string>
+    <string name="classifieds_category_clothing">Vaatetus</string>
+    <string name="classifieds_category_collectibles">Keräilyesineet</string>
+    <string name="classifieds_category_crafts">Käsityöt</string>
+    <string name="classifieds_category_electronics">Elektroniikka</string>
+    <string name="classifieds_category_fitness">Kuntoilu</string>
+    <string name="classifieds_category_food">Ruoka</string>
+    <string name="classifieds_category_furniture">Huonekalut</string>
+    <string name="classifieds_category_home">Koti</string>
+    <string name="classifieds_category_misc">Sekalaiset</string>
+    <string name="classifieds_category_office">Toimisto</string>
+    <string name="classifieds_category_other">Muu</string>
+    <string name="classifieds_category_pets">Lemmikit</string>
+    <string name="classifieds_category_sports">Urheilu</string>
+    <string name="hi_seller_is_this_still_available">Hei %1$s, onko tämä vielä saatavilla?</string>
+    <string name="new_product">Uusi tuote</string>
+</resources>

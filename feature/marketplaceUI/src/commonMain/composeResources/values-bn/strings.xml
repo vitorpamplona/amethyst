@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="send_the_seller_a_message">বিক্রেতাকে একটি বার্তা পাঠান</string>
+    <string name="classifieds_title">শিরোনাম</string>
+    <string name="classifieds_condition">শর্ত</string>
+    <string name="classifieds_category">ক্যাটাগরি</string>
+    <string name="classifieds_price">মূল্য (Sats এ)</string>
+    <string name="classifieds_location">অবস্থান</string>
+    <string name="classifieds_location_placeholder">শহর, রাজ্য, দেশ</string>
+    <string name="classifieds_condition_new">নতুন</string>
+    <string name="classifieds_condition_new_explainer">এটি একটি সম্পূর্ণ নতুন ইউনিট, মূল বাক্সে।</string>
+    <string name="classifieds_condition_like_new">নতুনের মতো</string>
+    <string name="classifieds_condition_like_new_explainer">এটি ব্যবহৃত, কিন্তু ব্যবহারের কোনো চিহ্ন নেই</string>
+    <string name="classifieds_condition_good">ভাল</string>
+    <string name="classifieds_condition_good_explainer">এতে কিছু সামান্য ব্যবহারের দাগ আছে</string>
+    <string name="classifieds_condition_fair">ন্যায্য</string>
+    <string name="classifieds_condition_fair_explainer">এটি এখনো গ্রহণযোগ্য এবং কার্যকর অবস্থায় আছে</string>
+    <string name="classifieds_category_accessories">আনুষাঙ্গিক</string>
+    <string name="classifieds_category_art">শিল্পকলা</string>
+    <string name="classifieds_category_books">বই</string>
+    <string name="classifieds_category_clothing">পোশাক</string>
+    <string name="classifieds_category_collectibles">সংগ্রহযোগ্য বস্তু</string>
+    <string name="classifieds_category_crafts">কারুশিল্প</string>
+    <string name="classifieds_category_electronics">ইলেকট্রনিক্স</string>
+    <string name="classifieds_category_fitness">ফিটনেস</string>
+    <string name="classifieds_category_food">খাদ্য</string>
+    <string name="classifieds_category_furniture">আসবাবপত্র</string>
+    <string name="classifieds_category_home">নীড়</string>
+    <string name="classifieds_category_misc">বিবিধ</string>
+    <string name="classifieds_category_office">দপ্তর</string>
+    <string name="classifieds_category_other">অন্যান্য</string>
+    <string name="classifieds_category_pets">পোষা প্রাণী</string>
+    <string name="classifieds_category_sports">খেলাধুলা</string>
+    <string name="hi_seller_is_this_still_available">হাই %1$s, এটা কি এখনও পাওয়া যায়?</string>
+    <string name="new_product">নতুন পণ্য</string>
+</resources>

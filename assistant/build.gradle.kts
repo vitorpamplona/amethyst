@@ -52,6 +52,8 @@ kotlin {
                 api(project(":commons"))
                 // The agent protocol: tools, events, approvals, transcripts.
                 api(project(":agentCore"))
+                // The Marketplace screen's feed filter, which the reading tools list as a screen feed.
+                implementation(project(":feature:marketplace"))
                 implementation(libs.quartz)
                 // The messages tools read the account's Marmot and cordn groups; `:commons` keeps
                 // both bindings as `implementation`.

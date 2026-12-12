@@ -91,9 +91,6 @@ import com.vitorpamplona.amethyst.commons.nip15Marketplace.ui.RenderProduct
 import com.vitorpamplona.amethyst.commons.nip15Marketplace.ui.RenderStall
 import com.vitorpamplona.amethyst.commons.nip34Git.ui.observeGitSummaryEdits
 import com.vitorpamplona.amethyst.commons.nip69P2pOrderEvents.ui.RenderMostroInfo
-import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.RenderProductCollection
-import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.RenderProductReview
-import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.RenderShippingOption
 import com.vitorpamplona.amethyst.commons.nipC0CodeSnippets.ui.RenderCodeSnippetEvent
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeCommunityApprovalNeedStatus
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
@@ -279,7 +276,6 @@ import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCiServiceStop
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCiWorkflowProgress
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCiWorkflowResult
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCitation
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderClassifieds
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderClientRelease
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCommunity
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCommunityList
@@ -947,11 +943,7 @@ import com.vitorpamplona.quartz.nip90Dvms.status.DvmStatusEvent
 import com.vitorpamplona.quartz.nip94FileMetadata.FileMetadataEvent
 import com.vitorpamplona.quartz.nip96FileStorage.config.FileServersEvent
 import com.vitorpamplona.quartz.nip98HttpAuth.HTTPAuthorizationEvent
-import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
-import com.vitorpamplona.quartz.nip99Classifieds.collection.ProductCollectionEvent
 import com.vitorpamplona.quartz.nip99Classifieds.collection.UnrecognizedKind30405Event
-import com.vitorpamplona.quartz.nip99Classifieds.review.ProductReviewEvent
-import com.vitorpamplona.quartz.nip99Classifieds.shipping.ShippingOptionEvent
 import com.vitorpamplona.quartz.nip99Classifieds.shipping.UnrecognizedKind30406Event
 import com.vitorpamplona.quartz.nipA0VoiceMessages.BaseVoiceEvent
 import com.vitorpamplona.quartz.nipA3PaymentTargets.PaymentTargetsEvent
@@ -2319,28 +2311,6 @@ internal fun RenderNoteRow(
 
             is BallotEvent -> {
                 RenderBallot(baseNote, accountViewModel)
-            }
-
-            is ClassifiedsEvent -> {
-                RenderClassifieds(
-                    noteEvent,
-                    baseNote,
-                    accountViewModel,
-                    nav,
-                )
-            }
-
-            // Open Markets, around the NIP-99 listings.
-            is ProductCollectionEvent -> {
-                RenderProductCollection(baseNote, makeItShort, accountViewModel, nav)
-            }
-
-            is ShippingOptionEvent -> {
-                RenderShippingOption(baseNote, makeItShort, accountViewModel, nav)
-            }
-
-            is ProductReviewEvent -> {
-                RenderProductReview(baseNote, makeItShort, canPreview, quotesLeft, backgroundColor, accountViewModel, nav)
             }
 
             // NIP-15. Other apps' records on 30017-30020 (no name, no merchants) and bids or

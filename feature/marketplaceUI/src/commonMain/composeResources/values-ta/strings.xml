@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="send_the_seller_a_message">விற்பனையாளருக்கு ஒரு செய்தி அனுப்பவும்</string>
+    <string name="classifieds_title">தலைப்பு</string>
+    <string name="classifieds_condition">நிலை</string>
+    <string name="classifieds_category">வகை</string>
+    <string name="classifieds_price">விலை (Sats-இல்)</string>
+    <string name="classifieds_location">இடம்</string>
+    <string name="classifieds_location_placeholder">நகரம், மாநிலம், நாடு</string>
+    <string name="classifieds_condition_new">புதியது</string>
+    <string name="classifieds_condition_new_explainer">இது ஒரு புதிய பொருள், அசல் பெட்டியில் உள்ளது</string>
+    <string name="classifieds_condition_like_new">புதியது போல</string>
+    <string name="classifieds_condition_like_new_explainer">இது பயன்படுத்தப்பட்டது, ஆனால் பயன்பாட்டின் அறிகுறிகள் இல்லை</string>
+    <string name="classifieds_condition_good">நல்லது</string>
+    <string name="classifieds_condition_good_explainer">இதில் சில மேலோட்டமான பயன்பாட்டு தடங்கள் உள்ளன</string>
+    <string name="classifieds_condition_fair">சரியானது</string>
+    <string name="classifieds_condition_fair_explainer">இது இன்னும் ஏற்றுக்கொள்ளக்கூடிய மற்றும் செயல்படும் நிலையில் உள்ளது</string>
+    <string name="classifieds_category_accessories">துணைக்கருவிகள்</string>
+    <string name="classifieds_category_art">கலை</string>
+    <string name="classifieds_category_books">புத்தகங்கள்</string>
+    <string name="classifieds_category_clothing">ஆடைகள்</string>
+    <string name="classifieds_category_collectibles">சேகரிப்பு பொருட்கள்</string>
+    <string name="classifieds_category_crafts">கைவினை</string>
+    <string name="classifieds_category_electronics">மின்னணுவியல்</string>
+    <string name="classifieds_category_fitness">உடற்பயிற்சி</string>
+    <string name="classifieds_category_food">உணவு</string>
+    <string name="classifieds_category_furniture">தளபாடங்கள்</string>
+    <string name="classifieds_category_home">வீடு</string>
+    <string name="classifieds_category_misc">இதர</string>
+    <string name="classifieds_category_office">அலுவலகம்</string>
+    <string name="classifieds_category_other">மற்றவை</string>
+    <string name="classifieds_category_pets">செல்லப்பிராணிகள்</string>
+    <string name="classifieds_category_sports">விளையாட்டு</string>
+    <string name="hi_seller_is_this_still_available">வணக்கம் %1$s, இது இன்னும் கிடைக்கிறதா?</string>
+    <string name="new_product">புதிய தயாரிப்பு</string>
+    <string name="classifieds_title_placeholder">iPhone 13</string>
+</resources>

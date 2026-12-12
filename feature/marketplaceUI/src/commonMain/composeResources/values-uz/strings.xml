@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="send_the_seller_a_message">Sotuvchiga xabar yuborish</string>
+    <string name="classifieds_title">Sarlavha</string>
+    <string name="classifieds_condition">Holati</string>
+    <string name="classifieds_category">Kategoriya</string>
+    <string name="classifieds_price">Narx (Sat da)</string>
+    <string name="classifieds_location">Joylashuv</string>
+    <string name="classifieds_location_placeholder">Shahar, Viloyat, Mamlakat</string>
+    <string name="classifieds_condition_new">Yangi</string>
+    <string name="classifieds_condition_new_explainer">Bu asl qutisida yangi birlik</string>
+    <string name="classifieds_condition_like_new">Yangiday</string>
+    <string name="classifieds_condition_like_new_explainer">Ishlatilgan, lekin foydalanish izlari yo'q</string>
+    <string name="classifieds_condition_good">Yaxshi</string>
+    <string name="classifieds_condition_good_explainer">Unda bir oz tashqi ishlatish izlari bor</string>
+    <string name="classifieds_condition_fair">Qoniqarli</string>
+    <string name="classifieds_condition_fair_explainer">U hali ham maqbul va ishlaydigan holatda</string>
+    <string name="classifieds_category_accessories">Aksessuarlar</string>
+    <string name="classifieds_category_art">San'at</string>
+    <string name="classifieds_category_books">Kitoblar</string>
+    <string name="classifieds_category_clothing">Kiyim-kechak</string>
+    <string name="classifieds_category_collectibles">Kolleksiya buyumlari</string>
+    <string name="classifieds_category_crafts">Hunarmandchilik</string>
+    <string name="classifieds_category_electronics">Elektronika</string>
+    <string name="classifieds_category_food">Oziq-ovqat</string>
+    <string name="classifieds_category_furniture">Mebel</string>
+    <string name="classifieds_category_home">Uy</string>
+    <string name="classifieds_category_misc">Turli xil</string>
+    <string name="classifieds_category_office">Ofis</string>
+    <string name="classifieds_category_other">Boshqa</string>
+    <string name="classifieds_category_pets">Uy hayvonlari</string>
+    <string name="classifieds_category_sports">Sport</string>
+    <string name="hi_seller_is_this_still_available">Salom %1$s, bu hali ham mavjudmi?</string>
+    <string name="new_product">Yangi mahsulot</string>
+</resources>

@@ -52,7 +52,6 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.pictures.datasource
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.podcasts.datasource.PodcastEpisodesFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.podcasts.datasource.PodcastsFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.polls.datasource.PollsFilterAssemblerSubscription
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.products.datasource.ProductsFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.publicChats.datasource.PublicChatsFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.shorts.datasource.ShortsFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.softwareapps.datasource.SoftwareAppsFilterAssemblerSubscription
@@ -251,9 +250,8 @@ private fun PreloadFor(
             BadgesFilterAssemblerSubscription(accountViewModel)
         }
 
-        NavBarItem.PRODUCTS -> {
-            ProductsFilterAssemblerSubscription(accountViewModel)
-        }
+        // A feature module's item: handled above.
+        NavBarItem.PRODUCTS -> {}
 
         NavBarItem.EMOJI_SETS -> {
             BrowseEmojiSetsFilterAssemblerSubscription(accountViewModel)
@@ -413,10 +411,6 @@ private fun AccountFeedContentStates.feedsShownBy(
 
         NavBarItem.BADGES -> {
             listOf(badgesFeed)
-        }
-
-        NavBarItem.PRODUCTS -> {
-            listOf(productsFeed)
         }
 
         NavBarItem.EMOJI_SETS -> {

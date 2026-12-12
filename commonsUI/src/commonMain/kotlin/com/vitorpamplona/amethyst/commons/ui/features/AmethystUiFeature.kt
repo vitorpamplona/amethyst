@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.commons.features.AmethystFeatures
 import com.vitorpamplona.amethyst.commons.feeds.FeedContentState
 import com.vitorpamplona.amethyst.commons.model.navigation.NavBarItem
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.NavDestinations
+import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountFeedContentStates
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import kotlin.concurrent.Volatile
@@ -63,6 +64,16 @@ interface AmethystUiFeature {
         item: NavBarItem,
         states: AccountFeedContentStates,
     ): List<FeedContentState> = emptyList()
+
+    /** Registers this feature's thread headers and pages and Discover cards, with [threadHeader], [threadPage] and [discoverCard]. */
+    fun FeatureKindSlots.kindSlots() {}
+
+    /** The floating button over the Discover tab that lists events of [kind]; nothing when the tab is not this feature's. */
+    @Composable
+    fun DiscoverTabButton(
+        kind: Int,
+        nav: INav,
+    ) {}
 }
 
 /**
@@ -81,6 +92,7 @@ object AmethystUiFeatures {
             if (feature in installed) return@forEach
             feature.headless?.let(AmethystFeatures::install)
             with(feature) { NoteKindRenderers.noteCards() }
+            with(feature) { FeatureKindSlots.kindSlots() }
             installed = installed + feature
         }
     }
