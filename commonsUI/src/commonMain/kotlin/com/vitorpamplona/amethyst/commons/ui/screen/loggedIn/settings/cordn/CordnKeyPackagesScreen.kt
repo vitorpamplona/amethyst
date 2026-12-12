@@ -375,7 +375,13 @@ private fun KeyPackagePips(
         if (single == 0) {
             GlyphDisc(MaterialSymbols.Key, VisualTone.BAD, contentDescription = null, size = 20.dp, solid = false)
         }
-        Box(Modifier.padding(horizontal = 4.dp).width(1.dp).height(16.dp).background(MaterialTheme.colorScheme.outlineVariant))
+        Box(
+            Modifier
+                .padding(horizontal = 4.dp)
+                .width(1.dp)
+                .height(16.dp)
+                .background(MaterialTheme.colorScheme.outlineVariant),
+        )
         GlyphDisc(
             MaterialSymbols.Repeat,
             if (hasLastResort) VisualTone.ACCENT else VisualTone.BAD,

@@ -286,9 +286,18 @@ private fun updateSteps(restarts: Boolean): List<TrackStep> =
 /** Where [state] sits on Download → Verify → Restart, and whether that step failed; null when off the track. */
 private fun updateTrackPosition(state: AppUpdateState): Pair<Int, Boolean>? =
     when (state) {
-        is AppUpdateState.Available -> 0 to false
-        is AppUpdateState.Downloading -> 0 to false
-        is AppUpdateState.ReadyToRestart -> 2 to false
+        is AppUpdateState.Available -> {
+            0 to false
+        }
+
+        is AppUpdateState.Downloading -> {
+            0 to false
+        }
+
+        is AppUpdateState.ReadyToRestart -> {
+            2 to false
+        }
+
         is AppUpdateState.Failed -> {
             when (state.failure) {
                 UpdateFailure.DOWNLOAD_FAILED -> 0 to true
@@ -297,5 +306,8 @@ private fun updateTrackPosition(state: AppUpdateState): Pair<Int, Boolean>? =
                 UpdateFailure.CHECK_FAILED -> null
             }
         }
-        else -> null
+
+        else -> {
+            null
+        }
     }

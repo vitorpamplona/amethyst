@@ -48,7 +48,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon as PainterIcon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -224,6 +223,7 @@ import com.vitorpamplona.quartz.nipFAAgentKeys.tags.AgentKeyTag
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.material3.Icon as PainterIcon
 
 /** What the node panel is showing under the node: nothing yet, buying a key, or adding one. */
 private enum class NodeMode { NONE, BUY, HAVE_KEY }
@@ -553,17 +553,17 @@ private fun NodeDetailPanel(
                 node.about?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                 // Verified is the seal above; the other verdicts say what is wrong.
                 if (detail.verification != RoutstrVerification.Verified && detail.verification != RoutstrVerification.Checking) {
-                Text(
-                    when (detail.verification) {
-                        RoutstrVerification.Verified -> ""
-                        RoutstrVerification.Mismatch -> stringRes(Res.string.routstr_mismatch)
-                        RoutstrVerification.Typed -> stringRes(Res.string.routstr_typed)
-                        RoutstrVerification.Unknown -> stringRes(Res.string.routstr_unknown)
-                        RoutstrVerification.Checking -> ""
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (detail.verification == RoutstrVerification.Mismatch) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                    Text(
+                        when (detail.verification) {
+                            RoutstrVerification.Verified -> ""
+                            RoutstrVerification.Mismatch -> stringRes(Res.string.routstr_mismatch)
+                            RoutstrVerification.Typed -> stringRes(Res.string.routstr_typed)
+                            RoutstrVerification.Unknown -> stringRes(Res.string.routstr_unknown)
+                            RoutstrVerification.Checking -> ""
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (detail.verification == RoutstrVerification.Mismatch) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (detail.verification != RoutstrVerification.Typed) SeenPill(node.lastSeen, node.isFresh())
@@ -850,9 +850,18 @@ private fun FinishedView(
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     when (state.outcome) {
-        is RoutstrPurchaseOutcome.KeySaved, RoutstrPurchaseOutcome.ToppedUp -> PurchaseTrack(current = 3)
-        RoutstrPurchaseOutcome.KeyNotSaved -> PurchaseTrack(current = 2, failed = true)
-        RoutstrPurchaseOutcome.Expired -> PurchaseTrack(current = 1, failed = true)
+        is RoutstrPurchaseOutcome.KeySaved, RoutstrPurchaseOutcome.ToppedUp -> {
+            PurchaseTrack(current = 3)
+        }
+
+        RoutstrPurchaseOutcome.KeyNotSaved -> {
+            PurchaseTrack(current = 2, failed = true)
+        }
+
+        RoutstrPurchaseOutcome.Expired -> {
+            PurchaseTrack(current = 1, failed = true)
+        }
+
         else -> {}
     }
     when (val outcome = state.outcome) {

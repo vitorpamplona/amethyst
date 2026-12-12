@@ -293,8 +293,22 @@ fun NavigationLayoutPictogram(
     Box(modifier.fillMaxWidth().height(56.dp)) {
         when (layout) {
             NavigationLayoutType.STACK, NavigationLayoutType.DECK -> {
-                WireWindow(Modifier.width(56.dp).height(40.dp).align(Alignment.Center).offset(x = 8.dp, y = (-6).dp), raised = false)
-                WireWindow(Modifier.width(56.dp).height(40.dp).align(Alignment.Center).offset(x = 4.dp, y = (-3).dp), raised = false)
+                WireWindow(
+                    Modifier
+                        .width(56.dp)
+                        .height(40.dp)
+                        .align(Alignment.Center)
+                        .offset(x = 8.dp, y = (-6).dp),
+                    raised = false,
+                )
+                WireWindow(
+                    Modifier
+                        .width(56.dp)
+                        .height(40.dp)
+                        .align(Alignment.Center)
+                        .offset(x = 4.dp, y = (-3).dp),
+                    raised = false,
+                )
                 WireWindow(
                     Modifier.width(56.dp).height(40.dp).align(Alignment.Center),
                     raised = true,
@@ -320,9 +334,27 @@ fun NavigationLayoutPictogram(
                     raised = true,
                     strip = {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 3.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Box(Modifier.width(18.dp).height(6.dp).clip(RoundedCornerShape(2.dp)).background(MaterialTheme.colorScheme.primary))
-                            Box(Modifier.width(14.dp).height(6.dp).clip(RoundedCornerShape(2.dp)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)))
-                            Box(Modifier.width(14.dp).height(6.dp).clip(RoundedCornerShape(2.dp)).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)))
+                            Box(
+                                Modifier
+                                    .width(18.dp)
+                                    .height(6.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(MaterialTheme.colorScheme.primary),
+                            )
+                            Box(
+                                Modifier
+                                    .width(14.dp)
+                                    .height(6.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)),
+                            )
+                            Box(
+                                Modifier
+                                    .width(14.dp)
+                                    .height(6.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)),
+                            )
                         }
                     },
                 ) {
@@ -334,9 +366,20 @@ fun NavigationLayoutPictogram(
             }
 
             NavigationLayoutType.WINDOWS -> {
-                WireWindow(Modifier.width(44.dp).height(32.dp).align(Alignment.TopStart).offset(x = 6.dp, y = 4.dp), raised = false)
                 WireWindow(
-                    Modifier.width(44.dp).height(32.dp).align(Alignment.BottomEnd).offset(x = (-6).dp, y = (-2).dp),
+                    Modifier
+                        .width(44.dp)
+                        .height(32.dp)
+                        .align(Alignment.TopStart)
+                        .offset(x = 6.dp, y = 4.dp),
+                    raised = false,
+                )
+                WireWindow(
+                    Modifier
+                        .width(44.dp)
+                        .height(32.dp)
+                        .align(Alignment.BottomEnd)
+                        .offset(x = (-6).dp, y = (-2).dp),
                     raised = true,
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {

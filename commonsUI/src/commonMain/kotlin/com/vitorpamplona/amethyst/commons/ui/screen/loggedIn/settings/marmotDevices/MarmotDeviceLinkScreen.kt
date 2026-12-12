@@ -350,21 +350,31 @@ private fun linkTrackPosition(state: DeviceLinkScreenState): Pair<Int, Boolean>?
         DeviceLinkScreenState.Starting,
         DeviceLinkScreenState.WaitingForRequest,
         DeviceLinkScreenState.WaitingForAnswer,
-        -> 0 to false
+        -> {
+            0 to false
+        }
 
-        is DeviceLinkScreenState.Comparing -> 1 to false
+        is DeviceLinkScreenState.Comparing -> {
+            1 to false
+        }
 
         DeviceLinkScreenState.Preparing,
         DeviceLinkScreenState.WaitingForOtherDevice,
         DeviceLinkScreenState.Joining,
-        -> 2 to false
+        -> {
+            2 to false
+        }
 
-        is DeviceLinkScreenState.Linked -> 3 to false
+        is DeviceLinkScreenState.Linked -> {
+            3 to false
+        }
 
         DeviceLinkScreenState.CompetingRequests,
         is DeviceLinkScreenState.RateLimited,
         DeviceLinkScreenState.StartFailed,
-        -> 0 to true
+        -> {
+            0 to true
+        }
 
         is DeviceLinkScreenState.Ended -> {
             when (state.reason) {
@@ -374,7 +384,9 @@ private fun linkTrackPosition(state: DeviceLinkScreenState): Pair<Int, Boolean>?
             }
         }
 
-        DeviceLinkScreenState.AlreadyLinked -> null
+        DeviceLinkScreenState.AlreadyLinked -> {
+            null
+        }
     }
 
 fun endReasonText(reason: DeviceLinkEndReason): StringResource =

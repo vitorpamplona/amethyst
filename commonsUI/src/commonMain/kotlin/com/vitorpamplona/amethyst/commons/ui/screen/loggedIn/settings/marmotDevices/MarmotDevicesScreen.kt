@@ -445,17 +445,25 @@ private fun StatusPill(
 ) {
     when (status) {
         DeviceStatusV1.ACTIVE -> {}
-        DeviceStatusV1.INACTIVE -> TonedPill(MaterialSymbols.Schedule, stringRes(Res.string.marmot_devices_status_inactive), VisualTone.NEUTRAL, modifier)
-        DeviceStatusV1.LEAVING -> TonedPill(MaterialSymbols.AutoMirrored.Logout, stringRes(Res.string.marmot_devices_status_leaving), VisualTone.WARN, modifier)
-        DeviceStatusV1.MOVED -> TonedPill(MaterialSymbols.AutoMirrored.DriveFileMove, stringRes(Res.string.marmot_devices_status_moved), VisualTone.NEUTRAL, modifier)
+
+        DeviceStatusV1.INACTIVE -> {
+            TonedPill(MaterialSymbols.Schedule, stringRes(Res.string.marmot_devices_status_inactive), VisualTone.NEUTRAL, modifier)
+        }
+
+        DeviceStatusV1.LEAVING -> {
+            TonedPill(MaterialSymbols.AutoMirrored.Logout, stringRes(Res.string.marmot_devices_status_leaving), VisualTone.WARN, modifier)
+        }
+
+        DeviceStatusV1.MOVED -> {
+            TonedPill(MaterialSymbols.AutoMirrored.DriveFileMove, stringRes(Res.string.marmot_devices_status_moved), VisualTone.NEUTRAL, modifier)
+        }
     }
 }
 
 private val DESKTOP_PLATFORMS = listOf("desktop", "linux", "mac", "windows", "jvm")
 
 /** A computer for a desktop client, a phone for everything else. */
-private fun deviceSymbol(device: LinkedDevice): MaterialSymbol =
-    if (DESKTOP_PLATFORMS.any { device.platform.contains(it, ignoreCase = true) }) MaterialSymbols.Computer else MaterialSymbols.PhoneAndroid
+private fun deviceSymbol(device: LinkedDevice): MaterialSymbol = if (DESKTOP_PLATFORMS.any { device.platform.contains(it, ignoreCase = true) }) MaterialSymbols.Computer else MaterialSymbols.PhoneAndroid
 
 /**
  * What a device group is, drawn: this account's devices (the real ones once linked) joined through

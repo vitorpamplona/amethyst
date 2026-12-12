@@ -150,8 +150,8 @@ import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.NamecoinCoreRpcConf
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.RpcProbeResult
 import com.vitorpamplona.quartz.nip05DnsIdentifiers.namecoin.ServerTestResult
 import com.vitorpamplona.quartz.utils.currentTimeMillis
-import kotlin.math.roundToLong
 import kotlinx.coroutines.launch
+import kotlin.math.roundToLong
 
 /**
  * Complete settings section for Namecoin ElectrumX server configuration.
