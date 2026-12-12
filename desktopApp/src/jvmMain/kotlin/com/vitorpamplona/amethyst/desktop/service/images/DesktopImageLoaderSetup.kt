@@ -29,7 +29,8 @@ import coil3.memory.MemoryCache
 import coil3.svg.SvgDecoder
 import com.vitorpamplona.amethyst.commons.service.http.BlossomReadAuthTokenProvider
 import com.vitorpamplona.amethyst.commons.service.image.DeferredDeleteFileSystem
-import com.vitorpamplona.amethyst.commons.service.image.PlatformJxlDecoder
+import com.vitorpamplona.amethyst.commons.service.image.ImageSignatures
+import com.vitorpamplona.amethyst.commons.service.image.PlatformPixelDecoder
 import com.vitorpamplona.amethyst.commons.service.image.SkiaDownsamplingDecoder
 import com.vitorpamplona.amethyst.commons.service.image.SkiaGifDecoder
 import com.vitorpamplona.amethyst.commons.service.image.buildAmethystImageLoader
@@ -68,7 +69,8 @@ object DesktopImageLoaderSetup {
                 readAuth = readAuth,
                 decoders = {
                     // By signature, before the decoders that would hand the bytes to Skia.
-                    add(PlatformJxlDecoder.Factory { DesktopJxlDecoders.available })
+                    add(PlatformPixelDecoder.Factory(ImageSignatures::isJxl) { DesktopImageDecoders.jxl })
+                    add(PlatformPixelDecoder.Factory(ImageSignatures::isAvif) { DesktopImageDecoders.avif })
                     add(SvgDecoder.Factory())
                     add(SkiaGifDecoder.Factory())
                     // After the SVG and GIF decoders: it takes any format, so it must come last.

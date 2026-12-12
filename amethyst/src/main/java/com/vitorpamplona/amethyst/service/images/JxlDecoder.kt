@@ -40,17 +40,17 @@ import com.awxkee.jxlcoder.JxlCoder
 import com.awxkee.jxlcoder.JxlResizeFilter
 import com.awxkee.jxlcoder.PreferredColorConfig
 import com.awxkee.jxlcoder.ScaleMode
-import com.vitorpamplona.amethyst.commons.service.image.JxlSignature
+import com.vitorpamplona.amethyst.commons.service.image.ImageSignatures
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 /**
  * Decodes JPEG XL through libjxl ([JxlCoder]); Android's own decoders don't read it. Picked by the
- * file's signature ([JxlSignature]), so a `.jxl` behind an extensionless Blossom URL decodes too.
+ * file's signature ([ImageSignatures.isJxl]), so a `.jxl` behind an extensionless Blossom URL decodes too.
  *
  * Not the library's own `coil` module: it decodes in whatever context Coil calls it from and its
  * animated decoder starts a thread per image that only quits on finalization. This decodes on
- * [JxlSignature.decodeDispatcher], never the main thread, and only the first frame of an animation.
+ * [ImageSignatures.decodeDispatcher], never the main thread, and only the first frame of an animation.
  *
  * libjxl decodes straight to the size Coil asks for (the same math as Coil's BitmapFactory decoder,
  * never larger than the picture when inexact), applies the file's orientation and converts its
@@ -61,7 +61,7 @@ class JxlDecoder(
     private val options: Options,
 ) : Decoder {
     override suspend fun decode(): DecodeResult =
-        withContext(JxlSignature.decodeDispatcher) {
+        withContext(ImageSignatures.decodeDispatcher) {
             val bytes = source.source().use { it.readByteArray() }
             val size = JxlCoder.getSize(bytes) ?: throw IllegalStateException("Not a decodable JPEG XL image")
 
@@ -118,7 +118,7 @@ class JxlDecoder(
             result: SourceFetchResult,
             options: Options,
             imageLoader: ImageLoader,
-        ): Decoder? = if (JxlSignature.matches(result.source.source())) JxlDecoder(result.source, options) else null
+        ): Decoder? = if (ImageSignatures.isJxl(result.source.source())) JxlDecoder(result.source, options) else null
     }
 }
 

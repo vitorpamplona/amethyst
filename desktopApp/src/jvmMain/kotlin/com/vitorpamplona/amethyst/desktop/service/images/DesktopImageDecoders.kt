@@ -20,47 +20,48 @@
  */
 package com.vitorpamplona.amethyst.desktop.service.images
 
-import com.vitorpamplona.amethyst.commons.service.image.JxlPixelDecoder
-import com.vitorpamplona.amethyst.commons.service.image.RgbaPixels
+import com.vitorpamplona.amethyst.commons.service.image.PixelDecoder
 import com.vitorpamplona.amethyst.desktop.platform.PlatformInfo
 import com.vitorpamplona.quartz.utils.Log
 
 /**
- * The JPEG XL decoders this computer has, tried in order: macOS's ImageIO (macOS 14+), then a
- * system libjxl. The desktop ships no decoder of its own, so where neither exists (Windows, a Linux
- * without libjxl) this is null and a `.jxl` fails as any unreadable image does.
+ * The decoders this computer has for what Skia can't read, tried in order. The desktop ships none
+ * of its own, so where none exists a file fails as any unreadable image does.
+ *
+ * - JPEG XL: a system libjxl (most Linux desktops have one; Homebrew's on a Mac), then macOS's
+ *   ImageIO (macOS 14+). libjxl first: on its thread pool it decoded a 1538x2175 photo in 20-28 ms
+ *   on an M-series Mac, where ImageIO took 44-70 ms.
+ * - AVIF: macOS's ImageIO (macOS 13+). Linux and Windows have no AVIF decoder here.
+ *
+ * Each list loads at its first file, on the thread Coil asks from (never the main one).
  */
-internal object DesktopJxlDecoders {
-    private const val TAG = "DesktopJxlDecoders"
+internal object DesktopImageDecoders {
+    private const val TAG = "DesktopImageDecoders"
 
-    val available: JxlPixelDecoder? by lazy {
-        val decoders =
-            listOfNotNull(
-                if (PlatformInfo.isMacOS) loadOrNull("ImageIO") { MacImageIoJxlDecoder.load() } else null,
-                loadOrNull("libjxl") { LibJxlDecoder.load() },
-            )
+    private val macImageIo: PixelDecoder? by lazy {
+        if (PlatformInfo.isMacOS) loadOrNull("ImageIO") { MacImageIoDecoder.load() } else null
+    }
+
+    val jxl: PixelDecoder? by lazy { firstThatDecodes(listOfNotNull(loadOrNull("libjxl") { LibJxlDecoder.load() }, macImageIo)) }
+
+    val avif: PixelDecoder? by lazy { macImageIo }
+
+    private fun firstThatDecodes(decoders: List<PixelDecoder>): PixelDecoder? =
         when (decoders.size) {
             0 -> null
             1 -> decoders.single()
-            else -> FirstThatDecodes(decoders)
+            else -> PixelDecoder { bytes -> decoders.firstNotNullOfOrNull { it.decode(bytes) } }
         }
-    }
 
     private fun loadOrNull(
         name: String,
-        load: () -> JxlPixelDecoder,
-    ): JxlPixelDecoder? =
+        load: () -> PixelDecoder,
+    ): PixelDecoder? =
         try {
-            load().also { Log.d(TAG) { "JPEG XL through $name" } }
+            load().also { Log.d(TAG) { "Decoding through $name" } }
         } catch (e: Throwable) {
             // UnsatisfiedLinkError is an Error: a missing library must not take the image loader down.
-            Log.d(TAG) { "No JPEG XL through $name: ${e.message}" }
+            Log.d(TAG) { "No $name: ${e.message}" }
             null
         }
-
-    private class FirstThatDecodes(
-        private val decoders: List<JxlPixelDecoder>,
-    ) : JxlPixelDecoder {
-        override fun decode(bytes: ByteArray): RgbaPixels? = decoders.firstNotNullOfOrNull { it.decode(bytes) }
-    }
 }

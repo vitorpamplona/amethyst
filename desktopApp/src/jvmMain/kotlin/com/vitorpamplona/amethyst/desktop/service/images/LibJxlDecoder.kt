@@ -25,9 +25,10 @@ import com.sun.jna.Memory
 import com.sun.jna.Native
 import com.sun.jna.NativeLibrary
 import com.sun.jna.Pointer
-import com.vitorpamplona.amethyst.commons.service.image.JxlPixelDecoder
+import com.vitorpamplona.amethyst.commons.service.image.PixelDecoder
 import com.vitorpamplona.amethyst.commons.service.image.RgbaPixels
 import com.vitorpamplona.amethyst.desktop.platform.PlatformInfo
+import com.vitorpamplona.quartz.utils.Log
 
 /**
  * JPEG XL through the system's libjxl (`libjxl.so` on Linux, `jxl.dll` on Windows, Homebrew's
@@ -36,14 +37,19 @@ import com.vitorpamplona.amethyst.desktop.platform.PlatformInfo
  *
  * libjxl applies the file's orientation and, for the lossy (XYB) files most JPEG XL is, converts to
  * sRGB. A lossless file in another colour space comes out in its own space, drawn as if sRGB.
- * Decodes the first frame, single-threaded.
+ * Decodes the first frame, on as many threads as libjxl suggests for its size ([threads], from
+ * `libjxl_threads`, which ships with libjxl; single-threaded without it).
  */
 internal class LibJxlDecoder private constructor(
     private val jxl: LibJxl,
-) : JxlPixelDecoder {
+    private val threads: Threads?,
+) : PixelDecoder {
     override fun decode(bytes: ByteArray): RgbaPixels? {
         if (bytes.isEmpty()) return null
         val decoder = jxl.JxlDecoderCreate(null) ?: return null
+        // One runner per decode: libjxl allows a runner one decode at a time.
+        val pool = threads
+        val runner = pool?.lib?.JxlResizableParallelRunnerCreate(null)
         val input = Memory(bytes.size.toLong()).apply { write(0, bytes, 0, bytes.size) }
         val basicInfo = Memory(BASIC_INFO_BYTES).apply { clear() }
         val format = pixelFormat()
@@ -51,6 +57,7 @@ internal class LibJxlDecoder private constructor(
         var output: Memory? = null
         try {
             if (jxl.JxlDecoderSubscribeEvents(decoder, JXL_DEC_BASIC_INFO or JXL_DEC_FULL_IMAGE) != JXL_DEC_SUCCESS) return null
+            if (pool != null && runner != null && jxl.JxlDecoderSetParallelRunner(decoder, pool.runnerFunction, runner) != JXL_DEC_SUCCESS) return null
             if (jxl.JxlDecoderSetUnpremultiplyAlpha(decoder, 1) != JXL_DEC_SUCCESS) return null
             if (jxl.JxlDecoderSetInput(decoder, input, bytes.size.toLong()) != JXL_DEC_SUCCESS) return null
             jxl.JxlDecoderCloseInput(decoder)
@@ -68,6 +75,10 @@ internal class LibJxlDecoder private constructor(
                         width = if (quarterTurn) storedHeight else storedWidth
                         height = if (quarterTurn) storedWidth else storedHeight
                         if (width <= 0 || height <= 0 || width.toLong() * height > MAX_PIXELS) return null
+                        if (pool != null && runner != null) {
+                            val threadCount = pool.lib.JxlResizableParallelRunnerSuggestThreads(storedWidth.toLong(), storedHeight.toLong())
+                            pool.lib.JxlResizableParallelRunnerSetThreads(runner, threadCount.toLong())
+                        }
                         // Only honoured for XYB (lossy) files; anything else keeps its own space.
                         jxl.JxlColorEncodingSetToSRGB(srgb, 0)
                         jxl.JxlDecoderSetPreferredColorProfile(decoder, srgb)
@@ -93,6 +104,7 @@ internal class LibJxlDecoder private constructor(
             }
         } finally {
             jxl.JxlDecoderDestroy(decoder)
+            if (pool != null && runner != null) pool.lib.JxlResizableParallelRunnerDestroy(runner)
             output?.close()
             input.close()
             basicInfo.close()
@@ -153,6 +165,12 @@ internal class LibJxlDecoder private constructor(
             encoding: Pointer,
         ): Int
 
+        fun JxlDecoderSetParallelRunner(
+            decoder: Pointer,
+            runner: Pointer,
+            runnerOpaque: Pointer,
+        ): Int
+
         fun JxlDecoderSetImageOutBuffer(
             decoder: Pointer,
             format: Pointer,
@@ -161,7 +179,33 @@ internal class LibJxlDecoder private constructor(
         ): Int
     }
 
+    // The C symbols' own names.
+    @Suppress("FunctionName")
+    private interface LibJxlThreads : Library {
+        fun JxlResizableParallelRunnerCreate(memoryManager: Pointer?): Pointer?
+
+        fun JxlResizableParallelRunnerSuggestThreads(
+            xsize: Long,
+            ysize: Long,
+        ): Int
+
+        fun JxlResizableParallelRunnerSetThreads(
+            runner: Pointer,
+            threads: Long,
+        )
+
+        fun JxlResizableParallelRunnerDestroy(runner: Pointer)
+    }
+
+    /** `libjxl_threads`: its calls, and the address of the runner function the decoder calls back. */
+    private class Threads(
+        val lib: LibJxlThreads,
+        val runnerFunction: Pointer,
+    )
+
     companion object {
+        private const val TAG = "LibJxlDecoder"
+
         // decode.h's JxlDecoderStatus.
         private const val JXL_DEC_SUCCESS = 0
         private const val JXL_DEC_NEED_IMAGE_OUT_BUFFER = 5
@@ -190,7 +234,20 @@ internal class LibJxlDecoder private constructor(
         fun load(): LibJxlDecoder {
             // Homebrew's prefixes, which JNA doesn't search on its own.
             if (PlatformInfo.isMacOS) listOf("/opt/homebrew/lib", "/usr/local/lib").forEach { NativeLibrary.addSearchPath("jxl", it) }
-            return LibJxlDecoder(Native.load("jxl", LibJxl::class.java))
+            if (PlatformInfo.isMacOS) listOf("/opt/homebrew/lib", "/usr/local/lib").forEach { NativeLibrary.addSearchPath("jxl_threads", it) }
+            return LibJxlDecoder(Native.load("jxl", LibJxl::class.java), loadThreads())
         }
+
+        private fun loadThreads(): Threads? =
+            try {
+                Threads(
+                    lib = Native.load("jxl_threads", LibJxlThreads::class.java),
+                    runnerFunction = NativeLibrary.getInstance("jxl_threads").getFunction("JxlResizableParallelRunner"),
+                )
+            } catch (e: Throwable) {
+                // UnsatisfiedLinkError is an Error: without the thread pool libjxl still decodes, on one thread.
+                Log.d(TAG) { "No libjxl_threads, decoding on one thread: ${e.message}" }
+                null
+            }
     }
 }

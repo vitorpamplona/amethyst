@@ -65,24 +65,24 @@ import platform.ImageIO.kCGImageSourceCreateThumbnailFromImageAlways
 import platform.ImageIO.kCGImageSourceCreateThumbnailWithTransform
 
 /**
- * Decodes JPEG XL through Apple's ImageIO, which reads it from iOS 17 on; Skia here has no JPEG XL
- * codec. Picked by the file's signature ([JxlSignature]), so a `.jxl` behind an extensionless
- * Blossom URL decodes too. On an older iOS ImageIO returns nothing and the load fails as any
- * undecodable image does.
+ * Decodes what Skia here can't, JPEG XL and AVIF, through Apple's ImageIO: JPEG XL from iOS 17 on,
+ * AVIF from iOS 16. Picked by the file's signature ([ImageSignatures]), so a file behind an
+ * extensionless Blossom URL decodes too. Where ImageIO can't read it, it returns nothing and the
+ * load fails as any undecodable image does. An animated AVIF or JPEG XL shows its first frame.
  *
  * ImageIO turns the picture upright from its orientation; CoreGraphics then draws it, filtered and
  * converted to sRGB, at the size Coil asks for ([decodedSize], as [SkiaDownsamplingDecoder] picks
- * it). All of it runs on [JxlSignature.decodeDispatcher], never the main thread.
+ * it). All of it runs on [ImageSignatures.decodeDispatcher], never the main thread.
  */
 @OptIn(ExperimentalForeignApi::class)
-class ImageIoJxlDecoder(
+class ImageIoDecoder(
     private val source: ImageSource,
     private val options: Options,
 ) : Decoder {
     override suspend fun decode(): DecodeResult =
-        withContext(JxlSignature.decodeDispatcher) {
+        withContext(ImageSignatures.decodeDispatcher) {
             val bytes = source.source().use { it.readByteArray() }
-            val image = decodeUpright(bytes) ?: throw IllegalStateException("ImageIO could not decode this JPEG XL image")
+            val image = decodeUpright(bytes) ?: throw IllegalStateException("ImageIO could not decode this image")
             try {
                 val srcWidth = CGImageGetWidth(image).toInt()
                 val srcHeight = CGImageGetHeight(image).toInt()
@@ -136,7 +136,7 @@ class ImageIoJxlDecoder(
                     CGImageAlphaInfo.kCGImageAlphaPremultipliedLast.value,
                 )
             try {
-                checkNotNull(context) { "No bitmap context for a ${width}x$height JPEG XL image" }
+                checkNotNull(context) { "No bitmap context for a ${width}x$height image" }
                 CGContextSetInterpolationQuality(context, kCGInterpolationHigh)
                 CGContextDrawImage(context, CGRectMake(0.0, 0.0, width.toDouble(), height.toDouble()), image)
             } finally {
@@ -152,11 +152,15 @@ class ImageIoJxlDecoder(
         return bitmap
     }
 
+    /** JPEG XL and AVIF, the formats Skia here has no codec for. */
     class Factory : Decoder.Factory {
         override fun create(
             result: SourceFetchResult,
             options: Options,
             imageLoader: ImageLoader,
-        ): Decoder? = if (JxlSignature.matches(result.source.source())) ImageIoJxlDecoder(result.source, options) else null
+        ): Decoder? {
+            val source = result.source.source()
+            return if (ImageSignatures.isJxl(source) || ImageSignatures.isAvif(source)) ImageIoDecoder(result.source, options) else null
+        }
     }
 }

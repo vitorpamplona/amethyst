@@ -27,6 +27,7 @@ import coil3.decode.ImageSource
 import coil3.fetch.SourceFetchResult
 import coil3.request.Options
 import kotlinx.coroutines.withContext
+import okio.BufferedSource
 import okio.use
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.ColorAlphaType
@@ -48,27 +49,27 @@ class RgbaPixels(
     }
 }
 
-/** A platform's own JPEG XL decoder: the picture upright and in sRGB, or null when it can't read [bytes]. */
-fun interface JxlPixelDecoder {
+/** A decoder the platform has: the picture upright and in sRGB, or null when it can't read [bytes]. */
+fun interface PixelDecoder {
     fun decode(bytes: ByteArray): RgbaPixels?
 }
 
 /**
- * JPEG XL through a decoder the platform has ([JxlPixelDecoder]), since Skia has no JPEG XL codec.
- * Picked by the file's signature ([JxlSignature]), so a `.jxl` behind an extensionless Blossom URL
+ * A format Skia has no codec for (JPEG XL; AVIF on desktop), through a decoder the platform has
+ * ([PixelDecoder]). Picked by the file's signature, so a file behind an extensionless Blossom URL
  * decodes too. The full-size pixels are then filtered down to the size Coil asks for exactly as
- * [SkiaDownsamplingDecoder] does ([downsample]). All of it runs on [JxlSignature.decodeDispatcher],
+ * [SkiaDownsamplingDecoder] does ([downsample]). All of it runs on [ImageSignatures.decodeDispatcher],
  * never the main thread.
  */
-class PlatformJxlDecoder(
+class PlatformPixelDecoder(
     private val source: ImageSource,
     private val options: Options,
-    private val pixelDecoder: JxlPixelDecoder,
+    private val pixelDecoder: PixelDecoder,
 ) : Decoder {
     override suspend fun decode(): DecodeResult =
-        withContext(JxlSignature.decodeDispatcher) {
+        withContext(ImageSignatures.decodeDispatcher) {
             val bytes = source.source().use { it.readByteArray() }
-            val pixels = pixelDecoder.decode(bytes) ?: throw IllegalStateException("No decoder on this system could read this JPEG XL image")
+            val pixels = pixelDecoder.decode(bytes) ?: throw IllegalStateException("No decoder on this system could read this image")
             val alpha = if (pixels.premultiplied) ColorAlphaType.PREMUL else ColorAlphaType.UNPREMUL
             Bitmap().use { bitmap ->
                 val info = ImageInfo(pixels.width, pixels.height, ColorType.RGBA_8888, alpha, ColorSpace.sRGB)
@@ -78,21 +79,22 @@ class PlatformJxlDecoder(
         }
 
     /**
-     * [pixelDecoder] is asked for at the first file, where Coil calls factories (off the main
-     * thread), so loading a native library never runs where the loader was built. Without one it
-     * declines every file, which then fails as any unreadable image does.
+     * Takes the files [matches] accepts. [pixelDecoder] is asked for at the first of them, where Coil
+     * calls factories (off the main thread), so loading a native library never runs where the loader
+     * was built. Without one it declines, and the file fails as any unreadable image does.
      */
     class Factory(
-        private val pixelDecoder: () -> JxlPixelDecoder?,
+        private val matches: (BufferedSource) -> Boolean,
+        private val pixelDecoder: () -> PixelDecoder?,
     ) : Decoder.Factory {
         override fun create(
             result: SourceFetchResult,
             options: Options,
             imageLoader: ImageLoader,
         ): Decoder? {
-            if (!JxlSignature.matches(result.source.source())) return null
+            if (!matches(result.source.source())) return null
             val pixelDecoder = pixelDecoder() ?: return null
-            return PlatformJxlDecoder(result.source, options, pixelDecoder)
+            return PlatformPixelDecoder(result.source, options, pixelDecoder)
         }
     }
 }

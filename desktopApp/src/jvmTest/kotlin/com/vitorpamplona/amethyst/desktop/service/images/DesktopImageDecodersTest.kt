@@ -24,8 +24,9 @@ import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
-import com.vitorpamplona.amethyst.commons.service.image.JxlPixelDecoder
-import com.vitorpamplona.amethyst.commons.service.image.PlatformJxlDecoder
+import com.vitorpamplona.amethyst.commons.service.image.ImageSignatures
+import com.vitorpamplona.amethyst.commons.service.image.PixelDecoder
+import com.vitorpamplona.amethyst.commons.service.image.PlatformPixelDecoder
 import com.vitorpamplona.amethyst.commons.service.image.RgbaPixels
 import com.vitorpamplona.amethyst.desktop.platform.PlatformInfo
 import kotlinx.coroutines.runBlocking
@@ -39,19 +40,20 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The desktop's JPEG XL decoders against small files made with libjxl's `cjxl`: a lossless 16x8
- * picture, red on the left half and blue on the right, as a bare codestream and in the container,
- * and a 4096x4096 lossy gradient. Each decoder runs only where the system has it.
+ * The desktop's decoders for what Skia can't read, against small files: a lossless 16x8 picture,
+ * red on the left half and blue on the right, as a JPEG XL bare codestream and container (libjxl's
+ * `cjxl`) and as an AVIF (`avifenc --lossless`), and lossy gradients of 4096 (JPEG XL) and 2048
+ * (AVIF) pixels square. Each decoder runs only where the system has it.
  */
-class DesktopJxlDecodersTest {
-    private fun bytes(name: String) = javaClass.getResourceAsStream("/jxl/$name")!!.use { it.readBytes() }
+class DesktopImageDecodersTest {
+    private fun bytes(name: String) = javaClass.getResourceAsStream("/images/$name")!!.use { it.readBytes() }
 
-    private fun macImageIo(): JxlPixelDecoder {
+    private fun macImageIo(): PixelDecoder {
         assumeTrue("ImageIO is macOS only", PlatformInfo.isMacOS)
-        return MacImageIoJxlDecoder.load()
+        return MacImageIoDecoder.load()
     }
 
-    private fun libJxl(): JxlPixelDecoder {
+    private fun libJxl(): PixelDecoder {
         val decoder = runCatching { LibJxlDecoder.load() }.getOrNull()
         assumeTrue("No libjxl installed", decoder != null)
         return decoder!!
@@ -69,7 +71,7 @@ class DesktopJxlDecodersTest {
     }
 
     private fun assertRedLeftBlueRight(
-        decoder: JxlPixelDecoder,
+        decoder: PixelDecoder,
         file: String,
     ) {
         val pixels = assertNotNull(decoder.decode(bytes(file)))
@@ -88,45 +90,69 @@ class DesktopJxlDecodersTest {
     fun imageIoDecodesTheContainer() = assertRedLeftBlueRight(macImageIo(), "red-blue-16x8-container.jxl")
 
     @Test
+    fun imageIoDecodesAvif() = assertRedLeftBlueRight(macImageIo(), "red-blue-16x8.avif")
+
+    @Test
     fun libJxlDecodesTheBareCodestream() = assertRedLeftBlueRight(libJxl(), "red-blue-16x8.jxl")
 
     @Test
     fun libJxlDecodesTheContainer() = assertRedLeftBlueRight(libJxl(), "red-blue-16x8-container.jxl")
 
     @Test
-    fun bothRejectWhatIsNotJpegXl() {
+    fun bothRejectATruncatedPng() {
         val png = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
-        if (PlatformInfo.isMacOS) assertNull(MacImageIoJxlDecoder.load().decode(png))
+        if (PlatformInfo.isMacOS) assertNull(MacImageIoDecoder.load().decode(png))
         runCatching { LibJxlDecoder.load() }.getOrNull()?.let { assertNull(it.decode(png)) }
     }
 
-    @Test
-    fun coilDecodesThroughItAtTheSizeAsked() =
-        runBlocking {
-            val decoder = DesktopJxlDecoders.available
-            assumeTrue("No JPEG XL decoder on this system", decoder != null)
-            val file = File.createTempFile("gradient", ".bin").apply { writeBytes(bytes("gradient-4096.jxl")) }
-            try {
-                val loader =
-                    ImageLoader
+    private fun decodeThroughCoil(
+        factory: PlatformPixelDecoder.Factory,
+        name: String,
+        size: Int,
+    ) = runBlocking {
+        val file = File.createTempFile("image", ".bin").apply { writeBytes(bytes(name)) }
+        try {
+            val loader =
+                ImageLoader
+                    .Builder(PlatformContext.INSTANCE)
+                    .components { add(factory) }
+                    .memoryCache(null)
+                    .diskCache(null)
+                    .build()
+            val result =
+                loader.execute(
+                    ImageRequest
                         .Builder(PlatformContext.INSTANCE)
-                        .components { add(PlatformJxlDecoder.Factory { decoder }) }
-                        .memoryCache(null)
-                        .diskCache(null)
-                        .build()
-                val result =
-                    loader.execute(
-                        ImageRequest
-                            .Builder(PlatformContext.INSTANCE)
-                            .data(file)
-                            .size(512, 512)
-                            .build(),
-                    )
-                assertTrue(result is SuccessResult, "got $result")
-                assertEquals(512, result.image.width)
-                assertEquals(512, result.image.height)
-            } finally {
-                file.delete()
-            }
+                        .data(file)
+                        .size(size, size)
+                        .build(),
+                )
+            assertTrue(result is SuccessResult, "got $result")
+            assertEquals(size, result.image.width)
+            assertEquals(size, result.image.height)
+        } finally {
+            file.delete()
         }
+    }
+
+    @Test
+    fun coilDecodesJxlAtTheSizeAsked() {
+        val decoder = DesktopImageDecoders.jxl
+        assumeTrue("No JPEG XL decoder on this system", decoder != null)
+        decodeThroughCoil(PlatformPixelDecoder.Factory(ImageSignatures::isJxl) { decoder }, "gradient-4096.jxl", 512)
+    }
+
+    @Test
+    fun coilDecodesAvifAtTheSizeAsked() {
+        val decoder = DesktopImageDecoders.avif
+        assumeTrue("No AVIF decoder on this system", decoder != null)
+        decodeThroughCoil(PlatformPixelDecoder.Factory(ImageSignatures::isAvif) { decoder }, "gradient-2048.avif", 512)
+    }
+
+    @Test
+    fun libJxlDecodesTheLargeGradient() {
+        val pixels = assertNotNull(libJxl().decode(bytes("gradient-4096.jxl")))
+        assertEquals(4096, pixels.width)
+        assertEquals(4096, pixels.height)
+    }
 }

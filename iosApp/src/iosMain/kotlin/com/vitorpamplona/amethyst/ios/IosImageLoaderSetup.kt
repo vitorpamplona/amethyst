@@ -36,7 +36,7 @@ import coil3.size.Precision
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
 import com.vitorpamplona.amethyst.commons.service.image.Base64Fetcher
 import com.vitorpamplona.amethyst.commons.service.image.BlurHashFetcher
-import com.vitorpamplona.amethyst.commons.service.image.ImageIoJxlDecoder
+import com.vitorpamplona.amethyst.commons.service.image.ImageIoDecoder
 import com.vitorpamplona.amethyst.commons.service.image.SkiaDownsamplingDecoder
 import com.vitorpamplona.amethyst.commons.service.image.SkiaGifDecoder
 import com.vitorpamplona.amethyst.commons.service.image.ThumbHashFetcher
@@ -71,8 +71,8 @@ object IosImageLoaderSetup {
                         .build()
                 }.precision(Precision.INEXACT)
                 .components {
-                    // By signature, before the decoders that would hand the bytes to Skia.
-                    add(ImageIoJxlDecoder.Factory())
+                    // JPEG XL and AVIF, by signature, before the decoders that would hand the bytes to Skia.
+                    add(ImageIoDecoder.Factory())
                     add(SkiaGifDecoder.Factory())
                     // After the GIF decoder: it takes any format, so it must come last.
                     add(SkiaDownsamplingDecoder.Factory())

@@ -23,25 +23,32 @@ package com.vitorpamplona.amethyst.commons.service.image
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import okio.BufferedSource
+import okio.ByteString.Companion.encodeUtf8
 import okio.ByteString.Companion.toByteString
 
 /**
- * JPEG XL's two signatures: the bare codestream (`FF 0A`) and the ISOBMFF container, whose first
- * box is `JXL `. Read without consuming [source], so the decoder that follows gets every byte.
+ * The file signatures of the formats a platform decodes outside Skia (JPEG XL everywhere; AVIF on
+ * iOS and desktop). Read without consuming the source, so the decoder that follows gets every byte.
  */
-object JxlSignature {
-    const val MIME_TYPE = "image/jxl"
-
-    private val CODESTREAM = byteArrayOf(0xFF.toByte(), 0x0A).toByteString()
-    private val CONTAINER =
+object ImageSignatures {
+    // JPEG XL: the bare codestream, or the ISOBMFF container whose first box is `JXL `.
+    private val JXL_CODESTREAM = byteArrayOf(0xFF.toByte(), 0x0A).toByteString()
+    private val JXL_CONTAINER =
         byteArrayOf(0x00, 0x00, 0x00, 0x0C, 0x4A, 0x58, 0x4C, 0x20, 0x0D, 0x0A, 0x87.toByte(), 0x0A).toByteString()
 
-    fun matches(source: BufferedSource): Boolean = source.rangeEquals(0, CODESTREAM) || source.rangeEquals(0, CONTAINER)
+    // AVIF: an ISOBMFF `ftyp` box whose major brand is a still image, an image sequence, or the old
+    // single-image brand. The same brands Android's AvifAnimatedDecoderFactory takes.
+    private val FTYP = "ftyp".encodeUtf8()
+    private val AVIF_BRANDS = listOf("avif".encodeUtf8(), "avis".encodeUtf8(), "avo1".encodeUtf8())
+
+    fun isJxl(source: BufferedSource): Boolean = source.rangeEquals(0, JXL_CODESTREAM) || source.rangeEquals(0, JXL_CONTAINER)
+
+    fun isAvif(source: BufferedSource): Boolean = source.rangeEquals(4, FTYP) && AVIF_BRANDS.any { source.rangeEquals(8, it) }
 
     /**
-     * Where the JPEG XL decoders run. Coil already calls a decoder off the main thread (its
-     * `decoderCoroutineContext`, `Dispatchers.IO` unless a request overrides it); this pins JXL,
-     * a CPU-heavy decode, to the background pool even when a request does override it.
+     * Where these platform decoders run. Coil already calls a decoder off the main thread (its
+     * `decoderCoroutineContext`, `Dispatchers.IO` unless a request overrides it); this pins the
+     * CPU-heavy decode to the background pool even when a request does override it.
      */
     val decodeDispatcher: CoroutineDispatcher get() = Dispatchers.Default
 }

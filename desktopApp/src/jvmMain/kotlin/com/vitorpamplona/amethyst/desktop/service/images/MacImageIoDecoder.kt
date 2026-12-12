@@ -26,17 +26,18 @@ import com.sun.jna.Native
 import com.sun.jna.NativeLibrary
 import com.sun.jna.Pointer
 import com.sun.jna.Structure
-import com.vitorpamplona.amethyst.commons.service.image.JxlPixelDecoder
+import com.vitorpamplona.amethyst.commons.service.image.PixelDecoder
 import com.vitorpamplona.amethyst.commons.service.image.RgbaPixels
 
 /**
- * JPEG XL through macOS's ImageIO, which reads it from macOS 14 on. On an older macOS ImageIO
- * returns nothing and [decode] says null, so the next decoder can try.
+ * What Skia here can't decode, JPEG XL and AVIF, through macOS's ImageIO: JPEG XL from macOS 14 on,
+ * AVIF from macOS 13. Where ImageIO can't read a file [decode] says null, so the next decoder can
+ * try. An animated file gives its first frame.
  *
  * ImageIO turns the picture upright from its orientation; CoreGraphics draws it at full size into
  * premultiplied sRGB RGBA, converting from whatever colour space the file is in.
  */
-internal class MacImageIoJxlDecoder private constructor(
+internal class MacImageIoDecoder private constructor(
     private val cf: CoreFoundation,
     private val cg: CoreGraphics,
     private val io: ImageIO,
@@ -46,7 +47,7 @@ internal class MacImageIoJxlDecoder private constructor(
     private val dictionaryKeyCallBacks: Pointer,
     private val dictionaryValueCallBacks: Pointer,
     private val srgbName: Pointer,
-) : JxlPixelDecoder {
+) : PixelDecoder {
     override fun decode(bytes: ByteArray): RgbaPixels? {
         if (bytes.isEmpty()) return null
         val image = decodeUpright(bytes) ?: return null
@@ -88,7 +89,7 @@ internal class MacImageIoJxlDecoder private constructor(
         try {
             val context =
                 cg.CGBitmapContextCreate(pixels, width.toLong(), height.toLong(), 8, rowBytes, space, K_CG_IMAGE_ALPHA_PREMULTIPLIED_LAST)
-                    ?: error("No bitmap context for a ${width}x$height JPEG XL image")
+                    ?: error("No bitmap context for a ${width}x$height image")
             try {
                 cg.CGContextDrawImage(context, CGRect(width.toDouble(), height.toDouble()), image)
             } finally {
@@ -186,7 +187,7 @@ internal class MacImageIoJxlDecoder private constructor(
         private const val K_CG_IMAGE_ALPHA_PREMULTIPLIED_LAST = 1
 
         /** Throws where these frameworks don't load (not macOS). */
-        fun load(): MacImageIoJxlDecoder {
+        fun load(): MacImageIoDecoder {
             val coreFoundation = NativeLibrary.getInstance("CoreFoundation")
             val coreGraphics = NativeLibrary.getInstance("CoreGraphics")
             val imageIo = NativeLibrary.getInstance("ImageIO")
@@ -196,7 +197,7 @@ internal class MacImageIoJxlDecoder private constructor(
                 library: NativeLibrary,
                 name: String,
             ) = library.getGlobalVariableAddress(name).getPointer(0)
-            return MacImageIoJxlDecoder(
+            return MacImageIoDecoder(
                 cf = Native.load("CoreFoundation", CoreFoundation::class.java),
                 cg = Native.load("CoreGraphics", CoreGraphics::class.java),
                 io = Native.load("ImageIO", ImageIO::class.java),
