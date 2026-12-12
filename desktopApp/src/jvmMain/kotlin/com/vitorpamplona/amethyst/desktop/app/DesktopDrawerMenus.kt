@@ -69,6 +69,7 @@ private val DrawerItemCommands: Map<NavBarItem, Command> =
         NavBarItem.HOME to Command.HOME,
         NavBarItem.MESSAGES to Command.MESSAGES,
         NavBarItem.NOTIFICATIONS to Command.NOTIFICATIONS,
+        NavBarItem.SEARCH to Command.SEARCH,
         NavBarItem.PROFILE to Command.PROFILE,
         NavBarItem.BOOKMARKS to Command.BOOKMARKS,
         NavBarItem.DRAFTS to Command.DRAFTS,
@@ -108,10 +109,27 @@ internal fun drawerMenus(
 
         val entries =
             when (section.id) {
-                DrawerSectionId.NAVIGATE -> items + MenuEntry.Separator + MenuEntry.Action(Res.string.screen_search_title, Command.SEARCH) { actions.run(Command.SEARCH) }
-                DrawerSectionId.CREATE -> createEntries(canOpen, actions) + items
-                DrawerSectionId.SYSTEM -> systemEntries(settings, actions) + MenuEntry.Separator + items
-                else -> items
+                // Search is a Navigate row; with it hidden, the menu still carries it, where the
+                // window's search shortcut lives (the menu bar runs the shortcuts on macOS).
+                DrawerSectionId.NAVIGATE -> {
+                    if (items.any { it.command == Command.SEARCH }) {
+                        items
+                    } else {
+                        items + MenuEntry.Separator + MenuEntry.Action(Res.string.screen_search_title, Command.SEARCH) { actions.run(Command.SEARCH) }
+                    }
+                }
+
+                DrawerSectionId.CREATE -> {
+                    createEntries(canOpen, actions) + items
+                }
+
+                DrawerSectionId.SYSTEM -> {
+                    systemEntries(settings, actions) + MenuEntry.Separator + items
+                }
+
+                else -> {
+                    items
+                }
             }.trimSeparators()
 
         if (entries.none { it !is MenuEntry.Separator }) null else MenuEntry.Submenu(section.titleRes, entries)
