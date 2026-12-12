@@ -3143,4 +3143,11 @@
     <string name="visual_outcome_paid_unrecorded">To'landi, kvitansiya yo'q</string>
     <string name="visual_explain">Bu nima?</string>
     <string name="visual_read_only">Faqat o'qish</string>
+    <!-- show-dont-explain: B chats -->
+    <string name="chat_trait_fixed_members">Doimiy a'zolar</string>
+    <string name="chat_trait_large_groups">Katta guruhlar</string>
+    <string name="chat_trait_huge_groups">Ulkan hamjamiyatlar</string>
+    <string name="chat_trait_one_order">Yagona xabar tartibi</string>
+    <string name="chat_trait_discoverable">Oson topiladi</string>
+    <string name="chat_trait_one_relay">Bitta rele</string>
 </resources>

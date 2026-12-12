@@ -3416,4 +3416,11 @@
     <string name="visual_outcome_paid_unrecorded">مدفوع، بلا إيصال</string>
     <string name="visual_explain">ما هذا؟</string>
     <string name="visual_read_only">للقراءة فقط</string>
+    <!-- show-dont-explain: B chats -->
+    <string name="chat_trait_fixed_members">أعضاء ثابتون</string>
+    <string name="chat_trait_large_groups">مجموعات كبيرة</string>
+    <string name="chat_trait_huge_groups">مجتمعات ضخمة</string>
+    <string name="chat_trait_one_order">ترتيب واحد للرسائل</string>
+    <string name="chat_trait_discoverable">قابل للاكتشاف</string>
+    <string name="chat_trait_one_relay">مرحّل واحد</string>
 </resources>

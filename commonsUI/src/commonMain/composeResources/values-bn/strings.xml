@@ -3154,4 +3154,11 @@
     <string name="visual_outcome_paid_unrecorded">পরিশোধিত, রসিদ নেই</string>
     <string name="visual_explain">এটা কী?</string>
     <string name="visual_read_only">শুধু পড়া</string>
+    <!-- show-dont-explain: B chats -->
+    <string name="chat_trait_fixed_members">নির্দিষ্ট সদস্য</string>
+    <string name="chat_trait_large_groups">বড় গ্রুপ</string>
+    <string name="chat_trait_huge_groups">বিশাল কমিউনিটি</string>
+    <string name="chat_trait_one_order">একই বার্তা-ক্রম</string>
+    <string name="chat_trait_discoverable">খুঁজে পাওয়া যায়</string>
+    <string name="chat_trait_one_relay">একটি রিলে</string>
 </resources>

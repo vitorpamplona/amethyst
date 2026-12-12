@@ -3161,4 +3161,11 @@
     <string name="visual_outcome_paid_unrecorded">ชำระแล้ว ไม่มีใบเสร็จ</string>
     <string name="visual_explain">นี่คืออะไร</string>
     <string name="visual_read_only">อ่านอย่างเดียว</string>
+    <!-- show-dont-explain: B chats -->
+    <string name="chat_trait_fixed_members">สมาชิกคงที่</string>
+    <string name="chat_trait_large_groups">กลุ่มใหญ่</string>
+    <string name="chat_trait_huge_groups">ชุมชนขนาดใหญ่มาก</string>
+    <string name="chat_trait_one_order">ลำดับข้อความเดียว</string>
+    <string name="chat_trait_discoverable">ค้นพบได้</string>
+    <string name="chat_trait_one_relay">รีเลย์เดียว</string>
 </resources>

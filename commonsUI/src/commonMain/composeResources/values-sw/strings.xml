@@ -3136,4 +3136,11 @@
     <string name="visual_outcome_paid_unrecorded">Imelipwa, hakuna risiti</string>
     <string name="visual_explain">Hiki ni nini?</string>
     <string name="visual_read_only">Kusoma tu</string>
+    <!-- show-dont-explain: B chats -->
+    <string name="chat_trait_fixed_members">Wanachama wa kudumu</string>
+    <string name="chat_trait_large_groups">Vikundi vikubwa</string>
+    <string name="chat_trait_huge_groups">Jumuiya kubwa sana</string>
+    <string name="chat_trait_one_order">Mpangilio mmoja wa ujumbe</string>
+    <string name="chat_trait_discoverable">Inapatikana kwa urahisi</string>
+    <string name="chat_trait_one_relay">Relay moja</string>
 </resources>

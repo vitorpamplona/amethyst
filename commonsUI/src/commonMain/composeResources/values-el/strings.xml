@@ -3097,4 +3097,11 @@
     <string name="visual_outcome_paid_unrecorded">Πληρώθηκε, χωρίς απόδειξη</string>
     <string name="visual_explain">Τι είναι αυτό;</string>
     <string name="visual_read_only">Μόνο ανάγνωση</string>
+    <!-- show-dont-explain: B chats -->
+    <string name="chat_trait_fixed_members">Σταθερά μέλη</string>
+    <string name="chat_trait_large_groups">Μεγάλες ομάδες</string>
+    <string name="chat_trait_huge_groups">Τεράστιες κοινότητες</string>
+    <string name="chat_trait_one_order">Μία σειρά μηνυμάτων</string>
+    <string name="chat_trait_discoverable">Ανιχνεύσιμο</string>
+    <string name="chat_trait_one_relay">Ένα relay</string>
 </resources>

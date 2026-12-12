@@ -3232,4 +3232,11 @@
     <string name="visual_outcome_paid_unrecorded">Pagita, sen kvitanco</string>
     <string name="visual_explain">Kio estas tio?</string>
     <string name="visual_read_only">Nur legebla</string>
+    <!-- show-dont-explain: B chats -->
+    <string name="chat_trait_fixed_members">Fiksaj membroj</string>
+    <string name="chat_trait_large_groups">Grandaj grupoj</string>
+    <string name="chat_trait_huge_groups">Grandegaj komunumoj</string>
+    <string name="chat_trait_one_order">Unu mesaĝordo</string>
+    <string name="chat_trait_discoverable">Trovebla</string>
+    <string name="chat_trait_one_relay">Unu plusendilo</string>
 </resources>

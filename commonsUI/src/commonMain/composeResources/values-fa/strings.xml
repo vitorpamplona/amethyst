@@ -3232,4 +3232,11 @@
     <string name="visual_outcome_paid_unrecorded">پرداخت شد، بدون رسید</string>
     <string name="visual_explain">این چیست؟</string>
     <string name="visual_read_only">فقط خواندنی</string>
+    <!-- show-dont-explain: B chats -->
+    <string name="chat_trait_fixed_members">اعضای ثابت</string>
+    <string name="chat_trait_large_groups">گروه‌های بزرگ</string>
+    <string name="chat_trait_huge_groups">جامعه‌های بسیار بزرگ</string>
+    <string name="chat_trait_one_order">یک ترتیب پیام</string>
+    <string name="chat_trait_discoverable">قابل کشف</string>
+    <string name="chat_trait_one_relay">یک رله</string>
 </resources>

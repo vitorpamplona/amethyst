@@ -3374,4 +3374,11 @@
     <string name="visual_outcome_paid_unrecorded">Сплачено, без квитанції</string>
     <string name="visual_explain">Що це?</string>
     <string name="visual_read_only">Лише читання</string>
+    <!-- show-dont-explain: B chats -->
+    <string name="chat_trait_fixed_members">Сталий склад</string>
+    <string name="chat_trait_large_groups">Великі групи</string>
+    <string name="chat_trait_huge_groups">Величезні спільноти</string>
+    <string name="chat_trait_one_order">Єдиний порядок повідомлень</string>
+    <string name="chat_trait_discoverable">Легко знайти</string>
+    <string name="chat_trait_one_relay">Один релей</string>
 </resources>

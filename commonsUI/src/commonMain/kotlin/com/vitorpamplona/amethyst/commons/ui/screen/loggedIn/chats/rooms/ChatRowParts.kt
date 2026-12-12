@@ -21,9 +21,11 @@
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.rooms
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -36,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.text.font.FontWeight
@@ -44,6 +47,11 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConversationKind
+import com.vitorpamplona.amethyst.commons.ui.components.visual.GlyphDisc
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ReadAccess
+import com.vitorpamplona.amethyst.commons.ui.components.visual.legibleAccent
+import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.ChatLabelMaxWidth
 import com.vitorpamplona.amethyst.commons.ui.theme.ChatRowPictureModifier
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
@@ -61,12 +69,34 @@ private val ChatRowLabelIconModifier = Modifier.size(13.dp)
 fun ChatRowTypeIcon(
     symbol: MaterialSymbol,
     contentDescription: String?,
+    tint: Color = MaterialTheme.colorScheme.placeholderText,
 ) {
     Icon(
         symbol = symbol,
         contentDescription = contentDescription,
-        tint = MaterialTheme.colorScheme.placeholderText,
+        tint = tint,
         modifier = ChatRowTypeIconModifier,
+    )
+}
+
+/**
+ * Who can read a room, as a small disc on its picture's corner: a globe for anyone, a server for
+ * a host that reads the plaintext, a lock with a person where a coordinator sees who talks, a lock
+ * for end to end. Left out when the room's kind glyph already says it (a public chat's globe, a
+ * Marmot group's lock), so the corner never repeats the title.
+ */
+@Composable
+fun BoxScope.ChatRowAccessBadge(
+    kind: ConversationKind,
+    access: ReadAccess = kind.access,
+) {
+    if (access.symbol == kind.symbol) return
+    GlyphDisc(
+        symbol = access.symbol,
+        tone = access.tone,
+        contentDescription = stringRes(access.label),
+        modifier = Modifier.align(Alignment.BottomEnd).border(1.5.dp, MaterialTheme.colorScheme.surface, CircleShape),
+        size = 18.dp,
     )
 }
 
@@ -86,14 +116,15 @@ fun ChatRowLabel(
     text: String,
     contentDescription: String? = null,
     onClick: (() -> Unit)? = null,
+    symbolTint: Color? = null,
 ) {
     if (onClick == null) {
-        ChatRowLabelContent(symbol, text, contentDescription, Modifier)
+        ChatRowLabelContent(symbol, text, contentDescription, Modifier, symbolTint)
     } else {
         val viewConfiguration = LocalViewConfiguration.current
         val exactTouchTarget = remember(viewConfiguration) { ExactTouchTargetViewConfiguration(viewConfiguration) }
         CompositionLocalProvider(LocalViewConfiguration provides exactTouchTarget) {
-            ChatRowLabelContent(symbol, text, contentDescription, Modifier.clip(MaterialTheme.shapes.small).clickable(onClick = onClick))
+            ChatRowLabelContent(symbol, text, contentDescription, Modifier.clip(MaterialTheme.shapes.small).clickable(onClick = onClick), symbolTint)
         }
     }
 }
@@ -104,6 +135,7 @@ private fun ChatRowLabelContent(
     text: String,
     contentDescription: String?,
     clickModifier: Modifier,
+    symbolTint: Color?,
 ) {
     val color = MaterialTheme.colorScheme.placeholderText
     Row(
@@ -114,7 +146,7 @@ private fun ChatRowLabelContent(
         Icon(
             symbol = symbol,
             contentDescription = contentDescription,
-            tint = color,
+            tint = symbolTint ?: color,
             modifier = ChatRowLabelIconModifier,
         )
         Text(
@@ -144,15 +176,22 @@ private class ExactTouchTargetViewConfiguration(
  * and its saturated colors made picture-less rooms the loudest rows in the list.
  */
 @Composable
-fun ChatRowTonalAvatar(symbol: MaterialSymbol) {
+fun ChatRowTonalAvatar(
+    symbol: MaterialSymbol,
+    kind: ConversationKind? = null,
+) {
+    // A known kind washes the disc in its hue, the same hue as the glyph after the title and the
+    // tile in the new-conversation picker, so a picture-less room still reads as its kind.
+    val wash = kind?.legibleAccent()?.copy(alpha = 0.16f) ?: MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+    val tint = kind?.legibleAccent() ?: MaterialTheme.colorScheme.placeholderText
     Box(
         contentAlignment = Alignment.Center,
-        modifier = ChatRowPictureModifier.background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f), CircleShape),
+        modifier = ChatRowPictureModifier.background(wash, CircleShape),
     ) {
         Icon(
             symbol = symbol,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.placeholderText,
+            tint = tint,
             modifier = Modifier.size(22.dp),
         )
     }

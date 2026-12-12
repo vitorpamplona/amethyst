@@ -3049,4 +3049,11 @@
     <string name="visual_outcome_paid_unrecorded">已付款，無收據</string>
     <string name="visual_explain">這是甚麼？</string>
     <string name="visual_read_only">唯讀</string>
+    <!-- show-dont-explain: B chats -->
+    <string name="chat_trait_fixed_members">成員固定</string>
+    <string name="chat_trait_large_groups">大型群組</string>
+    <string name="chat_trait_huge_groups">超大社群</string>
+    <string name="chat_trait_one_order">統一訊息順序</string>
+    <string name="chat_trait_discoverable">可被發現</string>
+    <string name="chat_trait_one_relay">單一中繼</string>
 </resources>

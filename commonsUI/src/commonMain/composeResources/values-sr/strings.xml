@@ -3198,4 +3198,11 @@
     <string name="visual_outcome_paid_unrecorded">Плаћено, без потврде</string>
     <string name="visual_explain">Шта је ово?</string>
     <string name="visual_read_only">Само за читање</string>
+    <!-- show-dont-explain: B chats -->
+    <string name="chat_trait_fixed_members">Фиксни чланови</string>
+    <string name="chat_trait_large_groups">Велике групе</string>
+    <string name="chat_trait_huge_groups">Огромне заједнице</string>
+    <string name="chat_trait_one_order">Један редослед порука</string>
+    <string name="chat_trait_discoverable">Лако се налази</string>
+    <string name="chat_trait_one_relay">Један релеј</string>
 </resources>

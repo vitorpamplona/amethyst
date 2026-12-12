@@ -3218,4 +3218,11 @@
     <string name="visual_outcome_paid_unrecorded">Samaksāts, bez kvīts</string>
     <string name="visual_explain">Kas tas ir?</string>
     <string name="visual_read_only">Tikai lasāms</string>
+    <!-- show-dont-explain: B chats -->
+    <string name="chat_trait_fixed_members">Fiksēti dalībnieki</string>
+    <string name="chat_trait_large_groups">Lielas grupas</string>
+    <string name="chat_trait_huge_groups">Milzīgas kopienas</string>
+    <string name="chat_trait_one_order">Viena ziņu secība</string>
+    <string name="chat_trait_discoverable">Atrodams</string>
+    <string name="chat_trait_one_relay">Viens relejs</string>
 </resources>

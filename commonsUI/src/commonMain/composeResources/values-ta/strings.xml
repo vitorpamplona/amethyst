@@ -3232,4 +3232,11 @@
     <string name="visual_outcome_paid_unrecorded">செலுத்தப்பட்டது, ரசீது இல்லை</string>
     <string name="visual_explain">இது என்ன?</string>
     <string name="visual_read_only">படிக்க மட்டும்</string>
+    <!-- show-dont-explain: B chats -->
+    <string name="chat_trait_fixed_members">நிலையான உறுப்பினர்கள்</string>
+    <string name="chat_trait_large_groups">பெரிய குழுக்கள்</string>
+    <string name="chat_trait_huge_groups">மிகப் பெரிய சமூகங்கள்</string>
+    <string name="chat_trait_one_order">ஒரே செய்தி வரிசை</string>
+    <string name="chat_trait_discoverable">கண்டறியக்கூடியது</string>
+    <string name="chat_trait_one_relay">ஒரே ரிலே</string>
 </resources>

@@ -3069,4 +3069,11 @@
     <string name="visual_outcome_paid_unrecorded">결제됨, 영수증 없음</string>
     <string name="visual_explain">이게 뭔가요?</string>
     <string name="visual_read_only">읽기 전용</string>
+    <!-- show-dont-explain: B chats -->
+    <string name="chat_trait_fixed_members">멤버 고정</string>
+    <string name="chat_trait_large_groups">큰 그룹</string>
+    <string name="chat_trait_huge_groups">초대형 커뮤니티</string>
+    <string name="chat_trait_one_order">하나의 메시지 순서</string>
+    <string name="chat_trait_discoverable">검색 가능</string>
+    <string name="chat_trait_one_relay">릴레이 하나</string>
 </resources>

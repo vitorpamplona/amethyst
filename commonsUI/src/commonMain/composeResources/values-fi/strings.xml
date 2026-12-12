@@ -3136,4 +3136,11 @@
     <string name="visual_outcome_paid_unrecorded">Maksettu, ei kuittia</string>
     <string name="visual_explain">Mikä tämä on?</string>
     <string name="visual_read_only">Vain luku</string>
+    <!-- show-dont-explain: B chats -->
+    <string name="chat_trait_fixed_members">Kiinteät jäsenet</string>
+    <string name="chat_trait_large_groups">Suuret ryhmät</string>
+    <string name="chat_trait_huge_groups">Valtavat yhteisöt</string>
+    <string name="chat_trait_one_order">Yksi viestijärjestys</string>
+    <string name="chat_trait_discoverable">Löydettävissä</string>
+    <string name="chat_trait_one_relay">Yksi rele</string>
 </resources>

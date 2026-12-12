@@ -3106,4 +3106,11 @@
     <string name="visual_outcome_paid_unrecorded">Pagato, senza ricevuta</string>
     <string name="visual_explain">Cos'è?</string>
     <string name="visual_read_only">Sola lettura</string>
+    <!-- show-dont-explain: B chats -->
+    <string name="chat_trait_fixed_members">Membri fissi</string>
+    <string name="chat_trait_large_groups">Gruppi grandi</string>
+    <string name="chat_trait_huge_groups">Comunità enormi</string>
+    <string name="chat_trait_one_order">Un solo ordine dei messaggi</string>
+    <string name="chat_trait_discoverable">Scopribile</string>
+    <string name="chat_trait_one_relay">Un solo relè</string>
 </resources>

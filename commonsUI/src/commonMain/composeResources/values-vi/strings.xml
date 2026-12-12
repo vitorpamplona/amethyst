@@ -3056,4 +3056,11 @@
     <string name="visual_outcome_paid_unrecorded">Đã trả, không có biên nhận</string>
     <string name="visual_explain">Đây là gì?</string>
     <string name="visual_read_only">Chỉ đọc</string>
+    <!-- show-dont-explain: B chats -->
+    <string name="chat_trait_fixed_members">Thành viên cố định</string>
+    <string name="chat_trait_large_groups">Nhóm lớn</string>
+    <string name="chat_trait_huge_groups">Cộng đồng rất lớn</string>
+    <string name="chat_trait_one_order">Một thứ tự tin nhắn</string>
+    <string name="chat_trait_discoverable">Dễ tìm thấy</string>
+    <string name="chat_trait_one_relay">Một relay</string>
 </resources>
