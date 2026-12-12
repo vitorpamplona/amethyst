@@ -36,6 +36,7 @@ import coil3.size.Dimension
 import coil3.size.Precision
 import coil3.size.Scale
 import coil3.size.isOriginal
+import com.awxkee.jxlcoder.JxlAnimatedImage
 import com.awxkee.jxlcoder.JxlCoder
 import com.awxkee.jxlcoder.JxlResizeFilter
 import com.awxkee.jxlcoder.PreferredColorConfig
@@ -50,7 +51,9 @@ import kotlin.math.roundToInt
  *
  * Not the library's own `coil` module: it decodes in whatever context Coil calls it from and its
  * animated decoder starts a thread per image that only quits on finalization. This decodes on
- * [ImageSignatures.decodeDispatcher], never the main thread, and only the first frame of an animation.
+ * [ImageSignatures.decodeDispatcher], never the main thread. An animation (its header flag,
+ * [ImageSignatures.isAnimatedJxl]) comes back as a [JxlAnimatedDrawable] that plays its frames at
+ * the size decoded here, the way Coil's own decoder returns an `AnimatedImageDrawable` for a GIF.
  *
  * libjxl decodes straight to the size Coil asks for (the same math as Coil's BitmapFactory decoder,
  * never larger than the picture when inexact), applies the file's orientation and converts its
@@ -68,17 +71,27 @@ class JxlDecoder(
             val (width, height) = targetSize(size.width, size.height)
             val original = width == size.width && height == size.height
 
-            val bitmap =
-                JxlCoder.decodeSampled(
-                    byteArray = bytes,
-                    width = if (original) -1 else width,
-                    height = if (original) -1 else height,
-                    preferredColorConfig = colorConfig(),
-                    scaleMode = ScaleMode.FIT,
-                    jxlResizeFilter = JxlResizeFilter.BILINEAR,
-                )
-
-            DecodeResult(image = bitmap.asImage(), isSampled = !original)
+            val colorConfig = colorConfig()
+            val image =
+                if (ImageSignatures.isAnimatedJxl(bytes)) {
+                    // decodeSampled would give the animation's last frame.
+                    val first =
+                        JxlAnimatedImage(bytes, colorConfig, ScaleMode.FIT, JxlResizeFilter.BILINEAR).use {
+                            it.getFrame(0, width, height)
+                        }
+                    JxlAnimatedDrawable(bytes, first, colorConfig).asImage()
+                } else {
+                    JxlCoder
+                        .decodeSampled(
+                            byteArray = bytes,
+                            width = if (original) -1 else width,
+                            height = if (original) -1 else height,
+                            preferredColorConfig = colorConfig,
+                            scaleMode = ScaleMode.FIT,
+                            jxlResizeFilter = JxlResizeFilter.BILINEAR,
+                        ).asImage()
+                }
+            DecodeResult(image = image, isSampled = !original)
         }
 
     private fun targetSize(

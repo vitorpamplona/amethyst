@@ -24,6 +24,7 @@ import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
+import com.vitorpamplona.amethyst.commons.service.image.AnimationDecoder
 import com.vitorpamplona.amethyst.commons.service.image.ImageSignatures
 import com.vitorpamplona.amethyst.commons.service.image.PixelDecoder
 import com.vitorpamplona.amethyst.commons.service.image.PlatformPixelDecoder
@@ -43,7 +44,10 @@ import kotlin.test.assertTrue
  * The desktop's decoders for what Skia can't read, against small files: a lossless 16x8 picture,
  * red on the left half and blue on the right, as a JPEG XL bare codestream and container (libjxl's
  * `cjxl`) and as an AVIF (`avifenc --lossless`), and lossy gradients of 4096 (JPEG XL) and 2048
- * (AVIF) pixels square. Each decoder runs only where the system has it.
+ * (AVIF) pixels square. And an animation cjxl made from a GIF of red for 0.1 s, green for 0.2 and
+ * blue for 0.3: five frames of 100 ms (red, green, green, blue, blue), two of them a 1x1 patch over
+ * the frame before, then a 1x1 layer of 0 ms, which libjxl shows as a sixth frame since a file's
+ * last frame always shows. Each decoder runs only where the system has it.
  */
 class DesktopImageDecodersTest {
     private fun bytes(name: String) = javaClass.getResourceAsStream("/images/$name")!!.use { it.readBytes() }
@@ -58,6 +62,8 @@ class DesktopImageDecodersTest {
         assumeTrue("No libjxl installed", decoder != null)
         return decoder!!
     }
+
+    private fun libJxlAnimations(): AnimationDecoder = libJxl() as LibJxlDecoder
 
     private fun assertRgba(
         pixels: RgbaPixels,
@@ -154,5 +160,44 @@ class DesktopImageDecodersTest {
         val pixels = assertNotNull(libJxl().decode(bytes("gradient-4096.jxl")))
         assertEquals(4096, pixels.width)
         assertEquals(4096, pixels.height)
+    }
+
+    private val red = listOf(255, 0, 0, 255)
+    private val green = listOf(0, 255, 0, 255)
+    private val blue = listOf(0, 0, 255, 255)
+
+    private fun assertPlaysRedGreenBlue(file: String) {
+        val frames = assertNotNull(libJxlAnimations().open(bytes(file)))
+        frames.use {
+            assertEquals(16, it.width)
+            assertEquals(8, it.height)
+            assertEquals(6, it.frameCount)
+            assertEquals(listOf(100, 100, 100, 100, 100, 0), (0 until 6).map(it::durationMs))
+            val expected = listOf(red, green, green, blue, blue, blue)
+            for (frame in 0 until 6) {
+                val pixels = assertNotNull(it.frame(frame), "frame $frame")
+                // The corner the 1x1 patches touch, and the opposite one.
+                assertRgba(pixels, 15, 7, expected[frame])
+                assertRgba(pixels, 0, 0, expected[frame])
+            }
+            // Loops back to the start, then jumps ahead.
+            assertRgba(assertNotNull(it.frame(0)), 15, 7, red)
+            assertRgba(assertNotNull(it.frame(3)), 15, 7, blue)
+            assertRgba(assertNotNull(it.frame(4)), 15, 7, blue)
+            assertRgba(assertNotNull(it.frame(1)), 15, 7, green)
+            assertNull(it.frame(6))
+        }
+    }
+
+    @Test
+    fun libJxlPlaysAnAnimation() = assertPlaysRedGreenBlue("red-green-blue-animation.jxl")
+
+    @Test
+    fun libJxlPlaysAnAnimationInAContainer() = assertPlaysRedGreenBlue("red-green-blue-animation-container.jxl")
+
+    @Test
+    fun libJxlLeavesAStillToTheStillDecoder() {
+        assertNull(libJxlAnimations().open(bytes("red-blue-16x8.jxl")))
+        assertNull(libJxlAnimations().open(bytes("red-blue-16x8.avif")))
     }
 }

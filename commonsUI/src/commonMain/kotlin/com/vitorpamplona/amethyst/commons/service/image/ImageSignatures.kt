@@ -45,6 +45,21 @@ object ImageSignatures {
 
     fun isAvif(source: BufferedSource): Boolean = source.rangeEquals(4, FTYP) && AVIF_BRANDS.any { source.rangeEquals(8, it) }
 
+    fun isJxl(bytes: ByteArray): Boolean {
+        val start = bytes.toByteString(0, minOf(bytes.size, JXL_CONTAINER.size))
+        return start.startsWith(JXL_CODESTREAM) || start == JXL_CONTAINER
+    }
+
+    /**
+     * Whether a JPEG XL file holds an animation, from its first [JXL_ANIMATION_HEADER_BYTES] or so
+     * (its header flag, without decoding). False for a still, another format, or a file whose
+     * container puts more metadata than that before the codestream.
+     */
+    fun isAnimatedJxl(header: ByteArray): Boolean = JxlHeader.isAnimated(header)
+
+    /** Enough of a file for [isAnimatedJxl], room included for a container's Exif and XMP boxes. */
+    const val JXL_ANIMATION_HEADER_BYTES = 16 * 1024
+
     /**
      * Where these platform decoders run. Coil already calls a decoder off the main thread (its
      * `decoderCoroutineContext`, `Dispatchers.IO` unless a request overrides it); this pins the

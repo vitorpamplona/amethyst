@@ -21,12 +21,16 @@
 package com.vitorpamplona.amethyst.service.images
 
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.drawable.Drawable
 import android.os.SystemClock
 import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import coil3.BitmapImage
 import coil3.EventListener
 import coil3.ImageLoader
+import coil3.asDrawable
 import coil3.decode.DecodeResult
 import coil3.decode.Decoder
 import coil3.request.ImageRequest
@@ -45,11 +49,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.math.abs
 
 @RunWith(AndroidJUnit4::class)
 class JxlDecodeInstrumentedTest {
@@ -62,7 +68,19 @@ class JxlDecodeInstrumentedTest {
             .apply(builder)
             .build()
 
-    private fun decodeAsset(path: String) =
+    private fun decodeAsset(path: String) = load(path).toBitmap()
+
+    private fun assertRedLeftBlueRight(path: String) {
+        val bitmap = decodeAsset(path)
+        assertEquals(16, bitmap.width)
+        assertEquals(8, bitmap.height)
+        assertEquals(Color.RED, bitmap.getPixel(0, 0))
+        assertEquals(Color.RED, bitmap.getPixel(7, 7))
+        assertEquals(Color.BLUE, bitmap.getPixel(8, 0))
+        assertEquals(Color.BLUE, bitmap.getPixel(15, 7))
+    }
+
+    private fun load(path: String) =
         runBlocking {
             val result =
                 loader().execute(
@@ -74,18 +92,61 @@ class JxlDecodeInstrumentedTest {
                         .build(),
                 )
             assertTrue("Expected SuccessResult, got $result", result is SuccessResult)
-            (result as SuccessResult).image.toBitmap()
+            (result as SuccessResult).image
         }
 
-    private fun assertRedLeftBlueRight(path: String) {
-        val bitmap = decodeAsset(path)
-        assertEquals(16, bitmap.width)
-        assertEquals(8, bitmap.height)
-        assertEquals(Color.RED, bitmap.getPixel(0, 0))
-        assertEquals(Color.RED, bitmap.getPixel(7, 7))
-        assertEquals(Color.BLUE, bitmap.getPixel(8, 0))
-        assertEquals(Color.BLUE, bitmap.getPixel(15, 7))
+    private fun Drawable.pixel(): Int {
+        val canvas = Bitmap.createBitmap(intrinsicWidth, intrinsicHeight, Bitmap.Config.ARGB_8888)
+        setBounds(0, 0, intrinsicWidth, intrinsicHeight)
+        draw(Canvas(canvas))
+        return canvas.getPixel(0, 0)
     }
+
+    // The animation path converts colour a step differently from decodeSampled: 254 for 255.
+    private fun near(
+        expected: Int,
+        actual: Int,
+    ) = listOf(24, 16, 8, 0).all { shift -> abs((expected ushr shift and 0xFF) - (actual ushr shift and 0xFF)) <= 2 }
+
+    private suspend fun Drawable.waitFor(
+        color: Int,
+        timeoutMs: Long = 2000,
+    ) {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (!near(color, withContext(Dispatchers.Main) { pixel() })) {
+            assertTrue("Never showed ${Integer.toHexString(color)}", SystemClock.uptimeMillis() < deadline)
+            delay(10)
+        }
+    }
+
+    @Test
+    fun aStillIsABitmap() = assertTrue(load("jxl/red-blue-16x8.jxl") is BitmapImage)
+
+    /** Red for 100 ms, green for 200, blue for 200, again: cjxl's encoding of a three-colour GIF. */
+    @Test
+    fun anAnimationPlaysItsFramesAndStops() =
+        runBlocking {
+            val drawable = load("jxl/red-green-blue-animation.jxl").asDrawable(appContext.resources)
+            assertTrue("Expected a JxlAnimatedDrawable, got $drawable", drawable is JxlAnimatedDrawable)
+            drawable as JxlAnimatedDrawable
+            assertEquals(16, drawable.intrinsicWidth)
+            assertEquals(8, drawable.intrinsicHeight)
+            val first = withContext(Dispatchers.Main) { drawable.pixel() }
+            assertTrue("First frame ${Integer.toHexString(first)} isn't red", near(Color.RED, first))
+
+            withContext(Dispatchers.Main) { drawable.start() }
+            assertTrue(drawable.isRunning)
+            drawable.waitFor(Color.GREEN)
+            drawable.waitFor(Color.BLUE)
+            // And loops.
+            drawable.waitFor(Color.RED)
+
+            withContext(Dispatchers.Main) { drawable.stop() }
+            assertFalse(drawable.isRunning)
+            val stoppedOn = withContext(Dispatchers.Main) { drawable.pixel() }
+            delay(400)
+            assertEquals("Kept playing after stop()", stoppedOn, withContext(Dispatchers.Main) { drawable.pixel() })
+        }
 
     @Test
     fun bareCodestreamDecodes() = assertRedLeftBlueRight("jxl/red-blue-16x8.jxl")

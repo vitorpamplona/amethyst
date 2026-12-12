@@ -48,7 +48,9 @@ import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import coil3.compose.ImagePainter
 import com.vitorpamplona.amethyst.commons.model.MediaAspectRatioCache
+import com.vitorpamplona.amethyst.commons.service.image.AnimationFrames
 import com.vitorpamplona.amethyst.commons.service.image.PixelExactImage
+import com.vitorpamplona.amethyst.commons.service.image.PlatformAnimationDecoders
 import com.vitorpamplona.amethyst.commons.service.image.drawAtWholePixels
 import com.vitorpamplona.amethyst.commons.service.image.scaleInto
 import com.vitorpamplona.amethyst.commons.ui.components.ReportCaptureLoading
@@ -64,8 +66,12 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.skia.AnimationDisposalMode
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Codec
+import org.jetbrains.skia.ColorAlphaType
+import org.jetbrains.skia.ColorSpace
+import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.Data
 import org.jetbrains.skia.Image
+import org.jetbrains.skia.ImageInfo
 import org.jetbrains.skia.SamplingMode
 import org.jetbrains.skia.impl.use
 import kotlin.math.roundToInt
@@ -395,8 +401,8 @@ internal class FramePlan(
 private const val MAX_SCALED_FRAME_PIXELS = 4L * 1024 * 1024
 
 /**
- * Decodes the frames of a GIF in order into two buffers that take turns: the next frame is drawn
- * into the buffer that is not on screen, starting from the frame on screen when it builds on it.
+ * Decodes the frames of an animation in order into two buffers that take turns: the next frame is
+ * drawn into the buffer that is not on screen, starting from the frame on screen when it builds on it.
  *
  * The buffers stay mutable so Compose copies their pixels when it draws them (it makes a Skia
  * image from the bitmap on every draw) and a recorded frame never changes under it. They are not
@@ -404,27 +410,26 @@ private const val MAX_SCALED_FRAME_PIXELS = 4L * 1024 * 1024
  * collector like any other bitmap.
  */
 internal class GifPlayer(
-    bytes: ByteArray,
+    private val reader: FrameReader,
 ) : AutoCloseable {
-    private val data = Data.makeFromBytes(bytes)
-    private val codec = Codec.makeFromData(data)
-    private val frameInfos = codec.framesInfo
+    constructor(bytes: ByteArray) : this(openFrameReader(bytes))
+
     private val buffers =
         Array(2) {
-            Bitmap().apply { allocN32Pixels(codec.width, codec.height) }
+            Bitmap().apply { allocN32Pixels(reader.width, reader.height) }
         }
     private val images = buffers.map { it.asComposeImageBitmap() }
 
-    val width: Int = codec.width
-    val height: Int = codec.height
+    val width: Int = reader.width
+    val height: Int = reader.height
 
     // The buffer holding [lastFrame], or -1 before the first decode.
     private var front = -1
     private var lastFrame = -1
 
-    val frameCount: Int = codec.frameCount
+    val frameCount: Int = reader.frameCount
 
-    fun duration(frame: Int): Int = (frameInfos.getOrNull(frame)?.duration ?: 100).coerceAtLeast(MIN_FRAME_DURATION_MS)
+    fun duration(frame: Int): Int = reader.duration(frame).coerceAtLeast(MIN_FRAME_DURATION_MS)
 
     /** The pixels of [frame], decoded into the buffer that is not on screen. */
     fun decode(frame: Int): ImageBitmap = decodeNative(frame)
@@ -451,14 +456,77 @@ internal class GifPlayer(
 
     private fun decodeNative(frame: Int): ImageBitmap {
         val back = if (front == 0) 1 else 0
-        val target = buffers[back]
+        reader.read(frame, buffers[back], buffers.getOrNull(front), lastFrame)
+        buffers[back].notifyPixelsChanged()
+
+        front = back
+        lastFrame = frame
+        return images[back]
+    }
+
+    override fun close() = reader.close()
+}
+
+/** The frames of an animated file, for [GifPlayer]: Skia's codec, or one the platform installed. */
+internal interface FrameReader : AutoCloseable {
+    val width: Int
+    val height: Int
+    val frameCount: Int
+
+    /** How long [frame] shows, in milliseconds, as the file says. */
+    fun duration(frame: Int): Int
+
+    /** Draws [frame] into [target], a [width] x [height] N32 bitmap. [onScreen], when not null, holds [lastFrame]. */
+    fun read(
+        frame: Int,
+        target: Bitmap,
+        onScreen: Bitmap?,
+        lastFrame: Int,
+    )
+}
+
+/** A platform decoder's ([PlatformAnimationDecoders]) when one takes [bytes], else Skia's codec (GIF, WebP). */
+internal fun openFrameReader(bytes: ByteArray): FrameReader =
+    if (PlatformAnimationDecoders.handles(bytes)) {
+        val frames = PlatformAnimationDecoders.open(bytes) ?: throw IllegalArgumentException("No decoder on this system plays this animation")
+        PlatformFrameReader(frames)
+    } else {
+        SkiaFrameReader(bytes)
+    }
+
+/** GIF and WebP, which Skia composites itself frame by frame. */
+private class SkiaFrameReader(
+    bytes: ByteArray,
+) : FrameReader {
+    private val data = Data.makeFromBytes(bytes)
+    private val codec =
+        try {
+            Codec.makeFromData(data)
+        } catch (e: Exception) {
+            data.close()
+            throw e
+        }
+    private val frameInfos = codec.framesInfo
+
+    override val width: Int = codec.width
+    override val height: Int = codec.height
+    override val frameCount: Int = codec.frameCount
+
+    override fun duration(frame: Int): Int = frameInfos.getOrNull(frame)?.duration ?: 100
+
+    override fun read(
+        frame: Int,
+        target: Bitmap,
+        onScreen: Bitmap?,
+        lastFrame: Int,
+    ) {
         val required = frameInfos.getOrNull(frame)?.requiredFrame ?: -1
 
-        if (required >= 0 && canBuildOn(lastFrame, required, frame)) {
+        if (onScreen != null && required >= 0 && canBuildOn(lastFrame, required, frame)) {
             // The frame draws over the one on screen: start from it instead of decoding every
             // frame it depends on again.
-            buffers[front].peekPixels()?.use { onScreen ->
-                target.peekPixels()?.use { onScreen.readPixels(it) }
+            onScreen.peekPixels()?.use { pixels ->
+                target.peekPixels()?.use { pixels.readPixels(it) }
             }
             codec.readPixels(target, frame, lastFrame)
         } else {
@@ -467,11 +535,6 @@ internal class GifPlayer(
             target.erase(0)
             codec.readPixels(target, frame)
         }
-        target.notifyPixelsChanged()
-
-        front = back
-        lastFrame = frame
-        return images[back]
     }
 
     // Skia accepts a prior frame between the frame's required one and the frame itself, unless
@@ -486,6 +549,35 @@ internal class GifPlayer(
         codec.close()
         data.close()
     }
+}
+
+/** A platform decoder's frames (JPEG XL), which come whole: each one is copied into the buffer as is. */
+private class PlatformFrameReader(
+    private val frames: AnimationFrames,
+) : FrameReader {
+    override val width: Int = frames.width
+    override val height: Int = frames.height
+    override val frameCount: Int = frames.frameCount
+
+    override fun duration(frame: Int): Int = frames.durationMs(frame)
+
+    override fun read(
+        frame: Int,
+        target: Bitmap,
+        onScreen: Bitmap?,
+        lastFrame: Int,
+    ) {
+        val pixels = frames.frame(frame) ?: throw IllegalStateException("Frame $frame of the animation didn't decode")
+        check(pixels.width == width && pixels.height == height) { "Frame $frame is ${pixels.width}x${pixels.height}, not ${width}x$height" }
+        val alpha = if (pixels.premultiplied) ColorAlphaType.PREMUL else ColorAlphaType.UNPREMUL
+        val info = ImageInfo(width, height, ColorType.RGBA_8888, alpha, ColorSpace.sRGB)
+        // Converts to the buffer's byte order and premultiplies as it copies.
+        Image.makeRaster(info, pixels.rgba, width * 4).use { image ->
+            check(image.readPixels(target, 0, 0)) { "Skia couldn't copy frame $frame" }
+        }
+    }
+
+    override fun close() = frames.close()
 }
 
 /**
@@ -551,21 +643,19 @@ private suspend fun loadGif(
     try {
         val bytes = gifBytes(url, local, fetcher) ?: return null
 
-        Data.makeFromBytes(bytes).use { skData ->
-            Codec.makeFromData(skData).use { codec ->
-                val frameCount = codec.frameCount
-                if (frameCount <= 0) return null
-                // So the card reserves the GIF's shape the next time, before it decodes again.
-                MediaAspectRatioCache.add(url, codec.width, codec.height)
+        openFrameReader(bytes).use { reader ->
+            val frameCount = reader.frameCount
+            if (frameCount <= 0) return null
+            // So the card reserves the GIF's shape the next time, before it decodes again.
+            MediaAspectRatioCache.add(url, reader.width, reader.height)
 
-                val firstFrame =
-                    Bitmap().apply {
-                        allocN32Pixels(codec.width, codec.height)
-                        codec.readPixels(this, 0)
-                        setImmutable()
-                    }
-                GifSource(bytes.takeIf { frameCount > 1 }, firstFrame.asComposeImageBitmap())
-            }
+            val firstFrame =
+                Bitmap().apply {
+                    allocN32Pixels(reader.width, reader.height)
+                    reader.read(0, this, onScreen = null, lastFrame = -1)
+                    setImmutable()
+                }
+            GifSource(bytes.takeIf { frameCount > 1 }, firstFrame.asComposeImageBitmap())
         }
     } catch (e: Exception) {
         currentCoroutineContext().ensureActive()

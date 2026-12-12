@@ -59,6 +59,7 @@ object DesktopImageLoaderSetup {
         blossomServerResolver: (() -> BlossomServerResolver)? = null,
         readAuth: BlossomReadAuthTokenProvider? = null,
     ) {
+        DesktopImageDecoders.installAnimationDecoders()
         val loader =
             buildAmethystImageLoader(
                 context = PlatformContext.INSTANCE,

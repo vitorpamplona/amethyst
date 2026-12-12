@@ -20,7 +20,9 @@
  */
 package com.vitorpamplona.amethyst.desktop.service.images
 
+import com.vitorpamplona.amethyst.commons.service.image.ImageSignatures
 import com.vitorpamplona.amethyst.commons.service.image.PixelDecoder
+import com.vitorpamplona.amethyst.commons.service.image.PlatformAnimationDecoders
 import com.vitorpamplona.amethyst.desktop.platform.PlatformInfo
 import com.vitorpamplona.quartz.utils.Log
 
@@ -32,6 +34,8 @@ import com.vitorpamplona.quartz.utils.Log
  *   ImageIO (macOS 14+). libjxl first: on its thread pool it decoded a 1538x2175 photo in 20-28 ms
  *   on an M-series Mac, where ImageIO took 44-70 ms.
  * - AVIF: macOS's ImageIO (macOS 13+). Linux and Windows have no AVIF decoder here.
+ * - Animated JPEG XL: libjxl, for the animated-image player ([installAnimationDecoders]). Without
+ *   it an animation shows its first frame.
  *
  * Each list loads at its first file, on the thread Coil asks from (never the main one).
  */
@@ -42,9 +46,18 @@ internal object DesktopImageDecoders {
         if (PlatformInfo.isMacOS) loadOrNull("ImageIO") { MacImageIoDecoder.load() } else null
     }
 
-    val jxl: PixelDecoder? by lazy { firstThatDecodes(listOfNotNull(loadOrNull("libjxl") { LibJxlDecoder.load() }, macImageIo)) }
+    private val libJxl: LibJxlDecoder? by lazy { loadOrNull("libjxl") { LibJxlDecoder.load() } }
+
+    val jxl: PixelDecoder? by lazy { firstThatDecodes(listOfNotNull(libJxl, macImageIo)) }
 
     val avif: PixelDecoder? by lazy { macImageIo }
+
+    private val animationDecoders by lazy {
+        PlatformAnimationDecoders.install(ImageSignatures::isJxl) { libJxl }
+    }
+
+    /** Hands the animated-image player the decoders above that play animations; once, however often it's called. */
+    fun installAnimationDecoders() = animationDecoders
 
     private fun firstThatDecodes(decoders: List<PixelDecoder>): PixelDecoder? =
         when (decoders.size) {
@@ -53,10 +66,10 @@ internal object DesktopImageDecoders {
             else -> PixelDecoder { bytes -> decoders.firstNotNullOfOrNull { it.decode(bytes) } }
         }
 
-    private fun loadOrNull(
+    private fun <T : PixelDecoder> loadOrNull(
         name: String,
-        load: () -> PixelDecoder,
-    ): PixelDecoder? =
+        load: () -> T,
+    ): T? =
         try {
             load().also { Log.d(TAG) { "Decoding through $name" } }
         } catch (e: Throwable) {
