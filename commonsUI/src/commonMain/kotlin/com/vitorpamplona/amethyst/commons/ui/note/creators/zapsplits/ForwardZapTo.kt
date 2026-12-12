@@ -55,11 +55,11 @@ import com.vitorpamplona.amethyst.commons.ui.note.BaseUserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
 import com.vitorpamplona.amethyst.commons.ui.note.creators.ComposerPanelHeader
 import com.vitorpamplona.amethyst.commons.ui.note.creators.ReadersSee
+import com.vitorpamplona.amethyst.commons.ui.note.creators.zapsplits.IZapField
+import com.vitorpamplona.amethyst.commons.ui.note.creators.zapsplits.ZapSplitIcon
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.backups.BarSegment
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.backups.LegendItem
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.backups.SplitBar
-import com.vitorpamplona.amethyst.commons.ui.note.creators.zapsplits.IZapField
-import com.vitorpamplona.amethyst.commons.ui.note.creators.zapsplits.ZapSplitIcon
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.text.MentionPreservingInputTransformation
 import com.vitorpamplona.amethyst.commons.ui.theme.DoubleHorzSpacer

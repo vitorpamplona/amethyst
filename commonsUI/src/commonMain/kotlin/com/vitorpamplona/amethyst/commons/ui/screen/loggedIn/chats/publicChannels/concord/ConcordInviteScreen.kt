@@ -45,7 +45,6 @@ import com.vitorpamplona.amethyst.commons.actions.ConcordActions
 import com.vitorpamplona.amethyst.commons.model.ConcordInviteResult
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.read_only_body
 import com.vitorpamplona.amethyst.commons.resources.concord_invite_card_join
 import com.vitorpamplona.amethyst.commons.resources.concord_invite_card_subtitle
 import com.vitorpamplona.amethyst.commons.resources.concord_invite_failed
@@ -59,6 +58,7 @@ import com.vitorpamplona.amethyst.commons.resources.concord_invite_preview_expla
 import com.vitorpamplona.amethyst.commons.resources.concord_invite_preview_relays
 import com.vitorpamplona.amethyst.commons.resources.concord_invite_preview_unknown_name
 import com.vitorpamplona.amethyst.commons.resources.concord_redeeming_invite
+import com.vitorpamplona.amethyst.commons.resources.read_only_body
 import com.vitorpamplona.amethyst.commons.resources.retry
 import com.vitorpamplona.amethyst.commons.ui.components.ConcordInvitePreviewRow
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav

@@ -38,9 +38,9 @@ import com.vitorpamplona.amethyst.commons.notices.UserNotice
 import com.vitorpamplona.amethyst.commons.notices.report
 import com.vitorpamplona.amethyst.commons.notices.ui.ResUserNoticeResolver
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.read_only_body
 import com.vitorpamplona.amethyst.commons.resources.buzz_channel_name_taken
 import com.vitorpamplona.amethyst.commons.resources.buzz_channel_name_taken_title
+import com.vitorpamplona.amethyst.commons.resources.read_only_body
 import com.vitorpamplona.amethyst.commons.resources.read_only_user
 import com.vitorpamplona.amethyst.commons.resources.relay_group_create_refused
 import com.vitorpamplona.amethyst.commons.resources.relay_group_edit_refused

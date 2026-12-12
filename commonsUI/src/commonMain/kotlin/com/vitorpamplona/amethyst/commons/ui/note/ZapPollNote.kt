@@ -20,7 +20,6 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.note
 
-import com.vitorpamplona.amethyst.commons.ui.components.visual.showReadOnly
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -96,6 +95,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.ScopedViewModelStore
 import com.vitorpamplona.amethyst.commons.ui.components.TranslatableRichTextViewer
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.components.toasts.StringToastMsg
+import com.vitorpamplona.amethyst.commons.ui.components.visual.showReadOnly
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.stringRes

@@ -20,7 +20,6 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.note.types
 
-import com.vitorpamplona.amethyst.commons.ui.components.visual.PrivateCountChip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -69,6 +68,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.CrossfadeIfEnabled
 import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
 import com.vitorpamplona.amethyst.commons.ui.components.RemoveButton
 import com.vitorpamplona.amethyst.commons.ui.components.ShowMoreButton
+import com.vitorpamplona.amethyst.commons.ui.components.visual.PrivateCountChip
 import com.vitorpamplona.amethyst.commons.ui.note.fadeIntoNoteBackground
 import com.vitorpamplona.amethyst.commons.ui.note.types.lists.hidesPrivateMembers
 import com.vitorpamplona.amethyst.commons.ui.note.types.lists.listTitle
@@ -76,7 +76,6 @@ import com.vitorpamplona.amethyst.commons.ui.note.types.lists.loadPrivateItems
 import com.vitorpamplona.amethyst.commons.ui.note.types.lists.rememberAllMembers
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.richtext.CreateTextWithEmoji
-import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
 import com.vitorpamplona.quartz.nip30CustomEmoji.pack.EmojiPackEvent

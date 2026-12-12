@@ -21,7 +21,6 @@
 package com.vitorpamplona.amethyst.commons.ui.uploads
 
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.read_only_body
 import com.vitorpamplona.amethyst.commons.resources.avif_metadata_strip_failed
 import com.vitorpamplona.amethyst.commons.resources.blossom_payment_required
 import com.vitorpamplona.amethyst.commons.resources.could_not_check_downloaded_file
@@ -31,6 +30,7 @@ import com.vitorpamplona.amethyst.commons.resources.failed_to_upload_media
 import com.vitorpamplona.amethyst.commons.resources.file_too_large_to_encrypt
 import com.vitorpamplona.amethyst.commons.resources.media_crop_upload_failed
 import com.vitorpamplona.amethyst.commons.resources.media_trim_upload_failed
+import com.vitorpamplona.amethyst.commons.resources.read_only_body
 import com.vitorpamplona.amethyst.commons.resources.server_did_not_provide_a_url_after_uploading
 import com.vitorpamplona.amethyst.commons.resources.server_returned_different_file
 import com.vitorpamplona.amethyst.commons.resources.upload_cancelled

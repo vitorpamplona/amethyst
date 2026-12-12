@@ -20,9 +20,6 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.navigation.topbars
 
-import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
-import com.vitorpamplona.amethyst.commons.ui.components.visual.lockedIf
-import com.vitorpamplona.amethyst.commons.ui.components.visual.showReadOnly
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
@@ -131,6 +128,7 @@ import com.vitorpamplona.amethyst.commons.resources.follow_list_teleport_summary
 import com.vitorpamplona.amethyst.commons.resources.open_dropdown_menu
 import com.vitorpamplona.amethyst.commons.resources.select_an_option
 import com.vitorpamplona.amethyst.commons.resources.unfollow_geohash
+import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.InformationDialog
 import com.vitorpamplona.amethyst.commons.ui.components.LoadingAnimation
@@ -138,6 +136,8 @@ import com.vitorpamplona.amethyst.commons.ui.components.M3ActionSection
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionSectionLabel
 import com.vitorpamplona.amethyst.commons.ui.components.M3LazyActionDialog
 import com.vitorpamplona.amethyst.commons.ui.components.toasts.ToastSeverity
+import com.vitorpamplona.amethyst.commons.ui.components.visual.lockedIf
+import com.vitorpamplona.amethyst.commons.ui.components.visual.showReadOnly
 import com.vitorpamplona.amethyst.commons.ui.note.platform.LoadCityName
 import com.vitorpamplona.amethyst.commons.ui.platform.AroundMeLocationLabel
 import com.vitorpamplona.amethyst.commons.ui.platform.GeohashLocationPickerDialog

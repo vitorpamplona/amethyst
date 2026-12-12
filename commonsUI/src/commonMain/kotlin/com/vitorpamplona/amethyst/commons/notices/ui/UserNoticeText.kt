@@ -52,7 +52,6 @@ import com.vitorpamplona.amethyst.commons.notices.UserNoticeResolver
 import com.vitorpamplona.amethyst.commons.notices.V4VNotice
 import com.vitorpamplona.amethyst.commons.notices.ZapNotice
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.read_only_body
 import com.vitorpamplona.amethyst.commons.resources.action_failed_description
 import com.vitorpamplona.amethyst.commons.resources.action_failed_title
 import com.vitorpamplona.amethyst.commons.resources.bolt12_offers
@@ -158,6 +157,7 @@ import com.vitorpamplona.amethyst.commons.resources.pow_settings_title
 import com.vitorpamplona.amethyst.commons.resources.private_note_cannot_send_privately
 import com.vitorpamplona.amethyst.commons.resources.private_note_cited_publicly
 import com.vitorpamplona.amethyst.commons.resources.private_rumor_info_title
+import com.vitorpamplona.amethyst.commons.resources.read_only_body
 import com.vitorpamplona.amethyst.commons.resources.read_only_user
 import com.vitorpamplona.amethyst.commons.resources.relay_group_create_not_followed
 import com.vitorpamplona.amethyst.commons.resources.relay_group_create_not_followed_title

@@ -131,7 +131,6 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.CheckAndDisplayEditStatus
 import com.vitorpamplona.amethyst.commons.ui.note.CheckHiddenFeedWatchBlockAndReport
 import com.vitorpamplona.amethyst.commons.ui.note.DisplayDraft
-import com.vitorpamplona.amethyst.commons.ui.note.ReportedHeaderMark
 import com.vitorpamplona.amethyst.commons.ui.note.DisplayOtsIfInOriginal
 import com.vitorpamplona.amethyst.commons.ui.note.ExpandMoreIcon
 import com.vitorpamplona.amethyst.commons.ui.note.Expiration
@@ -149,6 +148,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.RenderApproveButton
 import com.vitorpamplona.amethyst.commons.ui.note.RenderCodeSnippetHeaderForThread
 import com.vitorpamplona.amethyst.commons.ui.note.RenderDraft
 import com.vitorpamplona.amethyst.commons.ui.note.RenderNoteRow
+import com.vitorpamplona.amethyst.commons.ui.note.ReportedHeaderMark
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
 import com.vitorpamplona.amethyst.commons.ui.note.WatchNoteEvent

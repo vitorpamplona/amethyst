@@ -62,11 +62,11 @@ import com.vitorpamplona.amethyst.commons.resources.expiration_time
 import com.vitorpamplona.amethyst.commons.resources.next
 import com.vitorpamplona.amethyst.commons.search.calendar.LocalClock
 import com.vitorpamplona.amethyst.commons.search.calendar.SearchDate
-import com.vitorpamplona.amethyst.commons.ui.note.rememberIs24HourClock
-import com.vitorpamplona.amethyst.commons.ui.note.timeAheadNoDot
 import com.vitorpamplona.amethyst.commons.ui.note.HeaderPill
 import com.vitorpamplona.amethyst.commons.ui.note.creators.ComposerPanelHeader
 import com.vitorpamplona.amethyst.commons.ui.note.creators.ReadersSee
+import com.vitorpamplona.amethyst.commons.ui.note.rememberIs24HourClock
+import com.vitorpamplona.amethyst.commons.ui.note.timeAheadNoDot
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.currentTimeMillis

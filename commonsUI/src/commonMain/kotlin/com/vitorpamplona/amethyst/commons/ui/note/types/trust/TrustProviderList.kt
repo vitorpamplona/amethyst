@@ -20,7 +20,6 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.note.types.trust
 
-import com.vitorpamplona.amethyst.commons.ui.components.visual.PrivateCountChip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -64,6 +63,7 @@ import com.vitorpamplona.amethyst.commons.resources.nip85_service_note_metric
 import com.vitorpamplona.amethyst.commons.resources.nip85_service_people_lists
 import com.vitorpamplona.amethyst.commons.resources.nip85_service_rank
 import com.vitorpamplona.amethyst.commons.resources.nip85_service_reporters
+import com.vitorpamplona.amethyst.commons.ui.components.visual.PrivateCountChip
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.LoadUser
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture

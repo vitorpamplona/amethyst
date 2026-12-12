@@ -262,8 +262,7 @@ fun HiddenNoteByMe(
 }
 
 /** The first of [note]'s hashtags the account mutes, as written in the note. */
-private fun Note.firstHiddenHashtag(choices: LiveHiddenUsers): String? =
-    event?.tags?.firstOrNull { it.size > 1 && it[0] == "t" && it[1].lowercase() in choices.hiddenHashtags }?.get(1)
+private fun Note.firstHiddenHashtag(choices: LiveHiddenUsers): String? = event?.tags?.firstOrNull { it.size > 1 && it[0] == "t" && it[1].lowercase() in choices.hiddenHashtags }?.get(1)
 
 /**
  * The subscribed list and word that alone hide [note], or null. Collects the account's hidden

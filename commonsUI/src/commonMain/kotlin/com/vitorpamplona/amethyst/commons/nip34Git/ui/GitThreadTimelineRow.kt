@@ -97,7 +97,6 @@ import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestUpdateEvent
 import com.vitorpamplona.quartz.nip34Git.review.GitReviewEvent
 import com.vitorpamplona.quartz.nip34Git.status.GitStatusEvent
 
-
 /**
  * The NIP-34 events a thread draws as one-line timeline entries instead of posts: status changes
  * (1630-1633) and PR updates (1619). They record something that happened to the issue, patch or
@@ -476,4 +475,3 @@ private fun TimelineRowLayout(
         }
     }
 }
-

@@ -81,8 +81,8 @@ import com.vitorpamplona.amethyst.commons.resources.add
 import com.vitorpamplona.amethyst.commons.resources.new_amount_in_sats
 import com.vitorpamplona.amethyst.commons.resources.quick_zap_amounts
 import com.vitorpamplona.amethyst.commons.resources.quick_zap_amounts_explainer
-import com.vitorpamplona.amethyst.commons.resources.zap_amounts_ask_each_time
 import com.vitorpamplona.amethyst.commons.resources.remove
+import com.vitorpamplona.amethyst.commons.resources.zap_amounts_ask_each_time
 import com.vitorpamplona.amethyst.commons.resources.zap_payto_section
 import com.vitorpamplona.amethyst.commons.resources.zap_payto_section_explainer
 import com.vitorpamplona.amethyst.commons.resources.zap_payto_toggle
@@ -385,13 +385,6 @@ fun UpdateZapAmountContent(
     }
 }
 
-/**
- * A quick-zap preset chip that mirrors the live feed chip: the amount with the
- * rails it could pay on — the amount-tier default rail in colour on the left,
- * the alternatives in monochrome — plus an X to remove it. No recipient context
- * here, so the rails are the ones a preset of this size could use (cashu,
- * Lightning, and on-chain at/above the minimum).
- */
 /** The dashed chip of an empty amount list: the zap button will ask for an amount every time. */
 @Composable
 private fun AskEachTimeChip() {
@@ -423,6 +416,13 @@ private fun AskEachTimeChip() {
     }
 }
 
+/**
+ * A quick-zap preset chip that mirrors the live feed chip: the amount with the
+ * rails it could pay on — the amount-tier default rail in colour on the left,
+ * the alternatives in monochrome — plus an X to remove it. No recipient context
+ * here, so the rails are the ones a preset of this size could use (cashu,
+ * Lightning, and on-chain at/above the minimum).
+ */
 @Composable
 private fun ZapAmountPresetChip(
     amountInSats: Long,

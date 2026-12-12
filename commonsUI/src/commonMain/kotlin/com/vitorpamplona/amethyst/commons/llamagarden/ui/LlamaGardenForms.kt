@@ -128,7 +128,6 @@ import com.vitorpamplona.quartz.llamagarden.torrent.tags.HfMatchTag
 import com.vitorpamplona.quartz.llamagarden.torrent.tags.ModelKindTag
 import org.jetbrains.compose.resources.StringResource
 
-
 /**
  * The llama.garden actions that are not about one listing, under the header of a llama.garden kind's
  * page (30099 listings, 30103 requests). Nothing for other kinds or a read-only account.
