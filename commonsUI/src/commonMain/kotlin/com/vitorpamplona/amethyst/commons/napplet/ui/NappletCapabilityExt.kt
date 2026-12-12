@@ -54,6 +54,7 @@ import com.vitorpamplona.amethyst.commons.resources.napplet_cap_upload
 import com.vitorpamplona.amethyst.commons.resources.napplet_cap_upload_desc
 import com.vitorpamplona.amethyst.commons.resources.napplet_cap_value
 import com.vitorpamplona.amethyst.commons.resources.napplet_cap_value_desc
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import org.jetbrains.compose.resources.StringResource
 
 fun NappletCapability.symbol(): MaterialSymbol =
@@ -73,6 +74,17 @@ fun NappletCapability.symbol(): MaterialSymbol =
         NappletCapability.FS -> MaterialSymbols.Folder
         NappletCapability.COMMON -> MaterialSymbols.Group
         NappletCapability.INTENT -> MaterialSymbols.AltRoute
+    }
+
+/**
+ * How much a grant can cost the user, as a tone: keys, signatures, payments and files are WARN,
+ * reading who they are or what they follow is ACCENT, the rest (theme, storage, notices) NEUTRAL.
+ */
+fun NappletCapability.riskTone(): VisualTone =
+    when (this) {
+        NappletCapability.KEYS, NappletCapability.SIGNER, NappletCapability.VALUE, NappletCapability.FS -> VisualTone.WARN
+        NappletCapability.IDENTITY, NappletCapability.RELAY, NappletCapability.OUTBOX, NappletCapability.UPLOAD, NappletCapability.INTENT -> VisualTone.ACCENT
+        NappletCapability.STORAGE, NappletCapability.RESOURCE, NappletCapability.THEME, NappletCapability.NOTIFY, NappletCapability.INC, NappletCapability.COMMON -> VisualTone.NEUTRAL
     }
 
 /** Localized display name for a capability, shared by the consent dialog and the permissions screen. */

@@ -35,17 +35,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -76,7 +72,6 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.buzz_add_people_hint
 import com.vitorpamplona.amethyst.commons.resources.buzz_agent_working
 import com.vitorpamplona.amethyst.commons.resources.buzz_import_added
-import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.more_options
 import com.vitorpamplona.amethyst.commons.resources.relay_group_add_member
 import com.vitorpamplona.amethyst.commons.resources.relay_group_assign_role
@@ -85,16 +80,21 @@ import com.vitorpamplona.amethyst.commons.resources.relay_group_make_admin
 import com.vitorpamplona.amethyst.commons.resources.relay_group_make_moderator
 import com.vitorpamplona.amethyst.commons.resources.relay_group_members_title
 import com.vitorpamplona.amethyst.commons.resources.relay_group_remove_user
-import com.vitorpamplona.amethyst.commons.resources.relay_group_remove_user_confirm
-import com.vitorpamplona.amethyst.commons.resources.relay_group_role_admin
-import com.vitorpamplona.amethyst.commons.resources.relay_group_role_moderator
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConsequenceDialog
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberConsequences
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberRole
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberRolePill
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberSubject
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarExtensibleWithBackButton
+import com.vitorpamplona.amethyst.commons.ui.note.ClickableUserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.ShowUserSuggestionList
@@ -505,23 +505,23 @@ private fun RelayGroupMemberRow(
 
     if (confirmRemove) {
         val displayName = user?.toBestDisplayName() ?: entry.pubkey.take(8)
-        AlertDialog(
-            onDismissRequest = { confirmRemove = false },
-            title = { Text(stringRes(Res.string.relay_group_remove_user)) },
-            text = { Text(stringRes(Res.string.relay_group_remove_user_confirm, displayName)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmRemove = false
-                    accountViewModel.removeRelayGroupUser(channel, entry.pubkey)
-                }) {
-                    Text(stringRes(Res.string.relay_group_remove_user), color = MaterialTheme.colorScheme.error)
-                }
+        // The relay enforces it: no more posting; a closed group also stops serving them, an
+        // open one is still readable by anyone, and a closed one needs a new invite to come back.
+        ConsequenceDialog(
+            title = stringRes(Res.string.relay_group_remove_user),
+            consequences =
+                listOf(
+                    MemberConsequences.cannotPost(),
+                    if (channel.isPrivate()) MemberConsequences.cannotReadNew() else MemberConsequences.stillReadsNew(),
+                    if (channel.isClosed()) MemberConsequences.needsNewInvite() else MemberConsequences.canRejoin(),
+                ),
+            confirmLabel = stringRes(Res.string.relay_group_remove_user),
+            onConfirm = {
+                confirmRemove = false
+                accountViewModel.removeRelayGroupUser(channel, entry.pubkey)
             },
-            dismissButton = {
-                TextButton(onClick = { confirmRemove = false }) {
-                    Text(stringRes(Res.string.cancel))
-                }
-            },
+            onDismiss = { confirmRemove = false },
+            subject = { MemberSubject(displayName) { ClickableUserPicture(baseUserHex = entry.pubkey, size = 32.dp, accountViewModel = accountViewModel) } },
         )
     }
 }
@@ -578,23 +578,16 @@ private fun BotWorkingLabel(
  */
 @Composable
 private fun MemberRoleBadge(entry: RosterEntry) {
-    val label =
-        when {
-            entry.roles.isNotEmpty() -> entry.roles.joinToString(", ")
-            entry.membership == RelayGroupMembership.ADMIN -> stringRes(Res.string.relay_group_role_admin)
-            entry.membership == RelayGroupMembership.MODERATOR -> stringRes(Res.string.relay_group_role_moderator)
-            else -> return
+    val role =
+        when (entry.membership) {
+            RelayGroupMembership.ADMIN -> MemberRole.ADMIN
+            RelayGroupMembership.MODERATOR -> MemberRole.MODERATOR
+            else -> null
         }
-
-    Surface(
-        shape = RoundedCornerShape(6.dp),
-        color = MaterialTheme.colorScheme.primaryContainer,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-        )
+    if (entry.roles.isNotEmpty()) {
+        // Relay-defined names stay verbatim, wearing the glyph of the bucket they fall in.
+        TonedPill(symbol = role?.symbol ?: MaterialSymbols.Shield, label = entry.roles.joinToString(", "), tone = VisualTone.ACCENT)
+    } else if (role != null) {
+        MemberRolePill(role)
     }
 }

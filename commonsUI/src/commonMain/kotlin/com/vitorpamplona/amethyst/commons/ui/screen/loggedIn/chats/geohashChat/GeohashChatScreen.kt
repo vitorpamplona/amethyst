@@ -74,11 +74,14 @@ import com.vitorpamplona.amethyst.commons.resources.geohash_chat_post_as_self_ti
 import com.vitorpamplona.amethyst.commons.resources.geohash_chat_posting_anonymously
 import com.vitorpamplona.amethyst.commons.resources.geohash_chat_posting_as_yourself
 import com.vitorpamplona.amethyst.commons.resources.geohash_chat_relays_title
+import com.vitorpamplona.amethyst.commons.resources.relays
 import com.vitorpamplona.amethyst.commons.resources.save
 import com.vitorpamplona.amethyst.commons.search.SearchSeed
 import com.vitorpamplona.amethyst.commons.ui.components.RobohashFallbackAsyncImage
 import com.vitorpamplona.amethyst.commons.ui.components.rememberCoarseLocationPermission
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConversationHeaderMarks
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConversationKind
 import com.vitorpamplona.amethyst.commons.ui.feeds.WatchLifecycleAndUpdateModel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.layouts.DisappearingScaffold
@@ -355,18 +358,33 @@ private fun GeohashIdentityAvatar(
             // chosen nickname, or invites setting one when blank. Tapping it opens the same editor as
             // long-pressing the avatar, so the nickname control is reachable without knowing the gesture.
             val nickname = model.geohashNickname
-            Text(
-                text = nickname.ifBlank { "+ name" },
-                style = MaterialTheme.typography.labelSmall,
-                color = if (nickname.isBlank()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier =
-                    Modifier
-                        .widthIn(max = 56.dp)
-                        .padding(top = 2.dp)
-                        .clickable { showNickname = true },
-            )
+            if (nickname.isBlank()) {
+                // No nickname yet: a pencil that opens the editor (it used to be an untranslated
+                // "+ name" literal). Named "Nickname" for screen readers.
+                SymbolIcon(
+                    symbol = MaterialSymbols.Edit,
+                    contentDescription = stringRes(Res.string.geohash_chat_nickname_title),
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier =
+                        Modifier
+                            .padding(top = 2.dp)
+                            .clickable { showNickname = true }
+                            .size(16.dp),
+                )
+            } else {
+                Text(
+                    text = nickname,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier =
+                        Modifier
+                            .widthIn(max = 56.dp)
+                            .padding(top = 2.dp)
+                            .clickable { showNickname = true },
+                )
+            }
         }
     }
 }
@@ -454,9 +472,22 @@ private fun GeohashChatTopBar(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.clickable { showRelays = true },
                 ) {
-                    val relayText = if (relays.size == 1) "1 relay" else "${relays.size} relays"
+                    // The cell, then its relays as a server glyph and a count: the count used to be
+                    // an untranslated "1 relay" / "N relays" literal.
+                    ConversationHeaderMarks(ConversationKind.GEOHASH, Modifier.padding(end = 4.dp))
                     Text(
-                        "#$geohash · $relayText",
+                        "#$geohash",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    SymbolIcon(
+                        symbol = MaterialSymbols.Dns,
+                        contentDescription = stringRes(Res.string.relays),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 8.dp, end = 2.dp).size(13.dp),
+                    )
+                    Text(
+                        "${relays.size}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

@@ -45,6 +45,8 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.profile_image
 import com.vitorpamplona.amethyst.commons.ui.components.LoadNote
 import com.vitorpamplona.amethyst.commons.ui.components.RobohashFallbackAsyncImage
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConversationHeaderMarks
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConversationKind
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.LikeReaction
 import com.vitorpamplona.amethyst.commons.ui.note.ZapReaction
@@ -94,7 +96,9 @@ fun ShortPublicChatChannelHeader(
                     text = remember(channelState) { channel.toBestDisplayName() },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
                 )
+                ConversationHeaderMarks(ConversationKind.PUBLIC_CHANNEL, Modifier.padding(start = 6.dp))
             }
         }
 

@@ -22,17 +22,15 @@ package com.vitorpamplona.amethyst.commons.chats.ui
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -44,7 +42,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -55,90 +52,67 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.chat_trait_discoverable
+import com.vitorpamplona.amethyst.commons.resources.chat_trait_fixed_members
+import com.vitorpamplona.amethyst.commons.resources.chat_trait_huge_groups
+import com.vitorpamplona.amethyst.commons.resources.chat_trait_large_groups
+import com.vitorpamplona.amethyst.commons.resources.chat_trait_one_order
+import com.vitorpamplona.amethyst.commons.resources.chat_trait_one_relay
 import com.vitorpamplona.amethyst.commons.resources.cordn_invitations_entry_action
-import com.vitorpamplona.amethyst.commons.resources.new_conversation_best_for
-import com.vitorpamplona.amethyst.commons.resources.new_conversation_concord_best
+import com.vitorpamplona.amethyst.commons.resources.git_file_history
 import com.vitorpamplona.amethyst.commons.resources.new_conversation_concord_chip
-import com.vitorpamplona.amethyst.commons.resources.new_conversation_concord_con_1
 import com.vitorpamplona.amethyst.commons.resources.new_conversation_concord_cta
-import com.vitorpamplona.amethyst.commons.resources.new_conversation_concord_pro_1
-import com.vitorpamplona.amethyst.commons.resources.new_conversation_concord_pro_2
 import com.vitorpamplona.amethyst.commons.resources.new_conversation_concord_tagline
 import com.vitorpamplona.amethyst.commons.resources.new_conversation_concord_title
-import com.vitorpamplona.amethyst.commons.resources.new_conversation_cons
-import com.vitorpamplona.amethyst.commons.resources.new_conversation_cordn_best
 import com.vitorpamplona.amethyst.commons.resources.new_conversation_cordn_chip
 import com.vitorpamplona.amethyst.commons.resources.new_conversation_cordn_con_1
 import com.vitorpamplona.amethyst.commons.resources.new_conversation_cordn_cta
-import com.vitorpamplona.amethyst.commons.resources.new_conversation_cordn_pro_1
-import com.vitorpamplona.amethyst.commons.resources.new_conversation_cordn_pro_2
 import com.vitorpamplona.amethyst.commons.resources.new_conversation_cordn_tagline
 import com.vitorpamplona.amethyst.commons.resources.new_conversation_cordn_title
-import com.vitorpamplona.amethyst.commons.resources.new_conversation_dm_best
 import com.vitorpamplona.amethyst.commons.resources.new_conversation_dm_chip
-import com.vitorpamplona.amethyst.commons.resources.new_conversation_dm_con_1
 import com.vitorpamplona.amethyst.commons.resources.new_conversation_dm_cta
-import com.vitorpamplona.amethyst.commons.resources.new_conversation_dm_pro_1
-import com.vitorpamplona.amethyst.commons.resources.new_conversation_dm_pro_2
 import com.vitorpamplona.amethyst.commons.resources.new_conversation_dm_tagline
 import com.vitorpamplona.amethyst.commons.resources.new_conversation_dm_title
-import com.vitorpamplona.amethyst.commons.resources.new_conversation_ephemeral_best
 import com.vitorpamplona.amethyst.commons.resources.new_conversation_ephemeral_chip
-import com.vitorpamplona.amethyst.commons.resources.new_conversation_ephemeral_con_1
-import com.vitorpamplona.amethyst.commons.resources.new_conversation_ephemeral_con_2
 import com.vitorpamplona.amethyst.commons.resources.new_conversation_ephemeral_cta
-import com.vitorpamplona.amethyst.commons.resources.new_conversation_ephemeral_pro_1
-import com.vitorpamplona.amethyst.commons.resources.new_conversation_ephemeral_pro_2
 import com.vitorpamplona.amethyst.commons.resources.new_conversation_ephemeral_tagline
 import com.vitorpamplona.amethyst.commons.resources.new_conversation_ephemeral_title
-import com.vitorpamplona.amethyst.commons.resources.new_conversation_location_best
 import com.vitorpamplona.amethyst.commons.resources.new_conversation_location_chip
-import com.vitorpamplona.amethyst.commons.resources.new_conversation_location_con_1
 import com.vitorpamplona.amethyst.commons.resources.new_conversation_location_cta
-import com.vitorpamplona.amethyst.commons.resources.new_conversation_location_pro_1
-import com.vitorpamplona.amethyst.commons.resources.new_conversation_location_pro_2
 import com.vitorpamplona.amethyst.commons.resources.new_conversation_location_tagline
 import com.vitorpamplona.amethyst.commons.resources.new_conversation_location_title
-import com.vitorpamplona.amethyst.commons.resources.new_conversation_marmot_best
 import com.vitorpamplona.amethyst.commons.resources.new_conversation_marmot_chip
-import com.vitorpamplona.amethyst.commons.resources.new_conversation_marmot_con_1
 import com.vitorpamplona.amethyst.commons.resources.new_conversation_marmot_cta
-import com.vitorpamplona.amethyst.commons.resources.new_conversation_marmot_pro_1
-import com.vitorpamplona.amethyst.commons.resources.new_conversation_marmot_pro_2
 import com.vitorpamplona.amethyst.commons.resources.new_conversation_marmot_tagline
 import com.vitorpamplona.amethyst.commons.resources.new_conversation_marmot_title
-import com.vitorpamplona.amethyst.commons.resources.new_conversation_pros
-import com.vitorpamplona.amethyst.commons.resources.new_conversation_public_chat_best
 import com.vitorpamplona.amethyst.commons.resources.new_conversation_public_chat_chip
-import com.vitorpamplona.amethyst.commons.resources.new_conversation_public_chat_con_1
-import com.vitorpamplona.amethyst.commons.resources.new_conversation_public_chat_con_2
 import com.vitorpamplona.amethyst.commons.resources.new_conversation_public_chat_cta
-import com.vitorpamplona.amethyst.commons.resources.new_conversation_public_chat_pro_1
-import com.vitorpamplona.amethyst.commons.resources.new_conversation_public_chat_pro_2
 import com.vitorpamplona.amethyst.commons.resources.new_conversation_public_chat_tagline
 import com.vitorpamplona.amethyst.commons.resources.new_conversation_public_chat_title
-import com.vitorpamplona.amethyst.commons.resources.new_conversation_relay_group_best
 import com.vitorpamplona.amethyst.commons.resources.new_conversation_relay_group_chip
-import com.vitorpamplona.amethyst.commons.resources.new_conversation_relay_group_con_1
 import com.vitorpamplona.amethyst.commons.resources.new_conversation_relay_group_cta
-import com.vitorpamplona.amethyst.commons.resources.new_conversation_relay_group_pro_1
-import com.vitorpamplona.amethyst.commons.resources.new_conversation_relay_group_pro_2
 import com.vitorpamplona.amethyst.commons.resources.new_conversation_relay_group_tagline
 import com.vitorpamplona.amethyst.commons.resources.new_conversation_relay_group_title
 import com.vitorpamplona.amethyst.commons.resources.new_conversation_section_direct
 import com.vitorpamplona.amethyst.commons.resources.new_conversation_section_encrypted
 import com.vitorpamplona.amethyst.commons.resources.new_conversation_section_relay
 import com.vitorpamplona.amethyst.commons.resources.new_conversation_title
+import com.vitorpamplona.amethyst.commons.resources.post_anonymously
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConversationKind
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConversationKindTile
+import com.vitorpamplona.amethyst.commons.ui.components.visual.GlyphLabel
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ReadAccessChip
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
+import com.vitorpamplona.amethyst.commons.ui.components.visual.legibleAccent
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
@@ -147,39 +121,35 @@ import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonColumn
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import org.jetbrains.compose.resources.StringResource
 
-// Per-type accent colors. Each protocol gets its own hue so private-vs-public reads at a glance
-// instead of via text. Used at full strength for the icon tile (white glyph on top) and, tint-mixed,
-// for the type's chip / expanded accents. In dark theme the accent is lightened for legibility on the
-// dark ground (see [ConversationRow]); the solid tile keeps the saturated base either way.
-private val ColorPrivate = Color(0xFF7C3AED)
-private val ColorMarmot = Color(0xFF4F46E5)
-private val ColorConcord = Color(0xFF0F766E)
-private val ColorCordn = Color(0xFF14B8A6)
-private val ColorPublic = Color(0xFFB45309)
-private val ColorRelay = Color(0xFF2563EB)
-private val ColorEphemeral = Color(0xFFC2410C)
-private val ColorLocation = Color(0xFF0891B2)
+/**
+ * One trait of a conversation type as a pictogram: a glyph and one or two words, toned good,
+ * neutral or "mind this". [struck] crosses out something the type does not have ("History").
+ */
+@Immutable
+private class Trait(
+    val symbol: MaterialSymbol,
+    val label: StringResource,
+    val tone: VisualTone = VisualTone.NEUTRAL,
+    val struck: Boolean = false,
+)
 
 /**
- * One selectable conversation type. Collapsed, a row shows only the icon, name, a short tagline, and
- * a one-word [chip] naming its deciding axis (scale / device-bound / moderation / live). Tapping the
- * row expands it to reveal [bestFor] and the [pros]/[cons] before the [cta] button routes to that
- * type's existing creation (or browse) flow. A type whose joining is its own flow (rather than
- * something that just shows up in the inbox) adds it as [secondary], an outlined button under
- * the main one, so "join" sits on the same card as "create" instead of floating elsewhere.
+ * One selectable conversation type. Every card shows the same facts in the same order: who can read
+ * it (the shared [ConversationKind.access] chip), then its [traits] as pictograms, so the types can
+ * be compared by eye instead of by reading pros and cons. Tapping the card reveals the [cta] button
+ * that routes to that type's creation (or browse) flow. A type whose joining is its own flow adds it
+ * as [secondary], an outlined button under the main one. [note] is a sentence that must stay a
+ * sentence (cordn's exposure), shown on the card itself.
  */
 @Immutable
 private class ConversationType(
-    val icon: MaterialSymbol,
-    val color: Color,
+    val kind: ConversationKind,
     val title: StringResource,
     val tagline: StringResource,
-    val chip: StringResource,
-    val bestFor: StringResource,
+    val traits: List<Trait>,
     val cta: StringResource,
-    val pros: List<StringResource>,
-    val cons: List<StringResource>,
     val route: Route,
+    val note: StringResource? = null,
     val secondary: SecondaryAction? = null,
 )
 
@@ -195,7 +165,7 @@ private class ConversationSection(
     val types: List<ConversationType>,
 )
 
-// Grouped by intent so the six protocols read as three simple buckets: talk privately, run an
+// Grouped by intent so the protocols read as three simple buckets: talk privately, run an
 // encrypted group, or use a relay-aware room (where the relay can see/moderate who's there).
 private val conversationSections =
     listOf(
@@ -204,15 +174,15 @@ private val conversationSections =
             types =
                 listOf(
                     ConversationType(
-                        icon = MaterialSymbols.Mail,
-                        color = ColorPrivate,
+                        kind = ConversationKind.DIRECT,
                         title = Res.string.new_conversation_dm_title,
                         tagline = Res.string.new_conversation_dm_tagline,
-                        chip = Res.string.new_conversation_dm_chip,
-                        bestFor = Res.string.new_conversation_dm_best,
+                        traits =
+                            listOf(
+                                Trait(MaterialSymbols.Person, Res.string.new_conversation_dm_chip),
+                                Trait(MaterialSymbols.PersonAddDisabled, Res.string.chat_trait_fixed_members, VisualTone.WARN),
+                            ),
                         cta = Res.string.new_conversation_dm_cta,
-                        pros = listOf(Res.string.new_conversation_dm_pro_1, Res.string.new_conversation_dm_pro_2),
-                        cons = listOf(Res.string.new_conversation_dm_con_1),
                         route = Route.NewGroupDM(),
                     ),
                 ),
@@ -222,52 +192,48 @@ private val conversationSections =
             types =
                 listOf(
                     ConversationType(
-                        icon = MaterialSymbols.Lock,
-                        color = ColorMarmot,
+                        kind = ConversationKind.MARMOT,
                         title = Res.string.new_conversation_marmot_title,
                         tagline = Res.string.new_conversation_marmot_tagline,
-                        chip = Res.string.new_conversation_marmot_chip,
-                        bestFor = Res.string.new_conversation_marmot_best,
+                        traits =
+                            listOf(
+                                Trait(MaterialSymbols.Groups, Res.string.chat_trait_large_groups, VisualTone.GOOD),
+                                Trait(MaterialSymbols.PhonelinkLock, Res.string.new_conversation_marmot_chip, VisualTone.WARN),
+                            ),
                         cta = Res.string.new_conversation_marmot_cta,
-                        pros = listOf(Res.string.new_conversation_marmot_pro_1, Res.string.new_conversation_marmot_pro_2),
-                        cons = listOf(Res.string.new_conversation_marmot_con_1),
                         route = Route.CreateMarmotGroup,
                     ),
                     ConversationType(
-                        icon = MaterialSymbols.Groups,
-                        color = ColorConcord,
+                        kind = ConversationKind.CONCORD,
                         title = Res.string.new_conversation_concord_title,
                         tagline = Res.string.new_conversation_concord_tagline,
-                        chip = Res.string.new_conversation_concord_chip,
-                        bestFor = Res.string.new_conversation_concord_best,
+                        traits =
+                            listOf(
+                                Trait(MaterialSymbols.Diversity3, Res.string.chat_trait_huge_groups, VisualTone.GOOD),
+                                Trait(MaterialSymbols.Tag, Res.string.new_conversation_concord_chip),
+                            ),
                         cta = Res.string.new_conversation_concord_cta,
-                        pros = listOf(Res.string.new_conversation_concord_pro_1, Res.string.new_conversation_concord_pro_2),
-                        cons = listOf(Res.string.new_conversation_concord_con_1),
                         route = Route.ConcordCreate,
                     ),
                     ConversationType(
-                        icon = MaterialSymbols.Dns,
-                        color = ColorCordn,
+                        kind = ConversationKind.CORDN,
                         title = Res.string.new_conversation_cordn_title,
                         tagline = Res.string.new_conversation_cordn_tagline,
-                        chip = Res.string.new_conversation_cordn_chip,
-                        bestFor = Res.string.new_conversation_cordn_best,
+                        traits =
+                            listOf(
+                                Trait(MaterialSymbols.Hub, Res.string.new_conversation_cordn_chip),
+                                Trait(MaterialSymbols.FormatListNumbered, Res.string.chat_trait_one_order, VisualTone.GOOD),
+                            ),
                         cta = Res.string.new_conversation_cordn_cta,
-                        pros = listOf(Res.string.new_conversation_cordn_pro_1, Res.string.new_conversation_cordn_pro_2),
-                        // The §8 exposure, stated where the choice is made
-                        // rather than discovered later: a coordinator learns
-                        // who is in which group and when they talk, even though
-                        // it can never read a word. The whole point of the
-                        // exposure work was to say this before someone commits
-                        // to it, and this is the first place it can be said.
-                        cons = listOf(Res.string.new_conversation_cordn_con_1),
                         route = Route.CordnCreateGroup,
-                        // Being invited is the other half of "start a
-                        // conversation", so it sits on the same card as
-                        // creating one. It is a button you press, never a
-                        // count: a count would take a call to every
-                        // coordinator, and every call to a coordinator is
-                        // metadata (spec/00.md §8).
+                        // The §8 exposure, stated where the choice is made rather than discovered
+                        // later: a coordinator learns who is in which group and when they talk,
+                        // even though it can never read a word. It stays a sentence on the card.
+                        note = Res.string.new_conversation_cordn_con_1,
+                        // Being invited is the other half of "start a conversation", so it sits
+                        // on the same card as creating one. It is a button you press, never a
+                        // count: a count would take a call to every coordinator, and every call
+                        // to a coordinator is metadata (spec/00.md §8).
                         secondary = SecondaryAction(Res.string.cordn_invitations_entry_action, Route.CordnInvitations),
                     ),
                 ),
@@ -277,51 +243,52 @@ private val conversationSections =
             types =
                 listOf(
                     ConversationType(
-                        icon = MaterialSymbols.Public,
-                        color = ColorPublic,
+                        kind = ConversationKind.PUBLIC_CHANNEL,
                         title = Res.string.new_conversation_public_chat_title,
                         tagline = Res.string.new_conversation_public_chat_tagline,
-                        chip = Res.string.new_conversation_public_chat_chip,
-                        bestFor = Res.string.new_conversation_public_chat_best,
+                        traits =
+                            listOf(
+                                Trait(MaterialSymbols.Search, Res.string.chat_trait_discoverable, VisualTone.GOOD),
+                                Trait(MaterialSymbols.Gavel, Res.string.new_conversation_public_chat_chip, VisualTone.WARN),
+                            ),
                         cta = Res.string.new_conversation_public_chat_cta,
-                        pros = listOf(Res.string.new_conversation_public_chat_pro_1, Res.string.new_conversation_public_chat_pro_2),
-                        cons = listOf(Res.string.new_conversation_public_chat_con_1, Res.string.new_conversation_public_chat_con_2),
                         route = Route.ChannelMetadataEdit(),
                     ),
                     ConversationType(
-                        icon = MaterialSymbols.Dns,
-                        color = ColorRelay,
+                        kind = ConversationKind.RELAY_GROUP,
                         title = Res.string.new_conversation_relay_group_title,
                         tagline = Res.string.new_conversation_relay_group_tagline,
-                        chip = Res.string.new_conversation_relay_group_chip,
-                        bestFor = Res.string.new_conversation_relay_group_best,
+                        traits =
+                            listOf(
+                                Trait(MaterialSymbols.Gavel, Res.string.new_conversation_relay_group_chip, VisualTone.GOOD),
+                                Trait(MaterialSymbols.Dns, Res.string.chat_trait_one_relay),
+                            ),
                         cta = Res.string.new_conversation_relay_group_cta,
-                        pros = listOf(Res.string.new_conversation_relay_group_pro_1, Res.string.new_conversation_relay_group_pro_2),
-                        cons = listOf(Res.string.new_conversation_relay_group_con_1),
                         route = Route.RelayGroupBrowse,
                     ),
                     ConversationType(
-                        icon = MaterialSymbols.Timer,
-                        color = ColorEphemeral,
+                        kind = ConversationKind.EPHEMERAL,
                         title = Res.string.new_conversation_ephemeral_title,
                         tagline = Res.string.new_conversation_ephemeral_tagline,
-                        chip = Res.string.new_conversation_ephemeral_chip,
-                        bestFor = Res.string.new_conversation_ephemeral_best,
+                        traits =
+                            listOf(
+                                Trait(MaterialSymbols.Timer, Res.string.new_conversation_ephemeral_chip),
+                                Trait(MaterialSymbols.History, Res.string.git_file_history, VisualTone.WARN, struck = true),
+                            ),
                         cta = Res.string.new_conversation_ephemeral_cta,
-                        pros = listOf(Res.string.new_conversation_ephemeral_pro_1, Res.string.new_conversation_ephemeral_pro_2),
-                        cons = listOf(Res.string.new_conversation_ephemeral_con_1, Res.string.new_conversation_ephemeral_con_2),
                         route = Route.NewEphemeralChat,
                     ),
                     ConversationType(
-                        icon = MaterialSymbols.LocationOn,
-                        color = ColorLocation,
+                        kind = ConversationKind.GEOHASH,
                         title = Res.string.new_conversation_location_title,
                         tagline = Res.string.new_conversation_location_tagline,
-                        chip = Res.string.new_conversation_location_chip,
-                        bestFor = Res.string.new_conversation_location_best,
+                        traits =
+                            listOf(
+                                Trait(MaterialSymbols.NearMe, Res.string.new_conversation_location_chip),
+                                Trait(MaterialSymbols.VisibilityOff, Res.string.post_anonymously, VisualTone.GOOD),
+                                Trait(MaterialSymbols.History, Res.string.git_file_history, VisualTone.WARN, struck = true),
+                            ),
                         cta = Res.string.new_conversation_location_cta,
-                        pros = listOf(Res.string.new_conversation_location_pro_1, Res.string.new_conversation_location_pro_2),
-                        cons = listOf(Res.string.new_conversation_location_con_1),
                         route = Route.NewGeohashChat,
                     ),
                 ),
@@ -384,9 +351,9 @@ private fun ConversationRow(
     onCreate: () -> Unit,
     onSecondary: () -> Unit,
 ) {
-    // Lighten the accent in dark mode so chip/label/checkmark text stays legible on the dark ground;
-    // the solid icon tile keeps the saturated base color in both themes.
-    val accent = if (isSystemInDarkTheme()) lerp(type.color, Color.White, 0.42f) else type.color
+    // The shared accent, lightened in dark mode so outlines and labels stay legible; the solid
+    // tile keeps the saturated base colour in both themes.
+    val accent = type.kind.legibleAccent()
 
     ElevatedCard(
         onClick = onToggle,
@@ -395,20 +362,7 @@ private fun ConversationRow(
     ) {
         Column(Modifier.animateContentSize().padding(13.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    shape = RoundedCornerShape(13.dp),
-                    color = type.color,
-                    modifier = Modifier.size(44.dp),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            symbol = type.icon,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    }
-                }
+                ConversationKindTile(type.kind, size = 44.dp)
 
                 Spacer(Modifier.width(13.dp))
 
@@ -428,46 +382,30 @@ private fun ConversationRow(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+            }
 
-                Spacer(Modifier.width(8.dp))
+            TraitRow(type, Modifier.padding(start = 57.dp, top = 8.dp))
 
-                AxisChip(stringRes(type.chip), accent)
+            type.note?.let { note ->
+                GlyphLabel(
+                    symbol = type.kind.access.symbol,
+                    text = stringRes(note),
+                    tint = MaterialTheme.colorScheme.grayText,
+                    modifier = Modifier.padding(start = 57.dp, top = 6.dp),
+                )
             }
 
             if (expanded) {
                 HorizontalDivider(
-                    modifier = Modifier.padding(top = 13.dp, bottom = 12.dp),
+                    modifier = Modifier.padding(top = 13.dp),
                     color = accent.copy(alpha = 0.22f),
                 )
-
-                Column {
-                    ColumnHeader(stringRes(Res.string.new_conversation_best_for))
-                    Text(
-                        text = stringRes(type.bestFor),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.grayText,
-                        modifier = Modifier.padding(top = 3.dp, bottom = 12.dp),
-                    )
-                }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Column(Modifier.weight(1f)) {
-                        ColumnHeader(stringRes(Res.string.new_conversation_pros))
-                        Spacer(Modifier.height(4.dp))
-                        type.pros.forEach { ProConRow(it, accent, isPro = true) }
-                    }
-                    Column(Modifier.weight(1f)) {
-                        ColumnHeader(stringRes(Res.string.new_conversation_cons))
-                        Spacer(Modifier.height(4.dp))
-                        type.cons.forEach { ProConRow(it, accent, isPro = false) }
-                    }
-                }
 
                 Button(
                     onClick = onCreate,
                     modifier = Modifier.fillMaxWidth().padding(top = 13.dp),
                     shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = type.color, contentColor = Color.White),
+                    colors = ButtonDefaults.buttonColors(containerColor = type.kind.accent, contentColor = Color.White),
                 ) {
                     Text(stringRes(type.cta), fontWeight = FontWeight.Bold)
                 }
@@ -490,58 +428,27 @@ private fun ConversationRow(
     }
 }
 
+/** Who can read it first, then the type's traits: the same order on every card, so they compare by eye. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AxisChip(
-    label: String,
-    accent: Color,
+private fun TraitRow(
+    type: ConversationType,
+    modifier: Modifier = Modifier,
 ) {
-    Surface(
-        shape = RoundedCornerShape(999.dp),
-        color = accent.copy(alpha = 0.14f),
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
-            color = accent,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-        )
-    }
-}
-
-@Composable
-private fun ColumnHeader(text: String) {
-    Text(
-        text = text.uppercase(),
-        style = MaterialTheme.typography.labelSmall,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.grayText,
-    )
-}
-
-@Composable
-private fun ProConRow(
-    text: StringResource,
-    accent: Color,
-    isPro: Boolean,
-) {
-    Row(
-        verticalAlignment = Alignment.Top,
-        modifier = Modifier.padding(vertical = 2.dp),
-    ) {
-        Icon(
-            symbol = if (isPro) MaterialSymbols.Check else MaterialSymbols.Close,
-            contentDescription = null,
-            tint = if (isPro) accent else MaterialTheme.colorScheme.grayText,
-            modifier = Modifier.padding(top = 1.dp).size(15.dp),
-        )
-        Spacer(Modifier.width(6.dp))
-        Text(
-            text = stringRes(text),
-            style = MaterialTheme.typography.bodySmall,
-        )
+        ReadAccessChip(type.kind.access)
+        type.traits.forEach { trait ->
+            TonedPill(
+                symbol = trait.symbol,
+                label = stringRes(trait.label),
+                tone = trait.tone,
+                struck = trait.struck,
+            )
+        }
     }
 }
 

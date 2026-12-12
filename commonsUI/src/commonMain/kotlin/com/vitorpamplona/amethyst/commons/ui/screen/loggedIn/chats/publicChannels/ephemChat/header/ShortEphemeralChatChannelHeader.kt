@@ -44,6 +44,8 @@ import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserIsFollowin
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.profile_image
 import com.vitorpamplona.amethyst.commons.ui.components.RobohashFallbackAsyncImage
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConversationHeaderMarks
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConversationKind
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.screen.LocalDisplaySettings
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -75,7 +77,9 @@ fun ShortEphemeralChatChannelHeader(
                     text = remember(channelState) { channel.toBestDisplayName() },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
                 )
+                ConversationHeaderMarks(ConversationKind.EPHEMERAL, Modifier.padding(start = 6.dp))
             }
         }
 

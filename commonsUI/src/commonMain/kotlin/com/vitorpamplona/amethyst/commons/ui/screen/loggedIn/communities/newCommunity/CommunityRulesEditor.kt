@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
@@ -42,20 +43,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.new_community_rules_banned_add
-import com.vitorpamplona.amethyst.commons.resources.new_community_rules_banned_hint
 import com.vitorpamplona.amethyst.commons.resources.new_community_rules_banned_placeholder
 import com.vitorpamplona.amethyst.commons.resources.new_community_rules_banned_section
-import com.vitorpamplona.amethyst.commons.resources.new_community_rules_hint
 import com.vitorpamplona.amethyst.commons.resources.new_community_rules_kind_add
 import com.vitorpamplona.amethyst.commons.resources.new_community_rules_kind_comment
 import com.vitorpamplona.amethyst.commons.resources.new_community_rules_kind_custom_label
@@ -64,14 +66,11 @@ import com.vitorpamplona.amethyst.commons.resources.new_community_rules_kind_pic
 import com.vitorpamplona.amethyst.commons.resources.new_community_rules_kind_short_text
 import com.vitorpamplona.amethyst.commons.resources.new_community_rules_kind_short_video
 import com.vitorpamplona.amethyst.commons.resources.new_community_rules_kind_video
-import com.vitorpamplona.amethyst.commons.resources.new_community_rules_kinds_hint
 import com.vitorpamplona.amethyst.commons.resources.new_community_rules_kinds_section
 import com.vitorpamplona.amethyst.commons.resources.new_community_rules_limits_max_bytes
 import com.vitorpamplona.amethyst.commons.resources.new_community_rules_limits_max_per_day
 import com.vitorpamplona.amethyst.commons.resources.new_community_rules_limits_save
 import com.vitorpamplona.amethyst.commons.resources.new_community_rules_limits_title
-import com.vitorpamplona.amethyst.commons.resources.new_community_rules_limits_unlimited
-import com.vitorpamplona.amethyst.commons.resources.new_community_rules_max_event_size_hint
 import com.vitorpamplona.amethyst.commons.resources.new_community_rules_max_event_size_section
 import com.vitorpamplona.amethyst.commons.resources.new_community_rules_wot_add
 import com.vitorpamplona.amethyst.commons.resources.new_community_rules_wot_depth
@@ -81,6 +80,7 @@ import com.vitorpamplona.amethyst.commons.resources.new_community_rules_wot_sect
 import com.vitorpamplona.amethyst.commons.resources.remove
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.Nip05OrPubkeyLine
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ExplainButton
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.ShowUserSuggestionList
@@ -109,15 +109,9 @@ internal fun CommunityRulesEditorSection(
     nav: INav,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = stringRes(Res.string.new_community_rules_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
         AllowedKindsBlock(model = model)
         BannedUsersBlock(model = model, accountViewModel = accountViewModel, nav = nav)
-        WotGateBlock(model = model)
+        WotGateBlock(model = model, accountViewModel = accountViewModel, nav = nav)
         MaxEventSizeField(model = model)
     }
 }
@@ -142,13 +136,7 @@ private val KNOWN_KINDS =
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AllowedKindsBlock(model: NewCommunityModel) {
-    SectionLabel(Res.string.new_community_rules_kinds_section)
-
-    Text(
-        text = stringRes(Res.string.new_community_rules_kinds_hint),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    SectionLabel(Res.string.new_community_rules_kinds_section, MaterialSymbols.Category)
 
     val current = model.kindRules.toList()
     var editingKind by remember { mutableStateOf<Int?>(null) }
@@ -170,14 +158,23 @@ private fun AllowedKindsBlock(model: NewCommunityModel) {
                     }
                 },
                 label = { Text(stringRes(known.labelRes), style = MaterialTheme.typography.labelMedium) },
+                leadingIcon =
+                    if (selected) {
+                        { Icon(symbol = MaterialSymbols.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                    } else {
+                        null
+                    },
+                // Limits live behind the Tune button of an allowed kind; it turns accent once a limit is set.
                 trailingIcon =
                     if (selected) {
                         {
+                            val limited = current.firstOrNull { it.kind == known.kind }?.hasLimits() == true
                             IconButton(onClick = { editingKind = known.kind }) {
                                 Icon(
-                                    symbol = MaterialSymbols.Edit,
+                                    symbol = MaterialSymbols.Tune,
                                     contentDescription =
                                         stringRes(Res.string.new_community_rules_limits_title, known.kind),
+                                    tint = if (limited) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                         }
@@ -193,6 +190,14 @@ private fun AllowedKindsBlock(model: NewCommunityModel) {
             .forEach { rule ->
                 AssistChip(
                     onClick = { editingKind = rule.kind },
+                    leadingIcon = {
+                        Icon(
+                            symbol = MaterialSymbols.Tune,
+                            contentDescription = stringRes(Res.string.new_community_rules_limits_title, rule.kind),
+                            tint = if (rule.hasLimits()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    },
                     label = {
                         Text(
                             stringRes(Res.string.new_community_rules_kind_custom_label) + " " + rule.kind,
@@ -280,6 +285,7 @@ private fun KindRuleLimitsDialog(
                     value = maxBytes,
                     onValueChange = { input -> maxBytes = input.filter { it.isDigit() } },
                     label = { Text(stringRes(Res.string.new_community_rules_limits_max_bytes)) },
+                    placeholder = { Text(UNLIMITED) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth(),
@@ -288,14 +294,10 @@ private fun KindRuleLimitsDialog(
                     value = maxPerDay,
                     onValueChange = { input -> maxPerDay = input.filter { it.isDigit() } },
                     label = { Text(stringRes(Res.string.new_community_rules_limits_max_per_day)) },
+                    placeholder = { Text(UNLIMITED) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth(),
-                )
-                Text(
-                    text = stringRes(Res.string.new_community_rules_limits_unlimited),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         },
@@ -329,13 +331,7 @@ private fun BannedUsersBlock(
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
-    SectionLabel(Res.string.new_community_rules_banned_section)
-
-    Text(
-        text = stringRes(Res.string.new_community_rules_banned_hint),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    SectionLabel(Res.string.new_community_rules_banned_section, MaterialSymbols.Block)
 
     var search by remember { mutableStateOf("") }
 
@@ -432,26 +428,40 @@ private fun shortenHex(hex: String): String = if (hex.length <= 16) hex else hex
 // --- WoT gate ----------------------------------------------------------------------------------
 
 @Composable
-private fun WotGateBlock(model: NewCommunityModel) {
-    SectionLabel(Res.string.new_community_rules_wot_section)
-
-    Text(
-        text = stringRes(Res.string.new_community_rules_wot_hint),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+private fun WotGateBlock(
+    model: NewCommunityModel,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+) {
+    SectionLabel(
+        Res.string.new_community_rules_wot_section,
+        MaterialSymbols.Hub,
+        explain = stringRes(Res.string.new_community_rules_wot_hint),
     )
 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         model.wotGates.toList().forEach { gate ->
+            // The root's face, then one dot per hop the gate reaches out from it.
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(
-                    text = shortenHex(gate.rootPubkey) + "  \u00b7  " + gate.depth,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f),
+                UserPicture(
+                    userHex = gate.rootPubkey,
+                    size = 32.dp,
+                    accountViewModel = accountViewModel,
+                    nav = nav,
                 )
+                val user = remember(gate.rootPubkey) { accountViewModel.account.cache.getUserIfExists(gate.rootPubkey) }
+                Text(
+                    text = user?.toBestDisplayName() ?: shortenHex(gate.rootPubkey),
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                HopDots(depth = gate.depth, modifier = Modifier.weight(1f))
                 IconButton(onClick = { model.removeWotGate(gate) }) {
                     Icon(symbol = MaterialSymbols.Close, contentDescription = stringRes(Res.string.remove))
                 }
@@ -518,13 +528,7 @@ internal fun parsePubkeyToHex(input: String): HexKey? {
 
 @Composable
 private fun MaxEventSizeField(model: NewCommunityModel) {
-    SectionLabel(Res.string.new_community_rules_max_event_size_section)
-
-    Text(
-        text = stringRes(Res.string.new_community_rules_max_event_size_hint),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    SectionLabel(Res.string.new_community_rules_max_event_size_section, MaterialSymbols.Straighten)
 
     val current = model.maxEventSize
     var raw by remember(current) { mutableStateOf(current?.toString().orEmpty()) }
@@ -537,6 +541,7 @@ private fun MaxEventSizeField(model: NewCommunityModel) {
             model.maxEventSize = cleaned.toIntOrNull()?.takeIf { it > 0 }
         },
         label = { Text(stringRes(Res.string.new_community_rules_limits_max_bytes)) },
+        placeholder = { Text(UNLIMITED) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         modifier = Modifier.fillMaxWidth(),
@@ -545,11 +550,58 @@ private fun MaxEventSizeField(model: NewCommunityModel) {
 
 // --- Helpers ----------------------------------------------------------------------------------
 
+/** A blank limit field means no limit: the field says so with an infinity sign instead of a sentence. */
+private const val UNLIMITED = "\u221E"
+
+private fun KindRuleDraft.hasLimits(): Boolean = maxBytes != null || maxPerAuthorPerDay != null
+
 @Composable
-private fun SectionLabel(resourceId: StringResource) {
-    Text(
-        text = stringRes(resourceId),
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.SemiBold,
-    )
+private fun SectionLabel(
+    resourceId: StringResource,
+    symbol: MaterialSymbol,
+    explain: String? = null,
+) {
+    val title = stringRes(resourceId)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Icon(
+            symbol = symbol,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp),
+        )
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+        )
+        if (explain != null) ExplainButton(title = title, text = explain)
+    }
 }
+
+/** One dot per hop a web-of-trust gate reaches from its root. */
+@Composable
+private fun HopDots(
+    depth: Int,
+    modifier: Modifier = Modifier,
+) {
+    val label = stringRes(Res.string.new_community_rules_wot_depth) + " " + depth
+    Row(
+        modifier = modifier.semantics(mergeDescendants = true) { contentDescription = label },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        repeat(depth.coerceAtMost(MAX_HOP_DOTS)) {
+            Icon(
+                symbol = MaterialSymbols.Circle,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(10.dp),
+            )
+        }
+        if (depth > MAX_HOP_DOTS) {
+            Text("+" + (depth - MAX_HOP_DOTS), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+private const val MAX_HOP_DOTS = 6

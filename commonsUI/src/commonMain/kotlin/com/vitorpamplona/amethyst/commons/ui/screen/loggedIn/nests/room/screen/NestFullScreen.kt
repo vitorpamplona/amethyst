@@ -29,12 +29,13 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
@@ -56,14 +57,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.nest_confirm_cancel
 import com.vitorpamplona.amethyst.commons.resources.nest_edit_title
-import com.vitorpamplona.amethyst.commons.resources.nest_leave_host_body
+import com.vitorpamplona.amethyst.commons.resources.nest_leave_close_effect
 import com.vitorpamplona.amethyst.commons.resources.nest_leave_host_close
 import com.vitorpamplona.amethyst.commons.resources.nest_leave_host_close_failed
 import com.vitorpamplona.amethyst.commons.resources.nest_leave_host_just_leave
 import com.vitorpamplona.amethyst.commons.resources.nest_leave_host_title
+import com.vitorpamplona.amethyst.commons.resources.nest_leave_just_effect
 import com.vitorpamplona.amethyst.commons.resources.nest_minimize_description
 import com.vitorpamplona.amethyst.commons.resources.nest_overflow_menu
 import com.vitorpamplona.amethyst.commons.resources.nest_share_action
@@ -77,6 +81,9 @@ import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.TextSharer
 import com.vitorpamplona.amethyst.commons.ui.components.rememberTextSharer
+import com.vitorpamplona.amethyst.commons.ui.components.visual.Consequence
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConsequenceRow
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.ShorterTopAppBar
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.LocalNestRoomHost
@@ -379,14 +386,19 @@ internal fun NestFullScreen(
     }
 
     if (showHostLeaveConfirm) {
+        // Two pictured choices instead of a paragraph that described both: close the room for
+        // everyone, or step out and let it idle-close later.
         AlertDialog(
             onDismissRequest = { showHostLeaveConfirm = false },
             title = { Text(stringRes(Res.string.nest_leave_host_title)) },
-            text = { Text(stringRes(Res.string.nest_leave_host_body)) },
-            confirmButton = {
-                TextButton(
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                    onClick = {
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    LeaveOptionCard(
+                        symbol = MaterialSymbols.CallEnd,
+                        label = stringRes(Res.string.nest_leave_host_close),
+                        effect = Consequence(MaterialSymbols.GroupOff, stringRes(Res.string.nest_leave_close_effect), VisualTone.BAD),
+                        destructive = true,
+                    ) {
                         showHostLeaveConfirm = false
                         leaveScope.launch {
                             val ok = closeMeetingSpace(accountViewModel, event)
@@ -409,14 +421,13 @@ internal fun NestFullScreen(
                             viewModel.leave()
                             onLeave()
                         }
-                    },
-                ) {
-                    Text(stringRes(Res.string.nest_leave_host_close))
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
+                    }
+                    LeaveOptionCard(
+                        symbol = MaterialSymbols.AutoMirrored.ExitToApp,
+                        label = stringRes(Res.string.nest_leave_host_just_leave),
+                        effect = Consequence(MaterialSymbols.Schedule, stringRes(Res.string.nest_leave_just_effect), VisualTone.NEUTRAL),
+                        destructive = false,
+                    ) {
                         showHostLeaveConfirm = false
                         // Tear down the speaker session + listener before
                         // finishing so the AudioRecord (and the system mic
@@ -428,9 +439,12 @@ internal fun NestFullScreen(
                         // kind-30312 meeting space open for other users.
                         viewModel.leave()
                         onLeave()
-                    },
-                ) {
-                    Text(stringRes(Res.string.nest_leave_host_just_leave))
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showHostLeaveConfirm = false }) {
+                    Text(stringRes(Res.string.nest_confirm_cancel))
                 }
             },
         )
@@ -657,4 +671,29 @@ private fun shareRoomNaddr(
     val title = event.room().orEmpty()
     val text = if (title.isNotBlank()) "$title — $uri" else uri
     sharer.share(text, null, chooserTitle)
+}
+
+/** One way out of a room the user hosts: a glyph, the action and what it does to everyone else. */
+@Composable
+private fun LeaveOptionCard(
+    symbol: MaterialSymbol,
+    label: String,
+    effect: Consequence,
+    destructive: Boolean,
+    onClick: () -> Unit,
+) {
+    val color = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+    OutlinedCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(symbol = symbol, contentDescription = null, tint = color, modifier = Modifier.size(28.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(label, style = MaterialTheme.typography.titleSmall, color = color)
+                ConsequenceRow(listOf(effect))
+            }
+        }
+    }
 }

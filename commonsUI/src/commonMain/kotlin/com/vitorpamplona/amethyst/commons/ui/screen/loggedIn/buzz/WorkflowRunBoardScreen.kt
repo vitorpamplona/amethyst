@@ -654,6 +654,8 @@ private fun LazyItemScope.RunCard(
 
                 Person(stringRes(Res.string.buzz_workflow_by), run.requester, accountViewModel, nav)
 
+                if (run.state != WorkflowRunState.CANCELLED) RunTrack(run)
+
                 when (style) {
                     RunStyle.ACTIVE -> {
                         run.lastStep?.takeIf { it.isNotBlank() }?.let { WorkingLine(it, accent) }
@@ -673,6 +675,41 @@ private fun LazyItemScope.RunCard(
             }
         }
     }
+}
+
+/**
+ * Where the run stands on its way to a PR: queued, working, the approval gate when the run has
+ * one, shipped. A failed or denied run marks the stage that broke.
+ */
+@Composable
+private fun RunTrack(run: WorkflowRun) {
+    val gated =
+        run.state == WorkflowRunState.AWAITING_APPROVAL ||
+            run.state == WorkflowRunState.APPROVED ||
+            run.state == WorkflowRunState.DENIED
+    val queued = TrackStep(MaterialSymbols.Schedule, stringRes(Res.string.buzz_workflow_pill_queued))
+    val working = TrackStep(MaterialSymbols.Bolt, stringRes(Res.string.buzz_workflow_pill_working))
+    val gate =
+        TrackStep(
+            MaterialSymbols.Gavel,
+            stringRes(if (run.state == WorkflowRunState.DENIED) Res.string.buzz_workflow_pill_denied else Res.string.buzz_workflow_pill_approved),
+        )
+    val shipped = TrackStep(MaterialSymbols.CallMerge, stringRes(Res.string.buzz_workflow_pill_shipped))
+    val steps = if (gated) listOf(queued, working, gate, shipped) else listOf(queued, working, shipped)
+    val current =
+        when (run.state) {
+            WorkflowRunState.TRIGGERED -> 0
+            WorkflowRunState.RUNNING -> 1
+            WorkflowRunState.AWAITING_APPROVAL, WorkflowRunState.DENIED -> 2
+            WorkflowRunState.APPROVED -> 3
+            WorkflowRunState.COMPLETED -> steps.size
+            WorkflowRunState.FAILED, WorkflowRunState.CANCELLED -> 1
+        }
+    StepTrack(
+        steps = steps,
+        current = current,
+        failed = run.state == WorkflowRunState.FAILED || run.state == WorkflowRunState.DENIED,
+    )
 }
 
 /** A thin indeterminate bar so a run that's actively working *looks* alive. */

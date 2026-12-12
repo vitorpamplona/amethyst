@@ -119,6 +119,7 @@ class NappletConsentSummary(
             iconUrl = iconUrl,
             rawData = rawEventFor(request),
             subject = consequence?.subject,
+            capability = capability,
         )
     }
 

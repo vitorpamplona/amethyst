@@ -22,9 +22,13 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChanne
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
@@ -42,6 +46,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.actions.ConcordActions
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.ConcordInviteResult
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -55,14 +62,23 @@ import com.vitorpamplona.amethyst.commons.resources.concord_invite_failed_invali
 import com.vitorpamplona.amethyst.commons.resources.concord_invite_failed_not_saved
 import com.vitorpamplona.amethyst.commons.resources.concord_invite_failed_revoked
 import com.vitorpamplona.amethyst.commons.resources.concord_invite_preview_explainer
-import com.vitorpamplona.amethyst.commons.resources.concord_invite_preview_relays
 import com.vitorpamplona.amethyst.commons.resources.concord_invite_preview_unknown_name
+import com.vitorpamplona.amethyst.commons.resources.concord_join_nothing_sent
+import com.vitorpamplona.amethyst.commons.resources.concord_join_step_connect
+import com.vitorpamplona.amethyst.commons.resources.concord_join_step_list
+import com.vitorpamplona.amethyst.commons.resources.concord_join_step_sign
 import com.vitorpamplona.amethyst.commons.resources.concord_redeeming_invite
 import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_sign_events
 import com.vitorpamplona.amethyst.commons.resources.retry
 import com.vitorpamplona.amethyst.commons.ui.components.ConcordInvitePreviewRow
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ExplainButton
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HopChain
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TrackStep
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.theme.warningColor
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.concord.cord05Invites.ParsedInviteLink
 import com.vitorpamplona.quartz.nip01Core.signers.SignerExceptions
@@ -233,6 +249,14 @@ fun ConcordInviteScreen(
 
             is RedeemState.Failed -> {
                 val failed = state as RedeemState.Failed
+                // One big glyph per failure, so "expired", "revoked", "banned" and "offline" read
+                // apart before the sentence does. Retryable failures are amber, final ones red.
+                Icon(
+                    symbol = inviteFailureGlyph(failed.messageRes),
+                    contentDescription = null,
+                    tint = if (failed.canRetry) MaterialTheme.colorScheme.warningColor else MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(bottom = 16.dp).size(56.dp),
+                )
                 Text(
                     stringRes(failed.messageRes),
                     style = MaterialTheme.typography.bodyLarge,
@@ -262,6 +286,7 @@ fun ConcordInviteScreen(
  * relays, which is the IP disclosure the consent gate exists to prevent, so it shows
  * an explicit "name unknown until you join" instead.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ConcordInviteConsent(
     parsed: ParsedInviteLink,
@@ -269,7 +294,7 @@ private fun ConcordInviteConsent(
     onJoin: () -> Unit,
 ) {
     val autoPlayGif by accountViewModel.settings.autoPlayVideosFlow.collectAsStateWithLifecycle()
-    val relayList = remember(parsed) { parsed.fragment.relays.joinToString(", ") }
+    val relays = parsed.fragment.relays
 
     ElevatedCard(modifier = Modifier.fillMaxWidth()) {
         ConcordInvitePreviewRow(
@@ -281,21 +306,47 @@ private fun ConcordInviteConsent(
         )
     }
 
-    Text(
-        stringRes(Res.string.concord_invite_preview_explainer),
-        style = MaterialTheme.typography.bodyMedium,
-        textAlign = TextAlign.Center,
+    // What Join does, as a path: its relays, a join signed by you, your community list. The
+    // sentence that spelled it out stays one tap away; "nothing is sent until you tap Join" stays
+    // visible because it is the consent.
+    Row(
         modifier = Modifier.padding(top = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        HopChain(
+            hops =
+                listOf(
+                    TrackStep(MaterialSymbols.Dns, stringRes(Res.string.concord_join_step_connect)),
+                    TrackStep(MaterialSymbols.Draw, stringRes(Res.string.concord_join_step_sign)),
+                    TrackStep(MaterialSymbols.AutoMirrored.PlaylistAdd, stringRes(Res.string.concord_join_step_list)),
+                ),
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        ExplainButton(
+            title = stringRes(Res.string.concord_invite_card_subtitle),
+            text = stringRes(Res.string.concord_invite_preview_explainer),
+        )
+    }
+    Text(
+        stringRes(Res.string.concord_join_nothing_sent),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.padding(top = 8.dp),
     )
 
-    if (relayList.isNotEmpty()) {
-        Text(
-            stringRes(Res.string.concord_invite_preview_relays, relayList),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
+    // The relays it would contact, as plain chips: no favicons, because fetching a relay's
+    // NIP-11 icon is the very connection this screen holds back until Join.
+    if (relays.isNotEmpty()) {
+        FlowRow(
             modifier = Modifier.padding(top = 12.dp),
-        )
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            relays.forEach { relay ->
+                TonedPill(symbol = MaterialSymbols.Dns, label = relay.removePrefix("wss://").removePrefix("ws://").removeSuffix("/"), tone = VisualTone.NEUTRAL)
+            }
+        }
     }
 
     Button(
@@ -305,3 +356,16 @@ private fun ConcordInviteConsent(
         Text(stringRes(Res.string.concord_invite_card_join))
     }
 }
+
+/** The glyph that names an invite failure at a glance. */
+private fun inviteFailureGlyph(messageRes: StringResource): MaterialSymbol =
+    when (messageRes) {
+        Res.string.concord_invite_failed_expired -> MaterialSymbols.TimerOff
+        Res.string.concord_invite_failed_revoked -> MaterialSymbols.LinkOff
+        Res.string.concord_invite_failed_banned -> MaterialSymbols.Block
+        Res.string.concord_invite_failed_incompatible -> MaterialSymbols.BrokenImage
+        Res.string.concord_invite_failed_invalid -> MaterialSymbols.LinkOff
+        Res.string.concord_invite_failed_not_saved -> MaterialSymbols.SyncProblem
+        Res.string.login_with_a_private_key_to_be_able_to_sign_events -> MaterialSymbols.VisibilityOff
+        else -> MaterialSymbols.CloudOff
+    }

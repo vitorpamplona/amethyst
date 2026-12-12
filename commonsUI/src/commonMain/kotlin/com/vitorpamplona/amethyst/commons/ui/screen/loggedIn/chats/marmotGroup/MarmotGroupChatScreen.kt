@@ -46,6 +46,8 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_add_member_action
 import com.vitorpamplona.amethyst.commons.resources.marmot_group_default_name
 import com.vitorpamplona.amethyst.commons.resources.marmot_member_count
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConversationHeaderMarks
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConversationKind
 import com.vitorpamplona.amethyst.commons.ui.layouts.DisappearingScaffold
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.NonClickableUserPictures
@@ -117,11 +119,14 @@ fun MarmotGroupChatScreen(
                             } else {
                                 Text(stringRes(Res.string.marmot_group_default_name))
                             }
-                            if (memberCount > 0) {
-                                Text(
-                                    text = pluralStringRes(Res.plurals.marmot_member_count, memberCount, memberCount),
-                                    style = MaterialTheme.typography.bodySmall,
-                                )
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                ConversationHeaderMarks(ConversationKind.MARMOT)
+                                if (memberCount > 0) {
+                                    Text(
+                                        text = pluralStringRes(Res.plurals.marmot_member_count, memberCount, memberCount),
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                }
                             }
                         }
                     }

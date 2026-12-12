@@ -68,6 +68,7 @@ import com.vitorpamplona.amethyst.commons.model.buzz.BuzzHeldAttestations
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserName
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.buzz_agent_label
 import com.vitorpamplona.amethyst.commons.resources.buzz_attest_after_label
 import com.vitorpamplona.amethyst.commons.resources.buzz_attest_agent_label
 import com.vitorpamplona.amethyst.commons.resources.buzz_attest_agent_paste_error
@@ -101,8 +102,13 @@ import com.vitorpamplona.amethyst.commons.resources.buzz_attest_remove
 import com.vitorpamplona.amethyst.commons.resources.buzz_attest_signed_title
 import com.vitorpamplona.amethyst.commons.resources.buzz_attest_topbar
 import com.vitorpamplona.amethyst.commons.resources.buzz_attest_warning
+import com.vitorpamplona.amethyst.commons.resources.buzz_dm_workspace
+import com.vitorpamplona.amethyst.commons.resources.owner
 import com.vitorpamplona.amethyst.commons.search.calendar.SearchDate
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ExplainButton
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HopChain
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TrackStep
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
@@ -211,10 +217,25 @@ private fun HoldAttestationSection(
                 fontWeight = FontWeight.Bold,
             )
             if (mine != null) {
-                Text(
-                    text = stringRes(Res.string.buzz_attest_holding),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                // The owner vouches for this key, which then speaks in the owner's workspace; a
+                // credential outside its time window breaks the chain at the owner's link.
+                val now = TimeUtils.now()
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    HopChain(
+                        hops =
+                            listOf(
+                                TrackStep(MaterialSymbols.MilitaryTech, stringRes(Res.string.owner)),
+                                TrackStep(MaterialSymbols.Key, stringRes(Res.string.buzz_agent_label)),
+                                TrackStep(MaterialSymbols.Hub, stringRes(Res.string.buzz_dm_workspace)),
+                            ),
+                        brokenAfter = if (mine.isValidAt(now)) null else 0,
+                        modifier = Modifier.weight(1f),
+                    )
+                    ExplainButton(
+                        title = stringRes(Res.string.buzz_attest_hold_title),
+                        text = stringRes(Res.string.buzz_attest_holding),
+                    )
+                }
                 Text(
                     text = stringRes(Res.string.buzz_attest_grants_prefix, mine.conditions.ifEmpty { stringRes(Res.string.buzz_attest_grants_unrestricted) }),
                     style = MaterialTheme.typography.bodySmall,
@@ -222,7 +243,6 @@ private fun HoldAttestationSection(
                 )
                 // Buzz checks the time clauses against each AUTH, so a held credential outside them
                 // is silently worthless; say so rather than keep showing it as working.
-                val now = TimeUtils.now()
                 if (!mine.isValidAt(now)) {
                     val expired = mine.validUntil()?.let { it < now } == true
                     Text(

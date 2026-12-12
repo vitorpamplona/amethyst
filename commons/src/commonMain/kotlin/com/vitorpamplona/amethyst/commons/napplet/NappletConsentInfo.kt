@@ -42,6 +42,8 @@ data class NappletConsentInfo(
      * Null for multi-account edits and every other request.
      */
     val subject: ConsentSubject? = null,
+    /** The capability asked for, drawn as a glyph on the applet's icon. Null when unknown. */
+    val capability: NappletCapability? = null,
 )
 
 /** A single account a consent dialog is about: enough to draw an avatar and a name. */

@@ -140,6 +140,9 @@ import com.vitorpamplona.amethyst.commons.ui.components.RobohashFallbackAsyncIma
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConversationKind
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ReadAccess
+import com.vitorpamplona.amethyst.commons.ui.components.visual.legibleAccent
 import com.vitorpamplona.amethyst.commons.ui.layouts.ChatHeaderLayout
 import com.vitorpamplona.amethyst.commons.ui.layouts.chatRowTitleWeight
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -435,6 +438,7 @@ private fun ChannelRoomCompose(
                 Res.string.public_chat,
                 modifier,
                 labelContentDescription = if (isMuted) stringRes(Res.string.muted_chat_content_description) else null,
+                kind = ConversationKind.PUBLIC_CHANNEL,
             )
         },
         channelLastTime = lastMessage.createdAt(),
@@ -447,6 +451,7 @@ private fun ChannelRoomCompose(
                 .collectAsStateWithLifecycle()
                 .value,
         fallbackSymbol = MaterialSymbols.Public,
+        kind = ConversationKind.PUBLIC_CHANNEL,
         onClick = { nav.nav(routeFor(channel)) },
         onLongClick = { menuOpen = true },
     )
@@ -500,7 +505,7 @@ private fun ChannelRoomCompose(
     ChannelName(
         channelIdHex = channel.roomId.toKey(),
         channelPicture = relayInfo.icon,
-        channelTitle = { modifier -> ChannelTitleWithLabelInfo(channel.toBestDisplayName(), MaterialSymbols.Timer, Res.string.ephemeral_relay_chat, modifier) },
+        channelTitle = { modifier -> ChannelTitleWithLabelInfo(channel.toBestDisplayName(), MaterialSymbols.Timer, Res.string.ephemeral_relay_chat, modifier, kind = ConversationKind.EPHEMERAL) },
         channelLastTime = lastMessage.createdAt(),
         channelLastContent = "$authorName: $description",
         hasNewMessages = (noteEvent?.createdAt ?: Long.MIN_VALUE) > lastReadTime,
@@ -511,6 +516,7 @@ private fun ChannelRoomCompose(
                 .collectAsStateWithLifecycle()
                 .value,
         fallbackSymbol = MaterialSymbols.Timer,
+        kind = ConversationKind.EPHEMERAL,
         onClick = { nav.nav(routeFor(channel)) },
     )
 }
@@ -536,7 +542,7 @@ private fun GeohashRoomCompose(
     ChannelName(
         channelIdHex = "Geohash/${geohashChannel.geohash}",
         channelPicture = null,
-        channelTitle = { modifier -> ChannelTitleWithLabelInfo(geohashChannel.toBestDisplayName(), MaterialSymbols.LocationOn, Res.string.geohash_chat, modifier) },
+        channelTitle = { modifier -> ChannelTitleWithLabelInfo(geohashChannel.toBestDisplayName(), MaterialSymbols.LocationOn, Res.string.geohash_chat, modifier, kind = ConversationKind.GEOHASH) },
         channelLastTime = lastMessage.createdAt(),
         channelLastContent = lastContent,
         hasNewMessages = (noteEvent?.createdAt ?: Long.MIN_VALUE) > lastReadTime,
@@ -547,6 +553,7 @@ private fun GeohashRoomCompose(
                 .collectAsStateWithLifecycle()
                 .value,
         fallbackSymbol = MaterialSymbols.LocationOn,
+        kind = ConversationKind.GEOHASH,
         onClick = { nav.nav(Route.GeohashChat(geohashChannel.geohash)) },
     )
 }
@@ -586,7 +593,7 @@ private fun MarmotGroupRoomCompose(
                 settings.isArchived(id) -> MaterialSymbols.MoveToInbox to stringRes(Res.string.archived_chat_content_description)
                 else -> MaterialSymbols.Lock to null
             }
-        ChannelTitleWithLabelInfo(groupName, symbol, Res.string.marmot_group, modifier, labelContentDescription = description)
+        ChannelTitleWithLabelInfo(groupName, symbol, Res.string.marmot_group, modifier, labelContentDescription = description, kind = ConversationKind.MARMOT)
     }
 
     val hasGroupFace = avatarUrl != null || image != null || !displayName.isNullOrBlank()
@@ -601,6 +608,7 @@ private fun MarmotGroupRoomCompose(
             hasNewMessages = (lastMessage.createdAt() ?: Long.MIN_VALUE) > lastReadTime,
             onClick = { nav.nav(Route.MarmotGroupChat(chatroom.nostrGroupId)) },
             onLongClick = { menuOpen = true },
+            kind = ConversationKind.MARMOT,
         )
         MarmotChatSettingsMenu(menuOpen, { menuOpen = false }, chatroom.nostrGroupId, chatSettings.value, accountViewModel)
         return
@@ -631,6 +639,7 @@ private fun MarmotGroupRoomCompose(
                 .collectAsStateWithLifecycle()
                 .value,
         fallbackSymbol = MaterialSymbols.Lock,
+        kind = ConversationKind.MARMOT,
         onClick = { nav.nav(Route.MarmotGroupChat(chatroom.nostrGroupId)) },
         onLongClick = { menuOpen = true },
     )
@@ -785,10 +794,11 @@ internal fun CordnGroupRoomCompose(
             // beside "Loc…", neither readable; the icon still names the coordinator to a screen reader.
             ChannelTitleWithLabelInfo(
                 channelName = groupName,
-                labelIcon = MaterialSymbols.Dns,
+                labelIcon = ConversationKind.CORDN.symbol,
                 label = Res.string.cordn_groups_title,
                 modifier = modifier,
                 labelContentDescription = stringRes(Res.string.cordn_group_via_coordinator, coordinatorName),
+                kind = ConversationKind.CORDN,
             )
         },
         channelLastTime = newest?.envelope?.createdAt,
@@ -804,7 +814,8 @@ internal fun CordnGroupRoomCompose(
             accountViewModel.settings.autoPlayVideosFlow
                 .collectAsStateWithLifecycle()
                 .value,
-        fallbackSymbol = MaterialSymbols.Groups,
+        fallbackSymbol = ConversationKind.CORDN.symbol,
+        kind = ConversationKind.CORDN,
         onClick = { nav.nav(Route.CordnGroupChat(chatroom.coordinatorPubKey, chatroom.gid)) },
     )
 }
@@ -923,6 +934,7 @@ fun RelayGroupRow(
                     labelText = channel.groupId.relayUrl.displayUrl(),
                     modifier = modifier,
                     onLabelClick = { nav.nav(Route.RelayGroupServer(channel.groupId.relayUrl.url)) },
+                    kind = ConversationKind.RELAY_GROUP,
                 )
             },
             channelLastTime = lastTime,
@@ -943,6 +955,9 @@ fun RelayGroupRow(
                 }
             },
             fallbackSymbol = MaterialSymbols.Groups,
+            kind = ConversationKind.RELAY_GROUP,
+            // Open groups are read by anyone; a closed one is still read by its host relay.
+            access = if (channel.isPrivate()) ReadAccess.HOST_READS else ReadAccess.PUBLIC,
             onLongClick = { menuOpen = true },
         )
 
@@ -1088,10 +1103,11 @@ private fun ConcordRoomCompose(
                     // channel list — the "chip that opens the Concord Channel" entry point.
                     ChannelTitleWithLabelInfo(
                         channelName = channel.toBestDisplayName(),
-                        labelIcon = MaterialSymbols.Group,
+                        labelIcon = ConversationKind.CONCORD.symbol,
                         labelText = communityName,
                         modifier = modifier,
                         onLabelClick = { nav.nav(Route.ConcordServer(channel.channelId.communityId)) },
+                        kind = ConversationKind.CONCORD,
                     )
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
@@ -1109,7 +1125,8 @@ private fun ConcordRoomCompose(
                 accountViewModel.settings.autoPlayVideosFlow
                     .collectAsStateWithLifecycle()
                     .value,
-            fallbackSymbol = MaterialSymbols.Group,
+            fallbackSymbol = ConversationKind.CONCORD.symbol,
+            kind = ConversationKind.CONCORD,
             onClick = { nav.nav(Route.Concord(channel.channelId.communityId, channel.channelId.channelId)) },
             onLongClick = { menuOpen = true },
         )
@@ -1160,7 +1177,7 @@ private fun RelayGroupServerRoomCompose(
     ChannelName(
         channelIdHex = relay.url,
         channelPicture = relayInfo.icon,
-        channelTitle = { modifier -> ChannelTitleWithLabelInfo(name, MaterialSymbols.Dns, Res.string.relay_group_server_label, modifier) },
+        channelTitle = { modifier -> ChannelTitleWithLabelInfo(name, MaterialSymbols.Dns, Res.string.relay_group_server_label, modifier, kind = ConversationKind.RELAY_GROUP) },
         channelLastTime = row.newestMessage?.createdAt(),
         channelLastContent = lastContent,
         hasNewMessages = hasNewMessages,
@@ -1171,6 +1188,9 @@ private fun RelayGroupServerRoomCompose(
                 .collectAsStateWithLifecycle()
                 .value,
         fallbackSymbol = MaterialSymbols.Dns,
+        kind = ConversationKind.RELAY_GROUP,
+        // A relay row gathers open and closed groups alike, so it claims no single access level.
+        access = null,
         onClick = { nav.nav(Route.RelayGroupServer(relay.url)) },
     )
 }
@@ -1194,9 +1214,10 @@ private fun ConcordDirectInviteRoomCompose(
         channelTitle = { modifier ->
             ChannelTitleWithLabelInfo(
                 invite.name.ifBlank { stringRes(Res.string.concord_home_title) },
-                MaterialSymbols.Group,
+                ConversationKind.CONCORD.symbol,
                 Res.string.concord_direct_invite_label,
                 modifier,
+                kind = ConversationKind.CONCORD,
             )
         },
         channelLastTime = row.createdAt(),
@@ -1208,7 +1229,8 @@ private fun ConcordDirectInviteRoomCompose(
             accountViewModel.settings.autoPlayVideosFlow
                 .collectAsStateWithLifecycle()
                 .value,
-        fallbackSymbol = MaterialSymbols.Group,
+        fallbackSymbol = ConversationKind.CONCORD.symbol,
+        kind = ConversationKind.CONCORD,
         onClick = { nav.nav(Route.Concords) },
     )
 }
@@ -1271,7 +1293,7 @@ private fun ConcordServerRoomCompose(
         ChannelName(
             channelIdHex = row.communityId,
             channelPicture = rememberConcordImageModel(metadata?.icon, accountViewModel),
-            channelTitle = { modifier -> ChannelTitleWithLabelInfo(name, MaterialSymbols.Group, Res.string.concord_server_label, modifier) },
+            channelTitle = { modifier -> ChannelTitleWithLabelInfo(name, ConversationKind.CONCORD.symbol, Res.string.concord_server_label, modifier, kind = ConversationKind.CONCORD) },
             channelLastTime = row.newestMessage?.createdAt(),
             channelLastContent = lastContent,
             hasNewMessages = hasNewMessages,
@@ -1281,7 +1303,8 @@ private fun ConcordServerRoomCompose(
                 accountViewModel.settings.autoPlayVideosFlow
                     .collectAsStateWithLifecycle()
                     .value,
-            fallbackSymbol = MaterialSymbols.Group,
+            fallbackSymbol = ConversationKind.CONCORD.symbol,
+            kind = ConversationKind.CONCORD,
             onClick = { nav.nav(Route.ConcordServer(row.communityId)) },
             onLongClick = { menuOpen = true },
         )
@@ -1314,11 +1337,18 @@ internal fun ChannelTitleWithLabelInfo(
     label: StringResource,
     modifier: Modifier,
     labelContentDescription: String? = null,
+    kind: ConversationKind? = null,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
         ChannelTitleText(channelName, Modifier.weight(1f, fill = false))
         Spacer(TitleLabelGap)
-        ChatRowTypeIcon(labelIcon, labelContentDescription ?: stringRes(id = label))
+        // The kind's own glyph wears the kind's hue; a state glyph standing in for it (muted,
+        // pinned, archived) stays grey, so colour always means "what kind of room".
+        if (kind != null && labelIcon == kind.symbol) {
+            ChatRowTypeIcon(labelIcon, labelContentDescription ?: stringRes(id = label), kind.legibleAccent())
+        } else {
+            ChatRowTypeIcon(labelIcon, labelContentDescription ?: stringRes(id = label))
+        }
     }
 }
 
@@ -1356,6 +1386,7 @@ internal fun ChannelTitleWithLabelInfo(
     modifier: Modifier,
     labelContentDescription: String? = null,
     onLabelClick: (() -> Unit)? = null,
+    kind: ConversationKind? = null,
 ) {
     Layout(
         content = {
@@ -1365,6 +1396,7 @@ internal fun ChannelTitleWithLabelInfo(
                 text = labelText,
                 contentDescription = labelContentDescription,
                 onClick = onLabelClick,
+                symbolTint = kind?.legibleAccent(),
             )
         },
         modifier = modifier,
@@ -1580,11 +1612,14 @@ fun ChannelName(
     // A room with no picture of its own shows this glyph on a tonal disc instead of a robohash.
     // Null keeps the robohash (search results, where a robot face is the established look).
     fallbackSymbol: MaterialSymbol? = null,
+    // The room's kind tints that disc; [access] puts who-can-read on the picture's corner.
+    kind: ConversationKind? = null,
+    access: ReadAccess? = kind?.access,
 ) {
     ChannelName(
         channelPicture = {
             if (fallbackSymbol != null && channelPicture.isNullOrBlank()) {
-                ChatRowTonalAvatar(fallbackSymbol)
+                ChatRowTonalAvatar(fallbackSymbol, kind)
             } else {
                 RobohashFallbackAsyncImage(
                     robot = channelIdHex,
@@ -1603,6 +1638,8 @@ fun ChannelName(
         hasNewMessages,
         onClick,
         onLongClick,
+        kind,
+        access,
     )
 }
 
@@ -1615,9 +1652,20 @@ fun ChannelName(
     hasNewMessages: Boolean,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
+    kind: ConversationKind? = null,
+    access: ReadAccess? = kind?.access,
 ) {
     ChatHeaderLayout(
-        channelPicture = channelPicture,
+        channelPicture = {
+            if (kind != null && access != null) {
+                Box {
+                    channelPicture()
+                    ChatRowAccessBadge(kind, access)
+                }
+            } else {
+                channelPicture()
+            }
+        },
         firstRow = {
             channelTitle(Modifier.weight(1f))
             TimeAgo(channelLastTime, hasNewMessages)

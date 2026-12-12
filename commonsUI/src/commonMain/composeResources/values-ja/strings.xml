@@ -333,22 +333,18 @@
     <string name="new_community_relay_marker_requests">リクエスト</string>
     <string name="new_community_relay_marker_approvals">承認</string>
     <string name="new_community_rules_hint">コミュニティと一緒に機械可読なルール文書（NIP-9B）を公開します。対応クライアントは送信前に一致しない投稿をブロックします。</string>
-    <string name="new_community_rules_kinds_hint">タップしてkindを許可します。kindを長押しすると、イベントごとのサイズや1日の投稿制限を設定できます。</string>
     <string name="new_community_rules_kind_custom_label">カスタムkind</string>
     <string name="new_community_rules_kind_add">kindを追加</string>
     <string name="new_community_rules_limits_title">kind %1$dの制限</string>
     <string name="new_community_rules_limits_max_bytes">最大イベントサイズ（バイト）</string>
     <string name="new_community_rules_limits_max_per_day">作成者ごとの1日の最大投稿数</string>
-    <string name="new_community_rules_limits_unlimited">制限なしにするには空白のままにしてください</string>
     <string name="new_community_rules_limits_save">制限を保存</string>
-    <string name="new_community_rules_banned_hint">これらの公開鍵はコミュニティに投稿できません。</string>
     <string name="new_community_rules_banned_add">バンするユーザーを追加</string>
     <string name="new_community_rules_banned_placeholder">名前、npub、またはNIP-05</string>
     <string name="new_community_rules_wot_hint">ルートの公開鍵からNホップ以内で到達できる作成者のみを許可します。複数のゲートはいずれか一つが通過すれば許可されます。</string>
     <string name="new_community_rules_wot_root">ルートのnpubまたは16進数の公開鍵</string>
     <string name="new_community_rules_wot_depth">深さ</string>
     <string name="new_community_rules_wot_add">WoTゲートを追加</string>
-    <string name="new_community_rules_max_event_size_hint">バイト — グローバル上限なしにするには空白のままにしてください。</string>
     <string name="accept_badge">受け取る</string>
     <string name="reject_badge">拒否する</string>
     <string name="unaccept_badge">プロフィールから削除</string>
@@ -467,7 +463,6 @@
     <string name="nest_state_speaking">現在話しています</string>
     <string name="nest_state_mic_open">マイクがオープンです</string>
     <string name="nest_leave_host_title">この Nest を終了しますか？</string>
-    <string name="nest_leave_host_body">あなたはホストです。ルームを閉じると全員が切断されます。後で戻りたい場合は「そのまま退出」を選んでください — ルームは8時間操作がないと自動的に閉じます。</string>
     <string name="nest_leave_host_close">ルームを閉じる</string>
     <string name="nest_leave_host_just_leave">そのまま退出</string>
     <string name="nest_live_chip">ライブ</string>
@@ -483,9 +478,6 @@
     <string name="nest_overflow_menu">ルーム操作</string>
     <string name="nest_hand_raise_queue_title">挙手リスト</string>
     <string name="nest_hand_raise_approve">承認</string>
-    <string name="nest_promote_speaker">スピーカーに昇格</string>
-    <string name="nest_promote_moderator">モデレーターに昇格</string>
-    <string name="nest_demote_listener">リスナーに降格</string>
     <string name="nest_force_mute">スピーカーを強制ミュート</string>
     <string name="nest_kick_action">キック</string>
     <string name="nest_participant_view_profile">プロフィールを表示</string>
@@ -493,7 +485,6 @@
     <string name="nest_participant_zap_split_unsupported">Nest 内からの分割 zap はサポートされていません。プロフィール画面を開いて送信してください。</string>
     <string name="nest_force_mute_note">この動詞に対応していないクライアントでは無視される場合があります。</string>
     <string name="nest_confirm_kick_title">ルームからキックしますか？</string>
-    <string name="nest_confirm_kick_body">%1$s はオーディオから切断され、参加者リストから削除されます。ルームリンクがあれば再参加できます。</string>
     <string name="nest_confirm_kick_confirm">キック</string>
     <string name="nest_confirm_force_mute_title">スピーカーを強制ミュートしますか？</string>
     <string name="nest_confirm_force_mute_body">%1$s のクライアントにマイクをミュートするよう要求します。一部のクライアントはこのコマンドを無視する場合があります。</string>
@@ -1763,15 +1754,13 @@
     <string name="marmot_leave_group">グループを退出する</string>
     <string name="marmot_this_group">このグループ</string>
     <string name="marmot_leave_group_confirm">"%1$s" を退出してもよろしいですか？このグループからのメッセージは届かなくなります。</string>
-    <string name="marmot_keypackage_required">追加するには、KeyPackage（kind:30443）を公開している必要があります。</string>
+    <string name="marmot_keypackage_required">追加するには、KeyPackageを公開している必要があります。</string>
     <string name="marmot_add_to_group">グループに追加する</string>
     <string name="marmot_add_member">メンバーを追加する</string>
     <string name="marmot_add_member_action">メンバーを追加する</string>
     <string name="marmot_add_member_placeholder">名前、npub、または NIP-05</string>
     <string name="marmot_member_suffix_you">（あなた）</string>
-    <string name="marmot_member_suffix_admin"> - 管理者</string>
     <string name="marmot_remove_member">メンバーを削除する</string>
-    <string name="marmot_remove_member_confirm">"%1$s" をこのグループから削除してもよろしいですか？</string>
     <string name="marmot_grant">付与する</string>
     <string name="marmot_grant_admin_privileges">管理者権限を付与する</string>
     <string name="marmot_grant_admin_title">管理者権限を付与する</string>
@@ -3264,7 +3253,6 @@
     </plurals>
     <string name="concord_invite_preview_unknown_name">コミュニティ名は参加後に表示されます</string>
     <string name="concord_invite_preview_explainer">参加すると、この招待の relay に接続し、あなたのアカウントで署名した参加告知を公開し、コミュニティをリストに追加します。「参加」をタップするまで何も送信されません。</string>
-    <string name="concord_invite_preview_relays">この招待が接続する relay: %1$s</string>
     <string name="concord_home_empty">まだ Concord チャンネルに参加していません。作成するか、招待リンクを開いてください。</string>
     <string name="concord_show_all_channels">すべてのチャンネルを表示</string>
     <string name="concord_open_channel">チャンネルを開く</string>
@@ -3309,7 +3297,6 @@
     <string name="concord_members_empty">表示するオーナー、管理者、BAN されたメンバーはまだいません。</string>
     <string name="concord_members_remove">コミュニティから削除</string>
     <string name="concord_members_remove_title">メンバーを削除しますか？</string>
-    <string name="concord_members_remove_message">コミュニティの暗号化鍵をローテーションし、このメンバーが以降に送信された内容を読めないようにします。他の全員には自動的に新しい鍵が配布されます。この操作は元に戻せません。</string>
     <string name="concord_members_remove_confirm">削除</string>
     <string name="concord_members_roles">ロール…</string>
     <string name="concord_members_roles_message">このメンバーに付与するロールをすべて選択してください。チェックを外すとそのロールは削除されます。</string>
@@ -3323,7 +3310,6 @@
     <string name="concord_role_left">退出済み</string>
     <string name="concord_members_kick">キック</string>
     <string name="concord_members_kick_title">このメンバーをキックしますか？</string>
-    <string name="concord_members_kick_message">ロールが削除され、相手のアプリにコミュニティからの退出が求められます。キックは協調的なもので、鍵は変更されず、招待があれば再参加できます。アクセスを断つには、代わりに BAN または削除してください。</string>
     <string name="concord_members_kick_failed">このメンバーをキックできませんでした。</string>
     <string name="concord_kicked_title">コミュニティから削除されました</string>
     <string name="concord_kicked_message">モデレーターによって %1$s から削除されました。新しい招待で再参加できます。</string>
@@ -3864,9 +3850,6 @@
         <item quantity="other">他 %1$d セクション</item>
     </plurals>
     <string name="new_conversation_title">会話を始める</string>
-    <string name="new_conversation_best_for">おすすめの用途</string>
-    <string name="new_conversation_pros">利点</string>
-    <string name="new_conversation_cons">欠点</string>
     <string name="relay_group_view_inline">インライン</string>
     <string name="relay_group_view_grouped">relay ごと</string>
     <string name="relay_group_view_inline_desc">各グループを個別の会話として、他のチャットと混ぜて表示します。</string>
@@ -3894,7 +3877,6 @@
     <string name="relay_group_assign_role">ロールを割り当て: %1$s</string>
     <string name="relay_group_demote_member">ロールを削除</string>
     <string name="relay_group_remove_user">グループから削除</string>
-    <string name="relay_group_remove_user_confirm">%1$s をこのグループから削除しますか？再追加または再招待されるまでアクセスできなくなります。</string>
     <string name="relay_group_menu_members">メンバー</string>
     <string name="relay_group_menu_edit">グループを編集</string>
     <string name="relay_group_threads_title">スレッド</string>
@@ -3955,11 +3937,8 @@
     <string name="relay_group_parent_empty">この relay には他のグループがまだありません</string>
     <string name="relay_group_section_permissions">権限</string>
     <string name="relay_group_flag_invite_only">招待制</string>
-    <string name="relay_group_flag_invite_only_desc">参加するには招待または承認が必要です。</string>
     <string name="relay_group_flag_restricted">メンバーのみ投稿可</string>
-    <string name="relay_group_flag_restricted_desc">メンバーのみがメッセージを投稿できます。</string>
     <string name="relay_group_flag_hidden">非掲載</string>
-    <string name="relay_group_flag_hidden_desc">relay の公開ディレクトリにこのグループを表示しません。</string>
     <string name="relay_group_favorite_relay">この relay をお気に入りに追加</string>
     <string name="relay_group_threads_empty">スレッドはまだありません。+ ボタンで作成してください。</string>
     <string name="relay_group_threads_empty_read_only">スレッドはまだありません。</string>
@@ -5051,9 +5030,7 @@
     <string name="concord_channel_delete_message">#%1$s を削除しますか？この操作は元に戻せず、同じ ID でチャンネルを再作成することはできません。</string>
     <string name="concord_channel_delete_title">チャンネルを削除しますか？</string>
     <string name="concord_channel_make_private">非公開にする</string>
-    <string name="concord_channel_make_private_message">#%1$s は今後独自の鍵を持ち、「%2$s」ロールが閲覧できる人を決めます。現在そのロールを持つ人はいません。アクセスさせたいメンバーに付与してください。すでに投稿されたメッセージは、コミュニティの全員が引き続き閲覧できます。</string>
     <string name="concord_channel_make_public">公開にする</string>
-    <string name="concord_channel_make_public_message">今後、コミュニティのすべてのメンバーが #%1$s を閲覧できるようになります。非公開中に投稿されたメッセージは、その鍵を持っていたメンバーだけが引き続き閲覧できます。</string>
     <string name="concord_channel_name_label">チャンネル名</string>
     <string name="concord_channel_no_messages">メッセージはまだありません</string>
     <string name="concord_channel_private_hint">アクセスロールを持つメンバーだけが閲覧できます。ロールを付与すると参加でき、取り消すとチャンネルの鍵がローテーションされます。</string>
@@ -5114,8 +5091,6 @@
     </plurals>
     <string name="concord_members_ban">BAN</string>
     <string name="concord_members_ban_title">メンバーを BAN しますか？</string>
-    <string name="concord_members_ban_message">投稿できなくなり、メッセージは全員に非表示になります。他のアプリではコミュニティがリストから削除される場合があります。コミュニティから削除するまでは、新しいメッセージを引き続き閲覧できます。後で BAN を解除できます。</string>
-    <string name="concord_members_ban_message_refound">投稿できなくなり、メッセージは全員に非表示になります。このコミュニティは非公開のため、BAN すると鍵もローテーションされ、新しいメッセージにアクセスできなくなります。後で BAN を解除できますが、再び閲覧するには新しい招待が必要です。</string>
     <string name="concord_members_make_admin">管理者にする</string>
     <string name="concord_members_remove_admin">管理者を解除</string>
     <string name="concord_members_roles_failed">このメンバーのロールを更新できませんでした。</string>
@@ -5504,62 +5479,33 @@
     </plurals>
     <string name="napplet_op_sign_kind_named">%1$s に署名する (kind: %2$d)</string>
     <string name="napplet_permissions_title">接続済みアプリ</string>
-    <string name="new_conversation_concord_best">チャンネルやワークストリームで整理された大規模コミュニティ。</string>
     <string name="new_conversation_concord_chip">ワークスペース</string>
-    <string name="new_conversation_concord_con_1">設定項目が多い</string>
     <string name="new_conversation_concord_cta">コミュニティを作成</string>
-    <string name="new_conversation_concord_pro_1">巨大なコミュニティにも対応</string>
-    <string name="new_conversation_concord_pro_2">チャンネル / ワークストリームで分割</string>
     <string name="new_conversation_concord_tagline">チャンネルで分かれたコミュニティ</string>
     <string name="new_conversation_concord_title">Concord コミュニティ</string>
-    <string name="new_conversation_dm_best">知り合いとの 1 対 1 や少人数のグループチャット。</string>
     <string name="new_conversation_dm_chip">1:1–5 人</string>
-    <string name="new_conversation_dm_con_1">後からユーザーを追加できない</string>
     <string name="new_conversation_dm_cta">新しいメッセージ</string>
-    <string name="new_conversation_dm_pro_1">1 対 1 &amp; 少人数グループ</string>
     <string name="new_conversation_dm_pro_2">エンドツーエンド暗号化</string>
     <string name="new_conversation_dm_tagline">エンドツーエンド暗号化されたダイレクトメッセージ</string>
     <string name="new_conversation_dm_title">プライベートメッセージ</string>
-    <string name="new_conversation_ephemeral_best">今オンラインの人とのその場限りのチャット。</string>
     <string name="new_conversation_ephemeral_chip">今ライブ</string>
-    <string name="new_conversation_ephemeral_con_1">履歴なし</string>
-    <string name="new_conversation_ephemeral_con_2">relay 単位</string>
     <string name="new_conversation_ephemeral_cta">チャットを開始</string>
-    <string name="new_conversation_ephemeral_pro_1">今オンラインの人と話せる</string>
-    <string name="new_conversation_ephemeral_pro_2">何も保存されない</string>
     <string name="new_conversation_ephemeral_tagline">今オンラインの誰とでも</string>
     <string name="new_conversation_ephemeral_title">消えるチャット</string>
-    <string name="new_conversation_location_best">ある場所の周辺にいる人 (近所、都市、地域) と話すのに最適です。</string>
     <string name="new_conversation_location_chip">ローカル</string>
-    <string name="new_conversation_location_con_1">公開かつ一時的 — 履歴はなく、そのセル内の誰でも読めます。</string>
     <string name="new_conversation_location_cta">場所を選択</string>
-    <string name="new_conversation_location_pro_1">匿名 — エリアごとに使い捨ての ID を使い、npub は使いません。</string>
-    <string name="new_conversation_location_pro_2">Bitchat 互換。同じ relay 上の近くのユーザーに届きます。</string>
     <string name="new_conversation_location_tagline">geohash で、ある場所の近くにいる人とチャット。</string>
     <string name="new_conversation_location_title">位置情報チャンネル</string>
-    <string name="new_conversation_marmot_best">少人数の DM では収まらない、大きめの非公開グループ。</string>
     <string name="new_conversation_marmot_chip">端末に紐付け</string>
-    <string name="new_conversation_marmot_con_1">端末に紐付け — 他の場所でログインすると表示されない</string>
     <string name="new_conversation_marmot_cta">グループを作成</string>
-    <string name="new_conversation_marmot_pro_1">少人数の DM 以上に拡張可能</string>
-    <string name="new_conversation_marmot_pro_2">暗号化グループチャット</string>
     <string name="new_conversation_marmot_tagline">大きめの非公開グループ</string>
     <string name="new_conversation_marmot_title">Marmot グループ</string>
-    <string name="new_conversation_public_chat_best">誰でも投稿できるオープンな公開ルーム。</string>
     <string name="new_conversation_public_chat_chip">モデレーションなし</string>
-    <string name="new_conversation_public_chat_con_1">公開のみ</string>
-    <string name="new_conversation_public_chat_con_2">モデレーションなし</string>
     <string name="new_conversation_public_chat_cta">公開チャットを作成</string>
-    <string name="new_conversation_public_chat_pro_1">誰でも参加可能</string>
-    <string name="new_conversation_public_chat_pro_2">シンプルで見つけやすい</string>
     <string name="new_conversation_public_chat_tagline">relay 上の公開メッセージ</string>
     <string name="new_conversation_public_chat_title">公開チャット</string>
-    <string name="new_conversation_relay_group_best">ホストする relay がモデレーションするグループ。</string>
     <string name="new_conversation_relay_group_chip">モデレーションあり</string>
-    <string name="new_conversation_relay_group_con_1">その relay に依存</string>
     <string name="new_conversation_relay_group_cta">relay グループを閲覧</string>
-    <string name="new_conversation_relay_group_pro_1">relay によるモデレーション</string>
-    <string name="new_conversation_relay_group_pro_2">公開または非公開</string>
     <string name="new_conversation_relay_group_tagline">relay が運営、公開または非公開</string>
     <string name="new_conversation_relay_group_title">Relay グループ</string>
     <string name="new_conversation_section_direct">プライベート</string>
@@ -5850,7 +5796,6 @@
     <string name="relay_group_delete_confirm">「%1$s」を削除しますか？全員に対してグループとその履歴が削除され、元に戻せません。</string>
     <string name="relay_group_edit_title">グループを編集</string>
     <string name="relay_group_flag_private">非公開</string>
-    <string name="relay_group_flag_private_desc">メンバーのみがメッセージを読めます。</string>
     <plurals name="relay_group_member_count">
         <item quantity="other">%1$d 人のメンバー</item>
     </plurals>
@@ -6150,10 +6095,7 @@
     <string name="new_conversation_cordn_title">Cordn グループ</string>
     <string name="new_conversation_cordn_tagline">選択したコーディネーター上の暗号化グループ</string>
     <string name="new_conversation_cordn_chip">コーディネート型</string>
-    <string name="new_conversation_cordn_best">会話の順序を 1 つに確実に揃えたいチーム。</string>
     <string name="new_conversation_cordn_cta">Cordn グループを作成</string>
-    <string name="new_conversation_cordn_pro_1">コーディネーターはメッセージを読めない</string>
-    <string name="new_conversation_cordn_pro_2">合意された 1 つのメッセージ順序</string>
     <string name="new_conversation_cordn_con_1">コーディネーターには誰がいつ話したかが見える</string>
     <string name="cordn_invitations_entry_action">招待を確認</string>
     <string name="cordn_hub_title">Cordn</string>
@@ -6736,21 +6678,15 @@
     <plurals name="cordn_create_admin_count">
         <item quantity="other">%1$d 人が追加・削除可能</item>
     </plurals>
-    <string name="cordn_create_admin_only_me_on">招待、メンバーの削除、グループ詳細の変更はあなただけができます。後で他の人に任せることもできます。</string>
     <string name="cordn_create_coordinator_change">変更</string>
     <string name="cordn_create_coordinator_discover">コーディネーターを探す</string>
     <string name="cordn_create_coordinator_hide">完了</string>
     <string name="cordn_create_coordinator_new">別のコーディネーター</string>
     <string name="cordn_create_coordinator_pubkey">コーディネーターの公開鍵 (hex または npub)</string>
     <string name="cordn_create_coordinator_relays">応答する relay (1 行に 1 つ)</string>
-    <plurals name="cordn_create_coverage_all">
-        <item quantity="other">%1$d 人全員に届きます</item>
-    </plurals>
-    <string name="cordn_create_coverage_partial">%2$d 人中 %1$d 人に届きます — 残りは除外されます</string>
     <string name="cordn_create_coverage_unknown">未確認 — 選択すると問い合わせます</string>
     <string name="cordn_create_description">説明 (任意)</string>
-    <string name="cordn_create_egalitarian">全員が追加・削除可能</string>
-    <string name="cordn_create_egalitarian_note">グループの全員が招待、メンバーの削除、詳細の変更を行えます。後でメンバーの誰かが管理者を指名すると、この状態は終了します。</string>
+    <string name="cordn_create_egalitarian_note">全員が招待・削除・名前変更できます。後から管理者を指名することはできません。</string>
     <string name="cordn_create_explainer">cordn グループは、あなたが選んだ 1 つのコーディネーターによって順序付けられます。グループの作成はこの端末上で行われ、誰かを招待するかメッセージを送るまで、コーディネーターはグループの存在を知りません。</string>
     <string name="cordn_create_failed">グループを作成できませんでした。</string>
     <string name="cordn_create_name">グループ名</string>
@@ -6792,7 +6728,6 @@
     <plurals name="cordn_groups_count">
         <item quantity="other">%1$d 個のグループ</item>
     </plurals>
-    <string name="cordn_groups_down_note">これらのグループから何も届いていません。Amethyst は再試行を続けます。</string>
     <string name="cordn_groups_manage">コーディネーター</string>
     <string name="cordn_groups_menu_invitations">招待</string>
     <string name="cordn_groups_none">cordn グループはまだありません</string>
@@ -6801,7 +6736,6 @@
     <string name="cordn_info_add_member_none">その名前の人は見つかりませんでした。</string>
     <string name="cordn_info_add_member_note">このコーディネーターに鍵パッケージを公開している人のみ追加できます。</string>
     <string name="cordn_info_add_member_placeholder">名前、npub、または name@domain</string>
-    <string name="cordn_info_admin_badge">管理者</string>
     <plurals name="cordn_info_admins_kept">
         <item quantity="other">グループの管理者 %1$d 人はそのままです。</item>
     </plurals>
@@ -6815,7 +6749,6 @@
     <string name="cordn_info_gid">グループ ID</string>
     <string name="cordn_info_has_key_package">このコーディネーターで追加可能</string>
     <string name="cordn_info_members">メンバー</string>
-    <string name="cordn_info_remove_confirm_body">%1$s はここからメッセージを受け取らなくなります。すでに読んだものは保持され、この操作は元に戻せません — 再び招待する必要があります。</string>
     <string name="cordn_info_remove_confirm_title">グループから削除しますか？</string>
     <string name="cordn_info_remove_member">削除</string>
     <string name="cordn_info_save">保存</string>
@@ -8396,9 +8329,6 @@
     <string name="agent_work_deny">拒否</string>
     <string name="agent_work_upvote">賛成票</string>
     <string name="agent_work_compose_description">エージェントにさせたいことを説明してください。チャンネル全体に表示され、作業の様子を見守れます。</string>
-    <string name="agent_work_require_approval">リリース前に承認を必須にする</string>
-    <string name="agent_work_require_approval_on">PR が作成される前に人が承認します (ワークフロー実行)。</string>
-    <string name="agent_work_require_approval_off">ゲートなしで直接 PR を作成します (ジョブ)。</string>
     <string name="agent_work_file_with_gate">登録 — 承認ゲートあり</string>
     <string name="agent_work_file_direct">登録 — 直接リリース</string>
     <string name="agent_work_empty_title">エージェントの作業はまだありません</string>
@@ -10093,4 +10023,56 @@
     <string name="video_hdr_short">HDR</string>
     <string name="video_sdr_short">SDR</string>
     <string name="video_hdr_title">HDR動画</string>
+    <!-- show-dont-explain: B chats -->
+    <string name="chat_trait_fixed_members">メンバー固定</string>
+    <string name="chat_trait_large_groups">大人数グループ</string>
+    <string name="chat_trait_huge_groups">巨大コミュニティ</string>
+    <string name="chat_trait_one_order">メッセージ順は一つ</string>
+    <string name="chat_trait_discoverable">見つけやすい</string>
+    <string name="chat_trait_one_relay">リレー1つ</string>
+    <string name="visual_consequence_can_post">投稿できる</string>
+    <string name="visual_consequence_reads_new">新しいメッセージを読める</string>
+    <string name="visual_consequence_keys_rotate">鍵を更新</string>
+    <string name="visual_consequence_keys_unchanged">鍵はそのまま</string>
+    <string name="visual_consequence_can_rejoin">再参加できる</string>
+    <string name="visual_consequence_needs_invite">新しい招待が必要</string>
+    <string name="visual_consequence_messages_hidden">メッセージ非表示</string>
+    <string name="visual_consequence_asked_to_leave">退出を要請</string>
+    <string name="visual_consequence_keeps_history">既読分は残る</string>
+    <string name="visual_consequence_reversible">元に戻せる</string>
+    <string name="visual_consequence_cannot_undo">元に戻せない</string>
+    <string name="concord_members_ban_note">アプリによっては、BANされたメンバーの一覧からコミュニティが消えます。</string>
+    <string name="cordn_create_mode_admins">管理者</string>
+    <string name="nest_role_listener">リスナー</string>
+    <string name="nest_role_speaker">スピーカー</string>
+    <string name="nest_kick_audio_off">音声から切断</string>
+    <string name="nest_leave_close_effect">全員が切断</string>
+    <string name="nest_leave_just_effect">開いたまま、8時間無操作で閉じる</string>
+    <string name="composer_blocked_invite_only">招待制グループ</string>
+    <string name="composer_blocked_members_only">メンバーのみ投稿可</string>
+    <string name="composer_blocked_dissolved">解散済み：閲覧のみ</string>
+    <string name="composer_blocked_banned">ここではBANされています</string>
+    <string name="composer_blocked_no_key">このチャンネルの鍵がありません</string>
+    <string name="composer_blocked_cut">このチャンネルから外されました</string>
+    <string name="composer_blocked_awaiting_reinvite">再追加待ち</string>
+    <string name="composer_blocked_nip17_off">プライベートメッセージはオフ</string>
+    <string name="cordn_composer_offline">コーディネーター未接続</string>
+    <string name="concord_join_step_connect">そのリレーに接続</string>
+    <string name="concord_join_step_sign">参加に署名</string>
+    <string name="concord_join_step_list">リストに追加</string>
+    <string name="concord_join_nothing_sent">参加をタップするまで何も送信されません。</string>
+    <string name="visual_access_find">見つける</string>
+    <string name="visual_access_join">参加</string>
+    <string name="visual_access_read">読む</string>
+    <string name="visual_access_post">投稿</string>
+    <string name="visual_who_anyone">誰でも</string>
+    <string name="visual_who_members">メンバー</string>
+    <string name="visual_who_invited">招待者のみ</string>
+    <string name="cordn_health_retrying">再試行中</string>
+    <string name="visual_timeline_before">送信済み</string>
+    <string name="visual_timeline_after">今後</string>
+    <string name="visual_who_key_holders">鍵の保持者</string>
+    <string name="concord_channel_role_empty">このロールはまだ誰にもありません</string>
+    <string name="agent_work_mode_gate">先に承認</string>
+    <string name="agent_work_mode_direct">直接出荷</string>
 </resources>

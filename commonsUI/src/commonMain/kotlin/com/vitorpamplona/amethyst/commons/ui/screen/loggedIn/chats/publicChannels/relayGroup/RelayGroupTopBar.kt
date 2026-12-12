@@ -23,14 +23,11 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChanne
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -84,8 +81,6 @@ import com.vitorpamplona.amethyst.commons.resources.relay_group_join_title
 import com.vitorpamplona.amethyst.commons.resources.relay_group_menu_edit
 import com.vitorpamplona.amethyst.commons.resources.relay_group_menu_members
 import com.vitorpamplona.amethyst.commons.resources.relay_group_pending
-import com.vitorpamplona.amethyst.commons.resources.relay_group_role_admin
-import com.vitorpamplona.amethyst.commons.resources.relay_group_role_moderator
 import com.vitorpamplona.amethyst.commons.resources.relay_group_threads_title
 import com.vitorpamplona.amethyst.commons.resources.remove_from_messages
 import com.vitorpamplona.amethyst.commons.search.SearchSeed
@@ -94,6 +89,11 @@ import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.rememberTextSharer
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConversationHeaderMarks
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConversationKind
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberRole
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberRolePill
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ReadAccess
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.SearchTopBarAction
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarExtensibleWithBackButton
@@ -223,14 +223,12 @@ fun RelayGroupTopBar(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    if (channel.isPrivate()) {
-                        Icon(
-                            symbol = MaterialSymbols.Lock,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(12.dp),
-                        )
-                    }
+                    // Closed groups used to wear the end-to-end lock here although the host relay
+                    // reads every message; the shared marks say "host reads" instead.
+                    ConversationHeaderMarks(
+                        ConversationKind.RELAY_GROUP,
+                        access = if (channel.isPrivate()) ReadAccess.HOST_READS else ReadAccess.PUBLIC,
+                    )
                     Text(
                         text = channel.groupId.relayUrl.displayUrl(),
                         style = MaterialTheme.typography.bodySmall,
@@ -587,39 +585,19 @@ private fun DmParticipantTitle(
 /** A small colored pill naming the user's role/status in the group. */
 @Composable
 private fun RoleBadge(membership: RelayGroupMembership) {
-    val label =
+    // The shared role pill: the same glyph and word as on member lists in every group kind.
+    val role =
         when (membership) {
-            RelayGroupMembership.ADMIN -> stringRes(Res.string.relay_group_role_admin)
+            RelayGroupMembership.ADMIN -> MemberRole.ADMIN
 
-            RelayGroupMembership.MODERATOR -> stringRes(Res.string.relay_group_role_moderator)
+            RelayGroupMembership.MODERATOR -> MemberRole.MODERATOR
 
-            RelayGroupMembership.PENDING -> stringRes(Res.string.relay_group_pending)
+            RelayGroupMembership.PENDING -> MemberRole.PENDING
 
             // A plain member needs no badge; the lack of a Join button already says it.
             RelayGroupMembership.MEMBER, RelayGroupMembership.NONE -> return
         }
-
-    val container =
-        if (membership == RelayGroupMembership.ADMIN || membership == RelayGroupMembership.MODERATOR) {
-            MaterialTheme.colorScheme.primaryContainer
-        } else {
-            MaterialTheme.colorScheme.secondaryContainer
-        }
-    val content =
-        if (membership == RelayGroupMembership.ADMIN || membership == RelayGroupMembership.MODERATOR) {
-            MaterialTheme.colorScheme.onPrimaryContainer
-        } else {
-            MaterialTheme.colorScheme.onSecondaryContainer
-        }
-
-    Surface(shape = RoundedCornerShape(6.dp), color = container) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = content,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-        )
-    }
+    MemberRolePill(role)
 }
 
 /**

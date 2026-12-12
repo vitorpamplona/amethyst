@@ -86,6 +86,7 @@ import com.vitorpamplona.amethyst.commons.resources.new_community_relay_marker_r
 import com.vitorpamplona.amethyst.commons.resources.new_community_relays_hint
 import com.vitorpamplona.amethyst.commons.resources.new_community_relays_section
 import com.vitorpamplona.amethyst.commons.resources.new_community_rules
+import com.vitorpamplona.amethyst.commons.resources.new_community_rules_hint
 import com.vitorpamplona.amethyst.commons.resources.new_community_rules_section
 import com.vitorpamplona.amethyst.commons.resources.remove
 import com.vitorpamplona.amethyst.commons.resources.save
@@ -302,7 +303,7 @@ private fun CommunityFormScreen(
 
                 HorizontalDivider()
 
-                SectionHeader(Res.string.new_community_rules_section)
+                SectionHeader(Res.string.new_community_rules_section, explainer = Res.string.new_community_rules_hint)
                 CommunityRulesEditorSection(
                     model = model,
                     accountViewModel = accountViewModel,

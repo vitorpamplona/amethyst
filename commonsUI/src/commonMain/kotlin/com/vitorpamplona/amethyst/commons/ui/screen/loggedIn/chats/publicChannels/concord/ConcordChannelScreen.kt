@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -44,6 +45,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -70,6 +72,10 @@ import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserInfo
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.back
 import com.vitorpamplona.amethyst.commons.resources.chat_composer_hint
+import com.vitorpamplona.amethyst.commons.resources.composer_blocked_banned
+import com.vitorpamplona.amethyst.commons.resources.composer_blocked_cut
+import com.vitorpamplona.amethyst.commons.resources.composer_blocked_dissolved
+import com.vitorpamplona.amethyst.commons.resources.composer_blocked_no_key
 import com.vitorpamplona.amethyst.commons.resources.concord_banned_notice
 import com.vitorpamplona.amethyst.commons.resources.concord_dissolved_read_only
 import com.vitorpamplona.amethyst.commons.resources.concord_private_channel_cut
@@ -91,6 +97,11 @@ import com.vitorpamplona.amethyst.commons.ui.components.rememberLongNotice
 import com.vitorpamplona.amethyst.commons.ui.components.rememberShortNotice
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.components.sendOnEnter
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ComposerBlockedBar
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConversationHeaderMarks
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConversationKind
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberRole
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import com.vitorpamplona.amethyst.commons.ui.feeds.DmHistoryLoadingCard
 import com.vitorpamplona.amethyst.commons.ui.feeds.RelayReachCursor
 import com.vitorpamplona.amethyst.commons.ui.feeds.RelayReachMarkers
@@ -146,7 +157,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.StringResource
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon as SymbolIcon
 
 /**
@@ -227,8 +237,11 @@ fun ConcordChannelScreen(
                 title = {
                     Column {
                         Text(channel.toBestDisplayName(), maxLines = 1)
-                        channel.communityName?.let {
-                            Text(it, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            ConversationHeaderMarks(ConversationKind.CONCORD)
+                            channel.communityName?.let {
+                                Text(it, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                            }
                         }
                     }
                 },
@@ -325,7 +338,12 @@ fun ConcordChannelScreen(
             } else if (channel.membership == ConcordMembership.BANNED) {
                 // CORD-04 §4: every reader drops a banned author's messages, so the composer is gone;
                 // say why instead of leaving the bottom of the screen silently empty.
-                ConcordReadOnlyNotice(Res.string.concord_banned_notice)
+                ComposerBlockedBar(
+                    symbol = MemberRole.BANNED.symbol,
+                    label = stringRes(Res.string.composer_blocked_banned),
+                    tone = VisualTone.BAD,
+                    explain = stringRes(Res.string.concord_banned_notice),
+                )
             } else if (!channel.keyHeld) {
                 // CORD-03 §1: a Private Channel is keyed independently; without its key there is no
                 // plane only its members can read, so nothing may be posted (never to the root plane).
@@ -337,7 +355,12 @@ fun ConcordChannelScreen(
                             ?.entry
                             ?.let { ConcordChannelKeyring.cutsOf(it).containsKey(channelId.lowercase()) } == true
                     }
-                ConcordReadOnlyNotice(if (wasCut) Res.string.concord_private_channel_cut else Res.string.concord_private_channel_no_key)
+                ComposerBlockedBar(
+                    symbol = MaterialSymbols.KeyOff,
+                    label = stringRes(if (wasCut) Res.string.composer_blocked_cut else Res.string.composer_blocked_no_key),
+                    tone = if (wasCut) VisualTone.BAD else VisualTone.NEUTRAL,
+                    explain = stringRes(if (wasCut) Res.string.concord_private_channel_cut else Res.string.concord_private_channel_no_key),
+                )
             }
         }
     }
@@ -348,18 +371,12 @@ fun ConcordChannelScreen(
  * The tombstone seals the community: history stays readable, but no member may post again.
  */
 @Composable
-private fun ConcordDissolvedNotice() = ConcordReadOnlyNotice(Res.string.concord_dissolved_read_only)
-
-/** A one-line explanation shown where the composer would be when this channel cannot be posted to. */
-@Composable
-private fun ConcordReadOnlyNotice(message: StringResource) {
-    Text(
-        text = stringRes(message),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.placeholderText,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+private fun ConcordDissolvedNotice() =
+    ComposerBlockedBar(
+        symbol = MaterialSymbols.Archive,
+        label = stringRes(Res.string.composer_blocked_dissolved),
+        explain = stringRes(Res.string.concord_dissolved_read_only),
     )
-}
 
 /**
  * CORD-08: a slim "Messages disappear after 30 days" line above the composer while the community's

@@ -23,10 +23,12 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.partici
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -42,10 +44,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewModelScope
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserInfo
@@ -56,15 +63,14 @@ import com.vitorpamplona.amethyst.commons.resources.nest_confirm_cancel
 import com.vitorpamplona.amethyst.commons.resources.nest_confirm_force_mute_body
 import com.vitorpamplona.amethyst.commons.resources.nest_confirm_force_mute_confirm
 import com.vitorpamplona.amethyst.commons.resources.nest_confirm_force_mute_title
-import com.vitorpamplona.amethyst.commons.resources.nest_confirm_kick_body
 import com.vitorpamplona.amethyst.commons.resources.nest_confirm_kick_confirm
 import com.vitorpamplona.amethyst.commons.resources.nest_confirm_kick_title
-import com.vitorpamplona.amethyst.commons.resources.nest_demote_listener
 import com.vitorpamplona.amethyst.commons.resources.nest_force_mute
 import com.vitorpamplona.amethyst.commons.resources.nest_force_mute_note
 import com.vitorpamplona.amethyst.commons.resources.nest_hush_local
 import com.vitorpamplona.amethyst.commons.resources.nest_hush_local_restore
 import com.vitorpamplona.amethyst.commons.resources.nest_kick_action
+import com.vitorpamplona.amethyst.commons.resources.nest_kick_audio_off
 import com.vitorpamplona.amethyst.commons.resources.nest_no_app_to_open_link
 import com.vitorpamplona.amethyst.commons.resources.nest_participant_follow
 import com.vitorpamplona.amethyst.commons.resources.nest_participant_mute
@@ -73,13 +79,23 @@ import com.vitorpamplona.amethyst.commons.resources.nest_participant_unmute
 import com.vitorpamplona.amethyst.commons.resources.nest_participant_view_profile
 import com.vitorpamplona.amethyst.commons.resources.nest_participant_zap
 import com.vitorpamplona.amethyst.commons.resources.nest_participant_zap_split_unsupported
-import com.vitorpamplona.amethyst.commons.resources.nest_promote_moderator
-import com.vitorpamplona.amethyst.commons.resources.nest_promote_speaker
+import com.vitorpamplona.amethyst.commons.resources.nest_role_host
+import com.vitorpamplona.amethyst.commons.resources.nest_role_listener
+import com.vitorpamplona.amethyst.commons.resources.nest_role_moderator
+import com.vitorpamplona.amethyst.commons.resources.nest_role_speaker
 import com.vitorpamplona.amethyst.commons.resources.nest_toast_host_action_failed_template_null
 import com.vitorpamplona.amethyst.commons.resources.nest_toast_host_action_failed_title
 import com.vitorpamplona.amethyst.commons.resources.no_wallet_found
 import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
 import com.vitorpamplona.amethyst.commons.ui.components.toasts.multiline.UserBasedErrorMessage
+import com.vitorpamplona.amethyst.commons.ui.components.visual.Consequence
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConsequenceDialog
+import com.vitorpamplona.amethyst.commons.ui.components.visual.GlyphDisc
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberConsequences
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberRole
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberSubject
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
+import com.vitorpamplona.amethyst.commons.ui.note.ClickableUserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
 import com.vitorpamplona.amethyst.commons.ui.note.ZapCustomDialog
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.LocalNestRoomHost
@@ -101,6 +117,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 
 /**
  * Per-participant context sheet (T2 #2). Long-press on any participant
@@ -189,10 +206,15 @@ internal fun ParticipantHostActionsSheet(
         }
 
         SheetDialog.Kick -> {
-            DestructiveConfirmDialog(
+            ConsequenceDialog(
                 title = stringRes(Res.string.nest_confirm_kick_title),
-                body = stringRes(Res.string.nest_confirm_kick_body, displayName),
+                consequences =
+                    listOf(
+                        Consequence(MaterialSymbols.HeadsetOff, stringRes(Res.string.nest_kick_audio_off), VisualTone.BAD),
+                        MemberConsequences.canRejoin(),
+                    ),
                 confirmLabel = stringRes(Res.string.nest_confirm_kick_confirm),
+                subject = { MemberSubject(displayName) { ClickableUserPicture(baseUserHex = target, size = 32.dp, accountViewModel = accountViewModel) } },
                 onConfirm = {
                     openDialog = null
                     val roomATag = ATag(event.kind, event.pubKey, event.dTag(), null)
@@ -375,27 +397,23 @@ private fun HostActions(
 
     Spacer(Modifier.height(4.dp))
 
-    // Hide Promote / Demote rows when the target already has that
-    // role — re-publishing kind-30312 with the same role string is
-    // wasted relay traffic and an obvious UX tell.
-    if (targetRole != ROLE.SPEAKER) {
-        ActionRow(stringRes(Res.string.nest_promote_speaker)) {
-            hostAction(RoomParticipantActions.setRole(event, target, ROLE.SPEAKER))
-        }
-    }
-    if (targetRole != ROLE.MODERATOR) {
-        ActionRow(stringRes(Res.string.nest_promote_moderator)) {
-            hostAction(RoomParticipantActions.setRole(event, target, ROLE.MODERATOR))
-        }
-    }
-    // Demote only when the target actually has a role above listener —
-    // otherwise the call is a no-op (RoomParticipantActions.demoteToListener)
-    // and the visible row sets up a misleading expectation.
-    if (targetRole != null && targetRole != ROLE.PARTICIPANT) {
-        ActionRow(stringRes(Res.string.nest_demote_listener)) {
-            hostAction(RoomParticipantActions.demoteToListener(event, target))
-        }
-    }
+    // The role ladder: listener, speaker, moderator, host, with the target's rung lit. Tapping a
+    // lower rung sets that role; the host rung is the room owner's and never offered. The three
+    // "Promote to…" / "Demote to…" rows used to say the same thing in words.
+    RoleLadder(
+        current = targetRole,
+        onPick = { role ->
+            hostAction(
+                if (role == ROLE.PARTICIPANT) {
+                    RoomParticipantActions.demoteToListener(event, target)
+                } else {
+                    RoomParticipantActions.setRole(event, target, role)
+                },
+            )
+        },
+    )
+    Spacer(Modifier.height(4.dp))
+
     // Force-mute is honor-based: the target's client must honor the
     // verb. Hidden unless the target can speak (by role) AND is
     // broadcasting right now — the command has nothing to mute
@@ -606,3 +624,74 @@ private fun rememberParticipantToasts(): ParticipantToasts =
         noAppMessage = stringRes(Res.string.nest_no_app_to_open_link),
         zapSplitUnsupported = stringRes(Res.string.nest_participant_zap_split_unsupported),
     )
+
+private class LadderRung(
+    val role: ROLE,
+    val symbol: MaterialSymbol,
+    val label: StringResource,
+)
+
+private val ROLE_LADDER =
+    listOf(
+        LadderRung(ROLE.PARTICIPANT, MaterialSymbols.Headphones, Res.string.nest_role_listener),
+        LadderRung(ROLE.SPEAKER, MaterialSymbols.Mic, Res.string.nest_role_speaker),
+        LadderRung(ROLE.MODERATOR, MemberRole.MODERATOR.symbol, Res.string.nest_role_moderator),
+        LadderRung(ROLE.HOST, MemberRole.HOST.symbol, Res.string.nest_role_host),
+    )
+
+/** Four rungs from listener to host, the [current] one filled; a tap on another lower rung picks it. */
+@Composable
+private fun RoleLadder(
+    current: ROLE?,
+    onPick: (ROLE) -> Unit,
+) {
+    val currentRole = current ?: ROLE.PARTICIPANT
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ROLE_LADDER.forEachIndexed { index, rung ->
+            if (index > 0) {
+                Icon(
+                    symbol = MaterialSymbols.ChevronRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.outline,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+            val selected = rung.role == currentRole
+            val pickable = !selected && rung.role != ROLE.HOST
+            Column(
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .clip(MaterialTheme.shapes.medium)
+                        .then(if (pickable) Modifier.clickable { onPick(rung.role) } else Modifier)
+                        .padding(vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                GlyphDisc(
+                    symbol = rung.symbol,
+                    tone = if (selected) VisualTone.ACCENT else VisualTone.NEUTRAL,
+                    contentDescription = null,
+                    size = 36.dp,
+                    solid = selected,
+                )
+                Text(
+                    text = stringRes(rung.label),
+                    style = MaterialTheme.typography.labelSmall,
+                    color =
+                        if (selected) {
+                            MaterialTheme.colorScheme.primary
+                        } else if (pickable) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.outline
+                        },
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}

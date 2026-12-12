@@ -65,20 +65,19 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
-import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.nest_audience_empty
 import com.vitorpamplona.amethyst.commons.resources.nest_listener_count
 import com.vitorpamplona.amethyst.commons.resources.nest_live_chip
 import com.vitorpamplona.amethyst.commons.resources.nest_raise_hand
-import com.vitorpamplona.amethyst.commons.resources.nest_role_host
-import com.vitorpamplona.amethyst.commons.resources.nest_role_moderator
 import com.vitorpamplona.amethyst.commons.resources.nest_stage
 import com.vitorpamplona.amethyst.commons.resources.nest_stage_empty
 import com.vitorpamplona.amethyst.commons.resources.nest_state_mic_open
 import com.vitorpamplona.amethyst.commons.resources.nest_state_muted
 import com.vitorpamplona.amethyst.commons.resources.nest_state_speaking
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberRole
+import com.vitorpamplona.amethyst.commons.ui.components.visual.MemberRoleBadge
 import com.vitorpamplona.amethyst.commons.ui.note.ClickableUserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
@@ -696,64 +695,23 @@ private fun HandRaiseBadge(modifier: Modifier = Modifier) {
 }
 
 /**
- * Role indicator overlaid on the top-left of the avatar — only
- * rendered for HOST and MODERATOR. Mirrors how nostrnests
- * surfaces room ownership/staff at a glance.
+ * Role indicator overlaid on the top-left of the avatar, only for HOST and MODERATOR: the shared
+ * [MemberRoleBadge], so a room host wears the same mark as a group owner and a moderator the same
+ * gavel in every group kind.
  */
 @Composable
 private fun RoleBadge(
     role: ROLE,
     modifier: Modifier = Modifier,
 ) {
-    val scheme = MaterialTheme.colorScheme
-    val (bg, fg, symbol, label) =
+    val memberRole =
         when (role) {
-            ROLE.HOST -> {
-                BadgeStyle(
-                    background = scheme.primary,
-                    foreground = scheme.onPrimary,
-                    symbol = MaterialSymbols.MilitaryTech,
-                    label = stringRes(Res.string.nest_role_host),
-                )
-            }
-
-            ROLE.MODERATOR -> {
-                BadgeStyle(
-                    background = scheme.secondary,
-                    foreground = scheme.onSecondary,
-                    symbol = MaterialSymbols.Shield,
-                    label = stringRes(Res.string.nest_role_moderator),
-                )
-            }
-
-            else -> {
-                return
-            }
+            ROLE.HOST -> MemberRole.HOST
+            ROLE.MODERATOR -> MemberRole.MODERATOR
+            else -> return
         }
-    Box(
-        modifier =
-            modifier
-                .offset(x = (-2).dp, y = (-2).dp)
-                .size(MAX_BADGE_SIZE)
-                .background(bg, CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            symbol = symbol,
-            contentDescription = label,
-            tint = fg,
-            modifier = Modifier.size(MAX_BADGE_SIZE - 4.dp),
-        )
-    }
+    MemberRoleBadge(memberRole, modifier.offset(x = (-2).dp, y = (-2).dp), size = MAX_BADGE_SIZE)
 }
-
-/** Tuple of resolved badge colors + content; trivially destructured by [RoleBadge]. */
-private data class BadgeStyle(
-    val background: Color,
-    val foreground: Color,
-    val symbol: MaterialSymbol,
-    val label: String,
-)
 
 /**
  * Mic-state pill anchored to the bottom-center of an on-stage

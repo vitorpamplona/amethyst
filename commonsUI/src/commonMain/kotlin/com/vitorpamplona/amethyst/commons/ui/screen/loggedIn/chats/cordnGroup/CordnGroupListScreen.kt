@@ -39,7 +39,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
@@ -56,18 +55,19 @@ import com.vitorpamplona.amethyst.commons.resources.cordn_create_action
 import com.vitorpamplona.amethyst.commons.resources.cordn_group_unavailable
 import com.vitorpamplona.amethyst.commons.resources.cordn_group_unavailable_detail
 import com.vitorpamplona.amethyst.commons.resources.cordn_groups_count
-import com.vitorpamplona.amethyst.commons.resources.cordn_groups_down_note
 import com.vitorpamplona.amethyst.commons.resources.cordn_groups_manage
 import com.vitorpamplona.amethyst.commons.resources.cordn_groups_menu_invitations
 import com.vitorpamplona.amethyst.commons.resources.cordn_groups_none
 import com.vitorpamplona.amethyst.commons.resources.cordn_groups_none_detail
 import com.vitorpamplona.amethyst.commons.resources.cordn_groups_none_invited_hint
 import com.vitorpamplona.amethyst.commons.resources.cordn_groups_title
+import com.vitorpamplona.amethyst.commons.resources.cordn_health_retrying
 import com.vitorpamplona.amethyst.commons.resources.cordn_hub_link
 import com.vitorpamplona.amethyst.commons.resources.cordn_invitations_entry_action
 import com.vitorpamplona.amethyst.commons.ui.components.EmptyState
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
+import com.vitorpamplona.amethyst.commons.ui.components.visual.GlyphLabel
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.platform.AppBottomBar
@@ -252,17 +252,12 @@ private fun CoordinatorSection(
         // Said once per coordinator rather than once per group: the groups are
         // not each broken, the one server they share is.
         if (health.isDown) {
-            Row(
-                Modifier.fillMaxWidth().padding(start = 34.dp, top = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.Top,
-            ) {
-                Text(
-                    text = stringRes(Res.string.cordn_groups_down_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
+            GlyphLabel(
+                symbol = MaterialSymbols.Sync,
+                text = stringRes(Res.string.cordn_health_retrying),
+                tint = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(start = 34.dp, top = 2.dp),
+            )
         }
     }
 }

@@ -24,6 +24,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -88,15 +90,14 @@ import com.vitorpamplona.amethyst.commons.resources.concord_channel_delete_confi
 import com.vitorpamplona.amethyst.commons.resources.concord_channel_delete_message
 import com.vitorpamplona.amethyst.commons.resources.concord_channel_delete_title
 import com.vitorpamplona.amethyst.commons.resources.concord_channel_make_private
-import com.vitorpamplona.amethyst.commons.resources.concord_channel_make_private_message
 import com.vitorpamplona.amethyst.commons.resources.concord_channel_make_public
-import com.vitorpamplona.amethyst.commons.resources.concord_channel_make_public_message
 import com.vitorpamplona.amethyst.commons.resources.concord_channel_name_label
 import com.vitorpamplona.amethyst.commons.resources.concord_channel_no_messages
 import com.vitorpamplona.amethyst.commons.resources.concord_channel_private_hint
 import com.vitorpamplona.amethyst.commons.resources.concord_channel_private_toggle
 import com.vitorpamplona.amethyst.commons.resources.concord_channel_rename
 import com.vitorpamplona.amethyst.commons.resources.concord_channel_rename_save
+import com.vitorpamplona.amethyst.commons.resources.concord_channel_role_empty
 import com.vitorpamplona.amethyst.commons.resources.concord_channel_rotate_key
 import com.vitorpamplona.amethyst.commons.resources.concord_channels_empty
 import com.vitorpamplona.amethyst.commons.resources.concord_direct_invite_action
@@ -127,9 +128,11 @@ import com.vitorpamplona.amethyst.commons.resources.copy_to_clipboard
 import com.vitorpamplona.amethyst.commons.resources.leave
 import com.vitorpamplona.amethyst.commons.resources.more_options
 import com.vitorpamplona.amethyst.commons.resources.mute_notifications
+import com.vitorpamplona.amethyst.commons.resources.notification_tab_everyone
 import com.vitorpamplona.amethyst.commons.resources.quick_action_share
 import com.vitorpamplona.amethyst.commons.resources.remove_from_messages
 import com.vitorpamplona.amethyst.commons.resources.unmute_notifications
+import com.vitorpamplona.amethyst.commons.resources.visual_who_key_holders
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.RobohashFallbackAsyncImage
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
@@ -137,6 +140,12 @@ import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.rememberTextSharer
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
+import com.vitorpamplona.amethyst.commons.ui.components.visual.BeforeAfterTimeline
+import com.vitorpamplona.amethyst.commons.ui.components.visual.GlyphLabel
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ReadAccess
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ReadAccessChip
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import com.vitorpamplona.amethyst.commons.ui.layouts.chatRowTitleWeight
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarExtensibleWithBackButton
@@ -152,6 +161,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.QrCodeDrawer
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.HeaderPictureModifier
+import com.vitorpamplona.amethyst.commons.ui.theme.warningColor
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.concord.cord02Community.ImagePointer
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelId
@@ -770,6 +780,7 @@ private fun ConcordServerTitle(
  * What a tap on the top bar reveals: the community's description (CORD-02 §6) in full, and its
  * Public/Private mode. Both are worth reading once, not on every visit, so neither sits above the list.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ConcordAboutPanel(
     description: String?,
@@ -789,19 +800,19 @@ private fun ConcordAboutPanel(
         description?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium)
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            SymbolIcon(
-                symbol = if (isPublic) MaterialSymbols.Public else MaterialSymbols.Lock,
-                contentDescription = null,
-                modifier = Modifier.size(16.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        // How you get in, then who can read: "Public" here means a live invite link, never that
+        // the content is open (it used to wear the globe that means "anyone can read"). The content
+        // is end-to-end encrypted either way, so the second chip never changes.
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            TonedPill(
+                symbol = if (isPublic) MaterialSymbols.Link else MaterialSymbols.LinkOff,
+                label = mode,
+                tone = if (isPublic) VisualTone.ACCENT else VisualTone.NEUTRAL,
             )
-            Spacer(Modifier.width(6.dp))
-            Text(
-                mode,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            ReadAccessChip(ReadAccess.END_TO_END)
         }
     }
 }
@@ -1142,8 +1153,27 @@ private fun ConcordChannelConvertDialog(
         title = { Text(stringRes(action)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Already-sent messages keep who could read them; only new ones change hands.
+                val everyone = stringRes(Res.string.notification_tab_everyone)
+                val keyHolders = stringRes(Res.string.visual_who_key_holders)
+                BeforeAfterTimeline(
+                    before = {
+                        if (target.toPrivate) {
+                            TonedPill(MaterialSymbols.Groups, everyone, VisualTone.NEUTRAL)
+                        } else {
+                            TonedPill(MaterialSymbols.Key, keyHolders, VisualTone.ACCENT)
+                        }
+                    },
+                    after = {
+                        if (target.toPrivate) {
+                            TonedPill(MaterialSymbols.Key, roleName.ifBlank { target.name }, VisualTone.ACCENT)
+                        } else {
+                            TonedPill(MaterialSymbols.Groups, everyone, VisualTone.NEUTRAL)
+                        }
+                    },
+                )
                 if (target.toPrivate) {
-                    Text(stringRes(Res.string.concord_channel_make_private_message, target.name, roleName.ifBlank { target.name }))
+                    GlyphLabel(MaterialSymbols.Warning, stringRes(Res.string.concord_channel_role_empty), tint = MaterialTheme.colorScheme.warningColor)
                     OutlinedTextField(
                         value = roleName,
                         onValueChange = { roleName = it },
@@ -1151,8 +1181,6 @@ private fun ConcordChannelConvertDialog(
                         label = { Text(stringRes(Res.string.concord_channel_access_role_label)) },
                         modifier = Modifier.fillMaxWidth(),
                     )
-                } else {
-                    Text(stringRes(Res.string.concord_channel_make_public_message, target.name))
                 }
             }
         },

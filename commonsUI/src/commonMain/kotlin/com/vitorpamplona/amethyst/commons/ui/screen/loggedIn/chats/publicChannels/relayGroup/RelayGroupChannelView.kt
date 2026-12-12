@@ -23,25 +23,20 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChanne
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.chats.publicChannels.dal.ChannelFeedViewModel
 import com.vitorpamplona.amethyst.commons.chats.publicChannels.relayGroup.datasource.RelayGroupOpenChatHistorySubAssembler
 import com.vitorpamplona.amethyst.commons.feeds.FeedContentState
 import com.vitorpamplona.amethyst.commons.feeds.FeedState
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
 import com.vitorpamplona.amethyst.commons.model.chats.formatHistoryReachDate
@@ -49,9 +44,13 @@ import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChann
 import com.vitorpamplona.amethyst.commons.model.relayGroupChannelLastReadRoute
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.buzz_channel_guests_cannot_post
+import com.vitorpamplona.amethyst.commons.resources.composer_blocked_invite_only
+import com.vitorpamplona.amethyst.commons.resources.composer_blocked_members_only
 import com.vitorpamplona.amethyst.commons.resources.relay_group_invite_only_to_post
 import com.vitorpamplona.amethyst.commons.resources.relay_group_join_to_post
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ComposerBlockedBar
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import com.vitorpamplona.amethyst.commons.ui.feeds.DmHistoryLoadingCard
 import com.vitorpamplona.amethyst.commons.ui.feeds.RelayReachCursor
 import com.vitorpamplona.amethyst.commons.ui.feeds.RelayReachMarkers
@@ -361,26 +360,25 @@ internal fun JoinToPostNotice(
     channel: RelayGroupChannel,
     myPubkey: HexKey,
 ) {
-    val message =
-        if (channel.isBuzzAnnounceChannel() || channel.isBuzzGuest(myPubkey)) {
-            // Joining doesn't help here: the relay makes joiners read-only guests.
-            stringRes(Res.string.buzz_channel_guests_cannot_post)
-        } else if (channel.isClosed()) {
-            stringRes(Res.string.relay_group_invite_only_to_post)
-        } else {
-            stringRes(Res.string.relay_group_join_to_post)
-        }
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-    ) {
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+    if (channel.isBuzzAnnounceChannel() || channel.isBuzzGuest(myPubkey)) {
+        // Joining doesn't help here: the relay makes joiners read-only guests.
+        ComposerBlockedBar(
+            symbol = MaterialSymbols.Visibility,
+            label = stringRes(Res.string.composer_blocked_members_only),
+            explain = stringRes(Res.string.buzz_channel_guests_cannot_post),
+        )
+    } else if (channel.isClosed()) {
+        ComposerBlockedBar(
+            symbol = MaterialSymbols.Key,
+            label = stringRes(Res.string.composer_blocked_invite_only),
+            tone = VisualTone.WARN,
+            explain = stringRes(Res.string.relay_group_invite_only_to_post),
+        )
+    } else {
+        ComposerBlockedBar(
+            symbol = MaterialSymbols.PersonAdd,
+            label = stringRes(Res.string.relay_group_join_to_post),
+            tone = VisualTone.ACCENT,
         )
     }
 }
