@@ -24,6 +24,8 @@ import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheck
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayReach
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayResult
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayVerdict
+import com.vitorpamplona.amethyst.commons.relays.checkup.RoleExpectations
 import com.vitorpamplona.amethyst.commons.relays.checkup.WriteOutcome
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -68,18 +70,26 @@ enum class FitCriterion {
  * relay has been tested.
  */
 object RoleFitRules {
+    /**
+     * The write and privacy criteria come from the Checkup's [RoleExpectations], so the Finder rates
+     * a relay on the same promises the Checkup tests; only the Finder's extras (price, retention,
+     * indexing) are listed here.
+     */
     fun criteria(role: RelayRole): List<FitCriterion> =
-        when (role) {
-            RelayRole.OUTBOX -> listOf(FitCriterion.REACHABLE, FitCriterion.ACCEPTS_OWN_WRITE, FitCriterion.FREE_OR_PAYABLE, FitCriterion.OPEN_READ, FitCriterion.KEEPS_HISTORY)
-            RelayRole.INBOX -> listOf(FitCriterion.REACHABLE, FitCriterion.ACCEPTS_STRANGER_WRITE)
-            RelayRole.DM_INBOX -> listOf(FitCriterion.REACHABLE, FitCriterion.ACCEPTS_STRANGER_WRITE, FitCriterion.AUTH_TO_READ)
-            RelayRole.KEY_PACKAGE -> listOf(FitCriterion.REACHABLE, FitCriterion.ACCEPTS_OWN_WRITE, FitCriterion.OPEN_READ)
-            RelayRole.PRIVATE_HOME -> listOf(FitCriterion.REACHABLE, FitCriterion.ACCEPTS_OWN_WRITE, FitCriterion.AUTH_TO_READ)
-            RelayRole.SEARCH -> listOf(FitCriterion.REACHABLE, FitCriterion.SEARCHABLE)
-            RelayRole.INDEXER -> listOf(FitCriterion.REACHABLE, FitCriterion.INDEXES_RELAY_LISTS)
-            RelayRole.BROADCAST -> listOf(FitCriterion.REACHABLE, FitCriterion.ACCEPTS_OWN_WRITE)
-            RelayRole.PROXY, RelayRole.FAVORITE, RelayRole.TRUSTED, RelayRole.LOCAL -> listOf(FitCriterion.REACHABLE)
+        buildList {
+            add(FitCriterion.REACHABLE)
+            // The Checkup also writes to local relays; nobody finds one through the Finder.
+            if (RoleExpectations.writesOwn(role) && role != RelayRole.LOCAL) add(FitCriterion.ACCEPTS_OWN_WRITE)
+            if (RoleExpectations.strangerWrite(role) != RoleExpectations.StrangerWrite.NONE) add(FitCriterion.ACCEPTS_STRANGER_WRITE)
+            if (role == RelayRole.OUTBOX) add(FitCriterion.FREE_OR_PAYABLE)
+            RoleExpectations.anonymousProbe(role, ANY_PUBKEY)?.let { add(if (it.shouldRefuse) FitCriterion.AUTH_TO_READ else FitCriterion.OPEN_READ) }
+            if (role == RelayRole.OUTBOX) add(FitCriterion.KEEPS_HISTORY)
+            if (RoleExpectations.searches(role)) add(FitCriterion.SEARCHABLE)
+            if (role == RelayRole.INDEXER) add(FitCriterion.INDEXES_RELAY_LISTS)
         }
+
+    /** Only the shape of [RoleExpectations.anonymousProbe] is read here, never its filter. */
+    private const val ANY_PUBKEY = ""
 
     /** The NIP-66 hint that a discovered relay may suit [role], before its NIP-11 is read. */
     fun nip66Suits(
@@ -115,7 +125,25 @@ data class FitEvidence(
 fun evaluateFit(
     role: RelayRole,
     evidence: FitEvidence,
-): List<Pair<FitCriterion, Boolean?>> = RoleFitRules.criteria(role).map { it to evidence.meets(it, role) }
+): List<Pair<FitCriterion, Boolean?>> = RoleFitRules.criteria(role).map { it to (evidence.verdictSays(it, role) ?: evidence.meets(it, role)) }
+
+/**
+ * The Checkup's verdict for the role, where it settles a criterion: a leaky DM or private relay, a
+ * refused write the role needs, an outbox that will not serve anonymous readers, an offline relay.
+ */
+private fun FitEvidence.verdictSays(
+    criterion: FitCriterion,
+    role: RelayRole,
+): Boolean? {
+    val verdict = result?.perRole?.get(role)?.verdict ?: return null
+    return when {
+        verdict == RelayVerdict.OFFLINE && criterion == FitCriterion.REACHABLE -> false
+        verdict == RelayVerdict.LEAKY && criterion == FitCriterion.AUTH_TO_READ -> false
+        verdict == RelayVerdict.NEEDS_LOGIN && criterion == FitCriterion.OPEN_READ -> false
+        verdict == RelayVerdict.READ_ONLY && (criterion == FitCriterion.ACCEPTS_OWN_WRITE || criterion == FitCriterion.ACCEPTS_STRANGER_WRITE) -> false
+        else -> null
+    }
+}
 
 /**
  * Folds [evaluateFit] into a [RoleFit]: POOR when any criterion fails, GREAT when all are met,

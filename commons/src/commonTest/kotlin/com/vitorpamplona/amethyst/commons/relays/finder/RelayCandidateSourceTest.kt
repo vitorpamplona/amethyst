@@ -314,6 +314,37 @@ class RelayCandidateSourceTest {
         assertEquals(2, merged.reports)
     }
 
+    @Test
+    fun criteriaFollowTheCheckupsExpectations() {
+        assertEquals(
+            listOf(FitCriterion.REACHABLE, FitCriterion.ACCEPTS_OWN_WRITE, FitCriterion.FREE_OR_PAYABLE, FitCriterion.OPEN_READ, FitCriterion.KEEPS_HISTORY),
+            RoleFitRules.criteria(RelayRole.OUTBOX),
+        )
+        assertEquals(listOf(FitCriterion.REACHABLE, FitCriterion.ACCEPTS_STRANGER_WRITE), RoleFitRules.criteria(RelayRole.INBOX))
+        assertEquals(listOf(FitCriterion.REACHABLE, FitCriterion.ACCEPTS_STRANGER_WRITE, FitCriterion.AUTH_TO_READ), RoleFitRules.criteria(RelayRole.DM_INBOX))
+        assertEquals(listOf(FitCriterion.REACHABLE, FitCriterion.ACCEPTS_OWN_WRITE, FitCriterion.OPEN_READ), RoleFitRules.criteria(RelayRole.KEY_PACKAGE))
+        assertEquals(listOf(FitCriterion.REACHABLE, FitCriterion.ACCEPTS_OWN_WRITE, FitCriterion.AUTH_TO_READ), RoleFitRules.criteria(RelayRole.PRIVATE_HOME))
+        assertEquals(listOf(FitCriterion.REACHABLE, FitCriterion.SEARCHABLE), RoleFitRules.criteria(RelayRole.SEARCH))
+        assertEquals(listOf(FitCriterion.REACHABLE, FitCriterion.INDEXES_RELAY_LISTS), RoleFitRules.criteria(RelayRole.INDEXER))
+    }
+
+    @Test
+    fun aLeakyVerdictIsAPoorDmInboxEvenWhenNip11ClaimsAuth() {
+        val claimsAuth = Nip11RelayInformation(supported_nips = listOf("42"), limitation = RelayInformationLimitation(auth_required = true))
+        val leaky =
+            FitEvidence(
+                info = claimsAuth,
+                result =
+                    RelayResult(
+                        relay = wine,
+                        roles = persistentSetOf(RelayRole.DM_INBOX),
+                        phase = RelayCheckPhase.DONE,
+                        perRole = persistentMapOf(RelayRole.DM_INBOX to RelayRoleResult(RelayRole.DM_INBOX, RelayVerdict.LEAKY)),
+                    ),
+            )
+        assertEquals(listOf(FitCriterion.AUTH_TO_READ), evaluateFit(RelayRole.DM_INBOX, leaky).filter { it.second == false }.map { it.first })
+    }
+
     private fun resultOf(
         role: RelayRole,
         vararg checks: RelayCheck,
