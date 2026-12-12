@@ -33,6 +33,7 @@ enum class NavBarItem {
     MESSAGES,
     VIDEO,
     DISCOVER,
+    SEARCH,
     NOTIFICATIONS,
     PROFILE,
     MY_FITNESS,

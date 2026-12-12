@@ -130,8 +130,16 @@ class DesktopDrawerMenusTest {
         discover.onClick()
         assertEquals(listOf<Route>(Route.Profile(NavBarItem.DISCOVER.name)), opened)
 
-        // Search isn't a drawer row, but it is where the window's search shortcut lives.
+        // Search is a Navigate row and carries the window's search shortcut, listed once.
+        val search = navigate.actions().filter { it.command == Command.SEARCH }
+        assertEquals(listOf(NavBarCatalog.getValue(NavBarItem.SEARCH).labelRes), search.map { it.label })
+    }
+
+    @Test
+    fun hidingTheSearchRowKeepsTheSearchShortcutInTheMenu() {
+        val navigate = menus(hidden = setOf(NavBarItem.SEARCH)).of(DrawerSectionId.NAVIGATE)!!
         assertEquals(Command.SEARCH, navigate.actions().last().command)
+        assertEquals(1, navigate.actions().count { it.command == Command.SEARCH })
     }
 
     @Test

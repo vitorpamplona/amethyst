@@ -79,6 +79,7 @@ private val DrawerNavigateItems: List<NavBarItem> =
         NavBarItem.VIDEO,
         NavBarItem.BROWSER,
         NavBarItem.DISCOVER,
+        NavBarItem.SEARCH,
         NavBarItem.NOTIFICATIONS,
     )
 
