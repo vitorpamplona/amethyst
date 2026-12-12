@@ -30,6 +30,7 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.displayCutout
@@ -236,7 +237,9 @@ fun ComposerCard(
             ) {
                 CompositionLocalProvider(LocalComposerFrame provides frame) {
                     // The emoji panel docks inside the card, not under it in the window behind.
-                    EmojiPanelHost { Box(Modifier.fillMaxSize()) { content() } }
+                    // Inset from the card's edge, so the bar's buttons and the bottom tools clear its
+                    // rounded corners and sit the same distance from all four sides.
+                    EmojiPanelHost { Box(Modifier.fillMaxSize().padding(CardContentPadding)) { content() } }
                 }
             }
             ResizeHandles(resize)
@@ -370,3 +373,11 @@ private val HandleThickness = 8.dp
 private val CornerSize = HandleThickness + 8.dp
 
 private val DialogMargin = 24.dp
+
+/**
+ * Between the card's edge and the composer inside it. The top bar centers 40 dp buttons in 50 dp
+ * (5 dp above them) and the bottom tool strip centers 24 dp icons in 50 dp (13 dp below them), so
+ * the top takes more than the bottom for the buttons and icons to land about 13 dp from either
+ * edge; the sides, added to the bar's and the body's own ~9 dp, land about 13 dp in too.
+ */
+private val CardContentPadding = PaddingValues(start = 4.dp, end = 4.dp, top = 8.dp, bottom = 0.dp)
