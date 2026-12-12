@@ -11032,7 +11032,7 @@
         <item quantity="one">%1$d átjátszó</item>
         <item quantity="other">%1$d átjátszó</item>
     </plurals>
-    <string name="relay_move_switch_note">Más alkalmazások perceken belül ide kezdik irányítani a követőit.</string>
+    <string name="relay_move_switch_note">Néhány percen belül a követőinek alkalmazásai itt kezdik keresni a bejegyzéseit.</string>
     <string name="relay_move_remove_old">Régi átjátszó eltávolítása</string>
     <string name="relay_move_keep_old">Régi átjátszó megtartása</string>
     <string name="relay_move_switch">Váltás</string>
