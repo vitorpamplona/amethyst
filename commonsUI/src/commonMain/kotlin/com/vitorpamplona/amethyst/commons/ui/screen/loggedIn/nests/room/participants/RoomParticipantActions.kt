@@ -20,7 +20,6 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.nests.room.participants
 
-import com.vitorpamplona.quartz.nip01Core.core.nextCreatedAtToSupersede
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.MeetingSpaceEvent
 import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.endpoint
@@ -142,7 +141,7 @@ object RoomParticipantActions {
         // reached from non-suspending Compose click handlers, and the stamp is
         // derived from the one event being acted on, so it runs at most a second
         // ahead of the clock and cannot drift the way a repeated republish does.
-        val nextCreatedAt = nextCreatedAtToSupersede(original.createdAt, TimeUtils.now())
+        val nextCreatedAt = TimeUtils.nextCreatedAt(original.createdAt, TimeUtils.now())
 
         return MeetingSpaceEvent.build(
             room = original.room().orEmpty(),
