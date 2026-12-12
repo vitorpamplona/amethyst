@@ -24,7 +24,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -34,7 +33,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -72,6 +70,9 @@ import com.vitorpamplona.amethyst.commons.resources.send
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_address_unavailable
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_balance_unavailable
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_copy_dialog_confirm
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_flow_address
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_flow_anyone
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_flow_npub
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_no_backend_short
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_public_chip
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_public_dialog_body
@@ -81,6 +82,12 @@ import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_subtitle
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_title
 import com.vitorpamplona.amethyst.commons.resources.wallet_sats
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
+import com.vitorpamplona.amethyst.commons.ui.components.visual.CapabilityStrip
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HopChain
+import com.vitorpamplona.amethyst.commons.ui.components.visual.PaymentRail
+import com.vitorpamplona.amethyst.commons.ui.components.visual.RailCapabilities
+import com.vitorpamplona.amethyst.commons.ui.components.visual.RailMark
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TrackStep
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet.sats
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -165,7 +172,7 @@ private fun HeaderRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BitcoinChip(orange)
+        RailMark(PaymentRail.ONCHAIN)
         Spacer(modifier = Modifier.width(12.dp))
         HeaderRowTitle(modifier = Modifier.weight(1f), orange = orange)
         BalanceBlock(state = balanceState, sats = balanceSats, orange = orange, hideBalance = hideBalance)
@@ -193,6 +200,7 @@ private fun HeaderRowTitle(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        CapabilityStrip(RailCapabilities.ONCHAIN, modifier = Modifier.padding(top = 4.dp))
     }
 }
 
@@ -210,8 +218,9 @@ private fun PublicChip() {
                 .padding(horizontal = 6.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // The globe says "anyone can see it"; the tap explains why.
         Icon(
-            symbol = MaterialSymbols.Info,
+            symbol = MaterialSymbols.Public,
             contentDescription = null,
             tint = onSurfaceVariant,
             modifier = Modifier.size(12.dp),
@@ -230,37 +239,32 @@ private fun PublicChip() {
             onDismissRequest = { showDialog = false },
             icon = {
                 Icon(
-                    symbol = MaterialSymbols.Info,
+                    symbol = MaterialSymbols.Public,
                     contentDescription = null,
                     modifier = Modifier.size(24.dp),
                 )
             },
             title = { Text(stringRes(Res.string.wallet_onchain_public_dialog_title)) },
-            text = { Text(stringRes(Res.string.wallet_onchain_public_dialog_body)) },
+            text = {
+                Column {
+                    // npub -> address -> everyone: the address is derived from the key, so it is public.
+                    HopChain(
+                        hops =
+                            listOf(
+                                TrackStep(MaterialSymbols.Key, stringRes(Res.string.wallet_onchain_flow_npub)),
+                                TrackStep(MaterialSymbols.CurrencyBitcoin, stringRes(Res.string.wallet_onchain_flow_address)),
+                                TrackStep(MaterialSymbols.Public, stringRes(Res.string.wallet_onchain_flow_anyone)),
+                            ),
+                        modifier = Modifier.padding(bottom = 12.dp),
+                    )
+                    Text(stringRes(Res.string.wallet_onchain_public_dialog_body))
+                }
+            },
             confirmButton = {
                 TextButton(onClick = { showDialog = false }) {
                     Text(stringRes(Res.string.wallet_onchain_public_dialog_confirm))
                 }
             },
-        )
-    }
-}
-
-@Composable
-private fun BitcoinChip(orange: Color) {
-    Box(
-        modifier =
-            Modifier
-                .size(28.dp)
-                .clip(CircleShape)
-                .background(color = orange),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            symbol = MaterialSymbols.CurrencyBitcoin,
-            contentDescription = null,
-            tint = Color.White,
-            modifier = Modifier.size(18.dp),
         )
     }
 }

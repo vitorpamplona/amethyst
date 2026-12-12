@@ -56,7 +56,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -64,10 +63,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.vitorpamplona.amethyst.commons.hashtags.Cashu
-import com.vitorpamplona.amethyst.commons.hashtags.CustomHashTagIcons
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
-import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.amount_in_sats
@@ -88,11 +84,23 @@ import com.vitorpamplona.amethyst.commons.resources.send_payment_method_clink
 import com.vitorpamplona.amethyst.commons.resources.send_payment_method_lightning
 import com.vitorpamplona.amethyst.commons.resources.send_payment_method_onchain
 import com.vitorpamplona.amethyst.commons.resources.send_payment_no_methods
+import com.vitorpamplona.amethyst.commons.resources.send_payment_receipt_none
+import com.vitorpamplona.amethyst.commons.resources.send_payment_receipt_public
 import com.vitorpamplona.amethyst.commons.resources.send_payment_receipt_section
 import com.vitorpamplona.amethyst.commons.resources.send_payment_try_again
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
 import com.vitorpamplona.amethyst.commons.ui.components.rememberShortNotice
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
+import com.vitorpamplona.amethyst.commons.ui.components.visual.GlyphLabel
+import com.vitorpamplona.amethyst.commons.ui.components.visual.PaymentOutcome
+import com.vitorpamplona.amethyst.commons.ui.components.visual.PaymentOutcomeGlyph
+import com.vitorpamplona.amethyst.commons.ui.components.visual.PaymentRail
+import com.vitorpamplona.amethyst.commons.ui.components.visual.RailMark
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ZapTypeChips
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ZapTypeChoice
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ZapWhoSeesGrid
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.BitcoinOrange
@@ -137,25 +145,26 @@ data class PaymentMethodUi(
     val copyValue: String? = null,
 )
 
-/** One entry of the zap-type selector (Public / Private / Anonymous / Non-Zap). */
-@Immutable
-data class ZapTypeOption(
-    val type: ZapReceiptEvent.ZapType,
-    val label: String,
-    val explainer: String,
-)
-
 /**
  * One "Pay from" choice: an in-app wallet (NWC, CLINK debit, on-chain, cashu)
- * or the hand-off to another wallet app on the system ([isExternal]).
- * [isCashu] swaps the generic wallet icon for the Cashu mark.
+ * or the hand-off to another wallet app on the system ([PaymentRail.EXTERNAL]).
+ * [rail] picks the chip's mark, the same one the wallet's card shows.
  */
 @Immutable
 data class PaymentFromUi(
     val id: String,
     val name: String,
-    val isExternal: Boolean = false,
-    val isCashu: Boolean = false,
+    val rail: PaymentRail,
+)
+
+/**
+ * What a rail without zap types leaves on Nostr: a public receipt or nothing ([published]),
+ * and, for a payment to a bare bitcoin address, that [address].
+ */
+@Immutable
+data class ReceiptNote(
+    val published: Boolean,
+    val address: String? = null,
 )
 
 /**
@@ -172,9 +181,15 @@ sealed interface PaymentFlowStage {
         val progress: Float? = null,
     ) : PaymentFlowStage
 
+    /**
+     * The payment left. [outcome] tells a confirmed payment ([PaymentOutcome.PAID]) from one
+     * handed to a wallet app that confirms on its own ([PaymentOutcome.HANDED_OFF]) and from one
+     * that paid but could not be recorded ([PaymentOutcome.PAID_UNRECORDED]).
+     */
     data class Success(
         val title: String,
         val detail: String? = null,
+        val outcome: PaymentOutcome = PaymentOutcome.PAID,
     ) : PaymentFlowStage
 
     data class Failure(
@@ -187,12 +202,12 @@ sealed interface PaymentFlowStage {
     ) : PaymentFlowStage
 }
 
-private fun ProfilePaymentMethod.symbol(): MaterialSymbol =
+internal fun ProfilePaymentMethod.rail(): PaymentRail =
     when (this) {
-        ProfilePaymentMethod.LIGHTNING -> MaterialSymbols.Bolt
-        ProfilePaymentMethod.CLINK -> MaterialSymbols.Paid
-        ProfilePaymentMethod.ONCHAIN -> MaterialSymbols.CurrencyBitcoin
-        ProfilePaymentMethod.CASHU -> MaterialSymbols.AccountBalanceWallet
+        ProfilePaymentMethod.LIGHTNING -> PaymentRail.LIGHTNING
+        ProfilePaymentMethod.CLINK -> PaymentRail.CLINK
+        ProfilePaymentMethod.ONCHAIN -> PaymentRail.ONCHAIN
+        ProfilePaymentMethod.CASHU -> PaymentRail.CASHU
     }
 
 /**
@@ -210,34 +225,6 @@ internal fun ChipFlowRow(content: @Composable FlowRowScope.() -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             content = content,
-        )
-    }
-}
-
-/**
- * Leading icon of a rail chip. Cashu uses its own vector mark (a monochrome
- * outline that must be tinted, like a Material Symbol) instead of the generic
- * wallet symbol; the other rails use Material Symbols.
- */
-@Composable
-private fun MethodIcon(
-    method: ProfilePaymentMethod,
-    tint: Color,
-    modifier: Modifier,
-) {
-    if (method == ProfilePaymentMethod.CASHU) {
-        Icon(
-            imageVector = CustomHashTagIcons.Cashu,
-            contentDescription = null,
-            tint = tint,
-            modifier = modifier,
-        )
-    } else {
-        Icon(
-            symbol = method.symbol(),
-            contentDescription = null,
-            tint = tint,
-            modifier = modifier,
         )
     }
 }
@@ -275,10 +262,10 @@ fun SendPaymentContent(
     onMessageChange: (String) -> Unit,
     showMessageField: Boolean,
     messageLabel: String,
-    zapTypes: ImmutableList<ZapTypeOption>?,
+    zapTypes: ImmutableList<ZapTypeChoice>?,
     selectedZapType: ZapReceiptEvent.ZapType,
     onZapTypeChange: (ZapReceiptEvent.ZapType) -> Unit,
-    receiptNote: String?,
+    receiptNote: ReceiptNote?,
     stage: PaymentFlowStage,
     canSend: Boolean,
     sendLabel: String,
@@ -388,8 +375,7 @@ fun SendPaymentContent(
 
             is PaymentFlowStage.Success -> {
                 ResultCard(
-                    symbol = MaterialSymbols.CheckCircle,
-                    tint = BitcoinOrange,
+                    outcome = stage.outcome,
                     title = stage.title,
                     detail = stage.detail,
                 )
@@ -404,8 +390,7 @@ fun SendPaymentContent(
 
             is PaymentFlowStage.Failure -> {
                 ResultCard(
-                    symbol = MaterialSymbols.Error,
-                    tint = MaterialTheme.colorScheme.error,
+                    outcome = PaymentOutcome.FAILED,
                     title = stringRes(Res.string.send_payment_failed),
                     detail = stage.message,
                 )
@@ -436,9 +421,9 @@ fun SendPaymentContent(
             }
 
             is PaymentFlowStage.NotConfirmed -> {
+                // Not a failure: the mint may still pay, so it is the waiting glyph, not the red one.
                 ResultCard(
-                    symbol = MaterialSymbols.Error,
-                    tint = MaterialTheme.colorScheme.error,
+                    outcome = PaymentOutcome.PENDING,
                     title = stringRes(Res.string.payment_not_confirmed),
                     detail = stage.message,
                 )
@@ -529,11 +514,7 @@ private fun MethodChip(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
-            MethodIcon(
-                method = entry.method,
-                tint = contentColor,
-                modifier = Modifier.size(18.dp),
-            )
+            RailMark(rail = entry.method.rail(), size = 18.dp)
             Text(
                 text = entry.method.label(),
                 color = contentColor,
@@ -566,26 +547,7 @@ private fun FromSelector(
                     selected = selectedId == source.id,
                     enabled = enabled && sources.size > 1,
                     onClick = { onSelect(source.id) },
-                    leadingIcon = {
-                        if (source.isCashu) {
-                            Icon(
-                                imageVector = CustomHashTagIcons.Cashu,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        } else {
-                            Icon(
-                                symbol =
-                                    if (source.isExternal) {
-                                        MaterialSymbols.AutoMirrored.OpenInNew
-                                    } else {
-                                        MaterialSymbols.AccountBalanceWallet
-                                    },
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                    },
+                    leadingIcon = { RailMark(rail = source.rail, size = 18.dp) },
                     label = { Text(source.name) },
                     colors =
                         FilterChipDefaults.filterChipColors(
@@ -654,47 +616,55 @@ private fun AmountSection(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ReceiptSection(
-    zapTypes: ImmutableList<ZapTypeOption>?,
+    zapTypes: ImmutableList<ZapTypeChoice>?,
     selectedZapType: ZapReceiptEvent.ZapType,
     onZapTypeChange: (ZapReceiptEvent.ZapType) -> Unit,
-    receiptNote: String?,
+    receiptNote: ReceiptNote?,
     enabled: Boolean,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         SectionLabel(stringRes(Res.string.send_payment_receipt_section))
 
         if (zapTypes != null) {
-            ChipFlowRow {
-                zapTypes.forEach { option ->
-                    FilterChip(
-                        selected = selectedZapType == option.type,
-                        enabled = enabled,
-                        onClick = { onZapTypeChange(option.type) },
-                        label = { Text(option.label) },
-                        colors =
-                            FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                            ),
-                    )
-                }
-            }
-            zapTypes.firstOrNull { it.type == selectedZapType }?.let { option ->
-                Text(
-                    text = option.explainer,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        } else if (receiptNote != null) {
-            Text(
-                text = receiptNote,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            ZapTypeChips(
+                choices = zapTypes,
+                selected = selectedZapType,
+                onSelect = onZapTypeChange,
+                enabled = enabled,
             )
+            ZapWhoSeesGrid(type = selectedZapType)
+        } else if (receiptNote != null) {
+            ReceiptNoteRow(receiptNote)
+        }
+    }
+}
+
+/** A rail without zap types: a public receipt on Nostr, or none, and the address it pays. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ReceiptNoteRow(note: ReceiptNote) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (note.published) {
+            TonedPill(
+                symbol = MaterialSymbols.Public,
+                label = stringRes(Res.string.send_payment_receipt_public),
+                tone = VisualTone.NEUTRAL,
+            )
+        } else {
+            TonedPill(
+                symbol = MaterialSymbols.Unpublished,
+                label = stringRes(Res.string.send_payment_receipt_none),
+                tone = VisualTone.NEUTRAL,
+            )
+        }
+        if (note.address != null) {
+            GlyphLabel(symbol = MaterialSymbols.CurrencyBitcoin, text = note.address)
         }
     }
 }
@@ -730,8 +700,7 @@ private fun ProgressCard(stage: PaymentFlowStage.InProgress) {
 
 @Composable
 private fun ResultCard(
-    symbol: MaterialSymbol,
-    tint: Color,
+    outcome: PaymentOutcome,
     title: String,
     detail: String?,
 ) {
@@ -745,12 +714,7 @@ private fun ResultCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Icon(
-                symbol = symbol,
-                contentDescription = null,
-                tint = tint,
-                modifier = Modifier.size(40.dp),
-            )
+            PaymentOutcomeGlyph(outcome = outcome, size = 44.dp)
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
@@ -792,17 +756,17 @@ private val previewMethods =
 
 private val previewFromSources =
     persistentListOf(
-        PaymentFromUi("nwc-1", "Alby Hub"),
-        PaymentFromUi("debit-1", "Coinos Debit"),
-        PaymentFromUi("external", "Another wallet app", isExternal = true),
+        PaymentFromUi("nwc-1", "Alby Hub", PaymentRail.NWC),
+        PaymentFromUi("debit-1", "Coinos Debit", PaymentRail.CLINK),
+        PaymentFromUi("external", "Another wallet app", PaymentRail.EXTERNAL),
     )
 
 private val previewZapTypes =
     listOf(
-        ZapTypeOption(ZapReceiptEvent.ZapType.PUBLIC, "Public", "Everybody can see the transaction and message"),
-        ZapTypeOption(ZapReceiptEvent.ZapType.PRIVATE, "Private", "Sender and receiver can see each other and read the message"),
-        ZapTypeOption(ZapReceiptEvent.ZapType.ANONYMOUS, "Anonymous", "Receiver does not know who sent the payment"),
-        ZapTypeOption(ZapReceiptEvent.ZapType.NONZAP, "Non-Zap", "No trace on Nostr, only in Lightning"),
+        ZapTypeChoice(ZapReceiptEvent.ZapType.PUBLIC, "Public"),
+        ZapTypeChoice(ZapReceiptEvent.ZapType.PRIVATE, "Private"),
+        ZapTypeChoice(ZapReceiptEvent.ZapType.ANONYMOUS, "Anonymous"),
+        ZapTypeChoice(ZapReceiptEvent.ZapType.NONZAP, "Non-Zap"),
     ).toImmutableList()
 
 @Composable
@@ -888,7 +852,7 @@ private fun SendPaymentClinkFixedPreview() {
             zapTypes = null,
             selectedZapType = ZapReceiptEvent.ZapType.PUBLIC,
             onZapTypeChange = {},
-            receiptNote = "Direct Lightning payment — no zap receipt is published on Nostr.",
+            receiptNote = ReceiptNote(published = false),
             stage = PaymentFlowStage.Editing,
             canSend = true,
             sendLabel = "Pay 2,100 sats",
@@ -924,7 +888,7 @@ private fun SendPaymentInProgressPreview() {
             zapTypes = null,
             selectedZapType = ZapReceiptEvent.ZapType.PUBLIC,
             onZapTypeChange = {},
-            receiptNote = "The nutzap event delivers the ecash itself, so it is always published.",
+            receiptNote = ReceiptNote(published = true),
             stage = PaymentFlowStage.InProgress("Locking and sending ecash…", progress = 0.55f),
             canSend = false,
             sendLabel = "Pay 500 sats",
@@ -996,7 +960,7 @@ private fun SendPaymentFailurePreview() {
             zapTypes = null,
             selectedZapType = ZapReceiptEvent.ZapType.PUBLIC,
             onZapTypeChange = {},
-            receiptNote = "An on-chain zap receipt is published on Nostr so the recipient can find the payment.",
+            receiptNote = ReceiptNote(published = true),
             stage = PaymentFlowStage.Failure("Insufficient funds to cover the amount plus the network fee."),
             canSend = false,
             sendLabel = "Pay 10,000 sats",

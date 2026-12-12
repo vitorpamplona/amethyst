@@ -70,8 +70,6 @@ import com.vitorpamplona.amethyst.commons.resources.back
 import com.vitorpamplona.amethyst.commons.resources.cashu_add_mint
 import com.vitorpamplona.amethyst.commons.resources.cashu_mint_matches_header
 import com.vitorpamplona.amethyst.commons.resources.cashu_mint_popular_header
-import com.vitorpamplona.amethyst.commons.resources.cashu_mint_reachable
-import com.vitorpamplona.amethyst.commons.resources.cashu_mint_reachable_named
 import com.vitorpamplona.amethyst.commons.resources.cashu_mint_unreachable
 import com.vitorpamplona.amethyst.commons.resources.cashu_mint_url
 import com.vitorpamplona.amethyst.commons.resources.cashu_mints
@@ -83,6 +81,10 @@ import com.vitorpamplona.amethyst.commons.resources.wallet_add_cashu_title
 import com.vitorpamplona.amethyst.commons.resources.wallet_edit_cashu_title
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HealthDot
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HealthIndicator
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HealthLevel
+import com.vitorpamplona.amethyst.commons.ui.components.visual.defaultLabel
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -177,6 +179,13 @@ fun CashuMintsScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             val verifications by viewModel.mintVerifications.collectAsState()
+            // Probe every mint on open: a dot says whether it answers, no Verify tap needed.
+            val mintKeys = mints.toList()
+            LaunchedEffect(mintKeys) {
+                mintKeys.forEach { mint ->
+                    if (verifications[mint.trim().trimEnd('/')] == null) viewModel.verifyMint(mint)
+                }
+            }
             mints.forEachIndexed { index, mint ->
                 val verifyState = verifications[mint.trim().trimEnd('/')]
                 Card(
@@ -185,25 +194,32 @@ fun CashuMintsScreen(
                 ) {
                     Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = mint,
-                                modifier = Modifier.weight(1f),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                            OutlinedButton(
-                                onClick = { viewModel.verifyMint(mint) },
-                                enabled = verifyState !is MintPingState.Pinging,
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                                modifier = Modifier.height(32.dp),
-                            ) {
-                                if (verifyState is MintPingState.Pinging) {
-                                    CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
-                                } else {
+                            HealthDot(verifyState.healthLevel())
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = mint,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                                val name = (verifyState as? MintPingState.Ok)?.name
+                                if (!name.isNullOrBlank()) {
                                     Text(
-                                        stringRes(Res.string.cashu_verify),
-                                        style = MaterialTheme.typography.labelMedium,
+                                        text = name,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
+                            }
+                            IconButton(
+                                onClick = { viewModel.verifyMint(mint) },
+                                enabled = verifyState !is MintPingState.Pinging,
+                            ) {
+                                Icon(
+                                    symbol = MaterialSymbols.Refresh,
+                                    contentDescription = stringRes(Res.string.cashu_verify),
+                                    modifier = Modifier.size(18.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
                             IconButton(onClick = {
                                 mints.removeAt(index)
@@ -218,20 +234,6 @@ fun CashuMintsScreen(
                             }
                         }
                         when (val vs = verifyState) {
-                            is MintPingState.Ok -> {
-                                Text(
-                                    text =
-                                        if (vs.name.isNullOrBlank()) {
-                                            stringRes(Res.string.cashu_mint_reachable)
-                                        } else {
-                                            stringRes(Res.string.cashu_mint_reachable_named, vs.name)
-                                        },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(bottom = 4.dp),
-                                )
-                            }
-
                             is MintPingState.Failed -> {
                                 Text(
                                     text = stringRes(Res.string.cashu_mint_unreachable, vs.message),
@@ -364,16 +366,7 @@ fun CashuMintsScreen(
             when (val ps = pingState) {
                 is MintPingState.Ok -> {
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text =
-                            if (ps.name.isNullOrBlank()) {
-                                stringRes(Res.string.cashu_mint_reachable)
-                            } else {
-                                stringRes(Res.string.cashu_mint_reachable_named, ps.name)
-                            },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
+                    HealthIndicator(HealthLevel.GOOD, label = ps.name?.takeIf { it.isNotBlank() } ?: HealthLevel.GOOD.defaultLabel())
                 }
 
                 is MintPingState.Failed -> {
@@ -493,15 +486,9 @@ private fun MintSuggestionList(
                     }
                     when (val vs = verifyState) {
                         is MintPingState.Ok -> {
-                            Text(
-                                text =
-                                    if (vs.name.isNullOrBlank()) {
-                                        stringRes(Res.string.cashu_mint_reachable)
-                                    } else {
-                                        stringRes(Res.string.cashu_mint_reachable_named, vs.name)
-                                    },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary,
+                            HealthIndicator(
+                                HealthLevel.GOOD,
+                                label = vs.name?.takeIf { it.isNotBlank() } ?: HealthLevel.GOOD.defaultLabel(),
                                 modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
                             )
                         }
@@ -522,3 +509,12 @@ private fun MintSuggestionList(
         }
     }
 }
+
+/** A mint probe on the app's one health scale: answering, failing, probing, or not probed yet. */
+internal fun MintPingState?.healthLevel(): HealthLevel =
+    when (this) {
+        is MintPingState.Ok -> HealthLevel.GOOD
+        is MintPingState.Failed -> HealthLevel.DOWN
+        MintPingState.Pinging -> HealthLevel.CHECKING
+        MintPingState.Idle, null -> HealthLevel.UNKNOWN
+    }

@@ -83,19 +83,14 @@ import com.vitorpamplona.amethyst.commons.resources.zap_payto_section_explainer
 import com.vitorpamplona.amethyst.commons.resources.zap_payto_toggle
 import com.vitorpamplona.amethyst.commons.resources.zap_privacy_section
 import com.vitorpamplona.amethyst.commons.resources.zap_type_anonymous
-import com.vitorpamplona.amethyst.commons.resources.zap_type_anonymous_explainer
-import com.vitorpamplona.amethyst.commons.resources.zap_type_explainer
 import com.vitorpamplona.amethyst.commons.resources.zap_type_nonzap
-import com.vitorpamplona.amethyst.commons.resources.zap_type_nonzap_explainer
 import com.vitorpamplona.amethyst.commons.resources.zap_type_private
-import com.vitorpamplona.amethyst.commons.resources.zap_type_private_explainer
 import com.vitorpamplona.amethyst.commons.resources.zap_type_public
-import com.vitorpamplona.amethyst.commons.resources.zap_type_public_explainer
-import com.vitorpamplona.amethyst.commons.resources.zap_type_section_explainer
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
-import com.vitorpamplona.amethyst.commons.ui.components.TextSpinner
-import com.vitorpamplona.amethyst.commons.ui.components.TitleExplainer
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ZapTypeChips
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ZapTypeChoice
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ZapWhoSeesGrid
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.ButtonBorder
@@ -109,7 +104,6 @@ import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.viewmodels.mockAccountViewModel
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.utils.BigDecimal
-import kotlinx.collections.immutable.toImmutableList
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -138,32 +132,11 @@ fun UpdateZapAmountContent(
 ) {
     val zapTypes =
         listOf(
-            Triple(
-                ZapReceiptEvent.ZapType.PUBLIC,
-                stringRes(id = Res.string.zap_type_public),
-                stringRes(id = Res.string.zap_type_public_explainer),
-            ),
-            Triple(
-                ZapReceiptEvent.ZapType.PRIVATE,
-                stringRes(id = Res.string.zap_type_private),
-                stringRes(id = Res.string.zap_type_private_explainer),
-            ),
-            Triple(
-                ZapReceiptEvent.ZapType.ANONYMOUS,
-                stringRes(id = Res.string.zap_type_anonymous),
-                stringRes(id = Res.string.zap_type_anonymous_explainer),
-            ),
-            Triple(
-                ZapReceiptEvent.ZapType.NONZAP,
-                stringRes(id = Res.string.zap_type_nonzap),
-                stringRes(id = Res.string.zap_type_nonzap_explainer),
-            ),
+            ZapTypeChoice(ZapReceiptEvent.ZapType.PUBLIC, stringRes(id = Res.string.zap_type_public)),
+            ZapTypeChoice(ZapReceiptEvent.ZapType.PRIVATE, stringRes(id = Res.string.zap_type_private)),
+            ZapTypeChoice(ZapReceiptEvent.ZapType.ANONYMOUS, stringRes(id = Res.string.zap_type_anonymous)),
+            ZapTypeChoice(ZapReceiptEvent.ZapType.NONZAP, stringRes(id = Res.string.zap_type_nonzap)),
         )
-
-    val zapOptions =
-        remember {
-            zapTypes.map { TitleExplainer(it.second, it.third) }.toImmutableList()
-        }
 
     Column(
         modifier =
@@ -313,30 +286,14 @@ fun UpdateZapAmountContent(
             style = MaterialTheme.typography.titleSmall,
             modifier = SettingsCategorySpacingModifier,
         )
-        Text(
-            text = stringRes(Res.string.zap_type_section_explainer),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.placeholderText,
+        // Glyph chips and a who-sees-what grid instead of a dropdown of sentences.
+        ZapTypeChips(
+            choices = zapTypes,
+            selected = postViewModel.selectedZapType,
+            onSelect = { postViewModel.selectedZapType = it },
             modifier = Modifier.padding(bottom = 8.dp),
         )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TextSpinner(
-                label = stringRes(id = Res.string.zap_type_explainer),
-                placeholder =
-                    zapTypes
-                        .firstOrNull { it.first == accountViewModel.defaultZapType() }
-                        ?.second
-                        ?: zapTypes.firstOrNull()?.second
-                        ?: "",
-                options = zapOptions,
-                onSelect = { postViewModel.selectedZapType = zapTypes[it].first },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
+        ZapWhoSeesGrid(type = postViewModel.selectedZapType)
 
         // ── Section 3: Pay-to hand-off ───────────────────────────────────────
 

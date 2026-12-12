@@ -61,7 +61,6 @@ import coil3.request.ImageRequest
 import coil3.size.Size
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.vitorpamplona.amethyst.Amethyst
-import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.MediaAspectRatioCache
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -70,14 +69,10 @@ import com.vitorpamplona.amethyst.commons.resources.copy_the_note_id_to_the_clip
 import com.vitorpamplona.amethyst.commons.resources.copy_url_to_clipboard
 import com.vitorpamplona.amethyst.commons.resources.download_to_phone
 import com.vitorpamplona.amethyst.commons.resources.downloading_video_for_sharing
-import com.vitorpamplona.amethyst.commons.resources.hash_verification_failed
-import com.vitorpamplona.amethyst.commons.resources.hash_verification_info_title
-import com.vitorpamplona.amethyst.commons.resources.hash_verification_passed
 import com.vitorpamplona.amethyst.commons.resources.media_actions_dialog_title
 import com.vitorpamplona.amethyst.commons.resources.media_added
 import com.vitorpamplona.amethyst.commons.resources.media_added_to_profile_gallery
 import com.vitorpamplona.amethyst.commons.resources.media_download_has_started_toast
-import com.vitorpamplona.amethyst.commons.resources.original
 import com.vitorpamplona.amethyst.commons.resources.share_image
 import com.vitorpamplona.amethyst.commons.resources.share_video
 import com.vitorpamplona.amethyst.commons.resources.unable_to_share_image
@@ -102,7 +97,8 @@ import com.vitorpamplona.amethyst.commons.ui.components.DisplayBlurHash
 import com.vitorpamplona.amethyst.commons.ui.components.DisplayUrlWithLoadingSymbol
 import com.vitorpamplona.amethyst.commons.ui.components.IconWithSizeLabel
 import com.vitorpamplona.amethyst.commons.ui.components.ImageUrlWithDownloadButton
-import com.vitorpamplona.amethyst.commons.ui.components.InformationDialog
+import com.vitorpamplona.amethyst.commons.ui.components.Integrity
+import com.vitorpamplona.amethyst.commons.ui.components.IntegrityMark
 import com.vitorpamplona.amethyst.commons.ui.components.LoadingAnimation
 import com.vitorpamplona.amethyst.commons.ui.components.LocalMediaCapture
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionDialog
@@ -124,16 +120,13 @@ import com.vitorpamplona.amethyst.commons.ui.components.zoomSourceAnchor
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.ui.note.BlankNote
 import com.vitorpamplona.amethyst.commons.ui.note.DownloadForOfflineIcon
-import com.vitorpamplona.amethyst.commons.ui.painterRes
 import com.vitorpamplona.amethyst.commons.ui.playback.composable.VideoView
 import com.vitorpamplona.amethyst.commons.ui.playback.composable.ZoomableVideoContent
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.ImageCornerRadius
-import com.vitorpamplona.amethyst.commons.ui.theme.Size30Modifier
 import com.vitorpamplona.amethyst.commons.ui.theme.Size40dp
 import com.vitorpamplona.amethyst.commons.ui.theme.Size6dp
 import com.vitorpamplona.amethyst.commons.ui.theme.Size75dp
-import com.vitorpamplona.amethyst.commons.ui.theme.hashVerifierMark
 import com.vitorpamplona.amethyst.commons.ui.theme.imageModifier
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.ui.components.pdf.PdfViewerDialog
@@ -432,7 +425,7 @@ fun LocalImageView(
                                     exit = fadeOut(),
                                 ) {
                                     Box(Modifier.align(Alignment.TopEnd), contentAlignment = Alignment.TopEnd) {
-                                        HashVerificationSymbol(it)
+                                        IntegrityMark(if (it) Integrity.VERIFIED else Integrity.CHANGED)
                                     }
                                 }
                             }
@@ -669,7 +662,7 @@ fun ShowHash(content: MediaUrlContent) {
         }
     }
 
-    verifiedHash?.let { HashVerificationSymbol(it) }
+    verifiedHash?.let { IntegrityMark(if (it) Integrity.VERIFIED else Integrity.CHANGED) }
 }
 
 fun BaseMediaContent.isAnimatedMedia(): Boolean =
@@ -1037,51 +1030,4 @@ private fun verifyHash(content: MediaUrlContent): Boolean? {
     }
 
     return null
-}
-
-@Composable
-private fun HashVerificationSymbol(verifiedHash: Boolean) {
-    val hashVerificationPassedStr = stringRes(Res.string.hash_verification_passed)
-    val hashVerificationFailedStr = stringRes(Res.string.hash_verification_failed)
-    val localContext = LocalContext.current
-    val openDialogMsg = remember { mutableStateOf<String?>(null) }
-
-    openDialogMsg.value?.let {
-        InformationDialog(
-            title = stringRes(Res.string.hash_verification_info_title),
-            textContent = it,
-        ) {
-            openDialogMsg.value = null
-        }
-    }
-
-    if (verifiedHash) {
-        IconButton(
-            modifier = hashVerifierMark,
-            onClick = {
-                openDialogMsg.value = hashVerificationPassedStr
-            },
-        ) {
-            Icon(
-                painter = painterRes(Res.drawable.original, 1),
-                contentDescription = stringRes(id = Res.string.hash_verification_passed),
-                modifier = Size30Modifier,
-                tint = MaterialTheme.colorScheme.primary,
-            )
-        }
-    } else {
-        IconButton(
-            modifier = hashVerifierMark,
-            onClick = {
-                openDialogMsg.value = hashVerificationFailedStr
-            },
-        ) {
-            Icon(
-                symbol = MaterialSymbols.Report,
-                contentDescription = stringRes(id = Res.string.hash_verification_failed),
-                modifier = Size30Modifier,
-                tint = MaterialTheme.colorScheme.error,
-            )
-        }
-    }
 }

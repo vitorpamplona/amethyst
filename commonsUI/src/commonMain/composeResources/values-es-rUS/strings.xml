@@ -4,7 +4,6 @@
     <string name="group_picture">Imagen del grupo</string>
     <string name="copy_user_pubkey">Copiar ID del autor</string>
     <string name="open_poll">segundos</string>
-    <string name="zap_type_private_explainer">El remitente y el receptor pueden verse entre sí y leer el mensaje</string>
     <string name="account_settings">Configuraciones de la cuenta</string>
     <string name="automatically_play_videos">Reproducción de vídeo</string>
     <string name="private_conversation_notification">&lt;No se pudo desencriptar el mensaje privado&gt;\n\nTe citaron en una conversación privada o encriptada entre %1$s y %2$s.</string>

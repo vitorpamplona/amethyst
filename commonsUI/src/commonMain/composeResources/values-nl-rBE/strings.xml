@@ -43,8 +43,6 @@
     <string name="wallet_filter_non_zaps">Non-Zaps</string>
     <string name="wallet_add_choose_type">Kies portemonnee-type</string>
     <string name="wallet_add_nwc_title">Een Lightning-portemonnee verbinden (NWC)</string>
-    <string name="wallet_add_nwc_description">Betaal via een externe Lightning-portemonnee met Nostr Wallet Connect.</string>
-    <string name="wallet_add_cashu_description">Een in-app ecash-portemonnee ondersteund door een Cashu-mint. Tokens worden versleuteld opgeslagen op relays.</string>
     <string name="cashu_wallet_title">Cashu-portemonnee</string>
     <string name="cashu_no_wallet">Nog geen Cashu-portemonnee</string>
     <string name="cashu_no_wallet_description">Maak een Cashu-portemonnee aan om ecash-tokens te bewaren en nutzaps te ontvangen.</string>
@@ -57,7 +55,6 @@
     <string name="cashu_settings_title">Cashu Wallet-instellingen</string>
     <string name="cashu_pay_invoice">Factuur betalen</string>
     <string name="cashu_requesting_invoice">Factuur aanvragen bij mint…</string>
-    <string name="cashu_receive_invoice_explainer">Betaal deze factuur om %1$s sats ecash te minten.</string>
     <string name="wallet_onchain_transactions">Onchain-transacties</string>
     <string name="new_community_note">Nieuwe community-notitie</string>
     <string name="calendar_event_all_day">Hele dag evenement</string>
@@ -70,7 +67,6 @@
     <string name="accessibility_pushpin">Pushpin</string>
     <string name="search_scope_notes">Notities</string>
     <string name="no_follows_found">Geen volgers gevonden</string>
-    <string name="cashu_move_coins_fee_hint">Een kleine Lightning-kost wordt afgetrokken door deze mint, dus je moet mogelijk iets minder dan het volledige saldo sturen.</string>
     <string name="note_actions_dialog_title">Notitie-acties</string>
     <string name="vanish_confirm_single_relay">Je staat op het punt om %1$s te vragen alle je gegevens tot de geselecteerde datum permanent te verwijderen. Dit kan niet ongedaan worden gemaakt.</string>
     <string name="vanish_confirm_all_relays">Je staat op het punt om ALLE relays te vragen alle je gegevens tot de geselecteerde datum permanent te verwijderen. Dit wordt overal verspreid en kan niet ongedaan worden gemaakt.</string>

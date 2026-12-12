@@ -39,7 +39,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -81,9 +80,6 @@ import com.vitorpamplona.amethyst.commons.resources.blossom_optimize_media_capti
 import com.vitorpamplona.amethyst.commons.resources.delete_media_server
 import com.vitorpamplona.amethyst.commons.resources.media_server_primary_badge
 import com.vitorpamplona.amethyst.commons.resources.media_server_reorder
-import com.vitorpamplona.amethyst.commons.resources.media_server_status_offline
-import com.vitorpamplona.amethyst.commons.resources.media_server_status_online
-import com.vitorpamplona.amethyst.commons.resources.media_server_status_slow
 import com.vitorpamplona.amethyst.commons.resources.media_servers_add_section
 import com.vitorpamplona.amethyst.commons.resources.media_servers_add_url_label
 import com.vitorpamplona.amethyst.commons.resources.media_servers_all_recommended_added
@@ -96,16 +92,15 @@ import com.vitorpamplona.amethyst.commons.resources.my_blossom_data
 import com.vitorpamplona.amethyst.commons.resources.no_blossom_server_message
 import com.vitorpamplona.amethyst.commons.resources.use_default_servers
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HealthIndicator
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HealthLevel
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DoubleHorzSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.DoubleVertPadding
 import com.vitorpamplona.amethyst.commons.ui.theme.FeedPadding
-import com.vitorpamplona.amethyst.commons.ui.theme.allGoodColor
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
-import com.vitorpamplona.amethyst.commons.ui.theme.warningColor
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
-import org.jetbrains.compose.resources.StringResource
 
 /** Vibrant palette for server monograms; picked deterministically from the display name. */
 private val MonogramColors =
@@ -395,7 +390,7 @@ fun MediaServerRow(
             )
         }
 
-        HealthIndicator(health)
+        HealthIndicator(health.toHealthLevel())
 
         IconButton(onClick = { onDelete(serverEntry.baseUrl) }) {
             Icon(
@@ -605,55 +600,12 @@ private fun PrimaryBadge() {
     }
 }
 
-/** Colored reachability dot + label, or a spinner while a probe is in flight. */
-@Composable
-private fun HealthIndicator(health: ServerHealth) {
-    if (health == ServerHealth.Unknown) return
-
-    if (health == ServerHealth.Checking) {
-        CircularProgressIndicator(
-            modifier = Modifier.size(14.dp),
-            strokeWidth = 2.dp,
-            color = MaterialTheme.colorScheme.grayText,
-        )
-        return
+/** The media server's probe result on the app's one health scale (dot + word, spinner while probing). */
+fun ServerHealth.toHealthLevel(): HealthLevel =
+    when (this) {
+        ServerHealth.Unknown -> HealthLevel.UNKNOWN
+        ServerHealth.Checking -> HealthLevel.CHECKING
+        ServerHealth.Online -> HealthLevel.GOOD
+        ServerHealth.Slow -> HealthLevel.SLOW
+        ServerHealth.Offline -> HealthLevel.DOWN
     }
-
-    val color: Color
-    val label: StringResource
-    when (health) {
-        ServerHealth.Online -> {
-            color = MaterialTheme.colorScheme.allGoodColor
-            label = Res.string.media_server_status_online
-        }
-
-        ServerHealth.Slow -> {
-            color = MaterialTheme.colorScheme.warningColor
-            label = Res.string.media_server_status_slow
-        }
-
-        else -> {
-            color = MaterialTheme.colorScheme.error
-            label = Res.string.media_server_status_offline
-        }
-    }
-
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-    ) {
-        Box(
-            modifier =
-                Modifier
-                    .size(9.dp)
-                    .clip(CircleShape)
-                    .background(color),
-        )
-        Text(
-            text = stringRes(id = label),
-            style = MaterialTheme.typography.labelSmall,
-            color = color,
-            maxLines = 1,
-        )
-    }
-}

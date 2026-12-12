@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.podcasts.authoring
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -30,6 +31,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilterChip
@@ -45,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -75,9 +78,13 @@ import com.vitorpamplona.amethyst.commons.ui.note.BaseUserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.ShowUserSuggestionList
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.UserSuggestionState
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.backups.BarSegment
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.backups.SplitBar
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.theme.BitcoinOrange
 import com.vitorpamplona.amethyst.commons.ui.theme.Size40dp
 import com.vitorpamplona.amethyst.commons.ui.theme.SuggestionListDefaultHeightPage
+import com.vitorpamplona.amethyst.commons.ui.theme.allGoodColor
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 
@@ -130,11 +137,23 @@ fun V4VSplitEditor(
             )
         }
 
-        state.recipients.forEach { draft ->
+        val palette = splitPalette()
+        if (state.recipients.isNotEmpty() && total > 0) {
+            // The whole split at a glance: one segment per recipient, sized by its weight.
+            SplitBar(
+                segments =
+                    state.recipients.mapIndexed { index, draft ->
+                        BarSegment(draft.weightOrZero(), palette[index % palette.size])
+                    },
+            )
+        }
+
+        state.recipients.forEachIndexed { index, draft ->
+            val color = palette[index % palette.size]
             if (draft.user.value != null) {
-                UserRecipientCard(draft, total, accountViewModel, onRemove = { state.remove(draft) })
+                UserRecipientCard(draft, total, color, accountViewModel, onRemove = { state.remove(draft) })
             } else {
-                ManualRecipientCard(draft, total, onRemove = { state.remove(draft) })
+                ManualRecipientCard(draft, total, color, onRemove = { state.remove(draft) })
             }
         }
 
@@ -178,17 +197,43 @@ fun V4VSplitEditor(
     }
 }
 
+private fun RecipientDraft.weightOrZero(): Int =
+    split.value
+        .trim()
+        .toIntOrNull()
+        ?.coerceAtLeast(0) ?: 0
+
+/** Segment colors of the split bar; each recipient card carries the matching dot. */
+@Composable
+private fun splitPalette(): List<Color> =
+    listOf(
+        MaterialTheme.colorScheme.primary,
+        BitcoinOrange,
+        MaterialTheme.colorScheme.tertiary,
+        MaterialTheme.colorScheme.allGoodColor,
+        MaterialTheme.colorScheme.secondary,
+    )
+
+@Composable
+private fun SplitDot(color: Color) {
+    Box(
+        Modifier
+            .padding(end = 8.dp)
+            .size(10.dp)
+            .clip(CircleShape)
+            .background(color),
+    )
+}
+
 @Composable
 private fun RecipientShell(
     total: Int,
     draft: RecipientDraft,
+    color: Color,
     onRemove: () -> Unit,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val weight =
-        draft.split.value
-            .trim()
-            .toIntOrNull() ?: 0
+    val weight = draft.weightOrZero()
     val percent = if (total > 0 && weight > 0) weight * 100 / total else 0
 
     Column(
@@ -201,12 +246,13 @@ private fun RecipientShell(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            SplitDot(color)
             content()
             Text(
                 text = stringRes(Res.string.podcast_value_split_percent, percent),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
+                color = color,
             )
             IconButton(onClick = onRemove) {
                 Icon(
@@ -226,11 +272,12 @@ private fun RecipientShell(
 private fun UserRecipientCard(
     draft: RecipientDraft,
     total: Int,
+    color: Color,
     accountViewModel: AccountViewModel,
     onRemove: () -> Unit,
 ) {
     val user = draft.user.value ?: return
-    RecipientShell(total, draft, onRemove) {
+    RecipientShell(total, draft, color, onRemove) {
         BaseUserPicture(user, Size40dp, accountViewModel = accountViewModel)
         Spacer(modifier = Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
@@ -250,6 +297,7 @@ private fun UserRecipientCard(
 private fun ManualRecipientCard(
     draft: RecipientDraft,
     total: Int,
+    color: Color,
     onRemove: () -> Unit,
 ) {
     val isNode by draft.isNode
@@ -263,18 +311,16 @@ private fun ManualRecipientCard(
                 .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        val weight =
-            draft.split.value
-                .trim()
-                .toIntOrNull() ?: 0
+        val weight = draft.weightOrZero()
         val percent = if (total > 0 && weight > 0) weight * 100 / total else 0
 
         Row(verticalAlignment = Alignment.CenterVertically) {
+            SplitDot(color)
             Text(
                 text = stringRes(Res.string.podcast_value_split_percent, percent),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
+                color = color,
                 modifier = Modifier.weight(1f),
             )
             IconButton(onClick = onRemove) {

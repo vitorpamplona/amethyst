@@ -37,8 +37,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -90,17 +88,16 @@ import com.vitorpamplona.amethyst.commons.resources.wallet_number
 import com.vitorpamplona.amethyst.commons.resources.zap_button_label
 import com.vitorpamplona.amethyst.commons.resources.zap_type
 import com.vitorpamplona.amethyst.commons.resources.zap_type_anonymous
-import com.vitorpamplona.amethyst.commons.resources.zap_type_anonymous_explainer
 import com.vitorpamplona.amethyst.commons.resources.zap_type_nonzap
-import com.vitorpamplona.amethyst.commons.resources.zap_type_nonzap_explainer
 import com.vitorpamplona.amethyst.commons.resources.zap_type_private
-import com.vitorpamplona.amethyst.commons.resources.zap_type_private_explainer
 import com.vitorpamplona.amethyst.commons.resources.zap_type_public
-import com.vitorpamplona.amethyst.commons.resources.zap_type_public_explainer
 import com.vitorpamplona.amethyst.commons.service.ZapPaymentHandler
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.components.toasts.multiline.UserBasedErrorMessage
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ZapTypeChips
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ZapTypeChoice
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ZapWhoSeesGrid
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.composersOpenAsDialogs
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -168,28 +165,12 @@ fun ZapCustomDialog(
 
     val zapTypes =
         listOf(
-            Triple(
-                ZapReceiptEvent.ZapType.PUBLIC,
-                stringRes(id = Res.string.zap_type_public),
-                stringRes(id = Res.string.zap_type_public_explainer),
-            ),
-            Triple(
-                ZapReceiptEvent.ZapType.PRIVATE,
-                stringRes(id = Res.string.zap_type_private),
-                stringRes(id = Res.string.zap_type_private_explainer),
-            ),
-            Triple(
-                ZapReceiptEvent.ZapType.ANONYMOUS,
-                stringRes(id = Res.string.zap_type_anonymous),
-                stringRes(id = Res.string.zap_type_anonymous_explainer),
-            ),
-            Triple(
-                ZapReceiptEvent.ZapType.NONZAP,
-                stringRes(id = Res.string.zap_type_nonzap),
-                stringRes(id = Res.string.zap_type_nonzap_explainer),
-            ),
+            ZapTypeChoice(ZapReceiptEvent.ZapType.PUBLIC, stringRes(id = Res.string.zap_type_public)),
+            ZapTypeChoice(ZapReceiptEvent.ZapType.PRIVATE, stringRes(id = Res.string.zap_type_private)),
+            ZapTypeChoice(ZapReceiptEvent.ZapType.ANONYMOUS, stringRes(id = Res.string.zap_type_anonymous)),
+            ZapTypeChoice(ZapReceiptEvent.ZapType.NONZAP, stringRes(id = Res.string.zap_type_nonzap)),
         ).filter {
-            !isPrivateTarget || it.first == ZapReceiptEvent.ZapType.NONZAP
+            !isPrivateTarget || it.type == ZapReceiptEvent.ZapType.NONZAP
         }
 
     var selectedZapType by
@@ -314,27 +295,17 @@ fun ZapCustomDialog(
                     modifier = Modifier.padding(bottom = 4.dp),
                 )
 
-                // Zap type selection chips
-                FlowRow(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    zapTypes.forEach { (type, label, _) ->
-                        FilterChip(
-                            selected = selectedZapType == type,
-                            onClick = { selectedZapType = type },
-                            label = { Text(label) },
-                            colors =
-                                FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                                ),
-                        )
-                    }
-                }
+                // Zap type glyph chips, then who sees your name, message and amount.
+                ZapTypeChips(
+                    choices = zapTypes,
+                    selected = selectedZapType,
+                    onSelect = { selectedZapType = it },
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                )
+                ZapWhoSeesGrid(
+                    type = selectedZapType,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
 
                 // Message input
                 SpellCheckedOutlinedTextField(

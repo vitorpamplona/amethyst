@@ -33,11 +33,11 @@ import com.vitorpamplona.amethyst.commons.resources.onchain_send_error_publish_r
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_error_publish_receipt_partial
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_error_recipient_dust
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_error_sign
-import com.vitorpamplona.amethyst.commons.resources.onchain_stage_broadcasting
-import com.vitorpamplona.amethyst.commons.resources.onchain_stage_building
-import com.vitorpamplona.amethyst.commons.resources.onchain_stage_loading_utxos
-import com.vitorpamplona.amethyst.commons.resources.onchain_stage_publishing
-import com.vitorpamplona.amethyst.commons.resources.onchain_stage_signing
+import com.vitorpamplona.amethyst.commons.resources.onchain_step_balance
+import com.vitorpamplona.amethyst.commons.resources.onchain_step_broadcast
+import com.vitorpamplona.amethyst.commons.resources.onchain_step_build
+import com.vitorpamplona.amethyst.commons.resources.onchain_step_receipt
+import com.vitorpamplona.amethyst.commons.resources.onchain_step_sign
 import com.vitorpamplona.amethyst.commons.ui.loadPluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
@@ -82,11 +82,11 @@ private fun OnchainZapSendError.messageRes(): StringResource =
 
 fun OnchainZapSendStage.labelRes(): StringResource =
     when (this) {
-        OnchainZapSendStage.LOADING_UTXOS -> Res.string.onchain_stage_loading_utxos
-        OnchainZapSendStage.BUILDING -> Res.string.onchain_stage_building
-        OnchainZapSendStage.SIGNING -> Res.string.onchain_stage_signing
-        OnchainZapSendStage.BROADCASTING -> Res.string.onchain_stage_broadcasting
-        OnchainZapSendStage.PUBLISHING -> Res.string.onchain_stage_publishing
+        OnchainZapSendStage.LOADING_UTXOS -> Res.string.onchain_step_balance
+        OnchainZapSendStage.BUILDING -> Res.string.onchain_step_build
+        OnchainZapSendStage.SIGNING -> Res.string.onchain_step_sign
+        OnchainZapSendStage.BROADCASTING -> Res.string.onchain_step_broadcast
+        OnchainZapSendStage.PUBLISHING -> Res.string.onchain_step_receipt
     }
 
 /** Composition-side twin of [userMessage], for the failure card. */

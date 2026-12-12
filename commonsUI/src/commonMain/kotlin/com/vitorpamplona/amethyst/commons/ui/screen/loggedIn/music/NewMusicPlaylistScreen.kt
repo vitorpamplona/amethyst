@@ -92,6 +92,7 @@ import com.vitorpamplona.amethyst.commons.resources.new_music_playlist
 import com.vitorpamplona.amethyst.commons.resources.publish
 import com.vitorpamplona.amethyst.commons.resources.save
 import com.vitorpamplona.amethyst.commons.service.upload.ui.StrippingFailureDialog
+import com.vitorpamplona.amethyst.commons.ui.actions.mediaServers.UploadServerChip
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.GallerySelectSingle
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.MyAsyncImage
@@ -173,6 +174,14 @@ fun NewMusicPlaylistScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (isBusy) UploadInProgressBanner(Res.string.music_playlist_uploading_banner)
+
+            // Where the files go, with its health, before Publish rather than in a toast after it.
+            UploadServerChip(
+                selected = vm.selectedServer.value,
+                onSelect = { vm.selectedServer.value = it },
+                accountViewModel = accountViewModel,
+                enabled = !isBusy,
+            )
 
             CoverImagePicker(
                 cover = vm.coverMedia.value,

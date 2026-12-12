@@ -65,10 +65,14 @@ import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.back
 import com.vitorpamplona.amethyst.commons.resources.cancel
+import com.vitorpamplona.amethyst.commons.resources.cashu_dz_balance_at_risk
+import com.vitorpamplona.amethyst.commons.resources.cashu_dz_balance_kept
+import com.vitorpamplona.amethyst.commons.resources.cashu_dz_new_key
+import com.vitorpamplona.amethyst.commons.resources.cashu_dz_pasted_key
+import com.vitorpamplona.amethyst.commons.resources.cashu_dz_unredeemed_lost
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_delete_wallet
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_delete_wallet_confirm_body
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_delete_wallet_confirm_title
-import com.vitorpamplona.amethyst.commons.resources.cashu_settings_delete_wallet_subtitle
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_edit_wallet
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_edit_wallet_subtitle
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_import_key
@@ -76,14 +80,12 @@ import com.vitorpamplona.amethyst.commons.resources.cashu_settings_import_key_ac
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_import_key_confirm_body
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_import_key_confirm_title
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_import_key_field
-import com.vitorpamplona.amethyst.commons.resources.cashu_settings_import_key_subtitle
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_my_recommendations
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_recommendations_subtitle
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_recreate_key
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_recreate_key_action
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_recreate_key_confirm_body
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_recreate_key_confirm_title
-import com.vitorpamplona.amethyst.commons.resources.cashu_settings_recreate_key_subtitle
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_restore_failed
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_restore_no_seed
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_restore_nothing_found
@@ -95,11 +97,14 @@ import com.vitorpamplona.amethyst.commons.resources.cashu_settings_restore_unrea
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_stop_nutzaps
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_stop_nutzaps_confirm_body
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_stop_nutzaps_confirm_title
-import com.vitorpamplona.amethyst.commons.resources.cashu_settings_stop_nutzaps_subtitle
 import com.vitorpamplona.amethyst.commons.resources.cashu_settings_title
 import com.vitorpamplona.amethyst.commons.resources.danger_zone
+import com.vitorpamplona.amethyst.commons.resources.rail_cap_nutzaps
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.components.visual.Consequence
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ConsequenceRow
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -264,7 +269,12 @@ fun CashuWalletSettingsScreen(
                     SettingsRow(
                         icon = MaterialSymbols.Block,
                         title = stringRes(Res.string.cashu_settings_stop_nutzaps),
-                        subtitle = stringRes(Res.string.cashu_settings_stop_nutzaps_subtitle),
+                        subtitle = null,
+                        consequences =
+                            listOf(
+                                Consequence(MaterialSymbols.Toll, stringRes(Res.string.rail_cap_nutzaps), VisualTone.BAD, struck = true),
+                                Consequence(MaterialSymbols.AccountBalanceWallet, stringRes(Res.string.cashu_dz_balance_kept), VisualTone.GOOD),
+                            ),
                         isDanger = true,
                         onClick = { showStopNutzapsConfirm = true },
                     )
@@ -273,7 +283,13 @@ fun CashuWalletSettingsScreen(
                     SettingsRow(
                         icon = MaterialSymbols.Refresh,
                         title = stringRes(Res.string.cashu_settings_recreate_key),
-                        subtitle = stringRes(Res.string.cashu_settings_recreate_key_subtitle),
+                        subtitle = null,
+                        consequences =
+                            listOf(
+                                Consequence(MaterialSymbols.Key, stringRes(Res.string.cashu_dz_new_key), VisualTone.ACCENT),
+                                Consequence(MaterialSymbols.Toll, stringRes(Res.string.cashu_dz_unredeemed_lost), VisualTone.BAD),
+                                Consequence(MaterialSymbols.AccountBalanceWallet, stringRes(Res.string.cashu_dz_balance_kept), VisualTone.GOOD),
+                            ),
                         isDanger = true,
                         onClick = { showRecreateKeyConfirm = true },
                     )
@@ -282,7 +298,13 @@ fun CashuWalletSettingsScreen(
                     SettingsRow(
                         icon = MaterialSymbols.ContentPaste,
                         title = stringRes(Res.string.cashu_settings_import_key),
-                        subtitle = stringRes(Res.string.cashu_settings_import_key_subtitle),
+                        subtitle = null,
+                        consequences =
+                            listOf(
+                                Consequence(MaterialSymbols.Key, stringRes(Res.string.cashu_dz_pasted_key), VisualTone.ACCENT),
+                                Consequence(MaterialSymbols.Toll, stringRes(Res.string.cashu_dz_unredeemed_lost), VisualTone.BAD),
+                                Consequence(MaterialSymbols.AccountBalanceWallet, stringRes(Res.string.cashu_dz_balance_kept), VisualTone.GOOD),
+                            ),
                         isDanger = true,
                         onClick = { showImportKeyDialog = true },
                     )
@@ -291,7 +313,12 @@ fun CashuWalletSettingsScreen(
                     SettingsRow(
                         icon = MaterialSymbols.DeleteForever,
                         title = stringRes(Res.string.cashu_settings_delete_wallet),
-                        subtitle = stringRes(Res.string.cashu_settings_delete_wallet_subtitle),
+                        subtitle = null,
+                        consequences =
+                            listOf(
+                                Consequence(MaterialSymbols.AccountBalanceWallet, stringRes(Res.string.cashu_dz_balance_at_risk), VisualTone.BAD),
+                                Consequence(MaterialSymbols.Toll, stringRes(Res.string.rail_cap_nutzaps), VisualTone.BAD, struck = true),
+                            ),
                         isDanger = true,
                         onClick = { showDeleteWalletConfirm = true },
                     )
@@ -440,6 +467,7 @@ private fun SettingsRow(
     subtitle: String?,
     onClick: () -> Unit,
     isDanger: Boolean = false,
+    consequences: List<Consequence>? = null,
 ) {
     Card(
         modifier =
@@ -473,6 +501,10 @@ private fun SettingsRow(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                }
+                // What the action keeps, loses and changes; the confirm dialog keeps the full text.
+                if (consequences != null) {
+                    ConsequenceRow(consequences, modifier = Modifier.padding(top = 6.dp))
                 }
             }
             Icon(

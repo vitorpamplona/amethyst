@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.ui.playback.composable
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -46,12 +47,15 @@ import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.error_video_needs_tor
 import com.vitorpamplona.amethyst.commons.resources.error_video_open_in_browser
 import com.vitorpamplona.amethyst.commons.resources.error_video_playback_failed
 import com.vitorpamplona.amethyst.commons.resources.error_video_playback_failed_description
+import com.vitorpamplona.amethyst.commons.resources.error_video_tor_blocked
+import com.vitorpamplona.amethyst.commons.resources.ic_tor
+import com.vitorpamplona.amethyst.commons.ui.painterRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.quartz.utils.Log
+import androidx.compose.material3.Icon as M3Icon
 
 /**
  * Overlay shown on top of the video surface when the player reports an unrecoverable
@@ -102,12 +106,30 @@ fun RenderPlaybackError(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (hasRoomForIcon) {
-                    Icon(
-                        symbol = MaterialSymbols.VideocamOff,
-                        contentDescription = null,
-                        modifier = Modifier.size(48.dp),
-                        tint = Color.White,
-                    )
+                    if (current.isTorRefusal) {
+                        // Tor said no, not the codec: the onion with a "refused" badge.
+                        Box(Modifier.size(52.dp)) {
+                            M3Icon(
+                                painter = painterRes(Res.drawable.ic_tor, 2),
+                                contentDescription = null,
+                                modifier = Modifier.size(48.dp).align(Alignment.Center),
+                                tint = Color.White,
+                            )
+                            Icon(
+                                symbol = MaterialSymbols.Block,
+                                contentDescription = null,
+                                modifier = Modifier.size(22.dp).align(Alignment.BottomEnd),
+                                tint = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                    } else {
+                        Icon(
+                            symbol = MaterialSymbols.VideocamOff,
+                            contentDescription = null,
+                            modifier = Modifier.size(48.dp),
+                            tint = Color.White,
+                        )
+                    }
 
                     Spacer(Modifier.height(12.dp))
                 }
@@ -125,7 +147,7 @@ fun RenderPlaybackError(
                     Text(
                         text =
                             if (current.isTorRefusal) {
-                                stringRes(Res.string.error_video_needs_tor)
+                                stringRes(Res.string.error_video_tor_blocked)
                             } else {
                                 stringRes(Res.string.error_video_playback_failed_description, errorCodeName)
                             },

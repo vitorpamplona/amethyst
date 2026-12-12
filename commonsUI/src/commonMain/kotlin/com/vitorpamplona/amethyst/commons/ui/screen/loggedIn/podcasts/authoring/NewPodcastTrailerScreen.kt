@@ -67,6 +67,7 @@ import com.vitorpamplona.amethyst.commons.resources.podcast_trailer_upload_hint
 import com.vitorpamplona.amethyst.commons.resources.podcast_trailer_url_label
 import com.vitorpamplona.amethyst.commons.service.upload.ui.StrippingFailureDialog
 import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
+import com.vitorpamplona.amethyst.commons.ui.actions.mediaServers.UploadServerChip
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.DocumentSelectSingle
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
@@ -125,6 +126,14 @@ fun NewPodcastTrailerScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (isBusy) UploadInProgressBanner(Res.string.podcast_publishing_banner)
+
+            // Where the files go, with its health, before Publish rather than in a toast after it.
+            UploadServerChip(
+                selected = vm.selectedServer.value,
+                onSelect = { vm.selectedServer.value = it },
+                accountViewModel = accountViewModel,
+                enabled = !isBusy,
+            )
 
             val pickedName = vm.pickedName.value
             if (pickedName != null) {

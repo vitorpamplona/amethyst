@@ -80,7 +80,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -92,7 +91,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vitorpamplona.amethyst.commons.clink.ui.ClinkBudgetDialog
-import com.vitorpamplona.amethyst.commons.icons.brand.PaymentBrandIcons
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
@@ -110,13 +108,11 @@ import com.vitorpamplona.amethyst.commons.resources.cashu_wallet_title
 import com.vitorpamplona.amethyst.commons.resources.clink_budget_approved
 import com.vitorpamplona.amethyst.commons.resources.clink_budget_set
 import com.vitorpamplona.amethyst.commons.resources.clink_debit_no_response
-import com.vitorpamplona.amethyst.commons.resources.clink_debit_pay_only
 import com.vitorpamplona.amethyst.commons.resources.close
 import com.vitorpamplona.amethyst.commons.resources.send_payment_source_external
 import com.vitorpamplona.amethyst.commons.resources.wallet
 import com.vitorpamplona.amethyst.commons.resources.wallet_add_connection
 import com.vitorpamplona.amethyst.commons.resources.wallet_add_other_types
-import com.vitorpamplona.amethyst.commons.resources.wallet_backup_caption
 import com.vitorpamplona.amethyst.commons.resources.wallet_backup_delete
 import com.vitorpamplona.amethyst.commons.resources.wallet_backup_delete_body
 import com.vitorpamplona.amethyst.commons.resources.wallet_backup_delete_confirm
@@ -125,7 +121,11 @@ import com.vitorpamplona.amethyst.commons.resources.wallet_backup_disclaimer
 import com.vitorpamplona.amethyst.commons.resources.wallet_backup_dismiss
 import com.vitorpamplona.amethyst.commons.resources.wallet_backup_enable_confirm
 import com.vitorpamplona.amethyst.commons.resources.wallet_backup_enable_title
+import com.vitorpamplona.amethyst.commons.resources.wallet_backup_flow_encrypted
+import com.vitorpamplona.amethyst.commons.resources.wallet_backup_flow_relays
+import com.vitorpamplona.amethyst.commons.resources.wallet_backup_flow_wallets
 import com.vitorpamplona.amethyst.commons.resources.wallet_backup_found_restore
+import com.vitorpamplona.amethyst.commons.resources.wallet_backup_key_warning
 import com.vitorpamplona.amethyst.commons.resources.wallet_backup_none_found
 import com.vitorpamplona.amethyst.commons.resources.wallet_backup_published
 import com.vitorpamplona.amethyst.commons.resources.wallet_backup_relays_title
@@ -165,6 +165,13 @@ import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
 import com.vitorpamplona.amethyst.commons.ui.components.rememberShortNotice
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
+import com.vitorpamplona.amethyst.commons.ui.components.visual.CapabilityStrip
+import com.vitorpamplona.amethyst.commons.ui.components.visual.GlyphLabel
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HopChain
+import com.vitorpamplona.amethyst.commons.ui.components.visual.PaymentRail
+import com.vitorpamplona.amethyst.commons.ui.components.visual.RailCapabilities
+import com.vitorpamplona.amethyst.commons.ui.components.visual.RailMark
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TrackStep
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.DateTimeStyle
 import com.vitorpamplona.amethyst.commons.ui.note.formatDateTime
@@ -173,6 +180,7 @@ import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppPlatform
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.CardSurfaces
+import com.vitorpamplona.amethyst.commons.ui.theme.allGoodColor
 import com.vitorpamplona.amethyst.commons.util.formatGrouped
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.amethyst.commons.wallet.CashuWalletViewModel
@@ -705,10 +713,20 @@ private fun NwcBackupSection(
                     )
                 }
             }
-            Text(
-                text = stringRes(Res.string.wallet_backup_caption),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            // Where the backup goes: your wallets, sealed with your key, onto your relays.
+            HopChain(
+                hops =
+                    listOf(
+                        TrackStep(MaterialSymbols.AccountBalanceWallet, stringRes(Res.string.wallet_backup_flow_wallets)),
+                        TrackStep(MaterialSymbols.Lock, stringRes(Res.string.wallet_backup_flow_encrypted)),
+                        TrackStep(MaterialSymbols.Dns, stringRes(Res.string.wallet_backup_flow_relays)),
+                    ),
+                modifier = Modifier.padding(vertical = 8.dp),
+            )
+            GlyphLabel(
+                symbol = MaterialSymbols.Key,
+                text = stringRes(Res.string.wallet_backup_key_warning),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             backupMessage?.let { message ->
                 Text(
@@ -874,10 +892,9 @@ private fun WalletCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (nwcWallet != null) {
-                    BrandMark(PaymentBrandIcons.Nwc)
-                    Spacer(modifier = Modifier.width(12.dp))
-                }
+                // Every wallet card leads with its rail's one mark: NWC, or CLINK for a debit.
+                RailMark(if (nwcWallet != null) PaymentRail.NWC else PaymentRail.CLINK)
+                Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = walletInfo.alias ?: walletInfo.name,
@@ -895,17 +912,16 @@ private fun WalletCard(
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
+                    // What this wallet can do; a CLINK debit only spends.
+                    CapabilityStrip(
+                        capabilities = if (walletInfo.canShowBalance) RailCapabilities.NWC else RailCapabilities.CLINK_DEBIT,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
                 }
 
                 Column(horizontalAlignment = Alignment.End) {
                     when {
-                        !walletInfo.canShowBalance -> {
-                            Text(
-                                text = stringRes(Res.string.clink_debit_pay_only),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                        !walletInfo.canShowBalance -> {}
 
                         hideBalance -> {
                             BalanceDots(pulsing = false)
@@ -1019,7 +1035,7 @@ private fun WalletCard(
                                 Modifier
                                     .size(8.dp)
                                     .clip(CircleShape)
-                                    .background(Color(0xFF34D399)),
+                                    .background(MaterialTheme.colorScheme.allGoodColor),
                         )
                     }
 
@@ -1590,18 +1606,6 @@ internal fun WalletDetailRow(
     }
 }
 
-// A rail's official full-color mark, sized like the Bitcoin chip so the three
-// rails line up.
-@Composable
-private fun BrandMark(icon: ImageVector) {
-    Icon(
-        imageVector = icon,
-        contentDescription = null,
-        tint = Color.Unspecified,
-        modifier = Modifier.size(28.dp),
-    )
-}
-
 internal const val BALANCE_DOTS = "\u2022\u2022\u2022"
 
 private fun relayHostOf(wallet: NwcWalletEntryNorm): String =
@@ -1657,7 +1661,7 @@ private fun CashuWalletRow(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                BrandMark(PaymentBrandIcons.Cashu)
+                RailMark(PaymentRail.CASHU)
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -1675,6 +1679,7 @@ private fun CashuWalletRow(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    CapabilityStrip(RailCapabilities.CASHU, modifier = Modifier.padding(top = 4.dp))
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     if (hideBalance) {
@@ -1743,18 +1748,16 @@ private fun ExternalWalletRow(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    symbol = MaterialSymbols.AutoMirrored.OpenInNew,
-                    contentDescription = null,
-                    modifier = Modifier.size(28.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                RailMark(PaymentRail.EXTERNAL)
                 Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = stringRes(Res.string.send_payment_source_external),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
+                Column {
+                    Text(
+                        text = stringRes(Res.string.send_payment_source_external),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    CapabilityStrip(RailCapabilities.EXTERNAL, modifier = Modifier.padding(top = 4.dp))
+                }
             }
 
             if (!isDefault) {
