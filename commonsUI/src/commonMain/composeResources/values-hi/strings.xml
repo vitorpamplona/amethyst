@@ -174,7 +174,6 @@
     <string name="geocache_owner_archive">कोष को संगृहीत करें</string>
     <string name="geocache_owner_archive_confirm">संगृहीत करें। खोजकर्ता देखेंगे कि यह खेल के बाहर हो गया है। तथा सूचीकृत विवरण पठनशक्य रहेगा।</string>
     <string name="geocache_owner_lock_ftf">सर्वप्रथम खोजक तालाबद्ध करें</string>
-    <string name="geocache_owner_lock_ftf_explain">एक एफ सूचक का प्रकाशन करता है %1$s का नाम लेकर। यह स्थायी है।</string>
     <string name="geocache_owner_no_finders">कोई सत्यापित खोज नहीं अब तक। इसलिए तालाबद्ध करने के लिए कोई नहीं।</string>
     <string name="geocache_owner_show_qr">सत्यापन अक्षरराशि दिखाएँ</string>
     <string name="geocache_owner_qr_warning">इसे छाप कर कोष में रखें। Amethyst इसको नहीं रखेगा। यदि आप इसे खो देते हैं तो खोजक प्रमाणित नहीं कर पाएँगे कि वे वहाँ थे।</string>
@@ -505,7 +504,6 @@
     <string name="unblock">बाधा हटाएँ</string>
     <string name="copy_user_id">प्रयोक्ता सूचक की अनुकृति</string>
     <string name="unblock_user">उपयोगकर्ता बाधा हटाएँ</string>
-    <string name="user_is_blocked_hidden">प्रयोक्ता बाधित अथवा मौनकृत। उनके पत्र छिपाए गए।</string>
     <string name="npub_hex_username">npub, उपयोगकर्ता नाम, लेख</string>
     <string name="clear">रिक्त करें</string>
     <string name="app_logo">क्रमक चिह्न</string>
@@ -628,7 +626,6 @@
     <string name="dm_sender_reported_subtitle">आपके द्वारा अनुचरित किसी ने इस लेखा पर संशयचिह्न लगाया</string>
     <string name="dm_sender_reported_icon">वृत्तान्त भेज दिया</string>
     <string name="dm_sender_reported_more_count">%1$dसं॰</string>
-    <string name="error_loading_replies">प्रतिवचनों को प्राप्त करने में अपक्रम। </string>
     <string name="try_again">पुनः प्रयास करें</string>
     <string name="notification_feed_is_empty">अभी तक कोई सूचनाएँ नहीं।</string>
     <string name="open_poll">खुला मतदान</string>
@@ -755,7 +752,6 @@
     <string name="schedule_post_always_on_prompt_open_settings">स्थापना विकल्प खोलें</string>
     <string name="schedule_post_always_on_prompt_continue">तो भी आगे बढें</string>
     <string name="scheduled_posts_empty_title">कोई प्रकाशन समय निर्धारित पत्र नहीं</string>
-    <string name="scheduled_posts_empty_hint">एक टीका का सम्पादन करें तथा घडी चिह्न दबाएँ उसकी भविष्य में प्रकाशन समय निर्धारण के लिए।</string>
     <string name="new_community_name">समुदाय नाम</string>
     <string name="new_community_description">विवरण</string>
     <string name="new_community_rules">नियम (विकल्पात्मक)</string>
@@ -795,7 +791,6 @@
     <string name="badge_description_label">विवरण</string>
     <string name="badge_description_placeholder">यह पदक पुरस्कार क्यों दिया गया।</string>
     <string name="badge_upload_image_cta">चित्र आरोहण</string>
-    <string name="badge_upload_image_hint">वर्गाकार चित्र का चयन करें पदक मुख के लिए।</string>
     <string name="award_badge_loading">पदक आवहन चालू…</string>
     <string name="award_badge_search_label">प्रयोक्ता खोजें</string>
     <string name="award_badge_search_placeholder">नाम npub अथवा निप॰पाँच</string>
@@ -1394,7 +1389,6 @@
     <string name="bookmark_list_delete_btn_label">स्मर्त्तव्य सूची मिटाएँ</string>
     <string name="bookmark_list_posts_btn_label">पत्र देखें</string>
     <string name="bookmark_list_articles_btn_label">लेख देखें</string>
-    <string name="interest_sets_empty">आपके कोई रुचि समुच्चय अभी नहीं हैं। एक नया बनाने के लिए नीचे घुण्डी दबाएँ।</string>
     <string name="interest_set_create_btn_label">नव्य रुचि समुच्चय</string>
     <string name="interest_set_name_label">समुच्चय नाम</string>
     <string name="interest_set_name_placeholder">मेरे रुचियाँ</string>
@@ -2017,7 +2011,6 @@
     <string name="retry_without_encryption">रहस्यीकरण के बिना पुनःप्रयास</string>
     <string name="upload_without_encryption_warning">सावधान। रहस्यीकरण के बिना कोई भी विषयवस्तु देख सकेगा अभिलेख योजक के साथ।</string>
     <string name="media_compression_quality_label">श्रव्यदृश्याभिलेख गुणस्तर</string>
-    <string name="media_compression_quality_explainer">निम्न गुणस्तर चुनें अपने श्रव्यदृश्याभिलेख को अल्प गुणवत्ता युक्त छोटे आकार अभिलेख तक संकुचित करने के लिए अथवा उच्च गुणस्तर चुनें उच्चतर गुणवत्ता युक्त बृहत्तर श्रव्यदृश्याभिलेख तक संकुचित करने के लिए।</string>
     <string name="media_compression_quality_low">निम्न</string>
     <string name="media_compression_quality_medium">मध्यम</string>
     <string name="media_compression_quality_high">उच्च</string>
@@ -3226,7 +3219,6 @@
     <string name="emoji_pack_description_label">विवरण (विकल्पात्मक)</string>
     <string name="emoji_pack_image_label">बाहरी चित्र जालपता (वैकल्पिक)</string>
     <string name="emoji_pack_upload_image_cta">बाहरी चित्र आरोहण करें</string>
-    <string name="emoji_pack_upload_image_hint">एक वर्गाकार चित्र चुनें इस भावचिह्न पोटली के प्रतिनिधि के रूप में।</string>
     <string name="no_emoji_packs">आपका कोई भावचिह्न पोटली नहीं अब तक</string>
     <plurals name="emoji_pack_count">
         <item quantity="one">%1$d भावचिह्न</item>
@@ -3243,7 +3235,6 @@
     <string name="emoji_pack_is_in_list">"%1$s" आपकी भावचिह्न सूची में है</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" आपकी भावचिह्न सूची में नहीं है</string>
     <string name="emoji_pack_actions_dialog_title">भावचिह्न पोटली क्रियाएँ</string>
-    <string name="emoji_private_toggle">निजी</string>
     <string name="emoji_private_badge">निजी भावचिह्न</string>
     <string name="emoji_import_title">भावचिह्न आयात</string>
     <string name="emoji_import_pick_title">चित्र अथवा एक ज्सिप संकुचित अभिलेख का चयन करें</string>
@@ -3282,7 +3273,6 @@
     </plurals>
     <string name="emoji_import_cta">चित्र अथवा ज्सिप संकुचित अभिलेख का आयात करें</string>
     <string name="emoji_pack_empty_title">यह पोटली रिक्त है</string>
-    <string name="emoji_pack_empty_body">भावचिह्न एक एक करके जोडें। अथवा चित्रों के एक पूरे समुच्चय को एक साथ लेकर आएँ। अथवा ज्सिप संकुचित अभिलेख को।</string>
     <string name="gif">जिफ</string>
     <string name="community_rules_violation_icon">समुदाय नियभ उल्लंघन</string>
     <string name="community_rules_violation_author_denied">आप इस समुदाय के अस्वीकार सूची में हैं। पत्र स्वीकृत नहीं होगे।</string>
@@ -3434,7 +3424,6 @@
     <string name="buzz_workflow_publishing">प्रकाशन मध्य…</string>
     <string name="buzz_workflow_create_definition">निरूपण बनाएँ</string>
     <string name="buzz_workflow_empty_title">कोई आवर्तन नहीं अब तक</string>
-    <string name="buzz_workflow_empty_desc">नया आवर्तन दबाएँ कार्यप्रवाह का प्रवर्तन करने के लिए। धावक श्रम करता है तथा अनुमति द्वार पर विराम लेता है। एक मनुष्य उसे प्रदान करता है प्रयोक्ताओं को संस्करण भेजने के पूर्व।</string>
     <string name="buzz_attest_topbar">साक्ष्यांकन सूची</string>
     <string name="buzz_attest_hold_title">साक्ष्यांकन रखें</string>
     <string name="buzz_attest_holding">एक साक्ष्यांकन रखा जा रहा है इस लेखा के लिए। यह स्वचालित रूप से संलग्न किया जाएगा जब आप एक बज्स्स पुनःप्रसारक प्रति प्रमाणीकरण करेंगे।</string>
@@ -4121,8 +4110,6 @@
     <string name="edit_message">सम्पादन</string>
     <string name="edit_music_playlist">संगीतसूची सम्पादन</string>
     <string name="edit_post">पत्र का सम्पादन करें</string>
-    <string name="emoji_private_explainer">निजी भावचिह्न रहस्यीकृत रूप में रखे जाते हैं पुनःप्रसारकों में तथा केवल आप के लिए दृश्य हैं। आपके प्रतिक्रिया विकल्पसूची में उपस्थित होते हैं तथा ":" स्वतःसम्पन्न सुविधा में सार्वजनिक भावचिह्नों के जैसे ही।</string>
-    <string name="emoji_public_explainer">सार्वजनिक भावचिह्न सब के लिए दृश्य हैं तथा आपके प्रतिक्रिया विकल्पसूची में उपस्थित होते हैं तथा ":" स्वतःसम्पन्न चयनकर्ता में जब यह पोटली आपकी भावचिह्न सूची में है।</string>
     <string name="emoji_sets">भावचिह्न</string>
     <string name="encrypt_files_label">अभिलेख रहस्यीकरण</string>
     <string name="ephemeral_relay_chat">नश्वर चर्चा</string>
@@ -7099,7 +7086,6 @@
     <string name="feed_group_custom">आपके सूचनावलियाँ</string>
     <string name="custom_feeds_title">आपके सूचनावलियाँ</string>
     <string name="custom_feeds_new">नई सूचनावली</string>
-    <string name="custom_feeds_empty">आपने किसी सूचनावली का निर्माण नहीं किया अब तक। सूचनावली संग्रह करता है प्रकाशित पत्रों को आपके द्वारा चयनित लोग विषयसूचक तथा पुनःप्रसारकों से। तथा मुखपृष्ठ सूचनावली चयन सूची में विद्यमान होता है।</string>
     <string name="custom_feeds_edit">सम्पादन</string>
     <string name="custom_feeds_delete">मिटाएँ</string>
     <string name="custom_feeds_delete_confirm">क्या %1$s को मिटाएँ।</string>
@@ -7115,13 +7101,9 @@
     <string name="custom_feeds_edit_title">सूचनावली सम्पादन</string>
     <string name="custom_feeds_emoji">भावचिह्न</string>
     <string name="custom_feeds_name">नाम</string>
-    <string name="custom_feeds_invalid">सूचनावली को एक नाम दें तथा न्यूनतम एक व्यक्ति विषयसूचक अथवा पुनःप्रसारक।</string>
     <string name="custom_feeds_authors">लोग</string>
-    <string name="custom_feeds_authors_explainer">केवल इन लोगों के प्रकाशित पत्र।</string>
     <string name="custom_feeds_hashtags">विषयसूचक</string>
-    <string name="custom_feeds_hashtags_explainer">केवल पत्र जिनमें इन विषयसूचकों में से न्यूनतम एक उल्लेखित।</string>
     <string name="custom_feeds_kinds">विषयवस्तु</string>
-    <string name="custom_feeds_kinds_explainer">सभी को निष्क्रिय रखें सब प्रकार के पत्र दिखाने के लिए।</string>
     <string name="custom_feeds_kind_notes">टीकाएँ</string>
     <string name="custom_feeds_kind_reposts">पुनःप्रकाशन</string>
     <string name="custom_feeds_kind_comments">टिप्पणियाँ</string>
@@ -7130,7 +7112,6 @@
     <string name="custom_feeds_kind_videos">चलचित्र</string>
     <string name="custom_feeds_kind_highlights">उद्दीप्तव्य</string>
     <string name="custom_feeds_relays">पुनःप्रसारक</string>
-    <string name="custom_feeds_relays_explainer">केवल इन पुनःप्रसारकों से पढें। रिक्त छोड दें प्रत्येक व्यक्ति के अपने पुनःप्रसारकों से पढने के लिए। अथवा आपके सामान्य पुनःप्रसारकों से विषयसूचकों के लिए।</string>
     <string name="custom_feeds_exclude_authors">लोगों को छिपाएँ</string>
     <string name="custom_feeds_exclude_keywords">पत्र छिपाएँ जिनमें ये हैं</string>
     <string name="custom_feeds_remove">हटाएँ</string>
@@ -8482,7 +8463,6 @@
     <string name="article_banner_description">लेख ध्वज</string>
     <string name="article_author_description">लेखक</string>
     <string name="article_reading_time_minutes">%1$s मिनुट पठन</string>
-    <string name="geocache_new_precision_warning">सावधान। %1$s अक्षर अथवा सूक्ष्मतर ही एक खोजक को चाहिए।</string>
     <string name="zap_button_label">⚡ज्साप</string>
     <string name="geohash_new_your_channels">आपके प्रणालियाँ</string>
     <string name="geohash_new_enter_geohash">भूभागसूचक प्रविष्ट करें</string>
@@ -8961,7 +8941,6 @@
     <string name="agent_work_compose_description">वर्णन करें कि घटक को क्या करना चाहिए। पूरी प्रणाली इसे देखती है तथा इसे कार्य करते देखती है।</string>
     <string name="agent_work_require_approval_on">कर्षण अनुरोध खुलने से पहले एक मनुष्य इसे स्वीकृति देता है (एक कार्यप्रवाह आवर्तन)।</string>
     <string name="agent_work_require_approval_off">इसका कर्षण अनुरोध सीधे भेजता है। कोई द्वार नहीं (एक कार्य)।</string>
-    <string name="agent_work_empty_description">घटक से कुछ निर्माण कराने के लिए “नया कार्य” दबाएँ। चुनें कि यह सीधे भेजे अथवा मनुष्य की स्वीकृति के लिए रुके — दोनों प्रकार से पूरी प्रणाली साथ में देखती है।</string>
     <string name="job_board_compose_description">एक विशेषता अथवा सुधार का वर्णन करें। पूरी प्रणाली इसे देखती है। तथा घटक एक कर्षण अनुरोध खोलता है।</string>
     <string name="job_board_empty_description">कार्यशाला घटक से कुछ निर्माण अथवा सुधार कराने के लिए “नया कार्य” दबाएँ। पूरी प्रणाली इसे देखेगी तथा इसका समर्थन करेगी तथा इसे पूर्ण होते देखेगी।</string>
     <string name="geohash_chat_post_as_self_body">स्थानीय चर्चा मूलतः नामरहित है। यदि आप स्वयं के रूप में पत्र प्रकाशित करते हैं तो यहाँ के सन्देश आपके Nostr परिचय से हस्ताक्षरित होते हैं तथा सार्वजनिक रूप से प्रकट करते हैं कि आप इस स्थान पर थे।</string>
@@ -9019,7 +8998,6 @@
     <string name="geohash_area_block">~१५० मी॰</string>
     <string name="geohash_area_building">~३८ मी॰</string>
     <string name="geohash_chats_intro_description">एक ही मानचित्र कोष्ठ में सभी के साथ बाँटे गए नामरहित तथा क्षणिक कक्ष। Bitchat के साथ अन्तःप्रचालनीय।</string>
-    <string name="geohash_chats_empty_description">अपने नगर अथवा पडोस अथवा खण्ड के कक्ष से जुडें — अथवा मानचित्र पर कहीं भी स्थानान्तरण करें।</string>
     <string name="medical_prescription_vision">दृष्टि नुस्खा</string>
     <string name="medical_prescription_glasses">चश्मा नुस्खा</string>
     <string name="medical_prescription_contacts">स्पर्श ताल नुस्खा</string>
@@ -10467,4 +10445,35 @@
     <string name="visual_outcome_paid_unrecorded">भुगतान हुआ, रसीद नहीं</string>
     <string name="visual_explain">यह क्या है?</string>
     <string name="visual_read_only">केवल पढ़ने के लिए</string>
+    <!-- show-dont-explain: E2 -->
+    <string name="feed_placeholder_error">लोड नहीं हो सका</string>
+    <string name="feed_placeholder_blocked">आपने इस उपयोगकर्ता को ब्लॉक किया है</string>
+    <string name="interest_sets_empty_title">अभी कोई रुचि सेट नहीं</string>
+    <string name="agent_console_no_metrics">अभी कोई मेट्रिक नहीं</string>
+    <string name="agent_console_listening">एजेंटों की प्रतीक्षा</string>
+    <string name="custom_feeds_empty_title">अभी कोई फ़ीड नहीं</string>
+    <string name="custom_feeds_recipe_and">और</string>
+    <string name="custom_feeds_recipe_or">या</string>
+    <string name="custom_feeds_recipe_from">से</string>
+    <string name="custom_feeds_recipe_except">को छोड़कर</string>
+    <string name="custom_feeds_recipe_any">कोई भी</string>
+    <string name="custom_feeds_recipe_all">सभी</string>
+    <string name="custom_feeds_recipe_their_relays">उनके रिले</string>
+    <string name="custom_feeds_recipe_your_relays">आपके रिले</string>
+    <string name="custom_feeds_recipe_needs_name">नाम दें</string>
+    <string name="custom_feeds_recipe_needs_source">कोई व्यक्ति, टैग या रिले जोड़ें</string>
+    <string name="form_preview_untitled">शीर्षकहीन</string>
+    <string name="geocache_new_precision_needed">%1$d+ अक्षर चाहिए</string>
+    <string name="geocache_owner_lock_ftf_permanent">यह स्थायी है।</string>
+    <string name="front_page_track_rank">रैंक</string>
+    <string name="front_page_track_desks">डेस्क</string>
+    <string name="front_page_track_write">लिखना</string>
+    <string name="front_page_track_check">जाँच</string>
+    <string name="front_page_track_publish">प्रकाशित</string>
+    <string name="front_page_hop_key">आपकी कुंजी</string>
+    <string name="front_page_hop_provider">प्रदाता</string>
+    <string name="front_page_hop_model">मॉडल</string>
+    <string name="front_page_hop_page">पृष्ठ</string>
+    <string name="front_page_charged">शुल्क लगा</string>
+    <string name="front_page_not_charged">शुल्क नहीं लगा</string>
 </resources>

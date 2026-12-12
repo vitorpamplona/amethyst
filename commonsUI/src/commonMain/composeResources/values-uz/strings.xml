@@ -222,7 +222,6 @@
     <string name="unblock">Blokdan chiqarish</string>
     <string name="copy_user_id">Foydalanuvchi ID sini nusxalash</string>
     <string name="unblock_user">Foydalanuvchini blokdan chiqarish</string>
-    <string name="user_is_blocked_hidden">Bu foydalanuvchi bloklangan/jim qilingan. Ularning postlari yashirilgan.</string>
     <string name="npub_hex_username">npub, foydalanuvchi nomi, matn</string>
     <string name="clear">Tozalash</string>
     <string name="app_logo">Ilova logotipi</string>
@@ -245,7 +244,6 @@
     <string name="chats_reply_searching_history">Asl xabar izlanmoqda…</string>
     <string name="chats_reply_not_found">Bu xabarni topa olmadim</string>
     <string name="chats_reply_searched">Barcha relay lar qidirildi · ko'rish uchun bosing</string>
-    <string name="error_loading_replies">Javoblarni yuklashda xato: </string>
     <string name="try_again">Qayta urinib ko'ring</string>
     <string name="notification_feed_is_empty">Hali bildirishnomalar yo'q.</string>
     <string name="open_poll">So'rovnomani ochish</string>
@@ -330,7 +328,6 @@
     <string name="schedule_post_always_on_prompt_open_settings">Sozlamalarni ochish</string>
     <string name="schedule_post_always_on_prompt_continue">Baribir davom etish</string>
     <string name="scheduled_posts_empty_title">Rejalashtirilgan postlar yo'q</string>
-    <string name="scheduled_posts_empty_hint">Eslatma yozing va uni keyinroq rejalashtirish uchun soat belgisiga bosing.</string>
     <string name="new_community_name">Jamoa nomi</string>
     <string name="new_community_description">Tavsif</string>
     <string name="new_community_rules">Qoidalar (ixtiyoriy)</string>
@@ -370,7 +367,6 @@
     <string name="badge_description_label">Tavsif</string>
     <string name="badge_description_placeholder">Bu nishon nima uchun beriladi?</string>
     <string name="badge_upload_image_cta">Rasm yuklash</string>
-    <string name="badge_upload_image_hint">Nishonning ko'rinishi uchun kvadrat rasm tanlang.</string>
     <string name="award_badge_loading">Nishon yuklanmoqda…</string>
     <string name="award_badge_search_label">Foydalanuvchilarni qidirish</string>
     <string name="award_badge_search_placeholder">Ism, npub yoki NIP-05</string>
@@ -591,7 +587,6 @@
     <string name="bookmark_list_delete_btn_label">Xatcho'p Ro'yxatini O'chirish</string>
     <string name="bookmark_list_posts_btn_label">Postlarni Ko'rish</string>
     <string name="bookmark_list_articles_btn_label">Maqolalarni Ko'rish</string>
-    <string name="interest_sets_empty">Hozircha qiziqish to'plamlari yo'q. Yangi yaratish uchun quyidagi tugmani bosing.</string>
     <string name="interest_set_create_btn_label">Yangi Qiziqish To'plami</string>
     <string name="interest_set_name_label">To'plam Nomi</string>
     <string name="interest_set_name_placeholder">Mening qiziqishlarim</string>
@@ -967,7 +962,6 @@
     <string name="retry_without_encryption">Shifrlashsiz qayta urinish</string>
     <string name="upload_without_encryption_warning">Ogohlantirish: Shifrlashsiz, fayl havolasiga ega bo'lgan har kim uning mazmunini ko'ra oladi.</string>
     <string name="media_compression_quality_label">Media sifati</string>
-    <string name="media_compression_quality_explainer">Mediangizni sifati past kichikroq faylga siqish uchun Past sifatni, sifati yuqori kattaroq faylga siqish uchun Yuqori sifatni yoki mediani siqmasdan yuklash uchun Siqilmagan variantini tanlang.</string>
     <string name="media_compression_quality_low">Past</string>
     <string name="media_compression_quality_medium">O'rta</string>
     <string name="media_compression_quality_high">Yuqori</string>
@@ -1766,7 +1760,6 @@
     <string name="emoji_pack_description_label">Tavsif (ixtiyoriy)</string>
     <string name="emoji_pack_image_label">Muqova rasm URL si (ixtiyoriy)</string>
     <string name="emoji_pack_upload_image_cta">Muqova rasm yuklash</string>
-    <string name="emoji_pack_upload_image_hint">Bu emoji to'plamini ifodalovchi kvadrat rasm tanlang.</string>
     <string name="no_emoji_packs">Sizda hali emoji to'plamlari yo'q</string>
     <plurals name="emoji_pack_count">
         <item quantity="one">%1$d emoji</item>
@@ -1783,7 +1776,6 @@
     <string name="emoji_pack_is_in_list">"%1$s" emoji ro'yxatingizda mavjud</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" emoji ro'yxatingizda mavjud emas</string>
     <string name="emoji_pack_actions_dialog_title">Emoji to'plami amallari</string>
-    <string name="emoji_private_toggle">Shaxsiy</string>
     <string name="emoji_private_badge">Shaxsiy emoji</string>
     <string name="community_rules_violation_icon">Hamjamiyat qoidalarini buzish</string>
     <string name="community_rules_violation_author_denied">Siz ushbu hamjamiyatning taqiqlash ro'yxatidasiz. Postlar qabul qilinmaydi.</string>
@@ -2124,8 +2116,6 @@
     <string name="edit_emoji_pack">Emoji to'plamini tahrirlash</string>
     <string name="edit_music_playlist">Playlisti tahrirlash</string>
     <string name="edit_post">Postni Tahrirlash</string>
-    <string name="emoji_private_explainer">Shaxsiy emojilar relay'larda shifrlangan holda saqlanadi va faqat sizga ko'rinadi. Ular ommaviy emojilar kabi munosabat menyungizda va ":" avtoto'ldiruvchida ko'rsatiladi.</string>
-    <string name="emoji_public_explainer">Ommaviy emojilar hammaga ko'rinadi va bu to'plam emoji ro'yxatingizda bo'lsa, munosabat menyungizda va ":" avtoto'ldirish tanlagichida ko'rsatiladi.</string>
     <string name="emoji_sets">Emojilar</string>
     <string name="encrypt_files_label">Fayllarni shifrlash</string>
     <string name="ephemeral_relay_chat">Yo'qoladigan chat</string>
@@ -3143,4 +3133,35 @@
     <string name="visual_outcome_paid_unrecorded">To'landi, kvitansiya yo'q</string>
     <string name="visual_explain">Bu nima?</string>
     <string name="visual_read_only">Faqat o'qish</string>
+    <!-- show-dont-explain: E2 -->
+    <string name="feed_placeholder_error">Yuklab bo'lmadi</string>
+    <string name="feed_placeholder_blocked">Siz bu foydalanuvchini bloklagansiz</string>
+    <string name="interest_sets_empty_title">Hali qiziqishlar to'plami yo'q</string>
+    <string name="agent_console_no_metrics">Hali ko'rsatkichlar yo'q</string>
+    <string name="agent_console_listening">Agentlar kutilmoqda</string>
+    <string name="custom_feeds_empty_title">Hali lentalar yo'q</string>
+    <string name="custom_feeds_recipe_and">va</string>
+    <string name="custom_feeds_recipe_or">yoki</string>
+    <string name="custom_feeds_recipe_from">dan</string>
+    <string name="custom_feeds_recipe_except">bundan tashqari</string>
+    <string name="custom_feeds_recipe_any">Istalgan</string>
+    <string name="custom_feeds_recipe_all">Hammasi</string>
+    <string name="custom_feeds_recipe_their_relays">Ularning relaylari</string>
+    <string name="custom_feeds_recipe_your_relays">Sizning relaylaringiz</string>
+    <string name="custom_feeds_recipe_needs_name">Nom bering</string>
+    <string name="custom_feeds_recipe_needs_source">Shaxs, teg yoki relay qo'shing</string>
+    <string name="form_preview_untitled">Nomsiz</string>
+    <string name="geocache_new_precision_needed">%1$d+ belgi kerak</string>
+    <string name="geocache_owner_lock_ftf_permanent">Bu doimiy.</string>
+    <string name="front_page_track_rank">Reyting</string>
+    <string name="front_page_track_desks">Bo'limlar</string>
+    <string name="front_page_track_write">Yozish</string>
+    <string name="front_page_track_check">Tekshirish</string>
+    <string name="front_page_track_publish">Nashr</string>
+    <string name="front_page_hop_key">Kalitingiz</string>
+    <string name="front_page_hop_provider">Provayder</string>
+    <string name="front_page_hop_model">Model</string>
+    <string name="front_page_hop_page">Sahifa</string>
+    <string name="front_page_charged">Hisoblandi</string>
+    <string name="front_page_not_charged">Hisoblanmadi</string>
 </resources>

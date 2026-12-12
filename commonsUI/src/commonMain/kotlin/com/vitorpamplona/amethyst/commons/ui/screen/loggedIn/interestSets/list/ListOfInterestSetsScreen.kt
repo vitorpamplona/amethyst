@@ -50,8 +50,9 @@ import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.nip51Lists.ui.InterestSetItem
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.interest_set_create_btn_label
-import com.vitorpamplona.amethyst.commons.resources.interest_sets_empty
+import com.vitorpamplona.amethyst.commons.resources.interest_sets_empty_title
 import com.vitorpamplona.amethyst.commons.resources.interest_sets_title
+import com.vitorpamplona.amethyst.commons.ui.components.EmptyState
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.fabBottomBarPadding
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
@@ -142,24 +143,7 @@ fun ListOfInterestSetsScreen(
 
 @Composable
 private fun EmptyInterestSets() {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(32.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(
-            symbol = MaterialSymbols.Tag,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(64.dp),
-        )
-        Text(
-            text = stringRes(Res.string.interest_sets_empty),
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-        )
-    }
+    EmptyState(title = stringRes(Res.string.interest_sets_empty_title), symbol = MaterialSymbols.Tag)
 }
 
 @Composable

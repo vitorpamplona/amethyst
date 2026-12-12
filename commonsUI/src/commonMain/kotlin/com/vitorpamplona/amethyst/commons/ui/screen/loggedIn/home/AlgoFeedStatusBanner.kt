@@ -50,10 +50,14 @@ import com.vitorpamplona.amethyst.commons.resources.dvm_home_status_payment_requ
 import com.vitorpamplona.amethyst.commons.resources.dvm_home_status_processing
 import com.vitorpamplona.amethyst.commons.resources.dvm_home_status_requesting
 import com.vitorpamplona.amethyst.commons.resources.dvm_home_status_requesting_all
+import com.vitorpamplona.amethyst.commons.resources.dvm_offline
 import com.vitorpamplona.amethyst.commons.resources.dvm_offline_banner
 import com.vitorpamplona.amethyst.commons.resources.dvm_waiting_to_confirm_payment
 import com.vitorpamplona.amethyst.commons.ui.components.LoadNote
 import com.vitorpamplona.amethyst.commons.ui.components.LoadingAnimation
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ExplainButton
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HealthIndicator
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HealthLevel
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.creators.invoice.InvoicePaymentDispatcher
 import com.vitorpamplona.amethyst.commons.ui.note.types.feedbackMessage
@@ -110,12 +114,7 @@ private fun SingleAlgoFeedBanner(
     // The DVM sent heartbeats and they stopped: the offline banner supersedes the
     // requesting/error/payment banner, and shows even when last-known content is on screen.
     if (mayBeDown) {
-        BannerCard(modifier) {
-            BannerMessageRow(
-                message = stringRes(Res.string.dvm_offline_banner),
-                showSpinner = false,
-            )
-        }
+        BannerCard(modifier) { DvmOfflineRow() }
         return
     }
 
@@ -217,12 +216,7 @@ private fun AllFavoriteAlgoFeedsBanner(
                 rememberDvmMayBeDown(address, accountViewModel).value
             }.all { it }
     if (allMayBeDown) {
-        BannerCard(modifier) {
-            BannerMessageRow(
-                message = stringRes(Res.string.dvm_offline_banner),
-                showSpinner = false,
-            )
-        }
+        BannerCard(modifier) { DvmOfflineRow() }
         return
     }
 
@@ -301,6 +295,16 @@ private fun BannerMessageRow(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
         )
+    }
+}
+
+/** "● Offline" in the health red, with the heartbeat explanation behind the (i). */
+@Composable
+private fun DvmOfflineRow() {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        HealthIndicator(HealthLevel.DOWN, label = stringRes(Res.string.dvm_offline))
+        Spacer(Modifier.weight(1f))
+        ExplainButton(title = stringRes(Res.string.dvm_offline), text = stringRes(Res.string.dvm_offline_banner))
     }
 }
 

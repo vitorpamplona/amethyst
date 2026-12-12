@@ -16,7 +16,6 @@
     <string name="number_reports">%1$s rapporten</string>
     <string name="report_hateful_speech">Haatspraak rapporteren</string>
     <string name="report_nudity_porn">Naaktheid / porno rapporteren</string>
-    <string name="scheduled_posts_empty_hint">Maak een notitie en tik op het klok-icoon om het later in te plannen.</string>
     <string name="new_community_pick_cover">Cover-afbeelding toevoegen</string>
     <string name="profile_apps_empty_hint">Aanbevolen de Nostr-apps die je gebruikt zodat anderen ze kunnen ontdekken.</string>
     <string name="profile_app_recommendations_search_empty">Geen apps gevonden voor uw zoekopdracht.</string>

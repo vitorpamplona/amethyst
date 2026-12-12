@@ -20,52 +20,20 @@
  */
 package com.vitorpamplona.amethyst.commons.nip52Calendar.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.ui.components.EmptyState
 
 /**
- * Shared empty-state layout used across the calendar surfaces (feed, day, week, collections).
- * Title is the headline; subtitle gives the user one concrete next step ("tap + to create one").
- * Keeping all calendar empty states uniform avoids the previous one-line walls of text that
- * gave the user no guidance about what to do next.
+ * Shared empty-state layout used across the calendar surfaces (feed, day, week, collections): the
+ * calendar glyph in its halo, the headline, and one concrete next step ("tap + to create one").
  */
 @Composable
 fun CalendarEmptyState(
     title: String,
     subtitle: String,
+    symbol: MaterialSymbol = MaterialSymbols.CalendarMonth,
 ) {
-    Box(
-        modifier = Modifier.fillMaxSize().padding(32.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-        }
-    }
+    EmptyState(title = title, description = subtitle, symbol = symbol)
 }

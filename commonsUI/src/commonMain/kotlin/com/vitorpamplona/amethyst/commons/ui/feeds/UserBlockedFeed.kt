@@ -20,30 +20,21 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.feeds
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.feed_placeholder_blocked
 import com.vitorpamplona.amethyst.commons.resources.unblock_user
-import com.vitorpamplona.amethyst.commons.resources.user_is_blocked_hidden
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.StdVertSpacer
 
 @Composable
 fun UserBlockedFeed(onUnblock: () -> Unit) {
-    Column(
-        Modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Text(stringRes(Res.string.user_is_blocked_hidden))
-        Spacer(modifier = StdVertSpacer)
-        OutlinedButton(onClick = onUnblock) { Text(text = stringRes(Res.string.unblock_user)) }
-    }
+    FeedPlaceholder(
+        symbol = MaterialSymbols.Block,
+        title = stringRes(Res.string.feed_placeholder_blocked),
+        tone = VisualTone.WARN,
+        actionLabel = stringRes(Res.string.unblock_user),
+        onAction = onUnblock,
+    )
 }

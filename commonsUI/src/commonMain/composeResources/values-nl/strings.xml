@@ -174,7 +174,6 @@
     <string name="geocache_owner_archive">Deze cache archiveren</string>
     <string name="geocache_owner_archive_confirm">Archiveer hem. Vinders zien dat hij niet meer meedoet, en de vermelding blijft leesbaar.</string>
     <string name="geocache_owner_lock_ftf">Eerste vinder vastleggen</string>
-    <string name="geocache_owner_lock_ftf_explain">Publiceert een F-tag met %1$s. Dit is permanent.</string>
     <string name="geocache_owner_no_finders">Nog geen geverifieerde vondsten, dus er is niemand om vast te leggen.</string>
     <string name="geocache_owner_show_qr">Verificatiecode tonen</string>
     <string name="geocache_owner_qr_warning">Print dit en leg het in de cache. Amethyst slaat het niet op — als je het kwijtraakt, kunnen vinders niet meer bewijzen dat ze er waren.</string>
@@ -505,7 +504,6 @@
     <string name="unblock">Deblokkeren</string>
     <string name="copy_user_id">Gebruikers-ID kopiëren</string>
     <string name="unblock_user">Gebruiker deblokkeren</string>
-    <string name="user_is_blocked_hidden">Deze gebruiker is geblokkeerd/gedempt. Hun berichten zijn verborgen.</string>
     <string name="npub_hex_username">npub, hex of gebruikersnaam</string>
     <string name="clear">Wissen</string>
     <string name="app_logo">App-logo</string>
@@ -628,7 +626,6 @@
     <string name="dm_sender_reported_subtitle">Iemand die je volgt heeft dit account gemarkeerd</string>
     <string name="dm_sender_reported_icon">Gemeld</string>
     <string name="dm_sender_reported_more_count">+%1$d</string>
-    <string name="error_loading_replies">Fout bij laden reacties:</string>
     <string name="try_again">Opnieuw proberen</string>
     <string name="notification_feed_is_empty">Nog geen meldingen.</string>
     <string name="open_poll">Poll openen</string>
@@ -755,7 +752,6 @@
     <string name="schedule_post_always_on_prompt_open_settings">Instellingen openen</string>
     <string name="schedule_post_always_on_prompt_continue">Toch doorgaan</string>
     <string name="scheduled_posts_empty_title">Geen geplande berichten</string>
-    <string name="scheduled_posts_empty_hint">Maak een note en tik op het klok-icoon om het later in te plannen.</string>
     <string name="new_community_name">Communitynaam</string>
     <string name="new_community_description">Omschrijving</string>
     <string name="new_community_rules">Regels (optioneel)</string>
@@ -795,7 +791,6 @@
     <string name="badge_description_label">Omschrijving</string>
     <string name="badge_description_placeholder">Waarom wordt deze badge toegekend?</string>
     <string name="badge_upload_image_cta">Afbeelding uploaden</string>
-    <string name="badge_upload_image_hint">Kies een vierkante afbeelding als gezicht van je badge.</string>
     <string name="award_badge_loading">Badge laden…</string>
     <string name="award_badge_search_label">Gebruikers zoeken</string>
     <string name="award_badge_search_placeholder">Naam, npub of NIP-05</string>
@@ -1394,7 +1389,6 @@
     <string name="bookmark_list_delete_btn_label">Bladwijzerlijst verwijderen</string>
     <string name="bookmark_list_posts_btn_label">Berichten bekijken</string>
     <string name="bookmark_list_articles_btn_label">Artikelen bekijken</string>
-    <string name="interest_sets_empty">Je hebt nog geen interest-sets. Tik op de nieuwe knop om er een te maken.</string>
     <string name="interest_set_create_btn_label">Nieuwe interest-set</string>
     <string name="interest_set_name_label">Set-naam</string>
     <string name="interest_set_name_placeholder">Mijn interesses</string>
@@ -2017,7 +2011,6 @@
     <string name="retry_without_encryption">Opnieuw proberen zonder versleuteling</string>
     <string name="upload_without_encryption_warning">Waarschuwing: zonder versleuteling kan iedereen met de link de inhoud zien.</string>
     <string name="media_compression_quality_label">Mediakwaliteit</string>
-    <string name="media_compression_quality_explainer">Kies lage kwaliteit voor kleinere bestanden met lagere kwaliteit, of hoge kwaliteit voor grotere bestanden met betere kwaliteit.</string>
     <string name="media_compression_quality_low">Laag</string>
     <string name="media_compression_quality_medium">Normaal</string>
     <string name="media_compression_quality_high">Hoog</string>
@@ -3226,7 +3219,6 @@
     <string name="emoji_pack_description_label">Omschrijving (optioneel)</string>
     <string name="emoji_pack_image_label">Cover-afbeelding URL (optioneel)</string>
     <string name="emoji_pack_upload_image_cta">Cover uploaden</string>
-    <string name="emoji_pack_upload_image_hint">Kies een vierkante afbeelding om dit emoji-pakket te vertegenwoordigen.</string>
     <string name="no_emoji_packs">Je hebt nog geen emoji-pakketten</string>
     <plurals name="emoji_pack_count">
         <item quantity="one">%1$d emoji</item>
@@ -3243,7 +3235,6 @@
     <string name="emoji_pack_is_in_list">“%1$s” staat in je emoji-lijst</string>
     <string name="emoji_pack_is_not_in_list">“%1$s” staat niet in je emoji-lijst</string>
     <string name="emoji_pack_actions_dialog_title">Emoji-pakket-acties</string>
-    <string name="emoji_private_toggle">Privé</string>
     <string name="emoji_private_badge">Privé-emoji</string>
     <string name="emoji_import_title">Emoji's importeren</string>
     <string name="emoji_import_pick_title">Kies afbeeldingen of een .zip</string>
@@ -3282,7 +3273,6 @@
     </plurals>
     <string name="emoji_import_cta">Afbeeldingen of .zip importeren</string>
     <string name="emoji_pack_empty_title">Dit pakket is leeg</string>
-    <string name="emoji_pack_empty_body">Voeg emoji's een voor een toe, of importeer in één keer een hele set afbeeldingen of een .zip.</string>
     <string name="gif">Gif</string>
     <string name="community_rules_violation_icon">Schending community-regels</string>
     <string name="community_rules_violation_author_denied">Je staat op de blokkeerlijst van deze community. Berichten worden niet geaccepteerd.</string>
@@ -3434,7 +3424,6 @@
     <string name="buzz_workflow_publishing">Publiceren…</string>
     <string name="buzz_workflow_create_definition">Definitie aanmaken</string>
     <string name="buzz_workflow_empty_title">Nog geen runs</string>
-    <string name="buzz_workflow_empty_desc">Tik op “Nieuwe run” om een workflow te starten. De runner doet het werk en pauzeert bij een goedkeuringspoort — een mens geeft toestemming voordat er iets wordt opgeleverd.</string>
     <string name="buzz_attest_topbar">Attestaties</string>
     <string name="buzz_attest_hold_title">Een attestatie aanhouden</string>
     <string name="buzz_attest_holding">Houdt een attestatie aan voor dit account. Deze wordt automatisch bijgevoegd wanneer je je authenticeert bij een Buzz-relay.</string>
@@ -4123,8 +4112,6 @@
     <string name="edit_message">Bewerken</string>
     <string name="edit_music_playlist">Afspeellijst bewerken</string>
     <string name="edit_post">Bericht bewerken</string>
-    <string name="emoji_private_explainer">Privé-emoji's worden versleuteld opgeslagen op relays en zijn alleen zichtbaar voor jou. Ze verschijnen in je reactiemenu en ":" autocomplete net als openbare emoji's.</string>
-    <string name="emoji_public_explainer">Openbare emoji's zijn zichtbaar voor iedereen en verschijnen in je reactiemenu en ":" autocomplete-picker wanneer dit pakket in je emoji-lijst staat.</string>
     <string name="emoji_sets">Emoji's</string>
     <string name="encrypt_files_label">Bestanden versleutelen</string>
     <string name="ephemeral_relay_chat">Tijdelijke chat</string>
@@ -7101,7 +7088,6 @@
     <string name="feed_group_custom">Jouw feeds</string>
     <string name="custom_feeds_title">Jouw feeds</string>
     <string name="custom_feeds_new">Nieuwe feed</string>
-    <string name="custom_feeds_empty">Je hebt nog geen feed gemaakt. Een feed verzamelt posts van de mensen, hashtags en relays die je kiest, en verschijnt in de feedkiezer op Home.</string>
     <string name="custom_feeds_edit">Bewerken</string>
     <string name="custom_feeds_delete">Verwijderen</string>
     <string name="custom_feeds_delete_confirm">%1$s verwijderen?</string>
@@ -7117,13 +7103,9 @@
     <string name="custom_feeds_edit_title">Feed bewerken</string>
     <string name="custom_feeds_emoji">Emoji</string>
     <string name="custom_feeds_name">Naam</string>
-    <string name="custom_feeds_invalid">Geef de feed een naam en minstens één persoon, hashtag of relay.</string>
     <string name="custom_feeds_authors">Mensen</string>
-    <string name="custom_feeds_authors_explainer">Alleen posts van deze mensen.</string>
     <string name="custom_feeds_hashtags">Hashtags</string>
-    <string name="custom_feeds_hashtags_explainer">Alleen posts met minstens één van deze hashtags.</string>
     <string name="custom_feeds_kinds">Inhoud</string>
-    <string name="custom_feeds_kinds_explainer">Laat alles uit om elk soort post te tonen.</string>
     <string name="custom_feeds_kind_notes">Notes</string>
     <string name="custom_feeds_kind_reposts">Reposts</string>
     <string name="custom_feeds_kind_comments">Opmerkingen</string>
@@ -7132,7 +7114,6 @@
     <string name="custom_feeds_kind_videos">Video's</string>
     <string name="custom_feeds_kind_highlights">Highlights</string>
     <string name="custom_feeds_relays">Relays</string>
-    <string name="custom_feeds_relays_explainer">Alleen van deze relays lezen. Laat leeg om te lezen van de eigen relays van elke persoon, of van je gebruikelijke relays voor hashtags.</string>
     <string name="custom_feeds_exclude_authors">Mensen verbergen</string>
     <string name="custom_feeds_exclude_keywords">Posts verbergen met</string>
     <string name="custom_feeds_remove">Verwijderen</string>
@@ -8343,7 +8324,6 @@
     <string name="agent_work_file_with_gate">Indienen — met goedkeuringsstap</string>
     <string name="agent_work_file_direct">Indienen — direct uitvoeren</string>
     <string name="agent_work_empty_title">Nog geen agentwerk</string>
-    <string name="agent_work_empty_description">Tik op “Nieuwe taak” om de agent iets te laten bouwen. Kies of het direct live gaat of pauzeert tot een mens het goedkeurt — hoe dan ook volgt het hele kanaal mee.</string>
     <string name="job_board_ask_agent_title">Vraag het de workspace-agent</string>
     <string name="job_board_compose_description">Beschrijf een functie of oplossing. Het hele kanaal ziet het en de agent opent een PR.</string>
     <string name="job_board_task_hint">Wat zullen we bouwen?</string>
@@ -8511,7 +8491,6 @@
     <string name="article_banner_description">Artikelbanner</string>
     <string name="article_author_description">Auteur</string>
     <string name="article_reading_time_minutes">%1$s min lezen</string>
-    <string name="geocache_new_precision_warning">⚠️ %1$s tekens of nauwkeuriger is wat een vinder nodig heeft.</string>
     <string name="zap_button_label">⚡Zap</string>
     <string name="geohash_new_your_channels">Jouw kanalen</string>
     <string name="geohash_new_enter_geohash">Voer een geohash in</string>
@@ -8529,7 +8508,6 @@
     <string name="geohash_chats_intro_title">Chatten op locatie</string>
     <string name="geohash_chats_intro_description">Anonieme, tijdelijke ruimtes die je deelt met iedereen in dezelfde kaartcel. Compatibel met Bitchat.</string>
     <string name="geohash_chats_empty_title">Nog geen locatiekanalen</string>
-    <string name="geohash_chats_empty_description">Neem deel aan een ruimte voor je stad, buurt of blok — of teleporteer naar een willekeurige plek op de kaart.</string>
     <string name="job_board_section_working">Nu bezig</string>
     <string name="job_board_section_up_next">Hierna</string>
     <string name="job_board_pill_picked_up">Opgepakt</string>
@@ -10467,4 +10445,35 @@
     <string name="visual_outcome_paid_unrecorded">Betaald, geen bewijs</string>
     <string name="visual_explain">Wat is dit?</string>
     <string name="visual_read_only">Alleen-lezen</string>
+    <!-- show-dont-explain: E2 -->
+    <string name="feed_placeholder_error">Laden mislukt</string>
+    <string name="feed_placeholder_blocked">Je hebt deze gebruiker geblokkeerd</string>
+    <string name="interest_sets_empty_title">Nog geen interessesets</string>
+    <string name="agent_console_no_metrics">Nog geen statistieken</string>
+    <string name="agent_console_listening">Luistert naar agents</string>
+    <string name="custom_feeds_empty_title">Nog geen feeds</string>
+    <string name="custom_feeds_recipe_and">en</string>
+    <string name="custom_feeds_recipe_or">of</string>
+    <string name="custom_feeds_recipe_from">van</string>
+    <string name="custom_feeds_recipe_except">behalve</string>
+    <string name="custom_feeds_recipe_any">Alle</string>
+    <string name="custom_feeds_recipe_all">Alles</string>
+    <string name="custom_feeds_recipe_their_relays">Hun relays</string>
+    <string name="custom_feeds_recipe_your_relays">Je relays</string>
+    <string name="custom_feeds_recipe_needs_name">Geef een naam</string>
+    <string name="custom_feeds_recipe_needs_source">Voeg een persoon, tag of relay toe</string>
+    <string name="form_preview_untitled">Naamloos</string>
+    <string name="geocache_new_precision_needed">Heeft %1$d+ tekens nodig</string>
+    <string name="geocache_owner_lock_ftf_permanent">Dit is definitief.</string>
+    <string name="front_page_track_rank">Ranking</string>
+    <string name="front_page_track_desks">Redacties</string>
+    <string name="front_page_track_write">Schrijven</string>
+    <string name="front_page_track_check">Controle</string>
+    <string name="front_page_track_publish">Publiceren</string>
+    <string name="front_page_hop_key">Je sleutel</string>
+    <string name="front_page_hop_provider">Provider</string>
+    <string name="front_page_hop_model">Model</string>
+    <string name="front_page_hop_page">Pagina</string>
+    <string name="front_page_charged">In rekening gebracht</string>
+    <string name="front_page_not_charged">Niet in rekening gebracht</string>
 </resources>

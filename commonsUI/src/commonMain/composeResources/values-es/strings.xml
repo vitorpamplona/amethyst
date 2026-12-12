@@ -221,7 +221,6 @@
     <string name="unblock">Desbloquear</string>
     <string name="copy_user_id">Copiar ID de usuario</string>
     <string name="unblock_user">Desbloquear usuario</string>
-    <string name="user_is_blocked_hidden">Este usuario está bloqueado/silenciado. Sus publicaciones están ocultas.</string>
     <string name="npub_hex_username">npub, nombre de usuario o texto</string>
     <string name="clear">Borrar</string>
     <string name="app_logo">Logo de la app</string>
@@ -244,7 +243,6 @@
     <string name="chats_reply_searching_history">Buscando el mensaje original…</string>
     <string name="chats_reply_not_found">No se pudo encontrar este mensaje</string>
     <string name="chats_reply_searched">Se buscó en todos los relés (tocar para ver)</string>
-    <string name="error_loading_replies">Error al cargar las respuestas: </string>
     <string name="try_again">Intentar de nuevo</string>
     <string name="notification_feed_is_empty">Aún no hay notificaciones.</string>
     <string name="open_poll">Encuesta abierta</string>
@@ -329,7 +327,6 @@
     <string name="schedule_post_always_on_prompt_open_settings">Abrir configuración</string>
     <string name="schedule_post_always_on_prompt_continue">Continuar de todos modos</string>
     <string name="scheduled_posts_empty_title">No hay publicaciones programadas</string>
-    <string name="scheduled_posts_empty_hint">Redactar una nota y tocar el icono del reloj para programarla más tarde.</string>
     <string name="new_community_name">Nombre de comunidad</string>
     <string name="new_community_description">Descripción</string>
     <string name="new_community_rules">Reglas (opcional)</string>
@@ -369,7 +366,6 @@
     <string name="badge_description_label">Descripción</string>
     <string name="badge_description_placeholder">¿Por qué se concede esta insignia?</string>
     <string name="badge_upload_image_cta">Subir una imagen</string>
-    <string name="badge_upload_image_hint">Elige una imagen cuadrada para ser la cara de tu insignia.</string>
     <string name="award_badge_loading">Cargando insignia…</string>
     <string name="award_badge_search_label">Buscar usuarios</string>
     <string name="award_badge_search_placeholder">Nombre, npub o NIP-05</string>
@@ -593,7 +589,6 @@
     <string name="bookmark_list_delete_btn_label">Eliminar lista de marcadores</string>
     <string name="bookmark_list_posts_btn_label">Ver publicaciones</string>
     <string name="bookmark_list_articles_btn_label">Ver artículos</string>
-    <string name="interest_sets_empty">Aún no tienes ningún conjunto de intereses. Toca el botón nuevo de abajo para crear uno.</string>
     <string name="interest_set_create_btn_label">Nuevo conjunto de intereses</string>
     <string name="interest_set_name_label">Nombre del conjunto</string>
     <string name="interest_set_name_placeholder">Mis intereses</string>
@@ -960,7 +955,6 @@
     <string name="retry_without_encryption">Reintentar sin cifrado</string>
     <string name="upload_without_encryption_warning">Advertencia: Sin cifrado, cualquiera con el enlace del archivo puede ver el contenido.</string>
     <string name="media_compression_quality_label">Calidad multimedia</string>
-    <string name="media_compression_quality_explainer">Selecciona baja calidad para comprimir tus archivos multimedia a un tamaño más pequeño con menos calidad, alta calidad para comprimir a un archivo más grande con mayor calidad, o sin comprimir para subir los medios sin compresión.</string>
     <string name="media_compression_quality_low">Baja</string>
     <string name="media_compression_quality_medium">Media</string>
     <string name="media_compression_quality_high">Alta</string>
@@ -1768,7 +1762,6 @@
     <string name="emoji_pack_description_label">Descripción (opcional)</string>
     <string name="emoji_pack_image_label">URL de imagen de portada (opcional)</string>
     <string name="emoji_pack_upload_image_cta">Subir una imagen de portada</string>
-    <string name="emoji_pack_upload_image_hint">Elige una imagen cuadrada para representar este paquete de emojis.</string>
     <string name="no_emoji_packs">Todavía no tienes ningún paquete de emojis</string>
     <string name="my_emoji_list_title">Mi lista de emojis</string>
     <string name="my_emoji_list_explainer">Paquetes de emojis que has añadido a tu selección (NIP-51 kind 10030)</string>
@@ -1781,7 +1774,6 @@
     <string name="emoji_pack_is_in_list">"%1$s" está en tu lista de emojis</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" no está en tu lista de emojis</string>
     <string name="emoji_pack_actions_dialog_title">Acciones del paquete de emojis</string>
-    <string name="emoji_private_toggle">Privado</string>
     <string name="emoji_private_badge">Emoji privado</string>
     <string name="community_rules_violation_icon">Infracción de las normas de la comunidad</string>
     <string name="community_rules_violation_author_denied">Estás en la lista de exclusión de esta comunidad. Las publicaciones no serán aceptadas.</string>
@@ -2127,8 +2119,6 @@
     <string name="edit_emoji_pack">Editar paquete de emojis</string>
     <string name="edit_music_playlist">Editar lista de reproducción</string>
     <string name="edit_post">Editar publicación</string>
-    <string name="emoji_private_explainer">Los emojis privados se almacenan cifrados en los relays y solo son visibles para ti. Aparecen en tu menú de reacciones y en el autocompletado ":" igual que los públicos.</string>
-    <string name="emoji_public_explainer">Los emojis públicos son visibles para todos y aparecen en tu menú de reacciones y en el selector de autocompletado ":" cuando este paquete está en tu lista de emojis.</string>
     <string name="encrypt_files_label">Cifrar archivos</string>
     <string name="ephemeral_relay_chat">Chat temporal</string>
     <string name="error">Error</string>
@@ -3226,7 +3216,6 @@
     <string name="geocache_owner_archive">Archivar este caché</string>
     <string name="geocache_owner_archive_confirm">Archivarlo. Quienes lo busquen verán que está fuera de juego y la ficha seguirá siendo legible.</string>
     <string name="geocache_owner_lock_ftf">Fijar al primero en encontrarlo</string>
-    <string name="geocache_owner_lock_ftf_explain">Publica una etiqueta F que nombra a %1$s. Esto es permanente.</string>
     <string name="geocache_owner_no_finders">Aún no hay hallazgos verificados, así que no hay a quién fijar.</string>
     <string name="geocache_owner_show_qr">Mostrar el código de verificación</string>
     <string name="geocache_owner_qr_warning">Imprímelo y ponlo en el caché. Amethyst no lo guarda: si lo pierdes, quienes lo encuentren ya no podrán demostrar que estuvieron ahí.</string>
@@ -4838,7 +4827,6 @@
     </plurals>
     <string name="emoji_import_cta">Importar imágenes o .zip</string>
     <string name="emoji_pack_empty_title">Este paquete está vacío</string>
-    <string name="emoji_pack_empty_body">Agrega emojis uno por uno, o trae un conjunto entero de imágenes o un .zip de una sola vez.</string>
     <string name="cordn_groups_title">Grupos Cordn</string>
     <string name="cordn_calendar_cancelled">Cancelado</string>
     <plurals name="cordn_calendar_going">
@@ -4942,7 +4930,6 @@
     <string name="buzz_workflow_publishing">Publicando…</string>
     <string name="buzz_workflow_create_definition">Crear definición</string>
     <string name="buzz_workflow_empty_title">Aún no hay ejecuciones</string>
-    <string name="buzz_workflow_empty_desc">Toca “Nueva ejecución” para iniciar un flujo de trabajo. El ejecutor hace el trabajo y se detiene en un punto de aprobación: una persona lo autoriza antes de entregar nada.</string>
     <string name="buzz_attest_topbar">Atestaciones</string>
     <string name="buzz_attest_hold_title">Guardar una atestación</string>
     <string name="buzz_attest_holding">Guardando una atestación para esta cuenta. Se adjunta automáticamente cuando te autenticas en un relé Buzz.</string>
@@ -7512,7 +7499,6 @@
     <string name="feed_group_custom">Tus feeds</string>
     <string name="custom_feeds_title">Tus feeds</string>
     <string name="custom_feeds_new">Nuevo feed</string>
-    <string name="custom_feeds_empty">Aún no has creado ningún feed. Un feed reúne publicaciones de las personas, hashtags y relés que elijas, y aparece en el selector del feed de inicio.</string>
     <string name="custom_feeds_edit">Editar</string>
     <string name="custom_feeds_delete">Borrar</string>
     <string name="custom_feeds_delete_confirm">¿Borrar %1$s?</string>
@@ -7528,13 +7514,9 @@
     <string name="custom_feeds_edit_title">Editar feed</string>
     <string name="custom_feeds_emoji">Emoji</string>
     <string name="custom_feeds_name">Nombre</string>
-    <string name="custom_feeds_invalid">Ponle un nombre al feed y al menos una persona, hashtag o relé.</string>
     <string name="custom_feeds_authors">Personas</string>
-    <string name="custom_feeds_authors_explainer">Solo publicaciones de estas personas.</string>
     <string name="custom_feeds_hashtags">Hashtags</string>
-    <string name="custom_feeds_hashtags_explainer">Solo publicaciones con al menos uno de estos hashtags.</string>
     <string name="custom_feeds_kinds">Contenido</string>
-    <string name="custom_feeds_kinds_explainer">Deja todo desactivado para mostrar todo tipo de publicaciones.</string>
     <string name="custom_feeds_kind_notes">Notas</string>
     <string name="custom_feeds_kind_reposts">Impulsos</string>
     <string name="custom_feeds_kind_comments">Comentarios</string>
@@ -7543,7 +7525,6 @@
     <string name="custom_feeds_kind_videos">Videos</string>
     <string name="custom_feeds_kind_highlights">Destacados</string>
     <string name="custom_feeds_relays">Relés</string>
-    <string name="custom_feeds_relays_explainer">Leer solo de estos relés. Déjalo vacío para leer de los relés propios de cada persona, o de tus relés habituales para los hashtags.</string>
     <string name="custom_feeds_exclude_authors">Ocultar personas</string>
     <string name="custom_feeds_exclude_keywords">Ocultar publicaciones que contengan</string>
     <string name="custom_feeds_remove">Quitar</string>
@@ -8806,7 +8787,6 @@
     <string name="agent_work_file_with_gate">Crear: con aprobación</string>
     <string name="agent_work_file_direct">Crear: entregar directamente</string>
     <string name="agent_work_empty_title">Aún no hay trabajo del agente</string>
-    <string name="agent_work_empty_description">Toca “Nueva tarea” para pedirle al agente que construya algo. Elige si entrega directamente o se detiene para que una persona apruebe: de cualquier forma, todo el canal lo sigue.</string>
     <string name="job_board_ask_agent_title">Pregúntale al agente del espacio de trabajo</string>
     <string name="job_board_compose_description">Describe una función o corrección. Todo el canal lo ve y el agente abre una PR.</string>
     <string name="job_board_task_hint">¿Qué deberíamos construir?</string>
@@ -8974,7 +8954,6 @@
     <string name="article_banner_description">Portada del artículo</string>
     <string name="article_author_description">Autor</string>
     <string name="article_reading_time_minutes">%1$s min de lectura</string>
-    <string name="geocache_new_precision_warning">⚠️ %1$s caracteres o más es lo que necesita quien lo busque.</string>
     <string name="zap_button_label">⚡Zap</string>
     <string name="chess_join_as_white">Unirse con blancas</string>
     <string name="chess_join_as_black">Unirse con negras</string>
@@ -9037,7 +9016,6 @@
     <string name="geohash_chats_intro_title">Chatea por ubicación</string>
     <string name="geohash_chats_intro_description">Salas anónimas y efímeras compartidas con todos en la misma celda del mapa. Compatible con Bitchat.</string>
     <string name="geohash_chats_empty_title">Aún no hay canales de ubicación</string>
-    <string name="geohash_chats_empty_description">Únete a una sala de tu ciudad, barrio o cuadra, o teletranspórtate a cualquier lugar del mapa.</string>
     <string name="job_board_section_working">Trabajando ahora</string>
     <string name="job_board_section_up_next">A continuación</string>
     <string name="job_board_pill_picked_up">Tomada</string>
@@ -10684,4 +10662,35 @@
     <string name="visual_outcome_paid_unrecorded">Pagado, sin recibo</string>
     <string name="visual_explain">¿Qué es esto?</string>
     <string name="visual_read_only">Solo lectura</string>
+    <!-- show-dont-explain: E2 -->
+    <string name="feed_placeholder_error">No se pudo cargar</string>
+    <string name="feed_placeholder_blocked">Bloqueaste a este usuario</string>
+    <string name="interest_sets_empty_title">Aún no hay conjuntos de intereses</string>
+    <string name="agent_console_no_metrics">Aún no hay métricas</string>
+    <string name="agent_console_listening">Escuchando a los agentes</string>
+    <string name="custom_feeds_empty_title">Aún no hay feeds</string>
+    <string name="custom_feeds_recipe_and">y</string>
+    <string name="custom_feeds_recipe_or">o</string>
+    <string name="custom_feeds_recipe_from">desde</string>
+    <string name="custom_feeds_recipe_except">excepto</string>
+    <string name="custom_feeds_recipe_any">Cualquiera</string>
+    <string name="custom_feeds_recipe_all">Todo</string>
+    <string name="custom_feeds_recipe_their_relays">Sus relays</string>
+    <string name="custom_feeds_recipe_your_relays">Tus relays</string>
+    <string name="custom_feeds_recipe_needs_name">Ponle nombre</string>
+    <string name="custom_feeds_recipe_needs_source">Añade una persona, etiqueta o relay</string>
+    <string name="form_preview_untitled">Sin título</string>
+    <string name="geocache_new_precision_needed">Necesita %1$d+ caracteres</string>
+    <string name="geocache_owner_lock_ftf_permanent">Esto es permanente.</string>
+    <string name="front_page_track_rank">Ranking</string>
+    <string name="front_page_track_desks">Secciones</string>
+    <string name="front_page_track_write">Escribir</string>
+    <string name="front_page_track_check">Revisar</string>
+    <string name="front_page_track_publish">Publicar</string>
+    <string name="front_page_hop_key">Tu clave</string>
+    <string name="front_page_hop_provider">Proveedor</string>
+    <string name="front_page_hop_model">Modelo</string>
+    <string name="front_page_hop_page">Página</string>
+    <string name="front_page_charged">Cobrado</string>
+    <string name="front_page_not_charged">Sin cargo</string>
 </resources>

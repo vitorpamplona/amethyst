@@ -20,18 +20,19 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.emojipacks.display
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -41,7 +42,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -49,13 +53,11 @@ import com.vitorpamplona.amethyst.commons.resources.add
 import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.emoji_add_dialog_title
 import com.vitorpamplona.amethyst.commons.resources.emoji_pack_address_label
-import com.vitorpamplona.amethyst.commons.resources.emoji_private_explainer
-import com.vitorpamplona.amethyst.commons.resources.emoji_private_toggle
-import com.vitorpamplona.amethyst.commons.resources.emoji_public_explainer
 import com.vitorpamplona.amethyst.commons.resources.emoji_shortcode_invalid
 import com.vitorpamplona.amethyst.commons.resources.emoji_shortcode_label
 import com.vitorpamplona.amethyst.commons.resources.emoji_url_label
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.SelectSingleFromGallery
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisibilityChooser
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DoubleVertSpacer
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -140,38 +142,11 @@ fun AddEmojiDialog(
                     label = { Text(stringRes(Res.string.emoji_pack_address_label)) },
                 )
                 Spacer(DoubleVertSpacer)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        symbol = if (isPrivate) MaterialSymbols.Lock else MaterialSymbols.LockOpen,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        text = stringRes(Res.string.emoji_private_toggle),
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(
-                        checked = isPrivate,
-                        onCheckedChange = { isPrivate = it },
-                    )
+                VisibilityChooser(isPrivate = isPrivate, onPrivateChange = { isPrivate = it })
+                if (shortcodeValid && url.isNotBlank()) {
+                    Spacer(DoubleVertSpacer)
+                    ReactionSizePreview(shortcode, url.trim(), isPrivate)
                 }
-                Spacer(DoubleVertSpacer)
-                Text(
-                    text =
-                        stringRes(
-                            if (isPrivate) {
-                                Res.string.emoji_private_explainer
-                            } else {
-                                Res.string.emoji_public_explainer
-                            },
-                        ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
         },
         confirmButton = {
@@ -197,4 +172,40 @@ fun AddEmojiDialog(
             }
         },
     )
+}
+
+/**
+ * The emoji at the size people will see it: inside a reaction chip with a count, and as the
+ * `:code:` the autocomplete inserts, with the lock when only you can use it.
+ */
+@Composable
+private fun ReactionSizePreview(
+    shortcode: String,
+    url: String,
+    isPrivate: Boolean,
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+            modifier =
+                Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(colors.secondaryContainer)
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            AsyncImage(model = url, contentDescription = ":$shortcode:", modifier = Modifier.size(20.dp))
+            Text("1", style = MaterialTheme.typography.labelMedium, color = colors.onSecondaryContainer)
+        }
+        Text(
+            text = ":$shortcode:",
+            style = MaterialTheme.typography.labelLarge,
+            fontFamily = FontFamily.Monospace,
+            color = colors.onSurfaceVariant,
+        )
+        if (isPrivate) {
+            Icon(symbol = MaterialSymbols.Lock, contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(16.dp))
+        }
+    }
 }

@@ -204,7 +204,6 @@
     <string name="unblock">不隱藏</string>
     <string name="copy_user_id">複製用户ID</string>
     <string name="unblock_user">隱藏該用户</string>
-    <string name="user_is_blocked_hidden">此使用者已被封鎖／靜音。其貼文已隱藏。</string>
     <string name="npub_hex_username">npub，hex，用户名</string>
     <string name="clear">清除</string>
     <string name="app_logo">應用標誌</string>
@@ -227,7 +226,6 @@
     <string name="chats_reply_searching_history">正在尋找原始訊息…</string>
     <string name="chats_reply_not_found">找不到此訊息</string>
     <string name="chats_reply_searched">已搜尋所有 relay · 點擊查看</string>
-    <string name="error_loading_replies">加載回覆出錯：</string>
     <string name="try_again">重試</string>
     <string name="notification_feed_is_empty">尚無通知。</string>
     <string name="open_poll">開啟投票</string>
@@ -312,7 +310,6 @@
     <string name="schedule_post_always_on_prompt_open_settings">開啟設定</string>
     <string name="schedule_post_always_on_prompt_continue">仍然繼續</string>
     <string name="scheduled_posts_empty_title">沒有排程貼文</string>
-    <string name="scheduled_posts_empty_hint">撰寫筆記並點擊時鐘圖示以排程稍後發佈。</string>
     <string name="new_community_name">社群名稱</string>
     <string name="new_community_description">描述</string>
     <string name="new_community_rules">規則（選填）</string>
@@ -352,7 +349,6 @@
     <string name="badge_description_label">描述</string>
     <string name="badge_description_placeholder">為何頒發此徽章？</string>
     <string name="badge_upload_image_cta">上傳圖片</string>
-    <string name="badge_upload_image_hint">選擇一張正方形圖片作為您的徽章外觀。</string>
     <string name="award_badge_loading">載入徽章中…</string>
     <string name="award_badge_search_label">搜尋使用者</string>
     <string name="award_badge_search_placeholder">名稱、npub 或 NIP-05</string>
@@ -575,7 +571,6 @@
     <string name="bookmark_list_delete_btn_label">刪除書籤清單</string>
     <string name="bookmark_list_posts_btn_label">查看貼文</string>
     <string name="bookmark_list_articles_btn_label">查看文章</string>
-    <string name="interest_sets_empty">您尚無任何興趣集。點擊下方的新增按鈕來建立一個。</string>
     <string name="interest_set_create_btn_label">新增興趣集</string>
     <string name="interest_set_name_label">集合名稱</string>
     <string name="interest_set_name_placeholder">我的興趣</string>
@@ -947,7 +942,6 @@
     <string name="retry_without_encryption">不加密重試</string>
     <string name="upload_without_encryption_warning">警告：不加密時，任何持有檔案連結的人都能看到內容。</string>
     <string name="media_compression_quality_label">媒體品質</string>
-    <string name="media_compression_quality_explainer">選擇「低品質」將媒體壓縮為較小的檔案（品質較低），選擇「高品質」壓縮為較大的檔案（品質較高），或選擇「未壓縮」直接上傳媒體而不進行壓縮。</string>
     <string name="media_compression_quality_low">低</string>
     <string name="media_compression_quality_medium">中</string>
     <string name="media_compression_quality_high">高</string>
@@ -1729,7 +1723,6 @@
     <string name="emoji_pack_description_label">描述（選填）</string>
     <string name="emoji_pack_image_label">封面圖片 URL（選填）</string>
     <string name="emoji_pack_upload_image_cta">上傳封面圖片</string>
-    <string name="emoji_pack_upload_image_hint">選擇一張正方形圖片來代表此 emoji 包。</string>
     <string name="no_emoji_packs">您還沒有任何 emoji 包</string>
     <plurals name="emoji_pack_count">
         <item quantity="other">%1$d 個 emoji</item>
@@ -1745,7 +1738,6 @@
     <string name="emoji_pack_is_in_list">「%1$s」已在您的 emoji 清單中</string>
     <string name="emoji_pack_is_not_in_list">「%1$s」不在您的 emoji 清單中</string>
     <string name="emoji_pack_actions_dialog_title">Emoji 包操作</string>
-    <string name="emoji_private_toggle">私人</string>
     <string name="emoji_private_badge">私人 emoji</string>
     <string name="community_rules_violation_icon">社群規則違規</string>
     <string name="community_rules_violation_author_denied">您在此社群的拒絕名單上。貼文將不被接受。</string>
@@ -2077,8 +2069,6 @@
     <string name="edit_emoji_pack">編輯 emoji 包</string>
     <string name="edit_music_playlist">編輯播放清單</string>
     <string name="edit_post">編輯帖子</string>
-    <string name="emoji_private_explainer">私人 emoji 以加密方式儲存在 relay 上，只有您可以看見。它們與公開 emoji 一樣顯示在您的回應選單和「:」自動完成中。</string>
-    <string name="emoji_public_explainer">公開 emoji 對所有人可見，當此包在您的 emoji 清單中時，會顯示在您的回應選單和「:」自動完成選擇器中。</string>
     <string name="emoji_sets">Emoji</string>
     <string name="encrypt_files_label">加密檔案</string>
     <string name="ephemeral_relay_chat">閱後即焚聊天</string>
@@ -3049,4 +3039,35 @@
     <string name="visual_outcome_paid_unrecorded">已付款，無收據</string>
     <string name="visual_explain">這是甚麼？</string>
     <string name="visual_read_only">唯讀</string>
+    <!-- show-dont-explain: E2 -->
+    <string name="feed_placeholder_error">無法載入</string>
+    <string name="feed_placeholder_blocked">你已封鎖此用戶</string>
+    <string name="interest_sets_empty_title">仍未有興趣集</string>
+    <string name="agent_console_no_metrics">仍未有指標</string>
+    <string name="agent_console_listening">正在等候代理</string>
+    <string name="custom_feeds_empty_title">仍未有動態</string>
+    <string name="custom_feeds_recipe_and">及</string>
+    <string name="custom_feeds_recipe_or">或</string>
+    <string name="custom_feeds_recipe_from">來自</string>
+    <string name="custom_feeds_recipe_except">排除</string>
+    <string name="custom_feeds_recipe_any">任何</string>
+    <string name="custom_feeds_recipe_all">全部</string>
+    <string name="custom_feeds_recipe_their_relays">他們的中繼</string>
+    <string name="custom_feeds_recipe_your_relays">你的中繼</string>
+    <string name="custom_feeds_recipe_needs_name">改個名</string>
+    <string name="custom_feeds_recipe_needs_source">加入一個人、標籤或中繼</string>
+    <string name="form_preview_untitled">未命名</string>
+    <string name="geocache_new_precision_needed">需要 %1$d+ 個字元</string>
+    <string name="geocache_owner_lock_ftf_permanent">此操作無法撤銷。</string>
+    <string name="front_page_track_rank">排名</string>
+    <string name="front_page_track_desks">編輯部</string>
+    <string name="front_page_track_write">撰寫</string>
+    <string name="front_page_track_check">核對</string>
+    <string name="front_page_track_publish">發佈</string>
+    <string name="front_page_hop_key">你的金鑰</string>
+    <string name="front_page_hop_provider">服務商</string>
+    <string name="front_page_hop_model">模型</string>
+    <string name="front_page_hop_page">頁面</string>
+    <string name="front_page_charged">已扣款</string>
+    <string name="front_page_not_charged">未扣款</string>
 </resources>

@@ -21,13 +21,7 @@
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.scheduledposts
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -40,6 +34,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -75,7 +70,6 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalLocale
@@ -101,7 +95,6 @@ import com.vitorpamplona.amethyst.commons.resources.scheduled_posts_action_send_
 import com.vitorpamplona.amethyst.commons.resources.scheduled_posts_at_time
 import com.vitorpamplona.amethyst.commons.resources.scheduled_posts_at_time_past
 import com.vitorpamplona.amethyst.commons.resources.scheduled_posts_day_tomorrow
-import com.vitorpamplona.amethyst.commons.resources.scheduled_posts_empty_hint
 import com.vitorpamplona.amethyst.commons.resources.scheduled_posts_empty_title
 import com.vitorpamplona.amethyst.commons.resources.scheduled_posts_error_prefix
 import com.vitorpamplona.amethyst.commons.resources.scheduled_posts_event_id_copied
@@ -123,6 +116,9 @@ import com.vitorpamplona.amethyst.commons.scheduledposts.extractFirstMediaUrl
 import com.vitorpamplona.amethyst.commons.scheduledposts.ui.MediaThumbnail
 import com.vitorpamplona.amethyst.commons.search.calendar.LocalClock
 import com.vitorpamplona.amethyst.commons.search.calendar.SearchDate
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
+import com.vitorpamplona.amethyst.commons.ui.feeds.FeedPlaceholder
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.SwipeToDeleteWithConfirmation
 import com.vitorpamplona.amethyst.commons.ui.components.rememberShortNotice
@@ -310,7 +306,6 @@ private const val URGENT_THRESHOLD_SEC = 3600L
 
 // Tailwind amber-400. Material 3 has no amber slot, but the publishing-pulse
 // reads better than `tertiary` against a violet card.
-private val PublishingAmber = Color(0xFFFBBF24)
 
 @Composable
 private fun Modifier.urgentEdge(enabled: Boolean): Modifier {
@@ -541,112 +536,41 @@ private fun DayHeader(
 
 @Composable
 private fun StatusPill(status: ScheduledPostStatus) {
-    val (labelRes, color, pulse) =
+    val (labelRes, symbol, tone) =
         when (status) {
-            ScheduledPostStatus.PENDING -> {
-                Triple(Res.string.scheduled_posts_status_pending, MaterialTheme.colorScheme.primary, false)
-            }
-
-            ScheduledPostStatus.PUBLISHING -> {
-                Triple(Res.string.scheduled_posts_status_publishing, PublishingAmber, true)
-            }
-
-            ScheduledPostStatus.FAILED -> {
-                Triple(Res.string.scheduled_posts_status_failed, MaterialTheme.colorScheme.error, false)
-            }
-
-            ScheduledPostStatus.SENT -> {
-                Triple(Res.string.scheduled_posts_status_sent, MaterialTheme.colorScheme.tertiary, false)
-            }
-
-            ScheduledPostStatus.CANCELLED -> {
-                Triple(Res.string.scheduled_posts_status_cancelled, MaterialTheme.colorScheme.onSurfaceVariant, false)
-            }
+            ScheduledPostStatus.PENDING -> Triple(Res.string.scheduled_posts_status_pending, MaterialSymbols.Schedule, VisualTone.ACCENT)
+            ScheduledPostStatus.PUBLISHING -> Triple(Res.string.scheduled_posts_status_publishing, MaterialSymbols.CloudUpload, VisualTone.WARN)
+            ScheduledPostStatus.FAILED -> Triple(Res.string.scheduled_posts_status_failed, MaterialSymbols.Error, VisualTone.BAD)
+            ScheduledPostStatus.SENT -> Triple(Res.string.scheduled_posts_status_sent, MaterialSymbols.CheckCircle, VisualTone.GOOD)
+            ScheduledPostStatus.CANCELLED -> Triple(Res.string.scheduled_posts_status_cancelled, MaterialSymbols.Cancel, VisualTone.NEUTRAL)
         }
-    val dotAlpha =
-        if (pulse) {
-            val transition = rememberInfiniteTransition(label = "publishing-pulse")
-            transition
-                .animateFloat(
-                    initialValue = 1f,
-                    targetValue = 0.35f,
-                    animationSpec =
-                        infiniteRepeatable(
-                            animation = tween(durationMillis = 1400, easing = LinearEasing),
-                            repeatMode = RepeatMode.Reverse,
-                        ),
-                    label = "publishing-pulse-alpha",
-                ).value
-        } else {
-            1f
-        }
-
-    Surface(
-        shape = RoundedCornerShape(50),
-        color = color.copy(alpha = 0.18f),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(6.dp)
-                        .clip(CircleShape)
-                        .background(color.copy(alpha = dotAlpha)),
-            )
-            Spacer(Modifier.width(6.dp))
-            Text(
-                text = stringRes(labelRes),
-                color = color,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 11.sp,
-            )
-        }
-    }
+    TonedPill(symbol = symbol, label = stringRes(labelRes), tone = tone)
 }
 
+/** No scheduled posts: the clock glyph, and the path to one as glyphs: compose, then the clock. */
 @Composable
 private fun EmptyState(
     onCompose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(
-        modifier = modifier.fillMaxSize().padding(24.dp),
-        contentAlignment = Alignment.Center,
+    FeedPlaceholder(
+        symbol = MaterialSymbols.Schedule,
+        title = stringRes(Res.string.scheduled_posts_empty_title),
+        modifier = modifier,
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(56.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    symbol = MaterialSymbols.Schedule,
-                    contentDescription = null,
-                    modifier = Modifier.size(28.dp),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            }
-            Text(
-                text = stringRes(Res.string.scheduled_posts_empty_title),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(
-                text = stringRes(Res.string.scheduled_posts_empty_hint),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Button(onClick = onCompose) {
-                Text(stringRes(Res.string.new_post))
-            }
+            TonedPill(symbol = MaterialSymbols.EditNote, label = null, tone = VisualTone.NEUTRAL)
+            Icon(symbol = MaterialSymbols.East, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+            TonedPill(symbol = MaterialSymbols.Schedule, label = null, tone = VisualTone.ACCENT)
+        }
+        Spacer(Modifier.height(16.dp))
+        Button(onClick = onCompose) {
+            Icon(symbol = MaterialSymbols.EditNote, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringRes(Res.string.new_post))
         }
     }
 }

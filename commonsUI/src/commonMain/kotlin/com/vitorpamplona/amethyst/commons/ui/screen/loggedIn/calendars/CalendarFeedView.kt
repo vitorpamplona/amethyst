@@ -46,6 +46,7 @@ import com.vitorpamplona.amethyst.commons.resources.calendar_empty_feed_subtitle
 import com.vitorpamplona.amethyst.commons.resources.calendar_empty_feed_title
 import com.vitorpamplona.amethyst.commons.resources.calendar_section_past
 import com.vitorpamplona.amethyst.commons.resources.calendar_section_upcoming
+import com.vitorpamplona.amethyst.commons.ui.feeds.FeedError
 import com.vitorpamplona.amethyst.commons.ui.feeds.RefresheableBox
 import com.vitorpamplona.amethyst.commons.ui.feeds.WatchScrollToTop
 import com.vitorpamplona.amethyst.commons.ui.layouts.rememberFeedContentPadding
@@ -69,7 +70,7 @@ fun CalendarFeedView(
             is FeedState.Loaded -> CalendarFeedLoadedBody(feedState, model, accountViewModel, nav)
             is FeedState.Empty -> CalendarFeedEmpty()
             is FeedState.Loading -> Box(modifier = Modifier.fillMaxSize())
-            is FeedState.FeedError -> CalendarFeedError(s)
+            is FeedState.FeedError -> FeedError(s.errorMessage, feedState::invalidateData)
         }
     }
 }
@@ -142,19 +143,6 @@ private fun CalendarFeedEmpty() {
     )
 }
 
-@Composable
-private fun CalendarFeedError(state: FeedState.FeedError) {
-    Box(
-        modifier = Modifier.fillMaxSize().padding(32.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = state.errorMessage,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.error,
-        )
-    }
-}
 
 data class UpcomingPastSplit(
     val upcoming: List<Note>,

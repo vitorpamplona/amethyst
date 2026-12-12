@@ -174,7 +174,6 @@
     <string name="geocache_owner_archive">Láda archiválása</string>
     <string name="geocache_owner_archive_confirm">Archiválás. A keresők látni fogják, hogy már nem játszik, de a lista olvasható marad.</string>
     <string name="geocache_owner_lock_ftf">Első megtaláló rögzítése</string>
-    <string name="geocache_owner_lock_ftf_explain">Közzétesz egy F címkét %1$s névvel. Ez végleges.</string>
     <string name="geocache_owner_no_finders">Még nincs ellenőrzött megtalálás, így nincs kit rögzíteni.</string>
     <string name="geocache_owner_show_qr">Ellenőrző kód megjelenítése</string>
     <string name="geocache_owner_qr_warning">Nyomtassa ki és tegye a ládába. Az Amethyst nem tárolja — ha elveszíti, a keresők többé nem tudják bizonyítani, hogy ott jártak.</string>
@@ -505,7 +504,6 @@
     <string name="unblock">Letiltás megszüntetése</string>
     <string name="copy_user_id">Felhasználói azonosító másolása</string>
     <string name="unblock_user">Felhasználó letiltásának megszüntetése</string>
-    <string name="user_is_blocked_hidden">Ez a felhasználó le van tiltva/némítva. A bejegyzései el vannak rejtve.</string>
     <string name="npub_hex_username">npub, felhasználónév, szöveg</string>
     <string name="clear">Kiürítés</string>
     <string name="app_logo">Alkalmazáslogó</string>
@@ -628,7 +626,6 @@
     <string name="dm_sender_reported_subtitle">Valaki, akit Ön követ, megjelölte ezt a fiókot</string>
     <string name="dm_sender_reported_icon">Jelentve</string>
     <string name="dm_sender_reported_more_count">+%1$d</string>
-    <string name="error_loading_replies">Hiba a válaszok betöltésekor: </string>
     <string name="try_again">Próbálja újra</string>
     <string name="notification_feed_is_empty">Még nincsenek értesítések.</string>
     <string name="open_poll">Szavazás megnyitása</string>
@@ -755,7 +752,6 @@
     <string name="schedule_post_always_on_prompt_open_settings">Beállítások megnyitása</string>
     <string name="schedule_post_always_on_prompt_continue">Folytatás mindenképpen</string>
     <string name="scheduled_posts_empty_title">Nincsenek ütemezett bejegyzések</string>
-    <string name="scheduled_posts_empty_hint">Írja meg az üzenetet, majd koppintson az óraikonra, hogy a közzétételét későbbre ütemezhesse.</string>
     <string name="new_community_name">Közösség neve</string>
     <string name="new_community_description">Leírás</string>
     <string name="new_community_rules">Szabályok (nem kötelező)</string>
@@ -795,7 +791,6 @@
     <string name="badge_description_label">Leírás</string>
     <string name="badge_description_placeholder">Miért osztják ki ezt a kitűzőt?</string>
     <string name="badge_upload_image_cta">Kép feltöltése</string>
-    <string name="badge_upload_image_hint">Válasszon ki egy négyzet alakú képet a kitűző számára.</string>
     <string name="award_badge_loading">Kitűző betöltése…</string>
     <string name="award_badge_search_label">Felhasználók keresése</string>
     <string name="award_badge_search_placeholder">Név, npub vagy NIP-05</string>
@@ -1394,7 +1389,6 @@
     <string name="bookmark_list_delete_btn_label">Könyvjelzőlista törlése</string>
     <string name="bookmark_list_posts_btn_label">Bejegyzések megtekintése</string>
     <string name="bookmark_list_articles_btn_label">Cikkek megtekintése</string>
-    <string name="interest_sets_empty">Még nincs egyetlen érdeklődési csomagja sem. Koppintson az „Új” gombra, hogy létrehozzon egyet.</string>
     <string name="interest_set_create_btn_label">Új érdeklődési csomag</string>
     <string name="interest_set_name_label">Név megadása</string>
     <string name="interest_set_name_placeholder">Saját érdeklődések</string>
@@ -2017,7 +2011,6 @@
     <string name="retry_without_encryption">Újrapróbálás titkosítás nélkül</string>
     <string name="upload_without_encryption_warning">Figyelem: Titkosítás nélkül bárki láthatja a tartalmat, akinek megvan a fájlhoz tartozó hivatkozás.</string>
     <string name="media_compression_quality_label">Média minősége</string>
-    <string name="media_compression_quality_explainer">Válassza az alacsony minőséget a média kisebb, de kevésbé jó minőségű fájlba tömörítéséhez, a magas minőséget a nagyobb, de jobb minőségű fájlba tömörítéshez, vagy a tömörítetlen fájlt a tömörítés nélküli feltöltéshez.</string>
     <string name="media_compression_quality_low">Alacsony</string>
     <string name="media_compression_quality_medium">Közepes</string>
     <string name="media_compression_quality_high">Magas</string>
@@ -3226,7 +3219,6 @@
     <string name="emoji_pack_description_label">Leírás (nem kötelező)</string>
     <string name="emoji_pack_image_label">Borítókép webcíme (nem kötelező)</string>
     <string name="emoji_pack_upload_image_cta">Egy borítókép feltöltése</string>
-    <string name="emoji_pack_upload_image_hint">Válasszon ki egy négyzet alakú képet, amely ezt az emodzsicsomagot szemlélteti.</string>
     <string name="no_emoji_packs">Önnek még nincsenek emodzsicsomagjai</string>
     <plurals name="emoji_pack_count">
         <item quantity="one">%1$d emodzsi</item>
@@ -3243,7 +3235,6 @@
     <string name="emoji_pack_is_in_list">A(z) „%1$s” már az emodzsilistában van</string>
     <string name="emoji_pack_is_not_in_list">A(z) „%1$s” még nincs az emodzsilistában</string>
     <string name="emoji_pack_actions_dialog_title">Emodzsicsomag-műveletek</string>
-    <string name="emoji_private_toggle">Privát</string>
     <string name="emoji_private_badge">Privát emodzsi</string>
     <string name="emoji_import_title">Emodzsik importálása</string>
     <string name="emoji_import_pick_title">Válasszon képeket vagy egy .zip fájlt</string>
@@ -3282,7 +3273,6 @@
     </plurals>
     <string name="emoji_import_cta">Képek vagy .zip importálása</string>
     <string name="emoji_pack_empty_title">Ez a csomag üres</string>
-    <string name="emoji_pack_empty_body">Adjon hozzá emodzsikat egyenként, vagy hozzon be egyszerre egy teljes képkészletet vagy egy .zip fájlt.</string>
     <string name="gif">Gif</string>
     <string name="community_rules_violation_icon">Közösségi szabálysértés</string>
     <string name="community_rules_violation_author_denied">Ön szerepel a közösség tiltólistáján. A bejegyzései nem lesznek elfogadva.</string>
@@ -3434,7 +3424,6 @@
     <string name="buzz_workflow_publishing">Közzététel…</string>
     <string name="buzz_workflow_create_definition">Definíció létrehozása</string>
     <string name="buzz_workflow_empty_title">Még nincsenek futtatások</string>
-    <string name="buzz_workflow_empty_desc">Koppintson az „Futtatás indítása” gombra egy munkafolyamat elindításához. A futtató elvégzi a munkát, és megáll egy jóváhagyási pontnál – egy embernek kell engedélyeznie, mielőtt bármi kiszállításra kerülne.</string>
     <string name="buzz_attest_topbar">Igazolások</string>
     <string name="buzz_attest_hold_title">Egy igazolás megtartása</string>
     <string name="buzz_attest_holding">Egy igazolás megtartása ehhez a fiókhoz. Ez automatikusan csatolásra kerül, amikor hitelesít egy Buzz-átjátszón.</string>
@@ -4123,8 +4112,6 @@
     <string name="edit_message">Szerkesztés</string>
     <string name="edit_music_playlist">Lejátszási lista szerkesztése</string>
     <string name="edit_post">Bejegyzés szerkesztése</string>
-    <string name="emoji_private_explainer">A privát emodzsik titkosítva kerülnek tárolásra az átjátszókon, és csak Önnek láthatók. Ugyanúgy megjelennek a reakciómenüben és a „:” automatikus kiegészítésben, mint a nyilvánosak.</string>
-    <string name="emoji_public_explainer">A nyilvános emodzsik mindenki számára láthatók, és megjelennek a reakciómenüben, valamint a „:” automatikus kiegészítő listájában, ha ez a csomag szerepel az emodzsilistában.</string>
     <string name="emoji_sets">Emodzsik</string>
     <string name="encrypt_files_label">Fájlok titkosítása</string>
     <string name="ephemeral_relay_chat">Eltűnő csevegés</string>
@@ -7101,7 +7088,6 @@
     <string name="feed_group_custom">Saját hírfolyamok</string>
     <string name="custom_feeds_title">Saját hírfolyamok</string>
     <string name="custom_feeds_new">Új hírfolyam</string>
-    <string name="custom_feeds_empty">Még nem készített hírfolyamot. Egy hírfolyam az Ön által választott emberek, kulcsszavak és átjátszók bejegyzéseit gyűjti össze, és megjelenik a kezdőlap hírfolyam-választójában.</string>
     <string name="custom_feeds_edit">Szerkesztés</string>
     <string name="custom_feeds_delete">Törlés</string>
     <string name="custom_feeds_delete_confirm">Biztosan törli a következőt: %1$s?</string>
@@ -7117,13 +7103,9 @@
     <string name="custom_feeds_edit_title">Hírfolyam szerkesztése</string>
     <string name="custom_feeds_emoji">Emodzsi</string>
     <string name="custom_feeds_name">Név</string>
-    <string name="custom_feeds_invalid">Adjon a hírfolyamnak nevet, és legalább egy személyt, kulcsszavat vagy átjátszót.</string>
     <string name="custom_feeds_authors">Személyek</string>
-    <string name="custom_feeds_authors_explainer">Csak ezen személyek bejegyzései.</string>
     <string name="custom_feeds_hashtags">Kulcsszavak</string>
-    <string name="custom_feeds_hashtags_explainer">Csak az ezen kulcsszavak közül legalább egyet tartalmazó bejegyzések.</string>
     <string name="custom_feeds_kinds">Tartalom</string>
-    <string name="custom_feeds_kinds_explainer">Hagyjon mindent kikapcsolva, hogy mindenféle bejegyzés megjelenjen.</string>
     <string name="custom_feeds_kind_notes">Bejegyzések</string>
     <string name="custom_feeds_kind_reposts">Megosztások</string>
     <string name="custom_feeds_kind_comments">Hozzászólások</string>
@@ -7132,7 +7114,6 @@
     <string name="custom_feeds_kind_videos">Videók</string>
     <string name="custom_feeds_kind_highlights">Kiemelések</string>
     <string name="custom_feeds_relays">Átjátszók</string>
-    <string name="custom_feeds_relays_explainer">Csak ezekről az átjátszókról olvasson. Hagyja üresen, hogy minden személy saját átjátszóiról olvasson, vagy kulcsszavak esetén a szokásos átjátszóiról.</string>
     <string name="custom_feeds_exclude_authors">Személyek elrejtése</string>
     <string name="custom_feeds_exclude_keywords">Bejegyzések elrejtése, amelyek tartalmazzák</string>
     <string name="custom_feeds_remove">Eltávolítás</string>
@@ -8343,7 +8324,6 @@
     <string name="agent_work_file_with_gate">Beküldés – jóváhagyási kapuval</string>
     <string name="agent_work_file_direct">Beküldés – közvetlen kiszállítás</string>
     <string name="agent_work_empty_title">Még nincs ügynökmunkа</string>
-    <string name="agent_work_empty_description">Koppintson az „Új feladat” gombra, hogy megkérje az ügynököt valami elkészítésére. Válassza ki, hogy közvetlenül kiszállítja-e, vagy megáll-e emberi jóváhagyásra – mindkét esetben az egész csatorna követi a folyamatot.</string>
     <string name="job_board_ask_agent_title">Kérje meg a munkaterület ügynökét</string>
     <string name="job_board_compose_description">Írjon le egy funkciót vagy javítást. Az egész csatorna látja, és az ügynök megnyit egy PR-t.</string>
     <string name="job_board_task_hint">Mit építsünk?</string>
@@ -8511,7 +8491,6 @@
     <string name="article_banner_description">Cikk borítóképe</string>
     <string name="article_author_description">Szerző</string>
     <string name="article_reading_time_minutes">Olvasási idő: %1$s perc</string>
-    <string name="geocache_new_precision_warning">⚠️ A megtalálóknak %1$s karakteres vagy pontosabb helymeghatározásra van szükségük.</string>
     <string name="zap_button_label">⚡Zap</string>
     <string name="geohash_new_your_channels">Saját csatornák</string>
     <string name="geohash_new_enter_geohash">Adjon meg egy geohash-t</string>
@@ -8529,7 +8508,6 @@
     <string name="geohash_chats_intro_title">Csevegés helyszín szerint</string>
     <string name="geohash_chats_intro_description">Névtelen, ideiglenes szobák, amelyeken mindenki osztozik, aki ugyanabban a térképcellában van. Interoperábilis a Bitchattel.</string>
     <string name="geohash_chats_empty_title">Még nincsenek helyalapú csatornák</string>
-    <string name="geohash_chats_empty_description">Csatlakozzon egy szobához a városához, környékéhez vagy háztömbjéhez – vagy teleportáljon a térkép bármely pontjára.</string>
     <string name="job_board_section_working">Jelenleg dolgozik</string>
     <string name="job_board_section_up_next">Következik</string>
     <string name="job_board_pill_picked_up">Felvéve</string>
@@ -10467,4 +10445,35 @@
     <string name="visual_outcome_paid_unrecorded">Kifizetve, nincs nyugta</string>
     <string name="visual_explain">Mi ez?</string>
     <string name="visual_read_only">Csak olvasható</string>
+    <!-- show-dont-explain: E2 -->
+    <string name="feed_placeholder_error">Nem sikerült betölteni</string>
+    <string name="feed_placeholder_blocked">Letiltottad ezt a felhasználót</string>
+    <string name="interest_sets_empty_title">Még nincsenek érdeklődési listák</string>
+    <string name="agent_console_no_metrics">Még nincsenek mérőszámok</string>
+    <string name="agent_console_listening">Ügynökökre várva</string>
+    <string name="custom_feeds_empty_title">Még nincsenek hírfolyamok</string>
+    <string name="custom_feeds_recipe_and">és</string>
+    <string name="custom_feeds_recipe_or">vagy</string>
+    <string name="custom_feeds_recipe_from">innen</string>
+    <string name="custom_feeds_recipe_except">kivéve</string>
+    <string name="custom_feeds_recipe_any">Bármi</string>
+    <string name="custom_feeds_recipe_all">Mind</string>
+    <string name="custom_feeds_recipe_their_relays">Az ő relayeik</string>
+    <string name="custom_feeds_recipe_your_relays">A relayeid</string>
+    <string name="custom_feeds_recipe_needs_name">Adj nevet</string>
+    <string name="custom_feeds_recipe_needs_source">Adj hozzá egy személyt, címkét vagy relayt</string>
+    <string name="form_preview_untitled">Névtelen</string>
+    <string name="geocache_new_precision_needed">%1$d+ karakter kell</string>
+    <string name="geocache_owner_lock_ftf_permanent">Ez végleges.</string>
+    <string name="front_page_track_rank">Rangsor</string>
+    <string name="front_page_track_desks">Rovatok</string>
+    <string name="front_page_track_write">Írás</string>
+    <string name="front_page_track_check">Ellenőrzés</string>
+    <string name="front_page_track_publish">Közzététel</string>
+    <string name="front_page_hop_key">A kulcsod</string>
+    <string name="front_page_hop_provider">Szolgáltató</string>
+    <string name="front_page_hop_model">Modell</string>
+    <string name="front_page_hop_page">Oldal</string>
+    <string name="front_page_charged">Terhelve</string>
+    <string name="front_page_not_charged">Nem terhelve</string>
 </resources>

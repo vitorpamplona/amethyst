@@ -220,7 +220,6 @@
     <string name="unblock">ブロック解除</string>
     <string name="copy_user_id">ユーザIDをコピー</string>
     <string name="unblock_user">ユーザのブロックを解除</string>
-    <string name="user_is_blocked_hidden">このユーザーはブロック/ミュートされています。投稿は非表示になっています。</string>
     <string name="npub_hex_username">npub、ユーザ名、テキスト</string>
     <string name="clear">消去</string>
     <string name="app_logo">アプリのロゴ</string>
@@ -243,7 +242,6 @@
     <string name="chats_reply_searching_history">元のメッセージを検索中…</string>
     <string name="chats_reply_not_found">このメッセージが見つかりませんでした</string>
     <string name="chats_reply_searched">すべての relay を検索済み · タップして表示</string>
-    <string name="error_loading_replies">リプライ読み込みエラー: </string>
     <string name="try_again">後ほどお試しください</string>
     <string name="notification_feed_is_empty">通知はまだありません。</string>
     <string name="open_poll">投票を開く</string>
@@ -328,7 +326,6 @@
     <string name="schedule_post_always_on_prompt_open_settings">設定を開く</string>
     <string name="schedule_post_always_on_prompt_continue">このまま続ける</string>
     <string name="scheduled_posts_empty_title">予約投稿はありません</string>
-    <string name="scheduled_posts_empty_hint">ノートを作成し、時計アイコンをタップして後で予約できます。</string>
     <string name="new_community_name">コミュニティ名</string>
     <string name="new_community_description">説明</string>
     <string name="new_community_rules">ルール（任意）</string>
@@ -368,7 +365,6 @@
     <string name="badge_description_label">説明</string>
     <string name="badge_description_placeholder">このバッジはなぜ授与されますか？</string>
     <string name="badge_upload_image_cta">画像をアップロード</string>
-    <string name="badge_upload_image_hint">バッジの顔となる正方形の画像を選択してください。</string>
     <string name="award_badge_loading">バッジを読み込み中…</string>
     <string name="award_badge_search_label">ユーザーを検索</string>
     <string name="award_badge_search_placeholder">名前、npub、またはNIP-05</string>
@@ -592,7 +588,6 @@
     <string name="bookmark_list_delete_btn_label">ブックマークリストを削除</string>
     <string name="bookmark_list_posts_btn_label">投稿を見る</string>
     <string name="bookmark_list_articles_btn_label">記事を見る</string>
-    <string name="interest_sets_empty">まだインタレストセットがありません。下の新規ボタンをタップして作成してください。</string>
     <string name="interest_set_create_btn_label">新しいインタレストセット</string>
     <string name="interest_set_name_label">セット名</string>
     <string name="interest_set_name_placeholder">自分の興味</string>
@@ -965,7 +960,6 @@
     <string name="retry_without_encryption">暗号化なしで再試行</string>
     <string name="upload_without_encryption_warning">警告：暗号化なしでは、ファイルリンクを持つ人誰でもコンテンツを見ることができます。</string>
     <string name="media_compression_quality_label">メディア品質</string>
-    <string name="media_compression_quality_explainer">低品質を選択するとメディアをより小さいファイルサイズに圧縮し、高品質を選択するとより大きいファイルサイズで高品質に圧縮し、非圧縮を選択すると圧縮なしでアップロードします。</string>
     <string name="media_compression_quality_low">低</string>
     <string name="media_compression_quality_medium">中</string>
     <string name="media_compression_quality_high">高</string>
@@ -1746,7 +1740,6 @@
     <string name="emoji_pack_description_label">説明（任意）</string>
     <string name="emoji_pack_image_label">カバー画像URL（任意）</string>
     <string name="emoji_pack_upload_image_cta">カバー画像をアップロードする</string>
-    <string name="emoji_pack_upload_image_hint">この絵文字パックを表す正方形の画像を選択してください。</string>
     <string name="no_emoji_packs">絵文字パックはまだありません</string>
     <plurals name="emoji_pack_count">
         <item quantity="other">%1$d 個の絵文字</item>
@@ -1762,7 +1755,6 @@
     <string name="emoji_pack_is_in_list">"%1$s" はあなたの絵文字リストに含まれています</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" はあなたの絵文字リストに含まれていません</string>
     <string name="emoji_pack_actions_dialog_title">絵文字パックの操作</string>
-    <string name="emoji_private_toggle">プライベート</string>
     <string name="emoji_private_badge">プライベート絵文字</string>
     <string name="community_rules_violation_icon">コミュニティルール違反</string>
     <string name="community_rules_violation_author_denied">あなたはこのコミュニティの拒否リストに含まれています。投稿は受け付けられません。</string>
@@ -2095,8 +2087,6 @@
     <string name="edit_emoji_pack">絵文字パックを編集する</string>
     <string name="edit_music_playlist">プレイリストを編集</string>
     <string name="edit_post">投稿を編集</string>
-    <string name="emoji_private_explainer">プライベート絵文字はrelayに暗号化されて保存され、あなただけに見えます。パブリック絵文字と同様に、リアクションメニューと「:」オートコンプリートに表示されます。</string>
-    <string name="emoji_public_explainer">パブリック絵文字は全員に表示され、このパックが絵文字リストに含まれている場合、リアクションメニューと「:」オートコンプリートピッカーに表示されます。</string>
     <string name="emoji_sets">絵文字</string>
     <string name="encrypt_files_label">ファイルを暗号化</string>
     <string name="ephemeral_relay_chat">消えるチャット</string>
@@ -3147,7 +3137,6 @@
     <string name="geocache_owner_archive">このキャッシュをアーカイブ</string>
     <string name="geocache_owner_archive_confirm">アーカイブします。発見者にはプレイ終了と表示され、掲載内容は引き続き閲覧できます。</string>
     <string name="geocache_owner_lock_ftf">最初の発見者を確定</string>
-    <string name="geocache_owner_lock_ftf_explain">%1$s を指名する F タグを公開します。これは取り消せません。</string>
     <string name="geocache_owner_no_finders">検証済みの発見がまだないため、確定できる人がいません。</string>
     <string name="geocache_owner_show_qr">検証コードを表示</string>
     <string name="geocache_owner_qr_warning">これを印刷してキャッシュに入れてください。Amethyst はこれを保存しません — 紛失すると、発見者はその場にいたことを証明できなくなります。</string>
@@ -4734,7 +4723,6 @@
     </plurals>
     <string name="emoji_import_cta">画像または .zip をインポート</string>
     <string name="emoji_pack_empty_title">このパックは空です</string>
-    <string name="emoji_pack_empty_body">絵文字を 1 つずつ追加するか、画像のセットや .zip をまとめて取り込んでください。</string>
     <string name="cordn_groups_title">Cordn グループ</string>
     <string name="marmot_retention_title">消えるメッセージ</string>
     <string name="marmot_retention_off">オフ</string>
@@ -4823,7 +4811,6 @@
     <string name="buzz_workflow_publishing">公開中…</string>
     <string name="buzz_workflow_create_definition">定義を作成</string>
     <string name="buzz_workflow_empty_title">実行はまだありません</string>
-    <string name="buzz_workflow_empty_desc">「新しい実行」をタップしてワークフローを開始します。ランナーが作業を行い、承認ゲートで一時停止します — リリース前に人が承認します。</string>
     <string name="buzz_attest_topbar">アテステーション</string>
     <string name="buzz_attest_hold_title">アテステーションを保持</string>
     <string name="buzz_attest_holding">このアカウントのアテステーションを保持しています。Buzz relay で認証するときに自動的に添付されます。</string>
@@ -7241,7 +7228,6 @@
     <string name="feed_group_custom">あなたのフィード</string>
     <string name="custom_feeds_title">あなたのフィード</string>
     <string name="custom_feeds_new">新しいフィード</string>
-    <string name="custom_feeds_empty">まだフィードを作成していません。フィードは選んだユーザー、ハッシュタグ、relay の投稿を集めたもので、ホームのフィード選択に表示されます。</string>
     <string name="custom_feeds_edit">編集</string>
     <string name="custom_feeds_delete">削除</string>
     <string name="custom_feeds_delete_confirm">%1$s を削除しますか？</string>
@@ -7255,13 +7241,9 @@
     <string name="custom_feeds_edit_title">フィードを編集</string>
     <string name="custom_feeds_emoji">絵文字</string>
     <string name="custom_feeds_name">名前</string>
-    <string name="custom_feeds_invalid">フィードに名前を付け、ユーザー、ハッシュタグ、relay のいずれかを 1 つ以上指定してください。</string>
     <string name="custom_feeds_authors">ユーザー</string>
-    <string name="custom_feeds_authors_explainer">これらのユーザーの投稿のみ。</string>
     <string name="custom_feeds_hashtags">ハッシュタグ</string>
-    <string name="custom_feeds_hashtags_explainer">これらのハッシュタグを 1 つ以上含む投稿のみ。</string>
     <string name="custom_feeds_kinds">コンテンツ</string>
-    <string name="custom_feeds_kinds_explainer">すべての種類の投稿を表示するには、すべてオフにしてください。</string>
     <string name="custom_feeds_kind_notes">投稿</string>
     <string name="custom_feeds_kind_reposts">リポスト</string>
     <string name="custom_feeds_kind_comments">コメント</string>
@@ -7270,7 +7252,6 @@
     <string name="custom_feeds_kind_videos">動画</string>
     <string name="custom_feeds_kind_highlights">ハイライト</string>
     <string name="custom_feeds_relays">Relay</string>
-    <string name="custom_feeds_relays_explainer">これらの relay からのみ読み取ります。空欄にすると、各ユーザー自身の relay から、ハッシュタグの場合は通常の relay から読み取ります。</string>
     <string name="custom_feeds_exclude_authors">ユーザーを非表示</string>
     <string name="custom_feeds_exclude_keywords">次を含む投稿を非表示</string>
     <string name="custom_feeds_remove">削除</string>
@@ -8467,7 +8448,6 @@
     <string name="agent_work_file_with_gate">登録 — 承認ゲートあり</string>
     <string name="agent_work_file_direct">登録 — 直接リリース</string>
     <string name="agent_work_empty_title">エージェントの作業はまだありません</string>
-    <string name="agent_work_empty_description">「新しいタスク」をタップしてエージェントに作業を依頼してください。直接リリースするか、人の承認を待つかを選べます — どちらでもチャンネル全体が経過を追えます。</string>
     <string name="job_board_ask_agent_title">ワークスペースのエージェントに依頼</string>
     <string name="job_board_compose_description">機能や修正内容を説明してください。チャンネル全体に表示され、エージェントが PR を作成します。</string>
     <string name="job_board_task_hint">何を作りますか？</string>
@@ -8634,7 +8614,6 @@
     <string name="article_banner_description">記事のバナー</string>
     <string name="article_author_description">作成者</string>
     <string name="article_reading_time_minutes">%1$s 分で読めます</string>
-    <string name="geocache_new_precision_warning">⚠️ 発見者に必要なのは %1$s 文字以上の精度です。</string>
     <string name="zap_button_label">⚡Zap</string>
     <string name="chess_join_as_white">白で参加</string>
     <string name="chess_join_as_black">黒で参加</string>
@@ -8696,7 +8675,6 @@
     <string name="geohash_chats_intro_title">位置情報でチャット</string>
     <string name="geohash_chats_intro_description">同じ地図セルにいる全員と共有する、匿名で一時的なルーム。Bitchat と相互運用できます。</string>
     <string name="geohash_chats_empty_title">位置情報チャンネルはまだありません</string>
-    <string name="geohash_chats_empty_description">都市、地区、街区のルームに参加するか、地図上のどこへでもテレポートしましょう。</string>
     <string name="job_board_section_working">作業中</string>
     <string name="job_board_section_up_next">次の予定</string>
     <string name="job_board_pill_picked_up">着手済み</string>
@@ -10069,4 +10047,35 @@
     <string name="visual_outcome_paid_unrecorded">支払済み、領収なし</string>
     <string name="visual_explain">これは何？</string>
     <string name="visual_read_only">閲覧のみ</string>
+    <!-- show-dont-explain: E2 -->
+    <string name="feed_placeholder_error">読み込めませんでした</string>
+    <string name="feed_placeholder_blocked">このユーザーをブロックしています</string>
+    <string name="interest_sets_empty_title">興味セットはまだありません</string>
+    <string name="agent_console_no_metrics">まだメトリクスはありません</string>
+    <string name="agent_console_listening">エージェントを待機中</string>
+    <string name="custom_feeds_empty_title">フィードはまだありません</string>
+    <string name="custom_feeds_recipe_and">かつ</string>
+    <string name="custom_feeds_recipe_or">または</string>
+    <string name="custom_feeds_recipe_from">取得元</string>
+    <string name="custom_feeds_recipe_except">除外</string>
+    <string name="custom_feeds_recipe_any">すべて</string>
+    <string name="custom_feeds_recipe_all">すべて</string>
+    <string name="custom_feeds_recipe_their_relays">その人のリレー</string>
+    <string name="custom_feeds_recipe_your_relays">あなたのリレー</string>
+    <string name="custom_feeds_recipe_needs_name">名前を付ける</string>
+    <string name="custom_feeds_recipe_needs_source">人、タグ、リレーのいずれかを追加</string>
+    <string name="form_preview_untitled">無題</string>
+    <string name="geocache_new_precision_needed">%1$d文字以上が必要</string>
+    <string name="geocache_owner_lock_ftf_permanent">これは取り消せません。</string>
+    <string name="front_page_track_rank">ランク</string>
+    <string name="front_page_track_desks">デスク</string>
+    <string name="front_page_track_write">執筆</string>
+    <string name="front_page_track_check">確認</string>
+    <string name="front_page_track_publish">公開</string>
+    <string name="front_page_hop_key">あなたのキー</string>
+    <string name="front_page_hop_provider">プロバイダー</string>
+    <string name="front_page_hop_model">モデル</string>
+    <string name="front_page_hop_page">ページ</string>
+    <string name="front_page_charged">課金済み</string>
+    <string name="front_page_not_charged">課金なし</string>
 </resources>

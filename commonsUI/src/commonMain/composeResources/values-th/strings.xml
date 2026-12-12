@@ -219,7 +219,6 @@
     <string name="unblock">เลิกบล๊อก</string>
     <string name="copy_user_id">คัดลอก ID ผู้ใช้</string>
     <string name="unblock_user">เลิกบล๊อกผู้ใช้</string>
-    <string name="user_is_blocked_hidden">ผู้ใช้นี้ถูกบล็อก/ปิดเสียง โพสต์ของพวกเขาถูกซ่อน</string>
     <string name="npub_hex_username">npub, ชื่อผู้ใช้, ข้อความ</string>
     <string name="clear">เคลียร์</string>
     <string name="app_logo">โลโก้</string>
@@ -241,7 +240,6 @@
     <string name="chats_reply_searching_history">กำลังค้นหาข้อความต้นฉบับ…</string>
     <string name="chats_reply_not_found">ไม่พบข้อความนี้</string>
     <string name="chats_reply_searched">ค้นหาทุก relay แล้ว · แตะเพื่อดู</string>
-    <string name="error_loading_replies">ไม่สามารถโหลดการตอบกลับ: </string>
     <string name="try_again">ลองอีกครั้ง</string>
     <string name="notification_feed_is_empty">ยังไม่มีการแจ้งเตือน</string>
     <string name="open_poll">เปิดโพล</string>
@@ -326,7 +324,6 @@
     <string name="schedule_post_always_on_prompt_open_settings">เปิดการตั้งค่า</string>
     <string name="schedule_post_always_on_prompt_continue">ดำเนินการต่อ</string>
     <string name="scheduled_posts_empty_title">ไม่มีโพสต์ที่ตั้งเวลาไว้</string>
-    <string name="scheduled_posts_empty_hint">เขียนโน้ตแล้วแตะไอคอนนาฬิกาเพื่อตั้งเวลาโพสต์ในภายหลัง</string>
     <string name="new_community_name">ชื่อชุมชน</string>
     <string name="new_community_description">คำอธิบาย</string>
     <string name="new_community_rules">กฎ (ไม่บังคับ)</string>
@@ -365,7 +362,6 @@
     <string name="badge_description_label">คำอธิบาย</string>
     <string name="badge_description_placeholder">เหตุใดจึงมอบแบดจ์นี้?</string>
     <string name="badge_upload_image_cta">อัปโหลดรูปภาพ</string>
-    <string name="badge_upload_image_hint">เลือกรูปภาพสี่เหลี่ยมจัตุรัสเพื่อใช้เป็นหน้าตาของแบดจ์คุณ</string>
     <string name="award_badge_loading">กำลังโหลดแบดจ์…</string>
     <string name="award_badge_search_label">ค้นหาผู้ใช้</string>
     <string name="award_badge_search_placeholder">ชื่อ, npub หรือ NIP-05</string>
@@ -582,7 +578,6 @@
     <string name="bookmark_list_delete_btn_label">ลบรายการบุ๊กมาร์ก</string>
     <string name="bookmark_list_posts_btn_label">ดูโพสต์</string>
     <string name="bookmark_list_articles_btn_label">ดูบทความ</string>
-    <string name="interest_sets_empty">คุณยังไม่มีชุดความสนใจ กดปุ่มใหม่ด้านล่างเพื่อสร้างหนึ่งชุด</string>
     <string name="interest_set_create_btn_label">ชุดความสนใจใหม่</string>
     <string name="interest_set_name_label">ชื่อชุด</string>
     <string name="interest_set_name_placeholder">ความสนใจของฉัน</string>
@@ -956,7 +951,6 @@
     <string name="retry_without_encryption">ลองใหม่โดยไม่เข้ารหัส</string>
     <string name="upload_without_encryption_warning">คำเตือน: หากไม่เข้ารหัส ทุกคนที่มีลิงก์ไฟล์สามารถเห็นเนื้อหาได้</string>
     <string name="media_compression_quality_label">คุณภาพสื่อ</string>
-    <string name="media_compression_quality_explainer">เลือกคุณภาพต่ำเพื่อบีบอัดสื่อให้มีขนาดไฟล์เล็กลงและคุณภาพต่ำลง คุณภาพสูงเพื่อบีบอัดให้มีขนาดไฟล์ใหญ่ขึ้นและคุณภาพสูงขึ้น หรือไม่บีบอัดเพื่ออัปโหลดสื่อโดยไม่มีการบีบอัด</string>
     <string name="media_compression_quality_low">ต่ำ</string>
     <string name="media_compression_quality_medium">กลาง</string>
     <string name="media_compression_quality_high">สูง</string>
@@ -1721,7 +1715,6 @@
     <string name="emoji_pack_description_label">คำอธิบาย (ไม่บังคับ)</string>
     <string name="emoji_pack_image_label">URL รูปภาพปก (ไม่บังคับ)</string>
     <string name="emoji_pack_upload_image_cta">อัปโหลดรูปภาพปก</string>
-    <string name="emoji_pack_upload_image_hint">เลือกรูปภาพสี่เหลี่ยมเพื่อแทนแพ็ค emoji นี้</string>
     <string name="no_emoji_packs">คุณยังไม่มีแพ็ค emoji ใด ๆ</string>
     <plurals name="emoji_pack_count">
         <item quantity="other">%1$d emoji</item>
@@ -1737,7 +1730,6 @@
     <string name="emoji_pack_is_in_list">"%1$s" อยู่ในรายการ emoji ของคุณ</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" ไม่อยู่ในรายการ emoji ของคุณ</string>
     <string name="emoji_pack_actions_dialog_title">การดำเนินการแพ็ค Emoji</string>
-    <string name="emoji_private_toggle">ส่วนตัว</string>
     <string name="emoji_private_badge">Emoji ส่วนตัว</string>
     <string name="community_rules_violation_icon">การละเมิดกฎชุมชน</string>
     <string name="community_rules_violation_author_denied">คุณอยู่ในรายการปฏิเสธของชุมชนนี้ โพสต์จะไม่ได้รับการยอมรับ</string>
@@ -2066,8 +2058,6 @@
     <string name="edit_emoji_pack">แก้ไขแพ็ค emoji</string>
     <string name="edit_music_playlist">แก้ไขเพลย์ลิสต์</string>
     <string name="edit_post">แก้ไขโพสต์</string>
-    <string name="emoji_private_explainer">Emoji ส่วนตัวถูกจัดเก็บแบบเข้ารหัสบน relay และมองเห็นได้เฉพาะคุณเท่านั้น Emoji เหล่านี้ปรากฏในเมนูรีแอคชันและ ":" autocomplete เช่นเดียวกับ emoji สาธารณะ</string>
-    <string name="emoji_public_explainer">Emoji สาธารณะมองเห็นได้โดยทุกคนและปรากฏในเมนูรีแอคชันและตัวเลือก ":" autocomplete ของคุณเมื่อแพ็คนี้อยู่ในรายการ emoji ของคุณ</string>
     <string name="emoji_sets">Emoji</string>
     <string name="encrypt_files_label">เข้ารหัสไฟล์</string>
     <string name="ephemeral_relay_chat">แชทชั่วคราว</string>
@@ -3161,4 +3151,35 @@
     <string name="visual_outcome_paid_unrecorded">ชำระแล้ว ไม่มีใบเสร็จ</string>
     <string name="visual_explain">นี่คืออะไร</string>
     <string name="visual_read_only">อ่านอย่างเดียว</string>
+    <!-- show-dont-explain: E2 -->
+    <string name="feed_placeholder_error">โหลดไม่สำเร็จ</string>
+    <string name="feed_placeholder_blocked">คุณบล็อกผู้ใช้นี้แล้ว</string>
+    <string name="interest_sets_empty_title">ยังไม่มีชุดความสนใจ</string>
+    <string name="agent_console_no_metrics">ยังไม่มีเมตริก</string>
+    <string name="agent_console_listening">กำลังรอเอเจนต์</string>
+    <string name="custom_feeds_empty_title">ยังไม่มีฟีด</string>
+    <string name="custom_feeds_recipe_and">และ</string>
+    <string name="custom_feeds_recipe_or">หรือ</string>
+    <string name="custom_feeds_recipe_from">จาก</string>
+    <string name="custom_feeds_recipe_except">ยกเว้น</string>
+    <string name="custom_feeds_recipe_any">ใดก็ได้</string>
+    <string name="custom_feeds_recipe_all">ทั้งหมด</string>
+    <string name="custom_feeds_recipe_their_relays">รีเลย์ของพวกเขา</string>
+    <string name="custom_feeds_recipe_your_relays">รีเลย์ของคุณ</string>
+    <string name="custom_feeds_recipe_needs_name">ตั้งชื่อ</string>
+    <string name="custom_feeds_recipe_needs_source">เพิ่มบุคคล แท็ก หรือรีเลย์</string>
+    <string name="form_preview_untitled">ไม่มีชื่อ</string>
+    <string name="geocache_new_precision_needed">ต้องมี %1$d+ อักขระ</string>
+    <string name="geocache_owner_lock_ftf_permanent">การดำเนินการนี้ถาวร</string>
+    <string name="front_page_track_rank">อันดับ</string>
+    <string name="front_page_track_desks">โต๊ะข่าว</string>
+    <string name="front_page_track_write">เขียน</string>
+    <string name="front_page_track_check">ตรวจ</string>
+    <string name="front_page_track_publish">เผยแพร่</string>
+    <string name="front_page_hop_key">คีย์ของคุณ</string>
+    <string name="front_page_hop_provider">ผู้ให้บริการ</string>
+    <string name="front_page_hop_model">โมเดล</string>
+    <string name="front_page_hop_page">หน้า</string>
+    <string name="front_page_charged">ถูกเรียกเก็บเงิน</string>
+    <string name="front_page_not_charged">ไม่ถูกเรียกเก็บเงิน</string>
 </resources>

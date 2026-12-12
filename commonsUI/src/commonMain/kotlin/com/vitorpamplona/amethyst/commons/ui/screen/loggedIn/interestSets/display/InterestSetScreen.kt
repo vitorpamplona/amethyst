@@ -53,9 +53,10 @@ import com.vitorpamplona.amethyst.commons.resources.interest_set_add_hashtag
 import com.vitorpamplona.amethyst.commons.resources.interest_set_hashtag_add_placeholder
 import com.vitorpamplona.amethyst.commons.resources.interest_set_hashtag_private_toggle
 import com.vitorpamplona.amethyst.commons.resources.interest_set_toggle_visibility
-import com.vitorpamplona.amethyst.commons.resources.interest_sets_empty
+import com.vitorpamplona.amethyst.commons.resources.interest_sets_empty_title
 import com.vitorpamplona.amethyst.commons.resources.interest_sets_title
 import com.vitorpamplona.amethyst.commons.resources.quick_action_delete
+import com.vitorpamplona.amethyst.commons.ui.components.EmptyState
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
@@ -78,13 +79,11 @@ fun InterestSetScreen(
         },
     ) { paddingValues ->
         if (set == null) {
-            Column(
-                modifier = Modifier.fillMaxSize().padding(paddingValues),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(stringRes(Res.string.interest_sets_empty))
-            }
+            EmptyState(
+                title = stringRes(Res.string.interest_sets_empty_title),
+                symbol = MaterialSymbols.Tag,
+                modifier = Modifier.padding(paddingValues),
+            )
         } else {
             InterestSetContent(
                 set = set,

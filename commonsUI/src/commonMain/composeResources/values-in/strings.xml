@@ -215,7 +215,6 @@
     <string name="unblock">Buka blokir</string>
     <string name="copy_user_id">Salin ID pengguna</string>
     <string name="unblock_user">Buka blokir pengguna</string>
-    <string name="user_is_blocked_hidden">Pengguna ini diblokir/dibisukan. Postingan mereka disembunyikan.</string>
     <string name="npub_hex_username">npub, username, teks</string>
     <string name="clear">Kosongkan</string>
     <string name="app_logo">Logo Aplikasi</string>
@@ -238,7 +237,6 @@
     <string name="chats_reply_searching_history">Mencari pesan asli…</string>
     <string name="chats_reply_not_found">Pesan tidak ditemukan</string>
     <string name="chats_reply_searched">Telah dicari di semua relay · ketuk untuk melihat</string>
-    <string name="error_loading_replies">Gagal memuat balasan: </string>
     <string name="try_again">Coba lagi</string>
     <string name="notification_feed_is_empty">Belum ada notifikasi.</string>
     <string name="open_poll">Buka Polling</string>
@@ -323,7 +321,6 @@
     <string name="schedule_post_always_on_prompt_open_settings">Buka pengaturan</string>
     <string name="schedule_post_always_on_prompt_continue">Lanjutkan saja</string>
     <string name="scheduled_posts_empty_title">Tidak ada postingan terjadwal</string>
-    <string name="scheduled_posts_empty_hint">Tulis catatan dan ketuk ikon jam untuk menjadwalkannya nanti.</string>
     <string name="new_community_name">Nama komunitas</string>
     <string name="new_community_description">Deskripsi</string>
     <string name="new_community_rules">Aturan (opsional)</string>
@@ -363,7 +360,6 @@
     <string name="badge_description_label">Deskripsi</string>
     <string name="badge_description_placeholder">Mengapa lencana ini diberikan?</string>
     <string name="badge_upload_image_cta">Unggah gambar</string>
-    <string name="badge_upload_image_hint">Pilih gambar persegi sebagai tampilan lencana Anda.</string>
     <string name="award_badge_loading">Memuat lencana…</string>
     <string name="award_badge_search_label">Cari pengguna</string>
     <string name="award_badge_search_placeholder">Nama, npub, atau NIP-05</string>
@@ -580,7 +576,6 @@
     <string name="bookmark_list_delete_btn_label">Hapus Daftar Bookmark</string>
     <string name="bookmark_list_posts_btn_label">Lihat Postingan</string>
     <string name="bookmark_list_articles_btn_label">Lihat Artikel</string>
-    <string name="interest_sets_empty">Anda belum memiliki kumpulan minat. Ketuk tombol baru di bawah untuk membuat satu.</string>
     <string name="interest_set_create_btn_label">Kumpulan Minat Baru</string>
     <string name="interest_set_name_label">Nama Kumpulan</string>
     <string name="interest_set_name_placeholder">Minat saya</string>
@@ -949,7 +944,6 @@
     <string name="retry_without_encryption">Coba ulang tanpa enkripsi</string>
     <string name="upload_without_encryption_warning">Peringatan: Tanpa enkripsi, siapa pun yang memiliki tautan file dapat melihat kontennya.</string>
     <string name="media_compression_quality_label">Kualitas Media</string>
-    <string name="media_compression_quality_explainer">Pilih Kualitas Rendah untuk mengompres media ke file lebih kecil dengan kualitas lebih rendah, Kualitas Tinggi untuk mengompres ke file lebih besar dengan kualitas lebih tinggi, atau Tanpa Kompresi untuk mengunggah media tanpa kompresi.</string>
     <string name="media_compression_quality_low">Rendah</string>
     <string name="media_compression_quality_medium">Sedang</string>
     <string name="media_compression_quality_high">Tinggi</string>
@@ -1722,7 +1716,6 @@
     <string name="emoji_pack_description_label">Deskripsi (opsional)</string>
     <string name="emoji_pack_image_label">URL gambar sampul (opsional)</string>
     <string name="emoji_pack_upload_image_cta">Unggah gambar sampul</string>
-    <string name="emoji_pack_upload_image_hint">Pilih gambar persegi untuk mewakili paket emoji ini.</string>
     <string name="no_emoji_packs">Anda belum memiliki paket emoji</string>
     <plurals name="emoji_pack_count">
         <item quantity="other">%1$d emoji</item>
@@ -1738,7 +1731,6 @@
     <string name="emoji_pack_is_in_list">"%1$s" ada di daftar emoji Anda</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" tidak ada di daftar emoji Anda</string>
     <string name="emoji_pack_actions_dialog_title">Tindakan paket emoji</string>
-    <string name="emoji_private_toggle">Privat</string>
     <string name="emoji_private_badge">Emoji privat</string>
     <string name="community_rules_violation_icon">Pelanggaran aturan komunitas</string>
     <string name="community_rules_violation_author_denied">Anda ada di daftar tolak komunitas ini. Postingan tidak akan diterima.</string>
@@ -2065,8 +2057,6 @@
     <string name="edit_community">Edit Komunitas</string>
     <string name="edit_emoji_pack">Edit paket emoji</string>
     <string name="edit_post">Edit Postingan</string>
-    <string name="emoji_private_explainer">Emoji privat disimpan terenkripsi di relay dan hanya terlihat oleh Anda. Mereka muncul di menu reaksi Anda dan pelengkap otomatis ":" seperti emoji publik.</string>
-    <string name="emoji_public_explainer">Emoji publik terlihat oleh semua orang dan muncul di menu reaksi Anda dan pemilih pelengkap otomatis ":" saat paket ini ada di daftar emoji Anda.</string>
     <string name="emoji_sets">Emoji</string>
     <string name="encrypt_files_label">Enkripsi file</string>
     <string name="ephemeral_relay_chat">Obrolan Menghilang</string>
@@ -3161,4 +3151,35 @@
     <string name="visual_outcome_paid_unrecorded">Dibayar, tanpa tanda terima</string>
     <string name="visual_explain">Apa ini?</string>
     <string name="visual_read_only">Hanya baca</string>
+    <!-- show-dont-explain: E2 -->
+    <string name="feed_placeholder_error">Gagal memuat</string>
+    <string name="feed_placeholder_blocked">Anda memblokir pengguna ini</string>
+    <string name="interest_sets_empty_title">Belum ada set minat</string>
+    <string name="agent_console_no_metrics">Belum ada metrik</string>
+    <string name="agent_console_listening">Menunggu agen</string>
+    <string name="custom_feeds_empty_title">Belum ada feed</string>
+    <string name="custom_feeds_recipe_and">dan</string>
+    <string name="custom_feeds_recipe_or">atau</string>
+    <string name="custom_feeds_recipe_from">dari</string>
+    <string name="custom_feeds_recipe_except">kecuali</string>
+    <string name="custom_feeds_recipe_any">Apa saja</string>
+    <string name="custom_feeds_recipe_all">Semua</string>
+    <string name="custom_feeds_recipe_their_relays">Relay mereka</string>
+    <string name="custom_feeds_recipe_your_relays">Relay Anda</string>
+    <string name="custom_feeds_recipe_needs_name">Beri nama</string>
+    <string name="custom_feeds_recipe_needs_source">Tambahkan orang, tagar, atau relay</string>
+    <string name="form_preview_untitled">Tanpa judul</string>
+    <string name="geocache_new_precision_needed">Perlu %1$d+ karakter</string>
+    <string name="geocache_owner_lock_ftf_permanent">Ini permanen.</string>
+    <string name="front_page_track_rank">Peringkat</string>
+    <string name="front_page_track_desks">Meja</string>
+    <string name="front_page_track_write">Tulis</string>
+    <string name="front_page_track_check">Periksa</string>
+    <string name="front_page_track_publish">Terbitkan</string>
+    <string name="front_page_hop_key">Kunci Anda</string>
+    <string name="front_page_hop_provider">Penyedia</string>
+    <string name="front_page_hop_model">Model</string>
+    <string name="front_page_hop_page">Halaman</string>
+    <string name="front_page_charged">Ditagih</string>
+    <string name="front_page_not_charged">Tidak ditagih</string>
 </resources>

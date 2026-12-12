@@ -69,6 +69,8 @@ import com.vitorpamplona.amethyst.commons.resources.agent_console_empty_metrics
 import com.vitorpamplona.amethyst.commons.resources.agent_console_empty_observer
 import com.vitorpamplona.amethyst.commons.resources.agent_console_estimated_totals_warning
 import com.vitorpamplona.amethyst.commons.resources.agent_console_fleet_total
+import com.vitorpamplona.amethyst.commons.resources.agent_console_listening
+import com.vitorpamplona.amethyst.commons.resources.agent_console_no_metrics
 import com.vitorpamplona.amethyst.commons.resources.agent_console_no_personas
 import com.vitorpamplona.amethyst.commons.resources.agent_console_row_agents
 import com.vitorpamplona.amethyst.commons.resources.agent_console_row_cache_read
@@ -89,6 +91,7 @@ import com.vitorpamplona.amethyst.commons.resources.agent_console_tab_observer
 import com.vitorpamplona.amethyst.commons.resources.agent_console_tab_personas
 import com.vitorpamplona.amethyst.commons.resources.agent_console_title
 import com.vitorpamplona.amethyst.commons.resources.buzz_persona_new_title
+import com.vitorpamplona.amethyst.commons.ui.components.EmptyState
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
@@ -185,7 +188,7 @@ fun AgentConsoleScreen(
 @Composable
 private fun CostsTab(metrics: AgentFleetMetrics) {
     if (metrics.agents.isEmpty()) {
-        EmptyState(stringRes(Res.string.agent_console_empty_metrics))
+        EmptyState(title = stringRes(Res.string.agent_console_no_metrics), description = stringRes(Res.string.agent_console_empty_metrics), symbol = MaterialSymbols.MonitorHeart)
         return
     }
 
@@ -336,7 +339,7 @@ private fun PersonaCardView(
 @Composable
 private fun ObserverTab(frames: List<AgentConsoleViewModel.ObserverRow>) {
     if (frames.isEmpty()) {
-        EmptyState(stringRes(Res.string.agent_console_empty_observer))
+        EmptyState(title = stringRes(Res.string.agent_console_listening), description = stringRes(Res.string.agent_console_empty_observer), symbol = MaterialSymbols.Sensors)
         return
     }
 
@@ -401,16 +404,6 @@ private fun MetaRow(
     }
 }
 
-@Composable
-private fun EmptyState(message: String) {
-    Box(modifier = Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
 
 private fun formatCost(cost: Double): String = "$" + ((cost * 100).toLong() / 100.0).toString().let { padCents(it) }
 

@@ -79,6 +79,8 @@ import com.vitorpamplona.amethyst.commons.resources.favorite_dvms_title
 import com.vitorpamplona.amethyst.commons.resources.remove_dvm_from_favorites
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.MyAsyncImage
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HealthIndicator
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HealthLevel
 import com.vitorpamplona.amethyst.commons.ui.layouts.DisappearingScaffold
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
@@ -288,19 +290,17 @@ private fun FavoriteAlgoFeedRow(
             val mayBeDown by rememberDvmMayBeDown(feedNote.address, accountViewModel)
             val displayName = card.name.ifBlank { feedNote.dTag() }
             val offlineLabel = stringRes(Res.string.dvm_offline)
-            Text(
-                text = if (mayBeDown) "$displayName \u2022" else displayName,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodyLarge,
-                modifier =
-                    if (mayBeDown) {
-                        Modifier.semantics { contentDescription = "$displayName, $offlineLabel" }
-                    } else {
-                        Modifier
-                    },
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = displayName,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (mayBeDown) HealthIndicator(HealthLevel.DOWN, label = offlineLabel)
+            }
             card.description?.takeIf { it.isNotBlank() }?.let {
                 Spacer(modifier = StdVertSpacer)
                 Text(

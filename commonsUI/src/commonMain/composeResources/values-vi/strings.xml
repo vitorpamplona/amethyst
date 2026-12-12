@@ -216,7 +216,6 @@
     <string name="unblock">Bỏ chặn</string>
     <string name="copy_user_id">Sao chép ID người dùng</string>
     <string name="unblock_user">Bỏ chặn người dùng</string>
-    <string name="user_is_blocked_hidden">Người dùng này đã bị chặn/tắt tiếng. Bài đăng của họ bị ẩn.</string>
     <string name="npub_hex_username">npub, tên người dùng, văn bản</string>
     <string name="clear">Xóa</string>
     <string name="app_logo">Logo ứng dụng</string>
@@ -239,7 +238,6 @@
     <string name="chats_reply_searching_history">Đang tìm kiếm tin nhắn gốc…</string>
     <string name="chats_reply_not_found">Không tìm thấy tin nhắn này</string>
     <string name="chats_reply_searched">Đã tìm trên mọi relay · nhấn để xem</string>
-    <string name="error_loading_replies">Lỗi khi tải trả lời: </string>
     <string name="try_again">Thử lại</string>
     <string name="notification_feed_is_empty">Chưa có thông báo nào.</string>
     <string name="open_poll">Mở bình chọn</string>
@@ -324,7 +322,6 @@
     <string name="schedule_post_always_on_prompt_open_settings">Mở cài đặt</string>
     <string name="schedule_post_always_on_prompt_continue">Tiếp tục dù sao</string>
     <string name="scheduled_posts_empty_title">Không có bài đăng đã lên lịch</string>
-    <string name="scheduled_posts_empty_hint">Soạn ghi chú và nhấn biểu tượng đồng hồ để lên lịch đăng sau.</string>
     <string name="new_community_name">Tên cộng đồng</string>
     <string name="new_community_description">Mô tả</string>
     <string name="new_community_rules">Quy tắc (tùy chọn)</string>
@@ -364,7 +361,6 @@
     <string name="badge_description_label">Mô tả</string>
     <string name="badge_description_placeholder">Tại sao huy hiệu này được trao?</string>
     <string name="badge_upload_image_cta">Tải lên hình ảnh</string>
-    <string name="badge_upload_image_hint">Chọn hình ảnh vuông để làm mặt huy hiệu của bạn.</string>
     <string name="award_badge_loading">Đang tải huy hiệu…</string>
     <string name="award_badge_search_label">Tìm kiếm người dùng</string>
     <string name="award_badge_search_placeholder">Tên, npub hoặc NIP-05</string>
@@ -586,7 +582,6 @@
     <string name="bookmark_list_delete_btn_label">Xóa Danh sách Dấu trang</string>
     <string name="bookmark_list_posts_btn_label">Xem Bài đăng</string>
     <string name="bookmark_list_articles_btn_label">Xem Bài viết</string>
-    <string name="interest_sets_empty">Bạn chưa có bộ sở thích nào. Nhấn nút mới bên dưới để tạo một bộ.</string>
     <string name="interest_set_create_btn_label">Bộ Sở thích Mới</string>
     <string name="interest_set_name_label">Tên Bộ</string>
     <string name="interest_set_name_placeholder">Sở thích của tôi</string>
@@ -954,7 +949,6 @@
     <string name="retry_without_encryption">Thử lại không mã hóa</string>
     <string name="upload_without_encryption_warning">Cảnh báo: Không có mã hóa, bất kỳ ai có liên kết tệp đều có thể xem nội dung.</string>
     <string name="media_compression_quality_label">Chất lượng Media</string>
-    <string name="media_compression_quality_explainer">Chọn Chất lượng Thấp để nén media thành tệp nhỏ hơn với chất lượng thấp hơn, Chất lượng Cao để nén thành tệp lớn hơn với chất lượng cao hơn hoặc Không nén để tải lên media mà không nén.</string>
     <string name="media_compression_quality_low">Thấp</string>
     <string name="media_compression_quality_medium">Trung bình</string>
     <string name="media_compression_quality_high">Cao</string>
@@ -1731,7 +1725,6 @@
     <string name="emoji_pack_description_label">Mô tả (tùy chọn)</string>
     <string name="emoji_pack_image_label">URL ảnh bìa (tùy chọn)</string>
     <string name="emoji_pack_upload_image_cta">Tải lên ảnh bìa</string>
-    <string name="emoji_pack_upload_image_hint">Chọn ảnh vuông để đại diện cho gói emoji này.</string>
     <string name="no_emoji_packs">Bạn chưa có gói emoji nào</string>
     <plurals name="emoji_pack_count">
         <item quantity="other">%1$d emoji</item>
@@ -1747,7 +1740,6 @@
     <string name="emoji_pack_is_in_list">"%1$s" có trong danh sách emoji của bạn</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" không có trong danh sách emoji của bạn</string>
     <string name="emoji_pack_actions_dialog_title">Tùy chọn gói emoji</string>
-    <string name="emoji_private_toggle">Riêng tư</string>
     <string name="emoji_private_badge">Emoji riêng tư</string>
     <string name="community_rules_violation_icon">Vi phạm quy tắc cộng đồng</string>
     <string name="community_rules_violation_author_denied">Bạn nằm trong danh sách từ chối của cộng đồng này. Bài đăng sẽ không được chấp nhận.</string>
@@ -2078,8 +2070,6 @@
     <string name="edit_emoji_pack">Chỉnh sửa gói emoji</string>
     <string name="edit_music_playlist">Chỉnh sửa danh sách phát</string>
     <string name="edit_post">Chỉnh sửa Bài đăng</string>
-    <string name="emoji_private_explainer">Emoji riêng tư được lưu trữ mã hóa trên các relay và chỉ hiển thị với bạn. Chúng xuất hiện trong menu phản ứng và tự động hoàn thành ":" giống như emoji công khai.</string>
-    <string name="emoji_public_explainer">Emoji công khai hiển thị với mọi người và xuất hiện trong menu phản ứng và bộ chọn tự động hoàn thành ":" khi gói này có trong danh sách emoji của bạn.</string>
     <string name="emoji_sets">Emoji</string>
     <string name="encrypt_files_label">Mã hóa tệp</string>
     <string name="ephemeral_relay_chat">Trò chuyện tạm thời</string>
@@ -3056,4 +3046,35 @@
     <string name="visual_outcome_paid_unrecorded">Đã trả, không có biên nhận</string>
     <string name="visual_explain">Đây là gì?</string>
     <string name="visual_read_only">Chỉ đọc</string>
+    <!-- show-dont-explain: E2 -->
+    <string name="feed_placeholder_error">Không tải được</string>
+    <string name="feed_placeholder_blocked">Bạn đã chặn người dùng này</string>
+    <string name="interest_sets_empty_title">Chưa có bộ sở thích nào</string>
+    <string name="agent_console_no_metrics">Chưa có số liệu</string>
+    <string name="agent_console_listening">Đang chờ tác tử</string>
+    <string name="custom_feeds_empty_title">Chưa có bảng tin nào</string>
+    <string name="custom_feeds_recipe_and">và</string>
+    <string name="custom_feeds_recipe_or">hoặc</string>
+    <string name="custom_feeds_recipe_from">từ</string>
+    <string name="custom_feeds_recipe_except">trừ</string>
+    <string name="custom_feeds_recipe_any">Bất kỳ</string>
+    <string name="custom_feeds_recipe_all">Tất cả</string>
+    <string name="custom_feeds_recipe_their_relays">Relay của họ</string>
+    <string name="custom_feeds_recipe_your_relays">Relay của bạn</string>
+    <string name="custom_feeds_recipe_needs_name">Đặt tên</string>
+    <string name="custom_feeds_recipe_needs_source">Thêm một người, thẻ hoặc relay</string>
+    <string name="form_preview_untitled">Chưa đặt tên</string>
+    <string name="geocache_new_precision_needed">Cần %1$d+ ký tự</string>
+    <string name="geocache_owner_lock_ftf_permanent">Việc này là vĩnh viễn.</string>
+    <string name="front_page_track_rank">Xếp hạng</string>
+    <string name="front_page_track_desks">Ban biên tập</string>
+    <string name="front_page_track_write">Viết</string>
+    <string name="front_page_track_check">Kiểm tra</string>
+    <string name="front_page_track_publish">Xuất bản</string>
+    <string name="front_page_hop_key">Khóa của bạn</string>
+    <string name="front_page_hop_provider">Nhà cung cấp</string>
+    <string name="front_page_hop_model">Mô hình</string>
+    <string name="front_page_hop_page">Trang</string>
+    <string name="front_page_charged">Đã bị tính phí</string>
+    <string name="front_page_not_charged">Không bị tính phí</string>
 </resources>

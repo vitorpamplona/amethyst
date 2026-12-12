@@ -40,6 +40,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.about_us
 import com.vitorpamplona.amethyst.commons.resources.follow_set_copy_name_label
@@ -60,7 +61,6 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.CreatingTopBar
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.SavingTopBar
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.SettingsCategory
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DoubleVertSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.SettingsCategoryFirstModifier
@@ -140,11 +140,20 @@ private fun PeopleListMetadataScaffold(
                 .imePaddingSafe(),
         ) {
             item {
-                SettingsCategory(
-                    Res.string.people_list_title,
-                    Res.string.people_list_explainer,
-                    SettingsCategoryFirstModifier,
+                ListMetadataPreviewCard(
+                    name = postViewModel.name.value.text,
+                    picture = postViewModel.picture.value.text,
+                    description = postViewModel.description.value.text,
+                    symbol = MaterialSymbols.People,
+                    explainerTitle = Res.string.people_list_title,
+                    explainer = Res.string.people_list_explainer,
+                    publicMembers = postViewModel.peopleList?.publicMembers?.size,
+                    privateMembers = postViewModel.peopleList?.privateMembers?.size,
+                    modifier = SettingsCategoryFirstModifier,
                 )
+
+                Spacer(modifier = DoubleVertSpacer)
+
 
                 ListName(postViewModel)
 

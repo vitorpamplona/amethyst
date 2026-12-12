@@ -222,7 +222,6 @@
     <string name="unblock">Розблокувати</string>
     <string name="copy_user_id">Скопіювати ID користувача</string>
     <string name="unblock_user">Розблокувати користувача</string>
-    <string name="user_is_blocked_hidden">Цього користувача заблоковано/заглушено. Їхні публікації приховано.</string>
     <string name="npub_hex_username">npub, hex, нікнейм</string>
     <string name="clear">Очистити</string>
     <string name="app_logo">Логотип додатка</string>
@@ -245,7 +244,6 @@
     <string name="chats_reply_searching_history">Пошук оригінального повідомлення…</string>
     <string name="chats_reply_not_found">Не вдалося знайти це повідомлення</string>
     <string name="chats_reply_searched">Перевірено всі relay · натисніть, щоб побачити</string>
-    <string name="error_loading_replies">Не вдалося завантажити відповіді: </string>
     <string name="try_again">Повторити</string>
     <string name="notification_feed_is_empty">Поки що немає сповіщень.</string>
     <string name="open_poll">Відкрити опитування</string>
@@ -330,7 +328,6 @@
     <string name="schedule_post_always_on_prompt_open_settings">Відкрити налаштування</string>
     <string name="schedule_post_always_on_prompt_continue">Продовжити все одно</string>
     <string name="scheduled_posts_empty_title">Немає запланованих дописів</string>
-    <string name="scheduled_posts_empty_hint">Напишіть нотатку і натисніть іконку годинника, щоб запланувати її на пізніше.</string>
     <string name="new_community_name">Назва спільноти</string>
     <string name="new_community_description">Опис</string>
     <string name="new_community_rules">Правила (необов'язково)</string>
@@ -370,7 +367,6 @@
     <string name="badge_description_label">Опис</string>
     <string name="badge_description_placeholder">За що присвоюється цей значок?</string>
     <string name="badge_upload_image_cta">Завантажити зображення</string>
-    <string name="badge_upload_image_hint">Виберіть квадратне зображення для значка.</string>
     <string name="award_badge_loading">Завантаження значка…</string>
     <string name="award_badge_search_label">Пошук користувачів</string>
     <string name="award_badge_search_placeholder">Ім'я, npub або NIP-05</string>
@@ -602,7 +598,6 @@
     <string name="bookmark_list_delete_btn_label">Видалити список закладок</string>
     <string name="bookmark_list_posts_btn_label">Переглянути пости</string>
     <string name="bookmark_list_articles_btn_label">Переглянути статті</string>
-    <string name="interest_sets_empty">У вас ще немає наборів інтересів. Натисніть кнопку «Новий» нижче, щоб створити один.</string>
     <string name="interest_set_create_btn_label">Новий набір інтересів</string>
     <string name="interest_set_name_label">Назва набору</string>
     <string name="interest_set_name_placeholder">Мої інтереси</string>
@@ -985,7 +980,6 @@
     <string name="retry_without_encryption">Повторити без шифрування</string>
     <string name="upload_without_encryption_warning">Увага: без шифрування будь-хто, хто має посилання на файл, може переглянути його вміст.</string>
     <string name="media_compression_quality_label">Якість медіа</string>
-    <string name="media_compression_quality_explainer">Виберіть низьку якість для стиснення медіа до меншого файлу з нижчою якістю, високу якість для стиснення до більшого файлу з вищою якістю або без стиснення для вивантаження медіа без стиснення.</string>
     <string name="media_compression_quality_low">Низька</string>
     <string name="media_compression_quality_medium">Середня</string>
     <string name="media_compression_quality_high">Висока</string>
@@ -1823,7 +1817,6 @@
     <string name="emoji_pack_description_label">Опис (необов'язково)</string>
     <string name="emoji_pack_image_label">URL обкладинки (необов'язково)</string>
     <string name="emoji_pack_upload_image_cta">Завантажити обкладинку</string>
-    <string name="emoji_pack_upload_image_hint">Оберіть квадратне зображення для представлення цього пакету емодзі.</string>
     <string name="no_emoji_packs">У вас ще немає жодного пакету емодзі</string>
     <plurals name="emoji_pack_count">
         <item quantity="one">%1$d емодзі</item>
@@ -1842,7 +1835,6 @@
     <string name="emoji_pack_is_in_list">"%1$s" є у вашому списку емодзі</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" відсутній у вашому списку емодзі</string>
     <string name="emoji_pack_actions_dialog_title">Дії з пакетом емодзі</string>
-    <string name="emoji_private_toggle">Приватний</string>
     <string name="emoji_private_badge">Приватний емодзі</string>
     <string name="community_rules_violation_icon">Порушення правил спільноти</string>
     <string name="community_rules_violation_author_denied">Ви у списку заборонених цієї спільноти. Публікації не будуть прийняті.</string>
@@ -2214,8 +2206,6 @@
     <string name="edit_emoji_pack">Редагувати пакет емодзі</string>
     <string name="edit_music_playlist">Редагувати плейлист</string>
     <string name="edit_post">Редагувати публікацію</string>
-    <string name="emoji_private_explainer">Приватні емодзі зберігаються зашифровано на relay і видимі лише вам. Вони з'являються в меню реакцій та автодоповненні «:», як і публічні.</string>
-    <string name="emoji_public_explainer">Публічні емодзі видимі всім і з'являються в меню реакцій та автодоповненні «:», коли цей пакет знаходиться у вашому списку емодзі.</string>
     <string name="emoji_sets">Емодзі</string>
     <string name="encrypt_files_label">Шифрувати файли</string>
     <string name="ephemeral_relay_chat">Тимчасовий чат</string>
@@ -3374,4 +3364,35 @@
     <string name="visual_outcome_paid_unrecorded">Сплачено, без квитанції</string>
     <string name="visual_explain">Що це?</string>
     <string name="visual_read_only">Лише читання</string>
+    <!-- show-dont-explain: E2 -->
+    <string name="feed_placeholder_error">Не вдалося завантажити</string>
+    <string name="feed_placeholder_blocked">Ви заблокували цього користувача</string>
+    <string name="interest_sets_empty_title">Наборів інтересів поки немає</string>
+    <string name="agent_console_no_metrics">Метрик поки немає</string>
+    <string name="agent_console_listening">Очікування агентів</string>
+    <string name="custom_feeds_empty_title">Стрічок поки немає</string>
+    <string name="custom_feeds_recipe_and">і</string>
+    <string name="custom_feeds_recipe_or">або</string>
+    <string name="custom_feeds_recipe_from">з</string>
+    <string name="custom_feeds_recipe_except">крім</string>
+    <string name="custom_feeds_recipe_any">Будь-які</string>
+    <string name="custom_feeds_recipe_all">Усі</string>
+    <string name="custom_feeds_recipe_their_relays">Їхні реле</string>
+    <string name="custom_feeds_recipe_your_relays">Ваші реле</string>
+    <string name="custom_feeds_recipe_needs_name">Назвіть</string>
+    <string name="custom_feeds_recipe_needs_source">Додайте людину, тег або реле</string>
+    <string name="form_preview_untitled">Без назви</string>
+    <string name="geocache_new_precision_needed">Потрібно %1$d+ символів</string>
+    <string name="geocache_owner_lock_ftf_permanent">Це назавжди.</string>
+    <string name="front_page_track_rank">Рейтинг</string>
+    <string name="front_page_track_desks">Відділи</string>
+    <string name="front_page_track_write">Текст</string>
+    <string name="front_page_track_check">Перевірка</string>
+    <string name="front_page_track_publish">Публікація</string>
+    <string name="front_page_hop_key">Ваш ключ</string>
+    <string name="front_page_hop_provider">Провайдер</string>
+    <string name="front_page_hop_model">Модель</string>
+    <string name="front_page_hop_page">Сторінка</string>
+    <string name="front_page_charged">Списано</string>
+    <string name="front_page_not_charged">Не списано</string>
 </resources>

@@ -222,7 +222,6 @@
     <string name="unblock">Malbloki</string>
     <string name="copy_user_id">Kopii ID de uzanto</string>
     <string name="unblock_user">Malbloki Uzanton</string>
-    <string name="user_is_blocked_hidden">Tiu ĉi uzanto estas blokita/silentita. Iliaj afiŝoj estas kaŝitaj.</string>
     <string name="npub_hex_username">npub, hekso, uzantnomo</string>
     <string name="clear">Klarigi</string>
     <string name="app_logo">Logo de Apo</string>
@@ -245,7 +244,6 @@
     <string name="chats_reply_searching_history">Serĉante la originalan mesaĝon…</string>
     <string name="chats_reply_not_found">Ne povis trovi tiun ĉi mesaĝon</string>
     <string name="chats_reply_searched">Serĉis ĉiun relay · tuŝetu por vidi</string>
-    <string name="error_loading_replies">Eraro ŝargante respondojn: </string>
     <string name="try_again">Provi denove</string>
     <string name="notification_feed_is_empty">Ankoraŭ neniuj sciigoj.</string>
     <string name="open_poll">Malfermi Balotadon</string>
@@ -330,7 +328,6 @@
     <string name="schedule_post_always_on_prompt_open_settings">Malfermi agordojn</string>
     <string name="schedule_post_always_on_prompt_continue">Daŭrigi tamen</string>
     <string name="scheduled_posts_empty_title">Neniuj planitaj afiŝoj</string>
-    <string name="scheduled_posts_empty_hint">Verku noton kaj tuŝetu la horloĝ-ikonon por plani ĝin por poste.</string>
     <string name="new_community_name">Nomo de komunumo</string>
     <string name="new_community_description">Priskribo</string>
     <string name="new_community_rules">Reguloj (laŭvole)</string>
@@ -370,7 +367,6 @@
     <string name="badge_description_label">Priskribo</string>
     <string name="badge_description_placeholder">Kial ĉi tiu insigono estas premiata?</string>
     <string name="badge_upload_image_cta">Alŝuti bildon</string>
-    <string name="badge_upload_image_hint">Elektu kvadratan bildon por esti la vizaĝo de via insigono.</string>
     <string name="award_badge_loading">Ŝargante insigno…</string>
     <string name="award_badge_search_label">Serĉi uzantojn</string>
     <string name="award_badge_search_placeholder">Nomo, npub, aŭ NIP-05</string>
@@ -596,7 +592,6 @@
     <string name="bookmark_list_delete_btn_label">Forigi signolibran liston</string>
     <string name="bookmark_list_posts_btn_label">Vidi afiŝojn</string>
     <string name="bookmark_list_articles_btn_label">Vidi artikolojn</string>
-    <string name="interest_sets_empty">Vi ankoraŭ ne havas iujn ajn interesajn arojn. Tuŝetu la novan butonon sube por krei unu.</string>
     <string name="interest_set_create_btn_label">Nova interesa aro</string>
     <string name="interest_set_name_label">Nomo de aro</string>
     <string name="interest_set_name_placeholder">Miaj interesoj</string>
@@ -976,7 +971,6 @@
     <string name="retry_without_encryption">Reprovi sen ĉifrado</string>
     <string name="upload_without_encryption_warning">Averto: Sen ĉifrado, ĉiu kun la dosierligilo povas vidi la enhavon.</string>
     <string name="media_compression_quality_label">Mediatkvalito</string>
-    <string name="media_compression_quality_explainer">Elektu Malalta kvalito por komprimado de via medio al pli malgranda dosiero kun malpli da kvalito, Alta kvalito por komprimado al pli granda dosiero kun pli alta kvalito, aŭ Senkomprimita por alŝuti la medion sen komprimado.</string>
     <string name="media_compression_quality_low">Malalta</string>
     <string name="media_compression_quality_medium">Meza</string>
     <string name="media_compression_quality_high">Alta</string>
@@ -1782,7 +1776,6 @@
     <string name="emoji_pack_description_label">Priskribo (nedeviga)</string>
     <string name="emoji_pack_image_label">URL de kovrilbildo (nedeviga)</string>
     <string name="emoji_pack_upload_image_cta">Alŝuti kovrilbildon</string>
-    <string name="emoji_pack_upload_image_hint">Elektu kvadratan bildon por reprezenti ĉi tiun emodžio-pakon.</string>
     <string name="no_emoji_packs">Vi ankoraŭ ne havas iujn ajn emodžio-pakojn</string>
     <plurals name="emoji_pack_count">
         <item quantity="one">%1$d emodžio</item>
@@ -1799,7 +1792,6 @@
     <string name="emoji_pack_is_in_list">„%1$s" estas en via emodžio-listo</string>
     <string name="emoji_pack_is_not_in_list">„%1$s" ne estas en via emodžio-listo</string>
     <string name="emoji_pack_actions_dialog_title">Agoj de emodžio-pako</string>
-    <string name="emoji_private_toggle">Privata</string>
     <string name="emoji_private_badge">Privata emodžio</string>
     <string name="community_rules_violation_icon">Malobservo de komunumaj reguloj</string>
     <string name="community_rules_violation_author_denied">Vi estas sur la malpermesa listo de ĉi tiu komunumo. Afiŝoj ne estos akceptitaj.</string>
@@ -2142,8 +2134,6 @@
     <string name="edit_emoji_pack">Redakti emodžio-pakon</string>
     <string name="edit_music_playlist">Redakti ludumon</string>
     <string name="edit_post">Redakti Afiŝon</string>
-    <string name="emoji_private_explainer">Privataj emodžioj estas stokitaj ĉifrite sur relay-oj kaj videblaj nur al vi. Ili aperas en via reaga menuo kaj „:" aŭtokompleta same kiel publikaj.</string>
-    <string name="emoji_public_explainer">Publikaj emodžioj estas videblaj al ĉiuj kaj aperas en via reaga menuo kaj „:" aŭtokompleta elektilo kiam ĉi tiu pako estas en via emodžio-listo.</string>
     <string name="emoji_sets">Emodžioj</string>
     <string name="encrypt_files_label">Ĉifri dosierojn</string>
     <string name="ephemeral_relay_chat">Malapera Babilejo</string>
@@ -3232,4 +3222,35 @@
     <string name="visual_outcome_paid_unrecorded">Pagita, sen kvitanco</string>
     <string name="visual_explain">Kio estas tio?</string>
     <string name="visual_read_only">Nur legebla</string>
+    <!-- show-dont-explain: E2 -->
+    <string name="feed_placeholder_error">Ne eblis ŝargi</string>
+    <string name="feed_placeholder_blocked">Vi blokis ĉi tiun uzanton</string>
+    <string name="interest_sets_empty_title">Ankoraŭ neniuj interesaroj</string>
+    <string name="agent_console_no_metrics">Ankoraŭ neniuj metrikoj</string>
+    <string name="agent_console_listening">Atendante agentojn</string>
+    <string name="custom_feeds_empty_title">Ankoraŭ neniuj fluoj</string>
+    <string name="custom_feeds_recipe_and">kaj</string>
+    <string name="custom_feeds_recipe_or">aŭ</string>
+    <string name="custom_feeds_recipe_from">de</string>
+    <string name="custom_feeds_recipe_except">krom</string>
+    <string name="custom_feeds_recipe_any">Ajna</string>
+    <string name="custom_feeds_recipe_all">Ĉiuj</string>
+    <string name="custom_feeds_recipe_their_relays">Iliaj relajsoj</string>
+    <string name="custom_feeds_recipe_your_relays">Viaj relajsoj</string>
+    <string name="custom_feeds_recipe_needs_name">Nomu ĝin</string>
+    <string name="custom_feeds_recipe_needs_source">Aldonu homon, etikedon aŭ relajson</string>
+    <string name="form_preview_untitled">Sentitola</string>
+    <string name="geocache_new_precision_needed">Necesas %1$d+ signojn</string>
+    <string name="geocache_owner_lock_ftf_permanent">Tio estas daŭra.</string>
+    <string name="front_page_track_rank">Rango</string>
+    <string name="front_page_track_desks">Redakcioj</string>
+    <string name="front_page_track_write">Verki</string>
+    <string name="front_page_track_check">Kontrolo</string>
+    <string name="front_page_track_publish">Publikigi</string>
+    <string name="front_page_hop_key">Via ŝlosilo</string>
+    <string name="front_page_hop_provider">Provizanto</string>
+    <string name="front_page_hop_model">Modelo</string>
+    <string name="front_page_hop_page">Paĝo</string>
+    <string name="front_page_charged">Pagigita</string>
+    <string name="front_page_not_charged">Ne pagigita</string>
 </resources>

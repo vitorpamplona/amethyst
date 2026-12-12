@@ -67,12 +67,16 @@ import com.vitorpamplona.amethyst.commons.resources.emoji_pack_description_label
 import com.vitorpamplona.amethyst.commons.resources.emoji_pack_image_label
 import com.vitorpamplona.amethyst.commons.resources.emoji_pack_name_label
 import com.vitorpamplona.amethyst.commons.resources.emoji_pack_upload_image_cta
-import com.vitorpamplona.amethyst.commons.resources.emoji_pack_upload_image_hint
+import com.vitorpamplona.amethyst.commons.resources.form_preview_untitled
 import com.vitorpamplona.amethyst.commons.resources.new_emoji_pack
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.GallerySelectSingle
 import com.vitorpamplona.amethyst.commons.ui.components.FormImageTile
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.components.visual.FormPreviewCard
+import com.vitorpamplona.amethyst.commons.ui.components.visual.FormPreviewTile
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.CreatingTopBar
@@ -159,6 +163,10 @@ private fun EmojiPackMetadataScaffold(
                         .fillMaxWidth()
                         .verticalScroll(scrollState),
                 ) {
+                    PackPreviewCard(viewModel)
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
                     PackImagePicker(
                         viewModel = viewModel,
                         onPickImage = { wantsToPickImage = true },
@@ -171,6 +179,33 @@ private fun EmojiPackMetadataScaffold(
             }
         }
     }
+}
+
+/** The pack as it will be listed: its cover (once picked), name and description. */
+@Composable
+private fun PackPreviewCard(viewModel: EmojiPackMetadataViewModel) {
+    val cover: Any? = viewModel.pickedMedia?.uri ?: viewModel.picture.value.text.ifBlank { null }
+    FormPreviewCard(
+        title = viewModel.name.value,
+        placeholder = stringRes(Res.string.form_preview_untitled),
+        description = viewModel.description.value,
+        leading = {
+            FormPreviewTile(
+                symbol = MaterialSymbols.AddReaction,
+                image =
+                    cover?.let {
+                        {
+                            AsyncImage(
+                                model = it,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                    },
+            )
+        },
+    )
 }
 
 @Composable
@@ -280,13 +315,9 @@ private fun UploadPlaceholder(onClick: () -> Unit) {
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
             )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = stringRes(Res.string.emoji_pack_upload_image_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
+            Spacer(modifier = Modifier.height(8.dp))
+            // A square image: the ratio as a chip instead of a sentence asking for one.
+            TonedPill(symbol = MaterialSymbols.CropSquare, label = "1:1", tone = VisualTone.NEUTRAL)
         }
     }
 }

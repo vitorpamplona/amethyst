@@ -217,7 +217,6 @@
     <string name="unblock">Poista esto</string>
     <string name="copy_user_id">Kopioi käyttäjän tunniste</string>
     <string name="unblock_user">Poista käyttäjän esto</string>
-    <string name="user_is_blocked_hidden">Tämä käyttäjä on estetty/vaimennettu. Heidän julkaisunsa on piilotettu.</string>
     <string name="npub_hex_username">npub, käyttäjänimi, teksti</string>
     <string name="clear">Tyhjennä</string>
     <string name="app_logo">Sovelluksen logo</string>
@@ -240,7 +239,6 @@
     <string name="chats_reply_searching_history">Etsitään alkuperäistä viestiä…</string>
     <string name="chats_reply_not_found">Tätä viestiä ei löydy</string>
     <string name="chats_reply_searched">Haettu kaikista relay-palvelimista · napauta nähdäksesi</string>
-    <string name="error_loading_replies">Virhe ladattaessa vastauksia: </string>
     <string name="try_again">Yritä uudelleen</string>
     <string name="notification_feed_is_empty">Ei ilmoituksia vielä.</string>
     <string name="open_poll">Avaa äänestys</string>
@@ -325,7 +323,6 @@
     <string name="schedule_post_always_on_prompt_open_settings">Avaa asetukset</string>
     <string name="schedule_post_always_on_prompt_continue">Jatka silti</string>
     <string name="scheduled_posts_empty_title">Ei ajastettuja julkaisuja</string>
-    <string name="scheduled_posts_empty_hint">Kirjoita muistiinpano ja napauta kellokuvaketta ajastaaksesi sen myöhemmäksi.</string>
     <string name="new_community_name">Yhteisön nimi</string>
     <string name="new_community_description">Kuvaus</string>
     <string name="new_community_rules">Säännöt (valinnainen)</string>
@@ -365,7 +362,6 @@
     <string name="badge_description_label">Kuvaus</string>
     <string name="badge_description_placeholder">Miksi tämä merkki myönnetään?</string>
     <string name="badge_upload_image_cta">Lataa kuva</string>
-    <string name="badge_upload_image_hint">Valitse neliönmuotoinen kuva merkkisi kuvakkeeksi.</string>
     <string name="award_badge_loading">Ladataan merkkiä…</string>
     <string name="award_badge_search_label">Hae käyttäjiä</string>
     <string name="award_badge_search_placeholder">Nimi, npub tai NIP-05</string>
@@ -586,7 +582,6 @@
     <string name="bookmark_list_delete_btn_label">Poista kirjanmerkkilistat</string>
     <string name="bookmark_list_posts_btn_label">Näytä julkaisut</string>
     <string name="bookmark_list_articles_btn_label">Näytä artikkelit</string>
-    <string name="interest_sets_empty">Sinulla ei ole vielä mielenkiintokokoelmia. Napauta alla olevaa uusi-painiketta luodaksesi sellaisen.</string>
     <string name="interest_set_create_btn_label">Uusi mielenkiintokokoelma</string>
     <string name="interest_set_name_label">Kokoelman nimi</string>
     <string name="interest_set_name_placeholder">Omat kiinnostukseni</string>
@@ -964,7 +959,6 @@
     <string name="retry_without_encryption">Yritä uudelleen ilman salausta</string>
     <string name="upload_without_encryption_warning">Varoitus: Ilman salausta kuka tahansa tiedostolinkin saava voi nähdä sisällön.</string>
     <string name="media_compression_quality_label">Median laatu</string>
-    <string name="media_compression_quality_explainer">Valitse Matala laatu pakataksesi mediasi pienempään tiedostoon heikommalla laadulla, Korkea laatu pakataksesi suurempaan tiedostoon paremmalla laadulla tai Pakkaamaton ladataksesi median ilman pakkausta.</string>
     <string name="media_compression_quality_low">Matala</string>
     <string name="media_compression_quality_medium">Keski</string>
     <string name="media_compression_quality_high">Korkea</string>
@@ -1767,7 +1761,6 @@
     <string name="emoji_pack_description_label">Kuvaus (valinnainen)</string>
     <string name="emoji_pack_image_label">Kansikuvan URL (valinnainen)</string>
     <string name="emoji_pack_upload_image_cta">Lataa kansikuva</string>
-    <string name="emoji_pack_upload_image_hint">Valitse neliönmuotoinen kuva edustamaan tätä emoji-pakettia.</string>
     <string name="no_emoji_packs">Sinulla ei ole vielä yhtään emoji-pakettia</string>
     <plurals name="emoji_pack_count">
         <item quantity="one">%1$d emoji</item>
@@ -1784,7 +1777,6 @@
     <string name="emoji_pack_is_in_list">"%1$s" on emoji-listassasi</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" ei ole emoji-listassasi</string>
     <string name="emoji_pack_actions_dialog_title">Emoji-paketin toiminnot</string>
-    <string name="emoji_private_toggle">Yksityinen</string>
     <string name="emoji_private_badge">Yksityinen emoji</string>
     <string name="community_rules_violation_icon">Yhteisösääntöjen rikkomus</string>
     <string name="community_rules_violation_author_denied">Olet tämän yhteisön estoluettelossa. Julkaisuja ei hyväksytä.</string>
@@ -2124,8 +2116,6 @@
     <string name="edit_emoji_pack">Muokkaa emoji-pakettia</string>
     <string name="edit_music_playlist">Muokkaa soittolistaa</string>
     <string name="edit_post">Muokkaa julkaisua</string>
-    <string name="emoji_private_explainer">Yksityiset emojit tallennetaan salattuina relayihin ja ovat vain sinun nähtävissäsi. Ne näkyvät reaktiovalikossasi ja ":"-automaattitäydennyksessä aivan kuten julkisetkin.</string>
-    <string name="emoji_public_explainer">Julkiset emojit näkyvät kaikille ja näkyvät reaktiovalikossasi sekä ":"-automaattitäydennyksessä, kun tämä paketti on emoji-listassasi.</string>
     <string name="emoji_sets">Emojit</string>
     <string name="encrypt_files_label">Salaa tiedostot</string>
     <string name="ephemeral_relay_chat">Katoava chat</string>
@@ -3136,4 +3126,35 @@
     <string name="visual_outcome_paid_unrecorded">Maksettu, ei kuittia</string>
     <string name="visual_explain">Mikä tämä on?</string>
     <string name="visual_read_only">Vain luku</string>
+    <!-- show-dont-explain: E2 -->
+    <string name="feed_placeholder_error">Lataus epäonnistui</string>
+    <string name="feed_placeholder_blocked">Olet estänyt tämän käyttäjän</string>
+    <string name="interest_sets_empty_title">Ei vielä kiinnostuskokoelmia</string>
+    <string name="agent_console_no_metrics">Ei vielä mittareita</string>
+    <string name="agent_console_listening">Kuunnellaan agentteja</string>
+    <string name="custom_feeds_empty_title">Ei vielä syötteitä</string>
+    <string name="custom_feeds_recipe_and">ja</string>
+    <string name="custom_feeds_recipe_or">tai</string>
+    <string name="custom_feeds_recipe_from">lähteestä</string>
+    <string name="custom_feeds_recipe_except">paitsi</string>
+    <string name="custom_feeds_recipe_any">Mikä tahansa</string>
+    <string name="custom_feeds_recipe_all">Kaikki</string>
+    <string name="custom_feeds_recipe_their_relays">Heidän välittimensä</string>
+    <string name="custom_feeds_recipe_your_relays">Välittimesi</string>
+    <string name="custom_feeds_recipe_needs_name">Anna nimi</string>
+    <string name="custom_feeds_recipe_needs_source">Lisää henkilö, tunniste tai välitin</string>
+    <string name="form_preview_untitled">Nimetön</string>
+    <string name="geocache_new_precision_needed">Vaatii %1$d+ merkkiä</string>
+    <string name="geocache_owner_lock_ftf_permanent">Tämä on pysyvää.</string>
+    <string name="front_page_track_rank">Sijoitus</string>
+    <string name="front_page_track_desks">Toimitukset</string>
+    <string name="front_page_track_write">Kirjoitus</string>
+    <string name="front_page_track_check">Tarkistus</string>
+    <string name="front_page_track_publish">Julkaisu</string>
+    <string name="front_page_hop_key">Avaimesi</string>
+    <string name="front_page_hop_provider">Palveluntarjoaja</string>
+    <string name="front_page_hop_model">Malli</string>
+    <string name="front_page_hop_page">Sivu</string>
+    <string name="front_page_charged">Veloitettu</string>
+    <string name="front_page_not_charged">Ei veloitettu</string>
 </resources>

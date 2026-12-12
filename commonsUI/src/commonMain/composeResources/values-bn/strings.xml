@@ -221,7 +221,6 @@
     <string name="unblock">আনব্লক করুন</string>
     <string name="copy_user_id">ব্যবহারকারীর আইডি কপি করুন</string>
     <string name="unblock_user">ব্যবহারকারীকে আনব্লক করুন</string>
-    <string name="user_is_blocked_hidden">এই ব্যবহারকারী ব্লক/মিউট করা হয়েছে। তাদের পোস্টগুলি লুকানো হয়েছে।</string>
     <string name="npub_hex_username">গণচাবি, ইউজারনেম, টেক্সট</string>
     <string name="clear">মুছে ফেলুন</string>
     <string name="app_logo">অ্যাপের লোগো</string>
@@ -244,7 +243,6 @@
     <string name="chats_reply_searching_history">মূল বার্তাটি খোঁজা হচ্ছে…</string>
     <string name="chats_reply_not_found">এই বার্তাটি খুঁজে পাওয়া যায়নি</string>
     <string name="chats_reply_searched">প্রতিটি relay অনুসন্ধান করা হয়েছে · দেখতে ট্যাপ করুন</string>
-    <string name="error_loading_replies">প্রতিউত্তরগুলি লোড করা যাচ্ছে না: </string>
     <string name="try_again">আবার চেষ্টা করুন</string>
     <string name="notification_feed_is_empty">এখনও কোনো বিজ্ঞপ্তি নেই।</string>
     <string name="open_poll">পোল খুলুন</string>
@@ -328,7 +326,6 @@
     <string name="schedule_post_always_on_prompt_open_settings">সেটিংস খুলুন</string>
     <string name="schedule_post_always_on_prompt_continue">যাইহোক চালিয়ে যান</string>
     <string name="scheduled_posts_empty_title">কোনো নির্ধারিত পোস্ট নেই</string>
-    <string name="scheduled_posts_empty_hint">একটি নোট লিখুন এবং পরে নির্ধারণ করতে ঘড়ির আইকনে ট্যাপ করুন।</string>
     <string name="new_community_name">কমিউনিটির নাম</string>
     <string name="new_community_description">বিবরণ</string>
     <string name="new_community_rules">নিয়ম (ঐচ্ছিক)</string>
@@ -368,7 +365,6 @@
     <string name="badge_description_label">বিবরণ</string>
     <string name="badge_description_placeholder">এই ব্যাজ কেন দেওয়া হচ্ছে?</string>
     <string name="badge_upload_image_cta">একটি ছবি আপলোড করুন</string>
-    <string name="badge_upload_image_hint">আপনার ব্যাজের মুখ হিসেবে একটি বর্গাকার ছবি বেছে নিন।</string>
     <string name="award_badge_loading">ব্যাজ লোড হচ্ছে…</string>
     <string name="award_badge_search_label">ব্যবহারকারী খুঁজুন</string>
     <string name="award_badge_search_placeholder">নাম, npub, অথবা NIP-05</string>
@@ -592,7 +588,6 @@
     <string name="bookmark_list_delete_btn_label">বুকমার্ক তালিকা মুছুন</string>
     <string name="bookmark_list_posts_btn_label">পোস্ট দেখুন</string>
     <string name="bookmark_list_articles_btn_label">নিবন্ধ দেখুন</string>
-    <string name="interest_sets_empty">আপনার এখনো কোনো আগ্রহ সেট নেই। নতুন একটি তৈরি করতে নিচের নতুন বোতামে ট্যাপ করুন।</string>
     <string name="interest_set_create_btn_label">নতুন আগ্রহ সেট</string>
     <string name="interest_set_name_label">সেটের নাম</string>
     <string name="interest_set_name_placeholder">আমার আগ্রহ</string>
@@ -968,7 +963,6 @@
     <string name="retry_without_encryption">এনক্রিপশন ছাড়া আবার চেষ্টা করুন</string>
     <string name="upload_without_encryption_warning">সতর্কতা: এনক্রিপশন ছাড়া, ফাইল লিংকধারী যেকেউ বিষয়বস্তু দেখতে পাবেন।</string>
     <string name="media_compression_quality_label">মিডিয়া মান</string>
-    <string name="media_compression_quality_explainer">ছোট ফাইলে কম মানের মিডিয়া কম্প্রেস করতে Low নির্বাচন করুন, উচ্চ মানের বড় ফাইলে কম্প্রেস করতে High নির্বাচন করুন, অথবা কম্প্রেশন ছাড়া মিডিয়া আপলোড করতে Uncompressed নির্বাচন করুন।</string>
     <string name="media_compression_quality_low">কম</string>
     <string name="media_compression_quality_medium">মাঝারি</string>
     <string name="media_compression_quality_high">উচ্চ</string>
@@ -1768,7 +1762,6 @@
     <string name="emoji_pack_description_label">বিবরণ (ঐচ্ছিক)</string>
     <string name="emoji_pack_image_label">কভার ছবির URL (ঐচ্ছিক)</string>
     <string name="emoji_pack_upload_image_cta">একটি কভার ছবি আপলোড করুন</string>
-    <string name="emoji_pack_upload_image_hint">এই ইমোজি প্যাকটি উপস্থাপন করতে একটি বর্গাকার ছবি বেছে নিন।</string>
     <string name="no_emoji_packs">আপনার এখনো কোনো ইমোজি প্যাক নেই</string>
     <plurals name="emoji_pack_count">
         <item quantity="one">%1$d টি ইমোজি</item>
@@ -1785,7 +1778,6 @@
     <string name="emoji_pack_is_in_list">"%1$s" আপনার ইমোজি তালিকায় আছে</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" আপনার ইমোজি তালিকায় নেই</string>
     <string name="emoji_pack_actions_dialog_title">ইমোজি প্যাকের ক্রিয়া</string>
-    <string name="emoji_private_toggle">ব্যক্তিগত</string>
     <string name="emoji_private_badge">ব্যক্তিগত ইমোজি</string>
     <string name="community_rules_violation_icon">কমিউনিটি নিয়ম লঙ্ঘন</string>
     <string name="community_rules_violation_author_denied">আপনি এই কমিউনিটির অস্বীকৃতি তালিকায় আছেন। পোস্ট গ্রহণ করা হবে না।</string>
@@ -2133,8 +2125,6 @@
     <string name="edit_emoji_pack">ইমোজি প্যাক সম্পাদনা করুন</string>
     <string name="edit_music_playlist">প্লেলিস্ট সম্পাদনা করুন</string>
     <string name="edit_post">পোস্ট সম্পাদনা করুন</string>
-    <string name="emoji_private_explainer">ব্যক্তিগত ইমোজি relay-গুলোতে এনক্রিপ্টেড অবস্থায় সংরক্ষিত এবং শুধুমাত্র আপনার কাছে দৃশ্যমান। এগুলো পাবলিক ইমোজির মতোই আপনার রিঅ্যাকশন মেনু এবং ":" অটোকমপ্লিটে দেখা যায়।</string>
-    <string name="emoji_public_explainer">পাবলিক ইমোজি সবার কাছে দৃশ্যমান এবং এই প্যাকটি আপনার ইমোজি তালিকায় থাকলে আপনার রিঅ্যাকশন মেনু এবং ":" অটোকমপ্লিট পিকারে প্রদর্শিত হয়।</string>
     <string name="emoji_sets">ইমোজি</string>
     <string name="encrypt_files_label">ফাইল এনক্রিপ্ট করুন</string>
     <string name="ephemeral_relay_chat">অদৃশ্য হওয়া চ্যাট</string>
@@ -3154,4 +3144,35 @@
     <string name="visual_outcome_paid_unrecorded">পরিশোধিত, রসিদ নেই</string>
     <string name="visual_explain">এটা কী?</string>
     <string name="visual_read_only">শুধু পড়া</string>
+    <!-- show-dont-explain: E2 -->
+    <string name="feed_placeholder_error">লোড করা যায়নি</string>
+    <string name="feed_placeholder_blocked">আপনি এই ব্যবহারকারীকে ব্লক করেছেন</string>
+    <string name="interest_sets_empty_title">এখনও কোনো আগ্রহের সেট নেই</string>
+    <string name="agent_console_no_metrics">এখনও কোনো মেট্রিক নেই</string>
+    <string name="agent_console_listening">এজেন্টদের জন্য শোনা হচ্ছে</string>
+    <string name="custom_feeds_empty_title">এখনও কোনো ফিড নেই</string>
+    <string name="custom_feeds_recipe_and">এবং</string>
+    <string name="custom_feeds_recipe_or">বা</string>
+    <string name="custom_feeds_recipe_from">থেকে</string>
+    <string name="custom_feeds_recipe_except">বাদে</string>
+    <string name="custom_feeds_recipe_any">যেকোনো</string>
+    <string name="custom_feeds_recipe_all">সব</string>
+    <string name="custom_feeds_recipe_their_relays">তাদের রিলে</string>
+    <string name="custom_feeds_recipe_your_relays">আপনার রিলে</string>
+    <string name="custom_feeds_recipe_needs_name">নাম দিন</string>
+    <string name="custom_feeds_recipe_needs_source">একজন ব্যক্তি, ট্যাগ বা রিলে যোগ করুন</string>
+    <string name="form_preview_untitled">শিরোনামহীন</string>
+    <string name="geocache_new_precision_needed">%1$d+ অক্ষর দরকার</string>
+    <string name="geocache_owner_lock_ftf_permanent">এটি স্থায়ী।</string>
+    <string name="front_page_track_rank">র‍্যাঙ্ক</string>
+    <string name="front_page_track_desks">ডেস্ক</string>
+    <string name="front_page_track_write">লেখা</string>
+    <string name="front_page_track_check">যাচাই</string>
+    <string name="front_page_track_publish">প্রকাশ</string>
+    <string name="front_page_hop_key">আপনার কী</string>
+    <string name="front_page_hop_provider">প্রদানকারী</string>
+    <string name="front_page_hop_model">মডেল</string>
+    <string name="front_page_hop_page">পৃষ্ঠা</string>
+    <string name="front_page_charged">চার্জ হয়েছে</string>
+    <string name="front_page_not_charged">চার্জ হয়নি</string>
 </resources>

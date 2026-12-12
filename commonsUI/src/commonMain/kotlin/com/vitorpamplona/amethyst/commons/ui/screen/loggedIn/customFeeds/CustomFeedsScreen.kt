@@ -25,9 +25,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -57,15 +59,22 @@ import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
+import com.vitorpamplona.amethyst.commons.resources.custom_feeds_authors
 import com.vitorpamplona.amethyst.commons.resources.custom_feeds_delete
 import com.vitorpamplona.amethyst.commons.resources.custom_feeds_delete_confirm
 import com.vitorpamplona.amethyst.commons.resources.custom_feeds_edit
-import com.vitorpamplona.amethyst.commons.resources.custom_feeds_empty
+import com.vitorpamplona.amethyst.commons.resources.custom_feeds_empty_title
+import com.vitorpamplona.amethyst.commons.resources.custom_feeds_hashtags
 import com.vitorpamplona.amethyst.commons.resources.custom_feeds_new
+import com.vitorpamplona.amethyst.commons.resources.custom_feeds_relays
 import com.vitorpamplona.amethyst.commons.resources.custom_feeds_summary_authors
 import com.vitorpamplona.amethyst.commons.resources.custom_feeds_summary_relays
 import com.vitorpamplona.amethyst.commons.resources.custom_feeds_title
+import com.vitorpamplona.amethyst.commons.resources.route_home
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
+import com.vitorpamplona.amethyst.commons.ui.feeds.FeedPlaceholder
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
@@ -96,12 +105,15 @@ fun CustomFeedsScreen(
         },
     ) { padding ->
         if (feeds.isEmpty()) {
-            Text(
-                text = stringRes(Res.string.custom_feeds_empty),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(padding).padding(24.dp),
-            )
+            FeedPlaceholder(
+                symbol = MaterialSymbols.AutoMirrored.Feed,
+                title = stringRes(Res.string.custom_feeds_empty_title),
+                modifier = Modifier.padding(padding),
+            ) {
+                FeedIngredients()
+                // Keeps the content clear of the "New feed" button below it.
+                Spacer(Modifier.height(72.dp))
+            }
             return@Scaffold
         }
 
@@ -185,4 +197,21 @@ private fun summaryOf(feed: FeedDefinition): String {
     if (source.hashtags.isNotEmpty()) parts += source.hashtags.joinToString(" ") { "#$it" }
     if (source.relays.isNotEmpty()) parts += pluralStringRes(Res.plurals.custom_feeds_summary_relays, source.relays.size, source.relays.size)
     return parts.joinToString(" · ")
+}
+
+/** What a feed is made of and where it lands, as glyphs: people + tags + relays, then Home. */
+@Composable
+private fun FeedIngredients() {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        TonedPill(symbol = MaterialSymbols.People, label = stringRes(Res.string.custom_feeds_authors), tone = VisualTone.ACCENT)
+        Text("+", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        TonedPill(symbol = MaterialSymbols.Tag, label = null, tone = VisualTone.ACCENT, contentDescription = stringRes(Res.string.custom_feeds_hashtags))
+        Text("+", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        TonedPill(symbol = MaterialSymbols.Dns, label = null, tone = VisualTone.ACCENT, contentDescription = stringRes(Res.string.custom_feeds_relays))
+        Icon(MaterialSymbols.East, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+        TonedPill(symbol = MaterialSymbols.Home, label = null, tone = VisualTone.GOOD, contentDescription = stringRes(Res.string.route_home))
+    }
 }

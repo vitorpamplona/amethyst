@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.items
@@ -92,7 +93,6 @@ import com.vitorpamplona.amethyst.commons.model.buzz.AgentWorkState
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.agent_work_compose_description
 import com.vitorpamplona.amethyst.commons.resources.agent_work_deny
-import com.vitorpamplona.amethyst.commons.resources.agent_work_empty_description
 import com.vitorpamplona.amethyst.commons.resources.agent_work_empty_title
 import com.vitorpamplona.amethyst.commons.resources.agent_work_file_direct
 import com.vitorpamplona.amethyst.commons.resources.agent_work_file_with_gate
@@ -127,6 +127,9 @@ import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
 import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.components.visual.StepTrack
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TrackStep
+import com.vitorpamplona.amethyst.commons.ui.feeds.FeedPlaceholder
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.note.LoadUser
@@ -593,17 +596,19 @@ private fun NewTaskSheet(
 
 @Composable
 private fun EmptyAgentWork() {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-    ) {
-        Icon(symbol = MaterialSymbols.Checklist, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(48.dp))
-        Text(stringRes(Res.string.agent_work_empty_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Text(
-            stringRes(Res.string.agent_work_empty_description),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+    FeedPlaceholder(symbol = MaterialSymbols.Checklist, title = stringRes(Res.string.agent_work_empty_title)) {
+        // A task's path as a track: file it, the agent works, a human approves when the task asks
+        // for it, it ships.
+        StepTrack(
+            steps =
+                listOf(
+                    TrackStep(MaterialSymbols.Add, stringRes(Res.string.agent_work_new_task)),
+                    TrackStep(MaterialSymbols.Bolt, stringRes(Res.string.buzz_workflow_pill_working)),
+                    TrackStep(MaterialSymbols.Gavel, stringRes(Res.string.buzz_workflow_pill_needs_approval)),
+                    TrackStep(MaterialSymbols.CheckCircle, stringRes(Res.string.buzz_workflow_pill_shipped)),
+                ),
+            current = 0,
+            modifier = Modifier.widthIn(max = 420.dp),
         )
     }
 }

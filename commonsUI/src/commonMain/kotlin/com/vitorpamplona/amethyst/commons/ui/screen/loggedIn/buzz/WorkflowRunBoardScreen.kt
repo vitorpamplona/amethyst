@@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
@@ -122,7 +123,6 @@ import com.vitorpamplona.amethyst.commons.resources.buzz_workflow_denied_toast
 import com.vitorpamplona.amethyst.commons.resources.buzz_workflow_deny
 import com.vitorpamplona.amethyst.commons.resources.buzz_workflow_deny_body
 import com.vitorpamplona.amethyst.commons.resources.buzz_workflow_deny_title
-import com.vitorpamplona.amethyst.commons.resources.buzz_workflow_empty_desc
 import com.vitorpamplona.amethyst.commons.resources.buzz_workflow_empty_title
 import com.vitorpamplona.amethyst.commons.resources.buzz_workflow_gate_awaiting
 import com.vitorpamplona.amethyst.commons.resources.buzz_workflow_gate_needs_you
@@ -162,6 +162,9 @@ import com.vitorpamplona.amethyst.commons.resources.buzz_workflow_waiting_on
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
 import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.components.visual.StepTrack
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TrackStep
+import com.vitorpamplona.amethyst.commons.ui.feeds.FeedPlaceholder
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.note.LoadUser
@@ -984,17 +987,19 @@ private fun DefinitionEditor(
 
 @Composable
 private fun EmptyRunBoard() {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-    ) {
-        Icon(symbol = MaterialSymbols.Gavel, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(48.dp))
-        Text(stringRes(Res.string.buzz_workflow_empty_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Text(
-            stringRes(Res.string.buzz_workflow_empty_desc),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+    FeedPlaceholder(symbol = MaterialSymbols.AccountTree, title = stringRes(Res.string.buzz_workflow_empty_title)) {
+        // How a run goes, as a track instead of a paragraph: start it, the runner works, a human
+        // approves at the gate, it ships.
+        StepTrack(
+            steps =
+                listOf(
+                    TrackStep(MaterialSymbols.Add, stringRes(Res.string.buzz_workflow_new_run)),
+                    TrackStep(MaterialSymbols.Bolt, stringRes(Res.string.buzz_workflow_pill_working)),
+                    TrackStep(MaterialSymbols.Gavel, stringRes(Res.string.buzz_workflow_pill_needs_approval)),
+                    TrackStep(MaterialSymbols.CheckCircle, stringRes(Res.string.buzz_workflow_pill_shipped)),
+                ),
+            current = 0,
+            modifier = Modifier.widthIn(max = 420.dp),
         )
     }
 }

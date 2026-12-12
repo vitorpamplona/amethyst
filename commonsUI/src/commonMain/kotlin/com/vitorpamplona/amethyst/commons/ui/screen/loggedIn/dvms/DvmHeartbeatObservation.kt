@@ -45,7 +45,11 @@ import com.vitorpamplona.amethyst.commons.model.isDvmMayBeDown
 import com.vitorpamplona.amethyst.commons.model.nip90DVMs.DvmHeartbeatRegistry
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteAndMap
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.dvm_offline
 import com.vitorpamplona.amethyst.commons.resources.dvm_offline_banner
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ExplainButton
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HealthIndicator
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HealthLevel
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Address
@@ -122,11 +126,8 @@ fun DvmOfflineBanner(modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Start,
         ) {
-            Text(
-                text = stringRes(Res.string.dvm_offline_banner),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+            HealthIndicator(HealthLevel.DOWN, label = stringRes(Res.string.dvm_offline))
+            ExplainButton(title = stringRes(Res.string.dvm_offline), text = stringRes(Res.string.dvm_offline_banner))
         }
     }
 }

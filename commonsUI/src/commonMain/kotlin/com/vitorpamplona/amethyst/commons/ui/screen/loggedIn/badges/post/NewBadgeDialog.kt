@@ -52,7 +52,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
@@ -67,10 +66,9 @@ import com.vitorpamplona.amethyst.commons.resources.badge_description_placeholde
 import com.vitorpamplona.amethyst.commons.resources.badge_name_label
 import com.vitorpamplona.amethyst.commons.resources.badge_name_placeholder
 import com.vitorpamplona.amethyst.commons.resources.badge_upload_image_cta
-import com.vitorpamplona.amethyst.commons.resources.badge_upload_image_hint
 import com.vitorpamplona.amethyst.commons.resources.file_server
 import com.vitorpamplona.amethyst.commons.resources.file_server_description
-import com.vitorpamplona.amethyst.commons.resources.media_compression_quality_explainer
+import com.vitorpamplona.amethyst.commons.resources.form_preview_untitled
 import com.vitorpamplona.amethyst.commons.resources.media_compression_quality_label
 import com.vitorpamplona.amethyst.commons.resources.new_badge
 import com.vitorpamplona.amethyst.commons.resources.strip_metadata_description
@@ -82,6 +80,10 @@ import com.vitorpamplona.amethyst.commons.ui.components.FormImageTile
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
 import com.vitorpamplona.amethyst.commons.ui.components.TextSpinner
 import com.vitorpamplona.amethyst.commons.ui.components.TitleExplainer
+import com.vitorpamplona.amethyst.commons.ui.components.visual.FormPreviewCard
+import com.vitorpamplona.amethyst.commons.ui.components.visual.FormPreviewTile
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.ComposerDialog
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.ComposerSize
@@ -167,6 +169,15 @@ fun NewBadgeDialog(
                             .fillMaxWidth()
                             .verticalScroll(scrollState),
                     ) {
+                        FormPreviewCard(
+                            title = postViewModel.name,
+                            placeholder = stringRes(Res.string.form_preview_untitled),
+                            description = postViewModel.description,
+                            leading = { FormPreviewTile(symbol = MaterialSymbols.Badge) },
+                        )
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
                         BadgeImagePicker(
                             postViewModel = postViewModel,
                             accountViewModel = accountViewModel,
@@ -236,13 +247,9 @@ private fun UploadPlaceholder(onClick: () -> Unit) {
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
             )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = stringRes(Res.string.badge_upload_image_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
+            Spacer(modifier = Modifier.height(8.dp))
+            // A square image: the ratio as a chip instead of a sentence asking for one.
+            TonedPill(symbol = MaterialSymbols.CropSquare, label = "1:1", tone = VisualTone.NEUTRAL)
         }
     }
 }
@@ -330,13 +337,6 @@ private fun BadgeFormFields(
         Text(
             text = stringRes(Res.string.media_compression_quality_label),
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = stringRes(Res.string.media_compression_quality_explainer),
-            style = MaterialTheme.typography.bodySmall,
-            color = Color.Gray,
-            maxLines = 5,
             overflow = TextOverflow.Ellipsis,
         )
     }

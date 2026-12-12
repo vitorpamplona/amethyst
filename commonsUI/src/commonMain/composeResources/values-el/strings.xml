@@ -220,7 +220,6 @@
     <string name="unblock">Άρση Αποκλεισμού</string>
     <string name="copy_user_id">Αντιγραφή ID Χρήστη</string>
     <string name="unblock_user">Άρση Αποκλεισμού Χρήστη</string>
-    <string name="user_is_blocked_hidden">Αυτός ο χρήστης έχει αποκλειστεί/σιγαστεί. Οι αναρτήσεις του είναι κρυφές.</string>
     <string name="npub_hex_username">"Δημόσιο Κλειδί" (npub), Όνομα Χρήστη, Κείμενο</string>
     <string name="clear">Εκκαθάριση</string>
     <string name="app_logo">Λογότυπο Εφαρμογής</string>
@@ -243,7 +242,6 @@
     <string name="chats_reply_searching_history">Αναζήτηση του αρχικού μηνύματος…</string>
     <string name="chats_reply_not_found">Δεν βρέθηκε αυτό το μήνυμα</string>
     <string name="chats_reply_searched">Έγινε αναζήτηση σε κάθε relay · πάτα για να δεις</string>
-    <string name="error_loading_replies">Σφάλμα κατά τη φόρτωση απαντήσεων: </string>
     <string name="try_again">Προσπαθήστε ξανά</string>
     <string name="notification_feed_is_empty">Δεν υπάρχουν ακόμα ειδοποιήσεις.</string>
     <string name="open_poll">Ανοιχτή ψηφοφορία</string>
@@ -328,7 +326,6 @@
     <string name="schedule_post_always_on_prompt_open_settings">Άνοιγμα ρυθμίσεων</string>
     <string name="schedule_post_always_on_prompt_continue">Συνέχεια ούτως ή άλλως</string>
     <string name="scheduled_posts_empty_title">Δεν υπάρχουν προγραμματισμένες αναρτήσεις</string>
-    <string name="scheduled_posts_empty_hint">Συντάξτε μια σημείωση και πατήστε το εικονίδιο ρολογιού για να την προγραμματίσετε για αργότερα.</string>
     <string name="new_community_name">Όνομα κοινότητας</string>
     <string name="new_community_description">Περιγραφή</string>
     <string name="new_community_rules">Κανόνες (προαιρετικά)</string>
@@ -368,7 +365,6 @@
     <string name="badge_description_label">Περιγραφή</string>
     <string name="badge_description_placeholder">Γιατί απονέμεται αυτό το σήμα;</string>
     <string name="badge_upload_image_cta">Ανέβασμα εικόνας</string>
-    <string name="badge_upload_image_hint">Επιλέξτε τετράγωνη εικόνα για να αποτελέσει το πρόσωπο του σήματός σας.</string>
     <string name="award_badge_loading">Φόρτωση σήματος…</string>
     <string name="award_badge_search_label">Αναζήτηση χρηστών</string>
     <string name="award_badge_search_placeholder">Όνομα, npub ή NIP-05</string>
@@ -593,7 +589,6 @@
     <string name="bookmark_list_delete_btn_label">Διαγραφή λίστας σελιδοδεικτών</string>
     <string name="bookmark_list_posts_btn_label">Προβολή αναρτήσεων</string>
     <string name="bookmark_list_articles_btn_label">Προβολή άρθρων</string>
-    <string name="interest_sets_empty">Δεν έχετε ακόμη σύνολα ενδιαφερόντων. Πατήστε το κουμπί νέου παρακάτω για να δημιουργήσετε ένα.</string>
     <string name="interest_set_create_btn_label">Νέο σύνολο ενδιαφερόντων</string>
     <string name="interest_set_name_label">Όνομα συνόλου</string>
     <string name="interest_set_name_placeholder">Τα ενδιαφέροντά μου</string>
@@ -961,7 +956,6 @@
     <string name="retry_without_encryption">Επανάληψη χωρίς κρυπτογράφηση</string>
     <string name="upload_without_encryption_warning">Προειδοποίηση: Χωρίς κρυπτογράφηση, οποιοσδήποτε με τον σύνδεσμο αρχείου μπορεί να δει το περιεχόμενο.</string>
     <string name="media_compression_quality_label">Ποιότητα πολυμέσων</string>
-    <string name="media_compression_quality_explainer">Επιλέξτε Χαμηλή ποιότητα για συμπίεση των πολυμέσων σε μικρότερο αρχείο με χαμηλότερη ποιότητα, Υψηλή ποιότητα για συμπίεση σε μεγαλύτερο αρχείο με υψηλότερη ποιότητα ή Ασυμπίεστα για ανέβασμα χωρίς συμπίεση.</string>
     <string name="media_compression_quality_low">Χαμηλή</string>
     <string name="media_compression_quality_medium">Μέτρια</string>
     <string name="media_compression_quality_high">Υψηλή</string>
@@ -1754,7 +1748,6 @@
     <string name="emoji_pack_description_label">Περιγραφή (προαιρετικό)</string>
     <string name="emoji_pack_image_label">URL εικόνας εξωφύλλου (προαιρετικό)</string>
     <string name="emoji_pack_upload_image_cta">Ανεβάστε εικόνα εξωφύλλου</string>
-    <string name="emoji_pack_upload_image_hint">Επιλέξτε τετράγωνη εικόνα για να αντιπροσωπεύει αυτό το πακέτο emoji.</string>
     <string name="no_emoji_packs">Δεν έχετε ακόμη πακέτα emoji</string>
     <plurals name="emoji_pack_count">
         <item quantity="one">%1$d emoji</item>
@@ -1771,7 +1764,6 @@
     <string name="emoji_pack_is_in_list">"%1$s" είναι στη λίστα emoji σας</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" δεν είναι στη λίστα emoji σας</string>
     <string name="emoji_pack_actions_dialog_title">Ενέργειες πακέτου emoji</string>
-    <string name="emoji_private_toggle">Ιδιωτικό</string>
     <string name="emoji_private_badge">Ιδιωτικό emoji</string>
     <string name="community_rules_violation_icon">Παραβίαση κανόνων κοινότητας</string>
     <string name="community_rules_violation_author_denied">Βρίσκεστε στη λίστα αποκλεισμού αυτής της κοινότητας. Οι αναρτήσεις δεν θα γίνονται αποδεκτές.</string>
@@ -2112,8 +2104,6 @@
     <string name="edit_emoji_pack">Επεξεργασία πακέτου emoji</string>
     <string name="edit_music_playlist">Επεξεργασία λίστας αναπαραγωγής</string>
     <string name="edit_post">Επεξεργασία Ανάρτησης</string>
-    <string name="emoji_private_explainer">Τα ιδιωτικά emoji αποθηκεύονται κρυπτογραφημένα στα relay και είναι ορατά μόνο σε εσάς. Εμφανίζονται στο μενού αντιδράσεών σας και στην αυτόματη συμπλήρωση ":" όπως τα δημόσια.</string>
-    <string name="emoji_public_explainer">Τα δημόσια emoji είναι ορατά σε όλους και εμφανίζονται στο μενού αντιδράσεών σας και στον επιλογέα αυτόματης συμπλήρωσης ":" όταν αυτό το πακέτο βρίσκεται στη λίστα emoji σας.</string>
     <string name="emoji_sets">Emoji</string>
     <string name="encrypt_files_label">Κρυπτογράφηση αρχείων</string>
     <string name="ephemeral_relay_chat">Συνομιλία που εξαφανίζεται</string>
@@ -3097,4 +3087,35 @@
     <string name="visual_outcome_paid_unrecorded">Πληρώθηκε, χωρίς απόδειξη</string>
     <string name="visual_explain">Τι είναι αυτό;</string>
     <string name="visual_read_only">Μόνο ανάγνωση</string>
+    <!-- show-dont-explain: E2 -->
+    <string name="feed_placeholder_error">Δεν ήταν δυνατή η φόρτωση</string>
+    <string name="feed_placeholder_blocked">Έχετε αποκλείσει αυτόν τον χρήστη</string>
+    <string name="interest_sets_empty_title">Δεν υπάρχουν ακόμα σύνολα ενδιαφερόντων</string>
+    <string name="agent_console_no_metrics">Δεν υπάρχουν ακόμα μετρήσεις</string>
+    <string name="agent_console_listening">Αναμονή για πράκτορες</string>
+    <string name="custom_feeds_empty_title">Δεν υπάρχουν ακόμα ροές</string>
+    <string name="custom_feeds_recipe_and">και</string>
+    <string name="custom_feeds_recipe_or">ή</string>
+    <string name="custom_feeds_recipe_from">από</string>
+    <string name="custom_feeds_recipe_except">εκτός</string>
+    <string name="custom_feeds_recipe_any">Οποιοδήποτε</string>
+    <string name="custom_feeds_recipe_all">Όλα</string>
+    <string name="custom_feeds_recipe_their_relays">Τα relay τους</string>
+    <string name="custom_feeds_recipe_your_relays">Τα relay σας</string>
+    <string name="custom_feeds_recipe_needs_name">Δώστε όνομα</string>
+    <string name="custom_feeds_recipe_needs_source">Προσθέστε άτομο, ετικέτα ή relay</string>
+    <string name="form_preview_untitled">Χωρίς τίτλο</string>
+    <string name="geocache_new_precision_needed">Χρειάζεται %1$d+ χαρακτήρες</string>
+    <string name="geocache_owner_lock_ftf_permanent">Αυτό είναι μόνιμο.</string>
+    <string name="front_page_track_rank">Κατάταξη</string>
+    <string name="front_page_track_desks">Γραφεία</string>
+    <string name="front_page_track_write">Γραφή</string>
+    <string name="front_page_track_check">Έλεγχος</string>
+    <string name="front_page_track_publish">Δημοσίευση</string>
+    <string name="front_page_hop_key">Το κλειδί σας</string>
+    <string name="front_page_hop_provider">Πάροχος</string>
+    <string name="front_page_hop_model">Μοντέλο</string>
+    <string name="front_page_hop_page">Σελίδα</string>
+    <string name="front_page_charged">Χρεώθηκε</string>
+    <string name="front_page_not_charged">Δεν χρεώθηκε</string>
 </resources>

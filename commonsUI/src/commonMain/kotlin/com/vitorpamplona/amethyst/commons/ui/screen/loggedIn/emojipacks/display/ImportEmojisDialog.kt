@@ -62,10 +62,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.SingleChoiceSegmentedButtonRowScope
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -113,9 +109,7 @@ import com.vitorpamplona.amethyst.commons.resources.emoji_import_naming
 import com.vitorpamplona.amethyst.commons.resources.emoji_import_none_added
 import com.vitorpamplona.amethyst.commons.resources.emoji_import_pick_formats
 import com.vitorpamplona.amethyst.commons.resources.emoji_import_pick_title
-import com.vitorpamplona.amethyst.commons.resources.emoji_import_private
 import com.vitorpamplona.amethyst.commons.resources.emoji_import_private_hint
-import com.vitorpamplona.amethyst.commons.resources.emoji_import_public
 import com.vitorpamplona.amethyst.commons.resources.emoji_import_public_hint
 import com.vitorpamplona.amethyst.commons.resources.emoji_import_reading
 import com.vitorpamplona.amethyst.commons.resources.emoji_import_skipped
@@ -129,11 +123,11 @@ import com.vitorpamplona.amethyst.commons.resources.emoji_import_unreadable
 import com.vitorpamplona.amethyst.commons.resources.emoji_import_unsupported
 import com.vitorpamplona.amethyst.commons.resources.emoji_import_uploading
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.MultiDocumentSelect
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisibilityChooser
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import kotlinx.collections.immutable.ImmutableList
-import org.jetbrains.compose.resources.StringResource
 
 // Providers label .zip files inconsistently, octet-stream included; the view model tells files
 // apart by name and lists anything else as unsupported.
@@ -301,7 +295,12 @@ private fun ImportOptions(
 ) {
     PickFilesZone(onChooseFiles)
     NamingExample()
-    VisibilityChooser(isPrivate, onPrivateChange)
+    VisibilityChooser(
+        isPrivate = isPrivate,
+        onPrivateChange = onPrivateChange,
+        publicHint = stringRes(Res.string.emoji_import_public_hint),
+        privateHint = stringRes(Res.string.emoji_import_private_hint),
+    )
 }
 
 /** A dashed drop-zone card: the big, obvious way in. */
@@ -405,42 +404,6 @@ private fun NamingExample() {
             style = MaterialTheme.typography.bodySmall,
             color = colors.onSurfaceVariant,
         )
-    }
-}
-
-@Composable
-private fun VisibilityChooser(
-    isPrivate: Boolean,
-    onPrivateChange: (Boolean) -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-            VisibilityOption(0, !isPrivate, MaterialSymbols.Public, Res.string.emoji_import_public) { onPrivateChange(false) }
-            VisibilityOption(1, isPrivate, MaterialSymbols.Lock, Res.string.emoji_import_private) { onPrivateChange(true) }
-        }
-        Text(
-            text = stringRes(if (isPrivate) Res.string.emoji_import_private_hint else Res.string.emoji_import_public_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-@Composable
-private fun SingleChoiceSegmentedButtonRowScope.VisibilityOption(
-    index: Int,
-    selected: Boolean,
-    symbol: MaterialSymbol,
-    label: StringResource,
-    onClick: () -> Unit,
-) {
-    SegmentedButton(
-        selected = selected,
-        onClick = onClick,
-        shape = SegmentedButtonDefaults.itemShape(index = index, count = 2),
-        icon = { Icon(symbol = symbol, contentDescription = null, modifier = Modifier.size(18.dp)) },
-    ) {
-        Text(stringRes(label))
     }
 }
 

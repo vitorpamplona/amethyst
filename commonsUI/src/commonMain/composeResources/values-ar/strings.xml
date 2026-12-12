@@ -231,7 +231,6 @@
     <string name="unblock">رفع الحظر</string>
     <string name="copy_user_id">نسخ معرف المستخدم</string>
     <string name="unblock_user">إلغاء حظر عن مستخدم</string>
-    <string name="user_is_blocked_hidden">هذا المستخدم محظور/مكتوم. منشوراته مخفية.</string>
     <string name="npub_hex_username">npub, hex, username</string>
     <string name="clear">نظف</string>
     <string name="app_logo">شعار التطبيق</string>
@@ -254,7 +253,6 @@
     <string name="chats_reply_searching_history">جارٍ البحث عن الرسالة الأصلية…</string>
     <string name="chats_reply_not_found">تعذّر العثور على هذه الرسالة</string>
     <string name="chats_reply_searched">تم البحث في كل relay · اضغط للعرض</string>
-    <string name="error_loading_replies">خطأ في تحميل الردود:</string>
     <string name="try_again">المحاولة مرة اخرى</string>
     <string name="notification_feed_is_empty">لا توجد إشعارات حتى الآن.</string>
     <string name="open_poll">فتح استطلاع</string>
@@ -339,7 +337,6 @@
     <string name="schedule_post_always_on_prompt_open_settings">فتح الإعدادات</string>
     <string name="schedule_post_always_on_prompt_continue">متابعة على أي حال</string>
     <string name="scheduled_posts_empty_title">لا توجد منشورات مجدولة</string>
-    <string name="scheduled_posts_empty_hint">اكتب ملاحظة واضغط على أيقونة الساعة لجدولتها لوقت لاحق.</string>
     <string name="new_community_name">اسم المجتمع</string>
     <string name="new_community_description">الوصف</string>
     <string name="new_community_rules">القواعد (اختياري)</string>
@@ -379,7 +376,6 @@
     <string name="badge_description_label">الوصف</string>
     <string name="badge_description_placeholder">لماذا تُمنح هذه الشارة؟</string>
     <string name="badge_upload_image_cta">رفع صورة</string>
-    <string name="badge_upload_image_hint">اختر صورة مربعة لتكون واجهة شارتك.</string>
     <string name="award_badge_loading">جارٍ تحميل الشارة…</string>
     <string name="award_badge_search_label">البحث عن مستخدمين</string>
     <string name="award_badge_search_placeholder">الاسم أو npub أو NIP-05</string>
@@ -615,7 +611,6 @@
     <string name="bookmark_list_delete_btn_label">حذف قائمة الإشارات المرجعية</string>
     <string name="bookmark_list_posts_btn_label">عرض المنشورات</string>
     <string name="bookmark_list_articles_btn_label">عرض المقالات</string>
-    <string name="interest_sets_empty">ليس لديك أي مجموعات اهتمامات بعد. اضغط على زر الإضافة أدناه لإنشاء واحدة.</string>
     <string name="interest_set_create_btn_label">مجموعة اهتمامات جديدة</string>
     <string name="interest_set_name_label">اسم المجموعة</string>
     <string name="interest_set_name_placeholder">اهتماماتي</string>
@@ -1004,7 +999,6 @@
     <string name="retry_without_encryption">إعادة المحاولة بدون تشفير</string>
     <string name="upload_without_encryption_warning">تحذير: بدون تشفير، يمكن لأي شخص لديه رابط الملف رؤية المحتوى.</string>
     <string name="media_compression_quality_label">جودة الوسائط</string>
-    <string name="media_compression_quality_explainer">اختر جودة منخفضة لضغط وسائطك إلى ملف أصغر بجودة أقل، أو جودة عالية لضغطها إلى ملف أكبر بجودة أعلى، أو غير مضغوط لرفع الوسائط بدون ضغط.</string>
     <string name="media_compression_quality_low">منخفضة</string>
     <string name="media_compression_quality_medium">متوسطة</string>
     <string name="media_compression_quality_high">عالية</string>
@@ -1882,7 +1876,6 @@
     <string name="emoji_pack_description_label">الوصف (اختياري)</string>
     <string name="emoji_pack_image_label">رابط صورة الغلاف (اختياري)</string>
     <string name="emoji_pack_upload_image_cta">رفع صورة غلاف</string>
-    <string name="emoji_pack_upload_image_hint">اختر صورة مربعة لتمثيل حزمة الإيموجي هذه.</string>
     <string name="no_emoji_packs">ليس لديك أي حزم إيموجي بعد</string>
     <plurals name="emoji_pack_count">
         <item quantity="zero">%1$d إيموجي</item>
@@ -1903,7 +1896,6 @@
     <string name="emoji_pack_is_in_list">"%1$s" موجود في قائمة الإيموجي الخاصة بك</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" غير موجود في قائمة الإيموجي الخاصة بك</string>
     <string name="emoji_pack_actions_dialog_title">إجراءات حزمة الإيموجي</string>
-    <string name="emoji_private_toggle">خاص</string>
     <string name="emoji_private_badge">إيموجي خاص</string>
     <string name="community_rules_violation_icon">انتهاك قواعد المجتمع</string>
     <string name="community_rules_violation_author_denied">أنت في قائمة الحظر لهذا المجتمع. لن يتم قبول المنشورات.</string>
@@ -2299,8 +2291,6 @@
     <string name="edit_emoji_pack">تعديل حزمة الإيموجي</string>
     <string name="edit_music_playlist">تعديل قائمة التشغيل</string>
     <string name="edit_post">تعديل المنشور</string>
-    <string name="emoji_private_explainer">الإيموجي الخاصة مخزنة بشكل مشفر على relay ولا تراها إلا أنت. تظهر في قائمة ردود أفعالك ومنتقي ":" تماماً مثل الإيموجي العامة.</string>
-    <string name="emoji_public_explainer">الإيموجي العامة مرئية للجميع وتظهر في قائمة ردود أفعالك ومنتقي الإكمال التلقائي ":" عندما تكون هذه الحزمة في قائمة الإيموجي الخاصة بك.</string>
     <string name="emoji_sets">الإيموجي</string>
     <string name="encrypt_files_label">تشفير الملفات</string>
     <string name="ephemeral_relay_chat">محادثة تختفي</string>
@@ -3416,4 +3406,35 @@
     <string name="visual_outcome_paid_unrecorded">مدفوع، بلا إيصال</string>
     <string name="visual_explain">ما هذا؟</string>
     <string name="visual_read_only">للقراءة فقط</string>
+    <!-- show-dont-explain: E2 -->
+    <string name="feed_placeholder_error">تعذر التحميل</string>
+    <string name="feed_placeholder_blocked">لقد حظرت هذا المستخدم</string>
+    <string name="interest_sets_empty_title">لا توجد مجموعات اهتمامات بعد</string>
+    <string name="agent_console_no_metrics">لا توجد مقاييس بعد</string>
+    <string name="agent_console_listening">في انتظار الوكلاء</string>
+    <string name="custom_feeds_empty_title">لا توجد خلاصات بعد</string>
+    <string name="custom_feeds_recipe_and">و</string>
+    <string name="custom_feeds_recipe_or">أو</string>
+    <string name="custom_feeds_recipe_from">من</string>
+    <string name="custom_feeds_recipe_except">باستثناء</string>
+    <string name="custom_feeds_recipe_any">أي</string>
+    <string name="custom_feeds_recipe_all">الكل</string>
+    <string name="custom_feeds_recipe_their_relays">مرحّلاتهم</string>
+    <string name="custom_feeds_recipe_your_relays">مرحّلاتك</string>
+    <string name="custom_feeds_recipe_needs_name">سمّها</string>
+    <string name="custom_feeds_recipe_needs_source">أضف شخصًا أو وسمًا أو مرحّلًا</string>
+    <string name="form_preview_untitled">بلا عنوان</string>
+    <string name="geocache_new_precision_needed">يلزم %1$d+ أحرف</string>
+    <string name="geocache_owner_lock_ftf_permanent">هذا دائم.</string>
+    <string name="front_page_track_rank">الترتيب</string>
+    <string name="front_page_track_desks">المكاتب</string>
+    <string name="front_page_track_write">الكتابة</string>
+    <string name="front_page_track_check">التحقق</string>
+    <string name="front_page_track_publish">النشر</string>
+    <string name="front_page_hop_key">مفتاحك</string>
+    <string name="front_page_hop_provider">المزوّد</string>
+    <string name="front_page_hop_model">النموذج</string>
+    <string name="front_page_hop_page">الصفحة</string>
+    <string name="front_page_charged">تم الخصم</string>
+    <string name="front_page_not_charged">لم يتم الخصم</string>
 </resources>

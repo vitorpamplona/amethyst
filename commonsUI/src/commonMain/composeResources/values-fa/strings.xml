@@ -223,7 +223,6 @@
     <string name="unblock">از بلاک درآوردن</string>
     <string name="copy_user_id">کپی شناسه کاربر</string>
     <string name="unblock_user">از بلاک درآوردن کاربر</string>
-    <string name="user_is_blocked_hidden">این کاربر مسدود/بی‌صدا شده است. پست‌های آن‌ها مخفی است.</string>
     <string name="npub_hex_username">npub, hex, نام کاربری</string>
     <string name="clear">پاک کردن</string>
     <string name="app_logo">لوگوی اپ</string>
@@ -246,7 +245,6 @@
     <string name="chats_reply_searching_history">در حال جستجوی پیام اصلی…</string>
     <string name="chats_reply_not_found">این پیام پیدا نشد</string>
     <string name="chats_reply_searched">همه relay ها جستجو شد · برای مشاهده ضربه بزنید</string>
-    <string name="error_loading_replies">:خطا در بارگیری پاسخ ها</string>
     <string name="try_again">دوباره تلاش کنید</string>
     <string name="notification_feed_is_empty">هنوز هیچ اعلانی نیست.</string>
     <string name="open_poll">نظرسنجی باز</string>
@@ -331,7 +329,6 @@
     <string name="schedule_post_always_on_prompt_open_settings">باز کردن تنظیمات</string>
     <string name="schedule_post_always_on_prompt_continue">ادامه در هر صورت</string>
     <string name="scheduled_posts_empty_title">هیچ پست زمان‌بندی‌شده‌ای وجود ندارد</string>
-    <string name="scheduled_posts_empty_hint">یک یادداشت بنویسید و روی آیکون ساعت ضربه بزنید تا برای بعد زمان‌بندی کنید.</string>
     <string name="new_community_name">نام جامعه</string>
     <string name="new_community_description">توضیحات</string>
     <string name="new_community_rules">قوانین (اختیاری)</string>
@@ -371,7 +368,6 @@
     <string name="badge_description_label">توضیحات</string>
     <string name="badge_description_placeholder">چرا این نشان اعطا می‌شود؟</string>
     <string name="badge_upload_image_cta">بارگذاری تصویر</string>
-    <string name="badge_upload_image_hint">یک تصویر مربعی برای چهره نشان خود انتخاب کنید.</string>
     <string name="award_badge_loading">در حال بارگذاری نشان…</string>
     <string name="award_badge_search_label">جستجوی کاربران</string>
     <string name="award_badge_search_placeholder">نام، npub یا NIP-05</string>
@@ -598,7 +594,6 @@
     <string name="bookmark_list_delete_btn_label">حذف لیست نشانک</string>
     <string name="bookmark_list_posts_btn_label">مشاهده پست‌ها</string>
     <string name="bookmark_list_articles_btn_label">مشاهده مقالات</string>
-    <string name="interest_sets_empty">هنوز هیچ مجموعه علایقی ندارید. برای ایجاد یکی دکمه جدید در پایین را لمس کنید.</string>
     <string name="interest_set_create_btn_label">مجموعه علایق جدید</string>
     <string name="interest_set_name_label">نام مجموعه</string>
     <string name="interest_set_name_placeholder">علایق من</string>
@@ -977,7 +972,6 @@
     <string name="retry_without_encryption">تلاش مجدد بدون رمزگذاری</string>
     <string name="upload_without_encryption_warning">هشدار: بدون رمزگذاری، هر کسی با لینک فایل می‌تواند محتوا را ببیند.</string>
     <string name="media_compression_quality_label">کیفیت رسانه</string>
-    <string name="media_compression_quality_explainer">کیفیت کم را انتخاب کنید تا رسانه را به شکل فایل کوچکتری ذخیره کند، کیفیت بالا برای ذخیره به شکل فایل بزرگتر و نافشرده برای بارگذاری رسانه بدون فشرده سازی است.</string>
     <string name="media_compression_quality_low">پایین</string>
     <string name="media_compression_quality_medium">متوسط</string>
     <string name="media_compression_quality_high">بالا</string>
@@ -1782,7 +1776,6 @@
     <string name="emoji_pack_description_label">توضیحات (اختیاری)</string>
     <string name="emoji_pack_image_label">آدرس تصویر جلد (اختیاری)</string>
     <string name="emoji_pack_upload_image_cta">بارگذاری تصویر جلد</string>
-    <string name="emoji_pack_upload_image_hint">یک تصویر مربعی برای نمایش این بسته ایموجی انتخاب کنید.</string>
     <string name="no_emoji_packs">هنوز هیچ بسته ایموجی‌ای ندارید</string>
     <plurals name="emoji_pack_count">
         <item quantity="one">%1$d ایموجی</item>
@@ -1799,7 +1792,6 @@
     <string name="emoji_pack_is_in_list">"%1$s" در فهرست ایموجی شما است</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" در فهرست ایموجی شما نیست</string>
     <string name="emoji_pack_actions_dialog_title">اقدامات بسته ایموجی</string>
-    <string name="emoji_private_toggle">خصوصی</string>
     <string name="emoji_private_badge">ایموجی خصوصی</string>
     <string name="community_rules_violation_icon">نقض قوانین انجمن</string>
     <string name="community_rules_violation_author_denied">شما در فهرست رد این انجمن هستید. پست‌ها پذیرفته نخواهند شد.</string>
@@ -2144,8 +2136,6 @@
     <string name="edit_emoji_pack">ویرایش بسته ایموجی</string>
     <string name="edit_music_playlist">ویرایش پلی‌لیست</string>
     <string name="edit_post">ویرایش نوشته</string>
-    <string name="emoji_private_explainer">ایموجی‌های خصوصی به صورت رمزنگاری‌شده روی relay‌ها ذخیره می‌شوند و فقط برای شما قابل مشاهده‌اند. درست مانند ایموجی‌های عمومی در منوی واکنش و تکمیل خودکار «:» نمایش داده می‌شوند.</string>
-    <string name="emoji_public_explainer">ایموجی‌های عمومی برای همه قابل مشاهده‌اند و در منوی واکنش و انتخابگر «:» تکمیل خودکار ظاهر می‌شوند، البته اگر این بسته در فهرست ایموجی شما باشد.</string>
     <string name="emoji_sets">ایموجی‌ها</string>
     <string name="encrypt_files_label">رمزگذاری فایل‌ها</string>
     <string name="ephemeral_relay_chat">گفتگوی ناپایدار</string>
@@ -3232,4 +3222,35 @@
     <string name="visual_outcome_paid_unrecorded">پرداخت شد، بدون رسید</string>
     <string name="visual_explain">این چیست؟</string>
     <string name="visual_read_only">فقط خواندنی</string>
+    <!-- show-dont-explain: E2 -->
+    <string name="feed_placeholder_error">بارگذاری نشد</string>
+    <string name="feed_placeholder_blocked">این کاربر را مسدود کرده‌اید</string>
+    <string name="interest_sets_empty_title">هنوز مجموعهٔ علاقه‌مندی ندارید</string>
+    <string name="agent_console_no_metrics">هنوز معیاری نیست</string>
+    <string name="agent_console_listening">در انتظار عامل‌ها</string>
+    <string name="custom_feeds_empty_title">هنوز فیدی ندارید</string>
+    <string name="custom_feeds_recipe_and">و</string>
+    <string name="custom_feeds_recipe_or">یا</string>
+    <string name="custom_feeds_recipe_from">از</string>
+    <string name="custom_feeds_recipe_except">به‌جز</string>
+    <string name="custom_feeds_recipe_any">هر</string>
+    <string name="custom_feeds_recipe_all">همه</string>
+    <string name="custom_feeds_recipe_their_relays">رله‌های آن‌ها</string>
+    <string name="custom_feeds_recipe_your_relays">رله‌های شما</string>
+    <string name="custom_feeds_recipe_needs_name">نام بگذارید</string>
+    <string name="custom_feeds_recipe_needs_source">یک نفر، برچسب یا رله اضافه کنید</string>
+    <string name="form_preview_untitled">بدون عنوان</string>
+    <string name="geocache_new_precision_needed">%1$d+ نویسه لازم است</string>
+    <string name="geocache_owner_lock_ftf_permanent">این کار دائمی است.</string>
+    <string name="front_page_track_rank">رتبه</string>
+    <string name="front_page_track_desks">میزها</string>
+    <string name="front_page_track_write">نوشتن</string>
+    <string name="front_page_track_check">بررسی</string>
+    <string name="front_page_track_publish">انتشار</string>
+    <string name="front_page_hop_key">کلید شما</string>
+    <string name="front_page_hop_provider">ارائه‌دهنده</string>
+    <string name="front_page_hop_model">مدل</string>
+    <string name="front_page_hop_page">صفحه</string>
+    <string name="front_page_charged">کسر شد</string>
+    <string name="front_page_not_charged">کسر نشد</string>
 </resources>

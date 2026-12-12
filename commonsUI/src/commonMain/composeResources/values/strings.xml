@@ -192,7 +192,6 @@
     <string name="geocache_owner_archive">Archive this cache</string>
     <string name="geocache_owner_archive_confirm">Archive it. Finders will see it is out of play, and the listing stays readable.</string>
     <string name="geocache_owner_lock_ftf">Lock in the first finder</string>
-    <string name="geocache_owner_lock_ftf_explain">Publishes an F tag naming %1$s. This is permanent.</string>
     <string name="geocache_owner_no_finders">No verified finds yet, so there is nobody to lock in.</string>
     <string name="geocache_owner_show_qr">Show the verification code</string>
     <string name="geocache_owner_qr_warning">Print this and put it in the cache. Amethyst does not store it — if you lose it, finders can no longer prove they were there.</string>
@@ -526,7 +525,6 @@
     <string name="unblock">Unblock</string>
     <string name="copy_user_id">Copy User ID</string>
     <string name="unblock_user">Unblock User</string>
-    <string name="user_is_blocked_hidden">This user is blocked/muted. Their posts are hidden.</string>
     <string name="npub_hex_username">npub, username, text</string>
     <string name="clear">Clear</string>
     <string name="app_logo">App Logo</string>
@@ -651,7 +649,6 @@
     <string name="dm_sender_reported_subtitle">Someone you follow flagged this account</string>
     <string name="dm_sender_reported_icon">Reported</string>
     <string name="dm_sender_reported_more_count">+%1$d</string>
-    <string name="error_loading_replies">Error loading replies: </string>
     <string name="try_again">Try again</string>
     <string name="notification_feed_is_empty">No notifications yet.</string>
     <string name="open_poll">Open Poll</string>
@@ -782,7 +779,6 @@
     <string name="schedule_post_always_on_prompt_open_settings">Open settings</string>
     <string name="schedule_post_always_on_prompt_continue">Continue anyway</string>
     <string name="scheduled_posts_empty_title">No scheduled posts</string>
-    <string name="scheduled_posts_empty_hint">Compose a note and tap the clock icon to schedule it for later.</string>
     <string name="new_community_name">Community name</string>
     <string name="new_community_description">Description</string>
     <string name="new_community_rules">Rules (optional)</string>
@@ -822,7 +818,6 @@
     <string name="badge_description_label">Description</string>
     <string name="badge_description_placeholder">Why is this badge awarded?</string>
     <string name="badge_upload_image_cta">Upload an image</string>
-    <string name="badge_upload_image_hint">Pick a square image to be the face of your badge.</string>
     <string name="award_badge_loading">Loading badge…</string>
     <string name="award_badge_search_label">Search users</string>
     <string name="award_badge_search_placeholder">Name, npub, or NIP-05</string>
@@ -1436,7 +1431,6 @@
     <string name="bookmark_list_delete_btn_label">Delete Bookmark List</string>
     <string name="bookmark_list_posts_btn_label">View Posts</string>
     <string name="bookmark_list_articles_btn_label">View Articles</string>
-    <string name="interest_sets_empty">You do not have any interest sets yet. Tap the new button below to make one.</string>
     <string name="interest_set_create_btn_label">New Interest Set</string>
     <string name="interest_set_name_label">Set Name</string>
     <string name="interest_set_name_placeholder">My interests</string>
@@ -2105,7 +2099,6 @@
     <string name="retry_without_encryption">Retry without encryption</string>
     <string name="upload_without_encryption_warning">Warning: Without encryption, anyone with the file link can see the content.</string>
     <string name="media_compression_quality_label">Media Quality</string>
-    <string name="media_compression_quality_explainer">Select Low quality to compress your media to a smaller file with less quality, High quality to compress to a larger file with higher quality or Uncompressed to upload the media without compression.</string>
     <string name="media_compression_quality_low">Low</string>
     <string name="media_compression_quality_medium">Medium</string>
     <string name="media_compression_quality_high">High</string>
@@ -3635,7 +3628,6 @@
     <string name="emoji_pack_description_label">Description (optional)</string>
     <string name="emoji_pack_image_label">Cover image URL (optional)</string>
     <string name="emoji_pack_upload_image_cta">Upload a cover image</string>
-    <string name="emoji_pack_upload_image_hint">Pick a square image to represent this emoji pack.</string>
     <string name="no_emoji_packs">You don't have any emoji packs yet</string>
     <plurals name="emoji_pack_count">
         <item quantity="one">%1$d emoji</item>
@@ -3668,7 +3660,6 @@
     <string name="emoji_pack_is_in_list">"%1$s" is in your emoji list</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" is not in your emoji list</string>
     <string name="emoji_pack_actions_dialog_title">Emoji pack actions</string>
-    <string name="emoji_private_toggle">Private</string>
     <string name="emoji_private_badge">Private emoji</string>
     <string name="emoji_import_title">Import emojis</string>
     <string name="emoji_import_pick_title">Choose images or a .zip</string>
@@ -3707,7 +3698,6 @@
     </plurals>
     <string name="emoji_import_cta">Import images or .zip</string>
     <string name="emoji_pack_empty_title">This pack is empty</string>
-    <string name="emoji_pack_empty_body">Add emojis one at a time, or bring in a whole set of images or a .zip at once.</string>
     <string name="gif">Gif</string>
     <string name="community_rules_violation_icon">Community rule violation</string>
     <string name="community_rules_violation_author_denied">You are on this community's deny-list. Posts will not be accepted.</string>
@@ -3859,7 +3849,6 @@
     <string name="buzz_workflow_publishing">Publishing…</string>
     <string name="buzz_workflow_create_definition">Create definition</string>
     <string name="buzz_workflow_empty_title">No runs yet</string>
-    <string name="buzz_workflow_empty_desc">Tap “New run” to trigger a workflow. The runner does the work and pauses on an approval gate — a human grants it before anything ships.</string>
     <string name="buzz_attest_topbar">Attestations</string>
     <string name="buzz_attest_hold_title">Hold an attestation</string>
     <string name="buzz_attest_holding">Holding an attestation for this account. It is attached automatically when you authenticate to a Buzz relay.</string>
@@ -4634,8 +4623,6 @@
     <string name="edit_music_playlist">Edit playlist</string>
     <string name="edit_music_track">Edit track</string>
     <string name="edit_post">Edit Post</string>
-    <string name="emoji_private_explainer">Private emojis are stored encrypted on relays and visible only to you. They appear in your reaction menu and ":" autocomplete just like public ones.</string>
-    <string name="emoji_public_explainer">Public emojis are visible to everyone and appear in your reaction menu and ":" autocomplete picker when this pack is in your emoji list.</string>
     <string name="emoji_sets">Emojis</string>
     <string name="encrypt_files_label">Encrypt files</string>
     <string name="ephemeral_relay_chat">Disappearing Chat</string>
@@ -7906,7 +7893,6 @@
     <string name="feed_group_custom">Your feeds</string>
     <string name="custom_feeds_title">Your feeds</string>
     <string name="custom_feeds_new">New feed</string>
-    <string name="custom_feeds_empty">You haven't built a feed yet. A feed collects posts from the people, hashtags and relays you choose, and appears in the Home feed picker.</string>
     <string name="custom_feeds_edit">Edit</string>
     <string name="custom_feeds_delete">Delete</string>
     <string name="custom_feeds_delete_confirm">Delete %1$s?</string>
@@ -7922,13 +7908,9 @@
     <string name="custom_feeds_edit_title">Edit feed</string>
     <string name="custom_feeds_emoji">Emoji</string>
     <string name="custom_feeds_name">Name</string>
-    <string name="custom_feeds_invalid">Give the feed a name and at least one person, hashtag or relay.</string>
     <string name="custom_feeds_authors">People</string>
-    <string name="custom_feeds_authors_explainer">Only posts by these people.</string>
     <string name="custom_feeds_hashtags">Hashtags</string>
-    <string name="custom_feeds_hashtags_explainer">Only posts with at least one of these hashtags.</string>
     <string name="custom_feeds_kinds">Content</string>
-    <string name="custom_feeds_kinds_explainer">Leave all off to show every kind of post.</string>
     <string name="custom_feeds_kind_notes">Notes</string>
     <string name="custom_feeds_kind_reposts">Reposts</string>
     <string name="custom_feeds_kind_comments">Comments</string>
@@ -7937,7 +7919,6 @@
     <string name="custom_feeds_kind_videos">Videos</string>
     <string name="custom_feeds_kind_highlights">Highlights</string>
     <string name="custom_feeds_relays">Relays</string>
-    <string name="custom_feeds_relays_explainer">Read only from these relays. Leave empty to read from each person's own relays, or from your usual relays for hashtags.</string>
     <string name="custom_feeds_exclude_authors">Hide people</string>
     <string name="custom_feeds_exclude_keywords">Hide posts containing</string>
     <string name="custom_feeds_remove">Remove</string>
@@ -9215,7 +9196,6 @@
     <string name="agent_work_file_with_gate">File — with approval gate</string>
     <string name="agent_work_file_direct">File — ship directly</string>
     <string name="agent_work_empty_title">No agent work yet</string>
-    <string name="agent_work_empty_description">Tap “New task” to ask the agent to build something. Choose whether it ships directly or pauses for a human to approve — either way the whole channel follows along.</string>
     <string name="job_board_ask_agent_title">Ask the workspace agent</string>
     <string name="job_board_compose_description">Describe a feature or fix. The whole channel sees it, and the agent opens a PR.</string>
     <string name="job_board_task_hint">What should we build?</string>
@@ -9383,7 +9363,6 @@
     <string name="article_banner_description">Article banner</string>
     <string name="article_author_description">Author</string>
     <string name="article_reading_time_minutes">%1$s min read</string>
-    <string name="geocache_new_precision_warning">⚠️ %1$s characters or finer is what a finder needs.</string>
     <string name="zap_button_label">⚡Zap</string>
     <string name="chess_join_as_white">Join as White</string>
     <string name="chess_join_as_black">Join as Black</string>
@@ -9446,7 +9425,6 @@
     <string name="geohash_chats_intro_title">Chat by location</string>
     <string name="geohash_chats_intro_description">Anonymous, ephemeral rooms shared with everyone in the same map cell. Interoperable with Bitchat.</string>
     <string name="geohash_chats_empty_title">No location channels yet</string>
-    <string name="geohash_chats_empty_description">Join a room for your city, neighborhood, or block — or teleport anywhere on the map.</string>
     <string name="job_board_section_working">Working now</string>
     <string name="job_board_section_up_next">Up next</string>
     <string name="job_board_pill_picked_up">Picked up</string>
@@ -11691,4 +11669,35 @@
     <string name="visual_outcome_paid_unrecorded">Paid, no receipt</string>
     <string name="visual_explain">What is this?</string>
     <string name="visual_read_only">Read-only</string>
+    <!-- show-dont-explain: E2 -->
+    <string name="feed_placeholder_error">Couldn't load</string>
+    <string name="feed_placeholder_blocked">You blocked this user</string>
+    <string name="interest_sets_empty_title">No interest sets yet</string>
+    <string name="agent_console_no_metrics">No metrics yet</string>
+    <string name="agent_console_listening">Listening for agents</string>
+    <string name="custom_feeds_empty_title">No feeds yet</string>
+    <string name="custom_feeds_recipe_and">and</string>
+    <string name="custom_feeds_recipe_or">or</string>
+    <string name="custom_feeds_recipe_from">from</string>
+    <string name="custom_feeds_recipe_except">except</string>
+    <string name="custom_feeds_recipe_any">Any</string>
+    <string name="custom_feeds_recipe_all">All</string>
+    <string name="custom_feeds_recipe_their_relays">Their relays</string>
+    <string name="custom_feeds_recipe_your_relays">Your relays</string>
+    <string name="custom_feeds_recipe_needs_name">Name it</string>
+    <string name="custom_feeds_recipe_needs_source">Add a person, tag or relay</string>
+    <string name="form_preview_untitled">Untitled</string>
+    <string name="geocache_new_precision_needed">Needs %1$d+ characters</string>
+    <string name="geocache_owner_lock_ftf_permanent">This is permanent.</string>
+    <string name="front_page_track_rank">Rank</string>
+    <string name="front_page_track_desks">Desks</string>
+    <string name="front_page_track_write">Write</string>
+    <string name="front_page_track_check">Check</string>
+    <string name="front_page_track_publish">Publish</string>
+    <string name="front_page_hop_key">Your key</string>
+    <string name="front_page_hop_provider">Provider</string>
+    <string name="front_page_hop_model">Model</string>
+    <string name="front_page_hop_page">Page</string>
+    <string name="front_page_charged">Charged</string>
+    <string name="front_page_not_charged">Not charged</string>
 </resources>

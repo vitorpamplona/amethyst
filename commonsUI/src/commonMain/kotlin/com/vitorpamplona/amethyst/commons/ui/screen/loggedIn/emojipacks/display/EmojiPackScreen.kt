@@ -68,11 +68,11 @@ import com.vitorpamplona.amethyst.commons.resources.add_emoji_fab
 import com.vitorpamplona.amethyst.commons.resources.emoji_import_cta
 import com.vitorpamplona.amethyst.commons.resources.emoji_import_title
 import com.vitorpamplona.amethyst.commons.resources.emoji_long_press_hint
-import com.vitorpamplona.amethyst.commons.resources.emoji_pack_empty_body
 import com.vitorpamplona.amethyst.commons.resources.emoji_pack_empty_title
 import com.vitorpamplona.amethyst.commons.resources.emoji_private_badge
 import com.vitorpamplona.amethyst.commons.resources.emoji_remove_dialog_title
 import com.vitorpamplona.amethyst.commons.resources.quick_action_delete
+import com.vitorpamplona.amethyst.commons.ui.feeds.FeedPlaceholder
 import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionDialog
@@ -254,58 +254,16 @@ private fun EmojiPackScreenView(
     }
 }
 
-/** A new pack's first screen: what it is for and the fastest way to fill it. */
+/**
+ * A new pack's first screen: the reaction glyph, "This pack is empty", and the fastest way to fill
+ * it. The "Add emoji" FAB below adds one at a time; the button brings in a set or a .zip.
+ */
 @Composable
 fun EmptyEmojiPack(onImport: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Column(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .padding(horizontal = 32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+    FeedPlaceholder(
+        symbol = MaterialSymbols.AddReaction,
+        title = stringRes(Res.string.emoji_pack_empty_title),
     ) {
-        // A soft halo around the badge.
-        Box(
-            modifier =
-                Modifier
-                    .size(136.dp)
-                    .clip(CircleShape)
-                    .background(colors.primary.copy(alpha = 0.08f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(96.dp)
-                        .clip(CircleShape)
-                        .background(colors.primaryContainer),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    symbol = MaterialSymbols.AddReaction,
-                    contentDescription = null,
-                    tint = colors.onPrimaryContainer,
-                    modifier = Modifier.size(48.dp),
-                )
-            }
-        }
-        Spacer(Modifier.height(24.dp))
-        Text(
-            text = stringRes(Res.string.emoji_pack_empty_title),
-            style = MaterialTheme.typography.titleLarge,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = stringRes(Res.string.emoji_pack_empty_body),
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.widthIn(max = 360.dp),
-        )
-        Spacer(Modifier.height(24.dp))
         Button(onClick = onImport) {
             Icon(symbol = MaterialSymbols.Upload, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))

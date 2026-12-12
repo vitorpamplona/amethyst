@@ -221,7 +221,6 @@
     <string name="unblock">Engelleme</string>
     <string name="copy_user_id">Kullanıcı ID'sini Kopyala</string>
     <string name="unblock_user">Kullanıcıyı Engelleme</string>
-    <string name="user_is_blocked_hidden">Bu kullanıcı engellenmiş/susturulmuş. Gönderileri gizlenmiştir.</string>
     <string name="npub_hex_username">npub, hex, kullanıcı adı</string>
     <string name="clear">Temizle</string>
     <string name="app_logo">Uygulama Logosu</string>
@@ -244,7 +243,6 @@
     <string name="chats_reply_searching_history">Orijinal mesaj aranıyor…</string>
     <string name="chats_reply_not_found">Bu mesaj bulunamadı</string>
     <string name="chats_reply_searched">Her relay arandı · görmek için dokun</string>
-    <string name="error_loading_replies">Yanıtları yüklemekte hata: </string>
     <string name="try_again">Tekrar dene</string>
     <string name="notification_feed_is_empty">Henüz bildirim yok.</string>
     <string name="open_poll">Anketi Aç</string>
@@ -329,7 +327,6 @@
     <string name="schedule_post_always_on_prompt_open_settings">Ayarları aç</string>
     <string name="schedule_post_always_on_prompt_continue">Yine de devam et</string>
     <string name="scheduled_posts_empty_title">Zamanlanmış gönderi yok</string>
-    <string name="scheduled_posts_empty_hint">Bir not oluşturun ve daha sonra zamanlamak için saat simgesine dokunun.</string>
     <string name="new_community_name">Topluluk adı</string>
     <string name="new_community_description">Açıklama</string>
     <string name="new_community_rules">Kurallar (isteğe bağlı)</string>
@@ -369,7 +366,6 @@
     <string name="badge_description_label">Açıklama</string>
     <string name="badge_description_placeholder">Bu rozet neden veriliyor?</string>
     <string name="badge_upload_image_cta">Bir görsel yükleyin</string>
-    <string name="badge_upload_image_hint">Rozetinizin yüzü olacak kare bir görsel seçin.</string>
     <string name="award_badge_loading">Rozet yükleniyor…</string>
     <string name="award_badge_search_label">Kullanıcı ara</string>
     <string name="award_badge_search_placeholder">Ad, npub veya NIP-05</string>
@@ -594,7 +590,6 @@
     <string name="bookmark_list_delete_btn_label">Yer İşareti Listesini Sil</string>
     <string name="bookmark_list_posts_btn_label">Gönderileri Görüntüle</string>
     <string name="bookmark_list_articles_btn_label">Makaleleri Görüntüle</string>
-    <string name="interest_sets_empty">Henüz ilgi setiniz yok. Yeni bir tane oluşturmak için aşağıdaki yeni düğmesine dokunun.</string>
     <string name="interest_set_create_btn_label">Yeni İlgi Seti</string>
     <string name="interest_set_name_label">Set Adı</string>
     <string name="interest_set_name_placeholder">İlgi alanlarım</string>
@@ -971,7 +966,6 @@
     <string name="retry_without_encryption">Şifreleme olmadan yeniden dene</string>
     <string name="upload_without_encryption_warning">Uyarı: Şifreleme olmadan, dosya bağlantısına sahip herkes içeriği görebilir.</string>
     <string name="media_compression_quality_label">Medya Kalitesi</string>
-    <string name="media_compression_quality_explainer">Medyanızı daha düşük kalitede daha küçük bir dosyaya sıkıştırmak için Düşük kaliteyi, daha yüksek kalitede daha büyük bir dosyaya sıkıştırmak için Yüksek kaliteyi veya medyayı sıkıştırma olmadan yüklemek için Sıkıştırılmamış'ı seçin.</string>
     <string name="media_compression_quality_low">Düşük</string>
     <string name="media_compression_quality_medium">Orta</string>
     <string name="media_compression_quality_high">Yüksek</string>
@@ -1775,7 +1769,6 @@
     <string name="emoji_pack_description_label">Açıklama (isteğe bağlı)</string>
     <string name="emoji_pack_image_label">Kapak resmi URL'si (isteğe bağlı)</string>
     <string name="emoji_pack_upload_image_cta">Kapak resmi yükle</string>
-    <string name="emoji_pack_upload_image_hint">Bu emoji paketini temsil etmek için kare bir resim seçin.</string>
     <string name="no_emoji_packs">Henüz emoji paketiniz yok</string>
     <plurals name="emoji_pack_count">
         <item quantity="one">%1$d emoji</item>
@@ -1792,7 +1785,6 @@
     <string name="emoji_pack_is_in_list">"%1$s" emoji listenizde</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" emoji listenizde değil</string>
     <string name="emoji_pack_actions_dialog_title">Emoji paketi işlemleri</string>
-    <string name="emoji_private_toggle">Özel</string>
     <string name="emoji_private_badge">Özel emoji</string>
     <string name="community_rules_violation_icon">Topluluk kuralı ihlali</string>
     <string name="community_rules_violation_author_denied">Bu topluluğun engelleme listesindeysiniz. Gönderiler kabul edilmeyecektir.</string>
@@ -2135,8 +2127,6 @@
     <string name="edit_emoji_pack">Emoji paketini düzenle</string>
     <string name="edit_music_playlist">Çalma listesini düzenle</string>
     <string name="edit_post">Gönderiyi Düzenle</string>
-    <string name="emoji_private_explainer">Özel emojiler relay'lerde şifrelenmiş olarak saklanır ve yalnızca size görünür. Genel emojiler gibi tepki menünüzde ve ":" otomatik tamamlamada görünürler.</string>
-    <string name="emoji_public_explainer">Genel emojiler herkese görünür ve bu paket emoji listenizde olduğunda tepki menünüzde ve ":" otomatik tamamlama seçicisinde görünür.</string>
     <string name="emoji_sets">Emojiler</string>
     <string name="encrypt_files_label">Dosyaları şifrele</string>
     <string name="ephemeral_relay_chat">Kaybolan Sohbet</string>
@@ -3232,4 +3222,35 @@
     <string name="visual_outcome_paid_unrecorded">Ödendi, makbuz yok</string>
     <string name="visual_explain">Bu nedir?</string>
     <string name="visual_read_only">Salt okunur</string>
+    <!-- show-dont-explain: E2 -->
+    <string name="feed_placeholder_error">Yüklenemedi</string>
+    <string name="feed_placeholder_blocked">Bu kullanıcıyı engellediniz</string>
+    <string name="interest_sets_empty_title">Henüz ilgi alanı seti yok</string>
+    <string name="agent_console_no_metrics">Henüz ölçüm yok</string>
+    <string name="agent_console_listening">Ajanlar dinleniyor</string>
+    <string name="custom_feeds_empty_title">Henüz akış yok</string>
+    <string name="custom_feeds_recipe_and">ve</string>
+    <string name="custom_feeds_recipe_or">veya</string>
+    <string name="custom_feeds_recipe_from">kaynak</string>
+    <string name="custom_feeds_recipe_except">hariç</string>
+    <string name="custom_feeds_recipe_any">Herhangi</string>
+    <string name="custom_feeds_recipe_all">Tümü</string>
+    <string name="custom_feeds_recipe_their_relays">Onların röleleri</string>
+    <string name="custom_feeds_recipe_your_relays">Rölelerin</string>
+    <string name="custom_feeds_recipe_needs_name">Ad verin</string>
+    <string name="custom_feeds_recipe_needs_source">Bir kişi, etiket veya röle ekle</string>
+    <string name="form_preview_untitled">Adsız</string>
+    <string name="geocache_new_precision_needed">%1$d+ karakter gerekli</string>
+    <string name="geocache_owner_lock_ftf_permanent">Bu kalıcıdır.</string>
+    <string name="front_page_track_rank">Sıralama</string>
+    <string name="front_page_track_desks">Masalar</string>
+    <string name="front_page_track_write">Yazım</string>
+    <string name="front_page_track_check">Kontrol</string>
+    <string name="front_page_track_publish">Yayınla</string>
+    <string name="front_page_hop_key">Anahtarın</string>
+    <string name="front_page_hop_provider">Sağlayıcı</string>
+    <string name="front_page_hop_model">Model</string>
+    <string name="front_page_hop_page">Sayfa</string>
+    <string name="front_page_charged">Ücretlendirildi</string>
+    <string name="front_page_not_charged">Ücret alınmadı</string>
 </resources>

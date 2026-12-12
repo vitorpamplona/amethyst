@@ -81,6 +81,8 @@ import com.vitorpamplona.amethyst.commons.resources.notification_filter_show_all
 import com.vitorpamplona.amethyst.commons.resources.refresh
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.feeds.FeedError
+import com.vitorpamplona.amethyst.commons.ui.feeds.FeedPlaceholder
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.ui.feeds.LoadingFeed
 import com.vitorpamplona.amethyst.commons.ui.feeds.RelayReachCursor
 import com.vitorpamplona.amethyst.commons.ui.feeds.RelayReachDetailDialog
@@ -264,15 +266,13 @@ private fun HeaderAbove(
 
 @Composable
 fun NotificationFeedEmpty(onRefresh: () -> Unit) {
-    Column(
-        Modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Text(stringRes(Res.string.notification_feed_is_empty))
-        Spacer(modifier = StdVertSpacer)
-        OutlinedButton(onClick = onRefresh) { Text(text = stringRes(Res.string.refresh)) }
-    }
+    FeedPlaceholder(
+        symbol = MaterialSymbols.Notifications,
+        title = stringRes(Res.string.notification_feed_is_empty),
+        actionLabel = stringRes(Res.string.refresh),
+        actionSymbol = MaterialSymbols.Refresh,
+        onAction = onRefresh,
+    )
 }
 
 @OptIn(ExperimentalFoundationApi::class)

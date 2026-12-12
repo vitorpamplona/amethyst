@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.geocaches.detail
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -49,11 +51,12 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.action_cancel
+import com.vitorpamplona.amethyst.commons.resources.error_dialog_button_ok
 import com.vitorpamplona.amethyst.commons.resources.geocache_owner_archive
 import com.vitorpamplona.amethyst.commons.resources.geocache_owner_archive_confirm
 import com.vitorpamplona.amethyst.commons.resources.geocache_owner_edit
 import com.vitorpamplona.amethyst.commons.resources.geocache_owner_lock_ftf
-import com.vitorpamplona.amethyst.commons.resources.geocache_owner_lock_ftf_explain
+import com.vitorpamplona.amethyst.commons.resources.geocache_owner_lock_ftf_permanent
 import com.vitorpamplona.amethyst.commons.resources.geocache_owner_no_finders
 import com.vitorpamplona.amethyst.commons.resources.geocache_owner_qr_warning
 import com.vitorpamplona.amethyst.commons.resources.geocache_owner_show_qr
@@ -62,11 +65,17 @@ import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
+import com.vitorpamplona.amethyst.commons.ui.components.visual.GlyphDisc
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
+import com.vitorpamplona.amethyst.commons.ui.note.BaseUserPicture
+import com.vitorpamplona.amethyst.commons.ui.note.LoadUser
+import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.QrCodeDrawer
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Address
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nipCCGeocaching.firstToFind.FirstToFindResolver
 import com.vitorpamplona.quartz.nipCCGeocaching.listing.GeocacheListingEvent
 import com.vitorpamplona.quartz.nipCCGeocaching.listing.GeocacheListingRevision
@@ -162,6 +171,7 @@ fun GeocacheOwnerActions(
     if (confirmArchive) {
         ConfirmDialog(
             body = stringRes(Res.string.geocache_owner_archive_confirm),
+            confirmLabel = stringRes(Res.string.geocache_owner_archive),
             onConfirm = {
                 confirmArchive = false
                 scope.launch {
@@ -178,14 +188,18 @@ fun GeocacheOwnerActions(
 
     if (confirmLockIn) {
         if (provisionalWinner == null) {
-            ConfirmDialog(
-                body = stringRes(Res.string.geocache_owner_no_finders),
-                onConfirm = { confirmLockIn = false },
-                onDismiss = { confirmLockIn = false },
+            // Nothing to confirm: say so with the empty-finder glyph and a single OK.
+            AlertDialog(
+                onDismissRequest = { confirmLockIn = false },
+                icon = { Icon(symbol = MaterialSymbols.PersonSearch, contentDescription = null) },
+                text = { Text(stringRes(Res.string.geocache_owner_no_finders), textAlign = TextAlign.Center) },
+                confirmButton = { TextButton(onClick = { confirmLockIn = false }) { Text(stringRes(Res.string.error_dialog_button_ok)) } },
             )
         } else {
             ConfirmDialog(
-                body = stringRes(Res.string.geocache_owner_lock_ftf_explain, provisionalWinner.take(8)),
+                body = stringRes(Res.string.geocache_owner_lock_ftf_permanent),
+                confirmLabel = stringRes(Res.string.geocache_owner_lock_ftf),
+                header = { FirstFinderBadge(provisionalWinner, accountViewModel) },
                 onConfirm = {
                     confirmLockIn = false
                     scope.launch {
@@ -225,13 +239,44 @@ fun GeocacheOwnerActions(
 @Composable
 private fun ConfirmDialog(
     body: String,
+    confirmLabel: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    header: (@Composable () -> Unit)? = null,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        text = { Text(body) },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(stringRes(Res.string.geocache_owner_archive)) } },
+        text = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                header?.invoke()
+                Text(body)
+            }
+        },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(confirmLabel) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringRes(Res.string.action_cancel)) } },
     )
+}
+
+/** The finder about to be locked in, by face and name, with the first-to-find star on the avatar. */
+@Composable
+private fun FirstFinderBadge(
+    winnerHex: HexKey,
+    accountViewModel: AccountViewModel,
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(contentAlignment = Alignment.BottomEnd) {
+            BaseUserPicture(baseUserHex = winnerHex, size = 56.dp, accountViewModel = accountViewModel)
+            GlyphDisc(
+                symbol = MaterialSymbols.Star,
+                tone = VisualTone.WARN,
+                contentDescription = stringRes(Res.string.geocache_owner_lock_ftf),
+                size = 22.dp,
+            )
+        }
+        LoadUser(baseUserHex = winnerHex) { user ->
+            if (user != null) {
+                UsernameDisplay(user, accountViewModel = accountViewModel, textAlign = TextAlign.Center)
+            }
+        }
+    }
 }

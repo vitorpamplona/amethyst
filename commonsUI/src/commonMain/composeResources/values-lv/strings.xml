@@ -224,7 +224,6 @@
     <string name="unblock">Atbloķēt</string>
     <string name="copy_user_id">Kopēt lietotāja ID</string>
     <string name="unblock_user">Atbloķēt lietotāju</string>
-    <string name="user_is_blocked_hidden">Šis lietotājs ir bloķēts/apklusināts. Viņu ieraksti ir paslēpti.</string>
     <string name="npub_hex_username">npub, lietotājvārds, teksts</string>
     <string name="clear">Notīrīt</string>
     <string name="app_logo">Lietotnes logo</string>
@@ -249,7 +248,6 @@
     <string name="chats_reply_searching_history">Meklē oriģinālo ziņojumu…</string>
     <string name="chats_reply_not_found">Neizdevās atrast šo ziņojumu</string>
     <string name="chats_reply_searched">Pārbaudīti visi relay · pieskarieties, lai redzētu</string>
-    <string name="error_loading_replies">Kļūda, ielādējot atbildes: </string>
     <string name="try_again">Mēģināt vēlreiz</string>
     <string name="notification_feed_is_empty">Vēl nav paziņojumu.</string>
     <string name="open_poll">Atvērt aptauju</string>
@@ -336,7 +334,6 @@
     <string name="schedule_post_always_on_prompt_open_settings">Atvērt iestatījumus</string>
     <string name="schedule_post_always_on_prompt_continue">Turpināt tik un tā</string>
     <string name="scheduled_posts_empty_title">Nav ieplānotu ziņu</string>
-    <string name="scheduled_posts_empty_hint">Uzrakstiet piezīmi un pieskarieties pulksteņa ikonai, lai to ieplānotu vēlākam laikam.</string>
     <string name="new_community_name">Kopienas nosaukums</string>
     <string name="new_community_description">Apraksts</string>
     <string name="new_community_rules">Noteikumi (pēc izvēles)</string>
@@ -376,7 +373,6 @@
     <string name="badge_description_label">Apraksts</string>
     <string name="badge_description_placeholder">Kāpēc tiek piešķirts šis žetons?</string>
     <string name="badge_upload_image_cta">Augšupielādēt attēlu</string>
-    <string name="badge_upload_image_hint">Izvēlieties kvadrātveida attēlu, kas būs jūsu žetona seja.</string>
     <string name="award_badge_loading">Ielādē žetonu…</string>
     <string name="award_badge_search_label">Meklēt lietotājus</string>
     <string name="award_badge_search_placeholder">Vārds, npub vai NIP-05</string>
@@ -601,7 +597,6 @@
     <string name="bookmark_list_delete_btn_label">Dzēst grāmatzīmju sarakstu</string>
     <string name="bookmark_list_posts_btn_label">Skatīt ierakstus</string>
     <string name="bookmark_list_articles_btn_label">Skatīt rakstus</string>
-    <string name="interest_sets_empty">Jums vēl nav nevienas interešu kopas. Pieskarieties pogai "Jauns" zemāk, lai izveidotu vienu.</string>
     <string name="interest_set_create_btn_label">Jauna interešu kopa</string>
     <string name="interest_set_name_label">Kopas nosaukums</string>
     <string name="interest_set_name_placeholder">Manas intereses</string>
@@ -980,7 +975,6 @@
     <string name="retry_without_encryption">Mēģināt vēlreiz bez šifrēšanas</string>
     <string name="upload_without_encryption_warning">Brīdinājums: bez šifrēšanas ikviens ar faila saiti var redzēt saturu.</string>
     <string name="media_compression_quality_label">Multivides kvalitāte</string>
-    <string name="media_compression_quality_explainer">Izvēlieties Zemu kvalitāti, lai saspiestu multividi mazākā failā ar zemāku kvalitāti, Augstu kvalitāti, lai saspiestu lielākā failā ar augstāku kvalitāti, vai Nesaspiests, lai augšupielādētu multividi bez saspiešanas.</string>
     <string name="media_compression_quality_low">Zema</string>
     <string name="media_compression_quality_medium">Vidēja</string>
     <string name="media_compression_quality_high">Augsta</string>
@@ -1802,7 +1796,6 @@
     <string name="emoji_pack_description_label">Apraksts (neobligāts)</string>
     <string name="emoji_pack_image_label">Vāka attēla URL (neobligāts)</string>
     <string name="emoji_pack_upload_image_cta">Augšupielādēt vāka attēlu</string>
-    <string name="emoji_pack_upload_image_hint">Izvēlieties kvadrātisku attēlu, lai pārstāvētu šo emoji pakotni.</string>
     <string name="no_emoji_packs">Jums vēl nav nevienas emoji pakotnes</string>
     <plurals name="emoji_pack_count">
         <item quantity="zero">%1$d emoji</item>
@@ -1820,7 +1813,6 @@
     <string name="emoji_pack_is_in_list">"%1$s" ir jūsu emoji sarakstā</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" nav jūsu emoji sarakstā</string>
     <string name="emoji_pack_actions_dialog_title">Emoji pakotnes darbības</string>
-    <string name="emoji_private_toggle">Privāts</string>
     <string name="emoji_private_badge">Privāts emoji</string>
     <string name="community_rules_violation_icon">Kopienas noteikumu pārkāpums</string>
     <string name="community_rules_violation_author_denied">Jūs esat šīs kopienas aizliegumu sarakstā. Ieraksti netiks pieņemti.</string>
@@ -2177,8 +2169,6 @@
     <string name="edit_emoji_pack">Rediģēt emoji pakotni</string>
     <string name="edit_music_playlist">Rediģēt atskaņošanas sarakstu</string>
     <string name="edit_post">Rediģēt ierakstu</string>
-    <string name="emoji_private_explainer">Privātie emoji tiek glabāti šifrēti relay serveros un redzami tikai jums. Tie parādās jūsu reakciju izvēlnē un ":" automātiskajā pabeigšanā tāpat kā publiskie.</string>
-    <string name="emoji_public_explainer">Publiskie emoji ir redzami visiem un parādās jūsu reakciju izvēlnē un ":" automātiskās pabeigšanas izvēlnē, ja šī pakotne ir jūsu emoji sarakstā.</string>
     <string name="emoji_sets">Emoji</string>
     <string name="encrypt_files_label">Šifrēt failus</string>
     <string name="ephemeral_relay_chat">Pazūdoša tērzēšana</string>
@@ -3218,4 +3208,35 @@
     <string name="visual_outcome_paid_unrecorded">Samaksāts, bez kvīts</string>
     <string name="visual_explain">Kas tas ir?</string>
     <string name="visual_read_only">Tikai lasāms</string>
+    <!-- show-dont-explain: E2 -->
+    <string name="feed_placeholder_error">Neizdevās ielādēt</string>
+    <string name="feed_placeholder_blocked">Jūs bloķējāt šo lietotāju</string>
+    <string name="interest_sets_empty_title">Vēl nav interešu kopu</string>
+    <string name="agent_console_no_metrics">Vēl nav metriku</string>
+    <string name="agent_console_listening">Gaida aģentus</string>
+    <string name="custom_feeds_empty_title">Vēl nav plūsmu</string>
+    <string name="custom_feeds_recipe_and">un</string>
+    <string name="custom_feeds_recipe_or">vai</string>
+    <string name="custom_feeds_recipe_from">no</string>
+    <string name="custom_feeds_recipe_except">izņemot</string>
+    <string name="custom_feeds_recipe_any">Jebkurš</string>
+    <string name="custom_feeds_recipe_all">Visi</string>
+    <string name="custom_feeds_recipe_their_relays">Viņu releji</string>
+    <string name="custom_feeds_recipe_your_relays">Jūsu releji</string>
+    <string name="custom_feeds_recipe_needs_name">Piešķiriet nosaukumu</string>
+    <string name="custom_feeds_recipe_needs_source">Pievienojiet personu, tagu vai releju</string>
+    <string name="form_preview_untitled">Bez nosaukuma</string>
+    <string name="geocache_new_precision_needed">Vajag %1$d+ rakstzīmes</string>
+    <string name="geocache_owner_lock_ftf_permanent">Tas ir neatgriezeniski.</string>
+    <string name="front_page_track_rank">Rangs</string>
+    <string name="front_page_track_desks">Nodaļas</string>
+    <string name="front_page_track_write">Rakstīt</string>
+    <string name="front_page_track_check">Pārbaude</string>
+    <string name="front_page_track_publish">Publicēt</string>
+    <string name="front_page_hop_key">Jūsu atslēga</string>
+    <string name="front_page_hop_provider">Pakalpojumu sniedzējs</string>
+    <string name="front_page_hop_model">Modelis</string>
+    <string name="front_page_hop_page">Lapa</string>
+    <string name="front_page_charged">Iekasēts</string>
+    <string name="front_page_not_charged">Nav iekasēts</string>
 </resources>

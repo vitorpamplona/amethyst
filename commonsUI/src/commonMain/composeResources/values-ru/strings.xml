@@ -223,7 +223,6 @@
     <string name="unblock">Разблокировать</string>
     <string name="copy_user_id">Копировать ID пользователя</string>
     <string name="unblock_user">Разблокировать</string>
-    <string name="user_is_blocked_hidden">Этот пользователь заблокирован/заглушён. Его посты скрыты.</string>
     <string name="npub_hex_username">npub, hex, никнейм</string>
     <string name="clear">Очистить</string>
     <string name="app_logo">Логотип приложения</string>
@@ -246,7 +245,6 @@
     <string name="chats_reply_searching_history">Поиск исходного сообщения…</string>
     <string name="chats_reply_not_found">Не удалось найти это сообщение</string>
     <string name="chats_reply_searched">Поиск по всем relay · нажмите, чтобы увидеть</string>
-    <string name="error_loading_replies">Не удалось загрузить ответы: </string>
     <string name="try_again">Повторить</string>
     <string name="notification_feed_is_empty">Уведомлений пока нет.</string>
     <string name="open_poll">Открыть опрос</string>
@@ -331,7 +329,6 @@
     <string name="schedule_post_always_on_prompt_open_settings">Открыть настройки</string>
     <string name="schedule_post_always_on_prompt_continue">Продолжить всё равно</string>
     <string name="scheduled_posts_empty_title">Нет запланированных постов</string>
-    <string name="scheduled_posts_empty_hint">Создайте заметку и нажмите значок часов, чтобы запланировать её на потом.</string>
     <string name="new_community_name">Название сообщества</string>
     <string name="new_community_description">Описание</string>
     <string name="new_community_rules">Правила (необязательно)</string>
@@ -371,7 +368,6 @@
     <string name="badge_description_label">Описание</string>
     <string name="badge_description_placeholder">За что вручается этот значок?</string>
     <string name="badge_upload_image_cta">Загрузить изображение</string>
-    <string name="badge_upload_image_hint">Выберите квадратное изображение для значка.</string>
     <string name="award_badge_loading">Загрузка значка…</string>
     <string name="award_badge_search_label">Поиск пользователей</string>
     <string name="award_badge_search_placeholder">Имя, npub или NIP-05</string>
@@ -601,7 +597,6 @@
     <string name="bookmark_list_delete_btn_label">Удалить список закладок</string>
     <string name="bookmark_list_posts_btn_label">Посмотреть публикации</string>
     <string name="bookmark_list_articles_btn_label">Посмотреть статьи</string>
-    <string name="interest_sets_empty">У вас пока нет наборов интересов. Нажмите кнопку «Новый» внизу, чтобы создать один.</string>
     <string name="interest_set_create_btn_label">Новый набор интересов</string>
     <string name="interest_set_name_label">Название набора</string>
     <string name="interest_set_name_placeholder">Мои интересы</string>
@@ -985,7 +980,6 @@
     <string name="retry_without_encryption">Повторить без шифрования</string>
     <string name="upload_without_encryption_warning">Предупреждение: без шифрования любой, у кого есть ссылка на файл, сможет видеть его содержимое.</string>
     <string name="media_compression_quality_label">Качество медиа</string>
-    <string name="media_compression_quality_explainer">Выберите «Низкое» для сжатия медиа до меньшего файла с более низким качеством, «Высокое» для сжатия до большего файла с более высоким качеством или «Без сжатия» для загрузки без сжатия.</string>
     <string name="media_compression_quality_low">Низкое</string>
     <string name="media_compression_quality_medium">Среднее</string>
     <string name="media_compression_quality_high">Высокое</string>
@@ -1828,7 +1822,6 @@
     <string name="emoji_pack_description_label">Описание (необязательно)</string>
     <string name="emoji_pack_image_label">URL обложки (необязательно)</string>
     <string name="emoji_pack_upload_image_cta">Загрузить обложку</string>
-    <string name="emoji_pack_upload_image_hint">Выберите квадратное изображение для этого набора эмодзи.</string>
     <string name="no_emoji_packs">У вас пока нет наборов эмодзи</string>
     <plurals name="emoji_pack_count">
         <item quantity="one">%1$d эмодзи</item>
@@ -1847,7 +1840,6 @@
     <string name="emoji_pack_is_in_list">"%1$s" есть в вашем списке эмодзи</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" отсутствует в вашем списке эмодзи</string>
     <string name="emoji_pack_actions_dialog_title">Действия с набором эмодзи</string>
-    <string name="emoji_private_toggle">Приватный</string>
     <string name="emoji_private_badge">Приватный эмодзи</string>
     <string name="community_rules_violation_icon">Нарушение правил сообщества</string>
     <string name="community_rules_violation_author_denied">Вы находитесь в списке запрещённых пользователей этого сообщества. Публикации не будут приняты.</string>
@@ -2222,8 +2214,6 @@
     <string name="edit_emoji_pack">Изменить набор эмодзи</string>
     <string name="edit_music_playlist">Редактировать плейлист</string>
     <string name="edit_post">Редактировать пост</string>
-    <string name="emoji_private_explainer">Приватные эмодзи хранятся в зашифрованном виде на relay и видны только вам. Они отображаются в вашем меню реакций и автодополнении «:» так же, как и публичные.</string>
-    <string name="emoji_public_explainer">Публичные эмодзи видны всем и отображаются в вашем меню реакций и автодополнении «:», когда этот набор добавлен в ваш список.</string>
     <string name="emoji_sets">Эмодзи</string>
     <string name="encrypt_files_label">Шифровать файлы</string>
     <string name="ephemeral_relay_chat">Исчезающий чат</string>
@@ -3350,7 +3340,6 @@
     <string name="geocache_owner_archive">Архивировать тайник</string>
     <string name="geocache_owner_archive_confirm">Архивировать. Искатели увидят, что он вне игры, а описание останется доступным.</string>
     <string name="geocache_owner_lock_ftf">Закрепить первого нашедшего</string>
-    <string name="geocache_owner_lock_ftf_explain">Публикует тег F с указанием %1$s. Это необратимо.</string>
     <string name="geocache_owner_no_finders">Подтверждённых находок пока нет, закреплять некого.</string>
     <string name="geocache_owner_show_qr">Показать код проверки</string>
     <string name="geocache_owner_qr_warning">Распечатайте его и положите в тайник. Amethyst его не хранит — если вы его потеряете, искатели больше не смогут доказать, что были там.</string>
@@ -5038,7 +5027,6 @@
     </plurals>
     <string name="emoji_import_cta">Импортировать изображения или .zip</string>
     <string name="emoji_pack_empty_title">Этот набор пуст</string>
-    <string name="emoji_pack_empty_body">Добавляйте эмодзи по одному или загрузите сразу целый набор изображений или .zip.</string>
     <string name="cordn_groups_title">Группы Cordn</string>
     <string name="marmot_retention_title">Исчезающие сообщения</string>
     <string name="marmot_retention_off">Выкл.</string>
@@ -5127,7 +5115,6 @@
     <string name="buzz_workflow_publishing">Публикация…</string>
     <string name="buzz_workflow_create_definition">Создать определение</string>
     <string name="buzz_workflow_empty_title">Запусков пока нет</string>
-    <string name="buzz_workflow_empty_desc">Нажмите «Новый запуск», чтобы запустить workflow. Исполнитель выполняет работу и останавливается на этапе одобрения — человек должен разрешить, прежде чем что-то будет выпущено.</string>
     <string name="buzz_attest_topbar">Аттестации</string>
     <string name="buzz_attest_hold_title">Хранить аттестацию</string>
     <string name="buzz_attest_holding">Для этого аккаунта хранится аттестация. Она прикладывается автоматически при авторизации на relay Buzz.</string>
@@ -8003,7 +7990,6 @@
     <string name="feed_group_custom">Ваши ленты</string>
     <string name="custom_feeds_title">Ваши ленты</string>
     <string name="custom_feeds_new">Новая лента</string>
-    <string name="custom_feeds_empty">Вы ещё не создали ни одной ленты. Лента собирает посты от выбранных вами людей, хэштегов и relay и появляется в выборе ленты на главной.</string>
     <string name="custom_feeds_edit">Изменить</string>
     <string name="custom_feeds_delete">Удалить</string>
     <string name="custom_feeds_delete_confirm">Удалить %1$s?</string>
@@ -8023,13 +8009,9 @@
     <string name="custom_feeds_edit_title">Изменить ленту</string>
     <string name="custom_feeds_emoji">Эмодзи</string>
     <string name="custom_feeds_name">Название</string>
-    <string name="custom_feeds_invalid">Дайте ленте название и добавьте хотя бы одного человека, хэштег или relay.</string>
     <string name="custom_feeds_authors">Люди</string>
-    <string name="custom_feeds_authors_explainer">Только посты этих людей.</string>
     <string name="custom_feeds_hashtags">Хэштеги</string>
-    <string name="custom_feeds_hashtags_explainer">Только посты хотя бы с одним из этих хэштегов.</string>
     <string name="custom_feeds_kinds">Контент</string>
-    <string name="custom_feeds_kinds_explainer">Оставьте всё выключенным, чтобы показывать любые виды постов.</string>
     <string name="custom_feeds_kind_notes">Записи</string>
     <string name="custom_feeds_kind_reposts">Репосты</string>
     <string name="custom_feeds_kind_comments">Комментарии</string>
@@ -8038,7 +8020,6 @@
     <string name="custom_feeds_kind_videos">Видео</string>
     <string name="custom_feeds_kind_highlights">Выделения</string>
     <string name="custom_feeds_relays">Relay</string>
-    <string name="custom_feeds_relays_explainer">Читать только с этих relay. Оставьте пустым, чтобы читать с собственных relay каждого человека или, для хэштегов, с ваших обычных relay.</string>
     <string name="custom_feeds_exclude_authors">Скрыть людей</string>
     <string name="custom_feeds_exclude_keywords">Скрыть посты, содержащие</string>
     <string name="custom_feeds_remove">Удалить</string>
@@ -9433,7 +9414,6 @@
     <string name="agent_work_file_with_gate">Создать — с одобрением</string>
     <string name="agent_work_file_direct">Создать — выпустить сразу</string>
     <string name="agent_work_empty_title">Работы агента пока нет</string>
-    <string name="agent_work_empty_description">Нажмите «Новая задача», чтобы попросить агента что-то сделать. Выберите, выпускать ли сразу или ждать одобрения человека, — в любом случае весь канал следит за процессом.</string>
     <string name="job_board_ask_agent_title">Спросить агента рабочего пространства</string>
     <string name="job_board_compose_description">Опишите функцию или исправление. Весь канал это увидит, а агент откроет PR.</string>
     <string name="job_board_task_hint">Что будем делать?</string>
@@ -9603,7 +9583,6 @@
     <string name="article_banner_description">Баннер статьи</string>
     <string name="article_author_description">Автор</string>
     <string name="article_reading_time_minutes">%1$s мин чтения</string>
-    <string name="geocache_new_precision_warning">⚠️ Искателю нужно %1$s символов или точнее.</string>
     <string name="zap_button_label">⚡Зап</string>
     <string name="chess_join_as_white">Играть белыми</string>
     <string name="chess_join_as_black">Играть чёрными</string>
@@ -9668,7 +9647,6 @@
     <string name="geohash_chats_intro_title">Чат по местоположению</string>
     <string name="geohash_chats_intro_description">Анонимные эфемерные комнаты для всех в одной ячейке карты. Совместимо с Bitchat.</string>
     <string name="geohash_chats_empty_title">Каналов местности пока нет</string>
-    <string name="geohash_chats_empty_description">Войдите в комнату своего города, района или квартала — или телепортируйтесь в любую точку карты.</string>
     <string name="job_board_section_working">В работе</string>
     <string name="job_board_section_up_next">Далее</string>
     <string name="job_board_pill_picked_up">Взято</string>
@@ -11265,4 +11243,35 @@
     <string name="visual_outcome_paid_unrecorded">Оплачено, без чека</string>
     <string name="visual_explain">Что это?</string>
     <string name="visual_read_only">Только чтение</string>
+    <!-- show-dont-explain: E2 -->
+    <string name="feed_placeholder_error">Не удалось загрузить</string>
+    <string name="feed_placeholder_blocked">Вы заблокировали этого пользователя</string>
+    <string name="interest_sets_empty_title">Наборов интересов пока нет</string>
+    <string name="agent_console_no_metrics">Метрик пока нет</string>
+    <string name="agent_console_listening">Ожидание агентов</string>
+    <string name="custom_feeds_empty_title">Лент пока нет</string>
+    <string name="custom_feeds_recipe_and">и</string>
+    <string name="custom_feeds_recipe_or">или</string>
+    <string name="custom_feeds_recipe_from">из</string>
+    <string name="custom_feeds_recipe_except">кроме</string>
+    <string name="custom_feeds_recipe_any">Любые</string>
+    <string name="custom_feeds_recipe_all">Все</string>
+    <string name="custom_feeds_recipe_their_relays">Их реле</string>
+    <string name="custom_feeds_recipe_your_relays">Ваши реле</string>
+    <string name="custom_feeds_recipe_needs_name">Назовите</string>
+    <string name="custom_feeds_recipe_needs_source">Добавьте человека, тег или реле</string>
+    <string name="form_preview_untitled">Без названия</string>
+    <string name="geocache_new_precision_needed">Нужно %1$d+ символов</string>
+    <string name="geocache_owner_lock_ftf_permanent">Это навсегда.</string>
+    <string name="front_page_track_rank">Рейтинг</string>
+    <string name="front_page_track_desks">Отделы</string>
+    <string name="front_page_track_write">Текст</string>
+    <string name="front_page_track_check">Проверка</string>
+    <string name="front_page_track_publish">Публикация</string>
+    <string name="front_page_hop_key">Ваш ключ</string>
+    <string name="front_page_hop_provider">Провайдер</string>
+    <string name="front_page_hop_model">Модель</string>
+    <string name="front_page_hop_page">Страница</string>
+    <string name="front_page_charged">Списано</string>
+    <string name="front_page_not_charged">Не списано</string>
 </resources>

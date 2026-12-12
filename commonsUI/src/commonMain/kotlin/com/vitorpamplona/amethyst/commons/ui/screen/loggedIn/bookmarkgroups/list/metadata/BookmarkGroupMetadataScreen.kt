@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.about_us
 import com.vitorpamplona.amethyst.commons.resources.bookmark_list_creation_screen_title
@@ -58,7 +59,7 @@ import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.CreatingTopBar
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.SavingTopBar
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.SettingsCategory
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.lists.list.metadata.ListMetadataPreviewCard
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DoubleVertSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.SettingsCategoryFirstModifier
@@ -116,11 +117,18 @@ private fun BookmarkGroupMetadataScaffold(
                 .imePaddingSafe(),
         ) {
             item {
-                SettingsCategory(
-                    Res.string.bookmark_list_edit_sub_title,
-                    Res.string.bookmark_list_explainer,
-                    SettingsCategoryFirstModifier,
+                ListMetadataPreviewCard(
+                    name = bookmarkGroupInfoViewModel.name.value.text,
+                    picture = bookmarkGroupInfoViewModel.picture.value.text,
+                    description = bookmarkGroupInfoViewModel.description.value.text,
+                    symbol = MaterialSymbols.Bookmark,
+                    explainerTitle = Res.string.bookmark_list_edit_sub_title,
+                    explainer = Res.string.bookmark_list_explainer,
+                    modifier = SettingsCategoryFirstModifier,
                 )
+
+                Spacer(modifier = DoubleVertSpacer)
+
 
                 ListName(bookmarkGroupInfoViewModel)
 

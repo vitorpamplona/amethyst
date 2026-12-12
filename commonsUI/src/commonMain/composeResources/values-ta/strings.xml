@@ -221,7 +221,6 @@
     <string name="unblock">தடையை நீக்கு</string>
     <string name="copy_user_id">பயனர் IDயை நகலெடுக்கவும்</string>
     <string name="unblock_user">பயனரைத் தடைநீக்கு</string>
-    <string name="user_is_blocked_hidden">இந்த பயனர் தடுக்கப்பட்டு/முடக்கப்பட்டுள்ளார். அவர்களின் இடுகைகள் மறைக்கப்பட்டுள்ளன.</string>
     <string name="npub_hex_username">npub, hex, பயனர்பெயர்</string>
     <string name="clear">அழி</string>
     <string name="app_logo">பயன்பாட்டு இலச்சினை</string>
@@ -244,7 +243,6 @@
     <string name="chats_reply_searching_history">அசல் செய்தியை தேடுகிறது…</string>
     <string name="chats_reply_not_found">இந்த செய்தியை கண்டுபிடிக்க முடியவில்லை</string>
     <string name="chats_reply_searched">ஒவ்வொரு relay யும் தேடப்பட்டது · காண தட்டவும்</string>
-    <string name="error_loading_replies">பதில்களை ஏற்றுவதில் பிழை: </string>
     <string name="try_again">மறுமுயற்சி செய்</string>
     <string name="notification_feed_is_empty">இன்னும் அறிவிப்புகள் எதுவும் இல்லை.</string>
     <string name="open_poll">வாக்கெடுப்பை திறக்கவும்</string>
@@ -329,7 +327,6 @@
     <string name="schedule_post_always_on_prompt_open_settings">அமைப்புகளை திறக்கவும்</string>
     <string name="schedule_post_always_on_prompt_continue">எப்படியும் தொடரவும்</string>
     <string name="scheduled_posts_empty_title">திட்டமிடப்பட்ட இடுகைகள் இல்லை</string>
-    <string name="scheduled_posts_empty_hint">ஒரு குறிப்பை உருவாக்கி, பின்னர் திட்டமிட கடிகார ஐகானை தட்டவும்.</string>
     <string name="new_community_name">சமூகத்தின் பெயர்</string>
     <string name="new_community_description">விளக்கம்</string>
     <string name="new_community_rules">விதிகள் (விரும்பினால்)</string>
@@ -369,7 +366,6 @@
     <string name="badge_description_label">விளக்கம்</string>
     <string name="badge_description_placeholder">இந்த சின்னம் ஏன் வழங்கப்படுகிறது?</string>
     <string name="badge_upload_image_cta">படத்தை பதிவேற்றவும்</string>
-    <string name="badge_upload_image_hint">உங்கள் சின்னத்தின் முகமாக இருக்க ஒரு சதுர படத்தை தேர்ந்தெடுக்கவும்.</string>
     <string name="award_badge_loading">சின்னம் ஏற்றுகிறது…</string>
     <string name="award_badge_search_label">பயனர்களை தேடவும்</string>
     <string name="award_badge_search_placeholder">பெயர், npub, அல்லது NIP-05</string>
@@ -594,7 +590,6 @@
     <string name="bookmark_list_delete_btn_label">புக்மார்க் பட்டியலை நீக்கு</string>
     <string name="bookmark_list_posts_btn_label">இடுகைகளை பார்</string>
     <string name="bookmark_list_articles_btn_label">கட்டுரைகளை பார்</string>
-    <string name="interest_sets_empty">இன்னும் ஆர்வ தொகுப்புகள் இல்லை. கீழே புதிய பொத்தானை தட்டி ஒன்று உருவாக்கவும்.</string>
     <string name="interest_set_create_btn_label">புதிய ஆர்வ தொகுப்பு</string>
     <string name="interest_set_name_label">தொகுப்பு பெயர்</string>
     <string name="interest_set_name_placeholder">என் ஆர்வங்கள்</string>
@@ -970,7 +965,6 @@
     <string name="retry_without_encryption">குறியாக்கம் இல்லாமல் மீண்டும் முயற்சிக்கவும்</string>
     <string name="upload_without_encryption_warning">எச்சரிக்கை: குறியாக்கம் இல்லாமல், கோப்பு இணைப்பு உள்ள எவரும் உள்ளடக்கத்தை காண முடியும்.</string>
     <string name="media_compression_quality_label">மீடியா தரம்</string>
-    <string name="media_compression_quality_explainer">உங்கள் மீடியாவை குறைந்த தரத்தில் சிறிய கோப்பாக சுருக்க குறைந்த தரத்தை தேர்ந்தெடுக்கவும், அதிக தரத்தில் பெரிய கோப்பாக சுருக்க அதிக தரத்தை தேர்ந்தெடுக்கவும் அல்லது சுருக்கமின்றி மீடியாவை பதிவேற்ற சுருக்கப்படாதது என்பதை தேர்ந்தெடுக்கவும்.</string>
     <string name="media_compression_quality_low">குறைவு</string>
     <string name="media_compression_quality_medium">நடுத்தரம்</string>
     <string name="media_compression_quality_high">அதிகம்</string>
@@ -1767,7 +1761,6 @@
     <string name="emoji_pack_description_label">விளக்கம் (விரும்பினால்)</string>
     <string name="emoji_pack_image_label">அட்டை படத்தின் URL (விரும்பினால்)</string>
     <string name="emoji_pack_upload_image_cta">அட்டை படத்தை பதிவேற்று</string>
-    <string name="emoji_pack_upload_image_hint">இந்த emoji தொகுப்பை குறிக்க ஒரு சதுர படத்தை தேர்வு செய்யவும்.</string>
     <string name="no_emoji_packs">உங்களிடம் இன்னும் எந்த emoji தொகுப்பும் இல்லை</string>
     <string name="my_emoji_list_title">என் Emoji பட்டியல்</string>
     <string name="my_emoji_list_explainer">நீங்கள் உங்கள் தேர்வில் சேர்த்த Emoji தொகுப்புகள் (NIP-51 வகை 10030)</string>
@@ -1780,7 +1773,6 @@
     <string name="emoji_pack_is_in_list">"%1$s" உங்கள் emoji பட்டியலில் உள்ளது</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" உங்கள் emoji பட்டியலில் இல்லை</string>
     <string name="emoji_pack_actions_dialog_title">Emoji தொகுப்பு செயல்கள்</string>
-    <string name="emoji_private_toggle">தனிப்பட்ட</string>
     <string name="emoji_private_badge">தனிப்பட்ட emoji</string>
     <string name="community_rules_violation_icon">சமூக விதி மீறல்</string>
     <string name="community_rules_violation_author_denied">நீங்கள் இந்த சமூகத்தின் மறுப்பு பட்டியலில் இருக்கிறீர்கள். இடுகைகள் ஏற்கப்படமாட்டாது.</string>
@@ -2124,8 +2116,6 @@
     <string name="edit_emoji_pack">emoji தொகுப்பை திருத்து</string>
     <string name="edit_music_playlist">இசை பட்டியலை திருத்து</string>
     <string name="edit_post">இடுகையைத் திருத்து</string>
-    <string name="emoji_private_explainer">தனிப்பட்ட emojis relays-இல் குறியாக்கப்பட்டு சேமிக்கப்படும் மற்றும் உங்களுக்கு மட்டுமே தெரியும். அவை பொது emojis போலவே உங்கள் எதிர்வினை மெனு மற்றும் ":" தானாக நிரப்பியில் தோன்றும்.</string>
-    <string name="emoji_public_explainer">பொது emojis அனைவருக்கும் தெரியும் மற்றும் இந்த தொகுப்பு உங்கள் emoji பட்டியலில் இருக்கும்போது உங்கள் எதிர்வினை மெனு மற்றும் ":" தானாக நிரப்பியில் தோன்றும்.</string>
     <string name="encrypt_files_label">கோப்புகளை குறியாக்கு</string>
     <string name="ephemeral_relay_chat">மறையும் அரட்டை</string>
     <string name="error">பிழை</string>
@@ -3232,4 +3222,35 @@
     <string name="visual_outcome_paid_unrecorded">செலுத்தப்பட்டது, ரசீது இல்லை</string>
     <string name="visual_explain">இது என்ன?</string>
     <string name="visual_read_only">படிக்க மட்டும்</string>
+    <!-- show-dont-explain: E2 -->
+    <string name="feed_placeholder_error">ஏற்ற முடியவில்லை</string>
+    <string name="feed_placeholder_blocked">இந்தப் பயனரை நீங்கள் தடுத்துள்ளீர்கள்</string>
+    <string name="interest_sets_empty_title">இன்னும் ஆர்வத் தொகுப்புகள் இல்லை</string>
+    <string name="agent_console_no_metrics">இன்னும் அளவீடுகள் இல்லை</string>
+    <string name="agent_console_listening">முகவர்களுக்காகக் காத்திருக்கிறது</string>
+    <string name="custom_feeds_empty_title">இன்னும் ஊட்டங்கள் இல்லை</string>
+    <string name="custom_feeds_recipe_and">மற்றும்</string>
+    <string name="custom_feeds_recipe_or">அல்லது</string>
+    <string name="custom_feeds_recipe_from">இருந்து</string>
+    <string name="custom_feeds_recipe_except">தவிர</string>
+    <string name="custom_feeds_recipe_any">எதுவும்</string>
+    <string name="custom_feeds_recipe_all">அனைத்தும்</string>
+    <string name="custom_feeds_recipe_their_relays">அவர்களின் ரிலேக்கள்</string>
+    <string name="custom_feeds_recipe_your_relays">உங்கள் ரிலேக்கள்</string>
+    <string name="custom_feeds_recipe_needs_name">பெயரிடுங்கள்</string>
+    <string name="custom_feeds_recipe_needs_source">ஒரு நபர், குறிச்சொல் அல்லது ரிலேவைச் சேர்க்கவும்</string>
+    <string name="form_preview_untitled">தலைப்பில்லை</string>
+    <string name="geocache_new_precision_needed">%1$d+ எழுத்துகள் தேவை</string>
+    <string name="geocache_owner_lock_ftf_permanent">இது நிரந்தரமானது.</string>
+    <string name="front_page_track_rank">தரவரிசை</string>
+    <string name="front_page_track_desks">மேசைகள்</string>
+    <string name="front_page_track_write">எழுது</string>
+    <string name="front_page_track_check">சரிபார்</string>
+    <string name="front_page_track_publish">வெளியிடு</string>
+    <string name="front_page_hop_key">உங்கள் விசை</string>
+    <string name="front_page_hop_provider">வழங்குநர்</string>
+    <string name="front_page_hop_model">மாதிரி</string>
+    <string name="front_page_hop_page">பக்கம்</string>
+    <string name="front_page_charged">கட்டணம் வசூலிக்கப்பட்டது</string>
+    <string name="front_page_not_charged">கட்டணம் இல்லை</string>
 </resources>

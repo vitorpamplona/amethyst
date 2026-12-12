@@ -55,19 +55,17 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.feeds.custom.FeedBuilderState
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.TopFilter
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.add
 import com.vitorpamplona.amethyst.commons.resources.custom_feeds_authors
-import com.vitorpamplona.amethyst.commons.resources.custom_feeds_authors_explainer
 import com.vitorpamplona.amethyst.commons.resources.custom_feeds_edit_title
 import com.vitorpamplona.amethyst.commons.resources.custom_feeds_emoji
 import com.vitorpamplona.amethyst.commons.resources.custom_feeds_exclude_authors
 import com.vitorpamplona.amethyst.commons.resources.custom_feeds_exclude_keywords
 import com.vitorpamplona.amethyst.commons.resources.custom_feeds_hashtags
-import com.vitorpamplona.amethyst.commons.resources.custom_feeds_hashtags_explainer
-import com.vitorpamplona.amethyst.commons.resources.custom_feeds_invalid
 import com.vitorpamplona.amethyst.commons.resources.custom_feeds_kind_comments
 import com.vitorpamplona.amethyst.commons.resources.custom_feeds_kind_highlights
 import com.vitorpamplona.amethyst.commons.resources.custom_feeds_kind_long_form
@@ -76,11 +74,10 @@ import com.vitorpamplona.amethyst.commons.resources.custom_feeds_kind_pictures
 import com.vitorpamplona.amethyst.commons.resources.custom_feeds_kind_reposts
 import com.vitorpamplona.amethyst.commons.resources.custom_feeds_kind_videos
 import com.vitorpamplona.amethyst.commons.resources.custom_feeds_kinds
-import com.vitorpamplona.amethyst.commons.resources.custom_feeds_kinds_explainer
 import com.vitorpamplona.amethyst.commons.resources.custom_feeds_name
 import com.vitorpamplona.amethyst.commons.resources.custom_feeds_new_title
+import com.vitorpamplona.amethyst.commons.resources.custom_feeds_recipe_all
 import com.vitorpamplona.amethyst.commons.resources.custom_feeds_relays
-import com.vitorpamplona.amethyst.commons.resources.custom_feeds_relays_explainer
 import com.vitorpamplona.amethyst.commons.resources.custom_feeds_remove
 import com.vitorpamplona.amethyst.commons.resources.custom_feeds_search_people
 import com.vitorpamplona.amethyst.commons.ui.components.PlatformBackHandler
@@ -120,16 +117,27 @@ private fun String.takeCodePoints(max: Int): String {
     return substring(0, end)
 }
 
+/** One kind chip: its word, its glyph (the same one the recipe card shows), and the event kinds it stands for. */
+internal class KindPreset(
+    val label: StringResource,
+    val symbol: MaterialSymbol,
+    val kinds: List<Int>,
+)
+
 /** The kinds a feed can be narrowed to; each chip stands for one or more event kinds. */
-private val kindPresets: List<Pair<StringResource, List<Int>>> =
+internal val kindPresets: List<KindPreset> =
     listOf(
-        Res.string.custom_feeds_kind_notes to listOf(TextNoteEvent.KIND),
-        Res.string.custom_feeds_kind_reposts to listOf(RepostEvent.KIND, GenericRepostEvent.KIND),
-        Res.string.custom_feeds_kind_comments to listOf(CommentEvent.KIND),
-        Res.string.custom_feeds_kind_long_form to listOf(LongFormContentEvent.KIND),
-        Res.string.custom_feeds_kind_pictures to listOf(PictureEvent.KIND),
-        Res.string.custom_feeds_kind_videos to listOf(VideoNormalEvent.KIND, VideoShortEvent.KIND, AddressableNormalVideoEvent.KIND, AddressableShortVideoEvent.KIND),
-        Res.string.custom_feeds_kind_highlights to listOf(HighlightEvent.KIND),
+        KindPreset(Res.string.custom_feeds_kind_notes, MaterialSymbols.EditNote, listOf(TextNoteEvent.KIND)),
+        KindPreset(Res.string.custom_feeds_kind_reposts, MaterialSymbols.Repeat, listOf(RepostEvent.KIND, GenericRepostEvent.KIND)),
+        KindPreset(Res.string.custom_feeds_kind_comments, MaterialSymbols.Forum, listOf(CommentEvent.KIND)),
+        KindPreset(Res.string.custom_feeds_kind_long_form, MaterialSymbols.AutoMirrored.Article, listOf(LongFormContentEvent.KIND)),
+        KindPreset(Res.string.custom_feeds_kind_pictures, MaterialSymbols.Image, listOf(PictureEvent.KIND)),
+        KindPreset(
+            Res.string.custom_feeds_kind_videos,
+            MaterialSymbols.Movie,
+            listOf(VideoNormalEvent.KIND, VideoShortEvent.KIND, AddressableNormalVideoEvent.KIND, AddressableShortVideoEvent.KIND),
+        ),
+        KindPreset(Res.string.custom_feeds_kind_highlights, MaterialSymbols.FormatQuote, listOf(HighlightEvent.KIND)),
     )
 
 /**
@@ -191,19 +199,13 @@ fun EditCustomFeedScreen(
                 )
             }
 
-            if (!state.isValid) {
-                Text(
-                    stringRes(Res.string.custom_feeds_invalid),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            CustomFeedRecipeCard(state, accountViewModel)
 
-            Section(Res.string.custom_feeds_authors, Res.string.custom_feeds_authors_explainer) {
+            Section(Res.string.custom_feeds_authors, MaterialSymbols.People) {
                 PeoplePicker(state.authors, accountViewModel, nav)
             }
 
-            Section(Res.string.custom_feeds_hashtags, Res.string.custom_feeds_hashtags_explainer) {
+            Section(Res.string.custom_feeds_hashtags, MaterialSymbols.Tag) {
                 WordList(state.hashtags, prefix = "#", normalize = {
                     it
                         .trim()
@@ -213,28 +215,35 @@ fun EditCustomFeedScreen(
                 })
             }
 
-            Section(Res.string.custom_feeds_kinds, Res.string.custom_feeds_kinds_explainer) {
+            Section(Res.string.custom_feeds_kinds, MaterialSymbols.Category) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    kindPresets.forEach { (label, kinds) ->
-                        val selected = kinds.all { it in state.kinds }
+                    // "All" is what an empty selection means; picking it clears the others.
+                    FilterChip(
+                        selected = state.kinds.isEmpty(),
+                        onClick = { state.kinds.clear() },
+                        label = { Text(stringRes(Res.string.custom_feeds_recipe_all)) },
+                    )
+                    kindPresets.forEach { preset ->
+                        val selected = preset.kinds.all { it in state.kinds }
                         FilterChip(
                             selected = selected,
-                            onClick = { if (selected) state.kinds.removeAll(kinds) else state.kinds.addAll(kinds.filterNot { it in state.kinds }) },
-                            label = { Text(stringRes(label)) },
+                            onClick = { if (selected) state.kinds.removeAll(preset.kinds) else state.kinds.addAll(preset.kinds.filterNot { it in state.kinds }) },
+                            label = { Text(stringRes(preset.label)) },
+                            leadingIcon = { Icon(preset.symbol, contentDescription = null, modifier = Modifier.size(18.dp)) },
                         )
                     }
                 }
             }
 
-            Section(Res.string.custom_feeds_relays, Res.string.custom_feeds_relays_explainer) {
+            Section(Res.string.custom_feeds_relays, MaterialSymbols.Dns) {
                 WordList(state.relays, normalize = { it.trim().normalizeRelayUrlOrNull()?.url })
             }
 
-            Section(Res.string.custom_feeds_exclude_authors, null) {
+            Section(Res.string.custom_feeds_exclude_authors, MaterialSymbols.PersonOff) {
                 PeoplePicker(state.excludeAuthors, accountViewModel, nav)
             }
 
-            Section(Res.string.custom_feeds_exclude_keywords, null) {
+            Section(Res.string.custom_feeds_exclude_keywords, MaterialSymbols.HideSource) {
                 WordList(state.excludeKeywords, normalize = { it.trim().ifBlank { null } })
             }
         }
@@ -244,13 +253,13 @@ fun EditCustomFeedScreen(
 @Composable
 private fun Section(
     title: StringResource,
-    explainer: StringResource?,
+    symbol: MaterialSymbol,
     content: @Composable () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(stringRes(title), style = MaterialTheme.typography.titleMedium)
-        explainer?.let {
-            Text(stringRes(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(symbol, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+            Text(stringRes(title), style = MaterialTheme.typography.titleMedium)
         }
         content()
     }

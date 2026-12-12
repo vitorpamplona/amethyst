@@ -296,6 +296,8 @@ import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.rememberFileBytesAccess
 import com.vitorpamplona.amethyst.commons.ui.components.rememberTextSharer
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import com.vitorpamplona.amethyst.commons.ui.layouts.FeedContentMaxWidth
 import com.vitorpamplona.amethyst.commons.ui.layouts.LocalScreenLayout
 import com.vitorpamplona.amethyst.commons.ui.layouts.NavigationStyle
@@ -1354,17 +1356,29 @@ private fun ScheduleRow(
                 schedule.words?.let { words ->
                     val sentence = scheduleWords(words)
                     val editable = schedule.editableTime != null && !busy
-                    Text(
-                        sentence,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = ink,
-                        modifier =
-                            indent
-                                .heightIn(min = 48.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable(enabled = editable, onClickLabel = stringRes(Res.string.front_page_schedule_change_time), role = Role.Button) { picking = true }
-                                .padding(vertical = 12.dp),
-                    )
+                    val tap =
+                        indent
+                            .heightIn(min = 48.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(enabled = editable, onClickLabel = stringRes(Res.string.front_page_schedule_change_time), role = Role.Button) { picking = true }
+                    if (words is CronWords.Days) {
+                        // The week as dots and the time as a chip; the sentence is what a screen reader hears.
+                        Row(
+                            tap.clearAndSetSemantics { contentDescription = sentence }.padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            ScheduleDayStrip(words.time.weekdays?.takeIf { it.size in 1..6 }, ink)
+                            TonedPill(symbol = MaterialSymbols.Schedule, label = scheduleTime(words), tone = VisualTone.ACCENT)
+                        }
+                    } else {
+                        Text(
+                            sentence,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = ink,
+                            modifier = tap.padding(vertical = 12.dp),
+                        )
+                    }
                 }
             }
         }
@@ -1611,6 +1625,14 @@ private fun scheduleWords(words: CronWords): String {
             }
         }
     return if (zone != null) stringRes(Res.string.front_page_schedule_in_zone, text, zone) else text
+}
+
+/** A Days schedule's time on this device's clock, with its zone when the schedule names one: the chip beside the week. */
+@Composable
+private fun scheduleTime(words: CronWords.Days): String {
+    val format = rememberTimeOfDayFormatter()
+    val at = format(FrontPageClock.todayAt(TimeUtils.now(), words.time.hour, words.time.minute) * 1000)
+    return words.zone?.let { "$at · $it" } ?: at
 }
 
 private val WEEKDAYS = setOf(1, 2, 3, 4, 5)
@@ -2046,6 +2068,7 @@ private fun RunStatus(
             }
 
             is FrontPageRun.Failed -> {
+                PrintFailureChain(run.failure, Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
                 Notice(failureText(run), error = true)
             }
 
@@ -2122,6 +2145,7 @@ private fun Progress(
         }
     Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
         Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp)) {
+            PrintTrack(step, Modifier.padding(bottom = 12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                 Spacer(Modifier.width(14.dp))

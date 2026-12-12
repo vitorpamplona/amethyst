@@ -215,7 +215,6 @@
     <string name="unblock">차단 해제</string>
     <string name="copy_user_id">사용자 ID 복사</string>
     <string name="unblock_user">사용자 차단 해제</string>
-    <string name="user_is_blocked_hidden">이 사용자는 차단/뮤트되었습니다. 게시물이 숨겨져 있습니다.</string>
     <string name="npub_hex_username">npub, 사용자 이름, 텍스트</string>
     <string name="clear">지우기</string>
     <string name="app_logo">앱 로고</string>
@@ -238,7 +237,6 @@
     <string name="chats_reply_searching_history">원본 메시지를 찾는 중…</string>
     <string name="chats_reply_not_found">이 메시지를 찾을 수 없습니다</string>
     <string name="chats_reply_searched">모든 relay 검색 완료 · 탭하여 보기</string>
-    <string name="error_loading_replies">답글 불러오기 오류: </string>
     <string name="try_again">다시 시도</string>
     <string name="notification_feed_is_empty">아직 알림이 없습니다.</string>
     <string name="open_poll">투표 열기</string>
@@ -323,7 +321,6 @@
     <string name="schedule_post_always_on_prompt_open_settings">설정 열기</string>
     <string name="schedule_post_always_on_prompt_continue">계속하기</string>
     <string name="scheduled_posts_empty_title">예약된 게시물 없음</string>
-    <string name="scheduled_posts_empty_hint">노트를 작성하고 시계 아이콘을 탭하여 나중에 예약하세요.</string>
     <string name="new_community_name">커뮤니티 이름</string>
     <string name="new_community_description">설명</string>
     <string name="new_community_rules">규칙 (선택 사항)</string>
@@ -363,7 +360,6 @@
     <string name="badge_description_label">설명</string>
     <string name="badge_description_placeholder">이 배지는 왜 수여되나요?</string>
     <string name="badge_upload_image_cta">이미지 업로드</string>
-    <string name="badge_upload_image_hint">배지의 대표 이미지로 사용할 정사각형 이미지를 선택하세요.</string>
     <string name="award_badge_loading">배지 로드 중…</string>
     <string name="award_badge_search_label">사용자 검색</string>
     <string name="award_badge_search_placeholder">이름, npub 또는 NIP-05</string>
@@ -586,7 +582,6 @@
     <string name="bookmark_list_delete_btn_label">북마크 목록 삭제</string>
     <string name="bookmark_list_posts_btn_label">게시물 보기</string>
     <string name="bookmark_list_articles_btn_label">아티클 보기</string>
-    <string name="interest_sets_empty">아직 관심 세트가 없습니다. 아래의 새 버튼을 눌러 만드세요.</string>
     <string name="interest_set_create_btn_label">새 관심 세트</string>
     <string name="interest_set_name_label">세트 이름</string>
     <string name="interest_set_name_placeholder">내 관심사</string>
@@ -958,7 +953,6 @@
     <string name="retry_without_encryption">암호화 없이 다시 시도</string>
     <string name="upload_without_encryption_warning">경고: 암호화 없이 업로드하면 파일 링크를 가진 누구나 콘텐츠를 볼 수 있습니다.</string>
     <string name="media_compression_quality_label">미디어 품질</string>
-    <string name="media_compression_quality_explainer">낮은 품질을 선택하면 미디어를 낮은 화질의 작은 파일로 압축하고, 높은 품질을 선택하면 높은 화질의 큰 파일로 압축하며, 비압축을 선택하면 압축 없이 미디어를 업로드합니다.</string>
     <string name="media_compression_quality_low">낮음</string>
     <string name="media_compression_quality_medium">보통</string>
     <string name="media_compression_quality_high">높음</string>
@@ -1735,7 +1729,6 @@
     <string name="emoji_pack_description_label">설명 (선택사항)</string>
     <string name="emoji_pack_image_label">커버 이미지 URL (선택사항)</string>
     <string name="emoji_pack_upload_image_cta">커버 이미지 업로드</string>
-    <string name="emoji_pack_upload_image_hint">이 emoji 팩을 나타낼 정사각형 이미지를 선택하세요.</string>
     <string name="no_emoji_packs">아직 emoji 팩이 없습니다</string>
     <plurals name="emoji_pack_count">
         <item quantity="other">%1$d개의 emoji</item>
@@ -1751,7 +1744,6 @@
     <string name="emoji_pack_is_in_list">"%1$s"이(가) emoji 목록에 있습니다</string>
     <string name="emoji_pack_is_not_in_list">"%1$s"이(가) emoji 목록에 없습니다</string>
     <string name="emoji_pack_actions_dialog_title">Emoji 팩 작업</string>
-    <string name="emoji_private_toggle">비공개</string>
     <string name="emoji_private_badge">비공개 emoji</string>
     <string name="community_rules_violation_icon">커뮤니티 규칙 위반</string>
     <string name="community_rules_violation_author_denied">귀하는 이 커뮤니티의 거부 목록에 있습니다. 게시물이 수락되지 않습니다.</string>
@@ -2084,8 +2076,6 @@
     <string name="edit_emoji_pack">Emoji 팩 편집</string>
     <string name="edit_music_playlist">플레이리스트 편집</string>
     <string name="edit_post">게시물 편집</string>
-    <string name="emoji_private_explainer">비공개 emoji는 relay에 암호화되어 저장되며 본인만 볼 수 있습니다. 공개 emoji와 마찬가지로 반응 메뉴와 ":" 자동완성에 나타납니다.</string>
-    <string name="emoji_public_explainer">공개 emoji는 모든 사람에게 표시되며, 이 팩이 emoji 목록에 있을 때 반응 메뉴와 ":" 자동완성 선택기에 나타납니다.</string>
     <string name="emoji_sets">Emoji</string>
     <string name="encrypt_files_label">파일 암호화</string>
     <string name="ephemeral_relay_chat">임시 채팅</string>
@@ -3069,4 +3059,35 @@
     <string name="visual_outcome_paid_unrecorded">결제됨, 영수증 없음</string>
     <string name="visual_explain">이게 뭔가요?</string>
     <string name="visual_read_only">읽기 전용</string>
+    <!-- show-dont-explain: E2 -->
+    <string name="feed_placeholder_error">불러오지 못했습니다</string>
+    <string name="feed_placeholder_blocked">이 사용자를 차단했습니다</string>
+    <string name="interest_sets_empty_title">아직 관심사 세트가 없습니다</string>
+    <string name="agent_console_no_metrics">아직 지표가 없습니다</string>
+    <string name="agent_console_listening">에이전트 대기 중</string>
+    <string name="custom_feeds_empty_title">아직 피드가 없습니다</string>
+    <string name="custom_feeds_recipe_and">그리고</string>
+    <string name="custom_feeds_recipe_or">또는</string>
+    <string name="custom_feeds_recipe_from">출처</string>
+    <string name="custom_feeds_recipe_except">제외</string>
+    <string name="custom_feeds_recipe_any">모두</string>
+    <string name="custom_feeds_recipe_all">전체</string>
+    <string name="custom_feeds_recipe_their_relays">그들의 릴레이</string>
+    <string name="custom_feeds_recipe_your_relays">내 릴레이</string>
+    <string name="custom_feeds_recipe_needs_name">이름 지정</string>
+    <string name="custom_feeds_recipe_needs_source">사람, 태그 또는 릴레이를 추가하세요</string>
+    <string name="form_preview_untitled">제목 없음</string>
+    <string name="geocache_new_precision_needed">%1$d자 이상 필요</string>
+    <string name="geocache_owner_lock_ftf_permanent">되돌릴 수 없습니다.</string>
+    <string name="front_page_track_rank">순위</string>
+    <string name="front_page_track_desks">데스크</string>
+    <string name="front_page_track_write">작성</string>
+    <string name="front_page_track_check">확인</string>
+    <string name="front_page_track_publish">게시</string>
+    <string name="front_page_hop_key">내 키</string>
+    <string name="front_page_hop_provider">제공자</string>
+    <string name="front_page_hop_model">모델</string>
+    <string name="front_page_hop_page">페이지</string>
+    <string name="front_page_charged">요금 부과됨</string>
+    <string name="front_page_not_charged">요금 없음</string>
 </resources>

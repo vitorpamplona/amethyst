@@ -276,7 +276,6 @@
     <string name="unblock">不隐藏</string>
     <string name="copy_user_id">复制用户ID</string>
     <string name="unblock_user">隐藏该用户</string>
-    <string name="user_is_blocked_hidden">此用户被屏蔽/静音。他们的帖子被隐藏。</string>
     <string name="npub_hex_username">npub，hex，用户名</string>
     <string name="clear">清除</string>
     <string name="app_logo">应用图标</string>
@@ -329,7 +328,6 @@
     <string name="chats_reply_searching_history">正在寻找原始消息…</string>
     <string name="chats_reply_not_found">找不到这条消息</string>
     <string name="chats_reply_searched">搜索了每个中继 · 点击查看</string>
-    <string name="error_loading_replies">加载回复出错：</string>
     <string name="try_again">重试</string>
     <string name="notification_feed_is_empty">暂无通知</string>
     <string name="open_poll">开放投票</string>
@@ -415,7 +413,6 @@
     <string name="schedule_post_always_on_prompt_open_settings">打开设置</string>
     <string name="schedule_post_always_on_prompt_continue">仍然继续</string>
     <string name="scheduled_posts_empty_title">无定时帖</string>
-    <string name="scheduled_posts_empty_hint">撰写笔记并轻触时钟图标稍后安排时间。</string>
     <string name="new_community_name">社区名</string>
     <string name="new_community_description">描述</string>
     <string name="new_community_rules">规则 (可选)</string>
@@ -455,7 +452,6 @@
     <string name="badge_description_label">描述</string>
     <string name="badge_description_placeholder">为什么授予这个徽章？</string>
     <string name="badge_upload_image_cta">上传图像</string>
-    <string name="badge_upload_image_hint">选择一个方形图像作为您的徽章的正面。</string>
     <string name="award_badge_loading">加载徽章…</string>
     <string name="award_badge_search_label">搜索用户</string>
     <string name="award_badge_search_placeholder">姓名, npub, 或 NIP-05</string>
@@ -833,7 +829,6 @@
     <string name="bookmark_list_delete_btn_label">删除书签列表</string>
     <string name="bookmark_list_posts_btn_label">查看帖子</string>
     <string name="bookmark_list_articles_btn_label">查看文章</string>
-    <string name="interest_sets_empty">您还没有任何兴趣集。轻按下面的新建按钮制作一个。</string>
     <string name="interest_set_create_btn_label">新的兴趣集</string>
     <string name="interest_set_name_label">集合名称</string>
     <string name="interest_set_name_placeholder">我的兴趣</string>
@@ -1326,7 +1321,6 @@
     <string name="retry_without_encryption">不加密重试</string>
     <string name="upload_without_encryption_warning">警告：没有加密，任何有文件链接的人都可以看到内容。</string>
     <string name="media_compression_quality_label">媒体质量</string>
-    <string name="media_compression_quality_explainer">选择「低质量」来将你的媒体文件压缩到较小体积，或者选择「高质量」来将你的媒体文件压缩到较大体积。</string>
     <string name="media_compression_quality_low">低质量</string>
     <string name="media_compression_quality_medium">中等质量</string>
     <string name="media_compression_quality_high">高质量</string>
@@ -2238,7 +2232,6 @@
     <string name="emoji_pack_description_label">描述(可选)</string>
     <string name="emoji_pack_image_label">封面图片URL (可选)</string>
     <string name="emoji_pack_upload_image_cta">上传封面</string>
-    <string name="emoji_pack_upload_image_hint">选择一个方形图像来表示这个表情包。</string>
     <string name="no_emoji_packs">您还没有任何表情包</string>
     <plurals name="emoji_pack_count">
         <item quantity="other">%1$d 个表情</item>
@@ -2254,7 +2247,6 @@
     <string name="emoji_pack_is_in_list">"%1$s" 在您的表情列表中</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" 不在您的表情列表中</string>
     <string name="emoji_pack_actions_dialog_title">表情包操作</string>
-    <string name="emoji_private_toggle">私密</string>
     <string name="emoji_private_badge">私密表情</string>
     <string name="community_rules_violation_icon">违反社区规则</string>
     <string name="community_rules_violation_author_denied">您在这个社区拒绝列表中。帖子将不被接受。</string>
@@ -2683,8 +2675,6 @@
     <string name="edit_emoji_pack">编辑表情包</string>
     <string name="edit_music_playlist">编辑播放列表</string>
     <string name="edit_post">编辑帖子</string>
-    <string name="emoji_private_explainer">私密表情符号被加密存储在中继上，只对您可见。它们就像公开表情符号一样出现在回应菜单和 ":" 自动完成中。</string>
-    <string name="emoji_public_explainer">公开表情符号对所有人可见；当此表情包位于您的表情符号列表中时，它们会显示在您的“反应”菜单及“:”自动补全选择器中。</string>
     <string name="emoji_sets">表情</string>
     <string name="encrypt_files_label">加密文件</string>
     <string name="ephemeral_relay_chat">临时聊天</string>
@@ -4040,7 +4030,6 @@
     <string name="geocache_owner_archive">归档此藏宝点</string>
     <string name="geocache_owner_archive_confirm">归档它。寻宝者将看到它已停止参与，列表仍可阅读。</string>
     <string name="geocache_owner_lock_ftf">锁定首位发现者</string>
-    <string name="geocache_owner_lock_ftf_explain">发布一个指明 %1$s 的 F 标签。此操作是永久的。</string>
     <string name="geocache_owner_no_finders">尚无已验证的发现，因此没有人可锁定。</string>
     <string name="geocache_owner_show_qr">显示验证码</string>
     <string name="geocache_owner_qr_warning">打印出来并放入藏宝点。Amethyst 不会存储它——如果您丢失了它，寻宝者将无法再证明他们到过那里。</string>
@@ -5199,7 +5188,6 @@
     </plurals>
     <string name="emoji_import_cta">导入图片或 .zip</string>
     <string name="emoji_pack_empty_title">此表情包是空的</string>
-    <string name="emoji_pack_empty_body">逐个添加表情，或一次性导入整组图片或一个 .zip。</string>
     <string name="cordn_groups_title">Cordn 群组</string>
     <string name="marmot_retention_title">限时消息</string>
     <string name="marmot_retention_off">关闭</string>
@@ -5285,7 +5273,6 @@
     <string name="buzz_workflow_publishing">正在发布…</string>
     <string name="buzz_workflow_create_definition">创建定义</string>
     <string name="buzz_workflow_empty_title">还没有运行</string>
-    <string name="buzz_workflow_empty_desc">点击“新运行”以触发工作流。运行器完成工作后会在审批关口暂停——在交付任何内容之前需由人工批准。</string>
     <string name="buzz_attest_topbar">证明</string>
     <string name="buzz_attest_hold_title">持有证明</string>
     <string name="buzz_attest_holding">正在为此帐户持有一份证明。当您向 Buzz 中继进行身份验证时，它会自动附上。</string>
@@ -7278,7 +7265,6 @@
     <string name="feed_group_custom">您的源</string>
     <string name="custom_feeds_title">您的源</string>
     <string name="custom_feeds_new">新建源</string>
-    <string name="custom_feeds_empty">您还没有创建源。源会收集您选择的用户、话题标签和中继的帖子，并显示在主页源选择器中。</string>
     <string name="custom_feeds_edit">编辑</string>
     <string name="custom_feeds_delete">删除</string>
     <string name="custom_feeds_delete_confirm">删除 %1$s？</string>
@@ -7292,13 +7278,9 @@
     <string name="custom_feeds_edit_title">编辑源</string>
     <string name="custom_feeds_emoji">表情</string>
     <string name="custom_feeds_name">名称</string>
-    <string name="custom_feeds_invalid">请为源命名，并至少添加一个用户、话题标签或中继。</string>
     <string name="custom_feeds_authors">用户</string>
-    <string name="custom_feeds_authors_explainer">仅显示这些人的帖子。</string>
     <string name="custom_feeds_hashtags">话题标签</string>
-    <string name="custom_feeds_hashtags_explainer">仅显示至少带有其中一个话题标签的帖子。</string>
     <string name="custom_feeds_kinds">内容</string>
-    <string name="custom_feeds_kinds_explainer">全部不选则显示所有类型的帖子。</string>
     <string name="custom_feeds_kind_notes">笔记</string>
     <string name="custom_feeds_kind_reposts">转发</string>
     <string name="custom_feeds_kind_comments">评论</string>
@@ -7307,7 +7289,6 @@
     <string name="custom_feeds_kind_videos">视频</string>
     <string name="custom_feeds_kind_highlights">高亮</string>
     <string name="custom_feeds_relays">中继</string>
-    <string name="custom_feeds_relays_explainer">仅从这些中继读取。留空则从每个人自己的中继读取，话题标签则从您常用的中继读取。</string>
     <string name="custom_feeds_exclude_authors">隐藏用户</string>
     <string name="custom_feeds_exclude_keywords">隐藏包含以下内容的帖子</string>
     <string name="custom_feeds_remove">移除</string>
@@ -8504,7 +8485,6 @@
     <string name="agent_work_file_with_gate">提交——带审批关口</string>
     <string name="agent_work_file_direct">提交——直接交付</string>
     <string name="agent_work_empty_title">还没有代理工作</string>
-    <string name="agent_work_empty_description">点击“新任务”让代理构建某些东西。选择直接交付还是暂停等待人工批准——无论哪种方式，整个频道都会跟进。</string>
     <string name="job_board_ask_agent_title">询问工作区代理</string>
     <string name="job_board_compose_description">描述一个功能或修复。整个频道都能看到，代理会创建 PR。</string>
     <string name="job_board_task_hint">我们应该构建什么？</string>
@@ -8671,7 +8651,6 @@
     <string name="article_banner_description">文章横幅</string>
     <string name="article_author_description">作者</string>
     <string name="article_reading_time_minutes">阅读需 %1$s 分钟</string>
-    <string name="geocache_new_precision_warning">⚠️ 寻宝者需要 %1$s 个字符或更精确的位置。</string>
     <string name="zap_button_label">⚡打闪</string>
     <string name="chess_join_as_white">执白加入</string>
     <string name="chess_join_as_black">执黑加入</string>
@@ -8733,7 +8712,6 @@
     <string name="geohash_chats_intro_title">按位置聊天</string>
     <string name="geohash_chats_intro_description">与同一地图单元格中的所有人共享的匿名临时房间。可与 Bitchat 互通。</string>
     <string name="geohash_chats_empty_title">还没有位置频道</string>
-    <string name="geohash_chats_empty_description">加入您所在城市、社区或街区的房间——或瞬移到地图上的任何地方。</string>
     <string name="job_board_section_working">正在进行</string>
     <string name="job_board_section_up_next">接下来</string>
     <string name="job_board_pill_picked_up">已接手</string>
@@ -10106,4 +10084,35 @@
     <string name="visual_outcome_paid_unrecorded">已付款，无收据</string>
     <string name="visual_explain">这是什么？</string>
     <string name="visual_read_only">只读</string>
+    <!-- show-dont-explain: E2 -->
+    <string name="feed_placeholder_error">无法加载</string>
+    <string name="feed_placeholder_blocked">你已屏蔽此用户</string>
+    <string name="interest_sets_empty_title">还没有兴趣集</string>
+    <string name="agent_console_no_metrics">还没有指标</string>
+    <string name="agent_console_listening">正在监听代理</string>
+    <string name="custom_feeds_empty_title">还没有动态源</string>
+    <string name="custom_feeds_recipe_and">且</string>
+    <string name="custom_feeds_recipe_or">或</string>
+    <string name="custom_feeds_recipe_from">来自</string>
+    <string name="custom_feeds_recipe_except">排除</string>
+    <string name="custom_feeds_recipe_any">任意</string>
+    <string name="custom_feeds_recipe_all">全部</string>
+    <string name="custom_feeds_recipe_their_relays">他们的中继</string>
+    <string name="custom_feeds_recipe_your_relays">你的中继</string>
+    <string name="custom_feeds_recipe_needs_name">起个名字</string>
+    <string name="custom_feeds_recipe_needs_source">添加一个人、标签或中继</string>
+    <string name="form_preview_untitled">未命名</string>
+    <string name="geocache_new_precision_needed">需要 %1$d+ 个字符</string>
+    <string name="geocache_owner_lock_ftf_permanent">此操作不可撤销。</string>
+    <string name="front_page_track_rank">排名</string>
+    <string name="front_page_track_desks">编辑部</string>
+    <string name="front_page_track_write">撰写</string>
+    <string name="front_page_track_check">核对</string>
+    <string name="front_page_track_publish">发布</string>
+    <string name="front_page_hop_key">你的密钥</string>
+    <string name="front_page_hop_provider">服务商</string>
+    <string name="front_page_hop_model">模型</string>
+    <string name="front_page_hop_page">页面</string>
+    <string name="front_page_charged">已扣费</string>
+    <string name="front_page_not_charged">未扣费</string>
 </resources>

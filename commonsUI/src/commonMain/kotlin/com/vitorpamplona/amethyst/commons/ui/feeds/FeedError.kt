@@ -20,39 +20,27 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.feeds
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Button
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.error_loading_replies
+import com.vitorpamplona.amethyst.commons.resources.feed_placeholder_error
 import com.vitorpamplona.amethyst.commons.resources.try_again
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.StdVertSpacer
 
+/** A feed that failed to load: a sync-problem glyph, "Couldn't load", Try again, and the raw error behind Details. */
 @Composable
 fun FeedError(
     errorMessage: String,
     onRefresh: () -> Unit,
 ) {
-    Column(
-        Modifier.fillMaxHeight().fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Text("${stringRes(Res.string.error_loading_replies)} $errorMessage")
-        Spacer(modifier = StdVertSpacer)
-        Button(
-            modifier = Modifier.align(Alignment.CenterHorizontally),
-            onClick = onRefresh,
-        ) {
-            Text(text = stringRes(Res.string.try_again))
-        }
-    }
+    FeedPlaceholder(
+        symbol = MaterialSymbols.SyncProblem,
+        title = stringRes(Res.string.feed_placeholder_error),
+        tone = VisualTone.BAD,
+        actionLabel = stringRes(Res.string.try_again),
+        actionSymbol = MaterialSymbols.Refresh,
+        onAction = onRefresh,
+        details = errorMessage,
+    )
 }

@@ -220,7 +220,6 @@
     <string name="unblock">Odblokiraj</string>
     <string name="copy_user_id">Kopiraj ID korisnika</string>
     <string name="unblock_user">Odblokiraj korisnika</string>
-    <string name="user_is_blocked_hidden">Ovaj korisnik je blokiran/utišan. Njihove objave su skrivene.</string>
     <string name="npub_hex_username">npub, korisničko ime, tekst</string>
     <string name="clear">Obriši</string>
     <string name="app_logo">Logo aplikacije</string>
@@ -243,7 +242,6 @@
     <string name="chats_reply_searching_history">Traženje originalne poruke…</string>
     <string name="chats_reply_not_found">Poruka nije pronađena</string>
     <string name="chats_reply_searched">Pretraženi svi relay-i · dodirnite za prikaz</string>
-    <string name="error_loading_replies">Greška pri učitavanju odgovora: </string>
     <string name="try_again">Pokušaj ponovo</string>
     <string name="notification_feed_is_empty">Još nema obaveštenja.</string>
     <string name="open_poll">Otvori anketu</string>
@@ -328,7 +326,6 @@
     <string name="schedule_post_always_on_prompt_open_settings">Otvori podešavanja</string>
     <string name="schedule_post_always_on_prompt_continue">Nastavi svejedno</string>
     <string name="scheduled_posts_empty_title">Nema zakazanih objava</string>
-    <string name="scheduled_posts_empty_hint">Napišite belešku i dodirnite ikonu sata da je zakažete za kasnije.</string>
     <string name="new_community_name">Naziv zajednice</string>
     <string name="new_community_description">Opis</string>
     <string name="new_community_rules">Pravila (opciono)</string>
@@ -368,7 +365,6 @@
     <string name="badge_description_label">Opis</string>
     <string name="badge_description_placeholder">Zašto se dodeljuje ova značka?</string>
     <string name="badge_upload_image_cta">Otpremi sliku</string>
-    <string name="badge_upload_image_hint">Odaberite kvadratnu sliku koja će biti lice vaše značke.</string>
     <string name="award_badge_loading">Učitavanje značke…</string>
     <string name="award_badge_search_label">Pretraži korisnike</string>
     <string name="award_badge_search_placeholder">Ime, npub ili NIP-05</string>
@@ -591,7 +587,6 @@
     <string name="bookmark_list_delete_btn_label">Obriši listu oznaka</string>
     <string name="bookmark_list_posts_btn_label">Pogledaj objave</string>
     <string name="bookmark_list_articles_btn_label">Pogledaj članke</string>
-    <string name="interest_sets_empty">Još nemate nijedan skup interesovanja. Dodirnite dugme novo ispod da biste kreirali jedan.</string>
     <string name="interest_set_create_btn_label">Novi skup interesovanja</string>
     <string name="interest_set_name_label">Naziv skupa</string>
     <string name="interest_set_name_placeholder">Moja interesovanja</string>
@@ -969,7 +964,6 @@
     <string name="retry_without_encryption">Pokušaj ponovo bez enkripcije</string>
     <string name="upload_without_encryption_warning">Upozorenje: Bez enkripcije, svako ko ima link do datoteke može videti sadržaj.</string>
     <string name="media_compression_quality_label">Kvalitet medija</string>
-    <string name="media_compression_quality_explainer">Odaberite Nizak kvalitet za komprimovanje medija u manju datoteku s manjim kvalitetom, Visok kvalitet za komprimovanje u veću datoteku s višim kvalitetom ili Nekomprimovano za otpremanje bez komprimovanja.</string>
     <string name="media_compression_quality_low">Nizak</string>
     <string name="media_compression_quality_medium">Srednji</string>
     <string name="media_compression_quality_high">Visok</string>
@@ -1791,7 +1785,6 @@
     <string name="emoji_pack_description_label">Opis (opciono)</string>
     <string name="emoji_pack_image_label">URL naslovne slike (opciono)</string>
     <string name="emoji_pack_upload_image_cta">Otpremi naslovnu sliku</string>
-    <string name="emoji_pack_upload_image_hint">Izaberite kvadratnu sliku koja će predstavljati ovaj emoji paket.</string>
     <string name="no_emoji_packs">Još nemate nijedan emoji paket</string>
     <plurals name="emoji_pack_count">
         <item quantity="one">%1$d emoji</item>
@@ -1809,7 +1802,6 @@
     <string name="emoji_pack_is_in_list">"%1$s" je na vašoj emoji listi</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" nije na vašoj emoji listi</string>
     <string name="emoji_pack_actions_dialog_title">Radnje sa emoji paketom</string>
-    <string name="emoji_private_toggle">Privatno</string>
     <string name="emoji_private_badge">Privatni emoji</string>
     <string name="community_rules_violation_icon">Kršenje pravila zajednice</string>
     <string name="community_rules_violation_author_denied">Na ste na listi zabrane ove zajednice. Objave neće biti prihvaćene.</string>
@@ -2158,8 +2150,6 @@
     <string name="edit_emoji_pack">Uredi emoji paket</string>
     <string name="edit_music_playlist">Uredi plejlistu</string>
     <string name="edit_post">Uredi objavu</string>
-    <string name="emoji_private_explainer">Privatni emojiji čuvaju se šifrovano na relay-ima i vidljivi su samo vama. Pojavljuju se u vašem meniju reakcija i automatskom dovršavanju „:" baš kao i javni.</string>
-    <string name="emoji_public_explainer">Javni emojiji vidljivi su svima i pojavljuju se u vašem meniju reakcija i automatskom dovršavanju „:" kada je ovaj paket na vašoj emoji listi.</string>
     <string name="emoji_sets">Emojiji</string>
     <string name="encrypt_files_label">Enkriptuj datoteke</string>
     <string name="ephemeral_relay_chat">Nestajući čet</string>
@@ -3198,4 +3188,35 @@
     <string name="visual_outcome_paid_unrecorded">Плаћено, без потврде</string>
     <string name="visual_explain">Шта је ово?</string>
     <string name="visual_read_only">Само за читање</string>
+    <!-- show-dont-explain: E2 -->
+    <string name="feed_placeholder_error">Учитавање није успело</string>
+    <string name="feed_placeholder_blocked">Блокирали сте овог корисника</string>
+    <string name="interest_sets_empty_title">Још нема скупова интересовања</string>
+    <string name="agent_console_no_metrics">Још нема метрика</string>
+    <string name="agent_console_listening">Ослушкивање агената</string>
+    <string name="custom_feeds_empty_title">Још нема фидова</string>
+    <string name="custom_feeds_recipe_and">и</string>
+    <string name="custom_feeds_recipe_or">или</string>
+    <string name="custom_feeds_recipe_from">са</string>
+    <string name="custom_feeds_recipe_except">осим</string>
+    <string name="custom_feeds_recipe_any">Било који</string>
+    <string name="custom_feeds_recipe_all">Све</string>
+    <string name="custom_feeds_recipe_their_relays">Њихови релеји</string>
+    <string name="custom_feeds_recipe_your_relays">Ваши релеји</string>
+    <string name="custom_feeds_recipe_needs_name">Дајте име</string>
+    <string name="custom_feeds_recipe_needs_source">Додајте особу, ознаку или релеј</string>
+    <string name="form_preview_untitled">Без наслова</string>
+    <string name="geocache_new_precision_needed">Потребно %1$d+ знакова</string>
+    <string name="geocache_owner_lock_ftf_permanent">Ово је трајно.</string>
+    <string name="front_page_track_rank">Рангирање</string>
+    <string name="front_page_track_desks">Редакције</string>
+    <string name="front_page_track_write">Писање</string>
+    <string name="front_page_track_check">Провера</string>
+    <string name="front_page_track_publish">Објава</string>
+    <string name="front_page_hop_key">Ваш кључ</string>
+    <string name="front_page_hop_provider">Провајдер</string>
+    <string name="front_page_hop_model">Модел</string>
+    <string name="front_page_hop_page">Страница</string>
+    <string name="front_page_charged">Наплаћено</string>
+    <string name="front_page_not_charged">Није наплаћено</string>
 </resources>

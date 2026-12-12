@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.geocaches.create
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,6 +29,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -67,8 +69,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.geocaches.create.NewGeocacheViewModel
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.form_preview_untitled
+import com.vitorpamplona.amethyst.commons.resources.geocache_first_to_find
+import com.vitorpamplona.amethyst.commons.resources.geocache_is_art
 import com.vitorpamplona.amethyst.commons.resources.geocache_log_add_photo
 import com.vitorpamplona.amethyst.commons.resources.geocache_new_description
 import com.vitorpamplona.amethyst.commons.resources.geocache_new_difficulty
@@ -81,7 +87,7 @@ import com.vitorpamplona.amethyst.commons.resources.geocache_new_mission
 import com.vitorpamplona.amethyst.commons.resources.geocache_new_modifiers
 import com.vitorpamplona.amethyst.commons.resources.geocache_new_name
 import com.vitorpamplona.amethyst.commons.resources.geocache_new_pick_location
-import com.vitorpamplona.amethyst.commons.resources.geocache_new_precision_warning
+import com.vitorpamplona.amethyst.commons.resources.geocache_new_precision_needed
 import com.vitorpamplona.amethyst.commons.resources.geocache_new_proof_ready
 import com.vitorpamplona.amethyst.commons.resources.geocache_new_publish
 import com.vitorpamplona.amethyst.commons.resources.geocache_new_require_proof
@@ -99,6 +105,12 @@ import com.vitorpamplona.amethyst.commons.ui.actions.uploads.GallerySelectSingle
 import com.vitorpamplona.amethyst.commons.ui.components.MyAsyncImage
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.components.visual.CountMeter
+import com.vitorpamplona.amethyst.commons.ui.components.visual.ExplainButton
+import com.vitorpamplona.amethyst.commons.ui.components.visual.FormPreviewCard
+import com.vitorpamplona.amethyst.commons.ui.components.visual.FormPreviewTile
+import com.vitorpamplona.amethyst.commons.ui.components.visual.TonedPill
+import com.vitorpamplona.amethyst.commons.ui.components.visual.VisualTone
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.ActionTopBar
@@ -115,6 +127,7 @@ import com.vitorpamplona.quartz.nipCCGeocaching.listing.tags.CacheSize
 import com.vitorpamplona.quartz.nipCCGeocaching.listing.tags.CacheType
 import com.vitorpamplona.quartz.nipCCGeocaching.listing.tags.TypeModifier
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -183,6 +196,8 @@ fun NewGeocacheScreen(
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            GeocachePreviewCard(model, accountViewModel, Modifier.padding(top = 8.dp))
+
             ComposerSection(stringRes(Res.string.geocache_new_section_where), 1)
 
             val point =
@@ -212,20 +227,7 @@ fun NewGeocacheScreen(
             WarningBox(stringRes(Res.string.geocache_new_location_warning))
 
             if (model.hasLocation()) {
-                Text(
-                    text = stringRes(Res.string.geocache_new_ladder, model.geohash.value),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (!model.isPreciseEnough()) {
-                    Text(
-                        // NIP-CC asks for 8 characters, 9 for a micro. Below that a finder is
-                        // searching a block rather than a hiding place.
-                        text = stringRes(Res.string.geocache_new_precision_warning, GeocacheGeohash.minPublishPrecision(model.size.value)),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
+                PrecisionMeter(model.geohash.value, GeocacheGeohash.minPublishPrecision(model.size.value))
             }
 
             ComposerSection(stringRes(Res.string.geocache_new_section_what), 2)
@@ -262,6 +264,7 @@ fun NewGeocacheScreen(
                         selected = model.size.value == entry,
                         onClick = { model.size.value = entry },
                         label = { Text(stringResource(entry.geocacheLabelRes())) },
+                        leadingIcon = { SizePictogram(entry) },
                     )
                 }
             }
@@ -277,7 +280,9 @@ fun NewGeocacheScreen(
                     if (model.isUploading.value) {
                         CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                     } else {
-                        Text("📷  " + stringRes(Res.string.geocache_log_add_photo))
+                        Icon(symbol = MaterialSymbols.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.size(8.dp))
+                        Text(stringRes(Res.string.geocache_log_add_photo))
                     }
                 }
             }
@@ -370,7 +375,8 @@ fun NewGeocacheScreen(
                     FilterChip(
                         selected = model.modifiers.contains(entry),
                         onClick = { model.toggleModifier(entry) },
-                        label = { Text(entry.code) },
+                        label = { Text(stringRes(entry.labelRes())) },
+                        leadingIcon = { Icon(symbol = entry.symbol(), contentDescription = null, modifier = Modifier.size(18.dp)) },
                     )
                 }
             }
@@ -459,18 +465,142 @@ private fun ComposerSection(
 }
 
 @Composable
-private fun WarningBox(text: String) {
+private fun WarningBox(
+    text: String,
+    symbol: MaterialSymbol = MaterialSymbols.Public,
+) {
     Surface(
         color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
         shape = RoundedCornerShape(10.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onErrorContainer,
-            modifier = Modifier.padding(10.dp),
-        )
+        Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Icon(symbol = symbol, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.size(20.dp))
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+            )
+        }
+    }
+}
+
+/**
+ * How precise the picked spot is, as a meter instead of a sentence: the geohash, one pip per
+ * character up to the finest NIP-CC tags, green once it is fine enough for a finder and amber
+ * (with the length it needs) while it is not. The (i) keeps the note on the coarser cells that
+ * are published too.
+ */
+@Composable
+private fun PrecisionMeter(
+    geohash: String,
+    needed: Int,
+) {
+    val precise = geohash.length >= needed
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        TonedPill(symbol = MaterialSymbols.PinDrop, label = geohash, tone = if (precise) VisualTone.GOOD else VisualTone.WARN)
+        CountMeter(count = geohash.length, min = needed, max = GeocacheGeohash.MAX_TAGGED)
+        if (!precise) {
+            TonedPill(symbol = MaterialSymbols.Straighten, label = stringRes(Res.string.geocache_new_precision_needed, needed), tone = VisualTone.WARN)
+        }
+        Spacer(Modifier.weight(1f))
+        ExplainButton(title = stringRes(Res.string.geocache_new_section_where), text = stringRes(Res.string.geocache_new_ladder, geohash))
+    }
+}
+
+/** A cache size as a box drawn to scale, smallest to largest; "other" is a question mark. */
+@Composable
+private fun SizePictogram(size: CacheSize) {
+    val side =
+        when (size) {
+            CacheSize.MICRO -> 5.dp
+            CacheSize.SMALL -> 8.dp
+            CacheSize.REGULAR -> 11.dp
+            CacheSize.LARGE -> 15.dp
+            CacheSize.OTHER -> 0.dp
+        }
+    Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) {
+        if (size == CacheSize.OTHER) {
+            Icon(symbol = MaterialSymbols.QuestionMark, contentDescription = null, modifier = Modifier.size(16.dp))
+        } else {
+            Box(Modifier.size(side).border(1.5.dp, MaterialTheme.colorScheme.onSurfaceVariant, RoundedCornerShape(2.dp)))
+        }
+    }
+}
+
+/** A modifier's word, instead of its protocol code ("first-to-find"). */
+private fun TypeModifier.labelRes(): StringResource =
+    when (this) {
+        TypeModifier.FIRST_TO_FIND -> Res.string.geocache_first_to_find
+        TypeModifier.ART -> Res.string.geocache_is_art
+    }
+
+/** The same star marks the first finder in the owner's lock-in dialog. */
+private fun TypeModifier.symbol(): MaterialSymbol =
+    when (this) {
+        TypeModifier.FIRST_TO_FIND -> MaterialSymbols.Star
+        TypeModifier.ART -> MaterialSymbols.Brush
+    }
+
+/**
+ * What the cache will look like to finders, filling in as the form does: the first photo (or the
+ * type's pin), the name, type and size, the D/T stars and the start of the description.
+ */
+@Composable
+private fun GeocachePreviewCard(
+    model: NewGeocacheViewModel,
+    accountViewModel: AccountViewModel,
+    modifier: Modifier = Modifier,
+) {
+    val type = model.type.value
+    val subtitle =
+        listOfNotNull(
+            type.geocacheLabelRes()?.let { stringResource(it) },
+            stringResource(model.size.value.geocacheLabelRes()),
+            "D${model.difficulty.value} · T${model.terrain.value}",
+        ).joinToString(" · ")
+    val firstImage = model.images.firstOrNull()
+    FormPreviewCard(
+        title = model.name.value,
+        placeholder = stringRes(Res.string.form_preview_untitled),
+        subtitle = subtitle,
+        description = model.description.value,
+        modifier = modifier,
+        leading = {
+            FormPreviewTile(
+                symbol = MaterialSymbols.PinDrop,
+                image =
+                    if (firstImage != null) {
+                        {
+                            MyAsyncImage(
+                                imageUrl = firstImage,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                mainImageModifier = Modifier,
+                                loadedImageModifier = Modifier.fillMaxSize(),
+                                accountViewModel = accountViewModel,
+                                onLoadingBackground = null,
+                                onError = null,
+                            )
+                        }
+                    } else {
+                        { Text(type.geocacheEmoji(), style = MaterialTheme.typography.headlineSmall) }
+                    },
+            )
+        },
+    ) {
+        val flags =
+            buildList {
+                model.modifiers.forEach { add(it) }
+            }
+        if (flags.isNotEmpty() || model.requireProof.value) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                flags.forEach { TonedPill(symbol = it.symbol(), label = stringRes(it.labelRes()), tone = VisualTone.ACCENT) }
+                if (model.requireProof.value) {
+                    TonedPill(symbol = MaterialSymbols.QrCode2, label = stringRes(Res.string.geocache_new_section_proof), tone = VisualTone.GOOD)
+                }
+            }
+        }
     }
 }
 
@@ -489,11 +619,12 @@ private fun StarRow(
         )
         Row {
             (1..5).forEach { star ->
-                Text(
-                    text = if (star <= value) "★" else "☆",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.clickable { onChange(star) }.padding(horizontal = 2.dp),
+                Icon(
+                    symbol = MaterialSymbols.Star,
+                    contentDescription = "$star",
+                    tint = MaterialTheme.colorScheme.primary,
+                    filled = star <= value,
+                    modifier = Modifier.clickable { onChange(star) }.padding(horizontal = 2.dp).size(26.dp),
                 )
             }
         }

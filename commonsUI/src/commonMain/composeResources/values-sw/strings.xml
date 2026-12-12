@@ -217,7 +217,6 @@
     <string name="unblock">Fungua</string>
     <string name="copy_user_id">Nakili ID ya Mtumiaji</string>
     <string name="unblock_user">Fungua Mtumiaji</string>
-    <string name="user_is_blocked_hidden">Mtumiaji huyu amezuiwa/kunyamazishwa. Machapisho yao yamefichwa.</string>
     <string name="npub_hex_username">npub, jina la mtumiaji, maandishi</string>
     <string name="clear">Ondoa</string>
     <string name="app_logo">Nembo ya Programu</string>
@@ -240,7 +239,6 @@
     <string name="chats_reply_searching_history">Inatafuta ujumbe wa awali…</string>
     <string name="chats_reply_not_found">Haiwezi kupata ujumbe huu</string>
     <string name="chats_reply_searched">Imetafuta kila relay · gusa kuona</string>
-    <string name="error_loading_replies">Kosa katika kupakia majibu: </string>
     <string name="try_again">Jaribu tena</string>
     <string name="notification_feed_is_empty">Hakuna arifa bado.</string>
     <string name="open_poll">Fungua Kura</string>
@@ -325,7 +323,6 @@
     <string name="schedule_post_always_on_prompt_open_settings">Fungua mipangilio</string>
     <string name="schedule_post_always_on_prompt_continue">Endelea hata hivyo</string>
     <string name="scheduled_posts_empty_title">Hakuna machapisho yaliyopangwa</string>
-    <string name="scheduled_posts_empty_hint">Tunga kumbuka na gusa ikoni ya saa kuipanga baadaye.</string>
     <string name="new_community_name">Jina la jumuiya</string>
     <string name="new_community_description">Maelezo</string>
     <string name="new_community_rules">Sheria (hiari)</string>
@@ -365,7 +362,6 @@
     <string name="badge_description_label">Maelezo</string>
     <string name="badge_description_placeholder">Kwa nini beji hii inatolewa?</string>
     <string name="badge_upload_image_cta">Pakia picha</string>
-    <string name="badge_upload_image_hint">Chagua picha ya mraba iwe uso wa beji yako.</string>
     <string name="award_badge_loading">Inapakia beji…</string>
     <string name="award_badge_search_label">Tafuta watumiaji</string>
     <string name="award_badge_search_placeholder">Jina, npub, au NIP-05</string>
@@ -590,7 +586,6 @@
     <string name="bookmark_list_delete_btn_label">Futa Orodha ya Alama za Kurasa</string>
     <string name="bookmark_list_posts_btn_label">Angalia Machapisho</string>
     <string name="bookmark_list_articles_btn_label">Angalia Makala</string>
-    <string name="interest_sets_empty">Bado huna seti za maslahi. Gonga kitufe kipya hapa chini kuunda moja.</string>
     <string name="interest_set_create_btn_label">Seti Mpya ya Maslahi</string>
     <string name="interest_set_name_label">Jina la Seti</string>
     <string name="interest_set_name_placeholder">Maslahi yangu</string>
@@ -963,7 +958,6 @@
     <string name="retry_without_encryption">Jaribu tena bila usimbaji</string>
     <string name="upload_without_encryption_warning">Onyo: Bila usimbaji, mtu yeyote mwenye kiungo cha faili anaweza kuona maudhui.</string>
     <string name="media_compression_quality_label">Ubora wa Media</string>
-    <string name="media_compression_quality_explainer">Chagua Ubora wa Chini kubana media yako kuwa faili ndogo lenye ubora mdogo, Ubora wa Juu kubana kuwa faili kubwa lenye ubora wa juu, au Isiyo na Ukandamizaji kupakia media bila ukandamizaji.</string>
     <string name="media_compression_quality_low">Chini</string>
     <string name="media_compression_quality_medium">Wastani</string>
     <string name="media_compression_quality_high">Juu</string>
@@ -1761,7 +1755,6 @@
     <string name="emoji_pack_description_label">Maelezo (si lazima)</string>
     <string name="emoji_pack_image_label">URL ya picha ya jalada (si lazima)</string>
     <string name="emoji_pack_upload_image_cta">Pakia picha ya jalada</string>
-    <string name="emoji_pack_upload_image_hint">Chagua picha ya mraba kuwakilisha pakiti hii ya emoji.</string>
     <string name="no_emoji_packs">Bado huna pakiti zozote za emoji</string>
     <plurals name="emoji_pack_count">
         <item quantity="one">%1$d emoji</item>
@@ -1778,7 +1771,6 @@
     <string name="emoji_pack_is_in_list">"%1$s" ipo kwenye orodha yako ya emoji</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" haipo kwenye orodha yako ya emoji</string>
     <string name="emoji_pack_actions_dialog_title">Vitendo vya pakiti ya emoji</string>
-    <string name="emoji_private_toggle">Binafsi</string>
     <string name="emoji_private_badge">Emoji ya siri</string>
     <string name="community_rules_violation_icon">Ukiukaji wa kanuni za jamii</string>
     <string name="community_rules_violation_author_denied">Uko kwenye orodha ya kukataliwa ya jamii hii. Machapisho hayatakubaliwa.</string>
@@ -2124,8 +2116,6 @@
     <string name="edit_emoji_pack">Hariri pakiti ya emoji</string>
     <string name="edit_music_playlist">Hariri orodha ya nyimbo</string>
     <string name="edit_post">Hariri Chapisho</string>
-    <string name="emoji_private_explainer">Emoji za siri zimehifadhiwa zimesimbwa kwenye relay na zinaonekana kwako peke yako. Zinaonekana kwenye menyu yako ya majibu na kukamilisha ":" kama zile za umma.</string>
-    <string name="emoji_public_explainer">Emoji za umma zinaonekana kwa kila mtu na zinaonekana kwenye menyu yako ya majibu na kichaguo cha kukamilisha ":" wakati pakiti hii ipo kwenye orodha yako ya emoji.</string>
     <string name="emoji_sets">Emoji</string>
     <string name="encrypt_files_label">Simba faili</string>
     <string name="ephemeral_relay_chat">Mazungumzo Yanayopotea</string>
@@ -3136,4 +3126,35 @@
     <string name="visual_outcome_paid_unrecorded">Imelipwa, hakuna risiti</string>
     <string name="visual_explain">Hiki ni nini?</string>
     <string name="visual_read_only">Kusoma tu</string>
+    <!-- show-dont-explain: E2 -->
+    <string name="feed_placeholder_error">Imeshindwa kupakia</string>
+    <string name="feed_placeholder_blocked">Umemzuia mtumiaji huyu</string>
+    <string name="interest_sets_empty_title">Bado hakuna seti za mapendeleo</string>
+    <string name="agent_console_no_metrics">Bado hakuna vipimo</string>
+    <string name="agent_console_listening">Inasikiliza mawakala</string>
+    <string name="custom_feeds_empty_title">Bado hakuna mipasho</string>
+    <string name="custom_feeds_recipe_and">na</string>
+    <string name="custom_feeds_recipe_or">au</string>
+    <string name="custom_feeds_recipe_from">kutoka</string>
+    <string name="custom_feeds_recipe_except">isipokuwa</string>
+    <string name="custom_feeds_recipe_any">Yoyote</string>
+    <string name="custom_feeds_recipe_all">Zote</string>
+    <string name="custom_feeds_recipe_their_relays">Relay zao</string>
+    <string name="custom_feeds_recipe_your_relays">Relay zako</string>
+    <string name="custom_feeds_recipe_needs_name">Ipe jina</string>
+    <string name="custom_feeds_recipe_needs_source">Ongeza mtu, lebo au relay</string>
+    <string name="form_preview_untitled">Bila jina</string>
+    <string name="geocache_new_precision_needed">Inahitaji herufi %1$d+</string>
+    <string name="geocache_owner_lock_ftf_permanent">Hili ni la kudumu.</string>
+    <string name="front_page_track_rank">Daraja</string>
+    <string name="front_page_track_desks">Madawati</string>
+    <string name="front_page_track_write">Andika</string>
+    <string name="front_page_track_check">Kagua</string>
+    <string name="front_page_track_publish">Chapisha</string>
+    <string name="front_page_hop_key">Ufunguo wako</string>
+    <string name="front_page_hop_provider">Mtoa huduma</string>
+    <string name="front_page_hop_model">Modeli</string>
+    <string name="front_page_hop_page">Ukurasa</string>
+    <string name="front_page_charged">Imetozwa</string>
+    <string name="front_page_not_charged">Haijatozwa</string>
 </resources>

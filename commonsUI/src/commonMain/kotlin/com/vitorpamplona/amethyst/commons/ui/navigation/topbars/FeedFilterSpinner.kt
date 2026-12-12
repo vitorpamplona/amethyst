@@ -138,6 +138,8 @@ import com.vitorpamplona.amethyst.commons.ui.components.M3ActionSection
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionSectionLabel
 import com.vitorpamplona.amethyst.commons.ui.components.M3LazyActionDialog
 import com.vitorpamplona.amethyst.commons.ui.components.toasts.ToastSeverity
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HealthDot
+import com.vitorpamplona.amethyst.commons.ui.components.visual.HealthLevel
 import com.vitorpamplona.amethyst.commons.ui.note.platform.LoadCityName
 import com.vitorpamplona.amethyst.commons.ui.platform.AroundMeLocationLabel
 import com.vitorpamplona.amethyst.commons.ui.platform.GeohashLocationPickerDialog
@@ -229,18 +231,16 @@ fun FeedFilterSpinner(
                         if (favoriteAlgoFeedAddress != null) {
                             val mayBeDown by rememberDvmMayBeDown(favoriteAlgoFeedAddress, accountViewModel)
                             val offlineLabel = stringRes(Res.string.dvm_offline)
-                            Text(
-                                text = if (mayBeDown) "$currentText \u2022" else currentText,
-                                color = if (mayBeDown) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier =
-                                    if (mayBeDown) {
-                                        Modifier.semantics { contentDescription = "$currentText, $offlineLabel" }
-                                    } else {
-                                        Modifier
-                                    },
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = currentText,
+                                    color = if (mayBeDown) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                )
+                                if (mayBeDown) HealthDot(HealthLevel.DOWN, Modifier.padding(start = 6.dp), contentDescription = offlineLabel)
+                            }
                         } else {
                             Text(
                                 text = currentText,
@@ -470,22 +470,19 @@ fun RenderOption(
                     false
                 }
             val offlineLabel = stringRes(Res.string.dvm_offline)
-            Text(
-                text = if (mayBeDown) "$name \u2022" else name,
-                fontSize = Font14SP,
-                color =
-                    if (mayBeDown) {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
-                modifier =
-                    if (mayBeDown) {
-                        Modifier.semantics { contentDescription = "$name, $offlineLabel" }
-                    } else {
-                        Modifier
-                    },
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = name,
+                    fontSize = Font14SP,
+                    color =
+                        if (mayBeDown) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                )
+                if (mayBeDown) HealthDot(HealthLevel.DOWN, Modifier.padding(start = 6.dp), contentDescription = offlineLabel)
+            }
         }
 
         // Pure names: no relay subscription needed.

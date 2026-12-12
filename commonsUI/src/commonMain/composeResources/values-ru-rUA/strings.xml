@@ -69,7 +69,6 @@
     <string name="how_should_we_call_you">Как вас называть?</string>
     <string name="don_t_have_an_account">Нет аккаунта Nostr?</string>
     <string name="already_have_an_account">Уже есть аккаунт Nostr?</string>
-    <string name="error_loading_replies">Ошибка загрузки ответов: </string>
     <string name="try_again">Попробовать снова</string>
     <string name="open_poll">Открытый опрос</string>
     <string name="posts_received">публикаций получено</string>

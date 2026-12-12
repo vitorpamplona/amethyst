@@ -216,7 +216,6 @@
     <string name="unblock">Sblocca</string>
     <string name="copy_user_id">Copia ID Utente</string>
     <string name="unblock_user">Sblocca utente</string>
-    <string name="user_is_blocked_hidden">Questo utente è bloccato/silenziato. I suoi post sono nascosti.</string>
     <string name="npub_hex_username">npub, nome utente, testo</string>
     <string name="clear">Pulisci</string>
     <string name="app_logo">Logo dell'app</string>
@@ -238,7 +237,6 @@
     <string name="chats_reply_searching_history">Ricerca del messaggio originale…</string>
     <string name="chats_reply_not_found">Impossibile trovare questo messaggio</string>
     <string name="chats_reply_searched">Cercato in ogni relay · tocca per vedere</string>
-    <string name="error_loading_replies">Errore durante il caricamento delle risposte: </string>
     <string name="try_again">Prova di nuovo</string>
     <string name="notification_feed_is_empty">Nessuna notifica ancora.</string>
     <string name="open_poll">Apri sondaggio</string>
@@ -323,7 +321,6 @@
     <string name="schedule_post_always_on_prompt_open_settings">Apri impostazioni</string>
     <string name="schedule_post_always_on_prompt_continue">Continua comunque</string>
     <string name="scheduled_posts_empty_title">Nessun post programmato</string>
-    <string name="scheduled_posts_empty_hint">Componi una nota e tocca l'icona dell'orologio per programmarla per dopo.</string>
     <string name="new_community_name">Nome comunità</string>
     <string name="new_community_description">Descrizione</string>
     <string name="new_community_rules">Regole (opzionale)</string>
@@ -363,7 +360,6 @@
     <string name="badge_description_label">Descrizione</string>
     <string name="badge_description_placeholder">Perché viene assegnato questo badge?</string>
     <string name="badge_upload_image_cta">Carica un'immagine</string>
-    <string name="badge_upload_image_hint">Scegli un'immagine quadrata come faccia del tuo badge.</string>
     <string name="award_badge_loading">Caricamento badge…</string>
     <string name="award_badge_search_label">Cerca utenti</string>
     <string name="award_badge_search_placeholder">Nome, npub o NIP-05</string>
@@ -582,7 +578,6 @@
     <string name="bookmark_list_delete_btn_label">Elimina lista segnalibro</string>
     <string name="bookmark_list_posts_btn_label">Visualizza post</string>
     <string name="bookmark_list_articles_btn_label">Visualizza articoli</string>
-    <string name="interest_sets_empty">Non hai ancora nessun set di interessi. Tocca il pulsante nuovo qui sotto per crearne uno.</string>
     <string name="interest_set_create_btn_label">Nuovo set di interessi</string>
     <string name="interest_set_name_label">Nome del set</string>
     <string name="interest_set_name_placeholder">I miei interessi</string>
@@ -951,7 +946,6 @@
     <string name="retry_without_encryption">Riprova senza crittografia</string>
     <string name="upload_without_encryption_warning">Avviso: senza crittografia, chiunque abbia il link del file può vedere il contenuto.</string>
     <string name="media_compression_quality_label">Qualità del media</string>
-    <string name="media_compression_quality_explainer">Seleziona Bassa qualità per comprimere il media in un file più piccolo con qualità inferiore, Alta qualità per comprimere in un file più grande con qualità superiore o Non compresso per caricare il media senza compressione.</string>
     <string name="media_compression_quality_low">Bassa</string>
     <string name="media_compression_quality_medium">Media</string>
     <string name="media_compression_quality_high">Alta</string>
@@ -1745,7 +1739,6 @@
     <string name="emoji_pack_description_label">Descrizione (opzionale)</string>
     <string name="emoji_pack_image_label">URL immagine di copertina (opzionale)</string>
     <string name="emoji_pack_upload_image_cta">Carica un'immagine di copertina</string>
-    <string name="emoji_pack_upload_image_hint">Scegli un'immagine quadrata per rappresentare questo pacchetto emoji.</string>
     <string name="no_emoji_packs">Non hai ancora nessun pacchetto emoji</string>
     <plurals name="emoji_pack_count">
         <item quantity="one">%1$d emoji</item>
@@ -1762,7 +1755,6 @@
     <string name="emoji_pack_is_in_list">"%1$s" è nella tua lista emoji</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" non è nella tua lista emoji</string>
     <string name="emoji_pack_actions_dialog_title">Azioni pacchetto emoji</string>
-    <string name="emoji_private_toggle">Privata</string>
     <string name="emoji_private_badge">Emoji privata</string>
     <string name="community_rules_violation_icon">Violazione delle regole della community</string>
     <string name="community_rules_violation_author_denied">Sei nella lista di blocco di questa community. I post non saranno accettati.</string>
@@ -2098,8 +2090,6 @@
     <string name="edit_emoji_pack">Modifica pacchetto emoji</string>
     <string name="edit_music_playlist">Modifica playlist</string>
     <string name="edit_post">Modifica post</string>
-    <string name="emoji_private_explainer">Le emoji private sono archiviate in modo cifrato sui relay e visibili solo a te. Appaiono nel tuo menu reazioni e nel completamento automatico ":" proprio come quelle pubbliche.</string>
-    <string name="emoji_public_explainer">Le emoji pubbliche sono visibili a tutti e appaiono nel tuo menu reazioni e nel selettore di completamento automatico ":" quando questo pacchetto è nella tua lista emoji.</string>
     <string name="emoji_sets">Emoji</string>
     <string name="encrypt_files_label">Crittografa i file</string>
     <string name="ephemeral_relay_chat">Chat effimera</string>
@@ -3106,4 +3096,35 @@
     <string name="visual_outcome_paid_unrecorded">Pagato, senza ricevuta</string>
     <string name="visual_explain">Cos'è?</string>
     <string name="visual_read_only">Sola lettura</string>
+    <!-- show-dont-explain: E2 -->
+    <string name="feed_placeholder_error">Impossibile caricare</string>
+    <string name="feed_placeholder_blocked">Hai bloccato questo utente</string>
+    <string name="interest_sets_empty_title">Nessun insieme di interessi</string>
+    <string name="agent_console_no_metrics">Ancora nessuna metrica</string>
+    <string name="agent_console_listening">In ascolto degli agenti</string>
+    <string name="custom_feeds_empty_title">Ancora nessun feed</string>
+    <string name="custom_feeds_recipe_and">e</string>
+    <string name="custom_feeds_recipe_or">o</string>
+    <string name="custom_feeds_recipe_from">da</string>
+    <string name="custom_feeds_recipe_except">tranne</string>
+    <string name="custom_feeds_recipe_any">Qualsiasi</string>
+    <string name="custom_feeds_recipe_all">Tutti</string>
+    <string name="custom_feeds_recipe_their_relays">I loro relay</string>
+    <string name="custom_feeds_recipe_your_relays">I tuoi relay</string>
+    <string name="custom_feeds_recipe_needs_name">Dagli un nome</string>
+    <string name="custom_feeds_recipe_needs_source">Aggiungi una persona, un tag o un relay</string>
+    <string name="form_preview_untitled">Senza titolo</string>
+    <string name="geocache_new_precision_needed">Servono %1$d+ caratteri</string>
+    <string name="geocache_owner_lock_ftf_permanent">È permanente.</string>
+    <string name="front_page_track_rank">Classifica</string>
+    <string name="front_page_track_desks">Redazioni</string>
+    <string name="front_page_track_write">Scrittura</string>
+    <string name="front_page_track_check">Verifica</string>
+    <string name="front_page_track_publish">Pubblica</string>
+    <string name="front_page_hop_key">La tua chiave</string>
+    <string name="front_page_hop_provider">Fornitore</string>
+    <string name="front_page_hop_model">Modello</string>
+    <string name="front_page_hop_page">Pagina</string>
+    <string name="front_page_charged">Addebitato</string>
+    <string name="front_page_not_charged">Nessun addebito</string>
 </resources>
