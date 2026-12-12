@@ -106,4 +106,11 @@
     <string name="wallet">Cartera</string>
     <string name="wallet_connect_pay_invoice_error_error">El proveedor de conexión de monedero devolvió el siguiente error: %1$s</string>
     <string name="what_s_on_your_mind">¿Qué tienes en mente?</string>
+    <string name="relay_checkup_failure_no_relays">Aún no tienes relés en tus listas. Añade algunos en la configuración de relés y luego haz la revisión.</string>
+    <string name="relay_checkup_role_key_package_sub">Otros leen aquí tus claves de invitación para añadirte a chats de grupo.</string>
+    <string name="relay_checkup_pill_add">Añadir %1$d</string>
+    <string name="relay_finder_good_key_package">Un buen relé de paquetes de claves guarda tus claves de invitación a grupos y deja que cualquiera las lea, para que la gente pueda añadirte a grupos privados.</string>
+    <string name="relay_finder_add">Añadir</string>
+    <string name="relay_finder_empty_body">Nadie a quien sigues usa un relé para esto, y los monitores de relés no respondieron. Inténtalo más tarde o añade un relé a mano en tu configuración de relés.</string>
+    <string name="relay_finder_add_another">Añadir otro</string>
 </resources>
