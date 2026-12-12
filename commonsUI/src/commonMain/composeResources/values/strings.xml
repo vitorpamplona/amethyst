@@ -6046,6 +6046,96 @@
 
     <!-- Relay Move (plan §6). Keep its keys in this block. -->
     <string name="relay_move_title">Move relay</string>
+    <string name="relay_move_step_plan">Plan</string>
+    <string name="relay_move_step_copy">Copy</string>
+    <string name="relay_move_step_switch">Switch</string>
+    <string name="relay_move_step_check">Check</string>
+    <string name="relay_move_from">From</string>
+    <string name="relay_move_to">To</string>
+    <string name="relay_move_from_anywhere">Every relay that has your events</string>
+    <string name="relay_move_pick_destination">Which relay should hold your events?</string>
+    <string name="relay_move_change_destination">Change</string>
+    <string name="relay_move_relay_checking">Checking…</string>
+    <string name="relay_move_relay_paid">Paid relay</string>
+    <string name="relay_move_relay_free">Free relay</string>
+    <string name="relay_move_relay_login">Asks you to log in</string>
+    <string name="relay_move_before_title">Before we start</string>
+    <string name="relay_move_check_running">Checking %1$s…</string>
+    <string name="relay_move_check_online">%1$s is online</string>
+    <string name="relay_move_check_offline">%1$s can't be reached</string>
+    <string name="relay_move_check_accepts">%1$s accepts your posts</string>
+    <string name="relay_move_check_refuses">%1$s refuses your posts</string>
+    <string name="relay_move_check_write_unknown">A test post was not tried</string>
+    <string name="relay_move_check_paid_active">Your subscription is active</string>
+    <string name="relay_move_check_paid_unpaid">This relay asks for payment first</string>
+    <string name="relay_move_check_ok">OK</string>
+    <plurals name="relay_move_check_sources">
+        <item quantity="one">Copy from %1$d relay that may have your events</item>
+        <item quantity="other">Copy from %1$d relays that may have your events</item>
+    </plurals>
+    <string name="relay_move_roles_title">What to copy</string>
+    <string name="relay_move_role_outbox">Posts &amp; lists</string>
+    <string name="relay_move_role_inbox">Replies to me</string>
+    <string name="relay_move_role_dm">DMs</string>
+    <string name="relay_move_role_private">Drafts</string>
+    <string name="relay_move_role_key_package">Group invites</string>
+    <string name="relay_move_start">Start copying</string>
+    <string name="relay_move_fail_refuses">%1$s refuses your posts, so it can't hold them. Pay or log in there first, or pick another relay.</string>
+    <string name="relay_move_fail_offline">%1$s can't be reached right now. Try again later, or pick another relay.</string>
+    <string name="relay_move_fail_no_sources">The app doesn't know any relay with your events yet.</string>
+    <string name="relay_move_fail_list">Your relay list could not be saved. Try again.</string>
+    <string name="relay_move_check_again">Check again</string>
+    <string name="relay_move_copying_title">Copying to %1$s</string>
+    <string name="relay_move_paused_title">Paused: copying to %1$s</string>
+    <string name="relay_move_progress">%1$s of %2$s · %3$s already there · %4$s refused</string>
+    <string name="relay_move_looking">Looking for your events…</string>
+    <string name="relay_move_negentropy">Using fast sync (NIP-77) with %1$s</string>
+    <string name="relay_move_sources_title">Sources</string>
+    <plurals name="relay_move_source_new">
+        <item quantity="one">%1$d new</item>
+        <item quantity="other">%1$d new</item>
+    </plurals>
+    <string name="relay_move_source_page">page %1$d · %2$s</string>
+    <string name="relay_move_source_reading">Reading</string>
+    <string name="relay_move_source_waiting">Waiting</string>
+    <string name="relay_move_source_done">Done</string>
+    <string name="relay_move_source_failed">Can't connect</string>
+    <plurals name="relay_move_source_more">
+        <item quantity="one">%1$d more</item>
+        <item quantity="other">%1$d more</item>
+    </plurals>
+    <string name="relay_move_source_more_line">Relays the app has seen your events on</string>
+    <string name="relay_move_pause">Pause</string>
+    <string name="relay_move_resume">Resume</string>
+    <string name="relay_move_leave_hint">You can leave this screen. The copy keeps going.</string>
+    <string name="relay_move_has_everything">%1$s has everything</string>
+    <plurals name="relay_move_missing">
+        <item quantity="one">%1$s is missing %2$d event</item>
+        <item quantity="other">%1$s is missing %2$d events</item>
+    </plurals>
+    <string name="relay_move_holds_summary">%1$s of %2$s events</string>
+    <string name="relay_move_copy_summary">%1$s copied · %2$s already there</string>
+    <plurals name="relay_move_refused_summary">
+        <item quantity="one">%1$d event was refused</item>
+        <item quantity="other">%1$d events were refused</item>
+    </plurals>
+    <string name="relay_move_copy_again">Copy again</string>
+    <string name="relay_move_switch_title">Switch your list</string>
+    <string name="relay_move_switch_add">Add %1$s</string>
+    <string name="relay_move_switch_remove">Remove %1$s</string>
+    <string name="relay_move_switch_keep">Keep %1$s too</string>
+    <string name="relay_move_switch_indexers">Tell the indexers</string>
+    <plurals name="relay_move_switch_indexers_count">
+        <item quantity="one">%1$d relay</item>
+        <item quantity="other">%1$d relays</item>
+    </plurals>
+    <string name="relay_move_switch_note">Other apps will start sending your followers here within minutes.</string>
+    <string name="relay_move_remove_old">Remove the old relay</string>
+    <string name="relay_move_keep_old">Keep the old relay</string>
+    <string name="relay_move_switch">Switch</string>
+    <string name="relay_move_done">Done</string>
+    <string name="relay_move_done_switched">Your lists now use %1$s.</string>
+    <string name="relay_move_done_filled">%1$s now holds your events.</string>
     <!-- End of Relay Move -->
 
     <string name="private_rumor_info_description">This note was delivered privately and is not signed. Only the tagged participants can see it, and nobody can prove to outsiders who wrote it.</string>

@@ -20,20 +20,47 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.move
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vitorpamplona.amethyst.commons.model.nip11RelayInfo.loadRelayInfo
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
+import com.vitorpamplona.amethyst.commons.relays.checkup.relaysIn
+import com.vitorpamplona.amethyst.commons.relays.move.MoveStep
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.relay_move_title
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
+import com.vitorpamplona.amethyst.commons.ui.note.RenderRelayIcon
+import com.vitorpamplona.amethyst.commons.ui.screen.LocalDisplaySettings
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelayUrlEditField
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.displayUrl
+import kotlinx.coroutines.launch
 
-/** FOUNDATION PLACEHOLDER: replaced by the real screen (plan §6). */
+/**
+ * Relay Move (plan §6, mockups E1-E3): copy [roles]' events to [to], check it holds them, then
+ * switch the lists from [from]. A null [from] only fills [to] ("Copy missing"); a null [to] asks
+ * for the destination first. The move lives in [AccountViewModel.relayMove], so it keeps going
+ * when this screen closes and is there again when it reopens.
+ */
 @Composable
 fun RelayMoveScreen(
     to: String?,
@@ -42,9 +69,101 @@ fun RelayMoveScreen(
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
+    val relayMove = accountViewModel.relayMove
+    val state by relayMove.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+
+    val routeTo = remember(to) { to?.let { RelayUrlNormalizer.normalizeOrNull(it) } }
+    val routeFrom = remember(from) { from?.let { RelayUrlNormalizer.normalizeOrNull(it) } }
+
+    var pendingFrom by remember { mutableStateOf(routeFrom) }
+    var removeOld by rememberSaveable { mutableStateOf(true) }
+    var switching by remember { mutableStateOf(false) }
+    val indexerCount = remember { accountViewModel.account.relaysIn(RelayRole.INDEXER).size }
+
+    // Applies the route once: reopening the screen on a move already under way shows it as it is.
+    LaunchedEffect(routeTo, routeFrom) {
+        val current = relayMove.state.value
+        if (routeTo != null) {
+            val same = current.plan?.to == routeTo && current.plan?.from == routeFrom
+            if (!same) relayMove.plan(routeFrom, routeTo, roles.toSet())
+        } else if (current.step == MoveStep.DONE) {
+            relayMove.reset()
+        }
+    }
+
+    val actions =
+        remember(relayMove) {
+            RelayMoveActions(
+                onToggleRole = { role ->
+                    relayMove.state.value.plan?.let { plan ->
+                        val next = if (role in plan.roles) plan.roles - role else plan.roles + role
+                        if (next.isNotEmpty()) relayMove.plan(plan.from, plan.to, next)
+                    }
+                },
+                onStart = relayMove::startCopy,
+                onPause = relayMove::stop,
+                onRecheck = {
+                    relayMove.state.value.plan
+                        ?.let { relayMove.plan(it.from, it.to, it.roles) }
+                },
+                onChangeDestination = {
+                    pendingFrom =
+                        relayMove.state.value.plan
+                            ?.from
+                    relayMove.reset()
+                },
+                onRemoveOldChange = { removeOld = it },
+                onSwitch = {
+                    scope.launch {
+                        switching = true
+                        try {
+                            relayMove.switch(removeOld)
+                        } finally {
+                            switching = false
+                        }
+                    }
+                },
+                onDone = {
+                    relayMove.reset()
+                    nav.popBack()
+                },
+            )
+        }
+
     Scaffold(
         topBar = { TopBarWithBackButton(stringRes(Res.string.relay_move_title), nav) },
     ) { padding ->
-        Text("TODO", Modifier.padding(padding))
+        RelayMoveContent(
+            state = state,
+            removeOld = removeOld,
+            switching = switching,
+            indexerCount = indexerCount,
+            actions = actions,
+            relayIcon = { MoveRelayIcon(it) },
+            modifier = Modifier.padding(padding),
+            pendingFrom = pendingFrom,
+            destinationPicker = {
+                RelayUrlEditField(
+                    onNewRelay = { relayMove.plan(pendingFrom, it, roles.toSet()) },
+                    modifier = Modifier.fillMaxWidth(),
+                    accountViewModel = accountViewModel,
+                    nav = nav,
+                )
+            },
+        )
     }
+}
+
+@Composable
+private fun MoveRelayIcon(relay: NormalizedRelayUrl) {
+    val info by loadRelayInfo(relay)
+    RenderRelayIcon(
+        displayUrl = relay.displayUrl(),
+        iconUrl = info.icon,
+        loadProfilePicture = LocalDisplaySettings.current.showProfilePictures,
+        loadRobohash = LocalDisplaySettings.current.loadRobohash,
+        pingInMs = 0,
+        iconModifier = Modifier.size(32.dp).clip(CircleShape),
+    )
 }

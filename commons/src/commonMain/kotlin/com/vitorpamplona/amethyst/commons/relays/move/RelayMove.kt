@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.commons.relays.checkup.RelayReach
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayResult
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayToolsDeps
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayVerdict
 import com.vitorpamplona.amethyst.commons.relays.checkup.WriteOutcome
 import com.vitorpamplona.amethyst.commons.relays.checkup.relaysIn
 import com.vitorpamplona.amethyst.commons.relays.checkup.replaceRelay
@@ -173,6 +174,7 @@ class RelayMove(
         val KEY_PACKAGE_KINDS = listOf(KeyPackageEvent.KIND, KeyPackageRelayListEvent.KIND)
 
         private val OFFLINE_REACH = setOf(RelayReach.OFFLINE, RelayReach.TIMEOUT, RelayReach.BLOCKED)
+        private val REFUSING_VERDICTS = setOf(RelayVerdict.READ_ONLY, RelayVerdict.PAID, RelayVerdict.NEEDS_LOGIN)
         private val REFUSED_WRITES = setOf(WriteOutcome.PAYMENT_REQUIRED, WriteOutcome.RESTRICTED, WriteOutcome.POW, WriteOutcome.REJECTED, WriteOutcome.AUTH_REQUIRED)
 
         /** Why the destination cannot take the move, from the preflight; null when it can or nothing says otherwise. */
@@ -180,6 +182,9 @@ class RelayMove(
             if (result == null) return null
             val connects = result.common.firstNotNullOfOrNull { it as? RelayCheck.Connects }
             if (connects != null && connects.reach in OFFLINE_REACH) return MoveFailure.DESTINATION_OFFLINE
+            val verdicts = result.perRole.values.map { it.verdict }
+            if (RelayVerdict.OFFLINE in verdicts) return MoveFailure.DESTINATION_OFFLINE
+            if (verdicts.any { it in REFUSING_VERDICTS }) return MoveFailure.DESTINATION_REFUSES_WRITES
             // A missing write check (not run yet, or not run for these roles) is "unknown, allow".
             val write = result.common.firstNotNullOfOrNull { (it as? RelayCheck.Write)?.takeIf { w -> !w.asStranger } } ?: return null
             return when (write.outcome) {
