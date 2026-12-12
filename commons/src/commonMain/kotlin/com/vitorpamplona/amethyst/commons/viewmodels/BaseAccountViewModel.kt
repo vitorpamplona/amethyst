@@ -43,6 +43,9 @@ import com.vitorpamplona.amethyst.commons.model.LatestKeyPackageOwner
 import com.vitorpamplona.amethyst.commons.model.LiveHiddenUsers
 import com.vitorpamplona.amethyst.commons.model.NOTIFICATION_LAST_READ_KEY
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.PendingActions
+import com.vitorpamplona.amethyst.commons.model.PendingActions.Key.InList
+import com.vitorpamplona.amethyst.commons.model.PendingActions.ListKind
 import com.vitorpamplona.amethyst.commons.model.ReactionRowItem
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.VideoPlayerButtonItem
@@ -108,6 +111,7 @@ import com.vitorpamplona.amethyst.commons.service.uploads.NoticingMediaUploader
 import com.vitorpamplona.amethyst.commons.state.UiSettingsState
 import com.vitorpamplona.amethyst.commons.tor.TorSettingsFlow
 import com.vitorpamplona.amethyst.commons.util.DebouncedPublisher
+import com.vitorpamplona.amethyst.commons.util.KmpLock
 import com.vitorpamplona.amethyst.commons.util.cache.GenericBaseCache
 import com.vitorpamplona.amethyst.commons.util.cache.GenericBaseCacheAsync
 import com.vitorpamplona.amethyst.commons.util.logSignerErrors
@@ -115,6 +119,7 @@ import com.vitorpamplona.amethyst.commons.util.logUnusableData
 import com.vitorpamplona.amethyst.commons.util.notifySignerErrors
 import com.vitorpamplona.amethyst.commons.util.showAmount
 import com.vitorpamplona.amethyst.commons.util.showAmountInteger
+import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountFeedContentStates
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModelHost
 import com.vitorpamplona.amethyst.commons.wallet.ReloadMintRequest
@@ -205,6 +210,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -218,6 +224,7 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -227,8 +234,10 @@ import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transform
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * How long the navigation pickers wait for the toggles to stop before publishing. Long enough that a
@@ -570,15 +579,22 @@ open class BaseAccountViewModel(
         // A room's message is reacted to inside the room, and tapping again retracts the reaction
         // there; anything else would name the message outside it.
         note.roomFor(account)?.let { room ->
-            launchSigner {
-                val mine = note.reactionsOfAuthorLike(userProfile(), reaction)
+            val mine = note.reactionsOfAuthorLike(userProfile(), reaction)
+            launchPending(PendingActions.Key.React(note.idHex), if (mine.isNotEmpty()) null else reaction) {
                 if (mine.isNotEmpty()) room.delete(account, mine) else room.react(account, note, reaction, notices)
             }
             return
         }
 
-        launchSigner {
-            val currentReactions = note.allReactionsOfContentByAuthor(userProfile(), reaction)
+        // Decided on the tap, so the heart shows the outcome before the signer answers.
+        val currentReactions = note.allReactionsOfContentByAuthor(userProfile(), reaction)
+        // A mined reaction exists only once mining ends: the heart waits for it, not for the queue.
+        var minedBefore: Set<String>? = null
+        launchPending(
+            PendingActions.Key.React(note.idHex),
+            if (currentReactions.isNotEmpty()) null else reaction,
+            settled = { awaitMined(ReactionEvent.KIND, minedBefore) },
+        ) {
             if (currentReactions.isNotEmpty()) {
                 // Gift-wrapped reactions are retracted with a gift-wrapped
                 // deletion to the same participants — a public NIP-09 would
@@ -591,6 +607,7 @@ open class BaseAccountViewModel(
                     account.deletePrivately(privateRumors, note)
                 }
             } else {
+                minedBefore = minedJobsOf(ReactionEvent.KIND)
                 val minesReactions = account.powDifficultyFor(ReactionEvent.KIND) != null
                 if (!minesReactions && settings.useTrackedBroadcasts() && note.event !is NIP17Group && !note.isPrivateRumor()) {
                     // Consume into local cache before waiting on relay OKs so the UI updates
@@ -633,15 +650,12 @@ open class BaseAccountViewModel(
      * gift-wrapped NIP-09 deletion to the same participants. A public deletion
      * would e-tag the private rumor id onto public relays.
      */
-    fun deletePrivately(note: Note) {
-        launchSigner {
-            note.roomFor(account)?.let { room ->
-                room.delete(account, listOf(note))
-                return@launchSigner
-            }
-            account.deletePrivately(listOf(note), note)
+    fun deletePrivately(note: Note) =
+        launchHidingDeleted(listOf(note)) {
+            val room = note.roomFor(account)
+            val deleted = if (room != null) room.delete(account, listOf(note)) else account.deletePrivately(listOf(note), note)
+            if (deleted) listOf(note) else emptyList()
         }
-    }
 
     /** Ban the author of a Concord channel message (no-op unless this account may ban them). */
     fun banConcordMember(note: Note) {
@@ -1018,7 +1032,7 @@ open class BaseAccountViewModel(
         // knows what they sent, so make the counter reflect reality
         // immediately instead of waiting for chain confirmation.
         val ownPendingOnchain = zappedNote.extraOwnPendingOnchainSats(account.userProfile().pubkeyHex)
-        return if (zappedNote.zapPayments.isNotEmpty()) {
+        return if (zappedNote.hasLocalZapPayments()) {
             withContext(Dispatchers.IO) {
                 val nwc = account.zaps.calculateZappedAmount(zappedNote)
                 showAmount(nwc + BigDecimal(ownPendingOnchain))
@@ -1030,7 +1044,7 @@ open class BaseAccountViewModel(
 
     suspend fun calculateZapraiser(zappedNote: Note): ZapraiserStatus {
         val zapraiserAmount = zappedNote.event?.zapraiserAmount() ?: 0
-        return if (zappedNote.zapPayments.isNotEmpty()) {
+        return if (zappedNote.hasLocalZapPayments()) {
             withContext(Dispatchers.IO) {
                 zapraiserStatus(account.zaps.calculateZappedAmount(zappedNote), zapraiserAmount)
             }
@@ -1285,21 +1299,32 @@ open class BaseAccountViewModel(
     // after the payment clears, so a surface (the chat bubble) can show an optimistic
     // "zapping" indicator in that gap. Cleared when the receipt's amount shows, on error,
     // when the payment hands off to an external wallet, or by a safety timeout.
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val syncedSettingsDispatcher = Dispatchers.IO.limitedParallelism(1)
+
     private val zapsInFlight = MutableStateFlow<Set<HexKey>>(emptySet())
     val zapsInFlightFlow: StateFlow<Set<HexKey>> get() = zapsInFlight
 
+    // One safety timer per note: a second zap restarts it, so the first zap's timer can't clear
+    // the second one's indicator early.
+    private val zapInFlightTimers = mutableMapOf<HexKey, Job>()
+    private val zapInFlightLock = KmpLock()
+
     fun markZapInFlight(noteId: HexKey) {
-        zapsInFlight.value = zapsInFlight.value + noteId
-        viewModelScope.launch {
-            // Safety net: clear even if no receipt ever arrives (silent failure, or a
-            // receipt that never propagates back to us).
-            delay(45_000L)
-            endZapInFlight(noteId)
-        }
+        zapsInFlight.update { it + noteId }
+        val timer =
+            viewModelScope.launch {
+                // Safety net: clear even if no receipt ever arrives (silent failure, or a
+                // receipt that never propagates back to us).
+                delay(45_000L)
+                endZapInFlight(noteId)
+            }
+        zapInFlightLock.withLock { zapInFlightTimers.put(noteId, timer) }?.cancel()
     }
 
     fun endZapInFlight(noteId: HexKey) {
-        zapsInFlight.value = zapsInFlight.value - noteId
+        zapInFlightLock.withLock { zapInFlightTimers.remove(noteId) }?.cancel()
+        zapsInFlight.update { it - noteId }
     }
 
     fun zap(
@@ -1571,29 +1596,36 @@ open class BaseAccountViewModel(
         content: String = "",
     ) {
         launchSigner {
-            account.report(user, type, content)
+            // Hide first: it shows at once, while the report may be mined or wait on the signer.
             account.hideUser(user.pubkeyHex)
+            account.report(user, type, content)
         }
     }
 
-    fun boost(note: Note) =
-        if (account.powDifficultyFor(RepostEvent.KIND) != null) {
-            // Reposts are mined: route through the queue (which has its own
-            // progress banner) instead of the inline tracked path.
-            launchSigner { account.boost(note) }
-        } else {
-            launchTrackedOrDirect(
-                createTracked = { account.createBoostEvent(note) },
-                consumeTracked = account::consumeBoostEvent,
-                direct = { account.boost(note) },
-            )
+    fun boost(note: Note) {
+        // A mined repost exists only once mining ends: the button waits for it, not for the queue.
+        var minedBefore: Set<String>? = null
+        launchPending(PendingActions.Key.Boost(note.idHex), true, settled = { awaitMined(RepostEvent.KIND, minedBefore) }) {
+            minedBefore = minedJobsOf(RepostEvent.KIND)
+            if (minedBefore != null) {
+                // Reposts are mined: route through the queue (which has its own
+                // progress banner) instead of the inline tracked path.
+                account.boost(note)
+            } else {
+                trackedOrDirect(
+                    createTracked = { account.createBoostEvent(note) },
+                    consumeTracked = account::consumeBoostEvent,
+                    direct = { account.boost(note) },
+                )
+            }
         }
+    }
 
-    fun removeEmojiPack(emojiPack: Note) = launchSigner { account.removeEmojiPack(emojiPack) }
+    fun removeEmojiPack(emojiPack: Note) = launchPending(InList(ListKind.EMOJI_PACK, emojiPack.idHex), false) { account.removeEmojiPack(emojiPack) }
 
     fun addEmojiPack(emojiPack: Note) =
-        launchSigner {
-            if (!account.addEmojiPack(emojiPack)) notices.notify(EmojiListNotice.NotLoaded)
+        launchPendingChecked(InList(ListKind.EMOJI_PACK, emojiPack.idHex), true) {
+            account.addEmojiPack(emojiPack).also { added -> if (!added) notices.notify(EmojiListNotice.NotLoaded) }
         }
 
     fun addMediaToGallery(
@@ -1639,32 +1671,40 @@ open class BaseAccountViewModel(
     }
 
     fun addPrivateBookmark(note: Note) =
-        launchTrackedOrDirect(
-            createTracked = { account.createAddBookmarkEvent(note, true) },
-            consumeTracked = account::consumeBookmarkEvent,
-            direct = { account.addBookmark(note, true) },
-        )
+        launchPending(PendingActions.Key.Bookmark(note.idHex, private = true), true) {
+            trackedOrDirect(
+                createTracked = { account.createAddBookmarkEvent(note, true) },
+                consumeTracked = account::consumeBookmarkEvent,
+                direct = { account.addBookmark(note, true) },
+            )
+        }
 
     fun addPublicBookmark(note: Note) =
-        launchTrackedOrDirect(
-            createTracked = { account.createAddBookmarkEvent(note, false) },
-            consumeTracked = account::consumeBookmarkEvent,
-            direct = { account.addBookmark(note, false) },
-        )
+        launchPending(PendingActions.Key.Bookmark(note.idHex, private = false), true) {
+            trackedOrDirect(
+                createTracked = { account.createAddBookmarkEvent(note, false) },
+                consumeTracked = account::consumeBookmarkEvent,
+                direct = { account.addBookmark(note, false) },
+            )
+        }
 
     fun removePrivateBookmark(note: Note) =
-        launchTrackedOrDirect(
-            createTracked = { account.createRemoveBookmarkEvent(note, true) },
-            consumeTracked = account::consumeBookmarkEvent,
-            direct = { account.removeBookmark(note, true) },
-        )
+        launchPending(PendingActions.Key.Bookmark(note.idHex, private = true), false) {
+            trackedOrDirect(
+                createTracked = { account.createRemoveBookmarkEvent(note, true) },
+                consumeTracked = account::consumeBookmarkEvent,
+                direct = { account.removeBookmark(note, true) },
+            )
+        }
 
     fun removePublicBookmark(note: Note) =
-        launchTrackedOrDirect(
-            createTracked = { account.createRemoveBookmarkEvent(note, false) },
-            consumeTracked = account::consumeBookmarkEvent,
-            direct = { account.removeBookmark(note, false) },
-        )
+        launchPending(PendingActions.Key.Bookmark(note.idHex, private = false), false) {
+            trackedOrDirect(
+                createTracked = { account.createRemoveBookmarkEvent(note, false) },
+                consumeTracked = account::consumeBookmarkEvent,
+                direct = { account.removeBookmark(note, false) },
+            )
+        }
 
     /** Stars/unstars a git repository in the user's NIP-51 kind 10018 list. */
     fun toggleRepositoryBookmark(
@@ -1702,7 +1742,21 @@ open class BaseAccountViewModel(
         launchSigner { account.removeDeletedOldBookmarks(deletedEventIds, deletedAddresses) }
     }
 
-    fun broadcast(note: Note) = launchSigner { account.broadcast(note) }
+    /**
+     * Rebroadcasts [note] with the progress banner, even when tracked broadcasts are off: the
+     * user asked for it, and nothing else on screen shows the tap did anything.
+     */
+    fun broadcast(note: Note) =
+        launchSigner {
+            account.broadcastTarget(note)?.let { (event, relays) ->
+                broadcastTracker.trackBroadcast(
+                    event = event,
+                    relays = relays,
+                    client = account.client,
+                    alwaysShown = true,
+                )
+            }
+        }
 
     /**
      * Call when the user hands out [note]'s web link (Share, QR): copies it to the relay the link's
@@ -1728,11 +1782,40 @@ open class BaseAccountViewModel(
 
     /** Deletes [notes], each inside its room when it has one and publicly otherwise. */
     fun delete(notes: List<Note>) =
-        launchSigner {
-            val byRoom = notes.groupBy { it.roomFor(account) }
-            byRoom.forEach { (room, roomNotes) -> room?.delete(account, roomNotes) }
-            byRoom[null]?.let { account.delete(it) }
+        launchHidingDeleted(notes) {
+            buildList {
+                notes.groupBy { it.roomFor(account) }.forEach { (room, group) ->
+                    // A room or a public delete that declines says so with false, not an exception.
+                    val deleted = if (room != null) room.delete(account, group) else account.delete(group)
+                    if (deleted) addAll(group)
+                }
+            }
         }
+
+    /**
+     * Runs [deletion] with the user's own notes among [notes] gone from the screen from the tap:
+     * with a remote signer, signing takes seconds. [deletion] returns the notes it deleted: the
+     * rest come back, whether it threw (the signer's notice says why) or declined without throwing
+     * (a room whose relays took nothing); once signed, the deletion takes them out of the cache.
+     */
+    private fun launchHidingDeleted(
+        notes: List<Note>,
+        deletion: suspend () -> Collection<Note>,
+    ) {
+        val me = account.userProfile()
+        val ids = notes.mapNotNull { note -> note.idHex.takeIf { note.author == me && note.event != null } }
+        account.hiddenUsers.beginDelete(ids)
+        launchSigner {
+            var deleted: Set<String> = emptySet()
+            try {
+                deleted = deletion().mapTo(HashSet()) { it.idHex }
+            } finally {
+                // What was not deleted comes back. What was, and is gone from the cache, needs no
+                // hiding of its own anymore; a deleted note the cache still holds stays hidden.
+                account.hiddenUsers.endDelete(ids.filter { it !in deleted || LocalCache.isGoneOrDeleted(it) })
+            }
+        }
+    }
 
     fun delete(note: Note) = delete(listOf(note))
 
@@ -1752,7 +1835,7 @@ open class BaseAccountViewModel(
     fun respondToPoll(
         poll: Note,
         optionCodes: Set<String>,
-    ) = launchSigner {
+    ) = launchPending(PendingActions.Key.Answer(pollAnswerSubject(poll.idHex)), optionCodes) {
         val room = poll.roomFor(account)
         if (room != null) {
             room.respondToPoll(account, poll, optionCodes)
@@ -1760,6 +1843,9 @@ open class BaseAccountViewModel(
             (poll.event as? PollEvent)?.let { account.pollRespond(it, optionCodes) }
         }
     }
+
+    /** The [PendingActions.Key.Answer] subject of the user's vote on the poll [pollId]. */
+    fun pollAnswerSubject(pollId: HexKey) = "poll:$pollId"
 
     fun requestToVanish(
         relays: List<NormalizedRelayUrl>,
@@ -1812,7 +1898,14 @@ open class BaseAccountViewModel(
         crossinline createTracked: suspend () -> Pair<Event, Set<NormalizedRelayUrl>>?,
         crossinline consumeTracked: (Event) -> Unit,
         crossinline direct: suspend () -> Unit,
-    ) = launchSigner {
+    ) = launchSigner { trackedOrDirect(createTracked, consumeTracked, direct) }
+
+    /** The body of [launchTrackedOrDirect], for callers that launch it themselves. */
+    suspend inline fun trackedOrDirect(
+        crossinline createTracked: suspend () -> Pair<Event, Set<NormalizedRelayUrl>>?,
+        crossinline consumeTracked: (Event) -> Unit,
+        crossinline direct: suspend () -> Unit,
+    ) {
         if (settings.useTrackedBroadcasts()) {
             createTracked()?.let { (event, relays) ->
                 consumeTracked(event)
@@ -1833,10 +1926,106 @@ open class BaseAccountViewModel(
      */
     fun acceptExternalBackupVersion(conflict: ReplaceableBackupConflict) = viewModelScope.launch(Dispatchers.IO) { account.acceptExternalVersion(conflict) }
 
+    /**
+     * Runs a synced-setting change (an `Account.updateX` that writes the in-memory setting, then signs
+     * and publishes the app-specific data event). One at a time, in tap order: [launchSigner]'s
+     * multi-threaded pool let two quick toggles write their local values out of order, reverting the
+     * newer one. Signing suspends, so a slow remote signer does not hold the next tap's local write.
+     * On the account's scope, like [pickerPublisher], because the published event is the setting's
+     * only durable copy and must outlive this ViewModel.
+     */
+    fun launchSyncedSetting(action: suspend () -> Unit) =
+        account.scope.launch(syncedSettingsDispatcher) {
+            reportSignerErrors { action() }
+        }
+
     inline fun launchSigner(crossinline action: suspend () -> Unit) =
         viewModelScope.launch(Dispatchers.IO) {
             reportSignerErrors { action() }
         }
+
+    /** What the user's like, boost, bookmark and follow taps asked for, shown before the signer answers. */
+    val pendingActions = PendingActions()
+
+    /**
+     * Runs [action] with [target] shown on [key] from the tap on (see [PendingActions]). On the
+     * account's scope: the action must finish, and its entry settle, after the screen is gone.
+     * Returns false, doing nothing, while an earlier action on [key] is still running.
+     */
+    fun launchPending(
+        key: PendingActions.Key,
+        target: Any?,
+        replaceRunning: Boolean = false,
+        settled: suspend () -> Unit = {},
+        action: suspend () -> Unit,
+    ): Boolean =
+        launchPendingChecked(key, target, replaceRunning, settled) {
+            action()
+            true
+        }
+
+    /**
+     * [launchPending] for an [action] that can decline without throwing: false means it did
+     * nothing (and told the user why), so the button goes back as it does on a failure.
+     *
+     * [settled] runs once the action is done and before the cache gets its few seconds to agree:
+     * it waits for work the action only queued (a mined event), so the button keeps showing the
+     * tap until there is an event for the cache to count.
+     *
+     * With [replaceRunning] a tap while an earlier action on [key] runs is not refused: both run
+     * (the action must queue them itself) and the button shows the newer one.
+     */
+    fun launchPendingChecked(
+        key: PendingActions.Key,
+        target: Any?,
+        replaceRunning: Boolean = false,
+        settled: suspend () -> Unit = {},
+        action: suspend () -> Boolean,
+    ): Boolean {
+        val entry = pendingActions.begin(key, target, replaceRunning) ?: return false
+        account.scope.launch(Dispatchers.IO) {
+            var ok = false
+            try {
+                reportSignerErrors {
+                    ok = action()
+                }
+            } finally {
+                if (!ok) pendingActions.failed(key, entry)
+            }
+            val finished = pendingActions.succeeded(key, entry) ?: return@launch
+            settled()
+            delay(PendingActions.AGREEMENT_TIMEOUT_MS)
+            pendingActions.forget(key, finished)
+        }
+        return true
+    }
+
+    /** The mining jobs of [kind] in the PoW queue now, or null when [kind] is not mined. */
+    private fun minedJobsOf(kind: Int): Set<String>? {
+        if (account.powDifficultyFor(kind) == null) return null
+        val jobs = account.powQueue()?.jobs?.value ?: return null
+        return jobs.filter { it.kind == kind }.mapTo(HashSet()) { it.id }
+    }
+
+    /**
+     * Waits until the jobs of [kind] that joined the PoW queue since [before] (from [minedJobsOf])
+     * are mined and published, or dropped, at most [PendingActions.MINED_AGREEMENT_TIMEOUT_MS].
+     */
+    private suspend fun awaitMined(
+        kind: Int,
+        before: Set<String>?,
+    ) {
+        if (before == null) return
+        val queue = account.powQueue() ?: return
+        val queued =
+            queue.jobs.value
+                .filter { it.kind == kind && it.id !in before }
+                .mapTo(HashSet()) { it.id }
+        if (queued.isEmpty()) return
+        withTimeoutOrNull(PendingActions.MINED_AGREEMENT_TIMEOUT_MS) {
+            queue.jobs.first { jobs -> jobs.none { it.id in queued } }
+        }
+    }
 
     /**
      * The signer-failure reporting of [launchSigner], separated from its scope so work that must
@@ -1850,17 +2039,17 @@ open class BaseAccountViewModel(
         community: AddressableNote,
     ) = launchSigner { account.approveCommunityPost(post, community) }
 
-    fun follow(community: AddressableNote) = launchSigner { account.follow(community) }
+    fun follow(community: AddressableNote) = launchPending(InList(ListKind.COMMUNITY, community.idHex), true) { account.follow(community) }
 
-    fun follow(channel: PublicChatChannel) = launchSigner { account.follow(channel) }
+    fun follow(channel: PublicChatChannel) = launchPending(InList(ListKind.PUBLIC_CHAT, channel.idHex), true) { account.follow(channel) }
 
-    fun follow(channel: EphemeralChatChannel) = launchSigner { account.follow(channel) }
+    fun follow(channel: EphemeralChatChannel) = launchPending(InList(ListKind.EPHEMERAL_CHAT, channel.roomId.toString()), true) { account.follow(channel) }
 
-    fun unfollow(community: AddressableNote) = launchSigner { account.unfollow(community) }
+    fun unfollow(community: AddressableNote) = launchPending(InList(ListKind.COMMUNITY, community.idHex), false) { account.unfollow(community) }
 
-    fun unfollow(channel: PublicChatChannel) = launchSigner { account.unfollow(channel) }
+    fun unfollow(channel: PublicChatChannel) = launchPending(InList(ListKind.PUBLIC_CHAT, channel.idHex), false) { account.unfollow(channel) }
 
-    fun unfollow(channel: EphemeralChatChannel) = launchSigner { account.unfollow(channel) }
+    fun unfollow(channel: EphemeralChatChannel) = launchPending(InList(ListKind.EPHEMERAL_CHAT, channel.roomId.toString()), false) { account.unfollow(channel) }
 
     fun joinRelayGroup(
         channel: RelayGroupChannel,
@@ -2045,31 +2234,31 @@ open class BaseAccountViewModel(
 
     fun follow(users: List<User>) = launchSigner { account.follow(users) }
 
-    fun follow(user: User) = launchSigner { account.follow(user) }
+    fun follow(user: User) = launchPending(PendingActions.Key.Follow(user.pubkeyHex), true) { account.follow(user) }
 
-    fun unfollow(user: User) = launchSigner { account.unfollow(user) }
+    fun unfollow(user: User) = launchPending(PendingActions.Key.Follow(user.pubkeyHex), false) { account.unfollow(user) }
 
-    fun followGeohash(tag: String) = launchSigner { account.followGeohash(tag) }
+    fun followGeohash(tag: String) = launchPending(InList(ListKind.GEOHASH, tag), true) { account.followGeohash(tag) }
 
-    fun unfollowGeohash(tag: String) = launchSigner { account.unfollowGeohash(tag) }
+    fun unfollowGeohash(tag: String) = launchPending(InList(ListKind.GEOHASH, tag), false) { account.unfollowGeohash(tag) }
 
-    fun followHashtag(tag: String) = launchSigner { account.followHashtag(tag) }
+    fun followHashtag(tag: String) = launchPending(InList(ListKind.HASHTAG, tag), true) { account.followHashtag(tag) }
 
-    fun unfollowHashtag(tag: String) = launchSigner { account.unfollowHashtag(tag) }
+    fun unfollowHashtag(tag: String) = launchPending(InList(ListKind.HASHTAG, tag), false) { account.unfollowHashtag(tag) }
 
-    fun followFavoriteAlgoFeed(dvm: AddressBookmark) = launchSigner { account.followFavoriteAlgoFeed(dvm) }
+    fun followFavoriteAlgoFeed(dvm: AddressBookmark) = launchPending(InList(ListKind.ALGO_FEED, dvm.address.toValue()), true) { account.followFavoriteAlgoFeed(dvm) }
 
-    fun unfollowFavoriteAlgoFeed(dvm: Address) = launchSigner { account.unfollowFavoriteAlgoFeed(dvm) }
+    fun unfollowFavoriteAlgoFeed(dvm: Address) = launchPending(InList(ListKind.ALGO_FEED, dvm.toValue()), false) { account.unfollowFavoriteAlgoFeed(dvm) }
 
-    fun followFavoriteFollowSet(followSet: AddressBookmark) = launchSigner { account.followFavoriteFollowSet(followSet) }
+    fun followFavoriteFollowSet(followSet: AddressBookmark) = launchPending(InList(ListKind.FOLLOW_SET, followSet.address.toValue()), true) { account.followFavoriteFollowSet(followSet) }
 
-    fun unfollowFavoriteFollowSet(followSet: Address) = launchSigner { account.unfollowFavoriteFollowSet(followSet) }
+    fun unfollowFavoriteFollowSet(followSet: Address) = launchPending(InList(ListKind.FOLLOW_SET, followSet.toValue()), false) { account.unfollowFavoriteFollowSet(followSet) }
 
     fun refreshFavoriteAlgoFeed(dvm: Address) = account.favoriteAlgoFeedsOrchestrator.refresh(dvm)
 
-    fun followRelayFeed(url: NormalizedRelayUrl) = launchSigner { account.followRelayFeed(url) }
+    fun followRelayFeed(url: NormalizedRelayUrl) = launchPending(InList(ListKind.RELAY_FEED, url.url), true) { account.followRelayFeed(url) }
 
-    fun unfollowRelayFeed(url: NormalizedRelayUrl) = launchSigner { account.unfollowRelayFeed(url) }
+    fun unfollowRelayFeed(url: NormalizedRelayUrl) = launchPending(InList(ListKind.RELAY_FEED, url.url), false) { account.unfollowRelayFeed(url) }
 
     fun showWord(word: String) = launchSigner { account.showWord(word) }
 
@@ -2119,13 +2308,13 @@ open class BaseAccountViewModel(
 
     fun filterSpamFromStrangers() = account.settings.syncedSettings.security.filterSpamFromStrangers
 
-    fun toggleSendKind0ToLocalRelay(enabled: Boolean) = launchSigner { account.updateSendKind0EventsToLocalRelay(enabled) }
+    fun toggleSendKind0ToLocalRelay(enabled: Boolean) = launchSyncedSetting { account.updateSendKind0EventsToLocalRelay(enabled) }
 
-    fun updateWarnReports(warnReports: Boolean) = launchSigner { account.updateWarnReports(warnReports) }
+    fun updateWarnReports(warnReports: Boolean) = launchSyncedSetting { account.updateWarnReports(warnReports) }
 
-    fun updateReportWarningThreshold(threshold: Int) = launchSigner { account.updateReportWarningThreshold(threshold) }
+    fun updateReportWarningThreshold(threshold: Int) = launchSyncedSetting { account.updateReportWarningThreshold(threshold) }
 
-    fun updateAddClientTag(add: Boolean) = launchSigner { account.updateAddClientTag(add) }
+    fun updateAddClientTag(add: Boolean) = launchSyncedSetting { account.updateAddClientTag(add) }
 
     /**
      * The signature this account's composer appends: its own, or the app-wide one when it never set
@@ -2135,27 +2324,27 @@ open class BaseAccountViewModel(
 
     fun updateComposeSignature(signature: String) = account.settings.changeComposeSignature(signature)
 
-    fun updatePowDifficulty(difficulty: Int) = launchSigner { account.updatePowDifficulty(difficulty) }
+    fun updatePowDifficulty(difficulty: Int) = launchSyncedSetting { account.updatePowDifficulty(difficulty) }
 
     fun updatePowCategory(
         category: PoWCategory,
         enabled: Boolean,
-    ) = launchSigner { account.updatePowCategory(category, enabled) }
+    ) = launchSyncedSetting { account.updatePowCategory(category, enabled) }
 
     fun updateFilterSpam(filterSpam: Boolean) =
-        launchSigner {
+        launchSyncedSetting {
             if (account.updateFilterSpam(filterSpam)) {
                 LocalCache.antiSpam.active = filterSpamFromStrangers().value
             }
         }
 
-    fun updateShowSensitiveContent(show: Boolean?) = launchSigner { account.updateShowSensitiveContent(show) }
+    fun updateShowSensitiveContent(show: Boolean?) = launchSyncedSetting { account.updateShowSensitiveContent(show) }
 
-    fun updateMaxHashtagLimit(limit: Int) = launchSigner { account.updateMaxHashtagLimit(limit) }
+    fun updateMaxHashtagLimit(limit: Int) = launchSyncedSetting { account.updateMaxHashtagLimit(limit) }
 
-    fun updateHideRepliesFasterThan(seconds: Int) = launchSigner { account.updateHideRepliesFasterThan(seconds) }
+    fun updateHideRepliesFasterThan(seconds: Int) = launchSyncedSetting { account.updateHideRepliesFasterThan(seconds) }
 
-    fun updateMinTrustScore(score: Int) = launchSigner { account.updateMinTrustScore(score) }
+    fun updateMinTrustScore(score: Int) = launchSyncedSetting { account.updateMinTrustScore(score) }
 
     /** Points the account's Web of Trust at [providerKey] on [relay] and starts its download. */
     fun setTrustScoreProvider(
@@ -2179,7 +2368,7 @@ open class BaseAccountViewModel(
     fun reactionRowItemsFlow() = account.settings.syncedSettings.reactions.reactionRowItems
 
     fun changeReactionRowItems(items: List<ReactionRowItem>) =
-        launchSigner {
+        launchSyncedSetting {
             account.changeReactionRowItems(items)
         }
 
@@ -2188,18 +2377,18 @@ open class BaseAccountViewModel(
     fun captionsEnabledFlow() = account.settings.syncedSettings.videoPlayer.captionsEnabled
 
     fun setCaptionsEnabled(enabled: Boolean) {
-        launchSigner { account.changeCaptionsEnabled(enabled) }
+        launchSyncedSetting { account.changeCaptionsEnabled(enabled) }
     }
 
     fun changeVideoPlayerButtonItems(items: List<VideoPlayerButtonItem>) =
-        launchSigner {
+        launchSyncedSetting {
             account.changeVideoPlayerButtonItems(items)
         }
 
     fun audioVisualizerFlow(): StateFlow<VisualizerStyle> = account.settings.syncedSettings.media.audioVisualizer
 
     fun changeAudioVisualizer(style: VisualizerStyle) =
-        launchSigner {
+        launchSyncedSetting {
             account.changeAudioVisualizer(style)
         }
 
@@ -2264,7 +2453,7 @@ open class BaseAccountViewModel(
     fun pinnedChatroomsFlow(): StateFlow<Set<ChatroomKey>> = account.settings.syncedSettings.chats.pinnedChatrooms
 
     fun toggleChatroomPin(room: ChatroomKey) =
-        launchSigner {
+        launchSyncedSetting {
             account.toggleChatroomPin(room)
         }
 
@@ -2282,7 +2471,7 @@ open class BaseAccountViewModel(
     }
 
     fun toggleMutedPublicChat(channelId: String) =
-        launchSigner {
+        launchSyncedSetting {
             account.toggleMutedPublicChat(channelId)
         }
 
@@ -2290,21 +2479,21 @@ open class BaseAccountViewModel(
         amountSet: List<Long>,
         selectedZapType: ZapReceiptEvent.ZapType,
         nip47Update: Nip47WalletConnect.Nip47URINorm?,
-    ) = launchSigner { account.updateZapAmounts(amountSet, selectedZapType, nip47Update) }
+    ) = launchSyncedSetting { account.updateZapAmounts(amountSet, selectedZapType, nip47Update) }
 
-    fun toggleDontTranslateFrom(languageCode: String) = launchSigner { account.toggleDontTranslateFrom(languageCode) }
+    fun toggleDontTranslateFrom(languageCode: String) = launchSyncedSetting { account.toggleDontTranslateFrom(languageCode) }
 
-    fun addDontTranslateFrom(languageCode: String) = launchSigner { account.addDontTranslateFrom(languageCode) }
+    fun addDontTranslateFrom(languageCode: String) = launchSyncedSetting { account.addDontTranslateFrom(languageCode) }
 
-    fun removeDontTranslateFrom(languageCode: String) = launchSigner { account.removeDontTranslateFrom(languageCode) }
+    fun removeDontTranslateFrom(languageCode: String) = launchSyncedSetting { account.removeDontTranslateFrom(languageCode) }
 
-    fun updateTranslateTo(languageCode: String) = launchSigner { account.updateTranslateTo(languageCode) }
+    fun updateTranslateTo(languageCode: String) = launchSyncedSetting { account.updateTranslateTo(languageCode) }
 
     fun prefer(
         source: String,
         target: String,
         preference: String,
-    ) = launchSigner { account.prefer(source, target, preference) }
+    ) = launchSyncedSetting { account.prefer(source, target, preference) }
 
     fun show(user: User) = launchSigner { account.showUser(user.pubkeyHex) }
 
@@ -2344,17 +2533,32 @@ open class BaseAccountViewModel(
 
     fun isThreadMutedFor(note: Note): Boolean = account.isThreadMuted(account.resolveThreadRoot(note))
 
-    fun createStatus(newStatus: String) = launchSigner { account.createStatus(newStatus) }
+    /**
+     * The key of the status the drawer shows at [address], or of the first one while it has none:
+     * the row shows the typed text from the tap on, and goes back if the publish fails.
+     */
+    fun statusKey(address: Address?) = PendingActions.Key.Answer("status:${address?.toValue() ?: "new"}")
+
+    /** [launchPending] for a status edit: the account queues edits of the status, so the row shows the latest. */
+    private fun launchStatusEdit(
+        address: Address?,
+        newStatus: String,
+        action: suspend () -> Unit,
+    ) {
+        launchPending(statusKey(address), newStatus, replaceRunning = true, action = action)
+    }
+
+    fun createStatus(newStatus: String) = launchStatusEdit(null, newStatus) { account.createStatus(newStatus) }
 
     fun updateStatus(
         address: Address,
         newStatus: String,
-    ) = launchSigner {
+    ) = launchStatusEdit(address, newStatus) {
         account.updateStatus(LocalCache.getOrCreateAddressableNote(address), newStatus)
     }
 
     fun deleteStatus(address: Address) =
-        launchSigner {
+        launchStatusEdit(address, "") {
             account.deleteStatus(LocalCache.getOrCreateAddressableNote(address))
         }
 
@@ -3082,7 +3286,7 @@ open class BaseAccountViewModel(
         if (isWriteable()) {
             val boosts = baseNote.boostedBy(userProfile())
             if (boosts.isNotEmpty()) {
-                launchSigner {
+                launchPending(PendingActions.Key.Boost(baseNote.idHex), false) {
                     account.delete(boosts)
                 }
             } else {

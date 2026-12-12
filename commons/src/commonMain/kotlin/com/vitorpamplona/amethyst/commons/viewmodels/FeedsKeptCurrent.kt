@@ -27,6 +27,7 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.IFeedTopNavFilter
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.relay.RelayTopNavFilter
 import com.vitorpamplona.amethyst.commons.util.KmpLock
+import com.vitorpamplona.amethyst.commons.util.throttleLatest
 import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -39,10 +40,14 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import kotlin.time.ComparableTimeMark
+import kotlin.time.TimeSource
 
 /**
  * Account feeds that do not rebuild each time their screen comes back (built with
@@ -78,20 +83,30 @@ class FeedsKeptCurrent(
 
     init {
         scope.launch(Dispatchers.IO) {
+            var changedAt = TimeSource.Monotonic.markNow()
             @OptIn(FlowPreview::class)
             combine(listOfNotNull(list) + inputs) { }
                 .drop(1)
+                .onEach { changedAt = TimeSource.Monotonic.markNow() }
                 .debounce(2_000)
-                .collect { rebuild() }
+                .collect { rebuildBuiltBefore(changedAt) }
         }
         scope.launch(Dispatchers.IO) {
             var applied = hidden.value
-            @OptIn(FlowPreview::class)
+            // A mute the user just made checks the shown notes at once (it only removes, and it
+            // is cheap); spam waves still pass at most one check per 300 ms. An unmute needs a
+            // rebuild, which waits until the changes settle for 2 s, as before: a newer change
+            // cancels the wait.
             hidden
                 .drop(1)
-                .debounce(2_000)
-                .collect { now ->
-                    if (now.onlyHidesMoreThan(applied)) refilter() else rebuild()
+                .throttleLatest(300)
+                .collectLatest { now ->
+                    if (now.onlyHidesMoreThan(applied, ::isGone)) {
+                        refilter()
+                    } else {
+                        delay(2_000)
+                        rebuild()
+                    }
                     applied = now
                 }
         }
@@ -99,7 +114,18 @@ class FeedsKeptCurrent(
 
     fun rebuild() = feeds.forEach { it.invalidateData() }
 
+    // A list switch is built by its screen at once; walking the cache again 2 s later only
+    // repeated that build. Feeds whose last build started after the change already have it.
+    private fun rebuildBuiltBefore(changedAt: ComparableTimeMark) =
+        feeds.forEach { feed ->
+            val builtAt = feed.lastBuildStartedAt
+            if (builtAt == null || builtAt < changedAt) feed.invalidateData()
+        }
+
     private fun refilter() = feeds.forEach { it.refilterShown() }
+
+    // A deletion that landed leaves nothing to show again: no rebuild for it.
+    private fun isGone(noteId: String) = feeds.firstOrNull()?.cacheProvider?.isGoneOrDeleted(noteId) ?: true
 
     /** The relay this group's list reads from, if a relay is picked. */
     fun selectedRelay(): NormalizedRelayUrl? = (list?.value as? RelayTopNavFilter)?.relayUrl
@@ -199,8 +225,14 @@ class FeedsKeptCurrent(
     companion object {
         private const val MAX_PENDING = 64
 
-        /** Whether [this] hides everything [before] did, and only adds to it. */
-        fun LiveHiddenUsers.onlyHidesMoreThan(before: LiveHiddenUsers): Boolean =
+        /**
+         * Whether [this] hides everything [before] did, and only adds to it. A pending deletion
+         * that ended in a note [isGone] reports (deleted, out of the cache) shows nothing again.
+         */
+        fun LiveHiddenUsers.onlyHidesMoreThan(
+            before: LiveHiddenUsers,
+            isGone: (String) -> Boolean = { false },
+        ): Boolean =
             showSensitiveContent == before.showSensitiveContent &&
                 maxHashtagLimit == before.maxHashtagLimit &&
                 hiddenUsers.containsAll(before.hiddenUsers) &&
@@ -208,7 +240,11 @@ class FeedsKeptCurrent(
                 hiddenWords.containsAll(before.hiddenWords) &&
                 (listWords === before.listWords || listWords.containsAll(before.listWords)) &&
                 mutedThreads.containsAll(before.mutedThreads) &&
-                hiddenHashtags.containsAll(before.hiddenHashtags)
+                hiddenHashtags.containsAll(before.hiddenHashtags) &&
+                (
+                    pendingDeletedNotes.containsAll(before.pendingDeletedNotes) ||
+                        before.pendingDeletedNotes.all { it in pendingDeletedNotes || isGone(it) }
+                )
 
         /**
          * The notes in [notes] that are hidden as being in the future, within a day (further ahead

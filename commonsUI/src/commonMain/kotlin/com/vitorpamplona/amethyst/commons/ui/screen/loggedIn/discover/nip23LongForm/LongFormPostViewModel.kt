@@ -395,7 +395,7 @@ class LongFormPostViewModel :
         // mining job would otherwise have destroyed the only copy of the text.
         accountViewModel.account.sendMined(template, PoWReplay.Broadcast()) { readyTemplate ->
             broadcastArticle(readyTemplate)
-            accountViewModel.account.deleteDraftIgnoreErrors(draftToDelete)
+            accountViewModel.account.deleteDraftInBackground(draftToDelete)
         }
     }
 

@@ -51,13 +51,29 @@ import com.vitorpamplona.amethyst.commons.ui.theme.AmethystPreviewTheme
 import com.vitorpamplona.amethyst.commons.ui.theme.DrawerSectionHeaderModifier
 import com.vitorpamplona.amethyst.commons.ui.theme.Size22Modifier
 import com.vitorpamplona.amethyst.commons.viewmodels.mockAccountViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 import org.junit.Rule
+import org.junit.rules.ExternalResource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class DrawerStatusRowUiTest {
-    @get:Rule
+    // The status row follows the account's pending edits, collected on the main dispatcher. Outside
+    // the compose rule, so the dispatcher is still there when the scene closes.
+    @get:Rule(order = 0)
+    val mainDispatcher =
+        object : ExternalResource() {
+            override fun before() = Dispatchers.setMain(Dispatchers.Unconfined)
+
+            override fun after() = Dispatchers.resetMain()
+        }
+
+    @get:Rule(order = 1)
     val compose = createComposeRule()
 
     @Test

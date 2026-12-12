@@ -332,9 +332,7 @@ open class NewProductViewModel :
         onUiThread { cancel() }
 
         accountViewModel.account.signAndSendPrivatelyOrBroadcast(template, relayList = { relayList })
-        accountViewModel.viewModelScope.launch(Dispatchers.IO) {
-            accountViewModel.account.deleteDraftIgnoreErrors(draftToDelete)
-        }
+        accountViewModel.account.deleteDraftInBackground(draftToDelete)
     }
 
     suspend fun sendDraftSync() {

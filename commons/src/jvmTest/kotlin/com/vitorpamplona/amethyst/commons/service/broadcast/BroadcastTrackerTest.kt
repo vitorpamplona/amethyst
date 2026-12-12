@@ -64,6 +64,31 @@ class BroadcastTrackerTest {
         }
 
     @Test
+    fun aHandBroadcastShowsInTheBannerWithTrackingOff() =
+        runTest {
+            val client = ScriptedClient()
+            val tracker = BroadcastTracker(outboxRelays = { setOf(outbox) })
+
+            launch { tracker.trackBroadcast(event = event, relays = setOf(outbox), client = client) }
+            launch { tracker.trackBroadcast(event = event, relays = setOf(outbox), client = client, alwaysShown = true) }
+            runCurrent()
+
+            val all = tracker.activeBroadcasts.value
+            assertEquals(2, all.shownInBanner(trackingEnabled = true).size)
+            val shown = all.shownInBanner(trackingEnabled = false).single()
+            assertTrue(shown.alwaysShown, "with tracking off, only the one the user asked for shows")
+
+            tracker.hide(setOf(shown.id))
+            assertTrue(
+                tracker.activeBroadcasts.value
+                    .shownInBanner(trackingEnabled = false)
+                    .isEmpty(),
+                "dismissed stays dismissed",
+            )
+            advanceUntilIdle()
+        }
+
+    @Test
     fun aDroppedConnectionIsNotAFailureIfTheRelayLaterAccepts() =
         runTest {
             val client = ScriptedClient()

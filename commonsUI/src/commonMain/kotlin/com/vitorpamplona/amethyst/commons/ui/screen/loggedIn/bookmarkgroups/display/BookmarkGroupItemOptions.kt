@@ -25,10 +25,10 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
@@ -183,7 +183,6 @@ fun BookmarkGroupItemOptionsMenu(
     ) {
         val clipboardManager = LocalClipboard.current
         val sharer = rememberTextSharer()
-        val scope = rememberCoroutineScope()
 
         // Bookmark Management section
         M3ActionSection {
@@ -237,17 +236,18 @@ fun BookmarkGroupItemOptionsMenu(
                 copyNoteText(note, lastNoteVersion)
             }
             M3ActionRow(icon = MaterialSymbols.ContentCopy, text = stringRes(Res.string.copy_user_pubkey)) {
+                onDismiss()
+                // The menu closes on tap; the copy outlives it on the account's scope.
                 note.author?.let {
-                    scope.launch(Dispatchers.IO) {
+                    accountViewModel.viewModelScope.launch(Dispatchers.IO) {
                         clipboardManager.setText("nostr:${it.pubkeyNpub()}")
-                        onDismiss()
                     }
                 }
             }
             M3ActionRow(icon = MaterialSymbols.ContentCopy, text = stringRes(Res.string.copy_note_id)) {
-                scope.launch(Dispatchers.IO) {
+                onDismiss()
+                accountViewModel.viewModelScope.launch(Dispatchers.IO) {
                     clipboardManager.setText(note.toNostrUri())
-                    onDismiss()
                 }
             }
             M3ActionRow(icon = MaterialSymbols.Share, text = stringRes(Res.string.quick_action_share)) {

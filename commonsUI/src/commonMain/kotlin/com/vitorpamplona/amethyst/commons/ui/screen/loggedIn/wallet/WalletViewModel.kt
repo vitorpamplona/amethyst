@@ -68,6 +68,7 @@ import com.vitorpamplona.quartz.experimental.clink.debits.DebitFrequency
 import com.vitorpamplona.quartz.experimental.clink.debits.DebitResponse
 import com.vitorpamplona.quartz.experimental.clink.pointers.ClinkPointerParser
 import com.vitorpamplona.quartz.experimental.clink.pointers.NDebit
+import com.vitorpamplona.quartz.lightning.LnInvoiceUtil
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip47WalletConnect.Nip47WalletConnect
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.GetBalanceMethod
@@ -86,6 +87,7 @@ import com.vitorpamplona.quartz.nip47WalletConnect.rpc.PayInvoiceMethod
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.PayInvoiceSuccessResponse
 import com.vitorpamplona.quartz.nip47WalletConnect.rpc.Response
 import com.vitorpamplona.quartz.utils.Log
+import com.vitorpamplona.quartz.utils.toLongValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
@@ -243,7 +245,8 @@ class WalletViewModel : ViewModel() {
                         walletId = wallet.id,
                         name = wallet.name,
                         alias = info?.alias,
-                        balanceSats = info?.balanceSats,
+                        // The last balance this wallet reported, until it answers again.
+                        balanceSats = info?.balanceSats ?: account?.lastWalletBalances?.get(wallet.id),
                         isDefault = default == PaymentSource.Nwc(wallet),
                         isLoading = info?.isLoading == true,
                         error = info?.error,
@@ -701,7 +704,7 @@ class WalletViewModel : ViewModel() {
 
     fun selectWallet(walletId: String) {
         _selectedWalletId.value = walletId
-        _balanceSats.value = walletInfoMap.value[walletId]?.balanceSats
+        _balanceSats.value = walletInfoMap.value[walletId]?.balanceSats ?: account?.lastWalletBalances?.get(walletId)
         _walletAlias.value = walletInfoMap.value[walletId]?.alias
         allTransactions.value = emptyList()
     }
@@ -733,6 +736,7 @@ class WalletViewModel : ViewModel() {
                         when (response) {
                             is GetBalanceSuccessResponse -> {
                                 val sats = (response.result?.balance ?: 0L) / 1000L
+                                acc.lastWalletBalances.reported(walletId, sats)
                                 updateWalletInfo(walletId) { it.copy(balanceSats = sats, isLoading = false) }
                             }
 
@@ -801,6 +805,8 @@ class WalletViewModel : ViewModel() {
         val walletId = _selectedWalletId.value ?: _defaultWalletId.value ?: _wallets.value.firstOrNull()?.id ?: return
         val acc = account ?: return
         val walletUri = getWalletUri(walletId) ?: return
+        // The screen opens on the last balance while the wallet is asked again.
+        if (_balanceSats.value == null) _balanceSats.value = acc.lastWalletBalances.get(walletId)
         viewModelScope.launch(Dispatchers.IO) {
             _isLoading.value = true
             _error.value = null
@@ -813,8 +819,10 @@ class WalletViewModel : ViewModel() {
                             timeoutJob.cancel()
                             when (response) {
                                 is GetBalanceSuccessResponse -> {
-                                    _balanceSats.value = (response.result?.balance ?: 0L) / 1000L
-                                    updateWalletInfo(walletId) { it.copy(balanceSats = _balanceSats.value) }
+                                    val sats = (response.result?.balance ?: 0L) / 1000L
+                                    acc.lastWalletBalances.reported(walletId, sats)
+                                    _balanceSats.value = sats
+                                    updateWalletInfo(walletId) { it.copy(balanceSats = sats) }
                                     _error.value = null
                                 }
 
@@ -988,21 +996,41 @@ class WalletViewModel : ViewModel() {
     }
 
     /** The wallet a send pays from: the selected one, else the default, else the first. */
-    private fun payingWalletUri(): Nip47WalletConnect.Nip47URINorm? = getWalletUri(_selectedWalletId.value ?: _defaultWalletId.value ?: _wallets.value.firstOrNull()?.id)
+    private fun payingWalletId(): String? = _selectedWalletId.value ?: _defaultWalletId.value ?: _wallets.value.firstOrNull()?.id
 
     fun sendPayment(bolt11: String) {
         val acc = account ?: return
-        val walletUri = payingWalletUri() ?: return
+        val walletId = payingWalletId() ?: return
+        val walletUri = getWalletUri(walletId) ?: return
         viewModelScope.launch(Dispatchers.IO) {
             _sendState.value = SendState.Sending
-            payInvoice(acc, walletUri, bolt11)
+            payInvoice(acc, walletUri, bolt11, walletId)
         }
+    }
+
+    /**
+     * Takes a paid invoice off the balance the screens show as soon as the wallet confirms it; the
+     * wallet's own answer to the next balance request replaces it, fees included.
+     */
+    private suspend fun spent(
+        acc: Account,
+        walletId: String?,
+        bolt11: String,
+    ) {
+        if (walletId == null) return
+        val sats = runCatching { LnInvoiceUtil.getAmountInSats(bolt11).toLongValue() }.getOrNull() ?: return
+        if (sats <= 0) return
+        acc.lastWalletBalances.spent(walletId, sats)
+        val after = acc.lastWalletBalances.get(walletId) ?: return
+        if (_selectedWalletId.value == null || _selectedWalletId.value == walletId) _balanceSats.value = after
+        if (walletInfoMap.value[walletId]?.balanceSats != null) updateWalletInfo(walletId) { it.copy(balanceSats = after) }
     }
 
     private suspend fun payInvoice(
         acc: Account,
         walletUri: Nip47WalletConnect.Nip47URINorm,
         bolt11: String,
+        walletId: String?,
     ) {
         try {
             acc.zaps.sendNwcRequestToWallet(walletUri, PayInvoiceMethod.create(bolt11)) { response ->
@@ -1010,6 +1038,7 @@ class WalletViewModel : ViewModel() {
                     when (response) {
                         is PayInvoiceSuccessResponse -> {
                             _sendState.value = SendState.Success(response.result?.preimage)
+                            spent(acc, walletId, bolt11)
                             fetchBalance()
                         }
 
@@ -1045,7 +1074,8 @@ class WalletViewModel : ViewModel() {
     ) {
         val avm = accountViewModel ?: return
         val acc = account ?: return
-        val walletUri = payingWalletUri() ?: return
+        val walletId = payingWalletId() ?: return
+        val walletUri = getWalletUri(walletId) ?: return
         if (sats !in 1..MAX_SEND_SATS) return
         viewModelScope.launch(Dispatchers.IO) {
             _sendState.value = SendState.Sending
@@ -1065,7 +1095,7 @@ class WalletViewModel : ViewModel() {
                     _sendState.value = SendState.Error(e.message ?: text(Res.string.send_payment_failed))
                     return@launch
                 }
-            payInvoice(acc, walletUri, invoice)
+            payInvoice(acc, walletUri, invoice, walletId)
         }
     }
 

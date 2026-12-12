@@ -80,6 +80,7 @@ class BroadcastTracker(
         event: Event,
         relays: Set<NormalizedRelayUrl>,
         client: INostrClient,
+        alwaysShown: Boolean = false,
     ) {
         // nothing would be sent, and an entry with no relays is neither out nor failed.
         if (relays.isEmpty()) return
@@ -92,6 +93,7 @@ class BroadcastTracker(
                 event = event,
                 targetRelays = relays.toList(),
                 outboxRelays = outboxRelays() intersect relays,
+                alwaysShown = alwaysShown,
             )
 
         // Add to active broadcasts and cache event for retries

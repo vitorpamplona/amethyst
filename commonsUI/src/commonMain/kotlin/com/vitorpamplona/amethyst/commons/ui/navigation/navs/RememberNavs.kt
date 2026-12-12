@@ -28,6 +28,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.vitorpamplona.amethyst.commons.model.navigation.NavBackStacks
+import kotlinx.coroutines.Dispatchers
 
 /** Keeps the back stack across configuration changes and process death, as the old NavController did. */
 private val NavBackStacksSaver =
@@ -51,6 +52,6 @@ fun rememberNav(initial: () -> NavBackStacks? = { null }): Nav {
     val ime by rememberUpdatedState(rememberImeSettler())
 
     return remember(stacks, scope) {
-        Nav(stacks, scope) { ime.settle() }
+        Nav(stacks, scope, { ime.settle() }, Dispatchers.Main.immediate)
     }
 }

@@ -81,6 +81,8 @@ data class BroadcastEvent(
     val results: Map<NormalizedRelayUrl, RelayResult> = emptyMap(),
     /** Dismissed while still sending; the banner skips it unless it comes to need attention. */
     val hidden: Boolean = false,
+    /** The user asked for this one (Broadcast in a note's menu): shown even with tracked broadcasts off. */
+    val alwaysShown: Boolean = false,
 ) {
     /** In progress while any relay has yet to answer or is being retried. */
     val status: BroadcastStatus
@@ -163,6 +165,12 @@ data class BroadcastEvent(
 private fun RelayResult?.isAwaited() = this == null || this is RelayResult.Pending || this is RelayResult.Retrying
 
 private fun RelayResult?.isFailure() = this is RelayResult.Error || this is RelayResult.Timeout
+
+/**
+ * What the banner shows: every broadcast the user has not dismissed, or, with tracked broadcasts
+ * off, only the ones they asked for by hand ([BroadcastEvent.alwaysShown]).
+ */
+fun List<BroadcastEvent>.shownInBanner(trackingEnabled: Boolean): ImmutableList<BroadcastEvent> = filter { !it.hidden && (trackingEnabled || it.alwaysShown) }.toImmutableList()
 
 /**
  * The broadcast banner may hide on its own only once every broadcast it shows

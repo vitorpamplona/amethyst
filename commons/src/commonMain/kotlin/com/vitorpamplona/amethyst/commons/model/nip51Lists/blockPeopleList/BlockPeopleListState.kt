@@ -24,11 +24,13 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.NoteState
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.followSets.FollowSetDecryptionCache
+import com.vitorpamplona.quartz.nip01Core.core.TagArray
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip51Lists.followSet.FollowSetEvent
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.MuteTag
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.UserTag
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.WordTag
+import com.vitorpamplona.quartz.nip51Lists.removeAny
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -74,12 +76,7 @@ class BlockPeopleListState(
         val blockList = getBlockList()
 
         return if (blockList != null) {
-            FollowSetEvent.add(
-                earlierVersion = blockList,
-                person = UserTag(pubkeyHex),
-                isPrivate = true,
-                signer = signer,
-            )
+            addPrivately(blockList, UserTag(pubkeyHex))
         } else {
             FollowSetEvent.create(
                 title = FollowSetEvent.BLOCK_LIST_D_TAG,
@@ -95,11 +92,7 @@ class BlockPeopleListState(
         val blockList = getBlockList()
 
         return if (blockList != null) {
-            FollowSetEvent.remove(
-                earlierVersion = blockList,
-                person = UserTag(pubkeyHex),
-                signer = signer,
-            )
+            removeEverywhere(blockList, listOf(UserTag(pubkeyHex)))
         } else {
             null
         }
@@ -109,11 +102,7 @@ class BlockPeopleListState(
         val blockList = getBlockList()
 
         return if (blockList != null) {
-            FollowSetEvent.remove(
-                earlierVersion = blockList,
-                person = WordTag(word),
-                signer = signer,
-            )
+            removeEverywhere(blockList, listOf(WordTag(word)))
         } else {
             null
         }
@@ -122,20 +111,32 @@ class BlockPeopleListState(
     suspend fun showUsers(pubkeys: List<String>): FollowSetEvent? {
         if (pubkeys.isEmpty()) return null
         val blockList = getBlockList() ?: return null
-        return FollowSetEvent.removeAll(
-            earlierVersion = blockList,
-            persons = pubkeys.map { UserTag(it) },
-            signer = signer,
-        )
+        return removeEverywhere(blockList, pubkeys.map { UserTag(it) })
     }
 
     suspend fun showWords(words: List<String>): FollowSetEvent? {
         if (words.isEmpty()) return null
         val blockList = getBlockList() ?: return null
-        return FollowSetEvent.removeAll(
-            earlierVersion = blockList,
-            persons = words.map { WordTag(it) },
-            signer = signer,
-        )
+        return removeEverywhere(blockList, words.map { WordTag(it) })
     }
+
+    // Built on the plaintext the screen already decrypted, and the new version's is kept: an edit
+    // costs the signer an encryption and a signature, not two more decryptions.
+    private suspend fun addPrivately(
+        blockList: FollowSetEvent,
+        person: UserTag,
+    ) = decryptionCache.cachedPrivateLists.edit(blockList, private = { it.plusElement(person.toTagArray()) }, resign = ::resign)
+
+    private suspend fun removeEverywhere(
+        blockList: FollowSetEvent,
+        persons: List<MuteTag>,
+    ): FollowSetEvent {
+        val ids = persons.map { it.toTagIdOnly() }
+        return decryptionCache.cachedPrivateLists.edit(blockList, public = { it.removeAny(ids) }, private = { it.removeAny(ids) }, resign = ::resign)
+    }
+
+    private suspend fun resign(
+        publicTags: TagArray,
+        privateTags: TagArray,
+    ) = FollowSetEvent.resign(publicTags = publicTags, privateTags = privateTags, signer = signer)
 }

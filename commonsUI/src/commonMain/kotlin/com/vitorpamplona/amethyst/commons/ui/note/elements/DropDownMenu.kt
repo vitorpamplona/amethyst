@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.PendingActions
 import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeEditDraftTo
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.note_actions_dialog_title
@@ -316,9 +317,9 @@ fun observeBookmarksFollowsAndAccount(
                 false
             }
         DropDownParams(
-            isFollowingAuthor = note.author?.pubkeyHex in follows.authors,
-            isPrivateBookmarkNote = note in bookmarks.private,
-            isPublicBookmarkNote = note in bookmarks.public,
+            isFollowingAuthor = accountViewModel.shownFollow(note, note.author?.pubkeyHex in follows.authors),
+            isPrivateBookmarkNote = accountViewModel.shownBookmark(note, true, note in bookmarks.private),
+            isPublicBookmarkNote = accountViewModel.shownBookmark(note, false, note in bookmarks.public),
             isPinnedNote = note.idHex in pinnedIds,
             isLoggedUser = accountViewModel.isLoggedUser(note.author),
             isSensitive = note.event?.isSensitiveOrNSFW() ?: false,
@@ -328,9 +329,9 @@ fun observeBookmarksFollowsAndAccount(
     }.onStart {
         emit(
             DropDownParams(
-                isFollowingAuthor = note.author?.pubkeyHex?.let { accountViewModel.account.isFollowing(it) } ?: false,
-                isPrivateBookmarkNote = note in accountViewModel.account.bookmarkState.bookmarks.value.private,
-                isPublicBookmarkNote = note in accountViewModel.account.bookmarkState.bookmarks.value.public,
+                isFollowingAuthor = accountViewModel.shownFollow(note, note.author?.pubkeyHex?.let { accountViewModel.account.isFollowing(it) } ?: false),
+                isPrivateBookmarkNote = accountViewModel.shownBookmark(note, true, note in accountViewModel.account.bookmarkState.bookmarks.value.private),
+                isPublicBookmarkNote = accountViewModel.shownBookmark(note, false, note in accountViewModel.account.bookmarkState.bookmarks.value.public),
                 isPinnedNote = accountViewModel.account.pinState.isPinned(note),
                 isLoggedUser = accountViewModel.isLoggedUser(note.author),
                 isSensitive = note.event?.isSensitiveOrNSFW() ?: false,
@@ -345,3 +346,15 @@ fun observeBookmarksFollowsAndAccount(
         )
     }.flowOn(Dispatchers.IO)
 }
+
+// The menu reads these as it opens: a bookmark or follow tapped a moment ago shows as done.
+private fun AccountViewModel.shownBookmark(
+    note: Note,
+    private: Boolean,
+    observed: Boolean,
+): Boolean = PendingActions.shown(observed, pendingActions.entryNow(PendingActions.Key.Bookmark(note.idHex, private)))
+
+private fun AccountViewModel.shownFollow(
+    note: Note,
+    observed: Boolean,
+): Boolean = note.author?.let { PendingActions.shown(observed, pendingActions.entryNow(PendingActions.Key.Follow(it.pubkeyHex))) } ?: observed

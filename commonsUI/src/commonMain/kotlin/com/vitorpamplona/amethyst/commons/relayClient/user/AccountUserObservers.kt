@@ -27,11 +27,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.NoteState
+import com.vitorpamplona.amethyst.commons.model.PendingActions.Key.InList
+import com.vitorpamplona.amethyst.commons.model.PendingActions.ListKind
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.emphChat.EphemeralChatChannel
 import com.vitorpamplona.amethyst.commons.model.nip01Core.UserInfo
 import com.vitorpamplona.amethyst.commons.model.nip28PublicChats.PublicChatChannel
 import com.vitorpamplona.amethyst.commons.model.nip85TrustedAssertions.Nickname
+import com.vitorpamplona.amethyst.commons.ui.note.shownNow
+import com.vitorpamplona.amethyst.commons.ui.note.shownWithPending
+import com.vitorpamplona.amethyst.commons.util.throttleLatest
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
@@ -49,7 +54,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.sample
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserAboutMe as sharedObserveUserAboutMe
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserBanner as sharedObserveUserBanner
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserInfo as sharedObserveUserInfo
@@ -145,7 +149,7 @@ fun observeUserTagFollowCount(
                 .hashtagFollows(user)
                 .flow()
                 .metadata.stateFlow
-                .sample(1000)
+                .throttleLatest(1000)
                 .mapLatest { noteState ->
                     (noteState.note.event as? InterestListEvent)?.let { accountViewModel.account.interestListDecryptionCache.hashtags(it) }?.size ?: 0
                 }.onStart {
@@ -173,7 +177,7 @@ fun observeUserTagFollows(
                 .hashtagFollows(user)
                 .flow()
                 .metadata.stateFlow
-                .sample(200)
+                .throttleLatest(200)
                 .mapLatest { noteState ->
                     (noteState.note.event as? InterestListEvent)?.let { accountViewModel.account.interestListDecryptionCache.hashtags(it) }?.sorted() ?: emptyList()
                 }.onStart {
@@ -222,7 +226,7 @@ fun observeUserBookmarkCount(
                 .bookmarks(user)
                 .flow()
                 .metadata.stateFlow
-                .sample(200)
+                .throttleLatest(200)
                 .mapLatest { noteState ->
                     (noteState.note.event as? BookmarkListEvent)?.countBookmarks() ?: 0
                 }.distinctUntilChanged()
@@ -235,7 +239,7 @@ fun observeUserBookmarkCount(
                 .oldBookmarks(user)
                 .flow()
                 .metadata.stateFlow
-                .sample(200)
+                .throttleLatest(200)
                 .mapLatest { noteState ->
                     (noteState.note.event as? OldBookmarkListEvent)?.countBookmarks() ?: 0
                 }.distinctUntilChanged()
@@ -266,7 +270,7 @@ fun observeUserPinnedNotesCount(
                 .pinnedNotes(user)
                 .flow()
                 .metadata.stateFlow
-                .sample(200)
+                .throttleLatest(200)
                 .mapLatest { noteState ->
                     (noteState.note.event as? PinListEvent)?.countPins() ?: 0
                 }.distinctUntilChanged()
@@ -326,9 +330,12 @@ fun observeUserIsFollowingHashtag(
                     emit(hashtag in accountViewModel.account.interestList.flow.value)
                 }.distinctUntilChanged()
                 .flowOn(Dispatchers.IO)
+                .shownWithPending(accountViewModel, InList(ListKind.HASHTAG, hashtag))
         }
 
-    return flow.collectAsStateWithLifecycle(hashtag in accountViewModel.account.interestList.flow.value)
+    return flow.collectAsStateWithLifecycle(
+        accountViewModel.shownNow(InList(ListKind.HASHTAG, hashtag), hashtag in accountViewModel.account.interestList.flow.value),
+    )
 }
 
 @Suppress("StateFlowValueCalledInComposition")
@@ -374,9 +381,12 @@ fun observeUserIsFollowingGeohash(
                     emit(geohash in accountViewModel.account.geohashList.flow.value)
                 }.distinctUntilChanged()
                 .flowOn(Dispatchers.IO)
+                .shownWithPending(accountViewModel, InList(ListKind.GEOHASH, geohash))
         }
 
-    return flow.collectAsStateWithLifecycle(geohash in accountViewModel.account.geohashList.flow.value)
+    return flow.collectAsStateWithLifecycle(
+        accountViewModel.shownNow(InList(ListKind.GEOHASH, geohash), geohash in accountViewModel.account.geohashList.flow.value),
+    )
 }
 
 @Suppress("StateFlowValueCalledInComposition")
@@ -395,9 +405,12 @@ fun observeUserIsFollowingRelay(
                     emit(relayUrl in accountViewModel.account.favoriteRelayList.flowNoDefaults.value)
                 }.distinctUntilChanged()
                 .flowOn(Dispatchers.IO)
+                .shownWithPending(accountViewModel, InList(ListKind.RELAY_FEED, relayUrl.url))
         }
 
-    return flow.collectAsStateWithLifecycle(relayUrl in accountViewModel.account.favoriteRelayList.flowNoDefaults.value)
+    return flow.collectAsStateWithLifecycle(
+        accountViewModel.shownNow(InList(ListKind.RELAY_FEED, relayUrl.url), relayUrl in accountViewModel.account.favoriteRelayList.flowNoDefaults.value),
+    )
 }
 
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
@@ -420,10 +433,13 @@ fun observeUserIsFollowingChannel(
                     channel.idHex in followingChannels
                 }.distinctUntilChanged()
                 .flowOn(Dispatchers.IO)
+                .shownWithPending(accountViewModel, InList(ListKind.PUBLIC_CHAT, channel.idHex))
         }
 
     @Suppress("StateFlowValueCalledInComposition")
-    return flow.collectAsStateWithLifecycle(channel.idHex in account.publicChatList.flowSet.value)
+    return flow.collectAsStateWithLifecycle(
+        accountViewModel.shownNow(InList(ListKind.PUBLIC_CHAT, channel.idHex), channel.idHex in account.publicChatList.flowSet.value),
+    )
 }
 
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
@@ -446,10 +462,13 @@ fun observeUserIsFollowingChannel(
                     channel.roomId in followingChannels
                 }.distinctUntilChanged()
                 .flowOn(Dispatchers.IO)
+                .shownWithPending(accountViewModel, InList(ListKind.EPHEMERAL_CHAT, channel.roomId.toString()))
         }
 
     @Suppress("StateFlowValueCalledInComposition")
-    return flow.collectAsStateWithLifecycle(channel.roomId in account.ephemeralChatList.liveEphemeralChatList.value)
+    return flow.collectAsStateWithLifecycle(
+        accountViewModel.shownNow(InList(ListKind.EPHEMERAL_CHAT, channel.roomId.toString()), channel.roomId in account.ephemeralChatList.liveEphemeralChatList.value),
+    )
 }
 
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)

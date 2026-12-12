@@ -26,3 +26,5 @@ import androidx.compose.runtime.Composable
 
 @Composable
 actual fun rememberSafeImeInsets(): WindowInsets = WindowInsets.ime
+
+internal actual val imeInsetCanStrand: Boolean = false

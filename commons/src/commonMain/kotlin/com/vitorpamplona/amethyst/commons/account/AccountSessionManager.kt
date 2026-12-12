@@ -624,8 +624,34 @@ class AccountSessionManager(
         accountInfo: AccountInfo,
         routeBuilder: ((account: Account) -> Route?)? = null,
     ) {
+        val leaving = loggedInAccount()
+        // The screen leaves the old account on tap; reading and loading the new one takes a while.
+        if (accountInfo.npub != currentAccountNPub()) _accountContent.update { AccountState.Loading }
         scope.launch(Dispatchers.IO) {
-            switchUserSync(accountInfo, routeBuilder)
+            try {
+                switchUserSync(accountInfo, routeBuilder, leaving)
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                leaveLoadingAfter("switch accounts", e)
+            }
+        }
+    }
+
+    /**
+     * The screen went to Loading on the tap and the work behind it failed: it shows the saved
+     * default account again, or the login screen when even that can't load, instead of staying.
+     */
+    private suspend fun leaveLoadingAfter(
+        what: String,
+        e: Exception,
+    ) {
+        Log.w("AccountSessionManager", "Could not $what", e)
+        try {
+            loginWithDefaultAccount()
+        } catch (again: Exception) {
+            if (again is CancellationException) throw again
+            Log.w("AccountSessionManager", "Could not load the default account after a failed $what", again)
+            if (_accountContent.value is AccountState.Loading) requestLoginUI()
         }
     }
 
@@ -646,12 +672,13 @@ class AccountSessionManager(
     private suspend fun switchUserSync(
         accountInfo: AccountInfo,
         routeBuilder: ((account: Account) -> Route?)? = null,
+        leaving: Account? = loggedInAccount(),
     ) {
         // Whatever the previous user had running (an audio room, a call) belongs to them, so it ends
         // before the swap. This is the real "account switch" hook; the Activity being destroyed is not.
         hooks.onSessionEnding()
         // The account being left keeps its Marmot receive state on disk, not only in memory.
-        loggedInAccount()?.flushMarmotReceivedState()
+        leaving?.flushMarmotReceivedState()
         localPreferences.switchToAccount(accountInfo)
         loginWithDefaultAccount(routeBuilder)
     }
@@ -754,44 +781,65 @@ class AccountSessionManager(
     }
 
     fun logOff(accountInfo: AccountInfo) {
+        val wasOnScreen = accountInfo.npub == currentAccountNPub()
+        // The account leaves the screen on tap: the signer logouts and the device-group sign-out
+        // below can take seconds.
+        if (wasOnScreen) _accountContent.update { AccountState.Loading }
         scope.launch(Dispatchers.IO) {
-            val hex = decodePublicKeyAsHexOrNull(accountInfo.npub)
-            if (hex == null) {
-                Log.e("Logoff", "Cannot decode npub for account being logged off; aborting cleanup")
-                return@launch
+            try {
+                logOffSync(accountInfo, wasOnScreen)
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                if (wasOnScreen) {
+                    leaveLoadingAfter("log off", e)
+                } else {
+                    Log.w("AccountSessionManager", "Could not log off an account in the background", e)
+                }
             }
-            // Runs before anything else, whether or not this is the account currently on screen: the
-            // platform may keep the account's contacts outside our own storage (Android's launcher
-            // shortcuts).
-            hooks.onAccountRemoving(accountInfo.npub)
+        }
+    }
 
-            // Read before the settings are deleted: the logout needs the address and transport key.
-            logOutOfRemoteSigner(hex, accountInfo.npub)
-            logOutOfLocalSigner(hex, accountInfo.npub)
+    private suspend fun logOffSync(
+        accountInfo: AccountInfo,
+        wasOnScreen: Boolean,
+    ) {
+        val hex = decodePublicKeyAsHexOrNull(accountInfo.npub)
+        if (hex == null) {
+            Log.e("Logoff", "Cannot decode npub for account being logged off; aborting cleanup")
+            if (wasOnScreen) loginWithDefaultAccount()
+            return
+        }
+        // Runs before anything else, whether or not this is the account currently on screen: the
+        // platform may keep the account's contacts outside our own storage (Android's launcher
+        // shortcuts).
+        hooks.onAccountRemoving(accountInfo.npub)
 
-            // A device linked to the account's other devices asks them to take it out, while it still can.
-            signOutOfDeviceGroup(hex)
+        // Read before the settings are deleted: the logout needs the address and transport key.
+        logOutOfRemoteSigner(hex, accountInfo.npub)
+        logOutOfLocalSigner(hex, accountInfo.npub)
 
-            if (accountInfo.npub == currentAccountNPub()) {
-                // End what the account had running before its state is torn down.
-                hooks.onSessionEnding()
-                // log off and relogin with the 0 account
-                // Cancels the account's scope first: its debounced settings save, landing after the
-                // delete, would write the account (and its key) back.
-                accountsCache.removeAccount(hex)
-                localPreferences.deleteAccount(accountInfo)
-                accountsCache.deleteAccountFiles(hex)
-                hooks.onAccountRemoved(hex)
-                loginWithDefaultAccount()
-            } else {
-                // delete without switching logins
-                // Cancels the account's scope first: its debounced settings save, landing after the
-                // delete, would write the account (and its key) back.
-                accountsCache.removeAccount(hex)
-                localPreferences.deleteAccount(accountInfo)
-                accountsCache.deleteAccountFiles(hex)
-                hooks.onAccountRemoved(hex)
-            }
+        // A device linked to the account's other devices asks them to take it out, while it still can.
+        signOutOfDeviceGroup(hex)
+
+        if (wasOnScreen) {
+            // End what the account had running before its state is torn down.
+            hooks.onSessionEnding()
+            // log off and relogin with the 0 account
+            // Cancels the account's scope first: its debounced settings save, landing after the
+            // delete, would write the account (and its key) back.
+            accountsCache.removeAccount(hex)
+            localPreferences.deleteAccount(accountInfo)
+            accountsCache.deleteAccountFiles(hex)
+            hooks.onAccountRemoved(hex)
+            loginWithDefaultAccount()
+        } else {
+            // delete without switching logins
+            // Cancels the account's scope first: its debounced settings save, landing after the
+            // delete, would write the account (and its key) back.
+            accountsCache.removeAccount(hex)
+            localPreferences.deleteAccount(accountInfo)
+            accountsCache.deleteAccountFiles(hex)
+            hooks.onAccountRemoved(hex)
         }
     }
 }

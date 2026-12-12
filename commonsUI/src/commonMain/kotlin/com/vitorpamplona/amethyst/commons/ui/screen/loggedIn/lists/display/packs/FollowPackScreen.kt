@@ -57,6 +57,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
+import com.vitorpamplona.amethyst.commons.model.PendingActions.Key.InList
+import com.vitorpamplona.amethyst.commons.model.PendingActions.ListKind
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
@@ -82,6 +84,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.ArrowBackIcon
 import com.vitorpamplona.amethyst.commons.ui.note.ClearTextIcon
 import com.vitorpamplona.amethyst.commons.ui.note.VerticalDotsIcon
 import com.vitorpamplona.amethyst.commons.ui.note.shareNoteLink
+import com.vitorpamplona.amethyst.commons.ui.note.shownWithPending
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.lists.display.DrawUser
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.lists.display.PeopleListView
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.lists.display.RenderAddUserFieldAndSuggestions
@@ -193,15 +196,15 @@ private fun RenderAddUserFieldAndSuggestions(
     RenderAddUserFieldAndSuggestions(
         viewModel.userSuggestions,
         hasUserFlow = { user ->
-            viewModel.hasUserFlow(user)
+            viewModel.hasUserFlow(user).shownWithPending(accountViewModel, packMemberKey(viewModel, user))
         },
         addUserToSet = { user ->
-            accountViewModel.launchSigner {
+            accountViewModel.launchPending(packMemberKey(viewModel, user), true) {
                 viewModel.addUserToSet(user)
             }
         },
         removeUserFromSet = { user ->
-            accountViewModel.launchSigner {
+            accountViewModel.launchPending(packMemberKey(viewModel, user), false) {
                 viewModel.removeUserFromSet(user)
             }
         },
@@ -384,3 +387,9 @@ fun FollowPackViewPreview() {
         }
     }
 }
+
+/** The pending-state key of [user] in the follow pack [viewModel] shows. */
+private fun packMemberKey(
+    viewModel: FollowPackViewModel,
+    user: User,
+) = InList(ListKind.PEOPLE_LIST, "${viewModel.selectedAddress().toValue()}/${user.pubkeyHex}")

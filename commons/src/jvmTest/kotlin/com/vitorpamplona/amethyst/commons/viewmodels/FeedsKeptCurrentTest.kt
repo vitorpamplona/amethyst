@@ -53,6 +53,7 @@ class FeedsKeptCurrentTest {
         threads: Set<String> = emptySet(),
         listWords: Set<String> = emptySet(),
         showSensitive: Boolean? = null,
+        deleted: Set<String> = emptySet(),
     ) = LiveHiddenUsers(
         showSensitiveContent = showSensitive,
         hiddenWordsMatcher = HiddenWordsMatcher.EMPTY,
@@ -62,6 +63,7 @@ class FeedsKeptCurrentTest {
         spammers = spammers,
         mutedThreads = threads,
         listWords = listWords,
+        pendingDeletedNotes = deleted,
     )
 
     @Test
@@ -79,6 +81,14 @@ class FeedsKeptCurrentTest {
         assertFalse(hidden(users = setOf("a"), spammers = setOf("s")).onlyHidesMoreThan(before))
         assertFalse(hidden(users = setOf("a", "b")).onlyHidesMoreThan(before))
         assertFalse(hidden(users = setOf("a", "b"), spammers = setOf("s"), showSensitive = true).onlyHidesMoreThan(before))
+    }
+
+    @Test
+    fun aDeleteThatWentThroughOnlyHidesMore() {
+        val before = hidden(deleted = setOf("n"))
+        val stillThere = setOf<String>()
+        assertFalse(hidden().onlyHidesMoreThan(before) { it in stillThere }, "a failed delete must bring the note back")
+        assertTrue(hidden().onlyHidesMoreThan(before) { it == "n" }, "the deleted note is gone either way")
     }
 
     @Test

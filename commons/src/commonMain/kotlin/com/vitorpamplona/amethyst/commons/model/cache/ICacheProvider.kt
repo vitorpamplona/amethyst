@@ -75,6 +75,13 @@ interface ICacheProvider {
     val relayHints: HintIndexer
 
     /**
+     * True when [note] reached the cache moments ago through the user's own action on this device
+     * (a post, reply, boost, delete). The cache delivers those without batching, and feeds skip
+     * their own batching for them too. False for a cache that does not track it.
+     */
+    fun isRecentlyOwn(note: Note): Boolean = false
+
+    /**
      * Gets a channel by Note reference.
      * Used for resolving relay hints for channel messages.
      *
@@ -157,6 +164,16 @@ interface ICacheProvider {
      * @return true if the event has been deleted, false otherwise
      */
     fun hasBeenDeleted(event: Any): Boolean
+
+    /**
+     * True when the note [noteId] (an event id or an address) is no longer shown by anything: it
+     * left the cache, lost its event, or a deletion of it is in. A note the user just deleted on
+     * this device that is gone needs no hiding of its own anymore.
+     */
+    fun isGoneOrDeleted(noteId: String): Boolean {
+        val event = getNoteIfExists(noteId)?.event ?: return true
+        return hasBeenDeleted(event)
+    }
 
     /**
      * Finds users whose name, displayName, nip05, or lud16 starts with the given prefix.

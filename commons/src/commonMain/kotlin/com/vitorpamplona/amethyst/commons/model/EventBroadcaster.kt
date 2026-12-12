@@ -113,48 +113,54 @@ class EventBroadcaster(
     fun computeRelayListToBroadcast(note: Note): Set<NormalizedRelayUrl> = planner.computeRelayListToBroadcast(note)
 
     suspend fun broadcast(note: Note) {
-        note.event?.let { noteEvent ->
-            val host = note.rumorHost
-            if (host != null) {
-                // Rumors are rebroadcast as their delivering envelope: the
-                // cached copy is content-stripped, so download it and send it.
-                // A just-sent note has no relays until its self-wrap echoes
-                // back — fall back to our own DM inbox relays. Bare seals
-                // (kind 13) carry no p tag, so that filter is wrap-only.
-                val relays =
-                    note.relays.ifEmpty {
-                        account.dmRelays.flow.value
-                            .toList()
-                    }
-                val filter =
-                    if (host.kind == SealEvent.KIND) {
-                        Filter(
-                            kinds = listOf(host.kind),
-                            ids = listOf(host.id),
-                        )
-                    } else {
-                        Filter(
-                            kinds = listOf(host.kind),
-                            tags = mapOf("p" to listOf(account.pubKey)),
-                            ids = listOf(host.id),
-                        )
-                    }
-                account.client
-                    .taggedAs(SubPurpose.DIRECT_MESSAGES, "Rebroadcast")
-                    .fetchFirst(
-                        filters = relays.associateWith { _ -> listOf(filter) },
-                    )?.let { downloadedEvent ->
-                        val toRelays = computeRelayListToBroadcast(downloadedEvent)
-                        account.client.publish(downloadedEvent, toRelays)
-                    }
-            } else if (noteEvent.sig.isEmpty()) {
-                // Rumor with no known wrap: publishing it would disclose the
-                // private content to relays even though they reject the
-                // missing signature.
-                return
-            } else {
-                account.client.publish(noteEvent, computeRelayListToBroadcast(note))
-            }
+        broadcastTarget(note)?.let { (event, relays) -> account.client.publish(event, relays) }
+    }
+
+    /**
+     * What [broadcast] sends for [note] and where, or null when there is nothing to send, so a
+     * caller can track the publish with progress instead.
+     */
+    suspend fun broadcastTarget(note: Note): Pair<Event, Set<NormalizedRelayUrl>>? {
+        val noteEvent = note.event ?: return null
+        val host = note.rumorHost
+        return if (host != null) {
+            // Rumors are rebroadcast as their delivering envelope: the
+            // cached copy is content-stripped, so download it and send it.
+            // A just-sent note has no relays until its self-wrap echoes
+            // back — fall back to our own DM inbox relays. Bare seals
+            // (kind 13) carry no p tag, so that filter is wrap-only.
+            val relays =
+                note.relays.ifEmpty {
+                    account.dmRelays.flow.value
+                        .toList()
+                }
+            val filter =
+                if (host.kind == SealEvent.KIND) {
+                    Filter(
+                        kinds = listOf(host.kind),
+                        ids = listOf(host.id),
+                    )
+                } else {
+                    Filter(
+                        kinds = listOf(host.kind),
+                        tags = mapOf("p" to listOf(account.pubKey)),
+                        ids = listOf(host.id),
+                    )
+                }
+            account.client
+                .taggedAs(SubPurpose.DIRECT_MESSAGES, "Rebroadcast")
+                .fetchFirst(
+                    filters = relays.associateWith { _ -> listOf(filter) },
+                )?.let { downloadedEvent ->
+                    downloadedEvent to computeRelayListToBroadcast(downloadedEvent)
+                }
+        } else if (noteEvent.sig.isEmpty()) {
+            // Rumor with no known wrap: publishing it would disclose the
+            // private content to relays even though they reject the
+            // missing signature.
+            null
+        } else {
+            noteEvent to computeRelayListToBroadcast(note)
         }
     }
 
@@ -173,9 +179,10 @@ class EventBroadcaster(
     }
 
     fun sendMyPublicAndPrivateOutbox(events: List<Event>) {
+        // The cache first: the screen follows it, and publishing waits on nothing the screen needs.
         events.forEach {
-            account.client.publish(it, account.outboxRelays.flow.value)
             account.cache.justConsumeMyOwnEvent(it)
+            account.client.publish(it, account.outboxRelays.flow.value)
         }
     }
 
@@ -210,13 +217,13 @@ class EventBroadcaster(
         event: Event,
         extraRelays: Set<NormalizedRelayUrl>,
     ) {
-        account.client.publish(event, account.followPlusAllMineWithIndex.flow.value + account.client.availableRelaysFlow().value + extraRelays)
         account.cache.justConsumeMyOwnEvent(event)
+        account.client.publish(event, account.followPlusAllMineWithIndex.flow.value + account.client.availableRelaysFlow().value + extraRelays)
     }
 
     fun sendLiterallyEverywhere(event: Event) {
-        account.client.publish(event, account.followPlusAllMineWithIndex.flow.value + account.client.availableRelaysFlow().value)
         account.cache.justConsumeMyOwnEvent(event)
+        account.client.publish(event, account.followPlusAllMineWithIndex.flow.value + account.client.availableRelaysFlow().value)
     }
 
     /**

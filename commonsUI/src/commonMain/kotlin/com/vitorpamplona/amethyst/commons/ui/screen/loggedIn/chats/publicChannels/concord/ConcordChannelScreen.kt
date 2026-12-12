@@ -79,6 +79,7 @@ import com.vitorpamplona.amethyst.commons.resources.concord_timer_active
 import com.vitorpamplona.amethyst.commons.resources.concord_typing_many
 import com.vitorpamplona.amethyst.commons.resources.concord_typing_one
 import com.vitorpamplona.amethyst.commons.resources.concord_typing_two
+import com.vitorpamplona.amethyst.commons.resources.nest_chat_send_failed_title
 import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.ui.actions.rememberUrlUserTagOutputTransformation
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.SelectFromGallery
@@ -109,6 +110,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord.datasource.ConcordChannelHistorySubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord.datasource.ConcordChannelSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord.rememberConcordChannelPins
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord.send.ConcordMessageNotSentException
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord.send.ConcordNewMessageViewModel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.utils.ChatFileUploadDialog
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.utils.ChatFileUploadState
@@ -573,6 +575,7 @@ private fun ConcordMessageComposer(
         if (editing != null || replying != null) composerFocus.requestFocus()
     }
 
+    val notSent = stringRes(Res.string.nest_chat_send_failed_title)
     val send: () -> Unit = {
         scope.launch(Dispatchers.IO) {
             try {
@@ -581,7 +584,7 @@ private fun ConcordMessageComposer(
             } catch (e: Exception) {
                 currentCoroutineContext().ensureActive()
                 launch(Dispatchers.Main) {
-                    shortNotice.show("Failed to send message: ${e.message}")
+                    shortNotice.show(if (e is ConcordMessageNotSentException) notSent else "Failed to send message: ${e.message}")
                 }
             }
         }

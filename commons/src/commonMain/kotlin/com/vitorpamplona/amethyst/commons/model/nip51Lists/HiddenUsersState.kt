@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -53,15 +54,52 @@ class HiddenUsersState(
 ) {
     var transientHiddenUsers: MutableStateFlow<Set<String>> = MutableStateFlow(setOf())
 
+    /**
+     * Users this device is muting right now. They are hidden from the tap on, while the mute list
+     * is decrypted, edited, encrypted and signed (seconds with a remote signer), and stay hidden
+     * until the signed list names them, or come back if the mute fails. Kept apart from
+     * [transientHiddenUsers], which counts as spam on the settings screen.
+     */
+    val pendingHiddenUsers: MutableStateFlow<Set<String>> = MutableStateFlow(setOf())
+
+    /**
+     * The ids of the user's own notes whose deletion is being signed. They leave the screen on the
+     * tap and come back if the deletion fails; a signed deletion removes them from the cache.
+     */
+    val pendingDeletedNotes: MutableStateFlow<Set<String>> = MutableStateFlow(setOf())
+
+    /**
+     * Users this device is unmuting or unblocking right now: shown from the tap on, while both lists
+     * are edited and signed, until neither names them, or hidden again if that fails.
+     */
+    val pendingShownUsers: MutableStateFlow<Set<String>> = MutableStateFlow(setOf())
+
+    /** What only this device knows yet: spam flags and the hides, shows and deletions being signed. */
+    private class LocalState(
+        val transientHiddenUsers: Set<String>,
+        val pendingHiddenUsers: Set<String>,
+        val pendingShownUsers: Set<String>,
+        val pendingDeletedNotes: Set<String>,
+    )
+
+    private fun localStateNow() = LocalState(transientHiddenUsers.value, pendingHiddenUsers.value, pendingShownUsers.value, pendingDeletedNotes.value)
+
+    private val transientAndPending = combine(transientHiddenUsers, pendingHiddenUsers, pendingShownUsers, pendingDeletedNotes, ::LocalState)
+
     private fun assembleLiveHiddenUsers(
         blockList: List<MuteTag>,
         muteList: List<MuteTag>,
-        transientHiddenUsers: Set<String>,
+        local: LocalState,
         listWords: Set<String>,
         showSensitiveContent: Boolean?,
         maxHashtagLimit: Int,
     ): LiveHiddenUsers {
-        val hiddenUsers = blockList.mapNotNullTo(mutableSetOf()) { if (it is UserTag) it.pubKey else null } + muteList.mapNotNull { if (it is UserTag) it.pubKey else null }
+        val transientHiddenUsers = local.transientHiddenUsers
+        val hiddenUsers =
+            blockList.mapNotNullTo(mutableSetOf()) { if (it is UserTag) it.pubKey else null } +
+                muteList.mapNotNull { if (it is UserTag) it.pubKey else null } +
+                local.pendingHiddenUsers -
+                local.pendingShownUsers
         val hiddenWords = blockList.mapNotNullTo(mutableSetOf()) { if (it is WordTag) it.word else null } + muteList.mapNotNull { if (it is WordTag) it.word else null }
         val hiddenHashtags = blockList.mapNotNullTo(mutableSetOf()) { if (it is HashtagTag) it.hashtag.lowercase() else null } + muteList.mapNotNull { if (it is HashtagTag) it.hashtag.lowercase() else null }
         val mutedThreads = muteList.mapNotNullTo(mutableSetOf()) { if (it is EventTag) it.eventId else null }
@@ -78,6 +116,7 @@ class HiddenUsersState(
             maxHashtagLimit = maxHashtagLimit,
             mutedThreads = mutedThreads,
             listWords = listWords,
+            pendingDeletedNotes = local.pendingDeletedNotes,
         )
     }
 
@@ -116,17 +155,17 @@ class HiddenUsersState(
         combine(
             blockList,
             muteList,
-            transientHiddenUsers,
+            transientAndPending,
             appliedListWordsFlow,
             securitySettingsFlow,
-        ) { blockList, muteList, transientHiddenUsers, listWords, (showSensitiveContent, maxHashtagLimit) ->
-            assembleLiveHiddenUsers(blockList, muteList, transientHiddenUsers, listWords, showSensitiveContent, maxHashtagLimit)
+        ) { blockList, muteList, local, listWords, (showSensitiveContent, maxHashtagLimit) ->
+            assembleLiveHiddenUsers(blockList, muteList, local, listWords, showSensitiveContent, maxHashtagLimit)
         }.onStart {
             emit(
                 assembleLiveHiddenUsers(
                     blockList.value,
                     muteList.value,
-                    transientHiddenUsers.value,
+                    localStateNow(),
                     appliedListWords(subscribedMuteSets.value),
                     settings.syncedSettings.security.showSensitiveContent.value,
                     settings.syncedSettings.security.maxHashtagLimit.value,
@@ -162,6 +201,46 @@ class HiddenUsersState(
     }
 
     fun isHidden(pubkeyHex: HexKey) = pubkeyHex in transientHiddenUsers.value
+
+    /** Hides [pubkeyHex] at once, while a mute of them is being signed. */
+    fun beginHide(pubkeyHex: HexKey) {
+        pendingHiddenUsers.update { it + pubkeyHex }
+    }
+
+    /** Ends what [beginHide] started: the mute list names them now, or the mute failed. */
+    fun endHide(pubkeyHex: HexKey) {
+        pendingHiddenUsers.update { it - pubkeyHex }
+    }
+
+    /** Shows [pubkeyHex] at once, while an unmute or unblock of them is being signed. */
+    fun beginShow(pubkeyHex: HexKey) {
+        pendingShownUsers.update { it + pubkeyHex }
+    }
+
+    /** Ends what [beginShow] started: neither list names them now, or the change failed. */
+    fun endShow(pubkeyHex: HexKey) {
+        pendingShownUsers.update { it - pubkeyHex }
+    }
+
+    /** Suspends until neither the decrypted mute list nor the block list names [pubkeyHex]. */
+    suspend fun awaitShown(pubkeyHex: HexKey) {
+        combine(muteList, blockList) { mute, block -> (mute + block).none { it is UserTag && it.pubKey == pubkeyHex } }.first { it }
+    }
+
+    /** Takes [noteIds] off the screen at once, while their deletion is being signed. */
+    fun beginDelete(noteIds: Collection<String>) {
+        if (noteIds.isNotEmpty()) pendingDeletedNotes.update { it + noteIds }
+    }
+
+    /** Ends what [beginDelete] started: the deletion failed, so the notes come back. */
+    fun endDelete(noteIds: Collection<String>) {
+        if (noteIds.isNotEmpty()) pendingDeletedNotes.update { it - noteIds.toSet() }
+    }
+
+    /** Suspends until the decrypted mute list names [pubkeyHex]. */
+    suspend fun awaitMuted(pubkeyHex: HexKey) {
+        muteList.first { list -> list.any { it is UserTag && it.pubKey == pubkeyHex } }
+    }
 
     companion object {
         /** The words of the [sets] whose state applies, in their order. */

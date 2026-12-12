@@ -216,16 +216,51 @@ open class ConcordNewMessageViewModel : ViewModel() {
         if (text.isEmpty()) return
 
         val editing = editingMessage.value
-        if (editing != null) {
-            account.concord.editConcordChannelMessage(editing, text)
-            editingMessage.value = null
-        } else {
-            val parent = replyTo.value
-            account.concord.sendConcordChannelMessage(community, channel, text, parent, replyMode.value)
-        }
+        val parent = replyTo.value
+        val mode = replyMode.value
 
+        // Optimistic: the composer empties on the tap, not after the rumor is signed (a remote
+        // signer takes seconds). If the send does not go out, the text, reply and edit come back.
         onUiThread { message.clearText() }
+        editingMessage.value = null
         clearReply()
         userSuggestions?.reset()
+
+        val sent =
+            try {
+                if (editing != null) {
+                    account.concord.editConcordChannelMessage(editing, text)
+                } else {
+                    account.concord.sendConcordChannelMessage(community, channel, text, parent, mode)
+                }
+            } catch (e: Exception) {
+                restoreAfterFailedSend(text, editing, parent, mode)
+                throw e
+            }
+
+        if (!sent) {
+            restoreAfterFailedSend(text, editing, parent, mode)
+            throw ConcordMessageNotSentException()
+        }
+    }
+
+    /** Puts a send that did not go out back into the composer, unless the user already typed something new. */
+    private suspend fun restoreAfterFailedSend(
+        text: String,
+        editing: Note?,
+        parent: Note?,
+        mode: ReplyMode,
+    ) {
+        onUiThread {
+            if (message.text.isBlank()) {
+                message.setTextAndPlaceCursorAtEnd(text)
+                editingMessage.value = editing
+                replyTo.value = parent
+                replyMode.value = mode
+            }
+        }
     }
 }
+
+/** The send went nowhere: the screen tells the user so in their language, without detail. */
+class ConcordMessageNotSentException : Exception()

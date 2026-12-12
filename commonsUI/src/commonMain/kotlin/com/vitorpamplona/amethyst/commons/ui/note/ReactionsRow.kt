@@ -109,6 +109,7 @@ import com.vitorpamplona.amethyst.commons.emojicoder.EmojiCoder
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.PendingActions
 import com.vitorpamplona.amethyst.commons.model.ReactionRowAction
 import com.vitorpamplona.amethyst.commons.model.ReactionRowItem
 import com.vitorpamplona.amethyst.commons.model.User
@@ -1055,8 +1056,9 @@ fun ObserveBoostIcon(
     inner: @Composable (Boolean) -> Unit,
 ) {
     val hasBoosted by observeNoteRepostsBy(baseNote, accountViewModel.userProfile(), accountViewModel)
+    val pending by observePendingAction(PendingActions.Key.Boost(baseNote.idHex), accountViewModel)
 
-    inner(hasBoosted)
+    inner(PendingActions.shown(hasBoosted, pending))
 }
 
 @Composable
@@ -1066,8 +1068,16 @@ fun BoostText(
     accountViewModel: AccountViewModel,
 ) {
     val boostState by observeNoteRepostCount(baseNote, accountViewModel)
+    val pending by observePendingAction(PendingActions.Key.Boost(baseNote.idHex), accountViewModel)
 
-    SlidingAnimationCount(boostState, grayTint, accountViewModel)
+    // A boost the user just tapped counts from the tap, until the cache counts it itself.
+    val delta =
+        pending?.let {
+            val boosted = baseNote.boostedBy(accountViewModel.userProfile()).isNotEmpty()
+            PendingActions.countDelta(boosted, PendingActions.shown(boosted, it))
+        } ?: 0
+
+    SlidingAnimationCount(boostState + delta, grayTint, accountViewModel)
 }
 
 @Composable
@@ -1134,8 +1144,9 @@ fun ObserveLikeIcon(
     // A plain lookup, so it is read in composition: starting from null made every liked note draw an
     // empty heart for a frame and then crossfade to the liked one each time it scrolled in.
     val reactionType = remember(reactionsState) { accountViewModel.loadReactionTo(reactionsState?.note ?: baseNote) }
+    val pending by observePendingAction(PendingActions.Key.React(baseNote.idHex), accountViewModel)
 
-    inner(reactionType)
+    inner(PendingActions.shown(reactionType, pending))
 }
 
 @Composable
@@ -1188,8 +1199,16 @@ fun ObserveLikeText(
     inner: @Composable (Int) -> Unit,
 ) {
     val reactionCount by observeNoteReactionCount(baseNote, accountViewModel)
+    val pending by observePendingAction(PendingActions.Key.React(baseNote.idHex), accountViewModel)
 
-    inner(reactionCount)
+    // A like the user just tapped counts from the tap, until the cache counts it itself.
+    val delta =
+        pending?.let {
+            val reacted = accountViewModel.loadReactionTo(baseNote)
+            PendingActions.countDelta(reacted != null, PendingActions.shown(reacted, it) != null)
+        } ?: 0
+
+    inner(reactionCount + delta)
 }
 
 private fun likeClick(
@@ -1308,10 +1327,10 @@ fun ZapReaction(
                                 }
                             },
                             onError = { _, message, user ->
-                                scope.launch {
-                                    zappingProgress = 0f
-                                    accountViewModel.toastManager.toast(Res.string.error_dialog_zap_error, message, user)
-                                }
+                                // The toast must not ride the row's scope: a wallet answers seconds to a minute later,
+                                // often after the row scrolled away and that scope was cancelled.
+                                accountViewModel.toastManager.toast(Res.string.error_dialog_zap_error, message, user)
+                                scope.launch { zappingProgress = 0f }
                             },
                             onPayViaIntent = {
                                 payViaIntentOrManualSplit(it, walletLauncher, noWalletFoundStr, accountViewModel, nav, onPaymentError = { zappingProgress = 0f })
@@ -1352,10 +1371,10 @@ fun ZapReaction(
                         }
                     },
                 onError = { _, message, user ->
-                    scope.launch {
-                        zappingProgress = 0f
-                        accountViewModel.toastManager.toast(Res.string.error_dialog_zap_error, message, user)
-                    }
+                    // The toast must not ride the row's scope: a wallet answers seconds to a minute later,
+                    // often after the row scrolled away and that scope was cancelled.
+                    accountViewModel.toastManager.toast(Res.string.error_dialog_zap_error, message, user)
+                    scope.launch { zappingProgress = 0f }
                 },
                 onProgress = { scope.launch(Dispatchers.Main) { zappingProgress = it } },
                 onPayViaIntent = {
@@ -1384,10 +1403,10 @@ fun ZapReaction(
                 onZapStarts = { zapStartingTime = TimeUtils.now() },
                 onClose = { wantsToSetCustomZap = false },
                 onError = { _, message, user ->
-                    scope.launch {
-                        zappingProgress = 0f
-                        accountViewModel.toastManager.toast(Res.string.error_dialog_zap_error, message, user)
-                    }
+                    // The toast must not ride the row's scope: a wallet answers seconds to a minute later,
+                    // often after the row scrolled away and that scope was cancelled.
+                    accountViewModel.toastManager.toast(Res.string.error_dialog_zap_error, message, user)
+                    scope.launch { zappingProgress = 0f }
                 },
                 onProgress = { scope.launch(Dispatchers.Main) { zappingProgress = it } },
                 onPayViaIntent = {
@@ -1510,6 +1529,9 @@ fun zapClick(
     }
 }
 
+/** Below this the zap handler is still signing the zap requests (it reports 0.02, then 0.05). */
+private const val SIGNING_STAGE_END = 0.1f
+
 @Composable
 private fun TwoStageZapProgressIcon(
     progress: Float,
@@ -1529,12 +1551,22 @@ private fun TwoStageZapProgressIcon(
         modifier = modifier,
         contentAlignment = Center,
     ) {
-        CircularProgressIndicator(
-            progress = { stageProgress },
-            modifier = modifier,
-            strokeWidth = 2.dp,
-            color = stageTint,
-        )
+        if (progress < SIGNING_STAGE_END) {
+            // The zap requests are being signed: seconds with a remote signer, and a ring at 2%
+            // looks like nothing happened. Spin until there is real progress to draw.
+            CircularProgressIndicator(
+                modifier = modifier,
+                strokeWidth = 2.dp,
+                color = stageTint,
+            )
+        } else {
+            CircularProgressIndicator(
+                progress = { stageProgress },
+                modifier = modifier,
+                strokeWidth = 2.dp,
+                color = stageTint,
+            )
+        }
 
         if (isPaymentRequestStage) {
             ZapIcon(Modifier.size(10.dp), stageTint)

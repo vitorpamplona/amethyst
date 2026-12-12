@@ -1468,6 +1468,12 @@ open class Note(
         }
     }
 
+    /**
+     * True when this device knows of payments the relays' receipts may not show yet: NWC requests
+     * and Cashu melts. Counters must then use [zappedAmountWithNWCPayments], not [zapsAmount].
+     */
+    fun hasLocalZapPayments(): Boolean = zapPayments.isNotEmpty() || cashuMeltZaps.isNotEmpty()
+
     suspend fun zappedAmountWithNWCPayments(
         signerState: INwcSignerState,
         payer: User,
@@ -1654,6 +1660,7 @@ open class Note(
 
     fun isHiddenFor(accountChoices: LiveHiddenUsers): Boolean {
         val thisEvent = event ?: return false
+        if (accountChoices.pendingDeletedNotes.isNotEmpty() && idHex in accountChoices.pendingDeletedNotes) return true
         val hash = thisEvent.pubKey.hashCode()
 
         // if the author is hidden by spam or blocked

@@ -41,13 +41,18 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.concurrent.Volatile
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.time.ComparableTimeMark
+import kotlin.time.TimeSource
 
 @Stable
 class FeedContentState(
@@ -109,6 +114,7 @@ class FeedContentState(
 
     /** Records the key this build used; another list or filter makes the cursors vouch for nothing. */
     private fun builtWithKey(key: Any?) {
+        lastBuildStartedAt = TimeSource.Monotonic.markNow()
         val alreadyCleared = clearedForNextKey
         clearedForNextKey = false
         if (lastFeedKey != null && lastFeedKey != key && !alreadyCleared) relayCursors.clear()
@@ -124,7 +130,28 @@ class FeedContentState(
     fun keyChanging() {
         clearedForNextKey = true
         relayCursors.clear()
+
+        // Answer the tap at once: show the loading state instead of the notes of the list the user
+        // just left, which stayed up until the new list was built. The build follows when the
+        // selected list resolves; the fallback covers a list that resolves to the same filter.
+        if (!isActive()) return
+        val current = _feedContent.value
+        if ((current is FeedState.Loaded || current is FeedState.Empty) && _feedContent.compareAndSet(current, FeedState.Loading)) {
+            viewModelScope.launch(Dispatchers.IO) {
+                delay(KEY_CHANGE_BUILD_FALLBACK_MS)
+                if (_feedContent.value === FeedState.Loading) invalidateData()
+            }
+        }
     }
+
+    /**
+     * When the last build started reading the cache. A build that started after an input changed
+     * already reflects it, so [FeedsKeptCurrent][com.vitorpamplona.amethyst.commons.viewmodels.FeedsKeptCurrent]
+     * does not walk the cache again for that change.
+     */
+    @Volatile
+    var lastBuildStartedAt: ComparableTimeMark? = null
+        private set
 
     override val isRefreshing: MutableState<Boolean> = mutableStateOf(false)
 
@@ -241,6 +268,19 @@ class FeedContentState(
                 FeedState.Loaded(MutableStateFlow(LoadedFeedState(notes, localFilter.showHiddenKey()))),
             )
         }
+    }
+
+    /**
+     * Shows [notes] while the first build runs, so a screen opened on notes the cache already
+     * holds (a thread on its tapped note) draws them at once instead of a loading frame. Only
+     * replaces [FeedState.Loading]: the first build, or anything that came before it, wins.
+     */
+    fun seed(notes: List<Note>) {
+        if (notes.isEmpty()) return
+        _feedContent.compareAndSet(
+            FeedState.Loading,
+            FeedState.Loaded(MutableStateFlow(LoadedFeedState(notes.toImmutableList(), localFilter.showHiddenKey()))),
+        )
     }
 
     fun deleteFromFeed(deletedNotes: Set<Note>) =
@@ -365,10 +405,21 @@ class FeedContentState(
         }
     }
 
+    // Inserts compute from the shown list and commit it whole, so two at once would drop one
+    // another's notes: the batched path and the fast path below take turns.
+    private val insertMutex = Mutex()
+
     fun invalidateInsertData(newItems: Set<Note>) {
         if (!isActive()) return
+        if (newItems.any { cacheProvider.isRecentlyOwn(it) }) {
+            // The user's own post or boost: show it now, not after the batch window.
+            viewModelScope.launch(Dispatchers.IO) {
+                insertMutex.withLock { refreshFromOldState(newItems) }
+            }
+            return
+        }
         bundlerInsert.invalidateList(newItems) {
-            refreshFromOldState(it.flattenToSet())
+            insertMutex.withLock { refreshFromOldState(it.flattenToSet()) }
         }
     }
 
@@ -379,6 +430,12 @@ class FeedContentState(
             (_feedContent.value is FeedState.Loaded || _feedContent.value is FeedState.Empty)
         ) {
             invalidateInsertData(newNotes)
+        } else if (newNotes.any { cacheProvider.isRecentlyOwn(it) }) {
+            // The user's own reply on a thread: rebuild now instead of after the batch window.
+            // A full rebuild recomputes from the cache, so one running beside the batched one
+            // commits a complete list either way.
+            if (!isActive()) return
+            viewModelScope.launch(Dispatchers.IO) { refreshSuspended() }
         } else {
             // Refresh Everything
             invalidateData()
@@ -400,3 +457,6 @@ class FeedContentState(
         viewModelScope.launch(Dispatchers.IO) { HiddenSetWidenings.flow.collect { relayCursors.clear() } }
     }
 }
+
+/** How long a feed whose list was switched waits for its build before starting one itself. */
+private const val KEY_CHANGE_BUILD_FALLBACK_MS = 2_000L

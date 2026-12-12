@@ -184,8 +184,16 @@ class BlossomServersViewModel : ViewModel() {
     private fun persist() {
         if (!isModified) return
         isModified = false
+        val servers = _fileServers.value.map { it.baseUrl }
         accountViewModel.launchSigner {
-            account.sendBlossomServersList(_fileServers.value.map { it.baseUrl })
+            // The screen already shows the edit; if it never goes out, it goes back to the saved list.
+            var sent = false
+            try {
+                account.sendBlossomServersList(servers)
+                sent = true
+            } finally {
+                if (!sent && _fileServers.value.map { it.baseUrl } == servers) refresh()
+            }
         }
     }
 

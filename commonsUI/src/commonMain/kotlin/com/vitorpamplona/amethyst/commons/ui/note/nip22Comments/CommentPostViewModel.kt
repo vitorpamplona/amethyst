@@ -665,11 +665,11 @@ open class CommentPostViewModel :
                         // picks the job up rather than when it was queued.
                         val mined = PoWMiner.mine(template, anonSigner.pubKey, powDifficulty, accountViewModel.account.powMinerWorkers(), isActive, TimeUtils::now)
                         accountViewModel.account.signAnonymouslyAndBroadcast(mined, anonymousSigner = anonSigner)
-                        accountViewModel.account.deleteDraftIgnoreErrors(draftToDelete)
+                        accountViewModel.account.deleteDraftInBackground(draftToDelete)
                     }
             if (!enqueued) {
                 accountViewModel.account.signAnonymouslyAndBroadcast(template, anonymousSigner = anonSigner)
-                accountViewModel.account.deleteDraftIgnoreErrors(draftToDelete)
+                accountViewModel.account.deleteDraftInBackground(draftToDelete)
             }
         } else if (replyGroupId != null) {
             // Group content: route to the resolved host. If it couldn't be resolved, publish to the
@@ -678,12 +678,12 @@ open class CommentPostViewModel :
             val relays = groupHostRelays ?: replyingTo?.relays.orEmpty()
             accountViewModel.account.sendMined(template, PoWReplay.ToRelays(relays), chosenPow) { readyTemplate ->
                 accountViewModel.account.signAndSendPrivatelyOrBroadcast(readyTemplate) { relays }
-                accountViewModel.account.deleteDraftIgnoreErrors(draftToDelete)
+                accountViewModel.account.deleteDraftInBackground(draftToDelete)
             }
         } else {
             accountViewModel.account.sendMined(template, PoWReplay.Broadcast(), chosenPow) { readyTemplate ->
                 accountViewModel.account.signAndComputeBroadcast(readyTemplate)
-                accountViewModel.account.deleteDraftIgnoreErrors(draftToDelete)
+                accountViewModel.account.deleteDraftInBackground(draftToDelete)
             }
         }
     }

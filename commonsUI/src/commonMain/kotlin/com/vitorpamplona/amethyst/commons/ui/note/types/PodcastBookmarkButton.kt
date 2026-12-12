@@ -29,7 +29,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.PendingActions
 import com.vitorpamplona.amethyst.commons.ui.note.BookmarkToggleButton
+import com.vitorpamplona.amethyst.commons.ui.note.observePendingAction
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 
 /**
@@ -55,7 +57,7 @@ fun PodcastBookmarkButton(
     val publicAddresses by bookmarkState.publicBookmarkAddressIdSet.collectAsStateWithLifecycle()
     val publicEvents by bookmarkState.publicBookmarkEventIdSet.collectAsStateWithLifecycle()
 
-    val isBookmarked =
+    val inList =
         remember(note, publicAddresses, publicEvents) {
             if (note is AddressableNote) {
                 note.address in publicAddresses
@@ -63,6 +65,8 @@ fun PodcastBookmarkButton(
                 note.idHex in publicEvents
             }
         }
+    val pending by observePendingAction(PendingActions.Key.Bookmark(note.idHex, private = false), accountViewModel)
+    val isBookmarked = PendingActions.shown(inList, pending)
 
     BookmarkToggleButton(
         isBookmarked = isBookmarked,

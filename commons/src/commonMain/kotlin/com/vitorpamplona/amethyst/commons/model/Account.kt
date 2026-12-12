@@ -114,6 +114,7 @@ import com.vitorpamplona.amethyst.commons.model.nip38UserStatuses.nowPlaying.Now
 import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46ConsentPrompter
 import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46SignerState
 import com.vitorpamplona.amethyst.commons.model.nip46Signer.acceptsSignerTraffic
+import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.LastWalletBalances
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcBackupState
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcInfoCache
 import com.vitorpamplona.amethyst.commons.model.nip47WalletConnect.NwcSignerState
@@ -279,6 +280,7 @@ import com.vitorpamplona.quartz.experimental.profileGallery.image
 import com.vitorpamplona.quartz.experimental.profileGallery.mimeType
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageEvent
 import com.vitorpamplona.quartz.nip01Core.core.Address
+import com.vitorpamplona.quartz.nip01Core.core.AddressableEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
@@ -453,6 +455,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import okio.Path
 import kotlin.coroutines.cancellation.CancellationException
 import com.vitorpamplona.quartz.experimental.profileGallery.thumbhash as galleryThumbhash
@@ -1232,6 +1235,9 @@ class Account(
     override val privateZapsDecryptionCache = PrivateZapCache(signer)
     val draftsDecryptionCache = DraftEventCache(signer)
 
+    /** What each NWC wallet last reported, so wallet screens open on a balance. */
+    val lastWalletBalances = LastWalletBalances()
+
     override val chatroomList = cache.getOrCreateChatroomList(signer.pubKey)
     override val marmotGroupList =
         MarmotGroupList(signer.pubKey)
@@ -1703,7 +1709,7 @@ class Account(
         // The user is waiting for it: its first download may start on mobile data.
         trustNetwork.expectNewProvider()
         loadOwnTrustProviderListIfMissing()
-        sendMyPublicAndPrivateOutbox(trustProviderList.withScoreProvider(providerKey, relay, isPrivate))
+        editList(trustProviderList) { trustProviderList.withScoreProvider(providerKey, relay, isPrivate) }
     }
 
     /**
@@ -1716,7 +1722,7 @@ class Account(
     ) {
         trustNetwork.expectNewProvider()
         loadOwnTrustProviderListIfMissing()
-        sendMyPublicAndPrivateOutbox(trustProviderList.withProviderRows(rows, isPrivate))
+        editList(trustProviderList) { trustProviderList.withProviderRows(rows, isPrivate) }
     }
 
     /**
@@ -1745,7 +1751,7 @@ class Account(
      * feed set to Global onto it.
      */
     suspend fun adoptTrustProviderRelay(relay: NormalizedRelayUrl) {
-        trustedRelayList.addRelay(relay)?.let { sendMyPublicAndPrivateOutbox(it) }
+        editList(trustedRelayList) { trustedRelayList.addRelay(relay) }
         searchRelayList.withRelay(relay)?.let { saveSearchRelayList(it) }
         indexerRelayList.withRelay(relay)?.let { saveIndexerRelayList(it) }
         if (relay !in favoriteRelayList.flowNoDefaults.value) followRelayFeed(relay)
@@ -1794,7 +1800,7 @@ class Account(
     /** Removes the user-score provider from the kind 10040, which turns Web of Trust filtering off. */
     suspend fun removeTrustScoreProvider() {
         loadOwnTrustProviderListIfMissing()
-        trustProviderList.withoutScoreProvider()?.let { sendMyPublicAndPrivateOutbox(it) }
+        editList(trustProviderList) { trustProviderList.withoutScoreProvider() }
     }
 
     suspend fun updateMinTrustScore(score: Int) {
@@ -2328,8 +2334,9 @@ class Account(
 
     suspend fun delete(note: Note) = delete(listOf(note))
 
-    suspend fun delete(notes: List<Note>) {
-        if (!isWriteable()) return
+    /** Deletes the user's own [notes]. False when it signed nothing for them. */
+    suspend fun delete(notes: List<Note>): Boolean {
+        if (!isWriteable()) return false
 
         val (myRumors, myNotes) =
             notes
@@ -2339,17 +2346,23 @@ class Account(
 
         // Private rumors (NIP-17 DMs, private reactions) are retracted inside their own
         // conversation for the same reason, whichever caller asked for a plain delete.
-        myRumors.forEach { deletePrivately(listOf(it), it) }
+        var signed = false
+        myRumors.forEach { if (deletePrivately(listOf(it), it)) signed = true }
 
         if (myNotes.isNotEmpty()) {
             // chunks in 200 elements to avoid going over the 65KB limit for events.
             myNotes.chunked(DeletionActions.MAX_TARGETS_PER_EVENT).forEach { chunkedList ->
                 val template = DeletionRequestEvent.build(chunkedList.mapNotNull { it.event })
                 val deletionEvent = signer.sign(template)
-                client.publish(deletionEvent, broadcaster.planner.computeDeletionRelays(chunkedList))
+                // Relays before the consume: it removes the deleted notes, and with them the relays
+                // they were seen on. Then the cache, so they leave the screen without waiting on the publish.
+                val relays = broadcaster.planner.computeDeletionRelays(chunkedList)
                 cache.justConsumeMyOwnEvent(deletionEvent)
+                client.publish(deletionEvent, relays)
             }
+            signed = true
         }
+        return signed
     }
 
     /**
@@ -2361,19 +2374,20 @@ class Account(
     suspend fun deletePrivately(
         notes: List<Note>,
         target: Note,
-    ) {
-        if (!isWriteable()) return
-        val targetEvent = target.event ?: return
+    ): Boolean {
+        if (!isWriteable()) return false
+        val targetEvent = target.event ?: return false
         // A room's deletion goes to the room, not to the target's author as a DM.
-        if (refusesRoomNote(target, "delete privately around")) return
+        if (refusesRoomNote(target, "delete privately around")) return false
 
         val myRumors = notes.filter { it.author == userProfile() }.mapNotNull { it.event }
-        if (myRumors.isEmpty()) return
+        if (myRumors.isEmpty()) return false
 
         val recipients = (targetEvent.taggedUserIds() + targetEvent.pubKey).distinct().minus(signer.pubKey)
         broadcastPrivately(
             NIP17Factory().createDeletionNIP17(DeletionRequestEvent.build(myRumors), recipients, signer),
         )
+        return true
     }
 
     suspend fun delete(
@@ -2384,8 +2398,8 @@ class Account(
         if (event.pubKey != signer.pubKey) return
 
         val deletionEvent = signer.sign(DeletionRequestEvent.build(listOf(event)))
-        client.publish(deletionEvent, outboxRelays.flow.value + additionalRelays)
         cache.justConsumeMyOwnEvent(deletionEvent)
+        client.publish(deletionEvent, outboxRelays.flow.value + additionalRelays)
     }
 
     suspend fun createHTTPAuthorization(
@@ -2437,8 +2451,9 @@ class Account(
         repostSigner: NostrSigner,
     ) {
         RepostAction.repost(note, repostSigner)?.let { event ->
-            client.publish(event, computeMyReactionToNote(note, event))
+            val relays = computeMyReactionToNote(note, event)
             cache.justConsumeMyOwnEvent(event)
+            client.publish(event, relays)
         }
     }
 
@@ -2459,8 +2474,8 @@ class Account(
         event: Event,
         relays: Set<NormalizedRelayUrl>,
     ) {
-        client.publish(event, relays)
         cache.justConsumeMyOwnEvent(event)
+        client.publish(event, relays)
     }
 
     /**
@@ -2486,6 +2501,8 @@ class Account(
 
     suspend fun broadcast(note: Note) = broadcaster.broadcast(note)
 
+    suspend fun broadcastTarget(note: Note) = broadcaster.broadcastTarget(note)
+
     fun sendAutomatic(events: List<Event>) = broadcaster.sendAutomatic(events)
 
     fun sendAutomatic(event: Event?) = broadcaster.sendAutomatic(event)
@@ -2493,6 +2510,41 @@ class Account(
     fun sendMyPublicAndPrivateOutbox(event: Event?) = broadcaster.sendMyPublicAndPrivateOutbox(event)
 
     fun sendMyPublicAndPrivateOutbox(events: List<Event>) = broadcaster.sendMyPublicAndPrivateOutbox(events)
+
+    /** See [ListEditLocks]: one edit at a time per list, and never two in the same second. */
+    private val listEdits = ListEditLocks()
+
+    /**
+     * Builds the next version of the list kept by [list] with [build] and sends it, under that
+     * list's lock: an edit started while another is with the signer builds on its result.
+     */
+    private suspend fun editList(
+        list: Any,
+        build: suspend () -> Event?,
+    ) {
+        listEdits.edit(list, build, ::cachedVersionCreatedAt, ::restamp) { sendMyPublicAndPrivateOutbox(it) }
+    }
+
+    /**
+     * [event] signed again at [createdAt], for [ListEditLocks]: same kind, tags and content, so an
+     * encrypted private part stays as it is. The client tag is already among the tags.
+     */
+    private suspend fun <T : Event> restamp(
+        event: T,
+        createdAt: Long,
+    ): T = signer.sign(EventTemplate<T>(createdAt, event.kind, event.tags, event.content))
+
+    /** `created_at` of the version of [event]'s list in the cache, which [event] is to replace. */
+    private fun cachedVersionCreatedAt(event: Event): Long? = (event as? AddressableEvent)?.let { cache.getAddressableNoteIfExists(it.address())?.event?.createdAt }
+
+    /**
+     * Builds the next version of [list] for a tracked broadcast, which publishes it itself. It goes
+     * into the cache under the lock, so the next edit builds on it; consuming it again is a no-op.
+     */
+    private suspend fun <T : Event> editListTracked(
+        list: Any,
+        build: suspend () -> T?,
+    ): T? = listEdits.edit(list, build, ::cachedVersionCreatedAt, ::restamp) { cache.justConsumeMyOwnEvent(it) }
 
     fun sendLiterallyEverywhere(event: Event) = broadcaster.sendLiterallyEverywhere(event)
 
@@ -2568,23 +2620,23 @@ class Account(
 
     fun upgradeAttestations() = otsState.upgradeAttestationsIfNeeded(::sendAutomatic)
 
-    suspend fun follow(users: List<User>) = sendMyPublicAndPrivateOutbox(kind3FollowList.follow(users))
+    suspend fun follow(users: List<User>) = editList(kind3FollowList) { kind3FollowList.follow(users) }
 
-    suspend fun follow(user: User) = sendMyPublicAndPrivateOutbox(kind3FollowList.follow(user))
+    suspend fun follow(user: User) = editList(kind3FollowList) { kind3FollowList.follow(user) }
 
-    suspend fun unfollow(user: User) = sendMyPublicAndPrivateOutbox(kind3FollowList.unfollow(user))
+    suspend fun unfollow(user: User) = editList(kind3FollowList) { kind3FollowList.unfollow(user) }
 
-    suspend fun follow(channel: PublicChatChannel) = sendMyPublicAndPrivateOutbox(publicChatList.follow(channel))
+    suspend fun follow(channel: PublicChatChannel) = editList(publicChatList) { publicChatList.follow(channel) }
 
-    suspend fun unfollow(channel: PublicChatChannel) = sendMyPublicAndPrivateOutbox(publicChatList.unfollow(channel))
+    suspend fun unfollow(channel: PublicChatChannel) = editList(publicChatList) { publicChatList.unfollow(channel) }
 
-    suspend fun follow(channel: EphemeralChatChannel) = sendMyPublicAndPrivateOutbox(ephemeralChatList.follow(channel))
+    suspend fun follow(channel: EphemeralChatChannel) = editList(ephemeralChatList) { ephemeralChatList.follow(channel) }
 
-    suspend fun unfollow(channel: EphemeralChatChannel) = sendMyPublicAndPrivateOutbox(ephemeralChatList.unfollow(channel))
+    suspend fun unfollow(channel: EphemeralChatChannel) = editList(ephemeralChatList) { ephemeralChatList.unfollow(channel) }
 
-    suspend fun follow(channel: RelayGroupChannel) = sendMyPublicAndPrivateOutbox(relayGroupList.follow(channel))
+    suspend fun follow(channel: RelayGroupChannel) = editList(relayGroupList) { relayGroupList.follow(channel) }
 
-    suspend fun unfollow(channel: RelayGroupChannel) = sendMyPublicAndPrivateOutbox(relayGroupList.unfollow(channel))
+    suspend fun unfollow(channel: RelayGroupChannel) = editList(relayGroupList) { relayGroupList.unfollow(channel) }
 
     /**
      * Post [text] into [rootNote]'s minichat — a kind-1111 thread reply rooted at that
@@ -2705,27 +2757,27 @@ class Account(
         return (listOf(text) + extraUrls).filter { it.isNotBlank() }.joinToString("\n")
     }
 
-    suspend fun follow(community: AddressableNote) = sendMyPublicAndPrivateOutbox(communityList.follow(community))
+    suspend fun follow(community: AddressableNote) = editList(communityList) { communityList.follow(community) }
 
-    suspend fun unfollow(community: AddressableNote) = sendMyPublicAndPrivateOutbox(communityList.unfollow(community))
+    suspend fun unfollow(community: AddressableNote) = editList(communityList) { communityList.unfollow(community) }
 
-    suspend fun followHashtag(tag: String) = sendMyPublicAndPrivateOutbox(interestList.follow(tag))
+    suspend fun followHashtag(tag: String) = editList(interestList) { interestList.follow(tag) }
 
-    suspend fun unfollowHashtag(tag: String) = sendMyPublicAndPrivateOutbox(interestList.unfollow(tag))
+    suspend fun unfollowHashtag(tag: String) = editList(interestList) { interestList.unfollow(tag) }
 
-    suspend fun followFavoriteAlgoFeed(dvm: AddressBookmark) = sendMyPublicAndPrivateOutbox(favoriteAlgoFeedsList.follow(dvm))
+    suspend fun followFavoriteAlgoFeed(dvm: AddressBookmark) = editList(favoriteAlgoFeedsList) { favoriteAlgoFeedsList.follow(dvm) }
 
-    suspend fun unfollowFavoriteAlgoFeed(dvm: Address) = sendMyPublicAndPrivateOutbox(favoriteAlgoFeedsList.unfollow(dvm))
+    suspend fun unfollowFavoriteAlgoFeed(dvm: Address) = editList(favoriteAlgoFeedsList) { favoriteAlgoFeedsList.unfollow(dvm) }
 
     fun isFavoriteAlgoFeed(dvm: Address): Boolean = favoriteAlgoFeedsList.flow.value.contains(dvm)
 
-    suspend fun followFavoriteFollowSet(followSet: AddressBookmark) = sendMyPublicAndPrivateOutbox(favoriteFollowSetsList.follow(followSet))
+    suspend fun followFavoriteFollowSet(followSet: AddressBookmark) = editList(favoriteFollowSetsList) { favoriteFollowSetsList.follow(followSet) }
 
-    suspend fun unfollowFavoriteFollowSet(followSet: Address) = sendMyPublicAndPrivateOutbox(favoriteFollowSetsList.unfollow(followSet))
+    suspend fun unfollowFavoriteFollowSet(followSet: Address) = editList(favoriteFollowSetsList) { favoriteFollowSetsList.unfollow(followSet) }
 
-    suspend fun followGeohash(geohash: String) = sendMyPublicAndPrivateOutbox(geohashList.follow(geohash))
+    suspend fun followGeohash(geohash: String) = editList(geohashList) { geohashList.follow(geohash) }
 
-    suspend fun unfollowGeohash(geohash: String) = sendMyPublicAndPrivateOutbox(geohashList.unfollow(geohash))
+    suspend fun unfollowGeohash(geohash: String) = editList(geohashList) { geohashList.unfollow(geohash) }
 
     suspend fun approveCommunityPost(
         post: Note,
@@ -3260,6 +3312,17 @@ class Account(
         }
     }
 
+    /**
+     * Deletes the draft of a post that was just sent, on the account's scope. Deleting means signing
+     * and publishing a deletion request and an emptied draft: with a remote signer that is two
+     * more round trips the composer must not wait for, and it must outlive the composer's scope.
+     * Call it only once the post is signed and sent, so the draft still holds the text until then.
+     */
+    fun deleteDraftInBackground(draftNote: AddressableNote?) {
+        if (draftNote == null) return
+        scope.launch(Dispatchers.IO) { deleteDraftIgnoreErrors(draftNote) }
+    }
+
     suspend fun deleteDraftInner(draftNote: AddressableNote?) {
         if (!isWriteable()) return
 
@@ -3568,21 +3631,63 @@ class Account(
             Log.w("Account") { "Not sending a NIP-17 message: NIP-17 is turned off in Messages settings" }
             return
         }
-        val powDifficulty = powDifficultyFor(GiftWrapEvent.KIND)
-        if (powDifficulty != null) {
-            // See sendNip17EncryptedFile: sign inline, queue only wrap mining.
-            val senderMessage = signer.sign(template)
-            val seals = NIP17Factory().createSeals(senderMessage, senderMessage.groupMembers(), signer)
-            if (mineWrapsInBackground(seals.seals, seals.expirationDelta, powDifficulty, displayedNoteId = senderMessage.id, onPublished = onSent)) {
-                // The wraps publish only after mining, but the user has already
-                // replied — advance the read marker now.
-                markDmRoomAsRead(senderMessage)
-                return
+        val echo = showOwnNip17Locally(template) { sendNip17PrivateMessage(template) {} }
+        try {
+            val powDifficulty = powDifficultyFor(GiftWrapEvent.KIND)
+            if (powDifficulty != null) {
+                // See sendNip17EncryptedFile: sign inline, queue only wrap mining.
+                val senderMessage = signer.sign(template)
+                dropEchoIfReplaced(echo, senderMessage)
+                val seals = NIP17Factory().createSeals(senderMessage, senderMessage.groupMembers(), signer)
+                if (mineWrapsInBackground(seals.seals, seals.expirationDelta, powDifficulty, displayedNoteId = senderMessage.id, onPublished = onSent)) {
+                    // The wraps publish only after mining, but the user has already
+                    // replied — advance the read marker now.
+                    markDmRoomAsRead(senderMessage)
+                    return
+                }
             }
-        }
 
-        broadcastPrivately(NIP17Factory().createMessageNIP17(template, signer))
+            val result = NIP17Factory().createMessageNIP17(template, signer)
+            dropEchoIfReplaced(echo, result.msg)
+            broadcastPrivately(result)
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            // The bubble stays, marked failed, with the retry registered above.
+            chatDeliveryTracker.markFailed(echo.id)
+            throw e
+        }
         onSent()
+    }
+
+    /**
+     * Puts the user's own NIP-17 message in its room now, in its sending state, before anything is
+     * signed. A rumor's id does not depend on a signature, so the copy the self-wrap delivers later
+     * lands on this same note; with a remote signer, the seals and wraps take seconds. [retry]
+     * re-runs the whole send from the failed bubble.
+     */
+    private fun showOwnNip17Locally(
+        template: EventTemplate<ChatMessageEvent>,
+        retry: suspend () -> Unit,
+    ): ChatMessageEvent {
+        // The tags the signer will stamp (a client tag) are in the id, so they go in the echo too.
+        val rumor = RumorAssembler.assembleRumor<ChatMessageEvent>(signer.pubKey, withFinalSignerTags(template))
+        // Before the note is indexed, so the bubble never renders a frame without its state.
+        chatDeliveryTracker.markSending(rumor.id, retry)
+        cache.justConsume(rumor, null, true)
+        val note = cache.getOrCreateNote(rumor.id)
+        chatFeedToggles.admit(rumor) { chatroomList.add(rumor, note) }
+        return rumor
+    }
+
+    /** A signed message whose id is not the echo's would show twice: the echo goes. */
+    private fun dropEchoIfReplaced(
+        echo: ChatMessageEvent,
+        signed: Event,
+    ) {
+        if (signed.id == echo.id) return
+        Log.w("Account") { "NIP-17 echo ${echo.id} does not match the signed message ${signed.id}" }
+        chatroomList.delete(echo, cache.getOrCreateNote(echo.id))
+        chatDeliveryTracker.markSent(echo.id)
     }
 
     /**
@@ -3731,7 +3836,15 @@ class Account(
 
     // --- Marmot Group Messaging ---
 
-    suspend fun createStatus(newStatus: String) = sendMyPublicAndPrivateOutbox(UserStatusAction.create(newStatus, signer))
+    /**
+     * The lock of the user's general status: like a list, each edit builds on the last one and is
+     * stamped after it, so two quick edits can't land in the same second and the older one win.
+     */
+    private val statusEdits = Any()
+
+    suspend fun createStatus(newStatus: String) {
+        editList(statusEdits) { UserStatusAction.create(newStatus, signer) }
+    }
 
     suspend fun publishCallSignaling(wrap: EphemeralGiftWrapEvent) {
         val relayList = computeRelayListToBroadcast(wrap)
@@ -3741,9 +3854,15 @@ class Account(
     suspend fun updateStatus(
         oldStatus: AddressableNote,
         newStatus: String,
-    ) = sendMyPublicAndPrivateOutbox(UserStatusAction.update(oldStatus, newStatus, signer))
+    ) {
+        editList(statusEdits) { UserStatusAction.update(oldStatus, newStatus, signer) }
+    }
 
-    suspend fun deleteStatus(oldStatus: AddressableNote) = sendMyPublicAndPrivateOutbox(UserStatusAction.delete(oldStatus, signer))
+    suspend fun deleteStatus(oldStatus: AddressableNote) {
+        listEdits.edit(statusEdits, { UserStatusAction.clear(oldStatus, signer) }, ::cachedVersionCreatedAt, ::restamp) { cleared ->
+            sendMyPublicAndPrivateOutbox(listOf(cleared, UserStatusAction.deletionOf(cleared, signer)))
+        }
+    }
 
     suspend fun publishNowPlaying(
         track: NowPlaying,
@@ -3752,7 +3871,7 @@ class Account(
 
     suspend fun clearNowPlaying() = sendMyPublicAndPrivateOutbox(UserStatusAction.clearMusic(signer))
 
-    suspend fun removeEmojiPack(emojiPack: Note) = sendMyPublicAndPrivateOutbox(emoji.removeEmojiPack(emojiPack))
+    suspend fun removeEmojiPack(emojiPack: Note) = editList(emoji) { emoji.removeEmojiPack(emojiPack) }
 
     /**
      * Adds [emojiPack] to the kind 10030 emoji list. Returns false, publishing nothing, when the
@@ -3761,7 +3880,7 @@ class Account(
      */
     suspend fun addEmojiPack(emojiPack: Note): Boolean {
         if (!loadOwnEmojiListIfMissing()) return false
-        sendMyPublicAndPrivateOutbox(emoji.addEmojiPack(emojiPack))
+        editList(emoji) { emoji.addEmojiPack(emojiPack) }
         return true
     }
 
@@ -4052,12 +4171,12 @@ class Account(
 
     suspend fun addGitRepositoryBookmark(note: AddressableNote) {
         if (!isWriteable()) return
-        sendMyPublicAndPrivateOutbox(gitRepositoryListState.addRepository(note))
+        editList(gitRepositoryListState) { gitRepositoryListState.addRepository(note) }
     }
 
     suspend fun removeGitRepositoryBookmark(note: AddressableNote) {
         if (!isWriteable()) return
-        gitRepositoryListState.removeRepository(note)?.let { sendMyPublicAndPrivateOutbox(it) }
+        editList(gitRepositoryListState) { gitRepositoryListState.removeRepository(note) }
     }
 
     suspend fun addBookmark(
@@ -4068,7 +4187,7 @@ class Account(
         // A private bookmark is encrypted into the list; a public one names the note in its tags.
         if (!isPrivate && refusesPrivateNote(note, "bookmark publicly")) return
 
-        sendMyPublicAndPrivateOutbox(bookmarkState.addBookmark(note, isPrivate))
+        editList(bookmarkState) { bookmarkState.addBookmark(note, isPrivate) }
     }
 
     suspend fun removeBookmark(
@@ -4077,19 +4196,13 @@ class Account(
     ) {
         if (!isWriteable() || note.isDraft()) return
 
-        val event = bookmarkState.removeBookmark(note, isPrivate)
-        if (event != null) {
-            sendMyPublicAndPrivateOutbox(event)
-        }
+        editList(bookmarkState) { bookmarkState.removeBookmark(note, isPrivate) }
     }
 
     suspend fun removeBookmark(note: Note) {
         if (!isWriteable() || note.isDraft()) return
 
-        val event = bookmarkState.removeBookmark(note)
-        if (event != null) {
-            sendMyPublicAndPrivateOutbox(event)
-        }
+        editList(bookmarkState) { bookmarkState.removeBookmark(note) }
     }
 
     suspend fun removeDeletedBookmarks(
@@ -4097,8 +4210,7 @@ class Account(
         deletedAddresses: Set<Address>,
     ) {
         if (!isWriteable()) return
-        val event = bookmarkState.removeDeletedBookmarks(deletedEventIds, deletedAddresses) ?: return
-        sendMyPublicAndPrivateOutbox(event)
+        editList(bookmarkState) { bookmarkState.removeDeletedBookmarks(deletedEventIds, deletedAddresses) }
     }
 
     suspend fun removeDeletedOldBookmarks(
@@ -4106,8 +4218,7 @@ class Account(
         deletedAddresses: Set<Address>,
     ) {
         if (!isWriteable()) return
-        val event = oldBookmarkState.removeDeletedBookmarks(deletedEventIds, deletedAddresses) ?: return
-        sendMyPublicAndPrivateOutbox(event)
+        editList(oldBookmarkState) { oldBookmarkState.removeDeletedBookmarks(deletedEventIds, deletedAddresses) }
     }
 
     /**
@@ -4120,7 +4231,7 @@ class Account(
     ): Pair<Event, Set<NormalizedRelayUrl>>? {
         if (!isWriteable() || note.isDraft()) return null
 
-        val event = bookmarkState.addBookmark(note, isPrivate)
+        val event = editListTracked(bookmarkState) { bookmarkState.addBookmark(note, isPrivate) } ?: return null
         val relays = outboxRelays.flow.value
 
         return event to relays
@@ -4136,7 +4247,7 @@ class Account(
     ): Pair<Event, Set<NormalizedRelayUrl>>? {
         if (!isWriteable() || note.isDraft()) return null
 
-        val event = bookmarkState.removeBookmark(note, isPrivate) ?: return null
+        val event = editListTracked(bookmarkState) { bookmarkState.removeBookmark(note, isPrivate) } ?: return null
         val relays = outboxRelays.flow.value
 
         return event to relays
@@ -4152,12 +4263,16 @@ class Account(
 
     suspend fun migrateOldBookmarksToNew() {
         if (!isWriteable()) return
+        editList(bookmarkState) { migratedBookmarkList() }
+    }
 
-        val oldList = oldBookmarkState.getBookmarkList() ?: return
+    /** The bookmark list with the old list's items added, or null when there is nothing to move. */
+    private suspend fun migratedBookmarkList(): BookmarkListEvent? {
+        val oldList = oldBookmarkState.getBookmarkList() ?: return null
         val oldPublic = oldList.publicBookmarks()
         val oldPrivate = oldList.privateBookmarks(signer) ?: emptyList()
 
-        if (oldPublic.isEmpty() && oldPrivate.isEmpty()) return
+        if (oldPublic.isEmpty() && oldPrivate.isEmpty()) return null
 
         val existingNewList = bookmarkState.getBookmarkList()
 
@@ -4172,7 +4287,7 @@ class Account(
                 val newPublic = oldPublic.filter { it.toTagIdOnly().toList() !in existingPublicIds }
                 val newPrivate = oldPrivate.filter { it.toTagIdOnly().toList() !in existingPrivateIds }
 
-                if (newPublic.isEmpty() && newPrivate.isEmpty()) return
+                if (newPublic.isEmpty() && newPrivate.isEmpty()) return null
 
                 val mergedPublic = existingPublic + newPublic
                 val mergedPrivate = existingPrivate + newPrivate
@@ -4190,36 +4305,32 @@ class Account(
                 )
             }
 
-        sendMyPublicAndPrivateOutbox(newEvent)
+        return newEvent
     }
 
     suspend fun addPin(note: Note) {
         if (!isWriteable() || note.isDraft()) return
         if (refusesPrivateNote(note, "pin")) return
 
-        sendMyPublicAndPrivateOutbox(pinState.addPin(note))
+        editList(pinState) { pinState.addPin(note) }
     }
 
     suspend fun removePin(note: Note) {
         if (!isWriteable() || note.isDraft()) return
 
-        val event = pinState.removePin(note)
-        if (event != null) {
-            sendMyPublicAndPrivateOutbox(event)
-        }
+        editList(pinState) { pinState.removePin(note) }
     }
 
     suspend fun removeDeletedPins(deletedNotes: Set<Note>) {
         if (!isWriteable()) return
 
-        val event = pinState.removeDeletedPins(deletedNotes) ?: return
-        sendMyPublicAndPrivateOutbox(event)
+        editList(pinState) { pinState.removeDeletedPins(deletedNotes) }
     }
 
     suspend fun createAddPinEvent(note: Note): Pair<Event, Set<NormalizedRelayUrl>>? {
         if (!isWriteable() || note.isDraft()) return null
 
-        val event = pinState.addPin(note)
+        val event = editListTracked(pinState) { pinState.addPin(note) } ?: return null
         val relays = outboxRelays.flow.value
 
         return event to relays
@@ -4228,7 +4339,7 @@ class Account(
     suspend fun createRemovePinEvent(note: Note): Pair<Event, Set<NormalizedRelayUrl>>? {
         if (!isWriteable() || note.isDraft()) return null
 
-        val event = pinState.removePin(note) ?: return null
+        val event = editListTracked(pinState) { pinState.removePin(note) } ?: return null
         val relays = outboxRelays.flow.value
 
         return event to relays
@@ -4297,24 +4408,39 @@ class Account(
     suspend fun removeAgentKey(key: AgentKeyTag) = agentKeyEditor.run(AgentKeyEditKind.REMOVE, key)
 
     suspend fun hideWord(word: String) {
-        sendMyPublicAndPrivateOutbox(muteList.hideWord(word))
+        editList(muteList) { muteList.hideWord(word) }
     }
 
     suspend fun showWord(word: String) {
-        sendMyPublicAndPrivateOutbox(blockPeopleList.showWord(word))
-        sendMyPublicAndPrivateOutbox(muteList.showWord(word))
+        editList(blockPeopleList) { blockPeopleList.showWord(word) }
+        editList(muteList) { muteList.showWord(word) }
     }
 
     suspend fun hideHashtag(hashtag: String) {
-        sendMyPublicAndPrivateOutbox(muteList.hideHashtag(hashtag))
+        editList(muteList) { muteList.hideHashtag(hashtag) }
     }
 
     suspend fun showHashtag(hashtag: String) {
-        muteList.showHashtag(hashtag)?.let { sendMyPublicAndPrivateOutbox(it) }
+        editList(muteList) { muteList.showHashtag(hashtag) }
     }
 
     suspend fun hideUser(pubkeyHex: HexKey) {
-        sendMyPublicAndPrivateOutbox(muteList.hideUser(pubkeyHex))
+        // Optimistic: hidden now, not after the private mute list is decrypted, edited, encrypted
+        // and signed. Back if that fails; otherwise hidden until the decrypted list names them,
+        // so the feeds don't show them again for the moment in between. An unmute of them still
+        // waiting for its lists ends here: it would otherwise win over this hide.
+        hiddenUsers.endShow(pubkeyHex)
+        hiddenUsers.beginHide(pubkeyHex)
+        try {
+            editList(muteList) { muteList.hideUser(pubkeyHex) }
+        } catch (e: Throwable) {
+            hiddenUsers.endHide(pubkeyHex)
+            throw e
+        }
+        scope.launch {
+            withTimeoutOrNull(PENDING_HIDE_TIMEOUT_MS) { hiddenUsers.awaitMuted(pubkeyHex) }
+            hiddenUsers.endHide(pubkeyHex)
+        }
     }
 
     /**
@@ -4330,32 +4456,49 @@ class Account(
     ) = sendMyPublicAndPrivateOutbox(userAssertions.updatePetNameAndSummary(pubkeyHex, petName, summary))
 
     suspend fun showUser(pubkeyHex: HexKey) {
-        sendMyPublicAndPrivateOutbox(blockPeopleList.showUser(pubkeyHex))
-        sendMyPublicAndPrivateOutbox(muteList.showUser(pubkeyHex))
+        // Optimistic: shown now, not after both lists are decrypted, edited, encrypted and signed.
+        // Hidden again if that fails; otherwise shown until neither decrypted list names them.
+        hiddenUsers.endHide(pubkeyHex)
+        hiddenUsers.beginShow(pubkeyHex)
+        val wasFlaggedAsSpam = hiddenUsers.isHidden(pubkeyHex)
         hiddenUsers.showUser(pubkeyHex)
+        try {
+            coroutineScope {
+                launch { editList(blockPeopleList) { blockPeopleList.showUser(pubkeyHex) } }
+                launch { editList(muteList) { muteList.showUser(pubkeyHex) } }
+            }
+        } catch (e: Throwable) {
+            hiddenUsers.endShow(pubkeyHex)
+            if (wasFlaggedAsSpam) hiddenUsers.hideUser(pubkeyHex)
+            throw e
+        }
+        scope.launch {
+            withTimeoutOrNull(PENDING_HIDE_TIMEOUT_MS) { hiddenUsers.awaitShown(pubkeyHex) }
+            hiddenUsers.endShow(pubkeyHex)
+        }
     }
 
     suspend fun showUsers(pubkeys: List<HexKey>) {
         if (pubkeys.isEmpty()) return
-        sendMyPublicAndPrivateOutbox(blockPeopleList.showUsers(pubkeys))
-        sendMyPublicAndPrivateOutbox(muteList.showUsers(pubkeys))
+        editList(blockPeopleList) { blockPeopleList.showUsers(pubkeys) }
+        editList(muteList) { muteList.showUsers(pubkeys) }
         pubkeys.forEach { hiddenUsers.showUser(it) }
     }
 
     suspend fun showWords(words: List<String>) {
         if (words.isEmpty()) return
-        sendMyPublicAndPrivateOutbox(blockPeopleList.showWords(words))
-        sendMyPublicAndPrivateOutbox(muteList.showWords(words))
+        editList(blockPeopleList) { blockPeopleList.showWords(words) }
+        editList(muteList) { muteList.showWords(words) }
     }
 
     suspend fun muteThread(rootHex: HexKey) {
         if (isThreadMuted(rootHex)) return
-        sendMyPublicAndPrivateOutbox(muteList.hideThread(rootHex))
+        editList(muteList) { muteList.hideThread(rootHex) }
     }
 
     suspend fun unmuteThread(rootHex: HexKey) {
         if (!isThreadMuted(rootHex)) return
-        muteList.showThread(rootHex)?.let { sendMyPublicAndPrivateOutbox(it) }
+        editList(muteList) { muteList.showThread(rootHex) }
     }
 
     fun resolveThreadRoot(note: Note): HexKey = note.event?.threadRootIdOrSelf() ?: note.idHex
@@ -4638,6 +4781,8 @@ class Account(
     override fun isAcceptable(note: Note): Boolean {
         if (isConcordBanned(note)) return false
         if (isConcordExpired(note) || isUnbelievedConcordTimerNotice(note)) return false
+        val pendingDeletes = hiddenUsers.flow.value.pendingDeletedNotes
+        if (pendingDeletes.isNotEmpty() && note.idHex in pendingDeletes) return false
         val mutedThreads = hiddenUsers.flow.value.mutedThreads
         if (mutedThreads.isNotEmpty() && mutedThreads.contains(resolveThreadRoot(note))) return false
         return note.author?.let { isAcceptable(it) } ?: true &&
@@ -4749,17 +4894,17 @@ class Account(
         }
     }
 
-    suspend fun saveProxyRelayList(trustedRelays: List<NormalizedRelayUrl>) = sendMyPublicAndPrivateOutbox(proxyRelayList.saveRelayList(trustedRelays))
+    suspend fun saveProxyRelayList(trustedRelays: List<NormalizedRelayUrl>) = editList(proxyRelayList) { proxyRelayList.saveRelayList(trustedRelays) }
 
-    suspend fun saveTrustedRelayList(trustedRelays: List<NormalizedRelayUrl>) = sendMyPublicAndPrivateOutbox(trustedRelayList.saveRelayList(trustedRelays))
+    suspend fun saveTrustedRelayList(trustedRelays: List<NormalizedRelayUrl>) = editList(trustedRelayList) { trustedRelayList.saveRelayList(trustedRelays) }
 
-    suspend fun saveFavoriteRelayList(trustedRelays: List<NormalizedRelayUrl>) = sendMyPublicAndPrivateOutbox(favoriteRelayList.saveRelayList(trustedRelays))
+    suspend fun saveFavoriteRelayList(trustedRelays: List<NormalizedRelayUrl>) = editList(favoriteRelayList) { favoriteRelayList.saveRelayList(trustedRelays) }
 
-    suspend fun followRelayFeed(url: NormalizedRelayUrl) = sendMyPublicAndPrivateOutbox(favoriteRelayList.addRelay(url))
+    suspend fun followRelayFeed(url: NormalizedRelayUrl) = editList(favoriteRelayList) { favoriteRelayList.addRelay(url) }
 
-    suspend fun unfollowRelayFeed(url: NormalizedRelayUrl) = sendMyPublicAndPrivateOutbox(favoriteRelayList.removeRelay(url))
+    suspend fun unfollowRelayFeed(url: NormalizedRelayUrl) = editList(favoriteRelayList) { favoriteRelayList.removeRelay(url) }
 
-    suspend fun saveBlockedRelayList(blockedRelays: List<NormalizedRelayUrl>) = sendMyPublicAndPrivateOutbox(blockedRelayList.saveRelayList(blockedRelays))
+    suspend fun saveBlockedRelayList(blockedRelays: List<NormalizedRelayUrl>) = editList(blockedRelayList) { blockedRelayList.saveRelayList(blockedRelays) }
 
     /**
      * Blocks a single relay, leaving the rest of the kind-10006 list alone.
@@ -4768,7 +4913,7 @@ class Account(
      * strips the relay from every REQ, COUNT and publish, so the pool drops the socket as soon as
      * the subscriptions that wanted it are recomputed.
      */
-    suspend fun blockRelay(relay: NormalizedRelayUrl) = sendMyPublicAndPrivateOutbox(blockedRelayList.addRelay(relay))
+    suspend fun blockRelay(relay: NormalizedRelayUrl) = editList(blockedRelayList) { blockedRelayList.addRelay(relay) }
 
     /**
      * Returns all known signed replaceable events that configure this account
@@ -4910,7 +5055,7 @@ class Account(
         scope.launch(Dispatchers.IO) {
             var applied = hiddenUsers.flow.value
             hiddenUsers.flow.drop(1).collect { now ->
-                if (!now.onlyHidesMoreThan(applied)) {
+                if (!now.onlyHidesMoreThan(applied, cache::isGoneOrDeleted)) {
                     cache.pruner.restoreHiddenPrunes()
                     HiddenSetWidenings.widened()
                 }
@@ -5300,3 +5445,6 @@ class Account(
         }
     }
 }
+
+/** How long a user muted on this device stays hidden while waiting for the signed mute list to name them. */
+private const val PENDING_HIDE_TIMEOUT_MS = 60_000L

@@ -58,6 +58,8 @@ import com.vitorpamplona.amethyst.commons.feeds.FeedContentState
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.PendingActions.Key.InList
+import com.vitorpamplona.amethyst.commons.model.PendingActions.ListKind
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.navigation.routeFor
 import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeFor
@@ -91,6 +93,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.FeedFilterSpinne
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.UserDrawerSearchTopBar
 import com.vitorpamplona.amethyst.commons.ui.note.RenderRelayIcon
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
+import com.vitorpamplona.amethyst.commons.ui.note.observeShown
 import com.vitorpamplona.amethyst.commons.ui.note.timeAgo
 import com.vitorpamplona.amethyst.commons.ui.platform.AppBottomBar
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
@@ -357,7 +360,7 @@ private fun RelayRailHeader(
     val name = info.value.name?.takeIf { it.isNotBlank() } ?: host
     val favoriteRelays by accountViewModel.account.favoriteRelayList.flow
         .collectAsStateWithLifecycle()
-    val isFavorite = relay in favoriteRelays
+    val isFavorite = observeShown(InList(ListKind.RELAY_FEED, relay.url), relay in favoriteRelays, accountViewModel)
 
     Row(
         modifier = modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, top = 16.dp, bottom = 8.dp),

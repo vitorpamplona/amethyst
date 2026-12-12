@@ -434,7 +434,7 @@ open class ChannelNewMessageViewModel :
             // as self) and mine the fixed 8-bit Bitchat PoW for that pubkey, instead of the account
             // signer + PUBLIC_CHAT PoW category.
             sendGeohashMined(template, currentChannel.geohash, channelRelays.toSet())
-            accountViewModel.account.deleteDraftIgnoreErrors(draftToDelete)
+            accountViewModel.account.deleteDraftInBackground(draftToDelete)
             return
         }
 
@@ -446,7 +446,7 @@ open class ChannelNewMessageViewModel :
             accountViewModel.account.signAndSendPrivatelyOrBroadcast(readyTemplate) {
                 channelRelays.toList()
             }
-            accountViewModel.account.deleteDraftIgnoreErrors(draftToDelete)
+            accountViewModel.account.deleteDraftInBackground(draftToDelete)
         }
     }
 

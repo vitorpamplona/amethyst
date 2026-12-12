@@ -36,6 +36,12 @@ import androidx.compose.ui.Modifier
 expect fun rememberSafeImeInsets(): WindowInsets
 
 /**
+ * Whether this platform's IME inset can freeze when a navigation races the keyboard's close
+ * animation. Only Android's can; where it can't, navigation need not wait for the keyboard.
+ */
+internal expect val imeInsetCanStrand: Boolean
+
+/**
  * Drop-in replacement for `Modifier.imePadding()` that survives a stranded IME inset.
  *
  * Prefer this everywhere; `imePadding()` reads the raw animated inset and, on Android, will hold a

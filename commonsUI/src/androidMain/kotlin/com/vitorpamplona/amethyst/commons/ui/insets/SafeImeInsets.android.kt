@@ -219,3 +219,5 @@ actual fun rememberSafeImeInsets(): WindowInsets {
 
     return insets
 }
+
+internal actual val imeInsetCanStrand: Boolean = true

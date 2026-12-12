@@ -119,10 +119,13 @@ class PageDownloadsTest {
         override fun getMimeType() = "application/octet-stream"
     }
 
+    // Read on the test's thread, written where the page acts: on its own scope after a chooser.
     private class Control : CefDownloadItemCallback {
-        var paused = 0
-        var resumed = 0
-        var canceled = 0
+        @Volatile var paused = 0
+
+        @Volatile var resumed = 0
+
+        @Volatile var canceled = 0
 
         override fun cancel() {
             canceled++
@@ -166,6 +169,18 @@ class PageDownloadsTest {
             while (answer.path == null) delay(10)
             File(answer.path!!)
         }
+
+    /**
+     * After a chooser the page updates the row's state, then acts on the download, both on its own
+     * scope: the state the test waits for can show before [count] moves.
+     */
+    private suspend fun awaitCount(
+        expected: Int,
+        count: () -> Int,
+    ) {
+        withTimeout(10_000) { while (count() < expected) delay(10) }
+        assertEquals(expected, count())
+    }
 
     private suspend fun stateOf(
         page: PageDownloads,
@@ -224,7 +239,7 @@ class PageDownloadsTest {
             page.save(1)
             stateOf(page, 1, BrowserDownload.State.DOWNLOADING)
             assertEquals(listOf("file1.bin"), asked)
-            assertEquals(1, control.resumed)
+            awaitCount(1) { control.resumed }
             target.writeText("the file")
             item.inProgress = false
             item.complete = true
@@ -270,7 +285,7 @@ class PageDownloadsTest {
             placed(start(page, item, control))
             page.save(1)
             stateOf(page, 1, BrowserDownload.State.STOPPED)
-            assertEquals(1, control.canceled)
+            awaitCount(1) { control.canceled }
             assertEquals(0, control.resumed)
             assertFalse(File(downloads, "file1.bin").exists())
         }

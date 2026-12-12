@@ -32,6 +32,7 @@ import com.vitorpamplona.amethyst.commons.model.chats.isMinichatReply
 import com.vitorpamplona.amethyst.commons.model.textNoteModifications
 import com.vitorpamplona.amethyst.commons.relayClient.user.LocalUserFinderAccount
 import com.vitorpamplona.amethyst.commons.relayClient.user.UserFinderAccount
+import com.vitorpamplona.amethyst.commons.util.throttleLatest
 import com.vitorpamplona.amethyst.commons.viewmodels.BaseAccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip18Reposts.GenericRepostEvent
@@ -47,7 +48,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
-import kotlinx.coroutines.flow.sample
 
 /*
  * Per-note observers: each subscribes [note] with the relay event finder (batched with every other
@@ -264,7 +264,7 @@ fun observeNoteMinichatReplyCount(
             note
                 .flow()
                 .replies.stateFlow
-                .sample(200)
+                .throttleLatest(200)
                 .mapLatest { it.note.replies.count { reply -> isMinichatReply(reply.event) } }
                 .distinctUntilChanged()
         }
@@ -302,7 +302,7 @@ fun observeNoteReactionCount(
             note
                 .flow()
                 .reactions.stateFlow
-                .sample(200)
+                .throttleLatest(200)
                 .mapLatest { it.note.countReactions() }
                 .distinctUntilChanged()
                 .flowOn(Dispatchers.IO)
@@ -381,7 +381,7 @@ fun observeNoteRepostCount(
             note
                 .flow()
                 .boosts.stateFlow
-                .sample(200)
+                .throttleLatest(200)
                 .mapLatest { note.boosts.size }
                 .distinctUntilChanged()
         }
@@ -451,7 +451,7 @@ fun observeNoteModifications(
             .flow()
             .edits
             .stateFlow
-            .sample(500)
+            .throttleLatest(500)
             .mapLatest { note.textNoteModifications() }
             .distinctUntilChanged()
             .flowOn(Dispatchers.IO)

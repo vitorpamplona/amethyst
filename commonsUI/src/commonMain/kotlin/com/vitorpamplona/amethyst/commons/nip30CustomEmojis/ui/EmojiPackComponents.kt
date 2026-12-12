@@ -67,6 +67,8 @@ import coil3.compose.AsyncImage
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.model.PendingActions.Key.InList
+import com.vitorpamplona.amethyst.commons.model.PendingActions.ListKind
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeNoteEvent
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -86,6 +88,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.rememberShortNotice
 import com.vitorpamplona.amethyst.commons.ui.components.util.setText
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
+import com.vitorpamplona.amethyst.commons.ui.note.observeShown
 import com.vitorpamplona.amethyst.commons.ui.note.types.EmojiPackHeader
 import com.vitorpamplona.amethyst.commons.ui.note.types.EmojiTile
 import com.vitorpamplona.amethyst.commons.ui.note.types.EmojiTileSize
@@ -121,7 +124,7 @@ fun EmojiPackInMyList(
 ) {
     val selected by accountViewModel.account.emoji.selectedPackIds
         .collectAsStateWithLifecycle()
-    content(packNote.idHex in selected)
+    content(observeShown(InList(ListKind.EMOJI_PACK, packNote.idHex), packNote.idHex in selected, accountViewModel))
 }
 
 /** Adds or removes [packNote] from the account's emoji list. */

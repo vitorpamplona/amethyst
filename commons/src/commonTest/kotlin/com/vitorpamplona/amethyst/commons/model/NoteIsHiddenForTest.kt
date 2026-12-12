@@ -95,6 +95,15 @@ class NoteIsHiddenForTest {
         assertTrue(note.isHiddenFor(choices), "Note whose author is hidden must still be hidden")
     }
 
+    @Test
+    fun ownNoteBeingDeleted_isHiddenFromTheTap() {
+        val event = textNoteEvent(id = replyId)
+        val note = Note(replyId).also { it.event = event }
+
+        assertTrue(note.isHiddenFor(noHidden.copy(pendingDeletedNotes = setOf(replyId))), "a note the user is deleting leaves the feeds on tap")
+        assertFalse(note.isHiddenFor(noHidden.copy(pendingDeletedNotes = setOf(rootId))), "only the notes being deleted are hidden")
+    }
+
     private fun tTag(hashtag: String) = arrayOf("t", hashtag)
 
     @Test

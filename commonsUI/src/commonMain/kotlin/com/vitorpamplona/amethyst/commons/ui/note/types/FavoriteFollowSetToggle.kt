@@ -28,10 +28,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
+import com.vitorpamplona.amethyst.commons.model.PendingActions.Key.InList
+import com.vitorpamplona.amethyst.commons.model.PendingActions.ListKind
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.add_follow_set_to_favorites
 import com.vitorpamplona.amethyst.commons.resources.remove_follow_set_from_favorites
 import com.vitorpamplona.amethyst.commons.ui.components.ClickableBox
+import com.vitorpamplona.amethyst.commons.ui.note.observeShown
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.Size20Modifier
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -53,7 +56,7 @@ fun FavoriteFollowSetToggle(
     val favorites by accountViewModel.account.favoriteFollowSetsList.flow
         .collectAsStateWithLifecycle()
 
-    val isFavorite = favorites.contains(followSetNote.address)
+    val isFavorite = observeShown(InList(ListKind.FOLLOW_SET, followSetNote.address.toValue()), favorites.contains(followSetNote.address), accountViewModel)
 
     ClickableBox(
         modifier = modifier,

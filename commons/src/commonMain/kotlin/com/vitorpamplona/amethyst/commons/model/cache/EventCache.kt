@@ -22,6 +22,7 @@
 
 package com.vitorpamplona.amethyst.commons.model.cache
 
+import androidx.collection.LruCache
 import androidx.compose.runtime.Stable
 import com.vitorpamplona.amethyst.commons.cashu.MintDirectoryIndex
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
@@ -1142,6 +1143,8 @@ open class EventCache :
             override val newEventBundles = live.newEventBundles
             override val deletedEventBundles = live.deletedEventBundles
         }
+
+    override fun isRecentlyOwn(note: Note) = live.isRecentlyOwn(note)
 
     override fun hasBeenDeleted(event: Any): Boolean =
         if (event is Event) {
@@ -3945,7 +3948,21 @@ open class EventCache :
 
     override fun justConsumeMyOwnEvent(event: Event): Boolean {
         LocallySignedEvents.mark(event)
-        return justConsumeAndUpdateIndexes(event, null, true)
+        // The user just acted and is watching for the result: what this consume adds or deletes
+        // skips the 1 s batching that relay traffic goes through (see [LocalCacheFlow.whileConsumingOwn]).
+        return live.whileConsumingOwn(ownNoteIds(event)) { justConsumeAndUpdateIndexes(event, null, true) }
+    }
+
+    /** The note ids [event] creates or, for a deletion, removes. */
+    private fun ownNoteIds(event: Event): List<String> {
+        val ids = ArrayList<String>(2)
+        ids.add(event.id)
+        if (event is AddressableEvent) ids.add(event.address().toValue())
+        if (event is DeletionRequestEvent) {
+            ids.addAll(event.deleteEventIds())
+            ids.addAll(event.deleteAddressIds())
+        }
+        return ids
     }
 
     /**
@@ -5052,16 +5069,78 @@ class LocalCacheFlow {
     // Refreshes observers in batches.
     private val bundler2 = BundledInsert<Note>(1000, Dispatchers.IO)
 
+    // Note ids an event signed on this device is creating or deleting, while the cache consumes it.
+    private val consumingOwnLock = KmpLock()
+    private val consumingOwn = HashMap<String, Int>()
+
+    // Whether [consumingOwn] holds anything, read without the lock: every relay event asks, and
+    // almost always nothing of the user's own is being consumed.
+    @Volatile
+    private var anyConsumingOwn = false
+
+    // Notes recently delivered through the fast path, so feeds can skip their own batching too.
+    private val recentlyOwn = LruCache<String, Boolean>(RECENTLY_OWN_TRACKED)
+
+    /**
+     * Runs [consume] with [noteIds] marked as the user's own action: notes among them that the
+     * consume adds or deletes go to [newEventBundles] / [deletedEventBundles] at once, instead of
+     * waiting out the 1 s batch built for relay traffic, where a busy feed kept the user's own post,
+     * boost or delete off screen for up to a second after they made it.
+     */
+    fun <T> whileConsumingOwn(
+        noteIds: List<String>,
+        consume: () -> T,
+    ): T {
+        consumingOwnLock.withLock {
+            noteIds.forEach { consumingOwn[it] = (consumingOwn[it] ?: 0) + 1 }
+            anyConsumingOwn = consumingOwn.isNotEmpty()
+        }
+        try {
+            return consume()
+        } finally {
+            consumingOwnLock.withLock {
+                noteIds.forEach {
+                    val left = (consumingOwn[it] ?: 1) - 1
+                    if (left <= 0) consumingOwn.remove(it) else consumingOwn[it] = left
+                }
+                anyConsumingOwn = consumingOwn.isNotEmpty()
+            }
+        }
+    }
+
+    /** True when [note] just reached the cache through the user's own action on this device. */
+    fun isRecentlyOwn(note: Note): Boolean = recentlyOwn[note.idHex] != null
+
+    private fun takeOwn(note: Note): Boolean {
+        if (!anyConsumingOwn) return false
+        val own = consumingOwnLock.withLock { note.idHex in consumingOwn }
+        if (own) recentlyOwn.put(note.idHex, true)
+        return own
+    }
+
     fun newNote(newNote: Note) {
+        // The buffer drops the oldest bundle rather than suspending, so tryEmit always delivers.
+        if (takeOwn(newNote)) {
+            _newEventBundles.tryEmit(setOf(newNote))
+            return
+        }
         bundler.invalidateList(newNote) { bundledNewNotes ->
             _newEventBundles.emit(bundledNewNotes)
         }
     }
 
     fun removedNote(newNote: Note) {
+        if (takeOwn(newNote)) {
+            _deletedEventBundles.tryEmit(setOf(newNote))
+            return
+        }
         bundler2.invalidateList(newNote) { bundledNewNotes ->
             _deletedEventBundles.emit(bundledNewNotes)
         }
+    }
+
+    private companion object {
+        const val RECENTLY_OWN_TRACKED = 64
     }
 }
 

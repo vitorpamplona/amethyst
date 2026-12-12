@@ -129,6 +129,10 @@ class NewUserMetadataViewModel : ViewModel() {
                 bannerMeta = bannerMeta,
             )
 
+        // Into the cache (and out) before the identities are signed: with a remote signer that is
+        // one round trip, not two, before the new name and picture show.
+        account.sendLiterallyEverywhere(metadata)
+
         val identities =
             account.userMetadata.sendNewUserIdentities(
                 twitter = twitter.value,
@@ -136,7 +140,6 @@ class NewUserMetadataViewModel : ViewModel() {
                 github = github.value,
             )
 
-        account.sendLiterallyEverywhere(metadata)
         account.sendLiterallyEverywhere(identities)
 
         clear()

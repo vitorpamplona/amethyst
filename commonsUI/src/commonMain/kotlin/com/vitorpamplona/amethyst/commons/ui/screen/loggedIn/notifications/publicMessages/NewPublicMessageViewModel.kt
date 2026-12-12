@@ -359,9 +359,7 @@ class NewPublicMessageViewModel :
         onUiThread { cancel() }
 
         accountViewModel.account.signAndComputeBroadcast(template)
-        accountViewModel.viewModelScope.launch(Dispatchers.IO) {
-            accountViewModel.account.deleteDraftIgnoreErrors(draftToDelete)
-        }
+        accountViewModel.account.deleteDraftInBackground(draftToDelete)
     }
 
     suspend fun sendDraftSync() {

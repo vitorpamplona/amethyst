@@ -23,8 +23,8 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.header
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.nip85TrustedAssertions.ui.EditNicknameDialog
@@ -79,7 +79,6 @@ fun UserProfileDropDownMenu(
         onDismiss = onDismiss,
     ) {
         val clipboardManager = LocalClipboard.current
-        val scope = rememberCoroutineScope()
         val textSharer = rememberTextSharer()
 
         // Share section
@@ -88,9 +87,10 @@ fun UserProfileDropDownMenu(
                 icon = MaterialSymbols.ContentCopy,
                 text = stringRes(Res.string.copy_user_id),
             ) {
-                scope.launch {
+                onDismiss()
+                // The menu closes on tap; the copy outlives it on the account's scope.
+                accountViewModel.viewModelScope.launch {
                     clipboardManager.setText(user.pubkeyNpub())
-                    onDismiss()
                 }
             }
             M3ActionRow(
