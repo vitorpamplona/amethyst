@@ -237,8 +237,7 @@ fun ComposerCard(
             ) {
                 CompositionLocalProvider(LocalComposerFrame provides frame) {
                     // The emoji panel docks inside the card, not under it in the window behind.
-                    // Inset from the card's edge, so the bar's buttons and the bottom tools clear its
-                    // rounded corners and sit the same distance from all four sides.
+                    // Lines the top bar up with the bottom tools: both 8 dp from the card's edge.
                     EmojiPanelHost { Box(Modifier.fillMaxSize().padding(CardContentPadding)) { content() } }
                 }
             }
@@ -375,9 +374,8 @@ private val CornerSize = HandleThickness + 8.dp
 private val DialogMargin = 24.dp
 
 /**
- * Between the card's edge and the composer inside it. The top bar centers 40 dp buttons in 50 dp
- * (5 dp above them) and the bottom tool strip centers 24 dp icons in 50 dp (13 dp below them), so
- * the top takes more than the bottom for the buttons and icons to land about 13 dp from either
- * edge; the sides, added to the bar's and the body's own ~9 dp, land about 13 dp in too.
+ * Between the card's edge and the composer inside it. The top bar centers 40 dp buttons in 50 dp,
+ * 5 dp above them, so 3 dp more puts them 8 dp from the top: the same as the bar's and the body's
+ * own ~8 dp on the sides and the dialog's shorter tool strip ([ComposerToolbar]) at the bottom.
  */
-private val CardContentPadding = PaddingValues(start = 4.dp, end = 4.dp, top = 8.dp, bottom = 0.dp)
+private val CardContentPadding = PaddingValues(top = 3.dp)
