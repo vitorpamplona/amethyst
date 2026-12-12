@@ -22,19 +22,40 @@ package com.vitorpamplona.amethyst.commons.relays.finder
 
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayChecker
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayResult
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayToolsDeps
+import com.vitorpamplona.amethyst.commons.relays.checkup.relaysIn
+import com.vitorpamplona.amethyst.commons.relays.checkup.replaceRelay
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
+import com.vitorpamplona.quartz.nip66RelayMonitor.reachability.RelayProber
+import com.vitorpamplona.quartz.utils.Log
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableSet
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 
 /** Where a candidate came from (plan §5, in priority order). */
 enum class CandidateSource { FOLLOWS, KNOWN, NIP66 }
@@ -59,25 +80,38 @@ data class RelayCandidate(
     /** The latest check of this candidate for the role; null when not tested yet. */
     val result: RelayResult?,
     val testing: Boolean,
+    /** The relay's NIP-11 document once read: icon, fees, payments url. */
+    val info: Nip11RelayInformation? = null,
+    /** The automatic liveness probe's answer; null when not probed. */
+    val liveness: Liveness? = null,
+    /** The role's criteria this relay fails, worst first: why its fit is POOR. */
+    val failing: ImmutableList<FitCriterion> = persistentListOf(),
 )
 
 @Immutable
 data class RelayFinderState(
     val role: RelayRole,
     val replacing: NormalizedRelayUrl?,
+    /** The candidates the [filters] keep, the user's own relays first. */
     val candidates: ImmutableList<RelayCandidate> = persistentListOf(),
     val filters: ImmutableSet<FinderFilter> = persistentSetOf(FinderFilter.USED_BY_FOLLOWS),
     val loading: Boolean = true,
     /** NIP-66 discovery still running in the background. */
     val discovering: Boolean = false,
+    /** Every candidate found, before the filters. */
+    val totalCandidates: Int = 0,
+    /** How many relays the role has now, the replaced one included. */
+    val inRole: Int = 0,
 )
 
 /**
  * The Relay Finder (plan §5) for one [role]. [replacing] is the relay a Checkup problem wants gone,
  * or null when the user is adding.
  *
- * FOUNDATION STUB: the public API is fixed; the candidate sourcing and testing are filled in by the
- * Finder work.
+ * On start it lists the follows' relays for the role and the relays the app knows, reads their
+ * NIP-11, probes the top [PROBE_TOP] for liveness and runs NIP-66 discovery (cached for a day),
+ * streaming each answer into [state]. Every network step runs on clients from
+ * [RelayToolsDeps.crawlClient], closed when the step ends.
  */
 class RelayFinderViewModel(
     val role: RelayRole,
@@ -85,17 +119,176 @@ class RelayFinderViewModel(
     private val deps: RelayToolsDeps,
     private val checker: RelayChecker,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(RelayFinderState(role, replacing))
-    val state: StateFlow<RelayFinderState> = _state.asStateFlow()
+    private val inputs = MutableStateFlow(FinderInputs(role, replacing = replacing))
+    private val filters = MutableStateFlow(if (role.hasFollowSource()) setOf(FinderFilter.USED_BY_FOLLOWS) else emptySet())
+    private val loading = MutableStateFlow(true)
+    private val discovering = MutableStateFlow(false)
 
-    fun toggle(filter: FinderFilter) {}
+    private val tests = mutableMapOf<NormalizedRelayUrl, Job>()
+
+    val state: StateFlow<RelayFinderState> =
+        combine(inputs, filters, loading, discovering) { inputs, filters, loading, discovering ->
+            val all = buildCandidates(inputs)
+            RelayFinderState(
+                role = role,
+                replacing = replacing,
+                candidates = applyFilters(all, filters).toImmutableList(),
+                filters = filters.toImmutableSet(),
+                loading = loading,
+                discovering = discovering,
+                totalCandidates = all.size,
+                inRole = inputs.myRelays.size + if (replacing != null && replacing in deps.account.relaysIn(role)) 1 else 0,
+            )
+        }.flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, RelayFinderState(role, replacing, filters = filters.value.toImmutableSet()))
+
+    init {
+        viewModelScope.launch(Dispatchers.IO) { gather() }
+    }
+
+    private suspend fun gather() {
+        val account = deps.account
+        val nip11 = account.cache.appHost.nip11Cache
+        val known = deps.knownRelays().take(KNOWN_SCAN)
+        val follows = account.followsPerRelayFor(role)
+        val cachedNip66 = Nip66Discovery.cachedOrNull()
+
+        inputs.update {
+            it.copy(
+                myRelays = account.relaysIn(role).filter { relay -> relay != replacing },
+                blocked = account.blockedRelayList.flow.value,
+                follows = follows,
+                known = known,
+                nip66 = cachedNip66 ?: emptyMap(),
+                info = (known + follows.keys).mapNotNull { relay -> nip11.peek(relay)?.let { relay to it } }.toMap(),
+            )
+        }
+        // Nobody to count yet: "used by follows" would hide every candidate.
+        if (follows.isEmpty()) filters.update { it - FinderFilter.USED_BY_FOLLOWS }
+        loading.value = false
+
+        coroutineScope {
+            launch { loadInfo() }
+            launch { probeTop() }
+            if (cachedNip66 == null) {
+                launch {
+                    discovering.value = true
+                    try {
+                        val discovered = Nip66Discovery.discoverCached(deps.crawlClient)
+                        inputs.update { it.copy(nip66 = discovered) }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.w(TAG, "NIP-66 discovery failed", e)
+                    } finally {
+                        discovering.value = false
+                    }
+                    launch { loadInfo() }
+                    probeTop()
+                }
+            }
+        }
+    }
+
+    /** Reads the NIP-11 document of every candidate that has none yet, a few at a time. */
+    private suspend fun loadInfo() {
+        val nip11 = deps.account.cache.appHost.nip11Cache
+        val current = inputs.value
+        val missing = buildCandidates(current).map { it.relay }.filter { it !in current.info && deps.canDial(it) }
+        val permits = Semaphore(NIP11_PARALLEL)
+        coroutineScope {
+            missing.forEach { relay ->
+                launch {
+                    permits.withPermit {
+                        nip11.loadRelayInfo(
+                            relay = relay,
+                            onInfo = { info -> inputs.update { it.copy(info = it.info + (relay to info)) } },
+                            onError = { _, _, _ -> },
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    /** Probes the liveness of the top [PROBE_TOP] candidates not probed yet. */
+    private suspend fun probeTop() {
+        val current = inputs.value
+        val top =
+            applyFilters(buildCandidates(current), filters.value)
+                .map { it.relay }
+                .filter { it !in current.liveness && deps.canDial(it) }
+                .take(PROBE_TOP)
+        if (top.isEmpty()) return
+
+        val client = deps.crawlClient()
+        try {
+            RelayProber(client).probeFlow(top, timeoutMs = PROBE_TIMEOUT_MS).collect { verdict ->
+                val liveness = Liveness(verdict.reachable, verdict.rttOpenMs.takeIf { it >= 0 })
+                inputs.update { it.copy(liveness = it.liveness + (verdict.relay to liveness)) }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Liveness probe failed", e)
+        } finally {
+            client.close()
+        }
+    }
+
+    fun toggle(filter: FinderFilter) {
+        filters.update { if (filter in it) it - filter else it + filter }
+        viewModelScope.launch(Dispatchers.IO) { probeTop() }
+    }
 
     /** Runs the role's full check on [relay]; its candidate row streams the result. */
-    fun test(relay: NormalizedRelayUrl) {}
+    fun test(relay: NormalizedRelayUrl) {
+        if (tests[relay]?.isActive == true) return
+        if (!deps.canDial(relay)) return
+        tests[relay] =
+            viewModelScope.launch(Dispatchers.IO) {
+                inputs.update { it.copy(testing = it.testing + relay) }
+                try {
+                    checker.check(relay, setOf(role)).collect { result ->
+                        inputs.update { it.copy(results = it.results + (relay to result)) }
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "Check of ${relay.url} failed", e)
+                } finally {
+                    inputs.update { it.copy(testing = it.testing - relay) }
+                }
+            }
+    }
 
     /**
      * Adds [relay] to the role (and removes [replacing], in one publish, when set). Returns false
      * when the list could not be saved.
      */
-    suspend fun use(relay: NormalizedRelayUrl): Boolean = false
+    suspend fun use(relay: NormalizedRelayUrl): Boolean =
+        withContext(Dispatchers.IO) {
+            val saved = deps.account.replaceRelay(role, relay, replacing)
+            if (saved) {
+                inputs.update { if (relay in it.myRelays) it else it.copy(myRelays = it.myRelays + relay) }
+            }
+            saved
+        }
+
+    override fun onCleared() {
+        tests.values.forEach { it.cancel() }
+        super.onCleared()
+    }
+
+    companion object {
+        private const val TAG = "RelayFinder"
+
+        /** Candidates probed for liveness as soon as they are listed. */
+        const val PROBE_TOP = 12
+        const val PROBE_TIMEOUT_MS = 10_000L
+        const val NIP11_PARALLEL = 6
+
+        /** How many known relays the merge looks at; it keeps [CandidateLimits.KNOWN] of them. */
+        const val KNOWN_SCAN = 300
+    }
 }

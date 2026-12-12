@@ -1,0 +1,326 @@
+/*
+ * Copyright (c) 2025 Vitor Pamplona
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+ * Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+ * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package com.vitorpamplona.amethyst.commons.relays.finder
+
+import com.vitorpamplona.amethyst.commons.defaults.DefaultSearchRelayList
+import com.vitorpamplona.amethyst.commons.relays.checkup.CheckStatus
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheck
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckPhase
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayResult
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRoleResult
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayVerdict
+import com.vitorpamplona.amethyst.commons.relays.checkup.WriteOutcome
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
+import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
+import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation.RelayInformationLimitation
+import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation.RelayInformationRetentionData
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.persistentSetOf
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class RelayCandidateSourceTest {
+    private fun relay(url: String): NormalizedRelayUrl = RelayUrlNormalizer.normalize(url)
+
+    private val damus = relay("wss://relay.damus.io")
+    private val wine = relay("wss://inbox.nostr.wine")
+    private val chat = relay("wss://relay.0xchat.com")
+    private val auth = relay("wss://auth.nostr1.com")
+    private val spam = relay("wss://spam.example.com")
+    private val local = relay("ws://127.0.0.1:4869")
+
+    private val alice = "a".repeat(64)
+    private val bob = "b".repeat(64)
+    private val carol = "c".repeat(64)
+
+    @Test
+    fun followsAreCountedPerRelayMostUsedFirst() {
+        val lists =
+            mapOf(
+                alice to listOf(damus, wine),
+                bob to listOf(wine, wine),
+                carol to listOf(wine, chat),
+            )
+        val counts = followsPerRelay(listOf(alice, bob, carol, "d".repeat(64))) { lists[it] }
+
+        assertEquals(listOf(wine, chat, damus), counts.keys.toList())
+        // A relay listed twice by one follow counts that follow once.
+        assertEquals(listOf(alice, bob, carol), counts[wine])
+        assertEquals(listOf(carol), counts[chat])
+    }
+
+    @Test
+    fun blockedRelaysAreRemovedFromEverySource() {
+        val candidates =
+            buildCandidates(
+                FinderInputs(
+                    role = RelayRole.INBOX,
+                    blocked = setOf(spam),
+                    follows = mapOf(spam to listOf(alice), wine to listOf(bob)),
+                    known = listOf(spam, damus),
+                    nip66 = mapOf(spam to Nip66RelayReport(spam)),
+                ),
+            )
+        assertFalse(candidates.any { it.relay == spam })
+        assertEquals(listOf(wine, damus), candidates.map { it.relay })
+    }
+
+    @Test
+    fun localRelaysAreDroppedForNip65RolesOnly() {
+        val outbox = buildCandidates(FinderInputs(RelayRole.OUTBOX, known = listOf(local, damus)))
+        assertEquals(listOf(damus), outbox.map { it.relay })
+
+        val privateHome = buildCandidates(FinderInputs(RelayRole.PRIVATE_HOME, known = listOf(local, damus)))
+        assertEquals(listOf(local, damus), privateHome.map { it.relay })
+    }
+
+    @Test
+    fun theRelayBeingReplacedIsNeverOffered() {
+        val candidates =
+            buildCandidates(
+                FinderInputs(RelayRole.DM_INBOX, replacing = damus, follows = mapOf(damus to listOf(alice), wine to listOf(bob))),
+            )
+        assertEquals(listOf(wine), candidates.map { it.relay })
+    }
+
+    @Test
+    fun relaysInTheRoleComeFirstAndAreMarked() {
+        val candidates =
+            buildCandidates(
+                FinderInputs(
+                    role = RelayRole.DM_INBOX,
+                    myRelays = listOf(auth),
+                    follows = mapOf(wine to listOf(alice, bob), auth to listOf(carol)),
+                    known = listOf(damus),
+                ),
+            )
+        assertEquals(auth, candidates.first().relay)
+        assertTrue(candidates.first().inMyList)
+        assertEquals(1, candidates.first().followsUsing)
+        assertTrue(CandidateSource.FOLLOWS in candidates.first().sources)
+        assertFalse(candidates.drop(1).any { it.inMyList })
+    }
+
+    @Test
+    fun followsCountsAndSamplesReachTheCandidate() {
+        val many = (0 until 9).map { it.toString().repeat(64) }
+        val candidates = buildCandidates(FinderInputs(RelayRole.OUTBOX, follows = mapOf(wine to many), known = listOf(wine)))
+        val wineRow = candidates.single()
+        assertEquals(9, wineRow.followsUsing)
+        assertEquals(CandidateLimits.FOLLOW_SAMPLE, wineRow.followSample.size)
+        assertEquals(setOf(CandidateSource.FOLLOWS, CandidateSource.KNOWN), wineRow.sources)
+    }
+
+    @Test
+    fun sourcesKeepTheirPriorityOrder() {
+        val candidates =
+            buildCandidates(
+                FinderInputs(
+                    role = RelayRole.INBOX,
+                    follows = mapOf(chat to listOf(alice)),
+                    known = listOf(damus),
+                    nip66 = mapOf(auth to Nip66RelayReport(auth)),
+                ),
+            )
+        assertEquals(listOf(chat, damus, auth), candidates.map { it.relay })
+    }
+
+    @Test
+    fun searchUsesDefaultsAndOnlyNip50Discoveries() {
+        val nip50 = relay("wss://search.example.com")
+        val candidates =
+            buildCandidates(
+                FinderInputs(
+                    role = RelayRole.SEARCH,
+                    known = listOf(damus),
+                    nip66 = mapOf(nip50 to Nip66RelayReport(nip50, supportedNips = setOf(1, 50)), chat to Nip66RelayReport(chat, supportedNips = setOf(1))),
+                ),
+            ).map { it.relay }
+        assertTrue(candidates.containsAll(DefaultSearchRelayList))
+        assertTrue(nip50 in candidates)
+        assertFalse(chat in candidates)
+        assertFalse(damus in candidates)
+    }
+
+    @Test
+    fun poorFitsSinkBelowTheRest() {
+        val candidates =
+            buildCandidates(
+                FinderInputs(
+                    role = RelayRole.DM_INBOX,
+                    follows = mapOf(damus to listOf(alice, bob, carol), wine to listOf(alice)),
+                    info = mapOf(damus to Nip11RelayInformation(supported_nips = listOf("1", "11"))),
+                ),
+            )
+        assertEquals(listOf(wine, damus), candidates.map { it.relay })
+        assertEquals(RoleFit.POOR, candidates.last().fit)
+        assertEquals(listOf(FitCriterion.AUTH_TO_READ), candidates.last().failing)
+    }
+
+    @Test
+    fun aPublicRelayWithoutAuthIsAPoorDmInbox() {
+        val public = FitEvidence(info = Nip11RelayInformation(supported_nips = listOf("1", "11", "40")), reachable = true)
+        assertEquals(RoleFit.POOR, roleFit(RelayRole.DM_INBOX, public))
+        // The same relay is fine for posts.
+        assertTrue(roleFit(RelayRole.OUTBOX, public) != RoleFit.POOR)
+
+        val withAuth = FitEvidence(info = Nip11RelayInformation(supported_nips = listOf("1", "42"), limitation = RelayInformationLimitation(auth_required = true)))
+        assertTrue(roleFit(RelayRole.DM_INBOX, withAuth) != RoleFit.POOR)
+
+        val monitorSaysNoAuth = FitEvidence(nip66 = Nip66RelayReport(damus, supportedNips = setOf(1, 11)))
+        assertEquals(RoleFit.POOR, roleFit(RelayRole.DM_INBOX, monitorSaysNoAuth))
+    }
+
+    @Test
+    fun testedChecksOverrideTheRelaysClaims() {
+        // NIP-11 says AUTH is required, but the anonymous read got the user's DMs: leaky.
+        val leaky =
+            FitEvidence(
+                info = Nip11RelayInformation(supported_nips = listOf("42"), limitation = RelayInformationLimitation(auth_required = true)),
+                result = resultOf(RelayRole.DM_INBOX, RelayCheck.Anonymous(shouldRefuse = true, served = 3, refusedMessage = null, status = CheckStatus.BAD)),
+            )
+        assertEquals(RoleFit.POOR, roleFit(RelayRole.DM_INBOX, leaky))
+
+        val great =
+            FitEvidence(
+                info = Nip11RelayInformation(supported_nips = listOf("42")),
+                reachable = true,
+                result =
+                    resultOf(
+                        RelayRole.DM_INBOX,
+                        RelayCheck.Write(asStranger = true, outcome = WriteOutcome.ACCEPTED, message = null, elapsedMs = 300, afterLogin = false, status = CheckStatus.GOOD),
+                        RelayCheck.Anonymous(shouldRefuse = true, served = 0, refusedMessage = "auth-required: log in", status = CheckStatus.GOOD),
+                    ),
+            )
+        assertEquals(RoleFit.GREAT, roleFit(RelayRole.DM_INBOX, great))
+    }
+
+    @Test
+    fun aStrangerCannotPayForTheUsersInbox() {
+        val paywalled =
+            FitEvidence(
+                result = resultOf(RelayRole.INBOX, RelayCheck.Write(asStranger = true, outcome = WriteOutcome.PAYMENT_REQUIRED, message = "pay", elapsedMs = 10, afterLogin = false, status = CheckStatus.BAD)),
+            )
+        assertEquals(RoleFit.POOR, roleFit(RelayRole.INBOX, paywalled))
+
+        // The user paying for their own outbox is fine when there is a way to pay.
+        val payable = FitEvidence(info = Nip11RelayInformation(limitation = RelayInformationLimitation(payment_required = true), payments_url = "https://pay.example.com"))
+        assertTrue(roleFit(RelayRole.OUTBOX, payable) != RoleFit.POOR)
+        val noWayToPay = FitEvidence(info = Nip11RelayInformation(limitation = RelayInformationLimitation(payment_required = true)))
+        assertEquals(RoleFit.POOR, roleFit(RelayRole.OUTBOX, noWayToPay))
+    }
+
+    @Test
+    fun outboxNeedsOpenReadsAndHistory() {
+        val authWalled = FitEvidence(info = Nip11RelayInformation(limitation = RelayInformationLimitation(auth_required = true)))
+        assertEquals(RoleFit.POOR, roleFit(RelayRole.OUTBOX, authWalled))
+
+        val forgetful = FitEvidence(info = Nip11RelayInformation(retention = listOf(RelayInformationRetentionData(time = 7 * 24 * 3600))))
+        assertEquals(listOf(FitCriterion.KEEPS_HISTORY), evaluateFit(RelayRole.OUTBOX, forgetful).filter { it.second == false }.map { it.first })
+
+        // A short retention for DMs only does not touch the notes.
+        val dmOnly = FitEvidence(info = Nip11RelayInformation(retention = listOf(RelayInformationRetentionData(kinds = arrayListOf(4), time = 3600))))
+        assertTrue(evaluateFit(RelayRole.OUTBOX, dmOnly).none { it.second == false })
+    }
+
+    @Test
+    fun anOfflineRelayIsPoorForAnyRole() {
+        RelayRole.entries.filter { it.findable }.forEach { role ->
+            assertEquals(RoleFit.POOR, roleFit(role, FitEvidence(reachable = false)), role.name)
+        }
+    }
+
+    @Test
+    fun nothingKnownIsUnknown() {
+        assertEquals(RoleFit.UNKNOWN, roleFit(RelayRole.DM_INBOX, FitEvidence()))
+        assertEquals(RoleFit.UNKNOWN, roleFit(RelayRole.DM_INBOX, FitEvidence(reachable = true)))
+    }
+
+    @Test
+    fun searchDefaultsAreGreatOnceAlive() {
+        assertEquals(RoleFit.GREAT, roleFit(RelayRole.SEARCH, FitEvidence(reachable = true, roleDefault = true)))
+        assertEquals(RoleFit.POOR, roleFit(RelayRole.SEARCH, FitEvidence(info = Nip11RelayInformation(supported_nips = listOf("1")))))
+    }
+
+    @Test
+    fun filtersKeepWhatTheySayAndAlwaysTheUsersRelays() {
+        val candidates =
+            buildCandidates(
+                FinderInputs(
+                    role = RelayRole.INBOX,
+                    myRelays = listOf(auth),
+                    follows = mapOf(wine to listOf(alice), chat to listOf(bob)),
+                    known = listOf(damus),
+                    info =
+                        mapOf(
+                            wine to Nip11RelayInformation(limitation = RelayInformationLimitation(payment_required = true)),
+                            chat to Nip11RelayInformation(limitation = RelayInformationLimitation(payment_required = false)),
+                        ),
+                ),
+            )
+
+        fun kept(vararg filters: FinderFilter) = applyFilters(candidates, filters.toSet()).map { it.relay }
+
+        assertEquals(listOf(auth, wine, chat, damus), kept())
+        assertEquals(listOf(auth, wine, chat), kept(FinderFilter.USED_BY_FOLLOWS))
+        assertEquals(listOf(auth, wine), kept(FinderFilter.PAID))
+        // A relay that does not say it is paid counts as free.
+        assertEquals(listOf(auth, chat, damus), kept(FinderFilter.FREE))
+        assertEquals(listOf(auth, wine, chat, damus), kept(FinderFilter.FREE, FinderFilter.PAID))
+        assertEquals(listOf(auth, chat), kept(FinderFilter.USED_BY_FOLLOWS, FinderFilter.FREE))
+    }
+
+    @Test
+    fun nip66ReportsMergeAcrossMonitors() {
+        val tags =
+            arrayOf(
+                arrayOf("d", "wss://inbox.nostr.wine/"),
+                arrayOf("N", "42"),
+                arrayOf("R", "auth"),
+                arrayOf("R", "!payment"),
+                arrayOf("rtt-open", "180"),
+            )
+        val first = Nip66Discovery.reportOf(tags)!!
+        assertEquals(wine, first.relay)
+        assertEquals(true, first.requiresAuth)
+        assertEquals(false, first.requiresPayment)
+
+        val merged = first.merge(Nip66RelayReport(wine, supportedNips = setOf(50), rttOpenMs = 90))
+        assertEquals(setOf(42, 50), merged.supportedNips)
+        assertEquals(90L, merged.rttOpenMs)
+        assertEquals(2, merged.reports)
+    }
+
+    private fun resultOf(
+        role: RelayRole,
+        vararg checks: RelayCheck,
+    ) = RelayResult(
+        relay = wine,
+        roles = persistentSetOf(role),
+        phase = RelayCheckPhase.DONE,
+        perRole = persistentMapOf(role to RelayRoleResult(role, RelayVerdict.GOOD, persistentListOf(*checks))),
+    )
+}

@@ -1,0 +1,231 @@
+/*
+ * Copyright (c) 2025 Vitor Pamplona
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+ * Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+ * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package com.vitorpamplona.amethyst.commons.relays.finder
+
+import com.vitorpamplona.amethyst.commons.defaults.DefaultIndexerRelayList
+import com.vitorpamplona.amethyst.commons.defaults.DefaultSearchRelayList
+import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayResult
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
+import com.vitorpamplona.amethyst.commons.relays.dialableRelays
+import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageRelayListEvent
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableSet
+
+/*
+ * Where the Relay Finder's candidates come from (plan §5) and how they merge: the follows' own
+ * lists for the role, the relays the app already talks to, and NIP-66 discovery, in that order.
+ */
+
+/** Whether the follows publish a list for [role] the Finder can count. */
+fun RelayRole.hasFollowSource(): Boolean = this == RelayRole.OUTBOX || this == RelayRole.INBOX || this == RelayRole.DM_INBOX || this == RelayRole.KEY_PACKAGE
+
+/** The relays the app ships as defaults for [role], used where the follows' lists are private. */
+fun RelayRole.defaultRelays(): Set<NormalizedRelayUrl> =
+    when (this) {
+        RelayRole.SEARCH -> DefaultSearchRelayList
+        RelayRole.INDEXER -> DefaultIndexerRelayList
+        else -> emptySet()
+    }
+
+/**
+ * For each relay, the follows who declare it for [role], most-used relay first. [relaysOf] returns
+ * one follow's relays for the role, or null when the app has not seen their list.
+ */
+fun followsPerRelay(
+    follows: Collection<HexKey>,
+    relaysOf: (HexKey) -> Collection<NormalizedRelayUrl>?,
+): Map<NormalizedRelayUrl, List<HexKey>> {
+    val map = HashMap<NormalizedRelayUrl, MutableList<HexKey>>()
+    follows.forEach { pubkey ->
+        relaysOf(pubkey)?.toSet()?.forEach { relay -> map.getOrPut(relay) { mutableListOf() }.add(pubkey) }
+    }
+    return map.entries
+        .sortedWith(compareByDescending<Map.Entry<NormalizedRelayUrl, MutableList<HexKey>>> { it.value.size }.thenBy { it.key.url })
+        .associateTo(LinkedHashMap()) { it.key to it.value }
+}
+
+/** One follow's relays for [role], from their lists in the cache; only relays others may dial. */
+fun Account.followRelaysFor(
+    role: RelayRole,
+    pubkey: HexKey,
+): List<NormalizedRelayUrl>? =
+    when (role) {
+        RelayRole.OUTBOX -> cache.getUserIfExists(pubkey)?.outboxRelays()
+        RelayRole.INBOX -> cache.getUserIfExists(pubkey)?.inboxRelays()
+        RelayRole.DM_INBOX -> cache.getUserIfExists(pubkey)?.dmInboxRelaysStrict()
+        RelayRole.KEY_PACKAGE -> (cache.getAddressableNoteIfExists(KeyPackageRelayListEvent.createAddress(pubkey))?.event as? KeyPackageRelayListEvent)?.dialableRelays()
+        else -> null
+    }
+
+/** [followsPerRelay] for the account's follows. */
+fun Account.followsPerRelayFor(role: RelayRole): Map<NormalizedRelayUrl, List<HexKey>> {
+    if (!role.hasFollowSource()) return emptyMap()
+    return followsPerRelay(kind3FollowList.flow.value.authors) { followRelaysFor(role, it) }
+}
+
+/** What the probe of a candidate found. */
+data class Liveness(
+    val reachable: Boolean,
+    val rttMs: Long?,
+)
+
+/** Everything the Finder has gathered so far for one role. Each field fills in as its source answers. */
+data class FinderInputs(
+    val role: RelayRole,
+    /** The relays already in the role, in the user's order. */
+    val myRelays: List<NormalizedRelayUrl> = emptyList(),
+    val blocked: Set<NormalizedRelayUrl> = emptySet(),
+    /** The relay being replaced: never offered as its own replacement. */
+    val replacing: NormalizedRelayUrl? = null,
+    /** Ordered most-used first; see [followsPerRelay]. */
+    val follows: Map<NormalizedRelayUrl, List<HexKey>> = emptyMap(),
+    /** The relays the app knows, busiest first. */
+    val known: List<NormalizedRelayUrl> = emptyList(),
+    val nip66: Map<NormalizedRelayUrl, Nip66RelayReport> = emptyMap(),
+    val info: Map<NormalizedRelayUrl, Nip11RelayInformation> = emptyMap(),
+    val liveness: Map<NormalizedRelayUrl, Liveness> = emptyMap(),
+    val results: Map<NormalizedRelayUrl, RelayResult> = emptyMap(),
+    val testing: Set<NormalizedRelayUrl> = emptySet(),
+)
+
+object CandidateLimits {
+    const val FOLLOWS = 60
+    const val KNOWN = 30
+    const val NIP66 = 40
+    const val FOLLOW_SAMPLE = 5
+}
+
+/**
+ * Merges the sources into one list: the relays already in the role first, then the follows'
+ * relays (most-used first), the known ones (busiest first) and NIP-66's (fastest first), each
+ * relay once with every source it came from. Blocked relays are dropped, and so are local relays
+ * where the role is published to others (NIP-65). Relays rated POOR sink below the rest.
+ */
+fun buildCandidates(inputs: FinderInputs): List<RelayCandidate> {
+    val role = inputs.role
+
+    fun allowed(relay: NormalizedRelayUrl) = relay != inputs.replacing && relay !in inputs.blocked && role.list?.accepts(relay) != false
+
+    val sources = LinkedHashMap<NormalizedRelayUrl, MutableSet<CandidateSource>>()
+
+    fun add(
+        relay: NormalizedRelayUrl,
+        source: CandidateSource?,
+    ) {
+        if (!allowed(relay)) return
+        val set = sources.getOrPut(relay) { mutableSetOf() }
+        if (source != null) set.add(source)
+    }
+
+    inputs.myRelays.forEach { add(it, null) }
+    inputs.follows.keys
+        .take(CandidateLimits.FOLLOWS)
+        .forEach { add(it, CandidateSource.FOLLOWS) }
+
+    val defaults = role.defaultRelays()
+    defaults.forEach { add(it, CandidateSource.KNOWN) }
+    // Known relays matter for the roles anyone's relay can do; a search or indexer relay is special.
+    val knownForRole =
+        when (role) {
+            RelayRole.SEARCH -> {
+                inputs.known.filter { relay ->
+                    inputs.nip66[relay]?.let { 50 in it.supportedNips } == true ||
+                        inputs.info[relay]?.supported_nips?.any { it.trim() == "50" } == true
+                }
+            }
+
+            else -> {
+                inputs.known
+            }
+        }
+    knownForRole.take(CandidateLimits.KNOWN).forEach { add(it, CandidateSource.KNOWN) }
+
+    inputs.nip66.values
+        .filter { RoleFitRules.nip66Suits(role, it) && allowed(it.relay) }
+        .sortedBy { it.rttOpenMs ?: Long.MAX_VALUE }
+        .take(CandidateLimits.NIP66)
+        .forEach { add(it.relay, CandidateSource.NIP66) }
+    // A relay the user or their follows already use also gets NIP-66's word on it.
+    sources.keys.forEach { relay -> if (relay in inputs.nip66) sources[relay]?.add(CandidateSource.NIP66) }
+
+    val mine = inputs.myRelays.toSet()
+    val candidates =
+        sources.map { (relay, from) ->
+            val users = inputs.follows[relay].orEmpty()
+            val info = inputs.info[relay]
+            val liveness = inputs.liveness[relay]
+            val evidence =
+                FitEvidence(
+                    info = info,
+                    nip66 = inputs.nip66[relay],
+                    result = inputs.results[relay],
+                    reachable = liveness?.reachable,
+                    roleDefault = relay in defaults,
+                )
+            val ticks = evaluateFit(role, evidence)
+            RelayCandidate(
+                relay = relay,
+                sources = from.toImmutableSet(),
+                followsUsing = users.size,
+                followSample = users.take(CandidateLimits.FOLLOW_SAMPLE).toImmutableList(),
+                inMyList = relay in mine,
+                paid = info?.limitation?.payment_required ?: inputs.nip66[relay]?.requiresPayment,
+                fit = foldFit(ticks),
+                result = inputs.results[relay],
+                testing = relay in inputs.testing,
+                info = info,
+                liveness = liveness,
+                failing = ticks.filter { it.second == false }.map { it.first }.toImmutableList(),
+            )
+        }
+
+    // Stable: within each band the merge order above (source priority) stays.
+    return candidates.sortedWith(
+        compareByDescending<RelayCandidate> { it.inMyList }.thenBy { it.fit == RoleFit.POOR },
+    )
+}
+
+/**
+ * The candidates [filters] keep. USED_BY_FOLLOWS keeps relays at least one follow uses; FREE and
+ * PAID keep either side of NIP-11's `payment_required` (a relay that says nothing counts as free),
+ * and both together keep both. The user's own relays always stay, as context.
+ */
+fun applyFilters(
+    candidates: List<RelayCandidate>,
+    filters: Set<FinderFilter>,
+): List<RelayCandidate> {
+    val free = FinderFilter.FREE in filters
+    val paid = FinderFilter.PAID in filters
+    return candidates.filter { c ->
+        if (c.inMyList) return@filter true
+        if (FinderFilter.USED_BY_FOLLOWS in filters && c.followsUsing == 0) return@filter false
+        if (free != paid) {
+            val isPaid = c.paid == true
+            if (free && isPaid) return@filter false
+            if (paid && !isPaid) return@filter false
+        }
+        true
+    }
+}
