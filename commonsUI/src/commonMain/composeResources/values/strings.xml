@@ -11633,6 +11633,47 @@
         <item quantity="one">%1$d minute ago</item>
         <item quantity="other">%1$d minutes ago</item>
     </plurals>
+    <!-- OpenFumes (openfumes.org): crowd-sourced gas and EV charging prices, US dollars -->
+    <string name="openfumes_price_report">Gas price report</string>
+    <string name="openfumes_station_prices">Gas station prices</string>
+    <string name="openfumes_charging_report">Charging price report</string>
+    <string name="openfumes_pledge">Price report bounty</string>
+    <string name="openfumes_claim">Bounty earned</string>
+    <string name="openfumes_station_name">Gas station name</string>
+    <string name="openfumes_move_to">Moving my OpenFumes account</string>
+    <string name="openfumes_move_from">Taking over an OpenFumes account</string>
+    <plurals name="openfumes_points">
+        <item quantity="one">+%1$d point</item>
+        <item quantity="other">+%1$d points</item>
+    </plurals>
+    <string name="openfumes_reason_price_change">New price reported</string>
+    <string name="openfumes_reason_confirmation">Confirmed a price</string>
+    <string name="openfumes_reason_confirmed_bonus">Their price was confirmed</string>
+    <string name="openfumes_reason_station_name">Named a station</string>
+    <string name="openfumes_reason_name_confirmation">Confirmed a station name</string>
+    <string name="openfumes_fuel_regular">Regular</string>
+    <string name="openfumes_fuel_midgrade">Midgrade</string>
+    <string name="openfumes_fuel_premium">Premium</string>
+    <string name="openfumes_fuel_diesel">Diesel</string>
+    <string name="openfumes_any_fuel">Any fuel</string>
+    <string name="openfumes_per_gallon">Price per gallon</string>
+    <string name="openfumes_cash">Cash</string>
+    <string name="openfumes_confirmed">Confirmed</string>
+    <string name="openfumes_seen">Seen</string>
+    <string name="openfumes_pump_warning">Pump showed %1$s, charged %2$s</string>
+    <string name="openfumes_overdue">Unpaid</string>
+    <string name="openfumes_fast">Fast charger</string>
+    <string name="openfumes_slow">Slow charger</string>
+    <string name="openfumes_per_kwh">%1$s per kWh</string>
+    <string name="openfumes_per_minute">%1$s per minute</string>
+    <string name="openfumes_per_hour">%1$s per hour</string>
+    <string name="openfumes_per_session">%1$s per session</string>
+    <string name="openfumes_fuel_warning">%1$s: %2$s</string>
+    <string name="openfumes_pump_warning_cash">Pump showed %1$s, charged %2$s in cash</string>
+    <string name="openfumes_price_plus_session">%1$s + %2$s per session</string>
+    <string name="openfumes_pledge_subtitle">%1$s · %2$s</string>
+    <string name="openfumes_points_award">Points award</string>
+    <string name="openfumes_key_move">OpenFumes account move</string>
     <string name="nsite_event_omnibox_open">Open nSite manifest event</string>
     <string name="nsite_event_invalid_title">Invalid nSite identifier</string>
     <string name="nsite_event_resolving_title">Load nSite event</string>

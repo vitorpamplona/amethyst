@@ -97,6 +97,7 @@ object IosNotePlatform : NotePlatform {
         pinAlpha: Float,
         modifier: Modifier,
         zoom: Double?,
+        interactive: Boolean,
     ) = TileLocationPreviewMap(
         latitude = latitude,
         longitude = longitude,
@@ -106,6 +107,7 @@ object IosNotePlatform : NotePlatform {
         pinColor = pinColor,
         pinEmoji = pinEmoji,
         pinAlpha = pinAlpha,
+        interactive = interactive,
     )
 
     @Composable

@@ -22,7 +22,6 @@ package com.vitorpamplona.amethyst.model
 
 import android.os.Looper
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
-import com.vitorpamplona.quartz.nip01Core.core.nextCreatedAtToSupersede
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip78AppData.AppSpecificDataEvent
@@ -85,7 +84,7 @@ class AppSpecificDataRepublishTest {
         runBlocking {
             val sameSecond = TimeUtils.now()
 
-            val first = signer.sign(AppSpecificDataEvent.build(dTag, "first", createdAt = nextCreatedAtToSupersede(0L, sameSecond)))
+            val first = signer.sign(AppSpecificDataEvent.build(dTag, "first", createdAt = TimeUtils.nextCreatedAt(0L, sameSecond)))
             LocalCache.justConsumeMyOwnEvent(first)
 
             val second =
@@ -93,7 +92,7 @@ class AppSpecificDataRepublishTest {
                     AppSpecificDataEvent.build(
                         dTag,
                         "second",
-                        createdAt = nextCreatedAtToSupersede(first.createdAt, sameSecond),
+                        createdAt = TimeUtils.nextCreatedAt(first.createdAt, sameSecond),
                     ),
                 )
             LocalCache.justConsumeMyOwnEvent(second)

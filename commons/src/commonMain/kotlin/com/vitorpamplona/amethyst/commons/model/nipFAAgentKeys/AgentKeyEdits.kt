@@ -203,5 +203,5 @@ suspend fun rewriteAgentKeys(
     val current = private.agentKeys()
     val next = transform(current) ?: return null
     if (next == current) return null
-    return AgentKeyEvent.rewrite(earlier, private, next, signer, AgentKeyEvent.nextCreatedAt(earlier, now))
+    return AgentKeyEvent.rewrite(earlier, private, next, signer, TimeUtils.nextCreatedAt(earlier.createdAt, now))
 }

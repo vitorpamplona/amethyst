@@ -43,6 +43,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.GenericLoadable
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.experimental.ephemChat.chat.RoomId
 import com.vitorpamplona.quartz.nip01Core.core.Address
+import com.vitorpamplona.quartz.nip01Core.tags.events.ETag
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -99,6 +100,29 @@ fun LoadAddressableNote(
         address,
     ) {
         val newNote = LocalCache.getOrCreateAddressableNote(address)
+        if (newNote != value) {
+            value = newNote
+        }
+    }
+
+    content(note)
+}
+
+/**
+ * The note an `e` tag names, as a quote by a known author loads: created with the tag's author and
+ * relay hint, so the event finder asks for it on that author's outbox and the hinted relay
+ * (`potentialRelaysToFindEvent`) rather than only where its citer was seen.
+ */
+@Composable
+fun LoadNote(
+    eTag: ETag,
+    content: @Composable (Note?) -> Unit,
+) {
+    val note by produceState(
+        LocalCache.getNoteIfExists(eTag.eventId),
+        eTag,
+    ) {
+        val newNote = LocalCache.checkGetOrCreateNote(eTag)
         if (newNote != value) {
             value = newNote
         }

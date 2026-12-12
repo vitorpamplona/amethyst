@@ -246,6 +246,10 @@ interface NotePlatform {
 
     // Places
 
+    /**
+     * A small map centred on [latitude]/[longitude] with one pin. [interactive] false draws a still
+     * picture that takes no gestures, for a card in a scrolling feed: a drag on it scrolls the feed.
+     */
     @Composable
     fun LocationPreviewMap(
         latitude: Double,
@@ -256,6 +260,7 @@ interface NotePlatform {
         pinAlpha: Float,
         modifier: Modifier,
         zoom: Double?,
+        interactive: Boolean,
     ) {}
 
     /**

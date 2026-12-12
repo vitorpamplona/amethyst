@@ -168,7 +168,7 @@ class ObserverPublisher(
         named.forEach { (_, edition) -> editions = ObserverSite.upsert(editions, edition) }
 
         val name = displayName()
-        val createdAt = ObserverSite.nextCreatedAt(previous, now())
+        val createdAt = TimeUtils.nextCreatedAt(previous?.createdAt, now())
         val kept =
             ObserverSite.keepWithinBudget(
                 editions = editions,

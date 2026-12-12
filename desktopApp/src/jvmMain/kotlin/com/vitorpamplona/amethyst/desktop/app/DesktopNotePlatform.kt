@@ -648,6 +648,7 @@ object DesktopNotePlatform : NotePlatform {
         pinAlpha: Float,
         modifier: Modifier,
         zoom: Double?,
+        interactive: Boolean,
     ) = TileLocationPreviewMap(
         latitude = latitude,
         longitude = longitude,
@@ -657,6 +658,7 @@ object DesktopNotePlatform : NotePlatform {
         pinColor = pinColor,
         pinEmoji = pinEmoji,
         pinAlpha = pinAlpha,
+        interactive = interactive,
     )
 
     @Composable

@@ -547,6 +547,14 @@ import com.vitorpamplona.quartz.nipXXPodcasting20.trailer.Podcasting20TrailerEve
 import com.vitorpamplona.quartz.openagents.nipCapCapabilities.discovery.CapabilityDiscoveryEvent
 import com.vitorpamplona.quartz.openagents.nipExtExtensions.listing.ExtensionListingEvent
 import com.vitorpamplona.quartz.openagents.nipExtExtensions.release.ExtensionReleaseEvent
+import com.vitorpamplona.quartz.openfumes.chargeReport.ChargingPriceReportEvent
+import com.vitorpamplona.quartz.openfumes.claim.FuelPledgeClaimEvent
+import com.vitorpamplona.quartz.openfumes.move.FuelKeyMoveEvent
+import com.vitorpamplona.quartz.openfumes.pledge.FuelPledgeEvent
+import com.vitorpamplona.quartz.openfumes.points.FuelPointsAwardEvent
+import com.vitorpamplona.quartz.openfumes.priceReport.FuelPriceReportEvent
+import com.vitorpamplona.quartz.openfumes.stationName.FuelStationNameEvent
+import com.vitorpamplona.quartz.openfumes.stationPrice.FuelStationPriceEvent
 import com.vitorpamplona.quartz.routstr.node.RoutstrNodeEvent
 import com.vitorpamplona.quartz.utils.Hex
 import com.vitorpamplona.quartz.utils.Log
@@ -4571,6 +4579,8 @@ open class EventCache :
                 is AgentKeyEvent,
                 // Routstr node announcements (38421): the AI-key screen lists them; newest per address.
                 is RoutstrNodeEvent,
+                // OpenFumes' current prices per station (31573), kept by its scorer.
+                is FuelStationPriceEvent,
                 is ScheduledTaskEvent,
                 is PublicChatListEvent,
                 is DmRelayListEvent,
@@ -4923,6 +4933,14 @@ open class EventCache :
                 is GeocacheVerificationEvent,
                 is RoadEventReportEvent,
                 is RoadEventConfirmationEvent,
+                // OpenFumes: gas and charging price reports, points, bounties and key moves.
+                is FuelPriceReportEvent,
+                is FuelPointsAwardEvent,
+                is FuelPledgeEvent,
+                is FuelPledgeClaimEvent,
+                is FuelStationNameEvent,
+                is FuelKeyMoveEvent,
+                is ChargingPriceReportEvent,
                 is SealEvent,
                 is SoftwareAssetEvent,
                 is ExternalReactionEvent,
