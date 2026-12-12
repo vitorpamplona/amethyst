@@ -48,6 +48,7 @@ import com.vitorpamplona.amethyst.commons.resources.relay_checkup_checked_just_n
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_checked_minutes_ago
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_explain_leaky_dms
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_explain_leaky_private
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_explain_login_to_read
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_explain_missing
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_explain_needs_login
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_explain_offline
@@ -78,6 +79,7 @@ import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_finds_you
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_leaky
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_leaky_dms
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_leaky_private
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_login_to_read
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_missing_lists
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_needs_login
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_no_search
@@ -109,7 +111,6 @@ import com.vitorpamplona.amethyst.commons.resources.relay_checkup_phase_searchin
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_phase_waiting
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_phase_writing
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_phase_writing_as_stranger
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_progress
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_reach_auth_required
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_reach_blocked
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_reach_connected
@@ -120,6 +121,7 @@ import com.vitorpamplona.amethyst.commons.resources.relay_checkup_reach_waiting_
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_report_good
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_report_leaky
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_report_leaky_dms
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_report_login_to_read
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_report_missing_data
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_report_needs_login
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_report_not_tested
@@ -457,7 +459,11 @@ internal fun evidenceLine(
             }
 
             RelayVerdict.NEEDS_LOGIN -> {
-                listOf(stringRes(Res.string.relay_checkup_line_needs_login))
+                if (role.servesStrangers()) {
+                    listOf(stringRes(Res.string.relay_checkup_line_login_to_read))
+                } else {
+                    listOf(stringRes(Res.string.relay_checkup_line_needs_login))
+                }
             }
 
             RelayVerdict.OFFLINE -> {
@@ -539,8 +545,8 @@ internal fun phaseLine(result: RelayResult): String {
                 stringRes(Res.string.relay_checkup_phase_done)
             }
         }
-    val progress = result.progress ?: return base
-    return base + " " + stringRes(Res.string.relay_checkup_progress, grouped(progress.done), grouped(progress.total))
+    // During COMPARING_EVENTS the engine's progress counts roles compared, not events: the bar shows it, the words don't.
+    return base
 }
 
 /** The report's headline (C) for the relay's worst verdict. */
@@ -556,7 +562,7 @@ internal fun reportHeadlineRes(
         RelayVerdict.LEAKY -> if (worstRole == RelayRole.DM_INBOX) Res.string.relay_checkup_report_leaky_dms else Res.string.relay_checkup_report_leaky
         RelayVerdict.READ_ONLY -> Res.string.relay_checkup_report_read_only
         RelayVerdict.PAID -> Res.string.relay_checkup_report_paid
-        RelayVerdict.NEEDS_LOGIN -> Res.string.relay_checkup_report_needs_login
+        RelayVerdict.NEEDS_LOGIN -> if (worstRole?.servesStrangers() == true) Res.string.relay_checkup_report_login_to_read else Res.string.relay_checkup_report_needs_login
         RelayVerdict.OFFLINE -> Res.string.relay_checkup_report_offline
         RelayVerdict.NOT_TESTED -> Res.string.relay_checkup_report_not_tested
     }
@@ -572,11 +578,17 @@ internal fun explanationRes(
         RelayVerdict.STALE -> Res.string.relay_checkup_explain_stale
         RelayVerdict.READ_ONLY -> if (role == RelayRole.INBOX || role == RelayRole.DM_INBOX) Res.string.relay_checkup_explain_read_only_inbox else Res.string.relay_checkup_explain_read_only
         RelayVerdict.PAID -> Res.string.relay_checkup_explain_paid
-        RelayVerdict.NEEDS_LOGIN -> Res.string.relay_checkup_explain_needs_login
+        RelayVerdict.NEEDS_LOGIN -> if (role.servesStrangers()) Res.string.relay_checkup_explain_login_to_read else Res.string.relay_checkup_explain_needs_login
         RelayVerdict.OFFLINE -> Res.string.relay_checkup_explain_offline
         RelayVerdict.SLOW -> Res.string.relay_checkup_explain_slow
         RelayVerdict.GOOD, RelayVerdict.NOT_TESTED -> null
     }
+
+/**
+ * Roles whose relays must serve the user's events to anyone: on these, NEEDS_LOGIN means other
+ * people's apps cannot read them, and logging in ourselves fixes nothing.
+ */
+internal fun RelayRole.servesStrangers(): Boolean = this == RelayRole.OUTBOX || this == RelayRole.KEY_PACKAGE
 
 /** The worst (relay, role) verdict of [result], and the role it is in. */
 internal fun RelayResult.worstRoleResult(): RelayRoleResult? = perRole.values.maxByOrNull { it.verdict.status.severity }

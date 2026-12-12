@@ -97,7 +97,8 @@ internal fun StatusPill(
 internal fun VerdictPill(
     verdict: RelayVerdict,
     modifier: Modifier = Modifier,
-) = StatusPill(stringRes(verdict.labelRes()), verdict.status, modifier)
+    snoozed: Boolean = false,
+) = StatusPill(stringRes(verdict.labelRes()), if (snoozed) CheckStatus.NOT_TESTED else verdict.status, modifier)
 
 @Composable
 internal fun StatusDot(

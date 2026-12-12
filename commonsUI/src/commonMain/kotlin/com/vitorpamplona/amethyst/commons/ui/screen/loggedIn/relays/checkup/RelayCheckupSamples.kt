@@ -37,11 +37,13 @@ import com.vitorpamplona.amethyst.commons.relays.checkup.RelayVerdict
 import com.vitorpamplona.amethyst.commons.relays.checkup.ReplaceableState
 import com.vitorpamplona.amethyst.commons.relays.checkup.RoleCountAdvice
 import com.vitorpamplona.amethyst.commons.relays.checkup.RoleSummary
+import com.vitorpamplona.amethyst.commons.relays.checkup.SnoozedProblem
 import com.vitorpamplona.amethyst.commons.relays.checkup.WriteOutcome
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.collections.immutable.toImmutableSet
@@ -174,15 +176,21 @@ object RelayCheckupSamples {
                 relay(
                     "nos.lol",
                     180,
-                    role(RelayRole.OUTBOX, RelayVerdict.GOOD, allCurrent(), holds(NOTES, NOTES)),
-                    role(RelayRole.INBOX, RelayVerdict.GOOD, strangerOk, holds(3402, 3410)),
+                    role(
+                        RelayRole.OUTBOX,
+                        RelayVerdict.GOOD,
+                        allCurrent(),
+                        holds(NOTES, NOTES),
+                        RelayCheck.Holds(4870, 4912, exact = false, oldestFound = null, status = CheckStatus.GOOD),
+                    ),
+                    role(RelayRole.INBOX, RelayVerdict.GOOD, holds(3402, 3410), strangerOk),
                     role(RelayRole.KEY_PACKAGE, RelayVerdict.GOOD, holds(1, 1)),
                 ),
                 relay(
                     "nostr.mom",
                     240,
                     role(RelayRole.OUTBOX, RelayVerdict.GOOD, allCurrent(), holds(1208, NOTES)),
-                    role(RelayRole.INBOX, RelayVerdict.GOOD, strangerOk, holds(3410, 3410)),
+                    role(RelayRole.INBOX, RelayVerdict.GOOD, holds(3410, 3410), strangerOk),
                     role(RelayRole.KEY_PACKAGE, RelayVerdict.GOOD, holds(1, 1)),
                 ),
                 relay(
@@ -214,14 +222,14 @@ object RelayCheckupSamples {
                 relay(
                     "auth.nostr1.com",
                     320,
-                    role(RelayRole.DM_INBOX, RelayVerdict.GOOD, strangerOk, holds(DMS, DMS), anonymousRefused),
+                    role(RelayRole.DM_INBOX, RelayVerdict.GOOD, holds(DMS, DMS), strangerOk, anonymousRefused),
                     role(RelayRole.PRIVATE_HOME, RelayVerdict.GOOD, holds(37, 37), anonymousRefused),
                     common = listOf(connects(320), info("auth.nostr1.com", auth = true), ownWrite(510)),
                 ),
                 relay(
                     "inbox.nostr.wine",
                     260,
-                    role(RelayRole.DM_INBOX, RelayVerdict.GOOD, strangerOk, holds(DMS, DMS), anonymousRefused),
+                    role(RelayRole.DM_INBOX, RelayVerdict.GOOD, holds(DMS, DMS), strangerOk, anonymousRefused),
                     common = listOf(connects(260), info("inbox.nostr.wine", auth = true), ownWrite(420)),
                 ),
                 relay(
@@ -230,8 +238,8 @@ object RelayCheckupSamples {
                     role(
                         RelayRole.DM_INBOX,
                         RelayVerdict.LEAKY,
-                        strangerOk,
                         holds(DMS, DMS),
+                        strangerOk,
                         RelayCheck.Anonymous(shouldRefuse = true, served = DMS, refusedMessage = null, status = CheckStatus.BAD),
                     ),
                     common = listOf(connects(210), info("relay.example.net"), ownWrite(330)),
@@ -284,6 +292,8 @@ object RelayCheckupSamples {
             phase = CheckupPhase.DONE,
             startedAt = now - 180,
             finishedAt = now - 120,
+            // The user kept the paid inbox relay: it keeps its verdict but leaves the count.
+            snoozed = persistentSetOf(SnoozedProblem(url("nostr.wine"), RelayRole.INBOX, RelayVerdict.PAID)),
             relays = relays.associateBy { it.relay }.toImmutableMap(),
             roles = summarize(relays, listsOf(relays)).toImmutableList(),
             findability =
@@ -306,7 +316,7 @@ object RelayCheckupSamples {
                     "nos.lol",
                     180,
                     role(RelayRole.OUTBOX, RelayVerdict.GOOD, allCurrent(), holds(NOTES, NOTES)),
-                    role(RelayRole.INBOX, RelayVerdict.GOOD, strangerOk, holds(3410, 3410)),
+                    role(RelayRole.INBOX, RelayVerdict.GOOD, holds(3410, 3410), strangerOk),
                     role(RelayRole.KEY_PACKAGE, RelayVerdict.GOOD, holds(1, 1)),
                     role(RelayRole.INDEXER, RelayVerdict.GOOD, allCurrent()),
                     checkedAt = now - 3 * TimeUtils.ONE_DAY,
@@ -315,7 +325,7 @@ object RelayCheckupSamples {
                     "nostr.mom",
                     240,
                     role(RelayRole.OUTBOX, RelayVerdict.GOOD, allCurrent(), holds(1208, NOTES)),
-                    role(RelayRole.INBOX, RelayVerdict.GOOD, strangerOk, holds(3410, 3410)),
+                    role(RelayRole.INBOX, RelayVerdict.GOOD, holds(3410, 3410), strangerOk),
                     role(RelayRole.KEY_PACKAGE, RelayVerdict.GOOD, holds(1, 1)),
                     role(RelayRole.INDEXER, RelayVerdict.GOOD, allCurrent()),
                 ),
@@ -323,26 +333,26 @@ object RelayCheckupSamples {
                     "relay.primal.net",
                     95,
                     role(RelayRole.OUTBOX, RelayVerdict.GOOD, allCurrent(), holds(NOTES, NOTES)),
-                    role(RelayRole.INBOX, RelayVerdict.GOOD, strangerOk, holds(3409, 3410)),
+                    role(RelayRole.INBOX, RelayVerdict.GOOD, holds(3409, 3410), strangerOk),
                     role(RelayRole.KEY_PACKAGE, RelayVerdict.GOOD, holds(1, 1)),
                     role(RelayRole.INDEXER, RelayVerdict.GOOD, allCurrent()),
                 ),
                 relay(
                     "auth.nostr1.com",
                     320,
-                    role(RelayRole.DM_INBOX, RelayVerdict.GOOD, strangerOk, holds(DMS, DMS), anonymousRefused),
+                    role(RelayRole.DM_INBOX, RelayVerdict.GOOD, holds(DMS, DMS), strangerOk, anonymousRefused),
                     role(RelayRole.PRIVATE_HOME, RelayVerdict.GOOD, holds(37, 37), anonymousRefused),
                 ),
                 relay(
                     "inbox.nostr.wine",
                     260,
-                    role(RelayRole.DM_INBOX, RelayVerdict.GOOD, strangerOk, holds(DMS, DMS), anonymousRefused),
+                    role(RelayRole.DM_INBOX, RelayVerdict.GOOD, holds(DMS, DMS), strangerOk, anonymousRefused),
                     role(RelayRole.PRIVATE_HOME, RelayVerdict.GOOD, holds(37, 37), anonymousRefused),
                 ),
                 relay(
                     "relay.0xchat.com",
                     310,
-                    role(RelayRole.DM_INBOX, RelayVerdict.GOOD, strangerOk, holds(DMS, DMS), anonymousRefused),
+                    role(RelayRole.DM_INBOX, RelayVerdict.GOOD, holds(DMS, DMS), strangerOk, anonymousRefused),
                     role(RelayRole.PRIVATE_HOME, RelayVerdict.GOOD, holds(37, 37), anonymousRefused),
                 ),
                 relay("search.nos.today", 280, role(RelayRole.SEARCH, RelayVerdict.GOOD, RelayCheck.Search(true, true, CheckStatus.GOOD))),
@@ -380,9 +390,9 @@ object RelayCheckupSamples {
                     610,
                     role(RelayRole.OUTBOX, RelayVerdict.NOT_TESTED),
                     phase = RelayCheckPhase.COMPARING_EVENTS,
-                    progress = Progress(640, NOTES),
+                    progress = Progress(1, 2),
                 ),
-                relay("auth.nostr1.com", 320, role(RelayRole.DM_INBOX, RelayVerdict.NOT_TESTED), role(RelayRole.PRIVATE_HOME, RelayVerdict.NOT_TESTED), phase = RelayCheckPhase.LOGGING_IN),
+                relay("auth.nostr1.com", 320, role(RelayRole.DM_INBOX, RelayVerdict.NOT_TESTED), role(RelayRole.PRIVATE_HOME, RelayVerdict.NOT_TESTED), phase = RelayCheckPhase.WRITING),
                 relay("relay.example.net", 210, role(RelayRole.DM_INBOX, RelayVerdict.NOT_TESTED), phase = RelayCheckPhase.READING_ANONYMOUSLY),
                 relay("inbox.nostr.wine", null, role(RelayRole.DM_INBOX, RelayVerdict.NOT_TESTED), common = emptyList(), phase = RelayCheckPhase.WAITING),
                 relay("private.example.com", null, role(RelayRole.PRIVATE_HOME, RelayVerdict.NOT_TESTED), common = emptyList(), phase = RelayCheckPhase.WAITING),

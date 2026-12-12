@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
@@ -78,10 +79,12 @@ internal fun RelayCheckupEntryCard(
     val hasReport = state.phase == CheckupPhase.DONE && state.relays.isNotEmpty()
     CheckupCard(modifier, onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            when {
-                state.phase == CheckupPhase.RUNNING -> CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
-                hasReport -> StatusDot(state.overallStatus(), size = 12.dp)
-                else -> Icon(MaterialSymbols.Checklist, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+                when {
+                    state.phase == CheckupPhase.RUNNING -> CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    hasReport -> StatusDot(state.overallStatus(), size = 12.dp)
+                    else -> Icon(MaterialSymbols.Checklist, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                }
             }
             Column(Modifier.weight(1f)) {
                 Text(stringRes(Res.string.relay_checkup_start), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)

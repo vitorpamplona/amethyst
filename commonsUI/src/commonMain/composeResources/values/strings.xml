@@ -1159,7 +1159,7 @@
     <string name="relay_checkup_start">Check my relays</string>
     <string name="relay_checkup_intro_title">Are your relays doing their job?</string>
     <string name="relay_checkup_intro_body">The checkup connects to every relay in your lists and tests what each one is for: whether it keeps your posts, accepts replies from people you don't know, keeps your DMs private and gives other apps your latest relay lists. It takes about a minute.</string>
-    <string name="relay_checkup_intro_note">It sends a few test events that relays delete on their own, and never changes your lists without asking.</string>
+    <string name="relay_checkup_intro_note">It sends a few short-lived test events, and never changes your lists without asking.</string>
     <string name="relay_checkup_metered_warning">You appear to be on mobile data. The checkup downloads a few megabytes from your relays.</string>
     <string name="relay_checkup_metered_confirm">Check anyway</string>
     <string name="relay_checkup_card_body">See whether each relay does its job: keeps your posts, accepts replies and keeps your DMs private.</string>
@@ -1441,7 +1441,6 @@
     <string name="relay_checkup_phase_reading_anonymously">Trying to read your data without logging in…</string>
     <string name="relay_checkup_phase_searching">Searching for your profile (NIP-50)…</string>
     <string name="relay_checkup_phase_done">Done</string>
-    <string name="relay_checkup_progress">%1$s / %2$s</string>
 
     <string name="relay_checkup_column_relay">Relay</string>
     <string name="relay_checkup_column_ping">Ping</string>
@@ -1516,6 +1515,12 @@
     <string name="relay_checkup_explain_needs_login">This relay asks you to log in (NIP-42) before it does this job. Allow the app to log in to it.</string>
     <string name="relay_checkup_explain_offline">The app could not connect to this relay. If it stays down, replace it.</string>
     <string name="relay_checkup_explain_slow">This relay answers slowly, which slows down your feeds and your posts.</string>
+    <string name="relay_checkup_line_login_to_read">Only shows your events to people who log in</string>
+    <string name="relay_checkup_report_login_to_read">Hides your events from other apps</string>
+    <string name="relay_checkup_explain_login_to_read">Other people's apps usually don't log in, so they can't read your events here. These relays should hand them to anyone.</string>
+    <string name="relay_checkup_check_older_history">Older history (estimate)</string>
+    <string name="relay_checkup_kept">kept</string>
+    <string name="relay_checkup_kept_note">You chose to keep this relay as it is. It won't count as a problem until something changes.</string>
     <!-- End of Relay Checkup -->
 
     <string name="relay_auth_event_title">Relay login</string>

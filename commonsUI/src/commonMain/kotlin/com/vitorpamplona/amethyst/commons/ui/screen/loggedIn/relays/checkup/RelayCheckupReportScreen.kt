@@ -73,6 +73,7 @@ import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_free
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_has_lists
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_hides
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_nip11
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_older_history
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_oldest
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_paid
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_public_read
@@ -86,6 +87,7 @@ import com.vitorpamplona.amethyst.commons.resources.relay_checkup_count_of
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_count_of_estimate
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_evidence
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_info
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_kept_note
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_missing_lists
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_old_copy
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_sample
@@ -136,6 +138,7 @@ fun RelayCheckupReportScreen(
     RelayCheckupReportScaffold(
         relay = relay,
         result = state.relays[relay],
+        isSnoozed = { state.isSnoozed(relay, it) },
         actions = actions,
         nav = nav,
         iconOf = {
@@ -155,6 +158,7 @@ internal fun RelayCheckupReportScaffold(
     nav: INav,
     iconOf: RelayIconUrl,
     latency: @Composable (NormalizedRelayUrl) -> Unit = {},
+    isSnoozed: (RelayRole) -> Boolean = { false },
 ) {
     Scaffold(
         topBar = {
@@ -170,7 +174,7 @@ internal fun RelayCheckupReportScaffold(
             contentPadding = CheckupScreenPadding,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            relayReportItems(relay, result, actions, iconOf, latency, showHero = true)
+            relayReportItems(relay, result, actions, iconOf, latency, showHero = true, isSnoozed = isSnoozed)
         }
     }
 }
@@ -183,6 +187,7 @@ internal fun LazyListScope.relayReportItems(
     iconOf: RelayIconUrl,
     latency: @Composable (NormalizedRelayUrl) -> Unit,
     showHero: Boolean,
+    isSnoozed: (RelayRole) -> Boolean = { false },
 ) {
     if (result == null) {
         item(key = "report-not-found") {
@@ -209,7 +214,7 @@ internal fun LazyListScope.relayReportItems(
 
     RelayRole.CHECKUP_ORDER.forEach { role ->
         val roleResult = result.perRole[role] ?: return@forEach
-        item(key = "report-role-" + role.name) { RoleReportCard(result, roleResult, actions) }
+        item(key = "report-role-" + role.name) { RoleReportCard(result, roleResult, actions, isSnoozed(role)) }
     }
 
     item(key = "report-latency") { latency(relay) }
@@ -258,14 +263,16 @@ internal fun RoleReportCard(
     result: RelayResult,
     roleResult: RelayRoleResult,
     actions: RelayCheckupActions,
+    snoozed: Boolean = false,
 ) {
     val role = roleResult.role
     CheckupCard {
-        CardTitle(stringRes(role.titleRes())) { VerdictPill(roleResult.verdict) }
+        CardTitle(stringRes(role.titleRes())) { VerdictPill(roleResult.verdict, snoozed = snoozed) }
+        if (snoozed) CardSubtitle(stringRes(Res.string.relay_checkup_kept_note))
         Spacer(Modifier.height(6.dp))
         roleResult.checks.forEach { RenderCheck(it, role) }
         explanationRes(role, roleResult.verdict)?.let { CardSubtitle(stringRes(it), Modifier.padding(top = 8.dp)) }
-        RelayFixes(result, roleResult, actions)
+        RelayFixes(result, roleResult, actions, snoozed)
     }
 }
 
@@ -347,7 +354,7 @@ internal fun RenderCheck(
                     grouped(check.found),
                     grouped(check.expected),
                 )
-            CheckLine(check.status, stringRes(noun.has), value)
+            CheckLine(check.status, stringRes(if (check.exact) noun.has else Res.string.relay_checkup_check_older_history), value)
             check.oldestFound?.let {
                 CheckLine(CheckStatus.NOT_TESTED, stringRes(Res.string.relay_checkup_check_oldest), formatDay(it))
             }

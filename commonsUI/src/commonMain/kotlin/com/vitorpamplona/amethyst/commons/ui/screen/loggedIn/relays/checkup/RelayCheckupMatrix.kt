@@ -91,8 +91,8 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.displayUrl
  * shows its report (C) beside the matrix, or under it when the pane is too narrow for both.
  */
 
-private val RelayColumnWidth = 190.dp
-private val RoleColumnWidth = 84.dp
+private val RelayColumnWidth = 170.dp
+private val RoleColumnWidth = 92.dp
 private val PingColumnWidth = 64.dp
 private val ReportPaneWidth = 400.dp
 private val SideBySideMinWidth = 920.dp
@@ -156,7 +156,7 @@ private fun LazyListScope.reportPaneItems(
     if (selected == null) {
         item(key = "select") { CardSubtitle(stringRes(Res.string.relay_checkup_select_relay)) }
     } else {
-        relayReportItems(selected, state.relays[selected], actions, iconOf, latency, showHero = true)
+        relayReportItems(selected, state.relays[selected], actions, iconOf, latency, showHero = true) { state.isSnoozed(selected, it) }
     }
 }
 
@@ -199,12 +199,13 @@ internal fun RelayRoleMatrix(
         Column(Modifier.horizontalScroll(rememberScrollState())) {
             Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 HeaderCell(stringRes(Res.string.relay_checkup_column_relay), RelayColumnWidth, Alignment.CenterStart)
-                roles.forEach { HeaderCell(stringRes(it.shortRes()), RoleColumnWidth, Alignment.Center) }
+                // Ping next to the name, so it stays in view when the role columns scroll.
                 HeaderCell(stringRes(Res.string.relay_checkup_column_ping), PingColumnWidth, Alignment.CenterEnd)
+                roles.forEach { HeaderCell(stringRes(it.shortRes()), RoleColumnWidth, Alignment.Center) }
             }
             state.relays.values.forEach { result ->
                 HorizontalDivider(Modifier.width(RelayColumnWidth + RoleColumnWidth * roles.size + PingColumnWidth), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                MatrixRow(result, roles, result.relay == selected) { onSelect(result.relay) }
+                MatrixRow(state, result, roles, result.relay == selected) { onSelect(result.relay) }
             }
         }
     }
@@ -223,6 +224,7 @@ private fun HeaderCell(
 
 @Composable
 private fun MatrixRow(
+    state: RelayCheckupState,
     result: RelayResult,
     roles: List<RelayRole>,
     isSelected: Boolean,
@@ -247,11 +249,6 @@ private fun MatrixRow(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        roles.forEach { role ->
-            Box(Modifier.width(RoleColumnWidth), contentAlignment = Alignment.Center) {
-                result.perRole[role]?.let { MatrixCell(it) }
-            }
-        }
         Box(Modifier.width(PingColumnWidth).padding(horizontal = 6.dp), contentAlignment = Alignment.CenterEnd) {
             Text(
                 result.connectMs?.let { stringRes(Res.string.relay_monitor_ms, it) } ?: stringRes(Res.string.relay_checkup_not_available),
@@ -260,12 +257,20 @@ private fun MatrixRow(
                 maxLines = 1,
             )
         }
+        roles.forEach { role ->
+            Box(Modifier.width(RoleColumnWidth), contentAlignment = Alignment.Center) {
+                result.perRole[role]?.let { MatrixCell(it, state.isSnoozed(result.relay, role)) }
+            }
+        }
     }
 }
 
 /** A cell: counts where the role holds the user's notes, else the verdict in the role's words. */
 @Composable
-private fun MatrixCell(roleResult: RelayRoleResult) {
+private fun MatrixCell(
+    roleResult: RelayRoleResult,
+    snoozed: Boolean,
+) {
     val verdict = roleResult.verdict
     val holds = roleResult.holds
     val text =
@@ -287,7 +292,7 @@ private fun MatrixCell(roleResult: RelayRoleResult) {
                 stringRes(verdict.labelRes())
             }
         }
-    StatusPill(text, verdict.status)
+    StatusPill(text, if (snoozed) CheckStatus.NOT_TESTED else verdict.status)
 }
 
 @Composable

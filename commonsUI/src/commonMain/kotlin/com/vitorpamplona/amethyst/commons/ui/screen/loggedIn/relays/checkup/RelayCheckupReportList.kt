@@ -83,6 +83,7 @@ import com.vitorpamplona.amethyst.commons.resources.relay_checkup_intro_body
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_intro_note
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_intro_title
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_keep
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_kept
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_log_in
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_missing_on
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_missing_on_more
@@ -123,7 +124,7 @@ import kotlinx.coroutines.launch
 typealias RelayIconUrl = (NormalizedRelayUrl) -> String?
 
 internal fun RelayCheckupState.isBad(): Boolean =
-    relays.values.any { r -> r.perRole.values.any { it.verdict.status == CheckStatus.BAD } } ||
+    relays.values.any { r -> r.perRole.values.any { it.verdict.status == CheckStatus.BAD && !isSnoozed(r.relay, it.role) } } ||
         roles.any { it.advice == RoleCountAdvice.EMPTY } ||
         findability.any { it.status == CheckStatus.BAD }
 
@@ -364,7 +365,7 @@ internal fun RoleCard(
 ) {
     val role = summary.role
     val rows = summary.relays.map { url -> url to state.relays[url] }
-    val problems = rows.mapNotNull { (_, r) -> r?.perRole?.get(role)?.takeIf { it.isProblem() } }
+    val problems = rows.mapNotNull { (url, r) -> r?.perRole?.get(role)?.takeIf { it.isProblem() && !state.isSnoozed(url, role) } }
     val countProblem = summary.advice == RoleCountAdvice.EMPTY || summary.advice == RoleCountAdvice.TOO_FEW
     val healthy = problems.isEmpty() && !countProblem
     var expanded by remember(role, healthy) { mutableStateOf(!healthy) }
@@ -380,15 +381,17 @@ internal fun RoleCard(
         rows.forEachIndexed { index, (url, result) ->
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
             val roleResult = result?.perRole?.get(role)
+            val snoozed = state.isSnoozed(url, role)
+            val evidence = if (result != null && roleResult != null) evidenceLine(result, roleResult) else stringRes(Res.string.relay_checkup_verdict_not_tested)
             CheckupRelayRow(
                 relay = url,
                 iconUrl = result.iconUrl(url, iconOf),
-                line = if (result != null && roleResult != null) evidenceLine(result, roleResult) else stringRes(Res.string.relay_checkup_verdict_not_tested),
-                lineStatus = roleResult?.verdict?.status,
+                line = if (snoozed) evidence + " · " + stringRes(Res.string.relay_checkup_kept) else evidence,
+                lineStatus = if (snoozed) null else roleResult?.verdict?.status,
                 onClick = { actions.openReport(url) },
-                trailing = { VerdictPill(roleResult?.verdict ?: RelayVerdict.NOT_TESTED) },
+                trailing = { VerdictPill(roleResult?.verdict ?: RelayVerdict.NOT_TESTED, snoozed = snoozed) },
                 below =
-                    if (result != null && roleResult != null && roleResult.isProblem()) {
+                    if (result != null && roleResult != null && roleResult.isProblem() && !snoozed) {
                         { RelayFixes(result, roleResult, actions) }
                     } else {
                         null
@@ -492,6 +495,7 @@ internal fun RelayFixes(
     result: RelayResult,
     roleResult: RelayRoleResult,
     actions: RelayCheckupActions,
+    snoozed: Boolean = false,
 ) {
     val relay = result.relay
     val role = roleResult.role
@@ -514,12 +518,12 @@ internal fun RelayFixes(
 
             RelayVerdict.STALE -> {
                 PrimaryFix(stringRes(Res.string.relay_checkup_send_latest)) { scope.launch { val _ = actions.republish() } }
-                SecondaryFix(keep) { actions.keep(relay, role) }
+                if (!snoozed) SecondaryFix(keep) { actions.keep(relay, role) }
             }
 
             RelayVerdict.LEAKY -> {
                 PrimaryFix(stringRes(Res.string.relay_checkup_replace_private)) { actions.findReplacement(role, relay) }
-                SecondaryFix(keep) { actions.keep(relay, role) }
+                if (!snoozed) SecondaryFix(keep) { actions.keep(relay, role) }
             }
 
             RelayVerdict.READ_ONLY, RelayVerdict.OFFLINE -> {
@@ -527,7 +531,7 @@ internal fun RelayFixes(
                 if (roleResult.verdict == RelayVerdict.OFFLINE) {
                     SecondaryFix(stringRes(Res.string.relay_checkup_check_again)) { actions.recheck(relay) }
                 }
-                SecondaryFix(keep) { actions.keep(relay, role) }
+                if (!snoozed) SecondaryFix(keep) { actions.keep(relay, role) }
             }
 
             RelayVerdict.PAID -> {
@@ -543,13 +547,18 @@ internal fun RelayFixes(
             }
 
             RelayVerdict.NEEDS_LOGIN -> {
-                PrimaryFix(stringRes(Res.string.relay_checkup_log_in)) { actions.logIn(relay) }
-                SecondaryFix(keep) { actions.keep(relay, role) }
+                if (role.servesStrangers()) {
+                    // Other people's apps don't log in: logging in ourselves fixes nothing here.
+                    PrimaryFix(findReplacement) { actions.findReplacement(role, relay) }
+                } else {
+                    PrimaryFix(stringRes(Res.string.relay_checkup_log_in)) { actions.logIn(relay) }
+                }
+                if (!snoozed) SecondaryFix(keep) { actions.keep(relay, role) }
             }
 
             RelayVerdict.SLOW -> {
                 SecondaryFix(findReplacement) { actions.findReplacement(role, relay) }
-                SecondaryFix(keep) { actions.keep(relay, role) }
+                if (!snoozed) SecondaryFix(keep) { actions.keep(relay, role) }
             }
 
             RelayVerdict.GOOD, RelayVerdict.NOT_TESTED -> {}
