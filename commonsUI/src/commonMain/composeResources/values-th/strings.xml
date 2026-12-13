@@ -3501,24 +3501,14 @@
     <string name="relay_finder_good_dm">รีเลย์ DM ที่ดีจะรับข้อความจากทุกคน แต่จะส่งให้คุณหลังจากคุณเข้าสู่ระบบเท่านั้น</string>
     <string name="relay_finder_good_key_package">รีเลย์ Key Package ที่ดีจะเก็บคีย์คำเชิญเข้ากลุ่มของคุณ และให้ทุกคนอ่านได้ เพื่อให้คนอื่นเพิ่มคุณเข้ากลุ่มส่วนตัวได้</string>
     <string name="relay_finder_good_private">รีเลย์ส่วนตัวที่ดีจะเก็บฉบับร่างและข้อมูลส่วนตัวของคุณ และส่งให้คุณหลังจากคุณเข้าสู่ระบบเท่านั้น</string>
-    <string name="relay_finder_good_search">รีเลย์ค้นหาที่ดีจะตอบการค้นหาผู้คนและโพสต์ (NIP-50)</string>
+    <string name="relay_finder_good_search">รีเลย์ค้นหาที่ดีจะตอบการค้นหาผู้คนและโพสต์</string>
     <string name="relay_finder_good_indexer">Indexer ที่ดีจะเก็บโปรไฟล์และรายการรีเลย์ของคนจำนวนมาก เพื่อให้แอปหาได้ว่าทุกคนโพสต์ที่ไหน</string>
     <string name="relay_finder_good_broadcast">รีเลย์กระจายโพสต์ที่ดีจะรับโพสต์ของคุณและส่งต่อไปยังคนอื่นอีกมาก</string>
     <string name="relay_finder_good_proxy">รีเลย์พร็อกซีจะรวบรวมโพสต์ของคนที่คุณติดตาม แอปจึงคุยกับรีเลย์เดียวแทนที่จะเป็นหลายตัว</string>
     <string name="relay_finder_good_favorite">ฟีดรีเลย์คือรีเลย์ที่คุณอยากเปิดดูฟีดสาธารณะของมัน</string>
-    <string name="relay_finder_pick_outbox">เลือกรีเลย์ขาออก 1 ถึง 3 ตัว จำนวนที่เหมาะคือ 3</string>
-    <string name="relay_finder_pick_inbox">เลือกรีเลย์ขาเข้า 1 ถึง 3 ตัว จำนวนที่เหมาะคือ 3</string>
-    <string name="relay_finder_pick_dm">เลือกรีเลย์ DM 1 ถึง 3 ตัว จำนวนที่เหมาะคือ 3</string>
-    <string name="relay_finder_pick_key_package">เลือกรีเลย์ Key Package 1 ถึง 3 ตัว จำนวนที่เหมาะคือ 3</string>
-    <string name="relay_finder_pick_private">เลือกรีเลย์ส่วนตัว 1 ถึง 3 ตัว จำนวนที่เหมาะคือ 3</string>
-    <string name="relay_finder_pick_search">เลือกรีเลย์ค้นหา 1 ถึง 3 ตัว จำนวนที่เหมาะคือ 3</string>
-    <string name="relay_finder_pick_indexer">เลือก Indexer 1 ถึง 3 ตัว จำนวนที่เหมาะคือ 3</string>
     <string name="relay_finder_pick_broadcast">เลือกรีเลย์กระจายโพสต์</string>
     <string name="relay_finder_pick_proxy">เลือกรีเลย์พร็อกซี</string>
     <string name="relay_finder_pick_favorite">เลือกรีเลย์ที่จะเปิดดู</string>
-    <plurals name="relay_finder_you_have">
-        <item quantity="other">ตอนนี้คุณมี %1$d รีเลย์ที่นี่</item>
-    </plurals>
     <string name="relay_finder_replacing">กำลังแทนที่ %1$s</string>
     <string name="relay_finder_filter_follows">คนที่ติดตามใช้</string>
     <string name="relay_finder_filter_free">ฟรี</string>
@@ -3530,7 +3520,7 @@
     <string name="relay_finder_source_nip66">พบโดยตัวตรวจติดตามรีเลย์</string>
     <string name="relay_finder_free">ฟรี</string>
     <string name="relay_finder_paid">เสียเงิน</string>
-    <string name="relay_finder_in_your_list">อยู่ในรายการของคุณ</string>
+    <string name="relay_finder_in_your_list">อยู่ในรายการของคุณแล้ว</string>
     <string name="relay_finder_fit_great">เหมาะมาก</string>
     <string name="relay_finder_fit_good">เหมาะ</string>
     <string name="relay_finder_fit_poor">ไม่ค่อยเหมาะ</string>
@@ -3561,7 +3551,6 @@
     <string name="relay_finder_value_ok">ตกลง</string>
     <string name="relay_finder_value_yes">ใช่</string>
     <string name="relay_finder_value_no">ไม่</string>
-    <string name="relay_finder_value_refused_anonymous">ปฏิเสธการอ่านแบบนิรนาม</string>
     <string name="relay_finder_value_refused">ปฏิเสธ</string>
     <plurals name="relay_finder_value_served">
         <item quantity="other">ส่ง %1$d อีเวนต์</item>
@@ -3594,7 +3583,7 @@
     <string name="relay_finder_test">ทดสอบ</string>
     <string name="relay_finder_testing">กำลังทดสอบ…</string>
     <string name="relay_finder_details">รายละเอียด</string>
-    <string name="relay_finder_discovering">กำลังหารีเลย์เพิ่มจากตัวตรวจติดตาม NIP-66…</string>
+    <string name="relay_finder_discovering">กำลังหารีเลย์เพิ่ม…</string>
     <string name="relay_finder_empty_title">ยังไม่พบรีเลย์</string>
     <string name="relay_finder_empty_body">ไม่มีใครที่คุณติดตามระบุรีเลย์สำหรับหน้าที่นี้ และตัวตรวจติดตามรีเลย์ก็ไม่ตอบกลับ ลองใหม่ภายหลัง หรือเพิ่มรีเลย์เองในการตั้งค่ารีเลย์</string>
     <string name="relay_finder_empty_filtered">ไม่มีรีเลย์ที่ตรงกับตัวกรองเหล่านี้</string>
@@ -3606,6 +3595,10 @@
     <string name="relay_finder_add_another">เพิ่มอีก</string>
     <string name="relay_finder_done">เสร็จสิ้น</string>
     <string name="relay_finder_save_failed">บันทึกรายการของคุณไม่ได้ ลองอีกครั้ง</string>
+    <string name="relay_finder_not_checked">ยังไม่ได้ตรวจ</string>
+    <plurals name="relay_finder_aim_for">
+        <item quantity="other">ควรมี %2$d ตัว ตอนนี้คุณมี %1$d ตัว</item>
+    </plurals>
     <string name="relay_move_title">ย้ายรีเลย์</string>
     <string name="relay_move_step_plan">วางแผน</string>
     <string name="relay_move_step_copy">คัดลอก</string>

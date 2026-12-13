@@ -11701,27 +11701,14 @@
     <string name="relay_finder_good_dm">Хороший relay для ЛС принимает сообщения от кого угодно, но выдаёт их только вам после входа.</string>
     <string name="relay_finder_good_key_package">Хороший relay для пакетов ключей хранит ваши ключи приглашений в группы и позволяет любому их читать, чтобы люди могли добавлять вас в закрытые группы.</string>
     <string name="relay_finder_good_private">Хороший приватный relay хранит ваши черновики и личные данные и выдаёт их только вам после входа.</string>
-    <string name="relay_finder_good_search">Хороший relay для поиска отвечает на поиск людей и записей (NIP-50).</string>
+    <string name="relay_finder_good_search">Хороший relay для поиска отвечает на поиск людей и записей.</string>
     <string name="relay_finder_good_indexer">Хороший индексатор хранит профили и списки relay множества людей, чтобы приложения могли узнать, где публикуется каждый.</string>
     <string name="relay_finder_good_broadcast">Хороший relay для трансляции принимает ваши записи и передаёт их большему числу людей.</string>
     <string name="relay_finder_good_proxy">Прокси-relay собирает записи людей, на которых вы подписаны, чтобы приложение общалось с одним relay вместо многих.</string>
     <string name="relay_finder_good_favorite">Лента relay — это relay, публичную ленту которого вы хотите просматривать.</string>
-    <string name="relay_finder_pick_outbox">Выберите от 1 до 3 outbox relay. Идеально — 3.</string>
-    <string name="relay_finder_pick_inbox">Выберите от 1 до 3 inbox relay. Идеально — 3.</string>
-    <string name="relay_finder_pick_dm">Выберите от 1 до 3 relay для ЛС. Идеально — 3.</string>
-    <string name="relay_finder_pick_key_package">Выберите от 1 до 3 relay для пакетов ключей. Идеально — 3.</string>
-    <string name="relay_finder_pick_private">Выберите от 1 до 3 приватных relay. Идеально — 3.</string>
-    <string name="relay_finder_pick_search">Выберите от 1 до 3 relay для поиска. Идеально — 3.</string>
-    <string name="relay_finder_pick_indexer">Выберите от 1 до 3 индексаторов. Идеально — 3.</string>
     <string name="relay_finder_pick_broadcast">Выберите relay для трансляции.</string>
     <string name="relay_finder_pick_proxy">Выберите прокси-relay.</string>
     <string name="relay_finder_pick_favorite">Выберите relay для просмотра.</string>
-    <plurals name="relay_finder_you_have">
-        <item quantity="one">Сейчас у вас здесь %1$d relay.</item>
-        <item quantity="few">Сейчас у вас здесь %1$d relay.</item>
-        <item quantity="many">Сейчас у вас здесь %1$d relay.</item>
-        <item quantity="other">Сейчас у вас здесь %1$d relay.</item>
-    </plurals>
     <string name="relay_finder_replacing">Замена %1$s.</string>
     <string name="relay_finder_filter_follows">Используют подписки</string>
     <string name="relay_finder_filter_free">Бесплатные</string>
@@ -11736,7 +11723,7 @@
     <string name="relay_finder_source_nip66">найден мониторами relay</string>
     <string name="relay_finder_free">бесплатный</string>
     <string name="relay_finder_paid">платный</string>
-    <string name="relay_finder_in_your_list">В вашем списке</string>
+    <string name="relay_finder_in_your_list">Уже в вашем списке</string>
     <string name="relay_finder_fit_great">Отлично подходит</string>
     <string name="relay_finder_fit_good">Хорошо подходит</string>
     <string name="relay_finder_fit_poor">Плохо подходит</string>
@@ -11767,7 +11754,6 @@
     <string name="relay_finder_value_ok">OK</string>
     <string name="relay_finder_value_yes">да</string>
     <string name="relay_finder_value_no">нет</string>
-    <string name="relay_finder_value_refused_anonymous">отказал в анонимном чтении</string>
     <string name="relay_finder_value_refused">отклонено</string>
     <plurals name="relay_finder_value_served">
         <item quantity="one">отдал %1$d событие</item>
@@ -11806,7 +11792,7 @@
     <string name="relay_finder_test">Проверить</string>
     <string name="relay_finder_testing">Проверка…</string>
     <string name="relay_finder_details">Подробнее</string>
-    <string name="relay_finder_discovering">Ищем другие relay у мониторов NIP-66…</string>
+    <string name="relay_finder_discovering">Ищем другие relay…</string>
     <string name="relay_finder_empty_title">Пока relay не найдено</string>
     <string name="relay_finder_empty_body">Никто из ваших подписок не указывает relay для этого, а мониторы relay не ответили. Попробуйте позже или добавьте relay вручную в настройках relay.</string>
     <string name="relay_finder_empty_filtered">Ни один relay не подходит под эти фильтры.</string>
@@ -11818,6 +11804,13 @@
     <string name="relay_finder_add_another">Добавить ещё</string>
     <string name="relay_finder_done">Готово</string>
     <string name="relay_finder_save_failed">Не удалось сохранить ваш список. Попробуйте снова.</string>
+    <string name="relay_finder_not_checked">Ещё не проверен</string>
+    <plurals name="relay_finder_aim_for">
+        <item quantity="one">Идеально — %2$d. Сейчас у вас %1$d.</item>
+        <item quantity="few">Идеально — %2$d. Сейчас у вас %1$d.</item>
+        <item quantity="many">Идеально — %2$d. Сейчас у вас %1$d.</item>
+        <item quantity="other">Идеально — %2$d. Сейчас у вас %1$d.</item>
+    </plurals>
     <string name="relay_move_title">Переезд relay</string>
     <string name="relay_move_step_plan">План</string>
     <string name="relay_move_step_copy">Копирование</string>

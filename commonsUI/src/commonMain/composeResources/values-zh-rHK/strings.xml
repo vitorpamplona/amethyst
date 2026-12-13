@@ -3389,24 +3389,14 @@
     <string name="relay_finder_good_dm">好的私信中繼會接受任何人的訊息，但只在你登入後才交給你。</string>
     <string name="relay_finder_good_key_package">好的金鑰包中繼會儲存你的群組邀請金鑰並允許任何人讀取，讓別人能把你加入私密群組。</string>
     <string name="relay_finder_good_private">好的私密中繼會儲存你的草稿和私密資料，並只在你登入後才交給你。</string>
-    <string name="relay_finder_good_search">好的搜尋中繼能回應對使用者和貼文的搜尋（NIP-50）。</string>
+    <string name="relay_finder_good_search">好的搜尋中繼能回應對使用者和貼文的搜尋。</string>
     <string name="relay_finder_good_indexer">好的索引器儲存著許多人的個人資料和中繼清單，讓應用程式能找到每個人在哪裡發文。</string>
     <string name="relay_finder_good_broadcast">好的廣播中繼會接受你的貼文，並傳遞給更多人。</string>
     <string name="relay_finder_good_proxy">代理中繼會收集你追蹤的人的貼文，讓應用程式只需連線一個中繼，而不是許多個。</string>
     <string name="relay_finder_good_favorite">中繼動態是指你想瀏覽其公共動態的中繼。</string>
-    <string name="relay_finder_pick_outbox">選擇 1 到 3 個發件箱中繼。理想數量是 3 個。</string>
-    <string name="relay_finder_pick_inbox">選擇 1 到 3 個收件箱中繼。理想數量是 3 個。</string>
-    <string name="relay_finder_pick_dm">選擇 1 到 3 個私信中繼。理想數量是 3 個。</string>
-    <string name="relay_finder_pick_key_package">選擇 1 到 3 個金鑰包中繼。理想數量是 3 個。</string>
-    <string name="relay_finder_pick_private">選擇 1 到 3 個私密中繼。理想數量是 3 個。</string>
-    <string name="relay_finder_pick_search">選擇 1 到 3 個搜尋中繼。理想數量是 3 個。</string>
-    <string name="relay_finder_pick_indexer">選擇 1 到 3 個索引器。理想數量是 3 個。</string>
     <string name="relay_finder_pick_broadcast">選擇一個廣播中繼。</string>
     <string name="relay_finder_pick_proxy">選擇一個代理中繼。</string>
     <string name="relay_finder_pick_favorite">選擇一個要瀏覽的中繼。</string>
-    <plurals name="relay_finder_you_have">
-        <item quantity="other">你目前在這裡有 %1$d 個中繼。</item>
-    </plurals>
     <string name="relay_finder_replacing">正在替換 %1$s。</string>
     <string name="relay_finder_filter_follows">追蹤的人在用</string>
     <string name="relay_finder_filter_free">免費</string>
@@ -3449,7 +3439,6 @@
     <string name="relay_finder_value_ok">正常</string>
     <string name="relay_finder_value_yes">是</string>
     <string name="relay_finder_value_no">否</string>
-    <string name="relay_finder_value_refused_anonymous">拒絕匿名讀取</string>
     <string name="relay_finder_value_refused">已拒絕</string>
     <plurals name="relay_finder_value_served">
         <item quantity="other">提供了 %1$d 個事件</item>
@@ -3482,7 +3471,7 @@
     <string name="relay_finder_test">測試</string>
     <string name="relay_finder_testing">正在測試…</string>
     <string name="relay_finder_details">詳細資訊</string>
-    <string name="relay_finder_discovering">正在從 NIP-66 監測器尋找更多中繼…</string>
+    <string name="relay_finder_discovering">正在尋找更多中繼…</string>
     <string name="relay_finder_empty_title">尚未找到中繼</string>
     <string name="relay_finder_empty_body">你追蹤的人都沒有為此列出中繼，中繼監測器也沒有回應。請稍後再試，或在中繼設定中手動新增中繼。</string>
     <string name="relay_finder_empty_filtered">沒有符合這些篩選條件的中繼。</string>
@@ -3494,6 +3483,10 @@
     <string name="relay_finder_add_another">再新增一個</string>
     <string name="relay_finder_done">完成</string>
     <string name="relay_finder_save_failed">無法儲存你的清單。請重試。</string>
+    <string name="relay_finder_not_checked">尚未檢查</string>
+    <plurals name="relay_finder_aim_for">
+        <item quantity="other">建議 %2$d 個。你現在有 %1$d 個。</item>
+    </plurals>
     <string name="relay_move_title">遷移中繼</string>
     <string name="relay_move_step_plan">規劃</string>
     <string name="relay_move_step_copy">複製</string>

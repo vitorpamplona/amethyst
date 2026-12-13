@@ -10409,24 +10409,14 @@
     <string name="relay_finder_good_dm">良い DM relay は、誰からのメッセージも受け付けますが、あなたがログインした後にだけあなたに渡します。</string>
     <string name="relay_finder_good_key_package">良いキーパッケージ relay は、グループ招待用の鍵を保存し、誰でも読めるようにするので、人があなたをプライベートグループに追加できます。</string>
     <string name="relay_finder_good_private">良いプライベート relay は、下書きとプライベートデータを保存し、あなたがログインした後にだけあなたに渡します。</string>
-    <string name="relay_finder_good_search">良い検索 relay は、人や投稿の検索に応答します（NIP-50）。</string>
+    <string name="relay_finder_good_search">良い検索 relay は、人や投稿の検索に応答します。</string>
     <string name="relay_finder_good_indexer">良いインデクサーは多くの人のプロフィールと relay リストを保持しているので、アプリは誰がどこに投稿しているかを見つけられます。</string>
     <string name="relay_finder_good_broadcast">良いブロードキャスト relay は、あなたの投稿を受け付けて、より多くの人に届けます。</string>
     <string name="relay_finder_good_proxy">プロキシ relay はフォロー中の人の投稿を集めるので、アプリは多くの relay ではなく 1 つの relay とだけ通信します。</string>
     <string name="relay_finder_good_favorite">relay フィードとは、公開フィードを閲覧したい relay のことです。</string>
-    <string name="relay_finder_pick_outbox">Outbox relay を 1〜3 個選んでください。理想は 3 個です。</string>
-    <string name="relay_finder_pick_inbox">Inbox relay を 1〜3 個選んでください。理想は 3 個です。</string>
-    <string name="relay_finder_pick_dm">DM relay を 1〜3 個選んでください。理想は 3 個です。</string>
-    <string name="relay_finder_pick_key_package">キーパッケージ relay を 1〜3 個選んでください。理想は 3 個です。</string>
-    <string name="relay_finder_pick_private">プライベート relay を 1〜3 個選んでください。理想は 3 個です。</string>
-    <string name="relay_finder_pick_search">検索 relay を 1〜3 個選んでください。理想は 3 個です。</string>
-    <string name="relay_finder_pick_indexer">インデクサーを 1〜3 個選んでください。理想は 3 個です。</string>
     <string name="relay_finder_pick_broadcast">ブロードキャスト relay を選んでください。</string>
     <string name="relay_finder_pick_proxy">プロキシ relay を選んでください。</string>
     <string name="relay_finder_pick_favorite">閲覧する relay を選んでください。</string>
-    <plurals name="relay_finder_you_have">
-        <item quantity="other">現在ここには %1$d 個の relay があります。</item>
-    </plurals>
     <string name="relay_finder_replacing">%1$s を置き換えます。</string>
     <string name="relay_finder_filter_follows">フォロー中の人が使用</string>
     <string name="relay_finder_filter_free">無料</string>
@@ -10438,7 +10428,7 @@
     <string name="relay_finder_source_nip66">relay モニターが発見</string>
     <string name="relay_finder_free">無料</string>
     <string name="relay_finder_paid">有料</string>
-    <string name="relay_finder_in_your_list">リストに登録済み</string>
+    <string name="relay_finder_in_your_list">すでにリストに登録済み</string>
     <string name="relay_finder_fit_great">最適</string>
     <string name="relay_finder_fit_good">適合</string>
     <string name="relay_finder_fit_poor">不適合</string>
@@ -10469,7 +10459,6 @@
     <string name="relay_finder_value_ok">OK</string>
     <string name="relay_finder_value_yes">はい</string>
     <string name="relay_finder_value_no">いいえ</string>
-    <string name="relay_finder_value_refused_anonymous">匿名の読み取りを拒否</string>
     <string name="relay_finder_value_refused">拒否</string>
     <plurals name="relay_finder_value_served">
         <item quantity="other">%1$d 件のイベントを提供</item>
@@ -10502,7 +10491,7 @@
     <string name="relay_finder_test">テスト</string>
     <string name="relay_finder_testing">テスト中…</string>
     <string name="relay_finder_details">詳細</string>
-    <string name="relay_finder_discovering">NIP-66 モニターからさらに relay を探しています…</string>
+    <string name="relay_finder_discovering">さらに relay を探しています…</string>
     <string name="relay_finder_empty_title">relay がまだ見つかりません</string>
     <string name="relay_finder_empty_body">フォロー中の人はこの用途の relay を登録しておらず、relay モニターも応答しませんでした。後でもう一度お試しいただくか、relay 設定から手動で relay を追加してください。</string>
     <string name="relay_finder_empty_filtered">このフィルターに一致する relay はありません。</string>
@@ -10514,6 +10503,10 @@
     <string name="relay_finder_add_another">もう 1 つ追加</string>
     <string name="relay_finder_done">完了</string>
     <string name="relay_finder_save_failed">リストを保存できませんでした。もう一度お試しください。</string>
+    <string name="relay_finder_not_checked">未チェック</string>
+    <plurals name="relay_finder_aim_for">
+        <item quantity="other">目標は %2$d 個です。現在 %1$d 個あります。</item>
+    </plurals>
     <string name="relay_move_title">relay を移行</string>
     <string name="relay_move_step_plan">計画</string>
     <string name="relay_move_step_copy">コピー</string>

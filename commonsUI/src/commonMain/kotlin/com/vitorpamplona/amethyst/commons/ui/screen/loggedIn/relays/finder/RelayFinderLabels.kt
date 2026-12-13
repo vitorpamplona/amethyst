@@ -56,15 +56,8 @@ import com.vitorpamplona.amethyst.commons.resources.relay_finder_good_private
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_good_proxy
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_good_search
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_pick_broadcast
-import com.vitorpamplona.amethyst.commons.resources.relay_finder_pick_dm
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_pick_favorite
-import com.vitorpamplona.amethyst.commons.resources.relay_finder_pick_inbox
-import com.vitorpamplona.amethyst.commons.resources.relay_finder_pick_indexer
-import com.vitorpamplona.amethyst.commons.resources.relay_finder_pick_key_package
-import com.vitorpamplona.amethyst.commons.resources.relay_finder_pick_outbox
-import com.vitorpamplona.amethyst.commons.resources.relay_finder_pick_private
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_pick_proxy
-import com.vitorpamplona.amethyst.commons.resources.relay_finder_pick_search
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_price_days
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_price_month
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_price_once
@@ -110,6 +103,7 @@ import com.vitorpamplona.amethyst.commons.resources.relay_finder_write_unreachab
 import com.vitorpamplona.amethyst.commons.resources.wallet_sats
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.util.formatGrouped
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
 import org.jetbrains.compose.resources.StringResource
 
@@ -161,19 +155,15 @@ fun RelayRole.finderGoodRelay(): StringResource =
         RelayRole.FAVORITE, RelayRole.TRUSTED, RelayRole.LOCAL -> Res.string.relay_finder_good_favorite
     }
 
-/** "Pick 1 to 3 X relays", shown when adding. */
+/**
+ * What to pick, for the roles with no ideal count; the others say "Aim for 3. You have N now."
+ * ([RelayRole.idealCount]) instead.
+ */
 fun RelayRole.finderPick(): StringResource =
     when (this) {
-        RelayRole.OUTBOX -> Res.string.relay_finder_pick_outbox
-        RelayRole.INBOX -> Res.string.relay_finder_pick_inbox
-        RelayRole.DM_INBOX -> Res.string.relay_finder_pick_dm
-        RelayRole.KEY_PACKAGE -> Res.string.relay_finder_pick_key_package
-        RelayRole.PRIVATE_HOME -> Res.string.relay_finder_pick_private
-        RelayRole.SEARCH -> Res.string.relay_finder_pick_search
-        RelayRole.INDEXER -> Res.string.relay_finder_pick_indexer
         RelayRole.BROADCAST -> Res.string.relay_finder_pick_broadcast
         RelayRole.PROXY -> Res.string.relay_finder_pick_proxy
-        RelayRole.FAVORITE, RelayRole.TRUSTED, RelayRole.LOCAL -> Res.string.relay_finder_pick_favorite
+        else -> Res.string.relay_finder_pick_favorite
     }
 
 fun FinderFilter.label(): StringResource =
@@ -247,7 +237,7 @@ fun Nip11RelayInformation.priceText(): String? {
     val unit = fee.unit?.trim().orEmpty()
     val amount =
         if (unit.equals("msats", ignoreCase = true) || unit.equals("msat", ignoreCase = true)) {
-            "${rawAmount / 1000} " + stringRes(Res.string.wallet_sats)
+            formatGrouped(rawAmount / 1000) + " " + stringRes(Res.string.wallet_sats)
         } else {
             listOf(rawAmount.toString(), unit).filter { it.isNotEmpty() }.joinToString(" ")
         }

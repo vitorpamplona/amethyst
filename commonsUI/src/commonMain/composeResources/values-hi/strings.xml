@@ -10839,25 +10839,14 @@
     <string name="relay_finder_good_dm">एक अच्छा सीधासन्देश पुनःप्रसारक किसी से भी सन्देश स्वीकार करता है परन्तु उन्हें केवल आपके प्रवेशांकन के पश्चात आपको देता है।</string>
     <string name="relay_finder_good_key_package">एक अच्छा कुंचिकापोटली पुनःप्रसारक आपकी समूह आमन्त्रण कुंचिकाएँ रखता है तथा किसी को भी उन्हें पढने देता है, जिससे लोग आपको निजी समूहों में जोड सकें।</string>
     <string name="relay_finder_good_private">एक अच्छा निजी पुनःप्रसारक आपकी पाण्डुलिपियाँ तथा निजी सामग्री रखता है तथा उन्हें केवल आपके प्रवेशांकन के पश्चात आपको देता है।</string>
-    <string name="relay_finder_good_search">एक अच्छा खोज पुनःप्रसारक लोगों तथा पत्रों की खोज का उत्तर देता है (NIP-50)।</string>
+    <string name="relay_finder_good_search">एक अच्छा खोज पुनःप्रसारक लोगों तथा पत्रों की खोज का उत्तर देता है।</string>
     <string name="relay_finder_good_indexer">एक अच्छा अनुक्रमणीकार अनेक लोगों के परिचय तथा पुनःप्रसारक सूचियाँ रखता है, जिससे क्रमक जान सकें कि हर कोई कहाँ प्रकाशित करता है।</string>
     <string name="relay_finder_good_broadcast">एक अच्छा प्रसारण पुनःप्रसारक आपके पत्र स्वीकार करता है तथा उन्हें अधिक लोगों तक पहुँचाता है।</string>
     <string name="relay_finder_good_proxy">एक प्रतिनिधि पुनःप्रसारक आपके अनुगमित लोगों के पत्र एकत्र करता है, जिससे क्रमक अनेक के स्थान पर एक ही पुनःप्रसारक से बात करता है।</string>
     <string name="relay_finder_good_favorite">पुनःप्रसारक प्रवाह वह पुनःप्रसारक है जिसका सार्वजनिक प्रवाह आप देखना चाहते हैं।</string>
-    <string name="relay_finder_pick_outbox">१ से ३ निर्गतपेटिका पुनःप्रसारक चुनें। ३ आदर्श संख्या है।</string>
-    <string name="relay_finder_pick_inbox">१ से ३ आगतपेटिका पुनःप्रसारक चुनें। ३ आदर्श संख्या है।</string>
-    <string name="relay_finder_pick_dm">१ से ३ सीधासन्देश पुनःप्रसारक चुनें। ३ आदर्श संख्या है।</string>
-    <string name="relay_finder_pick_key_package">१ से ३ कुंचिकापोटली पुनःप्रसारक चुनें। ३ आदर्श संख्या है।</string>
-    <string name="relay_finder_pick_private">१ से ३ निजी पुनःप्रसारक चुनें। ३ आदर्श संख्या है।</string>
-    <string name="relay_finder_pick_search">१ से ३ खोज पुनःप्रसारक चुनें। ३ आदर्श संख्या है।</string>
-    <string name="relay_finder_pick_indexer">१ से ३ अनुक्रमणीकार चुनें। ३ आदर्श संख्या है।</string>
     <string name="relay_finder_pick_broadcast">एक प्रसारण पुनःप्रसारक चुनें।</string>
     <string name="relay_finder_pick_proxy">एक प्रतिनिधि पुनःप्रसारक चुनें।</string>
     <string name="relay_finder_pick_favorite">देखने के लिए एक पुनःप्रसारक चुनें।</string>
-    <plurals name="relay_finder_you_have">
-        <item quantity="one">अभी यहाँ आपका %1$d पुनःप्रसारक है।</item>
-        <item quantity="other">अभी यहाँ आपके %1$d पुनःप्रसारक हैं।</item>
-    </plurals>
     <string name="relay_finder_replacing">%1$s को बदल रहे हैं।</string>
     <string name="relay_finder_filter_follows">अनुगमितों द्वारा प्रयुक्त</string>
     <string name="relay_finder_filter_free">निःशुल्क</string>
@@ -10870,7 +10859,7 @@
     <string name="relay_finder_source_nip66">पुनःप्रसारक निरीक्षकों द्वारा मिला</string>
     <string name="relay_finder_free">निःशुल्क</string>
     <string name="relay_finder_paid">सशुल्क</string>
-    <string name="relay_finder_in_your_list">आपकी सूची में</string>
+    <string name="relay_finder_in_your_list">पहले से आपकी सूची में</string>
     <string name="relay_finder_fit_great">अति उपयुक्त</string>
     <string name="relay_finder_fit_good">उपयुक्त</string>
     <string name="relay_finder_fit_poor">अनुपयुक्त</string>
@@ -10901,7 +10890,6 @@
     <string name="relay_finder_value_ok">ठीक</string>
     <string name="relay_finder_value_yes">हाँ</string>
     <string name="relay_finder_value_no">नहीं</string>
-    <string name="relay_finder_value_refused_anonymous">अनाम पठन अस्वीकार किया</string>
     <string name="relay_finder_value_refused">अस्वीकृत</string>
     <plurals name="relay_finder_value_served">
         <item quantity="one">%1$d घटना दी</item>
@@ -10936,7 +10924,7 @@
     <string name="relay_finder_test">जाँचें</string>
     <string name="relay_finder_testing">जाँच हो रही है…</string>
     <string name="relay_finder_details">विवरण</string>
-    <string name="relay_finder_discovering">NIP-66 निरीक्षकों से और पुनःप्रसारक ढूँढ रहे हैं…</string>
+    <string name="relay_finder_discovering">और पुनःप्रसारक ढूँढ रहे हैं…</string>
     <string name="relay_finder_empty_title">अब तक कोई पुनःप्रसारक नहीं मिला</string>
     <string name="relay_finder_empty_body">आपके अनुगमित किसी व्यक्ति ने इसके लिए कोई पुनःप्रसारक सूचीबद्ध नहीं किया, तथा पुनःप्रसारक निरीक्षकों ने उत्तर नहीं दिया। बाद में पुनःप्रयास करें, अथवा पुनःप्रसारक विन्यास में स्वयं एक पुनःप्रसारक जोडें।</string>
     <string name="relay_finder_empty_filtered">इन छलनियों के अनुकूल कोई पुनःप्रसारक नहीं।</string>
@@ -10948,6 +10936,11 @@
     <string name="relay_finder_add_another">एक और जोडें</string>
     <string name="relay_finder_done">पूर्ण</string>
     <string name="relay_finder_save_failed">आपकी सूची सुरक्षित नहीं हो सकी। पुनःप्रयास करें।</string>
+    <string name="relay_finder_not_checked">अभी जाँचा नहीं गया</string>
+    <plurals name="relay_finder_aim_for">
+        <item quantity="one">लक्ष्य %2$d है। अभी आपके पास %1$d है।</item>
+        <item quantity="other">लक्ष्य %2$d है। अभी आपके पास %1$d हैं।</item>
+    </plurals>
     <string name="relay_move_title">पुनःप्रसारक स्थानान्तरण</string>
     <string name="relay_move_step_plan">योजना</string>
     <string name="relay_move_step_copy">प्रतिलिपि</string>

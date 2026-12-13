@@ -3622,26 +3622,14 @@
     <string name="relay_finder_good_dm">Labs DM relay pieņem ziņojumus no ikviena, bet izsniedz tos tikai jums pēc pieteikšanās.</string>
     <string name="relay_finder_good_key_package">Labs atslēgu pakotņu relay glabā jūsu grupu ielūgumu atslēgas un ļauj ikvienam tās lasīt, lai cilvēki varētu pievienot jūs privātām grupām.</string>
     <string name="relay_finder_good_private">Labs privātais relay glabā jūsu melnrakstus un privātos datus un izsniedz tos tikai jums pēc pieteikšanās.</string>
-    <string name="relay_finder_good_search">Labs meklēšanas relay atbild uz cilvēku un ierakstu meklējumiem (NIP-50).</string>
+    <string name="relay_finder_good_search">Labs meklēšanas relay atbild uz cilvēku un ierakstu meklējumiem.</string>
     <string name="relay_finder_good_indexer">Labs indeksētājs glabā daudzu cilvēku profilus un relay sarakstus, lai lietotnes varētu atrast, kur katrs publicē.</string>
     <string name="relay_finder_good_broadcast">Labs apraides relay pieņem jūsu ierakstus un nodod tos tālāk vairāk cilvēkiem.</string>
     <string name="relay_finder_good_proxy">Starpnieka relay savāc to cilvēku ierakstus, kuriem sekojat, lai lietotne sazinātos ar vienu relay daudzu vietā.</string>
     <string name="relay_finder_good_favorite">Relay plūsma ir relay, kura publisko plūsmu vēlaties pārlūkot.</string>
-    <string name="relay_finder_pick_outbox">Izvēlieties 1 līdz 3 izsūtnes relay. Ideālais skaits ir 3.</string>
-    <string name="relay_finder_pick_inbox">Izvēlieties 1 līdz 3 iesūtnes relay. Ideālais skaits ir 3.</string>
-    <string name="relay_finder_pick_dm">Izvēlieties 1 līdz 3 DM relay. Ideālais skaits ir 3.</string>
-    <string name="relay_finder_pick_key_package">Izvēlieties 1 līdz 3 atslēgu pakotņu relay. Ideālais skaits ir 3.</string>
-    <string name="relay_finder_pick_private">Izvēlieties 1 līdz 3 privātos relay. Ideālais skaits ir 3.</string>
-    <string name="relay_finder_pick_search">Izvēlieties 1 līdz 3 meklēšanas relay. Ideālais skaits ir 3.</string>
-    <string name="relay_finder_pick_indexer">Izvēlieties 1 līdz 3 indeksētājus. Ideālais skaits ir 3.</string>
     <string name="relay_finder_pick_broadcast">Izvēlieties apraides relay.</string>
     <string name="relay_finder_pick_proxy">Izvēlieties starpnieka relay.</string>
     <string name="relay_finder_pick_favorite">Izvēlieties relay pārlūkošanai.</string>
-    <plurals name="relay_finder_you_have">
-        <item quantity="zero">Jums šeit tagad ir %1$d relay.</item>
-        <item quantity="one">Jums šeit tagad ir %1$d relay.</item>
-        <item quantity="other">Jums šeit tagad ir %1$d relay.</item>
-    </plurals>
     <string name="relay_finder_replacing">Aizstāj %1$s.</string>
     <string name="relay_finder_filter_follows">Izmanto tie, kam sekojat</string>
     <string name="relay_finder_filter_free">Bezmaksas</string>
@@ -3655,7 +3643,7 @@
     <string name="relay_finder_source_nip66">atrasts ar relay monitoriem</string>
     <string name="relay_finder_free">bezmaksas</string>
     <string name="relay_finder_paid">maksas</string>
-    <string name="relay_finder_in_your_list">Jūsu sarakstā</string>
+    <string name="relay_finder_in_your_list">Jau jūsu sarakstā</string>
     <string name="relay_finder_fit_great">Lieliski der</string>
     <string name="relay_finder_fit_good">Labi der</string>
     <string name="relay_finder_fit_poor">Slikti der</string>
@@ -3686,7 +3674,6 @@
     <string name="relay_finder_value_ok">OK</string>
     <string name="relay_finder_value_yes">jā</string>
     <string name="relay_finder_value_no">nē</string>
-    <string name="relay_finder_value_refused_anonymous">atteica anonīmu lasīšanu</string>
     <string name="relay_finder_value_refused">atteica</string>
     <plurals name="relay_finder_value_served">
         <item quantity="zero">izsniedza %1$d notikumus</item>
@@ -3723,7 +3710,7 @@
     <string name="relay_finder_test">Pārbaudīt</string>
     <string name="relay_finder_testing">Pārbauda…</string>
     <string name="relay_finder_details">Sīkāk</string>
-    <string name="relay_finder_discovering">Meklē vairāk relay no NIP-66 monitoriem…</string>
+    <string name="relay_finder_discovering">Meklē vairāk relay…</string>
     <string name="relay_finder_empty_title">Vēl nav atrasts neviens relay</string>
     <string name="relay_finder_empty_body">Neviens, kam sekojat, šim mērķim nenorāda relay, un relay monitori neatbildēja. Mēģiniet vēlāk vai pievienojiet relay manuāli relay iestatījumos.</string>
     <string name="relay_finder_empty_filtered">Neviens relay neatbilst šiem filtriem.</string>
@@ -3735,6 +3722,12 @@
     <string name="relay_finder_add_another">Pievienot vēl vienu</string>
     <string name="relay_finder_done">Gatavs</string>
     <string name="relay_finder_save_failed">Neizdevās saglabāt jūsu sarakstu. Mēģiniet vēlreiz.</string>
+    <string name="relay_finder_not_checked">Vēl nav pārbaudīts</string>
+    <plurals name="relay_finder_aim_for">
+        <item quantity="zero">Ideāli — %2$d. Tagad jums ir %1$d.</item>
+        <item quantity="one">Ideāli — %2$d. Tagad jums ir %1$d.</item>
+        <item quantity="other">Ideāli — %2$d. Tagad jums ir %1$d.</item>
+    </plurals>
     <string name="relay_move_title">Pārvietot relay</string>
     <string name="relay_move_step_plan">Plāns</string>
     <string name="relay_move_step_copy">Kopēšana</string>

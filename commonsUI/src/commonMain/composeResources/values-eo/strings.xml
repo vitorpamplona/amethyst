@@ -3604,25 +3604,14 @@
     <string name="relay_finder_good_dm">Bona DM-relay-o akceptas mesaĝojn de ĉiu, sed donas ilin nur al vi post via ensaluto.</string>
     <string name="relay_finder_good_key_package">Bona relay-o por ŝlosilpakoj konservas viajn ŝlosilojn por grupaj invitoj kaj lasas ĉiun legi ilin, por ke homoj povu aldoni vin al privataj grupoj.</string>
     <string name="relay_finder_good_private">Bona privata relay-o konservas viajn skizojn kaj privatajn datumojn kaj donas ilin nur al vi post via ensaluto.</string>
-    <string name="relay_finder_good_search">Bona serĉa relay-o respondas al serĉoj de homoj kaj afiŝoj (NIP-50).</string>
+    <string name="relay_finder_good_search">Bona serĉa relay-o respondas al serĉoj de homoj kaj afiŝoj.</string>
     <string name="relay_finder_good_indexer">Bona indeksilo tenas la profilojn kaj listojn de relay-oj de multaj homoj, por ke apoj povu trovi, kie ĉiu afiŝas.</string>
     <string name="relay_finder_good_broadcast">Bona elsenda relay-o akceptas viajn afiŝojn kaj plusendas ilin al pli da homoj.</string>
     <string name="relay_finder_good_proxy">Prokura relay-o kolektas la afiŝojn de homoj, kiujn vi sekvas, por ke la apo parolu kun unu relay-o anstataŭ kun multaj.</string>
     <string name="relay_finder_good_favorite">Relay-fluo estas relay-o, kies publikan fluon vi volas foliumi.</string>
-    <string name="relay_finder_pick_outbox">Elektu 1 ĝis 3 elirajn relay-ojn. 3 estas la ideala nombro.</string>
-    <string name="relay_finder_pick_inbox">Elektu 1 ĝis 3 enskatolajn relay-ojn. 3 estas la ideala nombro.</string>
-    <string name="relay_finder_pick_dm">Elektu 1 ĝis 3 DM-relay-ojn. 3 estas la ideala nombro.</string>
-    <string name="relay_finder_pick_key_package">Elektu 1 ĝis 3 relay-ojn por ŝlosilpakoj. 3 estas la ideala nombro.</string>
-    <string name="relay_finder_pick_private">Elektu 1 ĝis 3 privatajn relay-ojn. 3 estas la ideala nombro.</string>
-    <string name="relay_finder_pick_search">Elektu 1 ĝis 3 serĉajn relay-ojn. 3 estas la ideala nombro.</string>
-    <string name="relay_finder_pick_indexer">Elektu 1 ĝis 3 indeksilojn. 3 estas la ideala nombro.</string>
     <string name="relay_finder_pick_broadcast">Elektu elsendan relay-on.</string>
     <string name="relay_finder_pick_proxy">Elektu prokuran relay-on.</string>
     <string name="relay_finder_pick_favorite">Elektu relay-on por foliumi.</string>
-    <plurals name="relay_finder_you_have">
-        <item quantity="one">Vi nun havas %1$d relay-on ĉi tie.</item>
-        <item quantity="other">Vi nun havas %1$d relay-ojn ĉi tie.</item>
-    </plurals>
     <string name="relay_finder_replacing">Anstataŭigante %1$s.</string>
     <string name="relay_finder_filter_follows">Uzata de sekvatoj</string>
     <string name="relay_finder_filter_free">Senpaga</string>
@@ -3635,7 +3624,7 @@
     <string name="relay_finder_source_nip66">trovita de relay-monitoriloj</string>
     <string name="relay_finder_free">senpaga</string>
     <string name="relay_finder_paid">pagenda</string>
-    <string name="relay_finder_in_your_list">En via listo</string>
+    <string name="relay_finder_in_your_list">Jam en via listo</string>
     <string name="relay_finder_fit_great">Tre taŭga</string>
     <string name="relay_finder_fit_good">Taŭga</string>
     <string name="relay_finder_fit_poor">Malmulte taŭga</string>
@@ -3666,7 +3655,6 @@
     <string name="relay_finder_value_ok">Bone</string>
     <string name="relay_finder_value_yes">jes</string>
     <string name="relay_finder_value_no">ne</string>
-    <string name="relay_finder_value_refused_anonymous">rifuzis anoniman legadon</string>
     <string name="relay_finder_value_refused">rifuzita</string>
     <plurals name="relay_finder_value_served">
         <item quantity="one">liveris %1$d eventon</item>
@@ -3701,7 +3689,7 @@
     <string name="relay_finder_test">Testi</string>
     <string name="relay_finder_testing">Testante…</string>
     <string name="relay_finder_details">Detaloj</string>
-    <string name="relay_finder_discovering">Serĉante pliajn relay-ojn ĉe NIP-66-monitoriloj…</string>
+    <string name="relay_finder_discovering">Serĉante pliajn relay-ojn…</string>
     <string name="relay_finder_empty_title">Ankoraŭ neniuj relay-oj trovitaj</string>
     <string name="relay_finder_empty_body">Neniu, kiun vi sekvas, listigas relay-on por tio, kaj la relay-monitoriloj ne respondis. Provu poste, aŭ aldonu relay-on mane en viaj agordoj de relay-oj.</string>
     <string name="relay_finder_empty_filtered">Neniu relay-o kongruas kun ĉi tiuj filtriloj.</string>
@@ -3713,6 +3701,11 @@
     <string name="relay_finder_add_another">Aldoni alian</string>
     <string name="relay_finder_done">Finite</string>
     <string name="relay_finder_save_failed">Ne eblis konservi vian liston. Provu denove.</string>
+    <string name="relay_finder_not_checked">Ankoraŭ ne kontrolita</string>
+    <plurals name="relay_finder_aim_for">
+        <item quantity="one">Celu al %2$d. Vi nun havas %1$d.</item>
+        <item quantity="other">Celu al %2$d. Vi nun havas %1$d.</item>
+    </plurals>
     <string name="relay_move_title">Movi relay-on</string>
     <string name="relay_move_step_plan">Plano</string>
     <string name="relay_move_step_copy">Kopii</string>

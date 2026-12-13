@@ -3604,25 +3604,14 @@
     <string name="relay_finder_good_dm">یک رله پیام خصوصی خوب پیام\u200Cها را از هر کسی می\u200Cپذیرد، اما فقط پس از ورود شما آن\u200Cها را به شما می\u200Cدهد.</string>
     <string name="relay_finder_good_key_package">یک رله بسته کلید خوب کلیدهای دعوت گروه شما را نگه می\u200Cدارد و اجازه می\u200Cدهد هر کسی آن\u200Cها را بخواند، تا دیگران بتوانند شما را به گروه\u200Cهای خصوصی اضافه کنند.</string>
     <string name="relay_finder_good_private">یک رله خصوصی خوب پیش\u200Cنویس\u200Cها و داده\u200Cهای خصوصی شما را نگه می\u200Cدارد و فقط پس از ورود شما آن\u200Cها را به شما می\u200Cدهد.</string>
-    <string name="relay_finder_good_search">یک رله جستجوی خوب به جستجوی افراد و پست\u200Cها پاسخ می\u200Cدهد (NIP-50).</string>
+    <string name="relay_finder_good_search">یک رله جستجوی خوب به جستجوی افراد و پست\u200Cها پاسخ می\u200Cدهد.</string>
     <string name="relay_finder_good_indexer">یک ایندکسر خوب نمایه\u200Cها و فهرست\u200Cهای رله افراد زیادی را دارد، تا برنامه\u200Cها بتوانند پیدا کنند هر کسی کجا پست می\u200Cگذارد.</string>
     <string name="relay_finder_good_broadcast">یک رله انتشار خوب پست\u200Cهای شما را می\u200Cپذیرد و به افراد بیشتری می\u200Cرساند.</string>
     <string name="relay_finder_good_proxy">یک رله پراکسی پست\u200Cهای افرادی را که دنبال می\u200Cکنید جمع می\u200Cکند، تا برنامه به جای چندین رله فقط با یک رله صحبت کند.</string>
     <string name="relay_finder_good_favorite">فید رله، رله\u200Cای است که می\u200Cخواهید فید عمومی آن را مرور کنید.</string>
-    <string name="relay_finder_pick_outbox">1 تا 3 رله خروجی انتخاب کنید. تعداد ایده\u200Cآل 3 است.</string>
-    <string name="relay_finder_pick_inbox">1 تا 3 رله صندوق ورودی انتخاب کنید. تعداد ایده\u200Cآل 3 است.</string>
-    <string name="relay_finder_pick_dm">1 تا 3 رله پیام خصوصی انتخاب کنید. تعداد ایده\u200Cآل 3 است.</string>
-    <string name="relay_finder_pick_key_package">1 تا 3 رله بسته کلید انتخاب کنید. تعداد ایده\u200Cآل 3 است.</string>
-    <string name="relay_finder_pick_private">1 تا 3 رله خصوصی انتخاب کنید. تعداد ایده\u200Cآل 3 است.</string>
-    <string name="relay_finder_pick_search">1 تا 3 رله جستجو انتخاب کنید. تعداد ایده\u200Cآل 3 است.</string>
-    <string name="relay_finder_pick_indexer">1 تا 3 ایندکسر انتخاب کنید. تعداد ایده\u200Cآل 3 است.</string>
     <string name="relay_finder_pick_broadcast">یک رله انتشار انتخاب کنید.</string>
     <string name="relay_finder_pick_proxy">یک رله پراکسی انتخاب کنید.</string>
     <string name="relay_finder_pick_favorite">یک رله برای مرور انتخاب کنید.</string>
-    <plurals name="relay_finder_you_have">
-        <item quantity="one">اکنون %1$d رله اینجا دارید.</item>
-        <item quantity="other">اکنون %1$d رله اینجا دارید.</item>
-    </plurals>
     <string name="relay_finder_replacing">جایگزینی %1$s.</string>
     <string name="relay_finder_filter_follows">مورد استفاده دنبال\u200Cشوندگان</string>
     <string name="relay_finder_filter_free">رایگان</string>
@@ -3635,7 +3624,7 @@
     <string name="relay_finder_source_nip66">یافته\u200Cشده توسط پایشگرهای رله</string>
     <string name="relay_finder_free">رایگان</string>
     <string name="relay_finder_paid">پولی</string>
-    <string name="relay_finder_in_your_list">در فهرست شما</string>
+    <string name="relay_finder_in_your_list">از قبل در فهرست شما</string>
     <string name="relay_finder_fit_great">بسیار مناسب</string>
     <string name="relay_finder_fit_good">مناسب</string>
     <string name="relay_finder_fit_poor">نامناسب</string>
@@ -3666,7 +3655,6 @@
     <string name="relay_finder_value_ok">تأیید</string>
     <string name="relay_finder_value_yes">بله</string>
     <string name="relay_finder_value_no">خیر</string>
-    <string name="relay_finder_value_refused_anonymous">خواندن ناشناس را رد کرد</string>
     <string name="relay_finder_value_refused">رد شد</string>
     <plurals name="relay_finder_value_served">
         <item quantity="one">%1$d رویداد ارائه داد</item>
@@ -3701,7 +3689,7 @@
     <string name="relay_finder_test">آزمایش</string>
     <string name="relay_finder_testing">در حال آزمایش…</string>
     <string name="relay_finder_details">جزئیات</string>
-    <string name="relay_finder_discovering">در حال جستجوی رله\u200Cهای بیشتر از پایشگرهای NIP-66…</string>
+    <string name="relay_finder_discovering">در حال جستجوی رله\u200Cهای بیشتر…</string>
     <string name="relay_finder_empty_title">هنوز رله\u200Cای پیدا نشد</string>
     <string name="relay_finder_empty_body">هیچ\u200Cکدام از کسانی که دنبال می\u200Cکنید رله\u200Cای برای این کار معرفی نکرده\u200Cاند و پایشگرهای رله پاسخ ندادند. بعداً دوباره تلاش کنید یا در تنظیمات رله خودتان یک رله اضافه کنید.</string>
     <string name="relay_finder_empty_filtered">هیچ رله\u200Cای با این فیلترها جور نیست.</string>
@@ -3713,6 +3701,11 @@
     <string name="relay_finder_add_another">افزودن یکی دیگر</string>
     <string name="relay_finder_done">انجام شد</string>
     <string name="relay_finder_save_failed">فهرست شما ذخیره نشد. دوباره تلاش کنید.</string>
+    <string name="relay_finder_not_checked">هنوز بررسی نشده</string>
+    <plurals name="relay_finder_aim_for">
+        <item quantity="one">هدف %2$d است. اکنون %1$d دارید.</item>
+        <item quantity="other">هدف %2$d است. اکنون %1$d دارید.</item>
+    </plurals>
     <string name="relay_move_title">انتقال رله</string>
     <string name="relay_move_step_plan">برنامه</string>
     <string name="relay_move_step_copy">کپی</string>

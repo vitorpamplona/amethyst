@@ -107,7 +107,7 @@ class RelayCandidateSourceTest {
     }
 
     @Test
-    fun relaysInTheRoleComeFirstAndAreMarked() {
+    fun relaysInTheRoleComeLastAndAreMarked() {
         val candidates =
             buildCandidates(
                 FinderInputs(
@@ -117,11 +117,30 @@ class RelayCandidateSourceTest {
                     known = listOf(damus),
                 ),
             )
-        assertEquals(auth, candidates.first().relay)
-        assertTrue(candidates.first().inMyList)
-        assertEquals(1, candidates.first().followsUsing)
-        assertTrue(CandidateSource.FOLLOWS in candidates.first().sources)
-        assertFalse(candidates.drop(1).any { it.inMyList })
+        assertEquals(auth, candidates.last().relay)
+        assertTrue(candidates.last().inMyList)
+        assertEquals(1, candidates.last().followsUsing)
+        assertTrue(CandidateSource.FOLLOWS in candidates.last().sources)
+        assertFalse(candidates.dropLast(1).any { it.inMyList })
+    }
+
+    @Test
+    fun candidatesSortGreatGoodUntestedPoor() {
+        val dmInfo = Nip11RelayInformation(supported_nips = listOf("1", "11", "42"), limitation = RelayInformationLimitation(auth_required = true))
+        val publicInfo = Nip11RelayInformation(supported_nips = listOf("1", "11"))
+        val candidates =
+            buildCandidates(
+                FinderInputs(
+                    role = RelayRole.DM_INBOX,
+                    follows = mapOf(damus to listOf(alice, bob, carol), chat to listOf(alice, bob), wine to listOf(alice)),
+                    info = mapOf(damus to publicInfo, wine to dmInfo),
+                ),
+            )
+        val fits = candidates.map { it.fit }
+        assertEquals(fits.sortedBy { listOf(RoleFit.GREAT, RoleFit.GOOD, RoleFit.UNKNOWN, RoleFit.POOR).indexOf(it) }, fits)
+        assertEquals(damus, candidates.last().relay)
+        assertEquals(RoleFit.POOR, candidates.last().fit)
+        assertTrue(candidates.first().fit == RoleFit.GREAT || candidates.first().fit == RoleFit.GOOD, "wine should rise above the untested: $fits")
     }
 
     @Test
@@ -284,13 +303,13 @@ class RelayCandidateSourceTest {
 
         fun kept(vararg filters: FinderFilter) = applyFilters(candidates, filters.toSet()).map { it.relay }
 
-        assertEquals(listOf(auth, wine, chat, damus), kept())
-        assertEquals(listOf(auth, wine, chat), kept(FinderFilter.USED_BY_FOLLOWS))
-        assertEquals(listOf(auth, wine), kept(FinderFilter.PAID))
+        assertEquals(listOf(wine, chat, damus, auth), kept())
+        assertEquals(listOf(wine, chat, auth), kept(FinderFilter.USED_BY_FOLLOWS))
+        assertEquals(listOf(wine, auth), kept(FinderFilter.PAID))
         // A relay that does not say it is paid counts as free.
-        assertEquals(listOf(auth, chat, damus), kept(FinderFilter.FREE))
-        assertEquals(listOf(auth, wine, chat, damus), kept(FinderFilter.FREE, FinderFilter.PAID))
-        assertEquals(listOf(auth, chat), kept(FinderFilter.USED_BY_FOLLOWS, FinderFilter.FREE))
+        assertEquals(listOf(chat, damus, auth), kept(FinderFilter.FREE))
+        assertEquals(listOf(wine, chat, damus, auth), kept(FinderFilter.FREE, FinderFilter.PAID))
+        assertEquals(listOf(chat, auth), kept(FinderFilter.USED_BY_FOLLOWS, FinderFilter.FREE))
     }
 
     @Test

@@ -3428,25 +3428,14 @@
     <string name="relay_finder_good_dm">Relay DM tốt sẽ nhận tin nhắn từ bất kỳ ai nhưng chỉ đưa chúng cho bạn sau khi bạn đăng nhập.</string>
     <string name="relay_finder_good_key_package">Relay key package tốt sẽ giữ khóa mời nhóm của bạn và cho bất kỳ ai đọc, để mọi người thêm được bạn vào các nhóm riêng tư.</string>
     <string name="relay_finder_good_private">Relay riêng tư tốt sẽ giữ bản nháp và dữ liệu riêng tư của bạn và chỉ đưa chúng cho bạn sau khi bạn đăng nhập.</string>
-    <string name="relay_finder_good_search">Relay tìm kiếm tốt sẽ trả lời các tìm kiếm người và bài đăng (NIP-50).</string>
+    <string name="relay_finder_good_search">Relay tìm kiếm tốt sẽ trả lời các tìm kiếm người và bài đăng.</string>
     <string name="relay_finder_good_indexer">Relay chỉ mục tốt giữ hồ sơ và danh sách relay của nhiều người, để ứng dụng tìm được nơi mọi người đăng bài.</string>
     <string name="relay_finder_good_broadcast">Relay phát sóng tốt sẽ nhận bài đăng của bạn và chuyển chúng tới nhiều người hơn.</string>
     <string name="relay_finder_good_proxy">Relay proxy gom bài đăng của những người bạn theo dõi, để ứng dụng chỉ nói chuyện với một relay thay vì nhiều relay.</string>
     <string name="relay_finder_good_favorite">Bảng tin relay là một relay có bảng tin công khai mà bạn muốn xem.</string>
-    <string name="relay_finder_pick_outbox">Chọn 1 đến 3 relay outbox. Số lượng lý tưởng là 3.</string>
-    <string name="relay_finder_pick_inbox">Chọn 1 đến 3 relay inbox. Số lượng lý tưởng là 3.</string>
-    <string name="relay_finder_pick_dm">Chọn 1 đến 3 relay DM. Số lượng lý tưởng là 3.</string>
-    <string name="relay_finder_pick_key_package">Chọn 1 đến 3 relay key package. Số lượng lý tưởng là 3.</string>
-    <string name="relay_finder_pick_private">Chọn 1 đến 3 relay riêng tư. Số lượng lý tưởng là 3.</string>
-    <string name="relay_finder_pick_search">Chọn 1 đến 3 relay tìm kiếm. Số lượng lý tưởng là 3.</string>
-    <string name="relay_finder_pick_indexer">Chọn 1 đến 3 relay chỉ mục. Số lượng lý tưởng là 3.</string>
     <string name="relay_finder_pick_broadcast">Chọn một relay phát sóng.</string>
     <string name="relay_finder_pick_proxy">Chọn một relay proxy.</string>
     <string name="relay_finder_pick_favorite">Chọn một relay để xem.</string>
-    <plurals name="relay_finder_you_have">
-        <item quantity="one">Hiện bạn có %1$d relay ở đây.</item>
-        <item quantity="other">Hiện bạn có %1$d relay ở đây.</item>
-    </plurals>
     <string name="relay_finder_replacing">Đang thay thế %1$s.</string>
     <string name="relay_finder_filter_follows">Người theo dõi đang dùng</string>
     <string name="relay_finder_filter_free">Miễn phí</string>
@@ -3459,7 +3448,7 @@
     <string name="relay_finder_source_nip66">tìm thấy bởi trình giám sát relay</string>
     <string name="relay_finder_free">miễn phí</string>
     <string name="relay_finder_paid">trả phí</string>
-    <string name="relay_finder_in_your_list">Trong danh sách của bạn</string>
+    <string name="relay_finder_in_your_list">Đã có trong danh sách của bạn</string>
     <string name="relay_finder_fit_great">Rất phù hợp</string>
     <string name="relay_finder_fit_good">Phù hợp</string>
     <string name="relay_finder_fit_poor">Ít phù hợp</string>
@@ -3490,7 +3479,6 @@
     <string name="relay_finder_value_ok">OK</string>
     <string name="relay_finder_value_yes">có</string>
     <string name="relay_finder_value_no">không</string>
-    <string name="relay_finder_value_refused_anonymous">từ chối đọc ẩn danh</string>
     <string name="relay_finder_value_refused">bị từ chối</string>
     <plurals name="relay_finder_value_served">
         <item quantity="one">đã cung cấp %1$d sự kiện</item>
@@ -3525,7 +3513,7 @@
     <string name="relay_finder_test">Kiểm tra</string>
     <string name="relay_finder_testing">Đang kiểm tra…</string>
     <string name="relay_finder_details">Chi tiết</string>
-    <string name="relay_finder_discovering">Đang tìm thêm relay từ các trình giám sát NIP-66…</string>
+    <string name="relay_finder_discovering">Đang tìm thêm relay…</string>
     <string name="relay_finder_empty_title">Chưa tìm thấy relay nào</string>
     <string name="relay_finder_empty_body">Không ai bạn theo dõi khai báo relay cho việc này, và các trình giám sát relay không trả lời. Hãy thử lại sau, hoặc tự thêm relay trong cài đặt relay.</string>
     <string name="relay_finder_empty_filtered">Không có relay nào khớp với các bộ lọc này.</string>
@@ -3537,6 +3525,11 @@
     <string name="relay_finder_add_another">Thêm relay khác</string>
     <string name="relay_finder_done">Xong</string>
     <string name="relay_finder_save_failed">Không thể lưu danh sách của bạn. Hãy thử lại.</string>
+    <string name="relay_finder_not_checked">Chưa kiểm tra</string>
+    <plurals name="relay_finder_aim_for">
+        <item quantity="one">Nên có %2$d. Hiện bạn có %1$d.</item>
+        <item quantity="other">Nên có %2$d. Hiện bạn có %1$d.</item>
+    </plurals>
     <string name="relay_move_title">Chuyển relay</string>
     <string name="relay_move_step_plan">Kế hoạch</string>
     <string name="relay_move_step_copy">Sao chép</string>

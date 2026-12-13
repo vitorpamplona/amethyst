@@ -3515,25 +3515,14 @@
     <string name="relay_finder_good_dm">Yaxshi DM relayi har kimdan xabarlarni qabul qiladi, lekin ularni faqat siz kirganingizdan keyin sizga beradi.</string>
     <string name="relay_finder_good_key_package">Yaxshi kalit paketi relayi guruh taklif kalitlaringizni saqlaydi va har kimga ularni o'qishga imkon beradi, shunda odamlar sizni shaxsiy guruhlarga qo'sha oladi.</string>
     <string name="relay_finder_good_private">Yaxshi shaxsiy relay qoralamalaringiz va shaxsiy ma'lumotlaringizni saqlaydi va ularni faqat siz kirganingizdan keyin sizga beradi.</string>
-    <string name="relay_finder_good_search">Yaxshi qidiruv relayi odamlar va postlarni qidirishga javob beradi (NIP-50).</string>
+    <string name="relay_finder_good_search">Yaxshi qidiruv relayi odamlar va postlarni qidirishga javob beradi.</string>
     <string name="relay_finder_good_indexer">Yaxshi indeksator ko'p odamlarning profillari va relay ro'yxatlarini saqlaydi, shunda ilovalar har kim qayerda post qilishini topa oladi.</string>
     <string name="relay_finder_good_broadcast">Yaxshi translyatsiya relayi postlaringizni qabul qiladi va ularni ko'proq odamlarga uzatadi.</string>
     <string name="relay_finder_good_proxy">Proksi relay siz kuzatayotgan odamlarning postlarini yig'adi, shunda ilova ko'p relay o'rniga bitta relay bilan gaplashadi.</string>
     <string name="relay_finder_good_favorite">Relay lentasi — bu ommaviy lentasini ko'rmoqchi bo'lgan relayingiz.</string>
-    <string name="relay_finder_pick_outbox">1 tadan 3 tagacha chiquvchi relay tanlang. Ideal son 3 ta.</string>
-    <string name="relay_finder_pick_inbox">1 tadan 3 tagacha kiruvchi relay tanlang. Ideal son 3 ta.</string>
-    <string name="relay_finder_pick_dm">1 tadan 3 tagacha DM relayi tanlang. Ideal son 3 ta.</string>
-    <string name="relay_finder_pick_key_package">1 tadan 3 tagacha kalit paketi relayi tanlang. Ideal son 3 ta.</string>
-    <string name="relay_finder_pick_private">1 tadan 3 tagacha shaxsiy relay tanlang. Ideal son 3 ta.</string>
-    <string name="relay_finder_pick_search">1 tadan 3 tagacha qidiruv relayi tanlang. Ideal son 3 ta.</string>
-    <string name="relay_finder_pick_indexer">1 tadan 3 tagacha indeksator tanlang. Ideal son 3 ta.</string>
     <string name="relay_finder_pick_broadcast">Translyatsiya relayini tanlang.</string>
     <string name="relay_finder_pick_proxy">Proksi relayni tanlang.</string>
     <string name="relay_finder_pick_favorite">Ko'rish uchun relayni tanlang.</string>
-    <plurals name="relay_finder_you_have">
-        <item quantity="one">Hozir bu yerda %1$d ta relayingiz bor.</item>
-        <item quantity="other">Hozir bu yerda %1$d ta relayingiz bor.</item>
-    </plurals>
     <string name="relay_finder_replacing">%1$s almashtirilmoqda.</string>
     <string name="relay_finder_filter_follows">Kuzatganlarim ishlatadi</string>
     <string name="relay_finder_filter_free">Bepul</string>
@@ -3546,7 +3535,7 @@
     <string name="relay_finder_source_nip66">relay monitorlari topgan</string>
     <string name="relay_finder_free">bepul</string>
     <string name="relay_finder_paid">pullik</string>
-    <string name="relay_finder_in_your_list">Ro'yxatingizda</string>
+    <string name="relay_finder_in_your_list">Allaqachon ro'yxatingizda</string>
     <string name="relay_finder_fit_great">Juda mos</string>
     <string name="relay_finder_fit_good">Mos</string>
     <string name="relay_finder_fit_poor">Kam mos</string>
@@ -3577,7 +3566,6 @@
     <string name="relay_finder_value_ok">OK</string>
     <string name="relay_finder_value_yes">ha</string>
     <string name="relay_finder_value_no">yo'q</string>
-    <string name="relay_finder_value_refused_anonymous">anonim o'qishni rad etdi</string>
     <string name="relay_finder_value_refused">rad etdi</string>
     <plurals name="relay_finder_value_served">
         <item quantity="one">%1$d ta hodisa berdi</item>
@@ -3612,7 +3600,7 @@
     <string name="relay_finder_test">Sinash</string>
     <string name="relay_finder_testing">Sinalmoqda…</string>
     <string name="relay_finder_details">Tafsilotlar</string>
-    <string name="relay_finder_discovering">NIP-66 monitorlaridan ko'proq relay qidirilmoqda…</string>
+    <string name="relay_finder_discovering">Ko'proq relay qidirilmoqda…</string>
     <string name="relay_finder_empty_title">Hali relay topilmadi</string>
     <string name="relay_finder_empty_body">Siz kuzatayotganlarning hech biri bu uchun relay ko'rsatmagan va relay monitorlari javob bermadi. Keyinroq urinib ko'ring yoki relay sozlamalarida relayni qo'lda qo'shing.</string>
     <string name="relay_finder_empty_filtered">Bu filtrlarga mos relay yo'q.</string>
@@ -3624,6 +3612,11 @@
     <string name="relay_finder_add_another">Yana qo'shish</string>
     <string name="relay_finder_done">Tayyor</string>
     <string name="relay_finder_save_failed">Ro'yxatingizni saqlab bo'lmadi. Qayta urinib ko'ring.</string>
+    <string name="relay_finder_not_checked">Hali tekshirilmagan</string>
+    <plurals name="relay_finder_aim_for">
+        <item quantity="one">Maqsad — %2$d ta. Hozir sizda %1$d ta bor.</item>
+        <item quantity="other">Maqsad — %2$d ta. Hozir sizda %1$d ta bor.</item>
+    </plurals>
     <string name="relay_move_title">Relayni ko'chirish</string>
     <string name="relay_move_step_plan">Reja</string>
     <string name="relay_move_step_copy">Nusxalash</string>

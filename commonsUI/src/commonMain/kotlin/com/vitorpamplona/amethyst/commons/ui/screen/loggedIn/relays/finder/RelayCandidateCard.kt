@@ -20,11 +20,10 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.finder
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -34,12 +33,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -47,12 +44,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.relays.checkup.CheckStatus
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheck
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayResult
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.relays.checkup.ReplaceableState
 import com.vitorpamplona.amethyst.commons.relays.checkup.WriteOutcome
@@ -75,6 +72,7 @@ import com.vitorpamplona.amethyst.commons.resources.relay_finder_check_stranger_
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_details
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_free
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_in_your_list
+import com.vitorpamplona.amethyst.commons.resources.relay_finder_not_checked
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_paid
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_save_failed
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_source_known
@@ -88,7 +86,6 @@ import com.vitorpamplona.amethyst.commons.resources.relay_finder_value_no
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_value_of
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_value_ok_in
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_value_refused
-import com.vitorpamplona.amethyst.commons.resources.relay_finder_value_refused_anonymous
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_value_served
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_value_yes
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -96,23 +93,33 @@ import com.vitorpamplona.amethyst.commons.ui.note.GalleryUnloaded
 import com.vitorpamplona.amethyst.commons.ui.note.RenderRelayIcon
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.LocalDisplaySettings
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.color
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.CheckLine
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.CheckupCard
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.CheckupRelayRow
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.SectionLabel
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.StatusPill
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.VerdictPill
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.goodStatusText
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
-import com.vitorpamplona.amethyst.commons.ui.theme.subtleBorder
 import com.vitorpamplona.amethyst.commons.ui.theme.warningStatusText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.displayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.toHttp
+import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
 import kotlinx.collections.immutable.toImmutableList
 
-private val CardShape = RoundedCornerShape(12.dp)
-private val CandidateIconModifier = Modifier.size(40.dp).clip(CircleShape)
+private val CandidateIconSize = 40.dp
+private val CandidateIconGap = 10.dp
+private val CandidateIconModifier = Modifier.size(CandidateIconSize).clip(CircleShape)
+
+/** Lines, warnings and buttons sit under the URL, not under the icon. */
+private val UnderUrl = Modifier.padding(start = CandidateIconSize + CandidateIconGap)
 private const val MAX_FACES = 3
 private val ButtonPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)
 
 /** One candidate relay: who uses it, how well it fits the role, its test results and the actions. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RelayCandidateCard(
     candidate: RelayCandidate,
@@ -126,95 +133,159 @@ fun RelayCandidateCard(
     nav: INav,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = CardShape,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.subtleBorder),
-        color = MaterialTheme.colorScheme.background,
-    ) {
-        Column(Modifier.padding(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                val display = LocalDisplaySettings.current
-                RenderRelayIcon(
-                    displayUrl = candidate.relay.displayUrl(),
-                    iconUrl = candidate.info?.icon ?: (candidate.relay.toHttp() + "favicon.ico"),
-                    loadProfilePicture = display.showProfilePictures,
-                    loadRobohash = display.loadRobohash,
-                    pingInMs = pingOf(candidate),
-                    iconModifier = CandidateIconModifier,
-                )
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
+    CheckupCard(modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val display = LocalDisplaySettings.current
+            RenderRelayIcon(
+                displayUrl = candidate.relay.displayUrl(),
+                iconUrl = candidate.iconUrl(),
+                loadProfilePicture = display.showProfilePictures,
+                loadRobohash = display.loadRobohash,
+                pingInMs = pingOf(candidate),
+                iconModifier = CandidateIconModifier,
+            )
+            Spacer(Modifier.width(CandidateIconGap))
+            Column(Modifier.weight(1f)) {
+                // The pill shares the URL's line only, so "used by N people you follow" gets the
+                // card's full width and does not wrap beside the faces.
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = candidate.relay.displayUrl(),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
                     )
-                    CandidateSubLine(candidate, accountViewModel, nav)
+                    Spacer(Modifier.width(8.dp))
+                    StatusPill(stringRes(candidate.fit.label()), candidate.fit.status())
                 }
-                Spacer(Modifier.width(8.dp))
-                if (candidate.inMyList) {
-                    Pill(stringRes(Res.string.relay_finder_in_your_list), MaterialTheme.colorScheme.primary)
+                CandidateSubLine(candidate, accountViewModel, nav)
+            }
+        }
+
+        if (candidate.fit == RoleFit.POOR && candidate.failing.isNotEmpty()) {
+            Text(
+                text = stringRes(candidate.failing.first().failureLabel(role)),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.warningStatusText,
+                modifier = UnderUrl.padding(top = 4.dp),
+            )
+        }
+
+        val lines = checkLines(candidate.result, role, candidate.paid, candidate.info)
+        if (lines.isNotEmpty()) {
+            Column(UnderUrl.padding(top = 6.dp)) {
+                lines.forEach { CheckLine(it.status, it.label, it.value) }
+            }
+        }
+
+        if (candidate.testing) {
+            LinearProgressIndicator(UnderUrl.padding(top = 8.dp).fillMaxWidth())
+        }
+
+        if (saveFailed) {
+            Text(
+                text = stringRes(Res.string.relay_finder_save_failed),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = UnderUrl.padding(top = 6.dp),
+            )
+        }
+
+        FlowRow(
+            modifier = UnderUrl.padding(top = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            if (!candidate.inMyList) {
+                val useLabel = stringRes(if (replacing) Res.string.relay_finder_use_instead else Res.string.relay_finder_add)
+                // A poor fit stays possible, but does not get the call to action a good one gets.
+                if (candidate.fit == RoleFit.POOR) {
+                    OutlinedButton(onClick = onUse, contentPadding = ButtonPadding) { Text(useLabel) }
                 } else {
-                    Pill(stringRes(candidate.fit.label()), fitColor(candidate.fit))
+                    Button(onClick = onUse, contentPadding = ButtonPadding) { Text(useLabel) }
                 }
             }
-
-            if (candidate.fit == RoleFit.POOR && candidate.failing.isNotEmpty()) {
-                Text(
-                    text = stringRes(candidate.failing.first().failureLabel(role)),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.warningStatusText,
-                    modifier = Modifier.padding(start = 50.dp, top = 4.dp),
-                )
-            }
-
-            val lines = checkLines(candidate, role)
-            if (lines.isNotEmpty()) {
-                Spacer(Modifier.height(8.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    lines.forEach { CheckLineRow(it) }
-                }
-            }
-
-            if (candidate.testing) {
-                Spacer(Modifier.height(8.dp))
-                LinearProgressIndicator(Modifier.fillMaxWidth())
-            }
-
-            if (saveFailed) {
-                Text(
-                    text = stringRes(Res.string.relay_finder_save_failed),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(top = 6.dp),
-                )
-            }
-
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (!candidate.inMyList) {
-                    Button(onClick = onUse, contentPadding = ButtonPadding) {
-                        Text(stringRes(if (replacing) Res.string.relay_finder_use_instead else Res.string.relay_finder_add))
-                    }
-                }
-                OutlinedButton(onClick = onTest, enabled = !candidate.testing, contentPadding = ButtonPadding) {
-                    Text(stringRes(if (candidate.testing) Res.string.relay_finder_testing else Res.string.relay_finder_test))
-                }
-                TextButton(onClick = onDetails, contentPadding = ButtonPadding) {
-                    Text(stringRes(Res.string.relay_finder_details))
-                }
+            TestButton(candidate.testing, onTest)
+            TextButton(onClick = onDetails, contentPadding = ButtonPadding) {
+                Text(stringRes(Res.string.relay_finder_details))
             }
         }
     }
 }
 
+@Composable
+private fun TestButton(
+    testing: Boolean,
+    onTest: () -> Unit,
+) {
+    OutlinedButton(onClick = onTest, enabled = !testing, contentPadding = ButtonPadding) {
+        Text(stringRes(if (testing) Res.string.relay_finder_testing else Res.string.relay_finder_test))
+    }
+}
+
+/**
+ * The relays already in the role, after the candidates: each with its latest verdict and check
+ * lines for [role], from a Finder test or the account's last Checkup ([checkupResults]), or a
+ * "Test" button when neither has looked at it.
+ */
+@Composable
+fun InYourListSection(
+    relays: List<RelayCandidate>,
+    role: RelayRole,
+    checkupResults: Map<NormalizedRelayUrl, RelayResult>,
+    onTest: (NormalizedRelayUrl) -> Unit,
+    onDetails: (NormalizedRelayUrl) -> Unit,
+) {
+    Column {
+        SectionLabel(stringRes(Res.string.relay_finder_in_your_list))
+        Spacer(Modifier.height(4.dp))
+        CheckupCard {
+            relays.forEach { candidate ->
+                val result = candidate.result?.takeIf { role in it.perRole } ?: checkupResults[candidate.relay]?.takeIf { role in it.perRole }
+                val roleResult = result?.perRole?.get(role)
+                val lines = checkLines(result, role, candidate.paid, candidate.info)
+                CheckupRelayRow(
+                    relay = candidate.relay,
+                    iconUrl = candidate.iconUrl(),
+                    line = if (roleResult == null && !candidate.testing) stringRes(Res.string.relay_finder_not_checked) else null,
+                    onClick = { onDetails(candidate.relay) },
+                    trailing = {
+                        when {
+                            roleResult != null -> VerdictPill(roleResult.verdict)
+                            else -> TestButton(candidate.testing) { onTest(candidate.relay) }
+                        }
+                    },
+                    below =
+                        if (lines.isEmpty() && !candidate.testing) {
+                            null
+                        } else {
+                            {
+                                Spacer(Modifier.height(4.dp))
+                                lines.forEach { CheckLine(it.status, it.label, it.value) }
+                                if (candidate.testing) LinearProgressIndicator(Modifier.padding(top = 6.dp).fillMaxWidth())
+                            }
+                        },
+                )
+            }
+        }
+    }
+}
+
+private fun RelayCandidate.iconUrl(): String = info?.icon ?: (relay.toHttp() + "favicon.ico")
+
 private fun pingOf(candidate: RelayCandidate): Int =
     (candidate.result?.connectMs?.toLong() ?: candidate.liveness?.rttMs)
         ?.coerceIn(0, Int.MAX_VALUE.toLong())
         ?.toInt() ?: 0
+
+private fun RoleFit.status(): CheckStatus =
+    when (this) {
+        RoleFit.GREAT, RoleFit.GOOD -> CheckStatus.GOOD
+        RoleFit.POOR -> CheckStatus.WARN
+        RoleFit.UNKNOWN -> CheckStatus.NOT_TESTED
+    }
 
 @Composable
 private fun CandidateSubLine(
@@ -256,93 +327,48 @@ private fun CandidateSubLine(
     }
 }
 
-@Composable
-private fun Pill(
-    text: String,
-    color: Color,
-) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelSmall,
-        fontWeight = FontWeight.SemiBold,
-        color = color,
-        maxLines = 1,
-        modifier =
-            Modifier
-                .clip(CircleShape)
-                .background(color.copy(alpha = 0.14f))
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-    )
-}
-
-@Composable
-private fun fitColor(fit: RoleFit): Color =
-    when (fit) {
-        RoleFit.GREAT, RoleFit.GOOD -> MaterialTheme.colorScheme.goodStatusText
-        RoleFit.POOR -> MaterialTheme.colorScheme.warningStatusText
-        RoleFit.UNKNOWN -> MaterialTheme.colorScheme.grayText
-    }
-
-@Composable
-private fun statusColor(status: CheckStatus): Color = status.color()
-
-/** One line of a tested candidate: a status dot, what was checked and what came back. */
-class CheckLine(
+/** One line of a tested relay: what was checked and what came back. */
+private class FinderCheckLine(
     val status: CheckStatus,
     val label: String,
-    val value: String,
+    val value: String?,
 )
 
-@Composable
-private fun CheckLineRow(line: CheckLine) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 50.dp)) {
-        Box(
-            Modifier
-                .size(8.dp)
-                .clip(CircleShape)
-                .background(statusColor(line.status)),
-        )
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text = line.label,
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.weight(1f),
-        )
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text = line.value,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.grayText,
-            maxLines = 1,
-        )
-    }
-}
-
-/** The candidate's checks for [role] as lines, plus its price when it is paid. */
+/** The checks of [result] for [role] as lines, plus the price when the relay is paid. */
 @Composable
 private fun checkLines(
-    candidate: RelayCandidate,
+    result: RelayResult?,
     role: RelayRole,
-): List<CheckLine> {
-    val result = candidate.result
+    paid: Boolean?,
+    info: Nip11RelayInformation?,
+): List<FinderCheckLine> {
     val checks = if (result == null) emptyList() else result.common + (result.perRole[role]?.checks ?: emptyList())
     val lines = checks.mapNotNull { checkLine(it, role) }.toMutableList()
-    if (candidate.paid == true) {
-        val price = candidate.info?.priceText() ?: stringRes(Res.string.relay_finder_paid)
-        lines.add(CheckLine(CheckStatus.WARN, stringRes(Res.string.relay_finder_check_paid), price))
+    if (paid == true) {
+        // Without a price in its NIP-11, "Paid" says all there is.
+        val price = info?.priceText()
+        lines.add(FinderCheckLine(CheckStatus.WARN, stringRes(Res.string.relay_finder_check_paid), price))
     }
     return lines
 }
 
 @Composable
+private fun servedOrRefused(check: RelayCheck.Anonymous): String =
+    if (check.served == 0 && check.refusedMessage != null) {
+        stringRes(Res.string.relay_finder_value_refused)
+    } else {
+        pluralStringRes(Res.plurals.relay_finder_value_served, check.served, check.served)
+    }
+
+@Composable
 private fun checkLine(
     check: RelayCheck,
     role: RelayRole,
-): CheckLine? =
+): FinderCheckLine? =
     when (check) {
         is RelayCheck.Connects -> {
             val value = check.connectMs?.let { stringRes(Res.string.relay_finder_value_ms, it) } ?: stringRes(check.reach.label())
-            CheckLine(check.status, stringRes(Res.string.relay_finder_check_connects), value)
+            FinderCheckLine(check.status, stringRes(Res.string.relay_finder_check_connects), value)
         }
 
         is RelayCheck.Write -> {
@@ -359,44 +385,30 @@ private fun checkLine(
                 } else {
                     stringRes(check.outcome.label())
                 }
-            CheckLine(check.status, stringRes(label), value)
+            FinderCheckLine(check.status, stringRes(label), value)
         }
 
+        // The label says what the role wants; the value only says what the relay did.
         is RelayCheck.Anonymous -> {
-            if (check.shouldRefuse) {
-                val value =
-                    if (check.served == 0 && check.refusedMessage != null) {
-                        stringRes(Res.string.relay_finder_value_refused_anonymous)
-                    } else {
-                        pluralStringRes(Res.plurals.relay_finder_value_served, check.served, check.served)
-                    }
-                CheckLine(check.status, stringRes(Res.string.relay_finder_check_login_to_read), value)
-            } else {
-                val value =
-                    if (check.served == 0 && check.refusedMessage != null) {
-                        stringRes(Res.string.relay_finder_value_refused)
-                    } else {
-                        pluralStringRes(Res.plurals.relay_finder_value_served, check.served, check.served)
-                    }
-                CheckLine(check.status, stringRes(Res.string.relay_finder_check_open_read), value)
-            }
+            val label = if (check.shouldRefuse) Res.string.relay_finder_check_login_to_read else Res.string.relay_finder_check_open_read
+            FinderCheckLine(check.status, stringRes(label), servedOrRefused(check))
         }
 
         is RelayCheck.Search -> {
-            CheckLine(check.status, stringRes(Res.string.relay_finder_check_search), stringRes(if (check.supportsNip50) Res.string.relay_finder_value_yes else Res.string.relay_finder_value_no))
+            FinderCheckLine(check.status, stringRes(Res.string.relay_finder_check_search), stringRes(if (check.supportsNip50) Res.string.relay_finder_value_yes else Res.string.relay_finder_value_no))
         }
 
         is RelayCheck.Holds -> {
-            CheckLine(check.status, stringRes(Res.string.relay_finder_check_holds), stringRes(Res.string.relay_finder_value_of, check.found, check.expected))
+            FinderCheckLine(check.status, stringRes(Res.string.relay_finder_check_holds), stringRes(Res.string.relay_finder_value_of, check.found, check.expected))
         }
 
         is RelayCheck.Replaceables -> {
             val current = check.kinds.values.count { it == ReplaceableState.CURRENT }
-            CheckLine(check.status, stringRes(Res.string.relay_finder_check_replaceables), stringRes(Res.string.relay_finder_value_of, current, check.kinds.size))
+            FinderCheckLine(check.status, stringRes(Res.string.relay_finder_check_replaceables), stringRes(Res.string.relay_finder_value_of, current, check.kinds.size))
         }
 
         is RelayCheck.Sample -> {
-            CheckLine(check.status, stringRes(Res.string.relay_finder_check_sample), pluralStringRes(Res.plurals.relay_finder_value_served, check.events, check.events))
+            FinderCheckLine(check.status, stringRes(Res.string.relay_finder_check_sample), pluralStringRes(Res.plurals.relay_finder_value_served, check.events, check.events))
         }
 
         // NIP-11 shows as the fit pill and the price line.

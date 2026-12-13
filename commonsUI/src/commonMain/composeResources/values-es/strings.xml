@@ -11056,25 +11056,14 @@
     <string name="relay_finder_good_dm">Un buen relé de DM acepta mensajes de cualquiera, pero solo te los da a ti después de iniciar sesión.</string>
     <string name="relay_finder_good_key_package">Un buen relé de paquetes de claves guarda tus claves de invitación a grupos y deja que cualquiera las lea, para que la gente pueda agregarte a grupos privados.</string>
     <string name="relay_finder_good_private">Un buen relé privado guarda tus borradores y datos privados y solo te los da a ti después de iniciar sesión.</string>
-    <string name="relay_finder_good_search">Un buen relé de búsqueda responde búsquedas de personas y publicaciones (NIP-50).</string>
+    <string name="relay_finder_good_search">Un buen relé de búsqueda responde búsquedas de personas y publicaciones.</string>
     <string name="relay_finder_good_indexer">Un buen indexador tiene los perfiles y las listas de relés de mucha gente, para que las apps encuentren dónde publica cada uno.</string>
     <string name="relay_finder_good_broadcast">Un buen relé de transmisión acepta tus publicaciones y las hace llegar a más gente.</string>
     <string name="relay_finder_good_proxy">Un relé proxy reúne las publicaciones de las personas que sigues, para que la app hable con un relé en lugar de con muchos.</string>
     <string name="relay_finder_good_favorite">Un feed de relé es un relé cuyo feed público quieres explorar.</string>
-    <string name="relay_finder_pick_outbox">Elige de 1 a 3 relés de salida. Lo ideal es tener 3.</string>
-    <string name="relay_finder_pick_inbox">Elige de 1 a 3 relés de entrada. Lo ideal es tener 3.</string>
-    <string name="relay_finder_pick_dm">Elige de 1 a 3 relés de DM. Lo ideal es tener 3.</string>
-    <string name="relay_finder_pick_key_package">Elige de 1 a 3 relés de paquetes de claves. Lo ideal es tener 3.</string>
-    <string name="relay_finder_pick_private">Elige de 1 a 3 relés privados. Lo ideal es tener 3.</string>
-    <string name="relay_finder_pick_search">Elige de 1 a 3 relés de búsqueda. Lo ideal es tener 3.</string>
-    <string name="relay_finder_pick_indexer">Elige de 1 a 3 indexadores. Lo ideal es tener 3.</string>
     <string name="relay_finder_pick_broadcast">Elige un relé de transmisión.</string>
     <string name="relay_finder_pick_proxy">Elige un relé proxy.</string>
     <string name="relay_finder_pick_favorite">Elige un relé para explorar.</string>
-    <plurals name="relay_finder_you_have">
-        <item quantity="one">Ahora tienes %1$d relé aquí.</item>
-        <item quantity="other">Ahora tienes %1$d relés aquí.</item>
-    </plurals>
     <string name="relay_finder_replacing">Reemplazando %1$s.</string>
     <string name="relay_finder_filter_follows">Usado por tus seguidos</string>
     <string name="relay_finder_filter_free">Gratis</string>
@@ -11087,7 +11076,7 @@
     <string name="relay_finder_source_nip66">encontrado por monitores de relés</string>
     <string name="relay_finder_free">gratis</string>
     <string name="relay_finder_paid">de pago</string>
-    <string name="relay_finder_in_your_list">En tu lista</string>
+    <string name="relay_finder_in_your_list">Ya en tu lista</string>
     <string name="relay_finder_fit_great">Encaja muy bien</string>
     <string name="relay_finder_fit_good">Encaja bien</string>
     <string name="relay_finder_fit_poor">Encaja mal</string>
@@ -11118,7 +11107,6 @@
     <string name="relay_finder_value_ok">OK</string>
     <string name="relay_finder_value_yes">sí</string>
     <string name="relay_finder_value_no">no</string>
-    <string name="relay_finder_value_refused_anonymous">rechazó la lectura anónima</string>
     <string name="relay_finder_value_refused">rechazado</string>
     <plurals name="relay_finder_value_served">
         <item quantity="one">entregó %1$d evento</item>
@@ -11153,7 +11141,7 @@
     <string name="relay_finder_test">Probar</string>
     <string name="relay_finder_testing">Probando…</string>
     <string name="relay_finder_details">Detalles</string>
-    <string name="relay_finder_discovering">Buscando más relés en los monitores NIP-66…</string>
+    <string name="relay_finder_discovering">Buscando más relés…</string>
     <string name="relay_finder_empty_title">Aún no se encontraron relés</string>
     <string name="relay_finder_empty_body">Nadie a quien sigues usa un relé para esto, y los monitores de relés no respondieron. Inténtalo más tarde o agrega un relé a mano en tu configuración de relés.</string>
     <string name="relay_finder_empty_filtered">Ningún relé coincide con estos filtros.</string>
@@ -11165,6 +11153,11 @@
     <string name="relay_finder_add_another">Agregar otro</string>
     <string name="relay_finder_done">Listo</string>
     <string name="relay_finder_save_failed">No se pudo guardar tu lista. Inténtalo de nuevo.</string>
+    <string name="relay_finder_not_checked">Aún sin comprobar</string>
+    <plurals name="relay_finder_aim_for">
+        <item quantity="one">Lo ideal son %2$d. Ahora tienes %1$d.</item>
+        <item quantity="other">Lo ideal son %2$d. Ahora tienes %1$d.</item>
+    </plurals>
     <string name="relay_move_title">Mudar de relé</string>
     <string name="relay_move_step_plan">Plan</string>
     <string name="relay_move_step_copy">Copiar</string>

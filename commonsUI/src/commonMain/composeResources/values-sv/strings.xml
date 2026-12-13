@@ -11963,25 +11963,14 @@
     <string name="relay_finder_good_dm">Ett bra DM-relä tar emot meddelanden från vem som helst men ger dem bara till dig efter att du loggat in.</string>
     <string name="relay_finder_good_key_package">Ett bra nyckelpaketsrelä sparar dina nycklar för gruppinbjudningar och låter vem som helst läsa dem, så att folk kan lägga till dig i privata grupper.</string>
     <string name="relay_finder_good_private">Ett bra privat relä sparar dina utkast och privata data och ger dem bara till dig efter att du loggat in.</string>
-    <string name="relay_finder_good_search">Ett bra sökrelä svarar på sökningar efter personer och inlägg (NIP-50).</string>
+    <string name="relay_finder_good_search">Ett bra sökrelä svarar på sökningar efter personer och inlägg.</string>
     <string name="relay_finder_good_indexer">En bra indexerare har profiler och relälistor för många personer, så att appar kan hitta var alla publicerar.</string>
     <string name="relay_finder_good_broadcast">Ett bra sändande relä tar emot dina inlägg och skickar dem vidare till fler personer.</string>
     <string name="relay_finder_good_proxy">Ett proxyrelä samlar inläggen från dem du följer, så att appen pratar med ett relä i stället för många.</string>
     <string name="relay_finder_good_favorite">Ett reläflöde är ett relä vars offentliga flöde du vill bläddra i.</string>
-    <string name="relay_finder_pick_outbox">Välj 1 till 3 utkorgsreläer. 3 är det idealiska antalet.</string>
-    <string name="relay_finder_pick_inbox">Välj 1 till 3 inkorgsreläer. 3 är det idealiska antalet.</string>
-    <string name="relay_finder_pick_dm">Välj 1 till 3 DM-reläer. 3 är det idealiska antalet.</string>
-    <string name="relay_finder_pick_key_package">Välj 1 till 3 nyckelpaketsreläer. 3 är det idealiska antalet.</string>
-    <string name="relay_finder_pick_private">Välj 1 till 3 privata reläer. 3 är det idealiska antalet.</string>
-    <string name="relay_finder_pick_search">Välj 1 till 3 sökreläer. 3 är det idealiska antalet.</string>
-    <string name="relay_finder_pick_indexer">Välj 1 till 3 indexerare. 3 är det idealiska antalet.</string>
     <string name="relay_finder_pick_broadcast">Välj ett sändande relä.</string>
     <string name="relay_finder_pick_proxy">Välj ett proxyrelä.</string>
     <string name="relay_finder_pick_favorite">Välj ett relä att bläddra i.</string>
-    <plurals name="relay_finder_you_have">
-        <item quantity="one">Du har %1$d relä här nu.</item>
-        <item quantity="other">Du har %1$d reläer här nu.</item>
-    </plurals>
     <string name="relay_finder_replacing">Ersätter %1$s.</string>
     <string name="relay_finder_filter_follows">Används av dem du följer</string>
     <string name="relay_finder_filter_free">Gratis</string>
@@ -11994,7 +11983,7 @@
     <string name="relay_finder_source_nip66">hittat av reläövervakare</string>
     <string name="relay_finder_free">gratis</string>
     <string name="relay_finder_paid">betalt</string>
-    <string name="relay_finder_in_your_list">I din lista</string>
+    <string name="relay_finder_in_your_list">Redan i din lista</string>
     <string name="relay_finder_fit_great">Passar utmärkt</string>
     <string name="relay_finder_fit_good">Passar bra</string>
     <string name="relay_finder_fit_poor">Passar dåligt</string>
@@ -12025,7 +12014,6 @@
     <string name="relay_finder_value_ok">OK</string>
     <string name="relay_finder_value_yes">ja</string>
     <string name="relay_finder_value_no">nej</string>
-    <string name="relay_finder_value_refused_anonymous">nekade anonym läsning</string>
     <string name="relay_finder_value_refused">nekade</string>
     <plurals name="relay_finder_value_served">
         <item quantity="one">gav ut %1$d händelse</item>
@@ -12060,7 +12048,7 @@
     <string name="relay_finder_test">Testa</string>
     <string name="relay_finder_testing">Testar…</string>
     <string name="relay_finder_details">Detaljer</string>
-    <string name="relay_finder_discovering">Letar efter fler reläer från NIP-66-övervakare…</string>
+    <string name="relay_finder_discovering">Letar efter fler reläer…</string>
     <string name="relay_finder_empty_title">Inga reläer hittade än</string>
     <string name="relay_finder_empty_body">Ingen du följer anger ett relä för det här, och reläövervakarna svarade inte. Försök igen senare, eller lägg till ett relä manuellt i dina reläinställningar.</string>
     <string name="relay_finder_empty_filtered">Inget relä matchar de här filtren.</string>
@@ -12072,6 +12060,11 @@
     <string name="relay_finder_add_another">Lägg till ett till</string>
     <string name="relay_finder_done">Klar</string>
     <string name="relay_finder_save_failed">Kunde inte spara din lista. Försök igen.</string>
+    <string name="relay_finder_not_checked">Inte kontrollerad än</string>
+    <plurals name="relay_finder_aim_for">
+        <item quantity="one">Sikta på %2$d. Du har %1$d nu.</item>
+        <item quantity="other">Sikta på %2$d. Du har %1$d nu.</item>
+    </plurals>
     <string name="relay_move_title">Flytta relä</string>
     <string name="relay_move_step_plan">Plan</string>
     <string name="relay_move_step_copy">Kopiera</string>

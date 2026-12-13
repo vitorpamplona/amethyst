@@ -3604,25 +3604,14 @@
     <string name="relay_finder_good_dm">நல்ல DM ரிலே யாரிடமிருந்தும் செய்திகளை ஏற்கும், ஆனால் நீங்கள் உள்நுழைந்த பின் உங்களுக்கு மட்டுமே தரும்.</string>
     <string name="relay_finder_good_key_package">நல்ல கீ பேக்கேஜ் ரிலே உங்கள் குழு அழைப்பு விசைகளை வைத்திருந்து யாரையும் படிக்க விடும், அதனால் மக்கள் உங்களைத் தனிப்பட்ட குழுக்களில் சேர்க்க முடியும்.</string>
     <string name="relay_finder_good_private">நல்ல தனிப்பட்ட ரிலே உங்கள் வரைவுகளையும் தனிப்பட்ட தரவையும் வைத்திருந்து, நீங்கள் உள்நுழைந்த பின் உங்களுக்கு மட்டுமே தரும்.</string>
-    <string name="relay_finder_good_search">நல்ல தேடல் ரிலே மக்கள் மற்றும் இடுகைகளுக்கான தேடல்களுக்குப் பதிலளிக்கும் (NIP-50).</string>
+    <string name="relay_finder_good_search">நல்ல தேடல் ரிலே மக்கள் மற்றும் இடுகைகளுக்கான தேடல்களுக்குப் பதிலளிக்கும்.</string>
     <string name="relay_finder_good_indexer">நல்ல குறியீட்டாளர் பலரின் சுயவிவரங்களையும் ரிலே பட்டியல்களையும் வைத்திருக்கும், அதனால் ஒவ்வொருவரும் எங்கே இடுகையிடுகிறார்கள் என்று செயலிகள் கண்டுபிடிக்க முடியும்.</string>
     <string name="relay_finder_good_broadcast">நல்ல ஒளிபரப்பு ரிலே உங்கள் இடுகைகளை ஏற்று மேலும் பலருக்குக் கொண்டு சேர்க்கும்.</string>
     <string name="relay_finder_good_proxy">ப்ராக்ஸி ரிலே நீங்கள் பின்தொடர்பவர்களின் இடுகைகளைச் சேகரிக்கும், அதனால் செயலி பல ரிலேக்களுக்குப் பதிலாக ஒரே ரிலேயுடன் பேசும்.</string>
     <string name="relay_finder_good_favorite">ரிலே ஃபீட் என்பது அதன் பொது ஃபீடை நீங்கள் உலாவ விரும்பும் ரிலே.</string>
-    <string name="relay_finder_pick_outbox">1 முதல் 3 அவுட்பாக்ஸ் ரிலேக்களைத் தேர்ந்தெடுங்கள். சிறந்த எண்ணிக்கை 3.</string>
-    <string name="relay_finder_pick_inbox">1 முதல் 3 இன்பாக்ஸ் ரிலேக்களைத் தேர்ந்தெடுங்கள். சிறந்த எண்ணிக்கை 3.</string>
-    <string name="relay_finder_pick_dm">1 முதல் 3 DM ரிலேக்களைத் தேர்ந்தெடுங்கள். சிறந்த எண்ணிக்கை 3.</string>
-    <string name="relay_finder_pick_key_package">1 முதல் 3 கீ பேக்கேஜ் ரிலேக்களைத் தேர்ந்தெடுங்கள். சிறந்த எண்ணிக்கை 3.</string>
-    <string name="relay_finder_pick_private">1 முதல் 3 தனிப்பட்ட ரிலேக்களைத் தேர்ந்தெடுங்கள். சிறந்த எண்ணிக்கை 3.</string>
-    <string name="relay_finder_pick_search">1 முதல் 3 தேடல் ரிலேக்களைத் தேர்ந்தெடுங்கள். சிறந்த எண்ணிக்கை 3.</string>
-    <string name="relay_finder_pick_indexer">1 முதல் 3 குறியீட்டாளர்களைத் தேர்ந்தெடுங்கள். சிறந்த எண்ணிக்கை 3.</string>
     <string name="relay_finder_pick_broadcast">ஒரு ஒளிபரப்பு ரிலேயைத் தேர்ந்தெடுங்கள்.</string>
     <string name="relay_finder_pick_proxy">ஒரு ப்ராக்ஸி ரிலேயைத் தேர்ந்தெடுங்கள்.</string>
     <string name="relay_finder_pick_favorite">உலாவ ஒரு ரிலேயைத் தேர்ந்தெடுங்கள்.</string>
-    <plurals name="relay_finder_you_have">
-        <item quantity="one">இப்போது இங்கே உங்களிடம் %1$d ரிலே உள்ளது.</item>
-        <item quantity="other">இப்போது இங்கே உங்களிடம் %1$d ரிலேக்கள் உள்ளன.</item>
-    </plurals>
     <string name="relay_finder_replacing">%1$s-ஐ மாற்றுகிறது.</string>
     <string name="relay_finder_filter_follows">பின்தொடர்பவர்கள் பயன்படுத்துவது</string>
     <string name="relay_finder_filter_free">இலவசம்</string>
@@ -3635,7 +3624,7 @@
     <string name="relay_finder_source_nip66">ரிலே கண்காணிப்பாளர்கள் கண்டுபிடித்தது</string>
     <string name="relay_finder_free">இலவசம்</string>
     <string name="relay_finder_paid">கட்டணம்</string>
-    <string name="relay_finder_in_your_list">உங்கள் பட்டியலில் உள்ளது</string>
+    <string name="relay_finder_in_your_list">ஏற்கெனவே உங்கள் பட்டியலில் உள்ளது</string>
     <string name="relay_finder_fit_great">மிகப் பொருத்தம்</string>
     <string name="relay_finder_fit_good">பொருத்தம்</string>
     <string name="relay_finder_fit_poor">குறைந்த பொருத்தம்</string>
@@ -3666,7 +3655,6 @@
     <string name="relay_finder_value_ok">சரி</string>
     <string name="relay_finder_value_yes">ஆம்</string>
     <string name="relay_finder_value_no">இல்லை</string>
-    <string name="relay_finder_value_refused_anonymous">அநாமதேய வாசிப்பை மறுத்தது</string>
     <string name="relay_finder_value_refused">மறுத்தது</string>
     <plurals name="relay_finder_value_served">
         <item quantity="one">%1$d நிகழ்வைத் தந்தது</item>
@@ -3701,7 +3689,7 @@
     <string name="relay_finder_test">சோதி</string>
     <string name="relay_finder_testing">சோதிக்கிறது…</string>
     <string name="relay_finder_details">விவரங்கள்</string>
-    <string name="relay_finder_discovering">NIP-66 கண்காணிப்பாளர்களிடமிருந்து மேலும் ரிலேக்களைத் தேடுகிறது…</string>
+    <string name="relay_finder_discovering">மேலும் ரிலேக்களைத் தேடுகிறது…</string>
     <string name="relay_finder_empty_title">இன்னும் ரிலேக்கள் கிடைக்கவில்லை</string>
     <string name="relay_finder_empty_body">நீங்கள் பின்தொடர்பவர்களில் யாரும் இதற்கான ரிலேயைப் பட்டியலிடவில்லை, ரிலே கண்காணிப்பாளர்களும் பதிலளிக்கவில்லை. பிறகு மீண்டும் முயலுங்கள், அல்லது ரிலே அமைப்புகளில் கைமுறையாக ஒரு ரிலேயைச் சேருங்கள்.</string>
     <string name="relay_finder_empty_filtered">இந்த வடிகட்டிகளுக்குப் பொருந்தும் ரிலே இல்லை.</string>
@@ -3713,6 +3701,11 @@
     <string name="relay_finder_add_another">இன்னொன்றைச் சேர்</string>
     <string name="relay_finder_done">முடிந்தது</string>
     <string name="relay_finder_save_failed">உங்கள் பட்டியலைச் சேமிக்க முடியவில்லை. மீண்டும் முயலுங்கள்.</string>
+    <string name="relay_finder_not_checked">இன்னும் சரிபார்க்கப்படவில்லை</string>
+    <plurals name="relay_finder_aim_for">
+        <item quantity="one">%2$d சிறந்தது. இப்போது உங்களிடம் %1$d உள்ளது.</item>
+        <item quantity="other">%2$d சிறந்தது. இப்போது உங்களிடம் %1$d உள்ளது.</item>
+    </plurals>
     <string name="relay_move_title">ரிலேயை நகர்த்து</string>
     <string name="relay_move_step_plan">திட்டம்</string>
     <string name="relay_move_step_copy">நகல்</string>

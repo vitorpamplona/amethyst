@@ -3810,27 +3810,14 @@
     <string name="relay_finder_good_dm">Хороший relay-сервер для DM приймає повідомлення від будь-кого, але віддає їх лише вам після входу.</string>
     <string name="relay_finder_good_key_package">Хороший relay-сервер для key package зберігає ваші ключі запрошень у групи й дає будь-кому їх читати, тож люди можуть додавати вас у приватні групи.</string>
     <string name="relay_finder_good_private">Хороший приватний relay-сервер зберігає ваші чернетки та приватні дані й віддає їх лише вам після входу.</string>
-    <string name="relay_finder_good_search">Хороший relay-сервер для пошуку відповідає на пошук людей і дописів (NIP-50).</string>
+    <string name="relay_finder_good_search">Хороший relay-сервер для пошуку відповідає на пошук людей і дописів.</string>
     <string name="relay_finder_good_indexer">Хороший індексатор зберігає профілі та списки relay-серверів багатьох людей, тож застосунки можуть знайти, де хто публікує.</string>
     <string name="relay_finder_good_broadcast">Хороший relay-сервер для розсилки приймає ваші дописи й передає їх далі більшій кількості людей.</string>
     <string name="relay_finder_good_proxy">Проксі relay-сервер збирає дописи людей, на яких ви підписані, тож застосунок спілкується з одним relay-сервером замість багатьох.</string>
     <string name="relay_finder_good_favorite">Стрічка relay-сервера — це relay-сервер, публічну стрічку якого ви хочете переглядати.</string>
-    <string name="relay_finder_pick_outbox">Виберіть від 1 до 3 outbox relay-серверів. Ідеальна кількість — 3.</string>
-    <string name="relay_finder_pick_inbox">Виберіть від 1 до 3 inbox relay-серверів. Ідеальна кількість — 3.</string>
-    <string name="relay_finder_pick_dm">Виберіть від 1 до 3 relay-серверів для DM. Ідеальна кількість — 3.</string>
-    <string name="relay_finder_pick_key_package">Виберіть від 1 до 3 relay-серверів для key package. Ідеальна кількість — 3.</string>
-    <string name="relay_finder_pick_private">Виберіть від 1 до 3 приватних relay-серверів. Ідеальна кількість — 3.</string>
-    <string name="relay_finder_pick_search">Виберіть від 1 до 3 relay-серверів для пошуку. Ідеальна кількість — 3.</string>
-    <string name="relay_finder_pick_indexer">Виберіть від 1 до 3 індексаторів. Ідеальна кількість — 3.</string>
     <string name="relay_finder_pick_broadcast">Виберіть relay-сервер для розсилки.</string>
     <string name="relay_finder_pick_proxy">Виберіть проксі relay-сервер.</string>
     <string name="relay_finder_pick_favorite">Виберіть relay-сервер для перегляду.</string>
-    <plurals name="relay_finder_you_have">
-        <item quantity="one">Зараз у вас тут %1$d relay-сервер.</item>
-        <item quantity="few">Зараз у вас тут %1$d relay-сервери.</item>
-        <item quantity="many">Зараз у вас тут %1$d relay-серверів.</item>
-        <item quantity="other">Зараз у вас тут %1$d relay-сервера.</item>
-    </plurals>
     <string name="relay_finder_replacing">Замінюємо %1$s.</string>
     <string name="relay_finder_filter_follows">Використовують підписки</string>
     <string name="relay_finder_filter_free">Безкоштовні</string>
@@ -3845,7 +3832,7 @@
     <string name="relay_finder_source_nip66">знайдено моніторами relay-серверів</string>
     <string name="relay_finder_free">безкоштовний</string>
     <string name="relay_finder_paid">платний</string>
-    <string name="relay_finder_in_your_list">У вашому списку</string>
+    <string name="relay_finder_in_your_list">Уже у вашому списку</string>
     <string name="relay_finder_fit_great">Чудово підходить</string>
     <string name="relay_finder_fit_good">Добре підходить</string>
     <string name="relay_finder_fit_poor">Погано підходить</string>
@@ -3876,7 +3863,6 @@
     <string name="relay_finder_value_ok">OK</string>
     <string name="relay_finder_value_yes">так</string>
     <string name="relay_finder_value_no">ні</string>
-    <string name="relay_finder_value_refused_anonymous">відмовив в анонімному читанні</string>
     <string name="relay_finder_value_refused">відмовив</string>
     <plurals name="relay_finder_value_served">
         <item quantity="one">віддав %1$d подію</item>
@@ -3915,7 +3901,7 @@
     <string name="relay_finder_test">Перевірити</string>
     <string name="relay_finder_testing">Перевіряємо…</string>
     <string name="relay_finder_details">Подробиці</string>
-    <string name="relay_finder_discovering">Шукаємо більше relay-серверів через монітори NIP-66…</string>
+    <string name="relay_finder_discovering">Шукаємо більше relay-серверів…</string>
     <string name="relay_finder_empty_title">Relay-серверів ще не знайдено</string>
     <string name="relay_finder_empty_body">Ніхто з ваших підписок не вказує relay-сервер для цього, а монітори relay-серверів не відповіли. Спробуйте пізніше або додайте relay-сервер вручну в налаштуваннях relay-серверів.</string>
     <string name="relay_finder_empty_filtered">Жоден relay-сервер не відповідає цим фільтрам.</string>
@@ -3927,6 +3913,13 @@
     <string name="relay_finder_add_another">Додати ще</string>
     <string name="relay_finder_done">Готово</string>
     <string name="relay_finder_save_failed">Не вдалося зберегти ваш список. Спробуйте ще раз.</string>
+    <string name="relay_finder_not_checked">Ще не перевірено</string>
+    <plurals name="relay_finder_aim_for">
+        <item quantity="one">Ідеально — %2$d. Зараз у вас %1$d.</item>
+        <item quantity="few">Ідеально — %2$d. Зараз у вас %1$d.</item>
+        <item quantity="many">Ідеально — %2$d. Зараз у вас %1$d.</item>
+        <item quantity="other">Ідеально — %2$d. Зараз у вас %1$d.</item>
+    </plurals>
     <string name="relay_move_title">Перенести relay-сервер</string>
     <string name="relay_move_step_plan">План</string>
     <string name="relay_move_step_copy">Копіювання</string>

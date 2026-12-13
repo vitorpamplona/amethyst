@@ -3602,26 +3602,14 @@
     <string name="relay_finder_good_dm">Dobar DM relay prihvata poruke od bilo koga, ali ih daje samo vama nakon što se prijavite.</string>
     <string name="relay_finder_good_key_package">Dobar key package relay čuva vaše ključeve za pozivnice u grupe i dozvoljava svakome da ih čita, da bi vas ljudi mogli dodati u privatne grupe.</string>
     <string name="relay_finder_good_private">Dobar privatni relay čuva vaše nacrte i privatne podatke i daje ih samo vama nakon što se prijavite.</string>
-    <string name="relay_finder_good_search">Dobar relay za pretragu odgovara na pretrage ljudi i objava (NIP-50).</string>
+    <string name="relay_finder_good_search">Dobar relay za pretragu odgovara na pretrage ljudi i objava.</string>
     <string name="relay_finder_good_indexer">Dobar indekser čuva profile i liste relay-a mnogih ljudi, da bi aplikacije mogle da pronađu gde svi objavljuju.</string>
     <string name="relay_finder_good_broadcast">Dobar broadcast relay prihvata vaše objave i prosleđuje ih većem broju ljudi.</string>
     <string name="relay_finder_good_proxy">Proxy relay prikuplja objave ljudi koje pratite, pa aplikacija razgovara sa jednim relay-em umesto sa mnogo njih.</string>
     <string name="relay_finder_good_favorite">Relay feed je relay čiji javni feed želite da pregledate.</string>
-    <string name="relay_finder_pick_outbox">Izaberite od 1 do 3 outbox relay-a. Idealan broj je 3.</string>
-    <string name="relay_finder_pick_inbox">Izaberite od 1 do 3 inbox relay-a. Idealan broj je 3.</string>
-    <string name="relay_finder_pick_dm">Izaberite od 1 do 3 DM relay-a. Idealan broj je 3.</string>
-    <string name="relay_finder_pick_key_package">Izaberite od 1 do 3 key package relay-a. Idealan broj je 3.</string>
-    <string name="relay_finder_pick_private">Izaberite od 1 do 3 privatna relay-a. Idealan broj je 3.</string>
-    <string name="relay_finder_pick_search">Izaberite od 1 do 3 relay-a za pretragu. Idealan broj je 3.</string>
-    <string name="relay_finder_pick_indexer">Izaberite od 1 do 3 indeksera. Idealan broj je 3.</string>
     <string name="relay_finder_pick_broadcast">Izaberite broadcast relay.</string>
     <string name="relay_finder_pick_proxy">Izaberite proxy relay.</string>
     <string name="relay_finder_pick_favorite">Izaberite relay za pregledanje.</string>
-    <plurals name="relay_finder_you_have">
-        <item quantity="one">Ovde sada imate %1$d relay.</item>
-        <item quantity="few">Ovde sada imate %1$d relay-a.</item>
-        <item quantity="other">Ovde sada imate %1$d relay-a.</item>
-    </plurals>
     <string name="relay_finder_replacing">Zamenjuje se %1$s.</string>
     <string name="relay_finder_filter_follows">Koriste ih praćeni</string>
     <string name="relay_finder_filter_free">Besplatni</string>
@@ -3635,7 +3623,7 @@
     <string name="relay_finder_source_nip66">pronašli su ga monitori relay-a</string>
     <string name="relay_finder_free">besplatan</string>
     <string name="relay_finder_paid">plaćen</string>
-    <string name="relay_finder_in_your_list">Na vašoj listi</string>
+    <string name="relay_finder_in_your_list">Već na vašoj listi</string>
     <string name="relay_finder_fit_great">Odlično odgovara</string>
     <string name="relay_finder_fit_good">Dobro odgovara</string>
     <string name="relay_finder_fit_poor">Loše odgovara</string>
@@ -3666,7 +3654,6 @@
     <string name="relay_finder_value_ok">OK</string>
     <string name="relay_finder_value_yes">da</string>
     <string name="relay_finder_value_no">ne</string>
-    <string name="relay_finder_value_refused_anonymous">odbio anonimno čitanje</string>
     <string name="relay_finder_value_refused">odbijeno</string>
     <plurals name="relay_finder_value_served">
         <item quantity="one">dao %1$d događaj</item>
@@ -3703,7 +3690,7 @@
     <string name="relay_finder_test">Testiraj</string>
     <string name="relay_finder_testing">Testiranje…</string>
     <string name="relay_finder_details">Detalji</string>
-    <string name="relay_finder_discovering">Traženje još relay-a od NIP-66 monitora…</string>
+    <string name="relay_finder_discovering">Traženje još relay-a…</string>
     <string name="relay_finder_empty_title">Još nije pronađen nijedan relay</string>
     <string name="relay_finder_empty_body">Niko koga pratite ne navodi relay za ovo, a monitori relay-a nisu odgovorili. Pokušajte ponovo kasnije ili ručno dodajte relay u podešavanjima relay-a.</string>
     <string name="relay_finder_empty_filtered">Nijedan relay ne odgovara ovim filterima.</string>
@@ -3715,6 +3702,12 @@
     <string name="relay_finder_add_another">Dodaj još jedan</string>
     <string name="relay_finder_done">Gotovo</string>
     <string name="relay_finder_save_failed">Čuvanje liste nije uspelo. Pokušajte ponovo.</string>
+    <string name="relay_finder_not_checked">Još nije provereno</string>
+    <plurals name="relay_finder_aim_for">
+        <item quantity="one">Idealno je %2$d. Sada imate %1$d.</item>
+        <item quantity="few">Idealno je %2$d. Sada imate %1$d.</item>
+        <item quantity="other">Idealno je %2$d. Sada imate %1$d.</item>
+    </plurals>
     <string name="relay_move_title">Premesti relay</string>
     <string name="relay_move_step_plan">Plan</string>
     <string name="relay_move_step_copy">Kopiranje</string>

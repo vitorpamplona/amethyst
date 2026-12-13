@@ -3501,24 +3501,14 @@
     <string name="relay_finder_good_dm">Relay DM yang baik menerima pesan dari siapa pun, tetapi hanya memberikannya kepada Anda setelah Anda masuk.</string>
     <string name="relay_finder_good_key_package">Relay KeyPackage yang baik menyimpan kunci undangan grup Anda dan membiarkan siapa pun membacanya, sehingga orang bisa menambahkan Anda ke grup privat.</string>
     <string name="relay_finder_good_private">Relay privat yang baik menyimpan draf dan data privat Anda, dan hanya memberikannya kepada Anda setelah Anda masuk.</string>
-    <string name="relay_finder_good_search">Relay pencarian yang baik menjawab pencarian orang dan postingan (NIP-50).</string>
+    <string name="relay_finder_good_search">Relay pencarian yang baik menjawab pencarian orang dan postingan.</string>
     <string name="relay_finder_good_indexer">Pengindeks yang baik menyimpan profil dan daftar relay banyak orang, sehingga aplikasi bisa menemukan di mana setiap orang memposting.</string>
     <string name="relay_finder_good_broadcast">Relay siaran yang baik menerima postingan Anda dan meneruskannya ke lebih banyak orang.</string>
     <string name="relay_finder_good_proxy">Relay proxy mengumpulkan postingan orang yang Anda ikuti, sehingga aplikasi cukup berbicara dengan satu relay, bukan banyak.</string>
     <string name="relay_finder_good_favorite">Feed relay adalah relay yang feed publiknya ingin Anda jelajahi.</string>
-    <string name="relay_finder_pick_outbox">Pilih 1 sampai 3 relay outbox. Jumlah idealnya 3.</string>
-    <string name="relay_finder_pick_inbox">Pilih 1 sampai 3 relay kotak masuk. Jumlah idealnya 3.</string>
-    <string name="relay_finder_pick_dm">Pilih 1 sampai 3 relay DM. Jumlah idealnya 3.</string>
-    <string name="relay_finder_pick_key_package">Pilih 1 sampai 3 relay KeyPackage. Jumlah idealnya 3.</string>
-    <string name="relay_finder_pick_private">Pilih 1 sampai 3 relay privat. Jumlah idealnya 3.</string>
-    <string name="relay_finder_pick_search">Pilih 1 sampai 3 relay pencarian. Jumlah idealnya 3.</string>
-    <string name="relay_finder_pick_indexer">Pilih 1 sampai 3 pengindeks. Jumlah idealnya 3.</string>
     <string name="relay_finder_pick_broadcast">Pilih relay siaran.</string>
     <string name="relay_finder_pick_proxy">Pilih relay proxy.</string>
     <string name="relay_finder_pick_favorite">Pilih relay untuk dijelajahi.</string>
-    <plurals name="relay_finder_you_have">
-        <item quantity="other">Saat ini Anda punya %1$d relay di sini.</item>
-    </plurals>
     <string name="relay_finder_replacing">Mengganti %1$s.</string>
     <string name="relay_finder_filter_follows">Dipakai yang diikuti</string>
     <string name="relay_finder_filter_free">Gratis</string>
@@ -3530,7 +3520,7 @@
     <string name="relay_finder_source_nip66">ditemukan oleh monitor relay</string>
     <string name="relay_finder_free">gratis</string>
     <string name="relay_finder_paid">berbayar</string>
-    <string name="relay_finder_in_your_list">Di daftar Anda</string>
+    <string name="relay_finder_in_your_list">Sudah di daftar Anda</string>
     <string name="relay_finder_fit_great">Sangat cocok</string>
     <string name="relay_finder_fit_good">Cocok</string>
     <string name="relay_finder_fit_poor">Kurang cocok</string>
@@ -3561,7 +3551,6 @@
     <string name="relay_finder_value_ok">OK</string>
     <string name="relay_finder_value_yes">ya</string>
     <string name="relay_finder_value_no">tidak</string>
-    <string name="relay_finder_value_refused_anonymous">menolak pembacaan anonim</string>
     <string name="relay_finder_value_refused">ditolak</string>
     <plurals name="relay_finder_value_served">
         <item quantity="other">memberikan %1$d acara</item>
@@ -3594,7 +3583,7 @@
     <string name="relay_finder_test">Uji</string>
     <string name="relay_finder_testing">Menguji…</string>
     <string name="relay_finder_details">Detail</string>
-    <string name="relay_finder_discovering">Mencari relay lain dari monitor NIP-66…</string>
+    <string name="relay_finder_discovering">Mencari relay lain…</string>
     <string name="relay_finder_empty_title">Belum ada relay yang ditemukan</string>
     <string name="relay_finder_empty_body">Tidak ada orang yang Anda ikuti yang mencantumkan relay untuk ini, dan monitor relay tidak menjawab. Coba lagi nanti, atau tambahkan relay secara manual di pengaturan relay Anda.</string>
     <string name="relay_finder_empty_filtered">Tidak ada relay yang cocok dengan filter ini.</string>
@@ -3606,6 +3595,10 @@
     <string name="relay_finder_add_another">Tambah lagi</string>
     <string name="relay_finder_done">Selesai</string>
     <string name="relay_finder_save_failed">Tidak dapat menyimpan daftar Anda. Coba lagi.</string>
+    <string name="relay_finder_not_checked">Belum diperiksa</string>
+    <plurals name="relay_finder_aim_for">
+        <item quantity="other">Idealnya %2$d. Saat ini Anda punya %1$d.</item>
+    </plurals>
     <string name="relay_move_title">Pindahkan relay</string>
     <string name="relay_move_step_plan">Rencana</string>
     <string name="relay_move_step_copy">Salin</string>

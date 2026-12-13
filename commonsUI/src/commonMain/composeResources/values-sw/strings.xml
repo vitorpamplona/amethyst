@@ -3508,25 +3508,14 @@
     <string name="relay_finder_good_dm">Relay nzuri ya DM inakubali ujumbe kutoka kwa mtu yeyote lakini inakupa wewe tu baada ya kuingia.</string>
     <string name="relay_finder_good_key_package">Relay nzuri ya kifurushi cha funguo inahifadhi funguo zako za mwaliko wa vikundi na inamruhusu mtu yeyote kuzisoma, ili watu waweze kukuongeza kwenye vikundi vya faragha.</string>
     <string name="relay_finder_good_private">Relay nzuri ya faragha inahifadhi rasimu zako na data ya faragha na inakupa wewe tu baada ya kuingia.</string>
-    <string name="relay_finder_good_search">Relay nzuri ya utafutaji inajibu utafutaji wa watu na machapisho (NIP-50).</string>
+    <string name="relay_finder_good_search">Relay nzuri ya utafutaji inajibu utafutaji wa watu na machapisho.</string>
     <string name="relay_finder_good_indexer">Kielezo kizuri kinahifadhi wasifu na orodha za relay za watu wengi, ili programu ziweze kupata kila mtu anachapisha wapi.</string>
     <string name="relay_finder_good_broadcast">Relay nzuri ya utangazaji inakubali machapisho yako na kuyapeleka kwa watu wengi zaidi.</string>
     <string name="relay_finder_good_proxy">Relay ya wakala inakusanya machapisho ya watu unaowafuata, ili programu iongee na relay moja badala ya nyingi.</string>
     <string name="relay_finder_good_favorite">Mpasho wa relay ni relay ambayo unataka kuvinjari mpasho wake wa umma.</string>
-    <string name="relay_finder_pick_outbox">Chagua relay 1 hadi 3 za Sanduku la Nje. Idadi bora ni 3.</string>
-    <string name="relay_finder_pick_inbox">Chagua relay 1 hadi 3 za Sanduku la Ndani. Idadi bora ni 3.</string>
-    <string name="relay_finder_pick_dm">Chagua relay 1 hadi 3 za DM. Idadi bora ni 3.</string>
-    <string name="relay_finder_pick_key_package">Chagua relay 1 hadi 3 za kifurushi cha funguo. Idadi bora ni 3.</string>
-    <string name="relay_finder_pick_private">Chagua relay 1 hadi 3 za faragha. Idadi bora ni 3.</string>
-    <string name="relay_finder_pick_search">Chagua relay 1 hadi 3 za utafutaji. Idadi bora ni 3.</string>
-    <string name="relay_finder_pick_indexer">Chagua vielezo 1 hadi 3. Idadi bora ni 3.</string>
     <string name="relay_finder_pick_broadcast">Chagua relay ya utangazaji.</string>
     <string name="relay_finder_pick_proxy">Chagua relay ya wakala.</string>
     <string name="relay_finder_pick_favorite">Chagua relay ya kuvinjari.</string>
-    <plurals name="relay_finder_you_have">
-        <item quantity="one">Sasa una relay %1$d hapa.</item>
-        <item quantity="other">Sasa una relay %1$d hapa.</item>
-    </plurals>
     <string name="relay_finder_replacing">Inabadilisha %1$s.</string>
     <string name="relay_finder_filter_follows">Zinatumiwa na unaowafuata</string>
     <string name="relay_finder_filter_free">Bure</string>
@@ -3539,7 +3528,7 @@
     <string name="relay_finder_source_nip66">imepatikana na vifuatiliaji vya relay</string>
     <string name="relay_finder_free">bure</string>
     <string name="relay_finder_paid">ya kulipia</string>
-    <string name="relay_finder_in_your_list">Iko kwenye orodha yako</string>
+    <string name="relay_finder_in_your_list">Tayari iko kwenye orodha yako</string>
     <string name="relay_finder_fit_great">Inafaa sana</string>
     <string name="relay_finder_fit_good">Inafaa</string>
     <string name="relay_finder_fit_poor">Haifai sana</string>
@@ -3570,7 +3559,6 @@
     <string name="relay_finder_value_ok">Sawa</string>
     <string name="relay_finder_value_yes">ndiyo</string>
     <string name="relay_finder_value_no">hapana</string>
-    <string name="relay_finder_value_refused_anonymous">ilikataa usomaji usiojulikana</string>
     <string name="relay_finder_value_refused">ilikataa</string>
     <plurals name="relay_finder_value_served">
         <item quantity="one">ilitoa tukio %1$d</item>
@@ -3605,7 +3593,7 @@
     <string name="relay_finder_test">Jaribu</string>
     <string name="relay_finder_testing">Inajaribu…</string>
     <string name="relay_finder_details">Maelezo</string>
-    <string name="relay_finder_discovering">Inatafuta relay zaidi kutoka kwa vifuatiliaji vya NIP-66…</string>
+    <string name="relay_finder_discovering">Inatafuta relay zaidi…</string>
     <string name="relay_finder_empty_title">Bado hakuna relay zilizopatikana</string>
     <string name="relay_finder_empty_body">Hakuna unayemfuata anayeorodhesha relay kwa hili, na vifuatiliaji vya relay havikujibu. Jaribu tena baadaye, au ongeza relay mwenyewe katika mipangilio ya relay.</string>
     <string name="relay_finder_empty_filtered">Hakuna relay inayolingana na vichujio hivi.</string>
@@ -3617,6 +3605,11 @@
     <string name="relay_finder_add_another">Ongeza nyingine</string>
     <string name="relay_finder_done">Imekamilika</string>
     <string name="relay_finder_save_failed">Haikuweza kuhifadhi orodha yako. Jaribu tena.</string>
+    <string name="relay_finder_not_checked">Bado haijakaguliwa</string>
+    <plurals name="relay_finder_aim_for">
+        <item quantity="one">Lenga %2$d. Sasa una %1$d.</item>
+        <item quantity="other">Lenga %2$d. Sasa una %1$d.</item>
+    </plurals>
     <string name="relay_move_title">Hamisha relay</string>
     <string name="relay_move_step_plan">Mpango</string>
     <string name="relay_move_step_copy">Nakili</string>

@@ -51,11 +51,13 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackBu
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.AmethystPreviewTheme
 import com.vitorpamplona.amethyst.commons.viewmodels.mockAccountViewModel
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation.RelayInformationFee
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation.RelayInformationFees
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation.RelayInformationLimitation
+import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
@@ -157,12 +159,38 @@ class RelayFinderRenderTest {
                     candidate("wss://relay.primal.net", RoleFit.UNKNOWN, followsUsing = 87, paid = null, testing = true),
                     candidate("wss://nostr.mom", RoleFit.UNKNOWN, sources = setOf(CandidateSource.KNOWN), paid = null),
                     candidate("wss://relay.nostr.band", RoleFit.UNKNOWN, sources = setOf(CandidateSource.NIP66), paid = null),
+                    candidate("wss://filter.nostr.wine", RoleFit.POOR, followsUsing = 5, paid = true, failing = listOf(FitCriterion.OPEN_READ), rtt = 210),
+                    candidate("wss://relay.damus.io", RoleFit.GOOD, followsUsing = 140, inMyList = true, rtt = 90),
+                    candidate("wss://relay.example.net", RoleFit.UNKNOWN, inMyList = true, paid = null, sources = emptySet()),
                 ),
             filters = persistentSetOf(),
             loading = false,
             discovering = false,
-            totalCandidates = 4,
-            inRole = 1,
+            totalCandidates = 7,
+            inRole = 2,
+        )
+
+    /** The account's last Checkup: damus is fine as an outbox; example.net was never checked. */
+    private val outboxCheckup =
+        persistentMapOf(
+            relay("wss://relay.damus.io") to
+                RelayResult(
+                    relay = relay("wss://relay.damus.io"),
+                    roles = persistentSetOf(RelayRole.OUTBOX),
+                    phase = RelayCheckPhase.DONE,
+                    common = persistentListOf(RelayCheck.Connects(RelayReach.CONNECTED, connectMs = 90, readMs = 120, status = CheckStatus.GOOD)),
+                    perRole =
+                        persistentMapOf(
+                            RelayRole.OUTBOX to
+                                RelayRoleResult(
+                                    RelayRole.OUTBOX,
+                                    RelayVerdict.GOOD,
+                                    persistentListOf(
+                                        RelayCheck.Anonymous(shouldRefuse = false, served = 2, refusedMessage = null, status = CheckStatus.GOOD),
+                                    ),
+                                ),
+                        ),
+                ),
         )
 
     private val emptyState = RelayFinderState(RelayRole.SEARCH, null, filters = persistentSetOf(), loading = false, discovering = false)
@@ -175,7 +203,7 @@ class RelayFinderRenderTest {
             val theme = if (dark) "dark" else "light"
             render("dm-replacing-phone-$theme", dark, wide = false, dmState)
             render("dm-replacing-wide-$theme", dark, wide = true, dmState)
-            render("outbox-adding-phone-$theme", dark, wide = false, outboxState)
+            render("outbox-adding-phone-$theme", dark, wide = false, outboxState, outboxCheckup, heightDp = 1700)
             render("search-empty-phone-$theme", dark, wide = false, emptyState)
             render("inbox-filtered-phone-$theme", dark, wide = false, filteredEmpty)
         }
@@ -187,16 +215,17 @@ class RelayFinderRenderTest {
         dark: Boolean,
         wide: Boolean,
         state: RelayFinderState,
+        checkup: ImmutableMap<NormalizedRelayUrl, RelayResult> = persistentMapOf(),
+        heightDp: Int = 1150,
     ) {
         val density = 2f
         val widthDp = if (wide) 1100 else 412
-        val heightDp = 1150
         val spec = if (wide) ScreenLayoutSpec(NavigationStyle.NAV_RAIL, hasRoomForNotificationPanel = false) else ScreenLayoutSpec.Phone
         val scene =
             ImageComposeScene(width = (widthDp * density).toInt(), height = (heightDp * density).toInt(), density = Density(density)) {
                 AmethystPreviewTheme(dark = dark) {
                     CompositionLocalProvider(LocalScreenLayout provides spec) {
-                        Surface(color = MaterialTheme.colorScheme.background) { Screen(state) }
+                        Surface(color = MaterialTheme.colorScheme.background) { Screen(state, checkup) }
                     }
                 }
             }
@@ -213,7 +242,10 @@ class RelayFinderRenderTest {
     }
 
     @Composable
-    private fun Screen(state: RelayFinderState) {
+    private fun Screen(
+        state: RelayFinderState,
+        checkup: ImmutableMap<NormalizedRelayUrl, RelayResult>,
+    ) {
         val nav = EmptyNav()
         val accountViewModel = mockAccountViewModel()
         Scaffold(topBar = { TopBarWithBackButton(stringRes(state.role.finderTitle()), nav) }) { padding ->
@@ -222,6 +254,7 @@ class RelayFinderRenderTest {
                 padding = padding,
                 roles = FinderRoleOrder,
                 saveFailed = null,
+                checkupResults = checkup,
                 onRole = {},
                 onToggle = {},
                 onTest = {},

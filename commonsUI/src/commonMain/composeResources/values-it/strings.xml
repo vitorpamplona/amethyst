@@ -3478,25 +3478,14 @@
     <string name="relay_finder_good_dm">Un buon relay DM accetta messaggi da chiunque, ma li consegna solo a te dopo che hai effettuato l'accesso.</string>
     <string name="relay_finder_good_key_package">Un buon relay per key package conserva le tue chiavi di invito ai gruppi e permette a chiunque di leggerle, così le persone possono aggiungerti ai gruppi privati.</string>
     <string name="relay_finder_good_private">Un buon relay privato conserva le tue bozze e i tuoi dati privati e li consegna solo a te dopo che hai effettuato l'accesso.</string>
-    <string name="relay_finder_good_search">Un buon relay di ricerca risponde alle ricerche di persone e post (NIP-50).</string>
+    <string name="relay_finder_good_search">Un buon relay di ricerca risponde alle ricerche di persone e post.</string>
     <string name="relay_finder_good_indexer">Un buon indicizzatore contiene i profili e le liste relay di molte persone, così le app possono trovare dove pubblicano tutti.</string>
     <string name="relay_finder_good_broadcast">Un buon relay di trasmissione accetta i tuoi post e li diffonde a più persone.</string>
     <string name="relay_finder_good_proxy">Un relay proxy raccoglie i post delle persone che segui, così l'app parla con un solo relay invece che con molti.</string>
     <string name="relay_finder_good_favorite">Un feed relay è un relay di cui vuoi sfogliare il feed pubblico.</string>
-    <string name="relay_finder_pick_outbox">Scegli da 1 a 3 relay outbox. Il numero ideale è 3.</string>
-    <string name="relay_finder_pick_inbox">Scegli da 1 a 3 relay inbox. Il numero ideale è 3.</string>
-    <string name="relay_finder_pick_dm">Scegli da 1 a 3 relay DM. Il numero ideale è 3.</string>
-    <string name="relay_finder_pick_key_package">Scegli da 1 a 3 relay per key package. Il numero ideale è 3.</string>
-    <string name="relay_finder_pick_private">Scegli da 1 a 3 relay privati. Il numero ideale è 3.</string>
-    <string name="relay_finder_pick_search">Scegli da 1 a 3 relay di ricerca. Il numero ideale è 3.</string>
-    <string name="relay_finder_pick_indexer">Scegli da 1 a 3 indicizzatori. Il numero ideale è 3.</string>
     <string name="relay_finder_pick_broadcast">Scegli un relay di trasmissione.</string>
     <string name="relay_finder_pick_proxy">Scegli un relay proxy.</string>
     <string name="relay_finder_pick_favorite">Scegli un relay da sfogliare.</string>
-    <plurals name="relay_finder_you_have">
-        <item quantity="one">Ora hai %1$d relay qui.</item>
-        <item quantity="other">Ora hai %1$d relay qui.</item>
-    </plurals>
     <string name="relay_finder_replacing">Sostituzione di %1$s.</string>
     <string name="relay_finder_filter_follows">Usati dai seguiti</string>
     <string name="relay_finder_filter_free">Gratuiti</string>
@@ -3509,7 +3498,7 @@
     <string name="relay_finder_source_nip66">trovato dai monitor dei relay</string>
     <string name="relay_finder_free">gratuito</string>
     <string name="relay_finder_paid">a pagamento</string>
-    <string name="relay_finder_in_your_list">Nella tua lista</string>
+    <string name="relay_finder_in_your_list">Già nella tua lista</string>
     <string name="relay_finder_fit_great">Ottimo</string>
     <string name="relay_finder_fit_good">Adatto</string>
     <string name="relay_finder_fit_poor">Poco adatto</string>
@@ -3540,7 +3529,6 @@
     <string name="relay_finder_value_ok">OK</string>
     <string name="relay_finder_value_yes">sì</string>
     <string name="relay_finder_value_no">no</string>
-    <string name="relay_finder_value_refused_anonymous">lettura anonima rifiutata</string>
     <string name="relay_finder_value_refused">rifiutato</string>
     <plurals name="relay_finder_value_served">
         <item quantity="one">%1$d evento fornito</item>
@@ -3575,7 +3563,7 @@
     <string name="relay_finder_test">Testa</string>
     <string name="relay_finder_testing">Test in corso…</string>
     <string name="relay_finder_details">Dettagli</string>
-    <string name="relay_finder_discovering">Ricerca di altri relay dai monitor NIP-66…</string>
+    <string name="relay_finder_discovering">Ricerca di altri relay…</string>
     <string name="relay_finder_empty_title">Nessun relay trovato finora</string>
     <string name="relay_finder_empty_body">Nessuna delle persone che segui indica un relay per questo, e i monitor dei relay non hanno risposto. Riprova più tardi o aggiungi un relay a mano nelle impostazioni dei relay.</string>
     <string name="relay_finder_empty_filtered">Nessun relay corrisponde a questi filtri.</string>
@@ -3587,6 +3575,11 @@
     <string name="relay_finder_add_another">Aggiungine un altro</string>
     <string name="relay_finder_done">Fatto</string>
     <string name="relay_finder_save_failed">Impossibile salvare la tua lista. Riprova.</string>
+    <string name="relay_finder_not_checked">Non ancora verificato</string>
+    <plurals name="relay_finder_aim_for">
+        <item quantity="one">L'ideale è %2$d. Ora ne hai %1$d.</item>
+        <item quantity="other">L'ideale è %2$d. Ora ne hai %1$d.</item>
+    </plurals>
     <string name="relay_move_title">Sposta relay</string>
     <string name="relay_move_step_plan">Piano</string>
     <string name="relay_move_step_copy">Copia</string>
