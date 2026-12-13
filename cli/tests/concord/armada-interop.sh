@@ -28,10 +28,12 @@
 #   e  moderation: kicks and bans from each side, Refounding, removed member cut off
 #   f  private channels, pins, disappearing timer, late joiner after a Refounding,
 #      recover, dissolve
+#   g  channel conversions (CORD-03 §2) in a fresh Armada community: Public → Private,
+#      back to Public, and Private again off a root the members hold (Armada v0.69.19)
 #
 # Usage:
 #   ARMADA_DIR=/path/to/armada cli/tests/concord/armada-interop.sh [--port N] [--keep]
-#            [--only a,b,c]
+#            [--only a,b,c,g]
 # Env:  NODE_DIR (dir holding node ≥ 22; default: node on PATH, else /opt/node22/bin)
 #       AMY_BIN (default: cli/build/install/amy/bin/amy)
 #       STATE_DIR (default: $TMPDIR/amy-armada-interop, wiped each run)
@@ -50,14 +52,14 @@ AMY_BIN="${AMY_BIN:-$REPO_ROOT/cli/build/install/amy/bin/amy}"
 RELAY_PORT="${RELAY_PORT:-7781}"
 DRIVER_BASE_PORT="${DRIVER_BASE_PORT:-7790}"
 KEEP=0
-ONLY="a,b,c,d,e,f"
+ONLY="a,b,c,d,e,f,g"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --port) RELAY_PORT="$2"; shift ;;
     --keep) KEEP=1 ;;
     --only) ONLY="$2"; shift ;;
-    -h|--help) sed -n '3,37p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'; exit 0 ;;
+    -h|--help) sed -n '3,39p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'; exit 0 ;;
     *) printf 'unknown flag: %s\n' "$1" >&2; exit 2 ;;
   esac
   shift
@@ -726,12 +728,101 @@ scenario_f() {
   fi
 }
 
+# =============================================================================
+# g. channel conversions (CORD-03 §2), in a fresh Armada community
+# =============================================================================
+# amy_read_until WHO CID CHID TEXT — accept any waiting invite, rekey, read by id, until TEXT shows.
+amy_read_until() {
+  local who="$1" cid="$2" chid="$3" text="$4" out w
+  for _ in $(seq 12); do
+    out=$(amy_as "$who" concord invites)
+    w=$(printf '%s' "$out" | jq -r ".invites[]?|select(.community_id==\"$cid\")|.wrap_id" | head -1)
+    [[ -n "$w" ]] && amy_as "$who" concord accept "$w" >/dev/null
+    amy_as "$who" concord rekey "$cid" >/dev/null
+    out=$(amy_as "$who" concord read "$cid" "$chid") && printf '%s' "$out" | jq -e --arg t "$text" '.messages|map(.content)|index($t)' >/dev/null && { printf '%s' "$out"; return 0; }
+    sleep 3
+  done
+  printf '%s' "$out"; return 1
+}
+scenario_g() {
+  banner "g. channel conversions (Armada's community)"
+  local out rc G url lounge role
+  out=$(arm X create '{"name":"Armada Conversions"}'); rc=$?
+  G=$(printf '%s' "$out" | jq -r '.communityId // empty')
+  check $rc g1-armada-create "community ${G:0:12}" "create failed: $out"
+  [[ -n "$G" ]] || return
+  url=$(arm X link "{\"cid\":\"$G\"}" | jq -r '.url // empty')
+  amy_as P concord join "$url" >/dev/null || warn "amy P could not join G: $(err_of)"
+  arm Y join "{\"url\":\"$url\"}" >/dev/null || warn "Armada Y could not join G"
+  arm X members "{\"cid\":\"$G\",\"wait\":\"${HEX[P]}\"}" >/dev/null && arm X members "{\"cid\":\"$G\",\"wait\":\"${HEX[Y]}\"}" >/dev/null \
+    || warn "Armada X does not list both joiners of G"
+  # A public #lounge, a Role allowed into it, held by amy P and Armada Y: who a private
+  # #lounge lets in (useCommunityActions privateAudience: Grant holders the Channel admits).
+  out=$(arm X create-channel "{\"cid\":\"$G\",\"name\":\"lounge\"}"); rc=$?
+  lounge=$(printf '%s' "$out" | jq -r '.channel_id // empty')
+  check $rc g2-armada-public-channel "lounge ${lounge:0:12}" "$(printf '%s' "$out" | head -c 300)"
+  [[ -n "$lounge" ]] || return
+  role=$(arm X create-role "{\"cid\":\"$G\",\"name\":\"Lounge\",\"perms\":[]}" | jq -r '.role_id // empty')
+  arm X overwrite "{\"cid\":\"$G\",\"ch\":\"lounge\",\"role\":\"$role\",\"allow\":[\"VIEW_CHANNEL\",\"SEND_MESSAGES\",\"READ_MESSAGE_HISTORY\"]}" >/dev/null || warn "overwrite failed"
+  arm X grant "{\"cid\":\"$G\",\"member\":\"${HEX[P]}\",\"roleIds\":[\"$role\"]}" >/dev/null || warn "grant Lounge → P failed"
+  arm X grant "{\"cid\":\"$G\",\"member\":\"${HEX[Y]}\",\"roleIds\":[\"$role\"]}" >/dev/null || warn "grant Lounge → Y failed"
+  arm X send "{\"cid\":\"$G\",\"ch\":\"lounge\",\"text\":\"g3 lounge while public\"}" >/dev/null
+  out=$(amy_until P '.messages|map(.content)|index("g3 lounge while public")' 10 concord read "$G" "$lounge"); rc=$?
+  check $rc g3-amy-reads-public-lounge "amy P reads the public era" "$(printf '%s' "$out" | jq -c '[.messages[]?.content]' 2>/dev/null) $(err_of)"
+
+  # Public → Private: a fresh key at the next channel epoch, committing to the community root.
+  out=$(arm X privatise "{\"cid\":\"$G\",\"ch\":\"lounge\"}"); rc=$?
+  check $rc g4-armada-privatises "lounge private at channel epoch $(printf '%s' "$out" | jq -r .epoch 2>/dev/null)" "$(printf '%s' "$out" | head -c 300)"
+  arm X send "{\"cid\":\"$G\",\"ch\":\"lounge\",\"text\":\"g5 lounge first private era\"}" >/dev/null
+  # A member holding no key for the Channel adopts the conversion's key on the Rotator's
+  # authority and the blob's binding (CORD-06 §2; Armada useRekey's keyless walk).
+  local keyless="amy watches channel rekeys only for channels whose key it already holds (ConcordPrivateChannels.watchKeys/receive walk entry.privateChannels), so the rotation that makes a Public Channel private (CORD-03 §2: epoch n committing to (n-1, community_root)) never reaches a member holding none; Armada adopts it keyless"
+  local first=0
+  out=$(amy_read_until P "$G" "$lounge" "g5 lounge first private era")
+  if [[ $? -eq 0 ]]; then first=1; result g5-amy-follows-privatisation pass "amy P reads the private era"
+  else result g5-amy-follows-privatisation gap "$keyless ($(err_of | head -c 120))"; fi
+  out=$(arm Y read "{\"cid\":\"$G\",\"ch\":\"lounge\",\"wait\":[\"g5 lounge first private era\"]}"); rc=$?
+  check $rc g6-armada-follows-privatisation "Armada Y reads it (control: Armada↔Armada)" "$(printf '%s' "$out" | head -c 300)"
+  if [[ $first -eq 1 ]]; then
+    amy_as P concord send "$G" "$lounge" "g7 amy in the private lounge" >/dev/null
+    out=$(arm X read "{\"cid\":\"$G\",\"ch\":\"lounge\",\"wait\":[\"g7 amy in the private lounge\"]}"); rc=$?
+    check $rc g7-amy-to-armada-private-lounge "Armada X reads amy P under the new key" "$(printf '%s' "$out" | head -c 300) $(err_of)"
+  else result g7-amy-to-armada-private-lounge gap "amy P holds no key for the private lounge (g5)"; fi
+
+  # Private → Public: the flag only; the private era stays readable to its holders.
+  out=$(arm X publicise "{\"cid\":\"$G\",\"ch\":\"lounge\"}"); rc=$?
+  check $rc g8-armada-publicises "lounge public again" "$(printf '%s' "$out" | head -c 300)"
+  arm X send "{\"cid\":\"$G\",\"ch\":\"lounge\",\"text\":\"g9 lounge public again\"}" >/dev/null
+  out=$(amy_until P '.messages|map(.content)|index("g9 lounge public again")' 10 concord read "$G" "$lounge"); rc=$?
+  check $rc g9-amy-reads-publicised-lounge "amy P reads the second public era" "$(printf '%s' "$out" | jq -c '[.messages[]?.content]' 2>/dev/null) $(err_of)"
+
+  # Private again, off the community root, while the members hold the first private era's key
+  # (Armada v0.69.19 `convertsChannel`: such a rotation extends the chain for them too).
+  out=$(arm X privatise "{\"cid\":\"$G\",\"ch\":\"lounge\"}"); rc=$?
+  check $rc g10-armada-privatises-again "lounge private at channel epoch $(printf '%s' "$out" | jq -r .epoch 2>/dev/null)" "$(printf '%s' "$out" | head -c 300)"
+  arm X send "{\"cid\":\"$G\",\"ch\":\"lounge\",\"text\":\"g11 lounge second private era\"}" >/dev/null
+  out=$(arm Y read "{\"cid\":\"$G\",\"ch\":\"lounge\",\"wait\":[\"g11 lounge second private era\"]}"); rc=$?
+  check $rc g11-armada-follows-reprivatisation "Armada Y reads the second private era at epoch $(printf '%s' "$out" | jq -r .epoch 2>/dev/null)" "$(printf '%s' "$out" | head -c 300)"
+  out=$(amy_read_until P "$G" "$lounge" "g11 lounge second private era"); rc=$?
+  if [[ $rc -eq 0 ]]; then
+    result g12-amy-follows-reprivatisation pass "amy P reads the second private era"
+    printf '%s' "$out" | jq -e '.messages|map(.content)|index("g5 lounge first private era")' >/dev/null 2>&1
+    check $? g13-amy-keeps-first-private-era "amy P still reads the first private era too" "amy P lost the first era: $(printf '%s' "$out" | jq -c '[.messages[]?.content]' 2>/dev/null)"
+    amy_as P concord send "$G" "$lounge" "g14 amy in the second private era" >/dev/null
+    out=$(arm Y read "{\"cid\":\"$G\",\"ch\":\"lounge\",\"wait\":[\"g14 amy in the second private era\"]}"); rc=$?
+    check $rc g14-amy-to-armada-second-private-era "Armada Y reads amy P under the newest key" "$(printf '%s' "$out" | head -c 300) $(err_of)"
+  elif [[ $first -eq 1 ]]; then
+    result g12-amy-follows-reprivatisation gap "quartz ConcordChannelRekey.walk adopts only off the held key's prevcommit; CORD-03 §2 lets a conversion committing to a held community_root extend the chain for an earlier private era's holder (Armada v0.69.19 convertsChannel) ($(err_of | head -c 120))"
+  else result g12-amy-follows-reprivatisation gap "$keyless"; fi
+}
+
 want a && scenario_a
 want b && scenario_b
 want c && scenario_c
 want d && scenario_d
 want e && scenario_e
 want f && scenario_f
+want g && scenario_g
 
 print_summary
 GAPS=$(awk -F'\t' '$2=="gap"' "$RESULTS_FILE" | wc -l)

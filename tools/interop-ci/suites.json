@@ -91,6 +91,7 @@
         ["^d[0-9]", "Roles + grants", null],
         ["^e[0-9]", "Moderation + Refounding", null],
         ["^f[0-9]", "Private channels, pins, timers, dissolve", null],
+        ["^g[0-9]", "Channel conversions", null],
         ["^harness", "Harness", null]
       ]
     },

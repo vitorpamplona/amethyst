@@ -467,6 +467,26 @@ export async function makeCommands(ctx: Ctx) {
       return {};
     },
 
+    /**
+     * Channel settings' "Private channel" switch (CORD-03 §2): Public → Private mints the next
+     * channel epoch committing to the community root, Private → Public flips the flag and keeps
+     * the key. Waits for the fold to show the new state, as the switch re-renders on it.
+     */
+    privatise: async ({ cid, ch }: { cid: string; ch: string }) => {
+      await open(cid);
+      const chan = await until(`channel ${ch}`, () => H().channels.find((c) => c.name === ch || c.idHex === ch));
+      const out = await H().manage.privatiseChannel({ channelIdHex: chan.idHex });
+      await until(`${ch} private`, () => H().channels.find((c) => c.idHex === chan.idHex)?.isPrivate === true);
+      return { channel_id: chan.idHex, epoch: out.minted?.epoch };
+    },
+    publicise: async ({ cid, ch }: { cid: string; ch: string }) => {
+      await open(cid);
+      const chan = await until(`channel ${ch}`, () => H().channels.find((c) => c.name === ch || c.idHex === ch));
+      await H().manage.publiciseChannel({ channelIdHex: chan.idHex });
+      await until(`${ch} public`, () => H().channels.find((c) => c.idHex === chan.idHex)?.isPrivate === false);
+      return { channel_id: chan.idHex };
+    },
+
     dissolve: async ({ cid }: { cid: string }) => {
       await open(cid);
       await H().manage.dissolve();

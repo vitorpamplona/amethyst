@@ -3,9 +3,13 @@
  *
  * Runs ONE Armada identity headlessly: Armada's own React hooks and `src/concord`
  * modules, mounted with @testing-library's renderHook in vitest's jsdom env (the
- * same way Armada's own hook tests mount them), with exactly four seams replaced:
+ * same way Armada's own hook tests mount them), with exactly these seams replaced:
  *
- *   - useNostr        → a real @nostrify NPool whose every socket goes to $RELAY_SOCKET
+ *   - useNostr        → a real @nostrify NPool of Armada's own VerifiedRelay (so its
+ *                       NIP-77 plane sync runs, as NostrProvider opens them), every
+ *                       socket at $RELAY_SOCKET
+ *   - anonymousRelays → the same redirect, for the short-lived unauthenticated reads
+ *                       (an invitee's inbox on the public indexers, since v0.69.19)
  *   - useCurrentUser  → an nsec NUser (fresh key per run, from $ARMADA_SK)
  *   - useAppContext   → Armada's defaultConfig with every relay list = [$RELAY]
  *   - useToast        → recorded, not rendered
@@ -46,6 +50,33 @@ vi.mock("@nostrify/react/login", async (orig) => ({
   ...(await orig<typeof import("@nostrify/react/login")>()),
   useNostrLogin: () => ({ logins: env.logins, addLogin: () => undefined, removeLogin: () => undefined, setLogin: () => undefined }),
 }));
+// The indexers and a stranger's own relays are read over connections outside the pool
+// (src/lib/anonymousRelays.ts, v0.69.19): pointed at $RELAY_SOCKET too, so nothing leaves
+// the machine. Older Armadas have no such module and never import it.
+vi.mock("@/lib/anonymousRelays", async () => {
+  const { VerifiedRelay } = await import("@/lib/verifiedRelay");
+  const socket = process.env.RELAY_SOCKET ?? process.env.RELAY ?? "ws://127.0.0.2:7781";
+  return {
+    anonymousRelays: () => {
+      const open = new Map<string, InstanceType<typeof VerifiedRelay>>();
+      return {
+        relay(url: string) {
+          let r = open.get(url);
+          if (!r) {
+            r = new VerifiedRelay(socket, { backoff: false });
+            open.set(url, r);
+          }
+          return r;
+        },
+        async close() {
+          const rs = [...open.values()];
+          open.clear();
+          await Promise.all(rs.map((r) => r.close().catch(() => undefined)));
+        },
+      };
+    },
+  };
+});
 vi.mock("@/hooks/useCurrentUser", () => ({
   useCurrentUser: () => ({ user: env.user, users: env.user ? [env.user] : [], isLoading: false }),
 }));
@@ -90,14 +121,18 @@ it("armada driver", { timeout: 0 }, async () => {
     relayMetadata: { relays: [{ url: RELAY, read: true, write: true }], updatedAt: 1, pubkey },
   };
 
-  // Every relay URL Armada names (its stock set, a bundle's list) lands on $RELAY.
+  // Every relay URL Armada names (its stock set, a bundle's list) lands on $RELAY. The
+  // sockets are Armada's own VerifiedRelay, as NostrProvider opens them: it carries the
+  // NIP-77 reconciliation the access-plane sync uses since v0.69.19 (a plain NRelay1 has
+  // none, and Armada falls back to reading the planes by pages).
+  const { VerifiedRelay } = await import("@/lib/verifiedRelay");
   const sockets = new Map<string, NRelay1>();
   const pool = new NPool({
     open(url: string) {
       if (url !== RELAY) log(`redirect ${url} -> ${RELAY_SOCKET}`);
       let r = sockets.get(url);
       if (!r) {
-        r = new NRelay1(RELAY_SOCKET);
+        r = new VerifiedRelay(RELAY_SOCKET) as unknown as NRelay1;
         sockets.set(url, r);
       }
       return r;
