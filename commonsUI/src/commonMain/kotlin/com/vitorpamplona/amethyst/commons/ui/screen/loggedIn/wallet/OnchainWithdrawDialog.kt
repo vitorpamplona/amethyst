@@ -151,10 +151,13 @@ fun OnchainWithdrawDialog(
         }
 
     val request = remember(addressInput) { OnchainWithdrawPlanner.parseDestination(addressInput) }
-    // A scanned payment request carries the amount the other wallet asked for.
-    LaunchedEffect(request) {
-        val requested = request?.amountSats
-        if (requested != null) {
+
+    // A scanned or pasted payment request carries the amount the other wallet asked for. Applied
+    // on the edit itself, not in an effect keyed on the request, which would fire again after a
+    // configuration change and overwrite an amount the user had changed since.
+    val onDestinationChange: (String) -> Unit = { input ->
+        addressInput = input
+        OnchainWithdrawPlanner.parseDestination(input)?.amountSats?.let { requested ->
             amountInput = requested.toString()
             sendMax = false
         }
@@ -223,7 +226,7 @@ fun OnchainWithdrawDialog(
                         ) {
                             DestinationSection(
                                 addressInput = addressInput,
-                                onAddressChange = { addressInput = it },
+                                onAddressChange = onDestinationChange,
                                 check = check,
                                 requestLabel = request?.label?.takeIf { it.isNotBlank() },
                             )
@@ -274,6 +277,8 @@ fun OnchainWithdrawDialog(
                         val ready = check as? OnchainWithdrawCheck.Ready
                         Button(
                             onClick = {
+                                // A second tap (or a held Enter key) before the sheet recomposes must not pay twice.
+                                if (sending) return@Button
                                 val toSend = ready ?: return@Button
                                 val rate = feeRate ?: return@Button
                                 sending = true

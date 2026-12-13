@@ -127,6 +127,10 @@ object OnchainWithdrawPlanner {
         if (amountSats == null || amountSats <= 0) return OnchainWithdrawCheck.NoAmount
         if (amountSats < address.dustThresholdSats) return OnchainWithdrawCheck.BelowDust(address.dustThresholdSats)
         if (feeRateSatPerVByte == null || feeRateSatPerVByte <= 0) return OnchainWithdrawCheck.WaitingForFees
+        // More than exists: the builder refuses it with an IllegalArgumentException, not as missing funds.
+        if (amountSats > BitcoinUri.MAX_SATS) {
+            return OnchainWithdrawCheck.InsufficientFunds(utxos?.let { maxSendableSats(it, feeRateSatPerVByte) } ?: 0L)
+        }
 
         if (utxos == null) return OnchainWithdrawCheck.Ready(address, amountSats, feeSats = null, changeSats = null)
 

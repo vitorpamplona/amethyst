@@ -89,6 +89,10 @@ fun OnchainReceiveDialog(
     var amountInput by rememberSaveable { mutableStateOf("") }
     val amountSats = amountInput.toLongOrNull()?.takeIf { it > 0 && it <= BitcoinUri.MAX_SATS }
     val paymentUri = remember(address, amountSats) { BitcoinUri.build(address, amountSats) }
+    // BIP-21 and BIP-173 recommend uppercase in QR codes: `BITCOIN:BC1P…` fits the compact
+    // alphanumeric mode, a smaller code with larger modules that scans more easily. Only without
+    // parameters: query keys such as `amount` are case-sensitive in many wallets.
+    val qrContents = remember(paymentUri, amountSats) { if (amountSats == null) paymentUri.uppercase() else paymentUri }
     // Groups of four read back far more easily when a user checks the address against another screen.
     val groupedAddress = remember(address) { address.chunked(4).joinToString(" ") }
 
@@ -117,7 +121,7 @@ fun OnchainReceiveDialog(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 QrCodeDrawer(
-                    contents = paymentUri,
+                    contents = qrContents,
                     modifier = Modifier.widthIn(max = 280.dp).fillMaxWidth(),
                 )
 

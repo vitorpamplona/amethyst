@@ -90,6 +90,20 @@ class OnchainWithdrawPlannerTest {
     }
 
     @Test
+    fun anAmountAboveTheSupplyIsInsufficientNotAnError() {
+        // The amount field takes 16 digits, past the 21 million BTC the builder refuses outright.
+        val tooMuch = assertIs<OnchainWithdrawCheck.InsufficientFunds>(check(segwit, 9_999_999_999_999_999L))
+        assertEquals(OnchainWithdrawPlanner.maxSendableSats(utxos, 5.0), tooMuch.maxSats)
+        assertEquals(OnchainWithdrawCheck.InsufficientFunds(0L), check(segwit, Long.MAX_VALUE, cached = null))
+    }
+
+    @Test
+    fun acceptsTheUppercaseFormOfAReceiveQrCode() {
+        val ready = assertIs<OnchainWithdrawCheck.Ready>(check("BITCOIN:${segwit.uppercase()}", 50_000L))
+        assertEquals(segwit, ready.address.address)
+    }
+
+    @Test
     fun aHigherFeeRateLowersTheMaximum() {
         assertTrue(OnchainWithdrawPlanner.maxSendableSats(utxos, 50.0) < OnchainWithdrawPlanner.maxSendableSats(utxos, 5.0))
         assertEquals(0L, OnchainWithdrawPlanner.maxSendableSats(emptyList(), 5.0))
