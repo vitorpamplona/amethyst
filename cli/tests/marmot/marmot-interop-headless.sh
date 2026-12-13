@@ -144,6 +144,10 @@ source "$SCRIPT_DIR/tests-media.sh"
 source "$SCRIPT_DIR/tests-mdk014.sh"
 # shellcheck source=tests-mdk018.sh
 source "$SCRIPT_DIR/tests-mdk018.sh"
+# shellcheck source=tests-tree-reference.sh
+source "$SCRIPT_DIR/tests-tree-reference.sh"
+# shellcheck source=tests-mdk024.sh
+source "$SCRIPT_DIR/tests-mdk024.sh"
 # shellcheck source=tests-devices.sh
 source "$SCRIPT_DIR/tests-devices.sh"
 
@@ -157,6 +161,7 @@ cleanup() {
   stop_daemons
   stop_device_daemons
   stop_blossom
+  stop_tree_ref_relay
   stop_local_relay
   print_summary
   exit "$rc"
@@ -214,6 +219,16 @@ ALL_TESTS=(
   test_36_admin_deletion_amy_to_wn
   test_37_admin_deletion_wn_to_amy
   test_38_thread_message_wn_to_amy
+  test_70_tree_by_reference_amy_to_wn
+  test_71_tree_by_reference_wn_to_amy
+  test_72_wn_welcomes_two_invitees
+  test_73_wn_adds_amy_as_admin
+  test_74_description_both_ways
+  test_75_wn_offline_amy_commits
+  test_76_poll_amy_to_wn
+  test_77_mdk_features_amy_lacks
+  test_78_amy_rotates_a_consumed_keypackage
+  test_79_group_relays_two_relays
   test_40_link_amy_new_to_wn_existing
   test_41_prelink_chat_reaches_amy
   test_45_history_reaches_amy
@@ -229,6 +244,7 @@ ALL_TESTS=(
   test_52_move_amy_device
   test_53_rename_fork_recovers
   test_54_history_blossom_restart_attachment
+  test_80_link_rejected_on_amy
 )
 
 # --tests runs a subset in the order given. Most tests read state a previous

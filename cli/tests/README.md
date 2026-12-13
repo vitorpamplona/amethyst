@@ -46,6 +46,16 @@ cli/tests/
 │   ├── tests-extras.sh             # tests 09, 10, 12, 13
 │   ├── tests-media.sh              # tests 20-29 (avatar, edits, deletions,
 │   │                               #   media v2, retention, disband)
+│   ├── tests-tree-reference.sh     # tests 70-71: a Welcome's ratchet tree by
+│   │                               #   reference (Blossom blob), both ways
+│   ├── tests-mdk024.sh             # tests 72-80: two-invitee wn Welcome,
+│   │                               #   add-members --admin, description, wn
+│   │                               #   offline, polls amy->wn, gaps (77),
+│   │                               #   consumed KeyPackage rotation (78),
+│   │                               #   a group on two relays (79), a rejected
+│   │                               #   device link (80)
+│   ├── marmot-ui-latest.sh         # the desktop app vs MDK master: joining
+│   │                               #   from a referenced tree, through the UI
 ├── concord/               # Concord: amy's chat verbs vs amy (concord-headless.sh, tests 01-12:
 │   ├── concord-headless.sh #   edit, delete, react, moderator hide, leave) vs embedded `amy serve`;
 │   └── armada-interop.sh   #   amy vs Armada (ARMADA_DIR), both on one loopback geode
@@ -239,6 +249,15 @@ The Marmot harnesses come in two flavours, same scenarios:
   unreachable through the socket too. Closing these three needs either a verb
   upstream in MDK or a driver linked against `marmot-uniffi`/`marmot-c`; both
   are out of scope for a harness that deliberately builds MDK unpatched.
+
+  Tests 70 and 71 send a Welcome's ratchet tree by reference
+  (`features/ratchet-tree-reference.md`, MDK 0.24+). amy does so for a large
+  Welcome only, unless `AMY_MARMOT_TREE_REFERENCE=always` (`inline` never,
+  `off` also stops advertising `0xf2e1`), which test 70 sets. MDK does so when
+  the inline Welcome would not fit the invitee's inbox relay, so test 71 gives
+  a fresh amy account a DM inbox of its own: a second `amy serve` that
+  advertises a small `max_message_length` (`--max-message-length`, port
+  `TREE_REF_RELAY_PORT`, default the relay port + 2).
 
 A third, slimmer harness covers the NIP-17 DM surface:
 

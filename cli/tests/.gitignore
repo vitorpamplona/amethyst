@@ -1,5 +1,6 @@
 marmot/state/
 marmot/state-headless/
+marmot/state-ui-latest/
 dm/state-dm-headless/
 cache/state-cache-headless/
 nests/state/
