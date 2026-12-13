@@ -3388,7 +3388,7 @@
     <string name="marmot_retention_1d">1 den</string>
     <string name="marmot_retention_1w">1 týden</string>
     <string name="marmot_retention_active">Zprávy mizí po %1$s</string>
-    <string name="marmot_retention_footer">Zprávy se po této době smažou ze zařízení všech členů. Později to nelze změnit.</string>
+    <string name="marmot_retention_footer">Zprávy se po této době smažou ze zařízení všech členů.</string>
     <string name="marmot_disband_group">Rozpustit skupinu</string>
     <string name="marmot_disband_group_confirm">Rozpustit „%1$s“ pro všechny? Konverzace skončí pro každého člena a nelze ji znovu otevřít — bylo by nutné vytvořit novou skupinu.</string>
     <string name="marmot_disband_group_action">Rozpustit</string>
@@ -4822,6 +4822,7 @@
     <string name="marmot_failed_to_create_group">Nepodařilo se vytvořit skupinu: %1$s</string>
     <string name="marmot_failed_to_disband">Skupinu se nepodařilo rozpustit: %1$s</string>
     <string name="marmot_failed_to_enable_encrypted_media">Tuto skupinu se nepodařilo přepnout na šifrované přílohy: %1$s</string>
+    <string name="marmot_failed_to_change_retention">Mizející zprávy se nepodařilo změnit: %1$s</string>
     <string name="marmot_failed_to_grant_admin">Nepodařilo se udělit administrátorská práva: %1$s</string>
     <string name="marmot_failed_to_leave_group">Nepodařilo se opustit skupinu: %1$s</string>
     <string name="marmot_failed_to_remove_member">Nepodařilo se odebrat člena: %1$s</string>

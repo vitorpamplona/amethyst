@@ -3300,7 +3300,7 @@
     <string name="marmot_retention_1d">एक दिन</string>
     <string name="marmot_retention_1w">एक सप्ताह</string>
     <string name="marmot_retention_active">सन्देश अदृश्य हो जाते हैं %1$s पश्चात</string>
-    <string name="marmot_retention_footer">सन्देशों को मिटाया जाएगा सभी सदस्यों के यन्त्रों से इस कालावधि पश्चात। यह आगे परिवर्तनीय नहीं।</string>
+    <string name="marmot_retention_footer">सन्देशों को मिटाया जाएगा सभी सदस्यों के यन्त्रों से इस कालावधि पश्चात।</string>
     <string name="marmot_disband_group">समूह विघटन करें</string>
     <string name="marmot_disband_group_confirm">क्या %1$s को सभी के लिए विघटित किया जाए। सम्वाद का अन्त होगा सब के लिए तथा पुनः खोला नहीं जा सकता। एक नया समूह का निर्माण करना पडेगा।</string>
     <string name="marmot_disband_group_action">विघटन</string>
@@ -4661,6 +4661,7 @@
     <string name="marmot_failed_to_create_group">समूह बनाने में असफल। %1$s</string>
     <string name="marmot_failed_to_disband">समूह का विघटन असफल। %1$s</string>
     <string name="marmot_failed_to_enable_encrypted_media">इस समूह में रहस्यीकृत संलग्न अभिलेखों का उपयोग सक्षम करने में असफल। %1$s</string>
+    <string name="marmot_failed_to_change_retention">नश्वर सन्देश बदले नहीं जा सके: %1$s</string>
     <string name="marmot_failed_to_grant_admin">प्रबन्धन अधिकार प्रदान असफल। %1$s</string>
     <string name="marmot_failed_to_leave_group">समूह छोडनें में असफल। %1$s</string>
     <string name="marmot_failed_to_remove_member">सदस्य हटाने में असफल। %1$s</string>

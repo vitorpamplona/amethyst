@@ -3136,4 +3136,5 @@
     <string name="search_help_direct_title">To'g'ridan-to'g'ri qidiruv</string>
     <string name="search_help_direct_description">Bitta to'liq ochiq identifikatorni joylashtiring, xohlasangiz oldiga nostr: qo'shing. 64 belgili hex ID, to'liq NIP-05 manzili (alice@example.com) yoki Namecoin nomi (name.bit, user@name.bit, d/name, id/name) ham ishlaydi.</string>
     <string name="search_help_relays_note">Tuzilgan filtrlar natijalarni Eslatmalar bo'limiga o'tkazadi. Relay natijalari va til/domen kengaytmalarini qo'llab-quvvatlash qidiruv relaylaringizga bog'liq.</string>
+    <string name="marmot_failed_to_change_retention">Yoʻqoladigan xabarlarni oʻzgartirib boʻlmadi: %1$s</string>
 </resources>

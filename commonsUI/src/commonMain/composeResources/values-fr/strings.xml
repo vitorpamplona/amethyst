@@ -4903,7 +4903,7 @@
     <string name="marmot_retention_1d">1 jour</string>
     <string name="marmot_retention_1w">1 semaine</string>
     <string name="marmot_retention_active">Les messages disparaissent après %1$s</string>
-    <string name="marmot_retention_footer">Les messages sont supprimés de l'appareil de chaque membre après ce délai. Cela ne pourra pas être modifié plus tard.</string>
+    <string name="marmot_retention_footer">Les messages sont supprimés de l'appareil de chaque membre après ce délai.</string>
     <string name="marmot_disband_group">Dissoudre le groupe</string>
     <string name="marmot_disband_group_confirm">Dissoudre « %1$s » pour tout le monde ? La conversation se termine pour chaque membre et ne peut pas être rouverte — il faudrait créer un nouveau groupe.</string>
     <string name="marmot_disband_group_action">Dissoudre</string>
@@ -5596,6 +5596,7 @@
     <string name="marmot_encrypted_media_enabled_toast">Ce groupe utilise désormais des pièces jointes chiffrées</string>
     <string name="marmot_failed_to_disband">Impossible de dissoudre le groupe : %1$s</string>
     <string name="marmot_failed_to_enable_encrypted_media">Impossible de passer ce groupe aux pièces jointes chiffrées : %1$s</string>
+    <string name="marmot_failed_to_change_retention">Impossible de modifier les messages éphémères : %1$s</string>
     <string name="marmot_group_composer_disbanding">Ce groupe est en cours de dissolution. Vous pouvez encore le lire.</string>
     <string name="marmot_group_composer_leaving">Vous quittez ce groupe.</string>
     <string name="marmot_group_composer_removed">Vous n'êtes plus membre de ce groupe.</string>

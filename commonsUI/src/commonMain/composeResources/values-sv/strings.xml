@@ -3284,7 +3284,7 @@
     <string name="marmot_retention_1d">1 dag</string>
     <string name="marmot_retention_1w">1 vecka</string>
     <string name="marmot_retention_active">Meddelanden försvinner efter %1$s</string>
-    <string name="marmot_retention_footer">Meddelanden raderas från alla medlemmars enheter efter så här lång tid. Det kan inte ändras senare.</string>
+    <string name="marmot_retention_footer">Meddelanden raderas från alla medlemmars enheter efter så här lång tid.</string>
     <string name="marmot_disband_group">Upplös grupp</string>
     <string name="marmot_disband_group_confirm">Upplös ”%1$s” för alla? Konversationen avslutas för alla medlemmar och kan inte öppnas igen — en ny grupp skulle behöva skapas.</string>
     <string name="marmot_disband_group_action">Upplös</string>
@@ -4634,6 +4634,7 @@
     <string name="marmot_failed_to_create_group">Misslyckades med att skapa grupp: %1$s</string>
     <string name="marmot_failed_to_disband">Kunde inte upplösa gruppen: %1$s</string>
     <string name="marmot_failed_to_enable_encrypted_media">Kunde inte byta den här gruppen till krypterade bilagor: %1$s</string>
+    <string name="marmot_failed_to_change_retention">Kunde inte ändra försvinnande meddelanden: %1$s</string>
     <string name="marmot_failed_to_grant_admin">Misslyckades med att bevilja admin: %1$s</string>
     <string name="marmot_failed_to_leave_group">Misslyckades med att lämna grupp: %1$s</string>
     <string name="marmot_failed_to_remove_member">Misslyckades med att ta bort medlem: %1$s</string>

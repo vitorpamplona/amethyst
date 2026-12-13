@@ -3285,7 +3285,7 @@
     <string name="marmot_retention_1d">1 dia</string>
     <string name="marmot_retention_1w">1 semana</string>
     <string name="marmot_retention_active">As mensagens desaparecem após %1$s</string>
-    <string name="marmot_retention_footer">As mensagens são apagadas do dispositivo de todos os membros após esse tempo. Isso não pode ser alterado depois.</string>
+    <string name="marmot_retention_footer">As mensagens são apagadas do dispositivo de todos os membros após esse tempo.</string>
     <string name="marmot_disband_group">Dissolver grupo</string>
     <string name="marmot_disband_group_confirm">Dissolver “%1$s” para todos? A conversa termina para todos os membros e não pode ser reaberta — seria preciso criar um novo grupo.</string>
     <string name="marmot_disband_group_action">Dissolver</string>
@@ -4635,6 +4635,7 @@
     <string name="marmot_failed_to_create_group">Falha ao criar grupo: %1$s</string>
     <string name="marmot_failed_to_disband">Não foi possível dissolver o grupo: %1$s</string>
     <string name="marmot_failed_to_enable_encrypted_media">Não foi possível mudar este grupo para anexos criptografados: %1$s</string>
+    <string name="marmot_failed_to_change_retention">Não foi possível alterar as mensagens temporárias: %1$s</string>
     <string name="marmot_failed_to_grant_admin">Falha ao conceder admin: %1$s</string>
     <string name="marmot_failed_to_leave_group">Falha ao sair do grupo: %1$s</string>
     <string name="marmot_failed_to_remove_member">Falha ao remover membro: %1$s</string>

@@ -3382,7 +3382,7 @@
     <string name="marmot_retention_1d">1 dzień</string>
     <string name="marmot_retention_1w">1 tydzień</string>
     <string name="marmot_retention_active">Wiadomości znikają za %1$s</string>
-    <string name="marmot_retention_footer">Po upływie tego czasu wiadomości są usuwane z urządzeń wszystkich członków. Nie można tego później zmienić.</string>
+    <string name="marmot_retention_footer">Po upływie tego czasu wiadomości są usuwane z urządzeń wszystkich członków.</string>
     <string name="marmot_disband_group">Rozwiąż grupę</string>
     <string name="marmot_disband_group_confirm">Czy chcesz rozwiązać grupę „%1$s” dla wszystkich? Rozmowa zostanie zakończona dla wszystkich członków i nie będzie można jej wznowić — konieczne będzie utworzenie nowej grupy.</string>
     <string name="marmot_disband_group_action">Rozwiąż</string>
@@ -4816,6 +4816,7 @@
     <string name="marmot_failed_to_create_group">Nie udało się utworzyć grupy: %1$s</string>
     <string name="marmot_failed_to_disband">Nie można rozwiązać grupy: %1$s</string>
     <string name="marmot_failed_to_enable_encrypted_media">Nie udało się przełączyć tej grupy na tryb załączników szyfrowanych: %1$s</string>
+    <string name="marmot_failed_to_change_retention">Nie udało się zmienić znikających wiadomości: %1$s</string>
     <string name="marmot_failed_to_grant_admin">Nie udało się przyznać uprawnień admina: %1$s</string>
     <string name="marmot_failed_to_leave_group">Nie udało się opuścić grupy: %1$s</string>
     <string name="marmot_failed_to_remove_member">Nie udało się usunąć członka: %1$s</string>

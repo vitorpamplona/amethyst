@@ -3300,7 +3300,7 @@
     <string name="marmot_retention_1d">1 dag</string>
     <string name="marmot_retention_1w">1 week</string>
     <string name="marmot_retention_active">Berichten verdwijnen na %1$s</string>
-    <string name="marmot_retention_footer">Berichten worden na deze tijd van het apparaat van elk lid verwijderd. Dit kan later niet meer worden gewijzigd.</string>
+    <string name="marmot_retention_footer">Berichten worden na deze tijd van het apparaat van elk lid verwijderd.</string>
     <string name="marmot_disband_group">Groep opheffen</string>
     <string name="marmot_disband_group_confirm">"%1$s" voor iedereen opheffen? Het gesprek eindigt voor elk lid en kan niet worden heropend — er zou een nieuwe groep moeten worden gemaakt.</string>
     <string name="marmot_disband_group_action">Opheffen</string>
@@ -4663,6 +4663,7 @@
     <string name="marmot_failed_to_create_group">Aanmaken van groep mislukt: %1$s</string>
     <string name="marmot_failed_to_disband">Kon de groep niet opheffen: %1$s</string>
     <string name="marmot_failed_to_enable_encrypted_media">Kon deze groep niet overzetten naar versleutelde bijlagen: %1$s</string>
+    <string name="marmot_failed_to_change_retention">Kon verdwijnende berichten niet wijzigen: %1$s</string>
     <string name="marmot_failed_to_grant_admin">Verlenen van beheerder mislukt: %1$s</string>
     <string name="marmot_failed_to_leave_group">Verlaten van groep mislukt: %1$s</string>
     <string name="marmot_failed_to_remove_member">Verwijderen van lid mislukt: %1$s</string>
