@@ -3601,25 +3601,14 @@
     <string name="relay_finder_good_dm">İyi bir DM relay'i herkesten mesaj kabul eder, ama onları yalnızca giriş yaptıktan sonra size verir.</string>
     <string name="relay_finder_good_key_package">İyi bir anahtar paketi relay'i grup davet anahtarlarınızı saklar ve herkesin okumasına izin verir, böylece insanlar sizi özel gruplara ekleyebilir.</string>
     <string name="relay_finder_good_private">İyi bir özel relay taslaklarınızı ve özel verilerinizi saklar ve onları yalnızca giriş yaptıktan sonra size verir.</string>
-    <string name="relay_finder_good_search">İyi bir arama relay'i kişi ve gönderi aramalarına yanıt verir (NIP-50).</string>
+    <string name="relay_finder_good_search">İyi bir arama relay'i kişi ve gönderi aramalarına yanıt verir.</string>
     <string name="relay_finder_good_indexer">İyi bir indeksleyici birçok kişinin profillerini ve relay listelerini tutar, böylece uygulamalar herkesin nerede paylaşım yaptığını bulabilir.</string>
     <string name="relay_finder_good_broadcast">İyi bir yayın relay'i gönderilerinizi kabul eder ve daha fazla kişiye iletir.</string>
     <string name="relay_finder_good_proxy">Proxy relay'i takip ettiğiniz kişilerin gönderilerini toplar, böylece uygulama birçok relay yerine tek bir relay ile konuşur.</string>
     <string name="relay_finder_good_favorite">Relay akışı, herkese açık akışını gezmek istediğiniz bir relay'dir.</string>
-    <string name="relay_finder_pick_outbox">1 ile 3 arası giden kutusu relay'i seçin. İdeal sayı 3'tür.</string>
-    <string name="relay_finder_pick_inbox">1 ile 3 arası gelen kutusu relay'i seçin. İdeal sayı 3'tür.</string>
-    <string name="relay_finder_pick_dm">1 ile 3 arası DM relay'i seçin. İdeal sayı 3'tür.</string>
-    <string name="relay_finder_pick_key_package">1 ile 3 arası anahtar paketi relay'i seçin. İdeal sayı 3'tür.</string>
-    <string name="relay_finder_pick_private">1 ile 3 arası özel relay seçin. İdeal sayı 3'tür.</string>
-    <string name="relay_finder_pick_search">1 ile 3 arası arama relay'i seçin. İdeal sayı 3'tür.</string>
-    <string name="relay_finder_pick_indexer">1 ile 3 arası indeksleyici seçin. İdeal sayı 3'tür.</string>
     <string name="relay_finder_pick_broadcast">Bir yayın relay'i seçin.</string>
     <string name="relay_finder_pick_proxy">Bir proxy relay'i seçin.</string>
     <string name="relay_finder_pick_favorite">Gezmek için bir relay seçin.</string>
-    <plurals name="relay_finder_you_have">
-        <item quantity="one">Şu anda burada %1$d relay'iniz var.</item>
-        <item quantity="other">Şu anda burada %1$d relay'iniz var.</item>
-    </plurals>
     <string name="relay_finder_replacing">%1$s değiştiriliyor.</string>
     <string name="relay_finder_filter_follows">Takip ettiklerim kullanıyor</string>
     <string name="relay_finder_filter_free">Ücretsiz</string>
@@ -3632,7 +3621,7 @@
     <string name="relay_finder_source_nip66">relay izleyicileri tarafından bulundu</string>
     <string name="relay_finder_free">ücretsiz</string>
     <string name="relay_finder_paid">ücretli</string>
-    <string name="relay_finder_in_your_list">Listenizde</string>
+    <string name="relay_finder_in_your_list">Zaten listenizde</string>
     <string name="relay_finder_fit_great">Çok uygun</string>
     <string name="relay_finder_fit_good">Uygun</string>
     <string name="relay_finder_fit_poor">Pek uygun değil</string>
@@ -3663,7 +3652,6 @@
     <string name="relay_finder_value_ok">Tamam</string>
     <string name="relay_finder_value_yes">evet</string>
     <string name="relay_finder_value_no">hayır</string>
-    <string name="relay_finder_value_refused_anonymous">anonim okumayı reddetti</string>
     <string name="relay_finder_value_refused">reddetti</string>
     <plurals name="relay_finder_value_served">
         <item quantity="one">%1$d etkinlik verdi</item>
@@ -3698,7 +3686,7 @@
     <string name="relay_finder_test">Test et</string>
     <string name="relay_finder_testing">Test ediliyor…</string>
     <string name="relay_finder_details">Ayrıntılar</string>
-    <string name="relay_finder_discovering">NIP-66 izleyicilerinden daha fazla relay aranıyor…</string>
+    <string name="relay_finder_discovering">Daha fazla relay aranıyor…</string>
     <string name="relay_finder_empty_title">Henüz relay bulunamadı</string>
     <string name="relay_finder_empty_body">Takip ettiğiniz kimse bunun için bir relay listelemiyor ve relay izleyicileri yanıt vermedi. Daha sonra tekrar deneyin veya relay ayarlarınızdan elle bir relay ekleyin.</string>
     <string name="relay_finder_empty_filtered">Bu filtrelere uyan relay yok.</string>
@@ -3710,6 +3698,11 @@
     <string name="relay_finder_add_another">Bir tane daha ekle</string>
     <string name="relay_finder_done">Bitti</string>
     <string name="relay_finder_save_failed">Listeniz kaydedilemedi. Tekrar deneyin.</string>
+    <string name="relay_finder_not_checked">Henüz denetlenmedi</string>
+    <plurals name="relay_finder_aim_for">
+        <item quantity="one">İdeal sayı %2$d. Şu anda %1$d tane var.</item>
+        <item quantity="other">İdeal sayı %2$d. Şu anda %1$d tane var.</item>
+    </plurals>
     <string name="relay_move_title">Relay taşı</string>
     <string name="relay_move_step_plan">Plan</string>
     <string name="relay_move_step_copy">Kopyala</string>

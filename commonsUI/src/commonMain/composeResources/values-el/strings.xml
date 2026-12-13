@@ -3466,25 +3466,14 @@
     <string name="relay_finder_good_dm">Ένα καλό relay για DM δέχεται μηνύματα από οποιονδήποτε, αλλά τα δίνει μόνο σε εσάς αφού συνδεθείτε.</string>
     <string name="relay_finder_good_key_package">Ένα καλό relay για key packages κρατά τα κλειδιά πρόσκλησης σε ομάδες και αφήνει οποιονδήποτε να τα διαβάσει, ώστε να μπορούν να σας προσθέσουν σε ιδιωτικές ομάδες.</string>
     <string name="relay_finder_good_private">Ένα καλό ιδιωτικό relay κρατά τα πρόχειρα και τα ιδιωτικά σας δεδομένα και τα δίνει μόνο σε εσάς αφού συνδεθείτε.</string>
-    <string name="relay_finder_good_search">Ένα καλό relay αναζήτησης απαντά σε αναζητήσεις ατόμων και αναρτήσεων (NIP-50).</string>
+    <string name="relay_finder_good_search">Ένα καλό relay αναζήτησης απαντά σε αναζητήσεις ατόμων και αναρτήσεων.</string>
     <string name="relay_finder_good_indexer">Ένα καλό relay ευρετηρίου έχει τα προφίλ και τις λίστες relay πολλών ατόμων, ώστε οι εφαρμογές να βρίσκουν πού δημοσιεύει ο καθένας.</string>
     <string name="relay_finder_good_broadcast">Ένα καλό relay μετάδοσης δέχεται τις αναρτήσεις σας και τις προωθεί σε περισσότερα άτομα.</string>
     <string name="relay_finder_good_proxy">Ένα relay διαμεσολαβητή συγκεντρώνει τις αναρτήσεις των ατόμων που ακολουθείτε, ώστε η εφαρμογή να μιλά με ένα relay αντί για πολλά.</string>
     <string name="relay_finder_good_favorite">Μια ροή relay είναι ένα relay του οποίου τη δημόσια ροή θέλετε να περιηγηθείτε.</string>
-    <string name="relay_finder_pick_outbox">Επιλέξτε 1 έως 3 εξερχόμενα relay. Ο ιδανικός αριθμός είναι 3.</string>
-    <string name="relay_finder_pick_inbox">Επιλέξτε 1 έως 3 εισερχόμενα relay. Ο ιδανικός αριθμός είναι 3.</string>
-    <string name="relay_finder_pick_dm">Επιλέξτε 1 έως 3 relay για DM. Ο ιδανικός αριθμός είναι 3.</string>
-    <string name="relay_finder_pick_key_package">Επιλέξτε 1 έως 3 relay για key packages. Ο ιδανικός αριθμός είναι 3.</string>
-    <string name="relay_finder_pick_private">Επιλέξτε 1 έως 3 ιδιωτικά relay. Ο ιδανικός αριθμός είναι 3.</string>
-    <string name="relay_finder_pick_search">Επιλέξτε 1 έως 3 relay αναζήτησης. Ο ιδανικός αριθμός είναι 3.</string>
-    <string name="relay_finder_pick_indexer">Επιλέξτε 1 έως 3 relay ευρετηρίου. Ο ιδανικός αριθμός είναι 3.</string>
     <string name="relay_finder_pick_broadcast">Επιλέξτε ένα relay μετάδοσης.</string>
     <string name="relay_finder_pick_proxy">Επιλέξτε ένα relay διαμεσολαβητή.</string>
     <string name="relay_finder_pick_favorite">Επιλέξτε ένα relay για περιήγηση.</string>
-    <plurals name="relay_finder_you_have">
-        <item quantity="one">Έχετε τώρα %1$d relay εδώ.</item>
-        <item quantity="other">Έχετε τώρα %1$d relay εδώ.</item>
-    </plurals>
     <string name="relay_finder_replacing">Αντικατάσταση του %1$s.</string>
     <string name="relay_finder_filter_follows">Χρησιμοποιούν όσοι ακολουθείτε</string>
     <string name="relay_finder_filter_free">Δωρεάν</string>
@@ -3497,7 +3486,7 @@
     <string name="relay_finder_source_nip66">βρέθηκε από παρατηρητές relay</string>
     <string name="relay_finder_free">δωρεάν</string>
     <string name="relay_finder_paid">επί πληρωμή</string>
-    <string name="relay_finder_in_your_list">Στη λίστα σας</string>
+    <string name="relay_finder_in_your_list">Ήδη στη λίστα σας</string>
     <string name="relay_finder_fit_great">Ταιριάζει τέλεια</string>
     <string name="relay_finder_fit_good">Ταιριάζει καλά</string>
     <string name="relay_finder_fit_poor">Ταιριάζει λίγο</string>
@@ -3528,7 +3517,6 @@
     <string name="relay_finder_value_ok">OK</string>
     <string name="relay_finder_value_yes">ναι</string>
     <string name="relay_finder_value_no">όχι</string>
-    <string name="relay_finder_value_refused_anonymous">απέρριψε ανώνυμη ανάγνωση</string>
     <string name="relay_finder_value_refused">απορρίφθηκε</string>
     <plurals name="relay_finder_value_served">
         <item quantity="one">έδωσε %1$d γεγονός</item>
@@ -3563,7 +3551,7 @@
     <string name="relay_finder_test">Δοκιμή</string>
     <string name="relay_finder_testing">Δοκιμή…</string>
     <string name="relay_finder_details">Λεπτομέρειες</string>
-    <string name="relay_finder_discovering">Αναζήτηση περισσότερων relay από παρατηρητές NIP-66…</string>
+    <string name="relay_finder_discovering">Αναζήτηση περισσότερων relay…</string>
     <string name="relay_finder_empty_title">Δεν βρέθηκαν ακόμα relay</string>
     <string name="relay_finder_empty_body">Κανείς από όσους ακολουθείτε δεν δηλώνει relay για αυτό, και οι παρατηρητές relay δεν απάντησαν. Δοκιμάστε αργότερα ή προσθέστε ένα relay με το χέρι στις ρυθμίσεις relay.</string>
     <string name="relay_finder_empty_filtered">Κανένα relay δεν ταιριάζει με αυτά τα φίλτρα.</string>
@@ -3575,6 +3563,11 @@
     <string name="relay_finder_add_another">Προσθήκη κι άλλου</string>
     <string name="relay_finder_done">Τέλος</string>
     <string name="relay_finder_save_failed">Δεν ήταν δυνατή η αποθήκευση της λίστας σας. Δοκιμάστε ξανά.</string>
+    <string name="relay_finder_not_checked">Δεν έχει ελεγχθεί ακόμα</string>
+    <plurals name="relay_finder_aim_for">
+        <item quantity="one">Στόχος: %2$d. Τώρα έχετε %1$d.</item>
+        <item quantity="other">Στόχος: %2$d. Τώρα έχετε %1$d.</item>
+    </plurals>
     <string name="relay_move_title">Μετακίνηση relay</string>
     <string name="relay_move_step_plan">Σχέδιο</string>
     <string name="relay_move_step_copy">Αντιγραφή</string>

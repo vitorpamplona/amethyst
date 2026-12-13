@@ -11696,27 +11696,14 @@
     <string name="relay_finder_good_dm">Dobry transmiter DM przyjmuje wiadomości od każdego, ale wydaje je tylko tobie, po zalogowaniu.</string>
     <string name="relay_finder_good_key_package">Dobry transmiter pakietów kluczy przechowuje twoje klucze zaproszeń do grup i pozwala każdemu je odczytać, więc ludzie mogą dodawać cię do prywatnych grup.</string>
     <string name="relay_finder_good_private">Dobry prywatny transmiter przechowuje twoje szkice i prywatne dane i wydaje je tylko tobie, po zalogowaniu.</string>
-    <string name="relay_finder_good_search">Dobry transmiter wyszukiwania odpowiada na wyszukiwania ludzi i postów (NIP-50).</string>
+    <string name="relay_finder_good_search">Dobry transmiter wyszukiwania odpowiada na wyszukiwania ludzi i postów.</string>
     <string name="relay_finder_good_indexer">Dobry indekser przechowuje profile i listy transmiterów wielu ludzi, więc aplikacje mogą sprawdzić, gdzie każdy publikuje.</string>
     <string name="relay_finder_good_broadcast">Dobry transmiter nadawczy przyjmuje twoje posty i przekazuje je dalej, do większej liczby ludzi.</string>
     <string name="relay_finder_good_proxy">Transmiter proxy zbiera posty osób, które obserwujesz, więc aplikacja rozmawia z jednym transmiterem zamiast z wieloma.</string>
     <string name="relay_finder_good_favorite">Kanał transmitera to transmiter, którego publiczny kanał chcesz przeglądać.</string>
-    <string name="relay_finder_pick_outbox">Wybierz od 1 do 3 transmiterów wychodzących. Najlepiej mieć 3.</string>
-    <string name="relay_finder_pick_inbox">Wybierz od 1 do 3 transmiterów odbiorczych. Najlepiej mieć 3.</string>
-    <string name="relay_finder_pick_dm">Wybierz od 1 do 3 transmiterów DM. Najlepiej mieć 3.</string>
-    <string name="relay_finder_pick_key_package">Wybierz od 1 do 3 transmiterów pakietów kluczy. Najlepiej mieć 3.</string>
-    <string name="relay_finder_pick_private">Wybierz od 1 do 3 prywatnych transmiterów. Najlepiej mieć 3.</string>
-    <string name="relay_finder_pick_search">Wybierz od 1 do 3 transmiterów wyszukiwania. Najlepiej mieć 3.</string>
-    <string name="relay_finder_pick_indexer">Wybierz od 1 do 3 indekserów. Najlepiej mieć 3.</string>
     <string name="relay_finder_pick_broadcast">Wybierz transmiter nadawczy.</string>
     <string name="relay_finder_pick_proxy">Wybierz transmiter proxy.</string>
     <string name="relay_finder_pick_favorite">Wybierz transmiter do przeglądania.</string>
-    <plurals name="relay_finder_you_have">
-        <item quantity="one">Masz tu teraz %1$d transmiter.</item>
-        <item quantity="few">Masz tu teraz %1$d transmitery.</item>
-        <item quantity="many">Masz tu teraz %1$d transmiterów.</item>
-        <item quantity="other">Masz tu teraz %1$d transmitera.</item>
-    </plurals>
     <string name="relay_finder_replacing">Zastępujesz %1$s.</string>
     <string name="relay_finder_filter_follows">Używane przez obserwowanych</string>
     <string name="relay_finder_filter_free">Darmowe</string>
@@ -11731,7 +11718,7 @@
     <string name="relay_finder_source_nip66">znaleziony przez monitory transmiterów</string>
     <string name="relay_finder_free">darmowy</string>
     <string name="relay_finder_paid">płatny</string>
-    <string name="relay_finder_in_your_list">Na twojej liście</string>
+    <string name="relay_finder_in_your_list">Już na twojej liście</string>
     <string name="relay_finder_fit_great">Świetnie pasuje</string>
     <string name="relay_finder_fit_good">Dobrze pasuje</string>
     <string name="relay_finder_fit_poor">Słabo pasuje</string>
@@ -11762,7 +11749,6 @@
     <string name="relay_finder_value_ok">OK</string>
     <string name="relay_finder_value_yes">tak</string>
     <string name="relay_finder_value_no">nie</string>
-    <string name="relay_finder_value_refused_anonymous">odmówił anonimowego odczytu</string>
     <string name="relay_finder_value_refused">odmówił</string>
     <plurals name="relay_finder_value_served">
         <item quantity="one">udostępnił %1$d zdarzenie</item>
@@ -11801,7 +11787,7 @@
     <string name="relay_finder_test">Testuj</string>
     <string name="relay_finder_testing">Testowanie…</string>
     <string name="relay_finder_details">Szczegóły</string>
-    <string name="relay_finder_discovering">Szukam kolejnych transmiterów w monitorach NIP-66…</string>
+    <string name="relay_finder_discovering">Szukam kolejnych transmiterów…</string>
     <string name="relay_finder_empty_title">Nie znaleziono jeszcze transmiterów</string>
     <string name="relay_finder_empty_body">Nikt z obserwowanych nie podaje transmitera do tego celu, a monitory transmiterów nie odpowiedziały. Spróbuj później albo dodaj transmiter ręcznie w ustawieniach transmiterów.</string>
     <string name="relay_finder_empty_filtered">Żaden transmiter nie pasuje do tych filtrów.</string>
@@ -11813,6 +11799,13 @@
     <string name="relay_finder_add_another">Dodaj kolejny</string>
     <string name="relay_finder_done">Gotowe</string>
     <string name="relay_finder_save_failed">Nie udało się zapisać listy. Spróbuj ponownie.</string>
+    <string name="relay_finder_not_checked">Jeszcze nie sprawdzono</string>
+    <plurals name="relay_finder_aim_for">
+        <item quantity="one">Najlepiej %2$d. Masz teraz %1$d.</item>
+        <item quantity="few">Najlepiej %2$d. Masz teraz %1$d.</item>
+        <item quantity="many">Najlepiej %2$d. Masz teraz %1$d.</item>
+        <item quantity="other">Najlepiej %2$d. Masz teraz %1$d.</item>
+    </plurals>
     <string name="relay_move_title">Przenieś transmiter</string>
     <string name="relay_move_step_plan">Plan</string>
     <string name="relay_move_step_copy">Kopiowanie</string>

@@ -3909,29 +3909,14 @@
     <string name="relay_finder_good_dm">مرحّل الرسائل الخاصة الجيد يقبل الرسائل من أي شخص، لكنه لا يسلّمها إلا لك بعد تسجيل الدخول.</string>
     <string name="relay_finder_good_key_package">مرحّل حزم المفاتيح الجيد يحتفظ بمفاتيح دعوات المجموعات ويسمح لأي شخص بقراءتها، ليتمكن الناس من إضافتك إلى مجموعات خاصة.</string>
     <string name="relay_finder_good_private">المرحّل الخاص الجيد يحتفظ بمسوداتك وبياناتك الخاصة ولا يسلّمها إلا لك بعد تسجيل الدخول.</string>
-    <string name="relay_finder_good_search">مرحّل البحث الجيد يجيب عن عمليات البحث عن الأشخاص والمنشورات (NIP-50).</string>
+    <string name="relay_finder_good_search">مرحّل البحث الجيد يجيب عن عمليات البحث عن الأشخاص والمنشورات.</string>
     <string name="relay_finder_good_indexer">مرحّل الفهرسة الجيد يحمل الملفات الشخصية وقوائم المرحّلات لكثير من الناس، لتجد التطبيقات أين ينشر كل شخص.</string>
     <string name="relay_finder_good_broadcast">مرحّل البث الجيد يقبل منشوراتك وينقلها إلى مزيد من الناس.</string>
     <string name="relay_finder_good_proxy">المرحّل الوسيط يجمع منشورات من تتابعهم، ليتحدث التطبيق إلى مرحّل واحد بدلًا من عدة مرحّلات.</string>
     <string name="relay_finder_good_favorite">خلاصة المرحّل هي مرحّل تريد تصفح خلاصته العامة.</string>
-    <string name="relay_finder_pick_outbox">اختر من 1 إلى 3 مرحّلات صادرة. العدد المثالي هو 3.</string>
-    <string name="relay_finder_pick_inbox">اختر من 1 إلى 3 مرحّلات واردة. العدد المثالي هو 3.</string>
-    <string name="relay_finder_pick_dm">اختر من 1 إلى 3 مرحّلات للرسائل الخاصة. العدد المثالي هو 3.</string>
-    <string name="relay_finder_pick_key_package">اختر من 1 إلى 3 مرحّلات لحزم المفاتيح. العدد المثالي هو 3.</string>
-    <string name="relay_finder_pick_private">اختر من 1 إلى 3 مرحّلات خاصة. العدد المثالي هو 3.</string>
-    <string name="relay_finder_pick_search">اختر من 1 إلى 3 مرحّلات بحث. العدد المثالي هو 3.</string>
-    <string name="relay_finder_pick_indexer">اختر من 1 إلى 3 مرحّلات فهرسة. العدد المثالي هو 3.</string>
     <string name="relay_finder_pick_broadcast">اختر مرحّل بث.</string>
     <string name="relay_finder_pick_proxy">اختر مرحّلًا وسيطًا.</string>
     <string name="relay_finder_pick_favorite">اختر مرحّلًا لتتصفحه.</string>
-    <plurals name="relay_finder_you_have">
-        <item quantity="zero">لديك هنا الآن %1$d مرحّلات.</item>
-        <item quantity="one">لديك هنا الآن %1$d مرحّل.</item>
-        <item quantity="two">لديك هنا الآن %1$d مرحّلان.</item>
-        <item quantity="few">لديك هنا الآن %1$d مرحّلات.</item>
-        <item quantity="many">لديك هنا الآن %1$d مرحّلًا.</item>
-        <item quantity="other">لديك هنا الآن %1$d مرحّل.</item>
-    </plurals>
     <string name="relay_finder_replacing">استبدال %1$s.</string>
     <string name="relay_finder_filter_follows">يستخدمه من تتابعهم</string>
     <string name="relay_finder_filter_free">مجاني</string>
@@ -3948,7 +3933,7 @@
     <string name="relay_finder_source_nip66">عثرت عليه أدوات مراقبة المرحّلات</string>
     <string name="relay_finder_free">مجاني</string>
     <string name="relay_finder_paid">مدفوع</string>
-    <string name="relay_finder_in_your_list">في قائمتك</string>
+    <string name="relay_finder_in_your_list">موجود في قائمتك بالفعل</string>
     <string name="relay_finder_fit_great">مناسب جدًا</string>
     <string name="relay_finder_fit_good">مناسب</string>
     <string name="relay_finder_fit_poor">غير مناسب</string>
@@ -3979,7 +3964,6 @@
     <string name="relay_finder_value_ok">تم</string>
     <string name="relay_finder_value_yes">نعم</string>
     <string name="relay_finder_value_no">لا</string>
-    <string name="relay_finder_value_refused_anonymous">رفض القراءة المجهولة</string>
     <string name="relay_finder_value_refused">مرفوض</string>
     <plurals name="relay_finder_value_served">
         <item quantity="zero">قدّم %1$d أحداث</item>
@@ -4022,7 +4006,7 @@
     <string name="relay_finder_test">اختبر</string>
     <string name="relay_finder_testing">جارٍ الاختبار…</string>
     <string name="relay_finder_details">التفاصيل</string>
-    <string name="relay_finder_discovering">جارٍ البحث عن مزيد من المرحّلات لدى أدوات مراقبة NIP-66…</string>
+    <string name="relay_finder_discovering">جارٍ البحث عن مزيد من المرحّلات…</string>
     <string name="relay_finder_empty_title">لم يُعثر على مرحّلات بعد</string>
     <string name="relay_finder_empty_body">لا أحد ممن تتابعهم يذكر مرحّلًا لهذا الغرض، ولم ترد أدوات مراقبة المرحّلات. حاول لاحقًا، أو أضف مرحّلًا يدويًا في إعدادات المرحّلات.</string>
     <string name="relay_finder_empty_filtered">لا يطابق أي مرحّل هذه المرشّحات.</string>
@@ -4034,6 +4018,15 @@
     <string name="relay_finder_add_another">أضف آخر</string>
     <string name="relay_finder_done">تم</string>
     <string name="relay_finder_save_failed">تعذّر حفظ قائمتك. حاول مرة أخرى.</string>
+    <string name="relay_finder_not_checked">لم يُفحص بعد</string>
+    <plurals name="relay_finder_aim_for">
+        <item quantity="zero">استهدف %2$d. لديك الآن %1$d.</item>
+        <item quantity="one">استهدف %2$d. لديك الآن %1$d.</item>
+        <item quantity="two">استهدف %2$d. لديك الآن %1$d.</item>
+        <item quantity="few">استهدف %2$d. لديك الآن %1$d.</item>
+        <item quantity="many">استهدف %2$d. لديك الآن %1$d.</item>
+        <item quantity="other">استهدف %2$d. لديك الآن %1$d.</item>
+    </plurals>
     <string name="relay_move_title">نقل المرحّل</string>
     <string name="relay_move_step_plan">الخطة</string>
     <string name="relay_move_step_copy">النسخ</string>

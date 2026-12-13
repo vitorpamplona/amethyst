@@ -92,7 +92,7 @@ data class RelayCandidate(
 data class RelayFinderState(
     val role: RelayRole,
     val replacing: NormalizedRelayUrl?,
-    /** The candidates the [filters] keep, the user's own relays first. */
+    /** The candidates the [filters] keep, best fit first, the user's own relays last. */
     val candidates: ImmutableList<RelayCandidate> = persistentListOf(),
     val filters: ImmutableSet<FinderFilter> = persistentSetOf(FinderFilter.USED_BY_FOLLOWS),
     val loading: Boolean = true,

@@ -12906,27 +12906,14 @@
     <string name="relay_finder_good_dm">Dobré relé pro DM přijímá zprávy od kohokoli, ale vydá je jen vám po přihlášení.</string>
     <string name="relay_finder_good_key_package">Dobré relé pro key packages uchovává vaše klíče pro pozvánky do skupin a nechá je kohokoli číst, aby vás lidé mohli přidat do soukromých skupin.</string>
     <string name="relay_finder_good_private">Dobré soukromé relé uchovává vaše koncepty a soukromá data a vydá je jen vám po přihlášení.</string>
-    <string name="relay_finder_good_search">Dobré vyhledávací relé odpovídá na hledání lidí a příspěvků (NIP-50).</string>
+    <string name="relay_finder_good_search">Dobré vyhledávací relé odpovídá na hledání lidí a příspěvků.</string>
     <string name="relay_finder_good_indexer">Dobrý indexer má profily a seznamy relé mnoha lidí, aby aplikace zjistily, kde kdo publikuje.</string>
     <string name="relay_finder_good_broadcast">Dobré vysílací relé přijímá vaše příspěvky a předává je dalším lidem.</string>
     <string name="relay_finder_good_proxy">Proxy relé shromažďuje příspěvky lidí, které sledujete, takže aplikace mluví s jedním relé místo mnoha.</string>
     <string name="relay_finder_good_favorite">Kanál relé je relé, jehož veřejný kanál chcete procházet.</string>
-    <string name="relay_finder_pick_outbox">Vyberte 1 až 3 odchozí relé. Ideální počet jsou 3.</string>
-    <string name="relay_finder_pick_inbox">Vyberte 1 až 3 příchozí relé. Ideální počet jsou 3.</string>
-    <string name="relay_finder_pick_dm">Vyberte 1 až 3 relé pro DM. Ideální počet jsou 3.</string>
-    <string name="relay_finder_pick_key_package">Vyberte 1 až 3 relé pro key packages. Ideální počet jsou 3.</string>
-    <string name="relay_finder_pick_private">Vyberte 1 až 3 soukromá relé. Ideální počet jsou 3.</string>
-    <string name="relay_finder_pick_search">Vyberte 1 až 3 vyhledávací relé. Ideální počet jsou 3.</string>
-    <string name="relay_finder_pick_indexer">Vyberte 1 až 3 indexery. Ideální počet jsou 3.</string>
     <string name="relay_finder_pick_broadcast">Vyberte vysílací relé.</string>
     <string name="relay_finder_pick_proxy">Vyberte proxy relé.</string>
     <string name="relay_finder_pick_favorite">Vyberte relé k procházení.</string>
-    <plurals name="relay_finder_you_have">
-        <item quantity="one">Teď tu máte %1$d relé.</item>
-        <item quantity="few">Teď tu máte %1$d relé.</item>
-        <item quantity="many">Teď tu máte %1$d relé.</item>
-        <item quantity="other">Teď tu máte %1$d relé.</item>
-    </plurals>
     <string name="relay_finder_replacing">Nahrazuje se %1$s.</string>
     <string name="relay_finder_filter_follows">Používají sledovaní</string>
     <string name="relay_finder_filter_free">Zdarma</string>
@@ -12941,7 +12928,7 @@
     <string name="relay_finder_source_nip66">nalezeno monitory relé</string>
     <string name="relay_finder_free">zdarma</string>
     <string name="relay_finder_paid">placené</string>
-    <string name="relay_finder_in_your_list">Ve vašem seznamu</string>
+    <string name="relay_finder_in_your_list">Už ve vašem seznamu</string>
     <string name="relay_finder_fit_great">Výborně se hodí</string>
     <string name="relay_finder_fit_good">Dobře se hodí</string>
     <string name="relay_finder_fit_poor">Moc se nehodí</string>
@@ -12972,7 +12959,6 @@
     <string name="relay_finder_value_ok">OK</string>
     <string name="relay_finder_value_yes">ano</string>
     <string name="relay_finder_value_no">ne</string>
-    <string name="relay_finder_value_refused_anonymous">anonymní čtení odmítnuto</string>
     <string name="relay_finder_value_refused">odmítnuto</string>
     <plurals name="relay_finder_value_served">
         <item quantity="one">vydalo %1$d událost</item>
@@ -13011,7 +12997,7 @@
     <string name="relay_finder_test">Otestovat</string>
     <string name="relay_finder_testing">Testování…</string>
     <string name="relay_finder_details">Podrobnosti</string>
-    <string name="relay_finder_discovering">Hledání dalších relé u monitorů NIP-66…</string>
+    <string name="relay_finder_discovering">Hledání dalších relé…</string>
     <string name="relay_finder_empty_title">Zatím nenalezena žádná relé</string>
     <string name="relay_finder_empty_body">Nikdo, koho sledujete, pro to neuvádí žádné relé, a monitory relé neodpověděly. Zkuste to později, nebo přidejte relé ručně v nastavení relé.</string>
     <string name="relay_finder_empty_filtered">Těmto filtrům neodpovídá žádné relé.</string>
@@ -13023,6 +13009,13 @@
     <string name="relay_finder_add_another">Přidat další</string>
     <string name="relay_finder_done">Hotovo</string>
     <string name="relay_finder_save_failed">Seznam se nepodařilo uložit. Zkuste to znovu.</string>
+    <string name="relay_finder_not_checked">Zatím nezkontrolováno</string>
+    <plurals name="relay_finder_aim_for">
+        <item quantity="one">Ideálně %2$d. Teď máte %1$d.</item>
+        <item quantity="few">Ideálně %2$d. Teď máte %1$d.</item>
+        <item quantity="many">Ideálně %2$d. Teď máte %1$d.</item>
+        <item quantity="other">Ideálně %2$d. Teď máte %1$d.</item>
+    </plurals>
     <string name="relay_move_title">Přesunout relé</string>
     <string name="relay_move_step_plan">Plán</string>
     <string name="relay_move_step_copy">Kopie</string>

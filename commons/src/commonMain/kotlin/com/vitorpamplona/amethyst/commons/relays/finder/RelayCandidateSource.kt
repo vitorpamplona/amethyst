@@ -118,10 +118,11 @@ object CandidateLimits {
 }
 
 /**
- * Merges the sources into one list: the relays already in the role first, then the follows'
- * relays (most-used first), the known ones (busiest first) and NIP-66's (fastest first), each
- * relay once with every source it came from. Blocked relays are dropped, and so are local relays
- * where the role is published to others (NIP-65). Relays rated POOR sink below the rest.
+ * Merges the sources into one list: the follows' relays (most-used first), the known ones
+ * (busiest first) and NIP-66's (fastest first), each relay once with every source it came from,
+ * then the relays already in the role, last. Blocked relays are dropped, and so are local relays
+ * where the role is published to others (NIP-65). Candidates sort by fit, great, good, untested,
+ * then poor, keeping the source order within each.
  */
 fun buildCandidates(inputs: FinderInputs): List<RelayCandidate> {
     val role = inputs.role
@@ -203,9 +204,18 @@ fun buildCandidates(inputs: FinderInputs): List<RelayCandidate> {
 
     // Stable: within each band the merge order above (source priority) stays.
     return candidates.sortedWith(
-        compareByDescending<RelayCandidate> { it.inMyList }.thenBy { it.fit == RoleFit.POOR },
+        compareBy<RelayCandidate> { it.inMyList }.thenBy { it.fit.rank() },
     )
 }
+
+/** Where a fit sorts: the best first, the untested before the ones known to fall short. */
+private fun RoleFit.rank(): Int =
+    when (this) {
+        RoleFit.GREAT -> 0
+        RoleFit.GOOD -> 1
+        RoleFit.UNKNOWN -> 2
+        RoleFit.POOR -> 3
+    }
 
 /**
  * The candidates [filters] keep. USED_BY_FOLLOWS keeps relays at least one follow uses; FREE and

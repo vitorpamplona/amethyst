@@ -10836,25 +10836,14 @@
     <string name="relay_finder_good_dm">Een goede DM-relay accepteert berichten van iedereen, maar geeft ze alleen aan jou nadat je bent ingelogd.</string>
     <string name="relay_finder_good_key_package">Een goede key-package-relay bewaart je sleutels voor groepsuitnodigingen en laat iedereen ze lezen, zodat mensen je aan privégroepen kunnen toevoegen.</string>
     <string name="relay_finder_good_private">Een goede privé-relay bewaart je concepten en privégegevens en geeft ze alleen aan jou nadat je bent ingelogd.</string>
-    <string name="relay_finder_good_search">Een goede zoekrelay beantwoordt zoekopdrachten naar mensen en posts (NIP-50).</string>
+    <string name="relay_finder_good_search">Een goede zoekrelay beantwoordt zoekopdrachten naar mensen en posts.</string>
     <string name="relay_finder_good_indexer">Een goede indexer heeft de profielen en relaylijsten van veel mensen, zodat apps kunnen vinden waar iedereen post.</string>
     <string name="relay_finder_good_broadcast">Een goede uitzend-relay accepteert je posts en geeft ze door aan meer mensen.</string>
     <string name="relay_finder_good_proxy">Een proxy-relay verzamelt de posts van de mensen die je volgt, zodat de app met één relay praat in plaats van met veel.</string>
     <string name="relay_finder_good_favorite">Een relay-feed is een relay waarvan je de openbare feed wilt bekijken.</string>
-    <string name="relay_finder_pick_outbox">Kies 1 tot 3 outbox-relays. 3 is het ideale aantal.</string>
-    <string name="relay_finder_pick_inbox">Kies 1 tot 3 inbox-relays. 3 is het ideale aantal.</string>
-    <string name="relay_finder_pick_dm">Kies 1 tot 3 DM-relays. 3 is het ideale aantal.</string>
-    <string name="relay_finder_pick_key_package">Kies 1 tot 3 key-package-relays. 3 is het ideale aantal.</string>
-    <string name="relay_finder_pick_private">Kies 1 tot 3 privé-relays. 3 is het ideale aantal.</string>
-    <string name="relay_finder_pick_search">Kies 1 tot 3 zoekrelays. 3 is het ideale aantal.</string>
-    <string name="relay_finder_pick_indexer">Kies 1 tot 3 indexers. 3 is het ideale aantal.</string>
     <string name="relay_finder_pick_broadcast">Kies een uitzend-relay.</string>
     <string name="relay_finder_pick_proxy">Kies een proxy-relay.</string>
     <string name="relay_finder_pick_favorite">Kies een relay om te bekijken.</string>
-    <plurals name="relay_finder_you_have">
-        <item quantity="one">Je hebt hier nu %1$d relay.</item>
-        <item quantity="other">Je hebt hier nu %1$d relays.</item>
-    </plurals>
     <string name="relay_finder_replacing">%1$s vervangen.</string>
     <string name="relay_finder_filter_follows">Gebruikt door wie je volgt</string>
     <string name="relay_finder_filter_free">Gratis</string>
@@ -10867,7 +10856,7 @@
     <string name="relay_finder_source_nip66">gevonden door relay-monitors</string>
     <string name="relay_finder_free">gratis</string>
     <string name="relay_finder_paid">betaald</string>
-    <string name="relay_finder_in_your_list">In je lijst</string>
+    <string name="relay_finder_in_your_list">Al in je lijst</string>
     <string name="relay_finder_fit_great">Past uitstekend</string>
     <string name="relay_finder_fit_good">Past goed</string>
     <string name="relay_finder_fit_poor">Past slecht</string>
@@ -10898,7 +10887,6 @@
     <string name="relay_finder_value_ok">OK</string>
     <string name="relay_finder_value_yes">ja</string>
     <string name="relay_finder_value_no">nee</string>
-    <string name="relay_finder_value_refused_anonymous">anoniem lezen geweigerd</string>
     <string name="relay_finder_value_refused">geweigerd</string>
     <plurals name="relay_finder_value_served">
         <item quantity="one">%1$d event gegeven</item>
@@ -10933,7 +10921,7 @@
     <string name="relay_finder_test">Testen</string>
     <string name="relay_finder_testing">Testen…</string>
     <string name="relay_finder_details">Details</string>
-    <string name="relay_finder_discovering">Meer relays zoeken via NIP-66-monitors…</string>
+    <string name="relay_finder_discovering">Meer relays zoeken…</string>
     <string name="relay_finder_empty_title">Nog geen relays gevonden</string>
     <string name="relay_finder_empty_body">Niemand die je volgt heeft hier een relay voor, en de relay-monitors gaven geen antwoord. Probeer het later opnieuw, of voeg zelf een relay toe in je relay-instellingen.</string>
     <string name="relay_finder_empty_filtered">Geen relay past bij deze filters.</string>
@@ -10945,6 +10933,11 @@
     <string name="relay_finder_add_another">Nog een toevoegen</string>
     <string name="relay_finder_done">Klaar</string>
     <string name="relay_finder_save_failed">Kon je lijst niet opslaan. Probeer het opnieuw.</string>
+    <string name="relay_finder_not_checked">Nog niet gecontroleerd</string>
+    <plurals name="relay_finder_aim_for">
+        <item quantity="one">Mik op %2$d. Je hebt er nu %1$d.</item>
+        <item quantity="other">Mik op %2$d. Je hebt er nu %1$d.</item>
+    </plurals>
     <string name="relay_move_title">Relay verhuizen</string>
     <string name="relay_move_step_plan">Plan</string>
     <string name="relay_move_step_copy">Kopiëren</string>

@@ -3407,24 +3407,14 @@
     <string name="relay_finder_good_dm">좋은 DM relay는 누구의 메시지든 받지만, 내가 로그인한 후에만 나에게 전달합니다.</string>
     <string name="relay_finder_good_key_package">좋은 KeyPackage relay는 내 그룹 초대 키를 보관하고 누구나 읽을 수 있게 하여, 사람들이 나를 비공개 그룹에 추가할 수 있게 합니다.</string>
     <string name="relay_finder_good_private">좋은 비공개 relay는 내 초안과 비공개 데이터를 보관하고, 내가 로그인한 후에만 나에게 제공합니다.</string>
-    <string name="relay_finder_good_search">좋은 검색 relay는 사람과 게시물 검색에 응답합니다 (NIP-50).</string>
+    <string name="relay_finder_good_search">좋은 검색 relay는 사람과 게시물 검색에 응답합니다.</string>
     <string name="relay_finder_good_indexer">좋은 인덱서는 많은 사람의 프로필과 relay 목록을 보유하고 있어서, 앱이 모든 사람이 어디에 게시하는지 찾을 수 있습니다.</string>
     <string name="relay_finder_good_broadcast">좋은 브로드캐스트 relay는 내 게시물을 받아 더 많은 사람에게 전달합니다.</string>
     <string name="relay_finder_good_proxy">프록시 relay는 내가 팔로우하는 사람들의 게시물을 모아 주므로, 앱이 여러 relay 대신 하나의 relay와만 통신합니다.</string>
     <string name="relay_finder_good_favorite">relay 피드는 공개 피드를 둘러보고 싶은 relay입니다.</string>
-    <string name="relay_finder_pick_outbox">아웃박스 relay를 1~3개 선택하세요. 3개가 가장 좋습니다.</string>
-    <string name="relay_finder_pick_inbox">인박스 relay를 1~3개 선택하세요. 3개가 가장 좋습니다.</string>
-    <string name="relay_finder_pick_dm">DM relay를 1~3개 선택하세요. 3개가 가장 좋습니다.</string>
-    <string name="relay_finder_pick_key_package">KeyPackage relay를 1~3개 선택하세요. 3개가 가장 좋습니다.</string>
-    <string name="relay_finder_pick_private">비공개 relay를 1~3개 선택하세요. 3개가 가장 좋습니다.</string>
-    <string name="relay_finder_pick_search">검색 relay를 1~3개 선택하세요. 3개가 가장 좋습니다.</string>
-    <string name="relay_finder_pick_indexer">인덱서를 1~3개 선택하세요. 3개가 가장 좋습니다.</string>
     <string name="relay_finder_pick_broadcast">브로드캐스트 relay를 선택하세요.</string>
     <string name="relay_finder_pick_proxy">프록시 relay를 선택하세요.</string>
     <string name="relay_finder_pick_favorite">둘러볼 relay를 선택하세요.</string>
-    <plurals name="relay_finder_you_have">
-        <item quantity="other">현재 여기에 relay가 %1$d개 있습니다.</item>
-    </plurals>
     <string name="relay_finder_replacing">%1$s 교체 중.</string>
     <string name="relay_finder_filter_follows">팔로우가 사용 중</string>
     <string name="relay_finder_filter_free">무료</string>
@@ -3436,7 +3426,7 @@
     <string name="relay_finder_source_nip66">relay 모니터가 찾음</string>
     <string name="relay_finder_free">무료</string>
     <string name="relay_finder_paid">유료</string>
-    <string name="relay_finder_in_your_list">내 목록에 있음</string>
+    <string name="relay_finder_in_your_list">이미 내 목록에 있음</string>
     <string name="relay_finder_fit_great">매우 적합</string>
     <string name="relay_finder_fit_good">적합</string>
     <string name="relay_finder_fit_poor">부적합</string>
@@ -3467,7 +3457,6 @@
     <string name="relay_finder_value_ok">OK</string>
     <string name="relay_finder_value_yes">예</string>
     <string name="relay_finder_value_no">아니요</string>
-    <string name="relay_finder_value_refused_anonymous">익명 읽기 거부됨</string>
     <string name="relay_finder_value_refused">거부됨</string>
     <plurals name="relay_finder_value_served">
         <item quantity="other">이벤트 %1$d개 제공됨</item>
@@ -3500,7 +3489,7 @@
     <string name="relay_finder_test">테스트</string>
     <string name="relay_finder_testing">테스트 중…</string>
     <string name="relay_finder_details">세부 정보</string>
-    <string name="relay_finder_discovering">NIP-66 모니터에서 relay를 더 찾는 중…</string>
+    <string name="relay_finder_discovering">relay를 더 찾는 중…</string>
     <string name="relay_finder_empty_title">아직 찾은 relay가 없습니다</string>
     <string name="relay_finder_empty_body">내가 팔로우하는 사람 중 이 용도로 relay를 등록한 사람이 없고, relay 모니터도 응답하지 않았습니다. 나중에 다시 시도하거나 relay 설정에서 직접 relay를 추가하세요.</string>
     <string name="relay_finder_empty_filtered">이 필터에 맞는 relay가 없습니다.</string>
@@ -3512,6 +3501,10 @@
     <string name="relay_finder_add_another">하나 더 추가</string>
     <string name="relay_finder_done">완료</string>
     <string name="relay_finder_save_failed">목록을 저장할 수 없습니다. 다시 시도하세요.</string>
+    <string name="relay_finder_not_checked">아직 확인하지 않음</string>
+    <plurals name="relay_finder_aim_for">
+        <item quantity="other">%2$d개가 가장 좋습니다. 지금 %1$d개 있습니다.</item>
+    </plurals>
     <string name="relay_move_title">relay 옮기기</string>
     <string name="relay_move_step_plan">계획</string>
     <string name="relay_move_step_copy">복사</string>

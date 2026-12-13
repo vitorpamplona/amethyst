@@ -10444,24 +10444,14 @@
     <string name="relay_finder_good_dm">好的私信中继会接受任何人的消息，但只在你登录后才交给你。</string>
     <string name="relay_finder_good_key_package">好的密钥包中继会保存你的群组邀请密钥并允许任何人读取，让别人能把你加入私密群组。</string>
     <string name="relay_finder_good_private">好的私密中继会保存你的草稿和私密数据，并只在你登录后才交给你。</string>
-    <string name="relay_finder_good_search">好的搜索中继能响应对用户和帖子的搜索（NIP-50）。</string>
+    <string name="relay_finder_good_search">好的搜索中继能响应对用户和帖子的搜索。</string>
     <string name="relay_finder_good_indexer">好的索引器保存着许多人的个人资料和中继列表，让应用能找到每个人在哪里发帖。</string>
     <string name="relay_finder_good_broadcast">好的广播中继会接受你的帖子，并传递给更多人。</string>
     <string name="relay_finder_good_proxy">代理中继会收集你关注的人的帖子，让应用只需连接一个中继，而不是许多个。</string>
     <string name="relay_finder_good_favorite">中继动态是指你想浏览其公共动态的中继。</string>
-    <string name="relay_finder_pick_outbox">选择 1 到 3 个发件箱中继。理想数量是 3 个。</string>
-    <string name="relay_finder_pick_inbox">选择 1 到 3 个收件箱中继。理想数量是 3 个。</string>
-    <string name="relay_finder_pick_dm">选择 1 到 3 个私信中继。理想数量是 3 个。</string>
-    <string name="relay_finder_pick_key_package">选择 1 到 3 个密钥包中继。理想数量是 3 个。</string>
-    <string name="relay_finder_pick_private">选择 1 到 3 个私密中继。理想数量是 3 个。</string>
-    <string name="relay_finder_pick_search">选择 1 到 3 个搜索中继。理想数量是 3 个。</string>
-    <string name="relay_finder_pick_indexer">选择 1 到 3 个索引器。理想数量是 3 个。</string>
     <string name="relay_finder_pick_broadcast">选择一个广播中继。</string>
     <string name="relay_finder_pick_proxy">选择一个代理中继。</string>
     <string name="relay_finder_pick_favorite">选择一个要浏览的中继。</string>
-    <plurals name="relay_finder_you_have">
-        <item quantity="other">你目前在这里有 %1$d 个中继。</item>
-    </plurals>
     <string name="relay_finder_replacing">正在替换 %1$s。</string>
     <string name="relay_finder_filter_follows">关注的人在用</string>
     <string name="relay_finder_filter_free">免费</string>
@@ -10504,7 +10494,6 @@
     <string name="relay_finder_value_ok">正常</string>
     <string name="relay_finder_value_yes">是</string>
     <string name="relay_finder_value_no">否</string>
-    <string name="relay_finder_value_refused_anonymous">拒绝匿名读取</string>
     <string name="relay_finder_value_refused">已拒绝</string>
     <plurals name="relay_finder_value_served">
         <item quantity="other">提供了 %1$d 个事件</item>
@@ -10537,7 +10526,7 @@
     <string name="relay_finder_test">测试</string>
     <string name="relay_finder_testing">正在测试…</string>
     <string name="relay_finder_details">详情</string>
-    <string name="relay_finder_discovering">正在从 NIP-66 监测器寻找更多中继…</string>
+    <string name="relay_finder_discovering">正在寻找更多中继…</string>
     <string name="relay_finder_empty_title">尚未找到中继</string>
     <string name="relay_finder_empty_body">你关注的人都没有为此列出中继，中继监测器也没有响应。请稍后再试，或在中继设置中手动添加中继。</string>
     <string name="relay_finder_empty_filtered">没有符合这些筛选条件的中继。</string>
@@ -10549,6 +10538,10 @@
     <string name="relay_finder_add_another">再添加一个</string>
     <string name="relay_finder_done">完成</string>
     <string name="relay_finder_save_failed">无法保存你的列表。请重试。</string>
+    <string name="relay_finder_not_checked">尚未检查</string>
+    <plurals name="relay_finder_aim_for">
+        <item quantity="other">建议 %2$d 个。你现在有 %1$d 个。</item>
+    </plurals>
     <string name="relay_move_title">迁移中继</string>
     <string name="relay_move_step_plan">计划</string>
     <string name="relay_move_step_copy">复制</string>

@@ -3505,25 +3505,14 @@
     <string name="relay_finder_good_dm">Hyvä DM-relay hyväksyy viestejä keneltä tahansa, mutta antaa ne vain sinulle, kun olet kirjautunut.</string>
     <string name="relay_finder_good_key_package">Hyvä avainpakettirelay säilyttää ryhmäkutsuavaimesi ja antaa kenen tahansa lukea ne, jotta sinut voidaan lisätä yksityisiin ryhmiin.</string>
     <string name="relay_finder_good_private">Hyvä yksityinen relay säilyttää luonnoksesi ja yksityiset tietosi ja antaa ne vain sinulle, kun olet kirjautunut.</string>
-    <string name="relay_finder_good_search">Hyvä hakurelay vastaa ihmisten ja julkaisujen hakuihin (NIP-50).</string>
+    <string name="relay_finder_good_search">Hyvä hakurelay vastaa ihmisten ja julkaisujen hakuihin.</string>
     <string name="relay_finder_good_indexer">Hyvä hakemistorelay sisältää monien ihmisten profiilit ja relay-listat, jotta sovellukset löytävät, missä kukin julkaisee.</string>
     <string name="relay_finder_good_broadcast">Hyvä lähetysrelay hyväksyy julkaisusi ja välittää ne useammille ihmisille.</string>
     <string name="relay_finder_good_proxy">Proxy-relay kerää seuraamiesi ihmisten julkaisut, joten sovellus puhuu yhdelle relaylle monen sijaan.</string>
     <string name="relay_finder_good_favorite">Relay-syöte on relay, jonka julkista syötettä haluat selata.</string>
-    <string name="relay_finder_pick_outbox">Valitse 1–3 lähtevien relayta. 3 on ihanteellinen määrä.</string>
-    <string name="relay_finder_pick_inbox">Valitse 1–3 saapuvien relayta. 3 on ihanteellinen määrä.</string>
-    <string name="relay_finder_pick_dm">Valitse 1–3 DM-relayta. 3 on ihanteellinen määrä.</string>
-    <string name="relay_finder_pick_key_package">Valitse 1–3 avainpakettirelayta. 3 on ihanteellinen määrä.</string>
-    <string name="relay_finder_pick_private">Valitse 1–3 yksityistä relayta. 3 on ihanteellinen määrä.</string>
-    <string name="relay_finder_pick_search">Valitse 1–3 hakurelayta. 3 on ihanteellinen määrä.</string>
-    <string name="relay_finder_pick_indexer">Valitse 1–3 hakemistorelayta. 3 on ihanteellinen määrä.</string>
     <string name="relay_finder_pick_broadcast">Valitse lähetysrelay.</string>
     <string name="relay_finder_pick_proxy">Valitse proxy-relay.</string>
     <string name="relay_finder_pick_favorite">Valitse selattava relay.</string>
-    <plurals name="relay_finder_you_have">
-        <item quantity="one">Sinulla on nyt täällä %1$d relay.</item>
-        <item quantity="other">Sinulla on nyt täällä %1$d relayta.</item>
-    </plurals>
     <string name="relay_finder_replacing">Korvataan %1$s.</string>
     <string name="relay_finder_filter_follows">Seurattavien käytössä</string>
     <string name="relay_finder_filter_free">Ilmainen</string>
@@ -3536,7 +3525,7 @@
     <string name="relay_finder_source_nip66">relay-monitorien löytämä</string>
     <string name="relay_finder_free">ilmainen</string>
     <string name="relay_finder_paid">maksullinen</string>
-    <string name="relay_finder_in_your_list">Listallasi</string>
+    <string name="relay_finder_in_your_list">Jo listallasi</string>
     <string name="relay_finder_fit_great">Erinomainen</string>
     <string name="relay_finder_fit_good">Sopiva</string>
     <string name="relay_finder_fit_poor">Huono</string>
@@ -3567,7 +3556,6 @@
     <string name="relay_finder_value_ok">OK</string>
     <string name="relay_finder_value_yes">kyllä</string>
     <string name="relay_finder_value_no">ei</string>
-    <string name="relay_finder_value_refused_anonymous">hylkäsi anonyymin luvun</string>
     <string name="relay_finder_value_refused">hylätty</string>
     <plurals name="relay_finder_value_served">
         <item quantity="one">antoi %1$d tapahtuman</item>
@@ -3602,7 +3590,7 @@
     <string name="relay_finder_test">Testaa</string>
     <string name="relay_finder_testing">Testataan…</string>
     <string name="relay_finder_details">Tiedot</string>
-    <string name="relay_finder_discovering">Etsitään lisää relayita NIP-66-monitoreilta…</string>
+    <string name="relay_finder_discovering">Etsitään lisää relayita…</string>
     <string name="relay_finder_empty_title">Relayita ei löytynyt vielä</string>
     <string name="relay_finder_empty_body">Kukaan seuraamasi ei listaa relayta tähän, eivätkä relay-monitorit vastanneet. Yritä myöhemmin uudelleen tai lisää relay käsin relay-asetuksissa.</string>
     <string name="relay_finder_empty_filtered">Mikään relay ei vastaa näitä suodattimia.</string>
@@ -3614,6 +3602,11 @@
     <string name="relay_finder_add_another">Lisää toinen</string>
     <string name="relay_finder_done">Valmis</string>
     <string name="relay_finder_save_failed">Listaasi ei voitu tallentaa. Yritä uudelleen.</string>
+    <string name="relay_finder_not_checked">Ei vielä tarkistettu</string>
+    <plurals name="relay_finder_aim_for">
+        <item quantity="one">Tavoite on %2$d. Sinulla on nyt %1$d.</item>
+        <item quantity="other">Tavoite on %2$d. Sinulla on nyt %1$d.</item>
+    </plurals>
     <string name="relay_move_title">Siirrä relay</string>
     <string name="relay_move_step_plan">Suunnitelma</string>
     <string name="relay_move_step_copy">Kopiointi</string>

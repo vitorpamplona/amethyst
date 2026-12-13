@@ -11696,27 +11696,14 @@
     <string name="relay_finder_good_dm">Dober rele za zasebna sporočila sprejema sporočila od kogarkoli, a ti jih da šele po prijavi.</string>
     <string name="relay_finder_good_key_package">Dober rele za paket ključev hrani tvoje ključe za povabila v skupine in jih pusti brati vsakomur, da te ljudje lahko dodajo v zasebne skupine.</string>
     <string name="relay_finder_good_private">Dober zasebni rele hrani tvoje osnutke in zasebne podatke ter ti jih da šele po prijavi.</string>
-    <string name="relay_finder_good_search">Dober rele za iskanje odgovarja na iskanja ljudi in objav (NIP-50).</string>
+    <string name="relay_finder_good_search">Dober rele za iskanje odgovarja na iskanja ljudi in objav.</string>
     <string name="relay_finder_good_indexer">Dober indekser hrani profile in sezname relejev mnogih ljudi, da aplikacije lahko najdejo, kje kdo objavlja.</string>
     <string name="relay_finder_good_broadcast">Dober oddajni rele sprejme tvoje objave in jih posreduje več ljudem.</string>
     <string name="relay_finder_good_proxy">Proxy rele zbira objave ljudi, ki jim slediš, da se aplikacija pogovarja z enim relejem namesto z mnogimi.</string>
     <string name="relay_finder_good_favorite">Vir releja je rele, katerega javni vir želiš brskati.</string>
-    <string name="relay_finder_pick_outbox">Izberi 1 do 3 releje outbox. Idealno število je 3.</string>
-    <string name="relay_finder_pick_inbox">Izberi 1 do 3 releje inbox. Idealno število je 3.</string>
-    <string name="relay_finder_pick_dm">Izberi 1 do 3 releje za zasebna sporočila. Idealno število je 3.</string>
-    <string name="relay_finder_pick_key_package">Izberi 1 do 3 releje za paket ključev. Idealno število je 3.</string>
-    <string name="relay_finder_pick_private">Izberi 1 do 3 zasebne releje. Idealno število je 3.</string>
-    <string name="relay_finder_pick_search">Izberi 1 do 3 releje za iskanje. Idealno število je 3.</string>
-    <string name="relay_finder_pick_indexer">Izberi 1 do 3 indekserje. Idealno število je 3.</string>
     <string name="relay_finder_pick_broadcast">Izberi oddajni rele.</string>
     <string name="relay_finder_pick_proxy">Izberi proxy rele.</string>
     <string name="relay_finder_pick_favorite">Izberi rele za brskanje.</string>
-    <plurals name="relay_finder_you_have">
-        <item quantity="one">Tukaj imaš zdaj %1$d rele.</item>
-        <item quantity="two">Tukaj imaš zdaj %1$d releja.</item>
-        <item quantity="few">Tukaj imaš zdaj %1$d releje.</item>
-        <item quantity="other">Tukaj imaš zdaj %1$d relejev.</item>
-    </plurals>
     <string name="relay_finder_replacing">Zamenjava za %1$s.</string>
     <string name="relay_finder_filter_follows">Uporabljajo ga sledeni</string>
     <string name="relay_finder_filter_free">Brezplačni</string>
@@ -11731,7 +11718,7 @@
     <string name="relay_finder_source_nip66">našli so ga nadzorniki relejev</string>
     <string name="relay_finder_free">brezplačen</string>
     <string name="relay_finder_paid">plačljiv</string>
-    <string name="relay_finder_in_your_list">Na tvojem seznamu</string>
+    <string name="relay_finder_in_your_list">Že na tvojem seznamu</string>
     <string name="relay_finder_fit_great">Odlično ustreza</string>
     <string name="relay_finder_fit_good">Dobro ustreza</string>
     <string name="relay_finder_fit_poor">Slabo ustreza</string>
@@ -11762,7 +11749,6 @@
     <string name="relay_finder_value_ok">OK</string>
     <string name="relay_finder_value_yes">da</string>
     <string name="relay_finder_value_no">ne</string>
-    <string name="relay_finder_value_refused_anonymous">zavrnil anonimno branje</string>
     <string name="relay_finder_value_refused">zavrnil</string>
     <plurals name="relay_finder_value_served">
         <item quantity="one">dal %1$d dogodek</item>
@@ -11801,7 +11787,7 @@
     <string name="relay_finder_test">Preizkusi</string>
     <string name="relay_finder_testing">Preizkušanje…</string>
     <string name="relay_finder_details">Podrobnosti</string>
-    <string name="relay_finder_discovering">Iskanje več relejev pri nadzornikih NIP-66…</string>
+    <string name="relay_finder_discovering">Iskanje več relejev…</string>
     <string name="relay_finder_empty_title">Še ni najdenih relejev</string>
     <string name="relay_finder_empty_body">Nihče, ki mu slediš, nima releja za to, in nadzorniki relejev niso odgovorili. Poskusi znova pozneje ali rele dodaj ročno v nastavitvah relejev.</string>
     <string name="relay_finder_empty_filtered">Nobeden rele ne ustreza tem filtrom.</string>
@@ -11813,6 +11799,13 @@
     <string name="relay_finder_add_another">Dodaj še enega</string>
     <string name="relay_finder_done">Končano</string>
     <string name="relay_finder_save_failed">Seznama ni bilo mogoče shraniti. Poskusi znova.</string>
+    <string name="relay_finder_not_checked">Še ni preverjeno</string>
+    <plurals name="relay_finder_aim_for">
+        <item quantity="one">Idealno jih je %2$d. Zdaj jih imaš %1$d.</item>
+        <item quantity="two">Idealno jih je %2$d. Zdaj jih imaš %1$d.</item>
+        <item quantity="few">Idealno jih je %2$d. Zdaj jih imaš %1$d.</item>
+        <item quantity="other">Idealno jih je %2$d. Zdaj jih imaš %1$d.</item>
+    </plurals>
     <string name="relay_move_title">Selitev releja</string>
     <string name="relay_move_step_plan">Načrt</string>
     <string name="relay_move_step_copy">Kopiranje</string>
