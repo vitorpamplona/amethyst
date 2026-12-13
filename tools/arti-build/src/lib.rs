@@ -142,7 +142,10 @@ fn trace_budget_allows(callsite: usize) -> Option<u32> {
         if let Some((_, held)) = budget.callsites.get_mut(&callsite) {
             *held += 1;
         } else {
-            budget.callsites.insert(callsite, (now - TRACE_CALLSITE_WINDOW, 1));
+            // "Last line" far enough back that the next allowed event goes out. checked_sub: an
+            // Instant underflow panics, and this crate aborts on panic.
+            let long_ago = now.checked_sub(TRACE_CALLSITE_WINDOW).unwrap_or(now);
+            budget.callsites.insert(callsite, (long_ago, 1));
         }
         return None;
     }
@@ -320,14 +323,14 @@ fn rotate_circuits() -> i32 {
 /// Soft dormancy suspends Arti's periodic background work (directory refreshes, guard probes,
 /// channel padding); any stream wakes it again on its own. 0 = ok, -1 = no client.
 fn set_dormant(dormant: bool) -> i32 {
-    match ARTI_CLIENT.lock().unwrap().as_ref() {
-        Some(c) => {
-            c.set_dormant(if dormant { DormantMode::Soft } else { DormantMode::Normal });
-            log_info!("Dormant mode: {}", if dormant { "soft" } else { "normal" });
-            0
-        }
-        None => -1,
-    }
+    // Clone and release the lock first: the log line below calls into Java.
+    let client = match ARTI_CLIENT.lock().unwrap().as_ref() {
+        Some(c) => Arc::clone(c),
+        None => return -1,
+    };
+    client.set_dormant(if dormant { DormantMode::Soft } else { DormantMode::Normal });
+    log_info!("Dormant mode: {}", if dormant { "soft" } else { "normal" });
+    0
 }
 
 /// Aborts a task and waits (up to 1 s) until it has been dropped, so whatever it owned, such as a
@@ -901,7 +904,7 @@ async fn handle_socks_connection(
         None => return Ok(()),
     };
 
-    let mut tor_stream = match client.connect((target_host.as_str(), target_port)).await {
+    let tor_stream = match client.connect((target_host.as_str(), target_port)).await {
         Ok(s) => s,
         Err(e) => {
             let reply = socks_reply_for(&e);
@@ -930,10 +933,27 @@ async fn handle_socks_connection(
 
     socks_reply(&mut stream, 0x00).await?;
 
-    // Both directions until both are done. copy_bidirectional forwards a half-close (EOF on one
-    // side shuts down the other side's write half) and keeps the other direction flowing, where the
-    // old select! over two copies dropped the whole connection the moment either side finished.
-    tokio::io::copy_bidirectional(&mut stream, &mut tor_stream).await?;
+    // Forward until either side ends, then close the other one cleanly. Tor has no half-close:
+    // closing our write side sends END, which ends the stream both ways, and an exit that ended the
+    // stream will send nothing more. So waiting on the other direction after either EOF (as
+    // copy_bidirectional does) only keeps this task, its TorClient handle and the dead stream alive
+    // until the app gets round to closing a pooled socket, minutes later. Each copy flushes what it
+    // read before it returns, and the shutdown sends the FIN (to the app) or the END (to the exit).
+    use tokio::io::AsyncWriteExt;
+    let (mut client_read, mut client_write) = stream.split();
+    let (mut tor_read, mut tor_write) = tor_stream.split();
+    let upstream = async {
+        tokio::io::copy(&mut client_read, &mut tor_write).await?;
+        tor_write.shutdown().await
+    };
+    let downstream = async {
+        tokio::io::copy(&mut tor_read, &mut client_write).await?;
+        client_write.shutdown().await
+    };
+    tokio::select! {
+        r = upstream => r?,
+        r = downstream => r?,
+    }
     Ok(())
 }
 

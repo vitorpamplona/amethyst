@@ -335,10 +335,10 @@ The Rust wrapper (`src/lib.rs`) exposes these JNI functions to Kotlin:
   built-in proxy. This gives us full control over the listener lifecycle.
 - **The SOCKS5 handshake is read field by field** (`read_exact`, RFC 1928), with a 30 s
   deadline, so a request split across segments parses and a silent peer cannot hold a handler
-  forever. Forwarding is `tokio::io::copy_bidirectional`, which passes a half-close through and
-  keeps the other direction flowing (the old `select!` over two copies cut the connection when
-  either side finished). Restarting or stopping the listener waits for the old socket to close,
-  so a restart keeps its port.
+  forever. Forwarding runs until either side ends, then shuts the other down cleanly (FIN to
+  the app, END to the exit) after flushing what was read. Tor has no half-close, so waiting on
+  the other direction would only keep the handler and the dead stream around. Restarting or
+  stopping the listener waits for the old socket to close, so a restart keeps its port.
 - **Connect failures still log one line each**, because Kotlin parses them:
   `Failed to connect through Tor to HOST:PORT: kind=KIND socks_reply=0xNN` (`TorFailureLedger`),
   plus ` AllGuardsDown` when the error says so (`TorService`'s guard detector). Only the long Debug
@@ -351,7 +351,8 @@ The Rust wrapper (`src/lib.rs`) exposes these JNI functions to Kotlin:
 - **Dormancy** is Arti's `DormantMode::Soft`: directory refreshes, guard probes and channel padding
   stop until a stream wakes the client. `TorService.stop()` sets it (no listener, nothing can use
   Tor); `TorManager` sets it while Tor is bootstrapped and `torRelayDemand` (Tor-routed relays
-  connected or wanted, a background keep-alive) has been false for two minutes.
+  connected or wanted, a background keep-alive) has been false for two minutes. A stream wakes
+  Arti for good without telling us, so `TorManager` asks again every two minutes while idle.
 - **Arti's own warnings reach the log.** A `tracing` subscriber forwards WARN and ERROR events as
   `WARN [target] message key=value`, at most one line per callsite per 10 s and 30 a minute, with
   a count of the ones held back. Nothing below WARN is recorded.

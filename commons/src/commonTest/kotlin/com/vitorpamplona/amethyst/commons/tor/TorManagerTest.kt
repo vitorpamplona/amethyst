@@ -468,6 +468,38 @@ class TorManagerTest {
         }
 
     @Test
+    fun `an idle Tor is put back to sleep after a connection woke it`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val backend = FakeTorBackend()
+            val manager = buildManager(backend = backend)
+            val demand = MutableStateFlow(true)
+            manager.useTorDemand(demand)
+            advanceUntilIdle()
+            backend.setActive(17392)
+            runCurrent()
+
+            demand.value = false
+            runCurrent()
+            advanceTimeBy(TorManager.DORMANT_AFTER_MS + 1_000L)
+            runCurrent()
+            assertEquals(1, backend.dormantCalls.count { it })
+
+            // A one-off fetch in between woke Arti on its own; demand never moved, so only a
+            // repeat of the request puts it back to sleep.
+            advanceTimeBy(TorManager.DORMANT_AFTER_MS * 2)
+            runCurrent()
+            assertEquals(3, backend.dormantCalls.count { it })
+
+            demand.value = true
+            runCurrent()
+            assertEquals(false, backend.dormantCalls.last())
+            val calls = backend.dormantCalls.size
+            advanceTimeBy(TorManager.DORMANT_AFTER_MS * 3)
+            runCurrent()
+            assertEquals(calls, backend.dormantCalls.size, "no re-sleep while Tor is in use")
+        }
+
+    @Test
     fun `Tor never sleeps while it is still bootstrapping`() =
         runTest(UnconfinedTestDispatcher()) {
             val backend = FakeTorBackend()

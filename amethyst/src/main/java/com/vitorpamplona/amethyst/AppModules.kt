@@ -149,6 +149,7 @@ import com.vitorpamplona.amethyst.commons.tor.TorManager
 import com.vitorpamplona.amethyst.commons.tor.TorRelayState
 import com.vitorpamplona.amethyst.commons.tor.TorSettings
 import com.vitorpamplona.amethyst.commons.tor.okHttpClientForRelay
+import com.vitorpamplona.amethyst.commons.tor.redialTorRelays
 import com.vitorpamplona.amethyst.commons.tor.torRelayDemand
 import com.vitorpamplona.amethyst.commons.ui.playback.pip.BackgroundMedia
 import com.vitorpamplona.amethyst.connectedApps.consent.Nip46ConsentBridge
@@ -899,7 +900,6 @@ class AppModules(
             torRelayDemand(
                 client = client,
                 routing = torEvaluatorFlow.flow,
-                isTorRouted = { torEvaluatorFlow.shouldUseTorForRelay(it) },
                 keepAlive = hasBackgroundKeepAlive,
             ),
         )
@@ -907,7 +907,7 @@ class AppModules(
             torManager.circuitRotations.drop(1).collect {
                 okHttpClients.factory.evictPooledConnections()
                 okHttpClientForRelays.factory.evictPooledConnections()
-                client.reconnect(onlyIfChanged = true, ignoreRetryDelays = true)
+                client.redialTorRelays(torEvaluatorFlow.flow.value)
             }
         }
     }

@@ -21,7 +21,6 @@
 package com.vitorpamplona.amethyst.commons.tor
 
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
-import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -34,18 +33,37 @@ import kotlinx.coroutines.flow.distinctUntilChanged
  * - or [keepAlive] says a background feature keeps the app working (Android's foreground services:
  *   always-on notifications, proxied playback, PoW, printing). If the app is running, Tor runs.
  *
- * [routing] re-evaluates [isTorRouted] when the user's Tor settings or relay lists change.
+ * [routing] is the live Tor routing of relays (`TorRelayState.flow`): each recompute asks the one
+ * evaluation it holds, instead of building a fresh one per relay, since the available set can hold
+ * hundreds of relays and changes on every connect and disconnect.
  */
 fun torRelayDemand(
     client: INostrClient,
-    routing: Flow<*>,
-    isTorRouted: (NormalizedRelayUrl) -> Boolean,
+    routing: Flow<TorRelayEvaluation>,
     keepAlive: Flow<Boolean>? = null,
 ): Flow<Boolean> {
     val relays =
-        combine(client.connectedRelaysFlow(), client.availableRelaysFlow(), routing) { connected, available, _ ->
-            connected.any(isTorRouted) || (client.isActive() && available.any(isTorRouted))
+        combine(client.connectedRelaysFlow(), client.availableRelaysFlow(), routing) { connected, available, evaluation ->
+            connected.any(evaluation::useTor) || (client.isActive() && available.any(evaluation::useTor))
         }
     val demand = if (keepAlive == null) relays else combine(relays, keepAlive) { relaysNeedTor, kept -> relaysNeedTor || kept }
     return demand.distinctUntilChanged()
+}
+
+/**
+ * After [TorManager] rotated to fresh circuits: dials again, at once, the Tor-routed relays that
+ * are down, since their backoff was earned on the dead circuits. Clearnet relays keep their wait,
+ * and connected relays are left alone (their sockets ride circuits that still work, or they fail
+ * and redial on their own).
+ */
+fun INostrClient.redialTorRelays(evaluation: TorRelayEvaluation) {
+    val connected = connectedRelaysFlow().value
+    var any = false
+    availableRelaysFlow().value.forEach { url ->
+        if (url !in connected && evaluation.useTor(url)) {
+            resetBackoff(url)
+            any = true
+        }
+    }
+    if (any) reconnect(onlyIfChanged = true)
 }

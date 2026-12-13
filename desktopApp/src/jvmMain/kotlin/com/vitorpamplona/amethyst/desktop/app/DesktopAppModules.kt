@@ -118,6 +118,7 @@ import com.vitorpamplona.amethyst.commons.tor.TorManager
 import com.vitorpamplona.amethyst.commons.tor.TorRelayState
 import com.vitorpamplona.amethyst.commons.tor.TorSettings
 import com.vitorpamplona.amethyst.commons.tor.okHttpClientForRelay
+import com.vitorpamplona.amethyst.commons.tor.redialTorRelays
 import com.vitorpamplona.amethyst.commons.tor.supportedOn
 import com.vitorpamplona.amethyst.commons.tor.torRelayDemand
 import com.vitorpamplona.amethyst.commons.util.restrictToOwner
@@ -462,14 +463,13 @@ class DesktopAppModules(
             torRelayDemand(
                 client = client,
                 routing = torEvaluatorFlow.flow,
-                isTorRouted = { torEvaluatorFlow.shouldUseTorForRelay(it) },
             ),
         )
         applicationIOScope.launch {
             torManager.circuitRotations.drop(1).collect {
                 okHttpClients.factory.evictPooledConnections()
                 okHttpClientForRelays.factory.evictPooledConnections()
-                client.reconnect(onlyIfChanged = true, ignoreRetryDelays = true)
+                client.redialTorRelays(torEvaluatorFlow.flow.value)
             }
         }
     }

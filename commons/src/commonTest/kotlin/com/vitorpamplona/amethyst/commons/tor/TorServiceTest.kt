@@ -177,7 +177,7 @@ class TorServiceTest {
         }
 
     @Test
-    fun setDormantOnlyReachesARunningClientAndOnlyOnChange() =
+    fun setDormantOnlyReachesARunningClientAndWakesOnlyASleepingOne() =
         runTest {
             val engine = FakeArti()
             val service = service(engine)
@@ -188,15 +188,19 @@ class TorServiceTest {
             service.start()
             service.setDormant(false)
             assertTrue(engine.dormantCalls.isEmpty(), "already awake")
+            // Sleep is always forwarded: a connection in between wakes Arti without telling us.
             service.setDormant(true)
             service.setDormant(true)
-            assertEquals(listOf(true), engine.dormantCalls)
+            assertEquals(listOf(true, true), engine.dormantCalls)
+            service.setDormant(false)
+            service.setDormant(false)
+            assertEquals(listOf(true, true, false), engine.dormantCalls)
 
             // A reset builds a new, awake client: waking it again is not needed.
             service.reset()
             service.start()
             service.setDormant(false)
-            assertEquals(listOf(true), engine.dormantCalls)
+            assertEquals(listOf(true, true, false), engine.dormantCalls)
         }
 
     @Test

@@ -563,7 +563,8 @@ class TorManager(
      *
      * Wakes as soon as demand returns. A dormant Arti still carries a connection that arrives
      * first (it wakes itself), so this decides when the background work resumes, never whether
-     * traffic flows. Ending the session ([TorBackend.stop]) puts the client to sleep on its own.
+     * traffic flows. Such a connection leaves Arti awake, so an idle period re-asks for sleep every
+     * [DORMANT_AFTER_MS]. Ending the session ([TorBackend.stop]) puts the client to sleep on its own.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     private suspend fun watchDormancy() {
@@ -573,7 +574,13 @@ class TorManager(
                 if (idle) {
                     delay(DORMANT_AFTER_MS)
                     Log.d("TorManager") { "No Tor-routed relay or background feature needs Tor for ${DORMANT_AFTER_MS}ms — letting it sleep" }
-                    service.setDormant(true)
+                    // Any connection while asleep (a one-off fetch, a link preview) wakes Arti for
+                    // good, and demand never flips for it, so keep putting it back to sleep while
+                    // idle. Soft dormancy on a client already asleep is a cheap no-op in Arti.
+                    while (true) {
+                        service.setDormant(true)
+                        delay(DORMANT_AFTER_MS)
+                    }
                 } else {
                     service.setDormant(false)
                 }

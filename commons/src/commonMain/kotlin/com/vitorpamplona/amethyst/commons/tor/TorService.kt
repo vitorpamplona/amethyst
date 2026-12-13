@@ -653,7 +653,10 @@ class TorService(
         lifecycleMutex.withLock {
             // Only a running client: start() wakes a stopped one, and a reset builds an awake one.
             if (!initialized.load() || !proxyRunning.load()) return@withLock
-            if (this.dormant == dormant) return@withLock
+            // Waking is deduped: an awake client stays awake. Sleeping is always forwarded, since a
+            // dormant Arti wakes itself on the next connection without telling us, so "dormant"
+            // here only means "last asked to sleep", and the caller re-asks while idle.
+            if (!dormant && !this.dormant) return@withLock
             withContext(ioDispatcher) { applyDormant(dormant) }
         }
     }
@@ -662,8 +665,11 @@ class TorService(
     private fun applyDormant(dormant: Boolean) {
         when (val result = engine.setDormant(dormant)) {
             0 -> {
+                // Log transitions only: a re-sleep of an idle client is routine.
+                if (this.dormant != dormant) {
+                    Log.i("TorService") { if (dormant) "Tor dormant: background work paused until the next connection" else "Tor awake" }
+                }
                 this.dormant = dormant
-                Log.i("TorService") { if (dormant) "Tor dormant: background work paused until the next connection" else "Tor awake" }
             }
 
             // An engine without dormancy just stays awake; remember the request so it is not
