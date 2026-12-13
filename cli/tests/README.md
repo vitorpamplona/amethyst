@@ -46,6 +46,10 @@ cli/tests/
 │   ├── tests-extras.sh             # tests 09, 10, 12, 13
 │   ├── tests-media.sh              # tests 20-29 (avatar, edits, deletions,
 │   │                               #   media v2, retention, disband)
+│   ├── tests-wn-origin.sh          # tests 55-67 (wn-started edit, retention, disband;
+│   │                               #   replies, unreact, description, demote, decline,
+│   │                               #   polls, real media, offline catch-up, routing)
+│   └── marmot-ui.sh                # the DESKTOP app's real UI vs wn on a local relay
 ├── concord/               # Concord: amy's chat verbs vs amy (concord-headless.sh, tests 01-19:
 │   ├── concord-headless.sh #   edit, delete, react, moderator hide, leave, `history` planes, Tenure,
 │   │                       #   timers) vs embedded `amy serve`;
@@ -221,30 +225,57 @@ The Marmot harnesses come in two flavours, same scenarios:
   Most features are covered in BOTH directions — founding (02/03), adding
   (04/05), removal (06/14), leaving (11/15), keypackage rotation (13/16),
   avatar URL (20/21), encrypted media v2 (24/25),
-  deletion (23/27), retention (26/28). Three gaps are the reference CLI's,
-  not ours, and cannot be closed from here:
+  deletion (23/27), retention (26/28), edits (22/55), disband (29/57),
+  replies (58), reactions with unreact and re-react (59), the group
+  description (60). Test 61 has amy demote B and wn refuse B's rename after;
+  test 62 has B decline amy's invite (`wn groups decline`) and amy commit it.
+  63 checks wn receives amy's poll and vote (wn cannot start one), 64 a real
+  PNG with its dimensions, 65 wn's three-attachment message (PNG, PDF, Ogg),
+  66 wn catching up after its daemon was down while amy sent, renamed and
+  added C, and 67 a second relay: C's inbox list names only it. amy
+  never dials a loopback or LAN relay that another user's list names, so on
+  loopback 67 checks that amy withholds that inbox and records a gap; routing
+  to a real second inbox relay needs a routable host. A full run (no `--tests`) records a skip as a failure
+  (`INTEROP_SKIP_AS_FAIL`): every prerequisite is produced there, so a skip
+  hides one that broke.
+  Tests 55-57 (`tests-wn-origin.sh`) used to be listed here as gaps of the
+  reference CLI: `wn messages edit`, `wn groups retention --set` and
+  `wn groups enable-disbanding` / `disband --confirm` have been in `wn` since
+  MDK's #1789 (2026-09-14), so the White Noise side now starts each of them.
 
-  - **edits wn→amy.** `wn messages` has no `edit` verb, and MDK reserves
-    kind 1009 so `messages send-event` refuses to forge one. MDK's runtime
-    has `edit_message` and its uniffi surface exposes it; only the CLI
-    does not.
-  - **setting retention from wn.** `wn groups` has no retention verb and
-    `groups create` has no flag for it, so test 28 has amy own the setting
-    and wn own the sending — which is the half that was untested anyway,
-    since inbound messages are where the epoch-pinning rule lives.
-  - **disband wn→amy.** Same shape: `disband_group` exists on MDK's runtime
-    and uniffi surface (the apps call it) but has no `wn groups` verb, so
-    test 29 runs one way only.
+- **`marmot/marmot-ui.sh`** — the Amethyst **desktop app**, driven through
+  its real UI (`tools/desktop-run`: Xvfb, `Drive.java` clicks, screenshots),
+  against `wn`/`wnd` B and C on a geode relay it starts itself. The app signs
+  up a fresh account with `--local-only`, so nothing reaches public relays.
+  Eleven scenarios: wn invites the app (it joins on the Welcome: Marmot has no
+  accept step) and its message shows; the app types a message; reactions,
+  replies, edits and deletions both ways from the bubble's action sheet; the
+  app creates a group and adds B and C by npub in Group Info; the app removes
+  C; B leaves; the app creates a 1-day disappearing group and changes it to a
+  week in Group Info; the app disbands it; the app leaves B's group. Each asserts on the wn side (`messages timeline list`:
+  `reactions.by_emoji`, `reply_to_message_id`, `edit.edit_count`, `deleted`;
+  `groups show .self_membership`) and on the app's log (what it decrypted),
+  and saves numbered screenshots to `marmot/state-ui/shots/` — read them:
+  they are the evidence of what the app showed. `start` leaves the app, relay
+  and daemons up for a human; `stop` tears them down.
 
-  **The daemon is not a way around this**, which is worth stating because it
-  is the obvious next idea. `wnd`'s socket protocol
-  (`crates/cli/src/daemon/protocol.rs`) carries `Ping`, `Status`, `Shutdown`,
-  four `*Subscribe` variants, and `Execute { cli: Box<Cli> }` — and that last
-  one takes the same clap command tree `wn` parses. The daemon is a persistent
-  host for the CLI's verbs, not a richer RPC, so a verb missing from `Cli` is
-  unreachable through the socket too. Closing these three needs either a verb
-  upstream in MDK or a driver linked against `marmot-uniffi`/`marmot-c`; both
-  are out of scope for a harness that deliberately builds MDK unpatched.
+  ```bash
+  WN_REPO=/path/to/mdk AMETHYST_DISPLAY=:92 AMETHYST_RUN_DIR=/tmp/amethyst-ui \
+    cli/tests/marmot/marmot-ui.sh run --no-build --port 7820
+  ```
+
+  Clicks are coordinates on the 1600x1000 wide shell: when a screen's layout
+  moves, read the new spots off a screenshot and update the `ui_*` helpers.
+  Status (2026-12-13, MDK v0.23.0): ui_01, 02, 05, 06 and 08 pass, and wn's
+  reaction does show on the app's bubble in ui_03. Not green yet: the app's own
+  reaction and reply (ui_03, ui_04: the right-click missed the bubble, now
+  moved), removing C (ui_07: Group Info opened from the Messages tab sits at
+  x=1069, now fixed), the 1-day group (ui_09: the type chooser did not advance
+  when its tab was already open) and so the disband (ui_10). ui_11 passed
+  without the app leaving; it now first requires B to list the app. These
+  corrections have not been rerun.
+  The White Noise apps themselves are not driven: the Android app needs an
+  emulator (KVM), the iOS app a Mac; `wn` runs the same MDK they embed.
 
 A third, slimmer harness covers the NIP-17 DM surface:
 
@@ -288,9 +319,13 @@ summary is printed at the end of the run.
 
 The MDK checkout is pinned (`MDK_PIN` in `marmot/setup.sh`) to the commit the
 shipping White Noise apps embed, read from their `MARMOT_VERSION` lockfiles;
-when Android and iOS disagree the newer one wins. As of 2026-09-27 that is
-`03b1809e` (White Noise Android; iOS is on the 0.10.4 release `fcc85edd`, an
-ancestor). Override with `MDK_PIN=<sha>` to test another MDK.
+when Android and iOS disagree the newer one wins. As of 2026-12-13 that is
+`64d29df9`, MDK v0.23.0 (White Noise iOS master; Android master is on v0.22.0
+`6ef5a348`, and both apps' develop branches on 0.23.0-rc.2 `f30da894`, which
+v0.23.0 promotes unchanged). Override with `MDK_PIN=<sha>` to test another MDK.
+Users on White Noise Android's stable release (2026.12.7) still run v0.22.0;
+to check that engine, build it into its own checkout and run the suite there:
+`MDK_PIN=6ef5a3480b93e1f7ba7ab2f12b997b6ce535b91b WN_REPO=/path/to/mdk-0.22 cli/tests/marmot/marmot-interop-headless.sh`.
 
 > These harnesses previously targeted `marmot-protocol/whitenoise-rs`, which was
 > archived on 2026-08-05 pinned to `mdk-core 0.8.0`. Testing against it meant
@@ -315,7 +350,7 @@ ancestor). Override with `MDK_PIN=<sha>` to test another MDK.
 | 11 | Leave group | – |
 | 12 | Offline catch-up / replay | – |
 | 13 | KeyPackage rotation | – |
-| 14 | Push notifications (MIP-05) | opt-in via `--transponder` |
+| 14 | Push notifications (MIP-05) — a recorded gap, see Known gaps | – |
 
 ### DM (amy ↔ amy, NIP-17) — `dm/dm-interop-headless.sh`
 
@@ -523,7 +558,7 @@ The script will, in order:
                   The only mode whose test traffic leaves the machine; the
                   public relays may reject kinds 444/445/30443.
 --port N          Port for the embedded relay (default 8080).
---transponder     Run Test 14 (push notifications via the transponder service).
+--transponder     Accepted for old scripts; Test 14 (MIP-05 push) is a recorded gap.
 --no-build        Fail instead of rebuilding wn/wnd. Useful when iterating.
 -h, --help        Show help.
 ```
@@ -660,9 +695,13 @@ for B/C if this matters to you.
 
 - **Test 10 (concurrent commits)** is inherently human-timing sensitive. It's
   a best-effort race; expect occasional flakes.
-- **Test 14 (push)** only exercises the harness side — full end-to-end
-  verification requires a running `transponder` instance and platform
-  registrations that are out of scope here.
+- **Test 14 (push, MIP-05)** is a recorded gap: `wn`/`wnd` cannot register a
+  push token, so no counterpart ever gossips a 447/448/449 and Amethyst never
+  sends one a 446. Polls (1068/1018) and reports (1984/1985) are gaps for the
+  same reason: MDK reserves the kinds and `wn` has no verb to send them.
+- **Group image wn→amy** is a gap: `wn groups set-image` uploads to White
+  Noise's public media server (the deployment's `group_image_endpoint`), which
+  a harness with no public network cannot reach.
 - The harness assumes Amethyst exposes UI affordances for add-member,
   remove-member, rename, promote/demote, and leave. If any of those is missing
   from the current build, the corresponding test will fail with a clear note
@@ -672,6 +711,9 @@ for B/C if this matters to you.
 
 - `marmot-interop.sh` — main entry point; orchestrates preflight, daemons,
   identities, relays, and runs the 13 tests in sequence.
+- `marmot/marmot-ui.sh` — the desktop app's UI against wn; its scenarios and
+  coordinates are in its header. `marmot/state-ui/` (gitignored) holds its
+  wnd data, logs, results and `shots/`.
 - `lib.sh` — helpers (logging, prompts, polling, jq wrappers, result table and
   its JSON-lines twin).
 - `state/` — runtime directory, gitignored. Contains the `mdk/` source

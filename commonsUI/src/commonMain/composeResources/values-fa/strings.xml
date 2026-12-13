@@ -3226,4 +3226,5 @@
     <string name="search_help_direct_description">یک شناسه عمومی کامل را جای‌گذاری کنید، در صورت تمایل با پیشوند nostr:. شناسه hex ۶۴ نویسه‌ای، نشانی کامل NIP-05 (alice@example.com) یا نام Namecoin (name.bit، user@name.bit، d/name، id/name) هم کار می‌کند.</string>
     <string name="search_help_relays_note">فیلترهای ساختاریافته نتایج را به یادداشت‌ها می‌برند. نتایج رله‌ها و پشتیبانی از افزونه‌های زبان/دامنه به رله‌های جستجوی شما بستگی دارد.</string>
     <string name="concord_restricted_channel_notice">فقط نویسندگان این کانال می توانند اینجا پست بگذارند و Amethyst هنوز نمی تواند به عنوان نویسنده پست بگذارد.</string>
+    <string name="marmot_failed_to_change_retention">تغییر پیام‌های ناپدیدشونده ممکن نشد: %1$s</string>
 </resources>

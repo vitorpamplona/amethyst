@@ -36,6 +36,7 @@ object GroupCommands {
         |  marmot group admins GID                    print admins
         |  marmot group add GID NPUB [NPUB...]        fetch KPs and invite
         |  marmot group rename GID NAME               commit a rename
+        |  marmot group set-description GID TEXT      commit a new description (name kept)
         |  marmot group promote GID NPUB              add admin
         |  marmot group demote GID NPUB               remove admin
         |  marmot group set-image GID FILE            encrypt + commit a group avatar
@@ -68,6 +69,7 @@ object GroupCommands {
                 "admins" to { rest -> GroupReadCommands.admins(dataDir, rest) },
                 "add" to { rest -> GroupAddMemberCommand.run(dataDir, rest) },
                 "rename" to { rest -> GroupMetadataCommands.rename(dataDir, rest) },
+                "set-description" to { rest -> GroupMetadataCommands.setDescription(dataDir, rest) },
                 "promote" to { rest -> GroupMetadataCommands.promote(dataDir, rest) },
                 "demote" to { rest -> GroupMetadataCommands.demote(dataDir, rest) },
                 "set-image" to { rest -> GroupMetadataCommands.setImage(dataDir, rest) },

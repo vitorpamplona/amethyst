@@ -156,6 +156,7 @@ object MessageCommands {
                             ) +
                                 listOfNotNull(
                                     event?.let(MarmotMessageReferences::replyTarget)?.let { "reply_to" to it },
+                                    event?.let(MarmotMessageReferences::reactionTarget)?.let { "reaction_to" to it },
                                     poll?.let { "poll" to pollFields(it) },
                                 )
                         } catch (_: Exception) {

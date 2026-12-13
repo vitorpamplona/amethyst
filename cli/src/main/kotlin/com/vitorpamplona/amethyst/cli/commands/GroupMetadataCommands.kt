@@ -53,6 +53,17 @@ object GroupMetadataCommands {
         }
     }
 
+    /** `group set-description <gid> <text>`: the group profile's description, name kept. */
+    suspend fun setDescription(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        if (rest.size < 2) return Output.error("bad_args", "group set-description <gid> <text>")
+        return commit(dataDir, rest[0]) { ctx, gid, view ->
+            ctx.marmot.setGroupProfile(gid, view.name, rest[1])
+        }
+    }
+
     suspend fun promote(
         dataDir: DataDir,
         rest: Array<String>,

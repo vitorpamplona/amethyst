@@ -3409,7 +3409,7 @@
     <string name="marmot_retention_1d">1 dan</string>
     <string name="marmot_retention_1w">1 teden</string>
     <string name="marmot_retention_active">Sporočila izginejo čez %1$s</string>
-    <string name="marmot_retention_footer">Sporočila se po tem času izbrišejo z naprave vsakega člana. Tega pozneje ni mogoče spremeniti.</string>
+    <string name="marmot_retention_footer">Sporočila se po tem času izbrišejo z naprave vsakega člana.</string>
     <string name="marmot_disband_group">Razpusti skupino</string>
     <string name="marmot_disband_group_confirm">Razpustiš »%1$s« za vse? Pogovor se konča za vse člane in ga ni mogoče znova odpreti — treba bi bilo ustvariti novo skupino.</string>
     <string name="marmot_disband_group_action">Razpusti</string>
@@ -4856,6 +4856,7 @@
     <string name="marmot_failed_to_create_group">Skupine ni bilo mogoče ustvariti: %1$s</string>
     <string name="marmot_failed_to_disband">Skupine ni bilo mogoče razpustiti: %1$s</string>
     <string name="marmot_failed_to_enable_encrypted_media">Te skupine ni bilo mogoče preklopiti na šifrirane priloge: %1$s</string>
+    <string name="marmot_failed_to_change_retention">Sporočil, ki izginejo, ni bilo mogoče spremeniti: %1$s</string>
     <string name="marmot_failed_to_grant_admin">Administratorskih pravic ni bilo mogoče podeliti: %1$s</string>
     <string name="marmot_failed_to_leave_group">Skupine ni bilo mogoče zapustiti: %1$s</string>
     <string name="marmot_failed_to_remove_member">Člana ni bilo mogoče odstraniti: %1$s</string>

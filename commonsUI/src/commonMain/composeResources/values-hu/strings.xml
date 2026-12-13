@@ -3301,7 +3301,7 @@
     <string name="marmot_retention_1d">1 nap</string>
     <string name="marmot_retention_1w">1 hét</string>
     <string name="marmot_retention_active">Az üzenetek eltűnnek %1$s után</string>
-    <string name="marmot_retention_footer">Ennyi idő elteltével az üzenetek minden tag eszközéről törlődnek. Ez a művelet nem vonaható vissza.</string>
+    <string name="marmot_retention_footer">Ennyi idő elteltével az üzenetek minden tag eszközéről törlődnek.</string>
     <string name="marmot_disband_group">Csoport feloszlatása</string>
     <string name="marmot_disband_group_confirm">Feloszlatja a(z) „%1$s” nevű csoportot mindenki számára? A beszélgetés minden tag számára befejeződik, és nem nyitható újra, és ebben az esetben új csoportot kell létrehozni.</string>
     <string name="marmot_disband_group_action">Feloszlatás</string>
@@ -4664,6 +4664,7 @@
     <string name="marmot_failed_to_create_group">Nem sikerült létrehozni a csoportot: %1$s</string>
     <string name="marmot_failed_to_disband">Nem sikerült feloszlatni a csoportot: %1$s</string>
     <string name="marmot_failed_to_enable_encrypted_media">Nem sikerült átállítani ezt a csoportot a titkosított mellékletek használatára: %1$s</string>
+    <string name="marmot_failed_to_change_retention">Nem sikerült módosítani az eltűnő üzeneteket: %1$s</string>
     <string name="marmot_failed_to_grant_admin">Nem sikerült megadni az adminisztrátori jogosultságot: %1$s</string>
     <string name="marmot_failed_to_leave_group">Nem sikerült elhagyni a csoportot: %1$s</string>
     <string name="marmot_failed_to_remove_member">Nem sikerült eltávolítani a tagot: %1$s</string>

@@ -3050,4 +3050,5 @@
     <string name="search_help_direct_description">Dán một định danh công khai đầy đủ, có thể kèm tiền tố nostr:. ID hex 64 ký tự, địa chỉ NIP-05 đầy đủ (alice@example.com) hoặc tên Namecoin (name.bit, user@name.bit, d/name, id/name) cũng dùng được.</string>
     <string name="search_help_relays_note">Bộ lọc có cấu trúc sẽ chuyển kết quả sang Ghi chú. Kết quả từ relay và việc hỗ trợ phần mở rộng ngôn ngữ/tên miền phụ thuộc vào relay tìm kiếm của bạn.</string>
     <string name="concord_restricted_channel_notice">Chỉ người viết của kênh này mới đăng được ở đây, và Amethyst chưa thể đăng với tư cách người viết.</string>
+    <string name="marmot_failed_to_change_retention">Không thể thay đổi tin nhắn tự hủy: %1$s</string>
 </resources>

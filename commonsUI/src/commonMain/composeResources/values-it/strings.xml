@@ -3100,4 +3100,5 @@
     <string name="search_help_direct_description">Incolla un identificatore pubblico completo, eventualmente preceduto da nostr:. Funzionano anche un ID hex di 64 caratteri, un indirizzo NIP-05 completo (alice@example.com) o un nome Namecoin (name.bit, user@name.bit, d/name, id/name).</string>
     <string name="search_help_relays_note">I filtri strutturati spostano i risultati su Note. I risultati dei relay e il supporto alle estensioni di lingua/dominio dipendono dai tuoi relay di ricerca.</string>
     <string name="concord_restricted_channel_notice">Solo gli autori di questo canale possono pubblicare qui, e Amethyst non può ancora pubblicare come autore.</string>
+    <string name="marmot_failed_to_change_retention">Impossibile modificare i messaggi effimeri: %1$s</string>
 </resources>

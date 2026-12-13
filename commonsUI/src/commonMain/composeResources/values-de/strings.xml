@@ -3285,7 +3285,7 @@
     <string name="marmot_retention_1d">1 Tag</string>
     <string name="marmot_retention_1w">1 Woche</string>
     <string name="marmot_retention_active">Nachrichten verschwinden nach %1$s</string>
-    <string name="marmot_retention_footer">Nachrichten werden nach dieser Zeit von den Geräten aller Mitglieder gelöscht. Das kann später nicht geändert werden.</string>
+    <string name="marmot_retention_footer">Nachrichten werden nach dieser Zeit von den Geräten aller Mitglieder gelöscht.</string>
     <string name="marmot_disband_group">Gruppe auflösen</string>
     <string name="marmot_disband_group_confirm">„%1$s“ für alle auflösen? Die Unterhaltung endet für jedes Mitglied und kann nicht wieder geöffnet werden — es müsste eine neue Gruppe erstellt werden.</string>
     <string name="marmot_disband_group_action">Auflösen</string>
@@ -4635,6 +4635,7 @@
     <string name="marmot_failed_to_create_group">Gruppe konnte nicht erstellt werden: %1$s</string>
     <string name="marmot_failed_to_disband">Gruppe konnte nicht aufgelöst werden: %1$s</string>
     <string name="marmot_failed_to_enable_encrypted_media">Diese Gruppe konnte nicht auf verschlüsselte Anhänge umgestellt werden: %1$s</string>
+    <string name="marmot_failed_to_change_retention">Verschwindende Nachrichten konnten nicht geändert werden: %1$s</string>
     <string name="marmot_failed_to_grant_admin">Administratorrechte konnten nicht erteilt werden: %1$s</string>
     <string name="marmot_failed_to_leave_group">Gruppe konnte nicht verlassen werden: %1$s</string>
     <string name="marmot_failed_to_remove_member">Mitglied konnte nicht entfernt werden: %1$s</string>

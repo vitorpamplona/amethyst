@@ -5047,7 +5047,7 @@
     <string name="marmot_retention_1d">1 день</string>
     <string name="marmot_retention_1w">1 неделя</string>
     <string name="marmot_retention_active">Сообщения исчезают через %1$s</string>
-    <string name="marmot_retention_footer">Сообщения удаляются с устройств всех участников через это время. Позже это изменить нельзя.</string>
+    <string name="marmot_retention_footer">Сообщения удаляются с устройств всех участников через это время.</string>
     <string name="marmot_disband_group">Распустить группу</string>
     <string name="marmot_disband_group_confirm">Распустить «%1$s» для всех? Беседа завершится для каждого участника, и её нельзя будет открыть снова — придётся создать новую группу.</string>
     <string name="marmot_disband_group_action">Распустить</string>
@@ -5810,6 +5810,7 @@
     <string name="marmot_encrypted_media_enabled_toast">Теперь группа использует зашифрованные вложения</string>
     <string name="marmot_failed_to_disband">Не удалось распустить группу: %1$s</string>
     <string name="marmot_failed_to_enable_encrypted_media">Не удалось переключить группу на зашифрованные вложения: %1$s</string>
+    <string name="marmot_failed_to_change_retention">Не удалось изменить исчезающие сообщения: %1$s</string>
     <string name="marmot_group_composer_disbanding">Группа завершается. Читать её ещё можно.</string>
     <string name="marmot_group_composer_leaving">Вы покидаете эту группу.</string>
     <string name="marmot_group_composer_removed">Вы больше не участник этой группы.</string>

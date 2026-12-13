@@ -79,7 +79,7 @@ Options:
   --public-relays   Use the public relay set instead of the embedded relay
                     (amy serve / geode, the default). Only mode that leaves the machine.
   --port N          Port for the embedded relay (default 8080)
-  --transponder     Run Test 14 (MIP-05 push notifications)
+  --transponder     Accepted for old scripts; Test 14 (MIP-05 push) is a recorded gap
   --no-build        Don't rebuild wn/wnd if binaries are missing
   -h, --help        Show this help
 
@@ -1114,7 +1114,8 @@ test_09_reply_react_unreact() {
   # `reply_to: Option<String>` field on `wn messages send` exposes as
   # `--reply-to`. Passing `--reply_to` is silently rejected (the script's
   # `|| true` hides the error) and the reply is never actually published.
-  wn_b messages send "$gid" "replying via wn" --reply-to "$msg_id" >/dev/null 2>&1 || true
+  # wn takes --reply-to only with --group, before the text.
+  wn_b messages send --group "$gid" --reply-to "$msg_id" "replying via wn" >/dev/null 2>&1 || true
   sleep 3
   if confirm "Does Amethyst show 'replying via wn' as a threaded reply to the anchor?"; then
     record_result "09 reply/react" pass
@@ -1320,29 +1321,12 @@ test_13_keypackage_rotation() {
 
 test_14_push_notifications() {
   banner "Test 14 — Push notifications (MIP-05)"
-
-  if [[ "$ENABLE_TRANSPONDER" -ne 1 ]]; then
-    skip_msg "use --transponder to enable"
-    record_result "14 push notifications" skip "not requested"
-    return
-  fi
-
-  local gid
-  gid=$(load_state GROUP_12 || load_state GROUP_02 || true)
-  if [[ -z "${gid:-}" ]]; then
-    skip_msg "no group state available"; record_result "14 push notifications" skip "no group"; return
-  fi
-
-  step "B subscribes to notifications"
-  wn_b notifications subscribe "$gid" >/dev/null 2>&1 || warn "notifications subscribe returned nonzero"
-
-  prompt_human "In Amethyst, send: 'ping for push'"
-  sleep 5
-  if confirm "Did B's transponder instance receive a push notification log entry (check $B_DIR/logs/stderr.log)?"; then
-    record_result "14 push notifications" pass
-  else
-    record_result "14 push notifications" fail "no push observed"
-  fi
+  # A gap, not a test. The apps register a push token (`upsert_push_registration`),
+  # which gossips kinds 447/448/449 into each group; `wn`/`wnd` has no verb for it
+  # (`wn notifications subscribe` is deprecated and takes no group), so no White
+  # Noise member here ever has a token and Amethyst never sends it a 446. Until MDK
+  # grows a verb, MIP-05 interop needs a vector test against MDK's encodings.
+  record_result "14 push notifications" gap "wn cannot register a push token (no MDK verb)"
 }
 
 # ==== main ===================================================================

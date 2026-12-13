@@ -128,6 +128,7 @@ import com.vitorpamplona.amethyst.commons.wot.sortedKeysByFollowsThenTrust
 import com.vitorpamplona.marmot.appComponents.EncryptedMediaReferenceV2
 import com.vitorpamplona.marmot.appComponents.EncryptedMediaV2Cipher
 import com.vitorpamplona.marmot.appComponents.GroupBlossomImageV1
+import com.vitorpamplona.marmot.appComponents.MessageRetentionV1
 import com.vitorpamplona.marmot.client.GroupMemberInfo
 import com.vitorpamplona.marmot.client.MarmotGroupIconChange
 import com.vitorpamplona.marmot.client.MarmotGroupIconUpload
@@ -3066,6 +3067,27 @@ open class BaseAccountViewModel(
 
     /** This group's disappearing-message duration in seconds; 0 is off. */
     fun marmotRetentionSeconds(nostrGroupId: String): Long = account.marmotManager?.retentionSeconds(nostrGroupId) ?: 0L
+
+    /**
+     * Whether the group requires `0x8005`, so one commit can change its retention. A group made
+     * without it would need two (install the state, then promote it), which nothing here makes.
+     */
+    fun marmotRetentionChangeable(nostrGroupId: String): Boolean = account.marmotManager?.groupState(nostrGroupId)?.requires(MessageRetentionV1.COMPONENT_ID) == true
+
+    /**
+     * Change the group's disappearing-message duration (`0x8005`), in seconds; 0 turns it off.
+     * Admin-only at every member, and not retroactive: each message keeps the retention of the
+     * epoch that delivered it. Throws when the commit cannot be made, so the screen can say why.
+     */
+    suspend fun setMarmotRetentionSeconds(
+        nostrGroupId: String,
+        seconds: Long,
+    ) {
+        val manager = account.marmotManager ?: return
+        if (!account.isWriteable()) return
+        manager.setMessageRetention(nostrGroupId, seconds.coerceAtLeast(0L).toULong(), account.marmot.marmotGroupRelays(nostrGroupId).toList())
+        account.marmot.syncAndNotify(nostrGroupId)
+    }
 
     suspend fun publishMarmotKeyPackage() {
         account.marmot.publishMarmotKeyPackage()

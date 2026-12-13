@@ -911,6 +911,12 @@ class MarmotDevices(
         invites: List<MarmotManager.MemberInvite> = emptyList(),
     ): MarmotDeviceGroupManager.SiblingAdd =
         locked {
+            if (invites.isEmpty() && !_state.value.linked) {
+                // No invitee and no sibling: marmot-kmp's createChat would still call
+                // addWithSiblings, which refuses an Add of no one. The chat starts alone.
+                manager.createCurrentProfileGroup(nostrGroupId, relays, profile)
+                return@locked MarmotDeviceGroupManager.SiblingAdd(MarmotManager.SiblingAddResult(null, emptyList(), null), emptyList(), emptyList())
+            }
             val now = clock()
             val add = groups.createChat(nostrGroupId, relays, profile, invites, now)
             publishSiblingAdd(add, now)

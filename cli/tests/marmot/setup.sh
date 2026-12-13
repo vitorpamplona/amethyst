@@ -6,7 +6,10 @@
 # --- preflight ---------------------------------------------------------------
 preflight() {
   banner "Preflight"
-  for cmd in jq git curl cargo protoc; do
+  # cargo and protoc build wn/wnd; --no-build runs the binaries already there.
+  local tools=(jq git curl)
+  [[ "$NO_BUILD" -eq 1 ]] || tools+=(cargo protoc)
+  for cmd in "${tools[@]}"; do
     if ! command -v "$cmd" >/dev/null 2>&1; then
       fail_msg "missing required tool: $cmd"
       case "$cmd" in
@@ -80,9 +83,33 @@ preflight() {
   # compatible with tip"; testing against this answers "are we compatible with
   # what users are running", which is the question the harness exists to answer.
   #
-  # As of 2026-12-05 this pins the MDK v0.21.0 release (marmotkit-v0.21.0,
-  # `abf100f1`), the version both apps ship: whitenoise-android master and
-  # whitenoise-ios master name `mdk-sha=abf100f1`. 0.20 and 0.21 bind a linked
+  # As of 2026-12-13 this pins the MDK v0.23.0 release (marmotkit-v0.23.0,
+  # `64d29df9`). The lockfiles disagree: whitenoise-ios master (its 2026.12.09
+  # release) names `mdk-sha: 64d29df9` (v0.23.0), whitenoise-android master (its
+  # 2026.12.7 release) still names v0.22.0 (`6ef5a348`), and both apps' develop
+  # branches name 0.23.0-rc.2 (`f30da894`), which v0.23.0 promotes unchanged (the
+  # release commit only bumps versions and folds the changelog). The newer wins.
+  #
+  # What changed on the wire since the last pin, v0.21.0 (`abf100f1`):
+  # - 0.22: every Welcome carries only its recipient's EncryptedGroupSecrets;
+  #   large invites become a durable plan of sequential Add Commits; malformed
+  #   group events fail per group instead of tearing the account down; OpenMLS
+  #   now rejects an AppDataUpdate `remove` of a component the GroupContext does
+  #   not hold; KeyPackages and own leaves list every supported ciphersuite
+  #   (multi-suite slots and PQ suites stay behind a default-off feature, so a
+  #   default build still speaks only 0x0001).
+  # - 0.23: a kind 444 Welcome may carry its ratchet tree by reference
+  #   (`0xf2e1`, a Blossom blob), but only when every invitee advertises
+  #   `0xf2e1`, which Amethyst does not, so we still get inline trees;
+  #   gift-wrapped Welcomes are mined to a relay's NIP-13 `min_pow_difficulty`
+  #   (or after a `pow:` rejection); group ReInit (`0x8010`, kind 462/463
+  #   KeyPackage request/offer) and kind 459 v2 / kind 460 hand-offs, for device
+  #   groups and the PQ transition; Recovery Key v2; a re-added reaction moves
+  #   its created_at past the retracted one; a replacement KeyPackage goes out
+  #   between back-to-back invites. All 51 headless tests passed against it on
+  #   2026-12-13 with no Amethyst change.
+  #
+  # Before that, v0.21.0 (`abf100f1`). 0.20 and 0.21 bind a linked
   # device's leaf key in the Add that links it (spec marmot#521): the new device
   # makes its own first Commit to tag its leaf, which is when the link counts as
   # made, and receivers refuse a Commit that changes or drops a bound key. They
@@ -98,7 +125,7 @@ preflight() {
   # Bump it deliberately, by reading those lockfiles again — not by drifting.
   # If they agree, that is the value; if they disagree, take the newer and say
   # so here.
-  MDK_PIN="${MDK_PIN:-abf100f10bcea1a1766210cfd85b2af559478682}"
+  MDK_PIN="${MDK_PIN:-64d29df981a28d20c9280ecf49edb779ec225d73}"
   if [[ "$(git -C "$WN_REPO" rev-parse HEAD 2>/dev/null)" != "$MDK_PIN" ]]; then
     if [[ "$NO_BUILD" -eq 1 ]]; then
       info "mdk is not at the pinned $MDK_PIN and --no-build set — testing whatever is checked out"
@@ -224,7 +251,9 @@ start_daemon() {
   # bails before it can even create the socket. The identities here are
   # disposable, so wiping is always the right move. Logs and the pid file are
   # preserved for post-mortem.
-  if [[ -d "$data_dir" ]]; then
+  # WN_KEEP_DATA=1 restarts a daemon on the state it had (an app coming back
+  # online), which the offline catch-up test needs.
+  if [[ -d "$data_dir" && "${WN_KEEP_DATA:-0}" != 1 ]]; then
     find "$data_dir" -mindepth 1 -maxdepth 1 \
       ! -name 'logs' ! -name 'pid' \
       -exec rm -rf {} + 2>/dev/null || true

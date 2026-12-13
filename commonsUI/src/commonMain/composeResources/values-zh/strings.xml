@@ -5208,7 +5208,7 @@
     <string name="marmot_retention_1d">1 天</string>
     <string name="marmot_retention_1w">1 周</string>
     <string name="marmot_retention_active">消息在 %1$s 后消失</string>
-    <string name="marmot_retention_footer">经过此时长后，消息会从每位成员的设备上删除。之后无法更改。</string>
+    <string name="marmot_retention_footer">经过此时长后，消息会从每位成员的设备上删除。</string>
     <string name="marmot_disband_group">解散群组</string>
     <string name="marmot_disband_group_confirm">为所有人解散“%1$s”？对话将对每位成员结束且无法重新开启——需要创建一个新群组。</string>
     <string name="marmot_disband_group_action">解散</string>
@@ -5774,6 +5774,7 @@
     <string name="marmot_encrypted_media_enabled_toast">此群组现在使用加密附件</string>
     <string name="marmot_failed_to_disband">无法解散群组：%1$s</string>
     <string name="marmot_failed_to_enable_encrypted_media">无法将此群组切换为加密附件：%1$s</string>
+    <string name="marmot_failed_to_change_retention">无法更改限时消息：%1$s</string>
     <string name="marmot_group_composer_disbanding">此群组正在结束。您仍可以阅读它。</string>
     <string name="marmot_group_composer_leaving">您正在离开此群组。</string>
     <string name="marmot_group_composer_removed">您已不再是此群组的成员。</string>

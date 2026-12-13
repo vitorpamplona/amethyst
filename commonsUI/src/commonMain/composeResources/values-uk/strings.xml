@@ -3368,4 +3368,5 @@
     <string name="search_help_direct_description">Вставте один повний публічний ідентифікатор, за бажанням із префіксом nostr:. Також працюють 64-символьний hex ID, повна адреса NIP-05 (alice@example.com) або ім'я Namecoin (name.bit, user@name.bit, d/name, id/name).</string>
     <string name="search_help_relays_note">Структуровані фільтри перемикають результати на Нотатки. Результати relay-серверів і підтримка розширень мови/домену залежать від ваших relay-серверів для пошуку.</string>
     <string name="concord_restricted_channel_notice">Публікувати тут можуть лише автори цього каналу, а Amethyst поки не вміє публікувати як автор.</string>
+    <string name="marmot_failed_to_change_retention">Не вдалося змінити зникаючі повідомлення: %1$s</string>
 </resources>

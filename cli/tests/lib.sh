@@ -117,6 +117,13 @@ _json_str() {
 
 record_result() {
     local test_id="$1" status="$2" note="${3:-}"
+    # A full run has every prerequisite on hand, so a test that skips for want of
+    # one (an earlier test's group, a Blossom server that did not start) hides a
+    # failure. INTEROP_SKIP_AS_FAIL=1 records it as one; a known gap says `gap`.
+    if [[ "$status" == skip && "${INTEROP_SKIP_AS_FAIL:-0}" == 1 ]]; then
+        status=fail
+        note="prerequisite missing (skip in a full run): $note"
+    fi
     printf '%s\t%s\t%s\n' "$test_id" "$status" "$note" >>"$RESULTS_FILE"
 
     local now line
@@ -151,6 +158,7 @@ print_summary() {
             pass) passed=$((passed+1));   col="$C_GREEN";  sym="\u2713" ;;
             fail) failed=$((failed+1));   col="$C_RED";    sym="\u2717" ;;
             skip) skipped=$((skipped+1)); col="$C_YELLOW"; sym="-" ;;
+            gap)  skipped=$((skipped+1)); col="$C_YELLOW"; sym="~" ;;
             *)    col="$C_GREY";          sym="?" ;;
         esac
         printf '  %b %s%-44s%s %s\n' "$sym" "$col" "$tid" "$C_RESET" "$note"

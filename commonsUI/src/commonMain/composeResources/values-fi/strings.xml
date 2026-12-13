@@ -3130,4 +3130,5 @@
     <string name="search_help_direct_description">Liitä yksi täydellinen julkinen tunniste, halutessasi nostr:-etuliitteellä. Myös 64-merkkinen hex-ID, täydellinen NIP-05-osoite (alice@example.com) tai Namecoin-nimi (name.bit, user@name.bit, d/name, id/name) toimii.</string>
     <string name="search_help_relays_note">Rakenteiset suodattimet vaihtavat tulokset Muistiinpanot-välilehdelle. Relaytulokset ja kieli-/verkkotunnuslaajennusten tuki riippuvat hakurelayistasi.</string>
     <string name="concord_restricted_channel_notice">Vain tämän kanavan kirjoittajat voivat julkaista täällä, eikä Amethyst vielä osaa julkaista kirjoittajana.</string>
+    <string name="marmot_failed_to_change_retention">Katoavia viestejä ei voitu muuttaa: %1$s</string>
 </resources>

@@ -62,11 +62,25 @@
         ["^(27|37) ", "Edits + deletions", "cp→amy"],
         ["^24 ", "Encrypted media", "amy→cp"],
         ["^(25|35) ", "Encrypted media", "cp→amy"],
-        ["^(26|28) ", "Disappearing messages", "amy→cp"],
+        ["^26 ", "Disappearing messages", "amy→cp"],
+        ["^(28|56) ", "Disappearing messages", "cp→amy"],
         ["^(40|41|45|48) ", "Device groups", "cp→amy"],
         ["^(42|43|44|46|49) ", "Device groups", "amy→cp"],
         ["^47 ", "Device groups", "both"],
         ["^50 ", "Device groups", "amy"],
+        ["^51 ", "Device groups", "both"],
+        ["^(52|53|54) ", "Device groups", null],
+        ["^55 ", "Edits + deletions", "cp→amy"],
+        ["^57 ", "Leave / disband", "cp→amy"],
+        ["^(58|59) ", "Replies, reactions, threads", "both"],
+        ["^60 ", "Group metadata (MIP-01)", "both"],
+        ["^61 ", "Admins", "amy→cp"],
+        ["^62 ", "Create + invite (MIP-02)", "cp→amy"],
+        ["^63 ", "Polls + reports", "amy→cp"],
+        ["^64 ", "Encrypted media", "amy→cp"],
+        ["^65 ", "Encrypted media", "cp→amy"],
+        ["^66 ", "Offline catch-up", "amy→cp"],
+        ["^67 ", "Create + invite (MIP-02)", "amy→cp"],
         ["^harness", "Harness", null]
       ]
     },
@@ -194,6 +208,26 @@
       "parties": {},
       "default_direction": null,
       "rules": []
+    },
+    {
+      "id": "marmot-ui",
+      "name": "Marmot / MLS, desktop app UI",
+      "counterpart": "MDK wn/wnd",
+      "enabled": false,
+      "reason": "drives the desktop app under Xvfb (tools/desktop-run), which the nightly job does not set up yet: no Xvfb toolchain, no desktop build step, no driver script. Run cli/tests/marmot/marmot-ui.sh by hand; it writes state-ui/results-*.tsv and the JSON-lines results like the headless suite.",
+      "channels": ["pinned"],
+      "isolation": "netns",
+      "toolchains": ["rust", "protoc"],
+      "timeout": 45,
+      "cache": [],
+      "logs": ["cli/tests/marmot/state-ui/logs", "cli/tests/marmot/state-ui/shots"],
+      "parties": {"app": "amy", "wn": "cp"},
+      "default_direction": null,
+      "rules": [
+        ["^ui_0(1|8)_", "UI: wn starts it", "cp→amy"],
+        ["^ui_0(2|6|7)_", "UI: the app starts it", "amy→cp"],
+        ["^ui_0(3|4|5)_", "UI: reactions, replies, edits, deletions", "both"]
+      ]
     },
     {
       "id": "nip29-counterparty",

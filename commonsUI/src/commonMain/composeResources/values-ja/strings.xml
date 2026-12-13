@@ -4743,7 +4743,7 @@
     <string name="marmot_retention_1d">1 日</string>
     <string name="marmot_retention_1w">1 週間</string>
     <string name="marmot_retention_active">メッセージは %1$s 後に消えます</string>
-    <string name="marmot_retention_footer">メッセージはこの期間が経過すると、すべてのメンバーの端末から削除されます。後から変更することはできません。</string>
+    <string name="marmot_retention_footer">メッセージはこの期間が経過すると、すべてのメンバーの端末から削除されます。</string>
     <string name="marmot_disband_group">グループを解散</string>
     <string name="marmot_disband_group_confirm">全員に対して「%1$s」を解散しますか？すべてのメンバーの会話が終了し、再開できません — 新しいグループを作成する必要があります。</string>
     <string name="marmot_disband_group_action">解散</string>
@@ -5429,6 +5429,7 @@
     <string name="marmot_encrypted_media_enabled_toast">このグループは暗号化された添付ファイルを使用するようになりました</string>
     <string name="marmot_failed_to_disband">グループを解散できませんでした: %1$s</string>
     <string name="marmot_failed_to_enable_encrypted_media">このグループを暗号化された添付ファイルに切り替えられませんでした: %1$s</string>
+    <string name="marmot_failed_to_change_retention">消えるメッセージを変更できませんでした: %1$s</string>
     <string name="marmot_group_composer_disbanding">このグループは終了処理中です。引き続き閲覧できます。</string>
     <string name="marmot_group_composer_leaving">このグループから退出中です。</string>
     <string name="marmot_group_composer_removed">あなたはもうこのグループのメンバーではありません。</string>
