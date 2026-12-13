@@ -45,6 +45,15 @@ import androidx.compose.ui.input.key.KeyEvent as ComposeKeyEvent
 
 /** PROTOTYPE ONLY. Checks that the prototypes behave as the design doc says, not just render. */
 class PrototypeComposerBehaviourTest {
+    companion object {
+        // ImageBitmap() (the synthetic photos) needs Compose's graphics registered, which the
+        // first scene does. Without this the tests pass only after another test made a scene,
+        // and fail when run alone or first (Gradle runs a previously failed class first).
+        init {
+            ImageComposeScene(1, 1, Density(1f)) {}.close()
+        }
+    }
+
     @Test
     fun postUploadsEverythingThenTurnsMarkersIntoUrls() =
         runBlocking {
