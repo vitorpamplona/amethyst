@@ -1,6 +1,6 @@
 {
   "commons": {
-    "lines": 285380,
+    "lines": 274250,
     "members": [
       "account",
       "actions",
@@ -9,7 +9,6 @@
       "audio",
       "badges",
       "browser",
-      "calendars",
       "cartridges",
       "cashu",
       "chats",
@@ -24,9 +23,6 @@
       "feeds",
       "followPacks",
       "frontpage",
-      "geocaches",
-      "gitRepo",
-      "gitRepositories",
       "hashtag",
       "highlights",
       "home",
@@ -40,9 +36,7 @@
       "music",
       "napplet",
       "nests",
-      "nip15Marketplace",
       "nip34Git",
-      "nip99Classifieds",
       "nipACWebRtcCalls",
       "nipsOnNostr",
       "notices",
@@ -50,7 +44,6 @@
       "pictures",
       "podcasts",
       "polls",
-      "products",
       "publicChats",
       "relayClient",
       "relayauth",
@@ -70,13 +63,12 @@
       "wallet",
       "webBookmarks",
       "wiki",
-      "workouts",
       "wot"
     ],
-    "packages": 70
+    "packages": 62
   },
   "commonsUI": {
-    "lines": 436470,
+    "lines": 402361,
     "members": [
       "account",
       "appupdate",
@@ -106,17 +98,14 @@
       "nip43RelayMembers",
       "nip46RemoteSigner",
       "nip51Lists",
-      "nip52Calendar",
       "nip53LiveActivities",
       "nip56Reports",
       "nip69P2pOrderEvents",
       "nip72ModCommunities",
       "nip73ExternalIds",
       "nip85TrustedAssertions",
-      "nip99Classifieds",
       "nipACWebRtcCalls",
       "nipC0CodeSnippets",
-      "nipCCGeocaching",
       "nipsOnNostr",
       "notices",
       "notifications",
@@ -153,7 +142,6 @@
       "ui.screen.loggedIn.bookmarkgroups",
       "ui.screen.loggedIn.browser",
       "ui.screen.loggedIn.buzz",
-      "ui.screen.loggedIn.calendars",
       "ui.screen.loggedIn.chats",
       "ui.screen.loggedIn.communities",
       "ui.screen.loggedIn.contactList",
@@ -167,10 +155,7 @@
       "ui.screen.loggedIn.favorites",
       "ui.screen.loggedIn.followPacks",
       "ui.screen.loggedIn.frontpage",
-      "ui.screen.loggedIn.geocaches",
       "ui.screen.loggedIn.geohash",
-      "ui.screen.loggedIn.gitRepo",
-      "ui.screen.loggedIn.gitRepositories",
       "ui.screen.loggedIn.hashtag",
       "ui.screen.loggedIn.highlights",
       "ui.screen.loggedIn.home",
@@ -191,7 +176,6 @@
       "ui.screen.loggedIn.podcasts",
       "ui.screen.loggedIn.polls",
       "ui.screen.loggedIn.privacy",
-      "ui.screen.loggedIn.products",
       "ui.screen.loggedIn.profile",
       "ui.screen.loggedIn.publicChats",
       "ui.screen.loggedIn.qrcode",
@@ -211,7 +195,6 @@
       "ui.screen.loggedIn.video",
       "ui.screen.loggedIn.wallet",
       "ui.screen.loggedIn.webBookmarks",
-      "ui.screen.loggedIn.workouts",
       "ui.screen.loggedIn.wotNudge",
       "ui.search",
       "ui.spellcheck",
@@ -225,6 +208,6 @@
       "walletScrutiny",
       "wiki"
     ],
-    "packages": 146
+    "packages": 137
   }
 }

@@ -59,8 +59,36 @@ TASKS=(
     # costs seconds.
     :commons:verifyKmpPurity
     :commonsUI:verifyKmpPurity
+    :commonsBase:verifyKmpPurity
+    :feature:chess:verifyKmpPurity
+    :feature:chessUI:verifyKmpPurity
+    :feature:workouts:verifyKmpPurity
+    :feature:workoutsUI:verifyKmpPurity
+    :feature:geocaches:verifyKmpPurity
+    :feature:geocachesUI:verifyKmpPurity
+    :feature:calendars:verifyKmpPurity
+    :feature:calendarsUI:verifyKmpPurity
+    :feature:marketplace:verifyKmpPurity
+    :feature:marketplaceUI:verifyKmpPurity
+    :feature:git:verifyKmpPurity
+    :feature:gitUI:verifyKmpPurity
     :commons:jvmTest
     :commonsUI:jvmTest
+    # The modules split out of :commons and :commonsUI: the leaves below the core and the feature
+    # pairs (feature/<x>, feature/<x>UI). Add a new feature module's pair here.
+    :commonsBase:jvmTest
+    :feature:chess:jvmTest
+    :feature:chessUI:jvmTest
+    :feature:workouts:jvmTest
+    :feature:workoutsUI:jvmTest
+    :feature:geocaches:jvmTest
+    :feature:geocachesUI:jvmTest
+    :feature:calendars:jvmTest
+    :feature:calendarsUI:jvmTest
+    :feature:marketplace:jvmTest
+    :feature:marketplaceUI:jvmTest
+    :feature:git:jvmTest
+    :feature:gitUI:jvmTest
     # The desktop's coding agents and devices, moved out of :commons and :commonsUI.
     :codingAgents:test
     :codingAgentsUI:test
@@ -97,6 +125,20 @@ if [ "${PREPUSH_KMP_METADATA:-}" = "1" ]; then
         :commons:compileCommonMainKotlinMetadata
         :commonsUI:compileCommonMainKotlinMetadata
         :commonsUI:compileSkikoMainKotlinMetadata
+        :commonsBase:compileCommonMainKotlinMetadata
+        :feature:chess:compileCommonMainKotlinMetadata
+        :feature:chessUI:compileCommonMainKotlinMetadata
+        :feature:workouts:compileCommonMainKotlinMetadata
+        :feature:workoutsUI:compileCommonMainKotlinMetadata
+        :feature:geocaches:compileCommonMainKotlinMetadata
+        :feature:geocachesUI:compileCommonMainKotlinMetadata
+        :feature:calendars:compileCommonMainKotlinMetadata
+        :feature:calendarsUI:compileCommonMainKotlinMetadata
+        :feature:marketplace:compileCommonMainKotlinMetadata
+        :feature:marketplaceUI:compileCommonMainKotlinMetadata
+        :feature:git:compileCommonMainKotlinMetadata
+        :feature:gitUI:compileCommonMainKotlinMetadata
+        :feature:geocachesUI:compileSkikoMainKotlinMetadata
     )
 fi
 

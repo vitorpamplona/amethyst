@@ -42,6 +42,9 @@ jobs:
       - name: The import cycle in commons / commonsUI does not grow (commons/plans/2026-12-12-split-commons-into-repos.md)
         run: tools/agent-hooks/package_cycle_check.py
 
+      - name: commonsBase and every feature module are in the test and lint gates
+        run: tools/agent-hooks/split_module_gates_check.py
+
       - name: Icon fonts in step with commons/icons (Amethyst glyphs, Material Symbols subset)
         # fontTools pinned: the Amethyst outlines are compared point for point, and the committed font
         # was built with this version. A venv, since the runner's Python is externally managed.
@@ -81,7 +84,22 @@ jobs:
             :commons:verifyKmpPurity :commonsUI:verifyKmpPurity :iosApp:verifyKmpPurity \
             :commons:compileCommonMainKotlinMetadata \
             :commonsUI:compileCommonMainKotlinMetadata \
-            :commonsUI:compileSkikoMainKotlinMetadata
+            :commonsUI:compileSkikoMainKotlinMetadata \
+            :commonsBase:verifyKmpPurity :feature:chess:verifyKmpPurity :feature:chessUI:verifyKmpPurity :feature:workouts:verifyKmpPurity :feature:workoutsUI:verifyKmpPurity :feature:geocaches:verifyKmpPurity :feature:geocachesUI:verifyKmpPurity :feature:calendars:verifyKmpPurity :feature:calendarsUI:verifyKmpPurity :feature:marketplace:verifyKmpPurity :feature:marketplaceUI:verifyKmpPurity :feature:git:verifyKmpPurity :feature:gitUI:verifyKmpPurity \
+            :commonsBase:compileCommonMainKotlinMetadata \
+            :feature:chess:compileCommonMainKotlinMetadata \
+            :feature:chessUI:compileCommonMainKotlinMetadata \
+            :feature:workouts:compileCommonMainKotlinMetadata \
+            :feature:workoutsUI:compileCommonMainKotlinMetadata \
+            :feature:geocaches:compileCommonMainKotlinMetadata \
+            :feature:geocachesUI:compileCommonMainKotlinMetadata \
+            :feature:calendars:compileCommonMainKotlinMetadata \
+            :feature:calendarsUI:compileCommonMainKotlinMetadata \
+            :feature:marketplace:compileCommonMainKotlinMetadata \
+            :feature:marketplaceUI:compileCommonMainKotlinMetadata \
+            :feature:git:compileCommonMainKotlinMetadata \
+            :feature:gitUI:compileCommonMainKotlinMetadata \
+            :feature:geocachesUI:compileSkikoMainKotlinMetadata
 
   # No job waits for `lint` (they used to `needs: lint`): that put its ~3.5 minutes in front of
   # every run's critical path. A lint failure still fails the run.
@@ -97,7 +115,7 @@ jobs:
             # :commons and :codingAgents have tests that take an OS-specific path (ffmpeg lookup,
             # file permissions, the keystore, processes and git hooks), so the other legs run those
             # beside the desktop shim's.
-            jvm-tests: ':commons:jvmTest :commonsUI:jvmTest :codingAgents:test :codingAgentsUI:test :nestsClient:jvmTest :cli:test'
+            jvm-tests: ':commons:jvmTest :commonsUI:jvmTest :commonsBase:jvmTest :feature:chess:jvmTest :feature:chessUI:jvmTest :feature:workouts:jvmTest :feature:workoutsUI:jvmTest :feature:geocaches:jvmTest :feature:geocachesUI:jvmTest :feature:calendars:jvmTest :feature:calendarsUI:jvmTest :feature:marketplace:jvmTest :feature:marketplaceUI:jvmTest :feature:git:jvmTest :feature:gitUI:jvmTest :codingAgents:test :codingAgentsUI:test :nestsClient:jvmTest :cli:test'
             desktop-artifact-name: Desktop Linux DEB
             desktop-artifact-path: desktopApp/build/compose/binaries/main/deb/*.deb
           - os: macos-latest

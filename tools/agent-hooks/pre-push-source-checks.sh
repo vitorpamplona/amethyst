@@ -5,6 +5,7 @@
 #   unicode_controls_check.py  no raw bidi or zero-width characters in sources
 #   icon_font_check.py         both icon fonts match the Kotlin that draws from them
 #   package_cycle_check.py     the import cycle in commons / commonsUI does not grow
+#   split_module_gates_check.py  commonsBase and each feature module are in the test and lint gates
 # Each script's docstring says what it checks and how to fix a hit. The git pre-push hook
 # and CI's lint job run the same scripts.
 set -uo pipefail
@@ -30,4 +31,5 @@ status=0
 python3 "$hook_dir/unicode_controls_check.py" || status=2
 python3 "$hook_dir/icon_font_check.py" || status=2
 python3 "$hook_dir/package_cycle_check.py" || status=2
+python3 "$hook_dir/split_module_gates_check.py" || status=2
 exit "$status"
