@@ -22,7 +22,6 @@ package com.vitorpamplona.amethyst.ui.note.platform
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -35,7 +34,6 @@ import com.vitorpamplona.amethyst.commons.audio.WaveformData
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.richtext.BaseMediaContent
 import com.vitorpamplona.amethyst.commons.richtext.MediaUrlPdf
-import com.vitorpamplona.amethyst.commons.ui.components.GenericLoadable
 import com.vitorpamplona.amethyst.commons.ui.components.UrlCachedPreviewer
 import com.vitorpamplona.amethyst.commons.ui.components.UrlPreviewState
 import com.vitorpamplona.amethyst.commons.ui.components.ZoomSourceAnchor
@@ -44,7 +42,6 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.platform.EpisodeControl
 import com.vitorpamplona.amethyst.commons.ui.note.platform.EpisodePlayhead
 import com.vitorpamplona.amethyst.commons.ui.note.platform.NotePlatform
-import com.vitorpamplona.amethyst.commons.ui.note.types.EditState
 import com.vitorpamplona.amethyst.commons.ui.playback.audio.RenderAudioWaveformPlayer
 import com.vitorpamplona.amethyst.commons.ui.playback.composable.VideoViewInner
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -56,11 +53,6 @@ import com.vitorpamplona.quartz.podcasts.PodcastAudio
 import kotlinx.collections.immutable.ImmutableList
 import com.vitorpamplona.amethyst.commons.ui.components.LoadUrlPreview as AppLoadUrlPreview
 import com.vitorpamplona.amethyst.commons.ui.components.rememberUrlPreviewState as AppRememberUrlPreviewState
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderGitIssueEvent as AppRenderGitIssueEvent
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderGitPatchEvent as AppRenderGitPatchEvent
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderGitPullRequestEvent as AppRenderGitPullRequestEvent
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderGitPullRequestUpdateEvent as AppRenderGitPullRequestUpdateEvent
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderGitRepositoryEvent as AppRenderGitRepositoryEvent
 import com.vitorpamplona.amethyst.commons.ui.playback.audio.EpisodeAudioPlayer as AppEpisodeAudioPlayer
 import com.vitorpamplona.amethyst.commons.ui.playback.audio.MusicTrackAudioPlayer as AppMusicTrackAudioPlayer
 import com.vitorpamplona.amethyst.commons.ui.playback.audio.NoteMediaView as AppNoteMediaView
@@ -378,99 +370,6 @@ object AndroidNotePlatform : NotePlatform {
         mimeType = mimeType,
         waveform = waveform,
         note = note,
-        accountViewModel = accountViewModel,
-        nav = nav,
-    )
-
-    @Composable
-    override fun RenderGitRepositoryEvent(
-        baseNote: Note,
-        accountViewModel: AccountViewModel,
-        nav: INav,
-    ) = AppRenderGitRepositoryEvent(
-        baseNote = baseNote,
-        accountViewModel = accountViewModel,
-        nav = nav,
-    )
-
-    @Composable
-    override fun RenderGitPatchEvent(
-        baseNote: Note,
-        makeItShort: Boolean,
-        canPreview: Boolean,
-        quotesLeft: Int,
-        backgroundColor: MutableState<Color>,
-        editState: State<GenericLoadable<EditState>>,
-        accountViewModel: AccountViewModel,
-        nav: INav,
-    ) = AppRenderGitPatchEvent(
-        baseNote = baseNote,
-        makeItShort = makeItShort,
-        canPreview = canPreview,
-        quotesLeft = quotesLeft,
-        backgroundColor = backgroundColor,
-        editState = editState,
-        accountViewModel = accountViewModel,
-        nav = nav,
-    )
-
-    @Composable
-    override fun RenderGitIssueEvent(
-        baseNote: Note,
-        makeItShort: Boolean,
-        canPreview: Boolean,
-        quotesLeft: Int,
-        backgroundColor: MutableState<Color>,
-        editState: State<GenericLoadable<EditState>>,
-        accountViewModel: AccountViewModel,
-        nav: INav,
-    ) = AppRenderGitIssueEvent(
-        baseNote = baseNote,
-        makeItShort = makeItShort,
-        canPreview = canPreview,
-        quotesLeft = quotesLeft,
-        backgroundColor = backgroundColor,
-        editState = editState,
-        accountViewModel = accountViewModel,
-        nav = nav,
-    )
-
-    @Composable
-    override fun RenderGitPullRequestEvent(
-        baseNote: Note,
-        makeItShort: Boolean,
-        canPreview: Boolean,
-        quotesLeft: Int,
-        backgroundColor: MutableState<Color>,
-        editState: State<GenericLoadable<EditState>>,
-        accountViewModel: AccountViewModel,
-        nav: INav,
-    ) = AppRenderGitPullRequestEvent(
-        baseNote = baseNote,
-        makeItShort = makeItShort,
-        canPreview = canPreview,
-        quotesLeft = quotesLeft,
-        backgroundColor = backgroundColor,
-        editState = editState,
-        accountViewModel = accountViewModel,
-        nav = nav,
-    )
-
-    @Composable
-    override fun RenderGitPullRequestUpdateEvent(
-        baseNote: Note,
-        makeItShort: Boolean,
-        canPreview: Boolean,
-        quotesLeft: Int,
-        backgroundColor: MutableState<Color>,
-        accountViewModel: AccountViewModel,
-        nav: INav,
-    ) = AppRenderGitPullRequestUpdateEvent(
-        baseNote = baseNote,
-        makeItShort = makeItShort,
-        canPreview = canPreview,
-        quotesLeft = quotesLeft,
-        backgroundColor = backgroundColor,
         accountViewModel = accountViewModel,
         nav = nav,
     )

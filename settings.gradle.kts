@@ -104,6 +104,8 @@ include(":commonsUI")
 // AmethystFeature / AmethystUiFeature; the core never imports one. commons/plans/2026-12-12-split-commons-into-repos.md
 include(":feature:chess")
 include(":feature:chessUI")
+include(":feature:git")
+include(":feature:gitUI")
 include(":feature:all")
 // The desktop's coding-agent and device screens: headless, then Compose. Out of :commons and
 // :commonsUI so the rest of the shared code (and amy) doesn't compile them.

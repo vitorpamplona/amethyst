@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="git_status_open">열림</string>
+    <string name="git_status_merged">병합됨</string>
+    <string name="git_status_closed">닫힘</string>
+    <string name="git_status_draft">초안</string>
+    <string name="git_repo_tab_issues">이슈</string>
+    <string name="git_repo_tab_patches">패치 &amp; PR</string>
+    <string name="git_repo_personal_fork">개인 포크</string>
+</resources>

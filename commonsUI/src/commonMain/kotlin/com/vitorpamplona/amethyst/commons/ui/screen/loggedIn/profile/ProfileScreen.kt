@@ -72,7 +72,6 @@ import com.vitorpamplona.amethyst.commons.profile.conversations.dal.UserProfileC
 import com.vitorpamplona.amethyst.commons.profile.followers.dal.UserProfileFollowersUserFeedViewModel
 import com.vitorpamplona.amethyst.commons.profile.follows.dal.UserProfileFollowsUserFeedViewModel
 import com.vitorpamplona.amethyst.commons.profile.gallery.dal.UserProfileGalleryFeedViewModel
-import com.vitorpamplona.amethyst.commons.profile.gitrepos.dal.UserProfileGitReposFeedViewModel
 import com.vitorpamplona.amethyst.commons.profile.header.apps.UserAppRecommendationsFeedViewModel
 import com.vitorpamplona.amethyst.commons.profile.lists.dal.UserProfileListsFeedViewModel
 import com.vitorpamplona.amethyst.commons.profile.mutual.dal.UserProfileMutualFeedViewModel
@@ -89,9 +88,10 @@ import com.vitorpamplona.amethyst.commons.resources.mutual
 import com.vitorpamplona.amethyst.commons.resources.notes
 import com.vitorpamplona.amethyst.commons.resources.profile_tab_apps
 import com.vitorpamplona.amethyst.commons.resources.profile_tab_lists
-import com.vitorpamplona.amethyst.commons.resources.profile_tab_repos
 import com.vitorpamplona.amethyst.commons.resources.replies
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.features.AmethystUiFeatures
+import com.vitorpamplona.amethyst.commons.ui.features.FeatureProfileTab
 import com.vitorpamplona.amethyst.commons.ui.feeds.BackToTopButton
 import com.vitorpamplona.amethyst.commons.ui.feeds.BackToTopState
 import com.vitorpamplona.amethyst.commons.ui.feeds.LocalBackToTop
@@ -108,7 +108,6 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.followers.T
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.follows.FollowTabHeader
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.follows.TabFollows
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.gallery.TabGallery
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.gitrepos.TabGitRepos
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.hashtags.FollowedTagsTabHeader
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.hashtags.TabFollowedTags
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.header.ProfileHeader
@@ -182,15 +181,8 @@ fun PrepareViewModels(
                 ),
         )
 
-    val gitReposFeedViewModel: UserProfileGitReposFeedViewModel =
-        rememberViewModel(
-            key = baseUser.pubkeyHex + "UserProfileGitReposFeedViewModel",
-            factory =
-                UserProfileGitReposFeedViewModel.Factory(
-                    baseUser,
-                    accountViewModel.account,
-                ),
-        )
+    // The tabs the installed features add (git: Repos), after Apps.
+    val featureTabs = AmethystUiFeatures.all.flatMap { it.rememberProfileTabs(baseUser, accountViewModel) }
 
     val followersFeedViewModel: UserProfileFollowersUserFeedViewModel =
         rememberViewModel(
@@ -314,7 +306,7 @@ fun PrepareViewModels(
         bookmarksFeedViewModel,
         pinnedNotesFeedViewModel,
         galleryFeedViewModel,
-        gitReposFeedViewModel,
+        featureTabs,
         reportsFeedViewModel,
         appsFeedViewModel,
         listsFeedViewModel,
@@ -337,7 +329,7 @@ fun ProfileScreen(
     bookmarksFeedViewModel: UserProfileBookmarksFeedViewModel,
     pinnedNotesFeedViewModel: UserProfilePinnedNotesFeedViewModel,
     galleryFeedViewModel: UserProfileGalleryFeedViewModel,
-    gitReposFeedViewModel: UserProfileGitReposFeedViewModel,
+    featureTabs: List<FeatureProfileTab>,
     reportsFeedViewModel: UserProfileReportFeedViewModel,
     appsFeedViewModel: UserProfileAppsFeedViewModel,
     listsFeedViewModel: UserProfileListsFeedViewModel,
@@ -358,7 +350,7 @@ fun ProfileScreen(
     WatchLifecycleAndUpdateModel(bookmarksFeedViewModel)
     WatchLifecycleAndUpdateModel(pinnedNotesFeedViewModel)
     WatchLifecycleAndUpdateModel(galleryFeedViewModel)
-    WatchLifecycleAndUpdateModel(gitReposFeedViewModel)
+    featureTabs.forEach { it.Watch() }
     WatchLifecycleAndUpdateModel(appsFeedViewModel)
     WatchLifecycleAndUpdateModel(listsFeedViewModel)
 
@@ -373,9 +365,8 @@ fun ProfileScreen(
                 threadsViewModel.feedState,
                 repliesViewModel.feedState,
                 galleryFeedViewModel.feedState,
-                gitReposFeedViewModel.feedState,
                 appsFeedViewModel.feedState,
-            ),
+            ) + featureTabs.flatMap { it.feeds },
     )
 
     val scrollState = rememberScrollState()
@@ -425,7 +416,7 @@ fun ProfileScreen(
                         bookmarksFeedViewModel,
                         pinnedNotesFeedViewModel,
                         galleryFeedViewModel,
-                        gitReposFeedViewModel,
+                        featureTabs,
                         reportsFeedViewModel,
                         appsFeedViewModel,
                         listsFeedViewModel,
@@ -528,7 +519,7 @@ private fun RenderScreen(
     bookmarksFeedViewModel: UserProfileBookmarksFeedViewModel,
     pinnedNotesFeedViewModel: UserProfilePinnedNotesFeedViewModel,
     galleryFeedViewModel: UserProfileGalleryFeedViewModel,
-    gitReposFeedViewModel: UserProfileGitReposFeedViewModel,
+    featureTabs: List<FeatureProfileTab>,
     reportsFeedViewModel: UserProfileReportFeedViewModel,
     appsFeedViewModel: UserProfileAppsFeedViewModel,
     listsFeedViewModel: UserProfileListsFeedViewModel,
@@ -539,10 +530,8 @@ private fun RenderScreen(
     val showFollowersTab by ui.showProfileFollowersFeed.collectAsStateWithLifecycle()
     val showZapsTab by ui.showProfileZapReceivedFeed.collectAsStateWithLifecycle()
 
-    // Most profiles have no repos: the tab only appears once the feed confirms any exist.
-    val gitReposFeedState by gitReposFeedViewModel.feedState.feedContent.collectAsStateWithLifecycle()
-    val loadedGitRepos = (gitReposFeedState as? FeedState.Loaded)?.feed?.collectAsStateWithLifecycle()?.value
-    val showGitReposTab = !loadedGitRepos?.list.isNullOrEmpty()
+    // A feature's tab says when it shows (git's Repos tab: once the feed confirms any repo exists).
+    val shownFeatureTabs = featureTabs.filter { it.isVisible() }
 
     // Same for people lists and follow packs: most profiles publish none.
     val listsFeedState by listsFeedViewModel.feedState.feedContent.collectAsStateWithLifecycle()
@@ -550,22 +539,22 @@ private fun RenderScreen(
     val showListsTab = !loadedLists?.list.isNullOrEmpty()
 
     val visibleTabs =
-        remember(showFollowersTab, showZapsTab, showGitReposTab, showListsTab) {
-            buildList {
-                add(ProfileTab.Notes)
-                add(ProfileTab.Replies)
-                add(ProfileTab.Mutual)
-                add(ProfileTab.Gallery)
-                add(ProfileTab.Apps)
-                if (showGitReposTab) add(ProfileTab.GitRepos)
-                add(ProfileTab.Follows)
-                if (showFollowersTab) add(ProfileTab.Followers)
-                if (showZapsTab) add(ProfileTab.Zaps)
-                add(ProfileTab.Bookmarks)
-                if (showListsTab) add(ProfileTab.Lists)
-                add(ProfileTab.FollowedTags)
-                add(ProfileTab.Reports)
-                add(ProfileTab.Relays)
+        remember(showFollowersTab, showZapsTab, shownFeatureTabs, showListsTab) {
+            buildList<ShownTab> {
+                add(CoreTab(ProfileTab.Notes))
+                add(CoreTab(ProfileTab.Replies))
+                add(CoreTab(ProfileTab.Mutual))
+                add(CoreTab(ProfileTab.Gallery))
+                add(CoreTab(ProfileTab.Apps))
+                shownFeatureTabs.forEach { add(FeatureTab(it)) }
+                add(CoreTab(ProfileTab.Follows))
+                if (showFollowersTab) add(CoreTab(ProfileTab.Followers))
+                if (showZapsTab) add(CoreTab(ProfileTab.Zaps))
+                add(CoreTab(ProfileTab.Bookmarks))
+                if (showListsTab) add(CoreTab(ProfileTab.Lists))
+                add(CoreTab(ProfileTab.FollowedTags))
+                add(CoreTab(ProfileTab.Reports))
+                add(CoreTab(ProfileTab.Relays))
             }
         }
 
@@ -604,7 +593,7 @@ private fun RenderScreen(
         HorizontalPager(
             state = pagerState,
             modifier = pagerModifier,
-            key = { page -> visibleTabs[page].name },
+            key = { page -> visibleTabs[page].key },
         ) { page ->
             CreateAndRenderPages(
                 visibleTabs[page],
@@ -618,7 +607,6 @@ private fun RenderScreen(
                 bookmarksFeedViewModel,
                 pinnedNotesFeedViewModel,
                 galleryFeedViewModel,
-                gitReposFeedViewModel,
                 reportsFeedViewModel,
                 appsFeedViewModel,
                 listsFeedViewModel,
@@ -635,7 +623,6 @@ private enum class ProfileTab {
     Mutual,
     Gallery,
     Apps,
-    GitRepos,
     Follows,
     Followers,
     Zaps,
@@ -646,9 +633,26 @@ private enum class ProfileTab {
     Relays,
 }
 
+/** A tab on screen: one of the profile's own, or one an installed feature adds. */
+private sealed interface ShownTab {
+    val key: String
+}
+
+private data class CoreTab(
+    val tab: ProfileTab,
+) : ShownTab {
+    override val key get() = tab.name
+}
+
+private data class FeatureTab(
+    val tab: FeatureProfileTab,
+) : ShownTab {
+    override val key get() = tab.key
+}
+
 @Composable
 private fun CreateAndRenderPages(
-    tab: ProfileTab,
+    shown: ShownTab,
     baseUser: User,
     threadsViewModel: UserProfileNewThreadsFeedViewModel,
     repliesViewModel: UserProfileConversationsFeedViewModel,
@@ -659,7 +663,6 @@ private fun CreateAndRenderPages(
     bookmarksFeedViewModel: UserProfileBookmarksFeedViewModel,
     pinnedNotesFeedViewModel: UserProfilePinnedNotesFeedViewModel,
     galleryFeedViewModel: UserProfileGalleryFeedViewModel,
-    gitReposFeedViewModel: UserProfileGitReposFeedViewModel,
     reportsFeedViewModel: UserProfileReportFeedViewModel,
     appsFeedViewModel: UserProfileAppsFeedViewModel,
     listsFeedViewModel: UserProfileListsFeedViewModel,
@@ -674,6 +677,18 @@ private fun CreateAndRenderPages(
     )
 
     val isHidden by observeAccountIsHiddenUser(accountViewModel.account, baseUser)
+
+    val tab =
+        when (shown) {
+            is FeatureTab -> {
+                shown.tab.Page(accountViewModel, nav)
+                return
+            }
+
+            is CoreTab -> {
+                shown.tab
+            }
+        }
 
     when (tab) {
         ProfileTab.Notes -> {
@@ -702,10 +717,6 @@ private fun CreateAndRenderPages(
 
         ProfileTab.Apps -> {
             TabApps(appsFeedViewModel, accountViewModel, nav)
-        }
-
-        ProfileTab.GitRepos -> {
-            TabGitRepos(gitReposFeedViewModel, accountViewModel, nav)
         }
 
         ProfileTab.Follows -> {
@@ -761,7 +772,7 @@ fun UpdateThreadsAndRepliesWhenBlockUnblock(
 private fun CreateAndRenderTabs(
     baseUser: User,
     pagerState: PagerState,
-    visibleTabs: List<ProfileTab>,
+    visibleTabs: List<ShownTab>,
     threadsViewModel: UserProfileNewThreadsFeedViewModel,
     repliesViewModel: UserProfileConversationsFeedViewModel,
     mutualViewModel: UserProfileMutualFeedViewModel,
@@ -775,18 +786,19 @@ private fun CreateAndRenderTabs(
 ) {
     val coroutineScope = rememberCoroutineScope()
 
-    visibleTabs.forEachIndexed { index, tab ->
+    visibleTabs.forEachIndexed { index, shown ->
         Tab(
             selected = pagerState.currentPage == index,
             onClick = { coroutineScope.launch { pagerState.animateScrollToPage(index) } },
             text = {
+                val tab = (shown as? CoreTab)?.tab
                 when (tab) {
+                    null -> (shown as FeatureTab).tab.Title()
                     ProfileTab.Notes -> Text(text = stringRes(Res.string.notes))
                     ProfileTab.Replies -> Text(text = stringRes(Res.string.replies))
                     ProfileTab.Mutual -> Text(text = stringRes(Res.string.mutual))
                     ProfileTab.Gallery -> Text(text = stringRes(Res.string.gallery))
                     ProfileTab.Apps -> Text(text = stringRes(Res.string.profile_tab_apps))
-                    ProfileTab.GitRepos -> Text(text = stringRes(Res.string.profile_tab_repos))
                     ProfileTab.Follows -> FollowTabHeader(followsFeedViewModel, accountViewModel)
                     ProfileTab.Followers -> FollowersTabHeader(baseUser, followersFeedViewModel, accountViewModel)
                     ProfileTab.Zaps -> ZapTabHeader(zapFeedViewModel, accountViewModel)

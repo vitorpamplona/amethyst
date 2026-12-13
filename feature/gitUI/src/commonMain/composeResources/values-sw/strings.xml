@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="git_status_open">Wazi</string>
+    <string name="git_status_merged">Imeunganishwa</string>
+    <string name="git_status_closed">Imefungwa</string>
+    <string name="git_status_draft">Rasimu</string>
+    <string name="git_clone_address">Nakili:</string>
+    <string name="git_repo_tab_issues">Masuala</string>
+    <string name="git_repo_tab_patches">Viraka &amp; PRs</string>
+    <string name="git_repo_personal_fork">Tawi la kibinafsi</string>
+</resources>

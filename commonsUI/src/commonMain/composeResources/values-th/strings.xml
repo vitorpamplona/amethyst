@@ -20,10 +20,6 @@
     <!-- Custom emoji suggestions (NIP-30) -->
     <string name="use_direct_url">ใช้ URL โดยตรง</string>
     <!-- Nicknames (NIP-85 contact cards) -->
-    <string name="git_status_open">เปิด</string>
-    <string name="git_status_merged">ผสานแล้ว</string>
-    <string name="git_status_closed">ปิด</string>
-    <string name="git_status_draft">ร่าง</string>
     <plurals name="birdex_species_count">
         <item quantity="other">Birdex · %1$d สายพันธุ์</item>
     </plurals>
@@ -1324,8 +1320,6 @@
     <string name="thank_you">ขอบคุณ!</string>
     <string name="restricted_writes">การเขียนที่ถูกจำกัด</string>
     <string name="forked_from">คัดลอกมาจาก</string>
-    <string name="git_clone_address">สำเนา:</string>
-    <string name="git_repo_personal_fork">Fork ส่วนตัว</string>
     <string name="profile_tab_apps">แอปและไซต์</string>
     <string name="edit_article">แก้ไขบทความ</string>
     <string name="proposal_to_edit">เสนอให้ปรับปรุงการโพสต์</string>
@@ -2832,8 +2826,6 @@
     <string name="broadcast_relays_title">Broadcast Relays</string>
     <string name="indexer_relays_title">Indexer Relays</string>
     <string name="blocked_relays_title">Blocked Relays</string>
-    <string name="git_repo_tab_issues">Issues</string>
-    <string name="git_repo_tab_patches">Patches &amp; PRs</string>
     <string name="load_from_text">From Msg</string>
     <string name="group_relay">Chat Relay</string>
     <string name="search_source_relays">Relays</string>

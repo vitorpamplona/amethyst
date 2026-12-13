@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="git_status_open">Açık</string>
+    <string name="git_status_merged">Birleştirildi</string>
+    <string name="git_status_closed">Kapalı</string>
+    <string name="git_status_draft">Taslak</string>
+    <string name="git_clone_address">Klon:</string>
+    <string name="git_repo_tab_issues">Sorunlar</string>
+    <string name="git_repo_tab_patches">Yamalar &amp; PR'lar</string>
+    <string name="git_repo_personal_fork">Kişisel çatal</string>
+</resources>

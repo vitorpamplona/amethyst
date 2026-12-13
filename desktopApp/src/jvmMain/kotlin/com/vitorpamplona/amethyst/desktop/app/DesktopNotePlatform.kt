@@ -78,7 +78,6 @@ import com.vitorpamplona.amethyst.commons.richtext.MediaUrlVideo
 import com.vitorpamplona.amethyst.commons.service.MediaLoadFailure
 import com.vitorpamplona.amethyst.commons.ui.components.DisplayBlurHash
 import com.vitorpamplona.amethyst.commons.ui.components.DisplayUrlWithLoadingSymbol
-import com.vitorpamplona.amethyst.commons.ui.components.GenericLoadable
 import com.vitorpamplona.amethyst.commons.ui.components.LocalMediaCapture
 import com.vitorpamplona.amethyst.commons.ui.components.LocalZoomSourceGroup
 import com.vitorpamplona.amethyst.commons.ui.components.MediaFailureCard
@@ -108,7 +107,6 @@ import com.vitorpamplona.amethyst.commons.ui.note.elements.DisplayUncitedHashtag
 import com.vitorpamplona.amethyst.commons.ui.note.platform.EpisodeControl
 import com.vitorpamplona.amethyst.commons.ui.note.platform.EpisodePlayhead
 import com.vitorpamplona.amethyst.commons.ui.note.platform.NotePlatform
-import com.vitorpamplona.amethyst.commons.ui.note.types.EditState
 import com.vitorpamplona.amethyst.commons.ui.note.types.rememberMediaTracks
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.Size20Modifier
@@ -132,11 +130,6 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import com.vitorpamplona.amethyst.commons.ui.components.LoadUrlPreview as SharedLoadUrlPreview
 import com.vitorpamplona.amethyst.commons.ui.components.rememberUrlPreviewState as sharedRememberUrlPreviewState
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderGitIssueEvent as SharedRenderGitIssueEvent
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderGitPatchEvent as SharedRenderGitPatchEvent
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderGitPullRequestEvent as SharedRenderGitPullRequestEvent
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderGitPullRequestUpdateEvent as SharedRenderGitPullRequestUpdateEvent
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderGitRepositoryEvent as SharedRenderGitRepositoryEvent
 import com.vitorpamplona.amethyst.desktop.ui.media.EpisodeAudioPlayer as DesktopEpisodeAudioPlayer
 
 /**
@@ -795,62 +788,6 @@ object DesktopNotePlatform : NotePlatform {
         onPlayhead: (EpisodePlayhead) -> Unit,
         accountViewModel: AccountViewModel,
     ) = DesktopEpisodeAudioPlayer(audioUrl, mimeType, title, image, note, startAtSeconds, speed, control, onPlayhead)
-
-    // Git events: the same renderers Android uses (shared, JVM-only for the repository browser).
-
-    @Composable
-    override fun RenderGitRepositoryEvent(
-        baseNote: Note,
-        accountViewModel: AccountViewModel,
-        nav: INav,
-    ) = SharedRenderGitRepositoryEvent(baseNote, accountViewModel, nav)
-
-    @Composable
-    override fun RenderGitPatchEvent(
-        baseNote: Note,
-        makeItShort: Boolean,
-        canPreview: Boolean,
-        quotesLeft: Int,
-        backgroundColor: MutableState<Color>,
-        editState: State<GenericLoadable<EditState>>,
-        accountViewModel: AccountViewModel,
-        nav: INav,
-    ) = SharedRenderGitPatchEvent(baseNote, makeItShort, canPreview, quotesLeft, backgroundColor, editState, accountViewModel, nav)
-
-    @Composable
-    override fun RenderGitIssueEvent(
-        baseNote: Note,
-        makeItShort: Boolean,
-        canPreview: Boolean,
-        quotesLeft: Int,
-        backgroundColor: MutableState<Color>,
-        editState: State<GenericLoadable<EditState>>,
-        accountViewModel: AccountViewModel,
-        nav: INav,
-    ) = SharedRenderGitIssueEvent(baseNote, makeItShort, canPreview, quotesLeft, backgroundColor, editState, accountViewModel, nav)
-
-    @Composable
-    override fun RenderGitPullRequestEvent(
-        baseNote: Note,
-        makeItShort: Boolean,
-        canPreview: Boolean,
-        quotesLeft: Int,
-        backgroundColor: MutableState<Color>,
-        editState: State<GenericLoadable<EditState>>,
-        accountViewModel: AccountViewModel,
-        nav: INav,
-    ) = SharedRenderGitPullRequestEvent(baseNote, makeItShort, canPreview, quotesLeft, backgroundColor, editState, accountViewModel, nav)
-
-    @Composable
-    override fun RenderGitPullRequestUpdateEvent(
-        baseNote: Note,
-        makeItShort: Boolean,
-        canPreview: Boolean,
-        quotesLeft: Int,
-        backgroundColor: MutableState<Color>,
-        accountViewModel: AccountViewModel,
-        nav: INav,
-    ) = SharedRenderGitPullRequestUpdateEvent(baseNote, makeItShort, canPreview, quotesLeft, backgroundColor, accountViewModel, nav)
 }
 
 /**

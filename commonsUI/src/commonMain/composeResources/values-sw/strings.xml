@@ -20,10 +20,6 @@
     <!-- Custom emoji suggestions (NIP-30) -->
     <string name="use_direct_url">Tumia URL ya moja kwa moja</string>
     <!-- Nicknames (NIP-85 contact cards) -->
-    <string name="git_status_open">Wazi</string>
-    <string name="git_status_merged">Imeunganishwa</string>
-    <string name="git_status_closed">Imefungwa</string>
-    <string name="git_status_draft">Rasimu</string>
     <plurals name="birdex_species_count">
         <item quantity="one">Birdex · spishi %1$d</item>
         <item quantity="other">Birdex · spishi %1$d</item>
@@ -1339,10 +1335,6 @@
     <string name="thank_you">Asante!</string>
     <string name="restricted_writes">Uandishi Ulizuiwa</string>
     <string name="forked_from">Imetoka kwenye</string>
-    <string name="git_clone_address">Nakili:</string>
-    <string name="git_repo_tab_issues">Masuala</string>
-    <string name="git_repo_tab_patches">Viraka &amp; PRs</string>
-    <string name="git_repo_personal_fork">Tawi la kibinafsi</string>
     <string name="profile_tab_apps">Programu &amp; Tovuti</string>
     <string name="edit_article">Hariri Makala</string>
     <string name="proposal_to_edit">Pendekezo la kuboresha chapisho</string>

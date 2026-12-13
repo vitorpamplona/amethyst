@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="git_status_open">Ochiq</string>
+    <string name="git_status_merged">Birlashtirilgan</string>
+    <string name="git_status_closed">Yopiq</string>
+    <string name="git_status_draft">Qoralama</string>
+    <string name="git_clone_address">Klonlash:</string>
+    <string name="git_repo_tab_issues">Muammolar</string>
+    <string name="git_repo_tab_patches">Yamoqlar &amp; PR lar</string>
+    <string name="git_repo_personal_fork">Shaxsiy fork</string>
+</resources>

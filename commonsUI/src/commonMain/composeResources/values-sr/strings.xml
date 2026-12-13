@@ -20,10 +20,6 @@
     <!-- Custom emoji suggestions (NIP-30) -->
     <string name="use_direct_url">Koristi direktan URL</string>
     <!-- Nicknames (NIP-85 contact cards) -->
-    <string name="git_status_open">Otvoreno</string>
-    <string name="git_status_merged">Spojeno</string>
-    <string name="git_status_closed">Zatvoreno</string>
-    <string name="git_status_draft">Nacrt</string>
     <plurals name="birdex_species_count">
         <item quantity="one">Birdex · %1$d vrsta</item>
         <item quantity="few">Birdex · %1$d vrste</item>
@@ -1351,10 +1347,6 @@
     <string name="thank_you">Hvala vam!</string>
     <string name="restricted_writes">Ograničena pisanja</string>
     <string name="forked_from">Forkovan od</string>
-    <string name="git_clone_address">Kloniraj:</string>
-    <string name="git_repo_tab_issues">Problemi</string>
-    <string name="git_repo_tab_patches">Zakrpe &amp; PR-ovi</string>
-    <string name="git_repo_personal_fork">Lični fork</string>
     <string name="profile_tab_apps">Aplikacije &amp; Sajtovi</string>
     <string name="edit_article">Uredi članak</string>
     <string name="proposal_to_edit">Predlog za poboljšanje objave</string>

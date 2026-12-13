@@ -20,10 +20,6 @@
     <!-- Custom emoji suggestions (NIP-30) -->
     <string name="use_direct_url">To'g'ridan-to'g'ri URL ishlatish</string>
     <!-- Nicknames (NIP-85 contact cards) -->
-    <string name="git_status_open">Ochiq</string>
-    <string name="git_status_merged">Birlashtirilgan</string>
-    <string name="git_status_closed">Yopiq</string>
-    <string name="git_status_draft">Qoralama</string>
     <plurals name="birdex_species_count">
         <item quantity="one">Birdex · %1$d tur</item>
         <item quantity="other">Birdex · %1$d tur</item>
@@ -1343,10 +1339,6 @@
     <string name="thank_you">Rahmat!</string>
     <string name="restricted_writes">Cheklangan Yozishlar</string>
     <string name="forked_from">Ajratilgan</string>
-    <string name="git_clone_address">Klonlash:</string>
-    <string name="git_repo_tab_issues">Muammolar</string>
-    <string name="git_repo_tab_patches">Yamoqlar &amp; PR lar</string>
-    <string name="git_repo_personal_fork">Shaxsiy fork</string>
     <string name="profile_tab_apps">Ilovalar &amp; Saytlar</string>
     <string name="edit_article">Maqolani Tahrirlash</string>
     <string name="proposal_to_edit">Postni takomillashtirish taklifi</string>

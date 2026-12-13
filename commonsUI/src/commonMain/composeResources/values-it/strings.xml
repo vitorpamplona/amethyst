@@ -20,10 +20,6 @@
     <!-- Custom emoji suggestions (NIP-30) -->
     <string name="use_direct_url">Usa URL diretto</string>
     <!-- Nicknames (NIP-85 contact cards) -->
-    <string name="git_status_open">Aperto</string>
-    <string name="git_status_merged">Unito</string>
-    <string name="git_status_closed">Chiuso</string>
-    <string name="git_status_draft">Bozza</string>
     <plurals name="birdex_species_count">
         <item quantity="one">Birdex · %1$d specie</item>
         <item quantity="other">Birdex · %1$d specie</item>
@@ -1328,8 +1324,6 @@
     <string name="thank_you">Grazie!</string>
     <string name="restricted_writes">Scritture limitate</string>
     <string name="forked_from">Fork da</string>
-    <string name="git_repo_tab_patches">Patch &amp; PR</string>
-    <string name="git_repo_personal_fork">Fork personale</string>
     <string name="profile_tab_apps">App &amp; siti</string>
     <string name="edit_article">Modifica articolo</string>
     <string name="proposal_to_edit">Proposta di miglioramento di un post</string>

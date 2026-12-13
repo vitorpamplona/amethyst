@@ -20,9 +20,6 @@
     <!-- Custom emoji suggestions (NIP-30) -->
     <string name="use_direct_url">Gunakan URL langsung</string>
     <!-- Nicknames (NIP-85 contact cards) -->
-    <string name="git_status_open">Terbuka</string>
-    <string name="git_status_merged">Digabungkan</string>
-    <string name="git_status_closed">Ditutup</string>
     <plurals name="birdex_species_count">
         <item quantity="other">Birdex · %1$d spesies</item>
     </plurals>
@@ -1322,9 +1319,6 @@
     <string name="thank_you">Terima kasih!</string>
     <string name="restricted_writes">Penulisan Terbatas</string>
     <string name="forked_from">Diturunkan dari</string>
-    <string name="git_repo_tab_issues">Isu</string>
-    <string name="git_repo_tab_patches">Patch &amp; PR</string>
-    <string name="git_repo_personal_fork">Fork pribadi</string>
     <string name="profile_tab_apps">Aplikasi &amp; Situs</string>
     <string name="edit_article">Edit Artikel</string>
     <string name="proposal_to_edit">Proposal untuk meningkatkan sebuah postingan</string>
@@ -2876,7 +2870,6 @@
     <!-- Mostro instance terms (kind 38385) -->
     <!-- Kanban boards (kind 30301) and cards (kind 30302) -->
     <!-- WalletScrutiny build verifications (kind 30301) -->
-    <string name="git_status_draft">Draft</string>
     <string name="relay_monitor_ms">%1$d ms</string>
     <string name="post_not_found_short">👀</string>
     <string name="malware">Malware</string>
@@ -2925,7 +2918,6 @@
     <string name="reactions_settings_zap">Zap</string>
     <string name="relay_info">Relay %1$s</string>
     <string name="add_zapraiser">Zapraiser</string>
-    <string name="git_clone_address">Clone:</string>
     <string name="language_preference_pair">%1$s → %2$s</string>
     <string name="follow_list_item_label">Follow Pack</string>
     <string name="share_of">%1$d/%2$d</string>

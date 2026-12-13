@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="git_status_open">Aperto</string>
+    <string name="git_status_merged">Unito</string>
+    <string name="git_status_closed">Chiuso</string>
+    <string name="git_status_draft">Bozza</string>
+    <string name="git_repo_tab_patches">Patch &amp; PR</string>
+    <string name="git_repo_personal_fork">Fork personale</string>
+</resources>

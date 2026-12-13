@@ -20,10 +20,6 @@
     <!-- Custom emoji suggestions (NIP-30) -->
     <string name="use_direct_url">Käytä suoraa URL-osoitetta</string>
     <!-- Nicknames (NIP-85 contact cards) -->
-    <string name="git_status_open">Avoin</string>
-    <string name="git_status_merged">Yhdistetty</string>
-    <string name="git_status_closed">Suljettu</string>
-    <string name="git_status_draft">Luonnos</string>
     <plurals name="birdex_species_count">
         <item quantity="one">Birdex · %1$d laji</item>
         <item quantity="other">Birdex · %1$d lajia</item>
@@ -1345,10 +1341,6 @@
     <string name="thank_you">Kiitos!</string>
     <string name="restricted_writes">Rajoitettu kirjoitusoikeus</string>
     <string name="forked_from">Haaroitettu kohteesta</string>
-    <string name="git_clone_address">Kloonaa:</string>
-    <string name="git_repo_tab_issues">Ongelmat</string>
-    <string name="git_repo_tab_patches">Korjaukset &amp; PR:t</string>
-    <string name="git_repo_personal_fork">Henkilökohtainen haarautuma</string>
     <string name="profile_tab_apps">Sovellukset &amp; sivustot</string>
     <string name="edit_article">Muokkaa artikkelia</string>
     <string name="proposal_to_edit">Ehdotus julkaisun parantamiseksi</string>

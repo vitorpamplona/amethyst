@@ -61,6 +61,8 @@ dependencies {
     implementation(project(":commons"))
     // `amy chess`: the headless chess feature.
     implementation(project(":feature:chess"))
+    // `amy git`: the headless git feature (merges, proposals, statuses).
+    implementation(project(":feature:git"))
     // quic-kmp's QuicLog, which the app routes into Quartz's Log (QuicLogBridge).
     implementation(libs.quic)
     // `amy serve` embeds geode (the standalone Ktor relay built on quartz's

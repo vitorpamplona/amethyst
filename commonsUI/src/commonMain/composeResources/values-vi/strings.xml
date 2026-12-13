@@ -20,10 +20,6 @@
     <!-- Custom emoji suggestions (NIP-30) -->
     <string name="use_direct_url">Dùng URL trực tiếp</string>
     <!-- Nicknames (NIP-85 contact cards) -->
-    <string name="git_status_open">Mở</string>
-    <string name="git_status_merged">Đã hợp nhất</string>
-    <string name="git_status_closed">Đã đóng</string>
-    <string name="git_status_draft">Nháp</string>
     <plurals name="birdex_species_count">
         <item quantity="other">Birdex · %1$d loài</item>
     </plurals>
@@ -1329,7 +1325,6 @@
     <string name="thank_you">Cảm ơn bạn!</string>
     <string name="restricted_writes">Ghi Bị Hạn chế</string>
     <string name="forked_from">Được fork từ</string>
-    <string name="git_repo_personal_fork">Fork cá nhân</string>
     <string name="profile_tab_apps">Ứng dụng &amp; Trang web</string>
     <string name="edit_article">Chỉnh sửa Bài viết</string>
     <string name="proposal_to_edit">Đề xuất cải thiện bài đăng</string>

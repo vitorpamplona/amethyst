@@ -24,20 +24,12 @@ import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.notifications.NotificationDraft
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.app_notification_poll_channel_message
+import com.vitorpamplona.amethyst.commons.ui.features.AmethystUiFeatures
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip18Reposts.GenericRepostEvent
 import com.vitorpamplona.quartz.nip18Reposts.RepostEvent
 import com.vitorpamplona.quartz.nip23LongContent.LongFormContentEvent
 import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
-import com.vitorpamplona.quartz.nip34Git.issue.GitIssueEvent
-import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
-import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
-import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestUpdateEvent
-import com.vitorpamplona.quartz.nip34Git.reply.GitReplyEvent
-import com.vitorpamplona.quartz.nip34Git.status.GitStatusAppliedEvent
-import com.vitorpamplona.quartz.nip34Git.status.GitStatusClosedEvent
-import com.vitorpamplona.quartz.nip34Git.status.GitStatusDraftEvent
-import com.vitorpamplona.quartz.nip34Git.status.GitStatusOpenEvent
 import com.vitorpamplona.quartz.nip54Wiki.WikiArticleEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nip58Badges.award.BadgeAwardEvent
@@ -53,14 +45,12 @@ import com.vitorpamplona.quartz.nipBCOnchainZaps.zap.OnchainZapEvent
 
 /**
  * Picks the composer for the event kinds whose notification needs no platform decision:
- * zaps, reactions, reposts, badges, media, polls, articles and git. Returns null for any
- * other kind; text notes, comments, messages and chess are routed by the caller, which knows
- * whether a note is a reply and whether a feature is on.
+ * zaps, reactions, reposts, badges, media, polls and articles, then the installed features' kinds
+ * (git's code notifications, [com.vitorpamplona.amethyst.commons.ui.features.AmethystUiFeature.composeNotification]).
+ * Returns null for any other kind; text notes, comments, messages and chess are routed by the
+ * caller, which knows whether a note is a reply and whether a feature is on.
  */
 object StandardNotificationComposer {
-    // GitReplyEvent (kind 1622) is deprecated in favour of NIP-22 comments, but events already
-    // on relays still arrive and still notify.
-    @Suppress("DEPRECATION")
     suspend fun compose(
         account: Account,
         event: Event,
@@ -94,24 +84,7 @@ object StandardNotificationComposer {
             is WikiArticleEvent,
             -> ArticleNotificationComposer.compose(account, event)
 
-            is GitIssueEvent -> CodeNotificationComposer.compose(account, event)
-
-            is GitPatchEvent -> CodeNotificationComposer.compose(account, event)
-
-            is GitPullRequestEvent -> CodeNotificationComposer.compose(account, event)
-
-            is GitPullRequestUpdateEvent -> CodeNotificationComposer.compose(account, event)
-
-            is GitReplyEvent -> CodeNotificationComposer.compose(account, event)
-
-            is GitStatusOpenEvent -> CodeNotificationComposer.compose(account, event)
-
-            is GitStatusAppliedEvent -> CodeNotificationComposer.compose(account, event)
-
-            is GitStatusClosedEvent -> CodeNotificationComposer.compose(account, event)
-
-            is GitStatusDraftEvent -> CodeNotificationComposer.compose(account, event)
-
-            else -> null
+            // A feature's kind (git's code notifications): AmethystUiFeature.composeNotification.
+            else -> AmethystUiFeatures.all.firstNotNullOfOrNull { it.composeNotification(account, event) }
         }
 }
