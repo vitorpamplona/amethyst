@@ -4066,12 +4066,12 @@
     <string name="relay_move_check_paid_unpaid">يطلب هذا المرحّل الدفع أولًا</string>
     <string name="relay_move_check_ok">تم</string>
     <plurals name="relay_move_check_sources">
-        <item quantity="zero">انسخ من %1$d مرحّلات قد تملك أحداثك</item>
-        <item quantity="one">انسخ من %1$d مرحّل قد يملك أحداثك</item>
-        <item quantity="two">انسخ من %1$d مرحّلين قد يملكان أحداثك</item>
-        <item quantity="few">انسخ من %1$d مرحّلات قد تملك أحداثك</item>
-        <item quantity="many">انسخ من %1$d مرحّلًا قد تملك أحداثك</item>
-        <item quantity="other">انسخ من %1$d مرحّل قد تملك أحداثك</item>
+        <item quantity="zero">انسخ من %1$s مرحّلات قد تملك أحداثك</item>
+        <item quantity="one">انسخ من %1$s مرحّل قد يملك أحداثك</item>
+        <item quantity="two">انسخ من %1$s مرحّلين قد يملكان أحداثك</item>
+        <item quantity="few">انسخ من %1$s مرحّلات قد تملك أحداثك</item>
+        <item quantity="many">انسخ من %1$s مرحّلًا قد تملك أحداثك</item>
+        <item quantity="other">انسخ من %1$s مرحّل قد تملك أحداثك</item>
     </plurals>
     <string name="relay_move_roles_title">ما الذي يُنسخ</string>
     <string name="relay_move_role_outbox">المنشورات والقوائم</string>
@@ -4087,17 +4087,16 @@
     <string name="relay_move_check_again">افحص مجددًا</string>
     <string name="relay_move_copying_title">جارٍ النسخ إلى %1$s</string>
     <string name="relay_move_paused_title">متوقف مؤقتًا: النسخ إلى %1$s</string>
-    <string name="relay_move_progress">%1$s من أصل %2$s · %3$s موجودة مسبقًا · %4$s مرفوضة</string>
     <string name="relay_move_looking">جارٍ البحث عن أحداثك…</string>
-    <string name="relay_move_negentropy">جارٍ استخدام المزامنة السريعة (NIP-77) مع %1$s</string>
+    <string name="relay_move_negentropy">جارٍ استخدام المزامنة السريعة مع %1$s</string>
     <string name="relay_move_sources_title">المصادر</string>
     <plurals name="relay_move_source_new">
-        <item quantity="zero">%1$d جديدة</item>
-        <item quantity="one">%1$d جديد</item>
-        <item quantity="two">%1$d جديدان</item>
-        <item quantity="few">%1$d جديدة</item>
-        <item quantity="many">%1$d جديدًا</item>
-        <item quantity="other">%1$d جديد</item>
+        <item quantity="zero">%1$s جديدة</item>
+        <item quantity="one">%1$s جديد</item>
+        <item quantity="two">%1$s جديدان</item>
+        <item quantity="few">%1$s جديدة</item>
+        <item quantity="many">%1$s جديدًا</item>
+        <item quantity="other">%1$s جديد</item>
     </plurals>
     <string name="relay_move_source_page">الصفحة %1$d · %2$s</string>
     <string name="relay_move_source_reading">جارٍ القراءة</string>
@@ -4105,12 +4104,12 @@
     <string name="relay_move_source_done">انتهى</string>
     <string name="relay_move_source_failed">تعذّر الاتصال</string>
     <plurals name="relay_move_source_more">
-        <item quantity="zero">%1$d أخرى</item>
-        <item quantity="one">%1$d آخر</item>
-        <item quantity="two">%1$d آخران</item>
-        <item quantity="few">%1$d أخرى</item>
-        <item quantity="many">%1$d آخر</item>
-        <item quantity="other">%1$d آخر</item>
+        <item quantity="zero">%1$s أخرى</item>
+        <item quantity="one">%1$s آخر</item>
+        <item quantity="two">%1$s آخران</item>
+        <item quantity="few">%1$s أخرى</item>
+        <item quantity="many">%1$s آخر</item>
+        <item quantity="other">%1$s آخر</item>
     </plurals>
     <string name="relay_move_source_more_line">مرحّلات رأى التطبيق أحداثك عليها</string>
     <string name="relay_move_pause">إيقاف مؤقت</string>
@@ -4118,36 +4117,36 @@
     <string name="relay_move_leave_hint">يمكنك مغادرة هذه الشاشة. يستمر النسخ.</string>
     <string name="relay_move_has_everything">لدى %1$s كل شيء</string>
     <plurals name="relay_move_missing">
-        <item quantity="zero">تنقص %1$s %2$d أحداث</item>
-        <item quantity="one">ينقص %1$s %2$d حدث</item>
-        <item quantity="two">ينقص %1$s %2$d حدثان</item>
-        <item quantity="few">تنقص %1$s %2$d أحداث</item>
-        <item quantity="many">ينقص %1$s %2$d حدثًا</item>
-        <item quantity="other">ينقص %1$s %2$d حدث</item>
+        <item quantity="zero">تنقص %1$s %2$s أحداث</item>
+        <item quantity="one">ينقص %1$s %2$s حدث</item>
+        <item quantity="two">ينقص %1$s %2$s حدثان</item>
+        <item quantity="few">تنقص %1$s %2$s أحداث</item>
+        <item quantity="many">ينقص %1$s %2$s حدثًا</item>
+        <item quantity="other">ينقص %1$s %2$s حدث</item>
     </plurals>
     <string name="relay_move_holds_summary">%1$s من أصل %2$s حدث</string>
     <string name="relay_move_copy_summary">%1$s نُسخت · %2$s موجودة مسبقًا</string>
     <plurals name="relay_move_refused_summary">
-        <item quantity="zero">رُفضت %1$d أحداث</item>
-        <item quantity="one">رُفض %1$d حدث</item>
-        <item quantity="two">رُفض %1$d حدثان</item>
-        <item quantity="few">رُفضت %1$d أحداث</item>
-        <item quantity="many">رُفض %1$d حدثًا</item>
-        <item quantity="other">رُفض %1$d حدث</item>
+        <item quantity="zero">رُفضت %1$s أحداث</item>
+        <item quantity="one">رُفض %1$s حدث</item>
+        <item quantity="two">رُفض %1$s حدثان</item>
+        <item quantity="few">رُفضت %1$s أحداث</item>
+        <item quantity="many">رُفض %1$s حدثًا</item>
+        <item quantity="other">رُفض %1$s حدث</item>
     </plurals>
     <string name="relay_move_copy_again">انسخ مجددًا</string>
     <string name="relay_move_switch_title">بدّل قائمتك</string>
     <string name="relay_move_switch_add">أضف %1$s</string>
     <string name="relay_move_switch_remove">أزل %1$s</string>
     <string name="relay_move_switch_keep">أبقِ %1$s أيضًا</string>
-    <string name="relay_move_switch_indexers">أخبر مرحّلات الفهرسة</string>
+    <string name="relay_move_switch_indexers">أخبر المرحّلات التي تستخدمها التطبيقات الأخرى للعثور عليك</string>
     <plurals name="relay_move_switch_indexers_count">
-        <item quantity="zero">%1$d مرحّلات</item>
-        <item quantity="one">%1$d مرحّل</item>
-        <item quantity="two">%1$d مرحّلان</item>
-        <item quantity="few">%1$d مرحّلات</item>
-        <item quantity="many">%1$d مرحّلًا</item>
-        <item quantity="other">%1$d مرحّل</item>
+        <item quantity="zero">%1$s مرحّلات</item>
+        <item quantity="one">%1$s مرحّل</item>
+        <item quantity="two">%1$s مرحّلان</item>
+        <item quantity="few">%1$s مرحّلات</item>
+        <item quantity="many">%1$s مرحّلًا</item>
+        <item quantity="other">%1$s مرحّل</item>
     </plurals>
     <string name="relay_move_switch_note">خلال دقائق، ستبدأ تطبيقات متابعيك بالبحث عن منشوراتك هنا.</string>
     <string name="relay_move_remove_old">أزل المرحّل القديم</string>
@@ -4156,4 +4155,16 @@
     <string name="relay_move_done">تم</string>
     <string name="relay_move_done_switched">تستخدم قوائمك الآن %1$s.</string>
     <string name="relay_move_done_filled">يحتفظ %1$s الآن بأحداثك.</string>
+    <plurals name="relay_move_events_estimate">
+        <item quantity="zero">حوالي %1$s حدث للنسخ</item>
+        <item quantity="one">حوالي %1$s حدث للنسخ</item>
+        <item quantity="two">حوالي %1$s حدثان للنسخ</item>
+        <item quantity="few">حوالي %1$s أحداث للنسخ</item>
+        <item quantity="many">حوالي %1$s حدثًا للنسخ</item>
+        <item quantity="other">حوالي %1$s حدث للنسخ</item>
+    </plurals>
+    <string name="relay_move_events_already">يبدو أن لدى %1$s كل هذه الأحداث مسبقًا</string>
+    <string name="relay_move_progress_detail">%1$s موجودة مسبقًا · %2$s مرفوضة</string>
+    <string name="relay_move_remove_old_hint">ستتوقف تطبيقاتك عن استخدام %1$s. تبقى أحداثك عليه.</string>
+    <string name="relay_move_keep_old_hint">تستخدم تطبيقاتك المرحّلين معًا حتى تزيل %1$s.</string>
 </resources>

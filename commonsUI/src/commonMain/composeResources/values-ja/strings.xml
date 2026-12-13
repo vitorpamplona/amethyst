@@ -10539,7 +10539,7 @@
     <string name="relay_move_check_paid_unpaid">この relay は先に支払いを求めます</string>
     <string name="relay_move_check_ok">OK</string>
     <plurals name="relay_move_check_sources">
-        <item quantity="other">あなたのイベントがありそうな %1$d 個の relay からコピー</item>
+        <item quantity="other">あなたのイベントがありそうな %1$s 個の relay からコピー</item>
     </plurals>
     <string name="relay_move_roles_title">コピーする内容</string>
     <string name="relay_move_role_outbox">投稿 &amp; リスト</string>
@@ -10555,12 +10555,11 @@
     <string name="relay_move_check_again">もう一度チェック</string>
     <string name="relay_move_copying_title">%1$s にコピー中</string>
     <string name="relay_move_paused_title">一時停止中: %1$s へのコピー</string>
-    <string name="relay_move_progress">%2$s 件中 %1$s 件 · %3$s 件は既存 · %4$s 件は拒否</string>
     <string name="relay_move_looking">あなたのイベントを探しています…</string>
-    <string name="relay_move_negentropy">%1$s と高速同期（NIP-77）を使用中</string>
+    <string name="relay_move_negentropy">%1$s と高速同期を使用中</string>
     <string name="relay_move_sources_title">コピー元</string>
     <plurals name="relay_move_source_new">
-        <item quantity="other">新規 %1$d 件</item>
+        <item quantity="other">新規 %1$s 件</item>
     </plurals>
     <string name="relay_move_source_page">%1$d ページ目 · %2$s</string>
     <string name="relay_move_source_reading">読み込み中</string>
@@ -10568,7 +10567,7 @@
     <string name="relay_move_source_done">完了</string>
     <string name="relay_move_source_failed">接続できません</string>
     <plurals name="relay_move_source_more">
-        <item quantity="other">ほか %1$d 個</item>
+        <item quantity="other">ほか %1$s 個</item>
     </plurals>
     <string name="relay_move_source_more_line">アプリがあなたのイベントを見かけた relay</string>
     <string name="relay_move_pause">一時停止</string>
@@ -10576,21 +10575,21 @@
     <string name="relay_move_leave_hint">この画面を離れても、コピーは続きます。</string>
     <string name="relay_move_has_everything">%1$s にはすべてあります</string>
     <plurals name="relay_move_missing">
-        <item quantity="other">%1$s には %2$d 件のイベントが欠落しています</item>
+        <item quantity="other">%1$s には %2$s 件のイベントが欠落しています</item>
     </plurals>
     <string name="relay_move_holds_summary">%2$s 件中 %1$s 件のイベント</string>
     <string name="relay_move_copy_summary">%1$s 件コピー · %2$s 件は既存</string>
     <plurals name="relay_move_refused_summary">
-        <item quantity="other">%1$d 件のイベントが拒否されました</item>
+        <item quantity="other">%1$s 件のイベントが拒否されました</item>
     </plurals>
     <string name="relay_move_copy_again">もう一度コピー</string>
     <string name="relay_move_switch_title">リストを切り替える</string>
     <string name="relay_move_switch_add">%1$s を追加</string>
     <string name="relay_move_switch_remove">%1$s を削除</string>
     <string name="relay_move_switch_keep">%1$s も残す</string>
-    <string name="relay_move_switch_indexers">インデクサーに知らせる</string>
+    <string name="relay_move_switch_indexers">他のアプリがあなたを見つけるのに使う relay に知らせる</string>
     <plurals name="relay_move_switch_indexers_count">
-        <item quantity="other">%1$d 個の relay</item>
+        <item quantity="other">%1$s 個の relay</item>
     </plurals>
     <string name="relay_move_switch_note">数分以内に、フォロワーのアプリがここであなたの投稿を探し始めます。</string>
     <string name="relay_move_remove_old">古い relay を削除</string>
@@ -10599,4 +10598,11 @@
     <string name="relay_move_done">完了</string>
     <string name="relay_move_done_switched">リストは %1$s を使うようになりました。</string>
     <string name="relay_move_done_filled">%1$s にあなたのイベントが保存されました。</string>
+    <plurals name="relay_move_events_estimate">
+        <item quantity="other">コピーするイベントは約 %1$s 件</item>
+    </plurals>
+    <string name="relay_move_events_already">%1$s にはすでにすべてあるようです</string>
+    <string name="relay_move_progress_detail">%1$s 件は既存 · %2$s 件は拒否</string>
+    <string name="relay_move_remove_old_hint">アプリは %1$s を使わなくなります。イベントはそこに残ります。</string>
+    <string name="relay_move_keep_old_hint">%1$s を削除するまで、アプリは両方の relay を使います。</string>
 </resources>

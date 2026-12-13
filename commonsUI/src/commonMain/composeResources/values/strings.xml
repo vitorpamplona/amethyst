@@ -6572,8 +6572,8 @@
     <string name="relay_move_check_paid_unpaid">This relay asks for payment first</string>
     <string name="relay_move_check_ok">OK</string>
     <plurals name="relay_move_check_sources">
-        <item quantity="one">Copy from %1$d relay that may have your events</item>
-        <item quantity="other">Copy from %1$d relays that may have your events</item>
+        <item quantity="one">Copy from %1$s relay that may have your events</item>
+        <item quantity="other">Copy from %1$s relays that may have your events</item>
     </plurals>
     <string name="relay_move_roles_title">What to copy</string>
     <string name="relay_move_role_outbox">Posts &amp; lists</string>
@@ -6589,13 +6589,12 @@
     <string name="relay_move_check_again">Check again</string>
     <string name="relay_move_copying_title">Copying to %1$s</string>
     <string name="relay_move_paused_title">Paused: copying to %1$s</string>
-    <string name="relay_move_progress">%1$s of %2$s · %3$s already there · %4$s refused</string>
     <string name="relay_move_looking">Looking for your events…</string>
-    <string name="relay_move_negentropy">Using fast sync (NIP-77) with %1$s</string>
+    <string name="relay_move_negentropy">Using fast sync with %1$s</string>
     <string name="relay_move_sources_title">Sources</string>
     <plurals name="relay_move_source_new">
-        <item quantity="one">%1$d new</item>
-        <item quantity="other">%1$d new</item>
+        <item quantity="one">%1$s new</item>
+        <item quantity="other">%1$s new</item>
     </plurals>
     <string name="relay_move_source_page">page %1$d · %2$s</string>
     <string name="relay_move_source_reading">Reading</string>
@@ -6603,8 +6602,8 @@
     <string name="relay_move_source_done">Done</string>
     <string name="relay_move_source_failed">Can't connect</string>
     <plurals name="relay_move_source_more">
-        <item quantity="one">%1$d more</item>
-        <item quantity="other">%1$d more</item>
+        <item quantity="one">%1$s more</item>
+        <item quantity="other">%1$s more</item>
     </plurals>
     <string name="relay_move_source_more_line">Relays the app has seen your events on</string>
     <string name="relay_move_pause">Pause</string>
@@ -6612,24 +6611,24 @@
     <string name="relay_move_leave_hint">You can leave this screen. The copy keeps going.</string>
     <string name="relay_move_has_everything">%1$s has everything</string>
     <plurals name="relay_move_missing">
-        <item quantity="one">%1$s is missing %2$d event</item>
-        <item quantity="other">%1$s is missing %2$d events</item>
+        <item quantity="one">%1$s is missing %2$s event</item>
+        <item quantity="other">%1$s is missing %2$s events</item>
     </plurals>
     <string name="relay_move_holds_summary">%1$s of %2$s events</string>
     <string name="relay_move_copy_summary">%1$s copied · %2$s already there</string>
     <plurals name="relay_move_refused_summary">
-        <item quantity="one">%1$d event was refused</item>
-        <item quantity="other">%1$d events were refused</item>
+        <item quantity="one">%1$s event was refused</item>
+        <item quantity="other">%1$s events were refused</item>
     </plurals>
     <string name="relay_move_copy_again">Copy again</string>
     <string name="relay_move_switch_title">Switch your list</string>
     <string name="relay_move_switch_add">Add %1$s</string>
     <string name="relay_move_switch_remove">Remove %1$s</string>
     <string name="relay_move_switch_keep">Keep %1$s too</string>
-    <string name="relay_move_switch_indexers">Tell the indexers</string>
+    <string name="relay_move_switch_indexers">Tell the relays other apps use to find you</string>
     <plurals name="relay_move_switch_indexers_count">
-        <item quantity="one">%1$d relay</item>
-        <item quantity="other">%1$d relays</item>
+        <item quantity="one">%1$s relay</item>
+        <item quantity="other">%1$s relays</item>
     </plurals>
     <string name="relay_move_switch_note">Within minutes, your followers' apps will start looking for your posts here.</string>
     <string name="relay_move_remove_old">Remove the old relay</string>
@@ -6638,6 +6637,14 @@
     <string name="relay_move_done">Done</string>
     <string name="relay_move_done_switched">Your lists now use %1$s.</string>
     <string name="relay_move_done_filled">%1$s now holds your events.</string>
+    <plurals name="relay_move_events_estimate">
+        <item quantity="one">About %1$s event to copy</item>
+        <item quantity="other">About %1$s events to copy</item>
+    </plurals>
+    <string name="relay_move_events_already">%1$s seems to have them all already</string>
+    <string name="relay_move_progress_detail">%1$s already there · %2$s refused</string>
+    <string name="relay_move_remove_old_hint">Your apps stop using %1$s. Your events stay on it.</string>
+    <string name="relay_move_keep_old_hint">Your apps use both relays until you remove %1$s.</string>
     <!-- End of Relay Move -->
 
     <string name="private_rumor_info_description">This note was delivered privately and is not signed. Only the tagged participants can see it, and nobody can prove to outsiders who wrote it.</string>

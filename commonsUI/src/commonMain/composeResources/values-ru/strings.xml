@@ -11843,10 +11843,10 @@
     <string name="relay_move_check_paid_unpaid">Этот relay сначала просит оплату</string>
     <string name="relay_move_check_ok">OK</string>
     <plurals name="relay_move_check_sources">
-        <item quantity="one">Скопировать с %1$d relay, где могут быть ваши события</item>
-        <item quantity="few">Скопировать с %1$d relay, где могут быть ваши события</item>
-        <item quantity="many">Скопировать с %1$d relay, где могут быть ваши события</item>
-        <item quantity="other">Скопировать с %1$d relay, где могут быть ваши события</item>
+        <item quantity="one">Скопировать с %1$s relay, где могут быть ваши события</item>
+        <item quantity="few">Скопировать с %1$s relay, где могут быть ваши события</item>
+        <item quantity="many">Скопировать с %1$s relay, где могут быть ваши события</item>
+        <item quantity="other">Скопировать с %1$s relay, где могут быть ваши события</item>
     </plurals>
     <string name="relay_move_roles_title">Что копировать</string>
     <string name="relay_move_role_outbox">Записи и списки</string>
@@ -11862,15 +11862,14 @@
     <string name="relay_move_check_again">Проверить снова</string>
     <string name="relay_move_copying_title">Копирование на %1$s</string>
     <string name="relay_move_paused_title">Пауза: копирование на %1$s</string>
-    <string name="relay_move_progress">%1$s из %2$s · уже есть: %3$s · отклонено: %4$s</string>
     <string name="relay_move_looking">Ищем ваши события…</string>
-    <string name="relay_move_negentropy">Быстрая синхронизация (NIP-77) с %1$s</string>
+    <string name="relay_move_negentropy">Быстрая синхронизация с %1$s</string>
     <string name="relay_move_sources_title">Источники</string>
     <plurals name="relay_move_source_new">
-        <item quantity="one">%1$d новое</item>
-        <item quantity="few">%1$d новых</item>
-        <item quantity="many">%1$d новых</item>
-        <item quantity="other">%1$d новых</item>
+        <item quantity="one">%1$s новое</item>
+        <item quantity="few">%1$s новых</item>
+        <item quantity="many">%1$s новых</item>
+        <item quantity="other">%1$s новых</item>
     </plurals>
     <string name="relay_move_source_page">страница %1$d · %2$s</string>
     <string name="relay_move_source_reading">Чтение</string>
@@ -11878,10 +11877,10 @@
     <string name="relay_move_source_done">Готово</string>
     <string name="relay_move_source_failed">Нет подключения</string>
     <plurals name="relay_move_source_more">
-        <item quantity="one">ещё %1$d</item>
-        <item quantity="few">ещё %1$d</item>
-        <item quantity="many">ещё %1$d</item>
-        <item quantity="other">ещё %1$d</item>
+        <item quantity="one">ещё %1$s</item>
+        <item quantity="few">ещё %1$s</item>
+        <item quantity="many">ещё %1$s</item>
+        <item quantity="other">ещё %1$s</item>
     </plurals>
     <string name="relay_move_source_more_line">Relay, на которых приложение видело ваши события</string>
     <string name="relay_move_pause">Пауза</string>
@@ -11889,30 +11888,30 @@
     <string name="relay_move_leave_hint">Можно уйти с этого экрана. Копирование продолжится.</string>
     <string name="relay_move_has_everything">На %1$s есть всё</string>
     <plurals name="relay_move_missing">
-        <item quantity="one">На %1$s не хватает %2$d события</item>
-        <item quantity="few">На %1$s не хватает %2$d событий</item>
-        <item quantity="many">На %1$s не хватает %2$d событий</item>
-        <item quantity="other">На %1$s не хватает %2$d события</item>
+        <item quantity="one">На %1$s не хватает %2$s события</item>
+        <item quantity="few">На %1$s не хватает %2$s событий</item>
+        <item quantity="many">На %1$s не хватает %2$s событий</item>
+        <item quantity="other">На %1$s не хватает %2$s события</item>
     </plurals>
     <string name="relay_move_holds_summary">%1$s из %2$s событий</string>
     <string name="relay_move_copy_summary">скопировано: %1$s · уже было: %2$s</string>
     <plurals name="relay_move_refused_summary">
-        <item quantity="one">%1$d событие отклонено</item>
-        <item quantity="few">%1$d события отклонено</item>
-        <item quantity="many">%1$d событий отклонено</item>
-        <item quantity="other">%1$d события отклонено</item>
+        <item quantity="one">%1$s событие отклонено</item>
+        <item quantity="few">%1$s события отклонено</item>
+        <item quantity="many">%1$s событий отклонено</item>
+        <item quantity="other">%1$s события отклонено</item>
     </plurals>
     <string name="relay_move_copy_again">Скопировать снова</string>
     <string name="relay_move_switch_title">Обновите свой список</string>
     <string name="relay_move_switch_add">Добавить %1$s</string>
     <string name="relay_move_switch_remove">Убрать %1$s</string>
     <string name="relay_move_switch_keep">Оставить и %1$s</string>
-    <string name="relay_move_switch_indexers">Сообщить индексаторам</string>
+    <string name="relay_move_switch_indexers">Сообщить relay, через которые вас находят другие приложения</string>
     <plurals name="relay_move_switch_indexers_count">
-        <item quantity="one">%1$d relay</item>
-        <item quantity="few">%1$d relay</item>
-        <item quantity="many">%1$d relay</item>
-        <item quantity="other">%1$d relay</item>
+        <item quantity="one">%1$s relay</item>
+        <item quantity="few">%1$s relay</item>
+        <item quantity="many">%1$s relay</item>
+        <item quantity="other">%1$s relay</item>
     </plurals>
     <string name="relay_move_switch_note">Через несколько минут приложения ваших подписчиков начнут искать ваши записи здесь.</string>
     <string name="relay_move_remove_old">Убрать старый relay</string>
@@ -11921,4 +11920,14 @@
     <string name="relay_move_done">Готово</string>
     <string name="relay_move_done_switched">Теперь ваши списки используют %1$s.</string>
     <string name="relay_move_done_filled">Теперь ваши события хранятся на %1$s.</string>
+    <plurals name="relay_move_events_estimate">
+        <item quantity="one">Примерно %1$s событие для копирования</item>
+        <item quantity="few">Примерно %1$s события для копирования</item>
+        <item quantity="many">Примерно %1$s событий для копирования</item>
+        <item quantity="other">Примерно %1$s события для копирования</item>
+    </plurals>
+    <string name="relay_move_events_already">Похоже, на %1$s они уже все есть</string>
+    <string name="relay_move_progress_detail">уже есть: %1$s · отклонено: %2$s</string>
+    <string name="relay_move_remove_old_hint">Ваши приложения перестанут использовать %1$s. Ваши события останутся там.</string>
+    <string name="relay_move_keep_old_hint">Ваши приложения используют оба relay, пока вы не уберёте %1$s.</string>
 </resources>

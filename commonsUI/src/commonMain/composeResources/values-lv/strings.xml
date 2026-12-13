@@ -3760,9 +3760,9 @@
     <string name="relay_move_check_paid_unpaid">Šis relay vispirms prasa samaksu</string>
     <string name="relay_move_check_ok">OK</string>
     <plurals name="relay_move_check_sources">
-        <item quantity="zero">Kopēt no %1$d relay, kuros var būt jūsu notikumi</item>
-        <item quantity="one">Kopēt no %1$d relay, kurā var būt jūsu notikumi</item>
-        <item quantity="other">Kopēt no %1$d relay, kuros var būt jūsu notikumi</item>
+        <item quantity="zero">Kopēt no %1$s relay, kuros var būt jūsu notikumi</item>
+        <item quantity="one">Kopēt no %1$s relay, kurā var būt jūsu notikumi</item>
+        <item quantity="other">Kopēt no %1$s relay, kuros var būt jūsu notikumi</item>
     </plurals>
     <string name="relay_move_roles_title">Ko kopēt</string>
     <string name="relay_move_role_outbox">Ieraksti un saraksti</string>
@@ -3778,14 +3778,13 @@
     <string name="relay_move_check_again">Pārbaudīt vēlreiz</string>
     <string name="relay_move_copying_title">Kopē uz %1$s</string>
     <string name="relay_move_paused_title">Apturēts: kopēšana uz %1$s</string>
-    <string name="relay_move_progress">%1$s no %2$s · jau tur: %3$s · noraidīti: %4$s</string>
     <string name="relay_move_looking">Meklē jūsu notikumus…</string>
-    <string name="relay_move_negentropy">Izmanto ātro sinhronizāciju (NIP-77) ar %1$s</string>
+    <string name="relay_move_negentropy">Izmanto ātro sinhronizāciju ar %1$s</string>
     <string name="relay_move_sources_title">Avoti</string>
     <plurals name="relay_move_source_new">
-        <item quantity="zero">%1$d jauni</item>
-        <item quantity="one">%1$d jauns</item>
-        <item quantity="other">%1$d jauni</item>
+        <item quantity="zero">%1$s jauni</item>
+        <item quantity="one">%1$s jauns</item>
+        <item quantity="other">%1$s jauni</item>
     </plurals>
     <string name="relay_move_source_page">%1$d. lapa · %2$s</string>
     <string name="relay_move_source_reading">Lasa</string>
@@ -3793,9 +3792,9 @@
     <string name="relay_move_source_done">Gatavs</string>
     <string name="relay_move_source_failed">Nevar pieslēgties</string>
     <plurals name="relay_move_source_more">
-        <item quantity="zero">vēl %1$d</item>
-        <item quantity="one">vēl %1$d</item>
-        <item quantity="other">vēl %1$d</item>
+        <item quantity="zero">vēl %1$s</item>
+        <item quantity="one">vēl %1$s</item>
+        <item quantity="other">vēl %1$s</item>
     </plurals>
     <string name="relay_move_source_more_line">Relay, kuros lietotne ir redzējusi jūsu notikumus</string>
     <string name="relay_move_pause">Apturēt</string>
@@ -3803,27 +3802,27 @@
     <string name="relay_move_leave_hint">Varat pamest šo ekrānu. Kopēšana turpināsies.</string>
     <string name="relay_move_has_everything">%1$s ir viss</string>
     <plurals name="relay_move_missing">
-        <item quantity="zero">%1$s trūkst %2$d notikumu</item>
-        <item quantity="one">%1$s trūkst %2$d notikuma</item>
-        <item quantity="other">%1$s trūkst %2$d notikumu</item>
+        <item quantity="zero">%1$s trūkst %2$s notikumu</item>
+        <item quantity="one">%1$s trūkst %2$s notikuma</item>
+        <item quantity="other">%1$s trūkst %2$s notikumu</item>
     </plurals>
     <string name="relay_move_holds_summary">%1$s no %2$s notikumiem</string>
     <string name="relay_move_copy_summary">Nokopēti: %1$s · jau tur: %2$s</string>
     <plurals name="relay_move_refused_summary">
-        <item quantity="zero">%1$d notikumi tika noraidīti</item>
-        <item quantity="one">%1$d notikums tika noraidīts</item>
-        <item quantity="other">%1$d notikumi tika noraidīti</item>
+        <item quantity="zero">%1$s notikumi tika noraidīti</item>
+        <item quantity="one">%1$s notikums tika noraidīts</item>
+        <item quantity="other">%1$s notikumi tika noraidīti</item>
     </plurals>
     <string name="relay_move_copy_again">Kopēt vēlreiz</string>
     <string name="relay_move_switch_title">Pārslēgt sarakstu</string>
     <string name="relay_move_switch_add">Pievienot %1$s</string>
     <string name="relay_move_switch_remove">Noņemt %1$s</string>
     <string name="relay_move_switch_keep">Paturēt arī %1$s</string>
-    <string name="relay_move_switch_indexers">Paziņot indeksētājiem</string>
+    <string name="relay_move_switch_indexers">Paziņot relay, ar kuriem citas lietotnes jūs atrod</string>
     <plurals name="relay_move_switch_indexers_count">
-        <item quantity="zero">%1$d relay</item>
-        <item quantity="one">%1$d relay</item>
-        <item quantity="other">%1$d relay</item>
+        <item quantity="zero">%1$s relay</item>
+        <item quantity="one">%1$s relay</item>
+        <item quantity="other">%1$s relay</item>
     </plurals>
     <string name="relay_move_switch_note">Dažu minūšu laikā jūsu sekotāju lietotnes sāks meklēt jūsu ierakstus šeit.</string>
     <string name="relay_move_remove_old">Noņemt veco relay</string>
@@ -3832,4 +3831,13 @@
     <string name="relay_move_done">Gatavs</string>
     <string name="relay_move_done_switched">Jūsu saraksti tagad izmanto %1$s.</string>
     <string name="relay_move_done_filled">%1$s tagad glabā jūsu notikumus.</string>
+    <plurals name="relay_move_events_estimate">
+        <item quantity="zero">Aptuveni %1$s notikumi kopēšanai</item>
+        <item quantity="one">Aptuveni %1$s notikums kopēšanai</item>
+        <item quantity="other">Aptuveni %1$s notikumi kopēšanai</item>
+    </plurals>
+    <string name="relay_move_events_already">Šķiet, ka %1$s jau ir tie visi</string>
+    <string name="relay_move_progress_detail">jau tur: %1$s · noraidīti: %2$s</string>
+    <string name="relay_move_remove_old_hint">Jūsu lietotnes vairs neizmantos %1$s. Jūsu notikumi tur paliks.</string>
+    <string name="relay_move_keep_old_hint">Jūsu lietotnes izmanto abus relay, līdz noņemsiet %1$s.</string>
 </resources>

@@ -3738,8 +3738,8 @@
     <string name="relay_move_check_paid_unpaid">இந்த ரிலே முதலில் கட்டணம் கேட்கிறது</string>
     <string name="relay_move_check_ok">சரி</string>
     <plurals name="relay_move_check_sources">
-        <item quantity="one">உங்கள் நிகழ்வுகள் இருக்கக்கூடிய %1$d ரிலேயிலிருந்து நகலெடு</item>
-        <item quantity="other">உங்கள் நிகழ்வுகள் இருக்கக்கூடிய %1$d ரிலேக்களிலிருந்து நகலெடு</item>
+        <item quantity="one">உங்கள் நிகழ்வுகள் இருக்கக்கூடிய %1$s ரிலேயிலிருந்து நகலெடு</item>
+        <item quantity="other">உங்கள் நிகழ்வுகள் இருக்கக்கூடிய %1$s ரிலேக்களிலிருந்து நகலெடு</item>
     </plurals>
     <string name="relay_move_roles_title">எதை நகலெடுப்பது</string>
     <string name="relay_move_role_outbox">இடுகைகள் &amp; பட்டியல்கள்</string>
@@ -3755,13 +3755,12 @@
     <string name="relay_move_check_again">மீண்டும் சோதி</string>
     <string name="relay_move_copying_title">%1$s-க்கு நகலெடுக்கிறது</string>
     <string name="relay_move_paused_title">இடைநிறுத்தப்பட்டது: %1$s-க்கு நகலெடுத்தல்</string>
-    <string name="relay_move_progress">%2$s இல் %1$s · %3$s ஏற்கனவே உள்ளன · %4$s மறுக்கப்பட்டன</string>
     <string name="relay_move_looking">உங்கள் நிகழ்வுகளைத் தேடுகிறது…</string>
-    <string name="relay_move_negentropy">%1$s உடன் விரைவு ஒத்திசைவை (NIP-77) பயன்படுத்துகிறது</string>
+    <string name="relay_move_negentropy">%1$s உடன் விரைவு ஒத்திசைவை பயன்படுத்துகிறது</string>
     <string name="relay_move_sources_title">மூலங்கள்</string>
     <plurals name="relay_move_source_new">
-        <item quantity="one">%1$d புதியது</item>
-        <item quantity="other">%1$d புதியவை</item>
+        <item quantity="one">%1$s புதியது</item>
+        <item quantity="other">%1$s புதியவை</item>
     </plurals>
     <string name="relay_move_source_page">பக்கம் %1$d · %2$s</string>
     <string name="relay_move_source_reading">படிக்கிறது</string>
@@ -3769,8 +3768,8 @@
     <string name="relay_move_source_done">முடிந்தது</string>
     <string name="relay_move_source_failed">இணைக்க முடியவில்லை</string>
     <plurals name="relay_move_source_more">
-        <item quantity="one">இன்னும் %1$d</item>
-        <item quantity="other">இன்னும் %1$d</item>
+        <item quantity="one">இன்னும் %1$s</item>
+        <item quantity="other">இன்னும் %1$s</item>
     </plurals>
     <string name="relay_move_source_more_line">செயலி உங்கள் நிகழ்வுகளைப் பார்த்த ரிலேக்கள்</string>
     <string name="relay_move_pause">இடைநிறுத்து</string>
@@ -3778,24 +3777,24 @@
     <string name="relay_move_leave_hint">இந்தத் திரையை விட்டு வெளியேறலாம். நகலெடுப்பு தொடரும்.</string>
     <string name="relay_move_has_everything">%1$s இல் எல்லாம் உள்ளது</string>
     <plurals name="relay_move_missing">
-        <item quantity="one">%1$s இல் %2$d நிகழ்வு இல்லை</item>
-        <item quantity="other">%1$s இல் %2$d நிகழ்வுகள் இல்லை</item>
+        <item quantity="one">%1$s இல் %2$s நிகழ்வு இல்லை</item>
+        <item quantity="other">%1$s இல் %2$s நிகழ்வுகள் இல்லை</item>
     </plurals>
     <string name="relay_move_holds_summary">%2$s நிகழ்வுகளில் %1$s</string>
     <string name="relay_move_copy_summary">%1$s நகலெடுக்கப்பட்டன · %2$s ஏற்கனவே உள்ளன</string>
     <plurals name="relay_move_refused_summary">
-        <item quantity="one">%1$d நிகழ்வு மறுக்கப்பட்டது</item>
-        <item quantity="other">%1$d நிகழ்வுகள் மறுக்கப்பட்டன</item>
+        <item quantity="one">%1$s நிகழ்வு மறுக்கப்பட்டது</item>
+        <item quantity="other">%1$s நிகழ்வுகள் மறுக்கப்பட்டன</item>
     </plurals>
     <string name="relay_move_copy_again">மீண்டும் நகலெடு</string>
     <string name="relay_move_switch_title">உங்கள் பட்டியலை மாற்றுங்கள்</string>
     <string name="relay_move_switch_add">%1$s-ஐச் சேர்</string>
     <string name="relay_move_switch_remove">%1$s-ஐ நீக்கு</string>
     <string name="relay_move_switch_keep">%1$s-ஐயும் வைத்திரு</string>
-    <string name="relay_move_switch_indexers">குறியீட்டாளர்களுக்குத் தெரிவி</string>
+    <string name="relay_move_switch_indexers">பிற பயன்பாடுகள் உங்களைக் கண்டறியப் பயன்படுத்தும் ரிலேக்களுக்குத் தெரிவி</string>
     <plurals name="relay_move_switch_indexers_count">
-        <item quantity="one">%1$d ரிலே</item>
-        <item quantity="other">%1$d ரிலேக்கள்</item>
+        <item quantity="one">%1$s ரிலே</item>
+        <item quantity="other">%1$s ரிலேக்கள்</item>
     </plurals>
     <string name="relay_move_switch_note">சில நிமிடங்களில், உங்களைப் பின்தொடர்பவர்களின் செயலிகள் உங்கள் இடுகைகளை இங்கே தேடத் தொடங்கும்.</string>
     <string name="relay_move_remove_old">பழைய ரிலேயை நீக்கு</string>
@@ -3804,4 +3803,12 @@
     <string name="relay_move_done">முடிந்தது</string>
     <string name="relay_move_done_switched">உங்கள் பட்டியல்கள் இப்போது %1$s-ஐப் பயன்படுத்துகின்றன.</string>
     <string name="relay_move_done_filled">%1$s இப்போது உங்கள் நிகழ்வுகளை வைத்திருக்கிறது.</string>
+    <plurals name="relay_move_events_estimate">
+        <item quantity="one">நகலெடுக்க சுமார் %1$s நிகழ்வு</item>
+        <item quantity="other">நகலெடுக்க சுமார் %1$s நிகழ்வுகள்</item>
+    </plurals>
+    <string name="relay_move_events_already">%1$s இல் ஏற்கனவே அனைத்தும் உள்ளன போலத் தெரிகிறது</string>
+    <string name="relay_move_progress_detail">%1$s ஏற்கனவே உள்ளன · %2$s மறுக்கப்பட்டன</string>
+    <string name="relay_move_remove_old_hint">உங்கள் பயன்பாடுகள் %1$s ஐப் பயன்படுத்துவதை நிறுத்தும். உங்கள் நிகழ்வுகள் அங்கேயே இருக்கும்.</string>
+    <string name="relay_move_keep_old_hint">நீங்கள் %1$s ஐ நீக்கும் வரை உங்கள் பயன்பாடுகள் இரண்டு ரிலேக்களையும் பயன்படுத்தும்.</string>
 </resources>

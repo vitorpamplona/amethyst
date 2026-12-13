@@ -12097,8 +12097,8 @@
     <string name="relay_move_check_paid_unpaid">Este relay pede pagamento antes</string>
     <string name="relay_move_check_ok">OK</string>
     <plurals name="relay_move_check_sources">
-        <item quantity="one">Copiar de %1$d relay que pode ter seus eventos</item>
-        <item quantity="other">Copiar de %1$d relays que podem ter seus eventos</item>
+        <item quantity="one">Copiar de %1$s relay que pode ter seus eventos</item>
+        <item quantity="other">Copiar de %1$s relays que podem ter seus eventos</item>
     </plurals>
     <string name="relay_move_roles_title">O que copiar</string>
     <string name="relay_move_role_outbox">Publicações e listas</string>
@@ -12114,13 +12114,12 @@
     <string name="relay_move_check_again">Verificar de novo</string>
     <string name="relay_move_copying_title">Copiando para %1$s</string>
     <string name="relay_move_paused_title">Pausado: copiando para %1$s</string>
-    <string name="relay_move_progress">%1$s de %2$s · %3$s já estavam lá · %4$s recusados</string>
     <string name="relay_move_looking">Procurando seus eventos…</string>
-    <string name="relay_move_negentropy">Usando sincronização rápida (NIP-77) com %1$s</string>
+    <string name="relay_move_negentropy">Usando sincronização rápida com %1$s</string>
     <string name="relay_move_sources_title">Origens</string>
     <plurals name="relay_move_source_new">
-        <item quantity="one">%1$d novo</item>
-        <item quantity="other">%1$d novos</item>
+        <item quantity="one">%1$s novo</item>
+        <item quantity="other">%1$s novos</item>
     </plurals>
     <string name="relay_move_source_page">página %1$d · %2$s</string>
     <string name="relay_move_source_reading">Lendo</string>
@@ -12128,8 +12127,8 @@
     <string name="relay_move_source_done">Concluído</string>
     <string name="relay_move_source_failed">Não conecta</string>
     <plurals name="relay_move_source_more">
-        <item quantity="one">mais %1$d</item>
-        <item quantity="other">mais %1$d</item>
+        <item quantity="one">mais %1$s</item>
+        <item quantity="other">mais %1$s</item>
     </plurals>
     <string name="relay_move_source_more_line">Relays onde o app já viu seus eventos</string>
     <string name="relay_move_pause">Pausar</string>
@@ -12137,24 +12136,24 @@
     <string name="relay_move_leave_hint">Você pode sair desta tela. A cópia continua.</string>
     <string name="relay_move_has_everything">%1$s tem tudo</string>
     <plurals name="relay_move_missing">
-        <item quantity="one">Falta %2$d evento em %1$s</item>
-        <item quantity="other">Faltam %2$d eventos em %1$s</item>
+        <item quantity="one">Falta %2$s evento em %1$s</item>
+        <item quantity="other">Faltam %2$s eventos em %1$s</item>
     </plurals>
     <string name="relay_move_holds_summary">%1$s de %2$s eventos</string>
     <string name="relay_move_copy_summary">%1$s copiados · %2$s já estavam lá</string>
     <plurals name="relay_move_refused_summary">
-        <item quantity="one">%1$d evento foi recusado</item>
-        <item quantity="other">%1$d eventos foram recusados</item>
+        <item quantity="one">%1$s evento foi recusado</item>
+        <item quantity="other">%1$s eventos foram recusados</item>
     </plurals>
     <string name="relay_move_copy_again">Copiar de novo</string>
     <string name="relay_move_switch_title">Atualizar sua lista</string>
     <string name="relay_move_switch_add">Adicionar %1$s</string>
     <string name="relay_move_switch_remove">Remover %1$s</string>
     <string name="relay_move_switch_keep">Manter %1$s também</string>
-    <string name="relay_move_switch_indexers">Avisar os relays de indexação</string>
+    <string name="relay_move_switch_indexers">Avisar os relays que outros apps usam para encontrar você</string>
     <plurals name="relay_move_switch_indexers_count">
-        <item quantity="one">%1$d relay</item>
-        <item quantity="other">%1$d relays</item>
+        <item quantity="one">%1$s relay</item>
+        <item quantity="other">%1$s relays</item>
     </plurals>
     <string name="relay_move_switch_note">Em poucos minutos, os apps dos seus seguidores vão começar a procurar suas publicações aqui.</string>
     <string name="relay_move_remove_old">Remover o relay antigo</string>
@@ -12163,4 +12162,12 @@
     <string name="relay_move_done">Concluído</string>
     <string name="relay_move_done_switched">Suas listas agora usam %1$s.</string>
     <string name="relay_move_done_filled">%1$s agora guarda seus eventos.</string>
+    <plurals name="relay_move_events_estimate">
+        <item quantity="one">Cerca de %1$s evento para copiar</item>
+        <item quantity="other">Cerca de %1$s eventos para copiar</item>
+    </plurals>
+    <string name="relay_move_events_already">%1$s parece já ter todos</string>
+    <string name="relay_move_progress_detail">%1$s já estavam lá · %2$s recusados</string>
+    <string name="relay_move_remove_old_hint">Seus apps deixam de usar %1$s. Seus eventos continuam lá.</string>
+    <string name="relay_move_keep_old_hint">Seus apps usam os dois relays até você remover %1$s.</string>
 </resources>

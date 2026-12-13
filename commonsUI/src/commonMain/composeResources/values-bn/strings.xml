@@ -3660,8 +3660,8 @@
     <string name="relay_move_check_paid_unpaid">এই relay আগে পেমেন্ট চায়</string>
     <string name="relay_move_check_ok">ঠিক আছে</string>
     <plurals name="relay_move_check_sources">
-        <item quantity="one">আপনার ইভেন্ট থাকতে পারে এমন %1$d টি relay থেকে কপি করুন</item>
-        <item quantity="other">আপনার ইভেন্ট থাকতে পারে এমন %1$d টি relay থেকে কপি করুন</item>
+        <item quantity="one">আপনার ইভেন্ট থাকতে পারে এমন %1$s টি relay থেকে কপি করুন</item>
+        <item quantity="other">আপনার ইভেন্ট থাকতে পারে এমন %1$s টি relay থেকে কপি করুন</item>
     </plurals>
     <string name="relay_move_roles_title">কী কপি করবেন</string>
     <string name="relay_move_role_outbox">পোস্ট ও তালিকা</string>
@@ -3677,13 +3677,12 @@
     <string name="relay_move_check_again">আবার পরীক্ষা করুন</string>
     <string name="relay_move_copying_title">%1$s-এ কপি করা হচ্ছে</string>
     <string name="relay_move_paused_title">বিরতি: %1$s-এ কপি</string>
-    <string name="relay_move_progress">%2$s এর মধ্যে %1$s · %3$s আগে থেকেই আছে · %4$s প্রত্যাখ্যাত</string>
     <string name="relay_move_looking">আপনার ইভেন্ট খোঁজা হচ্ছে…</string>
-    <string name="relay_move_negentropy">%1$s-এর সাথে দ্রুত সিঙ্ক (NIP-77) ব্যবহার করা হচ্ছে</string>
+    <string name="relay_move_negentropy">%1$s-এর সাথে দ্রুত সিঙ্ক ব্যবহার করা হচ্ছে</string>
     <string name="relay_move_sources_title">উৎস</string>
     <plurals name="relay_move_source_new">
-        <item quantity="one">%1$d টি নতুন</item>
-        <item quantity="other">%1$d টি নতুন</item>
+        <item quantity="one">%1$s টি নতুন</item>
+        <item quantity="other">%1$s টি নতুন</item>
     </plurals>
     <string name="relay_move_source_page">পৃষ্ঠা %1$d · %2$s</string>
     <string name="relay_move_source_reading">পড়া হচ্ছে</string>
@@ -3691,8 +3690,8 @@
     <string name="relay_move_source_done">সম্পন্ন</string>
     <string name="relay_move_source_failed">যুক্ত হওয়া যায় না</string>
     <plurals name="relay_move_source_more">
-        <item quantity="one">আরও %1$d টি</item>
-        <item quantity="other">আরও %1$d টি</item>
+        <item quantity="one">আরও %1$s টি</item>
+        <item quantity="other">আরও %1$s টি</item>
     </plurals>
     <string name="relay_move_source_more_line">যে relay গুলোতে অ্যাপ আপনার ইভেন্ট দেখেছে</string>
     <string name="relay_move_pause">বিরতি দিন</string>
@@ -3700,24 +3699,24 @@
     <string name="relay_move_leave_hint">আপনি এই স্ক্রিন ছেড়ে যেতে পারেন। কপি চলতে থাকবে।</string>
     <string name="relay_move_has_everything">%1$s-এ সব আছে</string>
     <plurals name="relay_move_missing">
-        <item quantity="one">%1$s-এ %2$d টি ইভেন্ট নেই</item>
-        <item quantity="other">%1$s-এ %2$d টি ইভেন্ট নেই</item>
+        <item quantity="one">%1$s-এ %2$s টি ইভেন্ট নেই</item>
+        <item quantity="other">%1$s-এ %2$s টি ইভেন্ট নেই</item>
     </plurals>
     <string name="relay_move_holds_summary">%2$s টি ইভেন্টের মধ্যে %1$s টি</string>
     <string name="relay_move_copy_summary">%1$s টি কপি হয়েছে · %2$s টি আগে থেকেই আছে</string>
     <plurals name="relay_move_refused_summary">
-        <item quantity="one">%1$d টি ইভেন্ট প্রত্যাখ্যাত হয়েছে</item>
-        <item quantity="other">%1$d টি ইভেন্ট প্রত্যাখ্যাত হয়েছে</item>
+        <item quantity="one">%1$s টি ইভেন্ট প্রত্যাখ্যাত হয়েছে</item>
+        <item quantity="other">%1$s টি ইভেন্ট প্রত্যাখ্যাত হয়েছে</item>
     </plurals>
     <string name="relay_move_copy_again">আবার কপি করুন</string>
     <string name="relay_move_switch_title">আপনার তালিকা বদলান</string>
     <string name="relay_move_switch_add">%1$s যোগ করুন</string>
     <string name="relay_move_switch_remove">%1$s সরান</string>
     <string name="relay_move_switch_keep">%1$s-ও রাখুন</string>
-    <string name="relay_move_switch_indexers">ইন্ডেক্সারদের জানান</string>
+    <string name="relay_move_switch_indexers">অন্য অ্যাপগুলো আপনাকে খুঁজতে যে relay ব্যবহার করে সেগুলোকে জানান</string>
     <plurals name="relay_move_switch_indexers_count">
-        <item quantity="one">%1$d টি relay</item>
-        <item quantity="other">%1$d টি relay</item>
+        <item quantity="one">%1$s টি relay</item>
+        <item quantity="other">%1$s টি relay</item>
     </plurals>
     <string name="relay_move_switch_note">কয়েক মিনিটের মধ্যে আপনার ফলোয়ারদের অ্যাপ এখানে আপনার পোস্ট খুঁজতে শুরু করবে।</string>
     <string name="relay_move_remove_old">পুরোনো relay সরান</string>
@@ -3726,4 +3725,12 @@
     <string name="relay_move_done">সম্পন্ন</string>
     <string name="relay_move_done_switched">আপনার তালিকা এখন %1$s ব্যবহার করে।</string>
     <string name="relay_move_done_filled">%1$s এখন আপনার ইভেন্ট রাখে।</string>
+    <plurals name="relay_move_events_estimate">
+        <item quantity="one">প্রায় %1$s টি ইভেন্ট কপি করতে হবে</item>
+        <item quantity="other">প্রায় %1$s টি ইভেন্ট কপি করতে হবে</item>
+    </plurals>
+    <string name="relay_move_events_already">মনে হচ্ছে %1$s-এ এগুলো সব আগে থেকেই আছে</string>
+    <string name="relay_move_progress_detail">%1$s আগে থেকেই আছে · %2$s প্রত্যাখ্যাত</string>
+    <string name="relay_move_remove_old_hint">আপনার অ্যাপগুলো %1$s ব্যবহার বন্ধ করবে। আপনার ইভেন্টগুলো সেখানেই থাকবে।</string>
+    <string name="relay_move_keep_old_hint">আপনি %1$s না সরানো পর্যন্ত আপনার অ্যাপগুলো দুটি relay-ই ব্যবহার করবে।</string>
 </resources>

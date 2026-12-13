@@ -10973,8 +10973,8 @@
     <string name="relay_move_check_paid_unpaid">यह पुनःप्रसारक पहले भुगतान माँगता है</string>
     <string name="relay_move_check_ok">ठीक</string>
     <plurals name="relay_move_check_sources">
-        <item quantity="one">%1$d पुनःप्रसारक से प्रतिलिपि जिसके पास आपकी घटनाएँ हो सकती हैं</item>
-        <item quantity="other">%1$d पुनःप्रसारकों से प्रतिलिपि जिनके पास आपकी घटनाएँ हो सकती हैं</item>
+        <item quantity="one">%1$s पुनःप्रसारक से प्रतिलिपि जिसके पास आपकी घटनाएँ हो सकती हैं</item>
+        <item quantity="other">%1$s पुनःप्रसारकों से प्रतिलिपि जिनके पास आपकी घटनाएँ हो सकती हैं</item>
     </plurals>
     <string name="relay_move_roles_title">किसकी प्रतिलिपि बनाएँ</string>
     <string name="relay_move_role_outbox">पत्र &amp; सूचियाँ</string>
@@ -10990,13 +10990,12 @@
     <string name="relay_move_check_again">पुनः जाँचें</string>
     <string name="relay_move_copying_title">%1$s पर प्रतिलिपि हो रही है</string>
     <string name="relay_move_paused_title">विरामित: %1$s पर प्रतिलिपि</string>
-    <string name="relay_move_progress">%2$s में से %1$s · %3$s पहले से वहाँ · %4$s अस्वीकृत</string>
     <string name="relay_move_looking">आपकी घटनाएँ ढूँढ रहे हैं…</string>
-    <string name="relay_move_negentropy">%1$s के साथ तीव्र समचरणीकरण (NIP-77) का उपयोग</string>
+    <string name="relay_move_negentropy">%1$s के साथ तीव्र समचरणीकरण का उपयोग</string>
     <string name="relay_move_sources_title">स्रोत</string>
     <plurals name="relay_move_source_new">
-        <item quantity="one">%1$d नवीन</item>
-        <item quantity="other">%1$d नवीन</item>
+        <item quantity="one">%1$s नवीन</item>
+        <item quantity="other">%1$s नवीन</item>
     </plurals>
     <string name="relay_move_source_page">पृष्ठ %1$d · %2$s</string>
     <string name="relay_move_source_reading">पढ रहे हैं</string>
@@ -11004,8 +11003,8 @@
     <string name="relay_move_source_done">पूर्ण</string>
     <string name="relay_move_source_failed">संयोजन नहीं हो सका</string>
     <plurals name="relay_move_source_more">
-        <item quantity="one">%1$d और</item>
-        <item quantity="other">%1$d और</item>
+        <item quantity="one">%1$s और</item>
+        <item quantity="other">%1$s और</item>
     </plurals>
     <string name="relay_move_source_more_line">पुनःप्रसारक जिन पर क्रमक ने आपकी घटनाएँ देखी हैं</string>
     <string name="relay_move_pause">विराम</string>
@@ -11013,24 +11012,24 @@
     <string name="relay_move_leave_hint">आप यह पटल छोड सकते हैं। प्रतिलिपि चलती रहेगी।</string>
     <string name="relay_move_has_everything">%1$s के पास सब कुछ है</string>
     <plurals name="relay_move_missing">
-        <item quantity="one">%1$s में %2$d घटना अनुपस्थित है</item>
-        <item quantity="other">%1$s में %2$d घटनाएँ अनुपस्थित हैं</item>
+        <item quantity="one">%1$s में %2$s घटना अनुपस्थित है</item>
+        <item quantity="other">%1$s में %2$s घटनाएँ अनुपस्थित हैं</item>
     </plurals>
     <string name="relay_move_holds_summary">%2$s में से %1$s घटनाएँ</string>
     <string name="relay_move_copy_summary">%1$s प्रतिलिपित · %2$s पहले से वहाँ</string>
     <plurals name="relay_move_refused_summary">
-        <item quantity="one">%1$d घटना अस्वीकृत हुई</item>
-        <item quantity="other">%1$d घटनाएँ अस्वीकृत हुईं</item>
+        <item quantity="one">%1$s घटना अस्वीकृत हुई</item>
+        <item quantity="other">%1$s घटनाएँ अस्वीकृत हुईं</item>
     </plurals>
     <string name="relay_move_copy_again">पुनः प्रतिलिपि बनाएँ</string>
     <string name="relay_move_switch_title">अपनी सूची बदलें</string>
     <string name="relay_move_switch_add">%1$s जोडें</string>
     <string name="relay_move_switch_remove">%1$s हटाएँ</string>
     <string name="relay_move_switch_keep">%1$s भी रखें</string>
-    <string name="relay_move_switch_indexers">अनुक्रमणीकारों को बताएँ</string>
+    <string name="relay_move_switch_indexers">उन पुनःप्रसारकों को बताएँ जिनसे दूसरे ऐप आपको ढूँढते हैं</string>
     <plurals name="relay_move_switch_indexers_count">
-        <item quantity="one">%1$d पुनःप्रसारक</item>
-        <item quantity="other">%1$d पुनःप्रसारक</item>
+        <item quantity="one">%1$s पुनःप्रसारक</item>
+        <item quantity="other">%1$s पुनःप्रसारक</item>
     </plurals>
     <string name="relay_move_switch_note">कुछ ही मिनटों में आपके अनुचरों के क्रमक आपके पत्र यहाँ खोजना आरम्भ कर देंगे।</string>
     <string name="relay_move_remove_old">पुराना पुनःप्रसारक हटाएँ</string>
@@ -11039,4 +11038,12 @@
     <string name="relay_move_done">पूर्ण</string>
     <string name="relay_move_done_switched">आपकी सूचियाँ अब %1$s का उपयोग करती हैं।</string>
     <string name="relay_move_done_filled">%1$s के पास अब आपकी घटनाएँ हैं।</string>
+    <plurals name="relay_move_events_estimate">
+        <item quantity="one">लगभग %1$s घटना की प्रतिलिपि बनानी है</item>
+        <item quantity="other">लगभग %1$s घटनाओं की प्रतिलिपि बनानी है</item>
+    </plurals>
+    <string name="relay_move_events_already">लगता है %1$s के पास ये सब पहले से हैं</string>
+    <string name="relay_move_progress_detail">%1$s पहले से वहाँ · %2$s अस्वीकृत</string>
+    <string name="relay_move_remove_old_hint">आपके ऐप %1$s का उपयोग बंद कर देंगे। आपकी घटनाएँ उस पर बनी रहेंगी।</string>
+    <string name="relay_move_keep_old_hint">जब तक आप %1$s नहीं हटाते, आपके ऐप दोनों पुनःप्रसारकों का उपयोग करेंगे।</string>
 </resources>

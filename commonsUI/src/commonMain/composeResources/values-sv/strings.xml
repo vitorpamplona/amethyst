@@ -12097,8 +12097,8 @@
     <string name="relay_move_check_paid_unpaid">Det här reläet kräver betalning först</string>
     <string name="relay_move_check_ok">OK</string>
     <plurals name="relay_move_check_sources">
-        <item quantity="one">Kopiera från %1$d relä som kan ha dina händelser</item>
-        <item quantity="other">Kopiera från %1$d reläer som kan ha dina händelser</item>
+        <item quantity="one">Kopiera från %1$s relä som kan ha dina händelser</item>
+        <item quantity="other">Kopiera från %1$s reläer som kan ha dina händelser</item>
     </plurals>
     <string name="relay_move_roles_title">Vad som ska kopieras</string>
     <string name="relay_move_role_outbox">Inlägg och listor</string>
@@ -12114,13 +12114,12 @@
     <string name="relay_move_check_again">Kontrollera igen</string>
     <string name="relay_move_copying_title">Kopierar till %1$s</string>
     <string name="relay_move_paused_title">Pausad: kopierar till %1$s</string>
-    <string name="relay_move_progress">%1$s av %2$s · %3$s fanns redan · %4$s nekades</string>
     <string name="relay_move_looking">Letar efter dina händelser…</string>
-    <string name="relay_move_negentropy">Använder snabbsynk (NIP-77) med %1$s</string>
+    <string name="relay_move_negentropy">Använder snabbsynk med %1$s</string>
     <string name="relay_move_sources_title">Källor</string>
     <plurals name="relay_move_source_new">
-        <item quantity="one">%1$d ny</item>
-        <item quantity="other">%1$d nya</item>
+        <item quantity="one">%1$s ny</item>
+        <item quantity="other">%1$s nya</item>
     </plurals>
     <string name="relay_move_source_page">sida %1$d · %2$s</string>
     <string name="relay_move_source_reading">Läser</string>
@@ -12128,8 +12127,8 @@
     <string name="relay_move_source_done">Klar</string>
     <string name="relay_move_source_failed">Kan inte ansluta</string>
     <plurals name="relay_move_source_more">
-        <item quantity="one">%1$d till</item>
-        <item quantity="other">%1$d till</item>
+        <item quantity="one">%1$s till</item>
+        <item quantity="other">%1$s till</item>
     </plurals>
     <string name="relay_move_source_more_line">Reläer där appen har sett dina händelser</string>
     <string name="relay_move_pause">Pausa</string>
@@ -12137,24 +12136,24 @@
     <string name="relay_move_leave_hint">Du kan lämna den här skärmen. Kopieringen fortsätter.</string>
     <string name="relay_move_has_everything">%1$s har allt</string>
     <plurals name="relay_move_missing">
-        <item quantity="one">%1$s saknar %2$d händelse</item>
-        <item quantity="other">%1$s saknar %2$d händelser</item>
+        <item quantity="one">%1$s saknar %2$s händelse</item>
+        <item quantity="other">%1$s saknar %2$s händelser</item>
     </plurals>
     <string name="relay_move_holds_summary">%1$s av %2$s händelser</string>
     <string name="relay_move_copy_summary">%1$s kopierade · %2$s fanns redan</string>
     <plurals name="relay_move_refused_summary">
-        <item quantity="one">%1$d händelse nekades</item>
-        <item quantity="other">%1$d händelser nekades</item>
+        <item quantity="one">%1$s händelse nekades</item>
+        <item quantity="other">%1$s händelser nekades</item>
     </plurals>
     <string name="relay_move_copy_again">Kopiera igen</string>
     <string name="relay_move_switch_title">Byt din lista</string>
     <string name="relay_move_switch_add">Lägg till %1$s</string>
     <string name="relay_move_switch_remove">Ta bort %1$s</string>
     <string name="relay_move_switch_keep">Behåll %1$s också</string>
-    <string name="relay_move_switch_indexers">Meddela indexerarna</string>
+    <string name="relay_move_switch_indexers">Meddela reläerna som andra appar använder för att hitta dig</string>
     <plurals name="relay_move_switch_indexers_count">
-        <item quantity="one">%1$d relä</item>
-        <item quantity="other">%1$d reläer</item>
+        <item quantity="one">%1$s relä</item>
+        <item quantity="other">%1$s reläer</item>
     </plurals>
     <string name="relay_move_switch_note">Inom några minuter börjar dina följares appar leta efter dina inlägg här.</string>
     <string name="relay_move_remove_old">Ta bort det gamla reläet</string>
@@ -12163,4 +12162,12 @@
     <string name="relay_move_done">Klar</string>
     <string name="relay_move_done_switched">Dina listor använder nu %1$s.</string>
     <string name="relay_move_done_filled">%1$s har nu dina händelser.</string>
+    <plurals name="relay_move_events_estimate">
+        <item quantity="one">Ungefär %1$s händelse att kopiera</item>
+        <item quantity="other">Ungefär %1$s händelser att kopiera</item>
+    </plurals>
+    <string name="relay_move_events_already">%1$s verkar redan ha alla</string>
+    <string name="relay_move_progress_detail">%1$s fanns redan · %2$s nekades</string>
+    <string name="relay_move_remove_old_hint">Dina appar slutar använda %1$s. Dina händelser ligger kvar där.</string>
+    <string name="relay_move_keep_old_hint">Dina appar använder båda reläerna tills du tar bort %1$s.</string>
 </resources>

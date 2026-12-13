@@ -3631,7 +3631,7 @@
     <string name="relay_move_check_paid_unpaid">รีเลย์นี้ขอให้ชำระเงินก่อน</string>
     <string name="relay_move_check_ok">ตกลง</string>
     <plurals name="relay_move_check_sources">
-        <item quantity="other">คัดลอกจาก %1$d รีเลย์ที่อาจมีอีเวนต์ของคุณ</item>
+        <item quantity="other">คัดลอกจาก %1$s รีเลย์ที่อาจมีอีเวนต์ของคุณ</item>
     </plurals>
     <string name="relay_move_roles_title">สิ่งที่จะคัดลอก</string>
     <string name="relay_move_role_outbox">โพสต์และรายการ</string>
@@ -3647,12 +3647,11 @@
     <string name="relay_move_check_again">ตรวจอีกครั้ง</string>
     <string name="relay_move_copying_title">กำลังคัดลอกไปยัง %1$s</string>
     <string name="relay_move_paused_title">หยุดชั่วคราว: คัดลอกไปยัง %1$s</string>
-    <string name="relay_move_progress">%1$s จาก %2$s · มีอยู่แล้ว %3$s · ถูกปฏิเสธ %4$s</string>
     <string name="relay_move_looking">กำลังหาอีเวนต์ของคุณ…</string>
-    <string name="relay_move_negentropy">กำลังใช้ซิงค์แบบเร็ว (NIP-77) กับ %1$s</string>
+    <string name="relay_move_negentropy">กำลังใช้ซิงค์แบบเร็ว กับ %1$s</string>
     <string name="relay_move_sources_title">แหล่งที่มา</string>
     <plurals name="relay_move_source_new">
-        <item quantity="other">ใหม่ %1$d</item>
+        <item quantity="other">ใหม่ %1$s</item>
     </plurals>
     <string name="relay_move_source_page">หน้า %1$d · %2$s</string>
     <string name="relay_move_source_reading">กำลังอ่าน</string>
@@ -3660,7 +3659,7 @@
     <string name="relay_move_source_done">เสร็จแล้ว</string>
     <string name="relay_move_source_failed">เชื่อมต่อไม่ได้</string>
     <plurals name="relay_move_source_more">
-        <item quantity="other">อีก %1$d</item>
+        <item quantity="other">อีก %1$s</item>
     </plurals>
     <string name="relay_move_source_more_line">รีเลย์ที่แอปเคยเห็นอีเวนต์ของคุณ</string>
     <string name="relay_move_pause">หยุดชั่วคราว</string>
@@ -3668,21 +3667,21 @@
     <string name="relay_move_leave_hint">คุณออกจากหน้านี้ได้ การคัดลอกจะทำต่อไป</string>
     <string name="relay_move_has_everything">%1$s มีครบทุกอย่าง</string>
     <plurals name="relay_move_missing">
-        <item quantity="other">%1$s ขาด %2$d อีเวนต์</item>
+        <item quantity="other">%1$s ขาด %2$s อีเวนต์</item>
     </plurals>
     <string name="relay_move_holds_summary">%1$s จาก %2$s อีเวนต์</string>
     <string name="relay_move_copy_summary">คัดลอกแล้ว %1$s · มีอยู่แล้ว %2$s</string>
     <plurals name="relay_move_refused_summary">
-        <item quantity="other">%1$d อีเวนต์ถูกปฏิเสธ</item>
+        <item quantity="other">%1$s อีเวนต์ถูกปฏิเสธ</item>
     </plurals>
     <string name="relay_move_copy_again">คัดลอกอีกครั้ง</string>
     <string name="relay_move_switch_title">สลับรายการของคุณ</string>
     <string name="relay_move_switch_add">เพิ่ม %1$s</string>
     <string name="relay_move_switch_remove">ลบ %1$s</string>
     <string name="relay_move_switch_keep">เก็บ %1$s ไว้ด้วย</string>
-    <string name="relay_move_switch_indexers">แจ้ง Indexer</string>
+    <string name="relay_move_switch_indexers">แจ้งรีเลย์ที่แอปอื่นใช้ค้นหาคุณ</string>
     <plurals name="relay_move_switch_indexers_count">
-        <item quantity="other">%1$d รีเลย์</item>
+        <item quantity="other">%1$s รีเลย์</item>
     </plurals>
     <string name="relay_move_switch_note">ภายในไม่กี่นาที แอปของผู้ติดตามของคุณจะเริ่มหาโพสต์ของคุณที่นี่</string>
     <string name="relay_move_remove_old">ลบรีเลย์เก่า</string>
@@ -3691,4 +3690,11 @@
     <string name="relay_move_done">เสร็จสิ้น</string>
     <string name="relay_move_done_switched">ตอนนี้รายการของคุณใช้ %1$s แล้ว</string>
     <string name="relay_move_done_filled">ตอนนี้ %1$s เก็บอีเวนต์ของคุณแล้ว</string>
+    <plurals name="relay_move_events_estimate">
+        <item quantity="other">อีเวนต์ที่จะคัดลอกประมาณ %1$s รายการ</item>
+    </plurals>
+    <string name="relay_move_events_already">ดูเหมือน %1$s จะมีครบทั้งหมดแล้ว</string>
+    <string name="relay_move_progress_detail">มีอยู่แล้ว %1$s · ถูกปฏิเสธ %2$s</string>
+    <string name="relay_move_remove_old_hint">แอปของคุณจะเลิกใช้ %1$s อีเวนต์ของคุณยังอยู่ที่นั่น</string>
+    <string name="relay_move_keep_old_hint">แอปของคุณจะใช้ทั้งสองรีเลย์จนกว่าคุณจะลบ %1$s</string>
 </resources>

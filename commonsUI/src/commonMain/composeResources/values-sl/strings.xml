@@ -11843,10 +11843,10 @@
     <string name="relay_move_check_paid_unpaid">Ta rele najprej zahteva plačilo</string>
     <string name="relay_move_check_ok">V redu</string>
     <plurals name="relay_move_check_sources">
-        <item quantity="one">Kopiraj z %1$d releja, ki morda ima tvoje dogodke</item>
-        <item quantity="two">Kopiraj z %1$d relejev, ki morda imata tvoje dogodke</item>
-        <item quantity="few">Kopiraj z %1$d relejev, ki morda imajo tvoje dogodke</item>
-        <item quantity="other">Kopiraj z %1$d relejev, ki morda imajo tvoje dogodke</item>
+        <item quantity="one">Kopiraj z %1$s releja, ki morda ima tvoje dogodke</item>
+        <item quantity="two">Kopiraj z %1$s relejev, ki morda imata tvoje dogodke</item>
+        <item quantity="few">Kopiraj z %1$s relejev, ki morda imajo tvoje dogodke</item>
+        <item quantity="other">Kopiraj z %1$s relejev, ki morda imajo tvoje dogodke</item>
     </plurals>
     <string name="relay_move_roles_title">Kaj kopirati</string>
     <string name="relay_move_role_outbox">Objave in seznami</string>
@@ -11862,15 +11862,14 @@
     <string name="relay_move_check_again">Preveri znova</string>
     <string name="relay_move_copying_title">Kopiranje na %1$s</string>
     <string name="relay_move_paused_title">Začasno ustavljeno: kopiranje na %1$s</string>
-    <string name="relay_move_progress">%1$s od %2$s · %3$s že tam · %4$s zavrnjenih</string>
     <string name="relay_move_looking">Iskanje tvojih dogodkov…</string>
-    <string name="relay_move_negentropy">Hitra sinhronizacija (NIP-77) z %1$s</string>
+    <string name="relay_move_negentropy">Hitra sinhronizacija z %1$s</string>
     <string name="relay_move_sources_title">Viri</string>
     <plurals name="relay_move_source_new">
-        <item quantity="one">%1$d nov</item>
-        <item quantity="two">%1$d nova</item>
-        <item quantity="few">%1$d novi</item>
-        <item quantity="other">%1$d novih</item>
+        <item quantity="one">%1$s nov</item>
+        <item quantity="two">%1$s nova</item>
+        <item quantity="few">%1$s novi</item>
+        <item quantity="other">%1$s novih</item>
     </plurals>
     <string name="relay_move_source_page">stran %1$d · %2$s</string>
     <string name="relay_move_source_reading">Branje</string>
@@ -11878,10 +11877,10 @@
     <string name="relay_move_source_done">Končano</string>
     <string name="relay_move_source_failed">Povezava ni mogoča</string>
     <plurals name="relay_move_source_more">
-        <item quantity="one">še %1$d</item>
-        <item quantity="two">še %1$d</item>
-        <item quantity="few">še %1$d</item>
-        <item quantity="other">še %1$d</item>
+        <item quantity="one">še %1$s</item>
+        <item quantity="two">še %1$s</item>
+        <item quantity="few">še %1$s</item>
+        <item quantity="other">še %1$s</item>
     </plurals>
     <string name="relay_move_source_more_line">Releji, na katerih je aplikacija videla tvoje dogodke</string>
     <string name="relay_move_pause">Začasno ustavi</string>
@@ -11889,30 +11888,30 @@
     <string name="relay_move_leave_hint">Ta zaslon lahko zapustiš. Kopiranje se nadaljuje.</string>
     <string name="relay_move_has_everything">%1$s ima vse</string>
     <plurals name="relay_move_missing">
-        <item quantity="one">%1$s manjka %2$d dogodek</item>
-        <item quantity="two">%1$s manjkata %2$d dogodka</item>
-        <item quantity="few">%1$s manjkajo %2$d dogodki</item>
-        <item quantity="other">%1$s manjka %2$d dogodkov</item>
+        <item quantity="one">%1$s manjka %2$s dogodek</item>
+        <item quantity="two">%1$s manjkata %2$s dogodka</item>
+        <item quantity="few">%1$s manjkajo %2$s dogodki</item>
+        <item quantity="other">%1$s manjka %2$s dogodkov</item>
     </plurals>
     <string name="relay_move_holds_summary">%1$s od %2$s dogodkov</string>
     <string name="relay_move_copy_summary">%1$s kopiranih · %2$s že tam</string>
     <plurals name="relay_move_refused_summary">
-        <item quantity="one">%1$d dogodek je bil zavrnjen</item>
-        <item quantity="two">%1$d dogodka sta bila zavrnjena</item>
-        <item quantity="few">%1$d dogodki so bili zavrnjeni</item>
-        <item quantity="other">%1$d dogodkov je bilo zavrnjenih</item>
+        <item quantity="one">%1$s dogodek je bil zavrnjen</item>
+        <item quantity="two">%1$s dogodka sta bila zavrnjena</item>
+        <item quantity="few">%1$s dogodki so bili zavrnjeni</item>
+        <item quantity="other">%1$s dogodkov je bilo zavrnjenih</item>
     </plurals>
     <string name="relay_move_copy_again">Kopiraj znova</string>
     <string name="relay_move_switch_title">Zamenjaj svoj seznam</string>
     <string name="relay_move_switch_add">Dodaj %1$s</string>
     <string name="relay_move_switch_remove">Odstrani %1$s</string>
     <string name="relay_move_switch_keep">Obdrži tudi %1$s</string>
-    <string name="relay_move_switch_indexers">Obvesti indekserje</string>
+    <string name="relay_move_switch_indexers">Obvesti releje, prek katerih te najdejo druge aplikacije</string>
     <plurals name="relay_move_switch_indexers_count">
-        <item quantity="one">%1$d rele</item>
-        <item quantity="two">%1$d releja</item>
-        <item quantity="few">%1$d releji</item>
-        <item quantity="other">%1$d relejev</item>
+        <item quantity="one">%1$s rele</item>
+        <item quantity="two">%1$s releja</item>
+        <item quantity="few">%1$s releji</item>
+        <item quantity="other">%1$s relejev</item>
     </plurals>
     <string name="relay_move_switch_note">V nekaj minutah bodo aplikacije tvojih sledilcev začele tukaj iskati tvoje objave.</string>
     <string name="relay_move_remove_old">Odstrani stari rele</string>
@@ -11921,4 +11920,14 @@
     <string name="relay_move_done">Končano</string>
     <string name="relay_move_done_switched">Tvoji seznami zdaj uporabljajo %1$s.</string>
     <string name="relay_move_done_filled">%1$s zdaj hrani tvoje dogodke.</string>
+    <plurals name="relay_move_events_estimate">
+        <item quantity="one">Približno %1$s dogodek za kopiranje</item>
+        <item quantity="two">Približno %1$s dogodka za kopiranje</item>
+        <item quantity="few">Približno %1$s dogodki za kopiranje</item>
+        <item quantity="other">Približno %1$s dogodkov za kopiranje</item>
+    </plurals>
+    <string name="relay_move_events_already">Videti je, da jih %1$s že ima vse</string>
+    <string name="relay_move_progress_detail">%1$s že tam · %2$s zavrnjenih</string>
+    <string name="relay_move_remove_old_hint">Tvoje aplikacije nehajo uporabljati %1$s. Tvoji dogodki ostanejo tam.</string>
+    <string name="relay_move_keep_old_hint">Tvoje aplikacije uporabljajo oba releja, dokler ne odstraniš %1$s.</string>
 </resources>

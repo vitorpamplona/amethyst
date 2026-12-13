@@ -3562,8 +3562,8 @@
     <string name="relay_move_check_paid_unpaid">Relay này yêu cầu thanh toán trước</string>
     <string name="relay_move_check_ok">OK</string>
     <plurals name="relay_move_check_sources">
-        <item quantity="one">Sao chép từ %1$d relay có thể có sự kiện của bạn</item>
-        <item quantity="other">Sao chép từ %1$d relay có thể có sự kiện của bạn</item>
+        <item quantity="one">Sao chép từ %1$s relay có thể có sự kiện của bạn</item>
+        <item quantity="other">Sao chép từ %1$s relay có thể có sự kiện của bạn</item>
     </plurals>
     <string name="relay_move_roles_title">Sao chép những gì</string>
     <string name="relay_move_role_outbox">Bài đăng &amp; danh sách</string>
@@ -3579,13 +3579,12 @@
     <string name="relay_move_check_again">Kiểm tra lại</string>
     <string name="relay_move_copying_title">Đang sao chép sang %1$s</string>
     <string name="relay_move_paused_title">Đã tạm dừng: sao chép sang %1$s</string>
-    <string name="relay_move_progress">%1$s trên %2$s · %3$s đã có sẵn · %4$s bị từ chối</string>
     <string name="relay_move_looking">Đang tìm sự kiện của bạn…</string>
-    <string name="relay_move_negentropy">Đang dùng đồng bộ nhanh (NIP-77) với %1$s</string>
+    <string name="relay_move_negentropy">Đang dùng đồng bộ nhanh với %1$s</string>
     <string name="relay_move_sources_title">Nguồn</string>
     <plurals name="relay_move_source_new">
-        <item quantity="one">%1$d mới</item>
-        <item quantity="other">%1$d mới</item>
+        <item quantity="one">%1$s mới</item>
+        <item quantity="other">%1$s mới</item>
     </plurals>
     <string name="relay_move_source_page">trang %1$d · %2$s</string>
     <string name="relay_move_source_reading">Đang đọc</string>
@@ -3593,8 +3592,8 @@
     <string name="relay_move_source_done">Xong</string>
     <string name="relay_move_source_failed">Không thể kết nối</string>
     <plurals name="relay_move_source_more">
-        <item quantity="one">thêm %1$d</item>
-        <item quantity="other">thêm %1$d</item>
+        <item quantity="one">thêm %1$s</item>
+        <item quantity="other">thêm %1$s</item>
     </plurals>
     <string name="relay_move_source_more_line">Các relay mà ứng dụng đã thấy sự kiện của bạn</string>
     <string name="relay_move_pause">Tạm dừng</string>
@@ -3602,24 +3601,24 @@
     <string name="relay_move_leave_hint">Bạn có thể rời màn hình này. Việc sao chép vẫn tiếp tục.</string>
     <string name="relay_move_has_everything">%1$s đã có đủ mọi thứ</string>
     <plurals name="relay_move_missing">
-        <item quantity="one">%1$s thiếu %2$d sự kiện</item>
-        <item quantity="other">%1$s thiếu %2$d sự kiện</item>
+        <item quantity="one">%1$s thiếu %2$s sự kiện</item>
+        <item quantity="other">%1$s thiếu %2$s sự kiện</item>
     </plurals>
     <string name="relay_move_holds_summary">%1$s trên %2$s sự kiện</string>
     <string name="relay_move_copy_summary">Đã sao chép %1$s · %2$s đã có sẵn</string>
     <plurals name="relay_move_refused_summary">
-        <item quantity="one">%1$d sự kiện bị từ chối</item>
-        <item quantity="other">%1$d sự kiện bị từ chối</item>
+        <item quantity="one">%1$s sự kiện bị từ chối</item>
+        <item quantity="other">%1$s sự kiện bị từ chối</item>
     </plurals>
     <string name="relay_move_copy_again">Sao chép lại</string>
     <string name="relay_move_switch_title">Chuyển đổi danh sách của bạn</string>
     <string name="relay_move_switch_add">Thêm %1$s</string>
     <string name="relay_move_switch_remove">Xóa %1$s</string>
     <string name="relay_move_switch_keep">Vẫn giữ %1$s</string>
-    <string name="relay_move_switch_indexers">Báo cho các relay chỉ mục</string>
+    <string name="relay_move_switch_indexers">Báo cho các relay mà ứng dụng khác dùng để tìm bạn</string>
     <plurals name="relay_move_switch_indexers_count">
-        <item quantity="one">%1$d relay</item>
-        <item quantity="other">%1$d relay</item>
+        <item quantity="one">%1$s relay</item>
+        <item quantity="other">%1$s relay</item>
     </plurals>
     <string name="relay_move_switch_note">Trong vài phút, ứng dụng của những người theo dõi bạn sẽ bắt đầu tìm bài đăng của bạn ở đây.</string>
     <string name="relay_move_remove_old">Xóa relay cũ</string>
@@ -3628,4 +3627,12 @@
     <string name="relay_move_done">Xong</string>
     <string name="relay_move_done_switched">Danh sách của bạn giờ dùng %1$s.</string>
     <string name="relay_move_done_filled">%1$s giờ đã giữ sự kiện của bạn.</string>
+    <plurals name="relay_move_events_estimate">
+        <item quantity="one">Khoảng %1$s sự kiện cần sao chép</item>
+        <item quantity="other">Khoảng %1$s sự kiện cần sao chép</item>
+    </plurals>
+    <string name="relay_move_events_already">%1$s có vẻ đã có tất cả</string>
+    <string name="relay_move_progress_detail">%1$s đã có sẵn · %2$s bị từ chối</string>
+    <string name="relay_move_remove_old_hint">Các ứng dụng của bạn ngừng dùng %1$s. Sự kiện của bạn vẫn ở đó.</string>
+    <string name="relay_move_keep_old_hint">Các ứng dụng của bạn dùng cả hai relay cho đến khi bạn xóa %1$s.</string>
 </resources>

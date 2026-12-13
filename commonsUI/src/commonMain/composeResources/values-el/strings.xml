@@ -3603,8 +3603,8 @@
     <string name="relay_move_check_paid_unpaid">Αυτό το relay ζητά πρώτα πληρωμή</string>
     <string name="relay_move_check_ok">OK</string>
     <plurals name="relay_move_check_sources">
-        <item quantity="one">Αντιγραφή από %1$d relay που μπορεί να έχει τα γεγονότα σας</item>
-        <item quantity="other">Αντιγραφή από %1$d relay που μπορεί να έχουν τα γεγονότα σας</item>
+        <item quantity="one">Αντιγραφή από %1$s relay που μπορεί να έχει τα γεγονότα σας</item>
+        <item quantity="other">Αντιγραφή από %1$s relay που μπορεί να έχουν τα γεγονότα σας</item>
     </plurals>
     <string name="relay_move_roles_title">Τι θα αντιγραφεί</string>
     <string name="relay_move_role_outbox">Αναρτήσεις και λίστες</string>
@@ -3620,13 +3620,12 @@
     <string name="relay_move_check_again">Νέος έλεγχος</string>
     <string name="relay_move_copying_title">Αντιγραφή στο %1$s</string>
     <string name="relay_move_paused_title">Σε παύση: αντιγραφή στο %1$s</string>
-    <string name="relay_move_progress">%1$s από %2$s · %3$s υπήρχαν ήδη · %4$s απορρίφθηκαν</string>
     <string name="relay_move_looking">Αναζήτηση των γεγονότων σας…</string>
-    <string name="relay_move_negentropy">Χρήση γρήγορου συγχρονισμού (NIP-77) με το %1$s</string>
+    <string name="relay_move_negentropy">Χρήση γρήγορου συγχρονισμού με το %1$s</string>
     <string name="relay_move_sources_title">Πηγές</string>
     <plurals name="relay_move_source_new">
-        <item quantity="one">%1$d νέο</item>
-        <item quantity="other">%1$d νέα</item>
+        <item quantity="one">%1$s νέο</item>
+        <item quantity="other">%1$s νέα</item>
     </plurals>
     <string name="relay_move_source_page">σελίδα %1$d · %2$s</string>
     <string name="relay_move_source_reading">Ανάγνωση</string>
@@ -3634,8 +3633,8 @@
     <string name="relay_move_source_done">Ολοκληρώθηκε</string>
     <string name="relay_move_source_failed">Δεν συνδέεται</string>
     <plurals name="relay_move_source_more">
-        <item quantity="one">%1$d ακόμα</item>
-        <item quantity="other">%1$d ακόμα</item>
+        <item quantity="one">%1$s ακόμα</item>
+        <item quantity="other">%1$s ακόμα</item>
     </plurals>
     <string name="relay_move_source_more_line">Relay όπου η εφαρμογή έχει δει τα γεγονότα σας</string>
     <string name="relay_move_pause">Παύση</string>
@@ -3643,24 +3642,24 @@
     <string name="relay_move_leave_hint">Μπορείτε να φύγετε από αυτή την οθόνη. Η αντιγραφή συνεχίζεται.</string>
     <string name="relay_move_has_everything">Το %1$s τα έχει όλα</string>
     <plurals name="relay_move_missing">
-        <item quantity="one">Στο %1$s λείπει %2$d γεγονός</item>
-        <item quantity="other">Στο %1$s λείπουν %2$d γεγονότα</item>
+        <item quantity="one">Στο %1$s λείπει %2$s γεγονός</item>
+        <item quantity="other">Στο %1$s λείπουν %2$s γεγονότα</item>
     </plurals>
     <string name="relay_move_holds_summary">%1$s από %2$s γεγονότα</string>
     <string name="relay_move_copy_summary">%1$s αντιγράφηκαν · %2$s υπήρχαν ήδη</string>
     <plurals name="relay_move_refused_summary">
-        <item quantity="one">%1$d γεγονός απορρίφθηκε</item>
-        <item quantity="other">%1$d γεγονότα απορρίφθηκαν</item>
+        <item quantity="one">%1$s γεγονός απορρίφθηκε</item>
+        <item quantity="other">%1$s γεγονότα απορρίφθηκαν</item>
     </plurals>
     <string name="relay_move_copy_again">Αντιγραφή ξανά</string>
     <string name="relay_move_switch_title">Αλλαγή της λίστας σας</string>
     <string name="relay_move_switch_add">Προσθήκη %1$s</string>
     <string name="relay_move_switch_remove">Αφαίρεση %1$s</string>
     <string name="relay_move_switch_keep">Διατήρηση και του %1$s</string>
-    <string name="relay_move_switch_indexers">Ενημέρωση των ευρετηρίων</string>
+    <string name="relay_move_switch_indexers">Ενημέρωση των relay που χρησιμοποιούν άλλες εφαρμογές για να σας βρουν</string>
     <plurals name="relay_move_switch_indexers_count">
-        <item quantity="one">%1$d relay</item>
-        <item quantity="other">%1$d relay</item>
+        <item quantity="one">%1$s relay</item>
+        <item quantity="other">%1$s relay</item>
     </plurals>
     <string name="relay_move_switch_note">Μέσα σε λίγα λεπτά, οι εφαρμογές των ακολούθων σας θα αρχίσουν να ψάχνουν εδώ τις αναρτήσεις σας.</string>
     <string name="relay_move_remove_old">Αφαίρεση του παλιού relay</string>
@@ -3669,4 +3668,12 @@
     <string name="relay_move_done">Τέλος</string>
     <string name="relay_move_done_switched">Οι λίστες σας χρησιμοποιούν τώρα το %1$s.</string>
     <string name="relay_move_done_filled">Το %1$s κρατά τώρα τα γεγονότα σας.</string>
+    <plurals name="relay_move_events_estimate">
+        <item quantity="one">Περίπου %1$s γεγονός για αντιγραφή</item>
+        <item quantity="other">Περίπου %1$s γεγονότα για αντιγραφή</item>
+    </plurals>
+    <string name="relay_move_events_already">Το %1$s μάλλον τα έχει ήδη όλα</string>
+    <string name="relay_move_progress_detail">%1$s υπήρχαν ήδη · %2$s απορρίφθηκαν</string>
+    <string name="relay_move_remove_old_hint">Οι εφαρμογές σας σταματούν να χρησιμοποιούν το %1$s. Τα γεγονότα σας μένουν εκεί.</string>
+    <string name="relay_move_keep_old_hint">Οι εφαρμογές σας χρησιμοποιούν και τα δύο relay μέχρι να αφαιρέσετε το %1$s.</string>
 </resources>
