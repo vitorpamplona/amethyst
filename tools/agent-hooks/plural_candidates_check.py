@@ -45,6 +45,7 @@ CATALOGS = {
     "amethyst": "amethyst/src/main/res/values/strings.xml",
     "feature:chessUI": "feature/chessUI/src/commonMain/composeResources/values/strings.xml",
     "feature:workoutsUI": "feature/workoutsUI/src/commonMain/composeResources/values/strings.xml",
+    "feature:geocachesUI": "feature/geocachesUI/src/commonMain/composeResources/values/strings.xml",
 }
 
 # Same as the find-missing-translations skill's scan: raw text, no XML parser.

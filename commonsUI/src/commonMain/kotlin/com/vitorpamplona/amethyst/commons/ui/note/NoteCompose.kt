@@ -333,10 +333,6 @@ import com.vitorpamplona.amethyst.commons.ui.note.types.RenderFuelPriceReport
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderFuelStationName
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderFuelStationPrice
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderFundraiser
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderGeocache
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderGeocacheCurationList
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderGeocacheFoundLog
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderGeocacheVerification
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderGeohashChat
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderGeohashPresence
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderGitCoverNoteEvent
@@ -965,10 +961,6 @@ import com.vitorpamplona.quartz.nipB7Blossom.BlossomServersEvent
 import com.vitorpamplona.quartz.nipBCOnchainZaps.zap.OnchainZapEvent
 import com.vitorpamplona.quartz.nipC0CodeSnippets.CodeSnippetEvent
 import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
-import com.vitorpamplona.quartz.nipCCGeocaching.curation.GeocacheCurationListEvent
-import com.vitorpamplona.quartz.nipCCGeocaching.foundLog.GeocacheFoundLogEvent
-import com.vitorpamplona.quartz.nipCCGeocaching.listing.GeocacheListingEvent
-import com.vitorpamplona.quartz.nipCCGeocaching.verification.GeocacheVerificationEvent
 import com.vitorpamplona.quartz.nipF4Podcasts.authored.AuthoredPodcastsEvent
 import com.vitorpamplona.quartz.nipF4Podcasts.episode.PodcastEpisodeEvent
 import com.vitorpamplona.quartz.nipF4Podcasts.favorites.FavoritePodcastsListEvent
@@ -2422,14 +2414,6 @@ internal fun RenderNoteRow(
                 RenderPs1Save(baseNote)
             }
 
-            is GeocacheListingEvent -> {
-                RenderGeocache(baseNote, accountViewModel)
-            }
-
-            is GeocacheFoundLogEvent -> {
-                RenderGeocacheFoundLog(baseNote, accountViewModel)
-            }
-
             is RoadEventReportEvent -> {
                 RenderRoadEventReport(baseNote)
             }
@@ -3002,10 +2986,6 @@ internal fun RenderNoteRow(
                 RenderWebBookmark(baseNote, backgroundColor, accountViewModel, nav)
             }
 
-            is GeocacheCurationListEvent -> {
-                RenderGeocacheCurationList(baseNote, accountViewModel, nav)
-            }
-
             // Deletions, labels, timestamps, chess, P2P orders and other public records.
             is DeletionRequestEvent -> {
                 RenderDeletionRequest(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
@@ -3025,10 +3005,6 @@ internal fun RenderNoteRow(
 
             is FileStorageEvent -> {
                 RenderFileStorage(baseNote)
-            }
-
-            is GeocacheVerificationEvent -> {
-                RenderGeocacheVerification(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
             }
 
             is InteractiveStoryReadingStateEvent -> {

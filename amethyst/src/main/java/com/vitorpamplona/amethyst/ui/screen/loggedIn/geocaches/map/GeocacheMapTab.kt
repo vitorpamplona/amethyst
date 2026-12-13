@@ -46,9 +46,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.feeds.FeedContentState
+import com.vitorpamplona.amethyst.commons.geocaches.resources.geocache_map_long_press
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
-import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.geocache_map_long_press
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.geocachePoint
 import com.vitorpamplona.amethyst.commons.ui.note.rememberGeocachePalette
@@ -78,6 +77,7 @@ import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
 import kotlin.math.abs
+import com.vitorpamplona.amethyst.commons.geocaches.resources.Res as GeocachesRes
 
 /**
  * The caches on a map, which is how people actually browse for something to go and find.
@@ -243,7 +243,7 @@ fun GeocacheMapTab(
 
         if (peek == null) {
             Text(
-                text = stringRes(Res.string.geocache_map_long_press),
+                text = stringRes(GeocachesRes.string.geocache_map_long_press),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp),

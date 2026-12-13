@@ -40,7 +40,6 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.communities.list.da
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.discover.datasource.DiscoveryFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.emojipacks.browse.datasource.BrowseEmojiSetsFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.followPacks.list.datasource.FollowPacksFilterAssemblerSubscription
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.geocaches.datasource.GeocachesFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.gitRepositories.datasource.GitRepositoriesFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.highlights.datasource.HighlightsFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.home.datasource.HomeFilterAssemblerSubscription
@@ -129,14 +128,10 @@ private fun PreloadFor(
         // A feature module's item: handled above.
         NavBarItem.WORKOUTS -> {}
 
-        // Both geocaching entries ride the same subscription: GeocacheFeedKinds fetches
-        // listings, found logs and curation lists together, so the Hunts shortcut needs no
-        // REQ of its own.
+        // A feature module's items: handled above.
         NavBarItem.GEOCACHES,
         NavBarItem.GEOCACHE_HUNTS,
-        -> {
-            GeocachesFilterAssemblerSubscription(accountViewModel)
-        }
+        -> {}
 
         NavBarItem.GIT_REPOSITORIES -> {
             GitRepositoriesFilterAssemblerSubscription(accountViewModel)
@@ -343,10 +338,6 @@ private fun AccountFeedContentStates.feedsShownBy(
 
         NavBarItem.PICTURES -> {
             listOf(picturesFeed)
-        }
-
-        NavBarItem.GEOCACHES, NavBarItem.GEOCACHE_HUNTS -> {
-            listOf(geocachesFeed, geocacheFindsFeed, geocacheMineFeed, geocacheHuntsFeed)
         }
 
         NavBarItem.GIT_REPOSITORIES -> {

@@ -54,6 +54,8 @@ kotlin {
                 api(project(":agentCore"))
                 // The Workouts feed the reading tools list (makeWorkoutsFilter, WorkoutFeedFilter).
                 implementation(project(":feature:workouts"))
+                // The feed tool's "geocaches" screen feed (its filter and relay REQ maker).
+                implementation(project(":feature:geocaches"))
                 implementation(libs.quartz)
                 // The messages tools read the account's Marmot and cordn groups; `:commons` keeps
                 // both bindings as `implementation`.

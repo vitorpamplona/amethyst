@@ -39,6 +39,7 @@ import com.vitorpamplona.amethyst.commons.resources.read_only_user
 import com.vitorpamplona.amethyst.commons.search.SearchSeed
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.features.AmethystUiFeatures
 import com.vitorpamplona.amethyst.commons.ui.feeds.WatchLifecycleAndUpdateModel
 import com.vitorpamplona.amethyst.commons.ui.layouts.DisappearingScaffold
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.FabBottomBarPadded
@@ -115,7 +116,8 @@ fun GeoHashScreen(
         accountViewModel = accountViewModel,
     ) {
         Column {
-            GeocachesHereChip(tag.geohash, accountViewModel, nav)
+            // What feature modules show about this place (AmethystUiFeature.GeohashFeedHeader).
+            AmethystUiFeatures.all.forEach { it.GeohashFeedHeader(tag.geohash, accountViewModel, nav) }
 
             RefresheableFeedView(
                 feedViewModel,

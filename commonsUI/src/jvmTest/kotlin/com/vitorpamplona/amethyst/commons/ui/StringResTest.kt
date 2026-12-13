@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.Density
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.chats_history_gate_search_body
 import com.vitorpamplona.amethyst.commons.resources.chats_history_subtitle
-import com.vitorpamplona.amethyst.commons.resources.geocache_difficulty_short
+import com.vitorpamplona.amethyst.commons.resources.relay_monitor_ms
 import com.vitorpamplona.amethyst.commons.resources.show_more
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.ExperimentalResourceApi
@@ -53,13 +53,13 @@ class StringResTest {
                         mine += stringRes(Res.string.show_more)
                         mine += stringRes(Res.string.chats_history_subtitle, "Alice", null, 42)
                         mine += stringRes(Res.string.chats_history_gate_search_body, "May 3", "Bob")
-                        mine += stringRes(Res.string.geocache_difficulty_short, 3)
+                        mine += stringRes(Res.string.relay_monitor_ms, 3)
                     }
                 }
                 library += stringResource(Res.string.show_more)
                 library += stringResource(Res.string.chats_history_subtitle, "Alice", "", 42)
                 library += stringResource(Res.string.chats_history_gate_search_body, "May 3", "Bob")
-                library += stringResource(Res.string.geocache_difficulty_short, 3)
+                library += stringResource(Res.string.relay_monitor_ms, 3)
             }
         try {
             scene.render()
