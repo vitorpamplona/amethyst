@@ -33,11 +33,14 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.DefaultAlpha
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asComposeImageBitmap
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.skiaCanvas
 import androidx.compose.ui.layout.ContentScale
@@ -58,6 +61,7 @@ import com.vitorpamplona.amethyst.commons.ui.render.SoftwareDrawing
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -74,6 +78,7 @@ import org.jetbrains.skia.Image
 import org.jetbrains.skia.ImageInfo
 import org.jetbrains.skia.SamplingMode
 import org.jetbrains.skia.impl.use
+import kotlin.coroutines.CoroutineContext
 import kotlin.math.roundToInt
 import kotlin.time.TimeSource
 
@@ -89,7 +94,7 @@ private const val MIN_FRAME_GAP_MS = 10L
  * A downloaded GIF: its compressed [bytes] (null when it has a single frame, so there is nothing
  * to play) and its decoded [firstFrame], shown at once while the player starts.
  */
-private class GifSource(
+internal class GifSource(
     val bytes: ByteArray?,
     val firstFrame: ImageBitmap,
 ) {
@@ -159,18 +164,20 @@ fun AnimatedGifImage(
     SideEffect { onShown(data != null) }
     when {
         data != null -> {
-            var shown by remember(data) { mutableStateOf<GifFrame>(GifFrame.First) }
+            // One painter for the whole animation: a new frame only redraws it, no recomposition.
+            val painter = remember(data, scaleToDrawnSize) { GifPainter(data, scaleToDrawnSize) }
             val box = remember { GifBox() }
             val currentScale by rememberUpdatedState(contentScale)
             if (data.bytes != null && autoPlay) {
-                LaunchedEffect(data) {
+                LaunchedEffect(painter) {
                     playGif(
                         data.bytes,
                         target = { width, height -> box.target(width, height, currentScale, scaleToDrawnSize) },
-                    ) { shown = it }
+                        screen = painter,
+                    )
                 }
             }
-            GifFrameImage(shown, data, scaleToDrawnSize, contentDescription, modifier.onSizeChanged { box.size = it }, contentScale)
+            Image(painter = painter, contentDescription = contentDescription, modifier = modifier.onSizeChanged { box.size = it }, contentScale = contentScale)
         }
 
         loadFailed -> {
@@ -198,7 +205,7 @@ fun AnimatedGifImage(
 }
 
 /** What a GIF shows. */
-private sealed interface GifFrame {
+internal sealed interface GifFrame {
     /** Its first frame, before the player hands over one (or for good, in a still GIF). */
     data object First : GifFrame
 
@@ -213,50 +220,94 @@ private sealed interface GifFrame {
     ) : GifFrame
 }
 
-@Composable
-private fun GifFrameImage(
-    frame: GifFrame,
-    data: GifSource,
-    scaleToDrawnSize: Boolean,
-    contentDescription: String?,
-    modifier: Modifier,
-    contentScale: ContentScale,
-) {
-    when (frame) {
-        is GifFrame.Exact -> {
-            val painter = remember(frame) { ExactFramePainter(frame.image) }
-            Image(painter = painter, contentDescription = contentDescription, modifier = modifier, contentScale = contentScale)
-        }
+/** Where the player shows its frames, and learns whether anyone looks at them. */
+internal interface FrameScreen {
+    /** Puts [frame] on screen. */
+    fun show(frame: GifFrame)
 
-        is GifFrame.Native -> {
-            Image(bitmap = frame.bitmap, contentDescription = contentDescription, modifier = modifier, contentScale = contentScale)
-        }
-
-        GifFrame.First -> {
-            if (scaleToDrawnSize) {
-                // A still GIF, or one whose player has not handed over a frame yet (it restarts each
-                // time the card scrolls back in): scaled once and drawn 1:1 in software
-                // (PixelExactImage), not resampled on every draw.
-                val painter = remember(data) { ImagePainter(PixelExactImage(data.firstFrame.asSkiaBitmap())) }
-                Image(painter = painter, contentDescription = contentDescription, modifier = modifier, contentScale = contentScale)
-            } else {
-                Image(bitmap = data.firstFrame, contentDescription = contentDescription, modifier = modifier, contentScale = contentScale)
-            }
-        }
-    }
+    /** Returns once the frame shown last has been drawn: never, while nobody draws it. */
+    suspend fun awaitDrawn()
 }
 
 /**
- * Draws a frame the player scaled to its box: 1:1 at whole pixels when the slot is still the size it
- * was scaled for (so the frame lands as Compose would place it, unscaled), and resampled to the slot
- * when the box has changed since (a resize), until the player's next frame catches up.
+ * Draws what a GIF shows, the player's frames handed over by [show]. The frame is state read only
+ * while drawing, so a new one redraws the image without recomposing or measuring it again; the
+ * size the image lays out at is state of its own, written only when a frame's size differs (the
+ * first frame scaled to the box).
+ *
+ * A frame the player scaled to its box ([GifFrame.Exact]) is drawn 1:1 at whole pixels when the
+ * slot is still the size it was scaled for (so the frame lands as Compose would place it,
+ * unscaled), and resampled to the slot when the box has changed since (a resize), until the
+ * player's next frame catches up.
  */
-private class ExactFramePainter(
-    private val image: Image,
-) : Painter() {
-    override val intrinsicSize: Size get() = Size(image.width.toFloat(), image.height.toFloat())
+internal class GifPainter(
+    private val data: GifSource,
+    private val scaleToDrawnSize: Boolean,
+) : Painter(),
+    FrameScreen {
+    private var frame by mutableStateOf<GifFrame>(GifFrame.First)
+    private var size by mutableStateOf(sizeOf(GifFrame.First))
+
+    // A still GIF, or one whose player has not handed over a frame yet (it restarts each time the
+    // card scrolls back in): scaled once and drawn 1:1 in software (PixelExactImage), not
+    // resampled on every draw.
+    private val first by lazy {
+        if (scaleToDrawnSize) ImagePainter(PixelExactImage(data.firstFrame.asSkiaBitmap())) else BitmapPainter(data.firstFrame)
+    }
+
+    // Holds a token once the frame on screen was drawn. Draws and the player run on different
+    // threads in tests and off-screen scenes, which a channel takes care of.
+    private val drawn = Channel<Unit>(Channel.CONFLATED)
+
+    private var alpha = DefaultAlpha
+    private var colorFilter: ColorFilter? = null
+
+    override val intrinsicSize: Size get() = size
+
+    override fun show(frame: GifFrame) {
+        // Before the frame changes, so a draw of the frame going away doesn't count for this one.
+        drawn.tryReceive()
+        this.frame = frame
+        sizeOf(frame).let { if (it != size) size = it }
+    }
+
+    override suspend fun awaitDrawn() = drawn.receive()
+
+    private fun sizeOf(frame: GifFrame): Size =
+        when (frame) {
+            is GifFrame.Exact -> Size(frame.image.width.toFloat(), frame.image.height.toFloat())
+            is GifFrame.Native -> Size(frame.bitmap.width.toFloat(), frame.bitmap.height.toFloat())
+            GifFrame.First -> Size(data.firstFrame.width.toFloat(), data.firstFrame.height.toFloat())
+        }
+
+    override fun applyAlpha(alpha: Float): Boolean {
+        this.alpha = alpha
+        return true
+    }
+
+    override fun applyColorFilter(colorFilter: ColorFilter?): Boolean {
+        this.colorFilter = colorFilter
+        return true
+    }
 
     override fun DrawScope.onDraw() {
+        when (val shown = frame) {
+            is GifFrame.Exact -> {
+                drawExact(shown.image)
+            }
+
+            is GifFrame.Native -> {
+                drawImage(shown.bitmap, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), alpha = alpha, colorFilter = colorFilter)
+            }
+
+            GifFrame.First -> {
+                with(first) { draw(size, alpha, colorFilter) }
+            }
+        }
+        drawn.trySend(Unit)
+    }
+
+    private fun DrawScope.drawExact(image: Image) {
         drawIntoCanvas { canvas ->
             val native = canvas.skiaCanvas
             if (size.width.roundToInt() == image.width && size.height.roundToInt() == image.height) {
@@ -269,7 +320,7 @@ private class ExactFramePainter(
 }
 
 /** Where the player is told to put the next frame. */
-private sealed interface FrameTarget {
+internal sealed interface FrameTarget {
     /** At the GIF's own size, for the composable to scale (a GPU, or a zooming viewer). */
     data object Native : FrameTarget
 
@@ -277,21 +328,23 @@ private sealed interface FrameTarget {
     data object Wait : FrameTarget
 
     /** Scaled (and cropped) to the box. */
-    class Scaled(
+    data class Scaled(
         val plan: FramePlan,
     ) : FrameTarget
 }
 
 /**
- * Loops the GIF in [bytes] for as long as the caller stays active, handing each frame to [show].
- * Frames decode one at a time, off the UI thread, the way Android's `AnimatedImageDrawable` plays
- * them, so a GIF costs two frames of memory however many it has. Stops on the last frame shown
- * if the GIF turns out to be broken halfway through.
+ * Loops the GIF in [bytes] on [screen] for as long as the caller stays active. Frames decode one
+ * at a time, off the UI thread, the way Android's `AnimatedImageDrawable` plays them, so a long GIF
+ * costs two frames of memory however many it has; one whose frames all fit [FRAME_CACHE_BYTES]
+ * keeps them after the first loop and decodes nothing more. A frame nobody drew (a window
+ * minimized or covered) parks the player until it is drawn. Stops on the last frame shown if the
+ * GIF turns out to be broken halfway through.
  */
 private suspend fun playGif(
     bytes: ByteArray,
     target: (width: Int, height: Int) -> FrameTarget,
-    show: (GifFrame) -> Unit,
+    screen: FrameScreen,
 ) {
     val player =
         try {
@@ -301,43 +354,124 @@ private suspend fun playGif(
             Log.w(TAG, "cannot play", e)
             return
         }
-
     // withContext only returns once its block has finished, so no decode is running when the
     // codec closes.
+    player.use { playFrames(it, target, screen) }
+}
+
+/** [playGif]'s loop over an open [player], on [decoding] for the work off the UI thread. */
+internal suspend fun playFrames(
+    player: GifPlayer,
+    target: (width: Int, height: Int) -> FrameTarget,
+    screen: FrameScreen,
+    decoding: CoroutineContext = Dispatchers.Default,
+) {
+    val cache = FrameCache(player.frameCount)
     try {
         var frame = 0
-        // The snapshots shown last, released two frames on: by then nothing draws them but the
-        // pictures already recorded with them, which keep their own reference to the pixels.
-        val shownSnapshots = ArrayDeque<Image>()
         while (currentCoroutineContext().isActive) {
             val start = TimeSource.Monotonic.markNow()
-            when (val next = target(player.width, player.height)) {
-                // Until the box is laid out: a frame now would be scaled again on every draw.
-                FrameTarget.Wait -> {
-                    delay(MIN_FRAME_GAP_MS)
-                    continue
-                }
-
-                FrameTarget.Native -> {
-                    show(GifFrame.Native(withContext(Dispatchers.Default) { player.decode(frame) }))
-                }
-
-                is FrameTarget.Scaled -> {
-                    val snapshot = withContext(Dispatchers.Default) { player.decodeScaled(frame, next.plan) }
-                    show(GifFrame.Exact(snapshot))
-                    shownSnapshots.addLast(snapshot)
-                    while (shownSnapshots.size > 2) shownSnapshots.removeFirst().close()
-                }
+            val next = target(player.width, player.height)
+            // Until the box is laid out: a frame now would be scaled again on every draw.
+            if (next == FrameTarget.Wait) {
+                delay(MIN_FRAME_GAP_MS)
+                continue
             }
+            cache.useFor(next, player.width, player.height)
+            val shown =
+                cache[frame] ?: withContext(decoding) {
+                    when (next) {
+                        is FrameTarget.Scaled -> GifFrame.Exact(player.decodeScaled(frame, next.plan))
+                        else -> GifFrame.Native(if (cache.keeps) player.decodeCopy(frame) else player.decode(frame))
+                    }
+                }.also { cache[frame] = it }
             val spentMs = start.elapsedNow().inWholeMilliseconds
             delay((player.duration(frame) - spentMs).coerceAtLeast(MIN_FRAME_GAP_MS))
+            // The frame on screen hasn't been drawn yet: nobody sees it, so wait until somebody does.
+            screen.awaitDrawn()
+            screen.show(shown)
+            cache.shown(shown)
             frame = (frame + 1) % player.frameCount
         }
     } catch (e: Exception) {
         currentCoroutineContext().ensureActive()
         Log.w(TAG, "stopped playing", e)
     } finally {
-        player.close()
+        cache.release()
+    }
+}
+
+// All of an animation's frames, kept when they fit: 40 frames of 400x500, or 100 of 280x280.
+private const val FRAME_CACHE_BYTES = 32L * 1024 * 1024
+
+/**
+ * The frames [playFrames] made for one [FrameTarget], kept when all of them fit
+ * [FRAME_CACHE_BYTES], and the snapshots it closes once they are off screen: a snapshot is closed
+ * two frames after it was last shown (by then nothing draws it but the pictures already recorded
+ * with it, which keep their own reference to the pixels), unless the cache keeps it.
+ */
+private class FrameCache(
+    private val frameCount: Int,
+) {
+    private var target: FrameTarget? = null
+    private var frames: Array<GifFrame?>? = null
+    private val recent = ArrayDeque<GifFrame>()
+
+    /** Whether frames are kept: a native frame is then a copy, not the player's buffer. */
+    val keeps get() = frames != null
+
+    /** Keeps frames for [next]; one for another target drops those made for the old one. */
+    fun useFor(
+        next: FrameTarget,
+        width: Int,
+        height: Int,
+    ) {
+        if (next == target) return
+        val old = frames
+        target = next
+        val pixels =
+            when (next) {
+                is FrameTarget.Scaled -> {
+                    next.plan.out.width
+                        .toLong() * next.plan.out.height
+                }
+
+                else -> {
+                    width.toLong() * height
+                }
+            }
+        frames = if (pixels * 4 * frameCount <= FRAME_CACHE_BYTES) arrayOfNulls(frameCount) else null
+        old?.forEach { if (it != null && it !in recent) it.close() }
+    }
+
+    operator fun get(frame: Int): GifFrame? = frames?.get(frame)
+
+    operator fun set(
+        frame: Int,
+        shown: GifFrame,
+    ) {
+        frames?.set(frame, shown)
+    }
+
+    fun shown(shown: GifFrame) {
+        recent.remove(shown)
+        recent.addLast(shown)
+        while (recent.size > 2) {
+            val off = recent.removeFirst()
+            if (frames?.contains(off) != true) off.close()
+        }
+    }
+
+    /** Closes the frames nothing draws any more; the two on screen last are left to the collector. */
+    fun release() {
+        frames?.forEach { if (it != null && it !in recent) it.close() }
+        frames = null
+    }
+
+    // Only the player's snapshots hold native memory to release; a native frame is a buffer or a copy
+    // the collector takes.
+    private fun GifFrame.close() {
+        if (this is GifFrame.Exact) image.close()
     }
 }
 
@@ -377,7 +511,7 @@ private class GifBox {
  * one placed at ([dx], [dy]). A frame that overflows its box (a crop) is cut to the box, centred as
  * Compose centres it, so the player scales, and the UI thread copies, only what is drawn.
  */
-internal class FramePlan(
+internal data class FramePlan(
     val scaled: IntSize,
     val out: IntSize = scaled,
     val dx: Int = 0,
@@ -433,6 +567,16 @@ internal class GifPlayer(
 
     /** The pixels of [frame], decoded into the buffer that is not on screen. */
     fun decode(frame: Int): ImageBitmap = decodeNative(frame)
+
+    /** [frame] as an immutable copy of its own, to keep after the buffers move on. */
+    fun decodeCopy(frame: Int): ImageBitmap {
+        decodeNative(frame)
+        val copy = Bitmap()
+        copy.allocN32Pixels(width, height)
+        buffers[front].peekPixels()?.use { pixels -> copy.peekPixels()?.use { pixels.readPixels(it) } }
+        copy.setImmutable()
+        return copy.asComposeImageBitmap()
+    }
 
     /**
      * [frame] scaled to its box as [plan] says: in software a frame drawn at another size is resampled

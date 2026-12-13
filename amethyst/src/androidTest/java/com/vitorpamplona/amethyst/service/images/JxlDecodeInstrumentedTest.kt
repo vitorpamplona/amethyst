@@ -147,6 +147,42 @@ class JxlDecodeInstrumentedTest {
             assertEquals("Kept playing after stop()", stoppedOn, withContext(Dispatchers.Main) { drawable.pixel() })
         }
 
+    private suspend fun animation() = load("jxl/red-green-blue-animation.jxl").asDrawable(appContext.resources) as JxlAnimatedDrawable
+
+    @Test
+    fun aSmallAnimationDecodesEachFrameOnce() =
+        runBlocking {
+            val drawable = animation()
+            withContext(Dispatchers.Main) { drawable.start() }
+            // Two loops, drawing all along.
+            repeat(2) {
+                drawable.waitFor(Color.GREEN)
+                drawable.waitFor(Color.BLUE)
+                drawable.waitFor(Color.RED)
+            }
+            val decoded = drawable.decodedFrames
+            assertTrue("Decoded nothing", decoded > 0)
+            drawable.waitFor(Color.GREEN)
+            drawable.waitFor(Color.RED)
+            assertEquals("Decoded again after the first loop", decoded, drawable.decodedFrames)
+            withContext(Dispatchers.Main) { drawable.stop() }
+        }
+
+    @Test
+    fun anAnimationNobodyDrawsWaitsForADraw() =
+        runBlocking {
+            val drawable = animation()
+            withContext(Dispatchers.Main) { drawable.start() }
+            // Never drawn: it may swap in one frame, which nobody then draws, and parks there.
+            delay(1500)
+            val parkedOn = drawable.shownIndex
+            assertTrue("Kept playing undrawn: frame $parkedOn", parkedOn <= 1)
+            assertTrue("Decoded ahead while parked: ${drawable.decodedFrames}", drawable.decodedFrames <= 2)
+            // Drawn again, it goes on.
+            drawable.waitFor(Color.BLUE)
+            withContext(Dispatchers.Main) { drawable.stop() }
+        }
+
     @Test
     fun bareCodestreamDecodes() = assertRedLeftBlueRight("jxl/red-blue-16x8.jxl")
 
