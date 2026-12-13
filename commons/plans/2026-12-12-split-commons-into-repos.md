@@ -2,6 +2,8 @@
 
 Status: modules first, repos later. The first cut is in (see "First cut: results"): the
 feature extension points, `:commonsBase`, and chess as `:feature:chess` + `:feature:chessUI`.
+The second cut moved five more features into module pairs (see "Second cut: five features in
+parallel"): git, workouts, marketplace, calendars, geocaches.
 Written 2026-12-12. The numbers in the sections after the results were measured before the cut,
 with the scripts in "How the numbers were taken".
 
@@ -77,6 +79,52 @@ registries; note cards need `NoteRowArgs` (the row's parameters) and nothing els
 by key in every locale, byte for byte; the core's `NoteComposeKindCoverageTest` now also scans
 `feature/**` for `noteCard<T>`. The leftovers in the core (routes, nav item, account follow list)
 are the Phase-2 work: a route registry and an account-feature registry.
+
+## Second cut: five features in parallel
+
+Five agents each extracted one feature from c95a12d1, on its own branch and worktree, sharing one
+build lock; the branches were then merged one by one. Every pair builds for Android, Desktop and
+iOS, its tests pass with counts that add up to the ones before, and the desktop app, run
+headless, shows its screens and cards with data from relays.
+
+| Feature | Moved | Tests now in the feature | Strings | Body edit in one of its screens | New hooks |
+|---|---|---|---|---|---|
+| git (NIP-34) | 135 files, 21.9k main lines | 84 + 18 | 359 | 293 s → 14 s | `dataSources(…, scope)`, `editsObserverFor`, `threadParts`, `rememberProfileTabs`, `composeNotification`, `replyContextFor` |
+| workouts / fitness | 34 files, 5.6k | 61 + 1 | 140 | 294 s → 28 s | none |
+| marketplace (NIP-99) | 21 files, 4.4k | 13 + 4 | 83 | 277 s → 23 s | `FeatureKindSlots` (thread header, thread page, Discover card), `DiscoverTabButton` |
+| calendars (NIP-52) | 65 files, 9.7k | 43 + 0 | 98 | 293 s → 11 s | none |
+| geocaches | 47 files, 7.4k | 4 + 4 | 125 | 291 s → 8 s | `GeohashFeedHeader` |
+
+"Body edit" is one private function appended to a file of the feature's UI, timed as
+`:desktopApp:compileKotlin` from a settled build; before, the file was in `commonsUI`. The UI
+numbers match chess's: an edit in a feature costs seconds, because only the feature, `feature:all`
+and the app recompile. Two features needed no new hook, the other three added nine between them,
+each at the end of `AmethystUiFeature` / `AmethystFeature` with a no-op default.
+
+**The package cycle:** `commons`' largest component went from 70 packages (285k lines) to 62
+(274k); `commonsUI`'s from 146 (436k) to 137 (402k). The baseline holds the new numbers.
+
+**What each feature left in the core** is the same list five times, and it is Phase 2's work:
+its `Route.*` entries, its `NavBarItem`, `Account.live<X>FollowLists` and
+`AccountSettings.default<X>FollowList`, its kinds in `EventCache`, `KindRegistry` and
+`RenderableKinds`, and its `RememberForeverStates` keys. A route registry and an account-feature
+registry would let all of it go with the feature.
+
+**Gaps the cut found:**
+
+- Nothing ran the moved tests. The pre-push hook and CI named only `:commons:jvmTest` and
+  `:commonsUI:jvmTest`, so `commonsBase`'s and every feature's tests (chess's since the first cut)
+  ran nowhere. Both lists now name every module's `jvmTest`, `verifyKmpPurity` and metadata
+  compile, and `split_module_gates_check.py` fails when one is missing.
+- Shared helpers used by both a feature and the core had to move down first: `StatusPill`,
+  `LocalThreadRoot`, `formatLongDate`, the RSVP fold, `CatalogVisibility`, a few `internal`
+  helpers made public. Each is a small file in the core.
+- Strings move key by key: a key that a core screen also reads stays in `commonsUI` (12 for git, 21
+  for calendars, 13 for marketplace).
+- In parallel, the cost is the build lock, not the merges: each agent spent about 3.5 hours, most of
+  it waiting for the lock in a 15 GB, 4-CPU container. The merges were mechanical (each side
+  deleted its own lines next to the other's). More cores or one machine per agent would let the
+  rest of Phase 3 go faster.
 
 ## The finding that decides the order: one big cycle
 

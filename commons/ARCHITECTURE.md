@@ -41,7 +41,7 @@ rename), so moving a file between them changes no import:
 |--------|-------|---------------|
 | `commonsBase` | Leaves every layer uses: `util` (all expect/actuals), `notices` (`UserNotice`, sealed, so the whole package), `defaults`, `domain`, `storage`, `emojicoder` | quartz, crypto-kmp |
 | `commons` | The core: `model` (`Note`, `User`, `LocalCache`, `Account`), feeds, relay client, ViewModels, services | `commonsBase` (`api`) |
-| `feature:<x>` | One feature's headless code (today `feature:chess`: NIP-64 engine, lobby filters, assemblers) | `commons` |
+| `feature:<x>` | One feature's headless code: feeds, filters, assemblers, ViewModels. Today `chess`, `git`, `workouts`, `marketplace`, `calendars`, `geocaches` | `commons` |
 | `feature:<x>UI` | That feature's screens, note cards and strings, with its own `Res` (`com.vitorpamplona.amethyst.commons.<x>.resources`) | `feature:<x>`, `commonsUI` |
 | `feature:all` | Bundles every feature; the apps depend on it and call `AllFeatures.install()` at start-up | every `feature:<x>UI` |
 
@@ -50,9 +50,18 @@ The core never imports a feature. A feature plugs in through registries:
 (`RelaySubscriptionsCoordinator.feature<T>()`) and feeds
 (`AccountFeedContentStates.feature<T>()`); `AmethystUiFeature`
 (`commonsUI/ui/features/`) adds nav destinations, bottom-bar preloaders and
-note cards (`NoteKindRenderers.noteCard<Event>`). `amy` depends on the
-headless `feature:<x>` modules it needs. `tools/agent-hooks/package_cycle_check.py`
-ratchets the package cycle inside `commons` and `commonsUI` so it only shrinks.
+note cards (`NoteKindRenderers.noteCard<Event>`), plus the slots one feature
+needed and the next may reuse: thread headers and pages and Discover cards
+(`FeatureKindSlots`), the Discover tab's button, a geohash feed's header,
+profile tabs (`FeatureProfileTab`), the thread view's timeline
+(`FeatureThreadParts`), edit observers, reply context lines and system
+notifications. Each new hook goes at the end of the interface with a no-op
+default. Lookups match the event's exact class, so each subclass registers
+on its own. `amy` and `assistant` depend on the headless `feature:<x>`
+modules they need. `tools/agent-hooks/package_cycle_check.py` ratchets the
+package cycle inside `commons` and `commonsUI` so it only shrinks, and
+`split_module_gates_check.py` fails when a module in `settings.gradle.kts`
+is missing from the pre-push hook's or CI's test and lint lists.
 Plan: [`plans/2026-12-12-split-commons-into-repos.md`](plans/2026-12-12-split-commons-into-repos.md).
 
 > The goal is **"write it once in `commons`"**. Before adding a manager, cache,

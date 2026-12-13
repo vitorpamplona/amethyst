@@ -157,9 +157,10 @@ Extensions don't show up as members, so grep there before writing a subscribe/co
 - **The libraries** (above): protocol, crypto, headless group clients. No UI, app state or storage.
 - **`commonsBase/`, `feature/<x>`, `feature/<x>UI`**: `commons` and `commonsUI` split further,
   same packages: `commonsBase` holds the leaves (`util`, `notices`, `defaults`, …) under the core;
-  a feature (today chess) lives in its own pair and plugs in through `AmethystFeature` /
-  `AmethystUiFeature`; the core never imports it (`commons/ARCHITECTURE.md`, "The modules under
-  `commons`").
+  a feature (today chess, git, workouts, marketplace, calendars, geocaches) lives in its own
+  pair and plugs in through `AmethystFeature` / `AmethystUiFeature`; the core never imports it
+  (`commons/ARCHITECTURE.md`, "The modules under `commons`"). A new module goes into the
+  pre-push hook's and CI's test lists (`split_module_gates_check.py` says which).
 - **`commons/`**: shared **headless** code for every front end and `cli`: models, state holders,
   **ViewModels** (never under a `ui.*` package), the relay client, services. Compose *runtime*
   only (`@Stable`, snapshot state); no Compose UI, Coil or `Res`, which the build enforces.
