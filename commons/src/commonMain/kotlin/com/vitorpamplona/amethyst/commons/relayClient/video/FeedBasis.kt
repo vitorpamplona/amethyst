@@ -40,6 +40,7 @@ val SUPPORTED_VIDEO_FEED_MIME_TYPES =
         "image/png",
         "image/webp",
         "image/avif",
+        "image/jxl",
         "video/mp4",
         "video/mpeg",
         "video/webm",

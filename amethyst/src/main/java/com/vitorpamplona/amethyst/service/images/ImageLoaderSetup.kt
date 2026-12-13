@@ -79,6 +79,7 @@ class ImageLoaderSetup {
                     // [SystemFileSystemFetcher].
                     wrapNetworkFetcher = { fetcher, key -> fetcher.onSystemFileSystem(key) },
                     decoders = {
+                        add(JxlDecoder.Factory()) // by signature, before any decoder that would try the bytes
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                             add(AvifAnimatedDecoderFactory()) // handle animated AVIF that Coil's AnimatedImageDecoder misses
                         }

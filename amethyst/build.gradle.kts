@@ -258,6 +258,8 @@ android {
         }
         create("benchmark") {
             initWith(getByName("release"))
+            // Libraries that publish only debug and release variants (jxl-coder) get their release one.
+            matchingFallbacks += listOf("release")
             applicationIdSuffix = ".benchmark"
             versionNameSuffix = "-BENCHMARK"
             resValue("string", "app_name", "@string/app_name_benchmark")
@@ -635,6 +637,11 @@ dependencies {
     implementation(libs.coil.gif)
     // view svgs
     implementation(libs.coil.svg)
+    // view JPEG XL (libjxl through JNI; Android has no platform decoder for it). Its POM pulls
+    // appcompat and Material Components, which none of its classes use.
+    implementation(libs.jxl.coder) {
+        exclude(group = "com.google.android.material", module = "material")
+    }
     // enables network for coil
     implementation(libs.coil.okhttp)
     // loads thumbnails for media3
