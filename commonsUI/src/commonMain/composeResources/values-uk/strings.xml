@@ -20,10 +20,6 @@
     <!-- Custom emoji suggestions (NIP-30) -->
     <string name="use_direct_url">Використовувати пряме посилання</string>
     <!-- Nicknames (NIP-85 contact cards) -->
-    <string name="git_status_open">Відкрито</string>
-    <string name="git_status_merged">Злито</string>
-    <string name="git_status_closed">Закрито</string>
-    <string name="git_status_draft">Чернетка</string>
     <plurals name="birdex_species_count">
         <item quantity="one">Birdex · %1$d вид</item>
         <item quantity="few">Birdex · %1$d види</item>
@@ -1254,10 +1250,6 @@
     <string name="thank_you">Дякуємо!</string>
     <string name="restricted_writes">Обмежений запис</string>
     <string name="forked_from">Форк від</string>
-    <string name="git_clone_address">Клонувати:</string>
-    <string name="git_repo_tab_issues">Завдання</string>
-    <string name="git_repo_tab_patches">Патчі та PR</string>
-    <string name="git_repo_personal_fork">Особистий форк</string>
     <string name="profile_tab_apps">Застосунки та сайти</string>
     <string name="edit_article">Редагувати статтю</string>
     <string name="proposal_to_edit">Пропозиція щодо покращення публікації</string>

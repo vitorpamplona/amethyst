@@ -43,7 +43,6 @@ import com.vitorpamplona.amethyst.commons.feeds.FeedContentState
 import com.vitorpamplona.amethyst.commons.feeds.OwnedUniverseFeedFilter
 import com.vitorpamplona.amethyst.commons.feeds.TopNavFilterState
 import com.vitorpamplona.amethyst.commons.followPacks.list.dal.FollowPacksFeedFilter
-import com.vitorpamplona.amethyst.commons.gitRepositories.dal.GitRepositoriesFeedFilter
 import com.vitorpamplona.amethyst.commons.highlights.dal.HighlightsFeedFilter
 import com.vitorpamplona.amethyst.commons.home.dal.HomeConversationsFeedFilter
 import com.vitorpamplona.amethyst.commons.home.dal.HomeEverythingFeedFilter
@@ -85,9 +84,7 @@ import com.vitorpamplona.amethyst.commons.video.dal.VideoFeedFilter
 import com.vitorpamplona.amethyst.commons.webBookmarks.dal.WebBookmarkFeedFilter
 import com.vitorpamplona.amethyst.commons.wot.network.TrustVerdicts
 import com.vitorpamplona.quartz.nip01Core.relay.client.paging.RelayLoadingCursors
-import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
-import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
 import com.vitorpamplona.quartz.nip56Reports.ReportEvent
 import com.vitorpamplona.quartz.nip90Dvms.dvmHeartbeat.DvmHeartbeatEvent
 import com.vitorpamplona.quartz.utils.Log
@@ -202,7 +199,6 @@ class AccountFeedContentStates(
 
     val picturesFeed = FeedContentState(PictureFeedFilter(account).withCandidates(), scope, LocalCache, lazy = true, refreshOnResume = false)
 
-    val gitRepositoriesFeed = FeedContentState(GitRepositoriesFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
     val nipsFeed = FeedContentState(NipsFeedFilter(account), scope, LocalCache, lazy = true)
     val highlightsFeed = FeedContentState(HighlightsFeedFilter(account).withCandidates(), scope, LocalCache, lazy = true, refreshOnResume = false)
     val relayGroupsDiscoveryFeed = FeedContentState(RelayGroupDiscoveryFeedFilter(account), scope, LocalCache, lazy = true)
@@ -245,7 +241,6 @@ class AccountFeedContentStates(
                 keptCurrent(highlightsFeed, account.liveHighlightsFollowLists),
                 keptCurrent(badgesFeed, account.liveBadgesFollowLists),
                 keptCurrent(browseEmojiSetsFeed, account.liveBrowseEmojiSetsFollowLists),
-                keptCurrent(gitRepositoriesFeed, account.liveGitRepositoriesFollowLists),
                 keptCurrent(articlesFeed, account.liveArticlesFollowLists),
                 keptCurrent(followPacksFeed, account.liveFollowPacksFollowLists),
                 keptCurrent(shortsFeed, account.liveShortsFollowLists, *acceptableInputs),
@@ -318,18 +313,6 @@ class AccountFeedContentStates(
         // references that would otherwise keep pruned cache objects alive.
         scope.launch(Dispatchers.IO) {
             memoryPressure.collect { trimFeedsToSize(200) }
-        }
-
-        // Co-maintainers' announcements merge repository cards into one per repository
-        // (GitRepositoriesFeedFilter.sort), and a membership is only known once they arrive, which
-        // the additive path never re-checks: rebuild the list when the memberships change.
-        scope.launch(Dispatchers.IO) {
-            @OptIn(FlowPreview::class)
-            LocalCache
-                .observeEvents<GitRepositoryEvent>(Filter(kinds = listOf(GitRepositoryEvent.KIND)))
-                .drop(1)
-                .debounce(500)
-                .collect { gitRepositoriesFeed.invalidateData() }
         }
 
         // Marmot group list changes (new group, group marked known, group
@@ -749,7 +732,6 @@ class AccountFeedContentStates(
             browseEmojiSetsFeed,
             communitiesList,
             picturesFeed,
-            gitRepositoriesFeed,
             nipsFeed,
             highlightsFeed,
             relayGroupsDiscoveryFeed,
@@ -830,7 +812,6 @@ class AccountFeedContentStates(
         communitiesList.updateFeedWith(newNotes)
 
         picturesFeed.updateFeedWith(newNotes)
-        gitRepositoriesFeed.updateFeedWith(newNotes)
         nipsFeed.updateFeedWith(newNotes)
         highlightsFeed.updateFeedWith(newNotes)
         relayGroupsDiscoveryFeed.updateFeedWith(newNotes)
@@ -892,7 +873,6 @@ class AccountFeedContentStates(
         communitiesList.deleteFromFeed(newNotes)
 
         picturesFeed.deleteFromFeed(newNotes)
-        gitRepositoriesFeed.deleteFromFeed(newNotes)
         nipsFeed.deleteFromFeed(newNotes)
         highlightsFeed.deleteFromFeed(newNotes)
         relayGroupsDiscoveryFeed.deleteFromFeed(newNotes)
@@ -950,7 +930,6 @@ class AccountFeedContentStates(
         communitiesList.trimToSize(maxItems)
 
         picturesFeed.trimToSize(maxItems)
-        gitRepositoriesFeed.trimToSize(maxItems)
         nipsFeed.trimToSize(maxItems)
         highlightsFeed.trimToSize(maxItems)
         relayGroupsDiscoveryFeed.trimToSize(maxItems)

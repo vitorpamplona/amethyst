@@ -30,7 +30,6 @@ import com.vitorpamplona.amethyst.commons.relayClient.discover.nip72Communities.
 import com.vitorpamplona.amethyst.commons.relayClient.discover.nip90DVMs.makeContentDVMsFilter
 import com.vitorpamplona.amethyst.commons.relayClient.discover.nip99Classifieds.makeClassifiedsFilter
 import com.vitorpamplona.amethyst.commons.relayClient.emojipacks.makeBrowseEmojiSetsFilter
-import com.vitorpamplona.amethyst.commons.relayClient.gitRepositories.makeGitRepositoriesFilter
 import com.vitorpamplona.amethyst.commons.relayClient.highlights.makeHighlightsFilter
 import com.vitorpamplona.amethyst.commons.relayClient.longs.makeLongsFilter
 import com.vitorpamplona.amethyst.commons.relayClient.music.makeMusicPlaylistsFilter
@@ -56,7 +55,8 @@ import kotlin.test.assertTrue
 /**
  * A single relay picked in a feed's top bar ([RelayTopNavPerRelayFilterSet]). Each builder has
  * its own case for it; before that, every one of these feeds fell through to `else ->
- * emptyList()`, sent no REQ and stayed blank.
+ * emptyList()`, sent no REQ and stayed blank. Feature modules check their own builders the same
+ * way (the git feature's GitRepositoriesSingleRelayFilterTest).
  */
 class SingleRelayFeedFilterTest {
     private val relay = RelayUrlNormalizer.normalizeOrNull("wss://nos.lol")!!
@@ -75,7 +75,6 @@ class SingleRelayFeedFilterTest {
             "makeClassifiedsFilter" to ::makeClassifiedsFilter,
             "makeCommunitiesFilter" to ::makeCommunitiesFilter,
             "makeFollowSetsFilter" to ::makeFollowSetsFilter,
-            "makeGitRepositoriesFilter" to ::makeGitRepositoriesFilter,
             "makeHighlightsFilter" to ::makeHighlightsFilter,
             "makeLiveActivitiesFilter" to ::makeLiveActivitiesFilter,
             "makeLongFormFilter" to ::makeLongFormFilter,

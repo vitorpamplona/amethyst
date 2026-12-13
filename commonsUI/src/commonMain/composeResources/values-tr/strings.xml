@@ -20,10 +20,6 @@
     <!-- Custom emoji suggestions (NIP-30) -->
     <string name="use_direct_url">Doğrudan URL kullan</string>
     <!-- Nicknames (NIP-85 contact cards) -->
-    <string name="git_status_open">Açık</string>
-    <string name="git_status_merged">Birleştirildi</string>
-    <string name="git_status_closed">Kapalı</string>
-    <string name="git_status_draft">Taslak</string>
     <plurals name="birdex_species_count">
         <item quantity="one">Birdex · %1$d tür</item>
         <item quantity="other">Birdex · %1$d tür</item>
@@ -1239,10 +1235,6 @@
     <string name="thank_you">Teşekkür ederiz!</string>
     <string name="restricted_writes">Kısıtlı Yazma</string>
     <string name="forked_from">Çatallandığı kaynak</string>
-    <string name="git_clone_address">Klon:</string>
-    <string name="git_repo_tab_issues">Sorunlar</string>
-    <string name="git_repo_tab_patches">Yamalar &amp; PR'lar</string>
-    <string name="git_repo_personal_fork">Kişisel çatal</string>
     <string name="profile_tab_apps">Uygulamalar &amp; Siteler</string>
     <string name="edit_article">Makaleyi Düzenle</string>
     <string name="proposal_to_edit">Bir gönderiyi iyileştirme önerisi</string>

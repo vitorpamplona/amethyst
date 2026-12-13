@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="git_status_open">مفتوح</string>
+    <string name="git_status_merged">مدمج</string>
+    <string name="git_status_closed">مغلق</string>
+    <string name="git_status_draft">مسودة</string>
+    <string name="git_clone_address">استنساخ:</string>
+    <string name="git_repo_tab_issues">المشكلات</string>
+    <string name="git_repo_tab_patches">التصحيحات وطلبات السحب</string>
+    <string name="git_repo_personal_fork">نسخة شخصية مُفرَّعة</string>
+</resources>

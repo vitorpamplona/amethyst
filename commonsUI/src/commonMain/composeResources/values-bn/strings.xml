@@ -20,10 +20,6 @@
     <!-- Custom emoji suggestions (NIP-30) -->
     <string name="use_direct_url">সরাসরি URL ব্যবহার করুন</string>
     <!-- Nicknames (NIP-85 contact cards) -->
-    <string name="git_status_open">খোলা</string>
-    <string name="git_status_merged">মার্জ করা হয়েছে</string>
-    <string name="git_status_closed">বন্ধ</string>
-    <string name="git_status_draft">ড্রাফট</string>
     <plurals name="birdex_species_count">
         <item quantity="one">Birdex · %1$d প্রজাতি</item>
         <item quantity="other">Birdex · %1$d প্রজাতি</item>
@@ -1230,10 +1226,6 @@
     <string name="thank_you">ধন্যবাদ!</string>
     <string name="restricted_writes">সীমাবদ্ধ লেখার অনুমতি</string>
     <string name="forked_from">থেকে ফর্ক করা হয়েছে</string>
-    <string name="git_clone_address">ক্লোন:</string>
-    <string name="git_repo_tab_issues">ইস্যু</string>
-    <string name="git_repo_tab_patches">প্যাচ &amp; PR</string>
-    <string name="git_repo_personal_fork">ব্যক্তিগত ফর্ক</string>
     <string name="profile_tab_apps">অ্যাপ &amp; সাইট</string>
     <string name="edit_article">নিবন্ধ সম্পাদনা করুন</string>
     <string name="proposal_to_edit">একটি পোস্ট উন্নত করার প্রস্তাব</string>

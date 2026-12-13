@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="git_status_open">Ανοιχτό</string>
+    <string name="git_status_merged">Συγχωνευμένο</string>
+    <string name="git_status_closed">Κλειστό</string>
+    <string name="git_status_draft">Πρόχειρο</string>
+    <string name="git_clone_address">Κλωνοποίηση:</string>
+    <string name="git_repo_tab_issues">Ζητήματα</string>
+    <string name="git_repo_tab_patches">Επιδιορθώσεις &amp; PRs</string>
+    <string name="git_repo_personal_fork">Προσωπικό fork</string>
+</resources>

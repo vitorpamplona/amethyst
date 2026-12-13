@@ -20,10 +20,6 @@
     <!-- Custom emoji suggestions (NIP-30) -->
     <string name="use_direct_url">직접 URL 사용</string>
     <!-- Nicknames (NIP-85 contact cards) -->
-    <string name="git_status_open">열림</string>
-    <string name="git_status_merged">병합됨</string>
-    <string name="git_status_closed">닫힘</string>
-    <string name="git_status_draft">초안</string>
     <plurals name="birdex_species_count">
         <item quantity="other">Birdex · %1$d종</item>
     </plurals>
@@ -1219,9 +1215,6 @@
     <string name="thank_you">감사합니다!</string>
     <string name="restricted_writes">제한된 쓰기</string>
     <string name="forked_from">포크 출처</string>
-    <string name="git_repo_tab_issues">이슈</string>
-    <string name="git_repo_tab_patches">패치 &amp; PR</string>
-    <string name="git_repo_personal_fork">개인 포크</string>
     <string name="profile_tab_apps">앱 &amp; 사이트</string>
     <string name="edit_article">글 편집</string>
     <string name="proposal_to_edit">게시물 개선 제안</string>

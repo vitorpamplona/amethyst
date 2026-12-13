@@ -20,10 +20,6 @@
     <!-- Custom emoji suggestions (NIP-30) -->
     <string name="use_direct_url">استفاده از آدرس مستقیم اینترنتی</string>
     <!-- Nicknames (NIP-85 contact cards) -->
-    <string name="git_status_open">باز</string>
-    <string name="git_status_merged">ادغام شده</string>
-    <string name="git_status_closed">بسته</string>
-    <string name="git_status_draft">پیش‌نویس</string>
     <plurals name="birdex_species_count">
         <item quantity="one">Birdex · %1$d گونه</item>
         <item quantity="other">Birdex · %1$d گونه</item>
@@ -1244,10 +1240,6 @@
     <string name="thank_you">متشکریم!</string>
     <string name="restricted_writes">نوشتن محدود</string>
     <string name="forked_from">انشعاب شده از</string>
-    <string name="git_clone_address">نسخه برداری:</string>
-    <string name="git_repo_tab_issues">مشکلات</string>
-    <string name="git_repo_tab_patches">وصله‌ها و PR‌ها</string>
-    <string name="git_repo_personal_fork">فورک شخصی</string>
     <string name="profile_tab_apps">برنامه‌ها و سایت‌ها</string>
     <string name="edit_article">ویرایش مقاله</string>
     <string name="proposal_to_edit">پیشنهاد برای بهبود یک نوشته</string>

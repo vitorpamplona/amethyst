@@ -22,10 +22,11 @@ package com.vitorpamplona.amethyst.commons.features
 
 import com.vitorpamplona.amethyst.commons.feeds.FeedContentState
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
-import com.vitorpamplona.amethyst.commons.relayClient.composeSubscriptionManagers.ComposeSubscriptionManager
+import com.vitorpamplona.amethyst.commons.relayClient.composeSubscriptionManagers.ComposeSubscriptionManagerControls
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountFeedContentStates
 import com.vitorpamplona.amethyst.commons.viewmodels.FeedsKeptCurrent
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
+import kotlinx.coroutines.CoroutineScope
 import kotlin.concurrent.Volatile
 
 /**
@@ -48,11 +49,22 @@ interface AmethystFeature {
 
     /** This feature's feeds for one account, or null when it has none. */
     fun feeds(states: AccountFeedContentStates): FeatureFeeds? = null
+
+    /**
+     * [dataSources] for a feature whose subscriptions run on the coordinator's [scope] (a
+     * `MutableComposeSubscriptionManager`). The coordinator calls this one; it defaults to
+     * [dataSources], so a feature overrides one or the other.
+     */
+    fun dataSources(
+        cache: LocalCache,
+        client: INostrClient,
+        scope: CoroutineScope,
+    ): FeatureDataSources? = dataSources(cache, client)
 }
 
 /** A feature's filter assemblers. The coordinator destroys them with its own. */
 abstract class FeatureDataSources {
-    abstract val all: List<ComposeSubscriptionManager<*>>
+    abstract val all: List<ComposeSubscriptionManagerControls>
 }
 
 /**

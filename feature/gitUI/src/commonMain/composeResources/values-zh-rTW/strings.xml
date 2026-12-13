@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="git_status_open">開放</string>
+    <string name="git_status_merged">已合併</string>
+    <string name="git_status_closed">已關閉</string>
+    <string name="git_status_draft">草稿</string>
+    <string name="git_clone_address">克隆：</string>
+    <string name="git_repo_tab_issues">議題</string>
+    <string name="git_repo_tab_patches">修補程式與 PR</string>
+    <string name="git_repo_personal_fork">個人分叉</string>
+</resources>

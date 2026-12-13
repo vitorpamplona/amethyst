@@ -21,7 +21,7 @@
 package com.vitorpamplona.amethyst.commons.frontpage
 
 import androidx.compose.runtime.Immutable
-import com.vitorpamplona.amethyst.commons.nip34Git.checkout.GitCheckoutCommands
+import com.vitorpamplona.amethyst.commons.decentralizedLists.percentEncode
 import com.vitorpamplona.amethyst.commons.service.http.IRoleBasedHttpClientBuilder
 import com.vitorpamplona.quartz.nipFBScheduledTasks.ScheduledTask
 import kotlinx.serialization.Serializable
@@ -141,7 +141,7 @@ object ObserverWeather {
             (if (place.fahrenheit) "&temperature_unit=fahrenheit" else "")
 
     /** Open-Meteo's place search for what the reader typed. */
-    fun searchUrl(query: String): String = "https://geocoding-api.open-meteo.com/v1/search?name=${GitCheckoutCommands.percentEncode(query.trim())}&count=8&language=en&format=json"
+    fun searchUrl(query: String): String = "https://geocoding-api.open-meteo.com/v1/search?name=${percentEncode(query.trim())}&count=8&language=en&format=json"
 
     /** The places a search answered, each named with its region and country; °F where the country reads it. */
     fun parsePlaces(body: String): List<ObserverPlace> {

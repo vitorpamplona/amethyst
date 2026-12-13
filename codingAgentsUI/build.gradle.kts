@@ -42,6 +42,8 @@ dependencies {
     // The shell these screens plug into (NavDestinations, AccountViewModel, theme, components)
     // and the shared `Res` strings.
     api(project(":commonsUI"))
+    // The diff viewer, git status labels and proposal composers the coding chats reuse.
+    api(project(":feature:gitUI"))
 
     implementation(libs.quartz)
     implementation(libs.kotlinx.coroutines.core)

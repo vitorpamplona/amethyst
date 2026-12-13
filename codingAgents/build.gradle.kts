@@ -43,6 +43,8 @@ dependencies {
     api(project(":commons"))
     // The Amethyst assistant's tools, cards, transcript and key backend, shared with Android.
     api(project(":assistant"))
+    // Proposing a chat's changes as NIP-34 patches (LocalPatch, GitPatchSend): the git feature.
+    api(project(":feature:git"))
 
     // Drives the user's installed Claude Code and Codex CLIs (claudecode/). `api` because the
     // sessions' state hands out their types.

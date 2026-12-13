@@ -89,7 +89,6 @@ import com.vitorpamplona.amethyst.commons.nip15Marketplace.ui.RenderBidConfirmat
 import com.vitorpamplona.amethyst.commons.nip15Marketplace.ui.RenderMarketplace
 import com.vitorpamplona.amethyst.commons.nip15Marketplace.ui.RenderProduct
 import com.vitorpamplona.amethyst.commons.nip15Marketplace.ui.RenderStall
-import com.vitorpamplona.amethyst.commons.nip34Git.ui.observeGitSummaryEdits
 import com.vitorpamplona.amethyst.commons.nip69P2pOrderEvents.ui.RenderMostroInfo
 import com.vitorpamplona.amethyst.commons.nipC0CodeSnippets.ui.RenderCodeSnippetEvent
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeCommunityApprovalNeedStatus
@@ -116,6 +115,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.LocalExpandedTextGutter
 import com.vitorpamplona.amethyst.commons.ui.components.LocalMediaBleed
 import com.vitorpamplona.amethyst.commons.ui.components.ProvideMediaBleed
 import com.vitorpamplona.amethyst.commons.ui.components.RobohashFallbackAsyncImage
+import com.vitorpamplona.amethyst.commons.ui.features.AmethystUiFeatures
 import com.vitorpamplona.amethyst.commons.ui.features.NoteKindRenderers
 import com.vitorpamplona.amethyst.commons.ui.features.NoteRowArgs
 import com.vitorpamplona.amethyst.commons.ui.feeds.LocalFirstShown
@@ -151,11 +151,6 @@ import com.vitorpamplona.amethyst.commons.ui.note.elements.StaleRelayHint
 import com.vitorpamplona.amethyst.commons.ui.note.elements.TimeAgo
 import com.vitorpamplona.amethyst.commons.ui.note.elements.TimeAgoStyle
 import com.vitorpamplona.amethyst.commons.ui.note.formatDateTime
-import com.vitorpamplona.amethyst.commons.ui.note.platform.RenderGitIssueEvent
-import com.vitorpamplona.amethyst.commons.ui.note.platform.RenderGitPatchEvent
-import com.vitorpamplona.amethyst.commons.ui.note.platform.RenderGitPullRequestEvent
-import com.vitorpamplona.amethyst.commons.ui.note.platform.RenderGitPullRequestUpdateEvent
-import com.vitorpamplona.amethyst.commons.ui.note.platform.RenderGitRepositoryEvent
 import com.vitorpamplona.amethyst.commons.ui.note.timeAheadNoDot
 import com.vitorpamplona.amethyst.commons.ui.note.types.BadgeDisplay
 import com.vitorpamplona.amethyst.commons.ui.note.types.DisplayContactList
@@ -262,15 +257,6 @@ import com.vitorpamplona.amethyst.commons.ui.note.types.RenderChargingPriceRepor
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderChat
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderChatMessage
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderChatMessageEncryptedFile
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCiCoordinatorAdvertisement
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCiJobResult
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCiManualTrigger
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCiRepositoryStatus
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCiRequestReadinessList
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCiServiceRequest
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCiServiceStop
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCiWorkflowProgress
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCiWorkflowResult
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCitation
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderClientRelease
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCommunity
@@ -327,10 +313,6 @@ import com.vitorpamplona.amethyst.commons.ui.note.types.RenderFuelStationPrice
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderFundraiser
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderGeohashChat
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderGeohashPresence
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderGitCoverNoteEvent
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderGitRepositoryState
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderGitReviewEvent
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderGitStatusEvent
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderGoal
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderGroupAdmins
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderGroupCreateInvite
@@ -444,7 +426,6 @@ import com.vitorpamplona.amethyst.commons.ui.note.types.RenderTopEight
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderTorrent
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderTorrentComment
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderUnknownKind
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderUserGraspList
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderUserStatus
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderVideoCollaboration
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderVideoCurationSet
@@ -767,26 +748,6 @@ import com.vitorpamplona.quartz.nip30CustomEmoji.pack.EmojiPackEvent
 import com.vitorpamplona.quartz.nip30CustomEmoji.selection.EmojiListEvent
 import com.vitorpamplona.quartz.nip30CustomEmoji.stickers.StickerPackEvent
 import com.vitorpamplona.quartz.nip32Labeling.LabelEvent
-import com.vitorpamplona.quartz.nip34Git.ci.coordinatorAdvertisement.CiCoordinatorAdvertisementEvent
-import com.vitorpamplona.quartz.nip34Git.ci.jobResult.CiJobResultEvent
-import com.vitorpamplona.quartz.nip34Git.ci.manualTrigger.CiManualTriggerEvent
-import com.vitorpamplona.quartz.nip34Git.ci.repositoryStatus.CiRepositoryStatusEvent
-import com.vitorpamplona.quartz.nip34Git.ci.requestReadiness.CiRequestReadinessListEvent
-import com.vitorpamplona.quartz.nip34Git.ci.secretUpdate.CiSecretUpdateEvent
-import com.vitorpamplona.quartz.nip34Git.ci.serviceRequest.CiServiceRequestEvent
-import com.vitorpamplona.quartz.nip34Git.ci.serviceStop.CiServiceStopEvent
-import com.vitorpamplona.quartz.nip34Git.ci.workflowProgress.CiWorkflowProgressEvent
-import com.vitorpamplona.quartz.nip34Git.ci.workflowResult.CiWorkflowResultEvent
-import com.vitorpamplona.quartz.nip34Git.coverNote.GitCoverNoteEvent
-import com.vitorpamplona.quartz.nip34Git.grasp.UserGraspListEvent
-import com.vitorpamplona.quartz.nip34Git.issue.GitIssueEvent
-import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
-import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
-import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestUpdateEvent
-import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
-import com.vitorpamplona.quartz.nip34Git.review.GitReviewEvent
-import com.vitorpamplona.quartz.nip34Git.state.GitRepositoryStateEvent
-import com.vitorpamplona.quartz.nip34Git.status.GitStatusEvent
 import com.vitorpamplona.quartz.nip35Torrents.TorrentCommentEvent
 import com.vitorpamplona.quartz.nip35Torrents.TorrentEvent
 import com.vitorpamplona.quartz.nip37Drafts.DraftWrapEvent
@@ -2025,10 +1986,6 @@ internal fun RenderNoteRow(
                 RenderMeetingRoomPresence(baseNote, accountViewModel, nav)
             }
 
-            is GitRepositoryEvent -> {
-                RenderGitRepositoryEvent(baseNote, accountViewModel, nav)
-            }
-
             is RootSiteEvent -> {
                 StaticWebsiteManifestCard(noteEvent, nav)
             }
@@ -2053,69 +2010,6 @@ internal fun RenderNoteRow(
                 } else {
                     RenderUnknownKind(baseNote, makeItShort, quotesLeft, backgroundColor, accountViewModel, nav)
                 }
-            }
-
-            is GitPatchEvent -> {
-                RenderGitPatchEvent(
-                    baseNote,
-                    makeItShort,
-                    canPreview,
-                    quotesLeft,
-                    backgroundColor,
-                    editState,
-                    accountViewModel,
-                    nav,
-                )
-            }
-
-            is GitIssueEvent -> {
-                RenderGitIssueEvent(
-                    baseNote,
-                    makeItShort,
-                    canPreview,
-                    quotesLeft,
-                    backgroundColor,
-                    editState,
-                    accountViewModel,
-                    nav,
-                )
-            }
-
-            is GitPullRequestEvent -> {
-                RenderGitPullRequestEvent(
-                    baseNote,
-                    makeItShort,
-                    canPreview,
-                    quotesLeft,
-                    backgroundColor,
-                    editState,
-                    accountViewModel,
-                    nav,
-                )
-            }
-
-            is GitPullRequestUpdateEvent -> {
-                RenderGitPullRequestUpdateEvent(
-                    baseNote,
-                    makeItShort,
-                    canPreview,
-                    quotesLeft,
-                    backgroundColor,
-                    accountViewModel,
-                    nav,
-                )
-            }
-
-            is GitStatusEvent -> {
-                RenderGitStatusEvent(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            }
-
-            is GitReviewEvent -> {
-                RenderGitReviewEvent(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            }
-
-            is GitCoverNoteEvent -> {
-                RenderGitCoverNoteEvent(baseNote, makeItShort, canPreview, quotesLeft, backgroundColor, accountViewModel, nav)
             }
 
             is EncryptedDmEvent -> {
@@ -3552,55 +3446,7 @@ internal fun RenderNoteRow(
                 RenderDvmHeartbeat(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
             }
 
-            // Git CI, repository state and developer records.
-            is CiWorkflowProgressEvent -> {
-                RenderCiWorkflowProgress(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            }
-
-            is CiWorkflowResultEvent -> {
-                RenderCiWorkflowResult(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            }
-
-            is CiJobResultEvent -> {
-                RenderCiJobResult(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            }
-
-            is CiManualTriggerEvent -> {
-                RenderCiManualTrigger(baseNote, quotesLeft, backgroundColor, accountViewModel, nav)
-            }
-
-            is CiServiceRequestEvent -> {
-                RenderCiServiceRequest(baseNote, accountViewModel, nav)
-            }
-
-            is CiServiceStopEvent -> {
-                RenderCiServiceStop(baseNote, accountViewModel, nav)
-            }
-
-            is CiCoordinatorAdvertisementEvent -> {
-                RenderCiCoordinatorAdvertisement(baseNote)
-            }
-
-            is CiRequestReadinessListEvent -> {
-                RenderCiRequestReadinessList(baseNote, accountViewModel, nav)
-            }
-
-            is CiRepositoryStatusEvent -> {
-                RenderCiRepositoryStatus(baseNote)
-            }
-
-            is CiSecretUpdateEvent -> {
-                RenderPrivateKindCard(baseNote, MaterialSymbols.Key)
-            }
-
-            is GitRepositoryStateEvent -> {
-                RenderGitRepositoryState(baseNote)
-            }
-
-            is UserGraspListEvent -> {
-                RenderUserGraspList(baseNote)
-            }
-
+            // Developer records.
             is IdentityProofEvent -> {
                 RenderIdentityProof(baseNote, backgroundColor, accountViewModel, nav)
             }
@@ -4154,9 +4000,10 @@ fun observeEdits(
     accountViewModel: AccountViewModel,
 ): State<GenericLoadable<EditState>> {
     val event = baseNote.event
-    // A git issue, patch or PR is edited by cover notes, presented as kind-1 edits are.
-    if (event is GitIssueEvent || event is GitPullRequestEvent || event is GitPatchEvent) {
-        return observeGitSummaryEdits(baseNote)
+    // A feature's kind with edits of its own (a git item's cover notes), presented as kind-1 edits are.
+    val featureEdits = remember(event) { event?.let { AmethystUiFeatures.all.firstNotNullOfOrNull { feature -> feature.editsObserverFor(it) } } }
+    if (featureEdits != null) {
+        return featureEdits(baseNote)
     }
     if (event !is TextNoteEvent) {
         return EmptyState

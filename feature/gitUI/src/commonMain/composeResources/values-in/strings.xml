@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="git_status_open">Terbuka</string>
+    <string name="git_status_merged">Digabungkan</string>
+    <string name="git_status_closed">Ditutup</string>
+    <string name="git_repo_tab_issues">Isu</string>
+    <string name="git_repo_tab_patches">Patch &amp; PR</string>
+    <string name="git_repo_personal_fork">Fork pribadi</string>
+    <string name="git_status_draft">Draft</string>
+    <string name="git_clone_address">Clone:</string>
+</resources>

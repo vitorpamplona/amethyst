@@ -20,10 +20,6 @@
     <!-- Custom emoji suggestions (NIP-30) -->
     <string name="use_direct_url">நேரடி URL பயன்படுத்து</string>
     <!-- Nicknames (NIP-85 contact cards) -->
-    <string name="git_status_open">திறந்த</string>
-    <string name="git_status_merged">இணைக்கப்பட்ட</string>
-    <string name="git_status_closed">மூடப்பட்ட</string>
-    <string name="git_status_draft">வரைவு</string>
     <plurals name="birdex_species_count">
         <item quantity="one">Birdex · %1$d இனம்</item>
         <item quantity="other">Birdex · %1$d இனங்கள்</item>
@@ -1233,10 +1229,6 @@
     <string name="thank_you">நன்றி!</string>
     <string name="restricted_writes">கட்டுப்படுத்தப்பட்ட எழுத்துகள்</string>
     <string name="forked_from">இதிலிருந்து பிரிந்தது</string>
-    <string name="git_clone_address">குளோன்:</string>
-    <string name="git_repo_tab_issues">சிக்கல்கள்</string>
-    <string name="git_repo_tab_patches">திட்டுகள் &amp; PRs</string>
-    <string name="git_repo_personal_fork">தனிப்பட்ட பிரிவு</string>
     <string name="profile_tab_apps">பயன்பாடுகள் &amp; தளங்கள்</string>
     <string name="edit_article">கட்டுரையைத் திருத்து</string>
     <string name="proposal_to_edit">இடுகையை மேம்படுத்துவதற்கான முன்மொழிவு</string>

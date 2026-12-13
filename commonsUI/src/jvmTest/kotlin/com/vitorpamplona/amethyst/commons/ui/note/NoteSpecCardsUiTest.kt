@@ -45,7 +45,6 @@ import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerSync
-import com.vitorpamplona.quartz.nip19Bech32.entities.NNote
 import com.vitorpamplona.quartz.utils.EventFactory
 import com.vitorpamplona.quartz.utils.TimeUtils
 import io.mockk.mockk
@@ -339,77 +338,6 @@ class NoteSpecCardsUiTest {
         show(consume(approval("b6", post.event!!, "")), quotesLeft = 0)
         assertTrue(shown("Gardeners"), "the community is missing")
         assertTrue(!waitShown("Mulch in autumn"), "quoted the approved post with no quotes left")
-    }
-
-    // ---------------------------------------------------------------------------------------------
-    // NIP-34 status (1630-1633) and the legacy reply (1622)
-    // ---------------------------------------------------------------------------------------------
-
-    private fun repository() = consume(event("b7", 30617, arrayOf(arrayOf("d", "garden-app"), arrayOf("name", "Garden App"))))
-
-    private fun issue(seed: String) = consume(event(seed, 1621, arrayOf(arrayOf("a", "30617:$alice:garden-app"), arrayOf("subject", "Crash when watering")), "It crashes."))
-
-    // 1631: `content` is markdown, drawn by the rich text viewer; the `merge-commit` and
-    // `applied-as-commits` tags name the commits.
-    @Test
-    fun gitAppliedStatusShowsContentAndCommits() {
-        repository()
-        val target = issue("b8")
-        val duplicate = consume(event("b9", 1, emptyArray(), "The older report"))
-        show(
-            consume(
-                event(
-                    "c9",
-                    1631,
-                    arrayOf(
-                        arrayOf("e", target.idHex, "", "root"),
-                        arrayOf("p", alice),
-                        arrayOf("merge-commit", "0123456789abcdef0123456789abcdef01234567"),
-                        arrayOf("applied-as-commits", "89abcdef0123456789abcdef0123456789abcdef", "fedcba9876543210fedcba9876543210fedcba98"),
-                    ),
-                    "Fixed, see nostr:${NNote.create(duplicate.idHex)}",
-                ),
-            ),
-        )
-        assertTrue(shown("0123456"), "the merge commit is missing")
-        assertTrue(shown("89abcde"), "the applied commits are missing")
-        assertTrue(shown("Fixed,"), "the content is missing")
-        // The rich text viewer lays a paragraph out word by word (the test's plain platform draws
-        // each word, link and mention as its own text); a plain Text is one node with all of it.
-        assertTrue(!shown("Fixed, see"), "the content is printed as one plain text instead of by the rich text viewer: " + texts())
-    }
-
-    // A legacy 1622 reply to another reply names the issue it belongs to and its repository.
-    @Suppress("DEPRECATION")
-    @Test
-    fun legacyGitReplyShowsItsIssueAndRepository() {
-        repository()
-        val root = issue("d4")
-        val first = consume(event("d5", 1622, arrayOf(arrayOf("a", "30617:$alice:garden-app"), arrayOf("e", root.idHex, "", "root")), "Can you share a log?", pubKey = bob))
-        show(
-            consume(
-                event(
-                    "d6",
-                    1622,
-                    arrayOf(arrayOf("a", "30617:$alice:garden-app"), arrayOf("e", root.idHex, "", "root"), arrayOf("e", first.idHex, "", "reply")),
-                    "Here it is",
-                ),
-            ),
-        )
-        assertTrue(shown("Crash when watering"), "the reply does not name its issue")
-        assertTrue(shown("Garden App"), "the reply does not name its repository")
-    }
-
-    // A 1622 on the repository itself: the quote above it is the repository, so no second line
-    // names it. (The test's note platform draws the quoted repository card empty, so any "Garden
-    // App" on screen is that second line.)
-    @Suppress("DEPRECATION")
-    @Test
-    fun legacyGitReplyToTheRepositoryDoesNotRepeatIt() {
-        repository()
-        show(consume(event("f3", 1622, arrayOf(arrayOf("a", "30617:$alice:garden-app")), "Nice project", pubKey = bob)))
-        assertTrue(shown("Nice project"), "the reply's text is missing")
-        assertTrue(!shown("Garden App"), "the repository the quote above already shows is named again: " + texts())
     }
 
     // ---------------------------------------------------------------------------------------------

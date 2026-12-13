@@ -79,11 +79,6 @@ import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.navigation.routeFor
 import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeEditDraftTo
 import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeFor
-import com.vitorpamplona.amethyst.commons.nip34Git.ui.GitThreadTimelineRow
-import com.vitorpamplona.amethyst.commons.nip34Git.ui.LocalGitThreadRoot
-import com.vitorpamplona.amethyst.commons.nip34Git.ui.isGitTimelineEvent
-import com.vitorpamplona.amethyst.commons.nip34Git.ui.isHiddenInGitThread
-import com.vitorpamplona.amethyst.commons.nip34Git.ui.observeGitRepositoryAnnouncements
 import com.vitorpamplona.amethyst.commons.nipsOnNostr.ui.RenderNipHeaderForThread
 import com.vitorpamplona.amethyst.commons.nipsOnNostr.ui.datasource.WatchNipSubscription
 import com.vitorpamplona.amethyst.commons.relayClient.event.observeCommunityApprovalNeedStatus
@@ -99,7 +94,9 @@ import com.vitorpamplona.amethyst.commons.ui.components.GenericLoadable
 import com.vitorpamplona.amethyst.commons.ui.components.LoadNote
 import com.vitorpamplona.amethyst.commons.ui.components.MyAsyncImage
 import com.vitorpamplona.amethyst.commons.ui.components.ShowFullTextCache
+import com.vitorpamplona.amethyst.commons.ui.features.AmethystUiFeatures
 import com.vitorpamplona.amethyst.commons.ui.features.FeatureKindSlots
+import com.vitorpamplona.amethyst.commons.ui.features.FeatureThreadParts
 import com.vitorpamplona.amethyst.commons.ui.feeds.RefresheableBox
 import com.vitorpamplona.amethyst.commons.ui.layouts.rememberFeedContentPadding
 import com.vitorpamplona.amethyst.commons.ui.markdown.LocalMarkdownAnchors
@@ -201,10 +198,6 @@ import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.nip23LongContent.LongFormContentEvent
 import com.vitorpamplona.quartz.nip28PublicChat.admin.ChannelCreateEvent
 import com.vitorpamplona.quartz.nip28PublicChat.admin.ChannelMetadataEvent
-import com.vitorpamplona.quartz.nip34Git.issue.GitIssueEvent
-import com.vitorpamplona.quartz.nip34Git.patch.GitPatchEvent
-import com.vitorpamplona.quartz.nip34Git.pr.GitPullRequestEvent
-import com.vitorpamplona.quartz.nip34Git.review.isGitThreadResolution
 import com.vitorpamplona.quartz.nip37Drafts.DraftWrapEvent
 import com.vitorpamplona.quartz.nip51Lists.releaseArtifactSet.ReleaseArtifactSetEvent
 import com.vitorpamplona.quartz.nip51Lists.starterPack.StarterPackEvent
@@ -266,11 +259,13 @@ fun RenderThreadFeed(
         .collectAsStateWithLifecycle()
     val follows by accountViewModel.account.kind3FollowList.flow
         .collectAsStateWithLifecycle()
+    // What the installed features change in a thread (git: timeline rows, resolved reviews).
+    val featureParts = remember { AmethystUiFeatures.all.mapNotNull { it.threadParts } }
     val hiddenNotes =
         remember(items, hiddenUsers, tooFastLimit, follows) {
             val account = accountViewModel.account
-            // A git timeline row reports a change to the item; it is not a reply to hide.
-            items.list.filterTo(HashSet()) { !isGitTimelineEvent(it.event) && account.isHiddenReply(it, hiddenUsers) }
+            // A feature's timeline row reports a change to the item; it is not a reply to hide.
+            items.list.filterTo(HashSet()) { note -> featureParts.none { it.isTimelineEvent(note.event) } && account.isHiddenReply(note, hiddenUsers) }
         }
     val hidden = remember(items, hiddenNotes, levels, noteId) { hiddenThreadReplies(items.list, levels, noteId, hiddenNotes) }
     val thread = hidden.thread
@@ -284,21 +279,9 @@ fun RenderThreadFeed(
             if (!verdicts.isActive) emptySet() else outOfNetworkReplies(thread, levels, noteId, hidden.placeholders) { verdicts.explain(it).isKnown }
         }
 
-    // A review thread an authorised member marked resolved (NIP-22 reply with `["l","resolved"]`)
-    // also starts collapsed, as gitworkshop folds it.
-    val rootEvent = items.list.firstOrNull()?.event
-    val gitAnnouncements = observeGitRepositoryAnnouncements(rootEvent)
-    val resolvedThreads =
-        remember(items, rootEvent, gitAnnouncements) {
-            if (rootEvent !is GitIssueEvent && rootEvent !is GitPatchEvent && rootEvent !is GitPullRequestEvent) {
-                emptySet()
-            } else {
-                items.list.mapNotNullTo(HashSet()) { note ->
-                    val event = note.event as? CommentEvent
-                    if (event != null && event.isGitThreadResolution() && LocalCache.gitAuthority.isMemberAt(event.pubKey, rootEvent, event.createdAt)) note.replyTo?.lastOrNull()?.idHex else null
-                }
-            }
-        }
+    // Replies a feature folds (git: a review thread an authorised member marked resolved, as
+    // gitworkshop folds it) also start collapsed.
+    val resolvedThreads = featureParts.flatMapTo(HashSet()) { it.collapsedByDefault(items.list) }
     // A hidden reply's card has no expand control, so it never starts collapsed over its answers.
     val collapsedByDefault =
         remember(outsideNetwork, resolvedThreads, hidden) {
@@ -339,16 +322,16 @@ fun RenderThreadFeed(
             }
         }
 
-    // A NIP-34 status or PR update whose issue / patch / PR is in this thread draws as a timeline
-    // row: the item it acts on is already on screen, so its feed card (which quotes that item)
-    // would only repeat it. Cover notes on that item are versions of its summary, reached through
-    // the item's edit pencil, so they are left out. The note this thread was opened on is neither:
-    // tapping a patch row opens that patch to read its diff, and a cover note opened from a
-    // notification or a quote is what the user came to see.
+    // A feature's change to an item in this thread (git: a NIP-34 status or PR update) draws as a
+    // timeline row: the item it acts on is already on screen, so its feed card (which quotes that
+    // item) would only repeat it. What a feature hides (git: cover notes, versions of the item's
+    // summary reached through its edit pencil) is left out. The note this thread was opened on is
+    // neither: tapping a patch row opens that patch to read its diff, and a cover note opened from
+    // a notification or a quote is what the user came to see.
     val threadIds = remember(items) { items.list.mapTo(HashSet()) { it.idHex } }
     val visibleItems =
         remember(visible, threadIds, noteId) {
-            visible.items.filterNot { it.idHex != noteId && isHiddenInGitThread(it.event) && it.replyTo?.lastOrNull()?.idHex in threadIds }
+            visible.items.filterNot { note -> note.idHex != noteId && featureParts.any { it.isHiddenInThread(note.event) } && note.replyTo?.lastOrNull()?.idHex in threadIds }
         }
     val position = visibleItems.indexOfFirst { it.idHex == noteId }
 
@@ -423,7 +406,7 @@ fun RenderThreadFeed(
 
             if (index == 0) {
                 // A git item's tools (diff, clone, status buttons) belong to its own thread.
-                CompositionLocalProvider(LocalGitThreadRoot provides item.idHex, LocalThreadReaderAnchors provides anchors) {
+                CompositionLocalProvider(LocalThreadRoot provides item.idHex, LocalThreadReaderAnchors provides anchors) {
                     NoteMaster(
                         baseNote = item,
                         modifier = modifier,
@@ -431,10 +414,10 @@ fun RenderThreadFeed(
                         nav = nav,
                     )
                 }
-            } else if (item.idHex != noteId && isGitTimelineEvent(item.event) && item.replyTo?.lastOrNull()?.idHex in threadIds) {
+            } else if (item.idHex != noteId && timelineParts(featureParts, item) != null && item.replyTo?.lastOrNull()?.idHex in threadIds) {
                 // Before the out-of-network collapse: a maintainer outside the viewer's network
                 // still changed the item, and a stranger's change already reads as "Proposed".
-                GitThreadTimelineRow(
+                timelineParts(featureParts, item)?.TimelineRow(
                     baseNote = item,
                     modifier = modifier,
                     background = if (item.idHex == noteId) MaterialTheme.colorScheme.selectedNote else Color.Transparent,
@@ -814,6 +797,12 @@ fun NoteMaster(
  * [FullBleedNoteCompose]), so replies with headings render as before.
  */
 private val LocalThreadReaderAnchors = staticCompositionLocalOf<MarkdownAnchors?> { null }
+
+/** The installed feature that draws [note] as a timeline row, if any. */
+private fun timelineParts(
+    parts: List<FeatureThreadParts>,
+    note: Note,
+): FeatureThreadParts? = parts.firstOrNull { it.isTimelineEvent(note.event) }
 
 @Composable
 private fun FullBleedNoteCompose(

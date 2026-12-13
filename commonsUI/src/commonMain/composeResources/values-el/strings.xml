@@ -20,10 +20,6 @@
     <!-- Custom emoji suggestions (NIP-30) -->
     <string name="use_direct_url">Χρήση άμεσης URL</string>
     <!-- Nicknames (NIP-85 contact cards) -->
-    <string name="git_status_open">Ανοιχτό</string>
-    <string name="git_status_merged">Συγχωνευμένο</string>
-    <string name="git_status_closed">Κλειστό</string>
-    <string name="git_status_draft">Πρόχειρο</string>
     <plurals name="birdex_species_count">
         <item quantity="one">Birdex · %1$d είδος</item>
         <item quantity="other">Birdex · %1$d είδη</item>
@@ -1220,10 +1216,6 @@
     <string name="thank_you">Ευχαριστούμε!</string>
     <string name="restricted_writes">Περιορισμένες Εγγραφές</string>
     <string name="forked_from">Διακλαδώθηκε από</string>
-    <string name="git_clone_address">Κλωνοποίηση:</string>
-    <string name="git_repo_tab_issues">Ζητήματα</string>
-    <string name="git_repo_tab_patches">Επιδιορθώσεις &amp; PRs</string>
-    <string name="git_repo_personal_fork">Προσωπικό fork</string>
     <string name="profile_tab_apps">Εφαρμογές &amp; Ιστότοποι</string>
     <string name="edit_article">Επεξεργασία Άρθρου</string>
     <string name="proposal_to_edit">Πρόταση βελτίωσης ανάρτησης</string>

@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -38,11 +37,9 @@ import com.vitorpamplona.amethyst.commons.richtext.MediaUrlPdf
 import com.vitorpamplona.amethyst.commons.ui.cartridges.CartPlayOverlay
 import com.vitorpamplona.amethyst.commons.ui.cartridges.LocalMediaIsCart
 import com.vitorpamplona.amethyst.commons.ui.cartridges.rememberConfirmedCartUrl
-import com.vitorpamplona.amethyst.commons.ui.components.GenericLoadable
 import com.vitorpamplona.amethyst.commons.ui.components.UrlPreviewState
 import com.vitorpamplona.amethyst.commons.ui.components.ZoomSourceAnchor
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
-import com.vitorpamplona.amethyst.commons.ui.note.types.EditState
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip94FileMetadata.tags.DimensionTag
 import com.vitorpamplona.quartz.podcasts.PodcastAudio
@@ -309,99 +306,6 @@ fun RenderAudioWithWaveform(
     mimeType = mimeType,
     waveform = waveform,
     note = note,
-    accountViewModel = accountViewModel,
-    nav = nav,
-)
-
-@Composable
-fun RenderGitRepositoryEvent(
-    baseNote: Note,
-    accountViewModel: AccountViewModel,
-    nav: INav,
-) = LocalNotePlatform.current.RenderGitRepositoryEvent(
-    baseNote = baseNote,
-    accountViewModel = accountViewModel,
-    nav = nav,
-)
-
-@Composable
-fun RenderGitPatchEvent(
-    baseNote: Note,
-    makeItShort: Boolean,
-    canPreview: Boolean,
-    quotesLeft: Int,
-    backgroundColor: MutableState<Color>,
-    editState: State<GenericLoadable<EditState>>,
-    accountViewModel: AccountViewModel,
-    nav: INav,
-) = LocalNotePlatform.current.RenderGitPatchEvent(
-    baseNote = baseNote,
-    makeItShort = makeItShort,
-    canPreview = canPreview,
-    quotesLeft = quotesLeft,
-    backgroundColor = backgroundColor,
-    editState = editState,
-    accountViewModel = accountViewModel,
-    nav = nav,
-)
-
-@Composable
-fun RenderGitIssueEvent(
-    baseNote: Note,
-    makeItShort: Boolean,
-    canPreview: Boolean,
-    quotesLeft: Int,
-    backgroundColor: MutableState<Color>,
-    editState: State<GenericLoadable<EditState>>,
-    accountViewModel: AccountViewModel,
-    nav: INav,
-) = LocalNotePlatform.current.RenderGitIssueEvent(
-    baseNote = baseNote,
-    makeItShort = makeItShort,
-    canPreview = canPreview,
-    quotesLeft = quotesLeft,
-    backgroundColor = backgroundColor,
-    editState = editState,
-    accountViewModel = accountViewModel,
-    nav = nav,
-)
-
-@Composable
-fun RenderGitPullRequestEvent(
-    baseNote: Note,
-    makeItShort: Boolean,
-    canPreview: Boolean,
-    quotesLeft: Int,
-    backgroundColor: MutableState<Color>,
-    editState: State<GenericLoadable<EditState>>,
-    accountViewModel: AccountViewModel,
-    nav: INav,
-) = LocalNotePlatform.current.RenderGitPullRequestEvent(
-    baseNote = baseNote,
-    makeItShort = makeItShort,
-    canPreview = canPreview,
-    quotesLeft = quotesLeft,
-    backgroundColor = backgroundColor,
-    editState = editState,
-    accountViewModel = accountViewModel,
-    nav = nav,
-)
-
-@Composable
-fun RenderGitPullRequestUpdateEvent(
-    baseNote: Note,
-    makeItShort: Boolean,
-    canPreview: Boolean,
-    quotesLeft: Int,
-    backgroundColor: MutableState<Color>,
-    accountViewModel: AccountViewModel,
-    nav: INav,
-) = LocalNotePlatform.current.RenderGitPullRequestUpdateEvent(
-    baseNote = baseNote,
-    makeItShort = makeItShort,
-    canPreview = canPreview,
-    quotesLeft = quotesLeft,
-    backgroundColor = backgroundColor,
     accountViewModel = accountViewModel,
     nav = nav,
 )

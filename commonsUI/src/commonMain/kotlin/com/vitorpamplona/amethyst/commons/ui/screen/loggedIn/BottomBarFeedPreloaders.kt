@@ -39,7 +39,6 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.communities.list.da
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.discover.datasource.DiscoveryFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.emojipacks.browse.datasource.BrowseEmojiSetsFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.followPacks.list.datasource.FollowPacksFilterAssemblerSubscription
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.gitRepositories.datasource.GitRepositoriesFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.highlights.datasource.HighlightsFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.home.datasource.HomeFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.livestreams.datasource.LiveStreamsFilterAssemblerSubscription
@@ -131,9 +130,8 @@ private fun PreloadFor(
         NavBarItem.GEOCACHE_HUNTS,
         -> {}
 
-        NavBarItem.GIT_REPOSITORIES -> {
-            GitRepositoriesFilterAssemblerSubscription(accountViewModel)
-        }
+        // A feature module's item: handled above.
+        NavBarItem.GIT_REPOSITORIES -> {}
 
         NavBarItem.HIGHLIGHTS -> {
             HighlightsFilterAssemblerSubscription(accountViewModel)
@@ -332,10 +330,6 @@ private fun AccountFeedContentStates.feedsShownBy(
 
         NavBarItem.PICTURES -> {
             listOf(picturesFeed)
-        }
-
-        NavBarItem.GIT_REPOSITORIES -> {
-            listOf(gitRepositoriesFeed)
         }
 
         NavBarItem.HIGHLIGHTS -> {

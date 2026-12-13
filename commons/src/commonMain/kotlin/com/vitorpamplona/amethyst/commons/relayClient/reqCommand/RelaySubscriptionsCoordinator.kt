@@ -59,9 +59,6 @@ import com.vitorpamplona.amethyst.commons.relayClient.emojipacks.BrowseEmojiSets
 import com.vitorpamplona.amethyst.commons.relayClient.event.EventFinderFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.followPacks.FollowPacksFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.geohash.GeoHashFilterAssembler
-import com.vitorpamplona.amethyst.commons.relayClient.gitDashboard.GitDashboardFilterAssembler
-import com.vitorpamplona.amethyst.commons.relayClient.gitRepo.RepositoryFilterAssembler
-import com.vitorpamplona.amethyst.commons.relayClient.gitRepositories.GitRepositoriesFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.highlights.HighlightsFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.home.HomeFilterAssembler
 import com.vitorpamplona.amethyst.commons.relayClient.livestreams.LiveStreamsFilterAssembler
@@ -184,7 +181,6 @@ class RelaySubscriptionsCoordinator(
 
     val chatroom = ChatroomFilterAssembler(client)
     val community = CommunityFilterAssembler(cache, client)
-    val gitRepository = RepositoryFilterAssembler(cache, client, scope)
 
     // The items filed under the D-list headers on screen (kinds 9999/39999 by `#z`).
     val dListItems = DListItemsFilterAssembler(client)
@@ -205,7 +201,7 @@ class RelaySubscriptionsCoordinator(
     val followPacksList = FollowPacksFilterAssembler(client)
 
     /** The relay subscriptions of the installed features ([AmethystFeatures]). */
-    val features: List<FeatureDataSources> = AmethystFeatures.all.mapNotNull { it.dataSources(cache, client) }
+    val features: List<FeatureDataSources> = AmethystFeatures.all.mapNotNull { it.dataSources(cache, client, scope) }
 
     /** The relay subscriptions of the installed feature of type [T]. Throws when it is not installed. */
     inline fun <reified T : FeatureDataSources> feature(): T = features.firstNotNullOf { it as? T }
@@ -218,7 +214,6 @@ class RelaySubscriptionsCoordinator(
     // The reply to the request the open DVM content-discovery screen sent.
     val dvmReplies = DvmReplyFilterAssembler(client)
     val pictures = PicturesFilterAssembler(client)
-    val gitRepositories = GitRepositoriesFilterAssembler(client)
     val highlights = HighlightsFilterAssembler(client)
     val shorts = ShortsFilterAssembler(client)
     val publicChats = PublicChatsFilterAssembler(client)
@@ -243,7 +238,6 @@ class RelaySubscriptionsCoordinator(
     val nsites = NsitesFilterAssembler(client)
     val badges = BadgesFilterAssembler(client)
     val profileBadges = ProfileBadgesFilterAssembler(client)
-    val gitDashboard = GitDashboardFilterAssembler(client)
     val profileAppRecommendations = ProfileAppRecommendationsFilterAssembler(client)
     val browseEmojiSets = BrowseEmojiSetsFilterAssembler(client)
     val communitiesList = CommunitiesListFilterAssembler(client)
@@ -283,7 +277,6 @@ class RelaySubscriptionsCoordinator(
             pollResponses,
             dvmReplies,
             pictures,
-            gitRepositories,
             highlights,
             shorts,
             publicChats,
@@ -306,7 +299,6 @@ class RelaySubscriptionsCoordinator(
             mavenVersions,
             badges,
             profileBadges,
-            gitDashboard,
             profileAppRecommendations,
             browseEmojiSets,
             communitiesList,
@@ -317,7 +309,6 @@ class RelaySubscriptionsCoordinator(
             channel,
             chatroom,
             community,
-            gitRepository,
             dListItems,
             thread,
             profile,
