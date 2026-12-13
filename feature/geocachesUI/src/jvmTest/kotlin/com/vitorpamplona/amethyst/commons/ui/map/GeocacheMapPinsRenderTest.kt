@@ -63,7 +63,7 @@ import java.awt.Color as AwtColor
 @OptIn(DelicateCoilApi::class)
 class GeocacheMapPinsRenderTest {
     private lateinit var server: HttpServer
-    private val outDir = File("build/desktop-map").apply { mkdirs() }
+    private val outDir = File("build/desktop-map").apply { check(mkdirs() || isDirectory) { "could not create $this" } }
 
     private val tile: ByteArray =
         ByteArrayOutputStream()

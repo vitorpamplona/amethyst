@@ -42,7 +42,8 @@ def missing(root):
     modules = split_modules(root)
     for path, tasks in GATES.items():
         with open(os.path.join(root, path), encoding="utf-8") as f:
-            text = f.read()
+            # Comments do not run anything: a task named only in one does not count.
+            text = "\n".join(line for line in f.read().splitlines() if not line.lstrip().startswith("#"))
         for module in modules:
             for task in tasks:
                 name = f"{module}:{task}"

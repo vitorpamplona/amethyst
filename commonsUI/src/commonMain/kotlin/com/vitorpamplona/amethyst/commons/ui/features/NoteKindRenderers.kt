@@ -36,9 +36,12 @@ import com.vitorpamplona.quartz.nip01Core.core.Event
 import kotlin.concurrent.Volatile
 import kotlin.reflect.KClass
 
-/** What a feed row hands the card of its note's kind: the arguments `RenderNoteRow` takes. */
+/**
+ * What a feed row hands the card of its note's kind: the arguments `RenderNoteRow` takes. A data
+ * class, so a recomposition that rebuilds it with the same values lets the card skip.
+ */
 @Stable
-class NoteRowArgs(
+data class NoteRowArgs(
     val baseNote: Note,
     val backgroundColor: MutableState<Color>,
     val makeItShort: Boolean,

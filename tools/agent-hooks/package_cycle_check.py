@@ -63,7 +63,9 @@ def graph(module):
                 text = open(path, encoding="utf-8", errors="replace").read()
                 sizes[pkg] += text.count("\n")
                 for match in IMPORT.finditer(text):
-                    target = package_of(match.group(1).split(".") + ["x.kt"], split_ui)
+                    # The last segment is the imported symbol (`ui.stringRes`), not a package:
+                    # drop it and count the import as a file in its package's directory.
+                    target = package_of(match.group(1).rstrip(".").split(".")[:-1] + ["x.kt"], split_ui)
                     if target != pkg:
                         edges[pkg].add(target)
     return sizes, edges

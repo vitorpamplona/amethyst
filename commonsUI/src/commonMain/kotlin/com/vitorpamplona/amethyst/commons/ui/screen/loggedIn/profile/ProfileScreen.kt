@@ -182,7 +182,10 @@ fun PrepareViewModels(
         )
 
     // The tabs the installed features add (git: Repos), after Apps.
-    val featureTabs = AmethystUiFeatures.all.flatMap { it.rememberProfileTabs(baseUser, accountViewModel) }
+    // Each feature remembers its own list; keep the merged one too, so the screens below that take
+    // it can still skip recomposition (a fresh List each time would never compare equal by instance).
+    val perFeatureTabs = AmethystUiFeatures.all.map { it.rememberProfileTabs(baseUser, accountViewModel) }
+    val featureTabs = remember(perFeatureTabs) { perFeatureTabs.flatten() }
 
     val followersFeedViewModel: UserProfileFollowersUserFeedViewModel =
         rememberViewModel(
