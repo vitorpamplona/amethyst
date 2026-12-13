@@ -60,7 +60,7 @@ internal class LibJxlDecoder private constructor(
         val srgb = Memory(COLOR_ENCODING_BYTES).apply { clear() }
         var output: Memory? = null
         try {
-            if (jxl.JxlDecoderSubscribeEvents(decoder, JXL_DEC_BASIC_INFO or JXL_DEC_FULL_IMAGE) != JXL_DEC_SUCCESS) return null
+            if (jxl.JxlDecoderSubscribeEvents(decoder, JXL_DEC_BASIC_INFO or JXL_DEC_COLOR_ENCODING or JXL_DEC_FULL_IMAGE) != JXL_DEC_SUCCESS) return null
             if (pool != null && runner != null && jxl.JxlDecoderSetParallelRunner(decoder, pool.runnerFunction, runner) != JXL_DEC_SUCCESS) return null
             if (jxl.JxlDecoderSetUnpremultiplyAlpha(decoder, 1) != JXL_DEC_SUCCESS) return null
             if (jxl.JxlDecoderSetInput(decoder, input, bytes.size.toLong()) != JXL_DEC_SUCCESS) return null
@@ -83,9 +83,10 @@ internal class LibJxlDecoder private constructor(
                             val threadCount = pool.lib.JxlResizableParallelRunnerSuggestThreads(storedWidth.toLong(), storedHeight.toLong())
                             pool.lib.JxlResizableParallelRunnerSetThreads(runner, threadCount.toLong())
                         }
-                        // Only honoured for XYB (lossy) files; anything else keeps its own space.
-                        jxl.JxlColorEncodingSetToSRGB(srgb, 0)
-                        jxl.JxlDecoderSetPreferredColorProfile(decoder, srgb)
+                    }
+
+                    JXL_DEC_COLOR_ENCODING -> {
+                        preferSrgb(decoder, srgb)
                     }
 
                     JXL_DEC_NEED_IMAGE_OUT_BUFFER -> {
@@ -217,7 +218,7 @@ internal class LibJxlDecoder private constructor(
 
         init {
             try {
-                check(jxl.JxlDecoderSubscribeEvents(decoder, JXL_DEC_BASIC_INFO or JXL_DEC_FULL_IMAGE) == JXL_DEC_SUCCESS)
+                check(jxl.JxlDecoderSubscribeEvents(decoder, JXL_DEC_BASIC_INFO or JXL_DEC_COLOR_ENCODING or JXL_DEC_FULL_IMAGE) == JXL_DEC_SUCCESS)
                 if (pool != null && runner != null) check(jxl.JxlDecoderSetParallelRunner(decoder, pool.runnerFunction, runner) == JXL_DEC_SUCCESS)
                 check(jxl.JxlDecoderSetUnpremultiplyAlpha(decoder, 1) == JXL_DEC_SUCCESS)
                 feed()
@@ -255,8 +256,10 @@ internal class LibJxlDecoder private constructor(
                                 )
                             pool.lib.JxlResizableParallelRunnerSetThreads(runner, threadCount.toLong())
                         }
-                        jxl.JxlColorEncodingSetToSRGB(srgb, 0)
-                        jxl.JxlDecoderSetPreferredColorProfile(decoder, srgb)
+                    }
+
+                    JXL_DEC_COLOR_ENCODING -> {
+                        preferSrgb(decoder, srgb)
                     }
 
                     JXL_DEC_NEED_IMAGE_OUT_BUFFER -> {
@@ -286,6 +289,20 @@ internal class LibJxlDecoder private constructor(
             format.close()
             srgb.close()
             output.close()
+        }
+    }
+
+    /**
+     * Asks for sRGB, as the picture is drawn. libjxl takes it only once the file's colour encoding
+     * is read (this event), and only for XYB (lossy) files: a lossless one keeps its own space.
+     */
+    private fun preferSrgb(
+        decoder: Pointer,
+        srgb: Memory,
+    ) {
+        jxl.JxlColorEncodingSetToSRGB(srgb, 0)
+        if (jxl.JxlDecoderSetPreferredColorProfile(decoder, srgb) != JXL_DEC_SUCCESS) {
+            Log.d(TAG) { "libjxl keeps this file's own colour space" }
         }
     }
 
@@ -398,6 +415,7 @@ internal class LibJxlDecoder private constructor(
         private const val JXL_DEC_SUCCESS = 0
         private const val JXL_DEC_NEED_IMAGE_OUT_BUFFER = 5
         private const val JXL_DEC_BASIC_INFO = 0x40
+        private const val JXL_DEC_COLOR_ENCODING = 0x100
         private const val JXL_DEC_FRAME = 0x400
         private const val JXL_DEC_FULL_IMAGE = 0x1000
 
@@ -445,7 +463,7 @@ internal class LibJxlDecoder private constructor(
                 )
             } catch (e: Throwable) {
                 // UnsatisfiedLinkError is an Error: without the thread pool libjxl still decodes, on one thread.
-                Log.d(TAG) { "No libjxl_threads, decoding on one thread: ${e.message}" }
+                Log.d(TAG, "No libjxl_threads, decoding on one thread", e)
                 null
             }
     }

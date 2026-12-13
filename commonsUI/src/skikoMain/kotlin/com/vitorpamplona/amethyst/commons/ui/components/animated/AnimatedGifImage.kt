@@ -33,8 +33,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.DefaultAlpha
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asComposeImageBitmap
 import androidx.compose.ui.graphics.asSkiaBitmap
@@ -52,6 +50,7 @@ import coil3.compose.AsyncImage
 import coil3.compose.ImagePainter
 import com.vitorpamplona.amethyst.commons.model.MediaAspectRatioCache
 import com.vitorpamplona.amethyst.commons.service.image.AnimationFrames
+import com.vitorpamplona.amethyst.commons.service.image.FrameCacheBudget
 import com.vitorpamplona.amethyst.commons.service.image.PixelExactImage
 import com.vitorpamplona.amethyst.commons.service.image.PlatformAnimationDecoders
 import com.vitorpamplona.amethyst.commons.service.image.drawAtWholePixels
@@ -259,9 +258,6 @@ internal class GifPainter(
     // threads in tests and off-screen scenes, which a channel takes care of.
     private val drawn = Channel<Unit>(Channel.CONFLATED)
 
-    private var alpha = DefaultAlpha
-    private var colorFilter: ColorFilter? = null
-
     override val intrinsicSize: Size get() = size
 
     override fun show(frame: GifFrame) {
@@ -280,15 +276,7 @@ internal class GifPainter(
             GifFrame.First -> Size(data.firstFrame.width.toFloat(), data.firstFrame.height.toFloat())
         }
 
-    override fun applyAlpha(alpha: Float): Boolean {
-        this.alpha = alpha
-        return true
-    }
-
-    override fun applyColorFilter(colorFilter: ColorFilter?): Boolean {
-        this.colorFilter = colorFilter
-        return true
-    }
+    // Alpha and colour filters are left to Painter, which draws through a layer only when one is set.
 
     override fun DrawScope.onDraw() {
         when (val shown = frame) {
@@ -297,11 +285,11 @@ internal class GifPainter(
             }
 
             is GifFrame.Native -> {
-                drawImage(shown.bitmap, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), alpha = alpha, colorFilter = colorFilter)
+                drawImage(shown.bitmap, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()))
             }
 
             GifFrame.First -> {
-                with(first) { draw(size, alpha, colorFilter) }
+                with(first) { draw(size) }
             }
         }
         drawn.trySend(Unit)
@@ -336,8 +324,8 @@ internal sealed interface FrameTarget {
 /**
  * Loops the GIF in [bytes] on [screen] for as long as the caller stays active. Frames decode one
  * at a time, off the UI thread, the way Android's `AnimatedImageDrawable` plays them, so a long GIF
- * costs two frames of memory however many it has; one whose frames all fit [FRAME_CACHE_BYTES]
- * keeps them after the first loop and decodes nothing more. A frame nobody drew (a window
+ * costs two frames of memory however many it has; one whose frames all fit [budget] keeps them
+ * after the first loop and decodes nothing more. A frame nobody drew (a window
  * minimized or covered) parks the player until it is drawn. Stops on the last frame shown if the
  * GIF turns out to be broken halfway through.
  */
@@ -365,8 +353,9 @@ internal suspend fun playFrames(
     target: (width: Int, height: Int) -> FrameTarget,
     screen: FrameScreen,
     decoding: CoroutineContext = Dispatchers.Default,
+    budget: FrameCacheBudget = FrameCacheBudget.skia,
 ) {
-    val cache = FrameCache(player.frameCount)
+    val cache = FrameCache(player.frameCount, budget)
     try {
         var frame = 0
         while (currentCoroutineContext().isActive) {
@@ -401,20 +390,19 @@ internal suspend fun playFrames(
     }
 }
 
-// All of an animation's frames, kept when they fit: 40 frames of 400x500, or 100 of 280x280.
-private const val FRAME_CACHE_BYTES = 32L * 1024 * 1024
-
 /**
- * The frames [playFrames] made for one [FrameTarget], kept when all of them fit
- * [FRAME_CACHE_BYTES], and the snapshots it closes once they are off screen: a snapshot is closed
+ * The frames [playFrames] made for one [FrameTarget], kept when all of them fit [budget], and the
+ * snapshots it closes once they are off screen: a snapshot is closed
  * two frames after it was last shown (by then nothing draws it but the pictures already recorded
  * with it, which keep their own reference to the pixels), unless the cache keeps it.
  */
 private class FrameCache(
     private val frameCount: Int,
+    private val budget: FrameCacheBudget,
 ) {
     private var target: FrameTarget? = null
     private var frames: Array<GifFrame?>? = null
+    private var reserved = 0L
     private val recent = ArrayDeque<GifFrame>()
 
     /** Whether frames are kept: a native frame is then a copy, not the player's buffer. */
@@ -428,6 +416,7 @@ private class FrameCache(
     ) {
         if (next == target) return
         val old = frames
+        frames = null
         target = next
         val pixels =
             when (next) {
@@ -440,8 +429,16 @@ private class FrameCache(
                     width.toLong() * height
                 }
             }
-        frames = if (pixels * 4 * frameCount <= FRAME_CACHE_BYTES) arrayOfNulls(frameCount) else null
+        drop(old)
+        val bytes = pixels * 4 * frameCount
+        frames = if (budget.reserve(bytes)) arrayOfNulls(frameCount) else null
+        reserved = if (frames != null) bytes else 0
+    }
+
+    private fun drop(old: Array<GifFrame?>?) {
         old?.forEach { if (it != null && it !in recent) it.close() }
+        budget.release(reserved)
+        reserved = 0
     }
 
     operator fun get(frame: Int): GifFrame? = frames?.get(frame)
@@ -464,7 +461,7 @@ private class FrameCache(
 
     /** Closes the frames nothing draws any more; the two on screen last are left to the collector. */
     fun release() {
-        frames?.forEach { if (it != null && it !in recent) it.close() }
+        drop(frames)
         frames = null
     }
 

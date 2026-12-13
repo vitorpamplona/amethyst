@@ -32,12 +32,14 @@ import com.awxkee.jxlcoder.JxlAnimatedImage
 import com.awxkee.jxlcoder.JxlResizeFilter
 import com.awxkee.jxlcoder.PreferredColorConfig
 import com.awxkee.jxlcoder.ScaleMode
+import com.vitorpamplona.amethyst.commons.service.image.FrameCacheBudget
 import com.vitorpamplona.amethyst.commons.service.image.ImageSignatures
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
@@ -52,10 +54,11 @@ import kotlin.time.TimeSource
  * same size on [ImageSignatures.decodeDispatcher] during the current frame's time, then swaps it in
  * on the main thread, where the only work is the swap and the redraw it asks for.
  *
- * - **Frames decode once when they fit.** An animation whose frames all fit [CACHE_BYTES] keeps
- *   each one after its first decode and closes the decoder after the first loop: later loops cost
- *   no decoding, and play at their own speed even where decoding is slower than the animation.
- *   A bigger one streams, two frames in memory like `AnimatedImageDrawable`.
+ * - **Frames decode once when they fit.** An animation whose frames fit the budget all playing
+ *   animations share ([FrameCacheBudget.android]) keeps each one after its first decode, while it
+ *   plays, and closes the decoder after the first loop: later loops cost no decoding, and play at
+ *   their own speed even where decoding is slower than the animation. A bigger one streams, two
+ *   frames in memory like `AnimatedImageDrawable`.
  * - **It plays only while someone sees it.** A frame nobody drew by the time the next is due (the
  *   app in the background, a screen on top, a list item composed off screen) parks the player
  *   until the drawable is drawn again, so unseen animations decode nothing.
@@ -81,6 +84,9 @@ class JxlAnimatedDrawable(
     private var shown: Bitmap = firstFrame
     private var scope: CoroutineScope? = null
 
+    // The last player, which a new start waits for: a stopped one may still be inside a decode.
+    private var player: Job? = null
+
     // Whether [shown] was drawn since it was swapped in, and what wakes a parked player.
     private var drawnSinceSwap = true
     private var wake: CompletableDeferred<Unit>? = null
@@ -97,13 +103,10 @@ class JxlAnimatedDrawable(
     internal var decodedFrames = 0
         private set
 
-    // Learned at the first start, kept across stops: the frames' durations, and the frames themselves
-    // when they all fit [CACHE_BYTES]. Written by the player only; one player runs at a time.
+    // The frames' durations, learned at the first start and kept across stops. Written by the
+    // player only; one player runs at a time.
     @Volatile
     private var durationsMs: LongArray? = null
-
-    @Volatile
-    private var cache: Array<Bitmap?>? = null
 
     override fun draw(canvas: Canvas) {
         canvas.drawBitmap(shown, null, bounds, paint)
@@ -137,7 +140,12 @@ class JxlAnimatedDrawable(
         if (scope != null) return
         val playing = CoroutineScope(SupervisorJob() + ImageSignatures.decodeDispatcher)
         scope = playing
-        playing.launch { play() }
+        val previous = player
+        player =
+            playing.launch {
+                previous?.join()
+                play()
+            }
     }
 
     override fun stop() {
@@ -150,19 +158,24 @@ class JxlAnimatedDrawable(
 
     private suspend fun play() {
         var image: JxlAnimatedImage? = null
+        // This session's frames, when they fit the budget: given back when it stops.
+        var cache: Array<Bitmap?>? = null
+        var reserved = 0L
         try {
             val durations =
                 durationsMs ?: open().let { opened ->
                     image = opened
                     val count = opened.numberOfFrames
                     if (count <= 1) return
-                    if (width.toLong() * height * 4 * count <= CACHE_BYTES) {
-                        cache = arrayOfNulls<Bitmap>(count).also { it[0] = shown }
-                    }
                     LongArray(count) { opened.getFrameDuration(it).toLong().coerceAtLeast(MIN_FRAME_DURATION_MS) }.also { durationsMs = it }
                 }
             val count = durations.size
             var current = shownIndex
+            val bytes = width.toLong() * height * bytesPerPixel() * count
+            if (FrameCacheBudget.android.reserve(bytes)) {
+                reserved = bytes
+                cache = arrayOfNulls<Bitmap>(count).also { it[current] = withContext(Dispatchers.Main) { shown } }
+            }
             var showing = TimeSource.Monotonic.markNow()
             // A frame decoded for a swap the player parked before making.
             var pending: Bitmap? = null
@@ -183,7 +196,8 @@ class JxlAnimatedDrawable(
                     image.close()
                     image = null
                 }
-                // What is left of the frame on screen's time, after the decode it overlapped.
+                // What is left of the frame on screen's time, after the decode it overlapped. After a
+                // park that time is long gone, so the frame goes up right after the draw that woke it.
                 delay((durations[current] - showing.elapsedNow().inWholeMilliseconds).coerceAtLeast(MIN_FRAME_GAP_MS))
                 val parked =
                     withContext(Dispatchers.Main) {
@@ -216,8 +230,8 @@ class JxlAnimatedDrawable(
                     pending = bitmap
                 } else {
                     current = next
+                    showing = TimeSource.Monotonic.markNow()
                 }
-                showing = TimeSource.Monotonic.markNow()
             }
         } catch (e: CancellationException) {
             throw e
@@ -226,15 +240,20 @@ class JxlAnimatedDrawable(
             Log.w(TAG, "Stopped playing a JPEG XL animation", e)
         } finally {
             image?.close()
+            // The frames go to the collector (the one on screen stays drawn); their budget goes back now.
+            FrameCacheBudget.android.release(reserved)
         }
     }
 
+    private fun bytesPerPixel() =
+        when (colorConfig) {
+            PreferredColorConfig.RGBA_F16 -> 8
+            PreferredColorConfig.RGB_565 -> 2
+            else -> 4
+        }
+
     companion object {
         private const val TAG = "JxlAnimatedDrawable"
-
-        // All of an animation's frames, kept when they fit: a 400x400 animation of 40 frames, or a
-        // 256x256 sticker of 100. Bigger ones stream, two frames at a time.
-        private const val CACHE_BYTES = 24L * 1024 * 1024
 
         // The floor the desktop GIF player keeps, so a frame claiming 0 ms doesn't spin the decoder.
         private const val MIN_FRAME_DURATION_MS = 20L

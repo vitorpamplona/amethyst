@@ -64,8 +64,12 @@ object PlatformAnimationDecoders {
         entries = entries + Entry(matches, decoder)
     }
 
-    /** True when a decoder was installed for [bytes]' format, whether or not it loads. */
-    fun handles(bytes: ByteArray): Boolean = entries.any { it.matches(bytes) }
+    /**
+     * True when a decoder for [bytes]' format is installed and loads (a desktop without libjxl
+     * has none), so a file nothing here can play stays a still. Loads it at the first match: call
+     * off the main thread.
+     */
+    fun handles(bytes: ByteArray): Boolean = entries.any { it.matches(bytes) && it.decoder() != null }
 
     /** The animation in [bytes], by the first installed decoder for its format; null if none reads it. */
     fun open(bytes: ByteArray): AnimationFrames? =

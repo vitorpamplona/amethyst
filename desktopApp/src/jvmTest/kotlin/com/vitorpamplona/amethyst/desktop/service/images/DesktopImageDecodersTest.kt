@@ -104,6 +104,18 @@ class DesktopImageDecodersTest {
     @Test
     fun libJxlDecodesTheContainer() = assertRedLeftBlueRight(libJxl(), "red-blue-16x8-container.jxl")
 
+    /**
+     * A lossy file in Display P3: libjxl hands it over in sRGB, as the picture is drawn. The green
+     * stored as P3 (61, 190, 90) is sRGB (0, 193, 75), djxl's own conversion.
+     */
+    @Test
+    fun libJxlConvertsAWideGamutFileToSrgb() {
+        val pixels = assertNotNull(libJxl().decode(bytes("green-p3-lossy.jxl")))
+        val i = 0
+        val actual = (0 until 3).map { pixels.rgba[i + it].toInt() and 0xFF }
+        assertTrue(actual.zip(listOf(0, 193, 75)).all { (a, e) -> abs(a - e) <= 2 }, "pixel is $actual, expected sRGB [0, 193, 75]")
+    }
+
     @Test
     fun bothRejectATruncatedPng() {
         val png = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)

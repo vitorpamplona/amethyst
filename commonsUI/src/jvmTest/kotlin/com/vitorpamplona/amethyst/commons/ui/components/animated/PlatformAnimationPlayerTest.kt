@@ -30,6 +30,7 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -104,6 +105,14 @@ class PlatformAnimationPlayerTest {
             assertArgb(0x8000FF00, Bitmap.makeFromImage(scaled).at00())
         }
         assertTrue(assertNotNull(opened).closed, "the player closes the platform's decoder")
+    }
+
+    @Test
+    fun aFormatWhoseDecoderDoesntLoadIsNotHandled() {
+        val missing = "NOLIBANIM".encodeToByteArray()
+        PlatformAnimationDecoders.install({ it.size >= missing.size && it.copyOf(missing.size).contentEquals(missing) }) { null }
+        assertFalse(PlatformAnimationDecoders.handles(missing + 1))
+        assertTrue(PlatformAnimationDecoders.handles(MAGIC + 1))
     }
 
     @Test

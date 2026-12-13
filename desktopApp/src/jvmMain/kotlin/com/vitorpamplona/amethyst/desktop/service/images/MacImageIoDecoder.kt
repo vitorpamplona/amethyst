@@ -35,7 +35,8 @@ import com.vitorpamplona.amethyst.commons.service.image.RgbaPixels
  * try. An animated file gives its first frame.
  *
  * ImageIO turns the picture upright from its orientation; CoreGraphics draws it at full size into
- * premultiplied sRGB RGBA, converting from whatever colour space the file is in.
+ * premultiplied sRGB RGBA, converting from whatever colour space the file is in. A picture past
+ * [MAX_PIXELS], read from its header before anything decodes, is refused.
  */
 internal class MacImageIoDecoder private constructor(
     private val cf: CoreFoundation,
@@ -47,6 +48,8 @@ internal class MacImageIoDecoder private constructor(
     private val dictionaryKeyCallBacks: Pointer,
     private val dictionaryValueCallBacks: Pointer,
     private val srgbName: Pointer,
+    private val pixelWidthKey: Pointer,
+    private val pixelHeightKey: Pointer,
 ) : PixelDecoder {
     override fun decode(bytes: ByteArray): RgbaPixels? {
         if (bytes.isEmpty()) return null
@@ -67,6 +70,10 @@ internal class MacImageIoDecoder private constructor(
         val source = io.CGImageSourceCreateWithData(data, null)
         cf.CFRelease(data)
         source ?: return null
+        if (!fitsInMemory(source)) {
+            cf.CFRelease(source)
+            return null
+        }
         // A "thumbnail" with no size limit is the whole picture: the one ImageIO call that applies
         // the orientation for us.
         val options = cf.CFDictionaryCreateMutable(null, 2, dictionaryKeyCallBacks, dictionaryValueCallBacks)
@@ -78,6 +85,28 @@ internal class MacImageIoDecoder private constructor(
         return image
     }
 
+    /** Whether the header's size is under [MAX_PIXELS]; false when it has none. */
+    private fun fitsInMemory(source: Pointer): Boolean {
+        val properties = io.CGImageSourceCopyPropertiesAtIndex(source, 0, null) ?: return false
+        try {
+            val width = number(properties, pixelWidthKey) ?: return false
+            val height = number(properties, pixelHeightKey) ?: return false
+            return width > 0 && height > 0 && width * height <= MAX_PIXELS
+        } finally {
+            cf.CFRelease(properties)
+        }
+    }
+
+    private fun number(
+        dictionary: Pointer,
+        key: Pointer,
+    ): Long? {
+        val value = cf.CFDictionaryGetValue(dictionary, key) ?: return null
+        Memory(8).use { out ->
+            return if (cf.CFNumberGetValue(value, K_CF_NUMBER_SINT64_TYPE, out) != 0.toByte()) out.getLong(0) else null
+        }
+    }
+
     private fun draw(
         image: Pointer,
         width: Int,
@@ -85,6 +114,21 @@ internal class MacImageIoDecoder private constructor(
     ): ByteArray {
         val rowBytes = width * 4L
         val pixels = Memory(rowBytes * height)
+        try {
+            drawInto(pixels, image, width, height, rowBytes)
+            return pixels.getByteArray(0, (rowBytes * height).toInt())
+        } finally {
+            pixels.close()
+        }
+    }
+
+    private fun drawInto(
+        pixels: Memory,
+        image: Pointer,
+        width: Int,
+        height: Int,
+        rowBytes: Long,
+    ) {
         val space = cg.CGColorSpaceCreateWithName(srgbName) ?: error("No sRGB colour space")
         try {
             val context =
@@ -98,7 +142,6 @@ internal class MacImageIoDecoder private constructor(
         } finally {
             cg.CGColorSpaceRelease(space)
         }
-        return pixels.getByteArray(0, (rowBytes * height).toInt()).also { pixels.close() }
     }
 
     // The C symbols' own names.
@@ -124,6 +167,17 @@ internal class MacImageIoDecoder private constructor(
         )
 
         fun CFRelease(ref: Pointer)
+
+        fun CFDictionaryGetValue(
+            dictionary: Pointer,
+            key: Pointer,
+        ): Pointer?
+
+        fun CFNumberGetValue(
+            number: Pointer,
+            type: Long,
+            value: Pointer,
+        ): Byte // Boolean, one byte: read as Kotlin's Boolean the other three would be garbage
     }
 
     @Suppress("FunctionName")
@@ -169,6 +223,12 @@ internal class MacImageIoDecoder private constructor(
             index: Long,
             options: Pointer,
         ): Pointer?
+
+        fun CGImageSourceCopyPropertiesAtIndex(
+            source: Pointer,
+            index: Long,
+            options: Pointer?,
+        ): Pointer?
     }
 
     /** CoreGraphics' CGRect, passed by value: origin at zero. */
@@ -185,6 +245,10 @@ internal class MacImageIoDecoder private constructor(
 
     companion object {
         private const val K_CG_IMAGE_ALPHA_PREMULTIPLIED_LAST = 1
+        private const val K_CF_NUMBER_SINT64_TYPE = 4L
+
+        // 64 MP, 256 MB of pixels: what libjxl's decoder takes too.
+        private const val MAX_PIXELS = 1L shl 26
 
         /** Throws where these frameworks don't load (not macOS). */
         fun load(): MacImageIoDecoder {
@@ -208,6 +272,8 @@ internal class MacImageIoDecoder private constructor(
                 dictionaryKeyCallBacks = coreFoundation.getGlobalVariableAddress("kCFTypeDictionaryKeyCallBacks"),
                 dictionaryValueCallBacks = coreFoundation.getGlobalVariableAddress("kCFTypeDictionaryValueCallBacks"),
                 srgbName = constant(coreGraphics, "kCGColorSpaceSRGB"),
+                pixelWidthKey = constant(imageIo, "kCGImagePropertyPixelWidth"),
+                pixelHeightKey = constant(imageIo, "kCGImagePropertyPixelHeight"),
             )
         }
     }

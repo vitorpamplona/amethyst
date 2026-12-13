@@ -87,6 +87,12 @@ method com.vitorpamplona.amethyst.ui.tor.ArtiLogCallback onLogLine
 class  zxingcpp.BarcodeReader
 method zxingcpp.BarcodeReader readYBuffer readBitmap
 
+# jxl-coder's libjxlcoder.so FindClass()es its exceptions to throw them.
+class  com.awxkee.jxlcoder.InvalidJXLException
+class  com.awxkee.jxlcoder.InvalidImageSizeException
+class  com.awxkee.jxlcoder.LockPixelsException
+class  com.awxkee.jxlcoder.InvalidColorSpaceException
+
 # --- Named from outside the DEX ----------------------------------------------
 # No keep rule of ours backs the three workers below: androidx.work's own
 # consumer rules do. They stay listed so that if the library ever drops them,

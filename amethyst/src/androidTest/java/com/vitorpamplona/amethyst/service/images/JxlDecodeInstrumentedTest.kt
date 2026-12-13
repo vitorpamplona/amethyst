@@ -37,6 +37,7 @@ import coil3.request.ImageRequest
 import coil3.request.Options
 import coil3.request.SuccessResult
 import coil3.request.allowHardware
+import coil3.request.maxBitmapSize
 import coil3.size.Size
 import coil3.toBitmap
 import com.vitorpamplona.amethyst.AvifInstrumentedTestSupport.appContext
@@ -205,6 +206,23 @@ class JxlDecodeInstrumentedTest {
             assertEquals(512, bitmap.height)
             // Hardware is allowed by default: copied by the platform, not jxl-coder's own (which leaks its HardwareBuffer).
             assertEquals(Bitmap.Config.HARDWARE, bitmap.config)
+        }
+
+    @Test
+    fun theOriginalSizeStaysWithinTheMaxBitmapSize() =
+        runBlocking {
+            val result =
+                loader().execute(
+                    ImageRequest
+                        .Builder(appContext)
+                        .data(copyAssetToCache("jxl/gradient-4096.jxl").toUri())
+                        .size(Size.ORIGINAL)
+                        .maxBitmapSize(Size(1024, 1024))
+                        .build(),
+                )
+            val bitmap = (result as SuccessResult).image.toBitmap()
+            assertEquals(1024, bitmap.width)
+            assertEquals(1024, bitmap.height)
         }
 
     /**

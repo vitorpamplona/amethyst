@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.ui.components.animated
 
 import androidx.compose.ui.unit.IntSize
+import com.vitorpamplona.amethyst.commons.service.image.FrameCacheBudget
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
@@ -84,9 +85,10 @@ class FramePlaybackTest {
         screen: FakeScreen,
         target: FrameTarget = FrameTarget.Native,
         forMs: Long = 2000,
+        budget: FrameCacheBudget = FrameCacheBudget(total = 1024 * 1024, perAnimation = 1024 * 1024),
     ) = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
-        val job = launch(dispatcher) { playFrames(GifPlayer(reader), { _, _ -> target }, screen, dispatcher) }
+        val job = launch(dispatcher) { playFrames(GifPlayer(reader), { _, _ -> target }, screen, dispatcher, budget) }
         advanceTimeBy(forMs)
         runCurrent()
         job.cancel()
@@ -119,6 +121,23 @@ class FramePlaybackTest {
         // Each frame shown decoded for it, and the next one ahead of it.
         assertTrue(screen.shown.size >= 15, "showed ${screen.shown.size} frames")
         assertTrue(reader.reads - screen.shown.size in 0..1, "decoded ${reader.reads} for ${screen.shown.size} shown")
+    }
+
+    @Test
+    fun framesTheSharedBudgetCantHoldStreamAndThePlayerGivesItsShareBack() {
+        val budget = FrameCacheBudget(total = 1024 * 1024, perAnimation = 1024 * 1024)
+        // Another animation holds all but a frame's worth.
+        assertTrue(budget.reserve(1024 * 1024 - 64))
+        val reader = CountingReader(frameCount = 3)
+        val screen = FakeScreen(drawsByItself = true)
+        play(reader, screen, budget = budget)
+        assertTrue(reader.reads - screen.shown.size in 0..1, "decoded ${reader.reads} for ${screen.shown.size} shown")
+        budget.release(1024 * 1024 - 64)
+
+        val kept = CountingReader(frameCount = 3)
+        play(kept, FakeScreen(drawsByItself = true), budget = budget)
+        assertEquals(3, kept.reads)
+        assertEquals(0, budget.inUse, "the stopped player still holds its frames' budget")
     }
 
     @Test

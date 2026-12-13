@@ -74,7 +74,7 @@ internal object DesktopImageDecoders {
             load().also { Log.d(TAG) { "Decoding through $name" } }
         } catch (e: Throwable) {
             // UnsatisfiedLinkError is an Error: a missing library must not take the image loader down.
-            Log.d(TAG) { "No $name: ${e.message}" }
+            Log.d(TAG, "No $name", e)
             null
         }
 }

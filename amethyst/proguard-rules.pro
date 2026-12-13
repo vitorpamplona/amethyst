@@ -135,6 +135,13 @@
 # secp256k1's JNI layer resolves these from native code.
 -keep class fr.acinq.secp256k1.** { *; }
 
+# jxl-coder (JPEG XL) ships no consumer rules, and its libjxlcoder.so finds its
+# exception classes by name (FindClass("com/awxkee/jxlcoder/InvalidJXLException"),
+# LockPixelsException, InvalidImageSizeException, ...) and constructs them to
+# throw. Renamed or stripped, a broken .jxl aborts the process in JNI instead of
+# failing the one image.
+-keep class com.awxkee.jxlcoder.** { *; }
+
 # zxing-cpp's JNI boundary. The native library exports name-mangled symbols
 # (Java_zxingcpp_BarcodeReader_readYBuffer), so R8 renaming the class or its
 # external methods breaks the lookup at runtime with no build error and no

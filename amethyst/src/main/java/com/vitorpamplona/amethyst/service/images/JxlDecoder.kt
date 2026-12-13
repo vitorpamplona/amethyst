@@ -100,13 +100,15 @@ class JxlDecoder(
         srcWidth: Int,
         srcHeight: Int,
     ): Pair<Int, Int> {
-        if (options.size.isOriginal) return srcWidth to srcHeight
+        // The original size is still held to maxBitmapSize, as Coil's own decoders do: a huge file
+        // opened full screen must not decode past what a bitmap can be drawn at.
+        val original = options.size.isOriginal
         var multiplier =
             DecodeUtils.computeSizeMultiplier(
                 srcWidth = srcWidth,
                 srcHeight = srcHeight,
-                dstWidth = options.size.width.toPx(options.scale),
-                dstHeight = options.size.height.toPx(options.scale),
+                dstWidth = if (original) srcWidth else options.size.width.toPx(options.scale),
+                dstHeight = if (original) srcHeight else options.size.height.toPx(options.scale),
                 scale = options.scale,
                 maxSize = options.maxBitmapSize,
             )
