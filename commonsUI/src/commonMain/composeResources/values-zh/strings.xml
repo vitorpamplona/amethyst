@@ -10119,17 +10119,8 @@
     <plurals name="relay_checkup_needs_attention">
         <item quantity="other">%1$d 项需要注意</item>
     </plurals>
-    <plurals name="relay_checkup_pill_need_attention">
-        <item quantity="other">%1$d 项需注意</item>
-    </plurals>
     <string name="relay_checkup_all_good">一切正常</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
-    <plurals name="relay_checkup_relay_count">
-        <item quantity="other">%1$d 个中继</item>
-    </plurals>
-    <plurals name="relay_checkup_in_roles">
-        <item quantity="other">用于 %1$d 个角色</item>
-    </plurals>
     <string name="relay_checkup_checked_just_now">刚刚检查</string>
     <plurals name="relay_checkup_checked_minutes_ago">
         <item quantity="other">%1$d 分钟前检查</item>
@@ -10287,7 +10278,7 @@
     <string name="relay_checkup_line_paid">付费中继：付费才能在此发帖</string>
     <string name="relay_checkup_line_needs_login">要求你先登录</string>
     <string name="relay_checkup_line_finds_you">能找到你的个人资料</string>
-    <string name="relay_checkup_line_no_search">不支持搜索（NIP-50）</string>
+    <string name="relay_checkup_line_no_search">不支持搜索</string>
     <string name="relay_checkup_line_does_not_find_you">找不到你的个人资料</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="other">%1$d 个近期事件</item>
@@ -10318,7 +10309,7 @@
     <string name="relay_checkup_find_replacement">寻找替代</string>
     <string name="relay_checkup_replace_private">换成私密中继</string>
     <string name="relay_checkup_find_a_relay">寻找中继</string>
-    <string name="relay_checkup_keep">保留</string>
+    <string name="relay_checkup_keep">仍然保留</string>
     <string name="relay_checkup_log_in">登录</string>
     <string name="relay_checkup_open_payment">打开付费页面</string>
     <string name="relay_checkup_check_again">再次检查</string>
@@ -10334,8 +10325,8 @@
     <string name="relay_checkup_section_up_next">接下来</string>
     <string name="relay_checkup_phase_waiting">等待中…</string>
     <string name="relay_checkup_phase_connecting">正在连接…</string>
-    <string name="relay_checkup_phase_logging_in">正在登录（NIP-42）…</string>
-    <string name="relay_checkup_phase_reading_info">正在读取中继的自我介绍（NIP-11）…</string>
+    <string name="relay_checkup_phase_logging_in">正在登录…</string>
+    <string name="relay_checkup_phase_reading_info">正在读取中继的自我介绍…</string>
     <string name="relay_checkup_phase_comparing_notes">正在比对你的笔记…</string>
     <string name="relay_checkup_phase_comparing_dms">正在比对你的私信…</string>
     <string name="relay_checkup_phase_comparing_events">正在比对你的事件…</string>
@@ -10343,7 +10334,7 @@
     <string name="relay_checkup_phase_writing_as_stranger">正在以陌生人身份发送测试消息…</string>
     <string name="relay_checkup_phase_reading_dms_anonymously">正在尝试不登录读取你的私信…</string>
     <string name="relay_checkup_phase_reading_anonymously">正在尝试不登录读取你的数据…</string>
-    <string name="relay_checkup_phase_searching">正在搜索你的个人资料（NIP-50）…</string>
+    <string name="relay_checkup_phase_searching">正在搜索你的个人资料…</string>
     <string name="relay_checkup_phase_done">完成</string>
     <string name="relay_checkup_column_relay">中继</string>
     <string name="relay_checkup_column_ping">延迟</string>
@@ -10369,11 +10360,10 @@
     <string name="relay_checkup_measured_by_app">在你使用应用时测得</string>
     <string name="relay_checkup_relay_rules">中继的自我介绍</string>
     <string name="relay_checkup_check_connects">能连接</string>
-    <string name="relay_checkup_check_relay_info">中继信息（NIP-11）</string>
+    <string name="relay_checkup_check_relay_info">中继信息</string>
     <string name="relay_checkup_check_relay_info_missing">无</string>
     <string name="relay_checkup_check_free">免费，无需付费</string>
     <string name="relay_checkup_check_paid">付费中继</string>
-    <string name="relay_checkup_check_nip11">NIP-11</string>
     <string name="relay_checkup_check_asks_login">要求你登录</string>
     <string name="relay_checkup_always">总是</string>
     <string name="relay_checkup_never">从不</string>
@@ -10401,17 +10391,17 @@
     </plurals>
     <string name="relay_checkup_check_public_read">任何人都能读取</string>
     <string name="relay_checkup_refused_without_login">未登录时拒绝</string>
-    <string name="relay_checkup_check_supports_search">支持搜索（NIP-50）</string>
+    <string name="relay_checkup_check_supports_search">支持搜索</string>
     <string name="relay_checkup_check_finds_you">能找到你的个人资料</string>
     <string name="relay_checkup_check_sample">提供近期事件</string>
-    <string name="relay_checkup_explain_leaky_dms">消息是加密的，但任何人都能看到你何时、多频繁地收到私信。私信中继应在交出你的消息前要求你登录（NIP-42）。</string>
+    <string name="relay_checkup_explain_leaky_dms">消息是加密的，但任何人都能看到你何时、多频繁地收到私信。私信中继应在交出你的消息前要求你登录。</string>
     <string name="relay_checkup_explain_leaky_private">你的草稿和私密数据是加密的，但任何人都能看到它们存在以及何时变化。此中继应在交出它们前要求你登录。</string>
     <string name="relay_checkup_explain_missing">此中继没有你的全部事件。复制可以补齐，但如果它会自行删除旧事件，之后还会再次丢失。可以考虑换一个保留历史的中继。</string>
     <string name="relay_checkup_explain_stale">此中继保存的是你列表的旧副本，因此其他应用可能会把回复和私信发到你已不再使用的中继。</string>
     <string name="relay_checkup_explain_read_only_inbox">此中继拒绝陌生人的事件，因此他们的回复和私信可能永远到不了你这里。</string>
     <string name="relay_checkup_explain_read_only">此中继拒绝你的事件，因此发到那里的内容都会丢失。</string>
     <string name="relay_checkup_explain_paid">此中继发帖需要付费。请在它的页面付费，或选择一个免费中继。</string>
-    <string name="relay_checkup_explain_needs_login">此中继要求你先登录（NIP-42）才会做这项工作。请允许应用登录它。</string>
+    <string name="relay_checkup_explain_needs_login">此中继要求你先登录才会做这项工作。请允许应用登录它。</string>
     <string name="relay_checkup_explain_offline">应用无法连接到此中继。如果它一直宕机，请替换它。</string>
     <string name="relay_checkup_explain_slow">此中继响应缓慢，会拖慢你的动态和发帖。</string>
     <string name="relay_checkup_line_login_to_read">只向登录的人展示你的事件</string>
@@ -10420,6 +10410,14 @@
     <string name="relay_checkup_check_older_history">更早的历史（估计）</string>
     <string name="relay_checkup_kept">已保留</string>
     <string name="relay_checkup_kept_note">你选择保持此中继不变。在情况发生变化之前，它不会被算作问题。</string>
+    <plurals name="relay_checkup_relays_working">
+        <item quantity="other">%2$d 个中继中有 %1$d 个正常</item>
+    </plurals>
+    <string name="relay_checkup_working_fine">运行正常</string>
+    <plurals name="relay_checkup_more_working">
+        <item quantity="other">另有 %1$d 个正常</item>
+    </plurals>
+    <string name="relay_checkup_scroll_more">显示更多列</string>
     <string name="relay_finder_title">寻找中继</string>
     <string name="relay_finder_role_outbox">帖子</string>
     <string name="relay_finder_role_inbox">联系你</string>

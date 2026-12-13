@@ -3246,20 +3246,8 @@
         <item quantity="one">%1$d விஷயம் கவனிக்க வேண்டும்</item>
         <item quantity="other">%1$d விஷயங்கள் கவனிக்க வேண்டும்</item>
     </plurals>
-    <plurals name="relay_checkup_pill_need_attention">
-        <item quantity="one">%1$d கவனிக்க வேண்டும்</item>
-        <item quantity="other">%1$d கவனிக்க வேண்டும்</item>
-    </plurals>
     <string name="relay_checkup_all_good">எல்லாம் சரி</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
-    <plurals name="relay_checkup_relay_count">
-        <item quantity="one">%1$d ரிலே</item>
-        <item quantity="other">%1$d ரிலேக்கள்</item>
-    </plurals>
-    <plurals name="relay_checkup_in_roles">
-        <item quantity="one">%1$d பணியில்</item>
-        <item quantity="other">%1$d பணிகளில்</item>
-    </plurals>
     <string name="relay_checkup_checked_just_now">இப்போதுதான் சோதிக்கப்பட்டது</string>
     <plurals name="relay_checkup_checked_minutes_ago">
         <item quantity="one">%1$d நிமிடம் முன் சோதிக்கப்பட்டது</item>
@@ -3441,7 +3429,7 @@
     <string name="relay_checkup_line_paid">கட்டண ரிலே: இங்கே இடுகையிடக் கட்டணம் செலுத்துங்கள்</string>
     <string name="relay_checkup_line_needs_login">முதலில் உள்நுழையக் கேட்கிறது</string>
     <string name="relay_checkup_line_finds_you">உங்கள் சுயவிவரத்தைக் கண்டுபிடிக்கிறது</string>
-    <string name="relay_checkup_line_no_search">தேடலை ஆதரிக்கவில்லை (NIP-50)</string>
+    <string name="relay_checkup_line_no_search">தேடலை ஆதரிக்கவில்லை</string>
     <string name="relay_checkup_line_does_not_find_you">உங்கள் சுயவிவரத்தைக் கண்டுபிடிக்க முடியவில்லை</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d சமீபத்திய நிகழ்வு</item>
@@ -3474,7 +3462,7 @@
     <string name="relay_checkup_find_replacement">மாற்றைக் கண்டுபிடி</string>
     <string name="relay_checkup_replace_private">தனிப்பட்ட ரிலேயால் மாற்று</string>
     <string name="relay_checkup_find_a_relay">ரிலேயைக் கண்டுபிடி</string>
-    <string name="relay_checkup_keep">வைத்திரு</string>
+    <string name="relay_checkup_keep">இருந்தாலும் வைத்திரு</string>
     <string name="relay_checkup_log_in">உள்நுழைக</string>
     <string name="relay_checkup_open_payment">கட்டணப் பக்கத்தைத் திற</string>
     <string name="relay_checkup_check_again">மீண்டும் சோதி</string>
@@ -3491,8 +3479,8 @@
     <string name="relay_checkup_section_up_next">அடுத்து</string>
     <string name="relay_checkup_phase_waiting">காத்திருக்கிறது…</string>
     <string name="relay_checkup_phase_connecting">இணைக்கிறது…</string>
-    <string name="relay_checkup_phase_logging_in">உள்நுழைகிறது (NIP-42)…</string>
-    <string name="relay_checkup_phase_reading_info">ரிலே தன்னைப் பற்றிச் சொல்வதைப் படிக்கிறது (NIP-11)…</string>
+    <string name="relay_checkup_phase_logging_in">உள்நுழைகிறது…</string>
+    <string name="relay_checkup_phase_reading_info">ரிலே தன்னைப் பற்றிச் சொல்வதைப் படிக்கிறது…</string>
     <string name="relay_checkup_phase_comparing_notes">உங்கள் குறிப்புகளை ஒப்பிடுகிறது…</string>
     <string name="relay_checkup_phase_comparing_dms">உங்கள் DM-களை ஒப்பிடுகிறது…</string>
     <string name="relay_checkup_phase_comparing_events">உங்கள் நிகழ்வுகளை ஒப்பிடுகிறது…</string>
@@ -3500,7 +3488,7 @@
     <string name="relay_checkup_phase_writing_as_stranger">உங்களுக்குத் தெரியாத ஒருவராகச் சோதனைச் செய்தியை அனுப்புகிறது…</string>
     <string name="relay_checkup_phase_reading_dms_anonymously">உள்நுழையாமல் உங்கள் DM-களைப் படிக்க முயல்கிறது…</string>
     <string name="relay_checkup_phase_reading_anonymously">உள்நுழையாமல் உங்கள் தரவைப் படிக்க முயல்கிறது…</string>
-    <string name="relay_checkup_phase_searching">உங்கள் சுயவிவரத்தைத் தேடுகிறது (NIP-50)…</string>
+    <string name="relay_checkup_phase_searching">உங்கள் சுயவிவரத்தைத் தேடுகிறது…</string>
     <string name="relay_checkup_phase_done">முடிந்தது</string>
     <string name="relay_checkup_column_relay">ரிலே</string>
     <string name="relay_checkup_column_ping">பிங்</string>
@@ -3526,11 +3514,10 @@
     <string name="relay_checkup_measured_by_app">நீங்கள் செயலியைப் பயன்படுத்தியபோது அளவிடப்பட்டது</string>
     <string name="relay_checkup_relay_rules">ரிலே தன்னைப் பற்றிச் சொல்வது</string>
     <string name="relay_checkup_check_connects">இணைகிறது</string>
-    <string name="relay_checkup_check_relay_info">ரிலே தகவல் (NIP-11)</string>
+    <string name="relay_checkup_check_relay_info">ரிலே தகவல்</string>
     <string name="relay_checkup_check_relay_info_missing">இல்லை</string>
     <string name="relay_checkup_check_free">இலவசம், கட்டணம் இல்லை</string>
     <string name="relay_checkup_check_paid">கட்டண ரிலே</string>
-    <string name="relay_checkup_check_nip11">NIP-11</string>
     <string name="relay_checkup_check_asks_login">உள்நுழையக் கேட்கிறது</string>
     <string name="relay_checkup_always">எப்போதும்</string>
     <string name="relay_checkup_never">ஒருபோதும் இல்லை</string>
@@ -3559,17 +3546,17 @@
     </plurals>
     <string name="relay_checkup_check_public_read">யார் வேண்டுமானாலும் படிக்கலாம்</string>
     <string name="relay_checkup_refused_without_login">உள்நுழையாமல் மறுத்தது</string>
-    <string name="relay_checkup_check_supports_search">தேடலை ஆதரிக்கிறது (NIP-50)</string>
+    <string name="relay_checkup_check_supports_search">தேடலை ஆதரிக்கிறது</string>
     <string name="relay_checkup_check_finds_you">உங்கள் சுயவிவரத்தைக் கண்டுபிடிக்கிறது</string>
     <string name="relay_checkup_check_sample">சமீபத்திய நிகழ்வுகளைத் தருகிறது</string>
-    <string name="relay_checkup_explain_leaky_dms">செய்திகள் மறையாக்கப்பட்டவை, ஆனால் நீங்கள் எப்போது, எவ்வளவு அடிக்கடி DM-கள் பெறுகிறீர்கள் என்பதை யார் வேண்டுமானாலும் பார்க்கலாம். DM ரிலேக்கள் உங்கள் செய்திகளைத் தருவதற்கு முன் உள்நுழையக் (NIP-42) கேட்க வேண்டும்.</string>
+    <string name="relay_checkup_explain_leaky_dms">செய்திகள் மறையாக்கப்பட்டவை, ஆனால் நீங்கள் எப்போது, எவ்வளவு அடிக்கடி DM-கள் பெறுகிறீர்கள் என்பதை யார் வேண்டுமானாலும் பார்க்கலாம். DM ரிலேக்கள் உங்கள் செய்திகளைத் தருவதற்கு முன் உள்நுழையக் கேட்க வேண்டும்.</string>
     <string name="relay_checkup_explain_leaky_private">உங்கள் வரைவுகளும் தனிப்பட்ட தரவும் மறையாக்கப்பட்டவை, ஆனால் அவை இருப்பதையும் எப்போது மாறுகின்றன என்பதையும் யார் வேண்டுமானாலும் பார்க்கலாம். இந்த ரிலே அவற்றைத் தருவதற்கு முன் உள்நுழையக் கேட்க வேண்டும்.</string>
     <string name="relay_checkup_explain_missing">இந்த ரிலேயில் உங்கள் எல்லா நிகழ்வுகளும் இல்லை. நகலெடுப்பது அதை நிரப்பும், ஆனால் அது தானாகப் பழைய நிகழ்வுகளை நீக்கினால் மீண்டும் இழக்கும். வரலாற்றை வைத்திருக்கும் ரிலேயைக் கருதுங்கள்.</string>
     <string name="relay_checkup_explain_stale">இந்த ரிலேயில் உங்கள் பட்டியல்களின் பழைய நகல் உள்ளது, அதனால் மற்ற செயலிகள் நீங்கள் இனி பயன்படுத்தாத ரிலேக்களுக்குப் பதில்களையும் DM-களையும் அனுப்பக்கூடும்.</string>
     <string name="relay_checkup_explain_read_only_inbox">இந்த ரிலே உங்களுக்குத் தெரியாதவர்களின் நிகழ்வுகளை மறுக்கிறது, அதனால் அவர்களின் பதில்களும் DM-களும் உங்களை ஒருபோதும் அடையாமல் போகலாம்.</string>
     <string name="relay_checkup_explain_read_only">இந்த ரிலே உங்கள் நிகழ்வுகளை மறுக்கிறது, அதனால் அங்கே அனுப்பப்படும் எதுவும் இழக்கப்படும்.</string>
     <string name="relay_checkup_explain_paid">இந்த ரிலே இடுகையிடக் கட்டணம் வசூலிக்கிறது. அதன் பக்கத்தில் கட்டணம் செலுத்துங்கள், அல்லது இலவச ரிலேயைத் தேர்ந்தெடுங்கள்.</string>
-    <string name="relay_checkup_explain_needs_login">இந்த வேலையைச் செய்வதற்கு முன் இந்த ரிலே உள்நுழையக் (NIP-42) கேட்கிறது. செயலி இதில் உள்நுழைய அனுமதியுங்கள்.</string>
+    <string name="relay_checkup_explain_needs_login">இந்த வேலையைச் செய்வதற்கு முன் இந்த ரிலே உள்நுழையக் கேட்கிறது. செயலி இதில் உள்நுழைய அனுமதியுங்கள்.</string>
     <string name="relay_checkup_explain_offline">செயலியால் இந்த ரிலேயுடன் இணைக்க முடியவில்லை. இது தொடர்ந்து செயலிழந்தால், இதை மாற்றுங்கள்.</string>
     <string name="relay_checkup_explain_slow">இந்த ரிலே மெதுவாகப் பதிலளிக்கிறது, இது உங்கள் ஃபீட்களையும் இடுகைகளையும் மெதுவாக்குகிறது.</string>
     <string name="relay_checkup_line_login_to_read">உள்நுழைபவர்களுக்கு மட்டுமே உங்கள் நிகழ்வுகளைக் காட்டுகிறது</string>
@@ -3578,6 +3565,16 @@
     <string name="relay_checkup_check_older_history">பழைய வரலாறு (மதிப்பீடு)</string>
     <string name="relay_checkup_kept">வைக்கப்பட்டது</string>
     <string name="relay_checkup_kept_note">இந்த ரிலேயை அப்படியே வைத்திருக்க நீங்கள் தேர்ந்தெடுத்தீர்கள். ஏதாவது மாறும் வரை இது சிக்கலாகக் கணக்கிடப்படாது.</string>
+    <plurals name="relay_checkup_relays_working">
+        <item quantity="one">%2$d இல் %1$d ரிலே வேலை செய்கிறது</item>
+        <item quantity="other">%2$d இல் %1$d ரிலேக்கள் வேலை செய்கின்றன</item>
+    </plurals>
+    <string name="relay_checkup_working_fine">நன்றாக வேலை செய்கின்றன</string>
+    <plurals name="relay_checkup_more_working">
+        <item quantity="one">மேலும் %1$d வேலை செய்கிறது</item>
+        <item quantity="other">மேலும் %1$d வேலை செய்கின்றன</item>
+    </plurals>
+    <string name="relay_checkup_scroll_more">மேலும் நெடுவரிசைகளைக் காட்டு</string>
     <string name="relay_finder_title">ரிலேயைக் கண்டுபிடி</string>
     <string name="relay_finder_role_outbox">இடுகைகள்</string>
     <string name="relay_finder_role_inbox">அணுகல்</string>

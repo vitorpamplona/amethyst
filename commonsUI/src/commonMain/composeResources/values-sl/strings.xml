@@ -11281,26 +11281,8 @@
         <item quantity="few">%1$d stvari potrebujejo pozornost</item>
         <item quantity="other">%1$d stvari potrebuje pozornost</item>
     </plurals>
-    <plurals name="relay_checkup_pill_need_attention">
-        <item quantity="one">%1$d potrebuje pozornost</item>
-        <item quantity="two">%1$d potrebujeta pozornost</item>
-        <item quantity="few">%1$d potrebujejo pozornost</item>
-        <item quantity="other">%1$d potrebuje pozornost</item>
-    </plurals>
     <string name="relay_checkup_all_good">Vse v redu</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
-    <plurals name="relay_checkup_relay_count">
-        <item quantity="one">%1$d rele</item>
-        <item quantity="two">%1$d releja</item>
-        <item quantity="few">%1$d releji</item>
-        <item quantity="other">%1$d relejev</item>
-    </plurals>
-    <plurals name="relay_checkup_in_roles">
-        <item quantity="one">v %1$d vlogi</item>
-        <item quantity="two">v %1$d vlogah</item>
-        <item quantity="few">v %1$d vlogah</item>
-        <item quantity="other">v %1$d vlogah</item>
-    </plurals>
     <string name="relay_checkup_checked_just_now">preverjeno pravkar</string>
     <plurals name="relay_checkup_checked_minutes_ago">
         <item quantity="one">preverjeno pred %1$d minuto</item>
@@ -11530,7 +11512,7 @@
     <string name="relay_checkup_line_paid">Plačljiv rele: za objavljanje tukaj je treba plačati</string>
     <string name="relay_checkup_line_needs_login">Najprej zahteva prijavo</string>
     <string name="relay_checkup_line_finds_you">Najde tvoj profil</string>
-    <string name="relay_checkup_line_no_search">Ne podpira iskanja (NIP-50)</string>
+    <string name="relay_checkup_line_no_search">Ne podpira iskanja</string>
     <string name="relay_checkup_line_does_not_find_you">Ni našel tvojega profila</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d nedavni dogodek</item>
@@ -11567,7 +11549,7 @@
     <string name="relay_checkup_find_replacement">Najdi zamenjavo</string>
     <string name="relay_checkup_replace_private">Zamenjaj z zasebnim relejem</string>
     <string name="relay_checkup_find_a_relay">Najdi rele</string>
-    <string name="relay_checkup_keep">Obdrži</string>
+    <string name="relay_checkup_keep">Vseeno obdrži</string>
     <string name="relay_checkup_log_in">Prijavi se</string>
     <string name="relay_checkup_open_payment">Odpri stran za plačilo</string>
     <string name="relay_checkup_check_again">Preveri znova</string>
@@ -11586,8 +11568,8 @@
     <string name="relay_checkup_section_up_next">Sledi</string>
     <string name="relay_checkup_phase_waiting">Čakanje…</string>
     <string name="relay_checkup_phase_connecting">Povezovanje…</string>
-    <string name="relay_checkup_phase_logging_in">Prijavljanje (NIP-42)…</string>
-    <string name="relay_checkup_phase_reading_info">Branje, kaj rele pove o sebi (NIP-11)…</string>
+    <string name="relay_checkup_phase_logging_in">Prijavljanje…</string>
+    <string name="relay_checkup_phase_reading_info">Branje, kaj rele pove o sebi…</string>
     <string name="relay_checkup_phase_comparing_notes">Primerjanje tvojih zapiskov…</string>
     <string name="relay_checkup_phase_comparing_dms">Primerjanje tvojih zasebnih sporočil…</string>
     <string name="relay_checkup_phase_comparing_events">Primerjanje tvojih dogodkov…</string>
@@ -11595,7 +11577,7 @@
     <string name="relay_checkup_phase_writing_as_stranger">Pošiljanje testnega sporočila kot nekdo, ki ga ne poznaš…</string>
     <string name="relay_checkup_phase_reading_dms_anonymously">Poskus branja tvojih zasebnih sporočil brez prijave…</string>
     <string name="relay_checkup_phase_reading_anonymously">Poskus branja tvojih podatkov brez prijave…</string>
-    <string name="relay_checkup_phase_searching">Iskanje tvojega profila (NIP-50)…</string>
+    <string name="relay_checkup_phase_searching">Iskanje tvojega profila…</string>
     <string name="relay_checkup_phase_done">Končano</string>
     <string name="relay_checkup_column_relay">Rele</string>
     <string name="relay_checkup_column_ping">Ping</string>
@@ -11621,11 +11603,10 @@
     <string name="relay_checkup_measured_by_app">Izmerjeno med uporabo aplikacije</string>
     <string name="relay_checkup_relay_rules">Kaj rele pove o sebi</string>
     <string name="relay_checkup_check_connects">Se poveže</string>
-    <string name="relay_checkup_check_relay_info">Podatki o releju (NIP-11)</string>
+    <string name="relay_checkup_check_relay_info">Podatki o releju</string>
     <string name="relay_checkup_check_relay_info_missing">ni</string>
     <string name="relay_checkup_check_free">Brezplačen, brez plačila</string>
     <string name="relay_checkup_check_paid">Plačljiv rele</string>
-    <string name="relay_checkup_check_nip11">NIP-11</string>
     <string name="relay_checkup_check_asks_login">Zahteva prijavo</string>
     <string name="relay_checkup_always">vedno</string>
     <string name="relay_checkup_never">nikoli</string>
@@ -11656,17 +11637,17 @@
     </plurals>
     <string name="relay_checkup_check_public_read">Vsakdo jih lahko bere</string>
     <string name="relay_checkup_refused_without_login">zavrnil brez prijave</string>
-    <string name="relay_checkup_check_supports_search">Podpira iskanje (NIP-50)</string>
+    <string name="relay_checkup_check_supports_search">Podpira iskanje</string>
     <string name="relay_checkup_check_finds_you">Najde tvoj profil</string>
     <string name="relay_checkup_check_sample">Daje nedavne dogodke</string>
-    <string name="relay_checkup_explain_leaky_dms">Sporočila so šifrirana, a vsakdo lahko vidi, kdaj in kako pogosto dobivaš zasebna sporočila. Releji za zasebna sporočila bi morali zahtevati prijavo (NIP-42), preden izdajo tvoja sporočila.</string>
+    <string name="relay_checkup_explain_leaky_dms">Sporočila so šifrirana, a vsakdo lahko vidi, kdaj in kako pogosto dobivaš zasebna sporočila. Releji za zasebna sporočila bi morali zahtevati prijavo, preden izdajo tvoja sporočila.</string>
     <string name="relay_checkup_explain_leaky_private">Tvoji osnutki in zasebni podatki so šifrirani, a vsakdo lahko vidi, da obstajajo in kdaj se spremenijo. Ta rele bi moral zahtevati prijavo, preden jih izda.</string>
     <string name="relay_checkup_explain_missing">Ta rele nima vseh tvojih dogodkov. Kopiranje ga znova napolni, a če sam briše stare dogodke, jih bo spet izgubil. Razmisli o releju, ki hrani zgodovino.</string>
     <string name="relay_checkup_explain_stale">Ta rele ima starejšo kopijo tvojih seznamov, zato lahko druge aplikacije pošiljajo odgovore in zasebna sporočila na releje, ki jih ne uporabljaš več.</string>
     <string name="relay_checkup_explain_read_only_inbox">Ta rele zavrača dogodke ljudi, ki jih ne poznaš, zato te njihovi odgovori in zasebna sporočila morda nikoli ne dosežejo.</string>
     <string name="relay_checkup_explain_read_only">Ta rele zavrača tvoje dogodke, zato se vse, kar pošlješ tja, izgubi.</string>
     <string name="relay_checkup_explain_paid">Ta rele zaračunava objavljanje. Plačaj na njegovi strani ali izberi brezplačen rele.</string>
-    <string name="relay_checkup_explain_needs_login">Ta rele zahteva prijavo (NIP-42), preden opravi to delo. Dovoli aplikaciji, da se vanj prijavi.</string>
+    <string name="relay_checkup_explain_needs_login">Ta rele zahteva prijavo, preden opravi to delo. Dovoli aplikaciji, da se vanj prijavi.</string>
     <string name="relay_checkup_explain_offline">Aplikacija se s tem relejem ni mogla povezati. Če ostane nedosegljiv, ga zamenjaj.</string>
     <string name="relay_checkup_explain_slow">Ta rele odgovarja počasi, kar upočasni tvoje vire in tvoje objave.</string>
     <string name="relay_checkup_line_login_to_read">Tvoje dogodke pokaže samo prijavljenim</string>
@@ -11675,6 +11656,20 @@
     <string name="relay_checkup_check_older_history">Starejša zgodovina (ocena)</string>
     <string name="relay_checkup_kept">obdržano</string>
     <string name="relay_checkup_kept_note">Odločil si se, da ta rele obdržiš takšnega, kot je. Ne bo štel kot težava, dokler se kaj ne spremeni.</string>
+    <plurals name="relay_checkup_relays_working">
+        <item quantity="one">Deluje %1$d od %2$d releja</item>
+        <item quantity="two">Deluje %1$d od %2$d relejev</item>
+        <item quantity="few">Deluje %1$d od %2$d relejev</item>
+        <item quantity="other">Deluje %1$d od %2$d relejev</item>
+    </plurals>
+    <string name="relay_checkup_working_fine">Delujejo pravilno</string>
+    <plurals name="relay_checkup_more_working">
+        <item quantity="one">Še %1$d deluje</item>
+        <item quantity="two">Še %1$d delujeta</item>
+        <item quantity="few">Še %1$d delujejo</item>
+        <item quantity="other">Še %1$d deluje</item>
+    </plurals>
+    <string name="relay_checkup_scroll_more">Pokaži več stolpcev</string>
     <string name="relay_finder_title">Najdi rele</string>
     <string name="relay_finder_role_outbox">Objave</string>
     <string name="relay_finder_role_inbox">Dosegljivost</string>

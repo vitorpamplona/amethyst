@@ -78,7 +78,6 @@ import com.vitorpamplona.amethyst.commons.resources.relay_checkup_findability_su
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_findability_title
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_gather_all
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_gather_all_sub
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_in_roles
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_intro_body
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_intro_note
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_intro_title
@@ -87,6 +86,7 @@ import com.vitorpamplona.amethyst.commons.resources.relay_checkup_kept
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_log_in
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_missing_on
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_missing_on_more
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_more_working
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_needs_attention
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_nothing_to_send
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_old_copy_on
@@ -97,7 +97,7 @@ import com.vitorpamplona.amethyst.commons.resources.relay_checkup_pill_add
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_pill_empty
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_pill_issues
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_pill_up_to_date
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_relay_count
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_relays_working
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_replace_private
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_ring_fraction
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_all_good
@@ -109,6 +109,7 @@ import com.vitorpamplona.amethyst.commons.resources.relay_checkup_try_again
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_up_to_date
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_verdict_not_tested
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_verdict_stale
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_working_fine
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
@@ -165,11 +166,20 @@ internal fun CheckupReportList(
         state.failure?.let { failure -> item(key = "failure") { CheckupFailureCard(failure, actions, onStart) } }
         if (state.relays.isNotEmpty()) {
             item(key = "hero") { CheckupSummaryHero(state) }
-            if (state.findability.isNotEmpty()) {
+            // Stale profile or relay lists are the first thing to fix; current ones join "Working fine".
+            val findabilityStale = state.findability.any { it.status == CheckStatus.WARN || it.status == CheckStatus.BAD }
+            if (findabilityStale) {
                 item(key = "findability") { FindabilityCard(state.findability, actions) }
             }
-            items(state.shownRoles(), key = { "role-" + it.role.name }) { summary ->
+            val byTier = state.shownRoles().groupBy { it.tier(state) }
+            val withProblems = RoleCardTier.entries.filter { it != RoleCardTier.FINE }.flatMap { byTier[it].orEmpty() }
+            items(withProblems, key = { "role-" + it.role.name }) { summary ->
                 RoleCard(summary, state, actions, iconOf)
+            }
+            val fine = byTier[RoleCardTier.FINE].orEmpty()
+            val fineFindability = if (findabilityStale) emptyList() else state.findability
+            if (fine.isNotEmpty() || fineFindability.isNotEmpty()) {
+                item(key = "working-fine") { WorkingFineCard(fine, fineFindability, state, actions, iconOf) }
             }
         }
         advancedItems(actions)
@@ -195,14 +205,15 @@ internal fun GatherAllRow(actions: RelayCheckupActions) {
     }
 }
 
-/** "Relay count in roles · checked 2 min ago" */
+/** What the hero's ring counts, in words: "10 of 16 relays working · checked 2 minutes ago". */
 @Composable
-internal fun summaryLine(state: RelayCheckupState): String {
-    val roleCount = state.roles.count { it.relays.isNotEmpty() }
-    val count =
-        pluralStringRes(Res.plurals.relay_checkup_relay_count, state.relays.size, state.relays.size) + " " +
-            pluralStringRes(Res.plurals.relay_checkup_in_roles, roleCount, roleCount)
-    return listOfNotNull(count, checkedAgo(state.finishedAt)).joinToString(" · ")
+internal fun summaryLine(
+    good: Int,
+    total: Int,
+    finishedAt: Long?,
+): String {
+    val working = pluralStringRes(Res.plurals.relay_checkup_relays_working, total, good, total)
+    return listOfNotNull(working, checkedAgo(finishedAt)).joinToString(" · ")
 }
 
 @Composable
@@ -219,7 +230,7 @@ internal fun CheckupSummaryHero(state: RelayCheckupState) {
             } else {
                 pluralStringRes(Res.plurals.relay_checkup_needs_attention, problems, problems)
             },
-        subtitle = summaryLine(state),
+        subtitle = summaryLine(good, total, state.finishedAt),
     ) {
         ProgressRing(good, total, status, stringRes(Res.string.relay_checkup_ring_fraction, good, total))
     }
@@ -356,6 +367,38 @@ internal fun FindabilityCard(
 
 private fun RelayRoleResult.isProblem() = verdict.status == CheckStatus.WARN || verdict.status == CheckStatus.BAD
 
+/** How a role card sorts on the phone report: the worst first, the roles with nothing to fix folded into one card. */
+internal enum class RoleCardTier { BAD, WARN, ADVICE, FINE }
+
+/** The role's problems the hero counts: every relay with a warning or worse there, unless the user kept it. */
+private fun RoleSummary.problems(state: RelayCheckupState): List<RelayRoleResult> =
+    relays.mapNotNull { url ->
+        state.relays[url]
+            ?.perRole
+            ?.get(role)
+            ?.takeIf { it.isProblem() && !state.isSnoozed(url, role) }
+    }
+
+internal fun RoleSummary.tier(state: RelayCheckupState): RoleCardTier {
+    val problems = problems(state)
+    return when {
+        advice == RoleCountAdvice.EMPTY || problems.any { it.verdict.status == CheckStatus.BAD } -> RoleCardTier.BAD
+        advice == RoleCountAdvice.TOO_FEW || problems.isNotEmpty() -> RoleCardTier.WARN
+        advice == RoleCountAdvice.MORE_THAN_IDEAL -> RoleCardTier.ADVICE
+        else -> RoleCardTier.FINE
+    }
+}
+
+/** A relay that is simply good in [role]: these fold into one row. Kept problems stay visible, greyed. */
+private fun RelayCheckupState.isQuiet(
+    url: NormalizedRelayUrl,
+    role: RelayRole,
+): Boolean = relays[url]?.perRole?.get(role)?.verdict == RelayVerdict.GOOD
+
+/**
+ * A role with something to fix: its problem relays in full, with their fixes, and the relays that
+ * work folded into one "2 more working" row.
+ */
 @Composable
 internal fun RoleCard(
     summary: RoleSummary,
@@ -364,41 +407,120 @@ internal fun RoleCard(
     iconOf: RelayIconUrl,
 ) {
     val role = summary.role
-    val rows = summary.relays.map { url -> url to state.relays[url] }
-    val problems = rows.mapNotNull { (url, r) -> r?.perRole?.get(role)?.takeIf { it.isProblem() && !state.isSnoozed(url, role) } }
-    val countProblem = summary.advice == RoleCountAdvice.EMPTY || summary.advice == RoleCountAdvice.TOO_FEW
-    val healthy = problems.isEmpty() && !countProblem
-    var expanded by remember(role, healthy) { mutableStateOf(!healthy) }
+    val problems = summary.problems(state)
+    val (quiet, loud) = summary.relays.partition { state.isQuiet(it, role) }
+    var showQuiet by remember(role) { mutableStateOf(false) }
 
-    CheckupCard(onClick = if (healthy) ({ expanded = !expanded }) else null) {
+    CheckupCard {
         CardTitle(stringRes(role.titleRes())) { RolePill(summary, problems) }
-        if (!expanded) {
-            CardSubtitle(pluralStringRes(Res.plurals.relay_checkup_role_all_good, summary.relays.size, summary.relays.size))
-            return@CheckupCard
-        }
         CardSubtitle(stringRes(role.subtitleRes()))
         Spacer(Modifier.height(4.dp))
-        rows.forEachIndexed { index, (url, result) ->
-            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-            val roleResult = result?.perRole?.get(role)
-            val snoozed = state.isSnoozed(url, role)
-            val evidence = if (result != null && roleResult != null) evidenceLine(result, roleResult) else stringRes(Res.string.relay_checkup_verdict_not_tested)
-            CheckupRelayRow(
-                relay = url,
-                iconUrl = result.iconUrl(url, iconOf),
-                line = if (snoozed) evidence + " · " + stringRes(Res.string.relay_checkup_kept) else evidence,
-                lineStatus = if (snoozed) null else roleResult?.verdict?.status,
-                onClick = { actions.openReport(url) },
-                trailing = { VerdictPill(roleResult?.verdict ?: RelayVerdict.NOT_TESTED, snoozed = snoozed) },
-                below =
-                    if (result != null && roleResult != null && roleResult.isProblem() && !snoozed) {
-                        { RelayFixes(result, roleResult, actions) }
+        loud.forEachIndexed { index, url ->
+            if (index > 0) RoleRowDivider()
+            RoleRelayRow(url, role, state, actions, iconOf)
+        }
+        if (quiet.isNotEmpty()) {
+            if (loud.isNotEmpty()) RoleRowDivider()
+            ExpandToggleRow(
+                label =
+                    if (loud.isEmpty()) {
+                        pluralStringRes(Res.plurals.relay_checkup_role_all_good, quiet.size, quiet.size)
                     } else {
-                        null
+                        pluralStringRes(Res.plurals.relay_checkup_more_working, quiet.size, quiet.size)
                     },
+                expanded = showQuiet,
+                onToggle = { showQuiet = !showQuiet },
+                leading = { StackedRelayIcons(quiet.map { it to state.relays[it].iconUrl(it, iconOf) }) },
             )
+            if (showQuiet) {
+                quiet.forEach { url ->
+                    RoleRowDivider()
+                    RoleRelayRow(url, role, state, actions, iconOf)
+                }
+            }
         }
         RoleAdvice(summary, actions)
+    }
+}
+
+@Composable
+private fun RoleRowDivider() = HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+/** One relay of a role card: its line in that role, its pill, and the fixes when it has a problem. */
+@Composable
+private fun RoleRelayRow(
+    url: NormalizedRelayUrl,
+    role: RelayRole,
+    state: RelayCheckupState,
+    actions: RelayCheckupActions,
+    iconOf: RelayIconUrl,
+) {
+    val result = state.relays[url]
+    val roleResult = result?.perRole?.get(role)
+    val snoozed = state.isSnoozed(url, role)
+    val evidence = if (result != null && roleResult != null) evidenceLine(result, roleResult) else stringRes(Res.string.relay_checkup_verdict_not_tested)
+    CheckupRelayRow(
+        relay = url,
+        iconUrl = result.iconUrl(url, iconOf),
+        line = if (snoozed) evidence + " · " + stringRes(Res.string.relay_checkup_kept) else evidence,
+        lineStatus = if (snoozed) null else roleResult?.verdict?.status,
+        onClick = { actions.openReport(url) },
+        trailing = { VerdictPill(roleResult?.verdict ?: RelayVerdict.NOT_TESTED, snoozed = snoozed) },
+        below =
+            if (result != null && roleResult != null && roleResult.isProblem() && !snoozed) {
+                { RelayFixes(result, roleResult, actions) }
+            } else {
+                null
+            },
+    )
+}
+
+/**
+ * The phone report's last card: every role with nothing to fix, one row each ("Group chat invites,
+ * 3 relays, all working"), and "How others find you" while it is current. A row opens to its relays.
+ */
+@Composable
+internal fun WorkingFineCard(
+    roles: List<RoleSummary>,
+    findability: List<FindabilityRow>,
+    state: RelayCheckupState,
+    actions: RelayCheckupActions,
+    iconOf: RelayIconUrl,
+) {
+    CheckupCard {
+        CardTitle(stringRes(Res.string.relay_checkup_working_fine)) { VerdictPill(RelayVerdict.GOOD) }
+        Spacer(Modifier.height(4.dp))
+        roles.forEachIndexed { index, summary ->
+            if (index > 0) RoleRowDivider()
+            val role = summary.role
+            var expanded by remember(role) { mutableStateOf(false) }
+            ExpandToggleRow(
+                label = stringRes(role.titleRes()),
+                supporting = pluralStringRes(Res.plurals.relay_checkup_role_all_good, summary.relays.size, summary.relays.size),
+                expanded = expanded,
+                onToggle = { expanded = !expanded },
+            )
+            if (expanded) {
+                CardSubtitle(stringRes(role.subtitleRes()))
+                summary.relays.forEach { url -> RoleRelayRow(url, role, state, actions, iconOf) }
+            }
+        }
+        if (findability.isNotEmpty()) {
+            if (roles.isNotEmpty()) RoleRowDivider()
+            var expanded by remember { mutableStateOf(false) }
+            ExpandToggleRow(
+                label = stringRes(Res.string.relay_checkup_findability_title),
+                supporting = stringRes(Res.string.relay_checkup_pill_up_to_date),
+                expanded = expanded,
+                onToggle = { expanded = !expanded },
+            )
+            if (expanded) {
+                CardSubtitle(stringRes(Res.string.relay_checkup_findability_sub))
+                Spacer(Modifier.height(4.dp))
+                findability.forEach { row -> CheckLine(row.status, kindLabel(row.kind), findabilityValue(row)) }
+                Spacer(Modifier.height(6.dp))
+            }
+        }
     }
 }
 
@@ -518,20 +640,23 @@ internal fun RelayFixes(
 
             RelayVerdict.STALE -> {
                 PrimaryFix(stringRes(Res.string.relay_checkup_send_latest)) { scope.launch { val _ = actions.republish() } }
-                if (!snoozed) SecondaryFix(keep) { actions.keep(relay, role) }
+                if (!snoozed) TertiaryFix(keep) { actions.keep(relay, role) }
             }
 
             RelayVerdict.LEAKY -> {
                 PrimaryFix(stringRes(Res.string.relay_checkup_replace_private)) { actions.findReplacement(role, relay) }
-                if (!snoozed) SecondaryFix(keep) { actions.keep(relay, role) }
+                if (!snoozed) TertiaryFix(keep) { actions.keep(relay, role) }
             }
 
             RelayVerdict.READ_ONLY, RelayVerdict.OFFLINE -> {
                 PrimaryFix(findReplacement) { actions.findReplacement(role, relay) }
-                if (roleResult.verdict == RelayVerdict.OFFLINE) {
-                    SecondaryFix(stringRes(Res.string.relay_checkup_check_again)) { actions.recheck(relay) }
+                // The two text buttons wrap together, so neither is left alone on a line.
+                Row {
+                    if (roleResult.verdict == RelayVerdict.OFFLINE) {
+                        TertiaryFix(stringRes(Res.string.relay_checkup_check_again)) { actions.recheck(relay) }
+                    }
+                    if (!snoozed) TertiaryFix(keep) { actions.keep(relay, role) }
                 }
-                if (!snoozed) SecondaryFix(keep) { actions.keep(relay, role) }
             }
 
             RelayVerdict.PAID -> {
@@ -553,12 +678,12 @@ internal fun RelayFixes(
                 } else {
                     PrimaryFix(stringRes(Res.string.relay_checkup_log_in)) { actions.logIn(relay) }
                 }
-                if (!snoozed) SecondaryFix(keep) { actions.keep(relay, role) }
+                if (!snoozed) TertiaryFix(keep) { actions.keep(relay, role) }
             }
 
             RelayVerdict.SLOW -> {
                 SecondaryFix(findReplacement) { actions.findReplacement(role, relay) }
-                if (!snoozed) SecondaryFix(keep) { actions.keep(relay, role) }
+                if (!snoozed) TertiaryFix(keep) { actions.keep(relay, role) }
             }
 
             RelayVerdict.GOOD, RelayVerdict.NOT_TESTED -> {}

@@ -3111,20 +3111,8 @@
         <item quantity="one">%1$d θέμα θέλει προσοχή</item>
         <item quantity="other">%1$d θέματα θέλουν προσοχή</item>
     </plurals>
-    <plurals name="relay_checkup_pill_need_attention">
-        <item quantity="one">%1$d θέλει προσοχή</item>
-        <item quantity="other">%1$d θέλουν προσοχή</item>
-    </plurals>
     <string name="relay_checkup_all_good">Όλα καλά</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
-    <plurals name="relay_checkup_relay_count">
-        <item quantity="one">%1$d relay</item>
-        <item quantity="other">%1$d relay</item>
-    </plurals>
-    <plurals name="relay_checkup_in_roles">
-        <item quantity="one">σε %1$d ρόλο</item>
-        <item quantity="other">σε %1$d ρόλους</item>
-    </plurals>
     <string name="relay_checkup_checked_just_now">ελέγχθηκε μόλις τώρα</string>
     <plurals name="relay_checkup_checked_minutes_ago">
         <item quantity="one">ελέγχθηκε πριν από %1$d λεπτό</item>
@@ -3306,7 +3294,7 @@
     <string name="relay_checkup_line_paid">Relay επί πληρωμή: πληρώστε για να δημοσιεύετε εδώ</string>
     <string name="relay_checkup_line_needs_login">Ζητά πρώτα να συνδεθείτε</string>
     <string name="relay_checkup_line_finds_you">Βρίσκει το προφίλ σας</string>
-    <string name="relay_checkup_line_no_search">Δεν υποστηρίζει αναζήτηση (NIP-50)</string>
+    <string name="relay_checkup_line_no_search">Δεν υποστηρίζει αναζήτηση</string>
     <string name="relay_checkup_line_does_not_find_you">Δεν βρήκε το προφίλ σας</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d πρόσφατο γεγονός</item>
@@ -3339,7 +3327,7 @@
     <string name="relay_checkup_find_replacement">Εύρεση αντικαταστάτη</string>
     <string name="relay_checkup_replace_private">Αντικατάσταση με ιδιωτικό relay</string>
     <string name="relay_checkup_find_a_relay">Εύρεση relay</string>
-    <string name="relay_checkup_keep">Διατήρηση</string>
+    <string name="relay_checkup_keep">Διατήρηση ούτως ή άλλως</string>
     <string name="relay_checkup_log_in">Σύνδεση</string>
     <string name="relay_checkup_open_payment">Άνοιγμα σελίδας πληρωμής</string>
     <string name="relay_checkup_check_again">Νέος έλεγχος</string>
@@ -3356,8 +3344,8 @@
     <string name="relay_checkup_section_up_next">Επόμενα</string>
     <string name="relay_checkup_phase_waiting">Αναμονή…</string>
     <string name="relay_checkup_phase_connecting">Σύνδεση…</string>
-    <string name="relay_checkup_phase_logging_in">Είσοδος (NIP-42)…</string>
-    <string name="relay_checkup_phase_reading_info">Ανάγνωση όσων λέει το relay για τον εαυτό του (NIP-11)…</string>
+    <string name="relay_checkup_phase_logging_in">Είσοδος…</string>
+    <string name="relay_checkup_phase_reading_info">Ανάγνωση όσων λέει το relay για τον εαυτό του…</string>
     <string name="relay_checkup_phase_comparing_notes">Σύγκριση των σημειώσεών σας…</string>
     <string name="relay_checkup_phase_comparing_dms">Σύγκριση των DM σας…</string>
     <string name="relay_checkup_phase_comparing_events">Σύγκριση των γεγονότων σας…</string>
@@ -3365,7 +3353,7 @@
     <string name="relay_checkup_phase_writing_as_stranger">Αποστολή δοκιμαστικού μηνύματος ως κάποιος που δεν γνωρίζετε…</string>
     <string name="relay_checkup_phase_reading_dms_anonymously">Δοκιμή ανάγνωσης των DM σας χωρίς σύνδεση…</string>
     <string name="relay_checkup_phase_reading_anonymously">Δοκιμή ανάγνωσης των δεδομένων σας χωρίς σύνδεση…</string>
-    <string name="relay_checkup_phase_searching">Αναζήτηση του προφίλ σας (NIP-50)…</string>
+    <string name="relay_checkup_phase_searching">Αναζήτηση του προφίλ σας…</string>
     <string name="relay_checkup_phase_done">Ολοκληρώθηκε</string>
     <string name="relay_checkup_column_relay">Relay</string>
     <string name="relay_checkup_column_ping">Ping</string>
@@ -3391,11 +3379,10 @@
     <string name="relay_checkup_measured_by_app">Μετρήθηκε ενώ χρησιμοποιούσατε την εφαρμογή</string>
     <string name="relay_checkup_relay_rules">Τι λέει το relay για τον εαυτό του</string>
     <string name="relay_checkup_check_connects">Συνδέεται</string>
-    <string name="relay_checkup_check_relay_info">Πληροφορίες relay (NIP-11)</string>
+    <string name="relay_checkup_check_relay_info">Πληροφορίες relay</string>
     <string name="relay_checkup_check_relay_info_missing">καμία</string>
     <string name="relay_checkup_check_free">Δωρεάν, χωρίς πληρωμή</string>
     <string name="relay_checkup_check_paid">Relay επί πληρωμή</string>
-    <string name="relay_checkup_check_nip11">NIP-11</string>
     <string name="relay_checkup_check_asks_login">Ζητά να συνδεθείτε</string>
     <string name="relay_checkup_always">πάντα</string>
     <string name="relay_checkup_never">ποτέ</string>
@@ -3424,17 +3411,17 @@
     </plurals>
     <string name="relay_checkup_check_public_read">Οποιοσδήποτε μπορεί να τα διαβάσει</string>
     <string name="relay_checkup_refused_without_login">απορρίφθηκε χωρίς σύνδεση</string>
-    <string name="relay_checkup_check_supports_search">Υποστηρίζει αναζήτηση (NIP-50)</string>
+    <string name="relay_checkup_check_supports_search">Υποστηρίζει αναζήτηση</string>
     <string name="relay_checkup_check_finds_you">Βρίσκει το προφίλ σας</string>
     <string name="relay_checkup_check_sample">Δίνει πρόσφατα γεγονότα</string>
-    <string name="relay_checkup_explain_leaky_dms">Τα μηνύματα είναι κρυπτογραφημένα, αλλά οποιοσδήποτε μπορεί να δει πότε και πόσο συχνά λαμβάνετε DM. Τα relay για DM πρέπει να ζητούν σύνδεση (NIP-42) πριν δώσουν τα μηνύματά σας.</string>
+    <string name="relay_checkup_explain_leaky_dms">Τα μηνύματα είναι κρυπτογραφημένα, αλλά οποιοσδήποτε μπορεί να δει πότε και πόσο συχνά λαμβάνετε DM. Τα relay για DM πρέπει να ζητούν σύνδεση πριν δώσουν τα μηνύματά σας.</string>
     <string name="relay_checkup_explain_leaky_private">Τα πρόχειρα και τα ιδιωτικά σας δεδομένα είναι κρυπτογραφημένα, αλλά οποιοσδήποτε μπορεί να δει ότι υπάρχουν και πότε αλλάζουν. Αυτό το relay πρέπει να ζητά σύνδεση πριν τα δώσει.</string>
     <string name="relay_checkup_explain_missing">Σε αυτό το relay λείπουν μερικά από τα γεγονότα σας. Η αντιγραφή το συμπληρώνει, αλλά αν σβήνει μόνο του παλιά γεγονότα, θα τα χάσει ξανά. Σκεφτείτε ένα relay που κρατά ιστορικό.</string>
     <string name="relay_checkup_explain_stale">Αυτό το relay έχει παλιότερο αντίγραφο των λιστών σας, οπότε άλλες εφαρμογές μπορεί να στέλνουν απαντήσεις και DM σε relay που δεν χρησιμοποιείτε πια.</string>
     <string name="relay_checkup_explain_read_only_inbox">Αυτό το relay απορρίπτει γεγονότα από άτομα που δεν γνωρίζετε, οπότε οι απαντήσεις και τα DM τους μπορεί να μη σας φτάσουν ποτέ.</string>
     <string name="relay_checkup_explain_read_only">Αυτό το relay απορρίπτει τα γεγονότα σας, οπότε ό,τι στέλνεται εκεί χάνεται.</string>
     <string name="relay_checkup_explain_paid">Αυτό το relay χρεώνει για δημοσίευση. Πληρώστε στη σελίδα του ή επιλέξτε ένα δωρεάν relay.</string>
-    <string name="relay_checkup_explain_needs_login">Αυτό το relay ζητά να συνδεθείτε (NIP-42) πριν κάνει αυτή τη δουλειά. Επιτρέψτε στην εφαρμογή να συνδεθεί σε αυτό.</string>
+    <string name="relay_checkup_explain_needs_login">Αυτό το relay ζητά να συνδεθείτε πριν κάνει αυτή τη δουλειά. Επιτρέψτε στην εφαρμογή να συνδεθεί σε αυτό.</string>
     <string name="relay_checkup_explain_offline">Η εφαρμογή δεν μπόρεσε να συνδεθεί σε αυτό το relay. Αν παραμείνει εκτός λειτουργίας, αντικαταστήστε το.</string>
     <string name="relay_checkup_explain_slow">Αυτό το relay απαντά αργά, κάτι που καθυστερεί τις ροές και τις αναρτήσεις σας.</string>
     <string name="relay_checkup_line_login_to_read">Δείχνει τα γεγονότα σας μόνο σε όσους συνδέονται</string>
@@ -3443,6 +3430,16 @@
     <string name="relay_checkup_check_older_history">Παλαιότερο ιστορικό (εκτίμηση)</string>
     <string name="relay_checkup_kept">διατηρήθηκε</string>
     <string name="relay_checkup_kept_note">Επιλέξατε να κρατήσετε αυτό το relay ως έχει. Δεν θα μετράει ως πρόβλημα μέχρι να αλλάξει κάτι.</string>
+    <plurals name="relay_checkup_relays_working">
+        <item quantity="one">%1$d από %2$d relay λειτουργεί</item>
+        <item quantity="other">%1$d από %2$d relay λειτουργούν</item>
+    </plurals>
+    <string name="relay_checkup_working_fine">Λειτουργούν κανονικά</string>
+    <plurals name="relay_checkup_more_working">
+        <item quantity="one">%1$d ακόμη λειτουργεί</item>
+        <item quantity="other">%1$d ακόμη λειτουργούν</item>
+    </plurals>
+    <string name="relay_checkup_scroll_more">Εμφάνιση περισσότερων στηλών</string>
     <string name="relay_finder_title">Εύρεση relay</string>
     <string name="relay_finder_role_outbox">Αναρτήσεις</string>
     <string name="relay_finder_role_inbox">Επαφή</string>

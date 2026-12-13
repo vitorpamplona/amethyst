@@ -3174,17 +3174,8 @@
     <plurals name="relay_checkup_needs_attention">
         <item quantity="other">มี %1$d เรื่องที่ต้องดู</item>
     </plurals>
-    <plurals name="relay_checkup_pill_need_attention">
-        <item quantity="other">%1$d ต้องดู</item>
-    </plurals>
     <string name="relay_checkup_all_good">เรียบร้อยดี</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
-    <plurals name="relay_checkup_relay_count">
-        <item quantity="other">%1$d รีเลย์</item>
-    </plurals>
-    <plurals name="relay_checkup_in_roles">
-        <item quantity="other">ใน %1$d หน้าที่</item>
-    </plurals>
     <string name="relay_checkup_checked_just_now">ตรวจเมื่อสักครู่</string>
     <plurals name="relay_checkup_checked_minutes_ago">
         <item quantity="other">ตรวจเมื่อ %1$d นาทีที่แล้ว</item>
@@ -3342,7 +3333,7 @@
     <string name="relay_checkup_line_paid">รีเลย์แบบเสียเงิน: ต้องจ่ายเงินจึงโพสต์ที่นี่ได้</string>
     <string name="relay_checkup_line_needs_login">ขอให้คุณเข้าสู่ระบบก่อน</string>
     <string name="relay_checkup_line_finds_you">หาโปรไฟล์ของคุณเจอ</string>
-    <string name="relay_checkup_line_no_search">ไม่รองรับการค้นหา (NIP-50)</string>
+    <string name="relay_checkup_line_no_search">ไม่รองรับการค้นหา</string>
     <string name="relay_checkup_line_does_not_find_you">หาโปรไฟล์ของคุณไม่เจอ</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="other">%1$d อีเวนต์ล่าสุด</item>
@@ -3373,7 +3364,7 @@
     <string name="relay_checkup_find_replacement">หาตัวแทน</string>
     <string name="relay_checkup_replace_private">แทนด้วยรีเลย์ส่วนตัว</string>
     <string name="relay_checkup_find_a_relay">หารีเลย์</string>
-    <string name="relay_checkup_keep">เก็บไว้</string>
+    <string name="relay_checkup_keep">เก็บไว้ต่อ</string>
     <string name="relay_checkup_log_in">เข้าสู่ระบบ</string>
     <string name="relay_checkup_open_payment">เปิดหน้าชำระเงิน</string>
     <string name="relay_checkup_check_again">ตรวจอีกครั้ง</string>
@@ -3389,8 +3380,8 @@
     <string name="relay_checkup_section_up_next">ถัดไป</string>
     <string name="relay_checkup_phase_waiting">กำลังรอ…</string>
     <string name="relay_checkup_phase_connecting">กำลังเชื่อมต่อ…</string>
-    <string name="relay_checkup_phase_logging_in">กำลังเข้าสู่ระบบ (NIP-42)…</string>
-    <string name="relay_checkup_phase_reading_info">กำลังอ่านข้อมูลที่รีเลย์บอกเกี่ยวกับตัวเอง (NIP-11)…</string>
+    <string name="relay_checkup_phase_logging_in">กำลังเข้าสู่ระบบ…</string>
+    <string name="relay_checkup_phase_reading_info">กำลังอ่านข้อมูลที่รีเลย์บอกเกี่ยวกับตัวเอง…</string>
     <string name="relay_checkup_phase_comparing_notes">กำลังเปรียบเทียบโน้ตของคุณ…</string>
     <string name="relay_checkup_phase_comparing_dms">กำลังเปรียบเทียบ DM ของคุณ…</string>
     <string name="relay_checkup_phase_comparing_events">กำลังเปรียบเทียบอีเวนต์ของคุณ…</string>
@@ -3398,7 +3389,7 @@
     <string name="relay_checkup_phase_writing_as_stranger">กำลังส่งข้อความทดสอบในฐานะคนที่คุณไม่รู้จัก…</string>
     <string name="relay_checkup_phase_reading_dms_anonymously">กำลังลองอ่าน DM ของคุณโดยไม่เข้าสู่ระบบ…</string>
     <string name="relay_checkup_phase_reading_anonymously">กำลังลองอ่านข้อมูลของคุณโดยไม่เข้าสู่ระบบ…</string>
-    <string name="relay_checkup_phase_searching">กำลังค้นหาโปรไฟล์ของคุณ (NIP-50)…</string>
+    <string name="relay_checkup_phase_searching">กำลังค้นหาโปรไฟล์ของคุณ…</string>
     <string name="relay_checkup_phase_done">เสร็จแล้ว</string>
     <string name="relay_checkup_column_relay">รีเลย์</string>
     <string name="relay_checkup_column_ping">Ping</string>
@@ -3424,11 +3415,10 @@
     <string name="relay_checkup_measured_by_app">วัดระหว่างที่คุณใช้แอป</string>
     <string name="relay_checkup_relay_rules">สิ่งที่รีเลย์บอกเกี่ยวกับตัวเอง</string>
     <string name="relay_checkup_check_connects">เชื่อมต่อได้</string>
-    <string name="relay_checkup_check_relay_info">ข้อมูลรีเลย์ (NIP-11)</string>
+    <string name="relay_checkup_check_relay_info">ข้อมูลรีเลย์</string>
     <string name="relay_checkup_check_relay_info_missing">ไม่มี</string>
     <string name="relay_checkup_check_free">ฟรี ไม่ต้องจ่ายเงิน</string>
     <string name="relay_checkup_check_paid">รีเลย์แบบเสียเงิน</string>
-    <string name="relay_checkup_check_nip11">NIP-11</string>
     <string name="relay_checkup_check_asks_login">ขอให้คุณเข้าสู่ระบบ</string>
     <string name="relay_checkup_always">ทุกครั้ง</string>
     <string name="relay_checkup_never">ไม่เลย</string>
@@ -3456,17 +3446,17 @@
     </plurals>
     <string name="relay_checkup_check_public_read">ใครก็อ่านได้</string>
     <string name="relay_checkup_refused_without_login">ปฏิเสธเมื่อไม่เข้าสู่ระบบ</string>
-    <string name="relay_checkup_check_supports_search">รองรับการค้นหา (NIP-50)</string>
+    <string name="relay_checkup_check_supports_search">รองรับการค้นหา</string>
     <string name="relay_checkup_check_finds_you">หาโปรไฟล์ของคุณเจอ</string>
     <string name="relay_checkup_check_sample">ส่งอีเวนต์ล่าสุด</string>
-    <string name="relay_checkup_explain_leaky_dms">ข้อความถูกเข้ารหัส แต่ใครก็เห็นได้ว่าคุณได้รับ DM เมื่อไหร่และบ่อยแค่ไหน รีเลย์ DM ควรขอให้คุณเข้าสู่ระบบ (NIP-42) ก่อนส่งข้อความของคุณออกไป</string>
+    <string name="relay_checkup_explain_leaky_dms">ข้อความถูกเข้ารหัส แต่ใครก็เห็นได้ว่าคุณได้รับ DM เมื่อไหร่และบ่อยแค่ไหน รีเลย์ DM ควรขอให้คุณเข้าสู่ระบบ ก่อนส่งข้อความของคุณออกไป</string>
     <string name="relay_checkup_explain_leaky_private">ฉบับร่างและข้อมูลส่วนตัวของคุณถูกเข้ารหัส แต่ใครก็เห็นได้ว่ามีอยู่และเปลี่ยนเมื่อไหร่ รีเลย์นี้ควรขอให้คุณเข้าสู่ระบบก่อนส่งข้อมูลเหล่านี้ออกไป</string>
     <string name="relay_checkup_explain_missing">รีเลย์นี้มีอีเวนต์ของคุณไม่ครบ การคัดลอกจะเติมให้ครบ แต่ถ้ารีเลย์ลบอีเวนต์เก่าเอง ก็จะหายไปอีก ลองพิจารณารีเลย์ที่เก็บประวัติไว้</string>
     <string name="relay_checkup_explain_stale">รีเลย์นี้มีรายการของคุณฉบับเก่า แอปอื่นจึงอาจส่งการตอบกลับและ DM ไปยังรีเลย์ที่คุณเลิกใช้แล้ว</string>
     <string name="relay_checkup_explain_read_only_inbox">รีเลย์นี้ปฏิเสธอีเวนต์จากคนที่คุณไม่รู้จัก การตอบกลับและ DM ของพวกเขาจึงอาจไม่มีวันถึงคุณ</string>
     <string name="relay_checkup_explain_read_only">รีเลย์นี้ปฏิเสธอีเวนต์ของคุณ ทุกอย่างที่ส่งไปที่นั่นจึงสูญหาย</string>
     <string name="relay_checkup_explain_paid">รีเลย์นี้เก็บเงินเมื่อโพสต์ จ่ายเงินที่หน้าของรีเลย์ หรือเลือกรีเลย์ฟรี</string>
-    <string name="relay_checkup_explain_needs_login">รีเลย์นี้ขอให้คุณเข้าสู่ระบบ (NIP-42) ก่อนจะทำหน้าที่นี้ อนุญาตให้แอปเข้าสู่ระบบรีเลย์นี้</string>
+    <string name="relay_checkup_explain_needs_login">รีเลย์นี้ขอให้คุณเข้าสู่ระบบ ก่อนจะทำหน้าที่นี้ อนุญาตให้แอปเข้าสู่ระบบรีเลย์นี้</string>
     <string name="relay_checkup_explain_offline">แอปเชื่อมต่อกับรีเลย์นี้ไม่ได้ ถ้ายังล่มอยู่ ให้เปลี่ยนรีเลย์</string>
     <string name="relay_checkup_explain_slow">รีเลย์นี้ตอบสนองช้า ทำให้ฟีดและการโพสต์ของคุณช้าลง</string>
     <string name="relay_checkup_line_login_to_read">แสดงอีเวนต์ของคุณให้เฉพาะคนที่เข้าสู่ระบบ</string>
@@ -3475,6 +3465,14 @@
     <string name="relay_checkup_check_older_history">ประวัติที่เก่ากว่า (โดยประมาณ)</string>
     <string name="relay_checkup_kept">เก็บไว้</string>
     <string name="relay_checkup_kept_note">คุณเลือกเก็บรีเลย์นี้ไว้ตามเดิม จะไม่นับเป็นปัญหาจนกว่าจะมีอะไรเปลี่ยนไป</string>
+    <plurals name="relay_checkup_relays_working">
+        <item quantity="other">รีเลย์ทำงาน %1$d จาก %2$d</item>
+    </plurals>
+    <string name="relay_checkup_working_fine">ทำงานได้ดี</string>
+    <plurals name="relay_checkup_more_working">
+        <item quantity="other">ทำงานอีก %1$d</item>
+    </plurals>
+    <string name="relay_checkup_scroll_more">แสดงคอลัมน์เพิ่ม</string>
     <string name="relay_finder_title">หารีเลย์</string>
     <string name="relay_finder_role_outbox">โพสต์</string>
     <string name="relay_finder_role_inbox">ติดต่อคุณ</string>

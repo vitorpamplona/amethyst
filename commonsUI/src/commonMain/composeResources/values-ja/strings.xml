@@ -10082,17 +10082,8 @@
     <plurals name="relay_checkup_needs_attention">
         <item quantity="other">%1$d 件の要確認項目</item>
     </plurals>
-    <plurals name="relay_checkup_pill_need_attention">
-        <item quantity="other">%1$d 件要確認</item>
-    </plurals>
     <string name="relay_checkup_all_good">すべて良好</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
-    <plurals name="relay_checkup_relay_count">
-        <item quantity="other">%1$d 個の relay</item>
-    </plurals>
-    <plurals name="relay_checkup_in_roles">
-        <item quantity="other">%1$d 個の役割で</item>
-    </plurals>
     <string name="relay_checkup_checked_just_now">たった今チェック</string>
     <plurals name="relay_checkup_checked_minutes_ago">
         <item quantity="other">%1$d 分前にチェック</item>
@@ -10250,7 +10241,7 @@
     <string name="relay_checkup_line_paid">有料 relay: 投稿には支払いが必要です</string>
     <string name="relay_checkup_line_needs_login">先にログインを求めます</string>
     <string name="relay_checkup_line_finds_you">あなたのプロフィールが見つかります</string>
-    <string name="relay_checkup_line_no_search">検索（NIP-50）に対応していません</string>
+    <string name="relay_checkup_line_no_search">検索に対応していません</string>
     <string name="relay_checkup_line_does_not_find_you">あなたのプロフィールが見つかりませんでした</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="other">最近のイベント %1$d 件</item>
@@ -10281,7 +10272,7 @@
     <string name="relay_checkup_find_replacement">代わりを探す</string>
     <string name="relay_checkup_replace_private">プライベート relay に置き換える</string>
     <string name="relay_checkup_find_a_relay">relay を探す</string>
-    <string name="relay_checkup_keep">このままにする</string>
+    <string name="relay_checkup_keep">このまま使う</string>
     <string name="relay_checkup_log_in">ログイン</string>
     <string name="relay_checkup_open_payment">支払いページを開く</string>
     <string name="relay_checkup_check_again">もう一度チェック</string>
@@ -10297,8 +10288,8 @@
     <string name="relay_checkup_section_up_next">次</string>
     <string name="relay_checkup_phase_waiting">待機中…</string>
     <string name="relay_checkup_phase_connecting">接続中…</string>
-    <string name="relay_checkup_phase_logging_in">ログイン中（NIP-42）…</string>
-    <string name="relay_checkup_phase_reading_info">relay の自己紹介を読み込み中（NIP-11）…</string>
+    <string name="relay_checkup_phase_logging_in">ログイン中…</string>
+    <string name="relay_checkup_phase_reading_info">relay の自己紹介を読み込み中…</string>
     <string name="relay_checkup_phase_comparing_notes">投稿を比較中…</string>
     <string name="relay_checkup_phase_comparing_dms">DM を比較中…</string>
     <string name="relay_checkup_phase_comparing_events">イベントを比較中…</string>
@@ -10306,7 +10297,7 @@
     <string name="relay_checkup_phase_writing_as_stranger">知らない人としてテストメッセージを送信中…</string>
     <string name="relay_checkup_phase_reading_dms_anonymously">ログインせずに DM の読み取りを試行中…</string>
     <string name="relay_checkup_phase_reading_anonymously">ログインせずにデータの読み取りを試行中…</string>
-    <string name="relay_checkup_phase_searching">プロフィールを検索中（NIP-50）…</string>
+    <string name="relay_checkup_phase_searching">プロフィールを検索中…</string>
     <string name="relay_checkup_phase_done">完了</string>
     <string name="relay_checkup_column_relay">relay</string>
     <string name="relay_checkup_column_ping">Ping</string>
@@ -10332,11 +10323,10 @@
     <string name="relay_checkup_measured_by_app">アプリの使用中に計測</string>
     <string name="relay_checkup_relay_rules">relay による自己紹介</string>
     <string name="relay_checkup_check_connects">接続</string>
-    <string name="relay_checkup_check_relay_info">relay 情報（NIP-11）</string>
+    <string name="relay_checkup_check_relay_info">relay 情報</string>
     <string name="relay_checkup_check_relay_info_missing">なし</string>
     <string name="relay_checkup_check_free">無料、支払い不要</string>
     <string name="relay_checkup_check_paid">有料 relay</string>
-    <string name="relay_checkup_check_nip11">NIP-11</string>
     <string name="relay_checkup_check_asks_login">ログインを求める</string>
     <string name="relay_checkup_always">常に</string>
     <string name="relay_checkup_never">しない</string>
@@ -10364,17 +10354,17 @@
     </plurals>
     <string name="relay_checkup_check_public_read">誰でも読める</string>
     <string name="relay_checkup_refused_without_login">ログインなしでは拒否</string>
-    <string name="relay_checkup_check_supports_search">検索（NIP-50）に対応</string>
+    <string name="relay_checkup_check_supports_search">検索に対応</string>
     <string name="relay_checkup_check_finds_you">あなたのプロフィールが見つかる</string>
     <string name="relay_checkup_check_sample">最近のイベントを提供</string>
-    <string name="relay_checkup_explain_leaky_dms">メッセージは暗号化されていますが、いつ、どれくらいの頻度で DM を受け取っているかは誰でも分かります。DM relay は、メッセージを渡す前にログイン（NIP-42）を求めるべきです。</string>
+    <string name="relay_checkup_explain_leaky_dms">メッセージは暗号化されていますが、いつ、どれくらいの頻度で DM を受け取っているかは誰でも分かります。DM relay は、メッセージを渡す前にログインを求めるべきです。</string>
     <string name="relay_checkup_explain_leaky_private">下書きとプライベートデータは暗号化されていますが、それが存在することや変更された時期は誰でも分かります。この relay は、それらを渡す前にログインを求めるべきです。</string>
     <string name="relay_checkup_explain_missing">この relay にはあなたのイベントがすべてはありません。コピーすると補充されますが、relay が古いイベントを自分で削除する場合は、また失われます。履歴を保存する relay を検討してください。</string>
     <string name="relay_checkup_explain_stale">この relay にはリストの古いコピーがあるため、ほかのアプリが、もう使っていない relay に返信や DM を送ってしまう可能性があります。</string>
     <string name="relay_checkup_explain_read_only_inbox">この relay は知らない人からのイベントを拒否するため、その人たちの返信や DM があなたに届かないことがあります。</string>
     <string name="relay_checkup_explain_read_only">この relay はあなたのイベントを拒否するため、ここに送ったものは失われます。</string>
     <string name="relay_checkup_explain_paid">この relay は投稿が有料です。relay のページで支払うか、無料の relay を選んでください。</string>
-    <string name="relay_checkup_explain_needs_login">この relay は、この役割を果たす前にログイン（NIP-42）を求めます。アプリがログインできるよう許可してください。</string>
+    <string name="relay_checkup_explain_needs_login">この relay は、この役割を果たす前にログインを求めます。アプリがログインできるよう許可してください。</string>
     <string name="relay_checkup_explain_offline">アプリはこの relay に接続できませんでした。停止したままなら、置き換えてください。</string>
     <string name="relay_checkup_explain_slow">この relay は応答が遅く、フィードや投稿が遅くなります。</string>
     <string name="relay_checkup_line_login_to_read">ログインした人にだけイベントを表示します</string>
@@ -10383,6 +10373,14 @@
     <string name="relay_checkup_check_older_history">古い履歴（推定）</string>
     <string name="relay_checkup_kept">維持</string>
     <string name="relay_checkup_kept_note">この relay をそのまま使うことを選びました。何かが変わるまで問題として数えません。</string>
+    <plurals name="relay_checkup_relays_working">
+        <item quantity="other">%2$d 個中 %1$d 個の relay が動作中</item>
+    </plurals>
+    <string name="relay_checkup_working_fine">正常に動作中</string>
+    <plurals name="relay_checkup_more_working">
+        <item quantity="other">ほかに %1$d 個が動作中</item>
+    </plurals>
+    <string name="relay_checkup_scroll_more">ほかの列を表示</string>
     <string name="relay_finder_title">relay を探す</string>
     <string name="relay_finder_role_outbox">投稿</string>
     <string name="relay_finder_role_inbox">受信</string>

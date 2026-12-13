@@ -3390,26 +3390,8 @@
         <item quantity="many">%1$d пунктів потребують уваги</item>
         <item quantity="other">%1$d пункту потребують уваги</item>
     </plurals>
-    <plurals name="relay_checkup_pill_need_attention">
-        <item quantity="one">%1$d потребує уваги</item>
-        <item quantity="few">%1$d потребують уваги</item>
-        <item quantity="many">%1$d потребують уваги</item>
-        <item quantity="other">%1$d потребують уваги</item>
-    </plurals>
     <string name="relay_checkup_all_good">Усе гаразд</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
-    <plurals name="relay_checkup_relay_count">
-        <item quantity="one">%1$d relay-сервер</item>
-        <item quantity="few">%1$d relay-сервери</item>
-        <item quantity="many">%1$d relay-серверів</item>
-        <item quantity="other">%1$d relay-сервера</item>
-    </plurals>
-    <plurals name="relay_checkup_in_roles">
-        <item quantity="one">у %1$d ролі</item>
-        <item quantity="few">у %1$d ролях</item>
-        <item quantity="many">у %1$d ролях</item>
-        <item quantity="other">у %1$d ролі</item>
-    </plurals>
     <string name="relay_checkup_checked_just_now">перевірено щойно</string>
     <plurals name="relay_checkup_checked_minutes_ago">
         <item quantity="one">перевірено %1$d хвилину тому</item>
@@ -3639,7 +3621,7 @@
     <string name="relay_checkup_line_paid">Платний relay-сервер: щоб публікувати тут, потрібно заплатити</string>
     <string name="relay_checkup_line_needs_login">Спершу просить вас увійти</string>
     <string name="relay_checkup_line_finds_you">Знаходить ваш профіль</string>
-    <string name="relay_checkup_line_no_search">Не підтримує пошук (NIP-50)</string>
+    <string name="relay_checkup_line_no_search">Не підтримує пошук</string>
     <string name="relay_checkup_line_does_not_find_you">Не вдалося знайти ваш профіль</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d нещодавня подія</item>
@@ -3676,7 +3658,7 @@
     <string name="relay_checkup_find_replacement">Знайти заміну</string>
     <string name="relay_checkup_replace_private">Замінити приватним relay-сервером</string>
     <string name="relay_checkup_find_a_relay">Знайти relay-сервер</string>
-    <string name="relay_checkup_keep">Залишити</string>
+    <string name="relay_checkup_keep">Усе одно залишити</string>
     <string name="relay_checkup_log_in">Увійти</string>
     <string name="relay_checkup_open_payment">Відкрити сторінку оплати</string>
     <string name="relay_checkup_check_again">Перевірити знову</string>
@@ -3695,8 +3677,8 @@
     <string name="relay_checkup_section_up_next">Далі</string>
     <string name="relay_checkup_phase_waiting">Очікування…</string>
     <string name="relay_checkup_phase_connecting">Підключення…</string>
-    <string name="relay_checkup_phase_logging_in">Вхід (NIP-42)…</string>
-    <string name="relay_checkup_phase_reading_info">Читаємо, що relay-сервер каже про себе (NIP-11)…</string>
+    <string name="relay_checkup_phase_logging_in">Вхід…</string>
+    <string name="relay_checkup_phase_reading_info">Читаємо, що relay-сервер каже про себе…</string>
     <string name="relay_checkup_phase_comparing_notes">Порівнюємо ваші нотатки…</string>
     <string name="relay_checkup_phase_comparing_dms">Порівнюємо ваші DM…</string>
     <string name="relay_checkup_phase_comparing_events">Порівнюємо ваші події…</string>
@@ -3704,7 +3686,7 @@
     <string name="relay_checkup_phase_writing_as_stranger">Надсилаємо тестове повідомлення від імені незнайомої вам людини…</string>
     <string name="relay_checkup_phase_reading_dms_anonymously">Пробуємо прочитати ваші DM без входу…</string>
     <string name="relay_checkup_phase_reading_anonymously">Пробуємо прочитати ваші дані без входу…</string>
-    <string name="relay_checkup_phase_searching">Шукаємо ваш профіль (NIP-50)…</string>
+    <string name="relay_checkup_phase_searching">Шукаємо ваш профіль…</string>
     <string name="relay_checkup_phase_done">Готово</string>
     <string name="relay_checkup_column_relay">Relay-сервер</string>
     <string name="relay_checkup_column_ping">Пінг</string>
@@ -3730,11 +3712,10 @@
     <string name="relay_checkup_measured_by_app">Виміряно, поки ви користувалися застосунком</string>
     <string name="relay_checkup_relay_rules">Що relay-сервер каже про себе</string>
     <string name="relay_checkup_check_connects">Підключається</string>
-    <string name="relay_checkup_check_relay_info">Інформація про relay-сервер (NIP-11)</string>
+    <string name="relay_checkup_check_relay_info">Інформація про relay-сервер</string>
     <string name="relay_checkup_check_relay_info_missing">немає</string>
     <string name="relay_checkup_check_free">Безкоштовно, без оплати</string>
     <string name="relay_checkup_check_paid">Платний relay-сервер</string>
-    <string name="relay_checkup_check_nip11">NIP-11</string>
     <string name="relay_checkup_check_asks_login">Просить вас увійти</string>
     <string name="relay_checkup_always">завжди</string>
     <string name="relay_checkup_never">ніколи</string>
@@ -3765,17 +3746,17 @@
     </plurals>
     <string name="relay_checkup_check_public_read">Будь-хто може їх читати</string>
     <string name="relay_checkup_refused_without_login">відмовив без входу</string>
-    <string name="relay_checkup_check_supports_search">Підтримує пошук (NIP-50)</string>
+    <string name="relay_checkup_check_supports_search">Підтримує пошук</string>
     <string name="relay_checkup_check_finds_you">Знаходить ваш профіль</string>
     <string name="relay_checkup_check_sample">Віддає нещодавні події</string>
-    <string name="relay_checkup_explain_leaky_dms">Повідомлення зашифровані, але будь-хто може побачити, коли і як часто ви отримуєте DM. Relay-сервери для DM мають просити вас увійти (NIP-42), перш ніж віддавати ваші повідомлення.</string>
+    <string name="relay_checkup_explain_leaky_dms">Повідомлення зашифровані, але будь-хто може побачити, коли і як часто ви отримуєте DM. Relay-сервери для DM мають просити вас увійти, перш ніж віддавати ваші повідомлення.</string>
     <string name="relay_checkup_explain_leaky_private">Ваші чернетки та приватні дані зашифровані, але будь-хто може побачити, що вони існують і коли змінюються. Цей relay-сервер має просити вас увійти, перш ніж їх віддавати.</string>
     <string name="relay_checkup_explain_missing">На цьому relay-сервері є не всі ваші події. Копіювання поповнить його, але якщо він сам видаляє старі події, то знову їх втратить. Подумайте про relay-сервер, який зберігає історію.</string>
     <string name="relay_checkup_explain_stale">На цьому relay-сервері старіша копія ваших списків, тож інші застосунки можуть надсилати відповіді й DM на relay-сервери, якими ви вже не користуєтеся.</string>
     <string name="relay_checkup_explain_read_only_inbox">Цей relay-сервер відхиляє події від незнайомих вам людей, тож їхні відповіді й DM можуть ніколи до вас не дійти.</string>
     <string name="relay_checkup_explain_read_only">Цей relay-сервер відхиляє ваші події, тож усе, що туди надіслано, втрачається.</string>
     <string name="relay_checkup_explain_paid">Цей relay-сервер бере плату за публікацію. Заплатіть на його сторінці або виберіть безкоштовний relay-сервер.</string>
-    <string name="relay_checkup_explain_needs_login">Цей relay-сервер просить вас увійти (NIP-42), перш ніж виконувати цю роботу. Дозвольте застосунку входити на нього.</string>
+    <string name="relay_checkup_explain_needs_login">Цей relay-сервер просить вас увійти, перш ніж виконувати цю роботу. Дозвольте застосунку входити на нього.</string>
     <string name="relay_checkup_explain_offline">Застосунок не зміг підключитися до цього relay-сервера. Якщо він і далі не працюватиме, замініть його.</string>
     <string name="relay_checkup_explain_slow">Цей relay-сервер повільно відповідає, через що сповільнюються ваші стрічки та дописи.</string>
     <string name="relay_checkup_line_login_to_read">Показує ваші події лише тим, хто увійшов</string>
@@ -3784,6 +3765,20 @@
     <string name="relay_checkup_check_older_history">Старіша історія (оцінка)</string>
     <string name="relay_checkup_kept">залишено</string>
     <string name="relay_checkup_kept_note">Ви вирішили залишити цей relay-сервер як є. Він не вважатиметься проблемою, доки щось не зміниться.</string>
+    <plurals name="relay_checkup_relays_working">
+        <item quantity="one">Працює %1$d з %2$d relay-сервера</item>
+        <item quantity="few">Працює %1$d з %2$d relay-серверів</item>
+        <item quantity="many">Працює %1$d з %2$d relay-серверів</item>
+        <item quantity="other">Працює %1$d з %2$d relay-сервера</item>
+    </plurals>
+    <string name="relay_checkup_working_fine">Працюють нормально</string>
+    <plurals name="relay_checkup_more_working">
+        <item quantity="one">Ще %1$d працює</item>
+        <item quantity="few">Ще %1$d працюють</item>
+        <item quantity="many">Ще %1$d працюють</item>
+        <item quantity="other">Ще %1$d працюють</item>
+    </plurals>
+    <string name="relay_checkup_scroll_more">Показати більше стовпців</string>
     <string name="relay_finder_title">Знайти relay-сервер</string>
     <string name="relay_finder_role_outbox">Дописи</string>
     <string name="relay_finder_role_inbox">Зв'язок</string>

@@ -11281,26 +11281,8 @@
         <item quantity="many">%1$d rzeczy wymaga uwagi</item>
         <item quantity="other">%1$d rzeczy wymaga uwagi</item>
     </plurals>
-    <plurals name="relay_checkup_pill_need_attention">
-        <item quantity="one">%1$d wymaga uwagi</item>
-        <item quantity="few">%1$d wymagają uwagi</item>
-        <item quantity="many">%1$d wymaga uwagi</item>
-        <item quantity="other">%1$d wymaga uwagi</item>
-    </plurals>
     <string name="relay_checkup_all_good">Wszystko w porządku</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
-    <plurals name="relay_checkup_relay_count">
-        <item quantity="one">%1$d transmiter</item>
-        <item quantity="few">%1$d transmitery</item>
-        <item quantity="many">%1$d transmiterów</item>
-        <item quantity="other">%1$d transmitera</item>
-    </plurals>
-    <plurals name="relay_checkup_in_roles">
-        <item quantity="one">w %1$d roli</item>
-        <item quantity="few">w %1$d rolach</item>
-        <item quantity="many">w %1$d rolach</item>
-        <item quantity="other">w %1$d roli</item>
-    </plurals>
     <string name="relay_checkup_checked_just_now">sprawdzono przed chwilą</string>
     <plurals name="relay_checkup_checked_minutes_ago">
         <item quantity="one">sprawdzono %1$d minutę temu</item>
@@ -11530,7 +11512,7 @@
     <string name="relay_checkup_line_paid">Płatny transmiter: zapłać, aby tu publikować</string>
     <string name="relay_checkup_line_needs_login">Najpierw prosi o zalogowanie</string>
     <string name="relay_checkup_line_finds_you">Znajduje twój profil</string>
-    <string name="relay_checkup_line_no_search">Nie obsługuje wyszukiwania (NIP-50)</string>
+    <string name="relay_checkup_line_no_search">Nie obsługuje wyszukiwania</string>
     <string name="relay_checkup_line_does_not_find_you">Nie znalazł twojego profilu</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d najnowsze zdarzenie</item>
@@ -11567,7 +11549,7 @@
     <string name="relay_checkup_find_replacement">Znajdź zamiennik</string>
     <string name="relay_checkup_replace_private">Zastąp prywatnym transmiterem</string>
     <string name="relay_checkup_find_a_relay">Znajdź transmiter</string>
-    <string name="relay_checkup_keep">Zostaw</string>
+    <string name="relay_checkup_keep">Zostaw mimo to</string>
     <string name="relay_checkup_log_in">Zaloguj się</string>
     <string name="relay_checkup_open_payment">Otwórz stronę płatności</string>
     <string name="relay_checkup_check_again">Sprawdź ponownie</string>
@@ -11586,8 +11568,8 @@
     <string name="relay_checkup_section_up_next">Następne</string>
     <string name="relay_checkup_phase_waiting">Oczekiwanie…</string>
     <string name="relay_checkup_phase_connecting">Łączenie…</string>
-    <string name="relay_checkup_phase_logging_in">Logowanie (NIP-42)…</string>
-    <string name="relay_checkup_phase_reading_info">Odczytywanie, co transmiter mówi o sobie (NIP-11)…</string>
+    <string name="relay_checkup_phase_logging_in">Logowanie…</string>
+    <string name="relay_checkup_phase_reading_info">Odczytywanie, co transmiter mówi o sobie…</string>
     <string name="relay_checkup_phase_comparing_notes">Porównywanie twoich wpisów…</string>
     <string name="relay_checkup_phase_comparing_dms">Porównywanie twoich DM…</string>
     <string name="relay_checkup_phase_comparing_events">Porównywanie twoich zdarzeń…</string>
@@ -11595,7 +11577,7 @@
     <string name="relay_checkup_phase_writing_as_stranger">Wysyłanie testowej wiadomości jako ktoś nieznajomy…</string>
     <string name="relay_checkup_phase_reading_dms_anonymously">Próba odczytania twoich DM bez logowania…</string>
     <string name="relay_checkup_phase_reading_anonymously">Próba odczytania twoich danych bez logowania…</string>
-    <string name="relay_checkup_phase_searching">Wyszukiwanie twojego profilu (NIP-50)…</string>
+    <string name="relay_checkup_phase_searching">Wyszukiwanie twojego profilu…</string>
     <string name="relay_checkup_phase_done">Gotowe</string>
     <string name="relay_checkup_column_relay">Transmiter</string>
     <string name="relay_checkup_column_ping">Ping</string>
@@ -11621,11 +11603,10 @@
     <string name="relay_checkup_measured_by_app">Zmierzone podczas korzystania z aplikacji</string>
     <string name="relay_checkup_relay_rules">Co transmiter mówi o sobie</string>
     <string name="relay_checkup_check_connects">Łączy się</string>
-    <string name="relay_checkup_check_relay_info">Informacje o transmiterze (NIP-11)</string>
+    <string name="relay_checkup_check_relay_info">Informacje o transmiterze</string>
     <string name="relay_checkup_check_relay_info_missing">brak</string>
     <string name="relay_checkup_check_free">Darmowy, bez opłat</string>
     <string name="relay_checkup_check_paid">Płatny transmiter</string>
-    <string name="relay_checkup_check_nip11">NIP-11</string>
     <string name="relay_checkup_check_asks_login">Prosi o zalogowanie</string>
     <string name="relay_checkup_always">zawsze</string>
     <string name="relay_checkup_never">nigdy</string>
@@ -11656,17 +11637,17 @@
     </plurals>
     <string name="relay_checkup_check_public_read">Każdy może je odczytać</string>
     <string name="relay_checkup_refused_without_login">odmówił bez zalogowania</string>
-    <string name="relay_checkup_check_supports_search">Obsługuje wyszukiwanie (NIP-50)</string>
+    <string name="relay_checkup_check_supports_search">Obsługuje wyszukiwanie</string>
     <string name="relay_checkup_check_finds_you">Znajduje twój profil</string>
     <string name="relay_checkup_check_sample">Udostępnia najnowsze zdarzenia</string>
-    <string name="relay_checkup_explain_leaky_dms">Wiadomości są zaszyfrowane, ale każdy może zobaczyć, kiedy i jak często dostajesz DM. Transmitery DM powinny prosić o zalogowanie (NIP-42), zanim wydadzą twoje wiadomości.</string>
+    <string name="relay_checkup_explain_leaky_dms">Wiadomości są zaszyfrowane, ale każdy może zobaczyć, kiedy i jak często dostajesz DM. Transmitery DM powinny prosić o zalogowanie, zanim wydadzą twoje wiadomości.</string>
     <string name="relay_checkup_explain_leaky_private">Twoje szkice i prywatne dane są zaszyfrowane, ale każdy może zobaczyć, że istnieją i kiedy się zmieniają. Ten transmiter powinien prosić o zalogowanie, zanim je wyda.</string>
     <string name="relay_checkup_explain_missing">Ten transmiter nie ma wszystkich twoich zdarzeń. Kopiowanie go uzupełni, ale jeśli sam usuwa stare zdarzenia, znów je straci. Rozważ transmiter, który przechowuje historię.</string>
     <string name="relay_checkup_explain_stale">Ten transmiter ma starszą kopię twoich list, więc inne aplikacje mogą wysyłać odpowiedzi i DM na transmitery, których już nie używasz.</string>
     <string name="relay_checkup_explain_read_only_inbox">Ten transmiter odrzuca zdarzenia od nieznajomych, więc ich odpowiedzi i DM mogą nigdy do ciebie nie dotrzeć.</string>
     <string name="relay_checkup_explain_read_only">Ten transmiter odrzuca twoje zdarzenia, więc wszystko, co tam trafia, przepada.</string>
     <string name="relay_checkup_explain_paid">Ten transmiter pobiera opłatę za publikowanie. Zapłać na jego stronie albo wybierz darmowy transmiter.</string>
-    <string name="relay_checkup_explain_needs_login">Ten transmiter prosi o zalogowanie (NIP-42), zanim wykona to zadanie. Pozwól aplikacji się do niego logować.</string>
+    <string name="relay_checkup_explain_needs_login">Ten transmiter prosi o zalogowanie, zanim wykona to zadanie. Pozwól aplikacji się do niego logować.</string>
     <string name="relay_checkup_explain_offline">Aplikacja nie mogła połączyć się z tym transmiterem. Jeśli nadal nie będzie działać, zastąp go.</string>
     <string name="relay_checkup_explain_slow">Ten transmiter odpowiada wolno, co spowalnia twoje kanały i posty.</string>
     <string name="relay_checkup_line_login_to_read">Pokazuje twoje zdarzenia tylko zalogowanym</string>
@@ -11675,6 +11656,20 @@
     <string name="relay_checkup_check_older_history">Starsza historia (szacunkowo)</string>
     <string name="relay_checkup_kept">zostawiony</string>
     <string name="relay_checkup_kept_note">Postanowiłeś zostawić ten transmiter bez zmian. Nie będzie liczony jako problem, dopóki coś się nie zmieni.</string>
+    <plurals name="relay_checkup_relays_working">
+        <item quantity="one">Działa %1$d z %2$d transmitera</item>
+        <item quantity="few">Działa %1$d z %2$d transmiterów</item>
+        <item quantity="many">Działa %1$d z %2$d transmiterów</item>
+        <item quantity="other">Działa %1$d z %2$d transmitera</item>
+    </plurals>
+    <string name="relay_checkup_working_fine">Działają poprawnie</string>
+    <plurals name="relay_checkup_more_working">
+        <item quantity="one">Jeszcze %1$d działa</item>
+        <item quantity="few">Jeszcze %1$d działają</item>
+        <item quantity="many">Jeszcze %1$d działa</item>
+        <item quantity="other">Jeszcze %1$d działa</item>
+    </plurals>
+    <string name="relay_checkup_scroll_more">Pokaż więcej kolumn</string>
     <string name="relay_finder_title">Znajdź transmiter</string>
     <string name="relay_finder_role_outbox">Posty</string>
     <string name="relay_finder_role_inbox">Kontakt</string>

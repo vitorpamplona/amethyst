@@ -12491,26 +12491,8 @@
         <item quantity="many">%1$d věci vyžaduje pozornost</item>
         <item quantity="other">%1$d věcí vyžaduje pozornost</item>
     </plurals>
-    <plurals name="relay_checkup_pill_need_attention">
-        <item quantity="one">%1$d vyžaduje pozornost</item>
-        <item quantity="few">%1$d vyžadují pozornost</item>
-        <item quantity="many">%1$d vyžaduje pozornost</item>
-        <item quantity="other">%1$d vyžaduje pozornost</item>
-    </plurals>
     <string name="relay_checkup_all_good">Vše v pořádku</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
-    <plurals name="relay_checkup_relay_count">
-        <item quantity="one">%1$d relé</item>
-        <item quantity="few">%1$d relé</item>
-        <item quantity="many">%1$d relé</item>
-        <item quantity="other">%1$d relé</item>
-    </plurals>
-    <plurals name="relay_checkup_in_roles">
-        <item quantity="one">v %1$d roli</item>
-        <item quantity="few">v %1$d rolích</item>
-        <item quantity="many">v %1$d role</item>
-        <item quantity="other">v %1$d rolích</item>
-    </plurals>
     <string name="relay_checkup_checked_just_now">zkontrolováno právě teď</string>
     <plurals name="relay_checkup_checked_minutes_ago">
         <item quantity="one">zkontrolováno před %1$d minutou</item>
@@ -12740,7 +12722,7 @@
     <string name="relay_checkup_line_paid">Placené relé: za publikování se platí</string>
     <string name="relay_checkup_line_needs_login">Nejdřív chce, abyste se přihlásili</string>
     <string name="relay_checkup_line_finds_you">Najde váš profil</string>
-    <string name="relay_checkup_line_no_search">Nepodporuje vyhledávání (NIP-50)</string>
+    <string name="relay_checkup_line_no_search">Nepodporuje vyhledávání</string>
     <string name="relay_checkup_line_does_not_find_you">Nenašlo váš profil</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d nedávná událost</item>
@@ -12777,7 +12759,7 @@
     <string name="relay_checkup_find_replacement">Najít náhradu</string>
     <string name="relay_checkup_replace_private">Nahradit soukromým relé</string>
     <string name="relay_checkup_find_a_relay">Najít relé</string>
-    <string name="relay_checkup_keep">Ponechat</string>
+    <string name="relay_checkup_keep">Přesto ponechat</string>
     <string name="relay_checkup_log_in">Přihlásit se</string>
     <string name="relay_checkup_open_payment">Otevřít platební stránku</string>
     <string name="relay_checkup_check_again">Zkontrolovat znovu</string>
@@ -12796,8 +12778,8 @@
     <string name="relay_checkup_section_up_next">Na řadě</string>
     <string name="relay_checkup_phase_waiting">Čekání…</string>
     <string name="relay_checkup_phase_connecting">Připojování…</string>
-    <string name="relay_checkup_phase_logging_in">Přihlašování (NIP-42)…</string>
-    <string name="relay_checkup_phase_reading_info">Čtení toho, co relé říká samo o sobě (NIP-11)…</string>
+    <string name="relay_checkup_phase_logging_in">Přihlašování…</string>
+    <string name="relay_checkup_phase_reading_info">Čtení toho, co relé říká samo o sobě…</string>
     <string name="relay_checkup_phase_comparing_notes">Porovnávání vašich poznámek…</string>
     <string name="relay_checkup_phase_comparing_dms">Porovnávání vašich DM…</string>
     <string name="relay_checkup_phase_comparing_events">Porovnávání vašich událostí…</string>
@@ -12805,7 +12787,7 @@
     <string name="relay_checkup_phase_writing_as_stranger">Odesílání testovací zprávy jako někdo, koho neznáte…</string>
     <string name="relay_checkup_phase_reading_dms_anonymously">Pokus přečíst vaše DM bez přihlášení…</string>
     <string name="relay_checkup_phase_reading_anonymously">Pokus přečíst vaše data bez přihlášení…</string>
-    <string name="relay_checkup_phase_searching">Hledání vašeho profilu (NIP-50)…</string>
+    <string name="relay_checkup_phase_searching">Hledání vašeho profilu…</string>
     <string name="relay_checkup_phase_done">Hotovo</string>
     <string name="relay_checkup_column_relay">Relé</string>
     <string name="relay_checkup_column_ping">Ping</string>
@@ -12831,11 +12813,10 @@
     <string name="relay_checkup_measured_by_app">Změřeno během používání aplikace</string>
     <string name="relay_checkup_relay_rules">Co relé říká samo o sobě</string>
     <string name="relay_checkup_check_connects">Připojí se</string>
-    <string name="relay_checkup_check_relay_info">Informace o relé (NIP-11)</string>
+    <string name="relay_checkup_check_relay_info">Informace o relé</string>
     <string name="relay_checkup_check_relay_info_missing">žádné</string>
     <string name="relay_checkup_check_free">Zdarma, bez platby</string>
     <string name="relay_checkup_check_paid">Placené relé</string>
-    <string name="relay_checkup_check_nip11">NIP-11</string>
     <string name="relay_checkup_check_asks_login">Chce přihlášení</string>
     <string name="relay_checkup_always">vždy</string>
     <string name="relay_checkup_never">nikdy</string>
@@ -12866,17 +12847,17 @@
     </plurals>
     <string name="relay_checkup_check_public_read">Kdokoli je může číst</string>
     <string name="relay_checkup_refused_without_login">bez přihlášení odmítnuto</string>
-    <string name="relay_checkup_check_supports_search">Podporuje vyhledávání (NIP-50)</string>
+    <string name="relay_checkup_check_supports_search">Podporuje vyhledávání</string>
     <string name="relay_checkup_check_finds_you">Najde váš profil</string>
     <string name="relay_checkup_check_sample">Vydává nedávné události</string>
-    <string name="relay_checkup_explain_leaky_dms">Zprávy jsou šifrované, ale kdokoli vidí, kdy a jak často dostáváte DM. Relé pro DM by měla chtít přihlášení (NIP-42), než vaše zprávy vydají.</string>
+    <string name="relay_checkup_explain_leaky_dms">Zprávy jsou šifrované, ale kdokoli vidí, kdy a jak často dostáváte DM. Relé pro DM by měla chtít přihlášení, než vaše zprávy vydají.</string>
     <string name="relay_checkup_explain_leaky_private">Vaše koncepty a soukromá data jsou šifrované, ale kdokoli vidí, že existují a kdy se mění. Toto relé by mělo chtít přihlášení, než je vydá.</string>
     <string name="relay_checkup_explain_missing">Tomuto relé chybí některé vaše události. Kopírování ho doplní, ale pokud samo maže staré události, znovu o ně přijde. Zvažte relé, které uchovává historii.</string>
     <string name="relay_checkup_explain_stale">Toto relé má starší kopii vašich seznamů, takže ostatní aplikace mohou posílat odpovědi a DM na relé, která už nepoužíváte.</string>
     <string name="relay_checkup_explain_read_only_inbox">Toto relé odmítá události od lidí, které neznáte, takže se k vám jejich odpovědi a DM nemusí nikdy dostat.</string>
     <string name="relay_checkup_explain_read_only">Toto relé odmítá vaše události, takže vše, co se tam pošle, se ztratí.</string>
     <string name="relay_checkup_explain_paid">Toto relé si za publikování účtuje poplatek. Zaplaťte na jeho stránce, nebo zvolte relé zdarma.</string>
-    <string name="relay_checkup_explain_needs_login">Toto relé chce, abyste se přihlásili (NIP-42), než tuto práci udělá. Povolte aplikaci, aby se k němu přihlásila.</string>
+    <string name="relay_checkup_explain_needs_login">Toto relé chce, abyste se přihlásili, než tuto práci udělá. Povolte aplikaci, aby se k němu přihlásila.</string>
     <string name="relay_checkup_explain_offline">Aplikace se k tomuto relé nemohla připojit. Pokud zůstane nedostupné, nahraďte ho.</string>
     <string name="relay_checkup_explain_slow">Toto relé odpovídá pomalu, což zpomaluje vaše kanály i příspěvky.</string>
     <string name="relay_checkup_line_login_to_read">Ukazuje vaše události jen přihlášeným</string>
@@ -12885,6 +12866,20 @@
     <string name="relay_checkup_check_older_history">Starší historie (odhad)</string>
     <string name="relay_checkup_kept">ponecháno</string>
     <string name="relay_checkup_kept_note">Rozhodli jste se toto relé ponechat tak, jak je. Dokud se něco nezmění, nebude se počítat jako problém.</string>
+    <plurals name="relay_checkup_relays_working">
+        <item quantity="one">Funguje %1$d z %2$d relé</item>
+        <item quantity="few">Funguje %1$d z %2$d relé</item>
+        <item quantity="many">Funguje %1$d z %2$d relé</item>
+        <item quantity="other">Funguje %1$d z %2$d relé</item>
+    </plurals>
+    <string name="relay_checkup_working_fine">Funguje správně</string>
+    <plurals name="relay_checkup_more_working">
+        <item quantity="one">%1$d další funguje</item>
+        <item quantity="few">%1$d další fungují</item>
+        <item quantity="many">%1$d dalšího funguje</item>
+        <item quantity="other">%1$d dalších funguje</item>
+    </plurals>
+    <string name="relay_checkup_scroll_more">Zobrazit další sloupce</string>
     <string name="relay_finder_title">Najít relé</string>
     <string name="relay_finder_role_outbox">Příspěvky</string>
     <string name="relay_finder_role_inbox">Kontakt</string>

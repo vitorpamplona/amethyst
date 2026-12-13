@@ -20,12 +20,13 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -79,11 +80,27 @@ internal fun RelayCheckupEntryCard(
     val hasReport = state.phase == CheckupPhase.DONE && state.relays.isNotEmpty()
     CheckupCard(modifier, onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
-                when {
-                    state.phase == CheckupPhase.RUNNING -> CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                    hasReport -> StatusDot(state.overallStatus(), size = 12.dp)
-                    else -> Icon(MaterialSymbols.Checklist, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) {
+                if (state.phase == CheckupPhase.RUNNING) {
+                    CheckupSpinner()
+                } else {
+                    // The same checklist before and after a run: tinted and badged by the last result once there is one.
+                    val status = if (hasReport) state.overallStatus() else null
+                    Icon(
+                        MaterialSymbols.Checklist,
+                        contentDescription = null,
+                        tint = status?.color() ?: MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(24.dp),
+                    )
+                    if (status != null) {
+                        StatusDot(
+                            status,
+                            Modifier
+                                .align(Alignment.BottomEnd)
+                                .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape),
+                            size = 10.dp,
+                        )
+                    }
                 }
             }
             Column(Modifier.weight(1f)) {

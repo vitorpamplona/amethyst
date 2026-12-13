@@ -10481,20 +10481,8 @@
         <item quantity="one">%1$d dolog figyelmet igényel</item>
         <item quantity="other">%1$d dolog figyelmet igényel</item>
     </plurals>
-    <plurals name="relay_checkup_pill_need_attention">
-        <item quantity="one">%1$d figyelmet igényel</item>
-        <item quantity="other">%1$d figyelmet igényel</item>
-    </plurals>
     <string name="relay_checkup_all_good">Minden rendben</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
-    <plurals name="relay_checkup_relay_count">
-        <item quantity="one">%1$d átjátszó</item>
-        <item quantity="other">%1$d átjátszó</item>
-    </plurals>
-    <plurals name="relay_checkup_in_roles">
-        <item quantity="one">%1$d szerepben</item>
-        <item quantity="other">%1$d szerepben</item>
-    </plurals>
     <string name="relay_checkup_checked_just_now">épp most ellenőrizve</string>
     <plurals name="relay_checkup_checked_minutes_ago">
         <item quantity="one">%1$d perce ellenőrizve</item>
@@ -10676,7 +10664,7 @@
     <string name="relay_checkup_line_paid">Fizetős átjátszó: fizetni kell a posztoláshoz</string>
     <string name="relay_checkup_line_needs_login">Előbb bejelentkezést kér</string>
     <string name="relay_checkup_line_finds_you">Megtalálja a profilját</string>
-    <string name="relay_checkup_line_no_search">Nem támogatja a keresést (NIP-50)</string>
+    <string name="relay_checkup_line_no_search">Nem támogatja a keresést</string>
     <string name="relay_checkup_line_does_not_find_you">Nem találta meg a profilját</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d friss esemény</item>
@@ -10709,7 +10697,7 @@
     <string name="relay_checkup_find_replacement">Csere keresése</string>
     <string name="relay_checkup_replace_private">Csere privát átjátszóra</string>
     <string name="relay_checkup_find_a_relay">Átjátszó keresése</string>
-    <string name="relay_checkup_keep">Megtartás</string>
+    <string name="relay_checkup_keep">Megtartás mégis</string>
     <string name="relay_checkup_log_in">Bejelentkezés</string>
     <string name="relay_checkup_open_payment">Fizetési oldal megnyitása</string>
     <string name="relay_checkup_check_again">Újraellenőrzés</string>
@@ -10726,8 +10714,8 @@
     <string name="relay_checkup_section_up_next">Következik</string>
     <string name="relay_checkup_phase_waiting">Várakozás…</string>
     <string name="relay_checkup_phase_connecting">Kapcsolódás…</string>
-    <string name="relay_checkup_phase_logging_in">Bejelentkezés (NIP-42)…</string>
-    <string name="relay_checkup_phase_reading_info">Annak olvasása, amit az átjátszó magáról mond (NIP-11)…</string>
+    <string name="relay_checkup_phase_logging_in">Bejelentkezés…</string>
+    <string name="relay_checkup_phase_reading_info">Annak olvasása, amit az átjátszó magáról mond…</string>
     <string name="relay_checkup_phase_comparing_notes">Bejegyzései összevetése…</string>
     <string name="relay_checkup_phase_comparing_dms">Közvetlen üzenetei összevetése…</string>
     <string name="relay_checkup_phase_comparing_events">Eseményei összevetése…</string>
@@ -10735,7 +10723,7 @@
     <string name="relay_checkup_phase_writing_as_stranger">Tesztüzenet küldése egy ismeretlen nevében…</string>
     <string name="relay_checkup_phase_reading_dms_anonymously">Közvetlen üzenetei olvasásának kísérlete bejelentkezés nélkül…</string>
     <string name="relay_checkup_phase_reading_anonymously">Adatai olvasásának kísérlete bejelentkezés nélkül…</string>
-    <string name="relay_checkup_phase_searching">Profilja keresése (NIP-50)…</string>
+    <string name="relay_checkup_phase_searching">Profilja keresése…</string>
     <string name="relay_checkup_phase_done">Kész</string>
     <string name="relay_checkup_column_relay">Átjátszó</string>
     <string name="relay_checkup_column_ping">Ping</string>
@@ -10761,11 +10749,10 @@
     <string name="relay_checkup_measured_by_app">Az alkalmazás használata közben mérve</string>
     <string name="relay_checkup_relay_rules">Amit az átjátszó magáról mond</string>
     <string name="relay_checkup_check_connects">Kapcsolódik</string>
-    <string name="relay_checkup_check_relay_info">Átjátszó adatai (NIP-11)</string>
+    <string name="relay_checkup_check_relay_info">Átjátszó adatai</string>
     <string name="relay_checkup_check_relay_info_missing">nincs</string>
     <string name="relay_checkup_check_free">Ingyenes, fizetés nélkül</string>
     <string name="relay_checkup_check_paid">Fizetős átjátszó</string>
-    <string name="relay_checkup_check_nip11">NIP-11</string>
     <string name="relay_checkup_check_asks_login">Bejelentkezést kér</string>
     <string name="relay_checkup_always">mindig</string>
     <string name="relay_checkup_never">soha</string>
@@ -10794,17 +10781,17 @@
     </plurals>
     <string name="relay_checkup_check_public_read">Bárki elolvashatja őket</string>
     <string name="relay_checkup_refused_without_login">bejelentkezés nélkül elutasította</string>
-    <string name="relay_checkup_check_supports_search">Támogatja a keresést (NIP-50)</string>
+    <string name="relay_checkup_check_supports_search">Támogatja a keresést</string>
     <string name="relay_checkup_check_finds_you">Megtalálja a profilját</string>
     <string name="relay_checkup_check_sample">Kiszolgálja a friss eseményeket</string>
-    <string name="relay_checkup_explain_leaky_dms">Az üzenetek titkosítva vannak, de bárki láthatja, mikor és milyen gyakran kap közvetlen üzenetet. A közvetlenüzenet-átjátszóknak bejelentkezést (NIP-42) kellene kérniük, mielőtt kiadják az üzeneteit.</string>
+    <string name="relay_checkup_explain_leaky_dms">Az üzenetek titkosítva vannak, de bárki láthatja, mikor és milyen gyakran kap közvetlen üzenetet. A közvetlenüzenet-átjátszóknak bejelentkezést kellene kérniük, mielőtt kiadják az üzeneteit.</string>
     <string name="relay_checkup_explain_leaky_private">A vázlatai és a privát adatai titkosítva vannak, de bárki láthatja, hogy léteznek, és mikor változnak. Ennek az átjátszónak bejelentkezést kellene kérnie, mielőtt kiadja őket.</string>
     <string name="relay_checkup_explain_missing">Ezen az átjátszón nincs meg az összes eseménye. A másolás újra feltölti, de ha magától törli a régi eseményeket, ismét elveszíti őket. Érdemes olyan átjátszót választani, amely megőrzi az előzményeket.</string>
     <string name="relay_checkup_explain_stale">Ez az átjátszó a listái egy régebbi példányát tárolja, így más alkalmazások olyan átjátszókra küldhetnek válaszokat és közvetlen üzeneteket, amelyeket Ön már nem használ.</string>
     <string name="relay_checkup_explain_read_only_inbox">Ez az átjátszó elutasítja az ismeretlenek eseményeit, így a válaszaik és közvetlen üzeneteik talán soha nem érnek el Önhöz.</string>
     <string name="relay_checkup_explain_read_only">Ez az átjátszó elutasítja az eseményeit, így minden, amit ide küld, elvész.</string>
     <string name="relay_checkup_explain_paid">Ez az átjátszó díjat kér a posztolásért. Fizessen az oldalán, vagy válasszon egy ingyenes átjátszót.</string>
-    <string name="relay_checkup_explain_needs_login">Ez az átjátszó bejelentkezést (NIP-42) kér, mielőtt elvégzi ezt a feladatot. Engedélyezze az alkalmazásnak, hogy bejelentkezzen rá.</string>
+    <string name="relay_checkup_explain_needs_login">Ez az átjátszó bejelentkezést kér, mielőtt elvégzi ezt a feladatot. Engedélyezze az alkalmazásnak, hogy bejelentkezzen rá.</string>
     <string name="relay_checkup_explain_offline">Az alkalmazás nem tudott kapcsolódni ehhez az átjátszóhoz. Ha továbbra sem elérhető, cserélje le.</string>
     <string name="relay_checkup_explain_slow">Ez az átjátszó lassan válaszol, ami lelassítja a hírfolyamait és a bejegyzéseit.</string>
     <string name="relay_checkup_line_login_to_read">Csak bejelentkezett felhasználóknak mutatja meg az eseményeit</string>
@@ -10813,6 +10800,16 @@
     <string name="relay_checkup_check_older_history">Régebbi előzmények (becslés)</string>
     <string name="relay_checkup_kept">megtartva</string>
     <string name="relay_checkup_kept_note">Úgy döntött, hogy ezt az átjátszót változatlanul megtartja. Amíg valami nem változik, nem számít problémának.</string>
+    <plurals name="relay_checkup_relays_working">
+        <item quantity="one">%2$d átjátszóból %1$d működik</item>
+        <item quantity="other">%2$d átjátszóból %1$d működik</item>
+    </plurals>
+    <string name="relay_checkup_working_fine">Rendben működik</string>
+    <plurals name="relay_checkup_more_working">
+        <item quantity="one">További %1$d működik</item>
+        <item quantity="other">További %1$d működik</item>
+    </plurals>
+    <string name="relay_checkup_scroll_more">További oszlopok</string>
     <string name="relay_finder_title">Átjátszó keresése</string>
     <string name="relay_finder_role_outbox">Bejegyzések</string>
     <string name="relay_finder_role_inbox">Elérés</string>

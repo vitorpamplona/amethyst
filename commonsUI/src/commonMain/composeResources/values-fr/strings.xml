@@ -10481,20 +10481,8 @@
         <item quantity="one">%1$d point demande votre attention</item>
         <item quantity="other">%1$d points demandent votre attention</item>
     </plurals>
-    <plurals name="relay_checkup_pill_need_attention">
-        <item quantity="one">%1$d à revoir</item>
-        <item quantity="other">%1$d à revoir</item>
-    </plurals>
     <string name="relay_checkup_all_good">Tout va bien</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
-    <plurals name="relay_checkup_relay_count">
-        <item quantity="one">%1$d relais</item>
-        <item quantity="other">%1$d relais</item>
-    </plurals>
-    <plurals name="relay_checkup_in_roles">
-        <item quantity="one">dans %1$d rôle</item>
-        <item quantity="other">dans %1$d rôles</item>
-    </plurals>
     <string name="relay_checkup_checked_just_now">vérifié à l'instant</string>
     <plurals name="relay_checkup_checked_minutes_ago">
         <item quantity="one">vérifié il y a %1$d minute</item>
@@ -10676,7 +10664,7 @@
     <string name="relay_checkup_line_paid">Relais payant : payez pour y publier</string>
     <string name="relay_checkup_line_needs_login">Vous demande d'abord de vous connecter</string>
     <string name="relay_checkup_line_finds_you">Trouve votre profil</string>
-    <string name="relay_checkup_line_no_search">Ne prend pas en charge la recherche (NIP-50)</string>
+    <string name="relay_checkup_line_no_search">Ne prend pas en charge la recherche</string>
     <string name="relay_checkup_line_does_not_find_you">N'a pas trouvé votre profil</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d événement récent</item>
@@ -10709,7 +10697,7 @@
     <string name="relay_checkup_find_replacement">Trouver un remplaçant</string>
     <string name="relay_checkup_replace_private">Remplacer par un relais privé</string>
     <string name="relay_checkup_find_a_relay">Trouver un relais</string>
-    <string name="relay_checkup_keep">Garder</string>
+    <string name="relay_checkup_keep">Garder quand même</string>
     <string name="relay_checkup_log_in">Se connecter</string>
     <string name="relay_checkup_open_payment">Ouvrir la page de paiement</string>
     <string name="relay_checkup_check_again">Vérifier à nouveau</string>
@@ -10726,8 +10714,8 @@
     <string name="relay_checkup_section_up_next">À suivre</string>
     <string name="relay_checkup_phase_waiting">En attente…</string>
     <string name="relay_checkup_phase_connecting">Connexion…</string>
-    <string name="relay_checkup_phase_logging_in">Connexion au compte (NIP-42)…</string>
-    <string name="relay_checkup_phase_reading_info">Lecture de ce que le relais dit de lui-même (NIP-11)…</string>
+    <string name="relay_checkup_phase_logging_in">Connexion au compte…</string>
+    <string name="relay_checkup_phase_reading_info">Lecture de ce que le relais dit de lui-même…</string>
     <string name="relay_checkup_phase_comparing_notes">Comparaison de vos notes…</string>
     <string name="relay_checkup_phase_comparing_dms">Comparaison de vos MP…</string>
     <string name="relay_checkup_phase_comparing_events">Comparaison de vos événements…</string>
@@ -10735,7 +10723,7 @@
     <string name="relay_checkup_phase_writing_as_stranger">Envoi d'un message de test en tant que personne inconnue…</string>
     <string name="relay_checkup_phase_reading_dms_anonymously">Tentative de lecture de vos MP sans connexion…</string>
     <string name="relay_checkup_phase_reading_anonymously">Tentative de lecture de vos données sans connexion…</string>
-    <string name="relay_checkup_phase_searching">Recherche de votre profil (NIP-50)…</string>
+    <string name="relay_checkup_phase_searching">Recherche de votre profil…</string>
     <string name="relay_checkup_phase_done">Terminé</string>
     <string name="relay_checkup_column_relay">Relais</string>
     <string name="relay_checkup_column_ping">Ping</string>
@@ -10761,11 +10749,10 @@
     <string name="relay_checkup_measured_by_app">Mesuré pendant votre utilisation de l'application</string>
     <string name="relay_checkup_relay_rules">Ce que le relais dit de lui-même</string>
     <string name="relay_checkup_check_connects">Se connecte</string>
-    <string name="relay_checkup_check_relay_info">Infos du relais (NIP-11)</string>
+    <string name="relay_checkup_check_relay_info">Infos du relais</string>
     <string name="relay_checkup_check_relay_info_missing">aucune</string>
     <string name="relay_checkup_check_free">Gratuit, sans paiement</string>
     <string name="relay_checkup_check_paid">Relais payant</string>
-    <string name="relay_checkup_check_nip11">NIP-11</string>
     <string name="relay_checkup_check_asks_login">Vous demande de vous connecter</string>
     <string name="relay_checkup_always">toujours</string>
     <string name="relay_checkup_never">jamais</string>
@@ -10794,17 +10781,17 @@
     </plurals>
     <string name="relay_checkup_check_public_read">N'importe qui peut les lire</string>
     <string name="relay_checkup_refused_without_login">refusé sans connexion</string>
-    <string name="relay_checkup_check_supports_search">Prend en charge la recherche (NIP-50)</string>
+    <string name="relay_checkup_check_supports_search">Prend en charge la recherche</string>
     <string name="relay_checkup_check_finds_you">Trouve votre profil</string>
     <string name="relay_checkup_check_sample">Sert des événements récents</string>
-    <string name="relay_checkup_explain_leaky_dms">Les messages sont chiffrés, mais n'importe qui peut voir quand et à quelle fréquence vous recevez des MP. Les relais MP devraient vous demander de vous connecter (NIP-42) avant de remettre vos messages.</string>
+    <string name="relay_checkup_explain_leaky_dms">Les messages sont chiffrés, mais n'importe qui peut voir quand et à quelle fréquence vous recevez des MP. Les relais MP devraient vous demander de vous connecter avant de remettre vos messages.</string>
     <string name="relay_checkup_explain_leaky_private">Vos brouillons et données privées sont chiffrés, mais n'importe qui peut voir qu'ils existent et quand ils changent. Ce relais devrait vous demander de vous connecter avant de les remettre.</string>
     <string name="relay_checkup_explain_missing">Ce relais n'a pas tous vos événements. Les copier le remplit à nouveau, mais s'il supprime lui-même les anciens événements, il les perdra encore. Envisagez un relais qui conserve l'historique.</string>
     <string name="relay_checkup_explain_stale">Ce relais a une ancienne version de vos listes, donc les autres applications risquent d'envoyer réponses et MP à des relais que vous n'utilisez plus.</string>
     <string name="relay_checkup_explain_read_only_inbox">Ce relais refuse les événements de personnes que vous ne connaissez pas, donc leurs réponses et MP risquent de ne jamais vous parvenir.</string>
     <string name="relay_checkup_explain_read_only">Ce relais refuse vos événements, donc tout ce qui y est envoyé est perdu.</string>
     <string name="relay_checkup_explain_paid">Ce relais fait payer pour publier. Payez sur sa page ou choisissez un relais gratuit.</string>
-    <string name="relay_checkup_explain_needs_login">Ce relais vous demande de vous connecter (NIP-42) avant de faire ce travail. Autorisez l'application à s'y connecter.</string>
+    <string name="relay_checkup_explain_needs_login">Ce relais vous demande de vous connecter avant de faire ce travail. Autorisez l'application à s'y connecter.</string>
     <string name="relay_checkup_explain_offline">L'application n'a pas pu se connecter à ce relais. S'il reste hors service, remplacez-le.</string>
     <string name="relay_checkup_explain_slow">Ce relais répond lentement, ce qui ralentit vos flux et vos publications.</string>
     <string name="relay_checkup_line_login_to_read">Ne montre vos événements qu'aux personnes connectées</string>
@@ -10813,6 +10800,16 @@
     <string name="relay_checkup_check_older_history">Historique plus ancien (estimation)</string>
     <string name="relay_checkup_kept">gardé</string>
     <string name="relay_checkup_kept_note">Vous avez choisi de garder ce relais tel quel. Il ne comptera pas comme un problème tant que rien ne change.</string>
+    <plurals name="relay_checkup_relays_working">
+        <item quantity="one">%1$d relais sur %2$d fonctionne</item>
+        <item quantity="other">%1$d relais sur %2$d fonctionnent</item>
+    </plurals>
+    <string name="relay_checkup_working_fine">Fonctionnent bien</string>
+    <plurals name="relay_checkup_more_working">
+        <item quantity="one">%1$d autre fonctionne</item>
+        <item quantity="other">%1$d autres fonctionnent</item>
+    </plurals>
+    <string name="relay_checkup_scroll_more">Afficher plus de colonnes</string>
     <string name="relay_finder_title">Trouver un relais</string>
     <string name="relay_finder_role_outbox">Posts</string>
     <string name="relay_finder_role_inbox">Réception</string>

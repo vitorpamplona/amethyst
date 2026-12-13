@@ -3070,20 +3070,8 @@
         <item quantity="one">%1$d mục cần chú ý</item>
         <item quantity="other">%1$d mục cần chú ý</item>
     </plurals>
-    <plurals name="relay_checkup_pill_need_attention">
-        <item quantity="one">%1$d cần chú ý</item>
-        <item quantity="other">%1$d cần chú ý</item>
-    </plurals>
     <string name="relay_checkup_all_good">Mọi thứ đều ổn</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
-    <plurals name="relay_checkup_relay_count">
-        <item quantity="one">%1$d relay</item>
-        <item quantity="other">%1$d relay</item>
-    </plurals>
-    <plurals name="relay_checkup_in_roles">
-        <item quantity="one">trong %1$d vai trò</item>
-        <item quantity="other">trong %1$d vai trò</item>
-    </plurals>
     <string name="relay_checkup_checked_just_now">vừa kiểm tra</string>
     <plurals name="relay_checkup_checked_minutes_ago">
         <item quantity="one">kiểm tra %1$d phút trước</item>
@@ -3265,7 +3253,7 @@
     <string name="relay_checkup_line_paid">Relay trả phí: phải trả tiền để đăng ở đây</string>
     <string name="relay_checkup_line_needs_login">Yêu cầu bạn đăng nhập trước</string>
     <string name="relay_checkup_line_finds_you">Tìm thấy hồ sơ của bạn</string>
-    <string name="relay_checkup_line_no_search">Không hỗ trợ tìm kiếm (NIP-50)</string>
+    <string name="relay_checkup_line_no_search">Không hỗ trợ tìm kiếm</string>
     <string name="relay_checkup_line_does_not_find_you">Không tìm thấy hồ sơ của bạn</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d sự kiện gần đây</item>
@@ -3298,7 +3286,7 @@
     <string name="relay_checkup_find_replacement">Tìm relay thay thế</string>
     <string name="relay_checkup_replace_private">Thay bằng relay riêng tư</string>
     <string name="relay_checkup_find_a_relay">Tìm relay</string>
-    <string name="relay_checkup_keep">Giữ</string>
+    <string name="relay_checkup_keep">Vẫn giữ</string>
     <string name="relay_checkup_log_in">Đăng nhập</string>
     <string name="relay_checkup_open_payment">Mở trang thanh toán</string>
     <string name="relay_checkup_check_again">Kiểm tra lại</string>
@@ -3315,8 +3303,8 @@
     <string name="relay_checkup_section_up_next">Tiếp theo</string>
     <string name="relay_checkup_phase_waiting">Đang chờ…</string>
     <string name="relay_checkup_phase_connecting">Đang kết nối…</string>
-    <string name="relay_checkup_phase_logging_in">Đang đăng nhập (NIP-42)…</string>
-    <string name="relay_checkup_phase_reading_info">Đang đọc thông tin relay tự giới thiệu (NIP-11)…</string>
+    <string name="relay_checkup_phase_logging_in">Đang đăng nhập…</string>
+    <string name="relay_checkup_phase_reading_info">Đang đọc thông tin relay tự giới thiệu…</string>
     <string name="relay_checkup_phase_comparing_notes">Đang so sánh ghi chú của bạn…</string>
     <string name="relay_checkup_phase_comparing_dms">Đang so sánh DM của bạn…</string>
     <string name="relay_checkup_phase_comparing_events">Đang so sánh sự kiện của bạn…</string>
@@ -3324,7 +3312,7 @@
     <string name="relay_checkup_phase_writing_as_stranger">Đang gửi tin nhắn thử nghiệm với tư cách người bạn không quen…</string>
     <string name="relay_checkup_phase_reading_dms_anonymously">Đang thử đọc DM của bạn mà không đăng nhập…</string>
     <string name="relay_checkup_phase_reading_anonymously">Đang thử đọc dữ liệu của bạn mà không đăng nhập…</string>
-    <string name="relay_checkup_phase_searching">Đang tìm hồ sơ của bạn (NIP-50)…</string>
+    <string name="relay_checkup_phase_searching">Đang tìm hồ sơ của bạn…</string>
     <string name="relay_checkup_phase_done">Xong</string>
     <string name="relay_checkup_column_relay">Relay</string>
     <string name="relay_checkup_column_ping">Ping</string>
@@ -3350,11 +3338,10 @@
     <string name="relay_checkup_measured_by_app">Đo trong lúc bạn dùng ứng dụng</string>
     <string name="relay_checkup_relay_rules">Relay tự giới thiệu</string>
     <string name="relay_checkup_check_connects">Kết nối được</string>
-    <string name="relay_checkup_check_relay_info">Thông tin relay (NIP-11)</string>
+    <string name="relay_checkup_check_relay_info">Thông tin relay</string>
     <string name="relay_checkup_check_relay_info_missing">không có</string>
     <string name="relay_checkup_check_free">Miễn phí, không cần trả tiền</string>
     <string name="relay_checkup_check_paid">Relay trả phí</string>
-    <string name="relay_checkup_check_nip11">NIP-11</string>
     <string name="relay_checkup_check_asks_login">Yêu cầu bạn đăng nhập</string>
     <string name="relay_checkup_always">luôn luôn</string>
     <string name="relay_checkup_never">không bao giờ</string>
@@ -3383,17 +3370,17 @@
     </plurals>
     <string name="relay_checkup_check_public_read">Ai cũng đọc được</string>
     <string name="relay_checkup_refused_without_login">từ chối khi chưa đăng nhập</string>
-    <string name="relay_checkup_check_supports_search">Hỗ trợ tìm kiếm (NIP-50)</string>
+    <string name="relay_checkup_check_supports_search">Hỗ trợ tìm kiếm</string>
     <string name="relay_checkup_check_finds_you">Tìm thấy hồ sơ của bạn</string>
     <string name="relay_checkup_check_sample">Cung cấp sự kiện gần đây</string>
-    <string name="relay_checkup_explain_leaky_dms">Tin nhắn được mã hóa, nhưng ai cũng thấy được bạn nhận DM khi nào và thường xuyên ra sao. Relay DM nên yêu cầu bạn đăng nhập (NIP-42) trước khi trao tin nhắn của bạn.</string>
+    <string name="relay_checkup_explain_leaky_dms">Tin nhắn được mã hóa, nhưng ai cũng thấy được bạn nhận DM khi nào và thường xuyên ra sao. Relay DM nên yêu cầu bạn đăng nhập trước khi trao tin nhắn của bạn.</string>
     <string name="relay_checkup_explain_leaky_private">Bản nháp và dữ liệu riêng tư của bạn được mã hóa, nhưng ai cũng thấy được chúng tồn tại và khi nào chúng thay đổi. Relay này nên yêu cầu bạn đăng nhập trước khi trao chúng ra.</string>
     <string name="relay_checkup_explain_missing">Relay này không có đủ sự kiện của bạn. Sao chép sẽ bù lại, nhưng nếu nó tự xóa sự kiện cũ thì sẽ lại mất. Hãy cân nhắc một relay giữ lịch sử.</string>
     <string name="relay_checkup_explain_stale">Relay này có bản cũ của danh sách của bạn, nên các ứng dụng khác có thể gửi phản hồi và DM tới những relay bạn không còn dùng.</string>
     <string name="relay_checkup_explain_read_only_inbox">Relay này từ chối sự kiện từ người bạn không quen, nên phản hồi và DM của họ có thể không bao giờ đến được với bạn.</string>
     <string name="relay_checkup_explain_read_only">Relay này từ chối sự kiện của bạn, nên mọi thứ gửi tới đó đều bị mất.</string>
     <string name="relay_checkup_explain_paid">Relay này thu phí để đăng bài. Hãy trả phí trên trang của nó, hoặc chọn một relay miễn phí.</string>
-    <string name="relay_checkup_explain_needs_login">Relay này yêu cầu bạn đăng nhập (NIP-42) trước khi làm việc này. Hãy cho phép ứng dụng đăng nhập vào nó.</string>
+    <string name="relay_checkup_explain_needs_login">Relay này yêu cầu bạn đăng nhập trước khi làm việc này. Hãy cho phép ứng dụng đăng nhập vào nó.</string>
     <string name="relay_checkup_explain_offline">Ứng dụng không thể kết nối tới relay này. Nếu nó vẫn ngừng hoạt động, hãy thay thế nó.</string>
     <string name="relay_checkup_explain_slow">Relay này phản hồi chậm, làm chậm bảng tin và bài đăng của bạn.</string>
     <string name="relay_checkup_line_login_to_read">Chỉ hiển thị sự kiện của bạn cho người đã đăng nhập</string>
@@ -3402,6 +3389,16 @@
     <string name="relay_checkup_check_older_history">Lịch sử cũ hơn (ước tính)</string>
     <string name="relay_checkup_kept">đã giữ</string>
     <string name="relay_checkup_kept_note">Bạn đã chọn giữ nguyên relay này. Nó sẽ không bị tính là vấn đề cho đến khi có gì thay đổi.</string>
+    <plurals name="relay_checkup_relays_working">
+        <item quantity="one">%1$d/%2$d relay đang hoạt động</item>
+        <item quantity="other">%1$d/%2$d relay đang hoạt động</item>
+    </plurals>
+    <string name="relay_checkup_working_fine">Hoạt động tốt</string>
+    <plurals name="relay_checkup_more_working">
+        <item quantity="one">%1$d relay khác đang hoạt động</item>
+        <item quantity="other">%1$d relay khác đang hoạt động</item>
+    </plurals>
+    <string name="relay_checkup_scroll_more">Hiện thêm cột</string>
     <string name="relay_finder_title">Tìm relay</string>
     <string name="relay_finder_role_outbox">Bài đăng</string>
     <string name="relay_finder_role_inbox">Liên lạc</string>

@@ -11605,20 +11605,8 @@
         <item quantity="one">%1$d sak behöver åtgärdas</item>
         <item quantity="other">%1$d saker behöver åtgärdas</item>
     </plurals>
-    <plurals name="relay_checkup_pill_need_attention">
-        <item quantity="one">%1$d behöver åtgärdas</item>
-        <item quantity="other">%1$d behöver åtgärdas</item>
-    </plurals>
     <string name="relay_checkup_all_good">Allt bra</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
-    <plurals name="relay_checkup_relay_count">
-        <item quantity="one">%1$d relä</item>
-        <item quantity="other">%1$d reläer</item>
-    </plurals>
-    <plurals name="relay_checkup_in_roles">
-        <item quantity="one">i %1$d roll</item>
-        <item quantity="other">i %1$d roller</item>
-    </plurals>
     <string name="relay_checkup_checked_just_now">kontrollerat nyss</string>
     <plurals name="relay_checkup_checked_minutes_ago">
         <item quantity="one">kontrollerat för %1$d minut sedan</item>
@@ -11800,7 +11788,7 @@
     <string name="relay_checkup_line_paid">Betalrelä: betala för att publicera här</string>
     <string name="relay_checkup_line_needs_login">Ber dig logga in först</string>
     <string name="relay_checkup_line_finds_you">Hittar din profil</string>
-    <string name="relay_checkup_line_no_search">Stöder inte sökning (NIP-50)</string>
+    <string name="relay_checkup_line_no_search">Stöder inte sökning</string>
     <string name="relay_checkup_line_does_not_find_you">Kunde inte hitta din profil</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d ny händelse</item>
@@ -11833,7 +11821,7 @@
     <string name="relay_checkup_find_replacement">Hitta en ersättare</string>
     <string name="relay_checkup_replace_private">Ersätt med ett privat relä</string>
     <string name="relay_checkup_find_a_relay">Hitta ett relä</string>
-    <string name="relay_checkup_keep">Behåll</string>
+    <string name="relay_checkup_keep">Behåll ändå</string>
     <string name="relay_checkup_log_in">Logga in</string>
     <string name="relay_checkup_open_payment">Öppna betalningssidan</string>
     <string name="relay_checkup_check_again">Kontrollera igen</string>
@@ -11850,8 +11838,8 @@
     <string name="relay_checkup_section_up_next">Näst på tur</string>
     <string name="relay_checkup_phase_waiting">Väntar…</string>
     <string name="relay_checkup_phase_connecting">Ansluter…</string>
-    <string name="relay_checkup_phase_logging_in">Loggar in (NIP-42)…</string>
-    <string name="relay_checkup_phase_reading_info">Läser vad reläet säger om sig självt (NIP-11)…</string>
+    <string name="relay_checkup_phase_logging_in">Loggar in…</string>
+    <string name="relay_checkup_phase_reading_info">Läser vad reläet säger om sig självt…</string>
     <string name="relay_checkup_phase_comparing_notes">Jämför dina anteckningar…</string>
     <string name="relay_checkup_phase_comparing_dms">Jämför dina DM…</string>
     <string name="relay_checkup_phase_comparing_events">Jämför dina händelser…</string>
@@ -11859,7 +11847,7 @@
     <string name="relay_checkup_phase_writing_as_stranger">Skickar ett testmeddelande som någon du inte känner…</string>
     <string name="relay_checkup_phase_reading_dms_anonymously">Försöker läsa dina DM utan att logga in…</string>
     <string name="relay_checkup_phase_reading_anonymously">Försöker läsa dina data utan att logga in…</string>
-    <string name="relay_checkup_phase_searching">Söker efter din profil (NIP-50)…</string>
+    <string name="relay_checkup_phase_searching">Söker efter din profil…</string>
     <string name="relay_checkup_phase_done">Klart</string>
     <string name="relay_checkup_column_relay">Relä</string>
     <string name="relay_checkup_column_ping">Ping</string>
@@ -11885,11 +11873,10 @@
     <string name="relay_checkup_measured_by_app">Mätt medan du använde appen</string>
     <string name="relay_checkup_relay_rules">Vad reläet säger om sig självt</string>
     <string name="relay_checkup_check_connects">Ansluter</string>
-    <string name="relay_checkup_check_relay_info">Reläinfo (NIP-11)</string>
+    <string name="relay_checkup_check_relay_info">Reläinfo</string>
     <string name="relay_checkup_check_relay_info_missing">ingen</string>
     <string name="relay_checkup_check_free">Gratis, ingen betalning</string>
     <string name="relay_checkup_check_paid">Betalrelä</string>
-    <string name="relay_checkup_check_nip11">NIP-11</string>
     <string name="relay_checkup_check_asks_login">Ber dig logga in</string>
     <string name="relay_checkup_always">alltid</string>
     <string name="relay_checkup_never">aldrig</string>
@@ -11918,17 +11905,17 @@
     </plurals>
     <string name="relay_checkup_check_public_read">Vem som helst kan läsa dem</string>
     <string name="relay_checkup_refused_without_login">nekade utan inloggning</string>
-    <string name="relay_checkup_check_supports_search">Stöder sökning (NIP-50)</string>
+    <string name="relay_checkup_check_supports_search">Stöder sökning</string>
     <string name="relay_checkup_check_finds_you">Hittar din profil</string>
     <string name="relay_checkup_check_sample">Ger ut nya händelser</string>
-    <string name="relay_checkup_explain_leaky_dms">Meddelandena är krypterade, men vem som helst kan se när och hur ofta du får DM. DM-reläer bör be dig logga in (NIP-42) innan de lämnar ut dina meddelanden.</string>
+    <string name="relay_checkup_explain_leaky_dms">Meddelandena är krypterade, men vem som helst kan se när och hur ofta du får DM. DM-reläer bör be dig logga in innan de lämnar ut dina meddelanden.</string>
     <string name="relay_checkup_explain_leaky_private">Dina utkast och privata data är krypterade, men vem som helst kan se att de finns och när de ändras. Det här reläet bör be dig logga in innan det lämnar ut dem.</string>
     <string name="relay_checkup_explain_missing">Det här reläet har inte alla dina händelser. Kopiering fyller på det, men om det själv raderar gamla händelser förlorar det dem igen. Överväg ett relä som sparar historik.</string>
     <string name="relay_checkup_explain_stale">Det här reläet har en äldre version av dina listor, så andra appar kan skicka svar och DM till reläer du inte längre använder.</string>
     <string name="relay_checkup_explain_read_only_inbox">Det här reläet nekar händelser från personer du inte känner, så deras svar och DM kanske aldrig når dig.</string>
     <string name="relay_checkup_explain_read_only">Det här reläet nekar dina händelser, så allt som skickas dit går förlorat.</string>
     <string name="relay_checkup_explain_paid">Det här reläet tar betalt för att publicera. Betala på dess sida eller välj ett gratis relä.</string>
-    <string name="relay_checkup_explain_needs_login">Det här reläet ber dig logga in (NIP-42) innan det gör det här jobbet. Låt appen logga in på det.</string>
+    <string name="relay_checkup_explain_needs_login">Det här reläet ber dig logga in innan det gör det här jobbet. Låt appen logga in på det.</string>
     <string name="relay_checkup_explain_offline">Appen kunde inte ansluta till det här reläet. Om det förblir nere, byt ut det.</string>
     <string name="relay_checkup_explain_slow">Det här reläet svarar långsamt, vilket gör dina flöden och inlägg långsammare.</string>
     <string name="relay_checkup_line_login_to_read">Visar bara dina händelser för dem som loggar in</string>
@@ -11937,6 +11924,16 @@
     <string name="relay_checkup_check_older_history">Äldre historik (uppskattning)</string>
     <string name="relay_checkup_kept">behålls</string>
     <string name="relay_checkup_kept_note">Du valde att behålla det här reläet som det är. Det räknas inte som ett problem förrän något ändras.</string>
+    <plurals name="relay_checkup_relays_working">
+        <item quantity="one">%1$d av %2$d relä fungerar</item>
+        <item quantity="other">%1$d av %2$d reläer fungerar</item>
+    </plurals>
+    <string name="relay_checkup_working_fine">Fungerar bra</string>
+    <plurals name="relay_checkup_more_working">
+        <item quantity="one">%1$d till fungerar</item>
+        <item quantity="other">%1$d till fungerar</item>
+    </plurals>
+    <string name="relay_checkup_scroll_more">Visa fler kolumner</string>
     <string name="relay_finder_title">Hitta ett relä</string>
     <string name="relay_finder_role_outbox">Inlägg</string>
     <string name="relay_finder_role_inbox">Når dig</string>

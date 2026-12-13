@@ -3246,20 +3246,8 @@
         <item quantity="one">%1$d afero bezonas atenton</item>
         <item quantity="other">%1$d aferoj bezonas atenton</item>
     </plurals>
-    <plurals name="relay_checkup_pill_need_attention">
-        <item quantity="one">%1$d bezonas atenton</item>
-        <item quantity="other">%1$d bezonas atenton</item>
-    </plurals>
     <string name="relay_checkup_all_good">Ĉio en ordo</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
-    <plurals name="relay_checkup_relay_count">
-        <item quantity="one">%1$d relay-o</item>
-        <item quantity="other">%1$d relay-oj</item>
-    </plurals>
-    <plurals name="relay_checkup_in_roles">
-        <item quantity="one">en %1$d rolo</item>
-        <item quantity="other">en %1$d roloj</item>
-    </plurals>
     <string name="relay_checkup_checked_just_now">kontrolita ĵus</string>
     <plurals name="relay_checkup_checked_minutes_ago">
         <item quantity="one">kontrolita antaŭ %1$d minuto</item>
@@ -3441,7 +3429,7 @@
     <string name="relay_checkup_line_paid">Pagenda relay-o: pagu por afiŝi ĉi tie</string>
     <string name="relay_checkup_line_needs_login">Petas, ke vi unue ensalutu</string>
     <string name="relay_checkup_line_finds_you">Trovas vian profilon</string>
-    <string name="relay_checkup_line_no_search">Ne subtenas serĉon (NIP-50)</string>
+    <string name="relay_checkup_line_no_search">Ne subtenas serĉon</string>
     <string name="relay_checkup_line_does_not_find_you">Ne povis trovi vian profilon</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d freŝa evento</item>
@@ -3474,7 +3462,7 @@
     <string name="relay_checkup_find_replacement">Trovi anstataŭaĵon</string>
     <string name="relay_checkup_replace_private">Anstataŭigi per privata relay-o</string>
     <string name="relay_checkup_find_a_relay">Trovi relay-on</string>
-    <string name="relay_checkup_keep">Konservi</string>
+    <string name="relay_checkup_keep">Tamen konservi</string>
     <string name="relay_checkup_log_in">Ensaluti</string>
     <string name="relay_checkup_open_payment">Malfermi pagpaĝon</string>
     <string name="relay_checkup_check_again">Kontroli denove</string>
@@ -3491,8 +3479,8 @@
     <string name="relay_checkup_section_up_next">Sekvaj</string>
     <string name="relay_checkup_phase_waiting">Atendante…</string>
     <string name="relay_checkup_phase_connecting">Konektiĝante…</string>
-    <string name="relay_checkup_phase_logging_in">Ensalutante (NIP-42)…</string>
-    <string name="relay_checkup_phase_reading_info">Legante, kion la relay-o diras pri si (NIP-11)…</string>
+    <string name="relay_checkup_phase_logging_in">Ensalutante…</string>
+    <string name="relay_checkup_phase_reading_info">Legante, kion la relay-o diras pri si…</string>
     <string name="relay_checkup_phase_comparing_notes">Komparante viajn notojn…</string>
     <string name="relay_checkup_phase_comparing_dms">Komparante viajn DM-ojn…</string>
     <string name="relay_checkup_phase_comparing_events">Komparante viajn eventojn…</string>
@@ -3500,7 +3488,7 @@
     <string name="relay_checkup_phase_writing_as_stranger">Sendante testan mesaĝon kiel iu, kiun vi ne konas…</string>
     <string name="relay_checkup_phase_reading_dms_anonymously">Provante legi viajn DM-ojn sen ensaluto…</string>
     <string name="relay_checkup_phase_reading_anonymously">Provante legi viajn datumojn sen ensaluto…</string>
-    <string name="relay_checkup_phase_searching">Serĉante vian profilon (NIP-50)…</string>
+    <string name="relay_checkup_phase_searching">Serĉante vian profilon…</string>
     <string name="relay_checkup_phase_done">Finite</string>
     <string name="relay_checkup_column_relay">Relay-o</string>
     <string name="relay_checkup_column_ping">Ping</string>
@@ -3526,11 +3514,10 @@
     <string name="relay_checkup_measured_by_app">Mezurita dum vi uzis la apon</string>
     <string name="relay_checkup_relay_rules">Kion la relay-o diras pri si</string>
     <string name="relay_checkup_check_connects">Konektiĝas</string>
-    <string name="relay_checkup_check_relay_info">Informoj pri relay-o (NIP-11)</string>
+    <string name="relay_checkup_check_relay_info">Informoj pri relay-o</string>
     <string name="relay_checkup_check_relay_info_missing">neniuj</string>
     <string name="relay_checkup_check_free">Senpaga, sen pago</string>
     <string name="relay_checkup_check_paid">Pagenda relay-o</string>
-    <string name="relay_checkup_check_nip11">NIP-11</string>
     <string name="relay_checkup_check_asks_login">Petas, ke vi ensalutu</string>
     <string name="relay_checkup_always">ĉiam</string>
     <string name="relay_checkup_never">neniam</string>
@@ -3559,17 +3546,17 @@
     </plurals>
     <string name="relay_checkup_check_public_read">Ĉiu povas legi ilin</string>
     <string name="relay_checkup_refused_without_login">rifuzita sen ensaluto</string>
-    <string name="relay_checkup_check_supports_search">Subtenas serĉon (NIP-50)</string>
+    <string name="relay_checkup_check_supports_search">Subtenas serĉon</string>
     <string name="relay_checkup_check_finds_you">Trovas vian profilon</string>
     <string name="relay_checkup_check_sample">Liveras freŝajn eventojn</string>
-    <string name="relay_checkup_explain_leaky_dms">La mesaĝoj estas ĉifritaj, sed ĉiu povas vidi, kiam kaj kiom ofte vi ricevas DM-ojn. DM-relay-oj petu, ke vi ensalutu (NIP-42), antaŭ ol doni viajn mesaĝojn.</string>
+    <string name="relay_checkup_explain_leaky_dms">La mesaĝoj estas ĉifritaj, sed ĉiu povas vidi, kiam kaj kiom ofte vi ricevas DM-ojn. DM-relay-oj petu, ke vi ensalutu, antaŭ ol doni viajn mesaĝojn.</string>
     <string name="relay_checkup_explain_leaky_private">Viaj skizoj kaj privataj datumoj estas ĉifritaj, sed ĉiu povas vidi, ke ili ekzistas kaj kiam ili ŝanĝiĝas. Ĉi tiu relay-o petu ensaluton antaŭ ol doni ilin.</string>
     <string name="relay_checkup_explain_missing">Al ĉi tiu relay-o mankas kelkaj el viaj eventoj. Kopiado replenigas ĝin, sed se ĝi mem forigas malnovajn eventojn, ĝi denove perdos ilin. Konsideru relay-on, kiu konservas historion.</string>
     <string name="relay_checkup_explain_stale">Ĉi tiu relay-o havas pli malnovan kopion de viaj listoj, do aliaj apoj eble sendas respondojn kaj DM-ojn al relay-oj, kiujn vi ne plu uzas.</string>
     <string name="relay_checkup_explain_read_only_inbox">Ĉi tiu relay-o rifuzas eventojn de homoj, kiujn vi ne konas, do iliaj respondoj kaj DM-oj eble neniam atingos vin.</string>
     <string name="relay_checkup_explain_read_only">Ĉi tiu relay-o rifuzas viajn eventojn, do ĉio sendita tien perdiĝas.</string>
     <string name="relay_checkup_explain_paid">Ĉi tiu relay-o postulas pagon por afiŝi. Pagu en ĝia paĝo aŭ elektu senpagan relay-on.</string>
-    <string name="relay_checkup_explain_needs_login">Ĉi tiu relay-o petas, ke vi ensalutu (NIP-42), antaŭ ol ĝi faras ĉi tiun laboron. Permesu al la apo ensaluti al ĝi.</string>
+    <string name="relay_checkup_explain_needs_login">Ĉi tiu relay-o petas, ke vi ensalutu, antaŭ ol ĝi faras ĉi tiun laboron. Permesu al la apo ensaluti al ĝi.</string>
     <string name="relay_checkup_explain_offline">La apo ne povis konektiĝi al ĉi tiu relay-o. Se ĝi restas nefunkcia, anstataŭigu ĝin.</string>
     <string name="relay_checkup_explain_slow">Ĉi tiu relay-o respondas malrapide, kio malrapidigas viajn fluojn kaj afiŝojn.</string>
     <string name="relay_checkup_line_login_to_read">Montras viajn eventojn nur al tiuj, kiuj ensalutas</string>
@@ -3578,6 +3565,16 @@
     <string name="relay_checkup_check_older_history">Pli malnova historio (takso)</string>
     <string name="relay_checkup_kept">konservita</string>
     <string name="relay_checkup_kept_note">Vi elektis konservi ĉi tiun relay-on tia, kia ĝi estas. Ĝi ne kalkuliĝos kiel problemo, ĝis io ŝanĝiĝos.</string>
+    <plurals name="relay_checkup_relays_working">
+        <item quantity="one">%1$d el %2$d relay-o funkcias</item>
+        <item quantity="other">%1$d el %2$d relay-oj funkcias</item>
+    </plurals>
+    <string name="relay_checkup_working_fine">Funkcias bone</string>
+    <plurals name="relay_checkup_more_working">
+        <item quantity="one">%1$d plia funkcias</item>
+        <item quantity="other">%1$d pliaj funkcias</item>
+    </plurals>
+    <string name="relay_checkup_scroll_more">Montri pliajn kolumnojn</string>
     <string name="relay_finder_title">Trovi relay-on</string>
     <string name="relay_finder_role_outbox">Afiŝoj</string>
     <string name="relay_finder_role_inbox">Atingo</string>

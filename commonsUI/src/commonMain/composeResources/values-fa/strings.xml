@@ -3246,20 +3246,8 @@
         <item quantity="one">%1$d مورد نیاز به توجه دارد</item>
         <item quantity="other">%1$d مورد نیاز به توجه دارند</item>
     </plurals>
-    <plurals name="relay_checkup_pill_need_attention">
-        <item quantity="one">%1$d نیاز به توجه</item>
-        <item quantity="other">%1$d نیاز به توجه</item>
-    </plurals>
     <string name="relay_checkup_all_good">همه چیز خوب است</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
-    <plurals name="relay_checkup_relay_count">
-        <item quantity="one">%1$d رله</item>
-        <item quantity="other">%1$d رله</item>
-    </plurals>
-    <plurals name="relay_checkup_in_roles">
-        <item quantity="one">در %1$d نقش</item>
-        <item quantity="other">در %1$d نقش</item>
-    </plurals>
     <string name="relay_checkup_checked_just_now">همین الان بررسی شد</string>
     <plurals name="relay_checkup_checked_minutes_ago">
         <item quantity="one">%1$d دقیقه پیش بررسی شد</item>
@@ -3441,7 +3429,7 @@
     <string name="relay_checkup_line_paid">رله پولی: برای پست گذاشتن اینجا باید پرداخت کنید</string>
     <string name="relay_checkup_line_needs_login">اول از شما می\u200Cخواهد وارد شوید</string>
     <string name="relay_checkup_line_finds_you">نمایه شما را پیدا می\u200Cکند</string>
-    <string name="relay_checkup_line_no_search">از جستجو پشتیبانی نمی\u200Cکند (NIP-50)</string>
+    <string name="relay_checkup_line_no_search">از جستجو پشتیبانی نمی\u200Cکند</string>
     <string name="relay_checkup_line_does_not_find_you">نمایه شما را پیدا نکرد</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d رویداد اخیر</item>
@@ -3474,7 +3462,7 @@
     <string name="relay_checkup_find_replacement">یافتن جایگزین</string>
     <string name="relay_checkup_replace_private">جایگزینی با یک رله خصوصی</string>
     <string name="relay_checkup_find_a_relay">یافتن رله</string>
-    <string name="relay_checkup_keep">نگه داشتن</string>
+    <string name="relay_checkup_keep">در هر حال نگه داشتن</string>
     <string name="relay_checkup_log_in">ورود</string>
     <string name="relay_checkup_open_payment">باز کردن صفحه پرداخت</string>
     <string name="relay_checkup_check_again">بررسی دوباره</string>
@@ -3491,8 +3479,8 @@
     <string name="relay_checkup_section_up_next">بعدی</string>
     <string name="relay_checkup_phase_waiting">در انتظار…</string>
     <string name="relay_checkup_phase_connecting">در حال اتصال…</string>
-    <string name="relay_checkup_phase_logging_in">در حال ورود (NIP-42)…</string>
-    <string name="relay_checkup_phase_reading_info">در حال خواندن آنچه رله درباره خودش می\u200Cگوید (NIP-11)…</string>
+    <string name="relay_checkup_phase_logging_in">در حال ورود…</string>
+    <string name="relay_checkup_phase_reading_info">در حال خواندن آنچه رله درباره خودش می\u200Cگوید…</string>
     <string name="relay_checkup_phase_comparing_notes">در حال مقایسه یادداشت\u200Cهای شما…</string>
     <string name="relay_checkup_phase_comparing_dms">در حال مقایسه پیام\u200Cهای خصوصی شما…</string>
     <string name="relay_checkup_phase_comparing_events">در حال مقایسه رویدادهای شما…</string>
@@ -3500,7 +3488,7 @@
     <string name="relay_checkup_phase_writing_as_stranger">در حال ارسال یک پیام آزمایشی از طرف کسی که نمی\u200Cشناسید…</string>
     <string name="relay_checkup_phase_reading_dms_anonymously">در حال تلاش برای خواندن پیام\u200Cهای خصوصی شما بدون ورود…</string>
     <string name="relay_checkup_phase_reading_anonymously">در حال تلاش برای خواندن داده\u200Cهای شما بدون ورود…</string>
-    <string name="relay_checkup_phase_searching">در حال جستجوی نمایه شما (NIP-50)…</string>
+    <string name="relay_checkup_phase_searching">در حال جستجوی نمایه شما…</string>
     <string name="relay_checkup_phase_done">انجام شد</string>
     <string name="relay_checkup_column_relay">رله</string>
     <string name="relay_checkup_column_ping">پینگ</string>
@@ -3526,11 +3514,10 @@
     <string name="relay_checkup_measured_by_app">هنگام استفاده شما از برنامه اندازه\u200Cگیری شد</string>
     <string name="relay_checkup_relay_rules">آنچه رله درباره خودش می\u200Cگوید</string>
     <string name="relay_checkup_check_connects">وصل می\u200Cشود</string>
-    <string name="relay_checkup_check_relay_info">اطلاعات رله (NIP-11)</string>
+    <string name="relay_checkup_check_relay_info">اطلاعات رله</string>
     <string name="relay_checkup_check_relay_info_missing">هیچ</string>
     <string name="relay_checkup_check_free">رایگان، بدون پرداخت</string>
     <string name="relay_checkup_check_paid">رله پولی</string>
-    <string name="relay_checkup_check_nip11">NIP-11</string>
     <string name="relay_checkup_check_asks_login">از شما می\u200Cخواهد وارد شوید</string>
     <string name="relay_checkup_always">همیشه</string>
     <string name="relay_checkup_never">هرگز</string>
@@ -3559,17 +3546,17 @@
     </plurals>
     <string name="relay_checkup_check_public_read">هر کسی می\u200Cتواند آن\u200Cها را بخواند</string>
     <string name="relay_checkup_refused_without_login">بدون ورود رد شد</string>
-    <string name="relay_checkup_check_supports_search">از جستجو پشتیبانی می\u200Cکند (NIP-50)</string>
+    <string name="relay_checkup_check_supports_search">از جستجو پشتیبانی می\u200Cکند</string>
     <string name="relay_checkup_check_finds_you">نمایه شما را پیدا می\u200Cکند</string>
     <string name="relay_checkup_check_sample">رویدادهای اخیر را ارائه می\u200Cدهد</string>
-    <string name="relay_checkup_explain_leaky_dms">پیام\u200Cها رمزگذاری شده\u200Cاند، اما هر کسی می\u200Cتواند ببیند کی و چند بار پیام خصوصی دریافت می\u200Cکنید. رله\u200Cهای پیام خصوصی باید پیش از تحویل پیام\u200Cهایتان از شما بخواهند وارد شوید (NIP-42).</string>
+    <string name="relay_checkup_explain_leaky_dms">پیام\u200Cها رمزگذاری شده\u200Cاند، اما هر کسی می\u200Cتواند ببیند کی و چند بار پیام خصوصی دریافت می\u200Cکنید. رله\u200Cهای پیام خصوصی باید پیش از تحویل پیام\u200Cهایتان از شما بخواهند وارد شوید.</string>
     <string name="relay_checkup_explain_leaky_private">پیش\u200Cنویس\u200Cها و داده\u200Cهای خصوصی شما رمزگذاری شده\u200Cاند، اما هر کسی می\u200Cتواند ببیند که وجود دارند و کی تغییر می\u200Cکنند. این رله باید پیش از تحویل آن\u200Cها ورود را بخواهد.</string>
     <string name="relay_checkup_explain_missing">این رله همه رویدادهای شما را ندارد. کپی کردن آن را دوباره پر می\u200Cکند، اما اگر خودش رویدادهای قدیمی را پاک کند، دوباره آن\u200Cها را از دست می\u200Cدهد. رله\u200Cای را در نظر بگیرید که تاریخچه را نگه می\u200Cدارد.</string>
     <string name="relay_checkup_explain_stale">این رله نسخه قدیمی\u200Cتری از فهرست\u200Cهای شما دارد، پس برنامه\u200Cهای دیگر ممکن است پاسخ\u200Cها و پیام\u200Cهای خصوصی را به رله\u200Cهایی بفرستند که دیگر استفاده نمی\u200Cکنید.</string>
     <string name="relay_checkup_explain_read_only_inbox">این رله رویدادهای افرادی را که نمی\u200Cشناسید رد می\u200Cکند، پس ممکن است پاسخ\u200Cها و پیام\u200Cهای خصوصی آن\u200Cها هرگز به شما نرسد.</string>
     <string name="relay_checkup_explain_read_only">این رله رویدادهای شما را رد می\u200Cکند، پس هر چه به آنجا فرستاده شود از دست می\u200Cرود.</string>
     <string name="relay_checkup_explain_paid">این رله برای پست گذاشتن هزینه می\u200Cگیرد. در صفحه آن پرداخت کنید یا یک رله رایگان انتخاب کنید.</string>
-    <string name="relay_checkup_explain_needs_login">این رله پیش از انجام این کار از شما می\u200Cخواهد وارد شوید (NIP-42). اجازه دهید برنامه به آن وارد شود.</string>
+    <string name="relay_checkup_explain_needs_login">این رله پیش از انجام این کار از شما می\u200Cخواهد وارد شوید. اجازه دهید برنامه به آن وارد شود.</string>
     <string name="relay_checkup_explain_offline">برنامه نتوانست به این رله وصل شود. اگر همچنان از کار افتاده بماند، آن را جایگزین کنید.</string>
     <string name="relay_checkup_explain_slow">این رله کند پاسخ می\u200Cدهد و فیدها و پست\u200Cهای شما را کند می\u200Cکند.</string>
     <string name="relay_checkup_line_login_to_read">رویدادهای شما را فقط به کسانی که وارد می\u200Cشوند نشان می\u200Cدهد</string>
@@ -3578,6 +3565,16 @@
     <string name="relay_checkup_check_older_history">تاریخچه قدیمی\u200Cتر (تخمین)</string>
     <string name="relay_checkup_kept">نگه داشته شد</string>
     <string name="relay_checkup_kept_note">شما تصمیم گرفتید این رله را همان\u200Cطور که هست نگه دارید. تا وقتی چیزی تغییر نکند، مشکل به حساب نمی\u200Cآید.</string>
+    <plurals name="relay_checkup_relays_working">
+        <item quantity="one">%1$d از %2$d رله کار می\u200Cکند</item>
+        <item quantity="other">%1$d از %2$d رله کار می\u200Cکنند</item>
+    </plurals>
+    <string name="relay_checkup_working_fine">درست کار می\u200Cکنند</string>
+    <plurals name="relay_checkup_more_working">
+        <item quantity="one">%1$d مورد دیگر کار می\u200Cکند</item>
+        <item quantity="other">%1$d مورد دیگر کار می\u200Cکنند</item>
+    </plurals>
+    <string name="relay_checkup_scroll_more">نمایش ستون\u200Cهای بیشتر</string>
     <string name="relay_finder_title">یافتن رله</string>
     <string name="relay_finder_role_outbox">پست\u200Cها</string>
     <string name="relay_finder_role_inbox">دسترسی</string>

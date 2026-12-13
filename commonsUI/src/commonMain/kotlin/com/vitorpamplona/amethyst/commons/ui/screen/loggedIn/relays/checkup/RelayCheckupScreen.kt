@@ -104,7 +104,6 @@ internal fun RelayCheckupScaffold(
     Scaffold(
         topBar = {
             TopBarWithBackButton(caption = stringRes(Res.string.relay_checkup_title), nav = nav) {
-                if (isLargeScreen && hasReport && !running) AttentionPill(state)
                 if (running) {
                     TextButton(onClick = actions.stop) { Text(stringRes(Res.string.relay_checkup_stop)) }
                 } else if (hasReport || state.failure != null) {

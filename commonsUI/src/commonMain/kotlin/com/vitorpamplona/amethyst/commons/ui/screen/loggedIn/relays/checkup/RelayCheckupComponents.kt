@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,6 +46,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,6 +57,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.relays.checkup.CheckStatus
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayVerdict
 import com.vitorpamplona.amethyst.commons.ui.note.RenderRelayIcon
@@ -314,6 +318,7 @@ internal fun FixButtons(
 }
 
 private val FixButtonPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+private val TextFixPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
 
 @Composable
 internal fun PrimaryFix(
@@ -332,6 +337,88 @@ internal fun SecondaryFix(
 ) {
     OutlinedButton(onClick = onClick, contentPadding = FixButtonPadding) {
         Text(text, style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+/** A fix row holds one filled and one outlined button at most; anything else ("Keep anyway", "Check again") is a text button. */
+@Composable
+internal fun TertiaryFix(
+    text: String,
+    onClick: () -> Unit,
+) {
+    TextButton(onClick = onClick, contentPadding = TextFixPadding) {
+        Text(text, style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+/** The spinner of a relay or a run in progress: large enough to read as motion, with a track so it never looks like a speck. */
+@Composable
+internal fun CheckupSpinner(
+    modifier: Modifier = Modifier,
+    size: Dp = 18.dp,
+) {
+    CircularProgressIndicator(
+        modifier = modifier.size(size),
+        strokeWidth = 2.dp,
+        trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f),
+    )
+}
+
+/** Up to three relay icons overlapping, for a collapsed group of relays. */
+@Composable
+internal fun StackedRelayIcons(
+    relays: List<Pair<NormalizedRelayUrl, String?>>,
+    size: Dp = 22.dp,
+) {
+    val shown = relays.take(3)
+    val step = size * 0.6f
+    Box(Modifier.size(width = size + step * (shown.size - 1).coerceAtLeast(0), height = size)) {
+        shown.forEachIndexed { index, (relay, icon) ->
+            Box(
+                Modifier
+                    .padding(start = step * index)
+                    .size(size)
+                    .clip(CircleShape)
+                    .border(1.5.dp, MaterialTheme.colorScheme.surface, CircleShape),
+            ) {
+                CheckupRelayIcon(relay, icon, size)
+            }
+        }
+    }
+}
+
+/** A row that opens or closes what is under it: a leading slot, a label and a chevron. */
+@Composable
+internal fun ExpandToggleRow(
+    label: String,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+    supporting: String? = null,
+    leading: (@Composable () -> Unit)? = null,
+) {
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .clickable(onClick = onToggle)
+                .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(RelayRowGap),
+    ) {
+        leading?.invoke()
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodyMedium)
+            if (supporting != null) {
+                Text(supporting, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText)
+            }
+        }
+        Icon(
+            if (expanded) MaterialSymbols.ExpandLess else MaterialSymbols.ExpandMore,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.grayText,
+        )
     }
 }
 

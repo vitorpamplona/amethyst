@@ -10481,20 +10481,8 @@
         <item quantity="one">%1$d विषय पर ध्यान आवश्यक</item>
         <item quantity="other">%1$d विषयों पर ध्यान आवश्यक</item>
     </plurals>
-    <plurals name="relay_checkup_pill_need_attention">
-        <item quantity="one">%1$d पर ध्यान दें</item>
-        <item quantity="other">%1$d पर ध्यान दें</item>
-    </plurals>
     <string name="relay_checkup_all_good">सब ठीक</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
-    <plurals name="relay_checkup_relay_count">
-        <item quantity="one">%1$d पुनःप्रसारक</item>
-        <item quantity="other">%1$d पुनःप्रसारक</item>
-    </plurals>
-    <plurals name="relay_checkup_in_roles">
-        <item quantity="one">%1$d भूमिका में</item>
-        <item quantity="other">%1$d भूमिकाओं में</item>
-    </plurals>
     <string name="relay_checkup_checked_just_now">अभी जाँचा गया</string>
     <plurals name="relay_checkup_checked_minutes_ago">
         <item quantity="one">%1$d मिनट पहले जाँचा गया</item>
@@ -10676,7 +10664,7 @@
     <string name="relay_checkup_line_paid">सशुल्क पुनःप्रसारक: यहाँ प्रकाशन हेतु शुल्क दें</string>
     <string name="relay_checkup_line_needs_login">पहले प्रवेशांकन करने को कहता है</string>
     <string name="relay_checkup_line_finds_you">आपका परिचय ढूँढ लेता है</string>
-    <string name="relay_checkup_line_no_search">खोज (NIP-50) का आलम्बन नहीं करता</string>
+    <string name="relay_checkup_line_no_search">खोज का आलम्बन नहीं करता</string>
     <string name="relay_checkup_line_does_not_find_you">आपका परिचय नहीं ढूँढ सका</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d नवीन घटना</item>
@@ -10709,7 +10697,7 @@
     <string name="relay_checkup_find_replacement">विकल्प ढूँढें</string>
     <string name="relay_checkup_replace_private">निजी पुनःप्रसारक से बदलें</string>
     <string name="relay_checkup_find_a_relay">पुनःप्रसारक ढूँढें</string>
-    <string name="relay_checkup_keep">रखें</string>
+    <string name="relay_checkup_keep">फिर भी रखें</string>
     <string name="relay_checkup_log_in">प्रवेशांकन करें</string>
     <string name="relay_checkup_open_payment">शुल्क पृष्ठ खोलें</string>
     <string name="relay_checkup_check_again">पुनः जाँचें</string>
@@ -10726,8 +10714,8 @@
     <string name="relay_checkup_section_up_next">आगामी</string>
     <string name="relay_checkup_phase_waiting">प्रतीक्षा…</string>
     <string name="relay_checkup_phase_connecting">संयोजन हो रहा है…</string>
-    <string name="relay_checkup_phase_logging_in">प्रवेशांकन (NIP-42)…</string>
-    <string name="relay_checkup_phase_reading_info">पुनःप्रसारक अपने विषय में क्या कहता है, पढ रहे हैं (NIP-11)…</string>
+    <string name="relay_checkup_phase_logging_in">प्रवेशांकन…</string>
+    <string name="relay_checkup_phase_reading_info">पुनःप्रसारक अपने विषय में क्या कहता है, पढ रहे हैं…</string>
     <string name="relay_checkup_phase_comparing_notes">आपकी टीकाओं की तुलना…</string>
     <string name="relay_checkup_phase_comparing_dms">आपके सीधासन्देशों की तुलना…</string>
     <string name="relay_checkup_phase_comparing_events">आपकी घटनाओं की तुलना…</string>
@@ -10735,7 +10723,7 @@
     <string name="relay_checkup_phase_writing_as_stranger">एक अपरिचित के रूप में परीक्षण सन्देश भेज रहे हैं…</string>
     <string name="relay_checkup_phase_reading_dms_anonymously">प्रवेशांकन के बिना आपके सीधासन्देश पढने का प्रयास…</string>
     <string name="relay_checkup_phase_reading_anonymously">प्रवेशांकन के बिना आपकी सामग्री पढने का प्रयास…</string>
-    <string name="relay_checkup_phase_searching">आपके परिचय की खोज (NIP-50)…</string>
+    <string name="relay_checkup_phase_searching">आपके परिचय की खोज…</string>
     <string name="relay_checkup_phase_done">पूर्ण</string>
     <string name="relay_checkup_column_relay">पुनःप्रसारक</string>
     <string name="relay_checkup_column_ping">Ping</string>
@@ -10761,11 +10749,10 @@
     <string name="relay_checkup_measured_by_app">आपके क्रमक उपयोग के समय मापा गया</string>
     <string name="relay_checkup_relay_rules">पुनःप्रसारक अपने विषय में क्या कहता है</string>
     <string name="relay_checkup_check_connects">जुडता है</string>
-    <string name="relay_checkup_check_relay_info">पुनःप्रसारक जानकारी (NIP-11)</string>
+    <string name="relay_checkup_check_relay_info">पुनःप्रसारक जानकारी</string>
     <string name="relay_checkup_check_relay_info_missing">कोई नहीं</string>
     <string name="relay_checkup_check_free">निःशुल्क, कोई भुगतान नहीं</string>
     <string name="relay_checkup_check_paid">सशुल्क पुनःप्रसारक</string>
-    <string name="relay_checkup_check_nip11">NIP-11</string>
     <string name="relay_checkup_check_asks_login">प्रवेशांकन करने को कहता है</string>
     <string name="relay_checkup_always">सदैव</string>
     <string name="relay_checkup_never">कभी नहीं</string>
@@ -10794,17 +10781,17 @@
     </plurals>
     <string name="relay_checkup_check_public_read">कोई भी इन्हें पढ सकता है</string>
     <string name="relay_checkup_refused_without_login">प्रवेशांकन बिना अस्वीकार किया</string>
-    <string name="relay_checkup_check_supports_search">खोज (NIP-50) का आलम्बन करता है</string>
+    <string name="relay_checkup_check_supports_search">खोज का आलम्बन करता है</string>
     <string name="relay_checkup_check_finds_you">आपका परिचय ढूँढ लेता है</string>
     <string name="relay_checkup_check_sample">नवीन घटनाएँ देता है</string>
-    <string name="relay_checkup_explain_leaky_dms">सन्देश रहस्यीकृत हैं, परन्तु कोई भी देख सकता है कि आपको कब तथा कितनी बार सीधासन्देश मिलते हैं। सीधासन्देश पुनःप्रसारकों को आपके सन्देश देने से पहले आपसे प्रवेशांकन (NIP-42) करवाना चाहिए।</string>
+    <string name="relay_checkup_explain_leaky_dms">सन्देश रहस्यीकृत हैं, परन्तु कोई भी देख सकता है कि आपको कब तथा कितनी बार सीधासन्देश मिलते हैं। सीधासन्देश पुनःप्रसारकों को आपके सन्देश देने से पहले आपसे प्रवेशांकन करवाना चाहिए।</string>
     <string name="relay_checkup_explain_leaky_private">आपकी पाण्डुलिपियाँ तथा निजी सामग्री रहस्यीकृत हैं, परन्तु कोई भी देख सकता है कि वे हैं तथा कब बदलती हैं। इस पुनःप्रसारक को उन्हें देने से पहले आपसे प्रवेशांकन करवाना चाहिए।</string>
     <string name="relay_checkup_explain_missing">इस पुनःप्रसारक के पास आपकी सभी घटनाएँ नहीं हैं। प्रतिलिपि बनाने से यह पुनः भर जाता है, परन्तु यदि यह स्वयं पुरानी घटनाएँ मिटाता है तो उन्हें फिर खो देगा। इतिहास रखने वाले पुनःप्रसारक पर विचार करें।</string>
     <string name="relay_checkup_explain_stale">इस पुनःप्रसारक के पास आपकी सूचियों की पुरानी प्रति है, इसलिए अन्य क्रमक प्रतिवचन तथा सीधासन्देश उन पुनःप्रसारकों को भेज सकते हैं जिनका आप अब उपयोग नहीं करते।</string>
     <string name="relay_checkup_explain_read_only_inbox">यह पुनःप्रसारक अपरिचित लोगों की घटनाएँ अस्वीकार करता है, इसलिए उनके प्रतिवचन तथा सीधासन्देश सम्भवतः आप तक कभी नहीं पहुँचेंगे।</string>
     <string name="relay_checkup_explain_read_only">यह पुनःप्रसारक आपकी घटनाएँ अस्वीकार करता है, इसलिए वहाँ भेजा गया सब कुछ खो जाता है।</string>
     <string name="relay_checkup_explain_paid">यह पुनःप्रसारक प्रकाशन हेतु शुल्क लेता है। इसके पृष्ठ पर भुगतान करें, अथवा एक निःशुल्क पुनःप्रसारक चुनें।</string>
-    <string name="relay_checkup_explain_needs_login">यह पुनःप्रसारक यह कार्य करने से पहले आपसे प्रवेशांकन (NIP-42) करने को कहता है। क्रमक को इसमें प्रवेशांकन की अनुमति दें।</string>
+    <string name="relay_checkup_explain_needs_login">यह पुनःप्रसारक यह कार्य करने से पहले आपसे प्रवेशांकन करने को कहता है। क्रमक को इसमें प्रवेशांकन की अनुमति दें।</string>
     <string name="relay_checkup_explain_offline">क्रमक इस पुनःप्रसारक से नहीं जुड सका। यदि यह बन्द ही रहे, तो इसे बदलें।</string>
     <string name="relay_checkup_explain_slow">यह पुनःप्रसारक धीरे उत्तर देता है, जिससे आपके प्रवाह तथा आपके पत्र धीमे होते हैं।</string>
     <string name="relay_checkup_line_login_to_read">आपकी घटनाएँ केवल प्रवेशांकन करने वालों को दिखाता है</string>
@@ -10813,6 +10800,16 @@
     <string name="relay_checkup_check_older_history">पुराना इतिहास (अनुमान)</string>
     <string name="relay_checkup_kept">रखा गया</string>
     <string name="relay_checkup_kept_note">आपने इस पुनःप्रसारक को जैसा है वैसा रखना चुना। जब तक कुछ बदलता नहीं, इसे समस्या नहीं गिना जाएगा।</string>
+    <plurals name="relay_checkup_relays_working">
+        <item quantity="one">%2$d में से %1$d पुनःप्रसारक कार्यरत</item>
+        <item quantity="other">%2$d में से %1$d पुनःप्रसारक कार्यरत</item>
+    </plurals>
+    <string name="relay_checkup_working_fine">ठीक से कार्यरत</string>
+    <plurals name="relay_checkup_more_working">
+        <item quantity="one">%1$d और कार्यरत</item>
+        <item quantity="other">%1$d और कार्यरत</item>
+    </plurals>
+    <string name="relay_checkup_scroll_more">और कॉलम दिखाएँ</string>
     <string name="relay_finder_title">पुनःप्रसारक ढूँढें</string>
     <string name="relay_finder_role_outbox">पत्र</string>
     <string name="relay_finder_role_inbox">आप तक</string>

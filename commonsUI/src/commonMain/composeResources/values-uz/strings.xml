@@ -3157,20 +3157,8 @@
         <item quantity="one">%1$d ta narsa e'tibor talab qiladi</item>
         <item quantity="other">%1$d ta narsa e'tibor talab qiladi</item>
     </plurals>
-    <plurals name="relay_checkup_pill_need_attention">
-        <item quantity="one">%1$d ta e'tibor talab qiladi</item>
-        <item quantity="other">%1$d ta e'tibor talab qiladi</item>
-    </plurals>
     <string name="relay_checkup_all_good">Hammasi yaxshi</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
-    <plurals name="relay_checkup_relay_count">
-        <item quantity="one">%1$d ta relay</item>
-        <item quantity="other">%1$d ta relay</item>
-    </plurals>
-    <plurals name="relay_checkup_in_roles">
-        <item quantity="one">%1$d ta vazifada</item>
-        <item quantity="other">%1$d ta vazifada</item>
-    </plurals>
     <string name="relay_checkup_checked_just_now">hozirgina tekshirildi</string>
     <plurals name="relay_checkup_checked_minutes_ago">
         <item quantity="one">%1$d daqiqa oldin tekshirildi</item>
@@ -3352,7 +3340,7 @@
     <string name="relay_checkup_line_paid">Pullik relay: bu yerda post qilish uchun to'lang</string>
     <string name="relay_checkup_line_needs_login">Avval kirishingizni so'raydi</string>
     <string name="relay_checkup_line_finds_you">Profilingizni topadi</string>
-    <string name="relay_checkup_line_no_search">Qidiruvni qo'llab-quvvatlamaydi (NIP-50)</string>
+    <string name="relay_checkup_line_no_search">Qidiruvni qo'llab-quvvatlamaydi</string>
     <string name="relay_checkup_line_does_not_find_you">Profilingizni topa olmadi</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d ta so'nggi hodisa</item>
@@ -3385,7 +3373,7 @@
     <string name="relay_checkup_find_replacement">O'rnini bosuvchini topish</string>
     <string name="relay_checkup_replace_private">Shaxsiy relay bilan almashtirish</string>
     <string name="relay_checkup_find_a_relay">Relay topish</string>
-    <string name="relay_checkup_keep">Qoldirish</string>
+    <string name="relay_checkup_keep">Baribir qoldirish</string>
     <string name="relay_checkup_log_in">Kirish</string>
     <string name="relay_checkup_open_payment">To'lov sahifasini ochish</string>
     <string name="relay_checkup_check_again">Qayta tekshirish</string>
@@ -3402,8 +3390,8 @@
     <string name="relay_checkup_section_up_next">Navbatda</string>
     <string name="relay_checkup_phase_waiting">Kutilmoqda…</string>
     <string name="relay_checkup_phase_connecting">Ulanilmoqda…</string>
-    <string name="relay_checkup_phase_logging_in">Kirilmoqda (NIP-42)…</string>
-    <string name="relay_checkup_phase_reading_info">Relay o'zi haqida aytganlari o'qilmoqda (NIP-11)…</string>
+    <string name="relay_checkup_phase_logging_in">Kirilmoqda…</string>
+    <string name="relay_checkup_phase_reading_info">Relay o'zi haqida aytganlari o'qilmoqda…</string>
     <string name="relay_checkup_phase_comparing_notes">Eslatmalaringiz solishtirilmoqda…</string>
     <string name="relay_checkup_phase_comparing_dms">DM laringiz solishtirilmoqda…</string>
     <string name="relay_checkup_phase_comparing_events">Hodisalaringiz solishtirilmoqda…</string>
@@ -3411,7 +3399,7 @@
     <string name="relay_checkup_phase_writing_as_stranger">Siz tanimagan odam nomidan sinov xabari yuborilmoqda…</string>
     <string name="relay_checkup_phase_reading_dms_anonymously">DM laringizni kirmasdan o'qishga urinilmoqda…</string>
     <string name="relay_checkup_phase_reading_anonymously">Ma'lumotlaringizni kirmasdan o'qishga urinilmoqda…</string>
-    <string name="relay_checkup_phase_searching">Profilingiz qidirilmoqda (NIP-50)…</string>
+    <string name="relay_checkup_phase_searching">Profilingiz qidirilmoqda…</string>
     <string name="relay_checkup_phase_done">Tayyor</string>
     <string name="relay_checkup_column_relay">Relay</string>
     <string name="relay_checkup_column_ping">Ping</string>
@@ -3437,11 +3425,10 @@
     <string name="relay_checkup_measured_by_app">Ilovadan foydalanayotganingizda o'lchangan</string>
     <string name="relay_checkup_relay_rules">Relay o'zi haqida nima deydi</string>
     <string name="relay_checkup_check_connects">Ulanadi</string>
-    <string name="relay_checkup_check_relay_info">Relay ma'lumoti (NIP-11)</string>
+    <string name="relay_checkup_check_relay_info">Relay ma'lumoti</string>
     <string name="relay_checkup_check_relay_info_missing">yo'q</string>
     <string name="relay_checkup_check_free">Bepul, to'lovsiz</string>
     <string name="relay_checkup_check_paid">Pullik relay</string>
-    <string name="relay_checkup_check_nip11">NIP-11</string>
     <string name="relay_checkup_check_asks_login">Kirishingizni so'raydi</string>
     <string name="relay_checkup_always">har doim</string>
     <string name="relay_checkup_never">hech qachon</string>
@@ -3470,17 +3457,17 @@
     </plurals>
     <string name="relay_checkup_check_public_read">Har kim ularni o'qiy oladi</string>
     <string name="relay_checkup_refused_without_login">kirishsiz rad etdi</string>
-    <string name="relay_checkup_check_supports_search">Qidiruvni qo'llab-quvvatlaydi (NIP-50)</string>
+    <string name="relay_checkup_check_supports_search">Qidiruvni qo'llab-quvvatlaydi</string>
     <string name="relay_checkup_check_finds_you">Profilingizni topadi</string>
     <string name="relay_checkup_check_sample">So'nggi hodisalarni beradi</string>
-    <string name="relay_checkup_explain_leaky_dms">Xabarlar shifrlangan, lekin har kim siz qachon va qanchalik tez-tez DM olishingizni ko'ra oladi. DM relaylari xabarlaringizni berishdan oldin kirishingizni (NIP-42) so'rashi kerak.</string>
+    <string name="relay_checkup_explain_leaky_dms">Xabarlar shifrlangan, lekin har kim siz qachon va qanchalik tez-tez DM olishingizni ko'ra oladi. DM relaylari xabarlaringizni berishdan oldin kirishingizni so'rashi kerak.</string>
     <string name="relay_checkup_explain_leaky_private">Qoralamalaringiz va shaxsiy ma'lumotlaringiz shifrlangan, lekin har kim ular mavjudligini va qachon o'zgarishini ko'ra oladi. Bu relay ularni berishdan oldin kirishingizni so'rashi kerak.</string>
     <string name="relay_checkup_explain_missing">Bu relayda barcha hodisalaringiz yo'q. Nusxalash uni to'ldiradi, lekin u eski hodisalarni o'zi o'chirsa, ularni yana yo'qotadi. Tarixni saqlaydigan relayni ko'rib chiqing.</string>
     <string name="relay_checkup_explain_stale">Bu relayda ro'yxatlaringizning eskiroq nusxasi bor, shuning uchun boshqa ilovalar javoblar va DM larni siz endi ishlatmaydigan relaylarga yuborishi mumkin.</string>
     <string name="relay_checkup_explain_read_only_inbox">Bu relay siz tanimagan odamlarning hodisalarini rad etadi, shuning uchun ularning javoblari va DM lari sizga hech qachon yetib bormasligi mumkin.</string>
     <string name="relay_checkup_explain_read_only">Bu relay hodisalaringizni rad etadi, shuning uchun u yerga yuborilgan hamma narsa yo'qoladi.</string>
     <string name="relay_checkup_explain_paid">Bu relay post qilish uchun pul oladi. Uning sahifasida to'lang yoki bepul relayni tanlang.</string>
-    <string name="relay_checkup_explain_needs_login">Bu relay bu ishni qilishdan oldin kirishingizni (NIP-42) so'raydi. Ilovaga unga kirishga ruxsat bering.</string>
+    <string name="relay_checkup_explain_needs_login">Bu relay bu ishni qilishdan oldin kirishingizni so'raydi. Ilovaga unga kirishga ruxsat bering.</string>
     <string name="relay_checkup_explain_offline">Ilova bu relayga ulana olmadi. Agar u ishlamay qolaversa, uni almashtiring.</string>
     <string name="relay_checkup_explain_slow">Bu relay sekin javob beradi, bu lentalaringiz va postlaringizni sekinlashtiradi.</string>
     <string name="relay_checkup_line_login_to_read">Hodisalaringizni faqat kirgan odamlarga ko'rsatadi</string>
@@ -3489,6 +3476,16 @@
     <string name="relay_checkup_check_older_history">Eskiroq tarix (taxminiy)</string>
     <string name="relay_checkup_kept">qoldirildi</string>
     <string name="relay_checkup_kept_note">Siz bu relayni o'z holicha qoldirishni tanladingiz. Biror narsa o'zgarmaguncha u muammo sifatida hisoblanmaydi.</string>
+    <plurals name="relay_checkup_relays_working">
+        <item quantity="one">%2$d ta relaydan %1$d tasi ishlayapti</item>
+        <item quantity="other">%2$d ta relaydan %1$d tasi ishlayapti</item>
+    </plurals>
+    <string name="relay_checkup_working_fine">Yaxshi ishlayapti</string>
+    <plurals name="relay_checkup_more_working">
+        <item quantity="one">Yana %1$d tasi ishlayapti</item>
+        <item quantity="other">Yana %1$d tasi ishlayapti</item>
+    </plurals>
+    <string name="relay_checkup_scroll_more">Ko'proq ustunlarni ko'rsatish</string>
     <string name="relay_finder_title">Relay topish</string>
     <string name="relay_finder_role_outbox">Postlar</string>
     <string name="relay_finder_role_inbox">Aloqa</string>

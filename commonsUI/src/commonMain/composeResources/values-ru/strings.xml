@@ -11281,26 +11281,8 @@
         <item quantity="many">%1$d проблем требуют внимания</item>
         <item quantity="other">%1$d проблемы требуют внимания</item>
     </plurals>
-    <plurals name="relay_checkup_pill_need_attention">
-        <item quantity="one">%1$d требует внимания</item>
-        <item quantity="few">%1$d требуют внимания</item>
-        <item quantity="many">%1$d требуют внимания</item>
-        <item quantity="other">%1$d требуют внимания</item>
-    </plurals>
     <string name="relay_checkup_all_good">Всё в порядке</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
-    <plurals name="relay_checkup_relay_count">
-        <item quantity="one">%1$d relay</item>
-        <item quantity="few">%1$d relay</item>
-        <item quantity="many">%1$d relay</item>
-        <item quantity="other">%1$d relay</item>
-    </plurals>
-    <plurals name="relay_checkup_in_roles">
-        <item quantity="one">в %1$d роли</item>
-        <item quantity="few">в %1$d ролях</item>
-        <item quantity="many">в %1$d ролях</item>
-        <item quantity="other">в %1$d роли</item>
-    </plurals>
     <string name="relay_checkup_checked_just_now">проверено только что</string>
     <plurals name="relay_checkup_checked_minutes_ago">
         <item quantity="one">проверено %1$d минуту назад</item>
@@ -11530,7 +11512,7 @@
     <string name="relay_checkup_line_paid">Платный relay: публикация здесь платная</string>
     <string name="relay_checkup_line_needs_login">Сначала просит войти</string>
     <string name="relay_checkup_line_finds_you">Находит ваш профиль</string>
-    <string name="relay_checkup_line_no_search">Не поддерживает поиск (NIP-50)</string>
+    <string name="relay_checkup_line_no_search">Не поддерживает поиск</string>
     <string name="relay_checkup_line_does_not_find_you">Не удалось найти ваш профиль</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d недавнее событие</item>
@@ -11567,7 +11549,7 @@
     <string name="relay_checkup_find_replacement">Найти замену</string>
     <string name="relay_checkup_replace_private">Заменить приватным relay</string>
     <string name="relay_checkup_find_a_relay">Найти relay</string>
-    <string name="relay_checkup_keep">Оставить</string>
+    <string name="relay_checkup_keep">Всё равно оставить</string>
     <string name="relay_checkup_log_in">Войти</string>
     <string name="relay_checkup_open_payment">Открыть страницу оплаты</string>
     <string name="relay_checkup_check_again">Проверить снова</string>
@@ -11586,8 +11568,8 @@
     <string name="relay_checkup_section_up_next">Далее</string>
     <string name="relay_checkup_phase_waiting">Ожидание…</string>
     <string name="relay_checkup_phase_connecting">Подключение…</string>
-    <string name="relay_checkup_phase_logging_in">Вход (NIP-42)…</string>
-    <string name="relay_checkup_phase_reading_info">Читаем, что relay сообщает о себе (NIP-11)…</string>
+    <string name="relay_checkup_phase_logging_in">Вход…</string>
+    <string name="relay_checkup_phase_reading_info">Читаем, что relay сообщает о себе…</string>
     <string name="relay_checkup_phase_comparing_notes">Сравниваем ваши записи…</string>
     <string name="relay_checkup_phase_comparing_dms">Сравниваем ваши ЛС…</string>
     <string name="relay_checkup_phase_comparing_events">Сравниваем ваши события…</string>
@@ -11595,7 +11577,7 @@
     <string name="relay_checkup_phase_writing_as_stranger">Отправляем тестовое сообщение от имени незнакомого вам человека…</string>
     <string name="relay_checkup_phase_reading_dms_anonymously">Пробуем прочитать ваши ЛС без входа…</string>
     <string name="relay_checkup_phase_reading_anonymously">Пробуем прочитать ваши данные без входа…</string>
-    <string name="relay_checkup_phase_searching">Ищем ваш профиль (NIP-50)…</string>
+    <string name="relay_checkup_phase_searching">Ищем ваш профиль…</string>
     <string name="relay_checkup_phase_done">Готово</string>
     <string name="relay_checkup_column_relay">Relay</string>
     <string name="relay_checkup_column_ping">Пинг</string>
@@ -11621,11 +11603,10 @@
     <string name="relay_checkup_measured_by_app">Измерено, пока вы пользовались приложением</string>
     <string name="relay_checkup_relay_rules">Что relay сообщает о себе</string>
     <string name="relay_checkup_check_connects">Подключается</string>
-    <string name="relay_checkup_check_relay_info">Информация о relay (NIP-11)</string>
+    <string name="relay_checkup_check_relay_info">Информация о relay</string>
     <string name="relay_checkup_check_relay_info_missing">нет</string>
     <string name="relay_checkup_check_free">Бесплатно, без оплаты</string>
     <string name="relay_checkup_check_paid">Платный relay</string>
-    <string name="relay_checkup_check_nip11">NIP-11</string>
     <string name="relay_checkup_check_asks_login">Просит войти</string>
     <string name="relay_checkup_always">всегда</string>
     <string name="relay_checkup_never">никогда</string>
@@ -11656,17 +11637,17 @@
     </plurals>
     <string name="relay_checkup_check_public_read">Их может прочитать любой</string>
     <string name="relay_checkup_refused_without_login">отказал без входа</string>
-    <string name="relay_checkup_check_supports_search">Поддерживает поиск (NIP-50)</string>
+    <string name="relay_checkup_check_supports_search">Поддерживает поиск</string>
     <string name="relay_checkup_check_finds_you">Находит ваш профиль</string>
     <string name="relay_checkup_check_sample">Отдаёт недавние события</string>
-    <string name="relay_checkup_explain_leaky_dms">Сообщения зашифрованы, но любой может увидеть, когда и как часто вам приходят ЛС. Relay для ЛС должны просить вас войти (NIP-42), прежде чем выдавать ваши сообщения.</string>
+    <string name="relay_checkup_explain_leaky_dms">Сообщения зашифрованы, но любой может увидеть, когда и как часто вам приходят ЛС. Relay для ЛС должны просить вас войти, прежде чем выдавать ваши сообщения.</string>
     <string name="relay_checkup_explain_leaky_private">Ваши черновики и личные данные зашифрованы, но любой может увидеть, что они существуют и когда меняются. Этот relay должен просить вас войти, прежде чем выдавать их.</string>
     <string name="relay_checkup_explain_missing">У этого relay есть не все ваши события. Копирование восполнит их, но если он сам удаляет старые события, он снова их потеряет. Подумайте о relay, который хранит историю.</string>
     <string name="relay_checkup_explain_stale">У этого relay старая копия ваших списков, поэтому другие приложения могут отправлять ответы и ЛС на relay, которыми вы больше не пользуетесь.</string>
     <string name="relay_checkup_explain_read_only_inbox">Этот relay отклоняет события от незнакомых вам людей, поэтому их ответы и ЛС могут так и не дойти до вас.</string>
     <string name="relay_checkup_explain_read_only">Этот relay отклоняет ваши события, поэтому всё, что туда отправлено, теряется.</string>
     <string name="relay_checkup_explain_paid">Этот relay берёт плату за публикацию. Оплатите на его странице или выберите бесплатный relay.</string>
-    <string name="relay_checkup_explain_needs_login">Этот relay просит вас войти (NIP-42), прежде чем выполнять эту работу. Разрешите приложению входить в него.</string>
+    <string name="relay_checkup_explain_needs_login">Этот relay просит вас войти, прежде чем выполнять эту работу. Разрешите приложению входить в него.</string>
     <string name="relay_checkup_explain_offline">Приложению не удалось подключиться к этому relay. Если он так и не заработает, замените его.</string>
     <string name="relay_checkup_explain_slow">Этот relay отвечает медленно, из-за чего замедляются ваши ленты и записи.</string>
     <string name="relay_checkup_line_login_to_read">Показывает ваши события только тем, кто вошёл</string>
@@ -11675,6 +11656,20 @@
     <string name="relay_checkup_check_older_history">Более старая история (оценка)</string>
     <string name="relay_checkup_kept">оставлен</string>
     <string name="relay_checkup_kept_note">Вы решили оставить этот relay как есть. Он не будет считаться проблемой, пока что-нибудь не изменится.</string>
+    <plurals name="relay_checkup_relays_working">
+        <item quantity="one">Работает %1$d из %2$d relay</item>
+        <item quantity="few">Работает %1$d из %2$d relay</item>
+        <item quantity="many">Работает %1$d из %2$d relay</item>
+        <item quantity="other">Работает %1$d из %2$d relay</item>
+    </plurals>
+    <string name="relay_checkup_working_fine">Работают нормально</string>
+    <plurals name="relay_checkup_more_working">
+        <item quantity="one">Ещё %1$d работает</item>
+        <item quantity="few">Ещё %1$d работают</item>
+        <item quantity="many">Ещё %1$d работают</item>
+        <item quantity="other">Ещё %1$d работают</item>
+    </plurals>
+    <string name="relay_checkup_scroll_more">Показать больше столбцов</string>
     <string name="relay_finder_title">Найти relay</string>
     <string name="relay_finder_role_outbox">Записи</string>
     <string name="relay_finder_role_inbox">Связь</string>

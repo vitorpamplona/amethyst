@@ -3168,20 +3168,8 @@
         <item quantity="one">%1$d টি বিষয়ে মনোযোগ দরকার</item>
         <item quantity="other">%1$d টি বিষয়ে মনোযোগ দরকার</item>
     </plurals>
-    <plurals name="relay_checkup_pill_need_attention">
-        <item quantity="one">%1$d টিতে মনোযোগ দরকার</item>
-        <item quantity="other">%1$d টিতে মনোযোগ দরকার</item>
-    </plurals>
     <string name="relay_checkup_all_good">সব ঠিক আছে</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
-    <plurals name="relay_checkup_relay_count">
-        <item quantity="one">%1$d টি relay</item>
-        <item quantity="other">%1$d টি relay</item>
-    </plurals>
-    <plurals name="relay_checkup_in_roles">
-        <item quantity="one">%1$d টি ভূমিকায়</item>
-        <item quantity="other">%1$d টি ভূমিকায়</item>
-    </plurals>
     <string name="relay_checkup_checked_just_now">এইমাত্র পরীক্ষা করা হয়েছে</string>
     <plurals name="relay_checkup_checked_minutes_ago">
         <item quantity="one">%1$d মিনিট আগে পরীক্ষা করা হয়েছে</item>
@@ -3363,7 +3351,7 @@
     <string name="relay_checkup_line_paid">পেইড relay: এখানে পোস্ট করতে টাকা দিতে হয়</string>
     <string name="relay_checkup_line_needs_login">আগে লগ ইন করতে বলে</string>
     <string name="relay_checkup_line_finds_you">আপনার প্রোফাইল খুঁজে পায়</string>
-    <string name="relay_checkup_line_no_search">সার্চ সমর্থন করে না (NIP-50)</string>
+    <string name="relay_checkup_line_no_search">সার্চ সমর্থন করে না</string>
     <string name="relay_checkup_line_does_not_find_you">আপনার প্রোফাইল খুঁজে পায়নি</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d টি সাম্প্রতিক ইভেন্ট</item>
@@ -3396,7 +3384,7 @@
     <string name="relay_checkup_find_replacement">বিকল্প খুঁজুন</string>
     <string name="relay_checkup_replace_private">একটি প্রাইভেট relay দিয়ে বদলান</string>
     <string name="relay_checkup_find_a_relay">একটি relay খুঁজুন</string>
-    <string name="relay_checkup_keep">রাখুন</string>
+    <string name="relay_checkup_keep">তবুও রাখুন</string>
     <string name="relay_checkup_log_in">লগ ইন</string>
     <string name="relay_checkup_open_payment">পেমেন্ট পেজ খুলুন</string>
     <string name="relay_checkup_check_again">আবার পরীক্ষা করুন</string>
@@ -3413,8 +3401,8 @@
     <string name="relay_checkup_section_up_next">এরপর</string>
     <string name="relay_checkup_phase_waiting">অপেক্ষা করা হচ্ছে…</string>
     <string name="relay_checkup_phase_connecting">যুক্ত হচ্ছে…</string>
-    <string name="relay_checkup_phase_logging_in">লগ ইন করা হচ্ছে (NIP-42)…</string>
-    <string name="relay_checkup_phase_reading_info">relay নিজের সম্পর্কে যা বলে তা পড়া হচ্ছে (NIP-11)…</string>
+    <string name="relay_checkup_phase_logging_in">লগ ইন করা হচ্ছে…</string>
+    <string name="relay_checkup_phase_reading_info">relay নিজের সম্পর্কে যা বলে তা পড়া হচ্ছে…</string>
     <string name="relay_checkup_phase_comparing_notes">আপনার নোট তুলনা করা হচ্ছে…</string>
     <string name="relay_checkup_phase_comparing_dms">আপনার DM তুলনা করা হচ্ছে…</string>
     <string name="relay_checkup_phase_comparing_events">আপনার ইভেন্ট তুলনা করা হচ্ছে…</string>
@@ -3422,7 +3410,7 @@
     <string name="relay_checkup_phase_writing_as_stranger">অপরিচিত কারো হয়ে একটি টেস্ট বার্তা পাঠানো হচ্ছে…</string>
     <string name="relay_checkup_phase_reading_dms_anonymously">লগ ইন ছাড়া আপনার DM পড়ার চেষ্টা করা হচ্ছে…</string>
     <string name="relay_checkup_phase_reading_anonymously">লগ ইন ছাড়া আপনার ডেটা পড়ার চেষ্টা করা হচ্ছে…</string>
-    <string name="relay_checkup_phase_searching">আপনার প্রোফাইল খোঁজা হচ্ছে (NIP-50)…</string>
+    <string name="relay_checkup_phase_searching">আপনার প্রোফাইল খোঁজা হচ্ছে…</string>
     <string name="relay_checkup_phase_done">সম্পন্ন</string>
     <string name="relay_checkup_column_relay">Relay</string>
     <string name="relay_checkup_column_ping">পিং</string>
@@ -3448,11 +3436,10 @@
     <string name="relay_checkup_measured_by_app">আপনি অ্যাপ ব্যবহারের সময় মাপা হয়েছে</string>
     <string name="relay_checkup_relay_rules">relay নিজের সম্পর্কে যা বলে</string>
     <string name="relay_checkup_check_connects">যুক্ত হয়</string>
-    <string name="relay_checkup_check_relay_info">relay তথ্য (NIP-11)</string>
+    <string name="relay_checkup_check_relay_info">relay তথ্য</string>
     <string name="relay_checkup_check_relay_info_missing">নেই</string>
     <string name="relay_checkup_check_free">ফ্রি, কোনো পেমেন্ট নেই</string>
     <string name="relay_checkup_check_paid">পেইড relay</string>
-    <string name="relay_checkup_check_nip11">NIP-11</string>
     <string name="relay_checkup_check_asks_login">লগ ইন করতে বলে</string>
     <string name="relay_checkup_always">সবসময়</string>
     <string name="relay_checkup_never">কখনো না</string>
@@ -3481,17 +3468,17 @@
     </plurals>
     <string name="relay_checkup_check_public_read">যে কেউ এগুলো পড়তে পারে</string>
     <string name="relay_checkup_refused_without_login">লগ ইন ছাড়া প্রত্যাখ্যাত</string>
-    <string name="relay_checkup_check_supports_search">সার্চ সমর্থন করে (NIP-50)</string>
+    <string name="relay_checkup_check_supports_search">সার্চ সমর্থন করে</string>
     <string name="relay_checkup_check_finds_you">আপনার প্রোফাইল খুঁজে পায়</string>
     <string name="relay_checkup_check_sample">সাম্প্রতিক ইভেন্ট দেয়</string>
-    <string name="relay_checkup_explain_leaky_dms">বার্তাগুলো এনক্রিপ্ট করা, কিন্তু যে কেউ দেখতে পারে আপনি কখন ও কতবার DM পান। DM relay-এর উচিত আপনার বার্তা দেওয়ার আগে লগ ইন (NIP-42) চাওয়া।</string>
+    <string name="relay_checkup_explain_leaky_dms">বার্তাগুলো এনক্রিপ্ট করা, কিন্তু যে কেউ দেখতে পারে আপনি কখন ও কতবার DM পান। DM relay-এর উচিত আপনার বার্তা দেওয়ার আগে লগ ইন চাওয়া।</string>
     <string name="relay_checkup_explain_leaky_private">আপনার খসড়া ও প্রাইভেট ডেটা এনক্রিপ্ট করা, কিন্তু যে কেউ দেখতে পারে সেগুলো আছে এবং কখন বদলায়। এই relay-এর উচিত সেগুলো দেওয়ার আগে লগ ইন চাওয়া।</string>
     <string name="relay_checkup_explain_missing">এই relay-এ আপনার সব ইভেন্ট নেই। কপি করলে এটি আবার পূর্ণ হয়, কিন্তু এটি নিজে থেকে পুরোনো ইভেন্ট মুছে ফেললে আবার হারাবে। ইতিহাস রাখে এমন একটি relay বিবেচনা করুন।</string>
     <string name="relay_checkup_explain_stale">এই relay-এ আপনার তালিকার পুরোনো কপি আছে, তাই অন্য অ্যাপ এমন relay-এ উত্তর ও DM পাঠাতে পারে যা আপনি আর ব্যবহার করেন না।</string>
     <string name="relay_checkup_explain_read_only_inbox">এই relay অপরিচিত মানুষের ইভেন্ট প্রত্যাখ্যান করে, তাই তাদের উত্তর ও DM হয়তো কখনো আপনার কাছে পৌঁছাবে না।</string>
     <string name="relay_checkup_explain_read_only">এই relay আপনার ইভেন্ট প্রত্যাখ্যান করে, তাই সেখানে পাঠানো সব হারিয়ে যায়।</string>
     <string name="relay_checkup_explain_paid">এই relay-এ পোস্ট করতে টাকা লাগে। এর পেজে পেমেন্ট করুন, অথবা একটি ফ্রি relay বেছে নিন।</string>
-    <string name="relay_checkup_explain_needs_login">এই কাজ করার আগে এই relay আপনাকে লগ ইন (NIP-42) করতে বলে। অ্যাপকে এতে লগ ইন করার অনুমতি দিন।</string>
+    <string name="relay_checkup_explain_needs_login">এই কাজ করার আগে এই relay আপনাকে লগ ইন করতে বলে। অ্যাপকে এতে লগ ইন করার অনুমতি দিন।</string>
     <string name="relay_checkup_explain_offline">অ্যাপ এই relay-এর সাথে যুক্ত হতে পারেনি। এটি বন্ধ থাকলে বদলে ফেলুন।</string>
     <string name="relay_checkup_explain_slow">এই relay ধীরে উত্তর দেয়, যা আপনার ফিড ও পোস্ট ধীর করে।</string>
     <string name="relay_checkup_line_login_to_read">শুধু লগ ইন করা মানুষদের আপনার ইভেন্ট দেখায়</string>
@@ -3500,6 +3487,16 @@
     <string name="relay_checkup_check_older_history">পুরোনো ইতিহাস (আনুমানিক)</string>
     <string name="relay_checkup_kept">রাখা হয়েছে</string>
     <string name="relay_checkup_kept_note">আপনি এই relay যেমন আছে তেমন রাখতে বেছে নিয়েছেন। কিছু না বদলানো পর্যন্ত এটি সমস্যা হিসেবে গণ্য হবে না।</string>
+    <plurals name="relay_checkup_relays_working">
+        <item quantity="one">%2$d টির মধ্যে %1$d টি relay কাজ করছে</item>
+        <item quantity="other">%2$d টির মধ্যে %1$d টি relay কাজ করছে</item>
+    </plurals>
+    <string name="relay_checkup_working_fine">ঠিকঠাক কাজ করছে</string>
+    <plurals name="relay_checkup_more_working">
+        <item quantity="one">আরও %1$d টি কাজ করছে</item>
+        <item quantity="other">আরও %1$d টি কাজ করছে</item>
+    </plurals>
+    <string name="relay_checkup_scroll_more">আরও কলাম দেখান</string>
     <string name="relay_finder_title">একটি relay খুঁজুন</string>
     <string name="relay_finder_role_outbox">পোস্ট</string>
     <string name="relay_finder_role_inbox">যোগাযোগ</string>

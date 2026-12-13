@@ -72,7 +72,6 @@ import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_finds_yo
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_free
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_has_lists
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_hides
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_nip11
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_older_history
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_oldest
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_paid
@@ -306,7 +305,7 @@ internal fun RenderCheck(
                 CheckLine(
                     if (check.paid) CheckStatus.WARN else CheckStatus.GOOD,
                     stringRes(if (check.paid) Res.string.relay_checkup_check_paid else Res.string.relay_checkup_check_free),
-                    stringRes(Res.string.relay_checkup_check_nip11),
+                    null,
                 )
                 CheckLine(
                     if (check.authRequired) CheckStatus.GOOD else CheckStatus.NOT_TESTED,

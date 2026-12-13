@@ -3150,20 +3150,8 @@
         <item quantity="one">%1$d asia vaatii huomiota</item>
         <item quantity="other">%1$d asiaa vaatii huomiota</item>
     </plurals>
-    <plurals name="relay_checkup_pill_need_attention">
-        <item quantity="one">%1$d vaatii huomiota</item>
-        <item quantity="other">%1$d vaatii huomiota</item>
-    </plurals>
     <string name="relay_checkup_all_good">Kaikki kunnossa</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
-    <plurals name="relay_checkup_relay_count">
-        <item quantity="one">%1$d relay</item>
-        <item quantity="other">%1$d relayta</item>
-    </plurals>
-    <plurals name="relay_checkup_in_roles">
-        <item quantity="one">%1$d tehtävässä</item>
-        <item quantity="other">%1$d tehtävässä</item>
-    </plurals>
     <string name="relay_checkup_checked_just_now">tarkistettu juuri nyt</string>
     <plurals name="relay_checkup_checked_minutes_ago">
         <item quantity="one">tarkistettu %1$d minuutti sitten</item>
@@ -3345,7 +3333,7 @@
     <string name="relay_checkup_line_paid">Maksullinen relay: maksa julkaistaksesi täällä</string>
     <string name="relay_checkup_line_needs_login">Pyytää sinua kirjautumaan ensin</string>
     <string name="relay_checkup_line_finds_you">Löytää profiilisi</string>
-    <string name="relay_checkup_line_no_search">Ei tue hakua (NIP-50)</string>
+    <string name="relay_checkup_line_no_search">Ei tue hakua</string>
     <string name="relay_checkup_line_does_not_find_you">Ei löytänyt profiiliasi</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d tuore tapahtuma</item>
@@ -3378,7 +3366,7 @@
     <string name="relay_checkup_find_replacement">Etsi korvaaja</string>
     <string name="relay_checkup_replace_private">Korvaa yksityisellä relaylla</string>
     <string name="relay_checkup_find_a_relay">Etsi relay</string>
-    <string name="relay_checkup_keep">Pidä</string>
+    <string name="relay_checkup_keep">Pidä silti</string>
     <string name="relay_checkup_log_in">Kirjaudu sisään</string>
     <string name="relay_checkup_open_payment">Avaa maksusivu</string>
     <string name="relay_checkup_check_again">Tarkista uudelleen</string>
@@ -3395,8 +3383,8 @@
     <string name="relay_checkup_section_up_next">Seuraavaksi</string>
     <string name="relay_checkup_phase_waiting">Odotetaan…</string>
     <string name="relay_checkup_phase_connecting">Yhdistetään…</string>
-    <string name="relay_checkup_phase_logging_in">Kirjaudutaan sisään (NIP-42)…</string>
-    <string name="relay_checkup_phase_reading_info">Luetaan, mitä relay kertoo itsestään (NIP-11)…</string>
+    <string name="relay_checkup_phase_logging_in">Kirjaudutaan sisään…</string>
+    <string name="relay_checkup_phase_reading_info">Luetaan, mitä relay kertoo itsestään…</string>
     <string name="relay_checkup_phase_comparing_notes">Verrataan julkaisujasi…</string>
     <string name="relay_checkup_phase_comparing_dms">Verrataan DM-viestejäsi…</string>
     <string name="relay_checkup_phase_comparing_events">Verrataan tapahtumiasi…</string>
@@ -3404,7 +3392,7 @@
     <string name="relay_checkup_phase_writing_as_stranger">Lähetetään testiviestiä tuntemattomana…</string>
     <string name="relay_checkup_phase_reading_dms_anonymously">Yritetään lukea DM-viestejäsi kirjautumatta…</string>
     <string name="relay_checkup_phase_reading_anonymously">Yritetään lukea tietojasi kirjautumatta…</string>
-    <string name="relay_checkup_phase_searching">Haetaan profiiliasi (NIP-50)…</string>
+    <string name="relay_checkup_phase_searching">Haetaan profiiliasi…</string>
     <string name="relay_checkup_phase_done">Valmis</string>
     <string name="relay_checkup_column_relay">Relay</string>
     <string name="relay_checkup_column_ping">Ping</string>
@@ -3430,11 +3418,10 @@
     <string name="relay_checkup_measured_by_app">Mitattu sovelluksen käytön aikana</string>
     <string name="relay_checkup_relay_rules">Mitä relay kertoo itsestään</string>
     <string name="relay_checkup_check_connects">Yhdistää</string>
-    <string name="relay_checkup_check_relay_info">Relayn tiedot (NIP-11)</string>
+    <string name="relay_checkup_check_relay_info">Relayn tiedot</string>
     <string name="relay_checkup_check_relay_info_missing">ei mitään</string>
     <string name="relay_checkup_check_free">Ilmainen, ei maksua</string>
     <string name="relay_checkup_check_paid">Maksullinen relay</string>
-    <string name="relay_checkup_check_nip11">NIP-11</string>
     <string name="relay_checkup_check_asks_login">Pyytää kirjautumaan</string>
     <string name="relay_checkup_always">aina</string>
     <string name="relay_checkup_never">ei koskaan</string>
@@ -3463,17 +3450,17 @@
     </plurals>
     <string name="relay_checkup_check_public_read">Kuka tahansa voi lukea ne</string>
     <string name="relay_checkup_refused_without_login">hylkäsi ilman kirjautumista</string>
-    <string name="relay_checkup_check_supports_search">Tukee hakua (NIP-50)</string>
+    <string name="relay_checkup_check_supports_search">Tukee hakua</string>
     <string name="relay_checkup_check_finds_you">Löytää profiilisi</string>
     <string name="relay_checkup_check_sample">Antaa tuoreita tapahtumia</string>
-    <string name="relay_checkup_explain_leaky_dms">Viestit on salattu, mutta kuka tahansa näkee, milloin ja kuinka usein saat DM-viestejä. DM-relayiden pitäisi pyytää sinua kirjautumaan (NIP-42) ennen kuin ne luovuttavat viestisi.</string>
+    <string name="relay_checkup_explain_leaky_dms">Viestit on salattu, mutta kuka tahansa näkee, milloin ja kuinka usein saat DM-viestejä. DM-relayiden pitäisi pyytää sinua kirjautumaan ennen kuin ne luovuttavat viestisi.</string>
     <string name="relay_checkup_explain_leaky_private">Luonnoksesi ja yksityiset tietosi on salattu, mutta kuka tahansa näkee, että ne ovat olemassa ja milloin ne muuttuvat. Tämän relayn pitäisi pyytää sinua kirjautumaan ennen kuin se luovuttaa ne.</string>
     <string name="relay_checkup_explain_missing">Tältä relaylta puuttuu osa tapahtumistasi. Kopiointi täydentää sen, mutta jos se poistaa vanhoja tapahtumia itsestään, se menettää ne taas. Harkitse relayta, joka säilyttää historian.</string>
     <string name="relay_checkup_explain_stale">Tällä relaylla on vanhempi versio listoistasi, joten muut sovellukset saattavat lähettää vastauksia ja DM-viestejä relayihin, joita et enää käytä.</string>
     <string name="relay_checkup_explain_read_only_inbox">Tämä relay hylkää tapahtumat tuntemattomilta, joten heidän vastauksensa ja DM-viestinsä eivät ehkä koskaan tavoita sinua.</string>
     <string name="relay_checkup_explain_read_only">Tämä relay hylkää tapahtumasi, joten kaikki sinne lähetetty katoaa.</string>
     <string name="relay_checkup_explain_paid">Tämä relay veloittaa julkaisemisesta. Maksa sen sivulla tai valitse ilmainen relay.</string>
-    <string name="relay_checkup_explain_needs_login">Tämä relay pyytää sinua kirjautumaan (NIP-42) ennen kuin se hoitaa tämän tehtävän. Salli sovelluksen kirjautua siihen.</string>
+    <string name="relay_checkup_explain_needs_login">Tämä relay pyytää sinua kirjautumaan ennen kuin se hoitaa tämän tehtävän. Salli sovelluksen kirjautua siihen.</string>
     <string name="relay_checkup_explain_offline">Sovellus ei saanut yhteyttä tähän relayhin. Jos se pysyy poissa käytöstä, korvaa se.</string>
     <string name="relay_checkup_explain_slow">Tämä relay vastaa hitaasti, mikä hidastaa syötteitäsi ja julkaisujasi.</string>
     <string name="relay_checkup_line_login_to_read">Näyttää tapahtumasi vain kirjautuneille</string>
@@ -3482,6 +3469,16 @@
     <string name="relay_checkup_check_older_history">Vanhempi historia (arvio)</string>
     <string name="relay_checkup_kept">pidetty</string>
     <string name="relay_checkup_kept_note">Valitsit pitää tämän relayn sellaisenaan. Sitä ei lasketa ongelmaksi, ennen kuin jokin muuttuu.</string>
+    <plurals name="relay_checkup_relays_working">
+        <item quantity="one">%1$d / %2$d relay toimii</item>
+        <item quantity="other">%1$d / %2$d relaysta toimii</item>
+    </plurals>
+    <string name="relay_checkup_working_fine">Toimivat hyvin</string>
+    <plurals name="relay_checkup_more_working">
+        <item quantity="one">%1$d muu toimii</item>
+        <item quantity="other">%1$d muuta toimii</item>
+    </plurals>
+    <string name="relay_checkup_scroll_more">Näytä lisää sarakkeita</string>
     <string name="relay_finder_title">Etsi relay</string>
     <string name="relay_finder_role_outbox">Julkaisut</string>
     <string name="relay_finder_role_inbox">Tavoitus</string>

@@ -3434,32 +3434,8 @@
         <item quantity="many">%1$d أمرًا يحتاج إلى انتباه</item>
         <item quantity="other">%1$d أمر يحتاج إلى انتباه</item>
     </plurals>
-    <plurals name="relay_checkup_pill_need_attention">
-        <item quantity="zero">%1$d تحتاج إلى انتباه</item>
-        <item quantity="one">%1$d يحتاج إلى انتباه</item>
-        <item quantity="two">%1$d يحتاجان إلى انتباه</item>
-        <item quantity="few">%1$d تحتاج إلى انتباه</item>
-        <item quantity="many">%1$d تحتاج إلى انتباه</item>
-        <item quantity="other">%1$d تحتاج إلى انتباه</item>
-    </plurals>
     <string name="relay_checkup_all_good">كل شيء على ما يرام</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
-    <plurals name="relay_checkup_relay_count">
-        <item quantity="zero">%1$d مرحّلات</item>
-        <item quantity="one">%1$d مرحّل</item>
-        <item quantity="two">%1$d مرحّلان</item>
-        <item quantity="few">%1$d مرحّلات</item>
-        <item quantity="many">%1$d مرحّلًا</item>
-        <item quantity="other">%1$d مرحّل</item>
-    </plurals>
-    <plurals name="relay_checkup_in_roles">
-        <item quantity="zero">في %1$d أدوار</item>
-        <item quantity="one">في %1$d دور</item>
-        <item quantity="two">في %1$d دورين</item>
-        <item quantity="few">في %1$d أدوار</item>
-        <item quantity="many">في %1$d دورًا</item>
-        <item quantity="other">في %1$d دور</item>
-    </plurals>
     <string name="relay_checkup_checked_just_now">فُحص للتو</string>
     <plurals name="relay_checkup_checked_minutes_ago">
         <item quantity="zero">فُحص قبل %1$d دقائق</item>
@@ -3737,7 +3713,7 @@
     <string name="relay_checkup_line_paid">مرحّل مدفوع: ادفع لتنشر هنا</string>
     <string name="relay_checkup_line_needs_login">يطلب منك تسجيل الدخول أولًا</string>
     <string name="relay_checkup_line_finds_you">يجد ملفك الشخصي</string>
-    <string name="relay_checkup_line_no_search">لا يدعم البحث (NIP-50)</string>
+    <string name="relay_checkup_line_no_search">لا يدعم البحث</string>
     <string name="relay_checkup_line_does_not_find_you">لم يجد ملفك الشخصي</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="zero">%1$d أحداث حديثة</item>
@@ -3778,7 +3754,7 @@
     <string name="relay_checkup_find_replacement">ابحث عن بديل</string>
     <string name="relay_checkup_replace_private">استبدله بمرحّل خاص</string>
     <string name="relay_checkup_find_a_relay">ابحث عن مرحّل</string>
-    <string name="relay_checkup_keep">أبقِه</string>
+    <string name="relay_checkup_keep">أبقِه على أي حال</string>
     <string name="relay_checkup_log_in">سجّل الدخول</string>
     <string name="relay_checkup_open_payment">افتح صفحة الدفع</string>
     <string name="relay_checkup_check_again">افحص مجددًا</string>
@@ -3799,8 +3775,8 @@
     <string name="relay_checkup_section_up_next">التالي</string>
     <string name="relay_checkup_phase_waiting">في الانتظار…</string>
     <string name="relay_checkup_phase_connecting">جارٍ الاتصال…</string>
-    <string name="relay_checkup_phase_logging_in">جارٍ تسجيل الدخول (NIP-42)…</string>
-    <string name="relay_checkup_phase_reading_info">جارٍ قراءة ما يقوله المرحّل عن نفسه (NIP-11)…</string>
+    <string name="relay_checkup_phase_logging_in">جارٍ تسجيل الدخول…</string>
+    <string name="relay_checkup_phase_reading_info">جارٍ قراءة ما يقوله المرحّل عن نفسه…</string>
     <string name="relay_checkup_phase_comparing_notes">جارٍ مقارنة ملاحظاتك…</string>
     <string name="relay_checkup_phase_comparing_dms">جارٍ مقارنة رسائلك الخاصة…</string>
     <string name="relay_checkup_phase_comparing_events">جارٍ مقارنة أحداثك…</string>
@@ -3808,7 +3784,7 @@
     <string name="relay_checkup_phase_writing_as_stranger">جارٍ إرسال رسالة اختبار باسم شخص لا تعرفه…</string>
     <string name="relay_checkup_phase_reading_dms_anonymously">جارٍ محاولة قراءة رسائلك الخاصة دون تسجيل الدخول…</string>
     <string name="relay_checkup_phase_reading_anonymously">جارٍ محاولة قراءة بياناتك دون تسجيل الدخول…</string>
-    <string name="relay_checkup_phase_searching">جارٍ البحث عن ملفك الشخصي (NIP-50)…</string>
+    <string name="relay_checkup_phase_searching">جارٍ البحث عن ملفك الشخصي…</string>
     <string name="relay_checkup_phase_done">انتهى</string>
     <string name="relay_checkup_column_relay">المرحّل</string>
     <string name="relay_checkup_column_ping">زمن الاستجابة</string>
@@ -3834,11 +3810,10 @@
     <string name="relay_checkup_measured_by_app">قيس أثناء استخدامك للتطبيق</string>
     <string name="relay_checkup_relay_rules">ما يقوله المرحّل عن نفسه</string>
     <string name="relay_checkup_check_connects">يتصل</string>
-    <string name="relay_checkup_check_relay_info">معلومات المرحّل (NIP-11)</string>
+    <string name="relay_checkup_check_relay_info">معلومات المرحّل</string>
     <string name="relay_checkup_check_relay_info_missing">لا شيء</string>
     <string name="relay_checkup_check_free">مجاني، بلا دفع</string>
     <string name="relay_checkup_check_paid">مرحّل مدفوع</string>
-    <string name="relay_checkup_check_nip11">NIP-11</string>
     <string name="relay_checkup_check_asks_login">يطلب منك تسجيل الدخول</string>
     <string name="relay_checkup_always">دائمًا</string>
     <string name="relay_checkup_never">أبدًا</string>
@@ -3871,17 +3846,17 @@
     </plurals>
     <string name="relay_checkup_check_public_read">يمكن لأي شخص قراءتها</string>
     <string name="relay_checkup_refused_without_login">رُفض دون تسجيل الدخول</string>
-    <string name="relay_checkup_check_supports_search">يدعم البحث (NIP-50)</string>
+    <string name="relay_checkup_check_supports_search">يدعم البحث</string>
     <string name="relay_checkup_check_finds_you">يجد ملفك الشخصي</string>
     <string name="relay_checkup_check_sample">يقدّم أحداثًا حديثة</string>
-    <string name="relay_checkup_explain_leaky_dms">الرسائل مشفّرة، لكن يمكن لأي شخص أن يرى متى وكم مرة تصلك رسائل خاصة. يجب أن تطلب مرحّلات الرسائل الخاصة تسجيل الدخول (NIP-42) قبل تسليم رسائلك.</string>
+    <string name="relay_checkup_explain_leaky_dms">الرسائل مشفّرة، لكن يمكن لأي شخص أن يرى متى وكم مرة تصلك رسائل خاصة. يجب أن تطلب مرحّلات الرسائل الخاصة تسجيل الدخول قبل تسليم رسائلك.</string>
     <string name="relay_checkup_explain_leaky_private">مسوداتك وبياناتك الخاصة مشفّرة، لكن يمكن لأي شخص أن يرى أنها موجودة ومتى تتغير. يجب أن يطلب هذا المرحّل تسجيل الدخول قبل تسليمها.</string>
     <string name="relay_checkup_explain_missing">لا يملك هذا المرحّل كل أحداثك. النسخ يعيد ملأه، لكن إن كان يحذف الأحداث القديمة من تلقاء نفسه فسيفقدها مجددًا. فكّر في مرحّل يحتفظ بالسجل.</string>
     <string name="relay_checkup_explain_stale">لدى هذا المرحّل نسخة أقدم من قوائمك، لذا قد ترسل التطبيقات الأخرى الردود والرسائل الخاصة إلى مرحّلات لم تعد تستخدمها.</string>
     <string name="relay_checkup_explain_read_only_inbox">يرفض هذا المرحّل الأحداث من أشخاص لا تعرفهم، لذا قد لا تصلك ردودهم ورسائلهم الخاصة أبدًا.</string>
     <string name="relay_checkup_explain_read_only">يرفض هذا المرحّل أحداثك، لذا يضيع كل ما يُرسل إليه.</string>
     <string name="relay_checkup_explain_paid">يتقاضى هذا المرحّل مالًا مقابل النشر. ادفع في صفحته، أو اختر مرحّلًا مجانيًا.</string>
-    <string name="relay_checkup_explain_needs_login">يطلب هذا المرحّل تسجيل الدخول (NIP-42) قبل أن يؤدي هذا العمل. اسمح للتطبيق بتسجيل الدخول إليه.</string>
+    <string name="relay_checkup_explain_needs_login">يطلب هذا المرحّل تسجيل الدخول قبل أن يؤدي هذا العمل. اسمح للتطبيق بتسجيل الدخول إليه.</string>
     <string name="relay_checkup_explain_offline">تعذّر على التطبيق الاتصال بهذا المرحّل. إن بقي متوقفًا، فاستبدله.</string>
     <string name="relay_checkup_explain_slow">يرد هذا المرحّل ببطء، مما يبطئ خلاصاتك ومنشوراتك.</string>
     <string name="relay_checkup_line_login_to_read">يعرض أحداثك فقط لمن يسجّل الدخول</string>
@@ -3890,6 +3865,24 @@
     <string name="relay_checkup_check_older_history">السجل الأقدم (تقدير)</string>
     <string name="relay_checkup_kept">مُبقى</string>
     <string name="relay_checkup_kept_note">اخترت إبقاء هذا المرحّل كما هو. لن يُحسب مشكلة حتى يتغير شيء ما.</string>
+    <plurals name="relay_checkup_relays_working">
+        <item quantity="zero">يعمل %1$d من %2$d مرحّل</item>
+        <item quantity="one">يعمل %1$d من %2$d مرحّل</item>
+        <item quantity="two">يعمل %1$d من %2$d مرحّلَين</item>
+        <item quantity="few">يعمل %1$d من %2$d مرحّلات</item>
+        <item quantity="many">يعمل %1$d من %2$d مرحّلًا</item>
+        <item quantity="other">يعمل %1$d من %2$d مرحّل</item>
+    </plurals>
+    <string name="relay_checkup_working_fine">تعمل جيدًا</string>
+    <plurals name="relay_checkup_more_working">
+        <item quantity="zero">%1$d أخرى تعمل</item>
+        <item quantity="one">%1$d آخر يعمل</item>
+        <item quantity="two">%1$d آخران يعملان</item>
+        <item quantity="few">%1$d أخرى تعمل</item>
+        <item quantity="many">%1$d أخرى تعمل</item>
+        <item quantity="other">%1$d أخرى تعمل</item>
+    </plurals>
+    <string name="relay_checkup_scroll_more">عرض المزيد من الأعمدة</string>
     <string name="relay_finder_title">ابحث عن مرحّل</string>
     <string name="relay_finder_role_outbox">المنشورات</string>
     <string name="relay_finder_role_inbox">الوصول إليك</string>

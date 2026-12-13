@@ -10698,20 +10698,8 @@
         <item quantity="one">%1$d cosa necesita atención</item>
         <item quantity="other">%1$d cosas necesitan atención</item>
     </plurals>
-    <plurals name="relay_checkup_pill_need_attention">
-        <item quantity="one">%1$d necesita atención</item>
-        <item quantity="other">%1$d necesitan atención</item>
-    </plurals>
     <string name="relay_checkup_all_good">Todo bien</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
-    <plurals name="relay_checkup_relay_count">
-        <item quantity="one">%1$d relé</item>
-        <item quantity="other">%1$d relés</item>
-    </plurals>
-    <plurals name="relay_checkup_in_roles">
-        <item quantity="one">en %1$d función</item>
-        <item quantity="other">en %1$d funciones</item>
-    </plurals>
     <string name="relay_checkup_checked_just_now">revisado hace un momento</string>
     <plurals name="relay_checkup_checked_minutes_ago">
         <item quantity="one">revisado hace %1$d minuto</item>
@@ -10893,7 +10881,7 @@
     <string name="relay_checkup_line_paid">Relé de pago: paga para publicar aquí</string>
     <string name="relay_checkup_line_needs_login">Te pide iniciar sesión primero</string>
     <string name="relay_checkup_line_finds_you">Encuentra tu perfil</string>
-    <string name="relay_checkup_line_no_search">No admite búsqueda (NIP-50)</string>
+    <string name="relay_checkup_line_no_search">No admite búsqueda</string>
     <string name="relay_checkup_line_does_not_find_you">No encontró tu perfil</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d evento reciente</item>
@@ -10926,7 +10914,7 @@
     <string name="relay_checkup_find_replacement">Buscar un reemplazo</string>
     <string name="relay_checkup_replace_private">Reemplazar por un relé privado</string>
     <string name="relay_checkup_find_a_relay">Buscar un relé</string>
-    <string name="relay_checkup_keep">Conservar</string>
+    <string name="relay_checkup_keep">Conservar igualmente</string>
     <string name="relay_checkup_log_in">Iniciar sesión</string>
     <string name="relay_checkup_open_payment">Abrir página de pago</string>
     <string name="relay_checkup_check_again">Revisar de nuevo</string>
@@ -10943,8 +10931,8 @@
     <string name="relay_checkup_section_up_next">A continuación</string>
     <string name="relay_checkup_phase_waiting">Esperando…</string>
     <string name="relay_checkup_phase_connecting">Conectando…</string>
-    <string name="relay_checkup_phase_logging_in">Iniciando sesión (NIP-42)…</string>
-    <string name="relay_checkup_phase_reading_info">Leyendo lo que el relé dice de sí mismo (NIP-11)…</string>
+    <string name="relay_checkup_phase_logging_in">Iniciando sesión…</string>
+    <string name="relay_checkup_phase_reading_info">Leyendo lo que el relé dice de sí mismo…</string>
     <string name="relay_checkup_phase_comparing_notes">Comparando tus notas…</string>
     <string name="relay_checkup_phase_comparing_dms">Comparando tus DM…</string>
     <string name="relay_checkup_phase_comparing_events">Comparando tus eventos…</string>
@@ -10952,7 +10940,7 @@
     <string name="relay_checkup_phase_writing_as_stranger">Enviando un mensaje de prueba como alguien que no conoces…</string>
     <string name="relay_checkup_phase_reading_dms_anonymously">Intentando leer tus DM sin iniciar sesión…</string>
     <string name="relay_checkup_phase_reading_anonymously">Intentando leer tus datos sin iniciar sesión…</string>
-    <string name="relay_checkup_phase_searching">Buscando tu perfil (NIP-50)…</string>
+    <string name="relay_checkup_phase_searching">Buscando tu perfil…</string>
     <string name="relay_checkup_phase_done">Listo</string>
     <string name="relay_checkup_column_relay">Relé</string>
     <string name="relay_checkup_column_ping">Ping</string>
@@ -10978,11 +10966,10 @@
     <string name="relay_checkup_measured_by_app">Medido mientras usabas la app</string>
     <string name="relay_checkup_relay_rules">Lo que el relé dice de sí mismo</string>
     <string name="relay_checkup_check_connects">Se conecta</string>
-    <string name="relay_checkup_check_relay_info">Información del relé (NIP-11)</string>
+    <string name="relay_checkup_check_relay_info">Información del relé</string>
     <string name="relay_checkup_check_relay_info_missing">ninguna</string>
     <string name="relay_checkup_check_free">Gratis, sin pago</string>
     <string name="relay_checkup_check_paid">Relé de pago</string>
-    <string name="relay_checkup_check_nip11">NIP-11</string>
     <string name="relay_checkup_check_asks_login">Te pide iniciar sesión</string>
     <string name="relay_checkup_always">siempre</string>
     <string name="relay_checkup_never">nunca</string>
@@ -11011,17 +10998,17 @@
     </plurals>
     <string name="relay_checkup_check_public_read">Cualquiera puede leerlos</string>
     <string name="relay_checkup_refused_without_login">rechazado sin iniciar sesión</string>
-    <string name="relay_checkup_check_supports_search">Admite búsqueda (NIP-50)</string>
+    <string name="relay_checkup_check_supports_search">Admite búsqueda</string>
     <string name="relay_checkup_check_finds_you">Encuentra tu perfil</string>
     <string name="relay_checkup_check_sample">Entrega eventos recientes</string>
-    <string name="relay_checkup_explain_leaky_dms">Los mensajes están cifrados, pero cualquiera puede ver cuándo y con qué frecuencia recibes DM. Los relés de DM deberían pedirte iniciar sesión (NIP-42) antes de entregar tus mensajes.</string>
+    <string name="relay_checkup_explain_leaky_dms">Los mensajes están cifrados, pero cualquiera puede ver cuándo y con qué frecuencia recibes DM. Los relés de DM deberían pedirte iniciar sesión antes de entregar tus mensajes.</string>
     <string name="relay_checkup_explain_leaky_private">Tus borradores y datos privados están cifrados, pero cualquiera puede ver que existen y cuándo cambian. Este relé debería pedirte iniciar sesión antes de entregarlos.</string>
     <string name="relay_checkup_explain_missing">A este relé le faltan algunos de tus eventos. Copiarlos lo vuelve a llenar, pero si borra eventos antiguos por su cuenta, los volverá a perder. Considera un relé que guarde el historial.</string>
     <string name="relay_checkup_explain_stale">Este relé tiene una copia antigua de tus listas, así que otras apps pueden enviar respuestas y DM a relés que ya no usas.</string>
     <string name="relay_checkup_explain_read_only_inbox">Este relé rechaza eventos de personas que no conoces, así que sus respuestas y DM podrían no llegarte nunca.</string>
     <string name="relay_checkup_explain_read_only">Este relé rechaza tus eventos, así que todo lo que se envía allí se pierde.</string>
     <string name="relay_checkup_explain_paid">Este relé cobra por publicar. Paga en su página o elige un relé gratuito.</string>
-    <string name="relay_checkup_explain_needs_login">Este relé te pide iniciar sesión (NIP-42) antes de hacer este trabajo. Permite que la app inicie sesión en él.</string>
+    <string name="relay_checkup_explain_needs_login">Este relé te pide iniciar sesión antes de hacer este trabajo. Permite que la app inicie sesión en él.</string>
     <string name="relay_checkup_explain_offline">La app no pudo conectarse a este relé. Si sigue caído, reemplázalo.</string>
     <string name="relay_checkup_explain_slow">Este relé responde lento, lo que hace más lentos tus feeds y tus publicaciones.</string>
     <string name="relay_checkup_line_login_to_read">Solo muestra tus eventos a quien inicia sesión</string>
@@ -11030,6 +11017,16 @@
     <string name="relay_checkup_check_older_history">Historial más antiguo (estimación)</string>
     <string name="relay_checkup_kept">conservado</string>
     <string name="relay_checkup_kept_note">Elegiste conservar este relé tal como está. No contará como problema hasta que algo cambie.</string>
+    <plurals name="relay_checkup_relays_working">
+        <item quantity="one">%1$d de %2$d relé funcionando</item>
+        <item quantity="other">%1$d de %2$d relés funcionando</item>
+    </plurals>
+    <string name="relay_checkup_working_fine">Funcionan bien</string>
+    <plurals name="relay_checkup_more_working">
+        <item quantity="one">%1$d más funcionando</item>
+        <item quantity="other">%1$d más funcionando</item>
+    </plurals>
+    <string name="relay_checkup_scroll_more">Mostrar más columnas</string>
     <string name="relay_finder_title">Buscar un relé</string>
     <string name="relay_finder_role_outbox">Publicaciones</string>
     <string name="relay_finder_role_inbox">Contacto</string>

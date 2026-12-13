@@ -3174,17 +3174,8 @@
     <plurals name="relay_checkup_needs_attention">
         <item quantity="other">%1$d hal perlu diperhatikan</item>
     </plurals>
-    <plurals name="relay_checkup_pill_need_attention">
-        <item quantity="other">%1$d perlu perhatian</item>
-    </plurals>
     <string name="relay_checkup_all_good">Semua baik</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
-    <plurals name="relay_checkup_relay_count">
-        <item quantity="other">%1$d relay</item>
-    </plurals>
-    <plurals name="relay_checkup_in_roles">
-        <item quantity="other">di %1$d peran</item>
-    </plurals>
     <string name="relay_checkup_checked_just_now">diperiksa baru saja</string>
     <plurals name="relay_checkup_checked_minutes_ago">
         <item quantity="other">diperiksa %1$d menit lalu</item>
@@ -3342,7 +3333,7 @@
     <string name="relay_checkup_line_paid">Relay berbayar: bayar untuk memposting di sini</string>
     <string name="relay_checkup_line_needs_login">Meminta Anda masuk terlebih dahulu</string>
     <string name="relay_checkup_line_finds_you">Menemukan profil Anda</string>
-    <string name="relay_checkup_line_no_search">Tidak mendukung pencarian (NIP-50)</string>
+    <string name="relay_checkup_line_no_search">Tidak mendukung pencarian</string>
     <string name="relay_checkup_line_does_not_find_you">Tidak dapat menemukan profil Anda</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="other">%1$d acara terbaru</item>
@@ -3373,7 +3364,7 @@
     <string name="relay_checkup_find_replacement">Cari pengganti</string>
     <string name="relay_checkup_replace_private">Ganti dengan relay privat</string>
     <string name="relay_checkup_find_a_relay">Cari relay</string>
-    <string name="relay_checkup_keep">Pertahankan</string>
+    <string name="relay_checkup_keep">Tetap pertahankan</string>
     <string name="relay_checkup_log_in">Masuk</string>
     <string name="relay_checkup_open_payment">Buka halaman pembayaran</string>
     <string name="relay_checkup_check_again">Periksa lagi</string>
@@ -3389,8 +3380,8 @@
     <string name="relay_checkup_section_up_next">Berikutnya</string>
     <string name="relay_checkup_phase_waiting">Menunggu…</string>
     <string name="relay_checkup_phase_connecting">Menghubungkan…</string>
-    <string name="relay_checkup_phase_logging_in">Masuk (NIP-42)…</string>
-    <string name="relay_checkup_phase_reading_info">Membaca keterangan relay tentang dirinya (NIP-11)…</string>
+    <string name="relay_checkup_phase_logging_in">Masuk…</string>
+    <string name="relay_checkup_phase_reading_info">Membaca keterangan relay tentang dirinya…</string>
     <string name="relay_checkup_phase_comparing_notes">Membandingkan catatan Anda…</string>
     <string name="relay_checkup_phase_comparing_dms">Membandingkan DM Anda…</string>
     <string name="relay_checkup_phase_comparing_events">Membandingkan acara Anda…</string>
@@ -3398,7 +3389,7 @@
     <string name="relay_checkup_phase_writing_as_stranger">Mengirim pesan uji sebagai orang yang tidak Anda kenal…</string>
     <string name="relay_checkup_phase_reading_dms_anonymously">Mencoba membaca DM Anda tanpa masuk…</string>
     <string name="relay_checkup_phase_reading_anonymously">Mencoba membaca data Anda tanpa masuk…</string>
-    <string name="relay_checkup_phase_searching">Mencari profil Anda (NIP-50)…</string>
+    <string name="relay_checkup_phase_searching">Mencari profil Anda…</string>
     <string name="relay_checkup_phase_done">Selesai</string>
     <string name="relay_checkup_column_relay">Relay</string>
     <string name="relay_checkup_column_ping">Ping</string>
@@ -3424,11 +3415,10 @@
     <string name="relay_checkup_measured_by_app">Diukur saat Anda memakai aplikasi</string>
     <string name="relay_checkup_relay_rules">Keterangan relay tentang dirinya</string>
     <string name="relay_checkup_check_connects">Terhubung</string>
-    <string name="relay_checkup_check_relay_info">Info relay (NIP-11)</string>
+    <string name="relay_checkup_check_relay_info">Info relay</string>
     <string name="relay_checkup_check_relay_info_missing">tidak ada</string>
     <string name="relay_checkup_check_free">Gratis, tanpa pembayaran</string>
     <string name="relay_checkup_check_paid">Relay berbayar</string>
-    <string name="relay_checkup_check_nip11">NIP-11</string>
     <string name="relay_checkup_check_asks_login">Meminta Anda masuk</string>
     <string name="relay_checkup_always">selalu</string>
     <string name="relay_checkup_never">tidak pernah</string>
@@ -3456,17 +3446,17 @@
     </plurals>
     <string name="relay_checkup_check_public_read">Siapa pun bisa membacanya</string>
     <string name="relay_checkup_refused_without_login">menolak tanpa masuk</string>
-    <string name="relay_checkup_check_supports_search">Mendukung pencarian (NIP-50)</string>
+    <string name="relay_checkup_check_supports_search">Mendukung pencarian</string>
     <string name="relay_checkup_check_finds_you">Menemukan profil Anda</string>
     <string name="relay_checkup_check_sample">Memberikan acara terbaru</string>
-    <string name="relay_checkup_explain_leaky_dms">Pesannya terenkripsi, tetapi siapa pun bisa melihat kapan dan seberapa sering Anda menerima DM. Relay DM harus meminta Anda masuk (NIP-42) sebelum memberikan pesan Anda.</string>
+    <string name="relay_checkup_explain_leaky_dms">Pesannya terenkripsi, tetapi siapa pun bisa melihat kapan dan seberapa sering Anda menerima DM. Relay DM harus meminta Anda masuk sebelum memberikan pesan Anda.</string>
     <string name="relay_checkup_explain_leaky_private">Draf dan data privat Anda terenkripsi, tetapi siapa pun bisa melihat bahwa data itu ada dan kapan berubah. Relay ini harus meminta Anda masuk sebelum memberikannya.</string>
     <string name="relay_checkup_explain_missing">Relay ini tidak punya semua acara Anda. Menyalin akan mengisinya kembali, tetapi jika relay ini menghapus acara lama dengan sendirinya, acara itu akan hilang lagi. Pertimbangkan relay yang menyimpan riwayat.</string>
     <string name="relay_checkup_explain_stale">Relay ini punya salinan lama daftar Anda, jadi aplikasi lain mungkin mengirim balasan dan DM ke relay yang sudah tidak Anda pakai.</string>
     <string name="relay_checkup_explain_read_only_inbox">Relay ini menolak acara dari orang yang tidak Anda kenal, jadi balasan dan DM mereka mungkin tidak pernah sampai kepada Anda.</string>
     <string name="relay_checkup_explain_read_only">Relay ini menolak acara Anda, jadi apa pun yang dikirim ke sana hilang.</string>
     <string name="relay_checkup_explain_paid">Relay ini memungut biaya untuk memposting. Bayar di halamannya, atau pilih relay gratis.</string>
-    <string name="relay_checkup_explain_needs_login">Relay ini meminta Anda masuk (NIP-42) sebelum menjalankan tugas ini. Izinkan aplikasi masuk ke relay ini.</string>
+    <string name="relay_checkup_explain_needs_login">Relay ini meminta Anda masuk sebelum menjalankan tugas ini. Izinkan aplikasi masuk ke relay ini.</string>
     <string name="relay_checkup_explain_offline">Aplikasi tidak dapat terhubung ke relay ini. Jika tetap mati, ganti relay ini.</string>
     <string name="relay_checkup_explain_slow">Relay ini menjawab dengan lambat, sehingga memperlambat feed dan postingan Anda.</string>
     <string name="relay_checkup_line_login_to_read">Hanya menampilkan acara Anda kepada orang yang masuk</string>
@@ -3475,6 +3465,14 @@
     <string name="relay_checkup_check_older_history">Riwayat lebih lama (perkiraan)</string>
     <string name="relay_checkup_kept">dipertahankan</string>
     <string name="relay_checkup_kept_note">Anda memilih untuk mempertahankan relay ini apa adanya. Relay ini tidak akan dihitung sebagai masalah sampai ada yang berubah.</string>
+    <plurals name="relay_checkup_relays_working">
+        <item quantity="other">%1$d dari %2$d relay berfungsi</item>
+    </plurals>
+    <string name="relay_checkup_working_fine">Berfungsi baik</string>
+    <plurals name="relay_checkup_more_working">
+        <item quantity="other">%1$d lainnya berfungsi</item>
+    </plurals>
+    <string name="relay_checkup_scroll_more">Tampilkan kolom lainnya</string>
     <string name="relay_finder_title">Cari relay</string>
     <string name="relay_finder_role_outbox">Postingan</string>
     <string name="relay_finder_role_inbox">Kontak</string>
