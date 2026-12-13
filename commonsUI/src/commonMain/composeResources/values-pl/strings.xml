@@ -11258,4 +11258,24 @@
     <string name="search_help_direct_title">Bezpośrednie wyszukiwanie</string>
     <string name="search_help_direct_description">Wklej jeden pełny publiczny identyfikator, opcjonalnie z przedrostkiem nostr:. Działa też 64-znakowe ID hex, pełny adres NIP-05 (alice@example.com) lub nazwa Namecoin (name.bit, user@name.bit, d/name, id/name).</string>
     <string name="search_help_relays_note">Filtry strukturalne przełączają wyniki na Wpisy. Wyniki z transmiterów i obsługa rozszerzeń języka/domeny zależą od Twoich transmiterów wyszukujących.</string>
+    <string name="wallet_onchain_withdraw">Wypłać</string>
+    <string name="wallet_onchain_receive_title">Odbierz bitcoiny</string>
+    <string name="wallet_onchain_receive_network_note">Wysyłaj na ten adres tylko bitcoiny (BTC), w sieci Bitcoin. Wpłata jest widoczna jako oczekująca do pierwszego potwierdzenia.</string>
+    <string name="wallet_onchain_receive_amount_label">Żądana kwota (opcjonalnie)</string>
+    <string name="wallet_onchain_copy_payment_link">Skopiuj link płatności</string>
+    <string name="wallet_onchain_withdraw_title">Wypłać bitcoiny</string>
+    <string name="wallet_onchain_withdraw_address_label">Adres Bitcoin</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">Adres bc1…, 1… lub 3… albo link bitcoin:</string>
+    <string name="wallet_onchain_withdraw_invalid_address">To nie jest adres sieci głównej Bitcoina</string>
+    <string name="wallet_onchain_withdraw_own_address">To adres Twojego własnego portfela</string>
+    <string name="wallet_onchain_withdraw_request_from">Żądanie płatności: %1$s</string>
+    <string name="wallet_onchain_withdraw_max">Maks.</string>
+    <string name="wallet_onchain_withdraw_available">Dostępne: %1$s satoszy</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s satoszy wciąż czeka na potwierdzenie i nie można ich jeszcze wysłać</string>
+    <string name="wallet_onchain_withdraw_below_dust">Minimum dla tego adresu to %1$s satoszy</string>
+    <string name="wallet_onchain_withdraw_insufficient">Przy tej opłacie możesz wysłać najwyżej %1$s satoszy</string>
+    <string name="wallet_onchain_withdraw_total">Razem</string>
+    <string name="wallet_onchain_withdraw_button">Wypłać %1$s satoszy</string>
+    <string name="wallet_onchain_withdraw_success">Wypłata wysłana</string>
+    <string name="wallet_onchain_withdraw_irreversible">Płatności w bitcoinie nie da się cofnąć. Sprawdź adres przed wysłaniem.</string>
 </resources>

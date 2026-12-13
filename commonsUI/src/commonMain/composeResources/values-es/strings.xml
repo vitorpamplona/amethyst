@@ -10677,4 +10677,24 @@
     <string name="search_help_direct_title">Búsqueda directa</string>
     <string name="search_help_direct_description">Pega un identificador público completo, opcionalmente con el prefijo nostr:. También sirve un ID hex de 64 caracteres, una dirección NIP-05 completa (alice@example.com) o un nombre Namecoin (name.bit, user@name.bit, d/name, id/name).</string>
     <string name="search_help_relays_note">Los filtros estructurados cambian los resultados a Notas. Los resultados de relés y la compatibilidad con extensiones de idioma/dominio dependen de tus relés de búsqueda.</string>
+    <string name="wallet_onchain_withdraw">Retirar</string>
+    <string name="wallet_onchain_receive_title">Recibir bitcoin</string>
+    <string name="wallet_onchain_receive_network_note">Envía a esta dirección solo bitcoin (BTC), por la red Bitcoin. Un depósito aparece como pendiente hasta su primera confirmación.</string>
+    <string name="wallet_onchain_receive_amount_label">Monto a solicitar (opcional)</string>
+    <string name="wallet_onchain_copy_payment_link">Copiar enlace de pago</string>
+    <string name="wallet_onchain_withdraw_title">Retirar bitcoin</string>
+    <string name="wallet_onchain_withdraw_address_label">Dirección de Bitcoin</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">Dirección bc1…, 1… o 3…, o enlace bitcoin:</string>
+    <string name="wallet_onchain_withdraw_invalid_address">No es una dirección de la red principal de Bitcoin</string>
+    <string name="wallet_onchain_withdraw_own_address">Es la dirección de tu propio monedero</string>
+    <string name="wallet_onchain_withdraw_request_from">Solicitud de pago: %1$s</string>
+    <string name="wallet_onchain_withdraw_max">Máx.</string>
+    <string name="wallet_onchain_withdraw_available">Disponible: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats aún se están confirmando y todavía no se pueden enviar</string>
+    <string name="wallet_onchain_withdraw_below_dust">El mínimo para esta dirección es %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">Con esta comisión puedes enviar como máximo %1$s sats</string>
+    <string name="wallet_onchain_withdraw_total">Total</string>
+    <string name="wallet_onchain_withdraw_button">Retirar %1$s sats</string>
+    <string name="wallet_onchain_withdraw_success">Retiro enviado</string>
+    <string name="wallet_onchain_withdraw_irreversible">Los pagos en bitcoin no se pueden deshacer. Revisa la dirección antes de enviar.</string>
 </resources>

@@ -10460,4 +10460,24 @@
     <string name="search_help_direct_title">Közvetlen keresés</string>
     <string name="search_help_direct_description">Illesszen be egy teljes nyilvános azonosítót, akár nostr: előtaggal. Egy 64 karakteres hex azonosító, egy teljes NIP-05 cím (alice@example.com) vagy egy Namecoin név (name.bit, user@name.bit, d/name, id/name) is működik.</string>
     <string name="search_help_relays_note">A strukturált szűrők a Bejegyzések találataira váltanak. Az átjátszók találatai és a nyelvi/domainbővítmények támogatása a keresési átjátszóktól függ.</string>
+    <string name="wallet_onchain_withdraw">Kivétel</string>
+    <string name="wallet_onchain_receive_title">Bitcoin fogadása</string>
+    <string name="wallet_onchain_receive_network_note">Erre a címre csak bitcoint (BTC) küldj, a Bitcoin hálózaton. A befizetés az első megerősítéséig függőben látszik.</string>
+    <string name="wallet_onchain_receive_amount_label">Kért összeg (nem kötelező)</string>
+    <string name="wallet_onchain_copy_payment_link">Fizetési link másolása</string>
+    <string name="wallet_onchain_withdraw_title">Bitcoin kivétele</string>
+    <string name="wallet_onchain_withdraw_address_label">Bitcoin-cím</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">bc1…, 1… vagy 3… kezdetű cím, vagy bitcoin: link</string>
+    <string name="wallet_onchain_withdraw_invalid_address">Nem a Bitcoin fő hálózatának címe</string>
+    <string name="wallet_onchain_withdraw_own_address">Ez a saját pénztárcád címe</string>
+    <string name="wallet_onchain_withdraw_request_from">Fizetési kérés: %1$s</string>
+    <string name="wallet_onchain_withdraw_max">Max</string>
+    <string name="wallet_onchain_withdraw_available">Elérhető: %1$s satoshi</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s satoshi még megerősítésre vár, ezért még nem küldhető el</string>
+    <string name="wallet_onchain_withdraw_below_dust">Ennél a címnél a minimum %1$s satoshi</string>
+    <string name="wallet_onchain_withdraw_insufficient">Ezzel a díjjal legfeljebb %1$s satoshit küldhetsz</string>
+    <string name="wallet_onchain_withdraw_total">Összesen</string>
+    <string name="wallet_onchain_withdraw_button">%1$s satoshi kivétele</string>
+    <string name="wallet_onchain_withdraw_success">Kivétel elküldve</string>
+    <string name="wallet_onchain_withdraw_irreversible">A bitcoin-fizetések nem vonhatók vissza. Küldés előtt ellenőrizd a címet.</string>
 </resources>

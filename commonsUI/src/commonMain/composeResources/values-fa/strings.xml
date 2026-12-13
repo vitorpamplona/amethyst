@@ -3225,4 +3225,24 @@
     <string name="search_help_direct_title">جستجوی مستقیم</string>
     <string name="search_help_direct_description">یک شناسه عمومی کامل را جای‌گذاری کنید، در صورت تمایل با پیشوند nostr:. شناسه hex ۶۴ نویسه‌ای، نشانی کامل NIP-05 (alice@example.com) یا نام Namecoin (name.bit، user@name.bit، d/name، id/name) هم کار می‌کند.</string>
     <string name="search_help_relays_note">فیلترهای ساختاریافته نتایج را به یادداشت‌ها می‌برند. نتایج رله‌ها و پشتیبانی از افزونه‌های زبان/دامنه به رله‌های جستجوی شما بستگی دارد.</string>
+    <string name="wallet_onchain_withdraw">برداشت</string>
+    <string name="wallet_onchain_receive_title">دریافت بیت‌کوین</string>
+    <string name="wallet_onchain_receive_network_note">فقط بیت‌کوین (BTC) و روی شبکه بیت‌کوین به این آدرس بفرستید. واریز تا اولین تأیید خود در انتظار نمایش داده می‌شود.</string>
+    <string name="wallet_onchain_receive_amount_label">مبلغ درخواستی (اختیاری)</string>
+    <string name="wallet_onchain_copy_payment_link">کپی پیوند پرداخت</string>
+    <string name="wallet_onchain_withdraw_title">برداشت بیت‌کوین</string>
+    <string name="wallet_onchain_withdraw_address_label">آدرس بیت‌کوین</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">آدرس bc1…، 1… یا 3…، یا پیوند bitcoin:</string>
+    <string name="wallet_onchain_withdraw_invalid_address">آدرس شبکه اصلی بیت‌کوین نیست</string>
+    <string name="wallet_onchain_withdraw_own_address">این آدرس کیف پول خود شماست</string>
+    <string name="wallet_onchain_withdraw_request_from">درخواست پرداخت: %1$s</string>
+    <string name="wallet_onchain_withdraw_max">حداکثر</string>
+    <string name="wallet_onchain_withdraw_available">موجود: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats هنوز در حال تأیید است و فعلاً قابل ارسال نیست</string>
+    <string name="wallet_onchain_withdraw_below_dust">حداقل مبلغ برای این آدرس %1$s sats است</string>
+    <string name="wallet_onchain_withdraw_insufficient">با این کارمزد حداکثر می‌توانید %1$s sats بفرستید</string>
+    <string name="wallet_onchain_withdraw_total">مجموع</string>
+    <string name="wallet_onchain_withdraw_button">برداشت %1$s sats</string>
+    <string name="wallet_onchain_withdraw_success">برداشت ارسال شد</string>
+    <string name="wallet_onchain_withdraw_irreversible">پرداخت‌های بیت‌کوین قابل برگشت نیستند. پیش از ارسال آدرس را بررسی کنید.</string>
 </resources>

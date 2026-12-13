@@ -3042,4 +3042,24 @@
     <string name="search_help_direct_title">直接查詢</string>
     <string name="search_help_direct_description">貼上一個完整的公開識別碼，可加上 nostr: 前綴。也支援 64 字元的 hex ID、完整的 NIP-05 地址（alice@example.com）或 Namecoin 名稱（name.bit、user@name.bit、d/name、id/name）。</string>
     <string name="search_help_relays_note">結構化篩選條件會將結果切換到筆記。中繼結果以及對語言/網域擴充功能的支援取決於你的搜尋中繼。</string>
+    <string name="wallet_onchain_withdraw">提領</string>
+    <string name="wallet_onchain_receive_title">接收比特幣</string>
+    <string name="wallet_onchain_receive_network_note">請只透過比特幣網路向此地址傳送比特幣(BTC)。存入款項在獲得第一次確認前顯示為待確認。</string>
+    <string name="wallet_onchain_receive_amount_label">請求金額(選填)</string>
+    <string name="wallet_onchain_copy_payment_link">複製付款連結</string>
+    <string name="wallet_onchain_withdraw_title">提領比特幣</string>
+    <string name="wallet_onchain_withdraw_address_label">比特幣地址</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">bc1…、1… 或 3… 地址,或 bitcoin: 連結</string>
+    <string name="wallet_onchain_withdraw_invalid_address">不是比特幣主網地址</string>
+    <string name="wallet_onchain_withdraw_own_address">這是你自己錢包的地址</string>
+    <string name="wallet_onchain_withdraw_request_from">付款請求:%1$s</string>
+    <string name="wallet_onchain_withdraw_max">最大</string>
+    <string name="wallet_onchain_withdraw_available">可用:%1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats 仍在確認中,暫時無法傳送</string>
+    <string name="wallet_onchain_withdraw_below_dust">此地址的最低金額為 %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">以此手續費最多可傳送 %1$s sats</string>
+    <string name="wallet_onchain_withdraw_total">總計</string>
+    <string name="wallet_onchain_withdraw_button">提領 %1$s sats</string>
+    <string name="wallet_onchain_withdraw_success">已送出提領</string>
+    <string name="wallet_onchain_withdraw_irreversible">比特幣付款無法撤銷。傳送前請核對地址。</string>
 </resources>

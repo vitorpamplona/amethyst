@@ -11623,4 +11623,24 @@
     <string name="search_help_direct_title">Direktsuche</string>
     <string name="search_help_direct_description">Füge eine vollständige öffentliche Kennung ein, optional mit dem Präfix nostr:. Eine 64-stellige hex-ID, eine vollständige NIP-05-Adresse (alice@example.com) oder ein Namecoin-Name (name.bit, user@name.bit, d/name, id/name) funktioniert ebenfalls.</string>
     <string name="search_help_relays_note">Strukturierte Filter schalten die Ergebnisse auf Beiträge um. Relay-Ergebnisse und die Unterstützung von Sprach-/Domain-Erweiterungen hängen von deinen Such-Relays ab.</string>
+    <string name="wallet_onchain_withdraw">Auszahlen</string>
+    <string name="wallet_onchain_receive_title">Bitcoin empfangen</string>
+    <string name="wallet_onchain_receive_network_note">Sende nur Bitcoin (BTC) über das Bitcoin-Netzwerk an diese Adresse. Eine Einzahlung bleibt ausstehend, bis sie ihre erste Bestätigung hat.</string>
+    <string name="wallet_onchain_receive_amount_label">Angeforderter Betrag (optional)</string>
+    <string name="wallet_onchain_copy_payment_link">Zahlungslink kopieren</string>
+    <string name="wallet_onchain_withdraw_title">Bitcoin auszahlen</string>
+    <string name="wallet_onchain_withdraw_address_label">Bitcoin-Adresse</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">bc1…-, 1…- oder 3…-Adresse oder bitcoin:-Link</string>
+    <string name="wallet_onchain_withdraw_invalid_address">Keine Bitcoin-Mainnet-Adresse</string>
+    <string name="wallet_onchain_withdraw_own_address">Das ist die Adresse deiner eigenen Wallet</string>
+    <string name="wallet_onchain_withdraw_request_from">Zahlungsanforderung: %1$s</string>
+    <string name="wallet_onchain_withdraw_max">Max</string>
+    <string name="wallet_onchain_withdraw_available">Verfügbar: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats werden noch bestätigt und können noch nicht gesendet werden</string>
+    <string name="wallet_onchain_withdraw_below_dust">Das Minimum für diese Adresse ist %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">Bei dieser Gebühr kannst du höchstens %1$s sats senden</string>
+    <string name="wallet_onchain_withdraw_total">Gesamt</string>
+    <string name="wallet_onchain_withdraw_button">%1$s sats auszahlen</string>
+    <string name="wallet_onchain_withdraw_success">Auszahlung gesendet</string>
+    <string name="wallet_onchain_withdraw_irreversible">Bitcoin-Zahlungen lassen sich nicht rückgängig machen. Prüfe die Adresse vor dem Senden.</string>
 </resources>

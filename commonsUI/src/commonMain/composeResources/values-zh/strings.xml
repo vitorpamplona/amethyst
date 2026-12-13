@@ -10099,4 +10099,24 @@
     <string name="search_help_direct_title">直接查找</string>
     <string name="search_help_direct_description">粘贴一个完整的公开标识符，可带 nostr: 前缀。也支持 64 位 hex ID、完整的 NIP-05 地址（alice@example.com）或 Namecoin 名称（name.bit、user@name.bit、d/name、id/name）。</string>
     <string name="search_help_relays_note">结构化筛选条件会将结果切换到笔记。中继结果以及对语言/域名扩展的支持取决于你的搜索中继。</string>
+    <string name="wallet_onchain_withdraw">提现</string>
+    <string name="wallet_onchain_receive_title">接收比特币</string>
+    <string name="wallet_onchain_receive_network_note">请只通过比特币网络向此地址发送比特币(BTC)。存款在获得第一次确认前显示为待确认。</string>
+    <string name="wallet_onchain_receive_amount_label">请求金额(可选)</string>
+    <string name="wallet_onchain_copy_payment_link">复制付款链接</string>
+    <string name="wallet_onchain_withdraw_title">提取比特币</string>
+    <string name="wallet_onchain_withdraw_address_label">比特币地址</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">bc1…、1… 或 3… 地址,或 bitcoin: 链接</string>
+    <string name="wallet_onchain_withdraw_invalid_address">不是比特币主网地址</string>
+    <string name="wallet_onchain_withdraw_own_address">这是你自己钱包的地址</string>
+    <string name="wallet_onchain_withdraw_request_from">付款请求:%1$s</string>
+    <string name="wallet_onchain_withdraw_max">最大</string>
+    <string name="wallet_onchain_withdraw_available">可用:%1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats 仍在确认中,暂时无法发送</string>
+    <string name="wallet_onchain_withdraw_below_dust">此地址的最低金额为 %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">按此费率最多可发送 %1$s sats</string>
+    <string name="wallet_onchain_withdraw_total">合计</string>
+    <string name="wallet_onchain_withdraw_button">提取 %1$s sats</string>
+    <string name="wallet_onchain_withdraw_success">提现已发送</string>
+    <string name="wallet_onchain_withdraw_irreversible">比特币付款无法撤销。发送前请核对地址。</string>
 </resources>

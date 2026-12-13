@@ -10062,4 +10062,24 @@
     <string name="search_help_direct_title">直接検索</string>
     <string name="search_help_direct_description">完全な公開識別子を 1 つ貼り付けてください。先頭に nostr: を付けても構いません。64 文字の hex ID、完全な NIP-05 アドレス (alice@example.com)、Namecoin の名前 (name.bit、user@name.bit、d/name、id/name) も使えます。</string>
     <string name="search_help_relays_note">構造化フィルターを使うと結果はノートに切り替わります。relay の結果と言語/ドメイン拡張への対応は、お使いの検索 relay によって異なります。</string>
+    <string name="wallet_onchain_withdraw">出金</string>
+    <string name="wallet_onchain_receive_title">ビットコインを受け取る</string>
+    <string name="wallet_onchain_receive_network_note">このアドレスにはビットコイン(BTC)のみを、ビットコインネットワークで送ってください。入金は最初の承認まで保留中と表示されます。</string>
+    <string name="wallet_onchain_receive_amount_label">請求する金額(任意)</string>
+    <string name="wallet_onchain_copy_payment_link">支払いリンクをコピー</string>
+    <string name="wallet_onchain_withdraw_title">ビットコインを出金</string>
+    <string name="wallet_onchain_withdraw_address_label">ビットコインアドレス</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">bc1…、1…、3… のアドレス、または bitcoin: リンク</string>
+    <string name="wallet_onchain_withdraw_invalid_address">ビットコインのメインネットのアドレスではありません</string>
+    <string name="wallet_onchain_withdraw_own_address">これはあなた自身のウォレットのアドレスです</string>
+    <string name="wallet_onchain_withdraw_request_from">支払いリクエスト: %1$s</string>
+    <string name="wallet_onchain_withdraw_max">最大</string>
+    <string name="wallet_onchain_withdraw_available">利用可能: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats はまだ承認待ちのため、まだ送金できません</string>
+    <string name="wallet_onchain_withdraw_below_dust">このアドレスの最小額は %1$s sats です</string>
+    <string name="wallet_onchain_withdraw_insufficient">この手数料では最大 %1$s sats まで送れます</string>
+    <string name="wallet_onchain_withdraw_total">合計</string>
+    <string name="wallet_onchain_withdraw_button">%1$s sats を出金</string>
+    <string name="wallet_onchain_withdraw_success">出金を送信しました</string>
+    <string name="wallet_onchain_withdraw_irreversible">ビットコインの支払いは取り消せません。送る前にアドレスを確認してください。</string>
 </resources>

@@ -3367,4 +3367,24 @@
     <string name="search_help_direct_title">Прямий пошук</string>
     <string name="search_help_direct_description">Вставте один повний публічний ідентифікатор, за бажанням із префіксом nostr:. Також працюють 64-символьний hex ID, повна адреса NIP-05 (alice@example.com) або ім'я Namecoin (name.bit, user@name.bit, d/name, id/name).</string>
     <string name="search_help_relays_note">Структуровані фільтри перемикають результати на Нотатки. Результати relay-серверів і підтримка розширень мови/домену залежать від ваших relay-серверів для пошуку.</string>
+    <string name="wallet_onchain_withdraw">Вивести</string>
+    <string name="wallet_onchain_receive_title">Отримати біткоїн</string>
+    <string name="wallet_onchain_receive_network_note">Надсилайте на цю адресу лише біткоїн (BTC) через мережу Bitcoin. Депозит показується як очікуваний до першого підтвердження.</string>
+    <string name="wallet_onchain_receive_amount_label">Запитувана сума (необов'язково)</string>
+    <string name="wallet_onchain_copy_payment_link">Копіювати посилання на оплату</string>
+    <string name="wallet_onchain_withdraw_title">Вивести біткоїн</string>
+    <string name="wallet_onchain_withdraw_address_label">Біткоїн-адреса</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">Адреса bc1…, 1… або 3… чи посилання bitcoin:</string>
+    <string name="wallet_onchain_withdraw_invalid_address">Це не адреса основної мережі Bitcoin</string>
+    <string name="wallet_onchain_withdraw_own_address">Це адреса вашого власного гаманця</string>
+    <string name="wallet_onchain_withdraw_request_from">Запит на оплату: %1$s</string>
+    <string name="wallet_onchain_withdraw_max">Макс.</string>
+    <string name="wallet_onchain_withdraw_available">Доступно: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats ще підтверджуються і поки не можуть бути надіслані</string>
+    <string name="wallet_onchain_withdraw_below_dust">Мінімум для цієї адреси — %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">З цією комісією можна надіслати не більше %1$s sats</string>
+    <string name="wallet_onchain_withdraw_total">Разом</string>
+    <string name="wallet_onchain_withdraw_button">Вивести %1$s sats</string>
+    <string name="wallet_onchain_withdraw_success">Виведення надіслано</string>
+    <string name="wallet_onchain_withdraw_irreversible">Платежі в біткоїнах не можна скасувати. Перевірте адресу перед надсиланням.</string>
 </resources>

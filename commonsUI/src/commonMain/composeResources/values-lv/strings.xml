@@ -3211,4 +3211,24 @@
     <string name="search_help_direct_title">Tiešā meklēšana</string>
     <string name="search_help_direct_description">Ielīmējiet vienu pilnu publisko identifikatoru, pēc izvēles ar priedēkli nostr:. Darbojas arī 64 rakstzīmju hex ID, pilna NIP-05 adrese (alice@example.com) vai Namecoin vārds (name.bit, user@name.bit, d/name, id/name).</string>
     <string name="search_help_relays_note">Strukturētie filtri pārslēdz rezultātus uz Ziņas. Relay rezultāti un valodas/domēna paplašinājumu atbalsts ir atkarīgi no jūsu meklēšanas relay.</string>
+    <string name="wallet_onchain_withdraw">Izņemt</string>
+    <string name="wallet_onchain_receive_title">Saņemt bitkoinu</string>
+    <string name="wallet_onchain_receive_network_note">Uz šo adresi sūti tikai bitkoinu (BTC) Bitcoin tīklā. Iemaksa tiek rādīta kā gaidoša līdz tās pirmajam apstiprinājumam.</string>
+    <string name="wallet_onchain_receive_amount_label">Pieprasītā summa (neobligāti)</string>
+    <string name="wallet_onchain_copy_payment_link">Kopēt maksājuma saiti</string>
+    <string name="wallet_onchain_withdraw_title">Izņemt bitkoinu</string>
+    <string name="wallet_onchain_withdraw_address_label">Bitcoin adrese</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">bc1…, 1… vai 3… adrese vai bitcoin: saite</string>
+    <string name="wallet_onchain_withdraw_invalid_address">Šī nav Bitcoin galvenā tīkla adrese</string>
+    <string name="wallet_onchain_withdraw_own_address">Šī ir tava paša maka adrese</string>
+    <string name="wallet_onchain_withdraw_request_from">Maksājuma pieprasījums: %1$s</string>
+    <string name="wallet_onchain_withdraw_max">Maks.</string>
+    <string name="wallet_onchain_withdraw_available">Pieejams: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats vēl tiek apstiprināti, un tos vēl nevar nosūtīt</string>
+    <string name="wallet_onchain_withdraw_below_dust">Šai adresei minimums ir %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">Ar šo komisiju vari nosūtīt ne vairāk kā %1$s sats</string>
+    <string name="wallet_onchain_withdraw_total">Kopā</string>
+    <string name="wallet_onchain_withdraw_button">Izņemt %1$s sats</string>
+    <string name="wallet_onchain_withdraw_success">Izņemšana nosūtīta</string>
+    <string name="wallet_onchain_withdraw_irreversible">Bitcoin maksājumus nevar atsaukt. Pirms sūtīšanas pārbaudi adresi.</string>
 </resources>

@@ -25,6 +25,7 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
+import com.vitorpamplona.quartz.nipBCOnchainZaps.address.BitcoinAddress
 import com.vitorpamplona.quartz.nipBCOnchainZaps.builder.OnchainZapBuilder
 import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.OnchainBackend
 import com.vitorpamplona.quartz.nipBCOnchainZaps.psbt.Psbt
@@ -32,7 +33,6 @@ import com.vitorpamplona.quartz.nipBCOnchainZaps.psbt.PsbtFinalizer
 import com.vitorpamplona.quartz.nipBCOnchainZaps.psbt.PsbtSignatureVerifier
 import com.vitorpamplona.quartz.nipBCOnchainZaps.psbt.inputTapKeySig
 import com.vitorpamplona.quartz.nipBCOnchainZaps.psbt.setInputTapKeySig
-import com.vitorpamplona.quartz.nipBCOnchainZaps.taproot.SegwitAddress
 import com.vitorpamplona.quartz.nipBCOnchainZaps.taproot.TaprootAddress
 import com.vitorpamplona.quartz.nipBCOnchainZaps.zap.OnchainZapEvent
 import kotlin.coroutines.cancellation.CancellationException
@@ -371,7 +371,8 @@ object OnchainZapSender {
      * This is a plain wallet send, not a zap: the destination is not derived
      * from a Nostr pubkey, so no kind:8333 receipt is possible and none is
      * published — [OnchainZapSendResult.Success.receiptEventId] is null.
-     * Only native segwit (`bc1…`) mainnet addresses are supported.
+     * Any standard mainnet address is supported: legacy `1…` and `3…`, and
+     * native segwit `bc1q…` and `bc1p…` (see [BitcoinAddress]).
      */
     suspend fun sendToAddress(
         backend: OnchainBackend,
@@ -397,7 +398,7 @@ object OnchainZapSender {
             try {
                 OnchainZapBuilder.buildToScripts(
                     senderPubKey = senderPubKey,
-                    recipients = listOf(SegwitAddress.scriptPubKeyFor(recipientAddress) to amountSats),
+                    recipients = listOf(BitcoinAddress.scriptPubKeyFor(recipientAddress) to amountSats),
                     feeRateSatPerVByte = feeRateSatPerVByte,
                     availableUtxos = utxos,
                 )

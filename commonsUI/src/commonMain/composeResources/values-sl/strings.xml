@@ -11258,4 +11258,24 @@
     <string name="search_help_direct_title">Neposredno iskanje</string>
     <string name="search_help_direct_description">Prilepi en celoten javni identifikator, po želji s predpono nostr:. Deluje tudi 64-znakovni ID hex, celoten naslov NIP-05 (alice@example.com) ali ime Namecoin (name.bit, user@name.bit, d/name, id/name).</string>
     <string name="search_help_relays_note">Strukturirani filtri preklopijo zadetke na Zapiske. Zadetki relejev in podpora razširitvam jezika/domene so odvisni od tvojih iskalnih relejev.</string>
+    <string name="wallet_onchain_withdraw">Dvigni</string>
+    <string name="wallet_onchain_receive_title">Prejmi bitcoin</string>
+    <string name="wallet_onchain_receive_network_note">Na ta naslov pošiljaj samo bitcoin (BTC), prek omrežja Bitcoin. Polog je prikazan kot na čakanju do svoje prve potrditve.</string>
+    <string name="wallet_onchain_receive_amount_label">Zahtevani znesek (neobvezno)</string>
+    <string name="wallet_onchain_copy_payment_link">Kopiraj povezavo za plačilo</string>
+    <string name="wallet_onchain_withdraw_title">Dvigni bitcoin</string>
+    <string name="wallet_onchain_withdraw_address_label">Naslov Bitcoin</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">Naslov bc1…, 1… ali 3… ali povezava bitcoin:</string>
+    <string name="wallet_onchain_withdraw_invalid_address">To ni naslov glavnega omrežja Bitcoin</string>
+    <string name="wallet_onchain_withdraw_own_address">To je naslov tvoje lastne denarnice</string>
+    <string name="wallet_onchain_withdraw_request_from">Zahteva za plačilo: %1$s</string>
+    <string name="wallet_onchain_withdraw_max">Največ</string>
+    <string name="wallet_onchain_withdraw_available">Na voljo: %1$s satov</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s satov še čaka na potrditev in jih še ni mogoče poslati</string>
+    <string name="wallet_onchain_withdraw_below_dust">Najmanjši znesek za ta naslov je %1$s satov</string>
+    <string name="wallet_onchain_withdraw_insufficient">S to provizijo lahko pošlješ največ %1$s satov</string>
+    <string name="wallet_onchain_withdraw_total">Skupaj</string>
+    <string name="wallet_onchain_withdraw_button">Dvigni %1$s satov</string>
+    <string name="wallet_onchain_withdraw_success">Dvig poslan</string>
+    <string name="wallet_onchain_withdraw_irreversible">Plačil v bitcoinu ni mogoče razveljaviti. Pred pošiljanjem preveri naslov.</string>
 </resources>

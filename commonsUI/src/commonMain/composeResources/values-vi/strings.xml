@@ -3049,4 +3049,24 @@
     <string name="search_help_direct_title">Tra cứu trực tiếp</string>
     <string name="search_help_direct_description">Dán một định danh công khai đầy đủ, có thể kèm tiền tố nostr:. ID hex 64 ký tự, địa chỉ NIP-05 đầy đủ (alice@example.com) hoặc tên Namecoin (name.bit, user@name.bit, d/name, id/name) cũng dùng được.</string>
     <string name="search_help_relays_note">Bộ lọc có cấu trúc sẽ chuyển kết quả sang Ghi chú. Kết quả từ relay và việc hỗ trợ phần mở rộng ngôn ngữ/tên miền phụ thuộc vào relay tìm kiếm của bạn.</string>
+    <string name="wallet_onchain_withdraw">Rút</string>
+    <string name="wallet_onchain_receive_title">Nhận bitcoin</string>
+    <string name="wallet_onchain_receive_network_note">Chỉ gửi bitcoin (BTC), qua mạng Bitcoin, đến địa chỉ này. Khoản nạp hiển thị là đang chờ cho đến lần xác nhận đầu tiên.</string>
+    <string name="wallet_onchain_receive_amount_label">Số tiền yêu cầu (không bắt buộc)</string>
+    <string name="wallet_onchain_copy_payment_link">Sao chép liên kết thanh toán</string>
+    <string name="wallet_onchain_withdraw_title">Rút bitcoin</string>
+    <string name="wallet_onchain_withdraw_address_label">Địa chỉ Bitcoin</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">Địa chỉ bc1…, 1… hoặc 3…, hoặc liên kết bitcoin:</string>
+    <string name="wallet_onchain_withdraw_invalid_address">Không phải địa chỉ mạng chính Bitcoin</string>
+    <string name="wallet_onchain_withdraw_own_address">Đây là địa chỉ ví của chính bạn</string>
+    <string name="wallet_onchain_withdraw_request_from">Yêu cầu thanh toán: %1$s</string>
+    <string name="wallet_onchain_withdraw_max">Tối đa</string>
+    <string name="wallet_onchain_withdraw_available">Khả dụng: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats vẫn đang chờ xác nhận và chưa thể gửi</string>
+    <string name="wallet_onchain_withdraw_below_dust">Mức tối thiểu cho địa chỉ này là %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">Với mức phí này bạn có thể gửi tối đa %1$s sats</string>
+    <string name="wallet_onchain_withdraw_total">Tổng</string>
+    <string name="wallet_onchain_withdraw_button">Rút %1$s sats</string>
+    <string name="wallet_onchain_withdraw_success">Đã gửi lệnh rút</string>
+    <string name="wallet_onchain_withdraw_irreversible">Thanh toán bitcoin không thể hoàn tác. Hãy kiểm tra địa chỉ trước khi gửi.</string>
 </resources>

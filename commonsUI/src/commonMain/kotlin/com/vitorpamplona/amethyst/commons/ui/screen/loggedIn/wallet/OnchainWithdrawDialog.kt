@@ -1,0 +1,547 @@
+/*
+ * Copyright (c) 2025 Vitor Pamplona
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+ * Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+ * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.onchain.OnchainWithdrawCheck
+import com.vitorpamplona.amethyst.commons.onchain.OnchainWithdrawPlanner
+import com.vitorpamplona.amethyst.commons.onchain.OnchainZapSendResult
+import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.accessibility_scan_qr_code
+import com.vitorpamplona.amethyst.commons.resources.ic_qrcode
+import com.vitorpamplona.amethyst.commons.resources.onchain_send_amount
+import com.vitorpamplona.amethyst.commons.resources.onchain_send_close
+import com.vitorpamplona.amethyst.commons.resources.onchain_send_done
+import com.vitorpamplona.amethyst.commons.resources.onchain_send_result_fee
+import com.vitorpamplona.amethyst.commons.resources.onchain_send_sats_amount
+import com.vitorpamplona.amethyst.commons.resources.onchain_send_sats_suffix
+import com.vitorpamplona.amethyst.commons.resources.onchain_send_to
+import com.vitorpamplona.amethyst.commons.resources.paste_from_clipboard
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_address_label
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_address_placeholder
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_available
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_below_dust
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_button
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_insufficient
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_invalid_address
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_irreversible
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_max
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_own_address
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_pending
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_request_from
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_success
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_title
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_total
+import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
+import com.vitorpamplona.amethyst.commons.ui.components.util.getText
+import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
+import com.vitorpamplona.amethyst.commons.ui.painterRes
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.qrcode.SimpleQrCodeScanner
+import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.theme.bitcoinColor
+import com.vitorpamplona.amethyst.commons.util.formatGrouped
+import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.FeeEstimates
+import com.vitorpamplona.quartz.utils.runCatchingCancellable
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * Bottom sheet that withdraws from the NIP-BC wallet to another Bitcoin wallet: any standard
+ * mainnet address (`bc1q…`, `bc1p…`, `1…`, `3…`), typed, pasted, or scanned from the other
+ * wallet's receive QR code (a BIP-21 `bitcoin:` URI's amount fills the amount field).
+ *
+ * A plain wallet send, not a zap: no kind:8333 receipt is published. Validation and the fee
+ * preview come from [OnchainWithdrawPlanner], which runs the send path's own coin selection on
+ * the wallet's cached UTXOs, so "Max" and the fee shown are what the transaction will carry.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun OnchainWithdrawDialog(
+    accountViewModel: AccountViewModel,
+    onDismiss: () -> Unit,
+) {
+    val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    val wallet = accountViewModel.account.onchainWalletState
+    val senderPubKey = accountViewModel.account.signer.pubKey
+
+    var addressInput by rememberSaveable { mutableStateOf("") }
+    var amountInput by rememberSaveable { mutableStateOf("") }
+    // While on, the amount follows the maximum as the fee tier or the balance changes.
+    var sendMax by rememberSaveable { mutableStateOf(false) }
+    var feeTier by remember { mutableStateOf(FeeTier.NORMAL) }
+    var sending by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf<OnchainZapSendResult?>(null) }
+
+    val fees = rememberOnchainFeeEstimates()
+    val funds by wallet.funds.collectAsStateWithLifecycle()
+    // The fee preview needs the UTXO set; fetch it if the cached one is stale.
+    LaunchedEffect(Unit) { wallet.refresh() }
+
+    val feeRate = fees?.rateFor(feeTier)
+    val maxSats =
+        remember(funds, feeRate) {
+            val f = funds
+            if (f != null && feeRate != null) OnchainWithdrawPlanner.maxSendableSats(f.utxos, feeRate) else null
+        }
+
+    val request = remember(addressInput) { OnchainWithdrawPlanner.parseDestination(addressInput) }
+    // A scanned payment request carries the amount the other wallet asked for.
+    LaunchedEffect(request) {
+        val requested = request?.amountSats
+        if (requested != null) {
+            amountInput = requested.toString()
+            sendMax = false
+        }
+    }
+
+    val amountSats = if (sendMax) maxSats else amountInput.toLongOrNull()
+    val check =
+        remember(addressInput, amountSats, feeRate, funds) {
+            OnchainWithdrawPlanner.check(addressInput, amountSats, feeRate, senderPubKey, funds?.utxos)
+        }
+
+    ModalBottomSheet(
+        onDismissRequest = { if (!sending) onDismiss() },
+        sheetState = sheetState,
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight()
+                    .imePaddingSafe()
+                    .navigationBarsPadding(),
+        ) {
+            OnchainSheetHeader(
+                title = stringRes(Res.string.wallet_onchain_withdraw_title),
+                onClose = { if (!sending) onDismiss() },
+            )
+
+            when (val r = result) {
+                is OnchainZapSendResult.Success -> {
+                    Column(
+                        modifier =
+                            Modifier
+                                .weight(1f, fill = false)
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = 20.dp, vertical = 12.dp),
+                    ) {
+                        SuccessBody(r, title = stringRes(Res.string.wallet_onchain_withdraw_success))
+                    }
+                    DoneButton(label = stringRes(Res.string.onchain_send_done), onClick = onDismiss)
+                }
+
+                is OnchainZapSendResult.Failure -> {
+                    Column(
+                        modifier =
+                            Modifier
+                                .weight(1f, fill = false)
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = 20.dp, vertical = 12.dp),
+                    ) {
+                        FailureBody(r)
+                    }
+                    DoneButton(label = stringRes(Res.string.onchain_send_close), onClick = onDismiss)
+                }
+
+                null -> {
+                    if (sending) {
+                        SendingState()
+                    } else {
+                        Column(
+                            modifier =
+                                Modifier
+                                    .weight(1f, fill = false)
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(horizontal = 20.dp),
+                        ) {
+                            DestinationSection(
+                                addressInput = addressInput,
+                                onAddressChange = { addressInput = it },
+                                check = check,
+                                requestLabel = request?.label?.takeIf { it.isNotBlank() },
+                            )
+
+                            SectionSpacer()
+
+                            WithdrawAmountSection(
+                                amountText = if (sendMax) maxSats?.toString().orEmpty() else amountInput,
+                                onAmountChange = {
+                                    sendMax = false
+                                    amountInput = it
+                                },
+                                onMax = { sendMax = true },
+                                sendMax = sendMax,
+                                maxSats = maxSats,
+                                pendingSats = funds?.unconfirmedSats ?: 0L,
+                                check = check,
+                            )
+
+                            SectionSpacer()
+
+                            FeeSection(
+                                feeTier = feeTier,
+                                onFeeTierChange = { feeTier = it },
+                                fees = fees,
+                            )
+
+                            (check as? OnchainWithdrawCheck.Ready)?.let { ready ->
+                                val fee = ready.feeSats
+                                val total = ready.totalSats
+                                if (fee != null && total != null) {
+                                    SectionSpacer()
+                                    WithdrawSummary(feeSats = fee, totalSats = total)
+                                }
+                            }
+
+                            SectionSpacer()
+
+                            Text(
+                                text = stringRes(Res.string.wallet_onchain_withdraw_irreversible),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+
+                            Spacer(Modifier.height(20.dp))
+                        }
+
+                        val ready = check as? OnchainWithdrawCheck.Ready
+                        Button(
+                            onClick = {
+                                val toSend = ready ?: return@Button
+                                val rate = feeRate ?: return@Button
+                                sending = true
+                                scope.launch {
+                                    result =
+                                        accountViewModel.account.zaps.sendOnchainToAddress(
+                                            recipientAddress = toSend.address.address,
+                                            amountSats = toSend.amountSats,
+                                            feeRateSatPerVByte = rate,
+                                        )
+                                    sending = false
+                                }
+                            },
+                            enabled = ready != null,
+                            colors =
+                                ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.bitcoinColor,
+                                    contentColor = Color.White,
+                                ),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                        ) {
+                            Icon(
+                                symbol = MaterialSymbols.Upload,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.size(8.dp))
+                            Text(
+                                text =
+                                    if (ready != null) {
+                                        stringRes(Res.string.wallet_onchain_withdraw_button, formatGrouped(ready.amountSats))
+                                    } else {
+                                        stringRes(Res.string.wallet_onchain_withdraw)
+                                    },
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DestinationSection(
+    addressInput: String,
+    onAddressChange: (String) -> Unit,
+    check: OnchainWithdrawCheck,
+    requestLabel: String?,
+) {
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    var qrScanning by remember { mutableStateOf(false) }
+
+    SectionLabel(stringRes(Res.string.onchain_send_to))
+
+    val error =
+        when (check) {
+            OnchainWithdrawCheck.InvalidAddress -> stringRes(Res.string.wallet_onchain_withdraw_invalid_address)
+            OnchainWithdrawCheck.OwnAddress -> stringRes(Res.string.wallet_onchain_withdraw_own_address)
+            else -> null
+        }
+
+    val supportingText: (@Composable () -> Unit)? =
+        when {
+            error != null -> {
+                { Text(error) }
+            }
+
+            requestLabel != null -> {
+                {
+                    Text(
+                        text = stringRes(Res.string.wallet_onchain_withdraw_request_from, requestLabel),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+
+            else -> {
+                null
+            }
+        }
+
+    OutlinedTextField(
+        value = addressInput,
+        onValueChange = { onAddressChange(it.trim()) },
+        label = { Text(stringRes(Res.string.wallet_onchain_withdraw_address_label)) },
+        placeholder = { Text(stringRes(Res.string.wallet_onchain_withdraw_address_placeholder)) },
+        singleLine = true,
+        isError = error != null,
+        supportingText = supportingText,
+        trailingIcon = {
+            Row {
+                IconButton(
+                    onClick = {
+                        scope.launch { clipboard.getText()?.let { onAddressChange(it.trim()) } }
+                    },
+                ) {
+                    Icon(
+                        symbol = MaterialSymbols.ContentPaste,
+                        contentDescription = stringRes(Res.string.paste_from_clipboard),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                IconButton(onClick = { qrScanning = true }) {
+                    Icon(
+                        painter = painterRes(Res.drawable.ic_qrcode, 3),
+                        contentDescription = stringRes(Res.string.accessibility_scan_qr_code),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+        },
+        modifier = Modifier.fillMaxWidth(),
+    )
+
+    if (qrScanning) {
+        SimpleQrCodeScanner {
+            qrScanning = false
+            if (!it.isNullOrBlank()) onAddressChange(it.trim())
+        }
+    }
+}
+
+@Composable
+private fun WithdrawAmountSection(
+    amountText: String,
+    onAmountChange: (String) -> Unit,
+    onMax: () -> Unit,
+    sendMax: Boolean,
+    maxSats: Long?,
+    pendingSats: Long,
+    check: OnchainWithdrawCheck,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringRes(Res.string.onchain_send_amount),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        if (maxSats != null) {
+            Text(
+                text = stringRes(Res.string.wallet_onchain_withdraw_available, formatGrouped(maxSats)),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+    Spacer(Modifier.height(6.dp))
+
+    val error =
+        when (check) {
+            is OnchainWithdrawCheck.BelowDust -> {
+                stringRes(Res.string.wallet_onchain_withdraw_below_dust, formatGrouped(check.minSats))
+            }
+
+            is OnchainWithdrawCheck.InsufficientFunds -> {
+                stringRes(Res.string.wallet_onchain_withdraw_insufficient, formatGrouped(check.maxSats))
+            }
+
+            else -> {
+                null
+            }
+        }
+
+    val amountSupportingText: (@Composable () -> Unit)? = error?.let { message -> { Text(message) } }
+
+    OutlinedTextField(
+        value = amountText,
+        onValueChange = { onAmountChange(it.filter(Char::isDigit).take(16)) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        placeholder = { Text("0") },
+        suffix = { Text(stringRes(Res.string.onchain_send_sats_suffix), color = MaterialTheme.colorScheme.onSurfaceVariant) },
+        trailingIcon = {
+            TextButton(onClick = onMax, enabled = !sendMax && maxSats != null && maxSats > 0) {
+                Text(stringRes(Res.string.wallet_onchain_withdraw_max), fontWeight = FontWeight.SemiBold)
+            }
+        },
+        isError = error != null,
+        supportingText = amountSupportingText,
+        modifier = Modifier.fillMaxWidth(),
+    )
+
+    if (pendingSats > 0) {
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = stringRes(Res.string.wallet_onchain_withdraw_pending, formatGrouped(pendingSats)),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun WithdrawSummary(
+    feeSats: Long,
+    totalSats: Long,
+) {
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            SummaryRow(stringRes(Res.string.onchain_send_result_fee), stringRes(Res.string.onchain_send_sats_amount, formatGrouped(feeSats)))
+            SummaryRow(
+                stringRes(Res.string.wallet_onchain_withdraw_total),
+                stringRes(Res.string.onchain_send_sats_amount, formatGrouped(totalSats)),
+                emphasize = true,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SummaryRow(
+    label: String,
+    value: String,
+    emphasize: Boolean = false,
+) {
+    Row(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = if (emphasize) FontWeight.SemiBold else FontWeight.Normal,
+        )
+    }
+}
+
+/**
+ * The chain backend's fee estimates, fetched once with a bounded retry: the backend is wired up
+ * asynchronously at boot and the explorer can be flaky, and without a rate nothing can be sent.
+ */
+@Composable
+internal fun rememberOnchainFeeEstimates(): FeeEstimates? {
+    var fees by remember { mutableStateOf<FeeEstimates?>(null) }
+    LaunchedEffect(Unit) {
+        repeat(4) { attempt ->
+            if (fees != null) return@LaunchedEffect
+            val backend = LocalCache.onchainBackend
+            if (backend != null) {
+                val newFees = runCatchingCancellable { withContext(Dispatchers.IO) { backend.feeEstimates() } }.getOrNull()
+                if (newFees != null) {
+                    fees = newFees
+                    return@LaunchedEffect
+                }
+            }
+            if (attempt < 3) delay(1_000L * (attempt + 1))
+        }
+    }
+    return fees
+}

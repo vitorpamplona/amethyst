@@ -3225,4 +3225,24 @@
     <string name="search_help_direct_title">Rekta serĉo</string>
     <string name="search_help_direct_description">Algluu unu kompletan publikan identigilon, laŭvole kun la prefikso nostr:. Ankaŭ funkcias 64-signa hex-ID, plena NIP-05-adreso (alice@example.com) aŭ Namecoin-nomo (name.bit, user@name.bit, d/name, id/name).</string>
     <string name="search_help_relays_note">Strukturitaj filtriloj ŝanĝas la rezultojn al Notoj. Rezultoj de relay-oj kaj subteno de lingvaj/domajnaj etendaĵoj dependas de viaj serĉaj relay-oj.</string>
+    <string name="wallet_onchain_withdraw">Elpreni</string>
+    <string name="wallet_onchain_receive_title">Ricevi bitcoin</string>
+    <string name="wallet_onchain_receive_network_note">Sendu al ĉi tiu adreso nur bitcoin (BTC), per la reto Bitcoin. Deponaĵo aperas kiel atendanta ĝis sia unua konfirmo.</string>
+    <string name="wallet_onchain_receive_amount_label">Petata sumo (nedeviga)</string>
+    <string name="wallet_onchain_copy_payment_link">Kopii pagan ligilon</string>
+    <string name="wallet_onchain_withdraw_title">Elpreni bitcoin</string>
+    <string name="wallet_onchain_withdraw_address_label">Bitcoin-adreso</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">Adreso bc1…, 1… aŭ 3…, aŭ ligilo bitcoin:</string>
+    <string name="wallet_onchain_withdraw_invalid_address">Ne estas adreso de la ĉefa reto de Bitcoin</string>
+    <string name="wallet_onchain_withdraw_own_address">Ĉi tio estas la adreso de via propra monujo</string>
+    <string name="wallet_onchain_withdraw_request_from">Pagopeto: %1$s</string>
+    <string name="wallet_onchain_withdraw_max">Maks.</string>
+    <string name="wallet_onchain_withdraw_available">Disponebla: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats ankoraŭ konfirmiĝas kaj ankoraŭ ne sendeblas</string>
+    <string name="wallet_onchain_withdraw_below_dust">La minimumo por ĉi tiu adreso estas %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">Kun ĉi tiu kotizo vi povas sendi maksimume %1$s sats</string>
+    <string name="wallet_onchain_withdraw_total">Sumo</string>
+    <string name="wallet_onchain_withdraw_button">Elpreni %1$s sats</string>
+    <string name="wallet_onchain_withdraw_success">Elpreno sendita</string>
+    <string name="wallet_onchain_withdraw_irreversible">Bitcoin-pagoj ne estas malfareblaj. Kontrolu la adreson antaŭ ol sendi.</string>
 </resources>

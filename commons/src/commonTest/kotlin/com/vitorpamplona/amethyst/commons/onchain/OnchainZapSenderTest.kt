@@ -29,6 +29,7 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip57Zaps.PrivateZapEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapRequestEvent
+import com.vitorpamplona.quartz.nipBCOnchainZaps.address.BitcoinAddress
 import com.vitorpamplona.quartz.nipBCOnchainZaps.builder.OnchainZapBuilder
 import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.BitcoinAddressTx
 import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.BitcoinTx
@@ -121,6 +122,30 @@ class OnchainZapSenderTest {
             assertEquals(recipientPubKey, receipt.recipient())
             assertEquals(50_000L, receipt.claimedAmountInSats())
             assertTrue(receipt.isProfileZap())
+        }
+
+    @Test
+    fun sendToAddressPaysALegacyAddressWithoutAReceipt() =
+        runTest {
+            val backend = FakeBackend(listOf(Utxo("3".repeat(64), 0, 250_000L, 6)))
+            val legacy = "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"
+
+            val result =
+                OnchainZapSender.sendToAddress(
+                    backend = backend,
+                    signer = senderSigner,
+                    senderPubKey = senderPubKey,
+                    recipientAddress = legacy,
+                    amountSats = 40_000L,
+                    feeRateSatPerVByte = 5.0,
+                )
+
+            assertIs<OnchainZapSendResult.Success>(result)
+            assertEquals(null, result.receiptEventId)
+            val tx = BitcoinTransaction.parse(backend.broadcastedHex!!)
+            val paid = tx.outputs.first()
+            assertEquals(40_000L, paid.valueSats)
+            assertEquals(BitcoinAddress.scriptPubKeyFor(legacy).toHexKey(), paid.scriptPubKey.toHexKey())
         }
 
     @Test

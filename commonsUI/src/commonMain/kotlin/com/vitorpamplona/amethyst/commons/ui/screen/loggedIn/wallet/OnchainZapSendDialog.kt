@@ -330,7 +330,10 @@ fun OnchainZapSendDialog(
                     .imePaddingSafe()
                     .navigationBarsPadding(),
         ) {
-            Header(onClose = { if (!sending) onDismiss() })
+            OnchainSheetHeader(
+                title = stringRes(Res.string.onchain_send_title),
+                onClose = { if (!sending) onDismiss() },
+            )
 
             when (val r = result) {
                 is OnchainZapSendResult.Success -> {
@@ -501,12 +504,15 @@ fun OnchainZapSendDialog(
 }
 
 @Composable
-private fun SectionSpacer() {
+internal fun SectionSpacer() {
     Spacer(Modifier.height(16.dp))
 }
 
 @Composable
-private fun Header(onClose: () -> Unit) {
+internal fun OnchainSheetHeader(
+    title: String,
+    onClose: () -> Unit,
+) {
     Row(
         modifier =
             Modifier
@@ -526,7 +532,7 @@ private fun Header(onClose: () -> Unit) {
             )
         }
         Text(
-            text = stringRes(Res.string.onchain_send_title),
+            text = title,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             modifier =
@@ -745,7 +751,7 @@ private fun AmountSection(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FeeSection(
+internal fun FeeSection(
     feeTier: FeeTier,
     onFeeTierChange: (FeeTier) -> Unit,
     fees: FeeEstimates?,
@@ -805,7 +811,7 @@ private fun FeeSection(
 }
 
 @Composable
-private fun SectionLabel(text: String) {
+internal fun SectionLabel(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.labelMedium,
@@ -951,7 +957,7 @@ private fun formatWeight(
 }
 
 @Composable
-private fun DoneButton(
+internal fun DoneButton(
     label: String,
     onClick: () -> Unit,
 ) {
@@ -967,7 +973,7 @@ private fun DoneButton(
 }
 
 @Composable
-private fun SendingState() {
+internal fun SendingState() {
     Column(
         modifier =
             Modifier
@@ -989,7 +995,10 @@ private fun SendingState() {
 }
 
 @Composable
-private fun SuccessBody(result: OnchainZapSendResult.Success) {
+internal fun SuccessBody(
+    result: OnchainZapSendResult.Success,
+    title: String = stringRes(Res.string.onchain_send_success),
+) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
@@ -1000,7 +1009,7 @@ private fun SuccessBody(result: OnchainZapSendResult.Success) {
             )
             Spacer(Modifier.size(8.dp))
             Text(
-                text = stringRes(Res.string.onchain_send_success),
+                text = title,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -1020,7 +1029,7 @@ private fun SuccessBody(result: OnchainZapSendResult.Success) {
 }
 
 @Composable
-private fun FailureBody(result: OnchainZapSendResult.Failure) {
+internal fun FailureBody(result: OnchainZapSendResult.Failure) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = result.userMessageText(),
@@ -1050,7 +1059,7 @@ private fun FailureBody(result: OnchainZapSendResult.Failure) {
 }
 
 @Composable
-private fun ResultRow(
+internal fun ResultRow(
     label: String,
     value: String,
 ) {
@@ -1069,4 +1078,4 @@ private fun ResultRow(
     }
 }
 
-private fun formatRate(rate: Double): String = if (rate == rate.toLong().toDouble()) rate.toLong().toString() else ((rate * 10).toLong() / 10.0).toString()
+internal fun formatRate(rate: Double): String = if (rate == rate.toLong().toDouble()) rate.toLong().toString() else ((rate * 10).toLong() / 10.0).toString()

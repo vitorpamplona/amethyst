@@ -3154,4 +3154,24 @@
     <string name="search_help_direct_title">ค้นหาโดยตรง</string>
     <string name="search_help_direct_description">วางตัวระบุสาธารณะแบบเต็มหนึ่งรายการ จะมี nostr: นำหน้าหรือไม่ก็ได้ ID แบบ hex 64 ตัวอักษร ที่อยู่ NIP-05 แบบเต็ม (alice@example.com) หรือชื่อ Namecoin (name.bit, user@name.bit, d/name, id/name) ก็ใช้ได้เช่นกัน</string>
     <string name="search_help_relays_note">ตัวกรองแบบมีโครงสร้างจะเปลี่ยนผลลัพธ์ไปที่แท็บโน้ต ผลลัพธ์จากรีเลย์และการรองรับส่วนขยายภาษา/โดเมนขึ้นอยู่กับรีเลย์ค้นหาของคุณ</string>
+    <string name="wallet_onchain_withdraw">ถอน</string>
+    <string name="wallet_onchain_receive_title">รับบิตคอยน์</string>
+    <string name="wallet_onchain_receive_network_note">ส่งเฉพาะบิตคอยน์ (BTC) บนเครือข่าย Bitcoin มายังที่อยู่นี้ ยอดฝากจะแสดงเป็นรอดำเนินการจนกว่าจะได้รับการยืนยันครั้งแรก</string>
+    <string name="wallet_onchain_receive_amount_label">จำนวนที่ขอ (ไม่บังคับ)</string>
+    <string name="wallet_onchain_copy_payment_link">คัดลอกลิงก์ชำระเงิน</string>
+    <string name="wallet_onchain_withdraw_title">ถอนบิตคอยน์</string>
+    <string name="wallet_onchain_withdraw_address_label">ที่อยู่ Bitcoin</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">ที่อยู่ bc1…, 1… หรือ 3… หรือลิงก์ bitcoin:</string>
+    <string name="wallet_onchain_withdraw_invalid_address">ไม่ใช่ที่อยู่บนเมนเน็ตของ Bitcoin</string>
+    <string name="wallet_onchain_withdraw_own_address">นี่คือที่อยู่ของกระเป๋าของคุณเอง</string>
+    <string name="wallet_onchain_withdraw_request_from">คำขอชำระเงิน: %1$s</string>
+    <string name="wallet_onchain_withdraw_max">สูงสุด</string>
+    <string name="wallet_onchain_withdraw_available">ใช้ได้: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats ยังรอการยืนยันอยู่และยังส่งไม่ได้</string>
+    <string name="wallet_onchain_withdraw_below_dust">ขั้นต่ำสำหรับที่อยู่นี้คือ %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">ที่ค่าธรรมเนียมนี้คุณส่งได้สูงสุด %1$s sats</string>
+    <string name="wallet_onchain_withdraw_total">รวม</string>
+    <string name="wallet_onchain_withdraw_button">ถอน %1$s sats</string>
+    <string name="wallet_onchain_withdraw_success">ส่งการถอนแล้ว</string>
+    <string name="wallet_onchain_withdraw_irreversible">การชำระเงินด้วยบิตคอยน์ยกเลิกไม่ได้ ตรวจสอบที่อยู่ก่อนส่ง</string>
 </resources>

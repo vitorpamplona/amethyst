@@ -50,28 +50,26 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.nipBCOnchainZaps.OnchainBalanceStatus
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.copy
 import com.vitorpamplona.amethyst.commons.resources.quick_action_dont_show_again_button
 import com.vitorpamplona.amethyst.commons.resources.send
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_address_unavailable
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_balance_unavailable
-import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_copy_dialog_confirm
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_no_backend_short
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_public_chip
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_public_dialog_body
@@ -79,15 +77,15 @@ import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_public_dialog
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_public_dialog_title
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_subtitle
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_title
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw
+import com.vitorpamplona.amethyst.commons.resources.wallet_receive
 import com.vitorpamplona.amethyst.commons.resources.wallet_sats
-import com.vitorpamplona.amethyst.commons.ui.components.util.setText
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet.sats
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.bitcoinColor
 import com.vitorpamplona.amethyst.commons.util.formatGrouped
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
-import kotlinx.coroutines.launch
 
 /**
  * "Bitcoin" card on the wallet screen, shown above the lightning NWC wallet
@@ -343,16 +341,17 @@ private fun ActionRow(
     accountViewModel: AccountViewModel,
     orange: Color,
 ) {
-    val clipboard = LocalClipboard.current
-    val scope = rememberCoroutineScope()
     val sharedPrefs = accountViewModel.settings.uiSettingsFlow
-    val dontShowCopyWarning by sharedPrefs.dontShowOnchainPublicWarning.collectAsStateWithLifecycle()
+    val dontShowPublicWarning by sharedPrefs.dontShowOnchainPublicWarning.collectAsStateWithLifecycle()
     var showSendDialog by remember { mutableStateOf(false) }
-    var showCopyWarning by remember { mutableStateOf(false) }
+    var showReceiveDialog by remember { mutableStateOf(false) }
+    var showWithdrawDialog by remember { mutableStateOf(false) }
+    var showPublicWarning by remember { mutableStateOf(false) }
 
-    val copyAddress = {
-        scope.launch { clipboard.setText(address) }
-        Unit
+    // Funding the wallet is where its public nature matters: the sender learns the address, and
+    // the address is the npub's. Say so once before the first deposit, until dismissed for good.
+    val openReceive = {
+        if (dontShowPublicWarning) showReceiveDialog = true else showPublicWarning = true
     }
 
     Row(
@@ -360,32 +359,23 @@ private fun ActionRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        OutlinedButton(
-            onClick = {
-                if (dontShowCopyWarning) {
-                    copyAddress()
-                } else {
-                    showCopyWarning = true
-                }
-            },
-            modifier = Modifier.height(36.dp),
-            shape = RoundedCornerShape(8.dp),
-        ) {
-            Icon(
-                symbol = MaterialSymbols.ContentCopy,
-                contentDescription = null,
-                modifier = Modifier.size(14.dp),
-            )
-            Spacer(modifier = Modifier.width(4.dp))
-            Text(stringRes(Res.string.copy), style = MaterialTheme.typography.bodySmall)
-        }
-
-        Spacer(modifier = Modifier.weight(1f))
-
+        CardActionButton(
+            label = stringRes(Res.string.wallet_receive),
+            symbol = MaterialSymbols.ArrowDownward,
+            onClick = openReceive,
+            modifier = Modifier.weight(1f),
+        )
+        CardActionButton(
+            label = stringRes(Res.string.wallet_onchain_withdraw),
+            symbol = MaterialSymbols.Upload,
+            onClick = { showWithdrawDialog = true },
+            modifier = Modifier.weight(1f),
+        )
         Button(
             onClick = { showSendDialog = true },
-            modifier = Modifier.height(36.dp),
+            modifier = Modifier.weight(1f).height(36.dp),
             shape = RoundedCornerShape(8.dp),
+            contentPadding = PaddingValues(horizontal = 8.dp),
             colors =
                 ButtonDefaults.buttonColors(
                     containerColor = orange,
@@ -398,7 +388,13 @@ private fun ActionRow(
                 modifier = Modifier.size(14.dp),
             )
             Spacer(modifier = Modifier.width(4.dp))
-            Text(stringRes(Res.string.send), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+            Text(
+                text = stringRes(Res.string.send),
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 
@@ -409,24 +405,66 @@ private fun ActionRow(
         )
     }
 
-    if (showCopyWarning) {
-        CopyPublicAddressDialog(
+    if (showReceiveDialog) {
+        OnchainReceiveDialog(
+            address = address,
+            onDismiss = { showReceiveDialog = false },
+        )
+    }
+
+    if (showWithdrawDialog) {
+        OnchainWithdrawDialog(
+            accountViewModel = accountViewModel,
+            onDismiss = { showWithdrawDialog = false },
+        )
+    }
+
+    if (showPublicWarning) {
+        PublicAddressWarningDialog(
             onConfirm = {
-                showCopyWarning = false
-                copyAddress()
+                showPublicWarning = false
+                showReceiveDialog = true
             },
             onDontShowAgain = {
                 sharedPrefs.dontShowOnchainPublicWarning()
-                showCopyWarning = false
-                copyAddress()
+                showPublicWarning = false
+                showReceiveDialog = true
             },
-            onDismiss = { showCopyWarning = false },
+            onDismiss = { showPublicWarning = false },
         )
     }
 }
 
 @Composable
-private fun CopyPublicAddressDialog(
+private fun CardActionButton(
+    label: String,
+    symbol: MaterialSymbol,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier.height(36.dp),
+        shape = RoundedCornerShape(8.dp),
+        contentPadding = PaddingValues(horizontal = 8.dp),
+    ) {
+        Icon(
+            symbol = symbol,
+            contentDescription = null,
+            modifier = Modifier.size(14.dp),
+        )
+        Spacer(modifier = Modifier.width(4.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun PublicAddressWarningDialog(
     onConfirm: () -> Unit,
     onDontShowAgain: () -> Unit,
     onDismiss: () -> Unit,
@@ -455,13 +493,7 @@ private fun CopyPublicAddressDialog(
                     onClick = onConfirm,
                     contentPadding = PaddingValues(horizontal = 16.dp),
                 ) {
-                    Icon(
-                        symbol = MaterialSymbols.ContentCopy,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringRes(Res.string.wallet_onchain_copy_dialog_confirm))
+                    Text(stringRes(Res.string.wallet_onchain_public_dialog_confirm))
                 }
             }
         },

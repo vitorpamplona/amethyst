@@ -3225,4 +3225,24 @@
     <string name="search_help_direct_title">Doğrudan arama</string>
     <string name="search_help_direct_description">Tam bir genel tanımlayıcı yapıştırın; isteğe bağlı olarak başına nostr: ekleyebilirsiniz. 64 karakterlik hex kimlik, tam bir NIP-05 adresi (alice@example.com) veya bir Namecoin adı (name.bit, user@name.bit, d/name, id/name) da çalışır.</string>
     <string name="search_help_relays_note">Yapılandırılmış filtreler sonuçları Notlar sekmesine geçirir. Relay sonuçları ve dil/alan adı uzantısı desteği arama relay'lerinize bağlıdır.</string>
+    <string name="wallet_onchain_withdraw">Çek</string>
+    <string name="wallet_onchain_receive_title">Bitcoin al</string>
+    <string name="wallet_onchain_receive_network_note">Bu adrese yalnızca bitcoin (BTC) gönderin, Bitcoin ağı üzerinden. Bir yatırma ilk onayına kadar beklemede görünür.</string>
+    <string name="wallet_onchain_receive_amount_label">İstenecek tutar (isteğe bağlı)</string>
+    <string name="wallet_onchain_copy_payment_link">Ödeme bağlantısını kopyala</string>
+    <string name="wallet_onchain_withdraw_title">Bitcoin çek</string>
+    <string name="wallet_onchain_withdraw_address_label">Bitcoin adresi</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">bc1…, 1… veya 3… adresi ya da bitcoin: bağlantısı</string>
+    <string name="wallet_onchain_withdraw_invalid_address">Bitcoin ana ağ adresi değil</string>
+    <string name="wallet_onchain_withdraw_own_address">Bu, kendi cüzdanınızın adresi</string>
+    <string name="wallet_onchain_withdraw_request_from">Ödeme isteği: %1$s</string>
+    <string name="wallet_onchain_withdraw_max">Maks.</string>
+    <string name="wallet_onchain_withdraw_available">Kullanılabilir: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats hâlâ onaylanıyor ve henüz gönderilemez</string>
+    <string name="wallet_onchain_withdraw_below_dust">Bu adres için en düşük tutar %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">Bu ücretle en fazla %1$s sats gönderebilirsiniz</string>
+    <string name="wallet_onchain_withdraw_total">Toplam</string>
+    <string name="wallet_onchain_withdraw_button">%1$s sats çek</string>
+    <string name="wallet_onchain_withdraw_success">Çekim gönderildi</string>
+    <string name="wallet_onchain_withdraw_irreversible">Bitcoin ödemeleri geri alınamaz. Göndermeden önce adresi kontrol edin.</string>
 </resources>

@@ -3090,4 +3090,24 @@
     <string name="search_help_direct_title">Άμεση αναζήτηση</string>
     <string name="search_help_direct_description">Επικολλήστε ένα πλήρες δημόσιο αναγνωριστικό, προαιρετικά με το πρόθεμα nostr:. Λειτουργεί επίσης ένα ID hex 64 χαρακτήρων, μια πλήρης διεύθυνση NIP-05 (alice@example.com) ή ένα όνομα Namecoin (name.bit, user@name.bit, d/name, id/name).</string>
     <string name="search_help_relays_note">Τα δομημένα φίλτρα αλλάζουν τα αποτελέσματα σε Σημειώσεις. Τα αποτελέσματα των relay και η υποστήριξη επεκτάσεων γλώσσας/τομέα εξαρτώνται από τα relay αναζήτησής σας.</string>
+    <string name="wallet_onchain_withdraw">Ανάληψη</string>
+    <string name="wallet_onchain_receive_title">Λήψη bitcoin</string>
+    <string name="wallet_onchain_receive_network_note">Στείλτε σε αυτή τη διεύθυνση μόνο bitcoin (BTC), μέσω του δικτύου Bitcoin. Μια κατάθεση εμφανίζεται ως εκκρεμής μέχρι την πρώτη της επιβεβαίωση.</string>
+    <string name="wallet_onchain_receive_amount_label">Ποσό αιτήματος (προαιρετικό)</string>
+    <string name="wallet_onchain_copy_payment_link">Αντιγραφή συνδέσμου πληρωμής</string>
+    <string name="wallet_onchain_withdraw_title">Ανάληψη bitcoin</string>
+    <string name="wallet_onchain_withdraw_address_label">Διεύθυνση Bitcoin</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">Διεύθυνση bc1…, 1… ή 3…, ή σύνδεσμος bitcoin:</string>
+    <string name="wallet_onchain_withdraw_invalid_address">Δεν είναι διεύθυνση του κύριου δικτύου Bitcoin</string>
+    <string name="wallet_onchain_withdraw_own_address">Αυτή είναι η διεύθυνση του δικού σας πορτοφολιού</string>
+    <string name="wallet_onchain_withdraw_request_from">Αίτημα πληρωμής: %1$s</string>
+    <string name="wallet_onchain_withdraw_max">Μέγ.</string>
+    <string name="wallet_onchain_withdraw_available">Διαθέσιμα: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats επιβεβαιώνονται ακόμα και δεν μπορούν να σταλούν ακόμα</string>
+    <string name="wallet_onchain_withdraw_below_dust">Το ελάχιστο για αυτή τη διεύθυνση είναι %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">Με αυτή τη χρέωση μπορείτε να στείλετε έως %1$s sats</string>
+    <string name="wallet_onchain_withdraw_total">Σύνολο</string>
+    <string name="wallet_onchain_withdraw_button">Ανάληψη %1$s sats</string>
+    <string name="wallet_onchain_withdraw_success">Η ανάληψη στάλθηκε</string>
+    <string name="wallet_onchain_withdraw_irreversible">Οι πληρωμές bitcoin δεν αναιρούνται. Ελέγξτε τη διεύθυνση πριν από την αποστολή.</string>
 </resources>

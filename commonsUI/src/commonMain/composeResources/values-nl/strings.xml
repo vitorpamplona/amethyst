@@ -10460,4 +10460,24 @@
     <string name="search_help_direct_title">Direct opzoeken</string>
     <string name="search_help_direct_description">Plak één volledige publieke identifier, eventueel voorafgegaan door nostr:. Een hex-ID van 64 tekens, een volledig NIP-05-adres (alice@example.com) of een Namecoin-naam (name.bit, user@name.bit, d/name, id/name) werkt ook.</string>
     <string name="search_help_relays_note">Gestructureerde filters zetten de resultaten op Notes. Resultaten van relays en ondersteuning voor taal-/domeinextensies hangen af van je zoek-relays.</string>
+    <string name="wallet_onchain_withdraw">Opnemen</string>
+    <string name="wallet_onchain_receive_title">Bitcoin ontvangen</string>
+    <string name="wallet_onchain_receive_network_note">Stuur naar dit adres alleen bitcoin (BTC), via het Bitcoin-netwerk. Een storting staat als in behandeling tot de eerste bevestiging.</string>
+    <string name="wallet_onchain_receive_amount_label">Gevraagd bedrag (optioneel)</string>
+    <string name="wallet_onchain_copy_payment_link">Betaallink kopiëren</string>
+    <string name="wallet_onchain_withdraw_title">Bitcoin opnemen</string>
+    <string name="wallet_onchain_withdraw_address_label">Bitcoin-adres</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">bc1…-, 1…- of 3…-adres, of bitcoin:-link</string>
+    <string name="wallet_onchain_withdraw_invalid_address">Geen adres op het Bitcoin-mainnet</string>
+    <string name="wallet_onchain_withdraw_own_address">Dit is het adres van je eigen wallet</string>
+    <string name="wallet_onchain_withdraw_request_from">Betaalverzoek: %1$s</string>
+    <string name="wallet_onchain_withdraw_max">Max</string>
+    <string name="wallet_onchain_withdraw_available">Beschikbaar: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats worden nog bevestigd en kunnen nog niet verstuurd worden</string>
+    <string name="wallet_onchain_withdraw_below_dust">Het minimum voor dit adres is %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">Bij deze kosten kun je hoogstens %1$s sats versturen</string>
+    <string name="wallet_onchain_withdraw_total">Totaal</string>
+    <string name="wallet_onchain_withdraw_button">%1$s sats opnemen</string>
+    <string name="wallet_onchain_withdraw_success">Opname verstuurd</string>
+    <string name="wallet_onchain_withdraw_irreversible">Bitcoin-betalingen zijn niet terug te draaien. Controleer het adres voor je verstuurt.</string>
 </resources>
