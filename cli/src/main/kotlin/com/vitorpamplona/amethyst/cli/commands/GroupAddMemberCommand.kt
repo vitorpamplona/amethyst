@@ -179,6 +179,8 @@ object GroupAddMemberCommand {
                         "founding_local_merge" to (commitEvent == null),
                         "welcome_event_id" to welcomeDeliveries.firstOrNull()?.giftWrapEvent?.id,
                         "welcome_event_ids" to welcomeDeliveries.map { it.giftWrapEvent.id },
+                        // 442 for a post-quantum Welcome (the KeyPackage carried a 0x8014 wrap key), else 444.
+                        "welcome_kinds" to welcomeDeliveries.map { it.welcomeKind },
                         "commit_accepted_by" to commitAck.filterValues { it.accepted }.keys.map { it.url },
                         "welcome_accepted_by" to welcomeAcks.flatMap { ack -> ack.filterValues { it.accepted }.keys.map { it.url } }.distinct(),
                         "welcome_targets" to welcomeTargets.map { it.url },

@@ -33,8 +33,10 @@ import com.vitorpamplona.marmot.MarmotInboundProcessor
 import com.vitorpamplona.marmot.client.MarmotIngestResult
 import com.vitorpamplona.marmot.client.MarmotManager
 import com.vitorpamplona.marmot.client.MarmotReceiver
+import com.vitorpamplona.marmot.client.ingestPqWelcome
 import com.vitorpamplona.marmot.client.ingestWelcome
 import com.vitorpamplona.marmot.features.devicePairing.MarmotDevicePairingKinds
+import com.vitorpamplona.marmot.mip02Welcome.MarmotPqWelcomeV1
 import com.vitorpamplona.quartz.concord.cord05Invites.ConcordDirectInvite
 import com.vitorpamplona.quartz.experimental.ephemChat.chat.EphemeralChatEvent
 import com.vitorpamplona.quartz.marmot.mip02Welcome.WelcomeEvent
@@ -564,6 +566,66 @@ private fun scheduleWelcomeRetry(
     }
 }
 
+/**
+ * [processMarmotWelcomeFlow] for a kind 442 post-quantum Welcome rumor (`transports/nostr.md`,
+ * "Post-quantum Welcome outer envelope"). The manager trial-decrypts it with the wrap keys of this
+ * device's KeyPackages; one none of them opens was for another device and is marked done.
+ */
+private suspend fun processMarmotPqWelcomeFlow(
+    rumor: Event,
+    account: Account,
+    attempt: Int = 0,
+) {
+    val manager = account.marmotManager ?: return
+    if (manager.isTerminallyIngested(rumor.id)) return
+    if (attempt == 0 && account.marmot.welcomeRetriesExhausted(rumor.id)) return
+
+    when (val result = manager.ingestPqWelcome(rumor)) {
+        is MarmotIngestResult.JoinedGroup if account.marmotDevices?.isDeviceGroup(result.nostrGroupId) == true -> {
+            account.marmotGroupList.notifyGroupChanged(result.nostrGroupId)
+            account.marmotDevices.afterIngest()
+            if (result.needsKeyPackageRotation) account.marmot.publishMarmotKeyPackages()
+        }
+
+        is MarmotIngestResult.JoinedGroup -> {
+            Log.d("MarmotDbg") { "processMarmotPqWelcomeFlow: joined ${result.nostrGroupId.take(8)}…" }
+            val chatroom = account.marmotGroupList.getOrCreateGroup(result.nostrGroupId)
+            chatroom.awaitingReinvite.value = false
+            manager.syncMetadataTo(result.nostrGroupId, chatroom)
+            account.marmotGroupList.notifyGroupChanged(result.nostrGroupId)
+            if (result.needsKeyPackageRotation) account.marmot.publishMarmotKeyPackages()
+            account.marmotNotifier().notifyJoinedGroup(result.nostrGroupId, rumor.id, account)
+            account.marmotDevices?.afterIngest()
+        }
+
+        is MarmotIngestResult.Failure -> {
+            Log.w("MarmotDbg") { "processMarmotPqWelcomeFlow: ERROR (attempt ${attempt + 1}) ${result.message}" }
+            if (!manager.isTerminallyIngested(rumor.id)) schedulePqWelcomeRetry(rumor, account, attempt)
+        }
+
+        else -> {
+            Log.d("MarmotDbg") { "processMarmotPqWelcomeFlow: ${rumor.id.take(8)}… → ${result::class.simpleName}" }
+        }
+    }
+}
+
+private fun schedulePqWelcomeRetry(
+    rumor: Event,
+    account: Account,
+    attempt: Int,
+) {
+    if (attempt >= WELCOME_RETRY_DELAYS_MS.size) {
+        account.marmot.markWelcomeRetriesExhausted(rumor.id)
+        return
+    }
+    if (!account.marmot.claimWelcomeRetry(rumor.id)) return
+    account.scope.launch(Dispatchers.IO) {
+        delay(WELCOME_RETRY_DELAYS_MS[attempt])
+        account.marmot.releaseWelcomeRetry(rumor.id)
+        processMarmotPqWelcomeFlow(rumor, account, attempt + 1)
+    }
+}
+
 class SealEventHandler(
     private val account: Account,
     private val cache: LocalCache,
@@ -667,6 +729,8 @@ class SealEventHandler(
         // no normal eventProcessor consumer for kind:444.
         if (MarmotInboundProcessor.isWelcomeEvent(innerRumor)) {
             processMarmotWelcomeFlow(innerRumor, account)
+        } else if (innerRumor.kind == MarmotPqWelcomeV1.KIND) {
+            processMarmotPqWelcomeFlow(innerRumor, account)
         } else {
             eventProcessor.consumeEvent(innerRumor, innerRumorNote, publicNote)
         }
@@ -688,6 +752,8 @@ class SealEventHandler(
             // when it already joined; one that failed the first time gets another chance.
             if (MarmotInboundProcessor.isWelcomeEvent(innerRumor)) {
                 processMarmotWelcomeFlow(innerRumor, account)
+            } else if (innerRumor.kind == MarmotPqWelcomeV1.KIND) {
+                processMarmotPqWelcomeFlow(innerRumor, account)
             } else {
                 eventProcessor.consumeEvent(innerRumor, innerRumorNote, publicNote)
             }

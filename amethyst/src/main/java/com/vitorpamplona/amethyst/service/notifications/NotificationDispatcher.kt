@@ -324,6 +324,20 @@ class NotificationDispatcher(
         }
     }
 
+    /** [notifyWelcome] for a join through a kind 442 post-quantum Welcome, which names no inviter. */
+    override suspend fun notifyJoinedGroup(
+        nostrGroupId: String,
+        notificationId: String,
+        account: Account,
+    ) {
+        try {
+            consumer.notifyJoinedGroup(nostrGroupId, notificationId, account)
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Log.e(TAG, "Failed to dispatch post-quantum Welcome notification $notificationId", e)
+        }
+    }
+
     /**
      * Direct-invocation entry point for Marmot kind:445 group messages.
      * Bypasses the cache-observer path because GroupEvents are routed by

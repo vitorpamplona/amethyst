@@ -24,7 +24,11 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.marmot.RecipientRelayFetcher
+import com.vitorpamplona.marmot.appComponents.NostrWelcomeWrapKeyV1
 import com.vitorpamplona.marmot.mip00KeyPackages.KeyPackageFetcher
+import com.vitorpamplona.marmot.mip00KeyPackages.KeyPackageUtils
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 
 object KeyPackageCommands {
     val USAGE: String =
@@ -74,6 +78,18 @@ object KeyPackageCommands {
         }
     }
 
+    @OptIn(ExperimentalEncodingApi::class)
+    private fun welcomeWrapKeyState(content: String): String =
+        try {
+            when (NostrWelcomeWrapKeyV1.presenceIn(KeyPackageUtils.decodeKeyPackage(Base64.decode(content)))) {
+                is NostrWelcomeWrapKeyV1.Presence.Present -> "valid"
+                is NostrWelcomeWrapKeyV1.Presence.Absent -> "absent"
+                is NostrWelcomeWrapKeyV1.Presence.Invalid -> "invalid"
+            }
+        } catch (e: Exception) {
+            "undecodable"
+        }
+
     private suspend fun check(
         dataDir: DataDir,
         rest: Array<String>,
@@ -121,6 +137,9 @@ object KeyPackageCommands {
                     "mls_extensions" to event.mlsExtensions()?.map { it.lowercase() },
                     // The `app_components` tag: the components the leaf supports (`0x8009`, `0x8011`, …).
                     "app_components" to event.appComponents()?.map { it.lowercase() },
+                    // The `0x8014` X-Wing key a kind 442 post-quantum Welcome is sealed to: `valid`,
+                    // `absent` (a kind 444 Welcome) or `invalid` (no inviter may use this KeyPackage).
+                    "welcome_wrap_key" to welcomeWrapKeyState(event.content),
                     // Where it was found, not every relay asked: those are `asked`.
                     "found_on" to lookup.foundOn(event).map { it.url },
                     "asked" to relays.map { it.url },

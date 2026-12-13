@@ -152,6 +152,8 @@ source "$SCRIPT_DIR/tests-mdk024.sh"
 source "$SCRIPT_DIR/tests-devices.sh"
 # shellcheck source=tests-wn-origin.sh
 source "$SCRIPT_DIR/tests-wn-origin.sh"
+# shellcheck source=tests-pq.sh
+source "$SCRIPT_DIR/tests-pq.sh"
 
 # Make sure Ctrl+C / SIGTERM / SIGHUP all run the full cleanup path —
 # otherwise wnd is nohup'd and keeps running after the script dies,
@@ -244,6 +246,11 @@ ALL_TESTS=(
   test_77_mdk_features_amy_lacks
   test_78_amy_rotates_a_consumed_keypackage
   test_79_group_relays_two_relays
+  test_90_keypackages_carry_wrap_keys
+  test_91_pq_welcome_amy_to_wn
+  test_92_pq_welcome_wn_to_amy
+  test_93_pq_welcome_wn_adds_amy_existing
+  test_94_pq_welcomes_batched_amy_to_two
   test_40_link_amy_new_to_wn_existing
   test_41_prelink_chat_reaches_amy
   test_45_history_reaches_amy
