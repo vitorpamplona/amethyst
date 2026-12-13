@@ -146,6 +146,8 @@ source "$SCRIPT_DIR/tests-mdk014.sh"
 source "$SCRIPT_DIR/tests-mdk018.sh"
 # shellcheck source=tests-devices.sh
 source "$SCRIPT_DIR/tests-devices.sh"
+# shellcheck source=tests-wn-origin.sh
+source "$SCRIPT_DIR/tests-wn-origin.sh"
 
 # Make sure Ctrl+C / SIGTERM / SIGHUP all run the full cleanup path —
 # otherwise wnd is nohup'd and keeps running after the script dies,
@@ -214,6 +216,19 @@ ALL_TESTS=(
   test_36_admin_deletion_amy_to_wn
   test_37_admin_deletion_wn_to_amy
   test_38_thread_message_wn_to_amy
+  test_55_message_edit_wn_to_amy
+  test_56_retention_set_by_wn
+  test_57_disband_wn_to_amy
+  test_58_reply_both_ways
+  test_59_reactions_and_unreact
+  test_60_description_both_ways
+  test_61_demote_amy_to_wn
+  test_62_invite_decline
+  test_63_poll_amy_to_wn
+  test_64_png_amy_to_wn
+  test_65_multi_attachment_wn_to_amy
+  test_66_offline_catch_up_amy_to_wn
+  test_67_welcome_routed_to_inbox_relay
   test_40_link_amy_new_to_wn_existing
   test_41_prelink_chat_reaches_amy
   test_45_history_reaches_amy
@@ -236,6 +251,10 @@ ALL_TESTS=(
 # report `skip`, not a false failure.
 if [[ -n "$ONLY_TESTS" ]]; then
   read -r -a ALL_TESTS <<<"$ONLY_TESTS"
+else
+  # A full run produces every prerequisite, so a skip there is a failure that
+  # CI would otherwise report as "skipped" (lib.sh record_result).
+  export INTEROP_SKIP_AS_FAIL="${INTEROP_SKIP_AS_FAIL:-1}"
 fi
 
 for t in "${ALL_TESTS[@]}"; do
