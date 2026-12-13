@@ -83,18 +83,38 @@ Path conventions as in the previous plan: `Q:` is quartz's
   of Join and the composer. buzz-cli's picture shows the app's lock placeholder
   ("won't share this file"): finding E again, on the read side.
 
+## Round 2: the gaps closed
+
+| Gap | Quartz | commons / commonsUI | amy | Harness |
+|---|---|---|---|---|
+| Thread reply, edit, reaction, 9005 delete | (existing builders) | `AccountRelayGroupActions.deleteRelayGroupEvents` | `buzz reply\|edit\|react\|delete` | section 5 and section 18 both ways with buzz-cli; no `amy event` gap rows left there |
+| Live 44100/44101 | (existing) | `BuzzRelayImportViewModel.followLiveMembership`: the channel list adds and drops channels as the notices arrive (`removed`) | `buzz membership --live` | section 25; UI step `live-added/removed-in-app` |
+| NIP-SL send later | `buzz/slSendLater` (30360, 30361, `SendLaterDescriptor` from NIP-11 `send_later`) | `scheduleBuzzMessage`, `cancelBuzzScheduledSend`; note cards for both kinds | `buzz send-later schedule\|list\|status\|cancel` | section 27 (feature flags from the environment). No composer entry yet |
+| Unlisted channels | `BuzzUnlistedTag`, `GroupMetadataEvent.buzzUnlisted()` | create/edit switch, the row's Unlisted marker | `relaygroup create --unlisted`, `edit --unlisted` | section 24 both ways; UI step |
+| NIP-LM live mentions | `buzz/lmLiveMentions/LiveMentionsDescriptor` (NIP-11 `live_mentions`), `Nip11RelayInformation.supported_extensions` | `BuzzLiveMentionsEoseManager`: the one marked REQ per workspace, feeding Notifications | `buzz mentions --live` | section 26 both ways; UI step |
+| Resolving reports | (9044 builders) | `BuzzReportsReader`, `BuzzReportsViewModel`, `BuzzReportsScreen` (workspace menu, Reports) | `buzz report list\|resolve` | section 23 both ways; UI step |
+| Groups in the channel list | | the directory REQ adds `#t:["group"]`; a Groups section opens the roster | | UI step |
+| Members-only real effect | | | | section 28 and the UI drive: refused before the claim, let in after |
+
+Still open: **WF-08** (Buzz needs to persist an approval record, emit a 46010 carrying the
+token, and match 46030/46031 by the token's hash; `buzz-workflow` `lib.rs` still fails a gated
+run) and the **Blossom port** (finding E: BUD-11 says the `server` tag "MUST be a lowercase domain
+name only ... not a full URL", and Buzz's `normalize_server_host` compares it with `host:port`;
+the choices are to keep the bare domain, send `host:port` on a non-default port, or send both
+tags, and NIP-FI strict mode wants exactly one: a maintainer's call).
+
 ## Follow-ups
 
-- NIP-LM live mentions (row 10), NIP-SL send later (row 11), unlisted channels and the other
-  extensions of row 16a.
+- The other extensions of row 16a.
+- A send-later entry in the channel composer (the action and the cards exist).
+- The reports queue on iOS (no HTTP client there yet, as for invite minting).
 - What Buzz's own apps send (`block/buzz-app` desktop at `d19c28cdf`, `block/buzz-mobile` at
   `9fb41ce2`), beyond what we read: verified profiles 30382, app data 30078, statuses 30315,
   personas 30175/30177, emoji sets 30030, reminders 30300, agent config docs 45010, observer
   frames 24200, DM visibility 30622 and leave requests 28936, solo member role 9050, product
   feedback 42000, huddles 48100-48103, typing 20001-20003. None of these breaks a channel for us;
   each is a feature gap, and the desktop is the reference for what a Buzz user expects.
-- The reports queue (resolve 9044), unban and timeouts have no amy verb or app screen; the
-  harness drives them with buzz-cli.
+- Unban and timeouts have no amy verb or app screen; the harness drives them with buzz-cli.
 - Approval gates once Buzz implements WF-08: read the relay's token from the run and grant with
   `approve --token`.
 - Previous plan's open rows (read state, NIP-FI, emoji entries) are unchanged.

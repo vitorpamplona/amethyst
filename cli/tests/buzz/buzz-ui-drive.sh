@@ -113,9 +113,54 @@ in_roster() { # channel hex
   [[ "$(j "[.members[]?, .admins[]?.pubkey] | index(\"$2\") != null")" == true ]]
 }
 
+# Wait (up to SECS) until PHRASE is gone from the screen.
+wait_gone() { # name phrase [secs]
+  local end=$((SECONDS + ${3:-30}))
+  while :; do
+    snap "$1"
+    [[ -z "$(ocr_find "$LAST_SHOT" "$2")" ]] && return 0
+    [[ $SECONDS -ge $end ]] && return 1
+    rm -f "$LAST_SHOT" "${LAST_SHOT%.png}".x?.tsv; SHOT_N=$((SHOT_N - 1))
+    sleep 2
+  done
+}
+psql_q() { psql "$PG_URL" -qtA -c "$1" 2>>"$LOG_FILE"; }
+# Mint an invite as A and claim it as WHO (amy buzz join): WHO becomes a relay member.
+claim_as() { # who
+  local body='{}' mint url
+  mint=$(curl -s -X POST "$HTTP/api/invites" -H 'Content-Type: application/json' \
+    -H "Authorization: Nostr $(nip98 A POST "$HTTP/api/invites" "$body")" -d "$body")
+  url=$(jq -r '.url // empty' <<<"$mint" 2>/dev/null)
+  [[ -n "$url" ]] && amy_as "$1" buzz join "$url"
+}
+amy_reason() { tail -n 5 "$LOG_DIR/amy.err" 2>/dev/null | grep '^{' | tail -n1 | jq -r '.rejected_by[0].reason // .detail // .error // empty' 2>/dev/null; }
+
 step "driving the app on DISPLAY=$AMETHYST_DISPLAY"
 D waitpaint 60000
 snap signed-up
+
+# 0. Members-only workspace (Buzz's communities.require_relay_membership): until the app claims
+#    its invite, the relay refuses the app's key at AUTH; the claim is what lets it in. A and B
+#    are made relay members first (B claims an invite), so only the app is a stranger.
+MEMBERS_ONLY=0
+if [[ "$(psql_q "SELECT count(*) FROM information_schema.columns WHERE table_name = 'communities' AND column_name = 'require_relay_membership'")" == 1 ]]; then
+  step "members-only workspace"
+  relay_member "$HEX_A" || claim_as A
+  relay_member "$HEX_B" || claim_as B
+  psql_q "UPDATE communities SET require_relay_membership = true" >/dev/null
+  sleep 2   # the relay leases the policy for a second
+  MEMBERS_ONLY=1
+  amy_as APP buzz post "$RELAY" "$UNL" "the app's key before its invite"
+  # The relay refuses the AUTH ("restricted: not a relay member"), so the post is answered
+  # auth-required; on an open workspace the same post (the app is in $UNL_NAME) goes through.
+  if [[ $RC -ne 0 && "$(amy_reason)$OUT" =~ "not a relay member"|"auth-required" ]]; then
+    pass app-members-only-refused "before its invite the relay refuses the app's key: '$(amy_reason)'"
+  else
+    fail app-members-only-refused "rc=$RC '$(amy_reason)' $(printf '%s' "$OUT" | head -c 200)"
+  fi
+else
+  info "this relay has no per-community members-only setting: the drive runs on an open workspace"
+fi
 
 # 1. A fresh sign-up starts on "Import Follow List"; skip it, open Search, paste the invite link:
 #    the search bar turns it into the app's invite screen.
@@ -157,6 +202,12 @@ if [[ $CLAIMED -eq 1 ]]; then
 else
   fail app-invite-claimed "the app's account never joined (opened: $(cat "$STATE_DIR/opened-urls.txt" 2>/dev/null || echo nothing); see $LOG_DIR/claim.log)"
 fi
+if [[ $MEMBERS_ONLY -eq 1 ]]; then
+  sleep 2
+  amy_as APP buzz post "$RELAY" "$UNL" "the app's key after its invite"
+  [[ $RC -eq 0 ]] && pass app-members-only-unlocked "after the claim the relay takes the app's key (post $(j .event_id))" \
+    || fail app-members-only-unlocked "rc=$RC '$(amy_reason)'"
+fi
 D sleep 3000
 click_text invite-tab "Buzz invite" 10 || true
 D sleep 1200
@@ -167,6 +218,28 @@ step "Open my workspaces → $CHAT_NAME"
 # back — your workspace will be waiting") reads reliably and the button sits ~90 px below it.
 click_text open-workspace "Open my" 30 || click_text open-workspace-by-hint "come back" 5 1 0 89 || true
 D sleep 2500
+# 3a. The channel list: groups in their own section, the unlisted channel with its marker.
+if [[ -n "${GROUP:-}" ]]; then
+  app_shows groups-section-in-app "Groups" "the workspace's Groups section" 30
+  app_shows group-in-app "$GROUP_NAME" "amy A's group in the Groups section" 10
+fi
+if [[ -n "${UNL:-}" ]]; then
+  app_shows unlisted-in-app "$UNL_NAME" "the unlisted channel the app is in" 20
+  app_shows unlisted-marker-in-app "Unlisted" "the channel row's Unlisted marker" 10
+fi
+# 3b. Live membership: amy A adds the app to a private channel while the list is open (a 44100
+#     to the app); it shows without a reload, then goes when A removes it (a 44101).
+if [[ -n "${LIVE:-}" ]]; then
+  step "live membership: A adds the app to $LIVE_NAME, then removes it"
+  amy_as A relaygroup put-user "$RELAY" "$LIVE" "$APP_HEX"
+  app_shows live-added-in-app "$LIVE_NAME" "the private channel amy A just added the app to" 45
+  amy_as A relaygroup remove-user "$RELAY" "$LIVE" "$APP_HEX"
+  if wait_gone live-removed "$LIVE_NAME" 45; then
+    pass live-removed-in-app "the channel left the list after A removed the app ($LAST_SHOT)"
+  else
+    fail live-removed-in-app "$LIVE_NAME still listed after the removal ($LAST_SHOT)"
+  fi
+fi
 click_text open-chat "$CHAT_NAME" 45 || true
 D sleep 2500
 app_shows amy-post-reaches-app "hello from amy A" "amy A's message in $CHAT_NAME"
@@ -202,12 +275,70 @@ do_check
 app_shows amy-reply-reaches-app "amy B answers the app" "amy B's answer to the app"
 
 # 5. The admin-only-adds channel: amy's post shows, and instead of a Join button and composer the
-#    app says only owners and admins add people. (A group is not in the workspace's channel list:
-#    Buzz serves groups only by id or #t:["group"].)
+#    app says only owners and admins add people.
 step "the admin-only-adds channel"
 if click_text open-admin "$ADMIN_NAME" 30; then
   D sleep 3000
   app_shows admin-adds-announcement-in-app "announcement in the admin-only" "amy A's post in the admin-only-adds channel"
   app_shows admin-adds-notice-in-app "Only the owners and admins" "the app's admin-only-adds notice in place of Join and the composer" 10
 fi
+# 6. A live mention (NIP-LM): amy B mentions the app in a channel the app has never opened (no
+#    channel tail reads it); it is in the app's Notifications.
+step "a mention of the app in Notifications"
+amy_as B buzz post "$RELAY" "${MENT:-$CHAT}" "amy B mentions the app here" --mention "$APP_HEX"
+click_text nav-notifications "Notifications" 15 || true
+D sleep 2500
+app_shows mention-in-notifications "mentions the app here" "amy B's mention of the app in Notifications" 45
+
+# 7. The reports queue: the app's account is made a community admin (relay_members role), B
+#    reports a message and a person; the app opens the workspace menu's Reports, deletes the
+#    message and dismisses the other; amy reads the queue and the channel.
+step "the reports screen"
+psql_q "UPDATE relay_members SET role = 'admin' WHERE lower(pubkey) = lower('$APP_HEX')" >/dev/null
+amy_as A buzz post "$RELAY" "$CHAT" "a message amy B will report"
+REPORTED=$(j '.event_id // empty')
+amy_as B event --kind 1984 --content "ui report on a message" --relay "$RELAY" \
+  --tags "[[\"e\",\"$REPORTED\",\"spam\"],[\"p\",\"$HEX_A\"],[\"h\",\"$CHAT\"]]"
+R_MSG=$(j '.event.id // empty')
+amy_as B event --kind 1984 --content "ui report on a person" --relay "$RELAY" --tags "[[\"p\",\"$HEX_A\",\"spam\"]]"
+R_PER=$(j '.event.id // empty')
+# The workspace's channel list is the deck's first "Relay group" tab (the chat opened from the
+# notification is another one).
+click_text back-to-workspace "Relay" 10 || true
+D sleep 2500
+snap workspace-for-menu
+# The workspace menu (three dots) sits at the right end of the list's header row, 183 px right of
+# and 59 px above its "Channels" section title; REPORTS_MENU_XY overrides it.
+if [[ -n "${REPORTS_MENU_XY:-}" ]]; then
+  read -r MX MY <<<"$REPORTS_MENU_XY"; D click "$MX" "$MY"
+else
+  read -r MX MY <<<"$(ocr_find "$LAST_SHOT" "Channels")"
+  [[ -n "${MX:-}" ]] && D click $((MX + 183)) $((MY - 59))
+fi
+D sleep 1200
+if click_text open-reports "Reports" 10; then
+  app_shows reports-screen-in-app "ui report on a message" "B's report on a message in the app's Reports screen" 30
+  if click_text report-delete "Delete message" 10; then
+    D sleep 3000
+    amy_as A buzz report list "$RELAY" --status resolved
+    [[ "$(j "[.reports[]? | select(.report_event_id == \"$R_MSG\")] | length")" == 1 ]] \
+      && pass report-deleted-from-app "the app's Delete message resolved B's report (amy reads it resolved)" \
+      || fail report-deleted-from-app "not resolved: $(printf '%s' "$OUT" | head -c 200)"
+    amy_as A buzz read "$RELAY" "$CHAT" --limit 50
+    [[ "$(j "[.messages[]?.id] | index(\"$REPORTED\") == null")" == true ]] \
+      && pass report-delete-effect-from-app "the reported message is gone from $CHAT_NAME" \
+      || fail report-delete-effect-from-app "$REPORTED still served"
+  fi
+  if click_text report-dismiss "Dismiss" 15; then
+    D sleep 3000
+    amy_as A buzz report list "$RELAY" --status dismissed
+    [[ "$(j "[.reports[]? | select(.report_event_id == \"$R_PER\")] | length")" == 1 ]] \
+      && pass report-dismissed-from-app "the app's Dismiss closed B's report on a person (amy reads it dismissed)" \
+      || fail report-dismissed-from-app "not dismissed: $(printf '%s' "$OUT" | head -c 200)"
+  fi
+  snap reports-after
+else
+  fail reports-screen-in-app "no Reports item in the workspace menu ($LAST_SHOT)"
+fi
+[[ $MEMBERS_ONLY -eq 1 ]] && psql_q "UPDATE communities SET require_relay_membership = false" >/dev/null
 snap end

@@ -195,54 +195,70 @@ amy_as C buzz read "$RELAY" "$STREAM" --limit 20
 [[ $RC -eq 0 && "$(j "[.messages[]?.id] | index(\"$ROOT\") != null")" == "true" ]] \
   && pass read-non-member "non-member C reads an open channel" || fail read-non-member "C's read rc=$RC count=$(j .count)"
 
-# Thread reply: BuzzChatMessage.build(threadRoot=, replyTo=) → ["e",root,"","reply"]. No amy verb.
-gap reply-verb "amy has no group thread-reply verb (app: BuzzChatMessage.build(replyTo=)); sent via amy event"
-amy_as B event --kind 9 --content "threaded reply from B" --relay "$RELAY" \
-  --tags "[[\"h\",\"$STREAM\"],[\"e\",\"$ROOT\",\"\",\"reply\"],[\"p\",\"${HEX[A]}\"]]"
-REPLY=$(j '.event.id // empty')
-[[ $RC -eq 0 ]] && pass reply-accepted "thread reply accepted" || fail reply-accepted "rc=$RC $(last_err B)"
+# Thread reply: `amy buzz reply` builds BuzzChatMessage.build(threadRoot=, replyTo=), the app's shape.
+amy_as B buzz reply "$RELAY" "$STREAM" "$ROOT" "threaded reply from B"
+REPLY=$(j '.event_id // empty')
+[[ $RC -eq 0 && -n "$REPLY" ]] && pass reply-accepted "amy buzz reply accepted" || fail reply-accepted "rc=$RC $(last_err B)"
+amy_as A fetch --kind 9 --tag "e=$ROOT" --relay "$RELAY" --timeout 6
+R_TAGS=$(printf '%s' "$OUT" | jq -c "[..|objects|select(.id==\"$REPLY\")][0].tags // []" 2>/dev/null)
+[[ "$(jq -r "[.[]|select(.[0]==\"e\" and .[1]==\"$ROOT\" and .[3]==\"reply\")]|length" <<<"$R_TAGS")" == "1" \
+   && "$(jq -r "[.[]|select(.[0]==\"p\" and .[1]==\"${HEX[A]}\")]|length" <<<"$R_TAGS")" == "1" ]] \
+  && pass reply-read "A fetches B's reply by #e: reply marker on the root, p on its author" || fail reply-read "reply tags $R_TAGS"
+# A reply to a reply names the thread's root and its parent (NIP-10 root + reply), or the relay refuses.
+amy_as A buzz reply "$RELAY" "$STREAM" "$REPLY" "nested reply from A"
+NESTED=$(j '.event_id // empty')
+amy_as C fetch --kind 9 --tag "e=$ROOT" --relay "$RELAY" --timeout 6
+N_TAGS=$(printf '%s' "$OUT" | jq -c "[..|objects|select(.id==\"$NESTED\")][0].tags // []" 2>/dev/null)
+[[ -n "$NESTED" && "$(jq -r "[.[]|select(.[0]==\"e\" and .[1]==\"$ROOT\" and .[3]==\"root\")]|length" <<<"$N_TAGS")" == "1" \
+   && "$(jq -r "[.[]|select(.[0]==\"e\" and .[1]==\"$REPLY\" and .[3]==\"reply\")]|length" <<<"$N_TAGS")" == "1" ]] \
+  && pass reply-nested "a nested amy reply carries root=$ROOT and reply=$REPLY, and the relay took it" || fail reply-nested "nested=$NESTED tags $N_TAGS"
+amy_as B buzz reply "$RELAY" "$STREAM" "$(printf '%064d' 7)" "reply to nothing"
+[[ $RC -ne 0 && "$(last_err B | jq -r .error)" == "not_found" ]] && pass reply-verb-unknown "amy buzz reply refuses a parent the relay does not serve" \
+  || fail reply-verb-unknown "rc=$RC $(last_err B)"
+# The relay's own check, with a raw event amy's verb would never build.
 amy_as B event --kind 9 --content "reply to nothing" --relay "$RELAY" \
   --tags "[[\"h\",\"$STREAM\"],[\"e\",\"$(printf '%064d' 7)\",\"\",\"reply\"]]"
-refused reply-unknown-parent B 'reply parent not found' "a reply to an unknown parent"
-amy_as A fetch --kind 9 --tag "e=$ROOT" --relay "$RELAY" --timeout 6
-[[ "$(printf '%s' "$OUT" | jq -r "[..|objects|select(.id==\"$REPLY\")] | length" 2>/dev/null)" -ge 1 ]] \
-  && pass reply-read "A fetches B's reply by #e" || fail reply-read "reply not readable by #e"
+refused reply-unknown-parent B 'reply parent not found' "a raw reply to an unknown parent"
 
-# Edit: StreamMessageEditEvent.build(channelId, target, text) → kind 40003 [h][e]. No amy verb.
-gap edit-verb "amy has no message-edit verb (app: StreamMessageEditEvent, kind 40003); sent via amy event"
-amy_as B event --kind 40003 --content "hello from B (edited)" --relay "$RELAY" --tags "[[\"h\",\"$STREAM\"],[\"e\",\"$M_B\"]]"
-[[ $RC -eq 0 ]] && pass edit-own "B edits own message (40003)" || fail edit-own "rc=$RC $(last_err B)"
+# Edit: `amy buzz edit` is StreamMessageEditEvent.build(channelId, target, text), kind 40003 [h][e].
+amy_as B buzz edit "$RELAY" "$STREAM" "$M_B" "hello from B (edited)"
+[[ $RC -eq 0 && "$(j .kind)" == "40003" ]] && pass edit-own "B edits own message (amy buzz edit, 40003)" || fail edit-own "rc=$RC $(last_err B)"
 amy_as C buzz read "$RELAY" "$STREAM" --limit 50 --with-edits
 EDITED=$(j ".messages[]? | select(.id==\"$M_B\") | .edited_content // empty")
 [[ "$EDITED" == "hello from B (edited)" ]] && pass edit-own-read "C reads B's message with its edit applied" \
   || fail edit-own-read "C's read of $M_B: edited_content '$EDITED'"
 amy_as C relaygroup join "$RELAY" "$STREAM"
-amy_as C event --kind 40003 --content "C hijacks" --relay "$RELAY" --tags "[[\"h\",\"$STREAM\"],[\"e\",\"$M_B\"]]"
+amy_as C buzz edit "$RELAY" "$STREAM" "$M_B" "C hijacks"
 refused edit-other-refused C 'not editable by you' "C editing B's message"
 
-# Reaction: NIP-25 kind 7 with e/p (+h). No group react verb in amy.
-gap react-verb "amy has no group reaction verb; sent via amy event (NIP-25 + h)"
-amy_as C event --kind 7 --content "+" --relay "$RELAY" --tags "[[\"e\",\"$ROOT\"],[\"p\",\"${HEX[A]}\"],[\"k\",\"9\"],[\"h\",\"$STREAM\"]]"
-REACT=$(j '.event.id // empty')
-[[ $RC -eq 0 ]] && pass react "member C reacts" || fail react "rc=$RC $(last_err C)"
+# Reaction: `amy buzz react` is the app's ReactionAction.reactTo: NIP-25 e/p/k plus the target's h.
+amy_as C buzz react "$RELAY" "$STREAM" "$ROOT"
+REACT=$(j '.event_id // empty')
+[[ $RC -eq 0 && -n "$REACT" ]] && pass react "member C reacts (amy buzz react)" || fail react "rc=$RC $(last_err C)"
 amy_as A fetch --kind 7 --tag "e=$ROOT" --relay "$RELAY" --timeout 6
-[[ "$(printf '%s' "$OUT" | jq -r "[..|objects|select(.id==\"$REACT\")] | length" 2>/dev/null)" -ge 1 ]] \
-  && pass react-read "A sees C's reaction" || fail react-read "reaction not readable"
+RX=$(printf '%s' "$OUT" | jq -c "[..|objects|select(.id==\"$REACT\")][0] // {}" 2>/dev/null)
+[[ "$(jq -r '.content' <<<"$RX")" == "+" && "$(jq -r "[.tags[]|select(.[0]==\"h\" and .[1]==\"$STREAM\")]|length" <<<"$RX")" == "1" ]] \
+  && pass react-read "A sees C's reaction, h-scoped to the channel" || fail react-read "reaction $RX"
+amy_as B buzz react "$RELAY" "$STREAM" "$ROOT" "🔥"
+REACT2=$(j '.event_id // empty')
+[[ $RC -eq 0 && -n "$REACT2" ]] && pass react-emoji "B reacts with an emoji" || fail react-emoji "rc=$RC $(last_err B)"
 
-# Delete: `amy delete` (NIP-09 kind 5) on own message; admin delete 9005 by the owner.
+# Delete: `amy delete` (NIP-09 kind 5) on own message; admin delete 9005 by the owner (`amy buzz delete`).
 amy_as B delete "$M_B" --relay "$RELAY"
 [[ $RC -eq 0 ]] && pass delete-own-nip09 "amy delete (kind 5) of own message accepted" || fail delete-own-nip09 "rc=$RC $(last_err B)"
 amy_as C buzz read "$RELAY" "$STREAM" --limit 50
 [[ "$(j "[.messages[]?.id] | index(\"$M_B\") == null")" == "true" ]] && pass delete-own-gone "deleted message gone from C's read" \
   || fail delete-own-gone "B's deleted message still served"
-gap admin-delete-verb "amy has no NIP-29 9005 delete-event verb; sent via amy event"
-amy_as A event --kind 9005 --relay "$RELAY" --tags "[[\"h\",\"$STREAM\"],[\"e\",\"$REPLY\"]]"
-[[ $RC -eq 0 ]] && pass admin-delete "owner 9005 deletes B's reply" || fail admin-delete "rc=$RC $(last_err A)"
+amy_as A buzz delete "$RELAY" "$STREAM" "$REPLY"
+[[ $RC -eq 0 && "$(j .kind)" == "9005" ]] && pass admin-delete "owner's amy buzz delete (9005) removes B's reply" || fail admin-delete "rc=$RC $(last_err A)"
 amy_as C fetch --kind 9 --tag "e=$ROOT" --relay "$RELAY" --timeout 6
 [[ $RC -eq 0 && "$(printf '%s' "$OUT" | jq -r "[..|objects|select(.id==\"$REPLY\")] | length" 2>/dev/null)" == "0" ]] \
   && pass admin-delete-gone "the 9005-deleted reply is no longer served by #e" || fail admin-delete-gone "B's reply still served after the 9005 (rc=$RC)"
-amy_as C event --kind 9005 --relay "$RELAY" --tags "[[\"h\",\"$STREAM\"],[\"e\",\"$ROOT\"]]"
+amy_as C buzz delete "$RELAY" "$STREAM" "$ROOT"
 refused admin-delete-refused C 'not deletable by you' "member C's 9005 of A's message"
+# The owner can 9005 a message of its own too (Buzz accepts the author's 9005 as a self-delete).
+amy_as A buzz delete "$RELAY" "$STREAM" "$NESTED"
+[[ $RC -eq 0 ]] && pass delete-own-9005 "A removes its own nested reply with amy buzz delete" || fail delete-own-9005 "rc=$RC $(last_err A)"
 
 # ---------------------------------------------------------------------------
 banner "6. Roles: put-user, remove-user, ban"
@@ -758,11 +774,30 @@ else
   buzz_as C messages thread --channel "$STREAM" --event "$ROOT"
   [[ "$(printf '%s' "$COUT" | jq -r "[..|objects|select(.id? == \"$BC_REPLY\")] | length" 2>/dev/null)" -ge 1 ]] \
     && pass bc-thread-amy-root "buzz-cli's thread read of amy's root lists the reply" || fail bc-thread-amy-root "rc=$CRC $(cli_err C) $(head -c 300 <<<"$COUT")"
-  amy_as A event --kind 40003 --content "edited by amy" --relay "$RELAY" --tags "[[\"h\",\"$STREAM\"],[\"e\",\"$AM_MSG\"]]"
+  amy_as A buzz edit "$RELAY" "$STREAM" "$AM_MSG" "edited by amy"
   buzz_as C messages get --channel "$STREAM" --limit 50 --kinds 9,40003
   [[ "$(printf '%s' "$COUT" | jq -r "[..|objects|select((.id? == \"$AM_MSG\") and ((.content? == \"edited by amy\") or (.edited_content? == \"edited by amy\") or (.effective_content? == \"edited by amy\")))] | length" 2>/dev/null)" -ge 1 \
      || "$(printf '%s' "$COUT" | jq -r "[..|objects|select(.kind? == 40003 and .content? == \"edited by amy\")] | length" 2>/dev/null)" -ge 1 ]] \
     && pass bc-get-amy-edit "buzz-cli sees amy's 40003 edit" || fail bc-get-amy-edit "rc=$CRC $(head -c 400 <<<"$COUT")"
+  amy_as C buzz reply "$RELAY" "$STREAM" "$AM_MSG" "amy C replies in a thread"
+  AM_REPLY=$(j '.event_id // empty')
+  buzz_as B messages thread --channel "$STREAM" --event "$AM_MSG"
+  [[ -n "$AM_REPLY" && "$(printf '%s' "$COUT" | jq -r "[..|objects|select(.id? == \"$AM_REPLY\")] | length" 2>/dev/null)" -ge 1 ]] \
+    && pass bc-thread-amy-reply "buzz-cli's thread read of amy's post lists amy's buzz reply" || fail bc-thread-amy-reply "reply '$AM_REPLY'; rc=$CRC $(head -c 300 <<<"$COUT")"
+  amy_as C buzz react "$RELAY" "$STREAM" "$AM_MSG" "👍"
+  buzz_as B reactions get --event "$AM_MSG"
+  [[ $RC -eq 0 && "$(printf '%s' "$COUT" | jq -r '[..|strings|select(. == "👍")] | length' 2>/dev/null)" -ge 1 ]] \
+    && pass bc-reactions-amy-react "buzz-cli lists amy's reaction on amy's post" || fail bc-reactions-amy-react "rc=$RC/$CRC $(head -c 300 <<<"$COUT")"
+  amy_as A buzz delete "$RELAY" "$STREAM" "$AM_REPLY"
+  buzz_as B messages thread --channel "$STREAM" --event "$AM_MSG"
+  [[ $RC -eq 0 && "$(printf '%s' "$COUT" | jq -r "[..|objects|select(.id? == \"$AM_REPLY\")] | length" 2>/dev/null)" == "0" ]] \
+    && pass bc-thread-amy-delete "after the owner's amy buzz delete (9005), buzz-cli's thread read drops the reply" || fail bc-thread-amy-delete "rc=$RC $(last_err A) $(head -c 300 <<<"$COUT")"
+  export RESULT_DIRECTION="cp→amy"
+  buzz_as B messages delete --event "$BC_MSG"
+  amy_as C buzz read "$RELAY" "$STREAM" --limit 80
+  [[ $CRC -eq 0 && "$(j "[.messages[]?.id] | index(\"$BC_MSG\") == null")" == "true" ]] \
+    && pass bc-delete-read-by-amy "a message buzz-cli deleted is gone from amy's read" || fail bc-delete-read-by-amy "cli rc=$CRC $(cli_err B)"
+  export RESULT_DIRECTION="amy→cp"
   amy_as A buzz dm open "$RELAY" "${HEX[F]}"
   A_DM=$(dm_lookup A "${HEX[A]}" "${HEX[F]}")
   buzz_as F dms list
@@ -827,7 +862,7 @@ if [[ -n "$CLI_BIN" ]]; then
   if grep -q 'waiting' <<<"$GATED"; then
     fail wf-approval-gate "a run now waits for approval; teach amy and the app to read its token: $GATED"
   else
-    gap wf-approval-gate "Buzz does not issue approval tokens yet; the gated run reports $GATED (WF-08)"
+    gap wf-approval-gate "Buzz does not issue approval tokens yet; the gated run reports $GATED (WF-08: buzz-workflow lib.rs fails the run; it needs an approval record, a 46010 carrying the token, and 46030/46031 matched by hashed token)"
   fi
 else
   gap wf-approval-gate "Buzz does not issue approval tokens yet (WF-08); no buzz-cli to read the run"
@@ -964,7 +999,7 @@ PY
   elif tail -n 50 "$LOG_DIR/relay.log" | grep '"/upload"' | grep -q server_mismatch && [[ "$HTTP" =~ :[0-9]+$ ]]; then
     # Our BUD-11 `server` tag is the bare host (BlossomServerUrl.domain drops the port); Buzz
     # binds it to host:port. Equal on a real deployment (443), never on this loopback port.
-    gap media-amy-upload "Buzz refused amy's auth on a non-default port (server_mismatch: our server tag drops ':${HTTP##*:}')"
+    gap media-amy-upload "server_mismatch on a non-default port: BUD-11 says the server tag MUST be a domain only, and amy sends that; Buzz compares it with host:port (buzz-media auth.rs normalize_server_host). A maintainer decision, not a client bug"
   else
     fail media-amy-upload "rc=$RC $(last_err A | jq -c . 2>/dev/null | cut -c1-200)"
   fi
@@ -1061,8 +1096,209 @@ else
   [[ "$(cj "[..|strings|select(. == \"$REPORT\")] | length")" -ge 1 ]] \
     && pass report-in-queue "amy's NIP-56 report is in the owner's queue (buzz-cli moderation reports)" \
     || fail report-in-queue "queue: $(head -c 300 <<<"$COUT") $(cli_err A)"
+  # The queue through amy (the app's BuzzReportsReader): the owner sees B's report, a member is refused.
+  amy_as A buzz report list "$RELAY" --status open
+  [[ $RC -eq 0 && "$(j "[.reports[]? | select(.report_event_id == \"$REPORT\")] | length")" == "1" ]] \
+    && pass report-list-amy "amy buzz report list (owner) shows the report: $(j -c "[.reports[]? | select(.report_event_id == \"$REPORT\")][0] | {target_kind, report_type, channel_id}")" \
+    || fail report-list-amy "rc=$RC $(last_err A) $(head -c 300 <<<"$OUT")"
+  amy_as C buzz report list "$RELAY"
+  [[ $RC -ne 0 ]] && pass report-list-member-refused "a plain member's queue read is refused: $(last_err C | jq -r .detail)" \
+    || fail report-list-member-refused "member C read the queue: $(head -c 200 <<<"$OUT")"
+  # Resolve with delete: the reported message goes (9005), then the 9044 closes the report.
+  amy_as A buzz report resolve "$RELAY" "$REPORT" --action delete --reason "harness: removed"
+  RES_DEL=$(j '.delete_event_id // empty')
+  [[ $RC -eq 0 && -n "$RES_DEL" ]] && pass report-resolve-delete "amy resolved B's report with delete (9005 $RES_DEL + 9044 $(j .event_id))" \
+    || fail report-resolve-delete "rc=$RC $(last_err A)"
+  amy_as B buzz read "$RELAY" "$PRIV" --limit 50
+  [[ "$(j "[.messages[]?.id] | index(\"$MEDIA_MSG\") == null")" == "true" ]] && pass report-resolve-delete-effect "the reported message is gone from the channel" \
+    || fail report-resolve-delete-effect "$MEDIA_MSG still served"
+  buzz_as A moderation reports --status resolved --limit 20
+  [[ "$(cj "[..|objects|select(.report_event_id? == \"$REPORT\" and .status? == \"resolved\")] | length")" -ge 1 ]] \
+    && pass report-resolved-in-cli "buzz-cli's queue shows amy's resolution: $(cj -c "[..|objects|select(.report_event_id? == \"$REPORT\")][0] | {status, resolved_by}")" \
+    || fail report-resolved-in-cli "$(head -c 300 <<<"$COUT") $(cli_err A)"
+  # Dismiss: a second report (on a person) closed as unfounded; then buzz-cli files and resolves one, amy reads it.
+  amy_as C event --kind 1984 --content "second harness report" --relay "$RELAY" --tags "[[\"p\",\"${HEX[E]}\",\"spam\"]]"
+  REPORT2=$(j '.event.id // empty')
+  sleep 1
+  amy_as A buzz report resolve "$RELAY" "$REPORT2" --action dismiss
+  [[ $RC -eq 0 && "$(j .status)" == "dismissed" ]] && pass report-dismiss "amy dismissed C's report on a person (status dismissed)" || fail report-dismiss "rc=$RC $(last_err A)"
+  amy_as A buzz report list "$RELAY" --status dismissed
+  [[ "$(j "[.reports[]? | select(.report_event_id == \"$REPORT2\")] | length")" == "1" ]] && pass report-dismiss-listed "the dismissed report is in the dismissed queue" \
+    || fail report-dismiss-listed "$(head -c 300 <<<"$OUT")"
+  export RESULT_DIRECTION="cp→amy"
+  buzz_as C messages report --pubkey "${HEX[F]}" --reason spam --note "from buzz-cli"
+  amy_as A buzz report list "$RELAY" --status open
+  CP_REPORT=$(j -r "[.reports[]? | select(.target == \"${HEX[F]}\" and .reporter == \"${HEX[C]}\")][0].report_event_id // empty")
+  [[ -n "$CP_REPORT" ]] && pass report-cli-in-amy "amy's queue read shows buzz-cli's report ($CP_REPORT)" || fail report-cli-in-amy "cli rc=$CRC $(cli_err C); $(head -c 300 <<<"$OUT")"
+  [[ -n "$CP_REPORT" ]] && buzz_as A moderation resolve --report "$CP_REPORT" --status resolved --action escalate --reason "to the operator"
+  amy_as A buzz report list "$RELAY"
+  [[ -n "$CP_REPORT" && "$(j -r "[.reports[]? | select(.report_event_id == \"$CP_REPORT\")][0].status // empty")" != "open" ]] \
+    && pass report-cli-resolve-in-amy "amy sees buzz-cli's resolution: $(j -c "[.reports[]? | select(.report_event_id == \"$CP_REPORT\")][0] | {status, resolved_by}")" \
+    || fail report-cli-resolve-in-amy "cli rc=$CRC $(cli_err A)"
   unset RESULT_DIRECTION
-  gap report-resolve "resolving a report (9044) and the reports queue: no amy verb or app screen"
+fi
+
+# ---------------------------------------------------------------------------
+banner "24. Unlisted channels (buzz-unlisted-channels)"
+# ---------------------------------------------------------------------------
+if ! has_ext buzz-unlisted-channels; then
+  post_pin_missing unlisted "this relay does not advertise buzz-unlisted-channels"
+else
+  amy_as A relaygroup create "$RELAY" --name "unlisted-$RANDOM" --unlisted
+  UNL=$(j '.group_id // empty')
+  [[ $RC -eq 0 && "$(j .unlisted)" == "true" ]] && pass unlisted-create "amy relaygroup create --unlisted ($UNL)" || fail unlisted-create "rc=$RC $(last_err A)"
+  amy_as A buzz post "$RELAY" "$UNL" "said in an unlisted channel"
+  amy_as A relaygroup info "$RELAY" "$UNL"
+  [[ "$(j .unlisted)" == "true" ]] && pass unlisted-flag "the relay's 39000 carries the bare unlisted flag" || fail unlisted-flag "info: $(head -c 300 <<<"$OUT")"
+  amy_as E relaygroup browse "$RELAY"
+  [[ "$(j "[.groups[]?.group_id] | index(\"$UNL\") == null")" == true && "$(j "[.groups[]?.group_id] | index(\"$STREAM\") != null")" == true ]] \
+    && pass unlisted-hidden-from-browse "a non-member's directory read lists $STREAM but not the unlisted channel" || fail unlisted-hidden-from-browse "$(j -c '[.groups[]?.group_id]')"
+  amy_as E relaygroup info "$RELAY" "$UNL"
+  [[ $RC -eq 0 && -n "$(j '.name // empty')" ]] && pass unlisted-readable-by-id "a non-member reads its 39000 by #d" || fail unlisted-readable-by-id "rc=$RC"
+  amy_as E buzz read "$RELAY" "$UNL" --limit 10
+  [[ "$(j '[.messages[]?.content] | index("said in an unlisted channel") != null')" == true ]] && pass unlisted-readable-by-h "a non-member reads its messages by #h" \
+    || fail unlisted-readable-by-h "read: $(head -c 200 <<<"$OUT")"
+  amy_as E relaygroup join "$RELAY" "$UNL"
+  amy_as E relaygroup browse "$RELAY"
+  [[ "$(j "[.groups[]?.group_id] | index(\"$UNL\") != null")" == true ]] && pass unlisted-member-sees "after joining, E's directory read lists it" || fail unlisted-member-sees "$(j -c '[.groups[]?.group_id]')"
+  amy_as A relaygroup edit "$RELAY" "$UNL" --unlisted false
+  amy_as F relaygroup browse "$RELAY"
+  [[ $RC -eq 0 && "$(j "[.groups[]?.group_id] | index(\"$UNL\") != null")" == true ]] && pass unlisted-edit-off "amy relaygroup edit --unlisted false lists it for non-member F" \
+    || fail unlisted-edit-off "$(last_err A) $(j -c '[.groups[]?.group_id]')"
+  if [[ -n "$CLI_BIN" ]]; then
+    export RESULT_DIRECTION="cp→amy"
+    buzz_as A channels create --name "cli-unlisted-$RANDOM" --type stream --visibility open --unlisted
+    CU=$(cj '.channel_id // .id // empty')
+    amy_as C relaygroup info "$RELAY" "$CU"
+    [[ -n "$CU" && "$(j .unlisted)" == "true" ]] && pass unlisted-cli-read-by-amy "amy reads buzz-cli's unlisted channel as unlisted" || fail unlisted-cli-read-by-amy "cu '$CU' cli rc=$CRC $(cli_err A); $(head -c 200 <<<"$OUT")"
+    export RESULT_DIRECTION="amy→cp"
+    amy_as A relaygroup create "$RELAY" --name "amy-unlisted-$RANDOM" --unlisted
+    AU=$(j '.group_id // empty')
+    buzz_as F channels list
+    [[ -n "$AU" && $CRC -eq 0 && "$(printf '%s' "$COUT" | jq -r "[..|strings|select(. == \"$AU\")] | length")" == "0" ]] \
+      && pass unlisted-amy-hidden-in-cli "buzz-cli's channel list for a non-member leaves amy's unlisted channel out" || fail unlisted-amy-hidden-in-cli "cli rc=$CRC $(cli_err F)"
+    # buzz-cli prints no unlisted field, so the flag crosses back the other way: buzz-cli lists
+    # amy's channel again, amy reads the change.
+    export RESULT_DIRECTION="cp→amy"
+    buzz_as A channels update --channel "$AU" --unlisted false
+    amy_as C relaygroup info "$RELAY" "$AU"
+    [[ $CRC -eq 0 && "$(j .unlisted)" == "false" ]] && pass unlisted-cli-update-read-by-amy "buzz-cli's channels update --unlisted false on amy's channel: amy reads it listed" \
+      || fail unlisted-cli-update-read-by-amy "cli rc=$CRC $(cli_err A); unlisted=$(j .unlisted)"
+    unset RESULT_DIRECTION
+  fi
+fi
+
+# ---------------------------------------------------------------------------
+banner "25. Live membership notices (44100 added / 44101 removed)"
+# ---------------------------------------------------------------------------
+# A background amy keeps the `#p`=me read open; A adds E to a private channel and takes E out.
+amy_bg() { # who outfile args… (a background amy; wait on it with `wait`)
+  local who="$1" out="$2"; shift 2
+  HOME="$STATE_DIR/home-$who" "$AMY_BIN" --account "$who" --secret-backend plaintext --json "$@" >"$out" 2>>"$LOG_DIR/amy-$who.err" &
+}
+create_channel A "live-members-$RANDOM" stream private
+LIVE_CH=$CREATED_ID
+amy_bg E "$STATE_DIR/membership-live.json" buzz membership "$RELAY" --live 25
+BG=$!
+sleep 10
+amy_as A relaygroup put-user "$RELAY" "$LIVE_CH" "${HEX[E]}"
+sleep 3
+amy_as A relaygroup remove-user "$RELAY" "$LIVE_CH" "${HEX[E]}"
+wait "$BG"
+LIVE=$(cat "$STATE_DIR/membership-live.json"); printf 'membership live: %s\n' "$LIVE" >>"$LOG_FILE"
+LIVE_TYPES=$(jq -r "[.live[]? | select(.channel == \"$LIVE_CH\") | .type] | join(\",\")" <<<"$LIVE" 2>/dev/null)
+[[ "$LIVE_TYPES" == *added* ]] && pass membership-live-added "E's live amy read got the 44100 for $LIVE_CH as it was issued" || fail membership-live-added "live types '$LIVE_TYPES': $(head -c 300 <<<"$LIVE")"
+[[ "$LIVE_TYPES" == *removed* ]] && pass membership-live-removed "and the 44101 when A took E out" || fail membership-live-removed "live types '$LIVE_TYPES'"
+[[ "$(jq -r "[.live[]? | select(.channel == \"$LIVE_CH\") | .author] | unique | join(\",\")" <<<"$LIVE")" == "$RELAY_SELF" ]] \
+  && pass membership-live-relay-signed "both are signed by the relay's own key" || fail membership-live-relay-signed "authors $(jq -c '[.live[]?.author]' <<<"$LIVE")"
+
+# ---------------------------------------------------------------------------
+banner "26. Live mentions (NIP-LM, buzz-live-mentions)"
+# ---------------------------------------------------------------------------
+if ! has_ext buzz-live-mentions; then
+  post_pin_missing live-mentions "this relay does not advertise buzz-live-mentions"
+else
+  # buzz-cli refuses to mention someone who is not in the channel ("mentioned pubkeys are not
+  # channel members", a client check), so E joins the stream first.
+  amy_as A relaygroup put-user "$RELAY" "$STREAM" "${HEX[E]}"
+  amy_as E buzz mentions "$RELAY" --limit 5
+  [[ $RC -eq 0 ]] && pass lm-history "amy buzz mentions reads the marked filter's history ($(j '.history | length') rows)" || fail lm-history "rc=$RC $(last_err E)"
+  amy_bg E "$STATE_DIR/mentions-live.json" buzz mentions "$RELAY" --live 25
+  BG=$!
+  sleep 10
+  amy_as A buzz post "$RELAY" "$STREAM" "amy A mentions E $RANDOM" --mention "${HEX[E]}"
+  LM_AMY=$(j '.event_id // empty')
+  LM_CLI=""
+  if [[ -n "$CLI_BIN" ]]; then
+    buzz_as B messages send --channel "$STREAM" --content "buzz-cli B pings E $RANDOM" --mention "${HEX[E]}"
+    LM_CLI=$(cj '.event_id // empty')
+  fi
+  wait "$BG"
+  LM=$(cat "$STATE_DIR/mentions-live.json"); printf 'mentions live: %s\n' "$LM" >>"$LOG_FILE"
+  [[ -n "$LM_AMY" && "$(jq -r "[.live[]?.id] | index(\"$LM_AMY\") != null" <<<"$LM")" == true ]] \
+    && pass lm-live-amy "E's live NIP-LM read got amy A's mention as it was posted" || fail lm-live-amy "id '$LM_AMY', closed '$(jq -r .closed <<<"$LM")': $(head -c 300 <<<"$LM")"
+  if [[ -n "$CLI_BIN" ]]; then
+    export RESULT_DIRECTION="cp→amy"
+    [[ -n "$LM_CLI" && "$(jq -r "[.live[]?.id] | index(\"$LM_CLI\") != null" <<<"$LM")" == true ]] \
+      && pass lm-live-cli "and buzz-cli B's --mention message" || fail lm-live-cli "cli id '$LM_CLI' rc=$CRC $(cli_err B)"
+    export RESULT_DIRECTION="amy→cp"
+    buzz_as C messages get --channel "$STREAM" --limit 50
+    [[ "$(printf '%s' "$COUT" | jq -r "[..|objects|select(.id? == \"$LM_AMY\")][0] | [..|strings|select(. == \"${HEX[E]}\")] | length" 2>/dev/null)" -ge 1 ]] \
+      && pass lm-amy-mention-in-cli "buzz-cli reads amy's mention of E (its p tag)" || fail lm-amy-mention-in-cli "$(printf '%s' "$COUT" | jq -c "[..|objects|select(.id? == \"$LM_AMY\")][0]" 2>/dev/null | head -c 300)"
+    unset RESULT_DIRECTION
+  fi
+  [[ "$(jq -r '.closed // empty' <<<"$LM")" == "" ]] && pass lm-live-stayed-open "the relay kept the marked subscription open" || info "the relay closed it: $(jq -r .closed <<<"$LM")"
+fi
+
+# ---------------------------------------------------------------------------
+banner "27. Send later (NIP-SL, nip-sl)"
+# ---------------------------------------------------------------------------
+if ! has_ext nip-sl; then
+  post_pin_missing send-later "this relay does not advertise nip-sl"
+else
+  SL_TXT="scheduled by amy $RANDOM"
+  amy_as B buzz send-later schedule "$RELAY" "$STREAM" "$SL_TXT" --in 6
+  SL_ID=$(j '.send_id // empty'); SL_MSG=$(j '.message_id // empty')
+  [[ $RC -eq 0 && -n "$SL_ID" ]] && pass sl-schedule "the relay took B's 30360 (send $SL_ID, message $SL_MSG)" || fail sl-schedule "rc=$RC $(last_err B)"
+  amy_as C buzz read "$RELAY" "$STREAM" --limit 30
+  [[ "$(j "[.messages[]?.id] | index(\"$SL_MSG\") == null")" == true ]] && pass sl-not-yet "before not_before the message is not in the channel" || fail sl-not-yet "already posted"
+  amy_as B buzz send-later status "$RELAY" "$SL_ID" --wait 40
+  [[ "$(j .status)" == "sent" && "$(j .posted_id)" == "$SL_MSG" && "$(j .status_author)" == "$RELAY_SELF" ]] \
+    && pass sl-sent "the relay released it and reported sent in a relay-signed 30361" || fail sl-sent "status: $(head -c 300 <<<"$OUT")"
+  amy_as C buzz read "$RELAY" "$STREAM" --limit 30
+  ROW=$(j -c ".messages[]? | select(.id==\"$SL_MSG\")")
+  [[ "$(jq -r .content <<<"$ROW" 2>/dev/null)" == "$SL_TXT" && "$(jq -r .author <<<"$ROW")" == "${HEX[B]}" ]] \
+    && pass sl-posted "C reads the released message: B's own signature, the scheduled text" || fail sl-posted "row '$ROW'"
+  if [[ -n "$CLI_BIN" ]]; then
+    export RESULT_DIRECTION="amy→cp"
+    buzz_as C messages get --channel "$STREAM" --limit 30
+    [[ "$(printf '%s' "$COUT" | jq -r "[..|objects|select(.id? == \"$SL_MSG\")] | length" 2>/dev/null)" -ge 1 ]] \
+      && pass sl-posted-in-cli "buzz-cli reads the message amy scheduled" || fail sl-posted-in-cli "rc=$CRC $(cli_err C)"
+    unset RESULT_DIRECTION
+  fi
+  # Cancel: a second send cancelled before its time never posts, and the relay says cancelled.
+  amy_as B buzz send-later schedule "$RELAY" "$STREAM" "never posted $RANDOM" --in 30
+  SL2=$(j '.send_id // empty'); SL2_MSG=$(j '.message_id // empty')
+  sleep 1
+  amy_as B buzz send-later cancel "$RELAY" "$SL2"
+  [[ $RC -eq 0 ]] && pass sl-cancel "the relay took the cancel (generation $(j .generation))" || fail sl-cancel "rc=$RC $(last_err B)"
+  amy_as B buzz send-later status "$RELAY" "$SL2" --wait 15
+  [[ "$(j .status)" == "cancelled" ]] && pass sl-cancelled-status "the relay reports it cancelled" || fail sl-cancelled-status "$(head -c 300 <<<"$OUT")"
+  amy_as B buzz send-later cancel "$RELAY" "$SL2"
+  refused sl-cancel-again B 'send ended|stale generation' "a second cancel of an ended send"
+  amy_as B buzz send-later list "$RELAY"
+  [[ "$(j "[.sends[]? | select(.send_id == \"$SL_ID\" or .send_id == \"$SL2\")] | length")" == "2" ]] && pass sl-list "amy buzz send-later list shows both sends" || fail sl-list "$(head -c 300 <<<"$OUT")"
+  # The relay's own checks, past amy's local ones (--force): a past date, a channel B may not post in.
+  amy_as B buzz send-later schedule "$RELAY" "$STREAM" "from the past" --at $(( $(date +%s) - 3600 )) --force
+  refused sl-past-refused B 'not_before in the past|past' "a send dated an hour ago"
+  amy_as F buzz send-later schedule "$RELAY" "$PRIV" "F into a private channel" --in 20
+  F_SL=$(j '.send_id // empty')
+  if [[ $RC -ne 0 ]]; then
+    pass sl-nonmember-refused "a non-member's send into a private channel is refused up front: $(last_reason F)"
+  else
+    amy_as F buzz send-later status "$RELAY" "$F_SL" --wait 40
+    [[ "$(j .status)" == "failed" ]] && pass sl-nonmember-refused "the relay took it but reported failed at release: $(j .reason)" || fail sl-nonmember-refused "status $(head -c 300 <<<"$OUT")"
+  fi
 fi
 
 banner "17. Community ban (raw kind 9040 by the relay owner)"
@@ -1097,4 +1333,44 @@ if [[ -n "$CLI_BIN" ]]; then
   [[ $CRC -eq 0 && $RC -eq 0 ]] && pass unban "after buzz-cli's 9041, D posts again" || fail unban "cli rc=$CRC $(cli_err A); D rc=$RC $(last_reason D)"
 else
   gap unban "no buzz-cli and no amy verb for 9041"
+fi
+
+# ---------------------------------------------------------------------------
+banner "28. Members-only workspace: what an invite claim really unlocks"
+# ---------------------------------------------------------------------------
+# A community that admits only relay members (communities.require_relay_membership, Buzz's
+# per-community setting; the operator route is POST /operator/communities/membership-policy)
+# refuses a non-member's AUTH `restricted: not a relay member`. The invite claim is what makes a
+# member: before it H cannot post, after `amy buzz join` H can, and C (who claimed in section 10)
+# never noticed.
+HAS_POLICY=$(psql_q "SELECT count(*) FROM information_schema.columns WHERE table_name = 'communities' AND column_name = 'require_relay_membership'")
+if [[ "${HAS_POLICY:-0}" != 1 ]]; then
+  post_pin_missing members-only "this relay has no per-community members-only setting (communities.require_relay_membership)"
+else
+  key=$("$AMY_BIN" --json key generate 2>/dev/null)
+  HEX[H]=$(jq -r .pubkey <<<"$key"); NSEC[H]=$(jq -r .nsec <<<"$key")
+  mkdir -p "$STATE_DIR/home-H"
+  amy_as H init --nsec "${NSEC[H]}"; amy_as H relay add "$RELAY"
+  psql_q "UPDATE communities SET require_relay_membership = true"
+  sleep 2   # the relay leases the policy for a second
+  amy_as H buzz post "$RELAY" "$STREAM" "H before any invite"
+  # The relay refuses H's AUTH ("restricted: not a relay member"); the post is then auth-required.
+  refused members-only-stranger H 'not a relay member|auth-required' "a stranger's post in a members-only workspace"
+  amy_as C buzz post "$RELAY" "$STREAM" "C, a member through the invite it claimed"
+  [[ $RC -eq 0 ]] && pass members-only-member-posts "C (claimed an invite in section 10) still posts" || fail members-only-member-posts "rc=$RC $(last_reason C)"
+  sleep 1
+  MO_BODY='{}'
+  MO_MINT=$(curl -s -X POST "$HTTP/api/invites" -H 'Content-Type: application/json' \
+    -H "Authorization: Nostr $(nip98 A POST "$HTTP/api/invites" "$MO_BODY")" -d "$MO_BODY")
+  MO_URL=$(jq -r '.url // empty' <<<"$MO_MINT" 2>/dev/null)
+  amy_as H buzz join "$MO_URL"
+  [[ $RC -eq 0 ]] && pass members-only-claim "H claims an invite (amy buzz join): status=$(j .status)" || fail members-only-claim "rc=$RC $(last_reason H) mint '$MO_MINT'"
+  MO_TXT="H after the invite $RANDOM"
+  amy_as H buzz post "$RELAY" "$STREAM" "$MO_TXT"
+  MO_MSG=$(j '.event_id // empty')
+  [[ $RC -eq 0 ]] && pass members-only-unlocked "after the claim the relay takes H's AUTH and post" || fail members-only-unlocked "rc=$RC $(last_reason H)"
+  amy_as C buzz read "$RELAY" "$STREAM" --limit 30
+  [[ -n "$MO_MSG" && "$(j "[.messages[]?.id] | index(\"$MO_MSG\") != null")" == true ]] && pass members-only-unlocked-read "C reads H's post" \
+    || fail members-only-unlocked-read "H's $MO_MSG not in C's read"
+  psql_q "UPDATE communities SET require_relay_membership = false"
 fi
