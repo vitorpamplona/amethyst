@@ -44,7 +44,6 @@ import com.vitorpamplona.quartz.concord.cord03Channels.ConcordHeldDelete
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordModerationHides
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordWebxdc
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordWritersLedger
-import com.vitorpamplona.quartz.concord.cord04Roles.ConcordPermissions
 import com.vitorpamplona.quartz.concord.cord04Roles.ControlEdition
 import com.vitorpamplona.quartz.concord.cord04Roles.EditionFold
 import com.vitorpamplona.quartz.concord.cord04Roles.EntityFloor
@@ -287,7 +286,7 @@ class ConcordCommunitySession(
      * Safe to key on wrap id alone: [guestbookKey] is derived once at construction from the
      * session's epoch and never rotates in place (a rekey builds a new session).
      */
-    private val guestbookEntryByWrapId = HashMap<HexKey, GuestbookEntry?>()
+    private val guestbookEntryByWrapId = HashMap<HexKey, List<GuestbookEntry>>()
 
     /**
      * Envelope opens [refoldGuestbook] actually performed (cache misses). Exposed so a test can
@@ -1056,19 +1055,17 @@ class ConcordCommunitySession(
     fun guestbookStandingIgnoringBans(member: HexKey): GuestbookEntry? =
         lock.withLock {
             val authority = _state.value?.authority
-            val entries = guestbookWraps.values.mapNotNull { guestbookEntryByWrapId[it.id] }
+            val entries = guestbookWraps.values.flatMap { guestbookEntryByWrapId[it.id].orEmpty() }
             Guestbook.coalesce(entries, TimeUtils.nowMillis(), canKick = { authority != null && Guestbook.canKick(authority, it) })[member.lowercase()]
         }
 
     private fun refoldGuestbook() {
         lock.withLock {
             val entries =
-                guestbookWraps.values.mapNotNull { wrap ->
-                    if (guestbookEntryByWrapId.containsKey(wrap.id)) {
-                        guestbookEntryByWrapId[wrap.id]
-                    } else {
+                guestbookWraps.values.flatMap { wrap ->
+                    guestbookEntryByWrapId[wrap.id] ?: run {
                         guestbookOpens++
-                        ConcordActions.guestbookEntry(wrap, guestbookKey).also { guestbookEntryByWrapId[wrap.id] = it }
+                        ConcordActions.guestbookEntries(wrap, guestbookKey).also { guestbookEntryByWrapId[wrap.id] = it }
                     }
                 }
             val coalesced = Guestbook.coalesce(entries, TimeUtils.nowMillis(), _state.value?.authority)
@@ -1261,36 +1258,7 @@ class ConcordCommunitySession(
         rumor: Event,
     ): Boolean {
         val folded = _state.value ?: return false
-        val author = rumor.pubKey
-        if (rumor is ReactionEvent && !folded.reactionCounts(author, channelIdHex)) return false
-        val ledger = folded.writers[channelIdHex] ?: return plane.writerEpoch == null
-        val window =
-            if (plane.writerEpoch != null) {
-                ledger.windowAt(plane.key.publicKeyHex) ?: return false
-            } else {
-                null
-            }
-        val authority = folded.authority
-        val banned = authority.isBanned(author)
-        val perms = folded.channelPermissions(author, channelIdHex)
-        val bit = ConcordWritersLedger.writerBit(rumor.kind)
-        // A deletion needs no bit of its own: anyone who may write there at all may delete (Armada `maySendKind`).
-        val maySend =
-            if (bit != null) {
-                perms.has(bit)
-            } else {
-                perms.has(ConcordPermissions.SEND_MESSAGES) || perms.has(ConcordPermissions.MANAGE_MESSAGES) || perms.hasAny(ConcordWritersLedger.SCOPED_BITS)
-            }
-        return ledger.stands(
-            communityId = communityIdBytes,
-            rumor = rumor,
-            window = window,
-            isOwner = authority.isOwner(author),
-            isBanned = banned,
-            manages = !banned && authority.hasPermission(author, ConcordPermissions.MANAGE_CHANNELS),
-            maySendKind = maySend,
-            verify = ::certificateHolds,
-        )
+        return ConcordActions.writeStands(folded, communityIdBytes, channelIdHex, plane, rumor, ::certificateHolds)
     }
 
     /** [ConcordWritersLedger.CertificateClaim.verify], remembered for the last [MAX_CERTIFICATE_VERDICTS] certificates. */

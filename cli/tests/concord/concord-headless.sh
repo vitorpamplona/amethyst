@@ -34,6 +34,13 @@
 #      Q's pre-ban Join doesn't count them again
 #   19 disappearing messages (CORD-08): P sets a 5 s timer; the notice reaches readers, a message
 #      carries `expiration` on its rumor and its wrap, and readers stop showing it once expired
+#   20 categories (CORD-03 §4): create, file a Channel, sidebar order, rename
+#   21 a Channel rename keeps its other fields (its Category); a Category delete unfiles it
+#   22 a Role edit that drops a bit writes the holders' Tenure first (CORD-04 §9); a Role delete
+#   23 one Grant of several Roles, then `none`
+#   24 a self-delete retires the author's own wrap by its wrap-owner key (CORD-01 Deletions)
+#   25 metadata: rename and description
+#   26 a Refounding writes a Guestbook snapshot (kind 3312) members find themselves in
 #
 # Usage: ./concord-headless.sh [--port N] [--no-build]
 #
@@ -55,7 +62,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --port) RELAY_PORT="$2"; shift ;;
     --no-build) NO_BUILD=1 ;;
-    -h|--help) sed -n '3,25p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'; exit 0 ;;
+    -h|--help) sed -n '3,45p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'; exit 0 ;;
     *) printf 'unknown flag: %s\n' "$1" >&2; exit 2 ;;
   esac
   shift
@@ -293,3 +300,91 @@ after=$(amy_as M concord read "$V" general)
 [[ "$notices" -ge 1 && "$timer" == "5" && -n "$exp" && "$wexp" == "$exp" && $((exp - now)) -le 5 && $((exp - now)) -ge 3 ]] \
   && has_text "$before" "gone in five" && ! has_text "$after" "gone in five"
 check $? 19-disappearing "timer notice ($timer s) shown; rumor and wrap expire at $exp; hidden once expired" "notices=$notices timer='$timer' exp='$exp' wrap='$wexp' now=$now; before: $(printf '%s' "$before" | jq -c '[.messages[]?.content]'), after: $(printf '%s' "$after" | jq -c '[.messages[]?.content]')"
+
+# 20 ----------------------------------------------------------------------------------------------
+# Categories (CORD-03 §4): P files annex under a new Category; M's sidebar shows the uncategorized
+# Channels first, then the Category's; a rename re-labels it; a delete unfiles its Channels.
+cat=$(amy_as P concord category create "$V" Ops | jq -r '.category_id // empty')
+amy_as P concord channel move "$V" annex Ops >/dev/null
+side=$(amy_as M concord channels "$V")
+order=$(printf '%s' "$side" | jq -c '[.channels[] | "\(.category_name // "-"):\(.name)"]')
+cats=$(printf '%s' "$side" | jq -c '[.categories[]?.name]')
+amy_as P concord category rename "$V" Ops Operations >/dev/null
+renamed=$(amy_as M concord channels "$V" | jq -r --arg a "$annex" '[.channels[] | select(.id == $a) | .category_name][0] // empty')
+[[ -n "$cat" && "$cats" == '["Ops"]' && "$renamed" == "Operations" ]] \
+  && printf '%s' "$order" | jq -e '(.[-1] == "Ops:annex") and ((.[0:2] | sort) == ["-:annex2", "-:general"])' >/dev/null
+check $? 20-categories "sidebar $order, categories $cats, renamed '$renamed'" "cat='$cat' sidebar $order categories $cats renamed '$renamed' ($(err_code))"
+
+# 21 ----------------------------------------------------------------------------------------------
+# A rename keeps the fields it doesn't change: annex stays filed under its Category.
+amy_as P concord channel rename "$V" annex annexe >/dev/null
+after=$(amy_as M concord channels "$V" | jq -c --arg a "$annex" '[.channels[] | select(.id == $a) | {name, category}][0]')
+amy_as P concord category delete "$V" Operations >/dev/null
+unfiled=$(amy_as M concord channels "$V")
+[[ "$after" == "{\"name\":\"annexe\",\"category\":\"$cat\"}" ]] \
+  && printf '%s' "$unfiled" | jq -e --arg a "$annex" '([.channels[] | select(.id == $a) | .category][0] == null) and ((.categories // []) | length == 0)' >/dev/null
+check $? 21-rename-keeps-filing "renamed $after; the Category's delete unfiles it" "after rename $after; after delete $(printf '%s' "$unfiled" | jq -c '{c: .categories, ch: [.channels[] | {name, category}]}')"
+
+# 22 ----------------------------------------------------------------------------------------------
+# A Role edit that drops a bit writes each holder's Tenure first (CORD-04 §9), so what the holder
+# made under it still stands; a delete is terminal.
+scouts=$(amy_as P concord role "$V" Scouts 2 MANAGE_CHANNELS KICK | jq -r '.role_id // empty')
+amy_as P concord grant "$V" "${HEX[M]}" "$scouts" >/dev/null
+post=$(amy_as M concord channel create "$V" scout-post | jq -r '.channel_id // empty')
+bits() { amy_as M concord roles "$V" | jq -r --arg s "$scouts" '[.roles[] | select(.id == $s) | .permissions][0] // empty'; }
+p0=$(bits)
+out=$(amy_as P concord role "$V" Scouts 2 KICK --id "$scouts")
+tenures=$(printf '%s' "$out" | jq -r '.tenures // 0')
+perm=$(bits)
+stands=$(amy_as Q concord channels "$V" 2>/dev/null | jq -r '.channels | map(.name) | index("scout-post") != null')
+[[ "$stands" == true ]] || stands=$(amy_as P concord channels "$V" | jq -r '.channels | map(.name) | index("scout-post") != null')
+gone=$(amy_as P concord role "$V" --delete "$scouts" | jq -r '.deleted // empty')
+left=$(amy_as M concord roles "$V" | jq -r '[.roles[] | select(.name == "Scouts")] | length')
+[[ -n "$scouts" && -n "$post" && "$tenures" -ge 1 && "$stands" == true && -n "$p0" && -n "$perm" && "$perm" -gt 0 && "$perm" -lt "$p0" && "$gone" == "true" && "$left" == 0 ]]
+check $? 22-role-edit-tenure-delete "edit wrote $tenures Tenure(s), Scouts bits $p0 → $perm, M's #scout-post stands; deleted" "scouts='$scouts' post='$post' tenures=$tenures stands=$stands bits $p0 → $perm deleted='$gone' left=$left ($(err_code))"
+
+# 23 ----------------------------------------------------------------------------------------------
+# One Grant of several Roles (CORD-04 §3 `roles` is a list), then `none` revokes them all.
+r1=$(amy_as P concord role "$V" Greeters 3 | jq -r '.role_id // empty')
+r2=$(amy_as P concord role "$V" Readers 4 | jq -r '.role_id // empty')
+amy_as P concord grant "$V" "${HEX[M]}" "$r1,$r2" >/dev/null
+both=$(amy_as M concord roles "$V" | jq -c --arg m "${HEX[M]}" '[.grants[]? | select(.member == $m) | .roles[]] | sort')
+amy_as P concord grant "$V" "${HEX[M]}" none >/dev/null
+none=$(amy_as M concord roles "$V" | jq -c --arg m "${HEX[M]}" '[.grants[]? | select(.member == $m) | .roles[]]')
+[[ "$both" == '["Greeters","Readers"]' && "$none" == "[]" ]]
+check $? 23-multi-role-grant "M holds $both, then $none" "M holds $both, then $none ($(err_code))"
+
+# 24 ----------------------------------------------------------------------------------------------
+# A self-delete retires the author's own wrap (CORD-01 Deletions): a kind 5 signed by the wrap's
+# owner key, and the in-plane delete expires (min(timer, 30 d)) since both scrubs landed.
+amy_as P concord timer "$V" off >/dev/null
+sent=$(amy_as M concord send "$V" general "m scrubbed")
+mr=$(printf '%s' "$sent" | jq -r '.rumor_id // empty')
+out=$(amy_as M concord delete "$V" general "$mr")
+scrub=$(printf '%s' "$out" | jq -r '"\(.wraps_scrubbed // 0)|\(.scrubbed_by_owner // 0)|\(.scrubbed_by_plane // 0)"')
+dexp=$(printf '%s' "$out" | jq -r '.delete_expiration // empty')
+now=$(date +%s)
+[[ "$scrub" == "1|true|true" && -n "$dexp" && $((dexp - now)) -gt 2500000 && $((dexp - now)) -le 2592100 ]] && ! has_text "$(amy_as P concord read "$V" general)" "m scrubbed"
+check $? 24-self-delete-scrubs-wrap "wraps|by-owner|by-plane = $scrub; the delete expires in $(( (dexp - now) / 86400 )) d" "scrub=$scrub delete_expiration='$dexp' now=$now: $(printf '%s' "$out" | head -c 300) ($(err_code))"
+
+# 25 ----------------------------------------------------------------------------------------------
+# Metadata: a rename and a description, read by every member; the timer it carries is kept.
+amy_as P concord timer "$V" 3600 >/dev/null
+amy_as P concord metadata "$V" --name "Ranked Hall II" --description "the second hall" >/dev/null
+meta=$(amy_as M concord channels "$V" | jq -c '{name, description}')
+timer=$(amy_as M concord timer "$V" | jq -r '.message_expiration // empty')
+amy_as P concord timer "$V" off >/dev/null
+[[ "$meta" == '{"name":"Ranked Hall II","description":"the second hall"}' && "$timer" == 3600 ]]
+check $? 25-metadata-edit "M reads $meta, the timer kept at ${timer} s" "M reads $meta, timer '${timer}' ($(err_code))"
+
+# 26 ----------------------------------------------------------------------------------------------
+# A Refounding writes a Guestbook snapshot (kind 3312, CORD-06 §2) on the new epoch: M, re-keyed,
+# finds itself in it, and the removed member is not.
+out=$(amy_as P concord refound "$V" --remove "${HEX[Q]}")
+snap=$(printf '%s' "$out" | jq -r '"\(.snapshot_members // 0)|\(.snapshot_chunks // 0)"')
+amy_as M concord rekey "$V" >/dev/null
+gb=$(amy_as M concord members "$V")
+mine=$(printf '%s' "$gb" | jq -r --arg m "${HEX[M]}" '[.guestbook[] | select(.member == $m) | .snapshot][0] // empty')
+q=$(printf '%s' "$gb" | jq -r --arg q "${HEX[Q]}" '.members | index($q) != null')
+[[ "${snap%%|*}" -ge 1 && "${snap##*|}" == 1 && "$mine" == "true" && "$q" == "false" ]]
+check $? 26-refound-snapshot "members|chunks = $snap; M listed from the snapshot, Q not" "snapshot=$snap; M's entry snapshot='$mine', Q a member: $q ($(err_code)): $(printf '%s' "$gb" | jq -c '[.guestbook[]? | {m: .member[0:8], action, snapshot}]')"

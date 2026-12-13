@@ -110,6 +110,7 @@ import com.vitorpamplona.quartz.concord.cord06Rekey.ReceivedRefounding
 import com.vitorpamplona.quartz.concord.crypto.ControlPlaneKeys
 import com.vitorpamplona.quartz.concord.crypto.GroupKey
 import com.vitorpamplona.quartz.concord.envelope.ConcordStreamEnvelope
+import com.vitorpamplona.quartz.concord.envelope.ConcordWrapOwner
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
@@ -1672,9 +1673,28 @@ class AccountConcordActions(
                 target.tags.concordEpoch()?.let { session.channelPlaneFor(channelIdHex, it) } ?: current
             }
         var sent = false
+        val publishTo = session.entry.relays.mapNotNullTo(mutableSetOf()) { RelayUrlNormalizer.normalizeOrNull(it) }
         for ((plane, targets) in byPlane) {
             if (plane == null) continue
-            val wrap = ConcordActions.buildChannelDelete(account.signer, plane.key, channelIdHex, plane.epoch, targets, TimeUtils.now())
+            // One's own message leaves the relays too, by the derived wrap owner (CORD-01
+            // "Deletions"); only once its wraps are gone every way may the in-plane delete expire.
+            val scrub =
+                runCatchingCancellable {
+                    ConcordActions.scrubOwnWraps(
+                        authorSecret = ConcordActions.wrapOwnerSecretOf(account.signer),
+                        planes = listOf(plane.key),
+                        rumorIds = targets.map { it.id },
+                        now = TimeUtils.now(),
+                        query = { filter -> concordClient.fetchAll(filters = publishTo.associateWith { listOf(filter) }) },
+                        publish = { event -> account.client.publishAndConfirm(event, publishTo) },
+                    )
+                }.getOrNull()
+            val expiration =
+                scrub?.let { s ->
+                    val messageExpiry = targets.mapNotNull { ConcordDisappearing.expirationOf(it) }.minOrNull()
+                    ConcordWrapOwner.scrubbedDeleteExpiry(s.byOwner, s.byPlane, messageExpiry, TimeUtils.now())
+                }
+            val wrap = ConcordActions.buildChannelDelete(account.signer, plane.key, channelIdHex, plane.epoch, targets, TimeUtils.now(), expiration)
             publishConcordWrap(session.entry, wrap)
             sent = true
         }
@@ -1940,6 +1960,34 @@ class AccountConcordActions(
         publishConcordWrap(session.entry, wrap)
     }
 
+    /**
+     * Publishes the Tenures an edit of [roleIdHex] to [role] owes ([ConcordModeration.roleEditTenures])
+     * and returns the Control editions to chain the edit onto, those Tenures included. Throws
+     * [ConcordNotice.RoleBitsNotHeld] when this account can't seal some holder whole.
+     */
+    private suspend fun publishRoleEditTenures(
+        session: ConcordCommunitySession,
+        cp: ControlPlaneKeys,
+        roleIdHex: HexKey,
+        role: RoleEntity,
+    ): List<ControlEdition> {
+        val current = session.controlEditions()
+        val tenures =
+            ConcordModeration.roleEditTenures(
+                actor = account.signer,
+                controlPlane = cp,
+                communityId = session.entry.id.hexToByteArray(),
+                roleIdHex = roleIdHex,
+                role = role,
+                current = current,
+                createdAt = TimeUtils.now(),
+                owner = session.entry.owner,
+                floors = session.controlFloors(),
+            )
+        for (wrap in tenures) publishConcordWrap(session.entry, wrap)
+        return if (tenures.isEmpty()) current else current + ConcordActions.controlEditions(tenures, cp)
+    }
+
     /** Grant [member] exactly [roleIds] (empty list revokes their roles). */
     suspend fun grantConcordRole(
         communityId: String,
@@ -1950,8 +1998,15 @@ class AccountConcordActions(
         if (!account.isWriteable()) return false
         val cp = controlKeysForAction(session, ConcordPermissions.MANAGE_ROLES, member) ?: return false
         val before = session.state.value?.authority
-        // A Grant that drops a Role reduces the member's authority: their Tenure goes first (CORD-04 §9).
-        if (before != null && (before.rolesOf(member) - roleIds.toSet()).isNotEmpty()) publishConcordTenure(session, cp, member)
+        // A Grant that drops a Role reduces the member's authority: their Tenure goes first (CORD-04 §9),
+        // and a strip this account can't seal whole is refused (it waits for someone who can).
+        if (before != null && (before.rolesOf(member) - roleIds.toSet()).isNotEmpty()) {
+            val cid = communityId.hexToByteArray()
+            if (!ConcordModeration.canSealWhole(session.controlEditions(), cid, session.entry.owner, account.signer.pubKey, member, session.controlFloors())) {
+                throw UserNoticeException(ConcordNotice.RoleBitsNotHeld)
+            }
+            publishConcordTenure(session, cp, member)
+        }
         // A Grant that first makes its member staff must deliver the control_root in the same
         // edition (CORD-04 §3) — grantWithStaffDelivery attaches the pairwise wrap when the
         // roles carry a Control-writing bit and we hold the secret to hand over.
@@ -2003,7 +2058,10 @@ class AccountConcordActions(
             throw UserNoticeException(ConcordNotice.RoleBitsNotHeld)
         }
         val cp = controlKeysForAction(session, ConcordPermissions.MANAGE_ROLES) ?: return false
-        val wrap = ConcordModeration.defineRole(account.signer, cp, communityId.hexToByteArray(), roleId, role, session.controlEditions(), TimeUtils.now(), owner = session.entry.owner)
+        // An edit that drops a bit or moves the Role down reduces its holders: their Tenures go first
+        // (CORD-04 §9), and the edit is refused when this account can't seal one whole.
+        val current = publishRoleEditTenures(session, cp, roleId.toHexKey(), role)
+        val wrap = ConcordModeration.defineRole(account.signer, cp, communityId.hexToByteArray(), roleId, role, current, TimeUtils.now(), owner = session.entry.owner)
         val before = state.authority
         publishConcordWrap(session.entry, wrap)
         // A role's permissions can open or close a role-gated private channel, like a Grant.
@@ -2022,6 +2080,8 @@ class AccountConcordActions(
         val existing = state.roles[roleIdHex] ?: return false
         if (!canEditConcordRole(state.authority, existing.position, existing.position)) return false
         val cp = controlKeysForAction(session, ConcordPermissions.MANAGE_ROLES) ?: return false
+        // Deleting a Role reduces every holder: their Tenures go first (CORD-04 §9).
+        val current = publishRoleEditTenures(session, cp, roleIdHex, existing.copy(deleted = true))
         val wrap =
             ConcordModeration.defineRole(
                 account.signer,
@@ -2029,7 +2089,7 @@ class AccountConcordActions(
                 communityId.hexToByteArray(),
                 roleIdHex.hexToByteArray(),
                 existing.copy(deleted = true),
-                session.controlEditions(),
+                current,
                 TimeUtils.now(),
                 owner = session.entry.owner,
             )
@@ -2756,6 +2816,13 @@ class AccountConcordActions(
         //     channel that fails to land keeps its key (and is logged): resumable, not atomic.
         val rotatedEntry = rotatePrivateChannelsForRefounding(entry, recipients.toSet(), priorRoot, citation)
 
+        // The old Guestbook's present members, minus the removed and the banned: the snapshot the
+        // new epoch's Guestbook gets (CORD-06), read before adoption rebuilds the session.
+        val present =
+            session.members.value
+                .map { it.lowercase() }
+                .filterNot { it in removedLower || authority.isBanned(it) }
+
         // 6. Adopt the new epoch ourselves. This rebuilds our session under the new root and
         //    re-folds the compacted Control Plane (with the ban), dropping the removed members.
         val adopted = adoptConcordRoot(rotatedEntry, keys.newRoot, build.newEpoch, build.newControlKeys.address.hexToByteArray(), keys.newControlRoot)
@@ -2765,6 +2832,15 @@ class AccountConcordActions(
         //     the roots we left in its `history`, so a member who joins at the new epoch reads what
         //     came before this Refounding.
         adopted?.let { publishPastRootHistory(it, build.controlWraps, build.newControlKeys) }
+
+        // 6c. CORD-06: the snapshot (kind 3312) on the new epoch's Guestbook, so a member who never
+        //     posts again still shows as present to everyone at the new epoch.
+        val newGuestbook = ConcordActions.guestbookPlane(keys.newRoot, communityId.hexToByteArray(), build.newEpoch)
+        for (wrap in ConcordActions.buildGuestbookSnapshot(account.signer, newGuestbook, present, TimeUtils.now())) {
+            if (!runCatchingCancellable { account.client.publishAndConfirm(wrap, publishTo) }.getOrDefault(false)) {
+                Log.w("Concord") { "Refounding ${entry.id}: a Guestbook snapshot chunk was not accepted at epoch ${build.newEpoch}" }
+            }
+        }
 
         // 7. Move every link we minted to the new epoch. Without this the Refounding orphans them,
         //    and a member it left out — no rekey blob, no message to miss — has no way back at all.

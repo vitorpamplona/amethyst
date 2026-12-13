@@ -26,16 +26,22 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.stores.ConcordStore
 import com.vitorpamplona.amethyst.cli.stores.StoredCommunity
+import com.vitorpamplona.amethyst.commons.actions.ChannelPlane
 import com.vitorpamplona.amethyst.commons.actions.ConcordActions
+import com.vitorpamplona.amethyst.commons.actions.ConcordMedia
 import com.vitorpamplona.amethyst.commons.relayClient.oneshot.OneShotNoteCache
+import com.vitorpamplona.amethyst.commons.service.upload.BlossomAuth
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityState
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordDissolution
+import com.vitorpamplona.quartz.concord.cord03Channels.ChannelChat
+import com.vitorpamplona.quartz.concord.cord03Channels.ConcordCategories
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChatFold
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChatRules
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordDisappearing
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
+import java.io.File
 
 /** `amy concord channels|send|read` — the per-channel chat verbs. */
 object ConcordChannelCommands {
@@ -57,21 +63,31 @@ object ConcordChannelCommands {
                 mapOf(
                     "name" to state.metadata?.name,
                     "description" to state.metadata?.description,
+                    "relays" to state.metadata?.relays,
                     // CORD-02 §9: once dissolved the community is sealed read-only (history only, no new posts).
                     "dissolved" to state.dissolved,
                     "icon" to state.metadata?.icon?.let { mapOf("url" to it.url, "key" to it.key, "nonce" to it.nonce, "hash" to it.hash) },
                     "banner" to state.metadata?.banner?.let { mapOf("url" to it.url, "key" to it.key, "nonce" to it.nonce, "hash" to it.hash) },
-                    // Sidebar order (CORD-03 §2): position, Armada's legacy order, name, id.
+                    // Sidebar order (CORD-03 §2, §4): uncategorized first, then each Category holding a
+                    // Channel; within a group position, Armada's legacy order, name, id.
                     "channels" to
-                        state.orderedChannels.map {
-                            mapOf(
-                                "id" to it.channelIdHex,
-                                "name" to it.definition.name,
-                                "private" to it.definition.private,
-                                // False for a Private Channel whose key this account does not hold (CORD-03 §1).
-                                "readable" to ConcordActions.canAccessChannel(ConcordCommands.entryFor(sc), state, it.channelIdHex),
-                            )
+                        state.sidebar().flatMap { group ->
+                            group.channels.map {
+                                mapOf(
+                                    "id" to it.channelIdHex,
+                                    "name" to it.definition.name,
+                                    "private" to it.definition.private,
+                                    // False for a Private Channel whose key this account does not hold (CORD-03 §1).
+                                    "readable" to ConcordActions.canAccessChannel(ConcordCommands.entryFor(sc), state, it.channelIdHex),
+                                    "category" to group.category?.categoryIdHex,
+                                    "category_name" to group.category?.name,
+                                )
+                            }
                         },
+                    "categories" to
+                        state.categories.values
+                            .sortedWith(ConcordCategories.comparator)
+                            .map { mapOf("id" to it.categoryIdHex, "name" to it.name, "position" to it.position) },
                 ),
             )
             return 0
@@ -85,7 +101,16 @@ object ConcordChannelCommands {
         val args = Args(rest)
         val handle = args.positional(0, "community")
         val channelRef = args.positional(1, "channel")
-        val text = args.positional(2, "text")
+        // --file PATH --server URL: an encrypted attachment (CORD-03 §3), sealed with a fresh
+        // AES-256-GCM key, its ciphertext uploaded to the Blossom server; TEXT is the caption.
+        val filePath = args.flag("file")
+        val server = args.flag("server")
+        val mime = args.flag("mime")
+        val text = if (filePath != null) args.positionalOrNull(2) ?: "" else args.positional(2, "text")
+        if (filePath != null && server == null) return Output.error("bad_args", "--file needs --server URL (a Blossom server)").let { 2 }
+        // --unchecked: publish even where readers will drop the post (a Locked channel this account
+        // can't write), for interop negatives.
+        val unchecked = args.bool("unchecked")
         args.rejectUnknown()
         val sc = ConcordStore(dataDir.concordFile).find(handle) ?: return ConcordCommands.notFound(handle)
 
@@ -103,6 +128,11 @@ object ConcordChannelCommands {
                 return Output.error("banned", "this account is banned from '$handle' (CORD-04 §4); its messages are hidden from everyone")
             }
             val channelId = resolve(ctx, sc, channelRef) ?: return Output.error("not_found", "no channel '$channelRef'")
+            // CORD-03 §1: a restricted Channel takes posts only from its writers (and, at the read
+            // address, its managers); anything else every reader drops, so refuse it as the app does.
+            if (!unchecked && ConcordActions.writersOnly(state, channelId, ctx.signer.pubKey)) {
+                return Output.error("not_writer", "channel '$channelRef' is Locked: only its writers may post (CORD-03 §1)")
+            }
             // The channel's own plane (CORD-03 §1): root-derived when Public, its held key when
             // Private — and a refusal, never the root plane, for a Private Channel we hold no key for.
             val plane =
@@ -114,7 +144,34 @@ object ConcordChannelCommands {
             val tagged = OneShotNoteCache(NoteSupport.access(ctx)).tag(text)
             val mentions = ConcordActions.mentionTags(tagged.mentions.map { it.pubKey }, ctx.signer.pubKey)
             // CORD-08 §2: the folded timer rides inside the signed rumor, and on the wrap for relays.
-            val wrap = ConcordActions.buildChannelMessage(ctx.signer, channel, channelId, plane.epoch, tagged.message, TimeUtils.now(), mentions, timerSecs = state.metadata?.messageExpirationSecs())
+            val attachment =
+                if (filePath != null) {
+                    val file = File(filePath)
+                    if (!file.isFile) return Output.error("bad_args", "no file at $filePath").let { 2 }
+                    val sealed = ConcordMedia.seal(file.readBytes())
+                    val url =
+                        try {
+                            val auth = BlossomAuth.createUploadAuth(sealed.ciphertextSha256, sealed.ciphertext.size.toLong(), "Encrypted attachment", ctx.signer)
+                            val result = ctx.blossom.upload(sealed.ciphertext, "application/octet-stream", server!!, auth)
+                            if (result.sha256 != null && result.sha256 != sealed.ciphertextSha256) {
+                                return Output.error("hash_mismatch", "blossom returned ${result.sha256}, expected ${sealed.ciphertextSha256}")
+                            }
+                            result.url ?: (server.trimEnd('/') + "/" + sealed.ciphertextSha256)
+                        } catch (e: Exception) {
+                            return Output.error("upload_failed", "${e.message}")
+                        }
+                    sealed to url
+                } else {
+                    null
+                }
+            val wrap =
+                if (attachment != null) {
+                    val (sealed, url) = attachment
+                    val imeta = sealed.imeta(url, mime ?: guessMime(filePath!!))
+                    ConcordActions.buildChannelImageMessage(ctx.signer, channel, channelId, plane.epoch, tagged.message, listOf(imeta), TimeUtils.now(), mentions, timerSecs = state.metadata?.messageExpirationSecs())
+                } else {
+                    ConcordActions.buildChannelMessage(ctx.signer, channel, channelId, plane.epoch, tagged.message, TimeUtils.now(), mentions, timerSecs = state.metadata?.messageExpirationSecs())
+                }
             val relays = ConcordCommands.relaysFor(ctx, sc)
             // A relay that gates writes behind NIP-42 wants the wrap's author (the stream key) authenticated.
             ctx.registerConcordStreamKeys(relays, listOf(channel.secretKey))
@@ -128,7 +185,8 @@ object ConcordChannelCommands {
                     "expiration" to rumor?.let { ConcordDisappearing.expirationOf(it) },
                     "wrap_expiration" to ConcordDisappearing.expirationOf(wrap),
                 )
-            Output.emit(mapOf("event_id" to wrap.id, "rumor_id" to rumor?.id, "channel" to channelId) + expiry + RawEventSupport.ackFields(ack))
+            val media = attachment?.let { (sealed, url) -> mapOf("url" to url, "ox" to sealed.plaintextSha256, "x" to sealed.ciphertextSha256, "size" to sealed.size) }
+            Output.emit(mapOf("event_id" to wrap.id, "rumor_id" to rumor?.id, "channel" to channelId, "attachment" to media) + expiry + RawEventSupport.ackFields(ack))
             return 0
         }
     }
@@ -201,14 +259,32 @@ object ConcordChannelCommands {
                     emptyList()
                 }
             val planes = listOf(channel to epoch) + earlier
+            // A restricted Channel's posts ride its writer addresses (CORD-03 §1), read under the read key.
+            val writerPlanes = ConcordActions.writerPlanes(ConcordCommands.entryFor(sc), state).filter { it.channelIdHex == channelId }
             // The channel plane is NIP-42-gated to its own derived stream key; register it so the drain authenticates.
             ctx.registerConcordStreamKeys(relays, planes.map { it.first.secretKey })
-            val wraps = ctx.drain(relays.associateWith { listOf(ConcordActions.planeFilterFor(planes.map { it.first.publicKeyHex })) }, pendingOnAuthRequired = true).map { it.second }
+            val addresses = (planes.map { it.first.publicKeyHex } + writerPlanes.map { it.key.publicKeyHex }).distinct()
+            val wraps = ctx.drain(relays.associateWith { listOf(ConcordActions.planeFilterFor(addresses)) }, pendingOnAuthRequired = true).map { it.second }
             // The channel as every client shows it, through Quartz's chat fold: edits from the author
             // only, deleted and moderator-hidden rows gone, reactions tallied once per reactor, and a
             // banned member's rows left out (CORD-04 §4). What the fold dropped is counted, so interop
             // checks can see it arrived.
-            val rumors = planes.flatMap { (key, e) -> ConcordActions.channelRumors(wraps, key, channelId, e) }.distinctBy { it.id }
+            // In a restricted Channel a post stands only where its ledger or the Roster puts it
+            // (CORD-03 §1): a non-writer's post at the read address is dropped, as every reader drops it.
+            val communityId = sc.communityId.hexToByteArray()
+            val rumors =
+                planes
+                    .flatMap { (key, e) ->
+                        val plane = ChannelPlane(channelId, e, key)
+                        ConcordActions.standingAtReadAddress(state, communityId, plane, wraps) { live -> ConcordActions.channelRumors(live, key, channelId, e) }
+                    }.plus(
+                        writerPlanes.flatMap { wp ->
+                            wraps
+                                .filter { it.pubKey == wp.key.publicKeyHex }
+                                .mapNotNull { ConcordActions.openChannelRumorAnyExpiry(it, wp.key, channelId, wp.epoch, ChannelChat.PLANE_KINDS, wp.writerEpoch) }
+                                .filter { !ConcordDisappearing.isExpired(it, TimeUtils.now()) && ConcordActions.writeStands(state, communityId, channelId, wp, it) }
+                        },
+                    ).distinctBy { it.id }
             val fold = ConcordChatFold(channelId).also { it.addAll(rumors, state) }
             val rows = rumors.filter { ConcordChatRules.isRow(it) }
             val banned = rows.count { state.authority.isBanned(it.pubKey) }
@@ -248,6 +324,12 @@ object ConcordChannelCommands {
                                         .filter { it.isNotEmpty() && it[0] == "imeta" }
                                         .mapNotNull { t -> t.drop(1).firstOrNull { it.startsWith("url ") }?.removePrefix("url ") }
                                         .ifEmpty { null },
+                                // The encrypted attachments (CORD-03 §3) a reader can open: `amy concord media` fetches one.
+                                "attachments" to
+                                    ChannelChat
+                                        .encryptedImagesOf(row.rumor)
+                                        .map { a -> mapOf("url" to a.url, "m" to a.mimeType, "algo" to a.algo, "ox" to a.originalHash, "dim" to a.dim) }
+                                        .ifEmpty { null },
                                 "reactions" to row.reactions.associate { it.key to it.count },
                                 "reaction_images" to
                                     row.reactions
@@ -266,6 +348,64 @@ object ConcordChannelCommands {
                                 .map { mapOf("author" to it.pubKey, "timer" to ConcordDisappearing.noticeTimerSecs(it), "created_at" to it.createdAt) },
                     ) + (if (withHistory) mapOf("history_planes" to earlier.map { it.second }) else emptyMap()),
             )
+            return 0
+        }
+    }
+
+    /** A MIME type from [path]'s extension, for an attachment's `m`. */
+    private fun guessMime(path: String): String? =
+        when (path.substringAfterLast('.', "").lowercase()) {
+            "png" -> "image/png"
+            "jpg", "jpeg" -> "image/jpeg"
+            "gif" -> "image/gif"
+            "webp" -> "image/webp"
+            "txt" -> "text/plain"
+            "pdf" -> "application/pdf"
+            else -> null
+        }
+
+    /**
+     * `amy concord media COMMUNITY CHANNEL RUMOR_ID [--out PATH] [--index N]`: fetch a message's
+     * encrypted attachment (CORD-03 §3), decrypt it under the key its `imeta` carries, and check the
+     * plaintext against its `ox`; `--out` writes the plaintext.
+     */
+    suspend fun media(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val handle = args.positional(0, "community")
+        val channelRef = args.positional(1, "channel")
+        val rumorId = args.positional(2, "rumor-id").lowercase()
+        val out = args.flag("out")
+        val index = args.intFlag("index", 0)
+        args.rejectUnknown()
+        val sc = ConcordStore(dataDir.concordFile).find(handle) ?: return ConcordCommands.notFound(handle)
+        Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            val channelId = resolve(ctx, sc, channelRef) ?: return Output.error("not_found", "no channel '$channelRef'")
+            val state = foldState(ctx, sc)
+            val plane =
+                ConcordActions.currentChannelPlane(ConcordCommands.entryFor(sc), state, channelId)
+                    ?: return Output.error("no_channel_key", "channel '$channelRef' is private and this account holds no key for it (CORD-03 §1)")
+            val relays = ConcordCommands.relaysFor(ctx, sc)
+            ctx.registerConcordStreamKeys(relays, listOf(plane.key.secretKey))
+            val wraps = ctx.drain(relays.associateWith { listOf(ConcordActions.planeFilterFor(listOf(plane.key.publicKeyHex))) }, pendingOnAuthRequired = true).map { it.second }
+            val rumor =
+                ConcordActions.channelRumors(wraps, plane.key, channelId, plane.epoch).firstOrNull { it.id == rumorId }
+                    ?: return Output.error("not_found", "no message $rumorId on this channel's current plane")
+            val attachment =
+                ChannelChat.encryptedImagesOf(rumor).getOrNull(index)
+                    ?: return Output.error("not_found", "message $rumorId carries no encrypted attachment #$index")
+            val ciphertext =
+                try {
+                    ctx.blossom.download(attachment.url)
+                } catch (e: Exception) {
+                    return Output.error("download_failed", "${e.message}")
+                } ?: return Output.error("download_failed", "blob ${attachment.url} not available")
+            val plain = ConcordMedia.open(attachment, ciphertext) ?: return Output.error("decrypt_failed", "the attachment did not decrypt, or its plaintext does not match its ox")
+            if (out != null) File(out).writeBytes(plain)
+            Output.emit(mapOf("url" to attachment.url, "m" to attachment.mimeType, "ox" to attachment.originalHash, "size" to plain.size, "verified" to (attachment.originalHash != null), "out" to out))
             return 0
         }
     }
@@ -291,8 +431,9 @@ object ConcordChannelCommands {
                 .drain(relays.associateWith { listOf(ConcordActions.planeFilterFor(listOf(controlPlane.address, dissolvedAddress))) }, pendingOnAuthRequired = true)
                 .map { it.second }
         val (graveWraps, controlWraps) = wraps.partition { it.pubKey == dissolvedAddress }
+        // The held Private Channel keys open their sealed names (CORD-03 §2), as the app's session folds them.
         return ConcordActions
-            .foldCommunity(controlWraps, controlPlane, sc.communityId.hexToByteArray(), sc.owner)
+            .foldCommunity(controlWraps, controlPlane, sc.communityId.hexToByteArray(), sc.owner, ConcordActions.channelConversationKeys(ConcordCommands.entryFor(sc)))
             .withDissolved(ConcordDissolution.isDissolved(graveWraps, sc.communityId, sc.owner))
     }
 

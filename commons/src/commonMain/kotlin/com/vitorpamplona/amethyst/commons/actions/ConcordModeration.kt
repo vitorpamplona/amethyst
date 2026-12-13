@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.actions
 import com.vitorpamplona.amethyst.commons.notices.ConcordNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityState
+import com.vitorpamplona.quartz.concord.cord03Channels.ConcordCategories
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelHistory
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordHistoryPlane
 import com.vitorpamplona.quartz.concord.cord04Roles.AuthorityCitation
@@ -353,6 +354,51 @@ object ConcordModeration {
     }
 
     /**
+     * Writes a Category (CORD-03 §4, vsk 15 at its random 32-byte [categoryId]): [name] (1..64 UTF-8
+     * bytes) and an optional rank-key [position], laid over the head so every field this client
+     * doesn't model survives; [deleted] writes the terminal deletion, `deleted` alone. Gated by
+     * MANAGE_CHANNELS like a Channel.
+     */
+    suspend fun defineCategory(
+        actor: NostrSigner,
+        controlPlane: ControlPlaneKeys,
+        communityId: ByteArray,
+        categoryId: ByteArray,
+        name: String,
+        position: String?,
+        current: List<ControlEdition>,
+        createdAt: Long,
+        owner: HexKey,
+        deleted: Boolean = false,
+        citation: AuthorityCitation? = null,
+    ): Event {
+        val head = headOf(current, communityId, categoryId, owner)
+        val content = if (deleted) ConcordCategories.deletion() else ConcordCategories.encode(name.trim(), position, head?.content)
+        return wrap(actor, controlPlane, communityId, ControlEntityKind.CATEGORY, categoryId, head, content, current, createdAt, citation, owner)
+    }
+
+    /**
+     * Files the plain Channel [channelId] under [categoryIdHex], or unfiles it when null (CORD-03 §4:
+     * moving a Channel is one edition, on the Channel), over its head so nothing else changes.
+     */
+    suspend fun fileChannel(
+        actor: NostrSigner,
+        controlPlane: ControlPlaneKeys,
+        communityId: ByteArray,
+        channelId: ByteArray,
+        categoryIdHex: HexKey?,
+        current: List<ControlEdition>,
+        createdAt: Long,
+        owner: HexKey,
+        citation: AuthorityCitation? = null,
+    ): Event {
+        val head = headOf(current, communityId, channelId, owner) ?: throw IllegalArgumentException("no channel ${channelId.toHexKey()} folded")
+        require(ConcordJson.decodeOrNull<ChannelEntity>(head.content)?.hasValidName() == true) { "only a plain Channel edition can be filed here" }
+        val content = ConcordCategories.withCategory(head.content, categoryIdHex)
+        return wrap(actor, controlPlane, communityId, ControlEntityKind.CHANNEL, channelId, head, content, current, createdAt, citation, owner)
+    }
+
+    /**
      * Sets the community's disappearing-messages timer (CORD-08 §1) to [secs] seconds, or turns it
      * off when null. It is a metadata edition like any other — same chain, same MANAGE_METADATA
      * gate — laid over the folded [standing] metadata so nothing else changes.
@@ -540,6 +586,79 @@ object ConcordModeration {
         val existing = head?.let { RankedRosterContent.parseTenure(it.content) }
         val content = ConcordTenure.next(roster, heads.values.mapNotNull { it.known }, owner, actor.pubKey, member, existing) ?: return null
         return wrap(actor, controlPlane, communityId, ControlEntityKind.TENURE, entityId, head, content, current, createdAt, citation = null, owner = owner)
+    }
+
+    /**
+     * Whether [sealer] can seal [member]'s whole standing (CORD-04 §9, [ConcordTenure.canSealWhole]):
+     * a Role edit or a strip whose sealer can't MUST be refused. Always true on the legacy Roster,
+     * which has no Tenure.
+     */
+    fun canSealWhole(
+        current: List<ControlEdition>,
+        communityId: ByteArray,
+        owner: HexKey,
+        sealer: HexKey,
+        member: HexKey,
+        floors: Map<String, EntityFloor> = emptyMap(),
+    ): Boolean {
+        val roster = AuthorityResolver.resolve(current, communityId, owner).rankedRoster() ?: return true
+        val heads = ConcordCommunityState.authorizedHeads(current, communityId, owner, floors).values.mapNotNull { it.known }
+        return ConcordTenure.canSealWhole(roster, heads, owner, sealer, member)
+    }
+
+    /**
+     * The holders of [roleIdHex] whose authority writing [role] over it reduces (CORD-04 §9 "Who
+     * writes it"): it drops a bit, moves the Role down, or deletes it. Each one's Tenure is owed,
+     * written before the edit ([tenure]). Empty on the legacy Roster, for a new Role, and for an edit
+     * that only adds bits or raises the Role.
+     */
+    fun holdersReducedBy(
+        current: List<ControlEdition>,
+        communityId: ByteArray,
+        owner: HexKey,
+        roleIdHex: HexKey,
+        role: RoleEntity,
+    ): List<HexKey> {
+        val roster = AuthorityResolver.resolve(current, communityId, owner).rankedRoster() ?: return emptyList()
+        val before = roster.role(roleIdHex) ?: return emptyList()
+        val reduces = role.deleted || !role.permissionBits().hasAll(before.permissions) || role.position > before.position
+        if (!reduces) return emptyList()
+        return roster.grants
+            .filter { g -> g.roleIds.any { it.equals(roleIdHex, ignoreCase = true) } }
+            .map { it.member.lowercase() }
+            .distinct()
+    }
+
+    /**
+     * The Tenures (CORD-04 §9) an edit of [roleIdHex] to [role] owes, one per holder it reduces
+     * ([holdersReducedBy]), each chained onto the editions before it so they accumulate; empty when
+     * none is owed. Throws [UserNoticeException] with [ConcordNotice.RoleBitsNotHeld] when [actor]
+     * can't seal some holder whole: the edit MUST then be refused and wait for someone who can.
+     */
+    suspend fun roleEditTenures(
+        actor: NostrSigner,
+        controlPlane: ControlPlaneKeys,
+        communityId: ByteArray,
+        roleIdHex: HexKey,
+        role: RoleEntity,
+        current: List<ControlEdition>,
+        createdAt: Long,
+        owner: HexKey,
+        floors: Map<String, EntityFloor> = emptyMap(),
+    ): List<Event> {
+        val holders = holdersReducedBy(current, communityId, owner, roleIdHex, role)
+        if (holders.isEmpty()) return emptyList()
+        if (holders.any { !canSealWhole(current, communityId, owner, actor.pubKey, it, floors) }) {
+            throw UserNoticeException(ConcordNotice.RoleBitsNotHeld)
+        }
+        var editions = current
+        val out = ArrayList<Event>()
+        for (holder in holders) {
+            val wrap = tenure(actor, controlPlane, communityId, holder, editions, createdAt, owner, floors) ?: continue
+            out.add(wrap)
+            editions = editions + ConcordActions.controlEditions(listOf(wrap), controlPlane)
+        }
+        return out
     }
 
     /**

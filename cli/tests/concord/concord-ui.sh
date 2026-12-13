@@ -4,8 +4,9 @@
 # starts itself (`amy serve`). Nothing reaches public relays: the app signs up a fresh account
 # with --local-only, whose every relay list names only the local relay.
 #
-#   concord-ui.sh setup   start the relay; Pat (amy, the owner) creates "UI Hall" with an
-#                         #announcements channel and a Moderator role, Quinn (amy) joins by link
+#   concord-ui.sh setup   start the relay; Pat (amy, the owner) creates "UI Hall" with
+#                         #announcements and #lounge filed under a "Notices" Category, a
+#                         Moderator and a Keeper (MANAGE_METADATA) role, Quinn (amy) joins by link
 #                         and both post; the app signs up and Pat sends it a Direct Invite.
 #                         In the app first set Tor to Off (the onion icon at the bottom of the
 #                         drawer: its relay is a dotted name, so DM and untrusted relays would
@@ -155,6 +156,13 @@ C="$(amy_as P concord create --name "UI Hall" --relay "$RELAY_URL" | jq -r '.com
 [[ -n "$C" ]] || { fail_msg "concord create failed (see $LOG_FILE)"; exit 1; }
 amy_as P concord channel create "$C" announcements >/dev/null
 MOD_ROLE="$(amy_as P concord role "$C" Moderator 2 MANAGE_MESSAGES | jq -r '.role_id // empty')"
+# A Keeper may set the disappearing timer from the app's community settings (CORD-08, MANAGE_METADATA).
+KEEPER_ROLE="$(amy_as P concord role "$C" Keeper 3 MANAGE_METADATA | jq -r '.role_id // empty')"
+# The sidebar groups by Category (CORD-03 §4): #announcements and #lounge under "Notices".
+amy_as P concord channel create "$C" lounge >/dev/null
+amy_as P concord category create "$C" Notices >/dev/null
+amy_as P concord channel move "$C" announcements Notices >/dev/null
+amy_as P concord channel move "$C" lounge Notices >/dev/null
 link="$(amy_as P concord invite "$C" | jq -r '.url // empty')"
 amy_as Q concord join "$link" >/dev/null || { fail_msg "Quinn could not join (see $LOG_FILE)"; exit 1; }
 amy_as P concord send "$C" general "welcome to UI Hall" >/dev/null
@@ -176,6 +184,7 @@ cat >"$STATE_DIR/env" <<EOF
 C=$C
 APP=$APP
 MOD_ROLE=$MOD_ROLE
+KEEPER_ROLE=$KEEPER_ROLE
 LINK=$link
 AMY_JAVA_OPTS="$AMY_JAVA_OPTS"
 AMY_BOOTSTRAP_RELAYS=$NAMED_RELAY_URL
@@ -197,5 +206,7 @@ cat <<EOF
     $0 amy P concord send '\$C' general "hello app"
     $0 expect P general "a message typed in the app"
     $0 amy P concord grant '\$C' '\$APP' $MOD_ROLE        # the app becomes a Moderator
+    $0 amy P concord grant '\$C' '\$APP' $KEEPER_ROLE     # the app may set the disappearing timer
+    $0 amy P concord timer '\$C' 30                       # 30 s disappearing messages
   Stop everything:  $0 stop
 EOF

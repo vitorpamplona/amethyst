@@ -30,6 +30,10 @@ import { expirationOf, publishTimerNotices, messageExpirationOf } from "@/concor
 import { customEmojiReactionTags } from "@/hooks/useReactions";
 import { LOCK_BITS } from "@/concord/components/channelEditor/editorDraft";
 import { parseInviteLink } from "@/concord/lib/invite";
+import { decryptBytes, encryptFileForUpload, verifyPlaintextHash } from "@/lib/encryptedMedia";
+import { parseImetaMap } from "@/lib/imeta";
+import { uploadToServers } from "@/hooks/useUploadFile";
+import { File as NodeFile } from "node:buffer";
 import { controlGroups, openControlWraps } from "@/concord/lib/control";
 import { currentGuestbookGroup } from "@/concord/lib/guestbook";
 import { KIND_COMMENT, KIND_DELETE, KIND_EDIT, KIND_REACTION } from "@/concord/lib/kinds";
@@ -237,6 +241,8 @@ export async function makeCommands(ctx: Ctx) {
       // Rows the fold collapses: a pause or the Roster (CORD-04 §8), or flood quarantine.
       silenced: f.ruled.has(m.rumorId) || f.paused.has(m.rumorId),
       quarantined: f.quarantined.has(m.rumorId),
+      // NIP-92 attachments as the message's media renders them (parseImetaMap).
+      attachments: [...parseImetaMap(m.tags).values()].map((a) => ({ url: a.url, m: a.mime ?? null, algo: a.encryption?.algorithm ?? null, ox: a.encryption?.ox ?? null })),
       reactions: reactions ? Object.fromEntries([...reactions.entries()].map(([emoji, e]) => [emoji, (e as { count?: number; pubkeys?: string[] }).count ?? (e as { pubkeys?: string[] }).pubkeys?.length ?? 1])) : {},
     };
   });
@@ -272,7 +278,7 @@ export async function makeCommands(ctx: Ctx) {
       return {};
     },
 
-    create: async ({ name }: { name: string }) => H().actions.create({ name, relays: [ctx.relay], messageExpirationSecs: 0 }),
+    create: async ({ name, relays }: { name: string; relays?: string[] }) => H().actions.create({ name, relays: relays ?? [ctx.relay], messageExpirationSecs: 0 }),
 
     list: async () => {
       await refresh();
@@ -289,7 +295,8 @@ export async function makeCommands(ctx: Ctx) {
         epoch: H().community!.rootEpoch,
         metadata: { name: f.metadata?.name, description: f.metadata?.description ?? null, relays: f.metadata?.relays, message_expiration: messageExpirationOf(f.metadata) },
         ranked: f.rankedRoster ?? false,
-        channels: H().channels.map((c) => ({ id: c.idHex, name: c.name, private: c.isPrivate, epoch: c.current.epoch })),
+        channels: H().channels.map((c) => ({ id: c.idHex, name: c.name, private: c.isPrivate, epoch: c.current.epoch, category: c.categoryId ?? null, category_name: c.category ?? null, topic: c.topic ?? null })),
+        categories: [...(f.categories?.values() ?? [])].filter((c) => !c.deleted).map((c) => ({ id: c.idHex, name: c.name, position: c.position ?? null })),
       };
     },
 
@@ -336,7 +343,11 @@ export async function makeCommands(ctx: Ctx) {
       for (;;) {
         try {
           const rumor = await H().send.mutateAsync({ content: text });
-          return { id: (rumor as { id?: string } | undefined)?.id };
+          const id = (rumor as { id?: string } | undefined)?.id;
+          if (id) return { id };
+          // A send that resolves without the rumor: its id is read off the timeline, as it renders.
+          const row = await until(`own message ${text.slice(0, 20)}`, () => timelineRows().find((m) => m.author === ctx.pubkey && m.content === text), 20_000).catch(() => undefined);
+          return { id: row?.id };
         } catch (e) {
           if (Date.now() > end || !/writers can post/.test(String(e))) throw e;
           await refresh();
@@ -648,6 +659,136 @@ export async function makeCommands(ctx: Ctx) {
       const wraps = await ctx.pool.query([{ kinds: [1059], authors: groups.map((g) => g.pk) }], { signal: AbortSignal.timeout(8000) });
       const eds = openControlWraps(wraps, groups) as unknown as Array<{ vsk: string; version: bigint; author: string; content: string; binding?: unknown }>;
       return { editions: eds.filter((e) => !vsk || e.vsk === vsk).map((e) => ({ vsk: e.vsk, version: e.version, author: e.author, marked: Boolean(e.binding), content: e.content })) };
+    },
+
+    /** Settings › Overview: the community name and description (vsk 0 metadata, CORD-02 §6). */
+    metadata: async ({ cid, name, description, av_brokers }: { cid: string; name?: string; description?: string; av_brokers?: string[] }) => {
+      await open(cid);
+      await H().meta.updateMetadata({ name, description, av_brokers });
+      return {};
+    },
+
+    /** Channel settings' name field (useCommunityManagement.renameChannel). */
+    "rename-channel": async ({ cid, ch, name }: { cid: string; ch: string; name: string }) => {
+      await open(cid);
+      const chan = await until(`channel ${ch}`, () => H().channels.find((c) => c.name === ch || c.idHex === ch));
+      await H().manage.renameChannel({ channelIdHex: chan.idHex, name });
+      return { channel_id: chan.idHex };
+    },
+
+    /** Channel settings' topic field (useCommunityManagement.setChannelTopic). */
+    topic: async ({ cid, ch, topic }: { cid: string; ch: string; topic: string }) => {
+      await open(cid);
+      const chan = await until(`channel ${ch}`, () => H().channels.find((c) => c.name === ch || c.idHex === ch));
+      await H().manage.setChannelTopic({ channelIdHex: chan.idHex, topic });
+      return { channel_id: chan.idHex };
+    },
+
+    /** Channel settings' "Delete channel" (useCommunityManagement.deleteChannel). */
+    "delete-channel": async ({ cid, ch }: { cid: string; ch: string }) => {
+      await open(cid);
+      const chan = await until(`channel ${ch}`, () => H().channels.find((c) => c.name === ch || c.idHex === ch));
+      await H().manage.deleteChannel({ channelIdHex: chan.idHex });
+      return { channel_id: chan.idHex };
+    },
+
+    /** The sidebar's "Create category" (vsk 15, CORD-03 §4). */
+    "create-category": async ({ cid, name }: { cid: string; name: string }) => {
+      await open(cid);
+      const id = await H().ranked.createCategory({ name });
+      return { category_id: id };
+    },
+    "rename-category": async ({ cid, id, name }: { cid: string; id: string; name: string }) => {
+      await open(cid);
+      await H().ranked.renameCategory({ idHex: id, name });
+      return {};
+    },
+    "delete-category": async ({ cid, id }: { cid: string; id: string }) => {
+      await open(cid);
+      await H().ranked.deleteCategory({ idHex: id });
+      return {};
+    },
+
+    /** Dragging a channel into a category (setChannelCategory; `category` an id or a name, null = none). */
+    "file-channel": async ({ cid, ch, category }: { cid: string; ch: string; category: string | null }) => {
+      await open(cid);
+      const chan = await until(`channel ${ch}`, () => H().channels.find((c) => c.name === ch || c.idHex === ch));
+      await H().manage.setChannelCategory({ channelIdHex: chan.idHex, category: category ?? undefined });
+      return { channel_id: chan.idHex };
+    },
+
+    /** Role settings' Save (ranked.editRole): seals the holders' Tenure first when it reduces. */
+    "edit-role": async ({ cid, role, name, perms }: { cid: string; role: string; name?: string; perms?: string[] }) => {
+      await open(cid);
+      const cur = await until(`role ${role}`, () => H().fold.data!.roster.roles.find((r) => r.roleId === role || r.name === role));
+      const c = cur as unknown as { roleId: string; name: string; color?: number; display?: boolean; mentionable?: boolean; permissions: bigint };
+      await H().ranked.editRole({ roleId: c.roleId, fields: { name: name ?? c.name, color: c.color ?? 0, permissions: perms ? permsOf(perms) : c.permissions, display: c.display ?? false, mentionable: c.mentionable ?? false } });
+      return { role_id: c.roleId };
+    },
+    "delete-role": async ({ cid, role }: { cid: string; role: string }) => {
+      await open(cid);
+      const cur = await until(`role ${role}`, () => H().fold.data!.roster.roles.find((r) => r.roleId === role || r.name === role));
+      await H().ranked.deleteRole({ roleId: cur.roleId });
+      return { role_id: cur.roleId };
+    },
+
+    /**
+     * The composer's attach + send in a Concord channel: the blob encrypted (encryptFileForUpload),
+     * uploaded to `server` (uploadToServers), and the message carries its imeta with the
+     * decryption params, as ChatComposer assembles them.
+     */
+    "send-file": async ({ cid, ch, b64, name, mime, server, text }: { cid: string; ch: string; b64: string; name: string; mime: string; server: string; text?: string }) => {
+      await open(cid, ch);
+      // jsdom's File has no arrayBuffer() and Node's fetch can't send it as a body: the blob
+      // steps run on Node's File, as a browser's own File would serve them.
+      const jsdomFile = globalThis.File;
+      (globalThis as { File: unknown }).File = NodeFile;
+      let enc: Awaited<ReturnType<typeof encryptFileForUpload>>;
+      let tags: Awaited<ReturnType<typeof uploadToServers>>;
+      try {
+        const plain = new NodeFile([Buffer.from(b64, "base64")], name, { type: mime }) as unknown as File;
+        enc = await encryptFileForUpload(plain);
+        tags = await uploadToServers(enc.file, [server], ctx.env.user.signer as never);
+      } finally {
+        (globalThis as { File: unknown }).File = jsdomFile;
+      }
+      const url = tags[0][1];
+      const fields = tags.map((t) => `${t[0]} ${t[1]}`);
+      fields.push("encryption-algorithm aes-gcm", `decryption-key ${enc.key}`, `decryption-nonce ${enc.nonce}`, `ox ${enc.originalHash}`);
+      const content = text ? `${text}\n${url}` : url;
+      await H().send.mutateAsync({ content, extraTags: [["imeta", ...fields]] });
+      // The send resolves before the timeline holds the row; its id is read off the timeline.
+      const row = await until(`own attachment ${url.slice(-12)}`, () => timelineRows().find((m) => m.content.includes(url)));
+      return { id: row.id, url, ox: enc.originalHash };
+    },
+
+    /** Opening an attachment: fetch the blob, decrypt with the imeta's params, check `ox`. */
+    "fetch-media": async ({ cid, ch, target }: { cid: string; ch: string; target: string }) => {
+      await open(cid, ch);
+      const t = await until(`message ${target.slice(0, 8)}`, () => H().openedById.get(target));
+      const a = [...parseImetaMap(t.tags).values()][0];
+      if (!a?.encryption) throw new Error("no encrypted attachment");
+      const res = await fetch(a.url);
+      if (!res.ok) throw new Error(`blob ${res.status}`);
+      const plain = await decryptBytes(new Uint8Array(await res.arrayBuffer()), a.encryption.key, a.encryption.nonce);
+      await verifyPlaintextHash(plain, a.encryption.ox);
+      return { url: a.url, m: a.mime ?? null, b64: Buffer.from(plain).toString("base64"), ox: a.encryption.ox ?? null };
+    },
+
+    /** Evidence: the kind 1059 wraps on the relay by these ids (a scrub's kind 5 retires them). */
+    wraps: async ({ ids }: { ids: string[] }) => {
+      const got = await ctx.pool.query([{ ids }], { signal: AbortSignal.timeout(8000) });
+      const deletions = await ctx.pool.query([{ kinds: [5], "#e": ids }], { signal: AbortSignal.timeout(8000) });
+      return { present: got.map((e) => e.id).sort(), deleted: [...new Set(deletions.flatMap((d) => d.tags.filter((x) => x[0] === "e").map((x) => x[1])))].sort() };
+    },
+
+    /** Evidence: the wraps one relay of the community holds at a channel's current read address. */
+    "relay-wraps": async ({ cid, ch, relay }: { cid: string; ch: string; relay: string }) => {
+      const chan = await open(cid, ch);
+      const pk = (H().channel ?? chan)!.streams.find((st) => !st.writer)?.group.pk;
+      if (!pk) throw new Error("no read address");
+      const got = await ctx.pool.relay(relay).query([{ kinds: [1059], authors: [pk] }], { signal: AbortSignal.timeout(8000) });
+      return { relay, address: pk, wraps: got.map((e) => e.id).sort() };
     },
 
     toasts: async () => ({ toasts: ctx.env.toasts.map((t) => JSON.stringify(t)) }),

@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.model.concord
 
 import androidx.compose.runtime.Stable
+import com.vitorpamplona.amethyst.commons.actions.ConcordActions
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.Channel
 import com.vitorpamplona.amethyst.commons.model.Note
@@ -31,7 +32,6 @@ import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityState
 import com.vitorpamplona.quartz.concord.cord02Community.ImagePointer
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelId
-import com.vitorpamplona.quartz.concord.cord04Roles.ConcordPermissions
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.paging.RelayLoadingCursors
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -171,10 +171,7 @@ class ConcordChannel(
         val newMembership = ConcordMembership.of(state.authority, myPubKey)
         val newDissolved = state.dissolved
         val newKeyHeld = !newPrivate || keyHeld
-        val newWritersOnly =
-            state.writers[channelId.channelId]?.isRestricted == true &&
-                !state.authority.isOwner(myPubKey) &&
-                !state.authority.hasPermission(myPubKey, ConcordPermissions.MANAGE_CHANNELS)
+        val newWritersOnly = ConcordActions.writersOnly(state, channelId.channelId, myPubKey)
 
         val changed =
             channelName != newChannelName ||

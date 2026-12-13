@@ -28,7 +28,10 @@ import com.vitorpamplona.amethyst.cli.stores.ConcordStore
 import com.vitorpamplona.amethyst.commons.actions.ChannelPlane
 import com.vitorpamplona.amethyst.commons.actions.ConcordActions
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityState
+import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChatEditEvent
+import com.vitorpamplona.quartz.concord.cord03Channels.ConcordDisappearing
 import com.vitorpamplona.quartz.concord.cord04Roles.AuthorityCitations
+import com.vitorpamplona.quartz.concord.envelope.ConcordWrapOwner
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
@@ -60,6 +63,15 @@ object ConcordChatCommands {
         val rumors: List<Event>,
     ) {
         fun rumor(id: String): Event? = rumors.firstOrNull { it.id.equals(id, ignoreCase = true) }
+
+        /** The rumor ids of [author]'s own edits (kind 3302) of [targets]. */
+        fun editsOf(
+            targets: List<String>,
+            author: String,
+        ): List<String> =
+            rumors
+                .filter { r -> r.kind == ConcordChatEditEvent.KIND && r.pubKey.equals(author, ignoreCase = true) && r.tags.any { it.size > 1 && it[0] == "e" && it[1] in targets } }
+                .map { it.id }
     }
 
     /**
@@ -158,8 +170,28 @@ object ConcordChatCommands {
             targets.firstOrNull { !it.pubKey.equals(ctx.signer.pubKey, ignoreCase = true) }?.let {
                 return Output.error("not_yours", "rumor ${it.id} was written by ${it.pubKey}; delete only retracts your own (a moderator uses `amy concord hide`)")
             }
-            val wrap = ConcordActions.buildChannelDelete(ctx.signer, channel.plane.key, channel.channelId, channel.plane.epoch, targets, TimeUtils.now())
-            return publish(ctx, channel, wrap, mapOf("deleted" to targets.map { it.id }))
+            // One's own message leaves the relays too, by the derived wrap owner (CORD-01
+            // "Deletions"); only once its wraps are gone every way may the in-plane delete expire.
+            val relays = channel.relays
+            val scrub =
+                ConcordActions.scrubOwnWraps(
+                    authorSecret = ConcordActions.wrapOwnerSecretOf(ctx.signer),
+                    planes = listOf(channel.plane.key),
+                    // Its edits carry its text, so their wraps go too (Armada `deleteMessage`).
+                    rumorIds = targets.map { it.id } + channel.editsOf(targets.map { it.id }, ctx.signer.pubKey),
+                    now = TimeUtils.now(),
+                    query = { filter -> ctx.drain(relays.associateWith { listOf(filter) }, pendingOnAuthRequired = true).map { it.second } },
+                    publish = { event -> ctx.publish(event, relays).values.any { it.accepted } },
+                )
+            val messageExpiry = targets.mapNotNull { ConcordDisappearing.expirationOf(it) }.minOrNull()
+            val expiration = ConcordWrapOwner.scrubbedDeleteExpiry(scrub.byOwner, scrub.byPlane, messageExpiry, TimeUtils.now())
+            val wrap = ConcordActions.buildChannelDelete(ctx.signer, channel.plane.key, channel.channelId, channel.plane.epoch, targets, TimeUtils.now(), expiration)
+            return publish(
+                ctx,
+                channel,
+                wrap,
+                mapOf("deleted" to targets.map { it.id }, "wraps_scrubbed" to scrub.wrapsFound, "scrubbed_by_owner" to scrub.byOwner, "scrubbed_by_plane" to scrub.byPlane, "delete_expiration" to expiration),
+            )
         }
     }
 

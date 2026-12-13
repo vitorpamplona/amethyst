@@ -67,10 +67,13 @@ object ConcordPrivateChannelCommands {
         route(
             "concord channel",
             tail,
-            "concord channel <create|privatize|publicize|rekey>",
+            "concord channel <create|rename|delete|move|privatize|publicize|rekey>",
             routes =
                 mapOf(
                     "create" to { rest -> create(dataDir, rest) },
+                    "rename" to { rest -> ConcordStructureCommands.renameChannel(dataDir, rest) },
+                    "delete" to { rest -> ConcordStructureCommands.deleteChannel(dataDir, rest) },
+                    "move" to { rest -> ConcordStructureCommands.moveChannel(dataDir, rest) },
                     "privatize" to { rest -> privatize(dataDir, rest) },
                     "publicize" to { rest -> publicize(dataDir, rest) },
                     "rekey" to { rest -> rekey(dataDir, rest) },

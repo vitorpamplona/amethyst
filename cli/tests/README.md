@@ -464,21 +464,30 @@ community root (Armada v0.69.19's `convertsChannel`), and (h) inline and thread 
 invite-link revocation, leaving, one key signed in on both clients (Armada's kind 33302
 list imported by amy), a Locked channel, and a plain member's kick and hide that the other
 side must ignore (amy's `--unchecked` and Armada's ungated message Delete publish them),
-and Tenure both ways: banning a Mod who made a Channel leaves the Channel standing (h30–h35). A
+and Tenure both ways: banning a Mod who made a Channel leaves the Channel standing (h30–h35);
+amy refuses to post where it is no writer (h16b, `not_writer`) and drops a non-writer's post
+from its own read (h16c), and amy's `concord publish-list` reaches Armada on the same key
+(h12c). (i) runs in fresh communities with a throwaway Blossom server
+(`marmot/blossom-server.py`) on the relay's address: encrypted attachments both ways (AES-256-GCM,
+`ox` checked, bytes compared), community / channel / category edits both ways with another
+client's fields kept (Armada's `av_brokers` and a channel `topic` across amy's edits), Role
+edits that write Tenure and Role deletes both ways, wrap-owner scrubs (the deleter's kind 5
+retires the wrap on the relay; with one key on both clients each retires the other's wraps),
+Guestbook snapshots on a Refounding both ways, the role-revoke cut and live sealed pins. (j)
+puts one community on three relays (`relay2`/`relay3.concord-interop.test`, the driver's
+`RELAY_MAP`): both clients' wraps land on every relay, and they talk on with one stopped. A
 check that something is absent first sees it present, and only a whole read (or a specific
-refusal) counts as absent. A `gap` line names a behaviour amy lacks (today: multi-role
-grants, sealed channel names in the CLI fold, writing the community list, the Locked
-channel send gate, Timeouts, Nicknames, community pauses, Guestbook snapshots, polls /
-calendar / channel zaps, the approval gate, the unknown-field round trip, encrypted
-media), or one the Armada driver could not produce (h10: a Guestbook Leave that
-never reached the relay); it is not a failure. Armada re-folds a timeline only when a row
+refusal) counts as absent. A `gap` line names a behaviour amy lacks (today: Timeouts,
+Nicknames, community pauses, polls / calendar / channel zaps, the approval gate), or one the
+Armada driver could not produce (h10: a Guestbook Leave that never reached the relay); it is
+not a failure. Armada re-folds a timeline only when a row
 arrives, not when one expires, so h29 posts a later message before it checks that an
 expired one is gone. Every Armada service must stay up
 (`z-armada-*`), and on the pinned CI channel quartz's `ConcordAppEventVectorTest` vectors
 must come from the pinned Armada commit (`harness-vectors-at-pin`).
 
 ```bash
-ARMADA_DIR=~/src/armada RELAY_IP=192.0.2.2 cli/tests/concord/armada-interop.sh [--only a,g,h]
+ARMADA_DIR=~/src/armada RELAY_IP=192.0.2.2 cli/tests/concord/armada-interop.sh [--only a,g,h,i,j]
 ```
 
 **`armada-ui.sh`** drives both REAL user interfaces: Armada's web app served by its own
@@ -521,14 +530,18 @@ and kicking the other writes each Mod's Tenure first (CORD-04 §9) and strips th
 Channels still stand for a third member; lifting the ban writes the departure Kick dated at the Ban
 (CORD-04 §6), so the pre-ban Join doesn't count them again. 19 is disappearing messages (CORD-08): a
 5 s timer, its notice in `concord read`'s `timer_notices`, `expiration` on the rumor and the wrap
-(`concord send` prints both), and the message gone from readers once it expires. Locked Channels
-and the rest of restricted-channel writing (CORD-03 §1) can't be scripted here: amy doesn't write
-as a writer, so they are covered by quartz's unit tests and Armada's fixtures.
+(`concord send` prints both), and the message gone from readers once it expires. 20–26 are the
+structure verbs: Categories (create, file, sidebar order, rename, delete unfiles), a Channel rename
+that keeps its Category, a Role edit that writes the holders' Tenure first and a Role delete, one
+Grant of several Roles, a self-delete that retires the author's own wrap by its wrap-owner key
+(CORD-01 Deletions), a metadata rename, and the Guestbook snapshot (kind 3312) a Refounding writes.
+amy has no verb that Locks a Channel, so Locked Channels are covered by armada-interop (h13–h16c).
 
 `concord-ui.sh` is the real-UI check, modeled on `chess/chess-ui.sh`. `setup` starts the relay on
 a routable address named through a private hosts file (neither amy nor the app dials a private
-relay read from an invite), has Pat (amy, the owner) create "UI Hall" with #announcements and a
-Moderator role, Quinn (amy) join and both post, then starts the desktop app through
+relay read from an invite), has Pat (amy, the owner) create "UI Hall" with #announcements and
+#lounge filed under a "Notices" Category (the sidebar's headers), a Moderator and a Keeper
+(MANAGE_METADATA: the app may set the disappearing timer) role, Quinn (amy) join and both post, then starts the desktop app through
 `tools/desktop-run/run-headless.sh start --fresh --local-only --signup` with
 `AMETHYST_LOCAL_RELAYS` on that relay, and sends the app user a Direct Invite. The relay's dotted
 name isn't local to the app, so its DM and untrusted relays wait for Tor, which never starts in a

@@ -32,6 +32,7 @@ import com.vitorpamplona.amethyst.commons.actions.ConcordModeration
 import com.vitorpamplona.amethyst.commons.actions.ConcordPrivateChannels
 import com.vitorpamplona.amethyst.commons.actions.ConcordReceive
 import com.vitorpamplona.amethyst.commons.model.concord.ConcordRoleRules
+import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.crypto.random.RandomInstance
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityState
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordDissolution
@@ -151,9 +152,17 @@ object ConcordModCommands {
     ): Int {
         val args = Args(rest)
         val handle = args.positional(0, "community")
-        val name = args.positional(1, "name")
-        val position = args.positional(2, "position").toLongOrNull() ?: return Output.error("bad_args", "position must be an integer").let { 2 }
-        val permBits = args.positional.drop(3).mapNotNull { permByName(it) }
+        // --delete ROLE-ID deletes a Role (terminal); --id ROLE-ID edits one instead of creating it.
+        val deleteId = args.flag("delete")?.lowercase()
+        val editId = args.flag("id")?.lowercase()
+        val name = if (deleteId == null) args.positional(1, "name") else ""
+        val position =
+            if (deleteId == null) {
+                args.positional(2, "position").toLongOrNull() ?: return Output.error("bad_args", "position must be an integer").let { 2 }
+            } else {
+                1L
+            }
+        val permBits = if (deleteId == null) args.positional.drop(3).mapNotNull { permByName(it) } else emptyList()
         args.rejectUnknown()
         // The CORD-04 §2/§3 rules every reader enforces at fold, refused here as bad input.
         if (!ConcordLimits.nameFits(name)) return Output.error("bad_args", "role name exceeds ${ConcordLimits.NAME_MAX_BYTES} bytes").let { 2 }
@@ -162,14 +171,44 @@ object ConcordModCommands {
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val (cp, editions) = load(ctx, sc, dataDir)
+            val (cp, loaded) = load(ctx, sc, dataDir)
             writeGuard(cp)?.let { return it }
-            val roleId = RandomInstance.bytes(32)
-            val role = RoleEntity(name = name, position = position, permissions = ConcordPermissions.of(*permBits.toIntArray()).toWire())
-            val wrap = ConcordModeration.defineRole(ctx.signer, cp, sc.communityId.hexToByteArray(), roleId, role, editions, TimeUtils.now(), owner = sc.owner)
-            val ack = ctx.publish(wrap, ConcordCommands.relaysFor(ctx, sc))
+            val communityId = sc.communityId.hexToByteArray()
+            val existingId = deleteId ?: editId
+            val state = ConcordCommunityState.fold(loaded, communityId, sc.owner)
+            val existing = existingId?.let { state.roles[it] ?: return Output.error("not_found", "no live role '$it'") }
+            val roleId = existingId?.hexToByteArray() ?: RandomInstance.bytes(32)
+            val role =
+                if (deleteId != null) {
+                    existing!!.copy(deleted = true)
+                } else {
+                    (existing ?: RoleEntity()).copy(name = name, position = position, permissions = ConcordPermissions.of(*permBits.toIntArray()).toWire(), deleted = false)
+                }
+            val relays = ConcordCommands.relaysFor(ctx, sc)
+            // An edit that drops a bit, moves the Role down or deletes it reduces its holders: each
+            // one's Tenure goes first (CORD-04 §9), and the edit is refused when we can't seal one whole.
+            val tenures =
+                try {
+                    ConcordModeration.roleEditTenures(ctx.signer, cp, communityId, roleId.toHexKey(), role, loaded, TimeUtils.now(), owner = sc.owner)
+                } catch (_: UserNoticeException) {
+                    return Output.error("cannot_seal", "a holder of this role has standing this account can't seal whole (CORD-04 §9); the edit waits for someone who can")
+                }
+            for (t in tenures) {
+                if (ctx.publish(t, relays).values.none { it.accepted }) return Output.error("publish_failed", "no relay accepted a Tenure the role edit owes")
+            }
+            val editions = if (tenures.isEmpty()) loaded else loaded + ConcordActions.controlEditions(tenures, cp)
+            val wrap = ConcordModeration.defineRole(ctx.signer, cp, communityId, roleId, role, editions, TimeUtils.now(), owner = sc.owner)
+            val ack = ctx.publish(wrap, relays)
             RawEventSupport.publishGuard(ack, wrap.id)?.let { return it }
-            Output.emit(mapOf("role_id" to roleId.toHexKey(), "name" to name, "position" to position) + RawEventSupport.ackFields(ack))
+            Output.emit(
+                mapOf(
+                    "role_id" to roleId.toHexKey(),
+                    "name" to role.name,
+                    "position" to role.position,
+                    "deleted" to role.deleted,
+                    "tenures" to tenures.size,
+                ) + RawEventSupport.ackFields(ack),
+            )
             return 0
         }
     }
@@ -182,7 +221,18 @@ object ConcordModCommands {
         val args = Args(rest)
         val handle = args.positional(0, "community")
         val userRef = args.positional(1, "user")
-        val roleId = args.positional(2, "roleId")
+        // ROLE-ID, a comma-separated list of them (the member's whole Role set), or `none` to strip all.
+        val roleArg = args.positional(2, "roleId")
+        val roleIds =
+            if (roleArg == "none") {
+                emptyList()
+            } else {
+                roleArg
+                    .split(",")
+                    .map { it.trim().lowercase() }
+                    .filter { it.isNotEmpty() }
+                    .distinct()
+            }
         args.rejectUnknown()
         val sc = ConcordStore(dataDir.concordFile).find(handle) ?: return ConcordCommands.notFound(handle)
 
@@ -196,7 +246,12 @@ object ConcordModCommands {
             // A Grant replaces the member's whole Role set: one that drops a Role is a strip, and
             // writes the member's Tenure first (CORD-04 §9).
             val held = AuthorityResolver.resolve(granting, sc.communityId.hexToByteArray(), sc.owner).rolesOf(member)
-            val editions = if ((held - roleId.lowercase()).isNotEmpty()) publishTenure(ctx, cp, sc, member, granting, relays) else granting
+            val strips = (held - roleIds.toSet()).isNotEmpty()
+            // A strip whose sealer can't seal the member's standing whole MUST be refused (CORD-04 §9).
+            if (strips && !ConcordModeration.canSealWhole(granting, sc.communityId.hexToByteArray(), sc.owner, ctx.signer.pubKey, member)) {
+                return Output.error("cannot_seal", "this member's standing can't be sealed whole by this account (CORD-04 §9); the strip waits for someone who can")
+            }
+            val editions = if (strips) publishTenure(ctx, cp, sc, member, granting, relays) else granting
             // A Grant that first makes its member staff must carry the write secret in the same
             // edition (CORD-04 §3); ConcordModeration wraps it pairwise when the granted roles
             // hold a Control-writing bit and we hold the secret to deliver.
@@ -206,7 +261,7 @@ object ConcordModCommands {
                     controlPlane = cp,
                     communityId = sc.communityId.hexToByteArray(),
                     member = member,
-                    roleIds = listOf(roleId),
+                    roleIds = roleIds,
                     current = editions,
                     createdAt = TimeUtils.now(),
                     owner = sc.owner,
@@ -222,7 +277,7 @@ object ConcordModCommands {
             val before = AuthorityResolver.resolve(editions, sc.communityId.hexToByteArray(), sc.owner)
             val after = editions + ConcordActions.controlEditions(listOf(wrap), cp)
             val access = ConcordPrivateChannelCommands.reconcileAccess(ctx, ConcordStore(dataDir.concordFile), loaded.community, before, after)
-            Output.emit(mapOf("member" to member, "roles" to listOf(roleId), "tenure" to (editions !== granting)) + access + RawEventSupport.ackFields(ack))
+            Output.emit(mapOf("member" to member, "roles" to roleIds, "tenure" to (editions !== granting)) + access + RawEventSupport.ackFields(ack))
             return 0
         }
     }
@@ -736,6 +791,19 @@ object ConcordModCommands {
                 }
             val historyPublished = historyWraps.count { wrap -> ctx.publish(wrap, relays).values.any { it.accepted } }
 
+            // 5c. CORD-06: the old Guestbook's present members, minus the removed and the banned, as a
+            //     snapshot (kind 3312) on the new epoch's Guestbook, so a member who never posts again
+            //     still shows as present to everyone at the new epoch.
+            val present =
+                ConcordActions
+                    .joinedMembers(Guestbook.coalesce(ConcordCommands.guestbookEntriesOf(ctx, sc), TimeUtils.nowMillis(), authority))
+                    .map { it.lowercase() }
+                    .filterNot { it in removed || authority.isBanned(it) }
+            val newGuestbook = ConcordActions.guestbookPlane(keys.newRoot, sc.communityId.hexToByteArray(), build.newEpoch)
+            ctx.registerConcordStreamKeys(relays, listOf(newGuestbook.secretKey))
+            val snapshotWraps = ConcordActions.buildGuestbookSnapshot(ctx.signer, newGuestbook, present, TimeUtils.now())
+            val snapshotPublished = snapshotWraps.count { wrap -> ctx.publish(wrap, relays).values.any { it.accepted } }
+
             // 6. Refresh every link we minted, at its OWN coordinate, so it now resolves to the new
             //    epoch. This is the liveness half of stranded recovery (A2): a member this Refounding
             //    left out has no rekey blob and no message to miss, so re-resolving their link is the
@@ -789,6 +857,8 @@ object ConcordModCommands {
                     "channels_rotated" to channelsRotated,
                     "channels_not_rotated" to channelsNotRotated,
                     "history_published" to historyPublished,
+                    "snapshot_members" to present.size,
+                    "snapshot_chunks" to snapshotPublished,
                 ),
             )
             return 0

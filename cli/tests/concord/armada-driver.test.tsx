@@ -56,6 +56,7 @@ vi.mock("@nostrify/react/login", async (orig) => ({
 vi.mock("@/lib/anonymousRelays", async () => {
   const { VerifiedRelay } = await import("@/lib/verifiedRelay");
   const socket = process.env.RELAY_SOCKET ?? process.env.RELAY ?? "ws://127.0.0.2:7781";
+  const extra = new Map((process.env.RELAY_MAP ?? "").split(/\s+/).filter(Boolean).map((p) => p.split("=") as [string, string]));
   return {
     anonymousRelays: () => {
       const open = new Map<string, InstanceType<typeof VerifiedRelay>>();
@@ -63,7 +64,7 @@ vi.mock("@/lib/anonymousRelays", async () => {
         relay(url: string) {
           let r = open.get(url);
           if (!r) {
-            r = new VerifiedRelay(socket, { backoff: false });
+            r = new VerifiedRelay(extra.get(url) ?? socket, { backoff: false });
             open.set(url, r);
           }
           return r;
@@ -96,6 +97,10 @@ vi.mock("@/hooks/useToast", () => ({
 // amy's JVM; here every socket is simply opened at RELAY_SOCKET.
 const RELAY = process.env.RELAY ?? "ws://127.0.0.2:7781";
 const RELAY_SOCKET = process.env.RELAY_SOCKET ?? RELAY;
+// More relays for a community that spans several (`NAME=SOCKET` pairs, space-separated): a URL
+// named here opens at its own socket; every other URL still lands on $RELAY_SOCKET.
+const RELAY_MAP = new Map((process.env.RELAY_MAP ?? "").split(/\s+/).filter(Boolean).map((p) => p.split("=") as [string, string]));
+const socketFor = (url: string) => RELAY_MAP.get(url) ?? RELAY_SOCKET;
 const LOG = process.env.DRIVER_LOG ?? "/dev/stderr";
 const log = (m: string) => {
   try {
@@ -129,10 +134,10 @@ it("armada driver", { timeout: 0 }, async () => {
   const sockets = new Map<string, NRelay1>();
   const pool = new NPool({
     open(url: string) {
-      if (url !== RELAY) log(`redirect ${url} -> ${RELAY_SOCKET}`);
+      if (url !== RELAY) log(`redirect ${url} -> ${socketFor(url)}`);
       let r = sockets.get(url);
       if (!r) {
-        r = new VerifiedRelay(RELAY_SOCKET) as unknown as NRelay1;
+        r = new VerifiedRelay(socketFor(url)) as unknown as NRelay1;
         sockets.set(url, r);
       }
       return r;
