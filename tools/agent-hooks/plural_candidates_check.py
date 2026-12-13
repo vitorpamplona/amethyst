@@ -47,6 +47,7 @@ CATALOGS = {
     "feature:workoutsUI": "feature/workoutsUI/src/commonMain/composeResources/values/strings.xml",
     "feature:geocachesUI": "feature/geocachesUI/src/commonMain/composeResources/values/strings.xml",
     "feature:calendarsUI": "feature/calendarsUI/src/commonMain/composeResources/values/strings.xml",
+    "feature:marketplaceUI": "feature/marketplaceUI/src/commonMain/composeResources/values/strings.xml",
 }
 
 # Same as the find-missing-translations skill's scan: raw text, no XML parser.

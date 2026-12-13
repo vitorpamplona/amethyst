@@ -55,7 +55,6 @@ import com.vitorpamplona.amethyst.commons.feeds.FeedState
 import com.vitorpamplona.amethyst.commons.model.navigation.DiscoverTab
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.nip23LongContent.ui.NewArticleButton
-import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.NewProductButton
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.discover_chat
 import com.vitorpamplona.amethyst.commons.resources.discover_community_v2
@@ -65,6 +64,7 @@ import com.vitorpamplona.amethyst.commons.resources.discover_live_v2
 import com.vitorpamplona.amethyst.commons.resources.discover_marketplace
 import com.vitorpamplona.amethyst.commons.resources.discover_reads
 import com.vitorpamplona.amethyst.commons.ui.components.CrossfadeIfEnabled
+import com.vitorpamplona.amethyst.commons.ui.features.AmethystUiFeatures
 import com.vitorpamplona.amethyst.commons.ui.feeds.FeedEmpty
 import com.vitorpamplona.amethyst.commons.ui.feeds.FeedError
 import com.vitorpamplona.amethyst.commons.ui.feeds.LoadingFeed
@@ -299,8 +299,9 @@ private fun DiscoverPages(
             val currentPage = pagerState.currentPage
             if (currentPage >= 0 && currentPage < feedTabs.size) {
                 FabBottomBarPadded(nav) {
-                    if (feedTabs[currentPage].resource == Res.string.discover_marketplace) {
-                        NewProductButton(nav)
+                    // A tab whose kind a feature module owns gets that feature's button (the marketplace's new listing).
+                    feedTabs[currentPage].forceEventKind?.let { kind ->
+                        AmethystUiFeatures.all.forEach { feature -> feature.DiscoverTabButton(kind, nav) }
                     }
 
                     if (feedTabs[currentPage].resource == Res.string.discover_reads) {

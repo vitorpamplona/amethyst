@@ -133,7 +133,6 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.devtools.Nip19ToolS
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.devtools.RelayConsoleScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.discover.DiscoverScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.discover.nip23LongForm.LongFormPostScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.discover.nip99Classifieds.NewProductScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.drafts.DraftListScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.drss.DrssCollectToScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.drss.DrssFollowIntoScreen
@@ -217,7 +216,6 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.polls.PollPostScree
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.polls.PollsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.polls.results.PollResultsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.privacy.PrivacyOptionsScreen
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.products.ProductsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.ProfileScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.payment.SendPaymentScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.publicChats.PublicChatsScreen
@@ -360,7 +358,6 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEnd<Route.Nip46ConnectedApps> { Nip46ConnectedAppsScreen(accountViewModel, nav) }
     composableFromEnd<Route.RelayAuthSettings> { RelayAuthSettingsScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.SoftwareAppDetail> { SoftwareAppDetailScreen(Address(it.kind, it.pubKeyHex, it.dTag), accountViewModel, nav) }
-    composableFromEnd<Route.Products> { ProductsScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.Shorts> { ShortsScreen(accountViewModel, nav, it.attachments, it.message) }
     composableFromEnd<Route.PublicChats> { PublicChatsScreen(accountViewModel, nav) }
     composableFromEnd<Route.RelayGroups> { RelayGroupDiscoveryScreen(accountViewModel, nav) }
@@ -780,16 +777,6 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
             quoteId = it.quote,
             draftId = it.draft,
             reviewLocation = it.reviewPath?.let { path -> GitCodeLocation(path, it.reviewCommit, it.reviewLine, it.reviewLine, it.reviewRemovedSide) },
-            accountViewModel,
-            nav,
-        )
-    }
-    composerArgs<Route.NewProduct>(ComposerSize.FORM) {
-        NewProductScreen(
-            message = it.message,
-            attachment = it.attachment,
-            quoteId = it.quote,
-            draftId = it.draft,
             accountViewModel,
             nav,
         )

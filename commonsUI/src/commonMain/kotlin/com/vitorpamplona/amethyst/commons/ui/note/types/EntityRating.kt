@@ -247,7 +247,7 @@ private fun RatingStarsRow(
  * announce nothing to a screen reader.
  */
 @Composable
-internal fun RatingStars(
+fun RatingStars(
     stars: Double,
     mark: String,
     showMark: Boolean = mark !in MARKS_WITH_A_CARD,
@@ -600,7 +600,7 @@ internal val MARKS_WITH_A_CARD = setOf(RatingMark.BOOKS, RatingMark.MOVIES, Rati
  * Not a NIP mark: what an Open Markets product review (31555) passes to [RatingStars], whose card
  * names the product above the stars.
  */
-internal const val PRODUCT_RATING_MARK = "product"
+const val PRODUCT_RATING_MARK = "product"
 
 /**
  * Not spec marks: what Brainstorm publishes when rating a Decentralized List book or place

@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.features
 
 import com.vitorpamplona.amethyst.commons.nip52Calendar.ui.CalendarsUiFeature
 import com.vitorpamplona.amethyst.commons.nip64Chess.ui.ChessUiFeature
+import com.vitorpamplona.amethyst.commons.nip99Classifieds.ui.MarketplaceUiFeature
 import com.vitorpamplona.amethyst.commons.nipCCGeocaching.ui.GeocachesUiFeature
 import com.vitorpamplona.amethyst.commons.ui.features.AmethystUiFeatures
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.workouts.WorkoutsUiFeature
@@ -38,5 +39,6 @@ object AllFeatures {
             WorkoutsUiFeature,
             GeocachesUiFeature,
             CalendarsUiFeature,
+            MarketplaceUiFeature,
         )
 }

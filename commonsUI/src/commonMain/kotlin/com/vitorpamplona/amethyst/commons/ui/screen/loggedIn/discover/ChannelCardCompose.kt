@@ -27,6 +27,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.ui.components.SensitivityWarning
+import com.vitorpamplona.amethyst.commons.ui.features.FeatureKindSlots
+import com.vitorpamplona.amethyst.commons.ui.features.NoteSlotRenderer
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.CheckHiddenFeedWatchBlockAndReport
 import com.vitorpamplona.amethyst.commons.ui.note.ClickableNote
@@ -39,7 +41,6 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.discover.nip51Follo
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.discover.nip53LiveActivities.RenderLiveActivityThumb
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.discover.nip72Communities.RenderCommunitiesThumb
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.discover.nip90DVMs.RenderContentDVMThumb
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.discover.nip99Classifieds.RenderClassifiedsThumb
 import com.vitorpamplona.amethyst.commons.ui.theme.HalfPadding
 import com.vitorpamplona.amethyst.commons.ui.theme.StdPadding
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -51,7 +52,6 @@ import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.MeetingSpaceEv
 import com.vitorpamplona.quartz.nip53LiveActivities.streaming.LiveActivitiesEvent
 import com.vitorpamplona.quartz.nip72ModCommunities.definition.CommunityDefinitionEvent
 import com.vitorpamplona.quartz.nip89AppHandlers.definition.AppDefinitionEvent
-import com.vitorpamplona.quartz.nip99Classifieds.ClassifiedsEvent
 
 @Composable
 fun ChannelCardCompose(
@@ -149,16 +149,17 @@ fun InnerChannelCardWithReactions(
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
+    // A kind whose Discover thumbnail lives in a feature module (the marketplace's listings) takes the else branch.
     when (baseNote.event) {
         is LiveActivitiesEvent -> InnerCardRow(baseNote, accountViewModel, nav)
         is MeetingSpaceEvent -> InnerCardRow(baseNote, accountViewModel, nav)
         is MeetingRoomEvent -> InnerCardRow(baseNote, accountViewModel, nav)
         is CommunityDefinitionEvent -> InnerCardRow(baseNote, accountViewModel, nav)
         is ChannelCreateEvent -> InnerCardRow(baseNote, accountViewModel, nav)
-        is ClassifiedsEvent -> InnerCardBox(baseNote, accountViewModel, nav)
         is AppDefinitionEvent -> InnerCardRow(baseNote, accountViewModel, nav)
         is StarterPackEvent -> InnerCardRow(baseNote, accountViewModel, nav)
         is LongFormContentEvent -> InnerCardRow(baseNote, accountViewModel, nav)
+        else -> baseNote.event?.let(FeatureKindSlots.discoverCard::find)?.let { InnerCardBox(baseNote, it, accountViewModel, nav) }
     }
 }
 
@@ -185,6 +186,7 @@ fun InnerCardRow(
 @Composable
 fun InnerCardBox(
     baseNote: Note,
+    thumb: NoteSlotRenderer,
     accountViewModel: AccountViewModel,
     nav: INav,
 ) {
@@ -193,7 +195,7 @@ fun InnerCardBox(
             note = baseNote,
             accountViewModel = accountViewModel,
         ) {
-            RenderClassifiedsThumb(baseNote, accountViewModel, nav)
+            thumb(baseNote, accountViewModel, nav)
         }
     }
 }

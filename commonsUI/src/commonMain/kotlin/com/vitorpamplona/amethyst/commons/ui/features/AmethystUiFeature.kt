@@ -72,6 +72,16 @@ interface AmethystUiFeature {
         accountViewModel: AccountViewModel,
         nav: INav,
     ) {}
+
+    /** Registers this feature's thread headers and pages and Discover cards, with [threadHeader], [threadPage] and [discoverCard]. */
+    fun FeatureKindSlots.kindSlots() {}
+
+    /** The floating button over the Discover tab that lists events of [kind]; nothing when the tab is not this feature's. */
+    @Composable
+    fun DiscoverTabButton(
+        kind: Int,
+        nav: INav,
+    ) {}
 }
 
 /**
@@ -90,6 +100,7 @@ object AmethystUiFeatures {
             if (feature in installed) return@forEach
             feature.headless?.let(AmethystFeatures::install)
             with(feature) { NoteKindRenderers.noteCards() }
+            with(feature) { FeatureKindSlots.kindSlots() }
             installed = installed + feature
         }
     }

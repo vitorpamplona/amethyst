@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="send_the_seller_a_message">ส่งข้อความหาผู้ขาย</string>
+    <string name="classifieds_title">ชื่อ</string>
+    <string name="classifieds_condition">สภาพ</string>
+    <string name="classifieds_category">หมวดหมู่</string>
+    <string name="classifieds_price">ราคา (หน่วย Sats)</string>
+    <string name="classifieds_location">ตำแหน่ง</string>
+    <string name="classifieds_location_placeholder">เมือง, รัฐ, ประเทศ</string>
+    <string name="classifieds_condition_new">ใหม่</string>
+    <string name="classifieds_condition_new_explainer">ของใหม่ พร้อมกล่องเดิม</string>
+    <string name="classifieds_condition_like_new">เหมือนใหม่</string>
+    <string name="classifieds_condition_like_new_explainer">มือสอง สภาพเหมือนใหม่</string>
+    <string name="classifieds_condition_good">ดี</string>
+    <string name="classifieds_condition_good_explainer">มีตำหนิจากการใช้งานเล็กน้อย</string>
+    <string name="classifieds_condition_fair">พอใช้</string>
+    <string name="classifieds_condition_fair_explainer">อาจจะดูไม่ดีเท่าไหร่ แต่ยังใช้งานได้</string>
+    <string name="classifieds_category_accessories">อุปกรณ์เสริม</string>
+    <string name="classifieds_category_art">ศิลปะ</string>
+    <string name="classifieds_category_books">หนังสือ</string>
+    <string name="classifieds_category_clothing">เสื้อผ้า</string>
+    <string name="classifieds_category_collectibles">ของสะสม</string>
+    <string name="classifieds_category_crafts">งานฝีมือ</string>
+    <string name="classifieds_category_electronics">เครื่องใช้ไฟฟ้า</string>
+    <string name="classifieds_category_fitness">ฟิตเนส</string>
+    <string name="classifieds_category_food">อาหาร</string>
+    <string name="classifieds_category_furniture">เฟอร์นิเจอร์</string>
+    <string name="classifieds_category_home">บ้าน</string>
+    <string name="classifieds_category_misc">เบ็ดเตล็ด</string>
+    <string name="classifieds_category_office">สำนักงาน</string>
+    <string name="classifieds_category_other">อื่นๆ</string>
+    <string name="classifieds_category_pets">สัตว์เลี้ยง</string>
+    <string name="classifieds_category_sports">กีฬา</string>
+    <string name="hi_seller_is_this_still_available">สวัสดี! ยังมี %1$s อยู่ไหม?</string>
+    <string name="new_product">สินค้าใหม่</string>
+    <string name="classifieds_title_placeholder">iPhone 13</string>
+</resources>

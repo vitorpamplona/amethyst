@@ -77,7 +77,6 @@ import com.vitorpamplona.amethyst.commons.polls.dal.ClosedPollsFeedFilter
 import com.vitorpamplona.amethyst.commons.polls.dal.OpenPollsFeedFilter
 import com.vitorpamplona.amethyst.commons.polls.dal.PollsFeedFilter
 import com.vitorpamplona.amethyst.commons.polls.dal.pollsUniverse
-import com.vitorpamplona.amethyst.commons.products.dal.ProductsFeedFilter
 import com.vitorpamplona.amethyst.commons.publicChats.dal.PublicChatsFeedFilter
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.RelayCursorHolder
 import com.vitorpamplona.amethyst.commons.shorts.dal.ShortsFeedFilter
@@ -207,7 +206,6 @@ class AccountFeedContentStates(
     val nipsFeed = FeedContentState(NipsFeedFilter(account), scope, LocalCache, lazy = true)
     val highlightsFeed = FeedContentState(HighlightsFeedFilter(account).withCandidates(), scope, LocalCache, lazy = true, refreshOnResume = false)
     val relayGroupsDiscoveryFeed = FeedContentState(RelayGroupDiscoveryFeedFilter(account), scope, LocalCache, lazy = true)
-    val productsFeed = FeedContentState(ProductsFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
     val shortsFeed = FeedContentState(ShortsFeedFilter(account).withCandidates(), scope, LocalCache, lazy = true, refreshOnResume = false)
     val publicChatsFeed = FeedContentState(PublicChatsFeedFilter(account), scope, LocalCache, lazy = true)
     val followPacksFeed = FeedContentState(FollowPacksFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
@@ -248,7 +246,6 @@ class AccountFeedContentStates(
                 keptCurrent(badgesFeed, account.liveBadgesFollowLists),
                 keptCurrent(browseEmojiSetsFeed, account.liveBrowseEmojiSetsFollowLists),
                 keptCurrent(gitRepositoriesFeed, account.liveGitRepositoriesFollowLists),
-                keptCurrent(productsFeed, account.liveProductsFollowLists),
                 keptCurrent(articlesFeed, account.liveArticlesFollowLists),
                 keptCurrent(followPacksFeed, account.liveFollowPacksFollowLists),
                 keptCurrent(shortsFeed, account.liveShortsFollowLists, *acceptableInputs),
@@ -756,7 +753,6 @@ class AccountFeedContentStates(
             nipsFeed,
             highlightsFeed,
             relayGroupsDiscoveryFeed,
-            productsFeed,
             shortsFeed,
             publicChatsFeed,
             followPacksFeed,
@@ -838,7 +834,6 @@ class AccountFeedContentStates(
         nipsFeed.updateFeedWith(newNotes)
         highlightsFeed.updateFeedWith(newNotes)
         relayGroupsDiscoveryFeed.updateFeedWith(newNotes)
-        productsFeed.updateFeedWith(newNotes)
         shortsFeed.updateFeedWith(newNotes)
         publicChatsFeed.updateFeedWith(newNotes)
         followPacksFeed.updateFeedWith(newNotes)
@@ -901,7 +896,6 @@ class AccountFeedContentStates(
         nipsFeed.deleteFromFeed(newNotes)
         highlightsFeed.deleteFromFeed(newNotes)
         relayGroupsDiscoveryFeed.deleteFromFeed(newNotes)
-        productsFeed.deleteFromFeed(newNotes)
         shortsFeed.deleteFromFeed(newNotes)
         publicChatsFeed.deleteFromFeed(newNotes)
         followPacksFeed.deleteFromFeed(newNotes)
@@ -960,7 +954,6 @@ class AccountFeedContentStates(
         nipsFeed.trimToSize(maxItems)
         highlightsFeed.trimToSize(maxItems)
         relayGroupsDiscoveryFeed.trimToSize(maxItems)
-        productsFeed.trimToSize(maxItems)
         shortsFeed.trimToSize(maxItems)
         publicChatsFeed.trimToSize(maxItems)
         followPacksFeed.trimToSize(maxItems)
