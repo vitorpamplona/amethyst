@@ -118,7 +118,7 @@ internal fun StatusDot(
 }
 
 /** Values up to this many characters sit at the line's end; longer ones go under the label. */
-private const val CHECK_VALUE_INLINE_MAX = 16
+private const val CHECK_VALUE_INLINE_MAX = 22
 
 /**
  * One line of a report: a dot, what was checked and what came back ("Connects ... 210 ms").
