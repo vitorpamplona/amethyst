@@ -71,11 +71,11 @@ Path conventions as in the previous plan: `Q:` is quartz's
   thread replies, edits, group reactions or 9005 deletes (sent with `amy event`), no community
   ban, no invite list/revoke, no report resolve; Buzz ingests no job kinds; Buzz issues no
   approval tokens (WF-08); amy's Blossom upload on a non-default port (finding E).
-- On the old pin `52cbc6113`: 134 passed, 2 failed, 16 gaps before the last two fixes (the
-  pin's buzz-cli has no `canvas set --expected`; its foreign-repost refusal reads
-  `restricted: attachment is not accessible`); both are handled in the script now.
+- The same script on the old pin `52cbc6113` (its relay and buzz-cli): **136 passed, 0 failed,
+  16 known gaps** of 152; the post-pin rows are gated on NIP-11 and the pin's own refusal texts
+  and missing `canvas set --expected` are allowed for.
 - `BUZZ_PIN` moves to `5414efb66`.
-- `buzz-ui.sh`: the desktop app pasted the invite into search, opened the invite screen,
+- `buzz-ui.sh run` on head, **12 passed, 0 failed**: the desktop app pasted the invite into search, opened the invite screen,
   Continue sent it to the (shimmed) system browser, Buzz's own invite page claimed it with the
   app's key, back on the tab "Open my workspaces" opened the workspace's channel list; the app
   showed amy's two messages and the join rows, joined, posted (amy read it), showed amy's

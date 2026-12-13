@@ -163,7 +163,9 @@ D sleep 1200
 
 # 3. Open the workspace and the chat channel: amy's messages are on screen.
 step "Open my workspaces → $CHAT_NAME"
-click_text open-workspace "Open my" 30 || true
+# White on the light purple button is the text OCR misses most; the line above it ("…then come
+# back — your workspace will be waiting") reads reliably and the button sits ~90 px below it.
+click_text open-workspace "Open my" 30 || click_text open-workspace-by-hint "come back" 5 1 0 89 || true
 D sleep 2500
 click_text open-chat "$CHAT_NAME" 45 || true
 D sleep 2500
