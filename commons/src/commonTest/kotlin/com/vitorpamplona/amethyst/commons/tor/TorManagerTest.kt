@@ -267,7 +267,7 @@ class TorManagerTest {
     // ------------------------------------------------------------------
 
     @Test
-    fun `onTorCircuitsDead rotates exits with a warm reset when Active`() =
+    fun `onTorCircuitsDead resets warm when the backend cannot rotate`() =
         runTest(UnconfinedTestDispatcher()) {
             val backend = FakeTorBackend()
             val manager = buildManager(backend = backend, clock = { 1_000_000_000_000L })
@@ -354,6 +354,149 @@ class TorManagerTest {
             advanceUntilIdle()
             assertEquals(resetCountBefore + 2, backend.resetCount, "after cooldown elapses, self-heal fires again")
             assertEquals(0, backend.resetWithCleanStateCount, "exit-side rotations never wipe state")
+        }
+
+    @Test
+    fun `onTorCircuitsDead rotates circuits on the same client when the backend can`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val backend = FakeTorBackend().apply { canRotate = true }
+            val manager = buildManager(backend = backend, clock = { 1_000_000_000_000L })
+            advanceUntilIdle()
+            backend.setActive(17392)
+            advanceUntilIdle()
+            val resetCountBefore = backend.resetCount
+            val startCountBefore = backend.startCount
+
+            manager.onTorCircuitsDead()
+            advanceUntilIdle()
+
+            assertEquals(1, backend.rotateCount, "fresh exits first")
+            assertEquals(1, manager.circuitRotations.value, "the platform is told to re-dial")
+            assertEquals(resetCountBefore, backend.resetCount, "a rotation keeps the client")
+            assertEquals(startCountBefore, backend.startCount, "nothing re-bootstraps")
+            assertTrue(manager.status.value.isFullyBootstrapped, "Tor never leaves Active")
+        }
+
+    @Test
+    fun `onTorCircuitsDead escalates to a reset when circuits die again soon after a rotation`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val backend = FakeTorBackend().apply { canRotate = true }
+            var clockNow = 1_000_000_000_000L
+            val manager = buildManager(backend = backend, clock = { clockNow })
+            advanceUntilIdle()
+            backend.setActive(17392)
+            advanceUntilIdle()
+            val resetCountBefore = backend.resetCount
+
+            manager.onTorCircuitsDead()
+            advanceUntilIdle()
+            assertEquals(1, backend.rotateCount)
+
+            // Too soon: the fresh circuits get their fair try first.
+            clockNow += TorManager.ROTATION_RECHECK_MS / 2
+            manager.onTorCircuitsDead()
+            advanceUntilIdle()
+            assertEquals(resetCountBefore, backend.resetCount)
+            assertEquals(1, backend.rotateCount)
+
+            // Still dead after the recheck window: new exits were not the answer, drop the client.
+            clockNow += TorManager.ROTATION_RECHECK_MS
+            manager.onTorCircuitsDead()
+            advanceUntilIdle()
+            assertEquals(resetCountBefore + 1, backend.resetCount, "escalates to the warm reset")
+            assertEquals(1, backend.rotateCount, "does not rotate a second time")
+            assertEquals(0, backend.resetWithCleanStateCount)
+
+            // A later, unrelated outage starts over with a rotation.
+            clockNow += TorManager.SELF_HEAL_COOLDOWN_MS + 1_000L
+            backend.setActive(17392)
+            advanceUntilIdle()
+            manager.onTorCircuitsDead()
+            advanceUntilIdle()
+            assertEquals(2, backend.rotateCount)
+        }
+
+    @Test
+    fun `onTorCircuitsDead rotates again once the escalation window has passed`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val backend = FakeTorBackend().apply { canRotate = true }
+            var clockNow = 1_000_000_000_000L
+            val manager = buildManager(backend = backend, clock = { clockNow })
+            advanceUntilIdle()
+            backend.setActive(17392)
+            advanceUntilIdle()
+            val resetCountBefore = backend.resetCount
+
+            manager.onTorCircuitsDead()
+            advanceUntilIdle()
+            clockNow += TorManager.ROTATION_ESCALATE_MS + 1_000L
+            manager.onTorCircuitsDead()
+            advanceUntilIdle()
+
+            assertEquals(2, backend.rotateCount, "a rotation that helped for a while earns another")
+            assertEquals(resetCountBefore, backend.resetCount)
+        }
+
+    // ------------------------------------------------------------------
+    // dormancy
+    // ------------------------------------------------------------------
+
+    @Test
+    fun `Tor sleeps after a quiet spell with no demand and wakes when demand returns`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val backend = FakeTorBackend()
+            val manager = buildManager(backend = backend)
+            val demand = MutableStateFlow(true)
+            manager.useTorDemand(demand)
+            advanceUntilIdle()
+            backend.setActive(17392)
+            runCurrent()
+
+            demand.value = false
+            runCurrent()
+            advanceTimeBy(TorManager.DORMANT_AFTER_MS - 1_000L)
+            runCurrent()
+            assertFalse(true in backend.dormantCalls, "a short gap between relay sessions does not sleep Tor")
+
+            advanceTimeBy(2_000L)
+            runCurrent()
+            assertEquals(true, backend.dormantCalls.last(), "asleep once nothing has needed Tor for a while")
+
+            demand.value = true
+            runCurrent()
+            assertEquals(false, backend.dormantCalls.last(), "awake the moment a Tor relay or keep-alive needs it")
+        }
+
+    @Test
+    fun `Tor never sleeps while it is still bootstrapping`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val backend = FakeTorBackend()
+            val manager = buildManager(backend = backend)
+            // No relay is connected yet during the download: the pool holds Tor relays back.
+            manager.useTorDemand(MutableStateFlow(false))
+            advanceUntilIdle()
+            backend.setBootstrapping()
+            runCurrent()
+
+            advanceTimeBy(TorManager.DORMANT_AFTER_MS * 3)
+            runCurrent()
+
+            assertFalse(true in backend.dormantCalls, "the download must keep going")
+        }
+
+    @Test
+    fun `Tor never sleeps without a demand signal`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val backend = FakeTorBackend()
+            buildManager(backend = backend)
+            advanceUntilIdle()
+            backend.setActive(17392)
+            runCurrent()
+
+            advanceTimeBy(TorManager.DORMANT_AFTER_MS * 3)
+            runCurrent()
+
+            assertFalse(true in backend.dormantCalls)
         }
 
     // ------------------------------------------------------------------
@@ -1475,6 +1618,25 @@ private class FakeTorBackend : TorBackend {
     fun setActive(port: Int) {
         _bootstrapInFlight.value = false
         _status.value = TorServiceStatus.Active(port)
+    }
+
+    /** Whether [rotateCircuits] succeeds; false models a backend (or library) that cannot rotate. */
+    var canRotate = false
+
+    var rotateCount = 0
+        private set
+
+    override suspend fun rotateCircuits(): Boolean {
+        if (!canRotate) return false
+        rotateCount++
+        return true
+    }
+
+    /** Every [setDormant] call, in order. */
+    val dormantCalls = mutableListOf<Boolean>()
+
+    override suspend fun setDormant(dormant: Boolean) {
+        dormantCalls += dormant
     }
 
     fun setConnecting() {

@@ -28,6 +28,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -39,6 +40,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonElement
 import okio.FileSystem
 import okio.IOException
@@ -56,8 +58,14 @@ private const val GUARDS_DOWN_THRESHOLD = 40
 /** Window for [GUARDS_DOWN_THRESHOLD]. Wide enough that ordinary transient churn never trips it. */
 private const val GUARDS_DOWN_WINDOW_MS = 60_000L
 
-/** Cheap: an atomic read against a download that takes 12-34s. */
+/** Cheap: an atomic read against a download that takes 12-34s. For an engine that cannot push. */
 private const val BOOTSTRAP_POLL_MS = 500L
+
+/**
+ * With pushed status, how long [TorService.watchBootstrap] waits for a push before reading the
+ * status anyway: a safety net, so a lost callback costs seconds, not a stuck Bootstrapping.
+ */
+private const val PUSHED_STATUS_BACKUP_POLL_MS = 5_000L
 
 private const val DEFAULT_SOCKS_PORT = 17392
 private const val MAX_PORT_RETRIES = 10
@@ -102,7 +110,7 @@ class TorService(
 
     /**
      * Wall-clock at which the current `initialize()` started, so the bootstrap log can
-     * report the elapsed time to "Sufficiently bootstrapped". -1 when no init is in flight.
+     * report the elapsed time to Active. -1 when no init is in flight.
      * Diagnostic only.
      */
     @Volatile private var bootstrapStartedAtMs: Long = -1L
@@ -116,6 +124,19 @@ class TorService(
 
     /** Poller promoting Bootstrapping -> Active. Cancelled by every reset so it can't outlive its client. */
     private var bootstrapWatcher: Job? = null
+
+    /** Whether the engine pushes bootstrap status changes ([ArtiBridge.setStatusCallback]). */
+    @Volatile private var statusPushed = false
+
+    /**
+     * A wake-up per pushed status change. [watchBootstrap] still reads the status from the engine
+     * when it wakes, so the push only decides *when* to look, never what is true: the same live
+     * readiness the poll read, without 500 ms ticks for the whole download.
+     */
+    private val statusChanges = Channel<Unit>(Channel.CONFLATED)
+
+    /** What was last asked of the engine through [setDormant]; a fresh client starts awake. */
+    private var dormant = false
 
     /**
      * Serializes every native lifecycle transition ([start], [stop], [reset],
@@ -204,6 +225,11 @@ class TorService(
     }
 
     private fun artiDataDir() = dataDir
+
+    private fun firstLine(text: String): String {
+        val newLine = text.indexOf('\n')
+        return if (newLine > 1) text.substring(0, newLine) else text
+    }
 
     /**
      * Diagnostic: total bytes of the consensus/descriptor cache, to correlate with bootstrap time —
@@ -334,15 +360,15 @@ class TorService(
                     engine.setLogCallback { text ->
                         trackGuardFailures(text)
                         connectFailures.record(text)
-                        Log.d("TorService") {
-                            val newLine = text.indexOf('\n')
-                            if (newLine > 1) {
-                                "Arti: ${text.substring(0, newLine)}"
-                            } else {
-                                "Arti: $text"
-                            }
+                        // Arti's own warnings (forwarded from its tracing, rate-limited natively)
+                        // are worth seeing in a release log; the wrapper's chatter is not.
+                        if (text.startsWith("WARN ") || text.startsWith("ERROR [")) {
+                            Log.w("TorService") { "Arti: ${firstLine(text)}" }
+                        } else {
+                            Log.d("TorService") { "Arti: ${firstLine(text)}" }
                         }
                     }
+                    statusPushed = engine.setStatusCallback { _, _ -> statusChanges.trySend(Unit) }
 
                     // Preserve the consensus/descriptor cache across cold starts. We used to
                     // wipe it on every launch, which forced a full microdescriptor consensus
@@ -403,13 +429,13 @@ class TorService(
                     }
                 }
 
-                // Start the SOCKS proxy, retrying on next port if address is in use.
-                //
-                // On Android a restart on the SAME port can also fail here: the JNI
-                // stopSocksProxy aborts the old listener asynchronously, so its socket may still
-                // be bound when this runs. Moving to the next port hides that. The iOS C ABI
-                // waits for the old listener to drop (measured in B12a); the Android .so takes
-                // the same fix at its next rebuild (plans/2026-11-25-ios-tor.md, B12b).
+                // stop() leaves the client dormant: wake it before it serves traffic again. (A
+                // stream would wake it on its own; this also restarts its directory refreshes now.)
+                if (dormant) applyDormant(false)
+
+                // Start the SOCKS proxy, retrying on next port if address is in use. Both the JNI
+                // and the C ABI now wait for the old listener to drop before binding, so a restart
+                // keeps its port; the retry covers a port another process holds.
                 var port = socksPort
                 var started = false
                 for (attempt in 0 until MAX_PORT_RETRIES) {
@@ -458,13 +484,16 @@ class TorService(
         }
 
     /**
-     * Polls the native directory-download result and promotes [TorServiceStatus.Bootstrapping] to
+     * Reads the native directory-download result and promotes [TorServiceStatus.Bootstrapping] to
      * [TorServiceStatus.Active] once circuits can actually be built.
      *
-     * Polling rather than reacting to a log line is deliberate: the previous log-callback-driven
-     * transition raced `startSocksProxy` returning and silently dropped the Active transition,
-     * stranding Tor at Connecting until the 60s dialog. The poll reads Arti's live readiness, so a
-     * download that fails and is retried by a later stream still promotes.
+     * It reads Arti's live readiness rather than reacting to a log line: the previous
+     * log-callback-driven transition raced `startSocksProxy` returning and silently dropped the
+     * Active transition, stranding Tor at Connecting until the 60s dialog. A download that fails and
+     * is retried by a later stream still promotes.
+     *
+     * When the engine pushes status changes it reads on each push (and every
+     * [PUSHED_STATUS_BACKUP_POLL_MS] regardless); otherwise it polls every [BOOTSTRAP_POLL_MS].
      */
     private fun watchBootstrap(port: Int) {
         bootstrapWatcher?.cancel()
@@ -493,7 +522,11 @@ class TorService(
                         }
 
                         else -> {
-                            delay(BOOTSTRAP_POLL_MS)
+                            if (statusPushed) {
+                                withTimeoutOrNull(PUSHED_STATUS_BACKUP_POLL_MS) { statusChanges.receive() }
+                            } else {
+                                delay(BOOTSTRAP_POLL_MS)
+                            }
                         }
                     }
                 }
@@ -569,8 +602,9 @@ class TorService(
     }
 
     /**
-     * Stop the SOCKS proxy and release the port.
-     * The TorClient stays alive — no file lock issues on restart.
+     * Stop the SOCKS proxy and release the port, and put the client to sleep: with no listener
+     * nothing in the app can reach it, so its directory refreshes and guard probes would only spend
+     * battery. The TorClient stays alive — no file lock issues on restart, and [start] wakes it.
      */
     override suspend fun stop() {
         lifecycleMutex.withLock {
@@ -582,10 +616,65 @@ class TorService(
                 withContext(ioDispatcher) {
                     engine.stopSocksProxy()
                     Log.d("TorService") { "SOCKS proxy stopped" }
+                    if (initialized.load()) applyDormant(true)
                 }
             }
 
             setStatus(TorServiceStatus.Off)
+        }
+    }
+
+    /**
+     * New streams on fresh circuits and exits, keeping the client, its guards and its consensus.
+     * Under [lifecycleMutex], so it never lands on a client a reset is tearing down.
+     */
+    override suspend fun rotateCircuits(): Boolean =
+        lifecycleMutex.withLock {
+            if (!initialized.load()) return@withLock false
+            val result = withContext(ioDispatcher) { engine.rotateCircuits() }
+            when (result) {
+                0 -> {
+                    Log.i("TorService") { "Rotated Tor circuits: new connections use fresh exits" }
+                    true
+                }
+
+                ArtiBridge.UNSUPPORTED -> {
+                    false
+                }
+
+                else -> {
+                    Log.w("TorService") { "Could not rotate Tor circuits (error $result)" }
+                    false
+                }
+            }
+        }
+
+    override suspend fun setDormant(dormant: Boolean) {
+        lifecycleMutex.withLock {
+            // Only a running client: start() wakes a stopped one, and a reset builds an awake one.
+            if (!initialized.load() || !proxyRunning.load()) return@withLock
+            if (this.dormant == dormant) return@withLock
+            withContext(ioDispatcher) { applyDormant(dormant) }
+        }
+    }
+
+    /** Asks the engine; assumes [lifecycleMutex] is held and the call runs on [ioDispatcher]. */
+    private fun applyDormant(dormant: Boolean) {
+        when (val result = engine.setDormant(dormant)) {
+            0 -> {
+                this.dormant = dormant
+                Log.i("TorService") { if (dormant) "Tor dormant: background work paused until the next connection" else "Tor awake" }
+            }
+
+            // An engine without dormancy just stays awake; remember the request so it is not
+            // repeated on every change.
+            ArtiBridge.UNSUPPORTED -> {
+                this.dormant = dormant
+            }
+
+            else -> {
+                Log.w("TorService") { "Could not set Tor dormant=$dormant (error $result)" }
+            }
         }
     }
 
@@ -634,6 +723,7 @@ class TorService(
             }
             engine.destroy()
             initialized.store(false)
+            dormant = false
             Log.d("TorService") { "Tor service reset — next start will re-initialize" }
         }
 }

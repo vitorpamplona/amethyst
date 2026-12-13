@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.ui.tor
 
 import com.vitorpamplona.amethyst.commons.tor.ArtiBridge
+import com.vitorpamplona.quartz.utils.Log
 
 /**
  * The [ArtiBridge] of Android and the desktop: the JNI calls of [ArtiNative], over the same
@@ -32,6 +33,10 @@ import com.vitorpamplona.amethyst.commons.tor.ArtiBridge
  *
  * Touching [ArtiNative] loads the library, so this object never does it on its own: the first
  * bridge call `TorService` makes, on its IO dispatcher, loads it.
+ *
+ * The status callback, [rotateCircuits] and [setDormant] came with a later build of the library.
+ * A library without them (a stale local build) throws [UnsatisfiedLinkError], which these answer
+ * as [ArtiBridge.UNSUPPORTED] so the lifecycle keeps its older behavior instead of crashing.
  */
 object ArtiNativeBridge : ArtiBridge {
     override fun setLogCallback(callback: (String) -> Unit) = ArtiNative.setLogCallback(ArtiLogCallback { callback(it) })
@@ -47,4 +52,24 @@ object ArtiNativeBridge : ArtiBridge {
     override fun stopSocksProxy(): Int = ArtiNative.stopSocksProxy()
 
     override fun destroy(): Int = ArtiNative.destroy()
+
+    override fun setStatusCallback(callback: (permille: Int, ready: Boolean) -> Unit): Boolean =
+        try {
+            ArtiNative.setStatusCallback(ArtiStatusCallback { permille, ready -> callback(permille, ready != 0) })
+            true
+        } catch (e: UnsatisfiedLinkError) {
+            Log.w("ArtiNativeBridge") { "Arti library has no status callback, polling instead: ${e.message}" }
+            false
+        }
+
+    override fun rotateCircuits(): Int = orUnsupported { ArtiNative.rotateCircuits() }
+
+    override fun setDormant(dormant: Boolean): Int = orUnsupported { ArtiNative.setDormant(if (dormant) 1 else 0) }
+
+    private inline fun orUnsupported(call: () -> Int): Int =
+        try {
+            call()
+        } catch (_: UnsatisfiedLinkError) {
+            ArtiBridge.UNSUPPORTED
+        }
 }

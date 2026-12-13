@@ -119,6 +119,7 @@ import com.vitorpamplona.amethyst.commons.tor.TorRelayState
 import com.vitorpamplona.amethyst.commons.tor.TorSettings
 import com.vitorpamplona.amethyst.commons.tor.okHttpClientForRelay
 import com.vitorpamplona.amethyst.commons.tor.supportedOn
+import com.vitorpamplona.amethyst.commons.tor.torRelayDemand
 import com.vitorpamplona.amethyst.commons.util.restrictToOwner
 import com.vitorpamplona.amethyst.desktop.napplet.DesktopNip46Consent
 import com.vitorpamplona.amethyst.desktop.network.runSleepResumeMonitor
@@ -172,6 +173,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -448,6 +450,29 @@ class DesktopAppModules(
             isConnectivityActive = { connectivity.value is ConnectivityStatus.Active },
             onCircuitsDead = { torManager.onTorCircuitsDead() },
         ).also { it.register() }
+
+    // Tor's dormancy follows the relays: awake while a Tor-routed relay is connected or wanted by
+    // the running pool (which, on the desktop, runs for as long as the app does), asleep once none
+    // has been for a couple of minutes. A connection still wakes it on its own.
+    //
+    // A circuit rotation (TorManager's first answer to dead circuits) leaves the status as it was,
+    // so drop the idle connections on the dead circuits and re-dial the failed Tor relays now.
+    init {
+        torManager.useTorDemand(
+            torRelayDemand(
+                client = client,
+                routing = torEvaluatorFlow.flow,
+                isTorRouted = { torEvaluatorFlow.shouldUseTorForRelay(it) },
+            ),
+        )
+        applicationIOScope.launch {
+            torManager.circuitRotations.drop(1).collect {
+                okHttpClients.factory.evictPooledConnections()
+                okHttpClientForRelays.factory.evictPooledConnections()
+                client.reconnect(onlyIfChanged = true, ignoreRetryDelays = true)
+            }
+        }
+    }
 
     // Reconnects relays when Tor or the relay classification changes.
     val relayProxyClientConnector =

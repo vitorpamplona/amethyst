@@ -102,10 +102,12 @@ version = "2.6.0"
 dependencies = [
  "anyhow",
  "arti-client",
+ "futures",
  "jni",
  "rustls",
  "tokio",
  "tor-rtcompat",
+ "tracing",
 ]
 
 [[package]]

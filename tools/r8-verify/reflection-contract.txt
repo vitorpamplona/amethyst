@@ -76,6 +76,8 @@
 class  com.vitorpamplona.amethyst.ui.tor.ArtiNative
 # Rust calls back by name: GetMethodID("onLogLine") in tools/arti-build/src/lib.rs
 method com.vitorpamplona.amethyst.ui.tor.ArtiLogCallback onLogLine
+# Rust calls back by name: onBootstrapStatus(II)V in tools/arti-build/src/lib.rs
+method com.vitorpamplona.amethyst.ui.tor.ArtiStatusCallback onBootstrapStatus
 
 # zxing-cpp's JNI half, vendored into amethyst/src/main/java/zxingcpp. The .so
 # exports Java_zxingcpp_BarcodeReader_readYBuffer, so the class name and both

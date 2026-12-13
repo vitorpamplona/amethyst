@@ -125,6 +125,98 @@ class TorServiceTest {
         }
 
     @Test
+    fun aPushedStatusPromotesWithoutWaitingForAPoll() =
+        runTest {
+            val engine = FakeArti().apply { pushes = true }
+            val service = service(engine)
+
+            service.start()
+            assertEquals(TorServiceStatus.Bootstrapping(17392), service.status.value)
+
+            engine.push(500, ready = false)
+            runCurrent()
+            assertEquals(500, service.bootstrapProgress.value, "progress arrives with the push")
+
+            engine.push(1000, ready = true)
+            runCurrent()
+            assertEquals(TorServiceStatus.Active(17392), service.status.value, "no 500 ms tick in between")
+        }
+
+    @Test
+    fun aLostPushIsCaughtByTheBackupRead() =
+        runTest {
+            val engine = FakeArti().apply { pushes = true }
+            val service = service(engine)
+
+            service.start()
+            // Ready, but the callback never fires.
+            engine.bootstrapped = 1
+            advanceTimeBy(1_000)
+            runCurrent()
+            assertEquals(TorServiceStatus.Bootstrapping(17392), service.status.value, "pushed engines are not polled every 500 ms")
+
+            advanceTimeBy(5_000)
+            runCurrent()
+            assertEquals(TorServiceStatus.Active(17392), service.status.value)
+        }
+
+    @Test
+    fun stopPutsTheClientToSleepAndStartWakesIt() =
+        runTest {
+            val engine = FakeArti()
+            val service = service(engine)
+
+            service.start()
+            assertTrue(engine.dormantCalls.isEmpty(), "a fresh client is awake")
+
+            service.stop()
+            assertEquals(listOf(true), engine.dormantCalls, "no listener, nothing can use Tor")
+
+            service.start()
+            assertEquals(listOf(true, false), engine.dormantCalls)
+        }
+
+    @Test
+    fun setDormantOnlyReachesARunningClientAndOnlyOnChange() =
+        runTest {
+            val engine = FakeArti()
+            val service = service(engine)
+
+            service.setDormant(true)
+            assertTrue(engine.dormantCalls.isEmpty(), "no client yet")
+
+            service.start()
+            service.setDormant(false)
+            assertTrue(engine.dormantCalls.isEmpty(), "already awake")
+            service.setDormant(true)
+            service.setDormant(true)
+            assertEquals(listOf(true), engine.dormantCalls)
+
+            // A reset builds a new, awake client: waking it again is not needed.
+            service.reset()
+            service.start()
+            service.setDormant(false)
+            assertEquals(listOf(true), engine.dormantCalls)
+        }
+
+    @Test
+    fun rotateCircuitsNeedsAClientAndAnEngineThatCan() =
+        runTest {
+            val engine = FakeArti()
+            val service = service(engine)
+
+            assertFalse(service.rotateCircuits(), "no client")
+            assertEquals(0, engine.rotations)
+
+            service.start()
+            assertFalse(service.rotateCircuits(), "an older library answers UNSUPPORTED")
+
+            engine.rotateResult = 0
+            assertTrue(service.rotateCircuits())
+            assertEquals(TorServiceStatus.Bootstrapping(17392), service.status.value, "a rotation does not touch the status")
+        }
+
+    @Test
     fun aFailedInitStaysConnectingAndTheNextStartRetries() =
         runTest {
             val engine = FakeArti(initResult = -1)
@@ -519,5 +611,41 @@ private class FakeArti(
     override fun destroy(): Int {
         destroys++
         return 0
+    }
+
+    /** Whether this engine pushes status (a library with the status callback). */
+    var pushes = false
+    var statusCallback: ((Int, Boolean) -> Unit)? = null
+
+    override fun setStatusCallback(callback: (permille: Int, ready: Boolean) -> Unit): Boolean {
+        if (!pushes) return false
+        statusCallback = callback
+        return true
+    }
+
+    /** Models Arti reaching a status and pushing it. */
+    fun push(
+        permille: Int,
+        ready: Boolean,
+    ) {
+        progress = permille
+        bootstrapped = if (ready) 1 else 0
+        statusCallback?.invoke(permille, ready)
+    }
+
+    var rotateResult = ArtiBridge.UNSUPPORTED
+    var rotations = 0
+
+    override fun rotateCircuits(): Int {
+        rotations++
+        return rotateResult
+    }
+
+    var dormantResult = 0
+    val dormantCalls = mutableListOf<Boolean>()
+
+    override fun setDormant(dormant: Boolean): Int {
+        dormantCalls += dormant
+        return dormantResult
     }
 }

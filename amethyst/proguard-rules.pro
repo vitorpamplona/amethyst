@@ -131,6 +131,9 @@
 # tools/arti-build/src/lib.rs does GetMethodID("onLogLine") on it. Renaming the
 # method silently kills all Tor log output.
 -keep class com.vitorpamplona.amethyst.ui.tor.ArtiLogCallback { *; }
+# Same for the bootstrap status: lib.rs calls onBootstrapStatus(II)V by name.
+# Renaming it leaves TorService on its 5 s backup read instead of the push.
+-keep class com.vitorpamplona.amethyst.ui.tor.ArtiStatusCallback { *; }
 
 # secp256k1's JNI layer resolves these from native code.
 -keep class fr.acinq.secp256k1.** { *; }

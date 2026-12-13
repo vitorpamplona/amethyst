@@ -318,7 +318,12 @@ The Rust wrapper (`src/lib.rs`) exposes these JNI functions to Kotlin:
 | `startSocksProxy(port)` | `ArtiNative.startSocksProxy()` | Bind SOCKS5 listener on localhost |
 | `stopSocksProxy()` | `ArtiNative.stopSocksProxy()` | Abort listener, release port |
 | `getVersion()` | `ArtiNative.getVersion()` | Return Arti version string |
-| `setLogCallback(cb)` | `ArtiNative.setLogCallback()` | Register log callback |
+| `setLogCallback(cb)` | `ArtiNative.setLogCallback()` | Register log callback; also installs the tracing forwarder below |
+| `setStatusCallback(cb)` | `ArtiNative.setStatusCallback()` | Push every bootstrap status change, `onBootstrapStatus(permille, ready)` |
+| `isBootstrapped()` / `bootstrapProgressPermille()` | same names | Live readiness and progress, read when a push (or the 5 s backup timer) wakes `TorService` |
+| `rotateCircuits()` | `ArtiNative.rotateCircuits()` | New streams on fresh circuits and exits; client, guards and consensus stay |
+| `setDormant(1/0)` | `ArtiNative.setDormant()` | Arti's soft dormancy: background work sleeps until the next stream |
+| `destroy()` | `ArtiNative.destroy()` | Drop the client (self-heal resets) |
 
 ### Key design decisions
 
@@ -328,7 +333,28 @@ The Rust wrapper (`src/lib.rs`) exposes these JNI functions to Kotlin:
   This allows clean stop/start cycles without state file lock conflicts.
 - **SOCKS5 is implemented in Rust** using `tokio::net::TcpListener`, not delegated to Arti's
   built-in proxy. This gives us full control over the listener lifecycle.
-- **Bidirectional forwarding** uses `tokio::io::copy` with `tokio::select!` for efficiency.
+- **The SOCKS5 handshake is read field by field** (`read_exact`, RFC 1928), with a 30 s
+  deadline, so a request split across segments parses and a silent peer cannot hold a handler
+  forever. Forwarding is `tokio::io::copy_bidirectional`, which passes a half-close through and
+  keeps the other direction flowing (the old `select!` over two copies cut the connection when
+  either side finished). Restarting or stopping the listener waits for the old socket to close,
+  so a restart keeps its port.
+- **Connect failures still log one line each**, because Kotlin parses them:
+  `Failed to connect through Tor to HOST:PORT: kind=KIND socks_reply=0xNN` (`TorFailureLedger`),
+  plus ` AllGuardsDown` when the error says so (`TorService`'s guard detector). Only the long Debug
+  dump of the error is thinned to one every 10 s, and handler errors (resets mid-stream) to one line
+  per 10 s with a count.
+- **Circuit rotation** keeps a second handle, `isolated_client()` of the client, that every new
+  SOCKS stream connects through. `rotateCircuits()` replaces it, so new streams never share a
+  circuit with the old ones: fresh exits without a re-bootstrap (`TorManager.onTorCircuitsDead`
+  tries this first, and resets the client only if circuits are still dead after it).
+- **Dormancy** is Arti's `DormantMode::Soft`: directory refreshes, guard probes and channel padding
+  stop until a stream wakes the client. `TorService.stop()` sets it (no listener, nothing can use
+  Tor); `TorManager` sets it while Tor is bootstrapped and `torRelayDemand` (Tor-routed relays
+  connected or wanted, a background keep-alive) has been false for two minutes.
+- **Arti's own warnings reach the log.** A `tracing` subscriber forwards WARN and ERROR events as
+  `WARN [target] message key=value`, at most one line per callsite per 10 s and 30 a minute, with
+  a count of the ones held back. Nothing below WARN is recorded.
 
 ## Desktop: the same JNI library, per OS
 
@@ -404,6 +430,12 @@ iOS runs the same crate, `lib.rs`, `Cargo.lock`, toolchain and Arti clone as And
 | `arti_stop_socks_proxy()` | `stopSocksProxy()` | `stopSocksProxy`, same wait |
 | `arti_destroy()` | `destroy()` | `destroy` |
 | `arti_socks_accepted_count()` | `socksAcceptedCount()` | none: a test hook proving traffic used the proxy |
+
+`ffi.rs` also exports `arti_set_status_callback`, `arti_rotate_circuits` and `arti_set_dormant`
+(the C faces of `setStatusCallback`, `rotateCircuits` and `setDormant`), but the committed archives
+were built before them, so they are not in `arti_ffi.h` and `ArtiCinteropBridge` does not call
+them yet: iOS keeps polling, resets instead of rotating, and never sleeps Arti. After the next
+Mac rebuild, declare them in the header and override the three `ArtiBridge` defaults.
 
 **Android's `.so` does not change.** The C face is behind the `ffi` Cargo feature, which only
 `build-arti-ios.sh` enables. `lib.rs` gained two things, placed so no existing line moves (rustc
