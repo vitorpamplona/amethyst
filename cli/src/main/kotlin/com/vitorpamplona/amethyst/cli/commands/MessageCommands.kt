@@ -156,6 +156,9 @@ object MessageCommands {
                             ) +
                                 listOfNotNull(
                                     event?.let(MarmotMessageReferences::replyTarget)?.let { "reply_to" to it },
+                                    // A NIP-22 thread message (kind 1111): the thread it answers in, and the message it answers.
+                                    event?.let(MarmotMessageReferences::threadRoot)?.let { "thread_root" to it },
+                                    event?.let(MarmotMessageReferences::threadParent)?.let { "thread_parent" to it },
                                     poll?.let { "poll" to pollFields(it) },
                                 )
                         } catch (_: Exception) {
