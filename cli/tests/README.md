@@ -67,7 +67,9 @@ cli/tests/
 │   ├── cashu-mints-headless.sh #  fake Lightning, over `amy serve`
 │   └── setup-mints.sh     #   installs the pinned mints the harness runs against
 ├── buzz/                  # Buzz agent jobs/workflows vs `amy serve`, plus
-│   └── buzz-relay-interop.sh #  amy's Buzz + NIP-29 verbs vs a REAL block/buzz relay
+│   ├── buzz-relay-interop.sh #  amy's Buzz + NIP-29 verbs vs a REAL block/buzz relay
+│   ├── buzz-ui.sh         #   the desktop app + amy (+ Buzz's web invite page) on it
+│   └── buzz-ui-drive.sh   #   its OCR-driven click-through (sourced by buzz-ui.sh)
 ├── relaygroup/            # NIP-29 round-trip vs embedded `amy serve` (geode)
 │   ├── relaygroup-headless.sh
 │   ├── relaygroup-relay29.sh       # amy vs fiatjaf/relay29, a second NIP-29 relay
@@ -177,13 +179,41 @@ Suite notes:
   upstream block/buzz's `buzz-relay` (a checkout via `--buzz-src`, built with
   `cargo build --profile ci -j2 -p buzz-relay`, or `--relay-bin`) on Postgres, Redis
   and MinIO from `buzz/buzz-relay-compose.yml` (compose project `buzz-b-interop`,
-  ports 7500-7512). Five fresh amy identities, one `$HOME` each, drive channel
+  ports 7500-7512). Seven fresh amy identities, one `$HOME` each, drive channel
   create/edit/labels, join and the announce-channel guest role, posts, thread
   replies, edits, reactions and deletes, roles, Buzz DMs (history ask/include/exclude,
   the 9-people cap, an agent's untagged retry), jobs, pins, invite links and a
   community ban, plus a raw unauthenticated socket (`ws-probe.py`) for the AUTH
   answers. Where amy has no verb the event goes out through `amy event` in the
-  app's shape and the missing verb is a GAP row.
+  app's shape and the missing verb is a GAP row. Rows for features newer than the
+  `BUZZ_PIN` (writer role, admin-only adds, groups, agents added to a DM in place) run
+  only when the relay lists them in NIP-11 `supported_extensions`, so one script covers
+  the pin and upstream head. `BUZZ_PG_PORT` / `BUZZ_REDIS_PORT` / `BUZZ_MINIO_PORT`
+  move the backing services; `--serve-only` starts and seeds the relay and leaves it
+  running (state in `BUZZ_STATE_DIR/serve.env`); `--web-dir` serves Buzz's built `web/`
+  bundle (invite and `/open/` pages) from the relay. With `--cli-bin` (upstream's `buzz`
+  CLI, `-p buzz-cli`) Buzz's own client runs against amy both ways (sends, replies, edits,
+  reactions, diffs, DMs, forum, canvas), agent G is registered through a NIP-OA
+  `BUZZ_AUTH_TAG`, and section 22 checks media (Blossom upload, imeta, private-channel
+  reads with `BUZZ_MEDIA_READ_MODE=enforce`, the default here). Refusal rows use
+  `refused`, which needs both a non-zero exit and the relay's reason.
+- **`buzz/buzz-ui.sh`** puts the **desktop app** on that real relay
+  (`start | drive | check | run | stop`): `--serve-only` on ports 7850-7855, amy seeds a
+  workspace (a chat channel with messages, an admin-only-adds channel, a group) and mints
+  an invite, and the app starts `--local-only --signup` with `AMETHYST_LOCAL_RELAYS` = the
+  relay. The app claims the invite through **its own invite screen**: Continue opens the
+  link in the app's browser (Chromium, when it could be set up) or the system browser, and
+  the system browser here is an `xdg-open` shim first on the app's `PATH`. The shim runs
+  `buzz-ui.sh claim-url`: with `--web-dir` (Buzz's `web/dist`) and `BUZZ_PW_MODULES` (a
+  `node_modules` with `playwright-core` and `nostr-tools`) `buzz-web-invite.mjs` redeems it
+  on Buzz's own invite page in headless Chrome with the app's key behind a NIP-07 shim and
+  checks the relay's `/open/channel/<id>` page; without them it claims over HTTP with the
+  app's key. `drive` (`buzz-ui-drive.sh`) clicks through the app (paste the invite in
+  search, Continue, Open my workspaces, open the channel, join, post with the send button;
+  open the admin-only channel; a group is not in a workspace's channel list). It finds every button by OCR (`tesseract` and ImageMagick's
+  `convert`, apt `tesseract-ocr imagemagick`) rather than coordinates, and checks **amy → app** by reading amy's
+  messages off the app's screenshots (`state-buzz-ui/shots`), **app → amy** with amy on the
+  relay. Still read the screenshots yourself: OCR proves text, not layout.
 - **`sync/sync-deletions-headless.sh`** proves NIP-77 deletion propagation
   both directions (plus the `--no-sync-deletions` opt-out) against
   `amy serve`, with one `$HOME` per account so stores don't share.

@@ -150,7 +150,8 @@ object RelayGroupReadCommands {
 
             val meta = events.filterIsInstance<GroupMetadataEvent>().maxByOrNull { it.createdAt }
             val admins = events.filterIsInstance<GroupAdminsEvent>().maxByOrNull { it.createdAt }?.admins() ?: emptyList()
-            val members = events.filterIsInstance<GroupMembersEvent>().maxByOrNull { it.createdAt }?.members() ?: emptyList()
+            val membersEvent = events.filterIsInstance<GroupMembersEvent>().maxByOrNull { it.createdAt }
+            val members = membersEvent?.members() ?: emptyList()
             val roles = events.filterIsInstance<GroupRolesEvent>().maxByOrNull { it.createdAt }?.roles() ?: emptyList()
             val memberCount = (members + admins.map { it.pubKey }).distinct().size
 
@@ -171,7 +172,7 @@ object RelayGroupReadCommands {
                     "admins" to admins.map { mapOf("pubkey" to it.pubKey, "roles" to it.roles) },
                     "members" to members,
                     "roles" to roles.map { mapOf("name" to it.name, "description" to it.description) },
-                ),
+                ) + buzzSummary(meta, membersEvent),
             )
             return 0
         }
@@ -190,6 +191,26 @@ object RelayGroupReadCommands {
             info?.supported_nips?.any { it == "29" } == true -> { _ -> true }
             else -> { _ -> false }
         }
+    }
+
+    /**
+     * The Buzz channel settings of a 39000 and the Buzz roles of its 39002, when the relay is Buzz
+     * (its metadata names a channel type): the type (`stream`, `forum`, `dm`, `group`, …), `join_role`,
+     * admin-only adds, the labels, and who is a guest or a write-only writer. Empty elsewhere.
+     */
+    private fun buzzSummary(
+        meta: GroupMetadataEvent?,
+        members: GroupMembersEvent?,
+    ): Map<String, Any?> {
+        val type = meta?.buzzChannelType() ?: return emptyMap()
+        return mapOf(
+            "channel_type" to type,
+            "join_role" to meta.buzzJoinRole(),
+            "admin_adds" to meta.buzzAdminAdds(),
+            "labels" to meta.buzzChannelLabels(),
+            "guests" to (members?.buzzGuests()?.sorted() ?: emptyList()),
+            "writers" to (members?.buzzWriters()?.sorted() ?: emptyList()),
+        )
     }
 
     private fun metaSummary(meta: GroupMetadataEvent) =

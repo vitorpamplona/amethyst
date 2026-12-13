@@ -3211,4 +3211,6 @@
     <string name="search_help_direct_title">Tiešā meklēšana</string>
     <string name="search_help_direct_description">Ielīmējiet vienu pilnu publisko identifikatoru, pēc izvēles ar priedēkli nostr:. Darbojas arī 64 rakstzīmju hex ID, pilna NIP-05 adrese (alice@example.com) vai Namecoin vārds (name.bit, user@name.bit, d/name, id/name).</string>
     <string name="search_help_relays_note">Strukturētie filtri pārslēdz rezultātus uz Ziņas. Relay rezultāti un valodas/domēna paplašinājumu atbalsts ir atkarīgi no jūsu meklēšanas relay.</string>
+    <string name="buzz_channel_admin_adds_only">Cilvēkus šim kanālam var pievienot tikai tā īpašnieki un administratori. Palūdz kādam no viņiem tevi pievienot.</string>
+    <string name="buzz_group_takes_no_posts">Šī ir grupa — cilvēku saraksts. Tajā nevar sūtīt ziņas.</string>
 </resources>

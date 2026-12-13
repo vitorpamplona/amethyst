@@ -109,7 +109,11 @@
       "parties": {"amy": "amy"},
       "default_direction": "amy→cp",
       "rules": [
-        ["^harness", "Harness", null]
+        ["^harness", "Harness", null],
+        ["^(bc-.*-read-by-amy|bc-reply-thread|bc-send|forum-cli-|canvas-cli-)", null, "cp→amy"],
+        ["^(bc-get-|bc-thread-|bc-dms-list-|forum-thread-by-cli|canvas-get-by-cli|media-amy-imeta-read-by-cli|agent-register-nip-oa)", null, "amy→cp"],
+        ["^media-(imeta-read-by-amy|edit-read-by-amy)", null, "cp→amy"],
+        ["(-39000|^pins-relay-signed|^pin-order|^pins-read|^browse|^dm-list|-roster$|^put-user-admin|^info-cross-user|^admin-adds-info|^group-by-type|^wf-ran|^dm-open-channel-id|^invite-mint|^invite-default-ttl|^invite-never-expires$)", null, "cp→amy"]
       ]
     },
     {

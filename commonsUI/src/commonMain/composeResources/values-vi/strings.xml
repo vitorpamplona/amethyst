@@ -3049,4 +3049,6 @@
     <string name="search_help_direct_title">Tra cứu trực tiếp</string>
     <string name="search_help_direct_description">Dán một định danh công khai đầy đủ, có thể kèm tiền tố nostr:. ID hex 64 ký tự, địa chỉ NIP-05 đầy đủ (alice@example.com) hoặc tên Namecoin (name.bit, user@name.bit, d/name, id/name) cũng dùng được.</string>
     <string name="search_help_relays_note">Bộ lọc có cấu trúc sẽ chuyển kết quả sang Ghi chú. Kết quả từ relay và việc hỗ trợ phần mở rộng ngôn ngữ/tên miền phụ thuộc vào relay tìm kiếm của bạn.</string>
+    <string name="buzz_channel_admin_adds_only">Chỉ chủ sở hữu và quản trị viên của kênh này mới có thể thêm người. Hãy nhờ một người trong số họ thêm bạn.</string>
+    <string name="buzz_group_takes_no_posts">Đây là một nhóm, tức là danh sách người. Nhóm không nhận tin nhắn.</string>
 </resources>

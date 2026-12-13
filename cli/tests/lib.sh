@@ -133,7 +133,7 @@ record_result() {
 }
 
 print_summary() {
-    local total=0 passed=0 failed=0 skipped=0
+    local total=0 passed=0 failed=0 skipped=0 gaps=0
     printf '\n%s%s================================================================%s\n' \
         "$C_BOLD" "$C_BLUE" "$C_RESET"
     printf '%s%s  RESULTS%s\n' "$C_BOLD" "$C_BLUE" "$C_RESET"
@@ -151,16 +151,18 @@ print_summary() {
             pass) passed=$((passed+1));   col="$C_GREEN";  sym="\u2713" ;;
             fail) failed=$((failed+1));   col="$C_RED";    sym="\u2717" ;;
             skip) skipped=$((skipped+1)); col="$C_YELLOW"; sym="-" ;;
+            gap)  gaps=$((gaps+1));       col="$C_YELLOW"; sym="!" ;;
             *)    col="$C_GREY";          sym="?" ;;
         esac
         printf '  %b %s%-44s%s %s\n' "$sym" "$col" "$tid" "$C_RESET" "$note"
     done <"$RESULTS_FILE"
 
-    printf '\n  %s%d passed%s, %s%d failed%s, %s%d skipped%s   (of %d)\n\n' \
+    printf '\n  %s%d passed%s, %s%d failed%s, %s%d skipped%s' \
         "$C_GREEN" "$passed" "$C_RESET" \
         "$C_RED"   "$failed" "$C_RESET" \
-        "$C_YELLOW" "$skipped" "$C_RESET" \
-        "$total"
+        "$C_YELLOW" "$skipped" "$C_RESET"
+    [[ $gaps -gt 0 ]] && printf ', %s%d known gaps%s' "$C_YELLOW" "$gaps" "$C_RESET"
+    printf '   (of %d)\n\n' "$total"
     printf '  full log: %s\n\n' "$LOG_FILE"
 }
 

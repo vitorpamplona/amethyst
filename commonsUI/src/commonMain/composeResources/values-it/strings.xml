@@ -3099,4 +3099,6 @@
     <string name="search_help_direct_title">Ricerca diretta</string>
     <string name="search_help_direct_description">Incolla un identificatore pubblico completo, eventualmente preceduto da nostr:. Funzionano anche un ID hex di 64 caratteri, un indirizzo NIP-05 completo (alice@example.com) o un nome Namecoin (name.bit, user@name.bit, d/name, id/name).</string>
     <string name="search_help_relays_note">I filtri strutturati spostano i risultati su Note. I risultati dei relay e il supporto alle estensioni di lingua/dominio dipendono dai tuoi relay di ricerca.</string>
+    <string name="buzz_channel_admin_adds_only">Solo i proprietari e gli amministratori di questo canale possono aggiungere persone. Chiedi a uno di loro di aggiungerti.</string>
+    <string name="buzz_group_takes_no_posts">Questo è un gruppo, un elenco di persone. Non accetta messaggi.</string>
 </resources>

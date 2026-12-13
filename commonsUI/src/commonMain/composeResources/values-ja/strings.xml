@@ -10062,4 +10062,6 @@
     <string name="search_help_direct_title">直接検索</string>
     <string name="search_help_direct_description">完全な公開識別子を 1 つ貼り付けてください。先頭に nostr: を付けても構いません。64 文字の hex ID、完全な NIP-05 アドレス (alice@example.com)、Namecoin の名前 (name.bit、user@name.bit、d/name、id/name) も使えます。</string>
     <string name="search_help_relays_note">構造化フィルターを使うと結果はノートに切り替わります。relay の結果と言語/ドメイン拡張への対応は、お使いの検索 relay によって異なります。</string>
+    <string name="buzz_channel_admin_adds_only">このチャンネルに人を追加できるのは、オーナーと管理者だけです。追加してもらうよう、そのいずれかに頼んでください。</string>
+    <string name="buzz_group_takes_no_posts">これはグループ（人のリスト）です。メッセージは投稿できません。</string>
 </resources>

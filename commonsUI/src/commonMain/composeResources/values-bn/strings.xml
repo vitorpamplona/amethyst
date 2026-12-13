@@ -3147,4 +3147,6 @@
     <string name="search_help_direct_title">সরাসরি খোঁজা</string>
     <string name="search_help_direct_description">একটি সম্পূর্ণ পাবলিক আইডেন্টিফায়ার পেস্ট করুন, চাইলে nostr: উপসর্গসহ। ৬৪-অক্ষরের hex ID, পূর্ণ NIP-05 ঠিকানা (alice@example.com) বা Namecoin নাম (name.bit, user@name.bit, d/name, id/name) ও কাজ করে।</string>
     <string name="search_help_relays_note">কাঠামোবদ্ধ ফিল্টার ফলাফলকে নোট-এ নিয়ে যায়। relay ফলাফল এবং ভাষা/ডোমেইন এক্সটেনশনের সমর্থন আপনার সার্চ relay-এর উপর নির্ভর করে।</string>
+    <string name="buzz_channel_admin_adds_only">শুধু এই চ্যানেলের মালিক ও অ্যাডমিনরা লোক যোগ করতে পারেন। আপনাকে যোগ করতে তাঁদের কাউকে বলুন।</string>
+    <string name="buzz_group_takes_no_posts">এটি একটি গ্রুপ, মানুষের একটি তালিকা। এতে কোনো বার্তা পাঠানো যায় না।</string>
 </resources>

@@ -3225,4 +3225,6 @@
     <string name="search_help_direct_title">நேரடித் தேடல்</string>
     <string name="search_help_direct_description">ஒரு முழுமையான பொது அடையாளங்காட்டியை ஒட்டவும், விரும்பினால் nostr: முன்னொட்டுடன். 64-எழுத்து hex ID, முழு NIP-05 முகவரி (alice@example.com) அல்லது Namecoin பெயர் (name.bit, user@name.bit, d/name, id/name) கூட வேலை செய்யும்.</string>
     <string name="search_help_relays_note">கட்டமைக்கப்பட்ட வடிகட்டிகள் முடிவுகளை குறிப்புகள் தாவலுக்கு மாற்றும். Relay முடிவுகளும் மொழி/டொமைன் நீட்டிப்பு ஆதரவும் உங்கள் தேடல் relays-ஐப் பொறுத்தது.</string>
+    <string name="buzz_channel_admin_adds_only">இந்த சேனலின் உரிமையாளர்களும் நிர்வாகிகளும் மட்டுமே நபர்களைச் சேர்க்க முடியும். உங்களைச் சேர்க்க அவர்களில் ஒருவரிடம் கேளுங்கள்.</string>
+    <string name="buzz_group_takes_no_posts">இது ஒரு குழு, நபர்களின் பட்டியல். இதில் செய்திகளை அனுப்ப முடியாது.</string>
 </resources>

@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
 import com.vitorpamplona.amethyst.commons.model.newRelayGroupId
 import com.vitorpamplona.amethyst.commons.model.relayGroupCreateTemplates
 import com.vitorpamplona.quartz.buzz.workspace.BUZZ_CHANNEL_TYPE_FORUM
+import com.vitorpamplona.quartz.buzz.workspace.BUZZ_CHANNEL_TYPE_GROUP
 import com.vitorpamplona.quartz.buzz.workspace.BUZZ_CHANNEL_TYPE_STREAM
 import com.vitorpamplona.quartz.buzz.workspace.canonicalBuzzChannelName
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -62,6 +63,8 @@ object RelayGroupCommands {
         |    [--about A] [--picture URL] [--banner URL]
         |    [--parent GID] [--private] [--closed]
         |    [--forum]                                Buzz: a forum channel, not a stream
+        |    [--group]                                Buzz: a group (a list of people, no posts)
+        |    [--admin-adds]                           Buzz: only owners and admins add people
         |  relaygroup join RELAY GID [--code CODE]    request to join (kind 9021)
         |    [--reason R]
         |  relaygroup join naddr1…[?invite=CODE]      same, from a shared group identifier
@@ -71,9 +74,11 @@ object RelayGroupCommands {
         |    [--about A] [--picture URL]              carries every field you don't pass
         |    [--banner URL] [--parent GID|--root]     over from the current kind 39000
         |    [--private|--public] [--closed|--open]
+        |    [--admin-adds true|false]                Buzz: only owners and admins add people
         |  relaygroup invite RELAY GID --code CODE    mint an invite code (kind 9009)
         |  relaygroup put-user RELAY GID PUBKEY       add/promote a user (kind 9000)
         |    [--role admin|moderator]
+        |    [--buzz-role owner|admin|member|guest|bot|writer]
         |  relaygroup remove-user RELAY GID PUBKEY    kick a user (kind 9001)
         |  relaygroup pin RELAY GID REF               pin an event (kind 9010; on Buzz a
         |                                             NIP-PM 40010); REF is a note1/nevent1/hex
@@ -130,6 +135,9 @@ object RelayGroupCommands {
         val isPrivate = args.bool("private")
         val isClosed = args.bool("closed")
         val isForum = args.bool("forum")
+        val isGroup = args.bool("group")
+        val adminAdds = args.bool("admin-adds")
+        if (isForum && isGroup) return Output.error("bad_args", "pass at most one of --forum and --group")
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
@@ -156,9 +164,13 @@ object RelayGroupCommands {
                             null
                         } else if (isForum) {
                             BUZZ_CHANNEL_TYPE_FORUM
+                        } else if (isGroup) {
+                            BUZZ_CHANNEL_TYPE_GROUP
                         } else {
                             BUZZ_CHANNEL_TYPE_STREAM
                         },
+                    // A group always has admin-only adds; the relay refuses `admin_adds` false on one.
+                    buzzAdminAdds = if (adminAdds) true else null,
                 )
             val target = setOf(relay)
 
@@ -185,6 +197,11 @@ object RelayGroupCommands {
                     "private" to isPrivate,
                     "closed" to isClosed,
                     "buzz" to isBuzz,
+                    "channel_type" to
+                        templates.create.tags
+                            .firstOrNull { it.size > 1 && it[0] == "channel_type" }
+                            ?.get(1),
+                    "admin_adds" to (isGroup || adminAdds),
                     "published" to (createAck.values.any { it.accepted } && editAck.values.any { it.accepted }),
                 ) + listed.fields(),
             )

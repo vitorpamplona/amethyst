@@ -3042,4 +3042,6 @@
     <string name="search_help_direct_title">直接查詢</string>
     <string name="search_help_direct_description">貼上一個完整的公開識別碼，可加上 nostr: 前綴。也支援 64 字元的 hex ID、完整的 NIP-05 地址（alice@example.com）或 Namecoin 名稱（name.bit、user@name.bit、d/name、id/name）。</string>
     <string name="search_help_relays_note">結構化篩選條件會將結果切換到筆記。中繼結果以及對語言/網域擴充功能的支援取決於你的搜尋中繼。</string>
+    <string name="buzz_channel_admin_adds_only">只有此頻道的擁有者和管理員可以加入成員。請其中一位將你加入。</string>
+    <string name="buzz_group_takes_no_posts">這是一個群組，即一份人員名單。它不接收訊息。</string>
 </resources>
