@@ -22,7 +22,6 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -155,16 +154,17 @@ fun OnchainReceiveDialog(
                 )
             }
 
-            Row(
+            // Stacked, not side by side: on a phone two labels this long don't fit one row in most locales.
+            Column(
                 modifier =
                     Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 20.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 OutlinedButton(
                     onClick = { scope.launch { clipboard.setText(address) } },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     Icon(
                         symbol = MaterialSymbols.ContentCopy,
@@ -176,7 +176,7 @@ fun OnchainReceiveDialog(
                 }
                 Button(
                     onClick = { scope.launch { clipboard.setText(paymentUri) } },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     Icon(
                         symbol = MaterialSymbols.Link,
