@@ -40,6 +40,7 @@ kotlin {
                 api(project(":feature:chessUI"))
                 api(project(":feature:workoutsUI"))
                 api(project(":feature:geocachesUI"))
+                api(project(":feature:calendarsUI"))
             }
         }
     }

@@ -22,7 +22,6 @@ package com.vitorpamplona.amethyst.commons.relayClient.topNavFeeds
 
 import com.vitorpamplona.amethyst.commons.model.topNavFeeds.relay.RelayTopNavPerRelayFilterSet
 import com.vitorpamplona.amethyst.commons.relayClient.badges.makeBadgesFilter
-import com.vitorpamplona.amethyst.commons.relayClient.calendars.makeCalendarsFilter
 import com.vitorpamplona.amethyst.commons.relayClient.discover.nip23LongForm.makeLongFormFilter
 import com.vitorpamplona.amethyst.commons.relayClient.discover.nip28Chats.makePublicChatsFilter
 import com.vitorpamplona.amethyst.commons.relayClient.discover.nip51FollowSets.makeFollowSetsFilter
@@ -73,7 +72,6 @@ class SingleRelayFeedFilterTest {
         listOf(
             "makeBadgesFilter" to ::makeBadgesFilter,
             "makeBrowseEmojiSetsFilter" to ::makeBrowseEmojiSetsFilter,
-            "makeCalendarsFilter" to ::makeCalendarsFilter,
             "makeClassifiedsFilter" to ::makeClassifiedsFilter,
             "makeCommunitiesFilter" to ::makeCommunitiesFilter,
             "makeFollowSetsFilter" to ::makeFollowSetsFilter,

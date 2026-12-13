@@ -59,8 +59,6 @@
     <string name="cashu_receive_invoice_explainer">Betaal deze factuur om %1$s sats ecash te minten.</string>
     <string name="wallet_onchain_transactions">Onchain-transacties</string>
     <string name="new_community_note">Nieuwe community-notitie</string>
-    <string name="calendar_event_all_day">Hele dag evenement</string>
-    <string name="calendar_continues">Doorgaan</string>
     <string name="calendar_rsvp_none">Nog geen RSVPs.</string>
     <string name="new_short_video">Nieuwe short video</string>
     <string name="audio_visualizer_settings_description">Kies de animatie die getoond wordt tijdens het afspelen van audionotities.</string>

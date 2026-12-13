@@ -254,10 +254,6 @@ import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzSystemMessageC
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzThreadSummary
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzTyping
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderBuzzUnarchiveRequest
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCalendarCollectionEvent
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCalendarDateSlotEvent
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCalendarRSVPEvent
-import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCalendarTimeSlotEvent
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCapabilityDiscovery
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCashuMintQuote
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderCashuSpendingHistory
@@ -849,10 +845,6 @@ import com.vitorpamplona.quartz.nip51Lists.releaseArtifactSet.ReleaseArtifactSet
 import com.vitorpamplona.quartz.nip51Lists.simpleGroupList.SimpleGroupListEvent
 import com.vitorpamplona.quartz.nip51Lists.starterPack.StarterPackEvent
 import com.vitorpamplona.quartz.nip51Lists.videoCurationSet.VideoCurationSetEvent
-import com.vitorpamplona.quartz.nip52Calendar.appt.day.CalendarDateSlotEvent
-import com.vitorpamplona.quartz.nip52Calendar.appt.time.CalendarTimeSlotEvent
-import com.vitorpamplona.quartz.nip52Calendar.calendar.CalendarCollectionEvent
-import com.vitorpamplona.quartz.nip52Calendar.rsvp.CalendarRSVPEvent
 import com.vitorpamplona.quartz.nip53LiveActivities.chat.LiveActivitiesChatMessageEvent
 import com.vitorpamplona.quartz.nip53LiveActivities.clip.LiveActivitiesClipEvent
 import com.vitorpamplona.quartz.nip53LiveActivities.meetingSpaces.MeetingRoomEvent
@@ -2364,22 +2356,6 @@ internal fun RenderNoteRow(
             is BidConfirmationEvent,
             -> {
                 RenderUnknownKind(baseNote, makeItShort, quotesLeft, backgroundColor, accountViewModel, nav)
-            }
-
-            is CalendarTimeSlotEvent -> {
-                RenderCalendarTimeSlotEvent(baseNote, accountViewModel, nav)
-            }
-
-            is CalendarDateSlotEvent -> {
-                RenderCalendarDateSlotEvent(baseNote, accountViewModel, nav)
-            }
-
-            is CalendarCollectionEvent -> {
-                RenderCalendarCollectionEvent(baseNote, accountViewModel, nav)
-            }
-
-            is CalendarRSVPEvent -> {
-                RenderCalendarRSVPEvent(baseNote, accountViewModel, nav)
             }
 
             is ZapGoalEvent -> {

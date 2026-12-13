@@ -33,7 +33,6 @@ import com.vitorpamplona.amethyst.commons.nipsOnNostr.ui.datasource.AllNipsSubsc
 import com.vitorpamplona.amethyst.commons.ui.features.AmethystUiFeatures
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.articles.datasource.ArticlesFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.badges.datasource.BadgesFilterAssemblerSubscription
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.calendars.datasource.CalendarsFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.concord.datasource.ConcordChannelSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.rooms.datasource.ChatroomListFilterAssemblerSubscription
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.communities.list.datasource.CommunitiesListFilterAssemblerSubscription
@@ -168,11 +167,8 @@ private fun PreloadFor(
         // REQs, so there is nothing to warm up from relays.
         NavBarItem.MY_FITNESS -> {}
 
-        NavBarItem.CALENDARS,
-        NavBarItem.CALENDAR_COLLECTIONS,
-        -> {
-            CalendarsFilterAssemblerSubscription(accountViewModel)
-        }
+        // A feature module's items: handled above.
+        NavBarItem.CALENDARS, NavBarItem.CALENDAR_COLLECTIONS -> {}
 
         NavBarItem.SHORTS -> {
             ShortsFilterAssemblerSubscription(accountViewModel)
@@ -350,10 +346,6 @@ private fun AccountFeedContentStates.feedsShownBy(
 
         NavBarItem.SOFTWARE_APPS -> {
             listOf(softwareAppsFeed)
-        }
-
-        NavBarItem.CALENDARS, NavBarItem.CALENDAR_COLLECTIONS -> {
-            listOf(calendarAppointmentsFeed, calendarCollectionsFeed)
         }
 
         NavBarItem.SHORTS -> {

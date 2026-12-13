@@ -56,6 +56,8 @@ kotlin {
                 implementation(project(":feature:workouts"))
                 // The feed tool's "geocaches" screen feed (its filter and relay REQ maker).
                 implementation(project(":feature:geocaches"))
+                // read_calendar_events reads the Calendar screen's feed (its filter and relay query).
+                implementation(project(":feature:calendars"))
                 implementation(libs.quartz)
                 // The messages tools read the account's Marmot and cordn groups; `:commons` keeps
                 // both bindings as `implementation`.

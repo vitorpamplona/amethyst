@@ -99,6 +99,7 @@ import com.vitorpamplona.amethyst.commons.softwareapps.SoftwarePlatforms
 import com.vitorpamplona.amethyst.commons.softwareapps.SoftwareReleases
 import com.vitorpamplona.amethyst.commons.ui.components.TranslatableRichTextViewer
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
+import com.vitorpamplona.amethyst.commons.ui.note.formatLongDate
 import com.vitorpamplona.amethyst.commons.ui.note.types.lists.BookmarkItem
 import com.vitorpamplona.amethyst.commons.ui.note.types.lists.BookmarkMemberRow
 import com.vitorpamplona.amethyst.commons.ui.note.types.lists.PagedMemberColumn
@@ -106,7 +107,6 @@ import com.vitorpamplona.amethyst.commons.ui.note.types.lists.bookmarkItems
 import com.vitorpamplona.amethyst.commons.ui.note.types.lists.listTitle
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.calendars.formatLongDate
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.QuoteBorder
 import com.vitorpamplona.amethyst.commons.ui.theme.Size16Modifier

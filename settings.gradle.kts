@@ -108,6 +108,8 @@ include(":feature:workouts")
 include(":feature:workoutsUI")
 include(":feature:geocaches")
 include(":feature:geocachesUI")
+include(":feature:calendars")
+include(":feature:calendarsUI")
 include(":feature:all")
 // The desktop's coding-agent and device screens: headless, then Compose. Out of :commons and
 // :commonsUI so the rest of the shared code (and amy) doesn't compile them.
