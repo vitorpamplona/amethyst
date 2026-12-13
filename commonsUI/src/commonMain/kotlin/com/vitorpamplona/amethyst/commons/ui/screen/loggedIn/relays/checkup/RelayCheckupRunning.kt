@@ -33,6 +33,8 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.relays.checkup.CheckStatus
@@ -63,10 +65,12 @@ internal fun CheckupRunningList(
     iconOf: RelayIconUrl,
     contentPadding: PaddingValues,
 ) {
-    val all = state.relays.values.toList()
-    val now = all.filter { it.phase != RelayCheckPhase.DONE && it.phase != RelayCheckPhase.WAITING }
-    val waiting = all.filter { it.phase == RelayCheckPhase.WAITING }
-    val done = all.filter { it.phase == RelayCheckPhase.DONE }
+    // Every publish replaces one relay's result and keeps the others' instances, so the rows below
+    // (one composable per relay) skip unless their own relay changed.
+    val all = remember(state.relays) { state.relays.values.toList() }
+    val now = remember(all) { all.filter { it.phase != RelayCheckPhase.DONE && it.phase != RelayCheckPhase.WAITING } }
+    val waiting = remember(all) { all.filter { it.phase == RelayCheckPhase.WAITING } }
+    val done = remember(all) { all.filter { it.phase == RelayCheckPhase.DONE } }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -80,25 +84,7 @@ internal fun CheckupRunningList(
                 CheckupCard {
                     now.forEachIndexed { index, relay ->
                         if (index > 0) RowDivider()
-                        CheckupRelayRow(
-                            relay = relay.relay,
-                            iconUrl = relay.iconUrl(relay.relay, iconOf),
-                            line = phaseLine(relay),
-                            trailing = {
-                                if (relay.progress == null) {
-                                    CheckupSpinner()
-                                }
-                            },
-                            below =
-                                relay.progress?.let { progress ->
-                                    {
-                                        LinearProgressIndicator(
-                                            progress = { if (progress.total == 0) 0f else progress.done.toFloat() / progress.total },
-                                            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-                                        )
-                                    }
-                                },
-                        )
+                        key(relay.relay) { NowRow(relay, iconOf) }
                     }
                 }
             }
@@ -109,15 +95,7 @@ internal fun CheckupRunningList(
                 CheckupCard {
                     done.forEachIndexed { index, relay ->
                         if (index > 0) RowDivider()
-                        val worst = relay.worst
-                        CheckupRelayRow(
-                            relay = relay.relay,
-                            iconUrl = relay.iconUrl(relay.relay, iconOf),
-                            line = doneLine(relay),
-                            lineStatus = worst.status,
-                            onClick = { actions.openReport(relay.relay) },
-                            trailing = { VerdictPill(worst) },
-                        )
+                        key(relay.relay) { DoneRow(relay, iconOf, actions) }
                     }
                 }
             }
@@ -128,16 +106,67 @@ internal fun CheckupRunningList(
                 CheckupCard {
                     waiting.forEachIndexed { index, relay ->
                         if (index > 0) RowDivider()
-                        CheckupRelayRow(
-                            relay = relay.relay,
-                            iconUrl = relay.iconUrl(relay.relay, iconOf),
-                            line = rolesLine(relay.roles),
-                        )
+                        key(relay.relay) { WaitingRow(relay, iconOf) }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun NowRow(
+    relay: RelayResult,
+    iconOf: RelayIconUrl,
+) {
+    CheckupRelayRow(
+        relay = relay.relay,
+        iconUrl = relay.iconUrl(relay.relay, iconOf),
+        line = phaseLine(relay),
+        trailing = {
+            if (relay.progress == null) {
+                CheckupSpinner()
+            }
+        },
+        below =
+            relay.progress?.let { progress ->
+                {
+                    LinearProgressIndicator(
+                        progress = { if (progress.total == 0) 0f else progress.done.toFloat() / progress.total },
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                    )
+                }
+            },
+    )
+}
+
+@Composable
+private fun DoneRow(
+    relay: RelayResult,
+    iconOf: RelayIconUrl,
+    actions: RelayCheckupActions,
+) {
+    val worst = relay.worst
+    CheckupRelayRow(
+        relay = relay.relay,
+        iconUrl = relay.iconUrl(relay.relay, iconOf),
+        line = doneLine(relay),
+        lineStatus = worst.status,
+        onClick = { actions.openReport(relay.relay) },
+        trailing = { VerdictPill(worst) },
+    )
+}
+
+@Composable
+private fun WaitingRow(
+    relay: RelayResult,
+    iconOf: RelayIconUrl,
+) {
+    CheckupRelayRow(
+        relay = relay.relay,
+        iconUrl = relay.iconUrl(relay.relay, iconOf),
+        line = rolesLine(relay.roles),
+    )
 }
 
 @Composable

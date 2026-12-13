@@ -211,14 +211,24 @@ class RelayFinderViewModel(
         }
     }
 
-    /** Probes the liveness of the top [PROBE_TOP] candidates not probed yet. */
+    /**
+     * Relays a probe is already dialing. Filter toggles and the discovery pass each start a probe;
+     * without this, quick toggles would dial the same top relays from several clients at once.
+     */
+    private val probing = MutableStateFlow<Set<NormalizedRelayUrl>>(emptySet())
+
+    /** Probes the liveness of the top [PROBE_TOP] candidates not probed or being probed yet. */
     private suspend fun probeTop() {
         val current = inputs.value
-        val top =
-            applyFilters(buildCandidates(current), filters.value)
-                .map { it.relay }
-                .filter { it !in current.liveness && deps.canDial(it) }
-                .take(PROBE_TOP)
+        var top: List<NormalizedRelayUrl> = emptyList()
+        probing.update { busy ->
+            top =
+                applyFilters(buildCandidates(current), filters.value)
+                    .map { it.relay }
+                    .filter { it !in current.liveness && it !in busy && deps.canDial(it) }
+                    .take(PROBE_TOP)
+            busy + top
+        }
         if (top.isEmpty()) return
 
         val client = deps.crawlClient()
@@ -233,6 +243,7 @@ class RelayFinderViewModel(
             Log.w(TAG, "Liveness probe failed", e)
         } finally {
             client.close()
+            probing.update { it - top.toSet() }
         }
     }
 

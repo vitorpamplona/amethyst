@@ -142,15 +142,19 @@ object RelayCheckClassifier {
      * The privacy probe. A relay that must refuse is fine when it refused or served nothing; it leaks
      * when it served anything. A relay that must serve is fine when it served, or had nothing to
      * serve ([holdsAny] false); it hides the user when it refused, or served nothing while it holds
-     * the user's events for a logged-in reader.
+     * the user's events for a logged-in reader. A read that never finished (error, or no EOSE or
+     * CLOSED before the deadline) and served nothing proves neither: it is NOT_TESTED.
      */
     fun anonymousStatus(
         shouldRefuse: Boolean,
         served: Int,
         refused: Boolean,
         holdsAny: Boolean?,
+        finished: Boolean = true,
     ): CheckStatus =
-        if (shouldRefuse) {
+        if (!finished && served == 0) {
+            CheckStatus.NOT_TESTED
+        } else if (shouldRefuse) {
             when {
                 served > 0 -> CheckStatus.BAD
 

@@ -113,9 +113,10 @@ object RelayCommands {
         |  relay list                    print every configured relay bucket
         |  relay publish-lists           broadcast every configured relay list
         |  relay info URL                fetch + print a relay's NIP-11 info document (stateless)
-        |  relay checkup [--role R]...   test every relay of every list for its job (reach, NIP-11,
+        |  relay checkup [--roles R,…] [--timeout SECS]
+        |                                test every relay of every list for its job (reach, NIP-11,
         |                                 writes, holds your events, privacy, search) as the
-        |                                 app's Relay Checkup does; --role limits it (outbox,
+        |                                 app's Relay Checkup does; --roles limits it (outbox,
         |                                 inbox, dm, key-package, private, indexer, search, …)
         |  relay probe [--timeout SECS]  relay census: mass-connect every relay the store
         |    [--concurrency N]            knows and record live/dead + measured rtt-open

@@ -74,9 +74,11 @@ class AccountCheckupSubject(
         }
 
     override suspend fun ownCopy(filter: Filter): List<Event> {
-        val regular = account.cache.notes.filter { _, note -> note.event?.let(filter::match) == true }
-        val addressable = account.cache.addressables.filter { _, note -> note.event?.let(filter::match) == true }
-        return (regular + addressable).mapNotNull { it.event }.distinctBy { it.id }
+        // The cache's own filter uses its kind + author index for addressables instead of walking every note.
+        return account.cache
+            .filter(filter)
+            .mapNotNull { it.event }
+            .distinctBy { it.id }
     }
 
     override suspend fun knownKindOf(id: HexKey): Int? =

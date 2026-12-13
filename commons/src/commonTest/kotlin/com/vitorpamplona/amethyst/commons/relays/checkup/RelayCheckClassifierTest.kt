@@ -108,6 +108,11 @@ class RelayCheckClassifierTest {
         assertEquals(CheckStatus.WARN, RelayCheckClassifier.anonymousStatus(false, 0, true, true))
         assertEquals(CheckStatus.WARN, RelayCheckClassifier.anonymousStatus(false, 0, false, true))
         assertEquals(CheckStatus.GOOD, RelayCheckClassifier.anonymousStatus(false, 0, false, false))
+        // A read that errored or timed out with nothing served proves nothing either way.
+        assertEquals(CheckStatus.NOT_TESTED, RelayCheckClassifier.anonymousStatus(true, 0, false, true, finished = false))
+        assertEquals(CheckStatus.NOT_TESTED, RelayCheckClassifier.anonymousStatus(false, 0, false, true, finished = false))
+        // What it served before failing is still a leak.
+        assertEquals(CheckStatus.BAD, RelayCheckClassifier.anonymousStatus(true, 2, false, true, finished = false))
     }
 
     @Test

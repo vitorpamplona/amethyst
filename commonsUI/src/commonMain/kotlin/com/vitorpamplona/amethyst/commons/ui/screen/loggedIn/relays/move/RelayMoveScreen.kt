@@ -82,10 +82,17 @@ fun RelayMoveScreen(
     val indexerCount = remember { accountViewModel.account.relaysIn(RelayRole.INDEXER).size }
 
     // Applies the route once: reopening the screen on a move already under way shows it as it is.
-    LaunchedEffect(routeTo, routeFrom) {
+    // A finished move, or one for other roles, is planned again.
+    LaunchedEffect(routeTo, routeFrom, roles) {
         val current = relayMove.state.value
         if (routeTo != null) {
-            val same = current.plan?.to == routeTo && current.plan?.from == routeFrom
+            val plan = current.plan
+            val same =
+                plan != null &&
+                    plan.to == routeTo &&
+                    plan.from == routeFrom &&
+                    (roles.isEmpty() || plan.roles == roles.toSet()) &&
+                    current.step != MoveStep.DONE
             if (!same) relayMove.plan(routeFrom, routeTo, roles.toSet())
         } else if (current.step == MoveStep.DONE) {
             relayMove.reset()

@@ -347,6 +347,7 @@ class RelayMove(
                     useNegentropy = true,
                 )
             val tracker = MoveCopyTracker(plan.to, sources)
+            var failed = false
             _state.update {
                 it.copy(
                     step = MoveStep.COPYING,
@@ -370,10 +371,21 @@ class RelayMove(
                     }
                 try {
                     host.copier.copy(spec, tracker)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // A relay misbehaving must not crash the app or strand the move in COPYING with no
+                    // job: stop as a pause, so what was copied stays counted and Resume tries again.
+                    Log.w(TAG, "Copy to ${plan.to.url} failed", e)
+                    failed = true
                 } finally {
                     ticker.cancel()
                     publish(tracker)
                 }
+            }
+            if (failed) {
+                _state.update { it.copy(paused = true) }
+                return
             }
         }
 

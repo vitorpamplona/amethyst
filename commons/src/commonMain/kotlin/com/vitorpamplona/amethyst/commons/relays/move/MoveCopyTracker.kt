@@ -105,8 +105,9 @@ internal class MoveCopyTracker(
     private fun rank(status: CheckStatus) =
         when (status) {
             CheckStatus.RUNNING -> 0
-            CheckStatus.GOOD, CheckStatus.BAD, CheckStatus.WARN -> 1
-            CheckStatus.NOT_TESTED -> 2
+            CheckStatus.GOOD, CheckStatus.WARN -> 1
+            CheckStatus.BAD -> 2
+            CheckStatus.NOT_TESTED -> 3
         }
 
     override fun onSourceStart(relay: NormalizedRelayUrl) {

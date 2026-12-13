@@ -31,6 +31,8 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
@@ -104,8 +106,9 @@ class RelayCheckup(
                     relay to if (tested.any { it.key == relay }) RelayResult(relay, rs.toImmutableSet()) else RelayCheckupEngine.notTested(relay, rs)
                 }
             _state.value = RelayCheckupState(CheckupPhase.RUNNING, startedAt = now, relays = relays.toImmutableMap(), roles = summaries(relays), snoozed = snoozed)
+            // Off the main thread: the checks scan LocalCache and rebuild the report on every update.
             job =
-                scope.launch {
+                scope.launch(Dispatchers.IO) {
                     var signFailed = false
                     try {
                         engine.newRun().use { run ->
@@ -136,8 +139,8 @@ class RelayCheckup(
             val rs = subject.rolesOf(relay, roles).ifEmpty { _state.value.relays[relay]?.roles ?: return }
             publish(RelayResult(relay, rs.toImmutableSet()))
             rechecks[relay] =
-                scope.launch {
-                    engine.newRun().use { run -> engine.checkRelay(run, relay, rs) { publish(it) } }
+                scope.launch(Dispatchers.IO) {
+                    engine.newRun(reuseRecent = true).use { run -> engine.checkRelay(run, relay, rs) { publish(it) } }
                 }
         }
     }
@@ -146,7 +149,9 @@ class RelayCheckup(
      * Sends the user's latest 0, 3, 10002, 10050 and 10051 to every relay the findability check
      * found stale or missing, then rechecks findability. Returns how many relays it sent to.
      */
-    suspend fun republishLatestLists(): Int {
+    suspend fun republishLatestLists(): Int = withContext(Dispatchers.IO) { republishLatestListsNow() }
+
+    private suspend fun republishLatestListsNow(): Int {
         val kindsPerRelay = LinkedHashMap<NormalizedRelayUrl, MutableSet<Int>>()
         _state.value.findability.forEach { row ->
             (row.stale + row.missing).forEach { kindsPerRelay.getOrPut(it) { mutableSetOf() }.add(row.kind) }
@@ -158,12 +163,8 @@ class RelayCheckup(
                     .map { (relay, kinds) ->
                         async {
                             val events = kinds.mapNotNull { subject.latestOwn(it) }
-                            if (events.isEmpty()) {
-                                null
-                            } else {
-                                subject.republish(events, setOf(relay))
-                                relay
-                            }
+                            // Counts only a relay that took them: one that refused or never answered was not sent to.
+                            if (events.isEmpty()) null else relay.takeIf { it in subject.republish(events, setOf(relay)) }
                         }
                     }.awaitAll()
                     .filterNotNull()
@@ -198,7 +199,7 @@ class RelayCheckup(
         roles: Set<RelayRole>,
     ): Flow<RelayResult> =
         channelFlow {
-            engine.newRun().use { run -> engine.checkRelay(run, relay, roles) { send(it) } }
+            engine.newRun(reuseRecent = true).use { run -> engine.checkRelay(run, relay, roles) { send(it) } }
         }
 
     private fun targetsOf(roles: Set<RelayRole>): Map<NormalizedRelayUrl, Set<RelayRole>> {

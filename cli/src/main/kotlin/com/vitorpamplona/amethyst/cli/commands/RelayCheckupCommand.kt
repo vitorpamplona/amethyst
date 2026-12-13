@@ -66,7 +66,6 @@ object RelayCheckupCommand {
             "broadcast" to RelayRole.BROADCAST,
             "proxy" to RelayRole.PROXY,
             "feeds" to RelayRole.FAVORITE,
-            "trusted" to RelayRole.TRUSTED,
         )
 
     /** The flat bucket each role reads (`RelayCommands` nouns); outbox and inbox come from the NIP-65. */

@@ -71,8 +71,46 @@ import kotlinx.coroutines.withTimeoutOrNull
 class RelayCheckupEngine(
     private val subject: RelayCheckupSubject,
 ) {
-    /** Opens a run: its clients, its memoized NIP-11 answers and id sets. Close it when done. */
-    fun newRun(): Run = Run()
+    /**
+     * Opens a run: its clients, its memoized NIP-11 answers and id sets. Close it when done.
+     *
+     * With [reuseRecent], the role's *other* relays answer from what an earlier run fetched in the
+     * last [RECENT_TTL_SECONDS] instead of being crawled again: a Finder test, a Move preflight or a
+     * single recheck checks one relay against siblings a full run just read. The relay under test is
+     * always read fresh.
+     */
+    fun newRun(reuseRecent: Boolean = false): Run = Run(reuseRecent)
+
+    private class Recent<T>(
+        val at: Long,
+        val value: T,
+    )
+
+    // What runs fetched, per (relay, role), so a later run can reuse a sibling's answer. Insertion
+    // ordered and capped, oldest out first.
+    private val recentLock = KmpLock()
+    private val recentIds = LinkedHashMap<Pair<NormalizedRelayUrl, RelayRole>, Recent<IdSet>>()
+    private val recentCounts = LinkedHashMap<Pair<NormalizedRelayUrl, RelayRole>, Recent<Int?>>()
+
+    private fun <T> recall(
+        map: LinkedHashMap<Pair<NormalizedRelayUrl, RelayRole>, Recent<T>>,
+        key: Pair<NormalizedRelayUrl, RelayRole>,
+    ): Recent<T>? =
+        recentLock.withLock {
+            map[key]?.takeIf { TimeUtils.now() - it.at < RECENT_TTL_SECONDS }
+        }
+
+    private fun <T> remember(
+        map: LinkedHashMap<Pair<NormalizedRelayUrl, RelayRole>, Recent<T>>,
+        key: Pair<NormalizedRelayUrl, RelayRole>,
+        value: T,
+    ) {
+        recentLock.withLock {
+            map.remove(key)
+            map[key] = Recent(TimeUtils.now(), value)
+            while (map.size > RECENT_MAX_ENTRIES) map.remove(map.keys.first())
+        }
+    }
 
     /** The id set of one relay for one role's Holds filter. [served] false when the relay never answered it. */
     class IdSet(
@@ -87,7 +125,9 @@ class RelayCheckupEngine(
      * The clients and memoized answers one check shares across relays: the crawl client (logs in),
      * the anonymous one (never does), and the stranger's (logs in as a throwaway key).
      */
-    inner class Run : AutoCloseable {
+    inner class Run(
+        private val reuseRecent: Boolean = false,
+    ) : AutoCloseable {
         private val lock = KmpLock()
         private val pings = HashMap<NormalizedRelayUrl, Int>()
         private val listener =
@@ -125,6 +165,8 @@ class RelayCheckupEngine(
         private val infos = HashMap<NormalizedRelayUrl, Deferred<Nip11Answer>>()
         private val idSets = HashMap<Pair<NormalizedRelayUrl, RelayRole>, Deferred<IdSet>>()
         private val counts = HashMap<Pair<NormalizedRelayUrl, RelayRole>, Deferred<Int?>>()
+        private val unions = HashMap<RelayRole, Deferred<Set<HexKey>>>()
+        private val ownCopies = HashMap<RelayRole, Deferred<Set<HexKey>>>()
 
         private val ownProbeLock = Mutex()
         private var ownProbe: Result<Event>? = null
@@ -146,43 +188,94 @@ class RelayCheckupEngine(
 
         suspend fun info(relay: NormalizedRelayUrl): Nip11Answer = infoAsync(relay).await()
 
-        /** The user's write probe, signed once per run (a remote signer is asked once, not per relay). */
+        /**
+         * The user's signed write probe. It expires [RelayProbeWriteTest.EXPIRATION_SECONDS] after it
+         * is made, and a long run reaches its last relays minutes in, so it is signed again once it is
+         * [OWN_PROBE_MAX_AGE_SECONDS] old: a relay enforcing NIP-40 would reject a stale one as expired
+         * and the check would call a healthy relay read-only. A remote signer is asked about once a
+         * minute, not once per relay. A failed sign is kept: no point asking again.
+         */
         suspend fun ownProbe(): Result<Event> =
             ownProbeLock.withLock {
-                ownProbe ?: runCatching { subject.signer.sign(StrangerProbes.ownWrite()) }
-                    .onFailure { if (it is CancellationException) throw it }
-                    .also { ownProbe = it }
+                val cached = ownProbe
+                val fresh = cached?.getOrNull()?.let { TimeUtils.now() - it.createdAt < OWN_PROBE_MAX_AGE_SECONDS } ?: false
+                if (cached != null && (cached.isFailure || fresh)) {
+                    cached
+                } else {
+                    runCatching { subject.signer.sign(StrangerProbes.ownWrite()) }
+                        .onFailure { if (it is CancellationException) throw it }
+                        .also { ownProbe = it }
+                }
             }
 
-        /** [relay]'s ids for [role]'s Holds filter over the window, fetched once per run. */
+        /**
+         * [relay]'s ids for [role]'s Holds filter over the window, fetched once per run. A [sibling]
+         * may come from an earlier run's answer (see [newRun]); the relay under test never does.
+         */
         fun idsAsync(
             relay: NormalizedRelayUrl,
             role: RelayRole,
-        ): Deferred<IdSet> = memo(idSets, relay to role) { idPermits.withPermit { fetchIds(relay, role) } }
+            sibling: Boolean = false,
+        ): Deferred<IdSet> =
+            memo(idSets, relay to role) {
+                val key = relay to role
+                (if (reuseRecent && sibling) recall(recentIds, key)?.value else null)
+                    ?: idPermits.withPermit { fetchIds(relay, role) }.also { if (it.served) remember(recentIds, key, it) }
+            }
 
         suspend fun ids(
             relay: NormalizedRelayUrl,
             role: RelayRole,
         ): IdSet = idsAsync(relay, role).await()
 
+        /**
+         * Every id the role's dialable relays served, fetched and merged once per run and role: each
+         * relay's Holds compares against the same union, so it is not rebuilt per relay.
+         */
+        fun roleUnionAsync(role: RelayRole): Deferred<Set<HexKey>> =
+            memo(unions, role) {
+                val relays = subject.relaysIn(role).filter { !subject.isBlocked(it) && subject.canDial(it) }
+                val union = HashSet<HexKey>()
+                relays.map { idsAsync(it, role, sibling = true) }.awaitAll().forEach { if (it.served) union += it.ids }
+                union
+            }
+
+        /** What the app itself holds for [role]'s Holds filter, read once per run and role. */
+        fun ownCopyAsync(role: RelayRole): Deferred<Set<HexKey>> =
+            memo(ownCopies, role) {
+                val filter = RoleExpectations.holdsFilter(role, subject.pubKey, since, limit = null)!!
+                val onlyRegular = RoleExpectations.comparesOnlyRegularEvents(role)
+                subject.ownCopy(filter).mapNotNullTo(HashSet()) { if (!onlyRegular || !isVersioned(it.kind)) it.id else null }
+            }
+
         /** [relay]'s NIP-45 count of [role]'s events before the window, fetched once per run. */
         fun olderCountAsync(
             relay: NormalizedRelayUrl,
             role: RelayRole,
+            sibling: Boolean = false,
         ): Deferred<Int?> =
             memo(counts, relay to role) {
-                val filter = RoleExpectations.holdsFilter(role, subject.pubKey, since = null, until = since, limit = null) ?: return@memo null
-                idPermits.withPermit {
-                    try {
-                        withTimeoutOrNull(COUNT_DEADLINE_MS) { crawl.count(relay, filter, COUNT_IDLE_MS) }?.count
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        Log.d(TAG) { "COUNT on ${relay.url} failed: ${e.message}" }
-                        null
-                    }
+                val key = relay to role
+                if (reuseRecent && sibling) recall(recentCounts, key)?.let { return@memo it.value }
+                fetchOlderCount(relay, role).also { if (it != null) remember(recentCounts, key, it) }
+            }
+
+        private suspend fun fetchOlderCount(
+            relay: NormalizedRelayUrl,
+            role: RelayRole,
+        ): Int? {
+            val filter = RoleExpectations.holdsFilter(role, subject.pubKey, since = null, until = since, limit = null) ?: return null
+            return idPermits.withPermit {
+                try {
+                    withTimeoutOrNull(COUNT_DEADLINE_MS) { crawl.count(relay, filter, COUNT_IDLE_MS) }?.count
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.d(TAG) { "COUNT on ${relay.url} failed: ${e.message}" }
+                    null
                 }
             }
+        }
 
         private fun <K, V> memo(
             map: HashMap<K, Deferred<V>>,
@@ -211,10 +304,28 @@ class RelayCheckupEngine(
                         Log.d(TAG) { "NIP-77 on ${relay.url} failed, paging instead: ${e.message}" }
                         null
                     }
-                if (diff != null) {
-                    // Negentropy hands back ids only: replaceables are left out by what the app knows of them.
-                    val ids = diff.needIds.filterTo(HashSet()) { id -> !onlyRegular || subject.knownKindOf(id)?.let { isVersioned(it) } != true }
-                    return IdSet(ids, oldest = null, complete = true, served = true, evidence = Evidence("[\"NEG-OPEN\",\"checkup\"," + filter.toJson() + ",…]", "${diff.needIds.size} ids · ${diff.windows} windows"))
+                // Past the paging cap, or with too many ids the app can't place, the capped paging path
+                // is cheaper and compares like with like.
+                if (diff != null && diff.needIds.size <= RoleExpectations.HOLDS_CAP) {
+                    // Negentropy hands back ids only. Ids the app knows are judged by their kind; the rest
+                    // are fetched from the relay, so this path drops the same versioned events and
+                    // leftover probes the paging path does. Otherwise one relay's extra ids would enter
+                    // the union and every sibling read by paging would look like it misses them.
+                    val ids = HashSet<HexKey>()
+                    val unknown = ArrayList<HexKey>()
+                    diff.needIds.forEach { id ->
+                        val kind = subject.knownKindOf(id)
+                        when {
+                            kind == null -> unknown += id
+                            !onlyRegular || !isVersioned(kind) -> ids += id
+                        }
+                    }
+                    val resolved = if (unknown.size <= MAX_UNKNOWN_LOOKUP) resolveUnknownIds(relay, unknown, onlyRegular) else null
+                    if (resolved != null) {
+                        ids += resolved
+                        return IdSet(ids, oldest = null, complete = true, served = true, evidence = Evidence("[\"NEG-OPEN\",\"checkup\"," + filter.toJson() + ",…]", "${diff.needIds.size} ids · ${diff.windows} windows · ${unknown.size} looked up"))
+                    }
+                    // Too many unknown ids, or the lookup failed: page instead, which judges every event itself.
                 }
             }
             val filter = RoleExpectations.holdsFilter(role, me, since)!!
@@ -245,6 +356,36 @@ class RelayCheckupEngine(
                     ?: result?.let { "${it.downloaded} EVENT · ${it.end.name.lowercase()}" + (it.message?.let { m -> ": $m" } ?: "") + " in ${TimeUtils.now() - start} s" }
                     ?: "${ids.size} EVENT · no end within ${IDS_DEADLINE_MS / 1000} s"
             return IdSet(ids, oldest, complete = end == PagedFetchResult.End.DRAINED, served = served, evidence = Evidence(RelayProbes.reqText(listOf(filter)), received))
+        }
+
+        /**
+         * The ids among [unknown] that count for a Holds comparison, read back from [relay] to learn
+         * their kinds. Null when the relay did not answer, so the caller can fall back to paging.
+         */
+        private suspend fun resolveUnknownIds(
+            relay: NormalizedRelayUrl,
+            unknown: List<HexKey>,
+            onlyRegular: Boolean,
+        ): Set<HexKey>? {
+            if (unknown.isEmpty()) return emptySet()
+            val kept = HashSet<HexKey>()
+            for (chunk in unknown.chunked(ID_LOOKUP_CHUNK)) {
+                val result =
+                    try {
+                        withTimeoutOrNull(IDS_DEADLINE_MS) {
+                            crawl.fetchAllPages(relay, listOf(Filter(ids = chunk)), idleTimeoutMs = IDS_IDLE_MS) { event ->
+                                if ((!onlyRegular || !isVersioned(event.kind)) && !isLeftoverProbe(event)) kept += event.id
+                            }
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.d(TAG) { "Looking up ${chunk.size} ids on ${relay.url} failed: ${e.message}" }
+                        null
+                    }
+                if (result == null) return null
+            }
+            return kept
         }
 
         override fun close() {
@@ -384,7 +525,7 @@ class RelayCheckupEngine(
                         shouldRefuse = probe.shouldRefuse,
                         served = answer.served,
                         refusedMessage = if (answer.refused) answer.message else null,
-                        status = RelayCheckClassifier.anonymousStatus(probe.shouldRefuse, answer.served, answer.refused, holdsAny),
+                        status = RelayCheckClassifier.anonymousStatus(probe.shouldRefuse, answer.served, answer.refused, holdsAny, answer.finished),
                     )
             }
         }
@@ -548,33 +689,29 @@ class RelayCheckupEngine(
         evidence: MutableList<Evidence>,
     ): List<RelayCheck.Holds> {
         val siblings = subject.relaysIn(role).filter { it != relay && !subject.isBlocked(it) && subject.canDial(it) }
+        // The relay under test first, so its own ids are always read fresh.
         val own = run.ids(relay, role)
         evidence += own.evidence
-        val references = siblings.map { run.idsAsync(it, role) }.awaitAll().filter { it.served }
+        val references = siblings.map { run.idsAsync(it, role, sibling = true) }.awaitAll().filter { it.served }
         val probes = run.probes()
         val ownIds = own.ids - probes
-        val union = HashSet(ownIds)
-        references.forEach { union += it.ids }
-        if (references.isEmpty()) {
-            // One relay: nothing to compare with but what the app itself holds.
-            val since = TimeUtils.now() - RoleExpectations.HOLDS_WINDOW_SECONDS
-            val filter = RoleExpectations.holdsFilter(role, subject.pubKey, since, limit = null)!!
-            val onlyRegular = RoleExpectations.comparesOnlyRegularEvents(role)
-            subject.ownCopy(filter).forEach { if (!onlyRegular || !isVersioned(it.kind)) union += it.id }
-        }
-        union -= probes
+        // One relay: nothing to compare with but what the app itself holds.
+        val others = if (references.isEmpty()) run.ownCopyAsync(role).await() else run.roleUnionAsync(role).await()
+        // |others ∪ ownIds| without the probes, counted instead of copying the union per relay.
+        var inWindow = ownIds.size
+        others.forEach { if (it !in probes && it !in ownIds) inWindow++ }
         val exact =
             RelayCheck.Holds(
                 found = ownIds.size,
-                expected = union.size,
+                expected = inWindow,
                 exact = own.complete && references.all { it.complete },
                 oldestFound = own.oldest,
-                status = if (own.served) RelayCheckClassifier.holdsStatus(ownIds.size, union.size) else CheckStatus.WARN,
+                status = if (own.served) RelayCheckClassifier.holdsStatus(ownIds.size, inWindow) else CheckStatus.WARN,
             )
         if (!RoleExpectations.estimatesHistory(role)) return listOf(exact)
 
         val ownCount = run.olderCountAsync(relay, role).await() ?: return listOf(exact)
-        val siblingCounts = siblings.map { run.olderCountAsync(it, role) }.awaitAll().filterNotNull()
+        val siblingCounts = siblings.map { run.olderCountAsync(it, role, sibling = true) }.awaitAll().filterNotNull()
         if (siblingCounts.isEmpty()) return listOf(exact)
         val expected = maxOf(ownCount, siblingCounts.max())
         evidence += Evidence("[\"COUNT\",\"checkup\",…until ${TimeUtils.now() - RoleExpectations.HOLDS_WINDOW_SECONDS}]", "$ownCount here; up to $expected on the role's other relays")
@@ -592,6 +729,15 @@ class RelayCheckupEngine(
 
         private const val IDS_IDLE_MS = 10_000L
         private const val IDS_DEADLINE_MS = 45_000L
+        private const val ID_LOOKUP_CHUNK = 500
+        private const val OWN_PROBE_MAX_AGE_SECONDS = 30L
+
+        /** More unknown NIP-77 ids than this and the Holds check pages instead of looking them up. */
+        private const val MAX_UNKNOWN_LOOKUP = 500
+
+        /** How long a run's sibling answers serve a later Finder test, Move check or recheck. */
+        const val RECENT_TTL_SECONDS = 600L
+        private const val RECENT_MAX_ENTRIES = 128
         private const val COUNT_IDLE_MS = 8_000L
         private const val COUNT_DEADLINE_MS = 12_000L
 

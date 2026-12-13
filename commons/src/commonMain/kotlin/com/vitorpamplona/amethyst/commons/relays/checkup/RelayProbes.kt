@@ -61,6 +61,9 @@ object RelayProbes {
         /** True when the relay turned the read away (CLOSED, or a login it would not take). */
         val refused: Boolean get() = error == null && doneReason != null && doneReason != DONE_REASON_EOSE && !doneReason.startsWith("cannot")
 
+        /** True when the relay ended the read itself (EOSE or CLOSED), not an error or the deadline. */
+        val finished: Boolean get() = error == null && doneReason != null
+
         val message: String? get() = error ?: RelayCheckClassifier.messageOf(doneReason)
 
         /** The answer as the report's evidence shows it: `64 EVENT · EOSE in 380 ms`, `CLOSED: auth-required: …`. */

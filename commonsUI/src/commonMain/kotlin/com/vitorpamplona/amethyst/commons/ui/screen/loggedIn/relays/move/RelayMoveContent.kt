@@ -77,6 +77,7 @@ import com.vitorpamplona.amethyst.commons.relays.move.MoveStep
 import com.vitorpamplona.amethyst.commons.relays.move.RelayMove
 import com.vitorpamplona.amethyst.commons.relays.move.RelayMoveState
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.relay_monitor_ms
 import com.vitorpamplona.amethyst.commons.resources.relay_move_before_title
 import com.vitorpamplona.amethyst.commons.resources.relay_move_change_destination
 import com.vitorpamplona.amethyst.commons.resources.relay_move_check_accepts
@@ -372,7 +373,7 @@ private fun PreflightChecks(state: RelayMoveState) {
         if (offline) {
             CheckLine(CheckStatus.BAD, stringRes(Res.string.relay_move_check_offline, name), null)
         } else {
-            CheckLine(CheckStatus.GOOD, stringRes(Res.string.relay_move_check_online, name), it.connectMs?.let { ms -> "${grouped(ms)} ms" })
+            CheckLine(CheckStatus.GOOD, stringRes(Res.string.relay_move_check_online, name), it.connectMs?.let { ms -> stringRes(Res.string.relay_monitor_ms, ms) })
         }
     }
     when {
@@ -578,11 +579,11 @@ private fun CopyStep(
 
     CheckupCard {
         CardTitle(stringRes(Res.string.relay_move_sources_title))
-        // The ones at work and the ones that gave something first; the waiting crowd folds into "N more".
-        val ordered = state.sources.sortedBy { sourceOrder(it.status) }
-        val shown = ordered.take(SOURCE_ROWS)
+        // MoveCopyTracker orders them: at work, then those that gave something, failed, waiting.
+        // The waiting crowd folds into "N more".
+        val shown = state.sources.take(SOURCE_ROWS)
         shown.forEach { SourceRow(it, relayIcon) }
-        val more = ordered.size - shown.size
+        val more = state.sources.size - shown.size
         if (more > 0) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -615,14 +616,6 @@ private fun CopyStep(
         modifier = Modifier.padding(horizontal = 4.dp),
     )
 }
-
-private fun sourceOrder(status: CheckStatus): Int =
-    when (status) {
-        CheckStatus.RUNNING -> 0
-        CheckStatus.GOOD, CheckStatus.WARN -> 1
-        CheckStatus.BAD -> 2
-        CheckStatus.NOT_TESTED -> 3
-    }
 
 @Composable
 private fun SourceRow(
