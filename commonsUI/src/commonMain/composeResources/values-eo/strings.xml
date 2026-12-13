@@ -3735,8 +3735,8 @@
     <string name="relay_move_check_paid_unpaid">Ĉi tiu relay-o unue petas pagon</string>
     <string name="relay_move_check_ok">Bone</string>
     <plurals name="relay_move_check_sources">
-        <item quantity="one">Kopii el %1$d relay-o, kiu eble havas viajn eventojn</item>
-        <item quantity="other">Kopii el %1$d relay-oj, kiuj eble havas viajn eventojn</item>
+        <item quantity="one">Kopii el %1$s relay-o, kiu eble havas viajn eventojn</item>
+        <item quantity="other">Kopii el %1$s relay-oj, kiuj eble havas viajn eventojn</item>
     </plurals>
     <string name="relay_move_roles_title">Kion kopii</string>
     <string name="relay_move_role_outbox">Afiŝoj kaj listoj</string>
@@ -3752,13 +3752,12 @@
     <string name="relay_move_check_again">Kontroli denove</string>
     <string name="relay_move_copying_title">Kopiante al %1$s</string>
     <string name="relay_move_paused_title">Paŭzita: kopiado al %1$s</string>
-    <string name="relay_move_progress">%1$s el %2$s · %3$s jam tie · %4$s rifuzitaj</string>
     <string name="relay_move_looking">Serĉante viajn eventojn…</string>
-    <string name="relay_move_negentropy">Uzante rapidan sinkronigon (NIP-77) kun %1$s</string>
+    <string name="relay_move_negentropy">Uzante rapidan sinkronigon kun %1$s</string>
     <string name="relay_move_sources_title">Fontoj</string>
     <plurals name="relay_move_source_new">
-        <item quantity="one">%1$d nova</item>
-        <item quantity="other">%1$d novaj</item>
+        <item quantity="one">%1$s nova</item>
+        <item quantity="other">%1$s novaj</item>
     </plurals>
     <string name="relay_move_source_page">paĝo %1$d · %2$s</string>
     <string name="relay_move_source_reading">Legante</string>
@@ -3766,8 +3765,8 @@
     <string name="relay_move_source_done">Finite</string>
     <string name="relay_move_source_failed">Ne povas konektiĝi</string>
     <plurals name="relay_move_source_more">
-        <item quantity="one">%1$d plia</item>
-        <item quantity="other">%1$d pliaj</item>
+        <item quantity="one">%1$s plia</item>
+        <item quantity="other">%1$s pliaj</item>
     </plurals>
     <string name="relay_move_source_more_line">Relay-oj, en kiuj la apo vidis viajn eventojn</string>
     <string name="relay_move_pause">Paŭzi</string>
@@ -3775,24 +3774,24 @@
     <string name="relay_move_leave_hint">Vi povas forlasi ĉi tiun ekranon. La kopiado daŭras.</string>
     <string name="relay_move_has_everything">%1$s havas ĉion</string>
     <plurals name="relay_move_missing">
-        <item quantity="one">Al %1$s mankas %2$d evento</item>
-        <item quantity="other">Al %1$s mankas %2$d eventoj</item>
+        <item quantity="one">Al %1$s mankas %2$s evento</item>
+        <item quantity="other">Al %1$s mankas %2$s eventoj</item>
     </plurals>
     <string name="relay_move_holds_summary">%1$s el %2$s eventoj</string>
     <string name="relay_move_copy_summary">%1$s kopiitaj · %2$s jam tie</string>
     <plurals name="relay_move_refused_summary">
-        <item quantity="one">%1$d evento estis rifuzita</item>
-        <item quantity="other">%1$d eventoj estis rifuzitaj</item>
+        <item quantity="one">%1$s evento estis rifuzita</item>
+        <item quantity="other">%1$s eventoj estis rifuzitaj</item>
     </plurals>
     <string name="relay_move_copy_again">Kopii denove</string>
     <string name="relay_move_switch_title">Ŝanĝi vian liston</string>
     <string name="relay_move_switch_add">Aldoni %1$s</string>
     <string name="relay_move_switch_remove">Forigi %1$s</string>
     <string name="relay_move_switch_keep">Konservi ankaŭ %1$s</string>
-    <string name="relay_move_switch_indexers">Informi la indeksilojn</string>
+    <string name="relay_move_switch_indexers">Informi la relay-ojn, per kiuj aliaj aplikaĵoj trovas vin</string>
     <plurals name="relay_move_switch_indexers_count">
-        <item quantity="one">%1$d relay-o</item>
-        <item quantity="other">%1$d relay-oj</item>
+        <item quantity="one">%1$s relay-o</item>
+        <item quantity="other">%1$s relay-oj</item>
     </plurals>
     <string name="relay_move_switch_note">Post kelkaj minutoj, la apoj de viaj sekvantoj komencos serĉi viajn afiŝojn ĉi tie.</string>
     <string name="relay_move_remove_old">Forigi la malnovan relay-on</string>
@@ -3801,4 +3800,12 @@
     <string name="relay_move_done">Finite</string>
     <string name="relay_move_done_switched">Viaj listoj nun uzas %1$s.</string>
     <string name="relay_move_done_filled">%1$s nun tenas viajn eventojn.</string>
+    <plurals name="relay_move_events_estimate">
+        <item quantity="one">Ĉirkaŭ %1$s evento kopiota</item>
+        <item quantity="other">Ĉirkaŭ %1$s eventoj kopiotaj</item>
+    </plurals>
+    <string name="relay_move_events_already">%1$s ŝajne jam havas ĉiujn</string>
+    <string name="relay_move_progress_detail">%1$s jam tie · %2$s rifuzitaj</string>
+    <string name="relay_move_remove_old_hint">Viaj aplikaĵoj ĉesos uzi %1$s. Viaj eventoj restos tie.</string>
+    <string name="relay_move_keep_old_hint">Viaj aplikaĵoj uzos ambaŭ relay-ojn ĝis vi forigos %1$s.</string>
 </resources>

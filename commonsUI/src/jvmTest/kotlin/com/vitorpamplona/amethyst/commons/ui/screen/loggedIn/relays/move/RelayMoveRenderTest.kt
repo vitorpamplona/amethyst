@@ -85,6 +85,16 @@ class RelayMoveRenderTest {
                     RelayCheck.Info(Nip11RelayInformation(name = "nostr.wine"), null, paid = true, authRequired = false, paymentsUrl = "https://nostr.wine/join", status = CheckStatus.GOOD),
                     RelayCheck.Write(false, WriteOutcome.ACCEPTED, null, 80, false, CheckStatus.GOOD),
                 ),
+            // What the destination holds of the user's posts before the copy: the estimate and the chip count.
+            perRole =
+                persistentMapOf(
+                    RelayRole.OUTBOX to
+                        RelayRoleResult(
+                            RelayRole.OUTBOX,
+                            RelayVerdict.MISSING_DATA,
+                            persistentListOf(RelayCheck.Holds(31, 1210, false, 1_600_000_000, CheckStatus.WARN)),
+                        ),
+                ),
         )
 
     private val refusedPreflight =
@@ -146,6 +156,7 @@ class RelayMoveRenderTest {
         dark: Boolean,
         wide: Boolean,
         pendingFrom: NormalizedRelayUrl? = null,
+        removeOld: Boolean = true,
     ): BufferedImage {
         val widthDp = if (wide) 1100 else 400
         val heightDp = if (wide) 800 else 860
@@ -156,7 +167,7 @@ class RelayMoveRenderTest {
                     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                         RelayMoveContent(
                             state = state,
-                            removeOld = true,
+                            removeOld = removeOld,
                             switching = false,
                             indexerCount = 4,
                             actions = RelayMoveActions(),
@@ -210,10 +221,11 @@ class RelayMoveRenderTest {
         name: String,
         state: RelayMoveState,
         pendingFrom: NormalizedRelayUrl? = null,
+        removeOld: Boolean = true,
     ) {
         for (dark in listOf(false, true)) {
             for (wide in listOf(false, true)) {
-                val image = render(name, state, dark, wide, pendingFrom)
+                val image = render(name, state, dark, wide, pendingFrom, removeOld)
                 assertTrue(image.distinctColours() > 20, "$name drew ${image.distinctColours()} colours")
             }
         }
@@ -242,6 +254,9 @@ class RelayMoveRenderTest {
 
     @Test
     fun switchRenders() = assertDraws("e3-switch", switch)
+
+    @Test
+    fun switchKeepingOldRenders() = assertDraws("e3-switch-keep", switch, removeOld = false)
 
     @Test
     fun switchWithMissingRenders() = assertDraws("e3-switch-missing", switchMissing)

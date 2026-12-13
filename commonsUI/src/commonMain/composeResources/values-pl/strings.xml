@@ -11838,10 +11838,10 @@
     <string name="relay_move_check_paid_unpaid">Ten transmiter najpierw wymaga zapłaty</string>
     <string name="relay_move_check_ok">OK</string>
     <plurals name="relay_move_check_sources">
-        <item quantity="one">Kopiuj z %1$d transmitera, który może mieć twoje zdarzenia</item>
-        <item quantity="few">Kopiuj z %1$d transmiterów, które mogą mieć twoje zdarzenia</item>
-        <item quantity="many">Kopiuj z %1$d transmiterów, które mogą mieć twoje zdarzenia</item>
-        <item quantity="other">Kopiuj z %1$d transmitera, który może mieć twoje zdarzenia</item>
+        <item quantity="one">Kopiuj z %1$s transmitera, który może mieć twoje zdarzenia</item>
+        <item quantity="few">Kopiuj z %1$s transmiterów, które mogą mieć twoje zdarzenia</item>
+        <item quantity="many">Kopiuj z %1$s transmiterów, które mogą mieć twoje zdarzenia</item>
+        <item quantity="other">Kopiuj z %1$s transmitera, który może mieć twoje zdarzenia</item>
     </plurals>
     <string name="relay_move_roles_title">Co skopiować</string>
     <string name="relay_move_role_outbox">Posty i listy</string>
@@ -11857,15 +11857,14 @@
     <string name="relay_move_check_again">Sprawdź ponownie</string>
     <string name="relay_move_copying_title">Kopiowanie na %1$s</string>
     <string name="relay_move_paused_title">Wstrzymano: kopiowanie na %1$s</string>
-    <string name="relay_move_progress">%1$s z %2$s · już były: %3$s · odrzucone: %4$s</string>
     <string name="relay_move_looking">Szukanie twoich zdarzeń…</string>
-    <string name="relay_move_negentropy">Szybka synchronizacja (NIP-77) z %1$s</string>
+    <string name="relay_move_negentropy">Szybka synchronizacja z %1$s</string>
     <string name="relay_move_sources_title">Źródła</string>
     <plurals name="relay_move_source_new">
-        <item quantity="one">%1$d nowe</item>
-        <item quantity="few">%1$d nowe</item>
-        <item quantity="many">%1$d nowych</item>
-        <item quantity="other">%1$d nowego</item>
+        <item quantity="one">%1$s nowe</item>
+        <item quantity="few">%1$s nowe</item>
+        <item quantity="many">%1$s nowych</item>
+        <item quantity="other">%1$s nowego</item>
     </plurals>
     <string name="relay_move_source_page">strona %1$d · %2$s</string>
     <string name="relay_move_source_reading">Odczyt</string>
@@ -11873,10 +11872,10 @@
     <string name="relay_move_source_done">Gotowe</string>
     <string name="relay_move_source_failed">Brak połączenia</string>
     <plurals name="relay_move_source_more">
-        <item quantity="one">%1$d więcej</item>
-        <item quantity="few">%1$d więcej</item>
-        <item quantity="many">%1$d więcej</item>
-        <item quantity="other">%1$d więcej</item>
+        <item quantity="one">%1$s więcej</item>
+        <item quantity="few">%1$s więcej</item>
+        <item quantity="many">%1$s więcej</item>
+        <item quantity="other">%1$s więcej</item>
     </plurals>
     <string name="relay_move_source_more_line">Transmitery, na których aplikacja widziała twoje zdarzenia</string>
     <string name="relay_move_pause">Wstrzymaj</string>
@@ -11884,30 +11883,30 @@
     <string name="relay_move_leave_hint">Możesz opuścić ten ekran. Kopiowanie będzie trwać dalej.</string>
     <string name="relay_move_has_everything">%1$s ma wszystko</string>
     <plurals name="relay_move_missing">
-        <item quantity="one">Na %1$s brakuje %2$d zdarzenia</item>
-        <item quantity="few">Na %1$s brakuje %2$d zdarzeń</item>
-        <item quantity="many">Na %1$s brakuje %2$d zdarzeń</item>
-        <item quantity="other">Na %1$s brakuje %2$d zdarzenia</item>
+        <item quantity="one">Na %1$s brakuje %2$s zdarzenia</item>
+        <item quantity="few">Na %1$s brakuje %2$s zdarzeń</item>
+        <item quantity="many">Na %1$s brakuje %2$s zdarzeń</item>
+        <item quantity="other">Na %1$s brakuje %2$s zdarzenia</item>
     </plurals>
     <string name="relay_move_holds_summary">Zdarzenia: %1$s z %2$s</string>
     <string name="relay_move_copy_summary">Skopiowane: %1$s · już były: %2$s</string>
     <plurals name="relay_move_refused_summary">
-        <item quantity="one">Odrzucono %1$d zdarzenie</item>
-        <item quantity="few">Odrzucono %1$d zdarzenia</item>
-        <item quantity="many">Odrzucono %1$d zdarzeń</item>
-        <item quantity="other">Odrzucono %1$d zdarzenia</item>
+        <item quantity="one">Odrzucono %1$s zdarzenie</item>
+        <item quantity="few">Odrzucono %1$s zdarzenia</item>
+        <item quantity="many">Odrzucono %1$s zdarzeń</item>
+        <item quantity="other">Odrzucono %1$s zdarzenia</item>
     </plurals>
     <string name="relay_move_copy_again">Skopiuj ponownie</string>
     <string name="relay_move_switch_title">Zmień swoją listę</string>
     <string name="relay_move_switch_add">Dodaj %1$s</string>
     <string name="relay_move_switch_remove">Usuń %1$s</string>
     <string name="relay_move_switch_keep">Zachowaj też %1$s</string>
-    <string name="relay_move_switch_indexers">Powiadom indeksery</string>
+    <string name="relay_move_switch_indexers">Powiadom transmitery, przez które inne aplikacje cię znajdują</string>
     <plurals name="relay_move_switch_indexers_count">
-        <item quantity="one">%1$d transmiter</item>
-        <item quantity="few">%1$d transmitery</item>
-        <item quantity="many">%1$d transmiterów</item>
-        <item quantity="other">%1$d transmitera</item>
+        <item quantity="one">%1$s transmiter</item>
+        <item quantity="few">%1$s transmitery</item>
+        <item quantity="many">%1$s transmiterów</item>
+        <item quantity="other">%1$s transmitera</item>
     </plurals>
     <string name="relay_move_switch_note">W ciągu kilku minut aplikacje twoich obserwujących zaczną szukać tu twoich postów.</string>
     <string name="relay_move_remove_old">Usuń stary transmiter</string>
@@ -11916,4 +11915,14 @@
     <string name="relay_move_done">Gotowe</string>
     <string name="relay_move_done_switched">Twoje listy używają teraz %1$s.</string>
     <string name="relay_move_done_filled">%1$s przechowuje teraz twoje zdarzenia.</string>
+    <plurals name="relay_move_events_estimate">
+        <item quantity="one">Około %1$s zdarzenie do skopiowania</item>
+        <item quantity="few">Około %1$s zdarzenia do skopiowania</item>
+        <item quantity="many">Około %1$s zdarzeń do skopiowania</item>
+        <item quantity="other">Około %1$s zdarzenia do skopiowania</item>
+    </plurals>
+    <string name="relay_move_events_already">%1$s chyba ma już je wszystkie</string>
+    <string name="relay_move_progress_detail">już były: %1$s · odrzucone: %2$s</string>
+    <string name="relay_move_remove_old_hint">Twoje aplikacje przestaną używać %1$s. Twoje zdarzenia tam zostaną.</string>
+    <string name="relay_move_keep_old_hint">Twoje aplikacje używają obu transmiterów, dopóki nie usuniesz %1$s.</string>
 </resources>

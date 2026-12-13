@@ -3639,8 +3639,8 @@
     <string name="relay_move_check_paid_unpaid">Tämä relay vaatii ensin maksun</string>
     <string name="relay_move_check_ok">OK</string>
     <plurals name="relay_move_check_sources">
-        <item quantity="one">Kopioi %1$d relaysta, jolla voi olla tapahtumiasi</item>
-        <item quantity="other">Kopioi %1$d relaysta, joilla voi olla tapahtumiasi</item>
+        <item quantity="one">Kopioi %1$s relaysta, jolla voi olla tapahtumiasi</item>
+        <item quantity="other">Kopioi %1$s relaysta, joilla voi olla tapahtumiasi</item>
     </plurals>
     <string name="relay_move_roles_title">Mitä kopioidaan</string>
     <string name="relay_move_role_outbox">Julkaisut &amp; listat</string>
@@ -3656,13 +3656,12 @@
     <string name="relay_move_check_again">Tarkista uudelleen</string>
     <string name="relay_move_copying_title">Kopioidaan kohteeseen %1$s</string>
     <string name="relay_move_paused_title">Keskeytetty: kopiointi kohteeseen %1$s</string>
-    <string name="relay_move_progress">%1$s / %2$s · %3$s jo siellä · %4$s hylätty</string>
     <string name="relay_move_looking">Etsitään tapahtumiasi…</string>
-    <string name="relay_move_negentropy">Käytetään nopeaa synkronointia (NIP-77) relayn %1$s kanssa</string>
+    <string name="relay_move_negentropy">Käytetään nopeaa synkronointia relayn %1$s kanssa</string>
     <string name="relay_move_sources_title">Lähteet</string>
     <plurals name="relay_move_source_new">
-        <item quantity="one">%1$d uusi</item>
-        <item quantity="other">%1$d uutta</item>
+        <item quantity="one">%1$s uusi</item>
+        <item quantity="other">%1$s uutta</item>
     </plurals>
     <string name="relay_move_source_page">sivu %1$d · %2$s</string>
     <string name="relay_move_source_reading">Luetaan</string>
@@ -3670,8 +3669,8 @@
     <string name="relay_move_source_done">Valmis</string>
     <string name="relay_move_source_failed">Ei yhteyttä</string>
     <plurals name="relay_move_source_more">
-        <item quantity="one">%1$d muu</item>
-        <item quantity="other">%1$d muuta</item>
+        <item quantity="one">%1$s muu</item>
+        <item quantity="other">%1$s muuta</item>
     </plurals>
     <string name="relay_move_source_more_line">Relayt, joilla sovellus on nähnyt tapahtumiasi</string>
     <string name="relay_move_pause">Keskeytä</string>
@@ -3679,24 +3678,24 @@
     <string name="relay_move_leave_hint">Voit poistua tästä näkymästä. Kopiointi jatkuu.</string>
     <string name="relay_move_has_everything">Relaylla %1$s on kaikki</string>
     <plurals name="relay_move_missing">
-        <item quantity="one">Relaylta %1$s puuttuu %2$d tapahtuma</item>
-        <item quantity="other">Relaylta %1$s puuttuu %2$d tapahtumaa</item>
+        <item quantity="one">Relaylta %1$s puuttuu %2$s tapahtuma</item>
+        <item quantity="other">Relaylta %1$s puuttuu %2$s tapahtumaa</item>
     </plurals>
     <string name="relay_move_holds_summary">%1$s / %2$s tapahtumaa</string>
     <string name="relay_move_copy_summary">%1$s kopioitu · %2$s jo siellä</string>
     <plurals name="relay_move_refused_summary">
-        <item quantity="one">%1$d tapahtuma hylättiin</item>
-        <item quantity="other">%1$d tapahtumaa hylättiin</item>
+        <item quantity="one">%1$s tapahtuma hylättiin</item>
+        <item quantity="other">%1$s tapahtumaa hylättiin</item>
     </plurals>
     <string name="relay_move_copy_again">Kopioi uudelleen</string>
     <string name="relay_move_switch_title">Vaihda listasi</string>
     <string name="relay_move_switch_add">Lisää %1$s</string>
     <string name="relay_move_switch_remove">Poista %1$s</string>
     <string name="relay_move_switch_keep">Pidä myös %1$s</string>
-    <string name="relay_move_switch_indexers">Kerro hakemistorelayille</string>
+    <string name="relay_move_switch_indexers">Kerro relayille, joiden kautta muut sovellukset löytävät sinut</string>
     <plurals name="relay_move_switch_indexers_count">
-        <item quantity="one">%1$d relay</item>
-        <item quantity="other">%1$d relayta</item>
+        <item quantity="one">%1$s relay</item>
+        <item quantity="other">%1$s relayta</item>
     </plurals>
     <string name="relay_move_switch_note">Muutaman minuutin kuluttua seuraajiesi sovellukset alkavat etsiä julkaisujasi täältä.</string>
     <string name="relay_move_remove_old">Poista vanha relay</string>
@@ -3705,4 +3704,12 @@
     <string name="relay_move_done">Valmis</string>
     <string name="relay_move_done_switched">Listasi käyttävät nyt relayta %1$s.</string>
     <string name="relay_move_done_filled">%1$s sisältää nyt tapahtumasi.</string>
+    <plurals name="relay_move_events_estimate">
+        <item quantity="one">Noin %1$s tapahtuma kopioitavana</item>
+        <item quantity="other">Noin %1$s tapahtumaa kopioitavana</item>
+    </plurals>
+    <string name="relay_move_events_already">Relaylla %1$s näyttää jo olevan ne kaikki</string>
+    <string name="relay_move_progress_detail">%1$s jo siellä · %2$s hylätty</string>
+    <string name="relay_move_remove_old_hint">Sovelluksesi lopettavat relayn %1$s käytön. Tapahtumasi jäävät sinne.</string>
+    <string name="relay_move_keep_old_hint">Sovelluksesi käyttävät molempia relayta, kunnes poistat relayn %1$s.</string>
 </resources>

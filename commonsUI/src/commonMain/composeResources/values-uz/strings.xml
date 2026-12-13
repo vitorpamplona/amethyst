@@ -3646,8 +3646,8 @@
     <string name="relay_move_check_paid_unpaid">Bu relay avval to'lov so'raydi</string>
     <string name="relay_move_check_ok">OK</string>
     <plurals name="relay_move_check_sources">
-        <item quantity="one">Hodisalaringiz bo'lishi mumkin bo'lgan %1$d ta relaydan nusxalash</item>
-        <item quantity="other">Hodisalaringiz bo'lishi mumkin bo'lgan %1$d ta relaydan nusxalash</item>
+        <item quantity="one">Hodisalaringiz bo'lishi mumkin bo'lgan %1$s ta relaydan nusxalash</item>
+        <item quantity="other">Hodisalaringiz bo'lishi mumkin bo'lgan %1$s ta relaydan nusxalash</item>
     </plurals>
     <string name="relay_move_roles_title">Nimani nusxalash</string>
     <string name="relay_move_role_outbox">Postlar va ro'yxatlar</string>
@@ -3663,13 +3663,12 @@
     <string name="relay_move_check_again">Qayta tekshirish</string>
     <string name="relay_move_copying_title">%1$s ga nusxalanmoqda</string>
     <string name="relay_move_paused_title">Pauza: %1$s ga nusxalash</string>
-    <string name="relay_move_progress">%2$s tadan %1$s · %3$s tasi allaqachon bor · %4$s tasi rad etildi</string>
     <string name="relay_move_looking">Hodisalaringiz qidirilmoqda…</string>
-    <string name="relay_move_negentropy">%1$s bilan tezkor sinxronlash (NIP-77) ishlatilmoqda</string>
+    <string name="relay_move_negentropy">%1$s bilan tezkor sinxronlash ishlatilmoqda</string>
     <string name="relay_move_sources_title">Manbalar</string>
     <plurals name="relay_move_source_new">
-        <item quantity="one">%1$d ta yangi</item>
-        <item quantity="other">%1$d ta yangi</item>
+        <item quantity="one">%1$s ta yangi</item>
+        <item quantity="other">%1$s ta yangi</item>
     </plurals>
     <string name="relay_move_source_page">%1$d-sahifa · %2$s</string>
     <string name="relay_move_source_reading">O'qilmoqda</string>
@@ -3677,8 +3676,8 @@
     <string name="relay_move_source_done">Tayyor</string>
     <string name="relay_move_source_failed">Ulanib bo'lmaydi</string>
     <plurals name="relay_move_source_more">
-        <item quantity="one">yana %1$d ta</item>
-        <item quantity="other">yana %1$d ta</item>
+        <item quantity="one">yana %1$s ta</item>
+        <item quantity="other">yana %1$s ta</item>
     </plurals>
     <string name="relay_move_source_more_line">Ilova hodisalaringizni ko'rgan relaylar</string>
     <string name="relay_move_pause">Pauza</string>
@@ -3686,24 +3685,24 @@
     <string name="relay_move_leave_hint">Bu ekrandan chiqishingiz mumkin. Nusxalash davom etadi.</string>
     <string name="relay_move_has_everything">%1$s da hammasi bor</string>
     <plurals name="relay_move_missing">
-        <item quantity="one">%1$s da %2$d ta hodisa yetishmaydi</item>
-        <item quantity="other">%1$s da %2$d ta hodisa yetishmaydi</item>
+        <item quantity="one">%1$s da %2$s ta hodisa yetishmaydi</item>
+        <item quantity="other">%1$s da %2$s ta hodisa yetishmaydi</item>
     </plurals>
     <string name="relay_move_holds_summary">%2$s ta hodisadan %1$s tasi</string>
     <string name="relay_move_copy_summary">%1$s tasi nusxalandi · %2$s tasi allaqachon bor</string>
     <plurals name="relay_move_refused_summary">
-        <item quantity="one">%1$d ta hodisa rad etildi</item>
-        <item quantity="other">%1$d ta hodisa rad etildi</item>
+        <item quantity="one">%1$s ta hodisa rad etildi</item>
+        <item quantity="other">%1$s ta hodisa rad etildi</item>
     </plurals>
     <string name="relay_move_copy_again">Qayta nusxalash</string>
     <string name="relay_move_switch_title">Ro'yxatingizni almashtiring</string>
     <string name="relay_move_switch_add">%1$s ni qo'shish</string>
     <string name="relay_move_switch_remove">%1$s ni olib tashlash</string>
     <string name="relay_move_switch_keep">%1$s ham qolsin</string>
-    <string name="relay_move_switch_indexers">Indeksatorlarga xabar berish</string>
+    <string name="relay_move_switch_indexers">Boshqa ilovalar sizni topish uchun foydalanadigan relaylarga xabar berish</string>
     <plurals name="relay_move_switch_indexers_count">
-        <item quantity="one">%1$d ta relay</item>
-        <item quantity="other">%1$d ta relay</item>
+        <item quantity="one">%1$s ta relay</item>
+        <item quantity="other">%1$s ta relay</item>
     </plurals>
     <string name="relay_move_switch_note">Bir necha daqiqada obunachilaringizning ilovalari postlaringizni shu yerdan qidira boshlaydi.</string>
     <string name="relay_move_remove_old">Eski relayni olib tashlash</string>
@@ -3712,4 +3711,12 @@
     <string name="relay_move_done">Tayyor</string>
     <string name="relay_move_done_switched">Ro'yxatlaringiz endi %1$s dan foydalanadi.</string>
     <string name="relay_move_done_filled">%1$s endi hodisalaringizni saqlaydi.</string>
+    <plurals name="relay_move_events_estimate">
+        <item quantity="one">Nusxalash uchun taxminan %1$s ta hodisa</item>
+        <item quantity="other">Nusxalash uchun taxminan %1$s ta hodisa</item>
+    </plurals>
+    <string name="relay_move_events_already">%1$s da hammasi allaqachon bor shekilli</string>
+    <string name="relay_move_progress_detail">%1$s tasi allaqachon bor · %2$s tasi rad etildi</string>
+    <string name="relay_move_remove_old_hint">Ilovalaringiz %1$s dan foydalanishni to'xtatadi. Hodisalaringiz u yerda qoladi.</string>
+    <string name="relay_move_keep_old_hint">%1$s ni olib tashlamaguningizcha ilovalaringiz ikkala relaydan foydalanadi.</string>
 </resources>

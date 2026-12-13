@@ -10970,8 +10970,8 @@
     <string name="relay_move_check_paid_unpaid">Deze relay vraagt eerst om betaling</string>
     <string name="relay_move_check_ok">OK</string>
     <plurals name="relay_move_check_sources">
-        <item quantity="one">Kopiëren van %1$d relay die je events kan hebben</item>
-        <item quantity="other">Kopiëren van %1$d relays die je events kunnen hebben</item>
+        <item quantity="one">Kopiëren van %1$s relay die je events kan hebben</item>
+        <item quantity="other">Kopiëren van %1$s relays die je events kunnen hebben</item>
     </plurals>
     <string name="relay_move_roles_title">Wat kopiëren</string>
     <string name="relay_move_role_outbox">Posts en lijsten</string>
@@ -10987,13 +10987,12 @@
     <string name="relay_move_check_again">Opnieuw checken</string>
     <string name="relay_move_copying_title">Kopiëren naar %1$s</string>
     <string name="relay_move_paused_title">Gepauzeerd: kopiëren naar %1$s</string>
-    <string name="relay_move_progress">%1$s van %2$s · %3$s al aanwezig · %4$s geweigerd</string>
     <string name="relay_move_looking">Je events zoeken…</string>
-    <string name="relay_move_negentropy">Snelle sync (NIP-77) met %1$s</string>
+    <string name="relay_move_negentropy">Snelle sync met %1$s</string>
     <string name="relay_move_sources_title">Bronnen</string>
     <plurals name="relay_move_source_new">
-        <item quantity="one">%1$d nieuw</item>
-        <item quantity="other">%1$d nieuw</item>
+        <item quantity="one">%1$s nieuw</item>
+        <item quantity="other">%1$s nieuw</item>
     </plurals>
     <string name="relay_move_source_page">pagina %1$d · %2$s</string>
     <string name="relay_move_source_reading">Lezen</string>
@@ -11001,8 +11000,8 @@
     <string name="relay_move_source_done">Klaar</string>
     <string name="relay_move_source_failed">Geen verbinding</string>
     <plurals name="relay_move_source_more">
-        <item quantity="one">nog %1$d</item>
-        <item quantity="other">nog %1$d</item>
+        <item quantity="one">nog %1$s</item>
+        <item quantity="other">nog %1$s</item>
     </plurals>
     <string name="relay_move_source_more_line">Relays waarop de app je events heeft gezien</string>
     <string name="relay_move_pause">Pauzeren</string>
@@ -11010,24 +11009,24 @@
     <string name="relay_move_leave_hint">Je kunt dit scherm verlaten. Het kopiëren gaat door.</string>
     <string name="relay_move_has_everything">%1$s heeft alles</string>
     <plurals name="relay_move_missing">
-        <item quantity="one">%1$s mist %2$d event</item>
-        <item quantity="other">%1$s mist %2$d events</item>
+        <item quantity="one">%1$s mist %2$s event</item>
+        <item quantity="other">%1$s mist %2$s events</item>
     </plurals>
     <string name="relay_move_holds_summary">%1$s van %2$s events</string>
     <string name="relay_move_copy_summary">%1$s gekopieerd · %2$s al aanwezig</string>
     <plurals name="relay_move_refused_summary">
-        <item quantity="one">%1$d event is geweigerd</item>
-        <item quantity="other">%1$d events zijn geweigerd</item>
+        <item quantity="one">%1$s event is geweigerd</item>
+        <item quantity="other">%1$s events zijn geweigerd</item>
     </plurals>
     <string name="relay_move_copy_again">Opnieuw kopiëren</string>
     <string name="relay_move_switch_title">Je lijst aanpassen</string>
     <string name="relay_move_switch_add">%1$s toevoegen</string>
     <string name="relay_move_switch_remove">%1$s verwijderen</string>
     <string name="relay_move_switch_keep">%1$s ook houden</string>
-    <string name="relay_move_switch_indexers">De indexers laten weten</string>
+    <string name="relay_move_switch_indexers">De relays laten weten waarmee andere apps je vinden</string>
     <plurals name="relay_move_switch_indexers_count">
-        <item quantity="one">%1$d relay</item>
-        <item quantity="other">%1$d relays</item>
+        <item quantity="one">%1$s relay</item>
+        <item quantity="other">%1$s relays</item>
     </plurals>
     <string name="relay_move_switch_note">Binnen een paar minuten gaan de apps van je volgers hier naar je posts zoeken.</string>
     <string name="relay_move_remove_old">Oude relay verwijderen</string>
@@ -11036,4 +11035,12 @@
     <string name="relay_move_done">Klaar</string>
     <string name="relay_move_done_switched">Je lijsten gebruiken nu %1$s.</string>
     <string name="relay_move_done_filled">%1$s bewaart nu je events.</string>
+    <plurals name="relay_move_events_estimate">
+        <item quantity="one">Ongeveer %1$s event te kopiëren</item>
+        <item quantity="other">Ongeveer %1$s events te kopiëren</item>
+    </plurals>
+    <string name="relay_move_events_already">%1$s lijkt ze al allemaal te hebben</string>
+    <string name="relay_move_progress_detail">%1$s al aanwezig · %2$s geweigerd</string>
+    <string name="relay_move_remove_old_hint">Je apps gebruiken %1$s niet meer. Je events blijven daar staan.</string>
+    <string name="relay_move_keep_old_hint">Je apps gebruiken beide relays tot je %1$s verwijdert.</string>
 </resources>

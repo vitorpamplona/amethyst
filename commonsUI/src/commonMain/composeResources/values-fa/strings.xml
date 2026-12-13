@@ -3735,8 +3735,8 @@
     <string name="relay_move_check_paid_unpaid">این رله اول پرداخت می\u200Cخواهد</string>
     <string name="relay_move_check_ok">تأیید</string>
     <plurals name="relay_move_check_sources">
-        <item quantity="one">کپی از %1$d رله که شاید رویدادهای شما را داشته باشد</item>
-        <item quantity="other">کپی از %1$d رله که شاید رویدادهای شما را داشته باشند</item>
+        <item quantity="one">کپی از %1$s رله که شاید رویدادهای شما را داشته باشد</item>
+        <item quantity="other">کپی از %1$s رله که شاید رویدادهای شما را داشته باشند</item>
     </plurals>
     <string name="relay_move_roles_title">چه چیزی کپی شود</string>
     <string name="relay_move_role_outbox">پست\u200Cها و فهرست\u200Cها</string>
@@ -3752,13 +3752,12 @@
     <string name="relay_move_check_again">بررسی دوباره</string>
     <string name="relay_move_copying_title">در حال کپی به %1$s</string>
     <string name="relay_move_paused_title">متوقف شد: کپی به %1$s</string>
-    <string name="relay_move_progress">%1$s از %2$s · %3$s از قبل موجود · %4$s رد شده</string>
     <string name="relay_move_looking">در حال جستجوی رویدادهای شما…</string>
-    <string name="relay_move_negentropy">استفاده از همگام\u200Cسازی سریع (NIP-77) با %1$s</string>
+    <string name="relay_move_negentropy">استفاده از همگام\u200Cسازی سریع با %1$s</string>
     <string name="relay_move_sources_title">منابع</string>
     <plurals name="relay_move_source_new">
-        <item quantity="one">%1$d جدید</item>
-        <item quantity="other">%1$d جدید</item>
+        <item quantity="one">%1$s جدید</item>
+        <item quantity="other">%1$s جدید</item>
     </plurals>
     <string name="relay_move_source_page">صفحه %1$d · %2$s</string>
     <string name="relay_move_source_reading">در حال خواندن</string>
@@ -3766,8 +3765,8 @@
     <string name="relay_move_source_done">انجام شد</string>
     <string name="relay_move_source_failed">وصل نمی\u200Cشود</string>
     <plurals name="relay_move_source_more">
-        <item quantity="one">%1$d مورد دیگر</item>
-        <item quantity="other">%1$d مورد دیگر</item>
+        <item quantity="one">%1$s مورد دیگر</item>
+        <item quantity="other">%1$s مورد دیگر</item>
     </plurals>
     <string name="relay_move_source_more_line">رله\u200Cهایی که برنامه رویدادهای شما را روی آن\u200Cها دیده است</string>
     <string name="relay_move_pause">توقف</string>
@@ -3775,24 +3774,24 @@
     <string name="relay_move_leave_hint">می\u200Cتوانید این صفحه را ترک کنید. کپی ادامه پیدا می\u200Cکند.</string>
     <string name="relay_move_has_everything">%1$s همه چیز را دارد</string>
     <plurals name="relay_move_missing">
-        <item quantity="one">%1$s %2$d رویداد کم دارد</item>
-        <item quantity="other">%1$s %2$d رویداد کم دارد</item>
+        <item quantity="one">%1$s %2$s رویداد کم دارد</item>
+        <item quantity="other">%1$s %2$s رویداد کم دارد</item>
     </plurals>
     <string name="relay_move_holds_summary">%1$s از %2$s رویداد</string>
     <string name="relay_move_copy_summary">%1$s کپی شد · %2$s از قبل موجود</string>
     <plurals name="relay_move_refused_summary">
-        <item quantity="one">%1$d رویداد رد شد</item>
-        <item quantity="other">%1$d رویداد رد شد</item>
+        <item quantity="one">%1$s رویداد رد شد</item>
+        <item quantity="other">%1$s رویداد رد شد</item>
     </plurals>
     <string name="relay_move_copy_again">کپی دوباره</string>
     <string name="relay_move_switch_title">تعویض فهرست شما</string>
     <string name="relay_move_switch_add">افزودن %1$s</string>
     <string name="relay_move_switch_remove">حذف %1$s</string>
     <string name="relay_move_switch_keep">%1$s هم نگه داشته شود</string>
-    <string name="relay_move_switch_indexers">اطلاع به ایندکسرها</string>
+    <string name="relay_move_switch_indexers">اطلاع به رله‌هایی که برنامه‌های دیگر برای پیدا کردن شما استفاده می‌کنند</string>
     <plurals name="relay_move_switch_indexers_count">
-        <item quantity="one">%1$d رله</item>
-        <item quantity="other">%1$d رله</item>
+        <item quantity="one">%1$s رله</item>
+        <item quantity="other">%1$s رله</item>
     </plurals>
     <string name="relay_move_switch_note">ظرف چند دقیقه، برنامه\u200Cهای دنبال\u200Cکنندگان شما شروع به جستجوی پست\u200Cهای شما در اینجا می\u200Cکنند.</string>
     <string name="relay_move_remove_old">حذف رله قدیمی</string>
@@ -3801,4 +3800,12 @@
     <string name="relay_move_done">انجام شد</string>
     <string name="relay_move_done_switched">فهرست\u200Cهای شما اکنون از %1$s استفاده می\u200Cکنند.</string>
     <string name="relay_move_done_filled">%1$s اکنون رویدادهای شما را نگه می\u200Cدارد.</string>
+    <plurals name="relay_move_events_estimate">
+        <item quantity="one">حدود %1$s رویداد برای کپی</item>
+        <item quantity="other">حدود %1$s رویداد برای کپی</item>
+    </plurals>
+    <string name="relay_move_events_already">به نظر می‌رسد %1$s از قبل همه را دارد</string>
+    <string name="relay_move_progress_detail">%1$s از قبل موجود · %2$s رد شده</string>
+    <string name="relay_move_remove_old_hint">برنامه‌های شما دیگر از %1$s استفاده نمی‌کنند. رویدادهای شما روی آن می‌مانند.</string>
+    <string name="relay_move_keep_old_hint">تا وقتی %1$s را حذف نکنید، برنامه‌های شما از هر دو رله استفاده می‌کنند.</string>
 </resources>

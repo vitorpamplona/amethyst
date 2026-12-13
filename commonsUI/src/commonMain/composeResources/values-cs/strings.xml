@@ -13048,10 +13048,10 @@
     <string name="relay_move_check_paid_unpaid">Toto relé nejdřív chce platbu</string>
     <string name="relay_move_check_ok">OK</string>
     <plurals name="relay_move_check_sources">
-        <item quantity="one">Kopírovat z %1$d relé, které může mít vaše události</item>
-        <item quantity="few">Kopírovat ze %1$d relé, která mohou mít vaše události</item>
-        <item quantity="many">Kopírovat z %1$d relé, která mohou mít vaše události</item>
-        <item quantity="other">Kopírovat z %1$d relé, která mohou mít vaše události</item>
+        <item quantity="one">Kopírovat z %1$s relé, které může mít vaše události</item>
+        <item quantity="few">Kopírovat ze %1$s relé, která mohou mít vaše události</item>
+        <item quantity="many">Kopírovat z %1$s relé, která mohou mít vaše události</item>
+        <item quantity="other">Kopírovat z %1$s relé, která mohou mít vaše události</item>
     </plurals>
     <string name="relay_move_roles_title">Co kopírovat</string>
     <string name="relay_move_role_outbox">Příspěvky a seznamy</string>
@@ -13067,15 +13067,14 @@
     <string name="relay_move_check_again">Zkontrolovat znovu</string>
     <string name="relay_move_copying_title">Kopíruje se na %1$s</string>
     <string name="relay_move_paused_title">Pozastaveno: kopírování na %1$s</string>
-    <string name="relay_move_progress">%1$s z %2$s · už tam: %3$s · odmítnuto: %4$s</string>
     <string name="relay_move_looking">Hledání vašich událostí…</string>
-    <string name="relay_move_negentropy">Používá se rychlá synchronizace (NIP-77) s %1$s</string>
+    <string name="relay_move_negentropy">Používá se rychlá synchronizace s %1$s</string>
     <string name="relay_move_sources_title">Zdroje</string>
     <plurals name="relay_move_source_new">
-        <item quantity="one">%1$d nová</item>
-        <item quantity="few">%1$d nové</item>
-        <item quantity="many">%1$d nové</item>
-        <item quantity="other">%1$d nových</item>
+        <item quantity="one">%1$s nová</item>
+        <item quantity="few">%1$s nové</item>
+        <item quantity="many">%1$s nové</item>
+        <item quantity="other">%1$s nových</item>
     </plurals>
     <string name="relay_move_source_page">stránka %1$d · %2$s</string>
     <string name="relay_move_source_reading">Čte se</string>
@@ -13083,10 +13082,10 @@
     <string name="relay_move_source_done">Hotovo</string>
     <string name="relay_move_source_failed">Nelze se připojit</string>
     <plurals name="relay_move_source_more">
-        <item quantity="one">%1$d další</item>
-        <item quantity="few">%1$d další</item>
-        <item quantity="many">%1$d dalšího</item>
-        <item quantity="other">%1$d dalších</item>
+        <item quantity="one">%1$s další</item>
+        <item quantity="few">%1$s další</item>
+        <item quantity="many">%1$s dalšího</item>
+        <item quantity="other">%1$s dalších</item>
     </plurals>
     <string name="relay_move_source_more_line">Relé, na kterých aplikace viděla vaše události</string>
     <string name="relay_move_pause">Pozastavit</string>
@@ -13094,30 +13093,30 @@
     <string name="relay_move_leave_hint">Tuto obrazovku můžete opustit. Kopírování pokračuje.</string>
     <string name="relay_move_has_everything">%1$s má vše</string>
     <plurals name="relay_move_missing">
-        <item quantity="one">%1$s chybí %2$d událost</item>
-        <item quantity="few">%1$s chybí %2$d události</item>
-        <item quantity="many">%1$s chybí %2$d události</item>
-        <item quantity="other">%1$s chybí %2$d událostí</item>
+        <item quantity="one">%1$s chybí %2$s událost</item>
+        <item quantity="few">%1$s chybí %2$s události</item>
+        <item quantity="many">%1$s chybí %2$s události</item>
+        <item quantity="other">%1$s chybí %2$s událostí</item>
     </plurals>
     <string name="relay_move_holds_summary">%1$s z %2$s událostí</string>
     <string name="relay_move_copy_summary">zkopírováno: %1$s · už tam: %2$s</string>
     <plurals name="relay_move_refused_summary">
-        <item quantity="one">%1$d událost byla odmítnuta</item>
-        <item quantity="few">%1$d události byly odmítnuty</item>
-        <item quantity="many">%1$d události bylo odmítnuto</item>
-        <item quantity="other">%1$d událostí bylo odmítnuto</item>
+        <item quantity="one">%1$s událost byla odmítnuta</item>
+        <item quantity="few">%1$s události byly odmítnuty</item>
+        <item quantity="many">%1$s události bylo odmítnuto</item>
+        <item quantity="other">%1$s událostí bylo odmítnuto</item>
     </plurals>
     <string name="relay_move_copy_again">Kopírovat znovu</string>
     <string name="relay_move_switch_title">Přepnout seznam</string>
     <string name="relay_move_switch_add">Přidat %1$s</string>
     <string name="relay_move_switch_remove">Odebrat %1$s</string>
     <string name="relay_move_switch_keep">Ponechat i %1$s</string>
-    <string name="relay_move_switch_indexers">Dát vědět indexerům</string>
+    <string name="relay_move_switch_indexers">Dát vědět relé, přes která vás najdou ostatní aplikace</string>
     <plurals name="relay_move_switch_indexers_count">
-        <item quantity="one">%1$d relé</item>
-        <item quantity="few">%1$d relé</item>
-        <item quantity="many">%1$d relé</item>
-        <item quantity="other">%1$d relé</item>
+        <item quantity="one">%1$s relé</item>
+        <item quantity="few">%1$s relé</item>
+        <item quantity="many">%1$s relé</item>
+        <item quantity="other">%1$s relé</item>
     </plurals>
     <string name="relay_move_switch_note">Během několika minut začnou aplikace vašich sledujících hledat vaše příspěvky tady.</string>
     <string name="relay_move_remove_old">Odebrat staré relé</string>
@@ -13126,4 +13125,14 @@
     <string name="relay_move_done">Hotovo</string>
     <string name="relay_move_done_switched">Vaše seznamy teď používají %1$s.</string>
     <string name="relay_move_done_filled">%1$s teď uchovává vaše události.</string>
+    <plurals name="relay_move_events_estimate">
+        <item quantity="one">Zkopíruje se asi %1$s událost</item>
+        <item quantity="few">Zkopírují se asi %1$s události</item>
+        <item quantity="many">Zkopíruje se asi %1$s události</item>
+        <item quantity="other">Zkopíruje se asi %1$s událostí</item>
+    </plurals>
+    <string name="relay_move_events_already">%1$s je nejspíš už má všechny</string>
+    <string name="relay_move_progress_detail">už tam: %1$s · odmítnuto: %2$s</string>
+    <string name="relay_move_remove_old_hint">Vaše aplikace přestanou %1$s používat. Vaše události na něm zůstanou.</string>
+    <string name="relay_move_keep_old_hint">Vaše aplikace budou používat obě relé, dokud %1$s neodeberete.</string>
 </resources>
