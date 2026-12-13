@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.actions
 
 import com.vitorpamplona.crypto.random.RandomInstance
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityListEntry
+import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityState
 import com.vitorpamplona.quartz.concord.cord02Community.PrivateChannelKey
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelKeyring
 import com.vitorpamplona.quartz.concord.cord04Roles.AuthorityCitation
@@ -274,7 +275,10 @@ object ConcordPrivateChannels {
      * the next [ConcordChannelRekey.LOOKAHEAD] channel epochs past the held one, under each of
      * [watchRoots]. Address hex → key.
      */
-    fun watchKeys(entry: ConcordCommunityListEntry): Map<HexKey, GroupKey> {
+    fun watchKeys(
+        entry: ConcordCommunityListEntry,
+        keyless: Collection<HexKey> = emptyList(),
+    ): Map<HexKey, GroupKey> {
         val out = LinkedHashMap<HexKey, GroupKey>()
         val roots = watchRoots(entry)
         for (held in entry.privateChannels) {
@@ -283,6 +287,45 @@ object ConcordPrivateChannels {
             for (root in roots) {
                 for (ahead in 1..ConcordChannelRekey.LOOKAHEAD) {
                     val key = ConcordChannelRekey.address(root, channelId, held.epoch + ahead)
+                    out[key.publicKeyHex] = key
+                }
+            }
+        }
+        out.putAll(keylessWatchKeys(entry, keyless))
+        return out
+    }
+
+    /**
+     * The Private Channels [state] folds that [entry] holds no key for. A rotation may still hand
+     * one over (CORD-03 §2: making a Public Channel private sends its first key that way), so
+     * their rekey addresses are watched too ([keylessWatchKeys]).
+     */
+    fun keylessPrivateChannels(
+        entry: ConcordCommunityListEntry,
+        state: ConcordCommunityState,
+    ): List<HexKey> =
+        state.channels.values
+            .filter { it.definition.private && ConcordChannelKeyring.heldKey(entry, it.channelIdHex) == null }
+            .map { it.channelIdHex.lowercase() }
+
+    /**
+     * The channel-rekey addresses of [keyless] channels (CORD-06 §2): channel epochs
+     * 1..[ConcordChannelRekey.LOOKAHEAD] under each of [watchRoots]. With no key held there is no
+     * epoch to count from, so a conversion minted past that window is not seen.
+     */
+    fun keylessWatchKeys(
+        entry: ConcordCommunityListEntry,
+        keyless: Collection<HexKey>,
+    ): Map<HexKey, GroupKey> {
+        if (keyless.isEmpty()) return emptyMap()
+        val out = LinkedHashMap<HexKey, GroupKey>()
+        val roots = watchRoots(entry)
+        for (id in keyless) {
+            if (ConcordChannelKeyring.heldKey(entry, id) != null) continue
+            val channelId = id.hexToByteArray()
+            for (root in roots) {
+                for (epoch in 1..ConcordChannelRekey.LOOKAHEAD) {
+                    val key = ConcordChannelRekey.address(root, channelId, epoch.toLong())
                     out[key.publicKeyHex] = key
                 }
             }
@@ -336,9 +379,10 @@ object ConcordPrivateChannels {
         authority: AuthorityResolver,
         recipient: NostrSigner,
         open: StreamWrapOpener = StreamWrapOpener.DIRECT,
+        keyless: Collection<HexKey> = emptyList(),
     ): Map<HexKey, ChannelRekeyOutcome> {
         if (wraps.isEmpty()) return emptyMap()
-        val keys = watchKeys(entry)
+        val keys = watchKeys(entry, keyless)
         val me = recipient.pubKey
         val joinedAtSecs = entry.addedAt / 1000
         val out = LinkedHashMap<HexKey, ChannelRekeyOutcome>()
@@ -358,9 +402,69 @@ object ConcordPrivateChannels {
                     honored = { isHonoredRotation(entry, editions, authority, it) },
                     outranksMe = { outranks(authority, it, me) },
                 )
-            if (outcome !is ChannelRekeyOutcome.None) out[id] = outcome
+            // A rotation that makes the Channel private again commits to the community root, not to
+            // the earlier private era's key we still hold: it extends our chain too (CORD-03 §2).
+            val result = if (outcome is ChannelRekeyOutcome.None) conversion(entry, rotations, id, editions, authority, recipient, joinedAtSecs) else outcome
+            if (result !is ChannelRekeyOutcome.None) out[id] = result
+        }
+        for (id in keyless) {
+            if (ConcordChannelKeyring.heldKey(entry, id) != null) continue
+            val rotations = ConcordChannelRekey.rotations(wraps, keys, id, open)
+            if (rotations.isEmpty()) continue
+            val result = conversion(entry, rotations, id, editions, authority, recipient, joinedAtSecs)
+            if (result !is ChannelRekeyOutcome.None) out[id.lowercase()] = result
         }
         return out
+    }
+
+    /**
+     * Follows a conversion to Private (CORD-03 §2, CORD-06 §2): a Channel rotation from the owner or
+     * a `MANAGE_CHANNELS` holder committing to `(prevepoch, community_root)` for a root [entry]
+     * holds, carrying our blob. The walk starts at each such `prevepoch`, newest first, from the
+     * root, and moves on through any later rotation chained off the converted key. It never removes
+     * us (that is the regular walk's call), and the root it steps off is not a channel key, so it
+     * is left out of the stepped-over keys (Armada `convertsChannel`).
+     */
+    private suspend fun conversion(
+        entry: ConcordCommunityListEntry,
+        rotations: List<ChannelRotation>,
+        channelIdHex: HexKey,
+        editions: Collection<ControlEdition>,
+        authority: AuthorityResolver,
+        recipient: NostrSigner,
+        joinedAtSecs: Long,
+    ): ChannelRekeyOutcome {
+        val roots = watchRoots(entry)
+        val converts = { r: ChannelRotation ->
+            isHonoredRotation(entry, editions, authority, r) &&
+                (authority.isOwner(r.rotator) || authority.hasPermission(r.rotator, ConcordPermissions.MANAGE_CHANNELS))
+        }
+        val starts =
+            rotations
+                .filter { r -> roots.any { r.prevCommit == ConcordChannelRekey.prevCommit(r.prevEpoch, it) } }
+                .map { it.prevEpoch }
+                .distinct()
+                .sortedDescending()
+        for (start in starts) {
+            for (root in roots) {
+                val walked =
+                    ConcordChannelRekey.walk(
+                        rotations = rotations,
+                        channelIdHex = channelIdHex,
+                        heldKey = root,
+                        heldEpoch = start,
+                        recipientSigner = recipient,
+                        joinedAtSecs = joinedAtSecs,
+                        honored = { r -> if (r.newEpoch == start + 1) converts(r) else isHonoredRotation(entry, editions, authority, r) },
+                        outranksMe = { false },
+                    )
+                if (walked is ChannelRekeyOutcome.Adopted) {
+                    val stepped = walked.steppedOver.filter { s -> roots.none { it.contentEquals(s.key) } }
+                    return ChannelRekeyOutcome.Adopted(walked.key, walked.epoch, stepped)
+                }
+            }
+        }
+        return ChannelRekeyOutcome.None
     }
 
     /**
@@ -375,7 +479,14 @@ object ConcordPrivateChannels {
     ): ConcordCommunityListEntry? {
         var next = current
         for ((id, outcome) in outcomes) {
-            val held = ConcordChannelKeyring.heldKey(next, id) ?: continue
+            val held = ConcordChannelKeyring.heldKey(next, id)
+            if (held == null) {
+                // A keyless channel's first key (a conversion to Private), only while still keyless.
+                if (outcome is ChannelRekeyOutcome.Adopted && fromEpochs[id] == null) {
+                    next = ConcordChannelKeyring.withChannelKey(next, PrivateChannelKey(id, outcome.key.toHexKey(), outcome.epoch), steppedOver = outcome.steppedOver) ?: next
+                }
+                continue
+            }
             if (held.epoch != fromEpochs[id]) continue
             next =
                 when (outcome) {

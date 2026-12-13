@@ -48,7 +48,11 @@ cli/tests/
 │   │                               #   media v2, retention, disband)
 ├── concord/               # Concord: amy's chat verbs vs amy (concord-headless.sh, tests 01-12:
 │   ├── concord-headless.sh #   edit, delete, react, moderator hide, leave) vs embedded `amy serve`;
-│   └── armada-interop.sh   #   amy vs Armada (ARMADA_DIR), both on one loopback geode
+│   ├── armada-interop.sh   #   amy vs Armada (ARMADA_DIR) on one geode, Armada's hooks in vitest:
+│   ├── armada-driver.test.tsx #  the driver it runs inside the Armada checkout,
+│   ├── armadaCommands.tsx  #     and its command table (scenarios a–h)
+│   ├── armada-ui.sh        #   the desktop app vs Armada's REAL web UI (Vite + Playwright)
+│   └── armada-ui-driver.mjs #    the Playwright driver it runs (JSON over local HTTP)
 ├── emoji/                 # NIP-30 emoji packs: create/add/import (folder, zip,
 │   └── emoji-headless.sh  #   list) vs embedded `amy serve` + a throwaway Blossom server
 ├── muteset/               # mute sets: create/add/remove/edit/delete, subscribe and the
@@ -357,6 +361,66 @@ failures), unless you pass `--no-build`. A run killed mid-way can leave
 (`dm send-file --file PATH --server URL`) needs a local Blossom server
 and isn't scripted here — the upload classes are unit-tested on desktop
 at `desktopApp/src/jvmTest/kotlin/.../service/upload/`.
+
+### Concord vs Armada — `concord/armada-interop.sh`, `concord/armada-ui.sh`
+
+Armada (soapbox.pub's Concord web client, AGPL-3.0) is never copied here: point
+`ARMADA_DIR` at a scratch checkout of the commit `tools/interop-ci/suites/concord.sh`
+pins (`ARMADA_PIN`), with `npm ci` done.
+
+**`armada-interop.sh`** (headless, CI) mounts Armada's own hooks in vitest's jsdom
+(`armada-driver.test.tsx`, commands in `armadaCommands.tsx`) against amy on one geode
+relay. Scenarios a–h: invites and links both ways, messages/edits/reactions/deletes,
+Roles v2 vs legacy roles, kicks/bans/Refoundings, private channels, pins, the
+disappearing timer, a member stranded by a Refounding that `recover --rejoin` brings back,
+dissolve, (g) channel conversions: Public → Private → Public → Private again off the
+community root (Armada v0.69.19's `convertsChannel`), and (h) inline and thread replies,
+invite-link revocation, leaving, one key signed in on both clients (Armada's kind 33302
+list imported by amy), a Locked channel, and a plain member's kick and hide that the other
+side must ignore (amy's `--unchecked` and Armada's ungated message Delete publish them). A
+check that something is absent first sees it present, and only a whole read (or a specific
+refusal) counts as absent. A `gap` line names a behaviour amy lacks (today: multi-role
+grants, sealed channel names in the CLI fold, writing the community list, the Locked
+channel send gate, Timeouts, Nicknames, community pauses, Guestbook snapshots, polls /
+calendar / channel zaps, the approval gate, the unknown-field round trip, Tenure,
+encrypted media), or one the Armada driver could not produce (h10: a Guestbook Leave that
+never reached the relay); it is not a failure. Armada re-folds a timeline only when a row
+arrives, not when one expires, so h29 posts a later message before it checks that an
+expired one is gone. Every Armada service must stay up
+(`z-armada-*`), and on the pinned CI channel quartz's `ConcordAppEventVectorTest` vectors
+must come from the pinned Armada commit (`harness-vectors-at-pin`).
+
+```bash
+ARMADA_DIR=~/src/armada RELAY_IP=192.0.2.2 cli/tests/concord/armada-interop.sh [--only a,g,h]
+```
+
+**`armada-ui.sh`** drives both REAL user interfaces: Armada's web app served by its own
+Vite and driven in Chromium by `armada-ui-driver.mjs` (Playwright, JSON over a local
+HTTP port), and the Amethyst desktop app (`tools/desktop-run/run-headless.sh --local-only
+--signup`, driven with `Drive.java` at fixed coordinates of a 1600x1000 screen). Scenarios
+u1–u7: Armada's wizard creates a community and invites the app user, who accepts in
+Concord Channels; messages, a reaction and an edit both ways; the app creates a community
+and invites the Armada user, who accepts in Armada's message requests; the app owner bans
+the Armada member. Screenshots of both UIs land in `concord/state-armada-ui/shots/`,
+numbered in order: read them, as the app side is checked by its effects on Armada and on
+the relay (amy reads the app account's own state). The app is clicked at fixed coordinates
+of the wide shell, so the screen is 1600x1000; the first step switches the app's Tor off
+(Privacy options), because a relay with a dotted name is not "local" to the app's default
+Tor policy and `--local-only` leaves Tor no way out. `run-headless.sh --local-only` runs
+Gradle `--offline`: build the desktop app online once first.
+
+```bash
+ARMADA_DIR=~/src/armada RELAY_IP=192.0.2.2 cli/tests/concord/armada-ui.sh [--keep] [--only u1,u2,u3]
+```
+
+Needs node ≥ 22, Playwright with its Chromium (`npm i -g playwright && npx playwright
+install chromium`), Xvfb and a JDK. Nothing leaves the machine: Chromium resolves only
+the relay's name (`--host-resolver-rules`, no proxy) and the driver aborts every request
+off the Vite origin and the relay; the app runs `--local-only` with a private hosts file.
+Chromium is started with `--proxy-server=direct://` and the pages with `bypassCSP`
+(Armada's CSP allows only `wss:`/`https:` relays). Both harnesses name the relay
+`relay.concord-interop.test` on a non-loopback address, for the reason in the DM
+section's relay binding note.
 
 ## Prerequisites
 

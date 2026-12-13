@@ -173,14 +173,18 @@ object ConcordChannelCommands {
             @Suppress("NAME_SHADOWING")
             val epoch = privatePlane?.epoch ?: epoch
             val relays = ConcordCommands.relaysFor(ctx, sc)
+            // A Private Channel's earlier key eras (a rotation or a re-conversion stepped over them)
+            // are still ours to read, as the app's channel shows them.
+            val olderPlanes = if (privatePlane != null) ConcordActions.historicalChannelPlanes(ConcordCommands.entryFor(sc), channelId, true) else emptyList()
+            val planes = listOf(channel to epoch) + olderPlanes.map { it.key to it.epoch }
             // The channel plane is NIP-42-gated to its own derived stream key; register it so the drain authenticates.
-            ctx.registerConcordStreamKeys(relays, listOf(channel.secretKey))
-            val wraps = ctx.drain(relays.associateWith { listOf(ConcordActions.planeFilter(channel.publicKeyHex)) }, pendingOnAuthRequired = true).map { it.second }
+            ctx.registerConcordStreamKeys(relays, planes.map { it.first.secretKey })
+            val wraps = ctx.drain(relays.associateWith { listOf(ConcordActions.planeFilterFor(planes.map { it.first.publicKeyHex })) }, pendingOnAuthRequired = true).map { it.second }
             // The channel as every client shows it, through Quartz's chat fold: edits from the author
             // only, deleted and moderator-hidden rows gone, reactions tallied once per reactor, and a
             // banned member's rows left out (CORD-04 §4). What the fold dropped is counted, so interop
             // checks can see it arrived.
-            val rumors = ConcordActions.channelRumors(wraps, channel, channelId, epoch).distinctBy { it.id }
+            val rumors = planes.flatMap { (key, e) -> ConcordActions.channelRumors(wraps, key, channelId, e) }.distinctBy { it.id }
             val fold = ConcordChatFold(channelId).also { it.addAll(rumors, state) }
             val rows = rumors.filter { ConcordChatRules.isRow(it) }
             val banned = rows.count { state.authority.isBanned(it.pubKey) }
@@ -204,6 +208,26 @@ object ConcordChannelCommands {
                                 "created_at" to row.rumor.createdAt,
                                 "edited" to row.edited,
                                 "thread_root" to (row.rumor as? CommentEvent)?.rootEventIds()?.firstOrNull(),
+                                // What a reply, a mention, an attachment and the timer left on the rumor.
+                                "quote" to
+                                    row.rumor.tags
+                                        .firstOrNull { it.size > 1 && it[0] == "q" }
+                                        ?.get(1),
+                                "mentions" to
+                                    row.rumor.tags
+                                        .filter { it.size > 1 && it[0] == "p" }
+                                        .map { it[1] }
+                                        .ifEmpty { null },
+                                "images" to
+                                    row.rumor.tags
+                                        .filter { it.isNotEmpty() && it[0] == "imeta" }
+                                        .mapNotNull { t -> t.drop(1).firstOrNull { it.startsWith("url ") }?.removePrefix("url ") }
+                                        .ifEmpty { null },
+                                "expiration" to
+                                    row.rumor.tags
+                                        .firstOrNull { it.size > 1 && it[0] == "expiration" }
+                                        ?.get(1)
+                                        ?.toLongOrNull(),
                                 "reactions" to row.reactions.associate { it.key to it.count },
                                 "reaction_images" to
                                     row.reactions

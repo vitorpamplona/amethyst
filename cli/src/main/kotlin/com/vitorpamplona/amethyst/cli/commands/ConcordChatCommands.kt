@@ -198,6 +198,40 @@ object ConcordChatCommands {
     }
 
     /**
+     * `amy concord reply COMMUNITY CHANNEL RUMOR_ID TEXT [--thread]`: a reply, as the app's composer
+     * writes it: an inline quote (a kind-9 message with `q`) by default, or a NIP-22 thread reply
+     * (kind 1111) with `--thread`.
+     */
+    suspend fun reply(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val handle = args.positional(0, "community")
+        val channelRef = args.positional(1, "channel")
+        val targetId = args.positional(2, "rumor-id")
+        val text = args.positional(3, "text")
+        val thread = args.bool("thread")
+        args.rejectUnknown()
+        if (!HEX64.matches(targetId)) return Output.error("bad_args", "expected a message's 64-hex rumor id, got '$targetId'")
+        Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            val (channel, code) = open(ctx, dataDir, handle, channelRef)
+            channel ?: return code
+            val target = channel.rumor(targetId) ?: return Output.error("not_found", "no message $targetId on this channel's current plane")
+            if (target.kind == ReactionEvent.KIND) return Output.error("bad_args", "$targetId is a reaction")
+            val timer = channel.state.metadata?.messageExpirationSecs()
+            val wrap =
+                if (thread) {
+                    ConcordActions.buildChannelReply(ctx.signer, channel.plane.key, channel.channelId, channel.plane.epoch, target, text, TimeUtils.now(), timerSecs = timer)
+                } else {
+                    ConcordActions.buildChannelInlineReply(ctx.signer, channel.plane.key, channel.channelId, channel.plane.epoch, target, text, TimeUtils.now(), timerSecs = timer)
+                }
+            return publish(ctx, channel, wrap, mapOf("replied_to" to target.id, "thread" to thread))
+        }
+    }
+
+    /**
      * `amy concord hide COMMUNITY CHANNEL RUMOR_ID[,RUMOR_ID…]`: a moderator's hide of other members'
      * messages (CORD-03 §3), refused for any target the fold would not honor it over.
      */
@@ -209,6 +243,9 @@ object ConcordChatCommands {
         val handle = args.positional(0, "community")
         val channelRef = args.positional(1, "channel")
         val raw = args.positional(2, "rumor-id[,rumor-id…]")
+        // Interop negatives only: publish the hide even though readers would refuse it, so a test
+        // can check that the OTHER client refuses it too (cli/tests/concord/armada-interop.sh).
+        val unchecked = args.bool("unchecked")
         args.rejectUnknown()
         val wanted = ids(raw) ?: return Output.error("bad_args", "expected comma-separated 64-hex rumor ids, got '$raw'")
         Context.open(dataDir).use { ctx ->
@@ -218,7 +255,7 @@ object ConcordChatCommands {
             val me = ctx.signer.pubKey
             val citation = AuthorityCitations.forActor(channel.state.authority, me)
             val targets = wanted.map { id -> channel.rumor(id) ?: return Output.error("not_found", "no rumor $id on this channel's current plane") }
-            targets.firstOrNull { !channel.state.honorsModerationHide(me, it.pubKey, channel.channelId, citation) }?.let {
+            targets.firstOrNull { !unchecked && !channel.state.honorsModerationHide(me, it.pubKey, channel.channelId, citation) }?.let {
                 return Output.error(
                     "not_allowed",
                     "readers would not honor a hide of ${it.id} by ${it.pubKey}: a hide needs MANAGE_MESSAGES in the channel and a rank strictly above the author's (CORD-03 §3); your own messages go with `amy concord delete`",

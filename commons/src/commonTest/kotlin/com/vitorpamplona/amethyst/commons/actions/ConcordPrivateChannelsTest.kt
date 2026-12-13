@@ -234,4 +234,57 @@ class ConcordPrivateChannelsTest {
             assertEquals(2L, ConcordChannelKeyring.nextChannelEpoch(heldEntry, general))
             assertTrue(general.hexToByteArray().size == 32)
         }
+
+    @Test
+    fun aConversionToPrivateHandsTheKeyToAKeylessMemberAndExtendsAnEarlierEra() =
+        runTest {
+            val w = world()
+            val c = w.community
+            val general = c.generalChannelIdHex
+            val root = PrivateChannelKey(general, c.communityRoot.toHexKey(), 0)
+
+            // Armada's privatiseChannel: the sealed edition flags the channel private, and a rotation
+            // at epoch 1 committing to (0, community_root) carries the key to the audience.
+            val build = assertNotNull(ConcordPrivateChannels.privatize(owner, c.controlPlane, entryOf(c), general, w.state().channels[general]!!.definition, null, w.editions, w.state().authority, 2L))
+            build.wraps.forEach { w.add(it) }
+            val first = build.key.key.hexToByteArray()
+            val wraps1 = ConcordPrivateChannels.buildRotation(owner, c.communityRoot, root, first, setOf(owner.pubKey, alice.pubKey), 3L, authority = null)
+
+            val aliceEntry = entryOf(c)
+            val keyless = ConcordPrivateChannels.keylessPrivateChannels(aliceEntry, w.state())
+            assertEquals(listOf(general), keyless)
+            // Watched, and subscribed through the folded state's planes.
+            val address = ConcordChannelRekey.address(c.communityRoot, general.hexToByteArray(), 1).publicKeyHex
+            assertTrue(address in ConcordPrivateChannels.watchKeys(aliceEntry, keyless))
+            assertTrue(ConcordSubscriptionPlanner.channelPlaneSubs(aliceEntry, w.state()).any { it.pubKeyHex == address })
+
+            val out1 = ConcordPrivateChannels.receive(aliceEntry, wraps1, w.editions, w.state().authority, alice, keyless = keyless)
+            val adopted1 = assertIs<ChannelRekeyOutcome.Adopted>(out1[general])
+            assertEquals(1L, adopted1.epoch)
+            // The root is not a channel key: it is never kept as a prior.
+            assertTrue(adopted1.steppedOver.isEmpty())
+            val aliceNext = assertNotNull(ConcordPrivateChannels.applyOutcome(aliceEntry, out1, emptyMap()))
+            assertEquals(build.key.key, ConcordChannelKeyring.heldKey(aliceNext, general)?.key)
+
+            // Bob was left out of the conversion and holds nothing: no key, and no cut either.
+            val bobOut = ConcordPrivateChannels.receive(entryOf(c), wraps1, w.editions, w.state().authority, bob, keyless = keyless)
+            assertTrue(bobOut.isEmpty())
+
+            // Public again, then private again: the second conversion commits to (1, community_root),
+            // not to the epoch-1 key alice holds, and still extends her chain (Armada convertsChannel).
+            w.add(assertNotNull(ConcordPrivateChannels.publicize(owner, c.controlPlane, c.communityId, general, w.state().channels[general]!!.definition, w.editions, c.ownerPubKey, 4L)))
+            val second = ConcordChannelRekey.mintKey()
+            val wraps2 = ConcordPrivateChannels.buildRotation(owner, c.communityRoot, PrivateChannelKey(general, c.communityRoot.toHexKey(), 1), second, setOf(owner.pubKey, alice.pubKey), 5L, authority = null)
+            val out2 = ConcordPrivateChannels.receive(aliceNext, wraps2, w.editions, w.state().authority, alice)
+            val adopted2 = assertIs<ChannelRekeyOutcome.Adopted>(out2[general])
+            assertEquals(2L, adopted2.epoch)
+            val aliceThird = assertNotNull(ConcordPrivateChannels.applyOutcome(aliceNext, out2, mapOf(general to 1L)))
+            assertEquals(second.toHexKey(), ConcordChannelKeyring.heldKey(aliceThird, general)?.key)
+            // The first era's key stays, to read its own history.
+            assertTrue(ConcordChannelKeyring.historicalKeys(aliceThird, general).any { it.epoch == 1L && it.key == build.key.key })
+
+            // A conversion from a member without MANAGE_CHANNELS hands nothing over.
+            val forged = ConcordPrivateChannels.buildRotation(bob, c.communityRoot, root, ConcordChannelRekey.mintKey(), setOf(bob.pubKey, alice.pubKey), 6L, authority = null)
+            assertTrue(ConcordPrivateChannels.receive(entryOf(c), forged, w.editions, w.state().authority, alice, keyless = keyless).isEmpty())
+        }
 }

@@ -18,6 +18,7 @@
 #
 # Identities:  X = Armada (owns community A, Roles v2)   Y = Armada
 #              P = amy    (owns community B, legacy)    Q, R, S = amy
+#              W = Armada (h only)   Z = amy and Armada on one key (h only)
 #
 # Scenarios (each line in the summary is one pass/fail/gap with evidence):
 #   a  Armada creates → Direct Invite + link → amy accepts / joins → same channels+metadata
@@ -30,11 +31,17 @@
 #      recover, dissolve
 #   g  channel conversions (CORD-03 §2) in a fresh Armada community: Public → Private,
 #      back to Public, and Private again off a root the members hold (Armada v0.69.19)
+#   h  inline and thread replies, invite-link revocation, a plain member's kick/hide ignored
+#      both ways, amy moderating in Armada's community (kick, hide, pin, unpin) and Armada's
+#      owner hide + unreact read by amy, leaving, one account on both clients, a Locked
+#      channel, a 45 s disappearing timer and the expiry (fresh Armada community)
 #
 # Usage:
 #   ARMADA_DIR=/path/to/armada cli/tests/concord/armada-interop.sh [--port N] [--keep]
-#            [--only a,b,c,g]
+#            [--only a,b,c,g,h]
 # Env:  NODE_DIR (dir holding node ≥ 22; default: node on PATH, else /opt/node22/bin)
+#       ARMADA_EXPECT_VECTORS / ARMADA_VECTOR_COMMIT (set by tools/interop-ci/suites/concord.sh on
+#       the pinned channel: fail unless quartz's Armada vectors come from the pinned commit)
 #       AMY_BIN (default: cli/build/install/amy/bin/amy)
 #       STATE_DIR (default: $TMPDIR/amy-armada-interop, wiped each run)
 #
@@ -52,14 +59,14 @@ AMY_BIN="${AMY_BIN:-$REPO_ROOT/cli/build/install/amy/bin/amy}"
 RELAY_PORT="${RELAY_PORT:-7781}"
 DRIVER_BASE_PORT="${DRIVER_BASE_PORT:-7790}"
 KEEP=0
-ONLY="a,b,c,d,e,f,g"
+ONLY="a,b,c,d,e,f,g,h"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --port) RELAY_PORT="$2"; shift ;;
     --keep) KEEP=1 ;;
     --only) ONLY="$2"; shift ;;
-    -h|--help) sed -n '3,39p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'; exit 0 ;;
+    -h|--help) sed -n '3,/^set -uo/p' "${BASH_SOURCE[0]}" | sed '$d' | sed 's/^# \?//'; exit 0 ;;
     *) printf 'unknown flag: %s\n' "$1" >&2; exit 2 ;;
   esac
   shift
@@ -114,6 +121,17 @@ export AMY_BOOTSTRAP_RELAYS="$NAMED_RELAY_URL"
 
 banner "Concord interop: amy $AMY_COMMIT vs Armada $ARMADA_COMMIT on $NAMED_RELAY_URL ($RELAY_IP)"
 
+# tools/interop-ci/suites/concord.sh (pinned): quartz's ConcordAppEventVectorTest golden files
+# must come from the same Armada commit this run pins, or the two test different Armadas.
+if [[ -n "${ARMADA_EXPECT_VECTORS:-}" ]]; then
+  if [[ -n "${ARMADA_VECTOR_COMMIT:-}" && "$ARMADA_EXPECT_VECTORS" == "$ARMADA_VECTOR_COMMIT"* ]]; then
+    record_result harness-vectors-at-pin pass "quartz's Armada vectors come from ${ARMADA_VECTOR_COMMIT:0:12}, the pin"
+  else
+    fail_msg "quartz's ConcordAppEventVectorTest vectors come from Armada '${ARMADA_VECTOR_COMMIT:-unreadable}', not the pin ${ARMADA_EXPECT_VECTORS:0:12}: regenerate them (quartz/tools/concord-vector-gen) or move the pin"
+    record_result harness-vectors-at-pin fail "vectors from Armada '${ARMADA_VECTOR_COMMIT:-unreadable}', pin ${ARMADA_EXPECT_VECTORS:0:12}"
+  fi
+fi
+
 PIDS=()
 declare -A DRIVER_PORT
 declare -A HEX
@@ -157,8 +175,8 @@ INTEROP_DIR="$ARMADA_DIR/src/__interop__"
 mkdir -p "$INTEROP_DIR"
 cp "$SCRIPT_DIR/armada-driver.test.tsx" "$SCRIPT_DIR/armadaCommands.tsx" "$INTEROP_DIR/"
 start_armada() {
-  local who="$1" port="$2"
-  local sk; sk=$(node -e 'console.log(require("crypto").randomBytes(32).toString("hex"))')
+  local who="$1" port="$2" sk="${3:-}"
+  [[ -n "$sk" ]] || sk=$(node -e 'console.log(require("crypto").randomBytes(32).toString("hex"))')
   DRIVER_PORT[$who]="$port"
   ( cd "$ARMADA_DIR" && ARMADA_SK="$sk" RELAY="$RELAY_URL" RELAY_SOCKET="$RELAY_SOCKET" DRIVER_HOST="$DRIVER_HOST" DRIVER_PORT="$port" \
       DRIVER_LOG="$LOG_DIR/armada-$who.log" DRIVER_READY="$STATE_DIR/armada-$who.ready" \
@@ -169,7 +187,19 @@ start_armada() {
 }
 start_armada X "$DRIVER_BASE_PORT"
 start_armada Y "$((DRIVER_BASE_PORT + 1))"
-for who in X Y; do
+ARMADAS="X Y"
+if want h; then
+  # W: a third Armada member. Z: Armada signed in with amy Z's own key (one account, two clients).
+  start_armada W "$((DRIVER_BASE_PORT + 2))"
+  ZKEY=$(amy_as Z key generate)
+  amy_as Z init --nsec "$(printf '%s' "$ZKEY" | jq -r .nsec)" >/dev/null
+  amy_as Z relay add "$RELAY_URL" >/dev/null
+  amy_as Z relay publish-lists >/dev/null
+  HEX[Z]=$(printf '%s' "$ZKEY" | jq -r .pubkey)
+  start_armada Z "$((DRIVER_BASE_PORT + 3))" "$(printf '%s' "$ZKEY" | jq -r .private_key)"
+  ARMADAS="X Y W Z"
+fi
+for who in $ARMADAS; do
   for _ in $(seq 120); do [[ -s "$STATE_DIR/armada-$who.ready" ]] && break; sleep 1; done
   [[ -s "$STATE_DIR/armada-$who.ready" ]] || { fail_msg "Armada driver $who never came up (see $LOG_DIR/armada-$who.vitest.log)"; tail -30 "$LOG_DIR/armada-$who.vitest.log" >&2; exit 1; }
   HEX[$who]=$(head -1 "$STATE_DIR/armada-$who.ready")
@@ -182,9 +212,13 @@ arm() {
   local out; out=$(arm_raw "$@")
   printf '$ armada[%s] %s %s\n  -> %s\n' "$1" "$2" "${3:-}" "$(printf '%s' "$out" | head -c 2000)" >>"$LOG_FILE"
   printf '%s' "$out"
+  # An Armada read that showed the messages only after reopening the channel (armadaCommands.tsx
+  # `read`): an Armada-side stall worth seeing, not a failure.
+  [[ "$(printf '%s' "$out" | jq -r '.reopened // false' 2>/dev/null)" == "true" ]] && warn "Armada $1 showed ${3:0:80} only after reopening the channel" >&2
   [[ "$(printf '%s' "$out" | jq -r '.ok // false' 2>/dev/null)" == "true" ]]
 }
-for who in X Y; do arm "$who" publish-relay-lists >/dev/null; done
+for who in $ARMADAS; do [[ "$who" == Z ]] || arm "$who" publish-relay-lists >/dev/null; done
+if want h && [[ "${HEX[Z]}" != "$(printf '%s' "$ZKEY" | jq -r .pubkey)" ]]; then fail_msg "Armada Z signed in as ${HEX[Z]}, not amy Z's key"; exit 1; fi
 
 # --- results -----------------------------------------------------------------
 # result ID pass|fail|gap "evidence"
@@ -312,23 +346,28 @@ scenario_b() {
   tally=$(printf '%s' "$out" | jq -c --arg o "$own" '[.messages[] | select(.id == $o) | .reactions][0]' 2>/dev/null)
   [[ -n "$react" && "$(printf '%s' "$tally" | jq -r '.["🤙"] // 0')" == "1" ]]
   check $? b8-amy-reaction-to-armada "Armada X tallies $tally on its message" "react ${react:-failed}: Armada tallies '$tally'"
+  [[ -n "$react" && "$(printf '%s' "$tally" | jq -r '.["🤙"] // 0')" == "1" ]]
+  local b8=$?
   amy_as P concord delete "$A" general "$react" >/dev/null
-  out=$(arm X read "{\"cid\":\"$A\",\"ch\":\"general\",\"settleMs\":6000}")
-  tally=$(printf '%s' "$out" | jq -c --arg o "$own" '[.messages[] | select(.id == $o) | .reactions][0]' 2>/dev/null)
-  [[ "$(printf '%s' "$tally" | jq -r '.["🤙"] // 0')" == "0" ]]
-  check $? b9-amy-unreact-to-armada "Armada X drops the withdrawn 🤙: $tally" "Armada still tallies '$tally'"
+  out=$(arm X read "{\"cid\":\"$A\",\"ch\":\"general\",\"settleMs\":6000}"); rc=$?
+  tally=$(printf '%s' "$out" | jq -c --arg o "$own" '[.messages[] | select(.id == $o) | .reactions][0] // empty' 2>/dev/null)
+  # Seen first (b8 tallied it), read whole (the message is there), and only then absent.
+  [[ $b8 -eq 0 && $rc -eq 0 && -n "$tally" && "$(printf '%s' "$tally" | jq -r '.["🤙"] // 0')" == "0" ]]
+  check $? b9-amy-unreact-to-armada "Armada X drops the withdrawn 🤙: $tally" "b8=$b8 read rc=$rc: Armada tallies '$tally' $(printf '%s' "$out" | jq -r '.error // empty' 2>/dev/null)"
   local doomed; doomed=$(amy_as P concord send "$A" general "b10 about to delete" | jq -r '.rumor_id // empty')
-  arm X read "{\"cid\":\"$A\",\"ch\":\"general\",\"wait\":[\"b10 about to delete\"]}" >/dev/null
+  arm X read "{\"cid\":\"$A\",\"ch\":\"general\",\"wait\":[\"b10 about to delete\"]}" >/dev/null; local seen=$?
   amy_as P concord delete "$A" general "$doomed" >/dev/null
-  out=$(arm X read "{\"cid\":\"$A\",\"ch\":\"general\",\"absent\":[\"b10 about to delete\"],\"settleMs\":6000}")
-  [[ -n "$doomed" && "$(printf '%s' "$out" | jq -r '.leaked | length')" == "0" ]]
-  check $? b10-amy-delete-to-armada "Armada X no longer shows amy's deleted message" "Armada still shows: $(printf '%s' "$out" | jq -c .leaked)"
+  out=$(arm X read "{\"cid\":\"$A\",\"ch\":\"general\",\"absent\":[\"b10 about to delete\"],\"wait\":[\"b1 hello from armada\"]}"); rc=$?
+  # Seen first, then a whole read (its neighbour still there) without it.
+  [[ -n "$doomed" && $seen -eq 0 && $rc -eq 0 && "$(printf '%s' "$out" | jq -r '.leaked | length')" == "0" ]]
+  check $? b10-amy-delete-to-armada "Armada X saw it, then no longer shows amy's deleted message" "seen=$seen read rc=$rc: $(printf '%s' "$out" | jq -c '.leaked // .error' 2>/dev/null)"
   arm Y send "{\"cid\":\"$A\",\"ch\":\"general\",\"text\":\"b11 armada deletes this\"}" >/dev/null
-  out=$(amy_until P '.messages | map(.content) | index("b11 armada deletes this")' 10 concord read "$A" general)
+  out=$(amy_until P '.messages | map(.content) | index("b11 armada deletes this")' 10 concord read "$A" general); local seen=$?
   local gone; gone=$(arm Y read "{\"cid\":\"$A\",\"ch\":\"general\",\"wait\":[\"b11 armada deletes this\"]}" | jq -r '[.messages[] | select(.content == "b11 armada deletes this") | .id][0] // empty')
   arm Y delete "{\"cid\":\"$A\",\"ch\":\"general\",\"target\":\"$gone\"}" >/dev/null
-  out=$(amy_until P '.messages | map(.content) | index("b11 armada deletes this") | not' 10 concord read "$A" general); rc=$?
-  check $rc b11-armada-delete-to-amy "amy P drops Armada Y's deleted message" "amy still reads it: $(printf '%s' "$out" | jq -c '[.messages[].content]' 2>/dev/null)"
+  out=$(amy_until P '(.messages | map(.content)) as $m | ($m | index("b11 armada deletes this") | not) and ($m | index("b10 about to delete") | not) and ($m | length > 0)' 10 concord read "$A" general); rc=$?
+  [[ $seen -eq 0 && $rc -eq 0 ]]
+  check $? b11-armada-delete-to-amy "amy P read it, then drops Armada Y's deleted message" "seen=$seen: amy reads $(printf '%s' "$out" | jq -c '[.messages[].content]' 2>/dev/null) $(err_of | head -c 100)"
 }
 
 # =============================================================================
@@ -380,8 +419,10 @@ scenario_c() {
   # A moderator hide (CORD-03 §3) from amy, the owner: every reader drops the Armada member's message.
   local guest; guest=$(printf '%s' "$out" | jq -r '[.messages[] | select(.content == "c10 hello from armada guest") | .event_id][0] // empty')
   amy_as P concord hide "$B" general "$guest" >/dev/null; rc=$?
-  out=$(arm X read "{\"cid\":\"$B\",\"ch\":\"general\",\"absent\":[\"c10 hello from armada guest\"],\"wait\":[\"c10 hello from armada link joiner\"]}")
-  [[ $rc -eq 0 && -n "$guest" && "$(printf '%s' "$out" | jq -r '.leaked | length')" == "0" ]]
+  local hrc=$rc
+  out=$(arm X read "{\"cid\":\"$B\",\"ch\":\"general\",\"absent\":[\"c10 hello from armada guest\"],\"wait\":[\"c10 hello from armada link joiner\"],\"settleMs\":6000}"); rc=$?
+  # amy P saw it (c10), and Armada X's read is whole (the other message is there) without it.
+  [[ $hrc -eq 0 && $rc -eq 0 && -n "$guest" && "$(printf '%s' "$out" | jq -r '.leaked | length')" == "0" ]]
   check $? c10b-amy-owner-hide-to-armada "Armada X drops the hidden message, keeps the other" "hide rc=$rc ($(err_of)); Armada X still shows: $(printf '%s' "$out" | jq -c '.leaked' 2>/dev/null)"
   out=$(amy_as P concord roles "$B")
   info "amy B roster: $(printf '%s' "$out" | jq -c . | head -c 400)"
@@ -493,10 +534,19 @@ scenario_d() {
     out=$(arm Y read "{\"cid\":\"$B\",\"ch\":\"ops\",\"wait\":[\"d11 ops after the rotation\"]}"); rc=$?
     check $rc d11-armada-follows-amy-channel-rotation "Armada Y reads ops at channel epoch $(printf '%s' "$out" | jq -r .epoch 2>/dev/null)" "$(printf '%s' "$out" | head -c 300)"
     out=$(arm X read "{\"cid\":\"$B\",\"ch\":\"ops\",\"absent\":[\"d11 ops after the rotation\"],\"settleMs\":8000}"); rc=$?
-    # Read and nothing leaked, or the channel never opened for X: any other failure (a dead driver,
-    # a timeout elsewhere) is no evidence of the cut. Pinned as e9 does.
-    [[ ( $rc -eq 0 && "$(printf '%s' "$out" | jq -r '.leaked|length')" == 0 ) || "$(printf '%s' "$out" | jq -r .error)" == "timed out waiting for channel ops" ]]
-    check $? d12-armada-cut-by-amy-channel-rotation "Armada X no longer reads ops ($(printf '%s' "$out" | jq -r '.error // ("epoch " + (.epoch|tostring))' 2>/dev/null))" "Armada X read it: $(printf '%s' "$out" | head -c 300)"
+    # The cut is proven one of two ways, never by a bare failure (a dead driver, a timeout
+    # elsewhere): a whole read of ops without the post-rotation message, or Armada X's channel
+    # list, read fine, no longer holding ops at all (it lost VIEW_CHANNEL with the Grant).
+    local d12ev
+    if [[ $rc -eq 0 ]]; then
+      [[ "$(printf '%s' "$out" | jq -r '.leaked|length')" == 0 && "$(printf '%s' "$out" | jq -r '.messages|length')" -gt 0 ]]
+      d12ev="read ops at channel epoch $(printf '%s' "$out" | jq -r .epoch): $(printf '%s' "$out" | jq -r '.messages|length') older messages, not the new one"
+    else
+      local xch; xch=$(arm X channels "{\"cid\":\"$B\"}")
+      [[ $? -eq 0 ]] && printf '%s' "$xch" | jq -e '(.channels|length > 0) and (.channels|map(.name)|index("ops")|not)' >/dev/null
+      d12ev="ops is gone from Armada X's channel list $(printf '%s' "$xch" | jq -c '[.channels[]?.name]' 2>/dev/null)"
+    fi
+    check $? d12-armada-cut-by-amy-channel-rotation "Armada X cut: $d12ev" "Armada X: $(printf '%s' "$out" | head -c 300) ${xch:-}"
   fi
 }
 
@@ -527,10 +577,27 @@ scenario_e() {
     fi
 
     # e4: amy owner bans Armada X and Refounds; Armada Y must follow, X must not read on.
+    # What X wrote before the ban, as amy P reads it: a ban hides what comes after, not this.
+    # X and P each post before the ban: readers hide every post of a banned author, the
+    # earlier ones too (Armada chat.ts "A banned author's timeline posts never render", amy's
+    # hidden_banned), and keep everyone else's.
+    arm X send "{\"cid\":\"$B\",\"ch\":\"$BCH\",\"text\":\"e4a armada X before the ban\"}" >/dev/null
+    amy_as P concord send "$B" "$BCH" "e4b amy P before the ban" >/dev/null
+    amy_until P '.messages|map(.content)|index("e4a armada X before the ban")' 10 concord read "$B" "$BCH" >/dev/null; local xseen=$?
     out=$(amy_as P concord ban "$B" "${HEX[X]}"); rc=$?
     check $rc e4-amy-bans-armada "amy P banned X" "$(err_of)"
     out=$(arm Y roles "{\"cid\":\"$B\",\"waitBanned\":\"${HEX[X]}\"}"); rc=$?
     check $rc e5-armada-honors-amy-ban "Armada Y's fold: banned $(printf '%s' "$out" | jq -c '.banned|map(.[0:8])' 2>/dev/null)" "$(printf '%s' "$out" | head -c 300)"
+    # Ban effect before the Refounding: banned X still holds the key and posts; every reader drops it.
+    out=$(arm X send "{\"cid\":\"$B\",\"ch\":\"$BCH\",\"text\":\"e5b banned armada posts\"}"); rc=$?
+    local xsent=$rc
+    sleep 5
+    out=$(amy_as P concord read "$B" "$BCH"); rc=$?
+    [[ $xseen -eq 0 && $rc -eq 0 ]] && printf '%s' "$out" | jq -e --arg x "${HEX[X]}" '(.messages|map(select(.author==$x))|length == 0) and (.messages|map(.content)|index("e4b amy P before the ban")) and (.hidden_banned >= 1)' >/dev/null
+    check $? e5b-banned-armada-posts-hidden "amy P saw X's post, now hides all of X's ($(printf '%s' "$out" | jq -r .hidden_banned) hidden; X's post-ban send rc=$xsent), keeps P's" "seen=$xseen read rc=$rc: $(printf '%s' "$out" | jq -c '{hidden_banned, m: [.messages[]?|{author: .author[0:8], content}]}' 2>/dev/null | head -c 300)"
+    out=$(arm Y read "{\"cid\":\"$B\",\"ch\":\"$BCH\",\"wait\":[\"e4b amy P before the ban\"],\"absent\":[\"e4a armada X before the ban\",\"e5b banned armada posts\"]}"); rc=$?
+    [[ $rc -eq 0 && "$(printf '%s' "$out" | jq -r '.leaked|length')" == 0 ]]
+    check $? e5c-armada-hides-banned-posts "Armada Y hides X's posts before and after the ban, keeps P's" "$(printf '%s' "$out" | jq -c '.leaked // .error' 2>/dev/null | head -c 200)"
     out=$(amy_as P concord refound "$B" --remove "${HEX[X]}"); rc=$?
     check $rc e6-amy-refounds "$(printf '%s' "$out" | jq -c '{new_epoch: (.new_epoch // .epoch), recipients: (.recipients // .blobs // null)}' 2>/dev/null)" "$(err_of)"
     out=$(arm Y epoch "{\"cid\":\"$B\",\"atLeast\":1}"); rc=$?
@@ -539,8 +606,18 @@ scenario_e() {
     out=$(arm Y read "{\"cid\":\"$B\",\"ch\":\"$BCH\",\"wait\":[\"e8 after the refounding\"]}"); rc=$?
     check $rc e8-armada-reads-post-refound "Armada Y reads epoch-1 message" "$(printf '%s' "$out" | head -c 300)"
     out=$(arm X read "{\"cid\":\"$B\",\"ch\":\"$BCH\",\"absent\":[\"e8 after the refounding\"],\"settleMs\":10000}"); rc=$?
-    [[ ( $rc -eq 0 && "$(printf '%s' "$out" | jq -r '.leaked|length')" == 0 ) || "$(printf '%s' "$out" | jq -r .error)" == "timed out waiting for channel $BCH" ]]
-    check $? e9-banned-armada-cut-off "Armada X (banned) cannot read it: $(printf '%s' "$out" | jq -r '.error // ("epoch " + (.epoch|tostring))' 2>/dev/null)" "$(printf '%s' "$out" | head -c 300)"
+    # Proven by a whole read (the pre-ban history there, the new message not), or by Armada X
+    # answering, fine, that it still sits on the cut epoch 0 — never by a bare failure.
+    local e9ev xep=""
+    if [[ $rc -eq 0 ]]; then
+      [[ "$(printf '%s' "$out" | jq -r '.leaked|length')" == 0 && "$(printf '%s' "$out" | jq -r '.messages|length')" -gt 0 ]]
+      e9ev="reads $(printf '%s' "$out" | jq -r '.messages|length') pre-ban messages, not the new one"
+    else
+      xep=$(arm X epoch "{\"cid\":\"$B\"}")
+      [[ $? -eq 0 && "$(printf '%s' "$xep" | jq -r .epoch)" == 0 ]]
+      e9ev="Armada X still at root epoch $(printf '%s' "$xep" | jq -r .epoch 2>/dev/null) ($(printf '%s' "$out" | jq -r .error 2>/dev/null))"
+    fi
+    check $? e9-banned-armada-cut-off "Armada X (banned) cut: $e9ev" "$(printf '%s' "$out" | head -c 300) $xep"
     arm Y send "{\"cid\":\"$B\",\"ch\":\"$BCH\",\"text\":\"e10 armada at epoch 1\"}" >/dev/null
     out=$(amy_until P '.messages|map(.content)|index("e10 armada at epoch 1")' 10 concord read "$B" "$BCH"); rc=$?
     check $rc e10-amy-reads-armada-post-refound "amy P reads Armada Y at epoch $(printf '%s' "$out" | jq -r .epoch 2>/dev/null)" "$(printf '%s' "$out" | jq -c '{epoch, m: [.messages[].content]}' 2>/dev/null)"
@@ -552,10 +629,23 @@ scenario_e() {
     out=$(arm X roles "{\"cid\":\"$A\",\"waitBanned\":\"${HEX[Y]}\"}"); rc=$?
     check $rc e12-armada-honors-amy-moderator-ban "Armada X's fold bans Y on amy P's authority" "$(printf '%s' "$out" | head -c 300)"
     # e13: Armada owner bans amy Q: Banlist + Grant strip + Refounding (useModeration.ban).
+    amy_as Q concord send "$A" general "e13a amy Q before the ban" >/dev/null
+    arm X read "{\"cid\":\"$A\",\"ch\":\"general\",\"wait\":[\"e13a amy Q before the ban\"]}" >/dev/null
+    local qpre='["e13a amy Q before the ban"]'
     out=$(arm X ban "{\"cid\":\"$A\",\"target\":\"${HEX[Q]}\"}"); rc=$?
     check $rc e13-armada-bans-amy "phases $(printf '%s' "$out" | jq -c .phases 2>/dev/null), epoch $(printf '%s' "$out" | jq -r .epoch 2>/dev/null)" "$(printf '%s' "$out" | head -c 300)"
     out=$(amy_until P ".banned | index(\"${HEX[Q]}\")" 10 concord roles "$A"); rc=$?
     check $rc e14-amy-honors-armada-ban "amy P's fold bans Q" "$(printf '%s' "$out" | jq -c .banned 2>/dev/null)"
+    # Mirror: banned amy Q posts on the epoch it still holds; Armada X must drop it, keep the rest.
+    out=$(amy_as Q concord send "$A" general "e14b banned amy posts"); rc=$?
+    if [[ $rc -ne 0 ]]; then
+      result e14b-banned-amy-post-dropped pass "amy Q refuses to post once banned: $(err_of | head -c 120)"
+    else
+      local qfirst; qfirst=$(printf '%s' "$qpre" | jq -r '.[0] // empty')
+      out=$(arm X read "{\"cid\":\"$A\",\"ch\":\"general\",\"wait\":[$(jq -n --arg f "$qfirst" '$f')],\"absent\":[\"e14b banned amy posts\"],\"settleMs\":8000}"); rc=$?
+      [[ $rc -eq 0 && -n "$qfirst" && "$(printf '%s' "$out" | jq -r '.leaked|length')" == 0 ]]
+      check $? e14b-banned-amy-post-dropped "Armada X keeps Q's earlier message, drops the post-ban one" "Q before: $qpre; Armada: $(printf '%s' "$out" | jq -c '.leaked // .error' 2>/dev/null | head -c 200)"
+    fi
     local xe; xe=$(arm X epoch "{\"cid\":\"$A\"}" | jq -r .epoch)
     out=$(amy_as P concord rekey "$A"); rc=$?
     # `rekey` exits 0 whatever it found (`rekeyed:false`, `no_blob_for_us`), so the verdict is the
@@ -572,7 +662,13 @@ scenario_e() {
     check $rc e16-amy-reads-post-refound "amy P reads Armada's epoch-$(printf '%s' "$out" | jq -r .epoch 2>/dev/null) message" "$(printf '%s' "$out" | jq -c '{epoch, m: [.messages[].content]}' 2>/dev/null) $(err_of)"
     amy_as Q concord rekey "$A" >/dev/null
     out=$(amy_as Q concord read "$A" general); rc=$?
-    ! printf '%s' "$out" | jq -e '.messages|map(.content)|index("e16 after armada refounding")' >/dev/null 2>&1
+    # A whole read (older history there) without the post-ban message, or amy refusing because
+    # of the ban — not any failure.
+    if [[ $rc -eq 0 ]]; then
+      printf '%s' "$out" | jq -e '(.messages|length > 0) and (.messages|map(.content)|index("e16 after armada refounding")|not)' >/dev/null 2>&1
+    else
+      [[ "$(err_of)" == *ban* ]]
+    fi
     check $? e17-banned-amy-cut-off "amy Q (banned) does not read it (epoch $(printf '%s' "$out" | jq -r .epoch 2>/dev/null), $(err_of | head -c 100))" "amy Q read the post-ban message: $(printf '%s' "$out" | head -c 300)"
     amy_as P concord send "$A" general "e18 amy at the new epoch" >/dev/null
     out=$(arm X read "{\"cid\":\"$A\",\"ch\":\"general\",\"wait\":[\"e18 amy at the new epoch\"]}"); rc=$?
@@ -711,8 +807,21 @@ scenario_f() {
     out=$(amy_until S '.messages|map(.content)|index("e18 amy at the new epoch")' 5 concord read "$A" general); rc2=$?
     [[ $rc -eq 0 && $rc2 -eq 0 ]]
     check $? f12b-new-link-after-refound "amy S via a post-ban link reads epoch $(printf '%s' "$out" | jq -r .epoch 2>/dev/null) history" "join rc=$rc $(err_of); read: $(printf '%s' "$out" | head -c 200)"
-    out=$(amy_as P concord recover "$A"); rc=$?
-    check $rc f13-amy-recover-after-armada-refound "$(printf '%s' "$out" | jq -c . 2>/dev/null | head -c 200)" "$(err_of) $out"
+    # Strand S: a rotation that removes nobody but leaves the link joiner without a blob (Armada's
+    # "Rotate keys" before the Guestbook showed S); Armada refreshes its links to the new epoch.
+    out=$(arm X refound-without "{\"cid\":\"$A\",\"omit\":\"${HEX[S]}\"}"); rc=$?
+    local se; se=$(printf '%s' "$out" | jq -r '.epoch // empty')
+    check $rc f13a-armada-rotates-past-link-joiner "Armada X at epoch $se, keeping $(printf '%s' "$out" | jq -r .keep 2>/dev/null) members" "$(printf '%s' "$out" | head -c 300)"
+    out=$(amy_until S ".communities[0].stranded == true" 10 concord recover "$A"); rc=$?
+    [[ $rc -eq 0 && "$(printf '%s' "$out" | jq -r '.communities[0].link_epoch')" == "$se" ]]
+    check $? f13b-amy-detects-stranded "amy S: $(printf '%s' "$out" | jq -c '.communities[0]|{stranded,reason,root_epoch,link_epoch}' 2>/dev/null)" "$(printf '%s' "$out" | head -c 300) $(err_of)"
+    out=$(amy_as S concord recover "$A" --rejoin); rc=$?
+    [[ $rc -eq 0 && "$(printf '%s' "$out" | jq -r '.communities[0].recovered')" == true && "$(printf '%s' "$out" | jq -r '.communities[0].root_epoch')" == "$se" ]]
+    check $? f13-amy-recover-after-armada-refound "amy S rejoined: $(printf '%s' "$out" | jq -c '.communities[0]|{from_epoch,root_epoch}' 2>/dev/null)" "$(printf '%s' "$out" | head -c 300) $(err_of)"
+    arm X send "{\"cid\":\"$A\",\"ch\":\"general\",\"text\":\"f13 after the rotation\"}" >/dev/null
+    out=$(amy_until S '.messages|map(.content)|index("f13 after the rotation")' 10 concord read "$A" general); rc=$?
+    check $rc f13c-amy-reads-after-recover "amy S reads Armada's epoch-$(printf '%s' "$out" | jq -r .epoch 2>/dev/null) message" "$(printf '%s' "$out" | head -c 200) $(err_of)"
+    amy_as P concord rekey "$A" >/dev/null
   fi
   if [[ -n "$B" ]]; then
     out=$(amy_as P concord dissolve "$B" --yes); rc=$?
@@ -775,19 +884,15 @@ scenario_g() {
   check $rc g4-armada-privatises "lounge private at channel epoch $(printf '%s' "$out" | jq -r .epoch 2>/dev/null)" "$(printf '%s' "$out" | head -c 300)"
   arm X send "{\"cid\":\"$G\",\"ch\":\"lounge\",\"text\":\"g5 lounge first private era\"}" >/dev/null
   # A member holding no key for the Channel adopts the conversion's key on the Rotator's
-  # authority and the blob's binding (CORD-06 §2; Armada useRekey's keyless walk).
-  local keyless="amy watches channel rekeys only for channels whose key it already holds (ConcordPrivateChannels.watchKeys/receive walk entry.privateChannels), so the rotation that makes a Public Channel private (CORD-03 §2: epoch n committing to (n-1, community_root)) never reaches a member holding none; Armada adopts it keyless"
-  local first=0
-  out=$(amy_read_until P "$G" "$lounge" "g5 lounge first private era")
-  if [[ $? -eq 0 ]]; then first=1; result g5-amy-follows-privatisation pass "amy P reads the private era"
-  else result g5-amy-follows-privatisation gap "$keyless ($(err_of | head -c 120))"; fi
+  # authority and the blob's binding (CORD-06 §2; Armada useRekey's keyless walk; amy's
+  # ConcordPrivateChannels.keylessPrivateChannels / conversion).
+  out=$(amy_read_until P "$G" "$lounge" "g5 lounge first private era"); rc=$?
+  check $rc g5-amy-follows-privatisation "amy P (keyless) reads the private era at channel epoch $(printf '%s' "$out" | jq -r .epoch 2>/dev/null)" "amy P never adopted the conversion: $(printf '%s' "$out" | head -c 200) $(err_of | head -c 120)"
   out=$(arm Y read "{\"cid\":\"$G\",\"ch\":\"lounge\",\"wait\":[\"g5 lounge first private era\"]}"); rc=$?
   check $rc g6-armada-follows-privatisation "Armada Y reads it (control: Armada↔Armada)" "$(printf '%s' "$out" | head -c 300)"
-  if [[ $first -eq 1 ]]; then
-    amy_as P concord send "$G" "$lounge" "g7 amy in the private lounge" >/dev/null
-    out=$(arm X read "{\"cid\":\"$G\",\"ch\":\"lounge\",\"wait\":[\"g7 amy in the private lounge\"]}"); rc=$?
-    check $rc g7-amy-to-armada-private-lounge "Armada X reads amy P under the new key" "$(printf '%s' "$out" | head -c 300) $(err_of)"
-  else result g7-amy-to-armada-private-lounge gap "amy P holds no key for the private lounge (g5)"; fi
+  amy_as P concord send "$G" "$lounge" "g7 amy in the private lounge" >/dev/null
+  out=$(arm X read "{\"cid\":\"$G\",\"ch\":\"lounge\",\"wait\":[\"g7 amy in the private lounge\"]}"); rc=$?
+  check $rc g7-amy-to-armada-private-lounge "Armada X reads amy P under the new key" "$(printf '%s' "$out" | head -c 300) $(err_of)"
 
   # Private → Public: the flag only; the private era stays readable to its holders.
   out=$(arm X publicise "{\"cid\":\"$G\",\"ch\":\"lounge\"}"); rc=$?
@@ -804,16 +909,230 @@ scenario_g() {
   out=$(arm Y read "{\"cid\":\"$G\",\"ch\":\"lounge\",\"wait\":[\"g11 lounge second private era\"]}"); rc=$?
   check $rc g11-armada-follows-reprivatisation "Armada Y reads the second private era at epoch $(printf '%s' "$out" | jq -r .epoch 2>/dev/null)" "$(printf '%s' "$out" | head -c 300)"
   out=$(amy_read_until P "$G" "$lounge" "g11 lounge second private era"); rc=$?
-  if [[ $rc -eq 0 ]]; then
-    result g12-amy-follows-reprivatisation pass "amy P reads the second private era"
-    printf '%s' "$out" | jq -e '.messages|map(.content)|index("g5 lounge first private era")' >/dev/null 2>&1
-    check $? g13-amy-keeps-first-private-era "amy P still reads the first private era too" "amy P lost the first era: $(printf '%s' "$out" | jq -c '[.messages[]?.content]' 2>/dev/null)"
-    amy_as P concord send "$G" "$lounge" "g14 amy in the second private era" >/dev/null
-    out=$(arm Y read "{\"cid\":\"$G\",\"ch\":\"lounge\",\"wait\":[\"g14 amy in the second private era\"]}"); rc=$?
-    check $rc g14-amy-to-armada-second-private-era "Armada Y reads amy P under the newest key" "$(printf '%s' "$out" | head -c 300) $(err_of)"
-  elif [[ $first -eq 1 ]]; then
-    result g12-amy-follows-reprivatisation gap "quartz ConcordChannelRekey.walk adopts only off the held key's prevcommit; CORD-03 §2 lets a conversion committing to a held community_root extend the chain for an earlier private era's holder (Armada v0.69.19 convertsChannel) ($(err_of | head -c 120))"
-  else result g12-amy-follows-reprivatisation gap "$keyless"; fi
+  check $rc g12-amy-follows-reprivatisation "amy P reads the second private era at channel epoch $(printf '%s' "$out" | jq -r .epoch 2>/dev/null)" "$(printf '%s' "$out" | head -c 200) $(err_of | head -c 120)"
+  printf '%s' "$out" | jq -e '.messages|map(.content)|index("g5 lounge first private era")' >/dev/null 2>&1
+  check $? g13-amy-keeps-first-private-era "amy P still reads the first private era too" "amy P lost the first era: $(printf '%s' "$out" | jq -c '[.messages[]?.content]' 2>/dev/null)"
+  amy_as P concord send "$G" "$lounge" "g14 amy in the second private era" >/dev/null
+  out=$(arm Y read "{\"cid\":\"$G\",\"ch\":\"lounge\",\"wait\":[\"g14 amy in the second private era\"]}"); rc=$?
+  check $rc g14-amy-to-armada-second-private-era "Armada Y reads amy P under the newest key" "$(printf '%s' "$out" | head -c 300) $(err_of)"
+}
+
+# =============================================================================
+# h. replies, invite-link revocation, leaving, one account on both clients, a Locked
+#    channel, and unauthorized actions each side must ignore (fresh Armada community)
+# =============================================================================
+# amy_err_has TEXT — the last amy call's JSON error or stderr names TEXT.
+amy_err_has() { printf '%s %s' "${out:-}" "$(err_of)" | grep -qi -- "$1"; }
+scenario_h() {
+  banner "h. replies, revocation, leave, same account, Locked channel, negatives"
+  local out rc H gen root xm pm url
+  out=$(arm X create '{"name":"Armada Reef"}'); rc=$?
+  H=$(printf '%s' "$out" | jq -r '.communityId // empty')
+  check $rc h0-armada-create "community ${H:0:12}" "create failed: $out"
+  [[ -n "$H" ]] || return
+  arm X dm-invite "{\"cid\":\"$H\",\"to\":\"${HEX[P]}\"}" >/dev/null
+  out=$(amy_until P ".invites[]? | select(.community_id==\"$H\")" 10 concord invites)
+  amy_as P concord accept "$(printf '%s' "$out" | jq -r ".invites[]|select(.community_id==\"$H\")|.wrap_id" | head -1)" >/dev/null || warn "amy P could not accept H: $(err_of)"
+  arm X dm-invite "{\"cid\":\"$H\",\"to\":\"${HEX[Y]}\"}" >/dev/null
+  arm Y invites "{\"wait\":\"$H\"}" >/dev/null && arm Y accept "{\"cid\":\"$H\"}" >/dev/null || warn "Armada Y could not accept H"
+  url=$(arm X link "{\"cid\":\"$H\"}" | jq -r '.url // empty')
+  amy_as Q concord join "$url" >/dev/null || warn "amy Q could not join H: $(err_of)"
+  gen=$(general_of "$(amy_as P concord channels "$H")")
+
+  # --- replies (NIP-C7 inline `q`, NIP-22 kind 1111 thread replies), both directions ---
+  xm=$(arm X send "{\"cid\":\"$H\",\"ch\":\"general\",\"text\":\"h1 armada root\"}" | jq -r '.id // empty')
+  out=$(amy_until P '.messages|map(.content)|index("h1 armada root")' 10 concord read "$H" general)
+  [[ -n "$xm" ]] || xm=$(msg_id "$out" "h1 armada root")
+  amy_as P concord reply "$H" general "$xm" "h1 amy inline reply" >/dev/null
+  amy_as P concord reply "$H" general "$xm" "h2 amy thread reply" --thread >/dev/null
+  out=$(arm X read "{\"cid\":\"$H\",\"ch\":\"general\",\"wait\":[\"h1 amy inline reply\",\"h2 amy thread reply\"]}"); rc=$?
+  [[ $rc -eq 0 && "$(printf '%s' "$out" | jq -r --arg x "$xm" '[.messages[]|select(.content=="h1 amy inline reply")|.kind == 9 and .quote == $x][0]')" == true ]]
+  check $? h1-amy-inline-reply-to-armada "Armada X shows a kind 9 quoting ${xm:0:12}" "$(printf '%s' "$out" | jq -c '[.messages[]?|{content,kind,quote}]' 2>/dev/null | head -c 300)"
+  [[ $rc -eq 0 && "$(printf '%s' "$out" | jq -r --arg x "$xm" '[.messages[]|select(.content=="h2 amy thread reply")|.kind == 1111 and .root == $x][0]')" == true ]]
+  check $? h2-amy-thread-reply-to-armada "Armada X nests a kind 1111 under ${xm:0:12}" "$(printf '%s' "$out" | jq -c '[.messages[]?|{content,kind,root}]' 2>/dev/null | head -c 300)"
+  pm=$(amy_as P concord send "$H" general "h3 amy root" | jq -r '.rumor_id // empty')
+  arm Y reply "{\"cid\":\"$H\",\"ch\":\"general\",\"target\":\"$pm\",\"text\":\"h3 armada inline reply\"}" >/dev/null
+  arm Y reply "{\"cid\":\"$H\",\"ch\":\"general\",\"target\":\"$pm\",\"text\":\"h4 armada thread reply\",\"thread\":true}" >/dev/null
+  out=$(amy_until P '(.messages|map(.content)) as $m | ($m|index("h3 armada inline reply")) and ($m|index("h4 armada thread reply"))' 10 concord read "$H" general); rc=$?
+  [[ $rc -eq 0 && "$(printf '%s' "$out" | jq -r --arg p "$pm" '[.messages[]|select(.content=="h3 armada inline reply")|.kind == 9 and .quote == $p and ((.mentions // [])|index("'"${HEX[P]}"'") != null)][0]')" == true ]]
+  check $? h3-armada-inline-reply-to-amy "amy P reads a kind 9 quoting ${pm:0:12}, p-tagging P" "$(printf '%s' "$out" | jq -c '[.messages[]?|{content,kind,quote,mentions}]' 2>/dev/null | head -c 300) $(err_of)"
+  [[ $rc -eq 0 && "$(printf '%s' "$out" | jq -r --arg p "$pm" '[.messages[]|select(.content=="h4 armada thread reply")|.kind == 1111 and .thread_root == $p][0]')" == true ]]
+  check $? h4-armada-thread-reply-to-amy "amy P reads a kind 1111 rooted at ${pm:0:12}" "$(printf '%s' "$out" | jq -c '[.messages[]?|{content,kind,thread_root}]' 2>/dev/null | head -c 300)"
+
+  # --- invite-link revocation, both directions: a revoked link admits nobody; a fresh one does ---
+  local l1 l2
+  l1=$(arm X link "{\"cid\":\"$H\"}" | jq -r '.url // empty')
+  out=$(arm X revoke-link "{\"cid\":\"$H\",\"url\":\"$l1\"}"); rc=$?
+  check $rc h5-armada-revokes-link "Armada X revoked ${l1: -12}" "$(printf '%s' "$out" | head -c 300)"
+  out=$(amy_as R concord join "$l1"); rc=$?
+  [[ $rc -ne 0 ]] && amy_err_has revoked
+  check $? h6-amy-refuses-armada-revoked-link "amy R: $(printf '%s' "$out" | jq -r '.error // empty' 2>/dev/null) $(err_of | head -c 120)" "amy R joined through a revoked link (rc=$rc): $(printf '%s' "$out" | head -c 200)"
+  l2=$(arm X link "{\"cid\":\"$H\"}" | jq -r '.url // empty')
+  out=$(amy_as R concord join "$l2"); rc=$?
+  check $rc h6b-amy-joins-fresh-armada-link "control: amy R joins through a live link" "$(err_of)"
+  out=$(amy_as P concord invite "$H"); rc=$?
+  l1=$(printf '%s' "$out" | jq -r '.url // .link // empty')
+  [[ -n "$l1" ]] && amy_as P concord revoke "$H" "$l1" >/dev/null; rc=$?
+  check $rc h7-amy-revokes-link "amy P minted and revoked ${l1: -12}" "invite: $(printf '%s' "$out" | head -c 200) $(err_of)"
+  out=$(arm W join "{\"url\":\"$l1\"}"); rc=$?
+  [[ $rc -ne 0 && "$(printf '%s' "$out" | jq -r '.error // empty')" != *"timed out"* ]]
+  check $? h8-armada-refuses-amy-revoked-link "Armada W: $(printf '%s' "$out" | jq -r '.error // empty' 2>/dev/null | head -c 160)" "Armada W joined through a revoked link: $(printf '%s' "$out" | head -c 200)"
+  l2=$(amy_as P concord invite "$H" | jq -r '.url // .link // empty')
+  out=$(arm W join "{\"url\":\"$l2\"}"); rc=$?
+  check $rc h8b-armada-joins-fresh-amy-link "control: Armada W joins through amy P's live link" "$(printf '%s' "$out" | head -c 300)"
+
+  # --- unauthorized actions: a plain member's kick and hide, each side ignores the other's ---
+  # amy R (no role) kicks Armada Y and hides Armada X's root, past amy's own check (--unchecked).
+  out=$(amy_as R concord kick "$H" "${HEX[Y]}" --unchecked); local krc=$?
+  out=$(amy_as R concord hide "$H" general "$xm" --unchecked); local hrc=$?
+  out=$(arm X members "{\"cid\":\"$H\"}")
+  printf '%s' "$out" | jq -e --arg y "${HEX[Y]}" '.members|index($y)' >/dev/null
+  local still=$?
+  sleep 4
+  out=$(arm X members "{\"cid\":\"$H\"}")
+  [[ $krc -eq 0 && $still -eq 0 ]] && printf '%s' "$out" | jq -e --arg y "${HEX[Y]}" '.members|index($y)' >/dev/null
+  check $? h17-armada-ignores-unauthorized-amy-kick "amy R's Kick published, Armada X still lists Y" "kick rc=$krc ($(err_of | head -c 100)); members: $(printf '%s' "$out" | head -c 200)"
+  out=$(arm X read "{\"cid\":\"$H\",\"ch\":\"general\",\"wait\":[\"h1 armada root\"]}"); rc=$?
+  [[ $hrc -eq 0 && $rc -eq 0 ]]
+  check $? h18-armada-ignores-unauthorized-amy-hide "amy R's hide published, Armada X still shows the root" "hide rc=$hrc read rc=$rc: $(printf '%s' "$out" | head -c 200)"
+  # Armada Y (no role) hides amy P's root through the message menu's Delete, which Armada does
+  # not gate (useMessageActions.deleteMessage cites no Grant): amy and Armada X must keep it.
+  arm Y delete "{\"cid\":\"$H\",\"ch\":\"general\",\"target\":\"$pm\"}" >/dev/null; rc=$?
+  out=$(amy_until P '.messages|map(.content)|index("h3 amy root")' 3 concord read "$H" general); rc2=$?
+  [[ $rc -eq 0 && $rc2 -eq 0 ]]
+  check $? h19-amy-ignores-unauthorized-armada-hide "Armada Y's hide published, amy P still reads its message" "delete rc=$rc read rc=$rc2: $(printf '%s' "$out" | jq -c '[.messages[]?.content]' 2>/dev/null | head -c 200)"
+  out=$(arm X read "{\"cid\":\"$H\",\"ch\":\"general\",\"wait\":[\"h3 amy root\"]}"); rc=$?
+  check $rc h19b-armada-ignores-unauthorized-armada-hide "control: Armada X keeps it too" "$(printf '%s' "$out" | head -c 200)"
+  out=$(arm Y kick "{\"cid\":\"$H\",\"target\":\"${HEX[P]}\"}"); rc=$?
+  if [[ $rc -ne 0 ]]; then result h20-armada-refuses-unauthorized-kick pass "Armada Y's kick refused locally: $(printf '%s' "$out" | jq -r .error 2>/dev/null | head -c 120)"
+  else
+    out=$(amy_as P concord read "$H" general); rc=$?
+    check $rc h20-armada-refuses-unauthorized-kick "Armada Y published a Kick of P; amy P ignores it and still reads" "amy P honored an unauthorized Kick: $(err_of | head -c 160)"
+  fi
+
+  # --- one-direction moderation, the other way round: amy as a Mods holder in Armada's
+  # community kicks, hides, pins and unpins; Armada's owner hides amy's message and unreacts ---
+  local mods; mods=$(arm X create-role "{\"cid\":\"$H\",\"name\":\"Mods\",\"perms\":[\"KICK\",\"MANAGE_MESSAGES\",\"PIN_MESSAGES\"],\"grant\":\"${HEX[P]}\"}" | jq -r '.role_id // empty')
+  amy_until P ".grants[]? | select(.member==\"${HEX[P]}\")" 10 concord roles "$H" >/dev/null || warn "amy P does not fold its Mods grant"
+  out=$(arm X members "{\"cid\":\"$H\",\"wait\":\"${HEX[R]}\"}"); rc=$?
+  amy_as P concord kick "$H" "${HEX[R]}" >/dev/null; local krc=$?
+  out=$(arm X members "{\"cid\":\"$H\",\"gone\":\"${HEX[R]}\"}"); rc2=$?
+  [[ $rc -eq 0 && $krc -eq 0 && $rc2 -eq 0 ]]
+  check $? h21-amy-kick-to-armada "Armada X listed R, then honors amy P's Kick (Mods ${mods:0:8})" "seen=$rc kick=$krc ($(err_of | head -c 120)) gone=$rc2"
+  local ym; ym=$(arm Y send "{\"cid\":\"$H\",\"ch\":\"general\",\"text\":\"h22 armada member says\"}" | jq -r '.id // empty')
+  out=$(arm X read "{\"cid\":\"$H\",\"ch\":\"general\",\"wait\":[\"h22 armada member says\"]}"); local seen=$?
+  out=$(amy_until P '.messages|map(.content)|index("h22 armada member says")' 10 concord read "$H" general)
+  [[ -n "$ym" ]] || ym=$(msg_id "$out" "h22 armada member says")
+  amy_as P concord hide "$H" general "$ym" >/dev/null; local hrc=$?
+  out=$(arm X read "{\"cid\":\"$H\",\"ch\":\"general\",\"wait\":[\"h1 armada root\"],\"absent\":[\"h22 armada member says\"]}"); rc=$?
+  [[ $seen -eq 0 && $hrc -eq 0 && $rc -eq 0 && "$(printf '%s' "$out" | jq -r '.leaked|length')" == 0 ]]
+  check $? h22-amy-moderator-hide-to-armada "Armada X saw Y's message, then drops it on amy P's hide" "seen=$seen hide=$hrc ($(err_of | head -c 100)) read=$rc leaked=$(printf '%s' "$out" | jq -c .leaked 2>/dev/null)"
+  amy_as P concord pin "$H" general "$xm" >/dev/null; local prc=$?
+  out=$(arm X pins "{\"cid\":\"$H\",\"ch\":\"general\",\"wait\":\"$xm\"}"); rc=$?
+  [[ $prc -eq 0 && $rc -eq 0 ]]
+  check $? h23-amy-pin-in-armada-community "Armada X shows amy P's pin of ${xm:0:12}" "pin rc=$prc ($(err_of | head -c 120)): $(printf '%s' "$out" | head -c 200)"
+  [[ $prc -eq 0 && $rc -eq 0 ]] && amy_as P concord unpin "$H" general "$xm" >/dev/null; local urc=$?
+  out=$(arm X pins "{\"cid\":\"$H\",\"ch\":\"general\",\"gone\":\"$xm\"}"); rc=$?
+  [[ $prc -eq 0 && $urc -eq 0 && $rc -eq 0 ]]
+  check $? h24-amy-unpin-to-armada "Armada X drops the pin after amy P's unpin" "pin=$prc unpin=$urc ($(err_of | head -c 100)): $(printf '%s' "$out" | head -c 200)"
+  local doomed; doomed=$(amy_as P concord send "$H" general "h25 amy writes this" | jq -r '.rumor_id // empty')
+  arm X read "{\"cid\":\"$H\",\"ch\":\"general\",\"wait\":[\"h25 amy writes this\"]}" >/dev/null; seen=$?
+  arm X delete "{\"cid\":\"$H\",\"ch\":\"general\",\"target\":\"$doomed\"}" >/dev/null
+  out=$(amy_until P '(.messages|map(.content)) as $m | ($m|index("h25 amy writes this")|not) and ($m|index("h1 armada root"))' 10 concord read "$H" general); rc=$?
+  [[ $seen -eq 0 && $rc -eq 0 ]]
+  check $? h25-armada-moderator-hide-to-amy "amy P drops its own message on Armada X's moderator hide" "seen=$seen: $(printf '%s' "$out" | jq -c '[.messages[]?.content]' 2>/dev/null | head -c 200)"
+  arm Y react "{\"cid\":\"$H\",\"ch\":\"general\",\"target\":\"$pm\",\"emoji\":\"🌊\"}" >/dev/null
+  out=$(amy_until P "[.messages[]|select(.event_id==\"$pm\")|.reactions[\"🌊\"] // 0][0] == 1" 10 concord read "$H" general); seen=$?
+  arm Y unreact "{\"cid\":\"$H\",\"ch\":\"general\",\"target\":\"$pm\",\"emoji\":\"🌊\"}" >/dev/null; rc=$?
+  out=$(amy_until P "[.messages[]|select(.event_id==\"$pm\")|.reactions[\"🌊\"] // 0][0] == 0" 10 concord read "$H" general); rc2=$?
+  [[ $seen -eq 0 && $rc -eq 0 && $rc2 -eq 0 ]]
+  check $? h26-armada-unreact-to-amy "amy P tallied Armada Y's 🌊, then drops it" "seen=$seen unreact=$rc gone=$rc2: $(printf '%s' "$out" | jq -c "[.messages[]?|select(.event_id==\"$pm\")|.reactions][0]" 2>/dev/null)"
+  # --- leaving, both directions, seen first in the other side's member list ---
+  out=$(arm X members "{\"cid\":\"$H\",\"wait\":\"${HEX[Q]}\"}"); rc=$?
+  amy_as Q concord leave "$H" >/dev/null; local lrc=$?
+  out=$(arm X members "{\"cid\":\"$H\",\"gone\":\"${HEX[Q]}\"}"); rc2=$?
+  [[ $rc -eq 0 && $lrc -eq 0 && $rc2 -eq 0 ]]
+  check $? h9-amy-leave-to-armada "Armada X listed Q, then dropped Q ($(printf '%s' "$out" | jq -r '.members|length' 2>/dev/null) left)" "seen=$rc leave=$lrc gone=$rc2 $(err_of | head -c 100)"
+  out=$(amy_until P ".members|index(\"${HEX[W]}\")" 10 concord members "$H"); rc=$?
+  local wl; wl=$(arm W leave "{\"cid\":\"$H\"}"); lrc=$?
+  if [[ $lrc -eq 0 && "$(printf '%s' "$wl" | jq -r .published)" == false ]]; then
+    # Nothing for amy to read: Armada's leave tombstones the community locally first, then fires the
+    # Guestbook Leave in the background (useCommunityActions.leave), and none reached the relay.
+    result h10-armada-leave-to-amy gap "Armada-side: Armada W left (locally) but no Guestbook Leave reached the relay within 20 s (useCommunityActions.leave → useGuestbookPublisher after removeCommunityLocally), so amy P still lists W"
+  else
+    out=$(amy_until P ".members|index(\"${HEX[W]}\")|not" 10 concord members "$H"); rc2=$?
+    [[ $rc -eq 0 && $lrc -eq 0 && $rc2 -eq 0 ]]
+    check $? h10-armada-leave-to-amy "amy P listed W, then reads W's Leave: $(printf '%s' "$out" | jq -c "[.guestbook[]?|select(.member==\"${HEX[W]}\")|.action]" 2>/dev/null)" "seen=$rc leave=$lrc (Leave on the relay: $(printf '%s' "$wl" | jq -r .published 2>/dev/null)) gone=$rc2: amy P's Guestbook for W $(printf '%s' "$out" | jq -c "[.guestbook[]?|select(.member==\"${HEX[W]}\")|.action]" 2>/dev/null)"
+  fi
+
+  # --- one account on both clients (amy Z and Armada Z share a key) ---
+  arm X dm-invite "{\"cid\":\"$H\",\"to\":\"${HEX[Z]}\"}" >/dev/null
+  arm Z invites "{\"wait\":\"$H\"}" >/dev/null && arm Z accept "{\"cid\":\"$H\"}" >/dev/null; rc=$?
+  check $rc h11-armada-z-accepts "Armada Z (amy Z's key) joined H" "$(arm Z invites | head -c 200)"
+  out=$(amy_until Z ".imported // .communities // . | tostring | test(\"$H\")" 10 concord import); rc=$?
+  amy_as Z concord list | jq -e --arg h "$H" 'tostring|test($h)' >/dev/null && [[ $rc -eq 0 ]]
+  check $? h12-amy-imports-armada-community-list "amy Z imports H from the kind 33302 list Armada Z wrote" "import: $(printf '%s' "$out" | head -c 200) $(err_of)"
+  out=$(amy_until Z '.messages|map(.content)|index("h1 armada root")' 6 concord read "$H" general); rc=$?
+  check $rc h12b-amy-reads-through-imported-entry "amy Z reads H's history from the imported keys" "$(printf '%s' "$out" | head -c 200) $(err_of)"
+  result h12c-amy-writes-community-list gap "amy keeps its communities in concord.json and never publishes the kind 33302 list (only the app's ConcordChannelListState.follow does), so Armada signed in with amy's key does not see what amy joined"
+
+  # --- a Locked channel (CORD-03 §1): @everyone denied posting; the owner posts as a writer ---
+  out=$(arm X create-channel "{\"cid\":\"$H\",\"name\":\"announcements\"}"); rc=$?
+  local ann; ann=$(printf '%s' "$out" | jq -r '.channel_id // empty')
+  out=$(arm X lock "{\"cid\":\"$H\",\"ch\":\"announcements\"}"); rc=$?
+  check $rc h13-armada-locks-channel "announcements ${ann:0:12} locked for @everyone" "$(printf '%s' "$out" | head -c 300)"
+  out=$(arm X send "{\"cid\":\"$H\",\"ch\":\"announcements\",\"text\":\"h14 locked announcement\"}"); rc=$?
+  check $rc h14-armada-posts-locked "Armada X (owner) posts at the writer address" "$(printf '%s' "$out" | head -c 300)"
+  out=$(amy_until P '.messages|map(.content)|index("h14 locked announcement")' 8 concord read "$H" "$ann"); rc=$?
+  if [[ $rc -eq 0 ]]; then result h15-amy-reads-locked-channel pass "amy P reads the writer-address post"
+  else result h15-amy-reads-locked-channel gap "amy (released quartz) reads a channel's read plane only; a Locked channel's posts ride the writer address (wepoch/wcert, CORD-03 §1), whose read path is the Concord agent's pending quartz work ($(err_of | head -c 100))"; fi
+  out=$(amy_as P concord send "$H" "$ann" "h16 amy in the locked channel"); rc=$?
+  local sent=$rc
+  out=$(arm Y read "{\"cid\":\"$H\",\"ch\":\"announcements\",\"wait\":[\"h14 locked announcement\"],\"absent\":[\"h16 amy in the locked channel\"]}"); rc=$?
+  [[ $rc -eq 0 && "$(printf '%s' "$out" | jq -r '.leaked|length')" == 0 ]]
+  check $? h16-amy-post-in-locked-channel-unseen "amy P's post (amy send rc=$sent) never shows on Armada Y, which shows the writer's" "$(printf '%s' "$out" | head -c 300)"
+  out=$(amy_as P concord read "$H" "$ann")
+  ! printf '%s' "$out" | jq -e '.messages|map(.content)|index("h16 amy in the locked channel")' >/dev/null 2>&1
+  local h16b=$?
+  if [[ $sent -ne 0 ]]; then result h16b-amy-refuses-locked-post pass "amy refuses to post: $(err_of | head -c 120)"
+  elif [[ $h16b -eq 0 ]]; then result h16b-amy-refuses-locked-post pass "amy published but its own fold drops the post"
+  else result h16b-amy-refuses-locked-post gap "amy posts into a Locked channel and shows its own post: amy (released quartz) has no Locked-channel send or read gate (CORD-03 §1)"; fi
+
+
+  # --- disappearing messages: a short timer, the NIP-40 tag on both sides, then the expiry ---
+  arm X timer "{\"cid\":\"$H\",\"seconds\":45}" >/dev/null; rc=$?
+  amy_until P '.message_expiration == 45 or .metadata.message_expiration == 45 or (tostring|test("\"message_expiration\":45"))' 10 concord channels "$H" >/dev/null || warn "amy P does not fold the 45s timer"
+  local t0; t0=$(date +%s)
+  arm X send "{\"cid\":\"$H\",\"ch\":\"general\",\"text\":\"h27 gone in 45s\"}" >/dev/null
+  amy_as P concord send "$H" general "h27 amy gone in 45s" >/dev/null
+  out=$(amy_until P '(.messages|map(.content)) as $m | ($m|index("h27 gone in 45s")) and ($m|index("h27 amy gone in 45s"))' 10 concord read "$H" general); rc=$?
+  local ae; ae=$(printf '%s' "$out" | jq -r '[.messages[]|select(.content=="h27 gone in 45s")|.expiration][0] // empty')
+  local pe; pe=$(printf '%s' "$out" | jq -r '[.messages[]|select(.content=="h27 amy gone in 45s")|.expiration][0] // empty')
+  out=$(arm Y read "{\"cid\":\"$H\",\"ch\":\"general\",\"wait\":[\"h27 gone in 45s\",\"h27 amy gone in 45s\"]}"); rc2=$?
+  local ye; ye=$(printf '%s' "$out" | jq -r '[.messages[]|select(.content=="h27 amy gone in 45s")|.expiration][0] // empty')
+  # Each side stamps created_at + 45 (a few seconds of clock between them allowed).
+  [[ $rc -eq 0 && $rc2 -eq 0 && -n "$ae" && -n "$pe" && -n "$ye" ]] && (( ae >= t0 + 40 && ae <= t0 + 60 && pe >= t0 + 40 && pe <= t0 + 60 && ye == pe ))
+  check $? h27-expiration-tags-both-ways "Armada's message expires at +$((ae - t0))s, amy's at +$((pe - t0))s (Armada reads $ye)" "amy read rc=$rc Armada read rc=$rc2: Armada=$ae amy=$pe Armada-sees-amy=$ye t0=$t0"
+  local wait=$(( t0 + 50 - $(date +%s) )); (( wait > 0 )) && sleep "$wait"
+  out=$(amy_until P '(.messages|map(.content)) as $m | ($m|index("h27 gone in 45s")|not) and ($m|index("h27 amy gone in 45s")|not) and ($m|index("h1 armada root"))' 6 concord read "$H" general); rc=$?
+  check $rc h28-amy-drops-expired "amy P no longer shows either expired message" "$(printf '%s' "$out" | jq -c '[.messages[]?.content]' 2>/dev/null | head -c 300)"
+  # Armada re-folds a timeline on new rows (and on a held future message coming due), not on
+  # an expiry: a later message is what makes the expired ones leave its screen.
+  amy_as P concord send "$H" general "h29 after the expiry" >/dev/null
+  out=$(arm Y read "{\"cid\":\"$H\",\"ch\":\"general\",\"wait\":[\"h29 after the expiry\"],\"absent\":[\"h27 gone in 45s\",\"h27 amy gone in 45s\"]}"); rc=$?
+  [[ $rc -eq 0 && "$(printf '%s' "$out" | jq -r '.leaked|length')" == 0 ]]
+  check $? h29-armada-drops-expired "Armada Y no longer shows either expired message (once a later one re-folds it)" "$(printf '%s' "$out" | jq -c '.leaked // .error' 2>/dev/null)"
+
+  # --- what Armada does that amy (quartz 2.36 + commons) has no path for: recorded, not run ---
+  result h40-timeouts gap "Guestbook Timeouts (kind 3314, CORD-04 §8): quartz folds the TIMEOUT bit but no Timeout events, so a timed-out Armada member's posts are not collapsed"
+  result h41-nicknames gap "Nicknames (kind 3315, CORD-04 §10): quartz has the bits, no events"
+  result h42-community-pause gap "a community pause (vsk 12) is not folded: Armada collapses posts during one, amy shows them"
+  result h43-guestbook-snapshot gap "Guestbook snapshots (kind 3312) are not read or written"
+  result h44-polls-calendar-zaps gap "Armada's polls (1068/1018), calendar events (31922/31923/31925) and channel zaps ride the Chat Plane; amy reads them as unknown kinds"
+  result h45-approval-gate gap "the welcome Channel approval gate (useApprovalGate) has no counterpart"
+  result h46-forum-and-unknown-fields gap "no amy verb renames a community or channel, so the unknown-field round trip (custom.rules, view:forum, av_brokers kept across an amy edit) is not exercised"
+  result h47-tenure-on-ban gap "banning a staffer who authored editions: quartz 2.36 writes no Tenure (CORD-04 §9), so the banned author's channels and pins may fall (pending in the Concord agent's quartz ConcordTenure)"
+  result h48-encrypted-media gap "encrypted chat attachments and community icon/banner need a Blossom server on the loopback net; not wired (emoji-headless.sh's throwaway Blossom is the model)"
 }
 
 want a && scenario_a
@@ -823,6 +1142,15 @@ want d && scenario_d
 want e && scenario_e
 want f && scenario_f
 want g && scenario_g
+want h && scenario_h
+
+# Every Armada service stayed up (a crashed one silently stops syncing, so any later check
+# could pass or fail for the wrong reason).
+for who in $ARMADAS; do
+  out=$(arm "$who" health)
+  [[ "$(printf '%s' "$out" | jq -r '.crashes|length' 2>/dev/null)" == 0 ]]
+  check $? "z-armada-$who-services-alive" "no service crashed" "$(printf '%s' "$out" | jq -c .crashes 2>/dev/null | head -c 300)"
+done
 
 print_summary
 GAPS=$(awk -F'\t' '$2=="gap"' "$RESULTS_FILE" | wc -l)

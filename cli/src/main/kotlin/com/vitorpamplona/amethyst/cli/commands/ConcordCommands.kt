@@ -99,8 +99,12 @@ object ConcordCommands {
         |  concord edit COMMUNITY CHANNEL ID TEXT      edit one of your messages (kind 3302)
         |  concord delete COMMUNITY CHANNEL ID[,ID…]   delete your own messages or reactions (kind 5)
         |  concord react COMMUNITY CHANNEL ID [EMOJI]  react to a message (default +)
+        |  concord reply COMMUNITY CHANNEL ID TEXT     reply to a message: an inline quote (kind 9
+        |          [--thread]                           with `q`), or a thread reply (kind 1111)
         |  concord hide COMMUNITY CHANNEL ID[,ID…]     hide other members' messages for everyone
-        |                                               (MANAGE_MESSAGES and a higher rank, CORD-03 §3)
+        |                                               (MANAGE_MESSAGES and a higher rank, CORD-03 §3);
+        |                                               --unchecked publishes one readers will refuse
+        |                                               (interop negatives)
         |  concord invite COMMUNITY [--base URL]       mint + publish a shareable invite link
         |  concord invite COMMUNITY --to USER          send a Direct Invite (CORD-05 §6): the bundle
         |          [--expires-in SECS] [--relay URL,…]  giftwrapped to USER (npub|hex|nprofile|nip05),
@@ -118,8 +122,9 @@ object ConcordCommands {
         |  concord leave COMMUNITY                     post a Guestbook Leave (CORD-02 §5) and forget it
         |  concord rekey [COMMUNITY]                   follow a Refounding we were re-keyed for:
         |                                               open our blob and adopt the new epoch; then
-        |                                               follow each held private channel's rotations
-        |                                               (adopt the new key, or drop it when cut)
+        |                                               follow each private channel's rotations
+        |                                               (adopt the new key, or drop it when cut; a
+        |                                               conversion to Private hands a first key)
         |  concord recover [COMMUNITY] [--rejoin]      re-resolve the joined-through invite link and
         |                                               report whether a Refounding left us behind;
         |                                               --rejoin re-accepts that link (a bundle never
@@ -136,7 +141,8 @@ object ConcordCommands {
         |                                               closes are rotated (CORD-03/06)
         |  concord ban COMMUNITY USER                  ban a member
         |  concord kick COMMUNITY USER                 cooperative kick (CORD-04 §6): strip the member's
-        |                                               roles, then the Guestbook KICK; re-joinable
+        |          [--unchecked]                        roles, then the Guestbook KICK; re-joinable;
+        |                                               --unchecked skips the KICK check (interop negatives)
         |  concord pins COMMUNITY CHANNEL              the channel's verified Pin List (CORD-04 §7)
         |  concord pin COMMUNITY CHANNEL RUMOR_ID      pin a message (PIN_MESSAGES); proves it with
         |                                               its original seal, capped at 25 / 32 KiB
@@ -177,6 +183,7 @@ object ConcordCommands {
                     "edit" to { rest -> ConcordChatCommands.edit(dataDir, rest) },
                     "delete" to { rest -> ConcordChatCommands.delete(dataDir, rest) },
                     "react" to { rest -> ConcordChatCommands.react(dataDir, rest) },
+                    "reply" to { rest -> ConcordChatCommands.reply(dataDir, rest) },
                     "hide" to { rest -> ConcordChatCommands.hide(dataDir, rest) },
                     "invite" to { rest -> invite(dataDir, rest) },
                     "invites" to { rest -> invites(dataDir, rest) },
@@ -358,7 +365,7 @@ object ConcordCommands {
                             // Survives every merge: losing the anchor makes the NEXT exclusion
                             // unrecoverable, so a list entry without one must not clear ours.
                             inviteRef = e.inviteRef ?: prior?.inviteRef ?: "",
-                            privateChannels = e.privateChannels.filter { it.key.isNotBlank() }.map { StoredPrivateChannel(it.channelId, it.key, it.epoch, it.name) },
+                            privateChannels = e.privateChannels.filter { it.key.isNotBlank() }.map { StoredPrivateChannel(it.channelId, it.key, it.epoch, it.name, it.extras) },
                             addedAt = maxOf(e.addedAt, prior?.addedAt ?: 0),
                         ),
                     )
@@ -1004,7 +1011,7 @@ object ConcordCommands {
             controlPk = sc.controlPk.ifBlank { null },
             controlRoot = sc.controlRoot.ifBlank { null },
             heldRoots = sc.heldRoots.map { HeldRoot(it.epoch, it.root, it.controlPk.ifBlank { null }, it.controlRoot.ifBlank { null }) },
-            privateChannels = sc.privateChannels.map { PrivateChannelKey(it.channelId, it.key, it.epoch, it.name) },
+            privateChannels = sc.privateChannels.map { PrivateChannelKey(it.channelId, it.key, it.epoch, it.name, it.extras) },
             relays = sc.relays,
             name = sc.name,
             inviteRef = sc.inviteRef.ifBlank { null },
@@ -1023,7 +1030,7 @@ object ConcordCommands {
         relays = entry.relays,
         name = entry.name.ifBlank { sc.name },
         inviteRef = entry.inviteRef ?: sc.inviteRef,
-        privateChannels = entry.privateChannels.filter { it.key.isNotBlank() }.map { StoredPrivateChannel(it.channelId, it.key, it.epoch, it.name) },
+        privateChannels = entry.privateChannels.filter { it.key.isNotBlank() }.map { StoredPrivateChannel(it.channelId, it.key, it.epoch, it.name, it.extras) },
         channelCuts = ConcordChannelKeyring.cutsOf(entry),
     )
 
@@ -1203,12 +1210,13 @@ object ConcordCommands {
                 store.upsert(storedFrom(sc, adopted).copy(pendingRefounding = null))
                 results += mapOf("community_id" to sc.communityId, "name" to sc.name, "rekeyed" to true, "from_epoch" to sc.rootEpoch, "root_epoch" to received.newEpoch, "rotator" to received.rotator)
             }
-            // Then every held Private Channel's own rotations (CORD-06 §2), off the records as stored
-            // now — a base adoption above may have moved the root they are sealed under.
+            // Then every Private Channel's own rotations (CORD-06 §2), off the records as stored now —
+            // a base adoption above may have moved the root they are sealed under. Not only the held
+            // ones: a conversion to Private hands a keyless member its first key the same way.
             val channelResults = mutableListOf<Map<String, Any?>>()
             for (id in targets.map { it.communityId }) {
                 val fresh = store.load().firstOrNull { it.communityId == id } ?: continue
-                if (fresh.privateChannels.isEmpty() || isDissolved(ctx, fresh)) continue
+                if (isDissolved(ctx, fresh)) continue
                 channelResults += ConcordPrivateChannelCommands.drainChannelRekeys(ctx, store, fresh)
             }
             Output.emit(mapOf("communities" to results, "channel_rekeys" to channelResults))

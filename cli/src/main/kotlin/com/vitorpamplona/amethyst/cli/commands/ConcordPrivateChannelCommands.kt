@@ -341,7 +341,9 @@ object ConcordPrivateChannelCommands {
         sc: StoredCommunity,
     ): List<Map<String, Any?>> {
         val entry = ConcordCommands.entryFor(sc)
-        val keys = ConcordPrivateChannels.watchKeys(entry)
+        // Private Channels folded without a held key: a conversion to Private hands one over by rotation.
+        val keyless = ConcordPrivateChannels.keylessPrivateChannels(entry, ConcordChannelCommands.foldState(ctx, sc))
+        val keys = ConcordPrivateChannels.watchKeys(entry, keyless)
         if (keys.isEmpty()) return emptyList()
         val relays = ConcordCommands.relaysFor(ctx, sc)
         ctx.registerConcordStreamKeys(relays, keys.values.map { it.secretKey })
@@ -349,7 +351,7 @@ object ConcordPrivateChannelCommands {
         if (wraps.isEmpty()) return emptyList()
         val loaded = ConcordModCommands.load(ctx, sc)
         val authority = AuthorityResolver.resolve(loaded.editions, sc.communityId.hexToByteArray(), sc.owner)
-        val outcomes = ConcordPrivateChannels.receive(entry, wraps, loaded.editions, authority, ctx.signer)
+        val outcomes = ConcordPrivateChannels.receive(entry, wraps, loaded.editions, authority, ctx.signer, keyless = keyless)
         if (outcomes.isEmpty()) return emptyList()
         val fresh = store.load().firstOrNull { it.communityId == sc.communityId } ?: sc
         val next = ConcordPrivateChannels.applyOutcome(ConcordCommands.entryFor(fresh), outcomes, entry.privateChannels.associate { it.channelId.lowercase() to it.epoch })

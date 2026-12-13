@@ -759,7 +759,7 @@ class ConcordCommunitySession(
                 // Control material may already have swapped in an entry carrying the new keys.
                 if (privateKeySet(newEntry) == derivedPrivateKeys) return false
                 entry = newEntry
-                channelRekeyKeys = ConcordPrivateChannels.watchKeys(newEntry)
+                channelRekeyKeys = ConcordPrivateChannels.watchKeys(newEntry, _state.value?.let { ConcordPrivateChannels.keylessPrivateChannels(newEntry, it) }.orEmpty())
                 true
             }
         // Nothing folded yet: the first control wrap derives the planes from the swapped-in entry.
@@ -984,6 +984,9 @@ class ConcordCommunitySession(
                 writerChannelKeysByAddress = ConcordActions.writerPlanes(entry, folded).groupBy { it.key.publicKeyHex }
                 accessKeys = ConcordActions.accessPlanes(entry, folded)
                 derivedPrivateKeys = privateKeySet(entry)
+                // A Private Channel folded without a held key may still be handed one by rotation
+                // (a conversion to Private, CORD-03 §2): watch its rekey addresses too.
+                channelRekeyKeys = ConcordPrivateChannels.watchKeys(entry, ConcordPrivateChannels.keylessPrivateChannels(entry, folded))
 
                 _state.value = folded.withDissolved(dissolved)
                 _pinHeads.value = ConcordPinLists.heads(editions, folded.authority, entry.id, folded.channels.keys, floors)

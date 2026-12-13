@@ -3448,7 +3448,7 @@ class AccountConcordActions(
             val wraps = session.pendingChannelRekeyWraps()
             if (wraps.isEmpty()) continue
             val entry = session.entry
-            val outcomes = ConcordPrivateChannels.receive(entry, wraps, session.controlEditions(), state.authority, account.signer, session.wrapOpener)
+            val outcomes = ConcordPrivateChannels.receive(entry, wraps, session.controlEditions(), state.authority, account.signer, session.wrapOpener, ConcordPrivateChannels.keylessPrivateChannels(entry, state))
             if (outcomes.isEmpty()) continue
             val fromEpochs = entry.privateChannels.associate { it.channelId.lowercase() to it.epoch }
             if (updateConcordEntry(entry.id) { cur -> ConcordPrivateChannels.applyOutcome(cur, outcomes, fromEpochs) }) {

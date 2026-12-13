@@ -343,6 +343,9 @@ object ConcordModCommands {
         val args = Args(rest)
         val handle = args.positional(0, "community")
         val userRef = args.positional(1, "user")
+        // Interop negatives only: post the Kick even without KICK, so a test can check that the
+        // OTHER client refuses it too (cli/tests/concord/armada-interop.sh).
+        val unchecked = args.bool("unchecked")
         args.rejectUnknown()
         val store = ConcordStore(dataDir.concordFile)
         val sc = store.find(handle) ?: return ConcordCommands.notFound(handle)
@@ -355,7 +358,7 @@ object ConcordModCommands {
             val cid = sc.communityId.hexToByteArray()
             val me = ctx.signer.pubKey
             val authority = AuthorityResolver.resolve(editions, cid, sc.owner)
-            if (!authority.canActOn(me, member, ConcordPermissions.KICK)) {
+            if (!unchecked && !authority.canActOn(me, member, ConcordPermissions.KICK)) {
                 return Output.error("forbidden", "kicking $member takes KICK and a strict outrank in '$handle' (CORD-04 §6)")
             }
             val relays = ConcordCommands.relaysFor(ctx, sc)
