@@ -625,6 +625,7 @@ import com.vitorpamplona.quartz.buzz.wpWorkspaceProfile.SetWorkspaceProfileEvent
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityListEvent
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityListFragmentEvent
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChatEditEvent
+import com.vitorpamplona.quartz.concord.cord03Channels.ConcordSealPageEvent
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordTimerNoticeEvent
 import com.vitorpamplona.quartz.concord.cord04Roles.control.ControlEditionEvent
 import com.vitorpamplona.quartz.concord.cord05Invites.ConcordInviteListEvent
@@ -3490,6 +3491,11 @@ internal fun RenderNoteRow(
             }
 
             is ConcordInviteListEvent -> {
+                RenderPrivateKindCard(baseNote)
+            }
+
+            // A Locked Channel's sealed-history page: wrap ids on one read plane, not a message.
+            is ConcordSealPageEvent -> {
                 RenderPrivateKindCard(baseNote)
             }
 
