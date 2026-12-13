@@ -478,6 +478,14 @@ val ColorScheme.warningColorOnSecondSurface: Color
 val ColorScheme.allGoodColor: Color
     get() = if (isLight) LightAllGoodColor else DarkAllGoodColor
 
+/** Good-status text that keeps 4.5:1 contrast on the surface, in both themes. */
+val ColorScheme.goodStatusText: Color
+    get() = if (isLight) LightGoodStatusText else DarkAllGoodColor
+
+/** Warning-status text that keeps 4.5:1 contrast on the surface, in both themes. */
+val ColorScheme.warningStatusText: Color
+    get() = if (isLight) LightWarningStatusText else DarkWarningColorOnSecondSurface
+
 val ColorScheme.fundraiserProgressColor: Color
     get() = if (isLight) LightFundraiserProgressColor else DarkFundraiserProgressColor
 

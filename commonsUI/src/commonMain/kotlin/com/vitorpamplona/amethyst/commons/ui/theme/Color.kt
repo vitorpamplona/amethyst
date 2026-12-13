@@ -74,6 +74,11 @@ val DarkWarningColorOnSecondSurface = Color(0xFFE1C419)
 val LightAllGoodColor = Color(0xFF339900)
 val DarkAllGoodColor = Color(0xFF99cc33)
 
+// Status text and small status labels (pills, check lines). The base good/warning colors are
+// too light to read as text on a white surface (2.6:1 and 3.7:1); these keep 4.5:1.
+val LightGoodStatusText = Color(0xFF2E7D32)
+val LightWarningStatusText = Color(0xFF8A6A00)
+
 val LightFundraiserProgressColor = Color(0xFF3DB601)
 val DarkFundraiserProgressColor = Color(0xFF61A229)
 

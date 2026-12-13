@@ -148,9 +148,12 @@ import com.vitorpamplona.amethyst.commons.ui.layouts.FeedContentMaxWidth
 import com.vitorpamplona.amethyst.commons.ui.note.DateTimeStyle
 import com.vitorpamplona.amethyst.commons.ui.note.formatDateTime
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.color
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.allGoodColor
+import com.vitorpamplona.amethyst.commons.ui.theme.goodStatusText
 import com.vitorpamplona.amethyst.commons.ui.theme.warningColor
+import com.vitorpamplona.amethyst.commons.ui.theme.warningStatusText
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.displayUrl
 import org.jetbrains.compose.resources.StringResource
@@ -585,7 +588,7 @@ private fun VerifyStep(
                     Icon(
                         symbol = if (good) MaterialSymbols.CheckCircle else MaterialSymbols.Warning,
                         contentDescription = null,
-                        tint = if (good) MaterialTheme.colorScheme.allGoodColor else MaterialTheme.colorScheme.warningColor,
+                        tint = if (good) MaterialTheme.colorScheme.goodStatusText else MaterialTheme.colorScheme.warningStatusText,
                         modifier = Modifier.size(40.dp),
                     )
                 }
@@ -781,14 +784,7 @@ private fun RelayLine(
 }
 
 @Composable
-private fun statusColor(status: CheckStatus): Color =
-    when (status) {
-        CheckStatus.GOOD -> MaterialTheme.colorScheme.allGoodColor
-        CheckStatus.WARN -> MaterialTheme.colorScheme.warningColor
-        CheckStatus.BAD -> MaterialTheme.colorScheme.error
-        CheckStatus.RUNNING -> MaterialTheme.colorScheme.primary
-        CheckStatus.NOT_TESTED -> MaterialTheme.colorScheme.outline
-    }
+private fun statusColor(status: CheckStatus): Color = status.color()
 
 @Composable
 private fun CheckLine(

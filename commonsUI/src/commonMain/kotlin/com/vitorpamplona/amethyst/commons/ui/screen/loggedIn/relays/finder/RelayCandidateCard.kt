@@ -96,12 +96,12 @@ import com.vitorpamplona.amethyst.commons.ui.note.GalleryUnloaded
 import com.vitorpamplona.amethyst.commons.ui.note.RenderRelayIcon
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.LocalDisplaySettings
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.color
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.allGoodColor
+import com.vitorpamplona.amethyst.commons.ui.theme.goodStatusText
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
-import com.vitorpamplona.amethyst.commons.ui.theme.redColorOnSecondSurface
 import com.vitorpamplona.amethyst.commons.ui.theme.subtleBorder
-import com.vitorpamplona.amethyst.commons.ui.theme.warningColorOnSecondSurface
+import com.vitorpamplona.amethyst.commons.ui.theme.warningStatusText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.displayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.toHttp
@@ -166,7 +166,7 @@ fun RelayCandidateCard(
                 Text(
                     text = stringRes(candidate.failing.first().failureLabel(role)),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.warningColorOnSecondSurface,
+                    color = MaterialTheme.colorScheme.warningStatusText,
                     modifier = Modifier.padding(start = 50.dp, top = 4.dp),
                 )
             }
@@ -278,20 +278,13 @@ private fun Pill(
 @Composable
 private fun fitColor(fit: RoleFit): Color =
     when (fit) {
-        RoleFit.GREAT, RoleFit.GOOD -> MaterialTheme.colorScheme.allGoodColor
-        RoleFit.POOR -> MaterialTheme.colorScheme.warningColorOnSecondSurface
+        RoleFit.GREAT, RoleFit.GOOD -> MaterialTheme.colorScheme.goodStatusText
+        RoleFit.POOR -> MaterialTheme.colorScheme.warningStatusText
         RoleFit.UNKNOWN -> MaterialTheme.colorScheme.grayText
     }
 
 @Composable
-private fun statusColor(status: CheckStatus): Color =
-    when (status) {
-        CheckStatus.GOOD -> MaterialTheme.colorScheme.allGoodColor
-        CheckStatus.WARN -> MaterialTheme.colorScheme.warningColorOnSecondSurface
-        CheckStatus.BAD -> MaterialTheme.colorScheme.redColorOnSecondSurface
-        CheckStatus.RUNNING -> MaterialTheme.colorScheme.primary
-        CheckStatus.NOT_TESTED -> MaterialTheme.colorScheme.grayText
-    }
+private fun statusColor(status: CheckStatus): Color = status.color()
 
 /** One line of a tested candidate: a status dot, what was checked and what came back. */
 class CheckLine(

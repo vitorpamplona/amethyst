@@ -191,9 +191,10 @@ import com.vitorpamplona.amethyst.commons.ui.note.DateTimeStyle
 import com.vitorpamplona.amethyst.commons.ui.note.formatDateTime
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.allGoodColor
+import com.vitorpamplona.amethyst.commons.ui.theme.goodStatusText
 import com.vitorpamplona.amethyst.commons.ui.theme.placeholderText
-import com.vitorpamplona.amethyst.commons.ui.theme.warningColorOnSecondSurface
+import com.vitorpamplona.amethyst.commons.ui.theme.redColorOnSecondSurface
+import com.vitorpamplona.amethyst.commons.ui.theme.warningStatusText
 import com.vitorpamplona.amethyst.commons.util.formatGrouped
 import com.vitorpamplona.quartz.utils.TimeUtils
 import org.jetbrains.compose.resources.PluralStringResource
@@ -325,12 +326,13 @@ internal fun RelayRole.dataNoun(): DataNoun =
         else -> DataNoun.EVENTS
     }
 
+/** The one status color of the relay tools (Checkup, Finder, Move): text-safe in both themes. */
 @Composable
 internal fun CheckStatus.color(): Color =
     when (this) {
-        CheckStatus.GOOD -> MaterialTheme.colorScheme.allGoodColor
-        CheckStatus.WARN -> MaterialTheme.colorScheme.warningColorOnSecondSurface
-        CheckStatus.BAD -> MaterialTheme.colorScheme.error
+        CheckStatus.GOOD -> MaterialTheme.colorScheme.goodStatusText
+        CheckStatus.WARN -> MaterialTheme.colorScheme.warningStatusText
+        CheckStatus.BAD -> MaterialTheme.colorScheme.redColorOnSecondSurface
         CheckStatus.RUNNING -> MaterialTheme.colorScheme.primary
         CheckStatus.NOT_TESTED -> MaterialTheme.colorScheme.placeholderText
     }

@@ -35,7 +35,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -114,7 +113,14 @@ internal fun StatusDot(
     )
 }
 
-/** One line of a report: a dot, what was checked and what came back ("Connects ... 210 ms"). */
+/** Values up to this many characters sit at the line's end; longer ones go under the label. */
+private const val CHECK_VALUE_INLINE_MAX = 16
+
+/**
+ * One line of a report: a dot, what was checked and what came back ("Connects ... 210 ms").
+ * A short value ("210 ms", "64 of 64") sits at the end of the line; a sentence ("served 64 to an
+ * anonymous reader") goes under the label, so neither side wraps into a ragged column.
+ */
 @Composable
 internal fun CheckLine(
     status: CheckStatus,
@@ -122,6 +128,8 @@ internal fun CheckLine(
     value: String?,
     supporting: String? = null,
 ) {
+    val valueColor = if (status == CheckStatus.WARN || status == CheckStatus.BAD) status.color() else MaterialTheme.colorScheme.grayText
+    val inline = value != null && value.length <= CHECK_VALUE_INLINE_MAX
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
         verticalAlignment = Alignment.Top,
@@ -130,6 +138,9 @@ internal fun CheckLine(
         StatusDot(status, Modifier.padding(top = 6.dp))
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.bodyMedium)
+            if (value != null && !inline) {
+                Text(value, style = MaterialTheme.typography.bodySmall, color = valueColor)
+            }
             if (supporting != null) {
                 Text(
                     text = supporting,
@@ -139,13 +150,13 @@ internal fun CheckLine(
                 )
             }
         }
-        if (value != null) {
+        if (value != null && inline) {
             Text(
                 text = value,
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (status == CheckStatus.WARN || status == CheckStatus.BAD) status.color() else MaterialTheme.colorScheme.grayText,
+                color = valueColor,
                 textAlign = TextAlign.End,
-                modifier = Modifier.widthIn(max = 200.dp),
+                maxLines = 1,
             )
         }
     }
