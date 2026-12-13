@@ -23,6 +23,8 @@ package com.vitorpamplona.amethyst.commons.actions
 import com.vitorpamplona.amethyst.commons.notices.ConcordNotice
 import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityState
+import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelHistory
+import com.vitorpamplona.quartz.concord.cord03Channels.ConcordHistoryPlane
 import com.vitorpamplona.quartz.concord.cord04Roles.AuthorityCitation
 import com.vitorpamplona.quartz.concord.cord04Roles.AuthorityCitations
 import com.vitorpamplona.quartz.concord.cord04Roles.AuthorityResolver
@@ -30,6 +32,7 @@ import com.vitorpamplona.quartz.concord.cord04Roles.ChannelEntity
 import com.vitorpamplona.quartz.concord.cord04Roles.ConcordJson
 import com.vitorpamplona.quartz.concord.cord04Roles.ConcordLimits
 import com.vitorpamplona.quartz.concord.cord04Roles.ConcordPermissions
+import com.vitorpamplona.quartz.concord.cord04Roles.ConcordTenure
 import com.vitorpamplona.quartz.concord.cord04Roles.ControlEdition
 import com.vitorpamplona.quartz.concord.cord04Roles.ControlEditionBuilder
 import com.vitorpamplona.quartz.concord.cord04Roles.ControlEntityKind
@@ -127,15 +130,16 @@ object ConcordModeration {
         owner: HexKey,
     ): Event {
         val (version, prevHash) = versioning(head)
-        // Roles v2 (CORD-04 §1, §2): every edition of a switched Community is marked. The legacy role
-        // and grant editors, and plain private-channel metadata, write shapes a v2 reader drops, so
-        // they are refused there until the Roles v2 editors land rather than published wrong.
+        // Roles v2 (CORD-04 §1, §2): every edition of a switched Community is marked. A legacy role
+        // edition and plain private-channel metadata are shapes a v2 reader drops, so they are
+        // refused there rather than published wrong (a v2 Private Channel is sealed, CORD-03 §2,
+        // which this editor doesn't write yet). A Grant's content is the same on both Rosters and
+        // only needs the mark.
         val binding = RankedRoster.bindingForWrite(current, communityId, owner, kind)
         if (binding != null) {
             val refused =
                 when {
                     kind == ControlEntityKind.ROLE -> ConcordNotice.RolesV2Editor.ROLES
-                    kind == ControlEntityKind.GRANT -> ConcordNotice.RolesV2Editor.GRANTS
                     kind == ControlEntityKind.CHANNEL && ConcordJson.decodeOrNull<ChannelEntity>(content)?.private == true -> ConcordNotice.RolesV2Editor.PRIVATE_CHANNEL
                     else -> null
                 }
@@ -165,9 +169,10 @@ object ConcordModeration {
         citation: AuthorityCitation?,
         owner: HexKey,
         floors: Map<String, EntityFloor> = emptyMap(),
+        transform: (String) -> String = { it },
     ): Event {
         val head = headOf(current, communityId, entityId, owner, floors)
-        val content = ConcordJson.encodePreserving(serializer, value, head?.content)
+        val content = transform(ConcordJson.encodePreserving(serializer, value, head?.content))
         return wrap(actor, controlPlane, communityId, kind, entityId, head, content, current, createdAt, citation, owner)
     }
 
@@ -331,11 +336,20 @@ object ConcordModeration {
         createdAt: Long,
         citation: AuthorityCitation? = null,
         owner: HexKey,
+        history: List<ConcordHistoryPlane> = emptyList(),
     ): Event {
         // Every reader drops an edition naming an empty or over-cap Channel (CORD-03 §2), so
         // refuse to mint one rather than publish an edition nobody will honor.
         require(channel.hasValidName()) { "Channel name must be 1..${ChannelEntity.NAME_MAX_BYTES} UTF-8 bytes" }
-        return edit(actor, controlPlane, communityId, ControlEntityKind.CHANNEL, channelId, ChannelEntity.serializer(), channel, current, createdAt, citation, owner)
+        // A Public Channel's `history` (CORD-03 §2) publishes earlier planes beside what the head
+        // already lists; a Private Channel's plain fields never carry it.
+        val publish: (String) -> String =
+            if (history.isEmpty() || channel.private) {
+                { it }
+            } else {
+                { content -> (ConcordJson.instance.parseToJsonElement(content) as? JsonObject)?.let { ConcordChannelHistory.withHistory(it, history)?.toString() } ?: content }
+            }
+        return edit(actor, controlPlane, communityId, ControlEntityKind.CHANNEL, channelId, ChannelEntity.serializer(), channel, current, createdAt, citation, owner, transform = publish)
     }
 
     /**
@@ -477,6 +491,55 @@ object ConcordModeration {
         val entityId = ConcordKeyDerivation.pinsCoordinate(communityId, channelId)
         require(head == null || head.entityIdHex == entityId.toHexKey()) { "head is not this channel's Pin List" }
         return wrap(actor, controlPlane, communityId, ControlEntityKind.PIN_LIST, entityId, head, content, current, createdAt, citation, owner)
+    }
+
+    /**
+     * Switches the Community to Roles v2 (CORD-04 §2): the owner's marked `@everyone` (vsk 13 at
+     * `everyone_locator(community_id)`) granting [permissions] to every member. From then on every
+     * edition is marked and Roles are ranked. Owner-only, since nobody else may write `@everyone`'s
+     * first edition; writing it again edits `@everyone`'s bits.
+     */
+    suspend fun switchToRolesV2(
+        actor: NostrSigner,
+        controlPlane: ControlPlaneKeys,
+        communityId: ByteArray,
+        current: List<ControlEdition>,
+        createdAt: Long,
+        owner: HexKey,
+        permissions: ConcordPermissions = ConcordPermissions.EVERYONE_DEFAULT,
+    ): Event {
+        require(actor.pubKey.equals(owner, ignoreCase = true)) { "only the owner switches a Community to Roles v2" }
+        val entityId = ConcordKeyDerivation.everyoneCoordinate(communityId)
+        val head = headOf(current, communityId, entityId, owner)
+        val content = JsonObject(mapOf("permissions" to JsonPrimitive(permissions.toWire()))).toString()
+        return wrap(actor, controlPlane, communityId, ControlEntityKind.RANKED_ROLE, entityId, head, content, current, createdAt, citation = null, owner = owner)
+    }
+
+    /**
+     * The Tenure (CORD-04 §9) [actor] writes of [member] before reducing their authority (a strip, a
+     * Kick, a ban), so the Control decisions [member] made while they held it keep standing for every
+     * reader; null when there is nothing to write: a legacy Community, the owner or [actor]
+     * themselves, a member holding no Role or who authored nothing, a sealer who can't seal there, or
+     * an entry already present covering it ([ConcordTenure.next]). Chains onto [actor]'s own Tenure of
+     * [member] and accumulates on it. Publish it before the reduction, in the same action.
+     */
+    suspend fun tenure(
+        actor: NostrSigner,
+        controlPlane: ControlPlaneKeys,
+        communityId: ByteArray,
+        member: HexKey,
+        current: List<ControlEdition>,
+        createdAt: Long,
+        owner: HexKey,
+        floors: Map<String, EntityFloor> = emptyMap(),
+    ): Event? {
+        val roster = AuthorityResolver.resolve(current, communityId, owner).rankedRoster() ?: return null
+        val heads = ConcordCommunityState.authorizedHeads(current, communityId, owner, floors)
+        val entityId = ConcordKeyDerivation.tenureCoordinate(communityId, member.hexToByteArray(), actor.pubKey.hexToByteArray())
+        val head = heads[entityId.toHexKey()]?.known
+        val existing = head?.let { RankedRosterContent.parseTenure(it.content) }
+        val content = ConcordTenure.next(roster, heads.values.mapNotNull { it.known }, owner, actor.pubKey, member, existing) ?: return null
+        return wrap(actor, controlPlane, communityId, ControlEntityKind.TENURE, entityId, head, content, current, createdAt, citation = null, owner = owner)
     }
 
     /**

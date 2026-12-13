@@ -3129,4 +3129,5 @@
     <string name="search_help_direct_title">Utafutaji wa moja kwa moja</string>
     <string name="search_help_direct_description">Bandika kitambulisho kimoja kamili cha umma, ukipenda kikiwa na kiambishi nostr:. Kitambulisho cha hex chenye herufi 64, anwani kamili ya NIP-05 (alice@example.com) au jina la Namecoin (name.bit, user@name.bit, d/name, id/name) pia hufanya kazi.</string>
     <string name="search_help_relays_note">Vichujio vilivyopangwa hubadilisha matokeo kwenda Kumbuka. Matokeo ya relay na usaidizi wa viendelezi vya lugha/kikoa hutegemea relay zako za utafutaji.</string>
+    <string name="concord_restricted_channel_notice">Ni waandishi wa chaneli hii pekee wanaoweza kuchapisha hapa, na Amethyst bado haiwezi kuchapisha kama mwandishi.</string>
 </resources>

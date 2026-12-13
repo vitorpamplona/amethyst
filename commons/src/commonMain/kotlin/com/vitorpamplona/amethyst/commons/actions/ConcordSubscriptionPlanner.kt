@@ -147,7 +147,7 @@ object ConcordSubscriptionPlanner {
             }
         val historical =
             state.channels.values.flatMap { channel ->
-                ConcordActions.historicalChannelPlanes(entry, channel.channelIdHex, channel.definition.private).map { plane ->
+                ConcordActions.historicalChannelPlanes(entry, channel.channelIdHex, channel.definition.private, channel.history).map { plane ->
                     ConcordPlaneSub(
                         channelId = ConcordChannelId(entry.id, plane.channelIdHex),
                         pubKeyHex = plane.key.publicKeyHex,

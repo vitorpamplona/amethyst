@@ -111,8 +111,8 @@
         ["^g[0-9]", "Channel conversions", null],
         ["^(h12c|h16b|h4[0-9])-", "Replies, revocation, leave, moderation, shared account, Locked channels, timers, negatives", "amy"],
         ["^(h27|h28|h29)-", "Replies, revocation, leave, moderation, shared account, Locked channels, timers, negatives", "both"],
-        ["^(h0|h3|h4|h5|h6|h6b|h10|h11|h12|h12b|h13|h14|h15|h19|h19b|h20|h25|h26)-", "Replies, revocation, leave, moderation, shared account, Locked channels, timers, negatives", "cp→amy"],
-        ["^(h1|h2|h7|h8|h8b|h9|h16|h17|h18|h21|h22|h23|h24)-", "Replies, revocation, leave, moderation, shared account, Locked channels, timers, negatives", "amy→cp"],
+        ["^(h0|h3|h4|h5|h6|h6b|h10|h11|h12|h12b|h13|h14|h15|h19|h19b|h20|h25|h26|h30|h34|h35)-", "Replies, revocation, leave, moderation, shared account, Locked channels, timers, negatives", "cp→amy"],
+        ["^(h1|h2|h7|h8|h8b|h9|h16|h17|h18|h21|h22|h23|h24|h31|h32|h33)-", "Replies, revocation, leave, moderation, shared account, Locked channels, timers, negatives", "amy→cp"],
         ["^h[0-9]", "Replies, revocation, leave, moderation, shared account, Locked channels, timers, negatives", null],
         ["^z-armada-", "Harness (Armada services alive)", null],
         ["^harness", "Harness", null]

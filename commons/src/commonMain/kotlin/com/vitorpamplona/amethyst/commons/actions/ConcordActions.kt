@@ -42,6 +42,8 @@ import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelAccess
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelKeyring
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelKeys
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordDisappearing
+import com.vitorpamplona.quartz.concord.cord03Channels.ConcordHistoryPlane
+import com.vitorpamplona.quartz.concord.cord03Channels.tags.MsTag
 import com.vitorpamplona.quartz.concord.cord04Roles.AuthorityCitation
 import com.vitorpamplona.quartz.concord.cord04Roles.AuthorityResolver
 import com.vitorpamplona.quartz.concord.cord04Roles.ControlEdition
@@ -335,6 +337,7 @@ object ConcordActions {
         entry: ConcordCommunityListEntry,
         channelIdHex: HexKey,
         isPrivate: Boolean,
+        published: List<ConcordHistoryPlane> = emptyList(),
     ): List<ChannelPlane> {
         val channelId = channelIdHex.hexToByteArray()
         val olderKeys =
@@ -347,7 +350,47 @@ object ConcordActions {
             heldPrivateChannelKey(entry, channelIdHex)?.let { held ->
                 ChannelPlane(channelIdHex, held.epoch, privateChannel(held.key.hexToByteArray(), channelId, held.epoch))
             }
-        return rootEras + listOfNotNull(privateEra) + olderKeys
+        val held = rootEras + listOfNotNull(privateEra) + olderKeys
+        // The earlier planes the Channel's metadata publishes (CORD-03 §2 `history`), last, so a held
+        // plane of the same address wins; never the current plane.
+        val current = currentChannelPlane(entry, channelIdHex, false)?.key?.publicKeyHex
+        val known = held.mapTo(HashSet()) { it.key.publicKeyHex } + listOfNotNull(current)
+        val fromHistory = published.filter { it.key.publicKeyHex !in known }.map { ChannelPlane(channelIdHex, it.epoch, it.key) }
+        return held + fromHistory
+    }
+
+    /**
+     * The planes a Channel was written on while Private that this account holds a key for, as
+     * `history` entries (CORD-03 §2): what making it public publishes so every member, whenever
+     * they joined, reads what was said while it was private. Never a plane keyed by the root.
+     */
+    fun privateEraHistory(
+        entry: ConcordCommunityListEntry,
+        channelIdHex: HexKey,
+    ): List<ConcordHistoryPlane> {
+        val channelId = channelIdHex.hexToByteArray()
+        val keys = listOfNotNull(heldPrivateChannelKey(entry, channelIdHex)?.let { it.key to it.epoch }) + ConcordChannelKeyring.historicalKeys(entry, channelIdHex).map { it.key to it.epoch }
+        return keys
+            .filter { (key, _) -> !key.equals(entry.root, ignoreCase = true) }
+            .map { (key, epoch) -> ConcordHistoryPlane(epoch, privateChannel(key.hexToByteArray(), channelId, epoch)) }
+            .distinctBy { it.key.publicKeyHex }
+    }
+
+    /**
+     * A Public Channel's plane under each past root this account holds (CORD-03 §2), oldest first:
+     * what a manager publishes in `history` after a Refounding, so a member who joins later reads
+     * what was said before it.
+     */
+    fun pastRootHistory(
+        entry: ConcordCommunityListEntry,
+        channelIdHex: HexKey,
+    ): List<ConcordHistoryPlane> {
+        val channelId = channelIdHex.hexToByteArray()
+        return entry.heldRoots
+            .filter { it.epoch < entry.rootEpoch }
+            .sortedBy { it.epoch }
+            .map { ConcordHistoryPlane(it.epoch, publicChannel(it.key.hexToByteArray(), channelId, it.epoch)) }
+            .distinctBy { it.key.publicKeyHex }
     }
 
     /**
@@ -1106,8 +1149,9 @@ object ConcordActions {
         target: HexKey,
         citation: AuthorityCitation?,
         createdAt: Long,
+        subMs: Int = MsTag.remainderFor(createdAt),
     ): Event {
-        val rumor = Guestbook.kick(actorSigner.pubKey, target.lowercase(), createdAt, citation = citation)
+        val rumor = Guestbook.kick(actorSigner.pubKey, target.lowercase(), createdAt, subMs, citation)
         return ConcordStreamEnvelope.wrap(rumor, guestbook, actorSigner, encrypted = true, createdAt = createdAt)
     }
 

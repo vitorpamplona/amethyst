@@ -962,6 +962,9 @@ scenario_h() {
   # --- invite-link revocation, both directions: a revoked link admits nobody; a fresh one does ---
   local l1 l2
   l1=$(arm X link "{\"cid\":\"$H\"}" | jq -r '.url // empty')
+  # Into the next second: Armada stamps the tombstone `now`, and a relay keeps the lower id when
+  # it ties the bundle's created_at (NIP-01), so a same-second revoke is refused half the time.
+  sleep 1.2
   out=$(arm X revoke-link "{\"cid\":\"$H\",\"url\":\"$l1\"}"); rc=$?
   check $rc h5-armada-revokes-link "Armada X revoked ${l1: -12}" "$(printf '%s' "$out" | head -c 300)"
   out=$(amy_as R concord join "$l1"); rc=$?
@@ -1106,8 +1109,8 @@ scenario_h() {
   arm X send "{\"cid\":\"$H\",\"ch\":\"general\",\"text\":\"h27 gone in 45s\"}" >/dev/null
   amy_as P concord send "$H" general "h27 amy gone in 45s" >/dev/null
   out=$(amy_until P '(.messages|map(.content)) as $m | ($m|index("h27 gone in 45s")) and ($m|index("h27 amy gone in 45s"))' 10 concord read "$H" general); rc=$?
-  local ae; ae=$(printf '%s' "$out" | jq -r '[.messages[]|select(.content=="h27 gone in 45s")|.expiration][0] // empty')
-  local pe; pe=$(printf '%s' "$out" | jq -r '[.messages[]|select(.content=="h27 amy gone in 45s")|.expiration][0] // empty')
+  local ae; ae=$(printf '%s' "$out" | jq -r '[.messages[]|select(.content=="h27 gone in 45s")|.expires_at][0] // empty')
+  local pe; pe=$(printf '%s' "$out" | jq -r '[.messages[]|select(.content=="h27 amy gone in 45s")|.expires_at][0] // empty')
   out=$(arm Y read "{\"cid\":\"$H\",\"ch\":\"general\",\"wait\":[\"h27 gone in 45s\",\"h27 amy gone in 45s\"]}"); rc2=$?
   local ye; ye=$(printf '%s' "$out" | jq -r '[.messages[]|select(.content=="h27 amy gone in 45s")|.expiration][0] // empty')
   # Each side stamps created_at + 45 (a few seconds of clock between them allowed).
@@ -1123,7 +1126,52 @@ scenario_h() {
   [[ $rc -eq 0 && "$(printf '%s' "$out" | jq -r '.leaked|length')" == 0 ]]
   check $? h29-armada-drops-expired "Armada Y no longer shows either expired message (once a later one re-folds it)" "$(printf '%s' "$out" | jq -c '.leaked // .error' 2>/dev/null)"
 
-  # --- what Armada does that amy (quartz 2.36 + commons) has no path for: recorded, not run ---
+  # --- Tenure (CORD-04 §9): banning a staffer who made a Channel keeps the Channel standing ---
+  # amy owns a Roles v2 community; Armada X, a Mod, makes #x-annex; amy bans X, writing X's Tenure.
+  local T U mod names
+  T=$(amy_as P concord create --name "Tenure Hall" --relay "$RELAY_URL" --roles-v2 | jq -r '.community_id // empty')
+  url=$(amy_as P concord invite "$T" | jq -r '.url // empty')
+  arm X join "{\"url\":\"$url\"}" >/dev/null || warn "Armada X could not join T"
+  arm Y join "{\"url\":\"$url\"}" >/dev/null || warn "Armada Y could not join T"
+  mod=$(amy_as P concord role "$T" Mod 1 MANAGE_CHANNELS MANAGE_ROLES | jq -r '.role_id // empty')
+  amy_as P concord grant "$T" "${HEX[X]}" "$mod" >/dev/null || warn "grant Mod → X: $(err_of)"
+  arm X roles "{\"cid\":\"$T\",\"waitGrant\":\"${HEX[X]}\"}" >/dev/null || warn "Armada X never saw its Mod grant"
+  out=$(arm X create-channel "{\"cid\":\"$T\",\"name\":\"x-annex\"}"); rc=$?
+  out=$(amy_until P '.channels|map(.name)|index("x-annex")' 10 concord channels "$T"); rc2=$?
+  [[ $rc -eq 0 && $rc2 -eq 0 ]]
+  check $? h30-armada-mod-channel-in-amy-community "Armada X (Mod) made #x-annex; amy P lists it" "x-annex: rc=$rc, amy P lists $(printf '%s' "$out" | jq -c '[.channels[]?.name]' 2>/dev/null) $(err_of)"
+  out=$(amy_as P concord ban "$T" "${HEX[X]}"); rc=$?
+  [[ $rc -eq 0 && "$(printf '%s' "$out" | jq -r '.tenure')" == true ]]
+  check $? h31-amy-ban-writes-tenure "amy P banned X with X's Tenure first" "$(printf '%s' "$out" | jq -c '{banned,tenure,roles_stripped,error}' 2>/dev/null) $(err_of)"
+  arm Y roles "{\"cid\":\"$T\",\"waitBanned\":\"${HEX[X]}\"}" >/dev/null || warn "Armada Y never saw X's ban"
+  out=$(arm Y channels "{\"cid\":\"$T\",\"wait\":[\"x-annex\"]}"); rc=$?
+  names=$(amy_as P concord channels "$T" | jq -c '[.channels[]?.name]|sort')
+  [[ $rc -eq 0 && "$names" == *x-annex* ]]
+  check $? h32-armada-keeps-banned-mods-channel "Armada Y and amy P still list #x-annex after X's ban (amy P: $names)" "Armada Y: $(printf '%s' "$out" | jq -c '[.channels[]?.name] // .error' 2>/dev/null); amy P: $names"
+  # The mirror: Armada X owns U; amy P, a Mod, makes #p-annex; Armada X bans P.
+  U=$(arm X create '{"name":"Armada Tenure"}' | jq -r '.communityId // empty')
+  url=$(arm X link "{\"cid\":\"$U\"}" | jq -r '.url // empty')
+  amy_as P concord join "$url" >/dev/null || warn "amy P could not join U: $(err_of)"
+  amy_as Q concord join "$url" >/dev/null || warn "amy Q could not join U: $(err_of)"
+  arm Y join "{\"url\":\"$url\"}" >/dev/null || warn "Armada Y could not join U"
+  arm X members "{\"cid\":\"$U\",\"wait\":\"${HEX[P]}\"}" >/dev/null || warn "Armada X does not list amy P in U"
+  arm X create-role "{\"cid\":\"$U\",\"name\":\"Mod\",\"perms\":[\"MANAGE_CHANNELS\"],\"grant\":\"${HEX[P]}\"}" >/dev/null || warn "Armada X could not grant P a Mod role"
+  out=""; rc=1
+  for _ in $(seq 10); do out=$(amy_as P concord channel create "$U" p-annex) && { rc=0; break; }; sleep 3; done
+  arm Y channels "{\"cid\":\"$U\",\"wait\":[\"p-annex\"]}" >/dev/null; rc2=$?
+  [[ $rc -eq 0 && $rc2 -eq 0 ]]
+  check $? h33-amy-mod-channel-in-armada-community "amy P (Mod) made #p-annex; Armada Y lists it" "amy P create rc=$rc: $(printf '%s' "$out" | head -c 200) $(err_of); Armada Y rc=$rc2"
+  out=$(arm X ban "{\"cid\":\"$U\",\"target\":\"${HEX[P]}\"}"); rc=$?
+  local tenures; tenures=$(arm X editions "{\"cid\":\"$U\",\"vsk\":\"16\"}" | jq -r '.editions|length' 2>/dev/null)
+  check $rc h34-armada-bans-amy-mod "phases $(printf '%s' "$out" | jq -c .phases 2>/dev/null); Armada wrote ${tenures:-?} Tenure edition(s)" "$(printf '%s' "$out" | head -c 300)"
+  amy_as Q concord rekey "$U" >/dev/null
+  out=$(amy_until Q ".banned | index(\"${HEX[P]}\")" 10 concord roles "$U") || warn "amy Q never folded P's ban"
+  names=$(amy_as Q concord channels "$U" | jq -c '[.channels[]?.name]|sort')
+  out=$(arm Y channels "{\"cid\":\"$U\",\"wait\":[\"p-annex\"]}"); rc=$?
+  [[ $rc -eq 0 && "$names" == *p-annex* ]]
+  check $? h35-amy-keeps-banned-mods-channel "amy Q and Armada Y still list #p-annex after P's ban (amy Q: $names)" "amy Q: $names $(err_of); Armada Y: $(printf '%s' "$out" | jq -c '[.channels[]?.name] // .error' 2>/dev/null)"
+
+  # --- what Armada does that amy (quartz + commons) has no path for: recorded, not run ---
   result h40-timeouts gap "Guestbook Timeouts (kind 3314, CORD-04 §8): quartz folds the TIMEOUT bit but no Timeout events, so a timed-out Armada member's posts are not collapsed"
   result h41-nicknames gap "Nicknames (kind 3315, CORD-04 §10): quartz has the bits, no events"
   result h42-community-pause gap "a community pause (vsk 12) is not folded: Armada collapses posts during one, amy shows them"
@@ -1131,7 +1179,6 @@ scenario_h() {
   result h44-polls-calendar-zaps gap "Armada's polls (1068/1018), calendar events (31922/31923/31925) and channel zaps ride the Chat Plane; amy reads them as unknown kinds"
   result h45-approval-gate gap "the welcome Channel approval gate (useApprovalGate) has no counterpart"
   result h46-forum-and-unknown-fields gap "no amy verb renames a community or channel, so the unknown-field round trip (custom.rules, view:forum, av_brokers kept across an amy edit) is not exercised"
-  result h47-tenure-on-ban gap "banning a staffer who authored editions: quartz 2.36 writes no Tenure (CORD-04 §9), so the banned author's channels and pins may fall (pending in the Concord agent's quartz ConcordTenure)"
   result h48-encrypted-media gap "encrypted chat attachments and community icon/banner need a Blossom server on the loopback net; not wired (emoji-headless.sh's throwaway Blossom is the model)"
 }
 

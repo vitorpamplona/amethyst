@@ -4216,6 +4216,7 @@
     <string name="concord_private_channel_no_key">这是一个私密频道，您没有其密钥，因此无法阅读或在此发布。</string>
     <string name="concord_private_channel_cut">您已无法访问此私密频道：其密钥已在没有您的情况下轮换，因此您无法阅读新消息或在此发布。</string>
     <string name="concord_banned_notice">您已被此社区封禁，因此无法在此发布，且您的消息对所有人隐藏。</string>
+    <string name="concord_restricted_channel_notice">只有此频道的写入者才能在这里发帖，Amethyst 暂时还不能以写入者身份发帖。</string>
     <string name="concord_pinned_title">置顶消息</string>
     <string name="concord_pinned_empty">此频道还没有置顶消息。</string>
     <string name="concord_pinned_unavailable">此频道的置顶内容使用您没有的密钥加密，因此无法在此显示，在可读取之前置顶功能暂停。</string>

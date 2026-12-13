@@ -564,6 +564,7 @@
     <string name="concord_private_channel_no_key">यह एक निजी प्रणाली है। तथा आप इसकी कुंचिका नहीं रखते। इसलिए आप इसे पढ नहीं सकते। तथा यहाँ पत्र प्रकाशित नहीं कर सकते।</string>
     <string name="concord_private_channel_cut">आपके लिए अब यह निजी प्रणाली अभिगम्य नहीं। इसकी कुंचिका का वर्तन आपके बिना किया गया। इसलिए आप नए सन्देश नहीं पढ सकते तथा पत्र प्रकाशन यहाँ नहीं कर सकते।</string>
     <string name="concord_banned_notice">आप इस समुदाय में से प्रतिबन्धित हैं। इसलिए आप यहाँ पत्र प्रकाशन नहीं कर सकते। तथा आपके सन्देश सब के लिए छिपाए गए हैं।</string>
+    <string name="concord_restricted_channel_notice">केवल इस चैनल के लेखक यहाँ पोस्ट कर सकते हैं, और Amethyst अभी लेखक के रूप में पोस्ट नहीं कर सकता।</string>
     <string name="concord_pinned_title">टाँके गए सन्देश</string>
     <string name="concord_pinned_empty">कोई टाँके गए सन्देश नहीं इस प्रणाली में अब तक।</string>
     <string name="concord_pinned_unavailable">इस प्रणाली के टाँके एक कुंचिका के साथ तालाबद्ध हैं जो आपके पास नहीं है। इसलिए वे यहाँ दिखाए नहीं जा सकते। तथा टाँकना स्थगित है जब तक उनको पढा नहीं जा सकता।</string>

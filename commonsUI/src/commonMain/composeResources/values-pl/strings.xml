@@ -581,6 +581,7 @@
     <string name="concord_private_channel_no_key">To jest kanał prywatny, a ty nie posiadasz klucza dostępu do niego, więc nie możesz czytać ani publikować w nim postów.</string>
     <string name="concord_private_channel_cut">Nie masz już dostępu do tego prywatnego kanału: klucz został zmieniony bez Twojej wiedzy, więc nie możesz czytać nowych wiadomości ani publikować tutaj postów.</string>
     <string name="concord_banned_notice">Zostałeś zbanowany z tej społeczności, więc nie możesz pisać tutaj i wiadomości są ukryte przed wszystkimi.</string>
+    <string name="concord_restricted_channel_notice">Tylko autorzy tego kanału mogą tu publikować, a Amethyst nie potrafi jeszcze publikować jako autor.</string>
     <string name="concord_pinned_title">Przypięte wiadomości</string>
     <string name="concord_pinned_empty">Brak przypiętych wiadomości na tym kanale.</string>
     <string name="concord_pinned_unavailable">Piny tego kanału są zabezpieczone kluczem, którego nie posiadasz, więc nie można ich tutaj wyświetlić, a przypinanie jest wstrzymane do czasu, aż będzie można je odczytać.</string>

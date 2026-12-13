@@ -3623,6 +3623,7 @@
     <string name="concord_private_channel_no_key">C'est un canal privé et vous n'en détenez pas la clé : vous ne pouvez ni le lire ni y publier.</string>
     <string name="concord_private_channel_cut">Vous n'avez plus accès à ce canal privé : sa clé a été renouvelée sans vous, vous ne pouvez donc plus lire les nouveaux messages ni y publier.</string>
     <string name="concord_banned_notice">Vous êtes banni de cette communauté : vous ne pouvez pas y publier et vos messages sont masqués pour tout le monde.</string>
+    <string name="concord_restricted_channel_notice">Seuls les rédacteurs de ce canal peuvent publier ici, et Amethyst ne sait pas encore publier en tant que rédacteur.</string>
     <string name="concord_pinned_title">Messages épinglés</string>
     <string name="concord_pinned_empty">Aucun message épinglé dans ce canal pour l'instant.</string>
     <string name="concord_pinned_unavailable">Les épingles de ce canal sont scellées par une clé que vous ne détenez pas : elles ne peuvent pas être affichées ici, et l'épinglage est suspendu tant qu'elles ne sont pas lisibles.</string>

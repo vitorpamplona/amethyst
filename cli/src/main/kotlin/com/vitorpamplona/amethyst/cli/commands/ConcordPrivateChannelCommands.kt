@@ -226,11 +226,13 @@ object ConcordPrivateChannelCommands {
             val state = ConcordCommunityState.fold(editions, sc.communityId.hexToByteArray(), sc.owner)
             if (!canManageChannels(state.authority, ctx.signer.pubKey)) return forbidden()
             val standing = state.channels[channelId]?.definition ?: return Output.error("not_found", "channel '$channelRef' is not in the folded Control Plane")
+            // CORD-03 §2: while @everyone reads the history, publish the private era's planes.
+            val history = if (state.everyoneReadsHistory(channelId)) ConcordActions.privateEraHistory(ConcordCommands.entryFor(sc), channelId) else emptyList()
             val wrap =
-                ConcordPrivateChannels.publicize(ctx.signer, cp, sc.communityId.hexToByteArray(), channelId, standing, editions, sc.owner, TimeUtils.now())
+                ConcordPrivateChannels.publicize(ctx.signer, cp, sc.communityId.hexToByteArray(), channelId, standing, editions, sc.owner, TimeUtils.now(), history)
                     ?: return Output.error("already_public", "channel '$channelRef' is not private")
             publishAll(ctx, sc, listOf(wrap))?.let { return it }
-            Output.emit(mapOf("channel_id" to channelId, "private" to false))
+            Output.emit(mapOf("channel_id" to channelId, "private" to false, "history_planes" to history.map { it.epoch }))
             return 0
         }
     }

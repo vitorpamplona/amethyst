@@ -564,6 +564,7 @@
     <string name="concord_private_channel_no_key">Ez egy privát csatorna, és Ön nem rendelkezik a kulcsával, így nem tudja elolvasni vagy megjegyzést írni.</string>
     <string name="concord_private_channel_cut">Már nincs hozzáférése ehhez a zárt csatornához: a kulcsát a tudta nélkül cserélték le, így nem olvashatja el az új üzeneteket, és nem is küldhet bejegyzést ide.</string>
     <string name="concord_banned_notice">Önt kizárták ebből a közösségből, ezért nem tud bejegyzést küldeni, és a korábbi üzeneteit mindenki elől elrejtették.</string>
+    <string name="concord_restricted_channel_notice">Ide csak a csatorna írói küldhetnek bejegyzést, és az Amethyst még nem tud íróként bejegyzést küldeni.</string>
     <string name="concord_pinned_title">Rögzített üzenetek</string>
     <string name="concord_pinned_empty">Ebben a csatornában még nincsenek rögzített üzenetek.</string>
     <string name="concord_pinned_unavailable">Ennek a csatornának a kitűzött üzenetei olyan kulcs alá vannak zárva, amellyel Ön nem rendelkezik, így itt nem jeleníthetők meg, és a kitűzés szünetel, amíg el nem olvassa azokat.</string>

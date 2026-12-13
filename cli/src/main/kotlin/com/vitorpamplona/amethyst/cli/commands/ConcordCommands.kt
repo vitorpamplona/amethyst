@@ -30,6 +30,7 @@ import com.vitorpamplona.amethyst.cli.stores.StoredCommunity
 import com.vitorpamplona.amethyst.cli.stores.StoredHeldRoot
 import com.vitorpamplona.amethyst.cli.stores.StoredPrivateChannel
 import com.vitorpamplona.amethyst.commons.actions.ConcordActions
+import com.vitorpamplona.amethyst.commons.actions.ConcordModeration
 import com.vitorpamplona.amethyst.commons.actions.ConcordReceive
 import com.vitorpamplona.amethyst.commons.model.ConcordDirectInviteDraft
 import com.vitorpamplona.amethyst.commons.model.ConcordDirectInviteSendResult
@@ -79,6 +80,7 @@ object ConcordCommands {
         |Concord Channels (encrypted, serverless communities):
         |  concord create --name NAME [--about T]      create an encrypted Concord community
         |          [--relay wss://a,wss://b]            (--relays is accepted as an alias)
+        |          [--roles-v2]                         switch it to Roles v2 (ranked Roles, CORD-04 §2)
         |  concord list                                list joined Concord communities
         |  concord import                              fetch + decrypt this account's kind:33302
         |                                               community list (carries heldRoots, CORD-06)
@@ -89,13 +91,16 @@ object ConcordCommands {
         |                                               grant that Role to let members read it
         |  concord channel privatize COMMUNITY CHANNEL convert a Public channel to Private: a fresh key
         |          [--role NAME]                        at the next channel epoch + an access Role
-        |  concord channel publicize COMMUNITY CHANNEL convert a Private channel back to Public (flag only)
+        |  concord channel publicize COMMUNITY CHANNEL convert a Private channel back to Public; its
+        |                                               private era rides the edition's `history`
         |  concord channel rekey COMMUNITY CHANNEL     rotate a Private channel's key to exactly the
         |                                               members its Roles entitle today (CORD-06)
         |  concord send COMMUNITY CHANNEL TEXT         post a message (CHANNEL = general|name|id)
         |  concord read COMMUNITY CHANNEL [--limit N]  read a channel as every client shows it (default
         |          [--epoch N] [--root HEX]             50): edits, deletes, moderator hides, reactions;
-        |                                               --epoch/--root read a prior epoch's plane
+        |          [--history]                          --epoch/--root read a prior epoch's plane;
+        |                                               --history also reads every earlier plane held
+        |                                               or published in the channel's `history`
         |  concord edit COMMUNITY CHANNEL ID TEXT      edit one of your messages (kind 3302)
         |  concord delete COMMUNITY CHANNEL ID[,ID…]   delete your own messages or reactions (kind 5)
         |  concord react COMMUNITY CHANNEL ID [EMOJI]  react to a message (default +)
@@ -247,6 +252,7 @@ object ConcordCommands {
         // read eagerly so passing both spellings doesn't trip rejectUnknown().
         val relaysAlias = args.flag("relays")
         val relayArg = parseRelays(args.flag("relay") ?: relaysAlias)
+        val rolesV2 = args.bool("roles-v2")
         args.rejectUnknown()
         // CORD-02 §6 caps, which every reader also enforces at fold.
         if (!ConcordLimits.nameFits(name)) return Output.error("bad_args", "community name exceeds ${ConcordLimits.NAME_MAX_BYTES} bytes").let { 2 }
@@ -260,6 +266,13 @@ object ConcordCommands {
             val publishTo = normalize(relays).ifEmpty { ctx.outboxRelays() }
             val acked = mutableSetOf<NormalizedRelayUrl>()
             for (wrap in community.genesisWraps) acked += ctx.publish(wrap, publishTo).filterValues { it.accepted }.keys
+            // `--roles-v2`: the owner's `@everyone` right after genesis switches it to Roles v2
+            // (CORD-04 §2), so Roles are ranked and every later edition is marked.
+            if (rolesV2) {
+                val genesis = ConcordActions.controlEditions(community.genesisWraps, community.controlPlane)
+                val everyone = ConcordModeration.switchToRolesV2(ctx.signer, community.controlPlane, community.communityId, genesis, TimeUtils.now(), owner = community.ownerPubKey)
+                if (ctx.publish(everyone, publishTo).values.none { it.accepted }) return Output.error("publish_failed", "no relay accepted the Roles v2 switch (@everyone)")
+            }
 
             ConcordStore(dataDir.concordFile).upsert(
                 StoredCommunity(
@@ -284,6 +297,7 @@ object ConcordCommands {
                     "community_id" to community.communityIdHex,
                     "name" to name,
                     "general_channel_id" to community.generalChannelIdHex,
+                    "roles_v2" to rolesV2,
                     "published_to" to acked.map { it.url },
                 ),
             )

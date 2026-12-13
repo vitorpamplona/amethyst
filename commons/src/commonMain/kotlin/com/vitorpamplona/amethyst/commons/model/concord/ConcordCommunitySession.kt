@@ -59,6 +59,7 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
+import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
 import com.vitorpamplona.quartz.nip40Expiration.isExpirationBefore
 import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -931,7 +932,7 @@ class ConcordCommunitySession(
         val (plane, rumor) = openOnAny(wrap, planes) ?: return
         if (!ChannelChat.isTyping(rumor)) return
         // A signal of the moment that doesn't stand is dropped (CORD-03 §1): never held back.
-        if (plane.writerEpoch != null && !writerPostStands(channelIdHex, plane.key.publicKeyHex, rumor)) return
+        if ((plane.writerEpoch != null || _state.value?.writers?.containsKey(channelIdHex) == true) && !writeStands(channelIdHex, plane, rumor)) return
         val who = rumor.pubKey.lowercase()
         if (who == myPubKey.lowercase()) return // never show my own typing back to me
         // A banned member's messages are dropped everywhere, so their typing heartbeat must be too —
@@ -975,7 +976,7 @@ class ConcordCommunitySession(
                     val isPrivate = channel.definition.private
                     // Null for a Private Channel with no held key: never the root-derived plane.
                     ConcordActions.currentChannelPlane(entry, channelIdHex, isPrivate)?.let { next[it.key.publicKeyHex] = it }
-                    for (plane in ConcordActions.historicalChannelPlanes(entry, channelIdHex, isPrivate)) {
+                    for (plane in ConcordActions.historicalChannelPlanes(entry, channelIdHex, isPrivate, channel.history)) {
                         historical[plane.key.publicKeyHex] = plane
                     }
                 }
@@ -1047,6 +1048,18 @@ class ConcordCommunitySession(
         return floors
     }
 
+    /**
+     * [member]'s standing Guestbook motion with the Banlist not applied: [guestbook] leaves a banned
+     * member out, and lifting their Ban (CORD-04 §6) needs the Join the Ban hid to know whether a
+     * departure Kick is owed.
+     */
+    fun guestbookStandingIgnoringBans(member: HexKey): GuestbookEntry? =
+        lock.withLock {
+            val authority = _state.value?.authority
+            val entries = guestbookWraps.values.mapNotNull { guestbookEntryByWrapId[it.id] }
+            Guestbook.coalesce(entries, TimeUtils.nowMillis(), canKick = { authority != null && Guestbook.canKick(authority, it) })[member.lowercase()]
+        }
+
     private fun refoldGuestbook() {
         lock.withLock {
             val entries =
@@ -1097,7 +1110,7 @@ class ConcordCommunitySession(
     }
 
     /**
-     * Re-judges the writer-address posts [writerPostStands] held back (CORD-03 §1) against the
+     * Re-judges the writes [writeStands] held back (CORD-03 §1, CORD-04 §8) against the
      * ledger and Roster just folded: a post that arrived before the ledger entry or the
      * certificate's epoch that lets it stand was refused then and is let in now.
      */
@@ -1113,8 +1126,8 @@ class ConcordCommunitySession(
             }
         for ((channelIdHex, wraps) in retry) {
             wraps.groupBy { it.pubKey }.forEach { (address, held) ->
-                val writers = lock.withLock { writerChannelKeysByAddress[address] } ?: return@forEach
-                emitChannelRumors(channelIdHex, writers, held)
+                val planes = lock.withLock { planesForLocked(address) } ?: return@forEach
+                emitChannelRumors(channelIdHex, planes, held)
             }
         }
     }
@@ -1134,13 +1147,20 @@ class ConcordCommunitySession(
     ) {
         val authors = HashSet<HexKey>()
         val now = TimeUtils.now()
+        val ledger = _state.value?.writers?.get(channelIdHex)
+        val atReadAddress = planes.all { it.writerEpoch == null }
         for (wrap in wraps) {
+            // A restricted Channel's read address holds nothing in a quiet span (CORD-03 §1): a wrap
+            // dated there is dropped unopened, whoever wrote it.
+            if (atReadAddress && ledger != null && ledger.readAddressQuiet(wrap.createdAt * 1000)) continue
             val (plane, rumor) = heldBackOpening(wrap, planes) ?: openOnAny(wrap, planes) ?: continue
-            // A post at a writer address stands only inside its window, with a certificate from the
-            // epoch's certifier, before any stop naming its author (CORD-03 §1). One that doesn't is
-            // held back: a manager would see it flagged, everyone else nothing.
-            if (plane.writerEpoch != null) {
-                val stands = writerPostStands(channelIdHex, plane.key.publicKeyHex, rumor)
+            // In a restricted Channel a write stands only where and when its ledger or the Roster puts
+            // it (CORD-03 §1): at a writer address inside its window with a covering certificate, at
+            // the read address outside every window (or, unless Locked, a reaction, deletion or call);
+            // and a reaction counts only from an author who may react there (CORD-04 §8). One that
+            // doesn't is held back and re-judged on every fold: what lets it stand may not have folded yet.
+            if (plane.writerEpoch != null || ledger != null || rumor is ReactionEvent) {
+                val stands = writeStands(channelIdHex, plane, rumor)
                 lock.withLock {
                     if (stands) {
                         heldBackWriterWraps[channelIdHex]?.remove(wrap.id)
@@ -1229,41 +1249,55 @@ class ConcordCommunitySession(
     }
 
     /**
-     * Whether a post that came to the writer address [address] of [channelIdHex] stands on the folded
-     * ledger. The certificate is judged through [certificateHolds] (cached), then quartz's rule runs
-     * on the window with its certifier cleared, so only the time and the stop list are re-checked.
+     * Whether [rumor], opened on [plane] of [channelIdHex], stands (CORD-03 §1, quartz's
+     * [ConcordWritersLedger.stands]): judged on the folded Writers ledger when the Channel is
+     * restricted, a writer address's post standing on nothing else, and a reaction only from an
+     * author who may react there (CORD-04 §8). Certificates are verified through
+     * [certificateHolds] (cached).
      */
-    private fun writerPostStands(
+    private fun writeStands(
         channelIdHex: HexKey,
-        address: HexKey,
+        plane: ChannelPlane,
         rumor: Event,
     ): Boolean {
         val folded = _state.value ?: return false
-        val ledger = folded.writers[channelIdHex] ?: return false
-        val window = ledger.windowAt(address) ?: return false
         val author = rumor.pubKey
+        if (rumor is ReactionEvent && !folded.reactionCounts(author, channelIdHex)) return false
+        val ledger = folded.writers[channelIdHex] ?: return plane.writerEpoch == null
+        val window =
+            if (plane.writerEpoch != null) {
+                ledger.windowAt(plane.key.publicKeyHex) ?: return false
+            } else {
+                null
+            }
         val authority = folded.authority
-        val privileged = authority.isOwner(author) || (!authority.isBanned(author) && authority.hasPermission(author, ConcordPermissions.MANAGE_CHANNELS))
-        val ms = ChannelChat.orderingMs(rumor) ?: return false
-        val certifier = window.certifier
-        if (!privileged && certifier != null) {
-            val certificate = ConcordWritersLedger.wcertOf(rumor) ?: return false
-            if (!certificateHolds(channelIdHex, window.epoch, author, certifier, certificate)) return false
-        }
-        return ledger.postStands(communityIdBytes, window.copy(certifier = null), author, ms, null, privileged)
+        val banned = authority.isBanned(author)
+        val perms = folded.channelPermissions(author, channelIdHex)
+        val bit = ConcordWritersLedger.writerBit(rumor.kind)
+        // A deletion needs no bit of its own: anyone who may write there at all may delete (Armada `maySendKind`).
+        val maySend =
+            if (bit != null) {
+                perms.has(bit)
+            } else {
+                perms.has(ConcordPermissions.SEND_MESSAGES) || perms.has(ConcordPermissions.MANAGE_MESSAGES) || perms.hasAny(ConcordWritersLedger.SCOPED_BITS)
+            }
+        return ledger.stands(
+            communityId = communityIdBytes,
+            rumor = rumor,
+            window = window,
+            isOwner = authority.isOwner(author),
+            isBanned = banned,
+            manages = !banned && authority.hasPermission(author, ConcordPermissions.MANAGE_CHANNELS),
+            maySendKind = maySend,
+            verify = ::certificateHolds,
+        )
     }
 
-    /** [ConcordWritersLedger.verifyCertificate], remembered for the last [MAX_CERTIFICATE_VERDICTS] certificates. */
-    private fun certificateHolds(
-        channelIdHex: HexKey,
-        epoch: Long,
-        author: HexKey,
-        certifier: HexKey,
-        certificate: String,
-    ): Boolean {
-        val key = "$channelIdHex:$epoch:${author.lowercase()}:${certifier.lowercase()}:$certificate"
+    /** [ConcordWritersLedger.CertificateClaim.verify], remembered for the last [MAX_CERTIFICATE_VERDICTS] certificates. */
+    private fun certificateHolds(claim: ConcordWritersLedger.CertificateClaim): Boolean {
+        val key = claim.cacheKey
         lock.withLock { certificateVerdicts[key] }?.let { return it }
-        val holds = ConcordWritersLedger.verifyCertificate(communityIdBytes, channelIdHex.hexToByteArray(), epoch, author, certifier, certificate)
+        val holds = claim.verify()
         lock.withLock {
             certificateVerdicts[key] = holds
             while (certificateVerdicts.size > MAX_CERTIFICATE_VERDICTS) certificateVerdicts.remove(certificateVerdicts.keys.first())

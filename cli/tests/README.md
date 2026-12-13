@@ -46,8 +46,10 @@ cli/tests/
 │   ├── tests-extras.sh             # tests 09, 10, 12, 13
 │   ├── tests-media.sh              # tests 20-29 (avatar, edits, deletions,
 │   │                               #   media v2, retention, disband)
-├── concord/               # Concord: amy's chat verbs vs amy (concord-headless.sh, tests 01-12:
-│   ├── concord-headless.sh #   edit, delete, react, moderator hide, leave) vs embedded `amy serve`;
+├── concord/               # Concord: amy's chat verbs vs amy (concord-headless.sh, tests 01-19:
+│   ├── concord-headless.sh #   edit, delete, react, moderator hide, leave, `history` planes, Tenure,
+│   │                       #   timers) vs embedded `amy serve`;
+│   ├── concord-ui.sh       #   amy vs the desktop app on a local relay (setup/expect/stop)
 │   ├── armada-interop.sh   #   amy vs Armada (ARMADA_DIR) on one geode, Armada's hooks in vitest:
 │   ├── armada-driver.test.tsx #  the driver it runs inside the Armada checkout,
 │   ├── armadaCommands.tsx  #     and its command table (scenarios a–h)
@@ -377,13 +379,14 @@ dissolve, (g) channel conversions: Public → Private → Public → Private aga
 community root (Armada v0.69.19's `convertsChannel`), and (h) inline and thread replies,
 invite-link revocation, leaving, one key signed in on both clients (Armada's kind 33302
 list imported by amy), a Locked channel, and a plain member's kick and hide that the other
-side must ignore (amy's `--unchecked` and Armada's ungated message Delete publish them). A
+side must ignore (amy's `--unchecked` and Armada's ungated message Delete publish them),
+and Tenure both ways: banning a Mod who made a Channel leaves the Channel standing (h30–h35). A
 check that something is absent first sees it present, and only a whole read (or a specific
 refusal) counts as absent. A `gap` line names a behaviour amy lacks (today: multi-role
 grants, sealed channel names in the CLI fold, writing the community list, the Locked
 channel send gate, Timeouts, Nicknames, community pauses, Guestbook snapshots, polls /
-calendar / channel zaps, the approval gate, the unknown-field round trip, Tenure,
-encrypted media), or one the Armada driver could not produce (h10: a Guestbook Leave that
+calendar / channel zaps, the approval gate, the unknown-field round trip, encrypted
+media), or one the Armada driver could not produce (h10: a Guestbook Leave that
 never reached the relay); it is not a failure. Armada re-folds a timeline only when a row
 arrives, not when one expires, so h29 posts a later message before it checks that an
 expired one is gone. Every Armada service must stay up
@@ -421,6 +424,50 @@ Chromium is started with `--proxy-server=direct://` and the pages with `bypassCS
 (Armada's CSP allows only `wss:`/`https:` relays). Both harnesses name the relay
 `relay.concord-interop.test` on a non-loopback address, for the reason in the DM
 section's relay binding note.
+
+### Concord (amy ↔ amy, amy ↔ the desktop app) — `concord/`
+
+`concord-headless.sh` runs amy against amy on one `amy serve`: tests 01–12 are the chat verbs
+(create and join, roles, send order, edits, reactions, deletes, moderator hides, leave); 13 and 14
+are a Public Channel's `history` (CORD-03 §2): making a Private Channel public publishes its
+private era's plane, and a Refounding publishes each Public Channel's pre-Refounding plane, so a
+member who joins later reads both with `amy concord read --history`. 15–18 run on a Roles v2
+community (`amy concord create --roles-v2`, CORD-04 §2): two Mods each make a Channel; banning one
+and kicking the other writes each Mod's Tenure first (CORD-04 §9) and strips their Grant, so both
+Channels still stand for a third member; lifting the ban writes the departure Kick dated at the Ban
+(CORD-04 §6), so the pre-ban Join doesn't count them again. 19 is disappearing messages (CORD-08): a
+5 s timer, its notice in `concord read`'s `timer_notices`, `expiration` on the rumor and the wrap
+(`concord send` prints both), and the message gone from readers once it expires. Locked Channels
+and the rest of restricted-channel writing (CORD-03 §1) can't be scripted here: amy doesn't write
+as a writer, so they are covered by quartz's unit tests and Armada's fixtures.
+
+`concord-ui.sh` is the real-UI check, modeled on `chess/chess-ui.sh`. `setup` starts the relay on
+a routable address named through a private hosts file (neither amy nor the app dials a private
+relay read from an invite), has Pat (amy, the owner) create "UI Hall" with #announcements and a
+Moderator role, Quinn (amy) join and both post, then starts the desktop app through
+`tools/desktop-run/run-headless.sh start --fresh --local-only --signup` with
+`AMETHYST_LOCAL_RELAYS` on that relay, and sends the app user a Direct Invite. The relay's dotted
+name isn't local to the app, so its DM and untrusted relays wait for Tor, which never starts in a
+sandbox: set the Tor engine to Off first (the onion icon at the bottom of the drawer), or nothing
+loads (`Relays 0/N`). Drive the app with
+`tools/desktop-run/Drive.java`, act as the second party with `concord-ui.sh amy P|Q …`, and check
+what the app wrote with `concord-ui.sh expect WHO CHANNEL TEXT [--edited|--gone|--reaction E]`:
+
+```bash
+AMETHYST_DISPLAY=:93 AMETHYST_RUN_DIR=/tmp/desktop-concord cli/tests/concord/concord-ui.sh setup --port 7831
+# in the app: onion icon › Tor Off; Concord Channels › Pat's invite › Accept; #general, type "hi from the app"
+cli/tests/concord/concord-ui.sh expect P general "hi from the app"
+cli/tests/concord/concord-ui.sh amy P concord react '$C' general "$(cli/tests/concord/concord-ui.sh id P general 'hi from the app')" "+"
+cli/tests/concord/concord-ui.sh amy P concord grant '$C' '$APP' <MOD_ROLE from state-concord-ui/env>
+AMETHYST_DISPLAY=:93 AMETHYST_RUN_DIR=/tmp/desktop-concord cli/tests/concord/concord-ui.sh stop
+```
+
+`$C` (the community) and `$APP` (the app user's hex) expand inside `amy` arguments.
+Last run by hand (2026-12-13, 1600x1000): the Direct Invite card shows in Concord Channels and in
+Notifications, Accept opens UI Hall with #announcements and #general, the app's message reaches
+amy (`expect` passes), Pat's reply and his edit render live (marked "(edited)"), Quinn's `+`
+reaction shows as a heart on the app's message, and the app's own reaction from the long-press
+sheet reaches amy.
 
 ## Prerequisites
 

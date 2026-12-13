@@ -581,6 +581,7 @@
     <string name="concord_private_channel_no_key">Toto je soukromý kanál a nemáte jeho klíč, takže ho nemůžete číst ani do něj přispívat.</string>
     <string name="concord_private_channel_cut">K tomuto soukromému kanálu už nemáte přístup: jeho klíč byl obměněn bez vás, takže nemůžete číst nové zprávy ani sem přispívat.</string>
     <string name="concord_banned_notice">V této komunitě jste zablokováni, takže sem nemůžete přispívat a vaše zprávy jsou skryty před všemi.</string>
+    <string name="concord_restricted_channel_notice">Sem mohou přispívat jen zapisovatelé tohoto kanálu a Amethyst zatím neumí přispívat jako zapisovatel.</string>
     <string name="concord_pinned_title">Připnuté zprávy</string>
     <string name="concord_pinned_empty">V tomto kanálu zatím nejsou žádné připnuté zprávy.</string>
     <string name="concord_pinned_unavailable">Připnuté zprávy tohoto kanálu jsou zapečetěny klíčem, který nemáte, takže je zde nelze zobrazit, a připínání je pozastaveno, dokud je nebude možné přečíst.</string>

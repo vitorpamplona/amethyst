@@ -561,6 +561,7 @@
     <string name="concord_private_channel_no_key">Det här är en privat kanal och du har inte dess nyckel, så du kan inte läsa den eller publicera här.</string>
     <string name="concord_private_channel_cut">Du har inte längre åtkomst till den här privata kanalen: dess nyckel roterades utan dig, så du kan inte läsa nya meddelanden eller publicera här.</string>
     <string name="concord_banned_notice">Du är bannlyst från den här gemenskapen, så du kan inte publicera här och dina meddelanden döljs för alla.</string>
+    <string name="concord_restricted_channel_notice">Bara kanalens skribenter kan posta här, och Amethyst kan ännu inte posta som skribent.</string>
     <string name="concord_pinned_title">Fästa meddelanden</string>
     <string name="concord_pinned_empty">Inga fästa meddelanden i den här kanalen än.</string>
     <string name="concord_pinned_unavailable">Den här kanalens fästa meddelanden är förseglade med en nyckel du inte har, så de kan inte visas här, och fästning är pausad tills de kan läsas.</string>
