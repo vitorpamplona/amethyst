@@ -3158,4 +3158,24 @@
     <string name="marmot_failed_to_change_retention">Tidak dapat mengubah pesan sementara: %1$s</string>
     <string name="buzz_channel_admin_adds_only">Hanya pemilik dan admin kanal ini yang dapat menambahkan orang. Minta salah satu dari mereka untuk menambahkan Anda.</string>
     <string name="buzz_group_takes_no_posts">Ini adalah grup, daftar orang. Grup ini tidak menerima pesan.</string>
+    <string name="kc_buzz_send_later_posts_at">Terbit pada</string>
+    <string name="kc_buzz_send_later_message">Pesan</string>
+    <string name="kc_buzz_send_later_pill_scheduled">Terjadwal</string>
+    <string name="kc_buzz_send_later_pill_cancelled">Dibatalkan</string>
+    <string name="kc_buzz_send_later_pill_sent">Terkirim</string>
+    <string name="kc_buzz_send_later_pill_missed">Terlewat</string>
+    <string name="kc_buzz_send_later_pill_failed">Gagal</string>
+    <string name="relay_group_section_groups">Grup</string>
+    <string name="buzz_channel_flag_unlisted_desc">Disembunyikan dari daftar kanal orang yang bukan anggota. Siapa pun yang punya tautannya tetap bisa membuka dan bergabung.</string>
+    <string name="buzz_reports_show_resolved">Tampilkan yang selesai</string>
+    <string name="buzz_reports_empty_open">Tidak ada laporan terbuka</string>
+    <string name="buzz_reports_empty_all">Belum ada laporan</string>
+    <string name="buzz_reports_error">Laporan tidak dapat dimuat: %1$s</string>
+    <string name="buzz_report_refused">Relay menolaknya: %1$s</string>
+    <string name="buzz_report_reported_by">Dilaporkan oleh %1$s</string>
+    <string name="buzz_report_delete">Hapus pesan</string>
+    <string name="buzz_report_escalate">Eskalasi</string>
+    <string name="buzz_report_status_open">Terbuka</string>
+    <string name="buzz_report_status_resolved">Selesai</string>
+    <string name="buzz_report_status_dismissed">Ditolak</string>
 </resources>

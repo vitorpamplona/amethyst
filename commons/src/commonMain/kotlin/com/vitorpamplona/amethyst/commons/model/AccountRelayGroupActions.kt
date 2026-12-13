@@ -23,6 +23,8 @@ package com.vitorpamplona.amethyst.commons.model
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzHuddleLivenessState
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
+import com.vitorpamplona.amethyst.commons.model.buzz.BuzzReport
+import com.vitorpamplona.amethyst.commons.model.buzz.BuzzReportAction
 import com.vitorpamplona.amethyst.commons.model.buzz.WorkflowRunPayload
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChannel
@@ -39,12 +41,14 @@ import com.vitorpamplona.quartz.buzz.dm.tags.DmHistoryTag
 import com.vitorpamplona.quartz.buzz.huddles.HuddleLivenessEvent
 import com.vitorpamplona.quartz.buzz.jobs.JobCancelEvent
 import com.vitorpamplona.quartz.buzz.jobs.JobRequestEvent
+import com.vitorpamplona.quartz.buzz.moderation.ModerationResolveReportEvent
 import com.vitorpamplona.quartz.buzz.pmPinnedMessages.ChannelPinsEvent
 import com.vitorpamplona.quartz.buzz.pmPinnedMessages.PinMessageEvent
 import com.vitorpamplona.quartz.buzz.pmPinnedMessages.UnpinMessageEvent
 import com.vitorpamplona.quartz.buzz.presence.TypingIndicatorEvent
 import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminAddMemberEvent
 import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminRemoveMemberEvent
+import com.vitorpamplona.quartz.buzz.slSendLater.ScheduledSendEvent
 import com.vitorpamplona.quartz.buzz.workflow.ApprovalDenyEvent
 import com.vitorpamplona.quartz.buzz.workflow.ApprovalGrantEvent
 import com.vitorpamplona.quartz.buzz.workflow.BuzzApprovalToken
@@ -84,15 +88,18 @@ import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMetadataEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.moderation.CreateGroupEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.moderation.DeleteGroupEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.moderation.GroupCreateInviteEvent
+import com.vitorpamplona.quartz.nip29RelayGroups.moderation.GroupDeleteEventEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.moderation.GroupEditMetadataEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.moderation.GroupPutUserEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.moderation.GroupRemoveUserEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.moderation.GroupUpdatePinListEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.moderation.buzzAdminAdds
+import com.vitorpamplona.quartz.nip29RelayGroups.moderation.buzzUnlisted
 import com.vitorpamplona.quartz.nip29RelayGroups.moderation.previous
 import com.vitorpamplona.quartz.nip29RelayGroups.request.GroupJoinRequestEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.request.GroupLeaveRequestEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.tags.AddressPin
+import com.vitorpamplona.quartz.nip29RelayGroups.tags.BuzzUnlistedTag
 import com.vitorpamplona.quartz.nip29RelayGroups.tags.EventPin
 import com.vitorpamplona.quartz.nip29RelayGroups.tags.GroupIdTag
 import com.vitorpamplona.quartz.nip29RelayGroups.tags.GroupPin
@@ -490,6 +497,7 @@ class AccountRelayGroupActions(
         parent: String? = null,
         channelType: String? = null,
         banner: String? = null,
+        buzzUnlisted: Boolean = false,
     ): RelayGroupCreateResult {
         val templates =
             relayGroupCreateTemplates(
@@ -507,6 +515,7 @@ class AccountRelayGroupActions(
                 geohashes = geohashes,
                 parent = parent,
                 channelType = channelType,
+                buzzUnlisted = buzzUnlisted,
             )
         val signedCreate = account.signer.sign(templates.create)
         // Sign the 9002 up front too, so a signer that asks the user does it before anything is sent.
@@ -796,9 +805,10 @@ class AccountRelayGroupActions(
         parent: String? = channel.parentGroupId(),
         children: List<String> = channel.childGroupIds(),
         banner: String? = channel.bannerPicture(),
+        buzzUnlisted: Boolean? = null,
     ): String? {
         val isBuzz = BuzzRelayDialect.isBuzz(channel.groupId.relayUrl)
-        val template =
+        val edit =
             GroupEditMetadataEvent.buildEdit(
                 channel.groupId.id,
                 currentMetadata = channel.event,
@@ -814,6 +824,13 @@ class AccountRelayGroupActions(
                 children = children,
                 buzzLabels = null,
             )
+        // Buzz's unlisted flag rides the same 9002 only when it changes: an absent tag keeps it as is.
+        val template =
+            if (isBuzz && buzzUnlisted != null) {
+                EventTemplate(edit.createdAt, edit.kind, edit.tags + BuzzUnlistedTag.assemble(buzzUnlisted), edit.content)
+            } else {
+                edit
+            }
         if (!isBuzz) {
             account.broadcaster.signAndSendPrivatelyOrBroadcast(template) { channel.relays().toList() }
             return null
@@ -835,7 +852,92 @@ class AccountRelayGroupActions(
         val template = GroupEditMetadataEvent.build(channel.groupId.id, archived = archived)
         account.broadcaster.signAndSendPrivatelyOrBroadcast(template) { channel.relays().toList() }
     }
+
+    /**
+     * Buzz only: make [channel] unlisted or listed again (a kind-9002 with only `["unlisted", …]`,
+     * owner/admin). Returns the relay's refusal, or null when it took it or did not answer in time.
+     */
+    suspend fun setBuzzUnlisted(
+        channel: RelayGroupChannel,
+        unlisted: Boolean,
+    ): String? {
+        val signed = account.signer.sign(GroupEditMetadataEvent.build(channel.groupId.id) { buzzUnlisted(unlisted) })
+        account.cache.justConsumeMyOwnEvent(signed)
+        return relayGroupCommandRefusal(publishAwaitingOk(signed, channel.groupId.relayUrl, CREATE_OK_TIMEOUT_SECS, warmUpKind = GroupMetadataEvent.KIND))
+    }
+
+    /**
+     * A moderator's NIP-29 kind-9005 removal of [eventIds] from [channel] (owner/admin, or the
+     * author). Returns the relay's refusal, or null when it took it or did not answer in time.
+     */
+    suspend fun deleteRelayGroupEvents(
+        channel: RelayGroupChannel,
+        eventIds: List<HexKey>,
+    ): String? {
+        val signed = account.signer.sign(GroupDeleteEventEvent.build(channel.groupId.id, eventIds))
+        return relayGroupCommandRefusal(publishAwaitingOk(signed, channel.groupId.relayUrl, CREATE_OK_TIMEOUT_SECS, warmUpKind = GroupMetadataEvent.KIND))
+    }
+
+    /**
+     * Buzz only: close a report in the workspace's moderation queue ([BuzzReport]) with a kind-9044.
+     * The 9044 records the decision only: for [BuzzReportAction.DELETE] the reported message is first
+     * removed with a 9005 in its channel, as Buzz's own clients pair them (`moderation_commands.rs`).
+     * Returns the relay's refusal of either command, or null.
+     */
+    suspend fun resolveBuzzReport(
+        relay: NormalizedRelayUrl,
+        report: BuzzReport,
+        action: BuzzReportAction,
+        reason: String? = null,
+    ): String? {
+        if (action == BuzzReportAction.DELETE) {
+            val channelId = report.channelId
+            if (report.targetKind == BuzzReport.TARGET_EVENT && channelId != null) {
+                deleteRelayGroupEvents(LocalCache.getOrCreateRelayGroupChannel(GroupId(channelId, relay)), listOf(report.target))?.let { return it }
+            }
+        }
+        val status = if (action == BuzzReportAction.DISMISS) BuzzReport.STATUS_DISMISSED else BuzzReport.STATUS_RESOLVED
+        val signed = account.signer.sign(ModerationResolveReportEvent.build(report.reportEventId, status, action.code, reason))
+        return relayGroupCommandRefusal(publishAwaitingOk(signed, relay, CREATE_OK_TIMEOUT_SECS, warmUpKind = GroupMetadataEvent.KIND))
+    }
+
+    /**
+     * Buzz only (NIP-SL): hand [channel]'s Buzz relay a message to post at [at] while this device may
+     * be offline. The message is signed now, dated [at]; the relay releases it then if the author may
+     * still post. Returns the send id and the relay's refusal (null when accepted or unanswered).
+     */
+    suspend fun scheduleBuzzMessage(
+        channel: RelayGroupChannel,
+        message: EventTemplate<out Event>,
+        at: Long,
+    ): BuzzScheduledSendResult {
+        val dated = EventTemplate<Event>(at, message.kind, message.tags, message.content)
+        val signedMessage = account.signer.sign(dated)
+        val sendId = ScheduledSendEvent.newSendId()
+        val instruction = account.signer.sign(ScheduledSendEvent.build(signedMessage, sendId))
+        account.cache.justConsumeMyOwnEvent(instruction)
+        val refusal = relayGroupCommandRefusal(publishAwaitingOk(instruction, channel.groupId.relayUrl, CREATE_OK_TIMEOUT_SECS, warmUpKind = ScheduledSendEvent.KIND))
+        return BuzzScheduledSendResult(sendId, signedMessage.id, refusal)
+    }
+
+    /** Buzz only (NIP-SL): cancel a pending send with the next [generation]. Returns the refusal, or null. */
+    suspend fun cancelBuzzScheduledSend(
+        relay: NormalizedRelayUrl,
+        sendId: String,
+        generation: Long,
+    ): String? {
+        val signed = account.signer.sign(ScheduledSendEvent.buildCancel(sendId, generation))
+        account.cache.justConsumeMyOwnEvent(signed)
+        return relayGroupCommandRefusal(publishAwaitingOk(signed, relay, CREATE_OK_TIMEOUT_SECS, warmUpKind = ScheduledSendEvent.KIND))
+    }
 }
+
+/** What [AccountRelayGroupActions.scheduleBuzzMessage] did: the send id, the signed message's id, and any refusal. */
+class BuzzScheduledSendResult(
+    val sendId: String,
+    val messageId: HexKey,
+    val refusal: String?,
+)
 
 /** The two events that make a group: the 9007 create and the 9002 that names it. */
 class RelayGroupCreateTemplates(
@@ -858,6 +960,7 @@ fun newRelayGroupId(isBuzz: Boolean): String = if (isBuzz) newBuzzChannelId() el
  * [hashtags] are NIP-29 topics: on Buzz `t` tags are the channel's labels, so they are not sent.
  * [buzzAdminAdds] sets Buzz's admin-only adds on the create (`["admin_adds", "true"|"false"]`); a group
  * ([com.vitorpamplona.quartz.buzz.workspace.BUZZ_CHANNEL_TYPE_GROUP]) always has it, so it needs none.
+ * [buzzUnlisted] starts the channel unlisted (`["unlisted", "true"]`): left out of non-members' lists.
  */
 fun relayGroupCreateTemplates(
     isBuzz: Boolean,
@@ -875,6 +978,7 @@ fun relayGroupCreateTemplates(
     parent: String? = null,
     channelType: String? = null,
     buzzAdminAdds: Boolean? = null,
+    buzzUnlisted: Boolean? = null,
 ): RelayGroupCreateTemplates =
     RelayGroupCreateTemplates(
         create =
@@ -887,6 +991,7 @@ fun relayGroupCreateTemplates(
             ) {
                 val adminAdds = buzzAdminAdds
                 if (isBuzz && adminAdds != null) this.buzzAdminAdds(adminAdds)
+                if (isBuzz && buzzUnlisted == true) this.buzzUnlisted(true)
             },
         edit =
             GroupEditMetadataEvent.build(

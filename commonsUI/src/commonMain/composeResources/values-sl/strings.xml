@@ -11262,4 +11262,24 @@
     <string name="search_help_relays_note">Strukturirani filtri preklopijo zadetke na Zapiske. Zadetki relejev in podpora razširitvam jezika/domene so odvisni od tvojih iskalnih relejev.</string>
     <string name="buzz_channel_admin_adds_only">Ljudi v ta kanal lahko dodajajo le njegovi lastniki in skrbniki. Prosite enega od njih, naj vas doda.</string>
     <string name="buzz_group_takes_no_posts">To je skupina, seznam ljudi. Ne sprejema sporočil.</string>
+    <string name="kc_buzz_send_later_posts_at">Objava ob</string>
+    <string name="kc_buzz_send_later_message">Sporočilo</string>
+    <string name="kc_buzz_send_later_pill_scheduled">Načrtovano</string>
+    <string name="kc_buzz_send_later_pill_cancelled">Preklicano</string>
+    <string name="kc_buzz_send_later_pill_sent">Poslano</string>
+    <string name="kc_buzz_send_later_pill_missed">Zamujeno</string>
+    <string name="kc_buzz_send_later_pill_failed">Ni uspelo</string>
+    <string name="relay_group_section_groups">Skupine</string>
+    <string name="buzz_channel_flag_unlisted_desc">Skrit s seznama kanalov tistih, ki niso člani. Kdor ima povezavo, ga še vedno lahko odpre in se pridruži.</string>
+    <string name="buzz_reports_show_resolved">Pokaži rešene</string>
+    <string name="buzz_reports_empty_open">Ni odprtih prijav</string>
+    <string name="buzz_reports_empty_all">Še ni prijav</string>
+    <string name="buzz_reports_error">Prijav ni bilo mogoče naložiti: %1$s</string>
+    <string name="buzz_report_refused">Rele je to zavrnil: %1$s</string>
+    <string name="buzz_report_reported_by">Prijavil(a) %1$s</string>
+    <string name="buzz_report_delete">Izbriši sporočilo</string>
+    <string name="buzz_report_escalate">Posreduj višje</string>
+    <string name="buzz_report_status_open">Odprta</string>
+    <string name="buzz_report_status_resolved">Rešena</string>
+    <string name="buzz_report_status_dismissed">Zavrnjena</string>
 </resources>

@@ -1252,6 +1252,12 @@ sealed class Route {
         val relayUrl: String,
     ) : Route()
 
+    // A Buzz workspace's moderation queue (owners and admins): its reports and their resolutions.
+    @Serializable
+    data class BuzzReports(
+        val relayUrl: String,
+    ) : Route()
+
     @Serializable object RelayGroupBrowse : Route()
 
     // Concord Channels (encrypted communities). Addressed by community id + channel id

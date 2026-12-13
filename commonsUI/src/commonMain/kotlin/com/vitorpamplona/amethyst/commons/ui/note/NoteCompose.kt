@@ -443,6 +443,8 @@ import com.vitorpamplona.amethyst.commons.ui.note.types.RenderRoadEventConfirmat
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderRoadEventReport
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderRoboSatsCoordinatorRating
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderRoutstrNode
+import com.vitorpamplona.amethyst.commons.ui.note.types.RenderScheduledSend
+import com.vitorpamplona.amethyst.commons.ui.note.types.RenderScheduledSendStatus
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderSeederRequest
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderSiteSnapshot
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderSnoAvatar
@@ -594,6 +596,8 @@ import com.vitorpamplona.quartz.buzz.presence.TypingIndicatorEvent
 import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminAddMemberEvent
 import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminChangeRoleEvent
 import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminRemoveMemberEvent
+import com.vitorpamplona.quartz.buzz.slSendLater.ScheduledSendEvent
+import com.vitorpamplona.quartz.buzz.slSendLater.ScheduledSendStatusEvent
 import com.vitorpamplona.quartz.buzz.stream.CanvasEvent
 import com.vitorpamplona.quartz.buzz.stream.StreamMessageBookmarkedEvent
 import com.vitorpamplona.quartz.buzz.stream.StreamMessageDiffEvent
@@ -3860,6 +3864,14 @@ internal fun RenderNoteRow(
 
             is EventReminderEvent -> {
                 RenderEventReminder(baseNote)
+            }
+
+            is ScheduledSendEvent -> {
+                RenderScheduledSend(baseNote)
+            }
+
+            is ScheduledSendStatusEvent -> {
+                RenderScheduledSendStatus(baseNote)
             }
 
             is AgentTurnMetricEvent -> {

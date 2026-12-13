@@ -10464,4 +10464,24 @@
     <string name="search_help_relays_note">Les filtres structurés basculent les résultats vers Notes. Les résultats des relais et la prise en charge des extensions de langue/domaine dépendent de vos relais de recherche.</string>
     <string name="buzz_channel_admin_adds_only">Seuls les propriétaires et les administrateurs de ce canal peuvent ajouter des personnes. Demandez à l'un d'eux de vous ajouter.</string>
     <string name="buzz_group_takes_no_posts">Ceci est un groupe, une liste de personnes. Il ne reçoit aucun message.</string>
+    <string name="kc_buzz_send_later_posts_at">Publié le</string>
+    <string name="kc_buzz_send_later_message">Message</string>
+    <string name="kc_buzz_send_later_pill_scheduled">Programmé</string>
+    <string name="kc_buzz_send_later_pill_cancelled">Annulé</string>
+    <string name="kc_buzz_send_later_pill_sent">Envoyé</string>
+    <string name="kc_buzz_send_later_pill_missed">Manqué</string>
+    <string name="kc_buzz_send_later_pill_failed">Échoué</string>
+    <string name="relay_group_section_groups">Groupes</string>
+    <string name="buzz_channel_flag_unlisted_desc">Masqué dans la liste des canaux des non-membres. Toute personne qui a le lien peut quand même l'ouvrir et le rejoindre.</string>
+    <string name="buzz_reports_show_resolved">Afficher les traités</string>
+    <string name="buzz_reports_empty_open">Aucun signalement ouvert</string>
+    <string name="buzz_reports_empty_all">Aucun signalement pour l'instant</string>
+    <string name="buzz_reports_error">Impossible de charger les signalements : %1$s</string>
+    <string name="buzz_report_refused">Le relais l'a refusé : %1$s</string>
+    <string name="buzz_report_reported_by">Signalé par %1$s</string>
+    <string name="buzz_report_delete">Supprimer le message</string>
+    <string name="buzz_report_escalate">Faire remonter</string>
+    <string name="buzz_report_status_open">Ouvert</string>
+    <string name="buzz_report_status_resolved">Traité</string>
+    <string name="buzz_report_status_dismissed">Rejeté</string>
 </resources>

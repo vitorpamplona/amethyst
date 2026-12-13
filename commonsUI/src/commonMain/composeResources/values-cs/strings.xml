@@ -12472,4 +12472,24 @@
     <string name="search_help_relays_note">Strukturované filtry přepnou výsledky na Poznámky. Výsledky z relé a podpora rozšíření jazyka/domény závisí na vašich vyhledávacích relé.</string>
     <string name="buzz_channel_admin_adds_only">Lidi do tohoto kanálu mohou přidávat jen jeho vlastníci a správci. Požádejte některého z nich, aby vás přidal.</string>
     <string name="buzz_group_takes_no_posts">Toto je skupina, seznam lidí. Nepřijímá žádné zprávy.</string>
+    <string name="kc_buzz_send_later_posts_at">Zveřejní se</string>
+    <string name="kc_buzz_send_later_message">Zpráva</string>
+    <string name="kc_buzz_send_later_pill_scheduled">Naplánováno</string>
+    <string name="kc_buzz_send_later_pill_cancelled">Zrušeno</string>
+    <string name="kc_buzz_send_later_pill_sent">Odesláno</string>
+    <string name="kc_buzz_send_later_pill_missed">Zmeškáno</string>
+    <string name="kc_buzz_send_later_pill_failed">Selhalo</string>
+    <string name="relay_group_section_groups">Skupiny</string>
+    <string name="buzz_channel_flag_unlisted_desc">Skryto ze seznamu kanálů lidí, kteří nejsou členy. Kdokoli s odkazem jej stále může otevřít a připojit se.</string>
+    <string name="buzz_reports_show_resolved">Zobrazit vyřešená</string>
+    <string name="buzz_reports_empty_open">Žádná otevřená nahlášení</string>
+    <string name="buzz_reports_empty_all">Zatím žádná nahlášení</string>
+    <string name="buzz_reports_error">Nahlášení se nepodařilo načíst: %1$s</string>
+    <string name="buzz_report_refused">Relay to odmítl: %1$s</string>
+    <string name="buzz_report_reported_by">Nahlásil(a) %1$s</string>
+    <string name="buzz_report_delete">Smazat zprávu</string>
+    <string name="buzz_report_escalate">Předat výš</string>
+    <string name="buzz_report_status_open">Otevřené</string>
+    <string name="buzz_report_status_resolved">Vyřešené</string>
+    <string name="buzz_report_status_dismissed">Zamítnuté</string>
 </resources>

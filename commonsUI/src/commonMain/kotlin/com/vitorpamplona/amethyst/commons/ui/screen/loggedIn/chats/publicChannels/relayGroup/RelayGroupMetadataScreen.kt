@@ -73,6 +73,7 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.buzz_channel_create_title
 import com.vitorpamplona.amethyst.commons.resources.buzz_channel_flag_private
 import com.vitorpamplona.amethyst.commons.resources.buzz_channel_flag_private_desc
+import com.vitorpamplona.amethyst.commons.resources.buzz_channel_flag_unlisted_desc
 import com.vitorpamplona.amethyst.commons.resources.buzz_forum_create_title
 import com.vitorpamplona.amethyst.commons.resources.relay_group_add_photo
 import com.vitorpamplona.amethyst.commons.resources.relay_group_change_photo
@@ -496,6 +497,19 @@ private fun GroupMetadataFields(viewModel: RelayGroupMetadataViewModel) {
     ) {
         viewModel.isPrivate = it
         viewModel.markTouched()
+    }
+
+    // Buzz's unlisted: an open channel left out of non-members' lists, still joinable by its link. A
+    // private channel is never listed, so the switch only shows for an open one.
+    if (viewModel.isBuzzRelay && !viewModel.isPrivate) {
+        LabeledSwitchRow(
+            label = stringRes(Res.string.relay_group_flag_hidden),
+            description = stringRes(Res.string.buzz_channel_flag_unlisted_desc),
+            checked = viewModel.isBuzzUnlisted,
+        ) {
+            viewModel.isBuzzUnlisted = it
+            viewModel.markTouched()
+        }
     }
 
     // A Buzz channel's type (chat vs forum) is fixed by the caller — the community's per-section "+" —

@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.actions.buzzInviteMintingSupported
+import com.vitorpamplona.amethyst.commons.actions.buzzReportsQueueSupported
 import com.vitorpamplona.amethyst.commons.actions.mintBuzzInviteUrl
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
@@ -52,6 +53,7 @@ import com.vitorpamplona.amethyst.commons.resources.buzz_invite_error_title
 import com.vitorpamplona.amethyst.commons.resources.buzz_invite_link_title
 import com.vitorpamplona.amethyst.commons.resources.buzz_invite_share
 import com.vitorpamplona.amethyst.commons.resources.more_options
+import com.vitorpamplona.amethyst.commons.resources.reports
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
@@ -71,6 +73,7 @@ import kotlinx.coroutines.launch
  *   appends every discovered channel to the kind-10009 list at once;
  * - "Agent Console" ([onOpenAgentConsole]) — the owner's per-community fleet console;
  * - "Add people to this workspace" (kind-9030, delegated to the screen's [onAddPeople] dialog);
+ * - "Reports" ([onOpenReports]) — the moderation queue, for owners and admins;
  * - "Create invite link" (mints via the relay's `/api/invites` endpoint — see [mintBuzzInviteUrl]).
  *
  * Any member sees all of them, but the relay only serves the owner/admin ones, so a rejection
@@ -83,6 +86,7 @@ fun BuzzWorkspaceOverflowMenu(
     onAddPeople: () -> Unit,
     onOpenAgentConsole: () -> Unit,
     onAddAll: (() -> Unit)? = null,
+    onOpenReports: (() -> Unit)? = null,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     var minting by remember { mutableStateOf(false) }
@@ -127,6 +131,19 @@ fun BuzzWorkspaceOverflowMenu(
                 },
                 modifier = RoundedMenuItemModifier,
             )
+            if (onOpenReports != null && buzzReportsQueueSupported) {
+                DropdownMenuItem(
+                    leadingIcon = {
+                        Icon(symbol = MaterialSymbols.Flag, contentDescription = null, modifier = Modifier.size(20.dp))
+                    },
+                    text = { Text(stringRes(Res.string.reports)) },
+                    onClick = {
+                        menuOpen = false
+                        onOpenReports()
+                    },
+                    modifier = RoundedMenuItemModifier,
+                )
+            }
             DropdownMenuItem(
                 leadingIcon = {
                     Icon(symbol = MaterialSymbols.PersonAdd, contentDescription = null, modifier = Modifier.size(20.dp))

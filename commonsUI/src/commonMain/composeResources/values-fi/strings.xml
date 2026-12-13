@@ -3133,4 +3133,24 @@
     <string name="marmot_failed_to_change_retention">Katoavia viestejä ei voitu muuttaa: %1$s</string>
     <string name="buzz_channel_admin_adds_only">Vain tämän kanavan omistajat ja ylläpitäjät voivat lisätä ihmisiä. Pyydä jotakuta heistä lisäämään sinut.</string>
     <string name="buzz_group_takes_no_posts">Tämä on ryhmä, luettelo ihmisistä. Siihen ei voi lähettää viestejä.</string>
+    <string name="kc_buzz_send_later_posts_at">Julkaistaan</string>
+    <string name="kc_buzz_send_later_message">Viesti</string>
+    <string name="kc_buzz_send_later_pill_scheduled">Ajastettu</string>
+    <string name="kc_buzz_send_later_pill_cancelled">Peruttu</string>
+    <string name="kc_buzz_send_later_pill_sent">Lähetetty</string>
+    <string name="kc_buzz_send_later_pill_missed">Myöhästyi</string>
+    <string name="kc_buzz_send_later_pill_failed">Epäonnistui</string>
+    <string name="relay_group_section_groups">Ryhmät</string>
+    <string name="buzz_channel_flag_unlisted_desc">Piilotettu muiden kuin jäsenten kanavaluettelosta. Kuka tahansa, jolla on linkki, voi silti avata sen ja liittyä.</string>
+    <string name="buzz_reports_show_resolved">Näytä ratkaistut</string>
+    <string name="buzz_reports_empty_open">Ei avoimia ilmiantoja</string>
+    <string name="buzz_reports_empty_all">Ei vielä ilmiantoja</string>
+    <string name="buzz_reports_error">Ilmiantoja ei voitu ladata: %1$s</string>
+    <string name="buzz_report_refused">Välittäjä hylkäsi sen: %1$s</string>
+    <string name="buzz_report_reported_by">Ilmiantaja: %1$s</string>
+    <string name="buzz_report_delete">Poista viesti</string>
+    <string name="buzz_report_escalate">Siirrä eteenpäin</string>
+    <string name="buzz_report_status_open">Avoin</string>
+    <string name="buzz_report_status_resolved">Ratkaistu</string>
+    <string name="buzz_report_status_dismissed">Hylätty</string>
 </resources>

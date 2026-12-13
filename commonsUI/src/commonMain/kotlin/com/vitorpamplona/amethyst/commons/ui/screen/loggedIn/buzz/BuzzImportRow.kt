@@ -56,6 +56,7 @@ import com.vitorpamplona.amethyst.commons.model.nip29RelayGroups.RelayGroupChann
 import com.vitorpamplona.amethyst.commons.relayClient.reqCommand.channel.observeChannel
 import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserName
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.relay_group_flag_hidden
 import com.vitorpamplona.amethyst.commons.resources.relay_group_member_count
 import com.vitorpamplona.amethyst.commons.resources.relay_group_no_messages_yet
 import com.vitorpamplona.amethyst.commons.ui.note.timeAgo
@@ -66,6 +67,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannel
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip29RelayGroups.GroupId
+import com.vitorpamplona.quartz.nip29RelayGroups.metadata.buzzUnlisted
 
 /** A first screen's worth of recent messages to prefetch per visible card, so previews fill in. */
 private const val CARD_WARMUP_LIMIT = 10
@@ -118,6 +120,7 @@ fun BuzzImportRow(
     val name = channel.toBestDisplayName()
     val memberCount = channel.memberCount()
     val isPrivate = channel.isPrivate()
+    val isUnlisted = channel.event?.buzzUnlisted() == true
 
     // The channel's own notes flow drives the preview so it updates the moment a message folds in,
     // independent of the metadata-scoped [observeChannel] above. Only collected for chat channels; a
@@ -146,6 +149,7 @@ fun BuzzImportRow(
                 name = name,
                 seed = groupId.id,
                 isPrivate = isPrivate,
+                isUnlisted = isUnlisted,
                 memberCount = memberCount,
                 lastNote = lastNote,
                 unread = unread,
@@ -170,6 +174,7 @@ private fun BuzzImportRowContent(
     name: String,
     seed: String,
     isPrivate: Boolean,
+    isUnlisted: Boolean,
     memberCount: Int,
     lastNote: Note?,
     unread: Int,
@@ -203,6 +208,15 @@ private fun BuzzImportRowContent(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                // Unlisted: only members (and whoever has its link) see it; say so to the members who do.
+                if (isUnlisted) {
+                    Text(
+                        text = stringRes(Res.string.relay_group_flag_hidden),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
                 if (isStarred) {
                     Icon(
                         symbol = MaterialSymbols.PushPin,
