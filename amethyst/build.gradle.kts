@@ -258,6 +258,8 @@ android {
         }
         create("benchmark") {
             initWith(getByName("release"))
+            // Libraries that publish only debug and release variants (jxl-coder) get their release one.
+            matchingFallbacks += listOf("release")
             applicationIdSuffix = ".benchmark"
             versionNameSuffix = "-BENCHMARK"
             resValue("string", "app_name", "@string/app_name_benchmark")

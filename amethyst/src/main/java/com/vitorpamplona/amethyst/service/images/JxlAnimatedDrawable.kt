@@ -59,6 +59,8 @@ class JxlAnimatedDrawable(
     private val bytes: ByteArray,
     firstFrame: Bitmap,
     private val colorConfig: PreferredColorConfig,
+    // Each frame copied to a HARDWARE bitmap on the decoding thread ([onGpu]).
+    private val hardware: Boolean,
 ) : Drawable(),
     Animatable {
     private val width = firstFrame.width
@@ -113,7 +115,7 @@ class JxlAnimatedDrawable(
                 var showing = TimeSource.Monotonic.markNow()
                 while (currentCoroutineContext().isActive) {
                     val next = (current + 1) % frames
-                    val bitmap = image.getFrame(next, width, height)
+                    val bitmap = image.getFrame(next, width, height).onGpu(hardware)
                     // What is left of the frame on screen's time, after the decode it overlapped.
                     delay((duration(image, current) - showing.elapsedNow().inWholeMilliseconds).coerceAtLeast(MIN_FRAME_GAP_MS))
                     withContext(Dispatchers.Main) {

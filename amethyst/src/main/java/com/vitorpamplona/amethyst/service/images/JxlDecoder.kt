@@ -72,6 +72,7 @@ class JxlDecoder(
             val original = width == size.width && height == size.height
 
             val colorConfig = colorConfig()
+            val hardware = options.bitmapConfig == Bitmap.Config.HARDWARE
             val image =
                 if (ImageSignatures.isAnimatedJxl(bytes)) {
                     // decodeSampled would give the animation's last frame.
@@ -79,7 +80,7 @@ class JxlDecoder(
                         JxlAnimatedImage(bytes, colorConfig, ScaleMode.FIT, JxlResizeFilter.BILINEAR).use {
                             it.getFrame(0, width, height)
                         }
-                    JxlAnimatedDrawable(bytes, first, colorConfig).asImage()
+                    JxlAnimatedDrawable(bytes, first.onGpu(hardware), colorConfig, hardware).asImage()
                 } else {
                     JxlCoder
                         .decodeSampled(
@@ -89,7 +90,8 @@ class JxlDecoder(
                             preferredColorConfig = colorConfig,
                             scaleMode = ScaleMode.FIT,
                             jxlResizeFilter = JxlResizeFilter.BILINEAR,
-                        ).asImage()
+                        ).onGpu(hardware)
+                        .asImage()
                 }
             DecodeResult(image = image, isSampled = !original)
         }
@@ -115,7 +117,7 @@ class JxlDecoder(
     /**
      * Never [PreferredColorConfig.HARDWARE]: for it the library wraps a `HardwareBuffer` it never
      * closes, so each image's GPU buffer waits for the finalizer (StrictMode's
-     * LeakedClosableViolation). A hardware request gets a regular bitmap.
+     * LeakedClosableViolation). A hardware request decodes to a regular bitmap, which [onGpu] copies.
      */
     private fun colorConfig(): PreferredColorConfig {
         val config = options.bitmapConfig
@@ -133,6 +135,24 @@ class JxlDecoder(
             imageLoader: ImageLoader,
         ): Decoder? = if (ImageSignatures.isJxl(result.source.source())) JxlDecoder(result.source, options) else null
     }
+}
+
+/**
+ * This bitmap as a `HARDWARE` one when [hardware] (Coil asks for one unless the request reads
+ * pixels back), copied here on the decoding thread. Drawn as a regular bitmap, its pixels would be
+ * uploaded to the GPU while the main thread waits in the frame's sync with the render thread: for a
+ * 640x640 animation that was a third of the main thread's time. Falls back to this bitmap, sent to
+ * the GPU ahead of its first draw, when the copy fails (out of graphics memory, too big).
+ */
+internal fun Bitmap.onGpu(hardware: Boolean): Bitmap {
+    if (hardware) {
+        copy(Bitmap.Config.HARDWARE, false)?.let { onGpu ->
+            recycle()
+            return onGpu
+        }
+    }
+    prepareToDraw()
+    return this
 }
 
 /** An undefined side doesn't limit the size: it loses to the other side under either [Scale]. */

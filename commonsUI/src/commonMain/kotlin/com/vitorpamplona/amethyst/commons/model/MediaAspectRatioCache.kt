@@ -60,7 +60,10 @@ interface MutableMediaAspectRatioCache {
  * ([videoRatio]).
  */
 object MediaAspectRatioCache : MutableMediaAspectRatioCache {
-    private class Entry(
+    // A data class: storing the ratio a slot already holds is then no change, so it doesn't
+    // recompose the readers. Images report their size from a SideEffect on every recomposition,
+    // and a fresh Entry each time made that report recompose the image again, every frame.
+    private data class Entry(
         val ratio: Float,
         val measured: Boolean,
     )

@@ -50,7 +50,6 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -168,8 +167,8 @@ class JxlDecodeInstrumentedTest {
             val bitmap = (result as SuccessResult).image.toBitmap()
             assertEquals(512, bitmap.width)
             assertEquals(512, bitmap.height)
-            // Hardware is allowed by default, but jxl-coder leaks the HardwareBuffer behind one.
-            assertNotEquals(Bitmap.Config.HARDWARE, bitmap.config)
+            // Hardware is allowed by default: copied by the platform, not jxl-coder's own (which leaks its HardwareBuffer).
+            assertEquals(Bitmap.Config.HARDWARE, bitmap.config)
         }
 
     /**
