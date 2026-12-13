@@ -584,6 +584,7 @@
     <string name="concord_private_channel_no_key">To je zasebni kanal in nimaš njegovega ključa, zato ga ne moreš brati in tu ne moreš objavljati.</string>
     <string name="concord_private_channel_cut">Do tega zasebnega kanala nimaš več dostopa: njegov ključ je bil zamenjan brez tebe, zato ne moreš brati novih sporočil ali tu objavljati.</string>
     <string name="concord_banned_notice">V tej skupnosti si prepovedan, zato tu ne moreš objavljati in tvoja sporočila so skrita pred vsemi.</string>
+    <string name="concord_restricted_channel_notice">Tukaj lahko objavljajo le pisci tega kanala, Amethyst pa še ne zna objavljati kot pisec.</string>
     <string name="concord_pinned_title">Pripeta sporočila</string>
     <string name="concord_pinned_empty">V tem kanalu še ni pripetih sporočil.</string>
     <string name="concord_pinned_unavailable">Pripeta sporočila tega kanala so zaklenjena s ključem, ki ga nimaš, zato jih tu ni mogoče prikazati in pripenjanje je ustavljeno, dokler jih ne bo mogoče brati.</string>

@@ -564,6 +564,7 @@
     <string name="concord_private_channel_no_key">Dit is een privékanaal en je hebt de sleutel niet, dus je kunt het niet lezen en hier niet posten.</string>
     <string name="concord_private_channel_cut">Je hebt geen toegang meer tot dit privékanaal: de sleutel is zonder jou geroteerd, dus je kunt geen nieuwe berichten lezen of hier posten.</string>
     <string name="concord_banned_notice">Je bent verbannen uit deze community, dus je kunt hier niet posten en je berichten zijn voor iedereen verborgen.</string>
+    <string name="concord_restricted_channel_notice">Alleen de schrijvers van dit kanaal kunnen hier posten, en Amethyst kan nog niet als schrijver posten.</string>
     <string name="concord_pinned_title">Vastgezette berichten</string>
     <string name="concord_pinned_empty">Nog geen vastgezette berichten in dit kanaal.</string>
     <string name="concord_pinned_unavailable">De vastgezette berichten van dit kanaal zijn versleuteld met een sleutel die je niet hebt, dus ze kunnen hier niet worden getoond, en vastzetten is gepauzeerd totdat ze gelezen kunnen worden.</string>

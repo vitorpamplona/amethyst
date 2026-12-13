@@ -46,9 +46,11 @@ cli/tests/
 │   ├── tests-extras.sh             # tests 09, 10, 12, 13
 │   ├── tests-media.sh              # tests 20-29 (avatar, edits, deletions,
 │   │                               #   media v2, retention, disband)
-├── concord/               # Concord: amy's chat verbs vs amy (concord-headless.sh, tests 01-12:
-│   ├── concord-headless.sh #   edit, delete, react, moderator hide, leave) vs embedded `amy serve`;
-│   └── armada-interop.sh   #   amy vs Armada (ARMADA_DIR), both on one loopback geode
+├── concord/               # Concord: amy's chat verbs vs amy (concord-headless.sh, tests 01-14:
+│   ├── concord-headless.sh #   edit, delete, react, moderator hide, leave, `history` planes) vs
+│   │                       #   embedded `amy serve`;
+│   ├── armada-interop.sh   #   amy vs Armada (ARMADA_DIR), both on one loopback geode;
+│   └── concord-ui.sh       #   amy vs the desktop app on a local relay (setup/expect/stop)
 ├── emoji/                 # NIP-30 emoji packs: create/add/import (folder, zip,
 │   └── emoji-headless.sh  #   list) vs embedded `amy serve` + a throwaway Blossom server
 ├── muteset/               # mute sets: create/add/remove/edit/delete, subscribe and the
@@ -357,6 +359,50 @@ failures), unless you pass `--no-build`. A run killed mid-way can leave
 (`dm send-file --file PATH --server URL`) needs a local Blossom server
 and isn't scripted here — the upload classes are unit-tested on desktop
 at `desktopApp/src/jvmTest/kotlin/.../service/upload/`.
+
+### Concord (amy ↔ amy, amy ↔ the desktop app) — `concord/`
+
+`concord-headless.sh` runs amy against amy on one `amy serve`: tests 01–12 are the chat verbs
+(create and join, roles, send order, edits, reactions, deletes, moderator hides, leave); 13 and 14
+are a Public Channel's `history` (CORD-03 §2): making a Private Channel public publishes its
+private era's plane, and a Refounding publishes each Public Channel's pre-Refounding plane, so a
+member who joins later reads both with `amy concord read --history`. 15–18 run on a Roles v2
+community (`amy concord create --roles-v2`, CORD-04 §2): two Mods each make a Channel; banning one
+and kicking the other writes each Mod's Tenure first (CORD-04 §9) and strips their Grant, so both
+Channels still stand for a third member; lifting the ban writes the departure Kick dated at the Ban
+(CORD-04 §6), so the pre-ban Join doesn't count them again. 19 is disappearing messages (CORD-08): a
+5 s timer, its notice in `concord read`'s `timer_notices`, `expiration` on the rumor and the wrap
+(`concord send` prints both), and the message gone from readers once it expires. Locked Channels
+and the rest of restricted-channel writing (CORD-03 §1) can't be scripted here: amy doesn't write
+as a writer, so they are covered by quartz's unit tests and Armada's fixtures.
+
+`concord-ui.sh` is the real-UI check, modeled on `chess/chess-ui.sh`. `setup` starts the relay on
+a routable address named through a private hosts file (neither amy nor the app dials a private
+relay read from an invite), has Pat (amy, the owner) create "UI Hall" with #announcements and a
+Moderator role, Quinn (amy) join and both post, then starts the desktop app through
+`tools/desktop-run/run-headless.sh start --fresh --local-only --signup` with
+`AMETHYST_LOCAL_RELAYS` on that relay, and sends the app user a Direct Invite. The relay's dotted
+name isn't local to the app, so its DM and untrusted relays wait for Tor, which never starts in a
+sandbox: set the Tor engine to Off first (the onion icon at the bottom of the drawer), or nothing
+loads (`Relays 0/N`). Drive the app with
+`tools/desktop-run/Drive.java`, act as the second party with `concord-ui.sh amy P|Q …`, and check
+what the app wrote with `concord-ui.sh expect WHO CHANNEL TEXT [--edited|--gone|--reaction E]`:
+
+```bash
+AMETHYST_DISPLAY=:93 AMETHYST_RUN_DIR=/tmp/desktop-concord cli/tests/concord/concord-ui.sh setup --port 7831
+# in the app: onion icon › Tor Off; Concord Channels › Pat's invite › Accept; #general, type "hi from the app"
+cli/tests/concord/concord-ui.sh expect P general "hi from the app"
+cli/tests/concord/concord-ui.sh amy P concord react '$C' general "$(cli/tests/concord/concord-ui.sh id P general 'hi from the app')" "+"
+cli/tests/concord/concord-ui.sh amy P concord grant '$C' '$APP' <MOD_ROLE from state-concord-ui/env>
+AMETHYST_DISPLAY=:93 AMETHYST_RUN_DIR=/tmp/desktop-concord cli/tests/concord/concord-ui.sh stop
+```
+
+`$C` (the community) and `$APP` (the app user's hex) expand inside `amy` arguments.
+Last run by hand (2026-12-13, 1600x1000): the Direct Invite card shows in Concord Channels and in
+Notifications, Accept opens UI Hall with #announcements and #general, the app's message reaches
+amy (`expect` passes), Pat's reply and his edit render live (marked "(edited)"), Quinn's `+`
+reaction shows as a heart on the app's message, and the app's own reaction from the long-press
+sheet reaches amy.
 
 ## Prerequisites
 

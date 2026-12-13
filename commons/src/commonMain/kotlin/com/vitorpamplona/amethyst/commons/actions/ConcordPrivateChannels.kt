@@ -22,8 +22,10 @@ package com.vitorpamplona.amethyst.commons.actions
 
 import com.vitorpamplona.crypto.random.RandomInstance
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityListEntry
+import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityState
 import com.vitorpamplona.quartz.concord.cord02Community.PrivateChannelKey
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChannelKeyring
+import com.vitorpamplona.quartz.concord.cord03Channels.ConcordHistoryPlane
 import com.vitorpamplona.quartz.concord.cord04Roles.AuthorityCitation
 import com.vitorpamplona.quartz.concord.cord04Roles.AuthorityResolver
 import com.vitorpamplona.quartz.concord.cord04Roles.ChannelEntity
@@ -191,8 +193,10 @@ object ConcordPrivateChannels {
     /**
      * Converts the Private channel [channelIdHex] back to Public (CORD-03 §2): the flag only. The
      * channel derives from the `community_root` from here on; the held key stays in the List so its
-     * holders keep reading the private era, which a later joiner never can. Null when it is not
-     * private.
+     * holders keep reading the private era. [history] publishes the private era's planes in the
+     * edition's `history` (CORD-03 §2, [ConcordActions.privateEraHistory]): pass them while
+     * `@everyone` reads the Channel's history ([ConcordCommunityState.everyoneReadsHistory]), so a
+     * member who joins later reads it too. Null when it is not private.
      */
     suspend fun publicize(
         actor: NostrSigner,
@@ -203,9 +207,43 @@ object ConcordPrivateChannels {
         current: List<ControlEdition>,
         owner: HexKey,
         createdAt: Long,
+        history: List<ConcordHistoryPlane> = emptyList(),
     ): Event? {
         if (!standing.private || standing.deleted) return null
-        return ConcordModeration.defineChannel(actor, cp, communityId, channelIdHex.hexToByteArray(), standing.copy(private = false), current, createdAt, owner = owner)
+        return ConcordModeration.defineChannel(actor, cp, communityId, channelIdHex.hexToByteArray(), standing.copy(private = false), current, createdAt, owner = owner, history = history)
+    }
+
+    /**
+     * The editions that publish, in each Public Channel of [state] whose `@everyone` reads its
+     * history, the planes under every past root [entry] holds that its `history` lacks (CORD-03 §2):
+     * a manager's duty once a Refounding moved the root, so a member who joins after it reads what
+     * came before. [holdsAnything] says whether a past plane carries anything (an empty one is never
+     * published). Empty when [actor] doesn't manage Channels.
+     */
+    suspend fun pastRootHistoryEditions(
+        actor: NostrSigner,
+        cp: ControlPlaneKeys,
+        entry: ConcordCommunityListEntry,
+        state: ConcordCommunityState,
+        current: List<ControlEdition>,
+        createdAt: Long,
+        holdsAnything: suspend (ConcordHistoryPlane) -> Boolean = { true },
+    ): List<Event> {
+        val authority = state.authority
+        if (!authority.isOwner(actor.pubKey) && !authority.hasPermission(actor.pubKey, ConcordPermissions.MANAGE_CHANNELS)) return emptyList()
+        val communityId = entry.id.hexToByteArray()
+        val out = ArrayList<Event>()
+        var chain = current
+        for (channel in state.orderedChannels) {
+            if (channel.definition.private || !state.everyoneReadsHistory(channel.channelIdHex)) continue
+            val lacking = ConcordActions.pastRootHistory(entry, channel.channelIdHex).filter { p -> channel.history.none { it.key.publicKeyHex == p.key.publicKeyHex } }
+            val add = lacking.filter { holdsAnything(it) }
+            if (add.isEmpty()) continue
+            val wrap = ConcordModeration.defineChannel(actor, cp, communityId, channel.channelIdHex.hexToByteArray(), channel.definition, chain, createdAt, owner = entry.owner, history = add)
+            out += wrap
+            chain = chain + ConcordActions.controlEditions(listOf(wrap), cp)
+        }
+        return out
     }
 
     // ---- channel rotations (CORD-06 §1-2) -------------------------------------

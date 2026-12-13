@@ -3548,6 +3548,7 @@
     <string name="concord_private_channel_no_key">Это закрытый канал, и у вас нет его ключа, поэтому вы не можете читать его или писать здесь.</string>
     <string name="concord_private_channel_cut">У вас больше нет доступа к этому закрытому каналу: его ключ сменили без вас, поэтому вы не можете читать новые сообщения или писать здесь.</string>
     <string name="concord_banned_notice">Вы заблокированы в этом сообществе, поэтому не можете писать здесь, а ваши сообщения скрыты от всех.</string>
+    <string name="concord_restricted_channel_notice">Публиковать здесь могут только авторы этого канала, а Amethyst пока не умеет публиковать как автор.</string>
     <string name="concord_pinned_title">Закреплённые сообщения</string>
     <string name="concord_pinned_empty">В этом канале пока нет закреплённых сообщений.</string>
     <string name="concord_pinned_unavailable">Закрепы этого канала запечатаны ключом, которого у вас нет, поэтому их нельзя показать, а закрепление приостановлено, пока их не удастся прочитать.</string>

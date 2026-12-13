@@ -3334,6 +3334,7 @@
     <string name="concord_private_channel_no_key">これは非公開チャンネルで、あなたはその鍵を持っていないため、閲覧も投稿もできません。</string>
     <string name="concord_private_channel_cut">この非公開チャンネルにはアクセスできなくなりました。あなたを除いて鍵がローテーションされたため、新しいメッセージの閲覧も投稿もできません。</string>
     <string name="concord_banned_notice">このコミュニティから BAN されているため、ここに投稿できず、あなたのメッセージは全員に非表示になります。</string>
+    <string name="concord_restricted_channel_notice">このチャンネルに投稿できるのはライターだけです。Amethyst はまだライターとして投稿できません。</string>
     <string name="concord_pinned_title">ピン留めされたメッセージ</string>
     <string name="concord_pinned_empty">このチャンネルにはまだピン留めされたメッセージがありません。</string>
     <string name="concord_pinned_unavailable">このチャンネルのピンはあなたが持っていない鍵で封印されているため、ここに表示できません。読めるようになるまでピン留めは一時停止されます。</string>

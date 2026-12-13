@@ -3418,6 +3418,7 @@
     <string name="concord_private_channel_no_key">Este es un canal privado y no tienes su clave, así que no puedes leerlo ni publicar aquí.</string>
     <string name="concord_private_channel_cut">Ya no tienes acceso a este canal privado: su clave se rotó sin ti, así que no puedes leer mensajes nuevos ni publicar aquí.</string>
     <string name="concord_banned_notice">Te expulsaron de esta comunidad, así que no puedes publicar aquí y tus mensajes están ocultos para todos.</string>
+    <string name="concord_restricted_channel_notice">Solo los escritores de este canal pueden publicar aquí, y Amethyst todavía no puede publicar como escritor.</string>
     <string name="concord_pinned_title">Mensajes fijados</string>
     <string name="concord_pinned_empty">Aún no hay mensajes fijados en este canal.</string>
     <string name="concord_pinned_unavailable">Los mensajes fijados de este canal están sellados con una clave que no tienes, así que no se pueden mostrar aquí, y fijar mensajes está en pausa hasta que se puedan leer.</string>

@@ -66,7 +66,7 @@ object ConcordPinCommands {
     ): ChannelView {
         val entry = ConcordCommands.entryFor(sc)
         val isPrivate = state.channels[channelIdHex]?.definition?.private == true
-        val planes = listOfNotNull(ConcordActions.currentChannelPlane(entry, channelIdHex, isPrivate)) + ConcordActions.historicalChannelPlanes(entry, channelIdHex, isPrivate)
+        val planes = listOfNotNull(ConcordActions.currentChannelPlane(entry, channelIdHex, isPrivate)) + ConcordActions.historicalChannelPlanes(entry, channelIdHex, isPrivate, state.channels[channelIdHex]?.history.orEmpty())
         if (planes.isEmpty()) return ChannelView(planes, emptyList(), ConcordPinEvidence(emptyList()))
         val relays = ConcordCommands.relaysFor(ctx, sc)
         ctx.registerConcordStreamKeys(relays, planes.map { it.key.secretKey })

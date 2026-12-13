@@ -3225,4 +3225,5 @@
     <string name="search_help_direct_title">Doğrudan arama</string>
     <string name="search_help_direct_description">Tam bir genel tanımlayıcı yapıştırın; isteğe bağlı olarak başına nostr: ekleyebilirsiniz. 64 karakterlik hex kimlik, tam bir NIP-05 adresi (alice@example.com) veya bir Namecoin adı (name.bit, user@name.bit, d/name, id/name) da çalışır.</string>
     <string name="search_help_relays_note">Yapılandırılmış filtreler sonuçları Notlar sekmesine geçirir. Relay sonuçları ve dil/alan adı uzantısı desteği arama relay'lerinize bağlıdır.</string>
+    <string name="concord_restricted_channel_notice">Buraya yalnızca bu kanalın yazarları gönderi paylaşabilir ve Amethyst henüz yazar olarak paylaşım yapamıyor.</string>
 </resources>

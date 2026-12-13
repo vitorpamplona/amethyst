@@ -19,6 +19,21 @@
 #   10 R (moderator) hides Leo's message: gone for every reader, Leo included
 #   11 R can't hide the owner's message (outranked): not_allowed
 #   12 Leo leaves: a Guestbook LEAVE the owner's member list honors; the community is gone locally
+#   13 P makes a Private channel public: its edition publishes the private era's plane in
+#      `history` (CORD-03 §2), so N, who joins later and never held its key, reads what was said
+#      while it was private (`concord read --history`), and only then
+#   14 P refounds (removing R): every Public channel that held anything gets the pre-Refounding
+#      plane in its `history`; M joins at the new epoch and reads general's earlier messages and
+#      the vault's private era, carried through the compacted Control Plane
+#   15 Roles v2 (CORD-04 §2): P creates a ranked community (`create --roles-v2`), defines a Mod
+#      Role and grants it to Q and N (Grants are marked on v2); each Mod creates a Channel
+#   16 P bans Q: Q's Tenure is written first (CORD-04 §9) and the Grant stripped alongside (§6),
+#      so Q's Channel still stands for M
+#   17 P kicks N: Tenure, then the strip, then the Guestbook Kick; N's Channel still stands
+#   18 P unbans Q: the departure Kick dated at the Ban (`ms` "0") lands first (CORD-04 §6), so
+#      Q's pre-ban Join doesn't count them again
+#   19 disappearing messages (CORD-08): P sets a 5 s timer; the notice reaches readers, a message
+#      carries `expiration` on its rumor and its wrap, and readers stop showing it once expired
 #
 # Usage: ./concord-headless.sh [--port N] [--no-build]
 #
@@ -102,8 +117,8 @@ amy_as() {
   { printf '$ amy[%s] %s (rc=%d)\n' "$who" "$*" "$rc"; grep -v '^Picked up' "$LAST_ERR"; } >>"$LOG_FILE"
   return $rc
 }
-err_code() { grep -v '^Picked up' "$LAST_ERR" | jq -r '.error // empty' 2>/dev/null | tail -1; }
-for who in P Q R L; do
+err_code() { grep '^{' "$LAST_ERR" | jq -r '.error // empty' 2>/dev/null | tail -1; }
+for who in P Q R L N M; do
   HEX[$who]=$(amy_as "$who" init | jq -r .hex)
   amy_as "$who" relay add "$RELAY_URL" >/dev/null
   amy_as "$who" relay publish-lists >/dev/null
@@ -203,3 +218,78 @@ action=$(printf '%s' "$members" | jq -r --arg l "${HEX[L]}" '[.guestbook[] | sel
 still=$(printf '%s' "$members" | jq -r --arg l "${HEX[L]}" '.members | index($l) != null')
 [[ "$left" == "$C|true" && $forgot -eq 0 && "$action" == "leave" && "$still" == "false" ]]
 check $? 12-leave "announced, forgotten locally; P's Guestbook reads Leo as '$action'" "leave: $left, forgotten rc=$forgot, P reads '$action', still listed: $still"
+
+# 13 ----------------------------------------------------------------------------------------------
+vault=$(amy_as P concord channel create "$C" vault --private | jq -r '.channel_id // empty')
+amy_as P concord send "$C" vault "said while private" >/dev/null
+planes=$(amy_as P concord channel publicize "$C" vault | jq -c '.history_planes // empty')
+link=$(amy_as P concord invite "$C" | jq -r '.url // empty')
+amy_as N concord join "$link" >/dev/null
+has_text() { printf '%s' "$1" | jq -e --arg t "$2" '[.messages[] | select(.content == $t)] | length == 1' >/dev/null; }
+plain=$(amy_as N concord read "$C" vault); hist=$(amy_as N concord read "$C" vault --history)
+! has_text "$plain" "said while private" && has_text "$hist" "said while private" && [[ -n "$vault" && "$planes" == "[0]" ]]
+check $? 13-publicize-history "history planes $planes; N reads the private era only with --history" "planes '$planes'; N plain: $(printf '%s' "$plain" | jq -c '[.messages[].content]'), --history: $(printf '%s' "$hist" | jq -c '[.messages[]?.content]')"
+
+# 14 ----------------------------------------------------------------------------------------------
+out=$(amy_as P concord refound "$C" --remove "${HEX[R]}")
+published=$(printf '%s' "$out" | jq -r '.history_published // empty')
+link=$(amy_as P concord invite "$C" | jq -r '.url // empty')
+amy_as M concord join "$link" >/dev/null
+plain=$(amy_as M concord read "$C" general); hist=$(amy_as M concord read "$C" general --history)
+vault_hist=$(amy_as M concord read "$C" vault --history)
+! has_text "$plain" "p one" && has_text "$hist" "p one" && has_text "$vault_hist" "said while private" && [[ "$published" == "1" ]]
+check $? 14-refound-history "$published history edition (general; the vault's root plane was empty); M reads both eras with --history" "published '$published'; M plain: $(printf '%s' "$plain" | jq -c '[.messages[]?.content]'), --history: $(printf '%s' "$hist" | jq -c '[.messages[]?.content]'), vault: $(printf '%s' "$vault_hist" | jq -c '[.messages[]?.content]')"
+
+# 15 ----------------------------------------------------------------------------------------------
+out=$(amy_as P concord create --name "Ranked Hall" --relay "$RELAY_URL" --roles-v2)
+V=$(printf '%s' "$out" | jq -r '.community_id // empty'); v2=$(printf '%s' "$out" | jq -r '.roles_v2')
+link=$(amy_as P concord invite "$V" | jq -r '.url // empty')
+for who in Q N M; do amy_as "$who" concord join "$link" >/dev/null; done
+mod=$(amy_as P concord role "$V" Mod 1 MANAGE_CHANNELS MANAGE_ROLES | jq -r '.role_id // empty')
+amy_as P concord grant "$V" "${HEX[Q]}" "$mod" >/dev/null
+amy_as P concord grant "$V" "${HEX[N]}" "$mod" >/dev/null
+annex=$(amy_as Q concord channel create "$V" annex | jq -r '.channel_id // empty')
+annex2=$(amy_as N concord channel create "$V" annex2 | jq -r '.channel_id // empty')
+names() { amy_as M concord channels "$V" | jq -c '[.channels[].name] | sort'; }
+seen=$(names)
+[[ "$v2" == "true" && -n "$mod" && -n "$annex" && -n "$annex2" && "$seen" == '["annex","annex2","general"]' ]]
+check $? 15-roles-v2-mods-make-channels "ranked community; M sees $seen" "v2=$v2 mod='$mod' annex='$annex' annex2='$annex2' M sees $seen ($(err_code))"
+
+# 16 ----------------------------------------------------------------------------------------------
+out=$(amy_as P concord ban "$V" "${HEX[Q]}")
+flags=$(printf '%s' "$out" | jq -r '"\(.banned)|\(.tenure)|\(.roles_stripped)"')
+seen=$(names)
+qroles=$(amy_as M concord roles "$V" | jq -c --arg q "${HEX[Q]}" '[.grants[]? | select(.member == $q) | .roles[]]')
+[[ "$flags" == "true|true|true" && "$seen" == '["annex","annex2","general"]' && "$qroles" == "[]" ]]
+check $? 16-ban-writes-tenure "banned|tenure|stripped = $flags; Q's Channel stands: $seen" "banned|tenure|stripped = $flags; M sees $seen; Q's roles $qroles ($(err_code))"
+
+# 17 ----------------------------------------------------------------------------------------------
+out=$(amy_as P concord kick "$V" "${HEX[N]}")
+flags=$(printf '%s' "$out" | jq -r '"\(.kicked)|\(.tenure)|\(.roles_stripped)"')
+seen=$(names)
+action=$(amy_as P concord members "$V" | jq -r --arg n "${HEX[N]}" '[.guestbook[] | select(.member == $n) | .action][0] // empty')
+[[ "$flags" == "true|true|true" && "$seen" == '["annex","annex2","general"]' && "$action" == "kick" ]]
+check $? 17-kick-writes-tenure "kicked|tenure|stripped = $flags; N reads '$action'; N's Channel stands" "kicked|tenure|stripped = $flags; M sees $seen; N reads '$action' ($(err_code))"
+
+# 18 ----------------------------------------------------------------------------------------------
+out=$(amy_as P concord unban "$V" "${HEX[Q]}")
+kick_at=$(printf '%s' "$out" | jq -r '.departure_kick_at // empty')
+members=$(amy_as P concord members "$V")
+action=$(printf '%s' "$members" | jq -r --arg q "${HEX[Q]}" '[.guestbook[] | select(.member == $q) | .action][0] // empty')
+at=$(printf '%s' "$members" | jq -r --arg q "${HEX[Q]}" '[.guestbook[] | select(.member == $q) | .created_at][0] // empty')
+still=$(printf '%s' "$members" | jq -r --arg q "${HEX[Q]}" '.members | index($q) != null')
+[[ -n "$kick_at" && "$action" == "kick" && "$at" == "$kick_at" && "$still" == "false" ]]
+check $? 18-unban-writes-the-departure "a Kick dated at the Ban ($kick_at); Q reads '$action', not a member" "kick_at='$kick_at'; Q reads '$action' at '$at'; still a member: $still ($(err_code))"
+
+# 19 ----------------------------------------------------------------------------------------------
+notices=$(amy_as P concord timer "$V" 5 | jq -r '.notices // 0')
+out=$(amy_as P concord send "$V" general "gone in five")
+exp=$(printf '%s' "$out" | jq -r '.expiration // empty'); wexp=$(printf '%s' "$out" | jq -r '.wrap_expiration // empty')
+now=$(date +%s)
+before=$(amy_as M concord read "$V" general)
+timer=$(printf '%s' "$before" | jq -r '[.timer_notices[]?.timer] | last // empty')
+sleep 7
+after=$(amy_as M concord read "$V" general)
+[[ "$notices" -ge 1 && "$timer" == "5" && -n "$exp" && "$wexp" == "$exp" && $((exp - now)) -le 5 && $((exp - now)) -ge 3 ]] \
+  && has_text "$before" "gone in five" && ! has_text "$after" "gone in five"
+check $? 19-disappearing "timer notice ($timer s) shown; rumor and wrap expire at $exp; hidden once expired" "notices=$notices timer='$timer' exp='$exp' wrap='$wexp' now=$now; before: $(printf '%s' "$before" | jq -c '[.messages[]?.content]'), after: $(printf '%s' "$after" | jq -c '[.messages[]?.content]')"

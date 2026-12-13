@@ -32,6 +32,7 @@ import com.vitorpamplona.quartz.concord.cord02Community.ConcordCommunityState
 import com.vitorpamplona.quartz.concord.cord02Community.ConcordDissolution
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChatFold
 import com.vitorpamplona.quartz.concord.cord03Channels.ConcordChatRules
+import com.vitorpamplona.quartz.concord.cord03Channels.ConcordDisappearing
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip22Comments.CommentEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -120,8 +121,14 @@ object ConcordChannelCommands {
             val ack = ctx.publish(wrap, relays)
             RawEventSupport.publishGuard(ack, wrap.id)?.let { return it }
             // The rumor's id is what readers, edits, deletes and hides name; the wrap's is only the relay's.
-            val rumorId = ConcordActions.openChannelRumorAnyExpiry(wrap, channel, channelId, plane.epoch)?.id
-            Output.emit(mapOf("event_id" to wrap.id, "rumor_id" to rumorId, "channel" to channelId) + RawEventSupport.ackFields(ack))
+            val rumor = ConcordActions.openChannelRumorAnyExpiry(wrap, channel, channelId, plane.epoch)
+            // CORD-08 §2: a timer's expiration rides inside the signed rumor and on the wrap, for relays.
+            val expiry =
+                mapOf(
+                    "expiration" to rumor?.let { ConcordDisappearing.expirationOf(it) },
+                    "wrap_expiration" to ConcordDisappearing.expirationOf(wrap),
+                )
+            Output.emit(mapOf("event_id" to wrap.id, "rumor_id" to rumor?.id, "channel" to channelId) + expiry + RawEventSupport.ackFields(ack))
             return 0
         }
     }
@@ -134,6 +141,9 @@ object ConcordChannelCommands {
         val handle = args.positional(0, "community")
         val channelRef = args.positional(1, "channel")
         val limit = args.intFlag("limit", 50)
+        // --history: also page back across every earlier plane this account can read — held prior
+        // roots, older channel keys and the planes the Channel's `history` publishes (CORD-03 §2).
+        val withHistory = args.bool("history")
         val sc = ConcordStore(dataDir.concordFile).find(handle) ?: return ConcordCommands.notFound(handle)
 
         // Diagnostic overrides (concord-epoch-walking-backfill): read a PRIOR epoch's Chat Plane by
@@ -174,13 +184,28 @@ object ConcordChannelCommands {
             val epoch = privatePlane?.epoch ?: epoch
             val relays = ConcordCommands.relaysFor(ctx, sc)
             // The channel plane is NIP-42-gated to its own derived stream key; register it so the drain authenticates.
-            ctx.registerConcordStreamKeys(relays, listOf(channel.secretKey))
-            val wraps = ctx.drain(relays.associateWith { listOf(ConcordActions.planeFilter(channel.publicKeyHex)) }, pendingOnAuthRequired = true).map { it.second }
+            val earlier =
+                if (withHistory) {
+                    val definition = state.channels[channelId]
+                    ConcordActions
+                        .historicalChannelPlanes(ConcordCommands.entryFor(sc), channelId, definition?.definition?.private == true, definition?.history.orEmpty())
+                        .filter { it.key.publicKeyHex != channel.publicKeyHex }
+                        .map { it.key to it.epoch }
+                } else {
+                    emptyList()
+                }
+            val planes = listOf(channel to epoch) + earlier
+            ctx.registerConcordStreamKeys(relays, planes.map { it.first.secretKey })
             // The channel as every client shows it, through Quartz's chat fold: edits from the author
             // only, deleted and moderator-hidden rows gone, reactions tallied once per reactor, and a
             // banned member's rows left out (CORD-04 §4). What the fold dropped is counted, so interop
             // checks can see it arrived.
-            val rumors = ConcordActions.channelRumors(wraps, channel, channelId, epoch).distinctBy { it.id }
+            val rumors =
+                planes
+                    .flatMap { (plane, planeEpoch) ->
+                        val wraps = ctx.drain(relays.associateWith { listOf(ConcordActions.planeFilter(plane.publicKeyHex)) }, pendingOnAuthRequired = true).map { it.second }
+                        ConcordActions.channelRumors(wraps, plane, channelId, planeEpoch)
+                    }.distinctBy { it.id }
             val fold = ConcordChatFold(channelId).also { it.addAll(rumors, state) }
             val rows = rumors.filter { ConcordChatRules.isRow(it) }
             val banned = rows.count { state.authority.isBanned(it.pubKey) }
@@ -203,6 +228,7 @@ object ConcordChannelCommands {
                                 "content" to row.content,
                                 "created_at" to row.rumor.createdAt,
                                 "edited" to row.edited,
+                                "expires_at" to ConcordDisappearing.expirationOf(row.rumor),
                                 "thread_root" to (row.rumor as? CommentEvent)?.rootEventIds()?.firstOrNull(),
                                 "reactions" to row.reactions.associate { it.key to it.count },
                                 "reaction_images" to
@@ -212,7 +238,15 @@ object ConcordChannelCommands {
                                         .ifEmpty { null },
                             ).filterValues { it != null }
                         },
-                ),
+                ) +
+                    mapOf(
+                        // CORD-08 §4: the timer notices a reader shows, only those from a MANAGE_METADATA holder.
+                        "timer_notices" to
+                            rumors
+                                .filter { ConcordDisappearing.isBelievedNotice(it, state.authority) }
+                                .sortedBy { it.createdAt }
+                                .map { mapOf("author" to it.pubKey, "timer" to ConcordDisappearing.noticeTimerSecs(it), "created_at" to it.createdAt) },
+                    ) + (if (withHistory) mapOf("history_planes" to earlier.map { it.second }) else emptyMap()),
             )
             return 0
         }
