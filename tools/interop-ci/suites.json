@@ -81,6 +81,17 @@
         ["^65 ", "Encrypted media", "cp→amy"],
         ["^66 ", "Offline catch-up", "amy→cp"],
         ["^67 ", "Create + invite (MIP-02)", "amy→cp"],
+        ["^70 ", "Ratchet tree by reference", "amy→cp"],
+        ["^71 ", "Ratchet tree by reference", "cp→amy"],
+        ["^72 ", "Create + invite (MIP-02)", "cp→amy"],
+        ["^73 ", "Admins", "cp→amy"],
+        ["^74 ", "Group metadata (MIP-01)", "both"],
+        ["^75 ", "Offline catch-up", "amy→cp"],
+        ["^76 ", "Polls", "amy→cp"],
+        ["^78 ", "KeyPackages (MIP-00)", "amy→cp"],
+        ["^79 ", "Group relays", "both"],
+        ["^80 ", "Device groups", "cp→amy"],
+        ["^77 ", "Not implemented in amy", null],
         ["^harness", "Harness", null]
       ]
     },

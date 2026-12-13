@@ -1154,7 +1154,7 @@ private fun printUsage() {
         |  marmot group admins GID                    print admins
         |  marmot group add GID NPUB [NPUB...]        fetch KPs and invite
         |  marmot group rename GID NAME               commit a rename
-        |  marmot group set-description GID TEXT      commit a new description (name kept)
+        |  marmot group set-description GID TEXT      commit a new description (name kept; alias: describe)
         |  marmot group promote GID NPUB              add admin
         |  marmot group demote GID NPUB               remove admin
         |  marmot group set-retention GID SECS        set disappearing messages (0 disables)

@@ -44,6 +44,7 @@ import com.vitorpamplona.marmot.RecipientRelayFetcher
 import com.vitorpamplona.marmot.client.MarmotManager
 import com.vitorpamplona.marmot.client.MarmotPublisher
 import com.vitorpamplona.marmot.client.MarmotSyncPolicy
+import com.vitorpamplona.marmot.features.ratchetTreeReference.RatchetTreeSendPolicy
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageEvent
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageRelayListEvent
 import com.vitorpamplona.quartz.marmot.mip03GroupMessages.GroupEvent
@@ -413,7 +414,45 @@ class Context(
                 } else {
                     null
                 },
-        )
+        ).also { manager ->
+            // Ratchet trees by reference go through the account's Blossom servers too, on [okhttp].
+            val mode = TreeReferenceMode.fromEnv()
+            if (mode != TreeReferenceMode.OFF) {
+                manager.ratchetTreeBlobs = BlossomHistoryBlobs({ accountBlossomServers() }, signer) { okhttp }
+                manager.ratchetTreeSendPolicy = mode.policy
+            }
+        }
+    }
+
+    /**
+     * `AMY_MARMOT_TREE_REFERENCE`: how this run sends a Welcome's ratchet tree
+     * (`features/ratchet-tree-reference.md`). `large` (the default, as the app) sends it as a Blossom
+     * blob only when the inline Welcome would be too long, `always` whenever every invitee can join
+     * that way (what interop tests use), `inline` never; `off` also stops advertising that this
+     * device joins from one.
+     */
+    enum class TreeReferenceMode(
+        val policy: RatchetTreeSendPolicy,
+    ) {
+        LARGE(RatchetTreeSendPolicy.WHEN_LARGE),
+        ALWAYS(RatchetTreeSendPolicy.WHEN_SUPPORTED),
+        INLINE(RatchetTreeSendPolicy.INLINE),
+        OFF(RatchetTreeSendPolicy.INLINE),
+        ;
+
+        companion object {
+            const val ENV = "AMY_MARMOT_TREE_REFERENCE"
+
+            fun fromEnv(): TreeReferenceMode = parse(System.getenv(ENV))
+
+            fun parse(value: String?): TreeReferenceMode =
+                when (value?.trim()?.lowercase()) {
+                    "always" -> ALWAYS
+                    "inline" -> INLINE
+                    "off", "never" -> OFF
+                    else -> LARGE
+                }
+        }
     }
 
     /** Whether this account's device-group switch is on (`amy marmot devices enable`). */

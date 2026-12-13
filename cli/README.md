@@ -680,7 +680,7 @@ kind:10040 out-of-band.
 | `amy marmot group show GID` | Members, admins, epoch, metadata. |
 | `amy marmot group add GID NPUB [NPUB…]` | Fetch KeyPackages and invite. |
 | `amy marmot group rename GID NAME` | Commit a metadata change. |
-| `amy marmot group set-description GID TEXT` | Commit a new group description; the name stays. |
+| `amy marmot group set-description GID TEXT` | Commit a new group description; the name stays. `describe` is an alias. |
 | `amy marmot group promote / demote / remove GID NPUB` | Admin verbs. |
 | `amy marmot group set-retention GID SECS` | Disappearing messages, in seconds (`0` disables). Not retroactive: each message keeps the expiry pinned from the epoch that delivered it. |
 | `amy marmot group leave GID` | Self-remove. |

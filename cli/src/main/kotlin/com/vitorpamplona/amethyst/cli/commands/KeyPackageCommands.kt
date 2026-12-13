@@ -116,6 +116,11 @@ object KeyPackageCommands {
                     "kind" to event.kind,
                     "created_at" to event.createdAt,
                     "has_content" to event.content.isNotBlank(),
+                    // The `mls_extensions` tag as published: what an inviter reads capabilities from
+                    // (`0xf2e1` = joins from a ratchet tree by reference).
+                    "mls_extensions" to event.mlsExtensions()?.map { it.lowercase() },
+                    // The `app_components` tag: the components the leaf supports (`0x8009`, `0x8011`, …).
+                    "app_components" to event.appComponents()?.map { it.lowercase() },
                     // Where it was found, not every relay asked: those are `asked`.
                     "found_on" to lookup.foundOn(event).map { it.url },
                     "asked" to relays.map { it.url },

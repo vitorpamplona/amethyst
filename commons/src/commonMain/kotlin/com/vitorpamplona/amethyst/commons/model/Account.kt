@@ -251,6 +251,7 @@ import com.vitorpamplona.crypto.random.RandomInstance
 import com.vitorpamplona.marmot.client.MarmotManager
 import com.vitorpamplona.marmot.client.MarmotPublisher
 import com.vitorpamplona.marmot.client.MarmotPushCoordinator
+import com.vitorpamplona.marmot.features.ratchetTreeReference.RatchetTreeBlobs
 import com.vitorpamplona.marmot.groups.MlsGroupStateStore
 import com.vitorpamplona.quartz.buzz.media.BuzzImeta
 import com.vitorpamplona.quartz.buzz.threading.buzzThread
@@ -1346,6 +1347,9 @@ class Account(
             )
         }
 
+    /** The Blossom side of Marmot: long device-group histories and ratchet trees sent by reference. */
+    private val marmotBlobs: MarmotHistoryBlobs? = marmotHistoryBlobs?.invoke(this)
+
     val marmotManager: MarmotManager? =
         mlsGroupStateStore?.let {
             MarmotManager(
@@ -1380,7 +1384,11 @@ class Account(
                         client = AMETHYST_CLIENT_TAG_NAME,
                         platform = marmotDevicePlatform,
                     ),
-            )
+            ).also { manager ->
+                // Joins Welcomes whose tree is a blob (and advertises that it can), and sends a large
+                // group's tree that way; null where there is no Blossom client.
+                manager.ratchetTreeBlobs = marmotBlobs as? RatchetTreeBlobs
+            }
         }
 
     /**
@@ -1421,7 +1429,7 @@ class Account(
                 onHistoryImported = { imports -> marmot.indexImportedMarmotHistory(imports) },
                 onChatsJoined = { chats -> marmot.onMarmotChatsJoinedBySibling(chats) },
                 importedReads = marmotImportedHistoryReads,
-                historyBlobs = marmotHistoryBlobs?.invoke(this),
+                historyBlobs = marmotBlobs,
             )
         }
 

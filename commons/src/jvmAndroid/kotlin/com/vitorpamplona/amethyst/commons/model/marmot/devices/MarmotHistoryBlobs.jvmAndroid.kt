@@ -25,8 +25,11 @@ import com.vitorpamplona.amethyst.commons.service.http.IRoleBasedHttpClientBuild
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomAuth
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
 import com.vitorpamplona.crypto.sha2.sha256
+import com.vitorpamplona.marmot.features.ratchetTreeReference.RatchetTreeBlobs
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
+import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
+import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +37,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.OkHttpClient
@@ -49,16 +53,17 @@ actual fun marmotHistoryBlobsOf(
 ): MarmotHistoryBlobs? = BlossomHistoryBlobs({ account.blossomServers.flow.value }, account.signer) { url -> httpClients.okHttpClientForUploads(url) }
 
 /**
- * [MarmotHistoryBlobs] over Blossom: the upload follows the rules of every Marmot attachment
- * (`application/octet-stream`, no alt text beyond the hash, BUD-02 `/upload`, never `/media`, which
- * would re-encode the ciphertext), and a fetch reads no more than it is allowed to.
+ * [MarmotHistoryBlobs] and [RatchetTreeBlobs] over Blossom: the upload follows the rules of every
+ * Marmot attachment (`application/octet-stream`, no alt text beyond the hash, BUD-02 `/upload`, never
+ * `/media`, which would re-encode the ciphertext), and a fetch reads no more than it is allowed to.
  */
 class BlossomHistoryBlobs(
     /** The servers to upload to, the account's own list (kind 10063), in its order. */
     private val servers: suspend () -> List<String>,
     private val signer: NostrSigner,
     private val clientFor: (url: String) -> OkHttpClient,
-) : MarmotHistoryBlobs {
+) : MarmotHistoryBlobs,
+    RatchetTreeBlobs {
     override suspend fun upload(ciphertext: ByteArray): List<String>? {
         val targets = servers().distinct().take(MAX_SERVERS)
         if (targets.isEmpty()) return null
@@ -68,21 +73,50 @@ class BlossomHistoryBlobs(
             coroutineScope {
                 targets
                     .map { server ->
-                        async(Dispatchers.IO) {
-                            try {
-                                val result = BlossomClient(clientFor(server)).upload(bytes = ciphertext, contentType = OPAQUE, serverBaseUrl = server, authHeader = auth)
-                                server.takeIf { result.url != null && (result.sha256 == null || result.sha256.equals(hash, ignoreCase = true)) }
-                            } catch (e: Exception) {
-                                if (e is CancellationException) throw e
-                                Log.w(TAG, "could not upload a history bundle to $server", e)
-                                null
-                            }
-                        }
+                        async { uploadTo(server, ciphertext, hash, auth) }
                     }.awaitAll()
                     .filterNotNull()
             }
         return held.ifEmpty { null }
     }
+
+    /**
+     * A ratchet tree blob (`features/ratchet-tree-reference.md`, "Upload"): tried at
+     * [preferredServers] (the group's default blob endpoints) in order, then at the account's own
+     * servers, until two hold it. Its authorization is signed by a fresh key used for this blob alone,
+     * never the account's, so the host cannot tell who invited whom. The key is not kept: the blob is
+     * left to expire on the host instead of being deleted after its 30 days.
+     */
+    override suspend fun upload(
+        blob: ByteArray,
+        preferredServers: List<String>,
+    ): List<String> {
+        val targets = (preferredServers + servers()).map { it.trimEnd('/') }.distinct()
+        if (targets.isEmpty()) return emptyList()
+        val hash = sha256(blob).toHexKey()
+        val auth = BlossomAuth.createUploadAuth(hash, blob.size.toLong(), "Uploading $hash", NostrSignerInternal(KeyPair()))
+        val held = mutableListOf<String>()
+        for (server in targets) {
+            if (held.size >= TREE_SERVERS) break
+            uploadTo(server, blob, hash, auth)?.let { held += it }
+        }
+        return held
+    }
+
+    private suspend fun uploadTo(
+        server: String,
+        bytes: ByteArray,
+        hash: String,
+        auth: String,
+    ): String? =
+        try {
+            val result = withContext(Dispatchers.IO) { BlossomClient(clientFor(server)).upload(bytes = bytes, contentType = OPAQUE, serverBaseUrl = server, authHeader = auth) }
+            server.takeIf { result.url != null && (result.sha256 == null || result.sha256.equals(hash, ignoreCase = true)) }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Log.w(TAG, "could not upload a Marmot blob to $server", e)
+            null
+        }
 
     /**
      * The blob at [url], at most [maxBytes] of it. Cancellable to the socket: cancelling the caller
@@ -102,7 +136,7 @@ class BlossomHistoryBlobs(
             clientFor(url).newCall(request).readCapped(maxBytes)
         } catch (e: Exception) {
             if (e is CancellationException) throw e
-            Log.w(TAG, "could not fetch a history bundle from $url", e)
+            Log.w(TAG, "could not fetch a Marmot blob from $url", e)
             null
         }
 
@@ -159,5 +193,8 @@ class BlossomHistoryBlobs(
 
         /** A history delivery names one to four servers. */
         const val MAX_SERVERS = 4
+
+        /** A ratchet tree blob is stored at one or two endpoints. */
+        const val TREE_SERVERS = 2
     }
 }
