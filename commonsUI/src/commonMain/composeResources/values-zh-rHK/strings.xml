@@ -3044,4 +3044,6 @@
     <string name="search_help_relays_note">結構化篩選條件會將結果切換到筆記。中繼結果以及對語言/網域擴充功能的支援取決於你的搜尋中繼。</string>
     <string name="concord_restricted_channel_notice">只有此頻道的寫入者才能在這裡發文，Amethyst 暫時仍未能以寫入者身分發文。</string>
     <string name="marmot_failed_to_change_retention">無法更改限時訊息：%1$s</string>
+    <string name="buzz_channel_admin_adds_only">只有此頻道的擁有者和管理員可以加入成員。請其中一位將你加入。</string>
+    <string name="buzz_group_takes_no_posts">這是一個群組，即一份人員名單。它不接收訊息。</string>
 </resources>

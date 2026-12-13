@@ -74,12 +74,18 @@ import okhttp3.coroutines.executeAsync
  * and the agent console (turn-metric aggregation + personas).
  */
 object BuzzCommands {
+    /** Buzz message edit (40003, `buzz-core` `KIND_STREAM_MESSAGE_EDIT`). */
+    private const val EDIT_KIND = 40003
+
     private val USAGE =
         """
         |amy buzz join <invite-url> [--accept-policy]  redeem a Buzz invite link (HTTP claim, NIP-98)
         |amy buzz post RELAY GID <text>              post a kind-40002 stream message
         |amy buzz read RELAY GID [--limit N]         read recent workspace messages (9/40002/40099)
-        |    [--timeout SECS]
+        |    [--timeout SECS] [--kinds K,K]          …or these kinds; each row carries its tags
+        |    [--with-edits]                          …and each message's newest own edit (40003)
+        |amy buzz forum post|comment|vote|read …     forum posts, comments, votes (45001/45003/45002)
+        |amy buzz canvas get|set RELAY GID …         the channel canvas (40100, expected-revision)
         |amy buzz attest AGENT [--kind K]            issue a NIP-OA attestation (offline; prints the auth tag)
         |    [--after UNIX] [--before UNIX]
         |amy buzz console [--relays R,R]             decrypt + aggregate my kind-44200 turn metrics
@@ -90,7 +96,7 @@ object BuzzCommands {
         |    [--limit N] [--timeout SECS]
         |amy buzz dm open RELAY PUBKEY [PUBKEY…]     open a DM (up to 8 more people; agents extra) (kind-41010)
         |amy buzz dm hide RELAY CHANNEL              hide a DM from my sidebar (kind-41012)
-        |amy buzz dm add-member RELAY CHANNEL PUBKEY [--history ask|include|exclude] add a member to a DM (kind-41011)
+        |amy buzz dm add-member RELAY CHANNEL PUBKEY [--history ask|include|exclude|agents] add a member to a DM (kind-41011)
         |amy buzz job …                             file/list/show/cancel agent jobs (43001-43006)
         |amy buzz workflow …                        trigger/run/approve Buzz workflows (30620/46020/46030)
         |amy buzz agent serve RELAY --exec CMD       run a parallel backlog scheduler (worktree-isolated)
@@ -113,6 +119,8 @@ object BuzzCommands {
                 "personas" to { rest -> personas(dataDir, rest) },
                 "dm" to { rest -> dm(dataDir, rest) },
                 "job" to { rest -> BuzzJobCommands.dispatch(dataDir, rest) },
+                "forum" to { rest -> BuzzForumCommands.forum(dataDir, rest) },
+                "canvas" to { rest -> BuzzForumCommands.canvas(dataDir, rest) },
                 "workflow" to { rest -> BuzzWorkflowCommands.dispatch(dataDir, rest) },
                 "agent" to { rest -> BuzzAgentCommands.dispatch(dataDir, rest) },
             ),
@@ -128,7 +136,7 @@ object BuzzCommands {
             |amy buzz dm list [--relays R,R] [--limit N] [--timeout SECS]
             |amy buzz dm open RELAY PUBKEY [PUBKEY…]
             |amy buzz dm hide RELAY CHANNEL
-            |amy buzz dm add-member RELAY CHANNEL PUBKEY [--history ask|include|exclude]
+            |amy buzz dm add-member RELAY CHANNEL PUBKEY [--history ask|include|exclude|agents]
             """.trimMargin()
         return route(
             "buzz dm",
@@ -178,11 +186,15 @@ object BuzzCommands {
             }
 
             val sysFilter = Filter(kinds = listOf(SystemMessageEvent.KIND), tags = mapOf("h" to channelIds))
-            val dms =
+            val systemMessages =
                 ctx
                     .drain(relays.associateWith { listOf(sysFilter) }, timeoutSecs * 1000, pendingOnAuthRequired = true)
                     .map { it.second }
                     .filterIsInstance<SystemMessageEvent>()
+                    .distinctBy { it.id }
+            val byChannel = systemMessages.groupBy { it.channel() }
+            val dms =
+                systemMessages
                     .filter { it.payload()?.type == "dm_created" }
                     .distinctBy { it.channel() }
                     .sortedByDescending { it.createdAt }
@@ -190,7 +202,13 @@ object BuzzCommands {
                     .map { sys ->
                         mapOf(
                             "dm_id" to sys.channel(),
-                            "participants" to participantsOf(sys.content),
+                            // A DM changes in place (history include, agents added or removed), so
+                            // the people are the dm_created list folded with the later joins/leaves.
+                            "participants" to
+                                foldDmParticipants(
+                                    participantsOf(sys.content),
+                                    byChannel[sys.channel()].orEmpty().filter { it.createdAt >= sys.createdAt }.map { it.createdAt to it.content },
+                                ),
                             "created_at" to sys.createdAt,
                         )
                     }
@@ -272,7 +290,7 @@ object BuzzCommands {
         }
 
     /**
-     * `buzz dm add-member RELAY CHANNEL PUBKEY [--history ask|include|exclude]` → publishes a
+     * `buzz dm add-member RELAY CHANNEL PUBKEY [--history ask|include|exclude|agents]` → publishes a
      * kind-41011 (`h` + new `p`), with the same default as the app: `ask` (`["history", "ask"]`).
      * The relay then decides where there is nothing to decide (a DM of one person forks a new DM
      * without history; people who already share a DM land there) and otherwise refuses with
@@ -281,14 +299,17 @@ object BuzzCommands {
      * the relay finds or creates the DM of this DM's people plus PUBKEY). `--include-history` is the
      * old spelling of `--history include`. An agent may send no history tag at all (the relay answers
      * `forbidden: only people can share a DM's history`), so for the default `ask` that refusal is
-     * answered by sending the add again untagged, and `history` reports `exclude`. `channel_id` is the DM the conversation is in now, read
-     * from the relay's OK, and `created` says whether the relay made it just now.
+     * answered by sending the add again untagged, and `history` reports `exclude`. `agents` (buzz
+     * `5e00da8bb`, NIP-11 `buzz-dm-agents`) adds PUBKEY to this very DM with its history if it is an
+     * agent, or changes nothing: the relay refuses `invalid: only agents join this DM in place` for a
+     * person. `channel_id` is the DM the conversation is in now, read from the relay's OK, and
+     * `created` says whether the relay made it just now.
      */
     private suspend fun dmAddMember(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val usage = "buzz dm add-member RELAY CHANNEL PUBKEY [--history ask|include|exclude]"
+        val usage = "buzz dm add-member RELAY CHANNEL PUBKEY [--history ask|include|exclude|agents]"
         val args = Args(rest)
         val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
         val channelId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
@@ -299,7 +320,7 @@ object BuzzCommands {
                 ?: return Output.error("bad_args", "invalid public key (npub or 64-char hex): $memberInput")
         val legacyInclude = args.bool("include-history")
         val history = args.flag("history")?.trim()?.lowercase() ?: if (legacyInclude) HISTORY_INCLUDE else HISTORY_ASK
-        if (history !in setOf(HISTORY_ASK, HISTORY_INCLUDE, HISTORY_EXCLUDE)) return Output.error("bad_args", usage)
+        if (history !in setOf(HISTORY_ASK, HISTORY_INCLUDE, HISTORY_EXCLUDE, HISTORY_AGENTS)) return Output.error("bad_args", usage)
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
@@ -351,12 +372,14 @@ object BuzzCommands {
         when (history) {
             HISTORY_ASK -> dmHistory(DmHistoryTag.ASK)
             HISTORY_INCLUDE -> dmHistory(DmHistoryTag.INCLUDE)
+            HISTORY_AGENTS -> dmHistory(DmHistoryTag.AGENTS)
         }
     }
 
     private const val HISTORY_ASK = "ask"
     private const val HISTORY_INCLUDE = "include"
     private const val HISTORY_EXCLUDE = "exclude"
+    private const val HISTORY_AGENTS = "agents"
 
     private val jsonMedia = "application/json".toMediaType()
     private val jsonParser = Json { ignoreUnknownKeys = true }
@@ -511,43 +534,64 @@ object BuzzCommands {
         }
     }
 
-    /** `buzz read RELAY GID [--limit N] [--timeout SECS]` → drains the recent human-visible timeline. */
+    /**
+     * `buzz read RELAY GID [--limit N] [--timeout SECS] [--kinds K,K] [--with-edits]` → drains the
+     * recent human-visible timeline (or the given kinds). With `--with-edits` each message also
+     * carries `edited_content`: the newest kind-40003 edit its own author made of it.
+     */
     private suspend fun read(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val usage = "buzz read RELAY GID [--limit N] [--timeout SECS]"
+        val usage = "buzz read RELAY GID [--limit N] [--timeout SECS] [--kinds K,K] [--with-edits]"
         val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
         val groupId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
         val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
         val limit = args.flag("limit")?.toIntOrNull() ?: 50
         val timeoutSecs = args.flag("timeout")?.toLongOrNull() ?: 8
-        args.rejectUnknown("limit", "timeout")
+        val kinds =
+            args.flag("kinds")?.split(',')?.map { it.trim().toIntOrNull() ?: return Output.error("bad_args", "--kinds takes numbers") }
+                ?: listOf(ChatEvent.KIND, StreamMessageV2Event.KIND, SystemMessageEvent.KIND)
+        val withEdits = args.bool("with-edits")
+        args.rejectUnknown("limit", "timeout", "kinds", "with-edits")
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val filter =
-                Filter(
-                    kinds = listOf(ChatEvent.KIND, StreamMessageV2Event.KIND, SystemMessageEvent.KIND),
-                    tags = mapOf("h" to listOf(groupId)),
-                    limit = limit,
+            val filters =
+                listOfNotNull(
+                    Filter(kinds = kinds, tags = mapOf("h" to listOf(groupId)), limit = limit),
+                    if (withEdits) Filter(kinds = listOf(EDIT_KIND), tags = mapOf("h" to listOf(groupId)), limit = 200) else null,
                 )
-            val messages =
+            val all =
                 ctx
-                    .drain(mapOf(relay to listOf(filter)), timeoutSecs * 1000, pendingOnAuthRequired = true)
+                    .drain(mapOf(relay to filters), timeoutSecs * 1000, pendingOnAuthRequired = true)
                     .map { it.second }
                     .distinctBy { it.id }
+            val edits = all.filter { it.kind == EDIT_KIND && EDIT_KIND !in kinds }
+            val messages =
+                all
+                    .filter { it.kind in kinds }
                     .sortedByDescending { it.createdAt }
                     .take(limit)
-                    .map {
-                        mapOf(
-                            "id" to it.id,
-                            "kind" to it.kind,
-                            "author" to it.pubKey,
-                            "created_at" to it.createdAt,
-                            "content" to it.content,
-                        )
+                    .map { msg ->
+                        val edit =
+                            if (withEdits) {
+                                edits
+                                    .filter { e -> e.pubKey == msg.pubKey && e.tags.any { it.size > 1 && it[0] == "e" && it[1] == msg.id } }
+                                    .maxByOrNull { it.createdAt }
+                            } else {
+                                null
+                            }
+                        buildMap {
+                            put("id", msg.id)
+                            put("kind", msg.kind)
+                            put("author", msg.pubKey)
+                            put("created_at", msg.createdAt)
+                            put("content", msg.content)
+                            put("tags", msg.tags.map { it.toList() })
+                            if (withEdits) put("edited_content", edit?.content)
+                        }
                     }
             Output.emit(mapOf("group_id" to groupId, "relay" to relay.url, "count" to messages.size, "messages" to messages))
             return 0
@@ -698,6 +742,30 @@ object BuzzCommands {
             Output.emit(mapOf("count" to personas.size, "personas" to personas))
             return 0
         }
+    }
+
+    /**
+     * The DM's people now: [created] (the `dm_created` participants) with each later 40099
+     * `member_joined` / `member_added` added and each `member_left` / `member_removed` taken out,
+     * oldest first. [changes] are (created_at, content) pairs of that channel's system messages.
+     */
+    internal fun foldDmParticipants(
+        created: List<String>,
+        changes: List<Pair<Long, String>>,
+    ): List<String> {
+        val people = LinkedHashSet(created)
+        changes.sortedBy { it.first }.forEach { (_, content) ->
+            val obj = runCatching { jsonParser.parseToJsonElement(content).jsonObject }.getOrNull() ?: return@forEach
+            val type = (obj["type"] as? JsonPrimitive)?.contentOrNull
+            val who =
+                ((obj["target"] ?: obj["actor"]) as? JsonPrimitive)?.contentOrNull?.takeIf { it.length == 64 }
+                    ?: return@forEach
+            when (type) {
+                "member_joined", "member_added" -> people.add(who)
+                "member_left", "member_removed" -> people.remove(who)
+            }
+        }
+        return people.toList()
     }
 
     /**

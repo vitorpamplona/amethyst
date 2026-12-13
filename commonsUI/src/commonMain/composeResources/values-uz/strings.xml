@@ -3138,4 +3138,6 @@
     <string name="search_help_relays_note">Tuzilgan filtrlar natijalarni Eslatmalar bo'limiga o'tkazadi. Relay natijalari va til/domen kengaytmalarini qo'llab-quvvatlash qidiruv relaylaringizga bog'liq.</string>
     <string name="concord_restricted_channel_notice">Bu yerda faqat ushbu kanal yozuvchilari post joylay oladi, Amethyst esa hozircha yozuvchi sifatida post joylay olmaydi.</string>
     <string name="marmot_failed_to_change_retention">Yoʻqoladigan xabarlarni oʻzgartirib boʻlmadi: %1$s</string>
+    <string name="buzz_channel_admin_adds_only">Bu kanalga faqat uning egalari va adminlari odam qo'sha oladi. Sizni qo'shishni ulardan biridan so'rang.</string>
+    <string name="buzz_group_takes_no_posts">Bu guruh, ya'ni odamlar ro'yxati. Unga xabar yuborilmaydi.</string>
 </resources>

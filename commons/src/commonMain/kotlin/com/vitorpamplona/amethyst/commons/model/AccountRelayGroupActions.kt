@@ -47,6 +47,7 @@ import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminAddMemberEvent
 import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminRemoveMemberEvent
 import com.vitorpamplona.quartz.buzz.workflow.ApprovalDenyEvent
 import com.vitorpamplona.quartz.buzz.workflow.ApprovalGrantEvent
+import com.vitorpamplona.quartz.buzz.workflow.BuzzApprovalToken
 import com.vitorpamplona.quartz.buzz.workflow.WorkflowDefEvent
 import com.vitorpamplona.quartz.buzz.workflow.WorkflowTriggerEvent
 import com.vitorpamplona.quartz.buzz.workflow.workflowChannel
@@ -87,6 +88,7 @@ import com.vitorpamplona.quartz.nip29RelayGroups.moderation.GroupEditMetadataEve
 import com.vitorpamplona.quartz.nip29RelayGroups.moderation.GroupPutUserEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.moderation.GroupRemoveUserEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.moderation.GroupUpdatePinListEvent
+import com.vitorpamplona.quartz.nip29RelayGroups.moderation.buzzAdminAdds
 import com.vitorpamplona.quartz.nip29RelayGroups.moderation.previous
 import com.vitorpamplona.quartz.nip29RelayGroups.request.GroupJoinRequestEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.request.GroupLeaveRequestEvent
@@ -365,17 +367,21 @@ class AccountRelayGroupActions(
     }
 
     /**
-     * Grant a paused Buzz workflow run's approval gate (kind-46030). [runId] is the run id, which
-     * doubles as the approval token (the grant's `d` tag). Resuming lets the runner ship the work.
-     * Publishing to the single group [relay]; the runner discovers the decision by author.
+     * Grant a paused Buzz workflow run's approval gate (kind-46030). With the self-hosted runner
+     * (`amy buzz workflow run`) [runId] doubles as the approval reference (the grant's `d` tag). A
+     * real Buzz relay instead issues an approval [token] (a UUID) and looks the grant up by its
+     * hash ([BuzzApprovalToken.hash]); a run id there is answered `invalid: approval not found`.
+     * Buzz at `5414efb66` issues no tokens yet (its runs fail at an approval step, WF-08), so the
+     * run board only offers this for runs the self-hosted runner paused.
      */
     suspend fun approveBuzzWorkflowRun(
         relay: NormalizedRelayUrl,
         runId: HexKey,
         note: String = "",
+        token: String? = null,
     ): HexKey? {
         if (!account.isWriteable()) return null
-        val signed = account.signer.sign(ApprovalGrantEvent.build(runId, note))
+        val signed = account.signer.sign(ApprovalGrantEvent.build(approvalReference(runId, token), note))
         account.cache.justConsumeMyOwnEvent(signed)
         account.client.publish(signed, setOf(relay))
         return signed.id
@@ -386,13 +392,20 @@ class AccountRelayGroupActions(
         relay: NormalizedRelayUrl,
         runId: HexKey,
         note: String = "",
+        token: String? = null,
     ): HexKey? {
         if (!account.isWriteable()) return null
-        val signed = account.signer.sign(ApprovalDenyEvent.build(runId, note))
+        val signed = account.signer.sign(ApprovalDenyEvent.build(approvalReference(runId, token), note))
         account.cache.justConsumeMyOwnEvent(signed)
         account.client.publish(signed, setOf(relay))
         return signed.id
     }
+
+    /** The `d` of a grant or denial: the hash of a relay-issued [token], else the self-hosted [runId]. */
+    private fun approvalReference(
+        runId: HexKey,
+        token: String?,
+    ): String = token?.let { BuzzApprovalToken.hash(it) } ?: runId
 
     /**
      * Upvote a Buzz job [jobId] (authored by [jobAuthor]) — a NIP-25 like (kind-7 `+`) `e`-tagging
@@ -843,6 +856,8 @@ fun newRelayGroupId(isBuzz: Boolean): String = if (isBuzz) newBuzzChannelId() el
  * from the 9002 and ignores these tags; Buzz rejects a bare 9007 outright (`invalid: channel name is
  * required`), which is why a create used to publish two events and produce nothing on Buzz.
  * [hashtags] are NIP-29 topics: on Buzz `t` tags are the channel's labels, so they are not sent.
+ * [buzzAdminAdds] sets Buzz's admin-only adds on the create (`["admin_adds", "true"|"false"]`); a group
+ * ([com.vitorpamplona.quartz.buzz.workspace.BUZZ_CHANNEL_TYPE_GROUP]) always has it, so it needs none.
  */
 fun relayGroupCreateTemplates(
     isBuzz: Boolean,
@@ -859,6 +874,7 @@ fun relayGroupCreateTemplates(
     geohashes: List<String> = emptyList(),
     parent: String? = null,
     channelType: String? = null,
+    buzzAdminAdds: Boolean? = null,
 ): RelayGroupCreateTemplates =
     RelayGroupCreateTemplates(
         create =
@@ -868,7 +884,10 @@ fun relayGroupCreateTemplates(
                 about = about,
                 visibility = if (isPrivate) BUZZ_VISIBILITY_PRIVATE else BUZZ_VISIBILITY_OPEN,
                 channelType = channelType,
-            ),
+            ) {
+                val adminAdds = buzzAdminAdds
+                if (isBuzz && adminAdds != null) this.buzzAdminAdds(adminAdds)
+            },
         edit =
             GroupEditMetadataEvent.build(
                 groupId,

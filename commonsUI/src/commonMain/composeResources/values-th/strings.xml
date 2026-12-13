@@ -3156,4 +3156,6 @@
     <string name="search_help_relays_note">ตัวกรองแบบมีโครงสร้างจะเปลี่ยนผลลัพธ์ไปที่แท็บโน้ต ผลลัพธ์จากรีเลย์และการรองรับส่วนขยายภาษา/โดเมนขึ้นอยู่กับรีเลย์ค้นหาของคุณ</string>
     <string name="concord_restricted_channel_notice">เฉพาะผู้เขียนของช่องนี้เท่านั้นที่โพสต์ที่นี่ได้ และ Amethyst ยังโพสต์ในฐานะผู้เขียนไม่ได้</string>
     <string name="marmot_failed_to_change_retention">ไม่สามารถเปลี่ยนข้อความที่หายไปได้: %1$s</string>
+    <string name="buzz_channel_admin_adds_only">มีเพียงเจ้าของและผู้ดูแลช่องนี้เท่านั้นที่เพิ่มคนได้ ขอให้คนใดคนหนึ่งเพิ่มคุณ</string>
+    <string name="buzz_group_takes_no_posts">นี่คือกลุ่ม ซึ่งเป็นรายชื่อของผู้คน ไม่รับข้อความ</string>
 </resources>

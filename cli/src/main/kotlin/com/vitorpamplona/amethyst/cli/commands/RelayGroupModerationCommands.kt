@@ -34,6 +34,7 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.FetchAllResult
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMetadataEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupPinnedEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.moderation.GroupCreateInviteEvent
@@ -41,6 +42,7 @@ import com.vitorpamplona.quartz.nip29RelayGroups.moderation.GroupEditMetadataEve
 import com.vitorpamplona.quartz.nip29RelayGroups.moderation.GroupPutUserEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.moderation.GroupRemoveUserEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.moderation.GroupUpdatePinListEvent
+import com.vitorpamplona.quartz.nip29RelayGroups.tags.BuzzAdminAddsTag
 import com.vitorpamplona.quartz.nip29RelayGroups.tags.EventPin
 import com.vitorpamplona.quartz.nip29RelayGroups.tags.GroupIdTag
 import com.vitorpamplona.quartz.nip29RelayGroups.tags.GroupPin
@@ -67,10 +69,17 @@ object RelayGroupModerationCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val usage = "relaygroup edit RELAY GROUP_ID [--name N] [--about A] [--picture URL] [--banner URL] [--parent GID|--root] [--private|--public] [--closed|--open]"
+        val usage = "relaygroup edit RELAY GROUP_ID [--name N] [--about A] [--picture URL] [--banner URL] [--parent GID|--root] [--private|--public] [--closed|--open] [--admin-adds true|false]"
         val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
         val groupId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
         val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
+        val adminAdds =
+            when (val v = args.flag("admin-adds")) {
+                null -> null
+                "true" -> true
+                "false" -> false
+                else -> return Output.error("bad_args", "--admin-adds takes true or false, not $v")
+            }
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
@@ -111,11 +120,13 @@ object RelayGroupModerationCommands {
             // from the current 39000 — otherwise editing only a flag would wipe name/about/tags.
             // Except on Buzz, whose `t` tags are the channel type and labels (echoing them gets the
             // edit refused) and whose relay-internal tags a channel admin may not set.
-            val template =
+            val isBuzz = BuzzChannelLabels.looksLikeBuzzGroupStateOfAnyVersion(meta)
+            if (adminAdds != null && !isBuzz) return Output.error("bad_args", "--admin-adds is a Buzz channel setting; ${relay.url} does not look like a Buzz relay")
+            val edit =
                 GroupEditMetadataEvent.buildEdit(
                     groupId,
                     currentMetadata = meta,
-                    isBuzz = BuzzChannelLabels.looksLikeBuzzGroupStateOfAnyVersion(meta),
+                    isBuzz = isBuzz,
                     name = args.flag("name") ?: meta?.name(),
                     about = args.flag("about") ?: meta?.about(),
                     picture = args.flag("picture") ?: meta?.picture(),
@@ -129,6 +140,13 @@ object RelayGroupModerationCommands {
                     children = meta?.children() ?: emptyList(),
                     buzzLabels = null,
                 )
+            // Buzz's admin-only adds: an absent tag leaves the setting as it is (NOSTR.md).
+            val template =
+                if (adminAdds == null) {
+                    edit
+                } else {
+                    EventTemplate<GroupEditMetadataEvent>(edit.createdAt, edit.kind, edit.tags + BuzzAdminAddsTag.assemble(adminAdds), edit.content)
+                }
             args.rejectUnknown()
             val signed = ctx.signer.sign(template)
             val ack = ctx.publish(signed, setOf(relay))
@@ -140,6 +158,7 @@ object RelayGroupModerationCommands {
                     "relay" to relay.url,
                     "private" to isPrivate,
                     "closed" to isClosed,
+                    "admin_adds" to (adminAdds ?: meta?.buzzAdminAdds()),
                     "published" to ack.values.any { it.accepted },
                 ),
             )
@@ -375,7 +394,7 @@ object RelayGroupModerationCommands {
      * `relaygroup put-user RELAY GROUP_ID PUBKEY [--role admin|moderator] [--buzz-role ROLE]` → 9000.
      *
      * Buzz ignores the roles in the `p` tag and reads only a top-level `role` tag
-     * (owner|admin|member|guest|bot); `--buzz-role` sets it. Without it a Buzz relay makes no
+     * (owner|admin|member|guest|bot|writer); `--buzz-role` sets it. Without it a Buzz relay makes no
      * role change: an existing member keeps their role and a newcomer joins as `member`.
      */
     suspend fun putUser(
@@ -383,7 +402,7 @@ object RelayGroupModerationCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val usage = "relaygroup put-user RELAY GROUP_ID PUBKEY [--role admin|moderator] [--buzz-role owner|admin|member|guest|bot]"
+        val usage = "relaygroup put-user RELAY GROUP_ID PUBKEY [--role admin|moderator] [--buzz-role owner|admin|member|guest|bot|writer]"
         val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
         val groupId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
         val user = args.positionalOrNull(2) ?: return Output.error("bad_args", usage)

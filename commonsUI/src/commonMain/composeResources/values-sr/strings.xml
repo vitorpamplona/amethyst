@@ -3193,4 +3193,6 @@
     <string name="search_help_relays_note">Strukturisani filteri prebacuju rezultate na Beleške. Rezultati relay-a i podrška za proširenja jezika/domena zavise od vaših relay-a za pretragu.</string>
     <string name="concord_restricted_channel_notice">Ovde mogu da objavljuju samo pisci ovog kanala, a Amethyst još ne može da objavljuje kao pisac.</string>
     <string name="marmot_failed_to_change_retention">Није могуће променити нестајуће поруке: %1$s</string>
+    <string name="buzz_channel_admin_adds_only">Само власници и администратори овог канала могу да додају људе. Замолите неког од њих да вас дода.</string>
+    <string name="buzz_group_takes_no_posts">Ово је група, списак људи. Не прима поруке.</string>
 </resources>

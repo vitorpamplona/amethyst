@@ -3227,4 +3227,6 @@
     <string name="search_help_relays_note">فیلترهای ساختاریافته نتایج را به یادداشت‌ها می‌برند. نتایج رله‌ها و پشتیبانی از افزونه‌های زبان/دامنه به رله‌های جستجوی شما بستگی دارد.</string>
     <string name="concord_restricted_channel_notice">فقط نویسندگان این کانال می توانند اینجا پست بگذارند و Amethyst هنوز نمی تواند به عنوان نویسنده پست بگذارد.</string>
     <string name="marmot_failed_to_change_retention">تغییر پیام‌های ناپدیدشونده ممکن نشد: %1$s</string>
+    <string name="buzz_channel_admin_adds_only">فقط مالکان و مدیران این کانال می‌توانند افراد را اضافه کنند. از یکی از آن‌ها بخواهید شما را اضافه کند.</string>
+    <string name="buzz_group_takes_no_posts">این یک گروه است، فهرستی از افراد. پیامی در آن پذیرفته نمی‌شود.</string>
 </resources>

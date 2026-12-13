@@ -3149,4 +3149,6 @@
     <string name="search_help_relays_note">কাঠামোবদ্ধ ফিল্টার ফলাফলকে নোট-এ নিয়ে যায়। relay ফলাফল এবং ভাষা/ডোমেইন এক্সটেনশনের সমর্থন আপনার সার্চ relay-এর উপর নির্ভর করে।</string>
     <string name="concord_restricted_channel_notice">শুধু এই চ্যানেলের লেখকেরা এখানে পোস্ট করতে পারেন, আর Amethyst এখনো লেখক হিসেবে পোস্ট করতে পারে না।</string>
     <string name="marmot_failed_to_change_retention">অদৃশ্য বার্তা পরিবর্তন করা যায়নি: %1$s</string>
+    <string name="buzz_channel_admin_adds_only">শুধু এই চ্যানেলের মালিক ও অ্যাডমিনরা লোক যোগ করতে পারেন। আপনাকে যোগ করতে তাঁদের কাউকে বলুন।</string>
+    <string name="buzz_group_takes_no_posts">এটি একটি গ্রুপ, মানুষের একটি তালিকা। এতে কোনো বার্তা পাঠানো যায় না।</string>
 </resources>

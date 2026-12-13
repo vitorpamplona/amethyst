@@ -30,9 +30,11 @@ import com.vitorpamplona.amethyst.commons.model.buzz.WorkflowRunPayload
 import com.vitorpamplona.amethyst.commons.model.buzz.WorkflowRunState
 import com.vitorpamplona.quartz.buzz.workflow.ApprovalDenyEvent
 import com.vitorpamplona.quartz.buzz.workflow.ApprovalGrantEvent
+import com.vitorpamplona.quartz.buzz.workflow.BuzzApprovalToken
 import com.vitorpamplona.quartz.buzz.workflow.WorkflowApprovalRequestedEvent
 import com.vitorpamplona.quartz.buzz.workflow.WorkflowCancelledEvent
 import com.vitorpamplona.quartz.buzz.workflow.WorkflowCompletedEvent
+import com.vitorpamplona.quartz.buzz.workflow.WorkflowDefEvent
 import com.vitorpamplona.quartz.buzz.workflow.WorkflowFailedEvent
 import com.vitorpamplona.quartz.buzz.workflow.WorkflowStepCompletedEvent
 import com.vitorpamplona.quartz.buzz.workflow.WorkflowStepStartedEvent
@@ -55,6 +57,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
 /**
  * `amy buzz workflow …` — Buzz's **source-confirmed** structured-work + human-approval primitive
@@ -67,20 +71,23 @@ import java.io.File
  * The approval gate is faithful: the runner does the agent's work, pauses on a 46010 (addressed to
  * an approver), and only pushes/opens the PR after a human publishes a 46030 grant (46031 = deny).
  *
- * Correlation is simple: the **run id is the trigger's event id, and it doubles as the approval
- * token**, so an `ApprovalGrant`'s `d` tag equals the run id. Run/step folding is the shared
- * [WorkflowRunAggregator] in `commons`.
+ * Correlation, self-hosted: the **run id is the trigger's event id, and it doubles as the approval
+ * token**, so an `ApprovalGrant`'s `d` tag equals the run id. A real Buzz relay instead issues an
+ * approval token (a UUID) and looks a grant up by its hash ([BuzzApprovalToken]): `approve --token`.
+ * Run/step folding is the shared [WorkflowRunAggregator] in `commons`.
  */
 object BuzzWorkflowCommands {
     private val json = Json { ignoreUnknownKeys = true }
 
     private val USAGE =
         """
+        |amy buzz workflow def RELAY --channel GID --yaml TEXT [--name N] publish a definition (30620)
         |amy buzz workflow trigger RELAY WFID --task TEXT --channel GID   start a run (kind-46020)
         |amy buzz workflow list RELAY --channel GID [--timeout SECS]      list runs + their state
         |amy buzz workflow show RELAY RUNID [--timeout SECS]             one run's lifecycle
         |amy buzz workflow approve RELAY RUNID [--note N]                grant the approval gate (46030)
-        |amy buzz workflow deny RELAY RUNID [--note N]                   deny the approval gate (46031)
+        |amy buzz workflow approve RELAY --token UUID [--note N]         …on a Buzz relay: d = sha256(token)
+        |amy buzz workflow deny RELAY (RUNID | --token UUID) [--note N]  deny the approval gate (46031)
         |amy buzz workflow run RELAY --exec CMD --channel GID            run the workflow runner
         |    --approver NPUB [--on-approve CMD] [--worktree REPODIR]        agent work → 46010 gate →
         |    [--base-ref REF] [--accept-from npub,…]                        on grant: --on-approve → 46005
@@ -103,6 +110,7 @@ object BuzzWorkflowCommands {
             tail,
             USAGE,
             mapOf(
+                "def" to { rest -> def(dataDir, rest) },
                 "trigger" to { rest -> trigger(dataDir, rest) },
                 "list" to { rest -> list(dataDir, rest) },
                 "show" to { rest -> show(dataDir, rest) },
@@ -155,20 +163,75 @@ object BuzzWorkflowCommands {
     ): Int {
         val args = Args(rest)
         val verb = if (grant) "approve" else "deny"
-        val usage = "buzz workflow $verb RELAY RUNID [--note N]"
+        val usage = "buzz workflow $verb RELAY (RUNID | --token UUID) [--note N]"
         val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
-        val runId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
+        val token = args.flag("token")
+        val runId = args.positionalOrNull(1)
+        if ((token == null) == (runId == null)) return Output.error("bad_args", usage)
+        if (token != null && !BuzzApprovalToken.isToken(token)) {
+            return Output.error("bad_args", "--token takes the approval token the relay issued (a UUID)")
+        }
         val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
         val note = args.flag("note") ?: ""
-        args.rejectUnknown("note")
+        args.rejectUnknown("note", "token")
+        // A Buzz relay looks the approval up by the token's hash; the self-hosted runner by run id.
+        val reference = token?.let { BuzzApprovalToken.hash(it) } ?: runId!!
 
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
-            val template = if (grant) ApprovalGrantEvent.build(runId, note) else ApprovalDenyEvent.build(runId, note)
+            val template = if (grant) ApprovalGrantEvent.build(reference, note) else ApprovalDenyEvent.build(reference, note)
             val signed = ctx.signer.sign(template)
             val ack = ctx.publish(signed, setOf(relay))
             RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
-            Output.emit(mapOf("event_id" to signed.id, "kind" to signed.kind, "run_id" to runId, "decision" to verb, "published" to ack.values.any { it.accepted }))
+            Output.emit(
+                mapOf(
+                    "event_id" to signed.id,
+                    "kind" to signed.kind,
+                    "run_id" to runId,
+                    "token_hash" to token?.let { reference },
+                    "decision" to verb,
+                    "published" to ack.values.any { it.accepted },
+                ),
+            )
+            return 0
+        }
+    }
+
+    /**
+     * `workflow def RELAY --channel GID --yaml TEXT [--name N]` → publishes a kind-30620 workflow
+     * definition under a fresh UUID, the shape the app's workflow editor writes. A Buzz relay
+     * parses the YAML and owns the workflow for its author (only the owner may trigger it).
+     */
+    @OptIn(ExperimentalUuidApi::class)
+    private suspend fun def(
+        dataDir: DataDir,
+        rest: Array<String>,
+    ): Int {
+        val args = Args(rest)
+        val usage = "buzz workflow def RELAY --channel GID --yaml TEXT [--name N] [--id UUID]"
+        val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
+        val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
+        val channel = args.flag("channel") ?: return Output.error("bad_args", MISSING_CHANNEL_MSG)
+        val yaml = args.flag("yaml")?.takeIf { it.isNotBlank() } ?: return Output.error("bad_args", "pass --yaml TEXT")
+        val name = args.flag("name")
+        // --id is for tests that need a non-UUID id; the app always mints a UUID.
+        val workflowId = args.flag("id") ?: Uuid.random().toString()
+        args.rejectUnknown("channel", "yaml", "name", "id")
+
+        Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            val signed = ctx.signer.sign(WorkflowDefEvent.build(workflowId, channel, yaml, name?.ifBlank { null }))
+            val ack = ctx.publish(signed, setOf(relay))
+            RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
+            Output.emit(
+                mapOf(
+                    "event_id" to signed.id,
+                    "workflow_id" to workflowId,
+                    "channel" to channel,
+                    "relay" to relay.url,
+                    "published" to ack.values.any { it.accepted },
+                ),
+            )
             return 0
         }
     }

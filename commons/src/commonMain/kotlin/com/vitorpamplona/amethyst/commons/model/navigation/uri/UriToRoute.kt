@@ -33,6 +33,7 @@ import com.vitorpamplona.amethyst.commons.richtext.RichTextParser
 import com.vitorpamplona.amethyst.commons.wiki.WikiTopics
 import com.vitorpamplona.cordn.client.CordnLinkInspection
 import com.vitorpamplona.quartz.buzz.invite.BuzzInviteLink
+import com.vitorpamplona.quartz.buzz.links.BuzzOpenLink
 import com.vitorpamplona.quartz.nip01Core.core.AddressableEvent
 import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKey
 import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
@@ -256,6 +257,7 @@ fun uriToRoute(
     relayGroupInviteRoute(uri)?.let { return it }
     concordInviteRoute(uri)?.let { return it }
     buzzInviteRoute(uri)?.let { return it }
+    buzzOpenRoute(uri)?.let { return it }
     cordnLinkRoute(uri)?.let { return it }
 
     // A link to an official NIP (the nips repo, nips.nostr.com) opens in the in-app reader.
@@ -438,6 +440,18 @@ private fun cordnLinkRoute(uri: String): Route? =
 private fun buzzInviteRoute(uri: String): Route? =
     if (uri.contains("/invite/") && BuzzInviteLink.parse(uri) != null) {
         Route.BuzzInvite(uri)
+    } else {
+        null
+    }
+
+/**
+ * A Buzz link to a channel or a message on the relay's https front (`https://<host>/open/channel/<id>`,
+ * `…/open/message?channel=<id>&id=<event>`), which Buzz's page would hand to its own app. Opens the
+ * channel here instead.
+ */
+fun buzzOpenRoute(uri: String): Route? =
+    if (uri.contains(BuzzOpenLink.MARKER)) {
+        BuzzOpenLink.parse(uri)?.let { Route.RelayGroup(it.channelId, it.relayUrl()) }
     } else {
         null
     }

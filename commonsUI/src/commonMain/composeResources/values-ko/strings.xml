@@ -3064,4 +3064,6 @@
     <string name="search_help_relays_note">구조화된 필터를 사용하면 결과가 노트로 전환됩니다. relay 결과와 언어/도메인 확장 지원 여부는 검색 relay에 따라 다릅니다.</string>
     <string name="concord_restricted_channel_notice">이 채널에는 작성자만 게시할 수 있으며, Amethyst는 아직 작성자로 게시할 수 없습니다.</string>
     <string name="marmot_failed_to_change_retention">사라지는 메시지를 변경할 수 없습니다: %1$s</string>
+    <string name="buzz_channel_admin_adds_only">이 채널의 소유자와 관리자만 사람을 추가할 수 있습니다. 그중 한 명에게 추가해 달라고 요청하세요.</string>
+    <string name="buzz_group_takes_no_posts">이것은 그룹, 즉 사람 목록입니다. 메시지를 받지 않습니다.</string>
 </resources>

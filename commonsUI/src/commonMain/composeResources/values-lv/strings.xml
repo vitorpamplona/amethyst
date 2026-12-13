@@ -3213,4 +3213,6 @@
     <string name="search_help_relays_note">Strukturētie filtri pārslēdz rezultātus uz Ziņas. Relay rezultāti un valodas/domēna paplašinājumu atbalsts ir atkarīgi no jūsu meklēšanas relay.</string>
     <string name="concord_restricted_channel_notice">Šeit var publicēt tikai šī kanāla rakstītāji, un Amethyst vēl nevar publicēt kā rakstītājs.</string>
     <string name="marmot_failed_to_change_retention">Nevarēja mainīt gaistošās ziņas: %1$s</string>
+    <string name="buzz_channel_admin_adds_only">Cilvēkus šim kanālam var pievienot tikai tā īpašnieki un administratori. Palūdz kādam no viņiem tevi pievienot.</string>
+    <string name="buzz_group_takes_no_posts">Šī ir grupa — cilvēku saraksts. Tajā nevar sūtīt ziņas.</string>
 </resources>

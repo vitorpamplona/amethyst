@@ -31,6 +31,7 @@ import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.quartz.buzz.pmPinnedMessages.ChannelPinsEvent
 import com.vitorpamplona.quartz.buzz.workspace.BUZZ_ROLE_GUEST
 import com.vitorpamplona.quartz.buzz.workspace.BUZZ_ROLE_MEMBER
+import com.vitorpamplona.quartz.buzz.workspace.BUZZ_ROLE_WRITER
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.paging.RelayLoadingCursors
@@ -104,6 +105,15 @@ class RelayGroupChannel(
      */
     @Volatile
     var guests: Set<HexKey> = emptySet()
+        private set
+
+    /**
+     * Buzz only: the write-only members, whose 39002 role is `writer` (buzz `199778f42`). A writer
+     * may post chat messages, reply, react and edit or delete its own messages, but reads nothing of
+     * a private channel, so it never sees this list itself; members who can read it do.
+     */
+    @Volatile
+    var writers: Set<HexKey> = emptySet()
         private set
 
     /** Relay-signed admins with their roles (kind 39001). */
@@ -246,6 +256,61 @@ class RelayGroupChannel(
     /** Buzz only: whether [pubkey] is in this channel as a guest (read-only). */
     fun isBuzzGuest(pubkey: HexKey): Boolean = pubkey in guests && admins.none { it.pubKey == pubkey }
 
+    /** Buzz only: whether [pubkey] is in this channel as a write-only `writer`. */
+    fun isBuzzWriter(pubkey: HexKey): Boolean = pubkey in writers && admins.none { it.pubKey == pubkey }
+
+    /**
+     * Buzz only: the role the 39002 gives [pubkey] when it is not a plain member (`guest`, `writer`,
+     * `bot`, …), for a roster badge; null for a member, an admin (39001 names those) or a stranger.
+     */
+    fun buzzMemberRole(pubkey: HexKey): String? =
+        when {
+            !BuzzRelayDialect.isBuzz(groupId.relayUrl) -> null
+            isBuzzWriter(pubkey) -> BUZZ_ROLE_WRITER
+            isBuzzGuest(pubkey) -> BUZZ_ROLE_GUEST
+            else -> null
+        }
+
+    /**
+     * Buzz only: a **group**, a named list of people (`t` = `group`, buzz `59af4a0e8`). The relay
+     * refuses every post in it (`invalid: a group is a list of people and takes no posts`), every
+     * self-join, and every agent; only its owners and admins add people.
+     */
+    fun isBuzzGroup(): Boolean = event?.isBuzzGroup() ?: false
+
+    /**
+     * Buzz only: **admin-only adds** (buzz `d87e13874`): only owners and admins add people or change
+     * roles, and nobody joins on their own (kind:9021 is refused). Always on for a [isBuzzGroup].
+     */
+    fun isBuzzAdminAdds(): Boolean = BuzzRelayDialect.isBuzz(groupId.relayUrl) && (event?.buzzAdminAdds() == true || isBuzzGroup())
+
+    /**
+     * Whether a non-member may join this channel on their own (kind:9021, or a self-add). Buzz refuses
+     * it on [isBuzzAdminAdds] channels and groups, and on DMs, which grow only through kind:41011.
+     * Elsewhere the relay decides (closed NIP-29 groups take an invite code).
+     */
+    fun canSelfJoin(): Boolean = !BuzzRelayDialect.isBuzz(groupId.relayUrl) || (!isBuzzAdminAdds() && event?.isBuzzDmChannel() != true)
+
+    /**
+     * Whether [pubkey] may add people (kind:9000), mirroring the relay so the roster only offers an
+     * add that can land:
+     * - NIP-29: moderators and admins;
+     * - Buzz (buzz `d87e13874`): nobody in a DM (DMs grow through kind:41011) or an archived channel;
+     *   only owners and admins under [isBuzzAdminAdds] (groups included); otherwise anyone in the
+     *   channel but a guest or writer, in open and private channels alike, and in an open channel
+     *   whose `join_role` is `member` a non-member too.
+     */
+    fun canAddMembers(pubkey: HexKey): Boolean {
+        val membership = membershipOf(pubkey)
+        if (!BuzzRelayDialect.isBuzz(groupId.relayUrl)) return membership.canModerate()
+        if (event?.isBuzzDmChannel() == true || isArchived()) return false
+        if (membership.canModerate()) return true
+        if (isBuzzAdminAdds()) return false
+        if (isBuzzGuest(pubkey) || isBuzzWriter(pubkey)) return false
+        if (pubkey in members) return true
+        return !isPrivate() && buzzJoinRole() == BUZZ_ROLE_MEMBER
+    }
+
     fun isHidden(): Boolean = event?.isHidden() ?: false
 
     fun hasLivekit(): Boolean = event?.hasLivekit() ?: false
@@ -277,6 +342,7 @@ class RelayGroupChannel(
         if (event.createdAt <= membersUpdatedAt) return
         members = event.members().toSet()
         guests = event.buzzGuests()
+        writers = event.buzzWriters()
         membersUpdatedAt = event.createdAt
         recomputeAllMembers()
         updateChannelInfo()
@@ -324,7 +390,8 @@ class RelayGroupChannel(
      */
     fun canPin(pubkey: HexKey): Boolean =
         if (BuzzRelayDialect.isBuzz(groupId.relayUrl)) {
-            !isArchived() && canPost(pubkey)
+            // A writer may post chat messages but not pin (NIP-PM: guests and writers cannot).
+            !isArchived() && canPost(pubkey) && !isBuzzWriter(pubkey)
         } else {
             membershipOf(pubkey).canModerate()
         }
@@ -441,7 +508,7 @@ class RelayGroupChannel(
      * channel ([isBuzzAnnounceChannel]), takes posts only from its roster. [isClosed] says nothing
      * about who may post.
      */
-    fun requiresMembershipToPost(): Boolean = !BuzzRelayDialect.isBuzz(groupId.relayUrl) || isPrivate() || buzzJoinRole() != BUZZ_ROLE_MEMBER
+    fun requiresMembershipToPost(): Boolean = !BuzzRelayDialect.isBuzz(groupId.relayUrl) || isPrivate() || buzzJoinRole() != BUZZ_ROLE_MEMBER || isBuzzAdminAdds()
 
     /**
      * Whether [pubkey] may post here, mirroring the relay's write gate so the composer shows exactly
@@ -451,10 +518,13 @@ class RelayGroupChannel(
      * - on an open Buzz channel with `join_role` = `member` any authenticated relay member may, even
      *   without a per-channel join;
      * - on a Buzz announce channel a non-member may not, community member or not: joining would only
-     *   make them a guest.
+     *   make them a guest;
+     * - on a Buzz admin-only-adds channel a non-member may not (they could not join it);
+     * - in a Buzz group nobody may: a group takes no posts.
      */
     fun canPost(pubkey: HexKey): Boolean {
         if (BuzzRelayDialect.isBuzz(groupId.relayUrl)) {
+            if (isBuzzGroup()) return false
             if (isBuzzGuest(pubkey)) return false
             if (isBuzzAnnounceChannel()) return pubkey in members || admins.any { it.pubKey == pubkey }
         }

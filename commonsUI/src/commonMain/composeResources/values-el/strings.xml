@@ -3092,4 +3092,6 @@
     <string name="search_help_relays_note">Τα δομημένα φίλτρα αλλάζουν τα αποτελέσματα σε Σημειώσεις. Τα αποτελέσματα των relay και η υποστήριξη επεκτάσεων γλώσσας/τομέα εξαρτώνται από τα relay αναζήτησής σας.</string>
     <string name="concord_restricted_channel_notice">Μόνο οι συντάκτες αυτού του καναλιού μπορούν να δημοσιεύουν εδώ, και το Amethyst δεν μπορεί ακόμη να δημοσιεύει ως συντάκτης.</string>
     <string name="marmot_failed_to_change_retention">Δεν ήταν δυνατή η αλλαγή των μηνυμάτων που εξαφανίζονται: %1$s</string>
+    <string name="buzz_channel_admin_adds_only">Μόνο οι κάτοχοι και οι διαχειριστές αυτού του καναλιού μπορούν να προσθέτουν άτομα. Ζήτησε από κάποιον τους να σε προσθέσει.</string>
+    <string name="buzz_group_takes_no_posts">Αυτή είναι μια ομάδα, μια λίστα ατόμων. Δεν δέχεται μηνύματα.</string>
 </resources>

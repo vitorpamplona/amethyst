@@ -3156,4 +3156,6 @@
     <string name="search_help_relays_note">Filter terstruktur mengalihkan hasil ke Catatan. Hasil relay dan dukungan ekstensi bahasa/domain bergantung pada relay pencarian Anda.</string>
     <string name="concord_restricted_channel_notice">Hanya penulis saluran ini yang dapat memposting di sini, dan Amethyst belum dapat memposting sebagai penulis.</string>
     <string name="marmot_failed_to_change_retention">Tidak dapat mengubah pesan sementara: %1$s</string>
+    <string name="buzz_channel_admin_adds_only">Hanya pemilik dan admin kanal ini yang dapat menambahkan orang. Minta salah satu dari mereka untuk menambahkan Anda.</string>
+    <string name="buzz_group_takes_no_posts">Ini adalah grup, daftar orang. Grup ini tidak menerima pesan.</string>
 </resources>

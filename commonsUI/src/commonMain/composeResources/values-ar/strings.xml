@@ -3411,4 +3411,6 @@
     <string name="search_help_relays_note">المرشّحات المنظّمة تحوّل النتائج إلى الملاحظات. تعتمد نتائج المرحلات ودعم امتدادات اللغة/النطاق على مرحلات البحث لديك.</string>
     <string name="concord_restricted_channel_notice">يمكن لكتّاب هذه القناة فقط النشر هنا، ولا يستطيع Amethyst النشر ككاتب بعد.</string>
     <string name="marmot_failed_to_change_retention">تعذّر تغيير الرسائل المختفية: %1$s</string>
+    <string name="buzz_channel_admin_adds_only">يمكن لمالكي هذه القناة ومشرفيها فقط إضافة أشخاص. اطلب من أحدهم إضافتك.</string>
+    <string name="buzz_group_takes_no_posts">هذه مجموعة، أي قائمة من الأشخاص. لا تقبل الرسائل.</string>
 </resources>

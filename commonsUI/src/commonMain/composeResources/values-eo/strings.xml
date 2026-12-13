@@ -3227,4 +3227,6 @@
     <string name="search_help_relays_note">Strukturitaj filtriloj ŝanĝas la rezultojn al Notoj. Rezultoj de relay-oj kaj subteno de lingvaj/domajnaj etendaĵoj dependas de viaj serĉaj relay-oj.</string>
     <string name="concord_restricted_channel_notice">Nur la verkantoj de ĉi tiu kanalo povas afiŝi ĉi tie, kaj Amethyst ankoraŭ ne povas afiŝi kiel verkanto.</string>
     <string name="marmot_failed_to_change_retention">Ne eblis ŝanĝi malaperantajn mesaĝojn: %1$s</string>
+    <string name="buzz_channel_admin_adds_only">Nur la posedantoj kaj administrantoj de ĉi tiu kanalo povas aldoni homojn. Petu iun el ili aldoni vin.</string>
+    <string name="buzz_group_takes_no_posts">Ĉi tio estas grupo, listo de homoj. Ĝi ne akceptas mesaĝojn.</string>
 </resources>

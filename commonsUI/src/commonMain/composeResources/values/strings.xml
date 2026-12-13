@@ -2014,6 +2014,8 @@
     <string name="relay_group_join_to_post">Join this group to send messages.</string>
     <string name="relay_group_invite_only_to_post">This group is invite-only — you need an invite to post.</string>
     <string name="buzz_channel_guests_cannot_post">Only members can post in this channel. You can read and follow along.</string>
+    <string name="buzz_channel_admin_adds_only">Only the owners and admins of this channel can add people. Ask one of them to add you.</string>
+    <string name="buzz_group_takes_no_posts">This is a group, a list of people. It takes no messages.</string>
     <string name="messages_new_message_to">To</string>
     <string name="messages_new_message_subject_caption">Topic of the conversation</string>
     <string name="messages_new_message_to_caption">@User1, @User2, @User3</string>
