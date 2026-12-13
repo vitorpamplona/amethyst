@@ -52,6 +52,8 @@ kotlin {
                 api(project(":commons"))
                 // The agent protocol: tools, events, approvals, transcripts.
                 api(project(":agentCore"))
+                // read_calendar_events reads the Calendar screen's feed (its filter and relay query).
+                implementation(project(":feature:calendars"))
                 implementation(libs.quartz)
                 // The messages tools read the account's Marmot and cordn groups; `:commons` keeps
                 // both bindings as `implementation`.

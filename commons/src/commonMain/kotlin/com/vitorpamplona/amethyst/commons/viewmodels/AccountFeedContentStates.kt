@@ -22,8 +22,6 @@ package com.vitorpamplona.amethyst.commons.viewmodels
 
 import com.vitorpamplona.amethyst.commons.articles.dal.ArticlesFeedFilter
 import com.vitorpamplona.amethyst.commons.badges.dal.BadgesFeedFilter
-import com.vitorpamplona.amethyst.commons.calendars.dal.CalendarAppointmentsFeedFilter
-import com.vitorpamplona.amethyst.commons.calendars.dal.CalendarCollectionsFeedFilter
 import com.vitorpamplona.amethyst.commons.chats.publicChannels.relayGroup.dal.RelayGroupDiscoveryFeedFilter
 import com.vitorpamplona.amethyst.commons.chats.rooms.dal.ChatroomListArchivedFeedFilter
 import com.vitorpamplona.amethyst.commons.chats.rooms.dal.ChatroomListKnownFeedFilter
@@ -85,7 +83,6 @@ import com.vitorpamplona.amethyst.commons.polls.dal.PollsFeedFilter
 import com.vitorpamplona.amethyst.commons.polls.dal.pollsUniverse
 import com.vitorpamplona.amethyst.commons.products.dal.ProductsFeedFilter
 import com.vitorpamplona.amethyst.commons.publicChats.dal.PublicChatsFeedFilter
-import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.HeldNotes
 import com.vitorpamplona.amethyst.commons.relayClient.eoseManagers.RelayCursorHolder
 import com.vitorpamplona.amethyst.commons.shorts.dal.ShortsFeedFilter
 import com.vitorpamplona.amethyst.commons.softwareapps.dal.SoftwareAppsFeedFilter
@@ -97,7 +94,6 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.paging.RelayLoadingCursor
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip34Git.repository.GitRepositoryEvent
-import com.vitorpamplona.quartz.nip52Calendar.rsvp.CalendarRSVPEvent
 import com.vitorpamplona.quartz.nip56Reports.ReportEvent
 import com.vitorpamplona.quartz.nip90Dvms.dvmHeartbeat.DvmHeartbeatEvent
 import com.vitorpamplona.quartz.utils.Log
@@ -213,21 +209,10 @@ class AccountFeedContentStates(
     val picturesFeed = FeedContentState(PictureFeedFilter(account).withCandidates(), scope, LocalCache, lazy = true, refreshOnResume = false)
     val workoutsFeed = FeedContentState(WorkoutFeedFilter(account).withCandidates(), scope, LocalCache, lazy = true, refreshOnResume = false)
 
-    /**
-     * Every calendar RSVP (kind 31925) the account has seen, held while these feeds live. The
-     * calendar subscription loads them for the "Friends going" lens, but its feed lists
-     * appointments, not answers: without this the cache could let them go while that
-     * subscription's cursors (on the calendar feed, which outlives the screen) said they were
-     * loaded. Holds that subscription's cursors too. Made when the calendar opens.
-     */
-    val calendarRsvps by lazy { HeldNotes(LocalCache, scope) { note -> note.event is CalendarRSVPEvent } }
-
     val gitRepositoriesFeed = FeedContentState(GitRepositoriesFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
     val nipsFeed = FeedContentState(NipsFeedFilter(account), scope, LocalCache, lazy = true)
     val highlightsFeed = FeedContentState(HighlightsFeedFilter(account).withCandidates(), scope, LocalCache, lazy = true, refreshOnResume = false)
     val relayGroupsDiscoveryFeed = FeedContentState(RelayGroupDiscoveryFeedFilter(account), scope, LocalCache, lazy = true)
-    val calendarAppointmentsFeed = FeedContentState(CalendarAppointmentsFeedFilter(account), scope, LocalCache, lazy = true)
-    val calendarCollectionsFeed = FeedContentState(CalendarCollectionsFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
     val productsFeed = FeedContentState(ProductsFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
     val geocachesFeed = FeedContentState(GeocachesFeedFilter(account), scope, LocalCache, lazy = true, refreshOnResume = false)
     val geocacheFindsFeed = FeedContentState(GeocacheFindsFeedFilter(account).withCandidates(), scope, LocalCache, lazy = true, refreshOnResume = false)
@@ -274,7 +259,6 @@ class AccountFeedContentStates(
                 keptCurrent(badgesFeed, account.liveBadgesFollowLists),
                 keptCurrent(browseEmojiSetsFeed, account.liveBrowseEmojiSetsFollowLists),
                 keptCurrent(gitRepositoriesFeed, account.liveGitRepositoriesFollowLists),
-                keptCurrent(calendarCollectionsFeed, account.liveCalendarsFollowLists),
                 keptCurrent(productsFeed, account.liveProductsFollowLists),
                 keptCurrent(geocachesFeed, account.liveGeocachesFollowLists),
                 keptCurrent(geocacheHuntsFeed, account.liveGeocachesFollowLists),
@@ -805,8 +789,6 @@ class AccountFeedContentStates(
             podcastEpisodesFeed,
             podcastsFeed,
             softwareAppsFeed,
-            calendarAppointmentsFeed,
-            calendarCollectionsFeed,
             notifications,
             notificationsFollowing,
             notificationsEveryone,
@@ -895,9 +877,6 @@ class AccountFeedContentStates(
         podcastsFeed.updateFeedWith(newNotes)
         softwareAppsFeed.updateFeedWith(newNotes)
 
-        calendarAppointmentsFeed.updateFeedWith(newNotes)
-        calendarCollectionsFeed.updateFeedWith(newNotes)
-
         notifications.updateFeedWith(newNotes)
         if (account.settings.splitNotificationsEnabled.value) {
             notificationsFollowing.updateFeedWith(newNotes)
@@ -966,9 +945,6 @@ class AccountFeedContentStates(
         podcastsFeed.deleteFromFeed(newNotes)
         softwareAppsFeed.deleteFromFeed(newNotes)
 
-        calendarAppointmentsFeed.deleteFromFeed(newNotes)
-        calendarCollectionsFeed.deleteFromFeed(newNotes)
-
         notifications.deleteFromFeed(newNotes)
         if (account.settings.splitNotificationsEnabled.value) {
             notificationsFollowing.deleteFromFeed(newNotes)
@@ -1015,8 +991,6 @@ class AccountFeedContentStates(
         nipsFeed.trimToSize(maxItems)
         highlightsFeed.trimToSize(maxItems)
         relayGroupsDiscoveryFeed.trimToSize(maxItems)
-        calendarAppointmentsFeed.trimToSize(maxItems)
-        calendarCollectionsFeed.trimToSize(maxItems)
         productsFeed.trimToSize(maxItems)
         geocachesFeed.trimToSize(maxItems)
         geocacheFindsFeed.trimToSize(maxItems)
