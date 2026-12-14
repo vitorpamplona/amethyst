@@ -833,8 +833,8 @@ UI_REMOVE_CONFIRM_X=972; UI_REMOVE_CONFIRM_Y=543
 UI_NEW_TAB_CLOSE_X=656; UI_NEW_TAB_CLOSE_Y=70
 # Read off a screenshot of Group Info and of the dialog (1600x1000, wide shell).
 UI_RETENTION_BUTTON_X=540; UI_RETENTION_BUTTON_Y=270
-UI_RETENTION_WEEK_X=640;   UI_RETENTION_WEEK_Y=600
-UI_RETENTION_SAVE_X=990;   UI_RETENTION_SAVE_Y=700
+UI_RETENTION_WEEK_X=623;   UI_RETENTION_WEEK_Y=544
+UI_RETENTION_SAVE_X=972;   UI_RETENTION_SAVE_Y=634
 # Group Info's member rows and their star (grant/revoke) icon, left of remove (1025).
 UI_ROW_B_Y=474; UI_MEMBER_STAR_X=981
 # Group Info's pencil, Edit Group Info's name field and its Save.

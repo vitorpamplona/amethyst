@@ -330,9 +330,8 @@ The Marmot harnesses come in two flavours, same scenarios:
 
   Clicks are coordinates on the 1600x1000 wide shell: when a screen's layout
   moves, read the new spots off a screenshot and update the `ui_*` helpers.
-  Status (2026-12-13, MDK v0.23.0): 16 of 17 scenarios pass; not green:
-  ui_09_app_retention (fail: wn reads 86400 s after the app's change to 1
-  week).
+  Status (2026-12-13, MDK v0.23.0): all 17 scenarios pass, and their
+  screenshots show what each asserts.
   `marmot-ui-latest.sh` (MDK master) is green: the app joins from a
   referenced tree, shows wn's sender under its chosen name, and B reads the
   app's reply. The desktop runs with `-Dsun.awt.disableGtkFileDialogs=true`:
