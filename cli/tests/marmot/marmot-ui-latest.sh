@@ -3,13 +3,14 @@
 # marmot-ui-latest.sh — the Amethyst DESKTOP APP, driven through its real UI,
 # against MDK master's wn/wnd, on what MDK added after the pinned release: a
 # Welcome whose ratchet tree travels by reference (`0xf2e1`,
-# `features/ratchet-tree-reference.md`). Nothing reaches public relays: two
+# `features/ratchet-tree-reference.md`), sealed as a kind 442 post-quantum
+# Welcome to the app KeyPackage's `0x8014` wrap key. Nothing reaches public relays: two
 # `amy serve` relays, a loopback Blossom store and the app run --local-only.
 #
 #   marmot-ui-latest.sh start   relays, Blossom, wnd B, the app's account and the
 #                               app (logged in); prints what to drive next
 #   marmot-ui-latest.sh invite  B creates a group, sets its blob endpoint, invites
-#                               the app (by reference) and sends a message
+#                               the app (by reference, kind 442) and sends a message
 #   marmot-ui-latest.sh reply TEXT   drive the app: open Messages, the group, type
 #                               TEXT, send, screenshot; then require B to get it
 #   marmot-ui-latest.sh check TEXT   whether B has received a message containing TEXT
@@ -138,6 +139,10 @@ case "$MODE" in
   invite)
     load_npub
     before=$(tree_ref_blob_count)
+    app_hex=$(npub_to_hex "$APP_NPUB")
+    wraps_before=$(mktemp)
+    amy_app fetch --relay "$TREE_REF_RELAY_URL" --kind 1059 --tag "p=$app_hex" --limit 0 --timeout 8 \
+      | jq -r '(.events // [])[] | .id' | sort -u >"$wraps_before"
     out=$(wn_b --json groups create "MDK master by reference" 2>>"$LOG_FILE") || { fail_msg "wn groups create failed"; exit 1; }
     gid=$(printf '%s' "$out" | jq_group_id)
     printf '%s\n' "$gid" >"$STATE_DIR/group.mls"
@@ -148,8 +153,18 @@ case "$MODE" in
     # wn sent the tree by reference only if it stored a blob; otherwise this run
     # would show an inline join and prove nothing new.
     if (( after <= before )); then fail_msg "wn stored no tree blob ($before -> $after): the Welcome went inline"; exit 1; fi
+    # The app's KeyPackage carries a 0x8014 wrap key, so MDK master must seal the Welcome as a
+    # kind 442 post-quantum Welcome (`transports/nostr.md`); amy holds the app's key and unwraps it.
+    kinds=$(amy_app fetch --relay "$TREE_REF_RELAY_URL" --kind 1059 --tag "p=$app_hex" --limit 0 --timeout 8 \
+      | jq -c '(.events // [])[]' | while IFS= read -r wrap; do
+          grep -qx "$(printf '%s' "$wrap" | jq -r '.id')" "$wraps_before" && continue
+          amy_app gift unwrap "$wrap" | jq -r '.event.kind // empty'
+        done | sort -u | paste -sd, -)
+    rm -f "$wraps_before"
+    info "Welcome rumor kinds to the app: ${kinds:-none}"
+    [[ ",$kinds," == *,442,* ]] || { fail_msg "wn's Welcome to the app was not kind 442 (kinds: '${kinds:-none}')"; exit 1; }
     wn_b messages send "$gid" "hello from MDK master, tree by reference" >>"$LOG_FILE" 2>&1 || { fail_msg "wn send failed"; exit 1; }
-    echo "group $gid; blobs $before -> $after"
+    echo "group $gid; blobs $before -> $after; Welcome kinds $kinds"
     exit 0 ;;
 esac
 

@@ -702,7 +702,7 @@ class AccountMarmotActions(
             } else {
                 Log.d("MarmotDbg") {
                     "addMarmotGroupMember: publishing welcome gift wrap id=${welcomeDelivery.giftWrapEvent.id.take(8)}… " +
-                        "kind:${welcomeDelivery.giftWrapEvent.kind} → ${relayList.size} relay(s): ${relayList.map { it.url }}"
+                        "kind:${welcomeDelivery.giftWrapEvent.kind}/${welcomeDelivery.welcomeKind} → ${relayList.size} relay(s): ${relayList.map { it.url }}"
                 }
             }
             account.client.publish(welcomeDelivery.giftWrapEvent, relayList)
