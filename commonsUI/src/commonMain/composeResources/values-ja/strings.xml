@@ -10066,4 +10066,24 @@
     <string name="search_help_relays_note">構造化フィルターを使うと結果はノートに切り替わります。relay の結果と言語/ドメイン拡張への対応は、お使いの検索 relay によって異なります。</string>
     <string name="buzz_channel_admin_adds_only">このチャンネルに人を追加できるのは、オーナーと管理者だけです。追加してもらうよう、そのいずれかに頼んでください。</string>
     <string name="buzz_group_takes_no_posts">これはグループ（人のリスト）です。メッセージは投稿できません。</string>
+    <string name="kc_buzz_send_later_posts_at">投稿予定</string>
+    <string name="kc_buzz_send_later_message">メッセージ</string>
+    <string name="kc_buzz_send_later_pill_scheduled">予約済み</string>
+    <string name="kc_buzz_send_later_pill_cancelled">取り消し</string>
+    <string name="kc_buzz_send_later_pill_sent">送信済み</string>
+    <string name="kc_buzz_send_later_pill_missed">時間切れ</string>
+    <string name="kc_buzz_send_later_pill_failed">失敗</string>
+    <string name="relay_group_section_groups">グループ</string>
+    <string name="buzz_channel_flag_unlisted_desc">メンバーでない人のチャンネル一覧には表示されません。リンクを知っている人は引き続き開いて参加できます。</string>
+    <string name="buzz_reports_show_resolved">解決済みを表示</string>
+    <string name="buzz_reports_empty_open">未対応の通報はありません</string>
+    <string name="buzz_reports_empty_all">まだ通報はありません</string>
+    <string name="buzz_reports_error">通報を読み込めませんでした: %1$s</string>
+    <string name="buzz_report_refused">relay が拒否しました: %1$s</string>
+    <string name="buzz_report_reported_by">通報者: %1$s</string>
+    <string name="buzz_report_delete">メッセージを削除</string>
+    <string name="buzz_report_escalate">上位に報告</string>
+    <string name="buzz_report_status_open">未対応</string>
+    <string name="buzz_report_status_resolved">解決済み</string>
+    <string name="buzz_report_status_dismissed">却下</string>
 </resources>

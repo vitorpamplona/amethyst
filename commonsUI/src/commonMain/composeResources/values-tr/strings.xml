@@ -3229,4 +3229,24 @@
     <string name="marmot_failed_to_change_retention">Kaybolan mesajlar değiştirilemedi: %1$s</string>
     <string name="buzz_channel_admin_adds_only">Bu kanala yalnızca sahipleri ve yöneticileri kişi ekleyebilir. Sizi eklemesi için birinden rica edin.</string>
     <string name="buzz_group_takes_no_posts">Bu bir grup, yani bir kişi listesi. Mesaj kabul etmez.</string>
+    <string name="kc_buzz_send_later_posts_at">Yayın zamanı</string>
+    <string name="kc_buzz_send_later_message">Mesaj</string>
+    <string name="kc_buzz_send_later_pill_scheduled">Zamanlandı</string>
+    <string name="kc_buzz_send_later_pill_cancelled">İptal edildi</string>
+    <string name="kc_buzz_send_later_pill_sent">Gönderildi</string>
+    <string name="kc_buzz_send_later_pill_missed">Kaçırıldı</string>
+    <string name="kc_buzz_send_later_pill_failed">Başarısız</string>
+    <string name="relay_group_section_groups">Gruplar</string>
+    <string name="buzz_channel_flag_unlisted_desc">Üye olmayanların kanal listesinde gizlenir. Bağlantıya sahip olan herkes yine de açıp katılabilir.</string>
+    <string name="buzz_reports_show_resolved">Çözülenleri göster</string>
+    <string name="buzz_reports_empty_open">Açık rapor yok</string>
+    <string name="buzz_reports_empty_all">Henüz rapor yok</string>
+    <string name="buzz_reports_error">Raporlar yüklenemedi: %1$s</string>
+    <string name="buzz_report_refused">Röle reddetti: %1$s</string>
+    <string name="buzz_report_reported_by">Bildiren: %1$s</string>
+    <string name="buzz_report_delete">Mesajı sil</string>
+    <string name="buzz_report_escalate">Üst kademeye ilet</string>
+    <string name="buzz_report_status_open">Açık</string>
+    <string name="buzz_report_status_resolved">Çözüldü</string>
+    <string name="buzz_report_status_dismissed">Reddedildi</string>
 </resources>

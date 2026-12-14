@@ -3066,4 +3066,24 @@
     <string name="marmot_failed_to_change_retention">사라지는 메시지를 변경할 수 없습니다: %1$s</string>
     <string name="buzz_channel_admin_adds_only">이 채널의 소유자와 관리자만 사람을 추가할 수 있습니다. 그중 한 명에게 추가해 달라고 요청하세요.</string>
     <string name="buzz_group_takes_no_posts">이것은 그룹, 즉 사람 목록입니다. 메시지를 받지 않습니다.</string>
+    <string name="kc_buzz_send_later_posts_at">게시 시각</string>
+    <string name="kc_buzz_send_later_message">메시지</string>
+    <string name="kc_buzz_send_later_pill_scheduled">예약됨</string>
+    <string name="kc_buzz_send_later_pill_cancelled">취소됨</string>
+    <string name="kc_buzz_send_later_pill_sent">전송됨</string>
+    <string name="kc_buzz_send_later_pill_missed">놓침</string>
+    <string name="kc_buzz_send_later_pill_failed">실패</string>
+    <string name="relay_group_section_groups">그룹</string>
+    <string name="buzz_channel_flag_unlisted_desc">멤버가 아닌 사람의 채널 목록에서 숨겨집니다. 링크가 있는 사람은 여전히 열고 참여할 수 있습니다.</string>
+    <string name="buzz_reports_show_resolved">해결된 항목 보기</string>
+    <string name="buzz_reports_empty_open">열린 신고가 없습니다</string>
+    <string name="buzz_reports_empty_all">아직 신고가 없습니다</string>
+    <string name="buzz_reports_error">신고를 불러오지 못했습니다: %1$s</string>
+    <string name="buzz_report_refused">릴레이가 거부했습니다: %1$s</string>
+    <string name="buzz_report_reported_by">신고자: %1$s</string>
+    <string name="buzz_report_delete">메시지 삭제</string>
+    <string name="buzz_report_escalate">상위 보고</string>
+    <string name="buzz_report_status_open">열림</string>
+    <string name="buzz_report_status_resolved">해결됨</string>
+    <string name="buzz_report_status_dismissed">기각됨</string>
 </resources>

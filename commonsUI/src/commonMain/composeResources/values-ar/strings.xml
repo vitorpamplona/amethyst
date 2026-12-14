@@ -3413,4 +3413,24 @@
     <string name="marmot_failed_to_change_retention">تعذّر تغيير الرسائل المختفية: %1$s</string>
     <string name="buzz_channel_admin_adds_only">يمكن لمالكي هذه القناة ومشرفيها فقط إضافة أشخاص. اطلب من أحدهم إضافتك.</string>
     <string name="buzz_group_takes_no_posts">هذه مجموعة، أي قائمة من الأشخاص. لا تقبل الرسائل.</string>
+    <string name="kc_buzz_send_later_posts_at">يُنشر في</string>
+    <string name="kc_buzz_send_later_message">الرسالة</string>
+    <string name="kc_buzz_send_later_pill_scheduled">مجدولة</string>
+    <string name="kc_buzz_send_later_pill_cancelled">أُلغيت</string>
+    <string name="kc_buzz_send_later_pill_sent">أُرسلت</string>
+    <string name="kc_buzz_send_later_pill_missed">فاتت</string>
+    <string name="kc_buzz_send_later_pill_failed">فشلت</string>
+    <string name="relay_group_section_groups">المجموعات</string>
+    <string name="buzz_channel_flag_unlisted_desc">تُخفى عن قائمة القنوات لدى غير الأعضاء. يظل بإمكان أي شخص لديه الرابط فتحها والانضمام إليها.</string>
+    <string name="buzz_reports_show_resolved">إظهار المحلولة</string>
+    <string name="buzz_reports_empty_open">لا توجد بلاغات مفتوحة</string>
+    <string name="buzz_reports_empty_all">لا توجد بلاغات بعد</string>
+    <string name="buzz_reports_error">تعذّر تحميل البلاغات: %1$s</string>
+    <string name="buzz_report_refused">رفض المرحّل ذلك: %1$s</string>
+    <string name="buzz_report_reported_by">أبلغ عنه %1$s</string>
+    <string name="buzz_report_delete">حذف الرسالة</string>
+    <string name="buzz_report_escalate">تصعيد</string>
+    <string name="buzz_report_status_open">مفتوح</string>
+    <string name="buzz_report_status_resolved">محلول</string>
+    <string name="buzz_report_status_dismissed">مرفوض</string>
 </resources>

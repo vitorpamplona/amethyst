@@ -11588,4 +11588,24 @@
     <string name="search_help_relays_note">Filtros estruturados mudam os resultados para Notas. Os resultados dos relés e o suporte a extensões de idioma/domínio dependem dos seus relés de pesquisa.</string>
     <string name="buzz_channel_admin_adds_only">Só os proprietários e administradores deste canal podem adicionar pessoas. Peça a um deles para adicionar você.</string>
     <string name="buzz_group_takes_no_posts">Este é um grupo, uma lista de pessoas. Ele não recebe mensagens.</string>
+    <string name="kc_buzz_send_later_posts_at">Publica em</string>
+    <string name="kc_buzz_send_later_message">Mensagem</string>
+    <string name="kc_buzz_send_later_pill_scheduled">Agendada</string>
+    <string name="kc_buzz_send_later_pill_cancelled">Cancelada</string>
+    <string name="kc_buzz_send_later_pill_sent">Enviada</string>
+    <string name="kc_buzz_send_later_pill_missed">Perdida</string>
+    <string name="kc_buzz_send_later_pill_failed">Falhou</string>
+    <string name="relay_group_section_groups">Grupos</string>
+    <string name="buzz_channel_flag_unlisted_desc">Oculto da lista de canais de quem não é membro. Qualquer pessoa com o link ainda pode abri-lo e entrar.</string>
+    <string name="buzz_reports_show_resolved">Mostrar resolvidas</string>
+    <string name="buzz_reports_empty_open">Nenhuma denúncia aberta</string>
+    <string name="buzz_reports_empty_all">Ainda não há denúncias</string>
+    <string name="buzz_reports_error">Não foi possível carregar as denúncias: %1$s</string>
+    <string name="buzz_report_refused">O relay recusou: %1$s</string>
+    <string name="buzz_report_reported_by">Denunciado por %1$s</string>
+    <string name="buzz_report_delete">Excluir mensagem</string>
+    <string name="buzz_report_escalate">Escalar</string>
+    <string name="buzz_report_status_open">Aberta</string>
+    <string name="buzz_report_status_resolved">Resolvida</string>
+    <string name="buzz_report_status_dismissed">Descartada</string>
 </resources>

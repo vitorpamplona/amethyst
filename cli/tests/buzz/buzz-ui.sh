@@ -12,10 +12,13 @@
 #                      here is an xdg-open shim that runs Buzz's web invite page (--web-dir)
 #                      in headless Chrome with the app's key behind NIP-07 (Playwright), or
 #                      else claims over HTTP with the app's key.
-#   buzz-ui.sh drive   click through the app (1600x1000 screen): paste the invite link in
-#                      search, Continue, Open workspace, open the chat channel, join, post;
-#                      then open the admin-only and group channels. Screenshots in
-#                      STATE_DIR/shots; amy checks each step on the relay.
+#   buzz-ui.sh drive   click through the app (1600x1000 screen): with the workspace members-only,
+#                      the app's key is refused until its invite; paste the invite link in
+#                      search, Continue, Open workspace; the channel list shows the groups and
+#                      the unlisted channel, and a private channel appears and goes as amy adds
+#                      and removes the app; open the chat channel, join, post; the admin-only
+#                      channel; a mention in Notifications; the reports screen resolves two
+#                      reports. Screenshots in STATE_DIR/shots; amy checks each step on the relay.
 #   buzz-ui.sh check   amy reads the chat channel: did the app's message arrive? It answers
 #                      with a reply the app should show.
 #   buzz-ui.sh run     start, drive, stop; prints the results table (exit 1 on a failure).
@@ -191,9 +194,24 @@ SHIM
   amy_as APP relay add "$RELAY"
   info "app account $APP_HEX"
 
+  # An unlisted channel the app's account is in (hidden from Browse, listed for its members, with
+  # an "Unlisted" marker), and a private one the drive adds the app to and removes it from live.
+  UNL_NAME="ui-unlisted-$tag"; LIVE_NAME="ui-live-$tag"
+  amy_as A relaygroup create "$RELAY" --name "$UNL_NAME" --about "unlisted: members only see it" --unlisted
+  UNL=$(j '.group_id // empty')
+  [[ -n "$UNL" ]] && amy_as A relaygroup put-user "$RELAY" "$UNL" "$APP_HEX"
+  amy_as A relaygroup create "$RELAY" --name "$LIVE_NAME" --about "the drive adds and removes the app" --private
+  LIVE=$(j '.group_id // empty')
+  # An open channel the app never opens: a mention there reaches it only through NIP-LM.
+  MENT_NAME="ui-mention-$tag"
+  amy_as A relaygroup create "$RELAY" --name "$MENT_NAME" --about "the app never opens this one"
+  MENT=$(j '.group_id // empty')
+  [[ -n "$MENT" ]] && amy_as B relaygroup join "$RELAY" "$MENT"
+
   {
     printf 'CHAT=%q\nADMIN=%q\nGROUP=%q\nCHAT_NAME=%q\nADMIN_NAME=%q\nGROUP_NAME=%q\nINVITE=%q\nAPP_HEX=%q\nWEB_DIR=%q\n' \
       "$CHAT" "$ADMIN" "$GROUP" "$CHAT_NAME" "$ADMIN_NAME" "$GROUP_NAME" "$INVITE" "$APP_HEX" "$WEB_DIR"
+    printf 'UNL=%q\nUNL_NAME=%q\nLIVE=%q\nLIVE_NAME=%q\nMENT=%q\nMENT_NAME=%q\n' "$UNL" "$UNL_NAME" "$LIVE" "$LIVE_NAME" "$MENT" "$MENT_NAME"
   } >"$STATE_DIR/ui.env"
 
   cat <<EOF

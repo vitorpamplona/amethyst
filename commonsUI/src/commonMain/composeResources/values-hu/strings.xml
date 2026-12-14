@@ -10464,4 +10464,24 @@
     <string name="search_help_relays_note">A strukturált szűrők a Bejegyzések találataira váltanak. Az átjátszók találatai és a nyelvi/domainbővítmények támogatása a keresési átjátszóktól függ.</string>
     <string name="buzz_channel_admin_adds_only">Ehhez a csatornához csak a tulajdonosai és az adminisztrátorai adhatnak hozzá embereket. Kérd meg valamelyiküket, hogy adjon hozzá.</string>
     <string name="buzz_group_takes_no_posts">Ez egy csoport, emberek listája. Nem fogad üzeneteket.</string>
+    <string name="kc_buzz_send_later_posts_at">Megjelenik</string>
+    <string name="kc_buzz_send_later_message">Üzenet</string>
+    <string name="kc_buzz_send_later_pill_scheduled">Ütemezve</string>
+    <string name="kc_buzz_send_later_pill_cancelled">Visszavonva</string>
+    <string name="kc_buzz_send_later_pill_sent">Elküldve</string>
+    <string name="kc_buzz_send_later_pill_missed">Elmaradt</string>
+    <string name="kc_buzz_send_later_pill_failed">Sikertelen</string>
+    <string name="relay_group_section_groups">Csoportok</string>
+    <string name="buzz_channel_flag_unlisted_desc">Rejtve a nem tagok csatornalistájából. Aki ismeri a hivatkozást, továbbra is megnyithatja és csatlakozhat.</string>
+    <string name="buzz_reports_show_resolved">Lezártak mutatása</string>
+    <string name="buzz_reports_empty_open">Nincs nyitott bejelentés</string>
+    <string name="buzz_reports_empty_all">Még nincs bejelentés</string>
+    <string name="buzz_reports_error">A bejelentések betöltése nem sikerült: %1$s</string>
+    <string name="buzz_report_refused">Az átjátszó elutasította: %1$s</string>
+    <string name="buzz_report_reported_by">Bejelentette: %1$s</string>
+    <string name="buzz_report_delete">Üzenet törlése</string>
+    <string name="buzz_report_escalate">Továbbítás feljebb</string>
+    <string name="buzz_report_status_open">Nyitott</string>
+    <string name="buzz_report_status_resolved">Megoldva</string>
+    <string name="buzz_report_status_dismissed">Elutasítva</string>
 </resources>

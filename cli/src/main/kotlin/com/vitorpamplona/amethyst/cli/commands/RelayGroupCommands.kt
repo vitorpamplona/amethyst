@@ -65,6 +65,7 @@ object RelayGroupCommands {
         |    [--forum]                                Buzz: a forum channel, not a stream
         |    [--group]                                Buzz: a group (a list of people, no posts)
         |    [--admin-adds]                           Buzz: only owners and admins add people
+        |    [--unlisted]                             Buzz: left out of non-members' channel lists
         |  relaygroup join RELAY GID [--code CODE]    request to join (kind 9021)
         |    [--reason R]
         |  relaygroup join naddr1…[?invite=CODE]      same, from a shared group identifier
@@ -75,6 +76,7 @@ object RelayGroupCommands {
         |    [--banner URL] [--parent GID|--root]     over from the current kind 39000
         |    [--private|--public] [--closed|--open]
         |    [--admin-adds true|false]                Buzz: only owners and admins add people
+        |    [--unlisted true|false]                  Buzz: hide from (or show in) non-members' lists
         |  relaygroup invite RELAY GID --code CODE    mint an invite code (kind 9009)
         |  relaygroup put-user RELAY GID PUBKEY       add/promote a user (kind 9000)
         |    [--role admin|moderator]
@@ -137,6 +139,7 @@ object RelayGroupCommands {
         val isForum = args.bool("forum")
         val isGroup = args.bool("group")
         val adminAdds = args.bool("admin-adds")
+        val unlisted = args.bool("unlisted")
         if (isForum && isGroup) return Output.error("bad_args", "pass at most one of --forum and --group")
         args.rejectUnknown()
 
@@ -171,6 +174,7 @@ object RelayGroupCommands {
                         },
                     // A group always has admin-only adds; the relay refuses `admin_adds` false on one.
                     buzzAdminAdds = if (adminAdds) true else null,
+                    buzzUnlisted = unlisted,
                 )
             val target = setOf(relay)
 
@@ -202,6 +206,7 @@ object RelayGroupCommands {
                             .firstOrNull { it.size > 1 && it[0] == "channel_type" }
                             ?.get(1),
                     "admin_adds" to (isGroup || adminAdds),
+                    "unlisted" to (isBuzz && unlisted),
                     "published" to (createAck.values.any { it.accepted } && editAck.values.any { it.accepted }),
                 ) + listed.fields(),
             )

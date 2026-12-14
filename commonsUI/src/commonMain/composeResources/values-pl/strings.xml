@@ -11262,4 +11262,24 @@
     <string name="search_help_relays_note">Filtry strukturalne przełączają wyniki na Wpisy. Wyniki z transmiterów i obsługa rozszerzeń języka/domeny zależą od Twoich transmiterów wyszukujących.</string>
     <string name="buzz_channel_admin_adds_only">Tylko właściciele i administratorzy tego kanału mogą dodawać osoby. Poproś jednego z nich, aby cię dodał.</string>
     <string name="buzz_group_takes_no_posts">To jest grupa, czyli lista osób. Nie przyjmuje wiadomości.</string>
+    <string name="kc_buzz_send_later_posts_at">Publikacja</string>
+    <string name="kc_buzz_send_later_message">Wiadomość</string>
+    <string name="kc_buzz_send_later_pill_scheduled">Zaplanowane</string>
+    <string name="kc_buzz_send_later_pill_cancelled">Anulowane</string>
+    <string name="kc_buzz_send_later_pill_sent">Wysłane</string>
+    <string name="kc_buzz_send_later_pill_missed">Pominięte</string>
+    <string name="kc_buzz_send_later_pill_failed">Nieudane</string>
+    <string name="relay_group_section_groups">Grupy</string>
+    <string name="buzz_channel_flag_unlisted_desc">Ukryty na liście kanałów osób, które nie są członkami. Każdy z linkiem nadal może go otworzyć i dołączyć.</string>
+    <string name="buzz_reports_show_resolved">Pokaż rozpatrzone</string>
+    <string name="buzz_reports_empty_open">Brak otwartych zgłoszeń</string>
+    <string name="buzz_reports_empty_all">Jeszcze brak zgłoszeń</string>
+    <string name="buzz_reports_error">Nie udało się wczytać zgłoszeń: %1$s</string>
+    <string name="buzz_report_refused">Transmiter to odrzucił: %1$s</string>
+    <string name="buzz_report_reported_by">Zgłoszone przez %1$s</string>
+    <string name="buzz_report_delete">Usuń wiadomość</string>
+    <string name="buzz_report_escalate">Przekaż wyżej</string>
+    <string name="buzz_report_status_open">Otwarte</string>
+    <string name="buzz_report_status_resolved">Rozpatrzone</string>
+    <string name="buzz_report_status_dismissed">Odrzucone</string>
 </resources>

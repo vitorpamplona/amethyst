@@ -11627,4 +11627,24 @@
     <string name="search_help_relays_note">Strukturierte Filter schalten die Ergebnisse auf Beiträge um. Relay-Ergebnisse und die Unterstützung von Sprach-/Domain-Erweiterungen hängen von deinen Such-Relays ab.</string>
     <string name="buzz_channel_admin_adds_only">Nur die Eigentümer und Admins dieses Kanals können Personen hinzufügen. Bitte jemanden von ihnen, dich hinzuzufügen.</string>
     <string name="buzz_group_takes_no_posts">Das ist eine Gruppe, eine Liste von Personen. Sie nimmt keine Nachrichten an.</string>
+    <string name="kc_buzz_send_later_posts_at">Erscheint am</string>
+    <string name="kc_buzz_send_later_message">Nachricht</string>
+    <string name="kc_buzz_send_later_pill_scheduled">Geplant</string>
+    <string name="kc_buzz_send_later_pill_cancelled">Abgebrochen</string>
+    <string name="kc_buzz_send_later_pill_sent">Gesendet</string>
+    <string name="kc_buzz_send_later_pill_missed">Verpasst</string>
+    <string name="kc_buzz_send_later_pill_failed">Fehlgeschlagen</string>
+    <string name="relay_group_section_groups">Gruppen</string>
+    <string name="buzz_channel_flag_unlisted_desc">In der Kanalliste von Nicht-Mitgliedern ausgeblendet. Wer den Link hat, kann ihn trotzdem öffnen und beitreten.</string>
+    <string name="buzz_reports_show_resolved">Erledigte anzeigen</string>
+    <string name="buzz_reports_empty_open">Keine offenen Meldungen</string>
+    <string name="buzz_reports_empty_all">Noch keine Meldungen</string>
+    <string name="buzz_reports_error">Die Meldungen konnten nicht geladen werden: %1$s</string>
+    <string name="buzz_report_refused">Das Relay hat es abgelehnt: %1$s</string>
+    <string name="buzz_report_reported_by">Gemeldet von %1$s</string>
+    <string name="buzz_report_delete">Nachricht löschen</string>
+    <string name="buzz_report_escalate">Weiterleiten</string>
+    <string name="buzz_report_status_open">Offen</string>
+    <string name="buzz_report_status_resolved">Erledigt</string>
+    <string name="buzz_report_status_dismissed">Verworfen</string>
 </resources>

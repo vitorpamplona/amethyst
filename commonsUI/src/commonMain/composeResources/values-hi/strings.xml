@@ -10464,4 +10464,24 @@
     <string name="search_help_relays_note">संरचित छलनियाँ परिणामों को टीकाएँ पर ले जाती हैं। पुनःप्रसारक परिणाम और भाषा/डोमेन विस्तारों का समर्थन आपके खोज पुनःप्रसारकों पर निर्भर करता है।</string>
     <string name="buzz_channel_admin_adds_only">केवल इस चैनल के मालिक और एडमिन लोगों को जोड़ सकते हैं। आपको जोड़ने के लिए उनमें से किसी से कहें।</string>
     <string name="buzz_group_takes_no_posts">यह एक समूह है, लोगों की एक सूची। इसमें संदेश नहीं भेजे जा सकते।</string>
+    <string name="kc_buzz_send_later_posts_at">प्रकाशन का समय</string>
+    <string name="kc_buzz_send_later_message">सन्देश</string>
+    <string name="kc_buzz_send_later_pill_scheduled">निर्धारित</string>
+    <string name="kc_buzz_send_later_pill_cancelled">रद्द</string>
+    <string name="kc_buzz_send_later_pill_sent">भेजा गया</string>
+    <string name="kc_buzz_send_later_pill_missed">छूट गया</string>
+    <string name="kc_buzz_send_later_pill_failed">विफल</string>
+    <string name="relay_group_section_groups">समूह</string>
+    <string name="buzz_channel_flag_unlisted_desc">जो सदस्य नहीं हैं उनकी चैनल सूची से छिपा रहता है। कड़ी वाला कोई भी इसे अभी भी खोलकर जुड़ सकता है।</string>
+    <string name="buzz_reports_show_resolved">सुलझे हुए दिखाएँ</string>
+    <string name="buzz_reports_empty_open">कोई खुली शिकायत नहीं</string>
+    <string name="buzz_reports_empty_all">अभी तक कोई शिकायत नहीं</string>
+    <string name="buzz_reports_error">शिकायतें लोड नहीं हो सकीं: %1$s</string>
+    <string name="buzz_report_refused">पुनःप्रसारक ने इसे अस्वीकार किया: %1$s</string>
+    <string name="buzz_report_reported_by">शिकायतकर्ता %1$s</string>
+    <string name="buzz_report_delete">सन्देश हटाएँ</string>
+    <string name="buzz_report_escalate">ऊपर भेजें</string>
+    <string name="buzz_report_status_open">खुली</string>
+    <string name="buzz_report_status_resolved">सुलझी</string>
+    <string name="buzz_report_status_dismissed">खारिज</string>
 </resources>

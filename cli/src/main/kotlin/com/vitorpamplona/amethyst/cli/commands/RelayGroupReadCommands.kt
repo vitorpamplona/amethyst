@@ -207,6 +207,7 @@ object RelayGroupReadCommands {
             "channel_type" to type,
             "join_role" to meta.buzzJoinRole(),
             "admin_adds" to meta.buzzAdminAdds(),
+            "unlisted" to meta.buzzUnlisted(),
             "labels" to meta.buzzChannelLabels(),
             "guests" to (members?.buzzGuests()?.sorted() ?: emptyList()),
             "writers" to (members?.buzzWriters()?.sorted() ?: emptyList()),
@@ -220,5 +221,5 @@ object RelayGroupReadCommands {
             "about" to meta.about(),
             "private" to meta.isPrivate(),
             "closed" to meta.isClosed(),
-        )
+        ) + buzzSummary(meta, null).filterKeys { it == "channel_type" || it == "unlisted" }
 }

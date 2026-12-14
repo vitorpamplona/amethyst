@@ -11262,4 +11262,24 @@
     <string name="search_help_relays_note">Структурные фильтры переключают результаты на Заметки. Результаты relay и поддержка расширений языка/домена зависят от ваших поисковых relay.</string>
     <string name="buzz_channel_admin_adds_only">Добавлять людей в этот канал могут только его владельцы и администраторы. Попросите кого-нибудь из них добавить вас.</string>
     <string name="buzz_group_takes_no_posts">Это группа — список людей. Сообщения в неё не публикуются.</string>
+    <string name="kc_buzz_send_later_posts_at">Публикация</string>
+    <string name="kc_buzz_send_later_message">Сообщение</string>
+    <string name="kc_buzz_send_later_pill_scheduled">Запланировано</string>
+    <string name="kc_buzz_send_later_pill_cancelled">Отменено</string>
+    <string name="kc_buzz_send_later_pill_sent">Отправлено</string>
+    <string name="kc_buzz_send_later_pill_missed">Пропущено</string>
+    <string name="kc_buzz_send_later_pill_failed">Не удалось</string>
+    <string name="relay_group_section_groups">Группы</string>
+    <string name="buzz_channel_flag_unlisted_desc">Скрыт из списка каналов у тех, кто не участник. Любой, у кого есть ссылка, по-прежнему может открыть его и вступить.</string>
+    <string name="buzz_reports_show_resolved">Показать решённые</string>
+    <string name="buzz_reports_empty_open">Нет открытых жалоб</string>
+    <string name="buzz_reports_empty_all">Жалоб пока нет</string>
+    <string name="buzz_reports_error">Не удалось загрузить жалобы: %1$s</string>
+    <string name="buzz_report_refused">Relay отклонил это: %1$s</string>
+    <string name="buzz_report_reported_by">Пожаловался %1$s</string>
+    <string name="buzz_report_delete">Удалить сообщение</string>
+    <string name="buzz_report_escalate">Передать выше</string>
+    <string name="buzz_report_status_open">Открыта</string>
+    <string name="buzz_report_status_resolved">Решена</string>
+    <string name="buzz_report_status_dismissed">Отклонена</string>
 </resources>

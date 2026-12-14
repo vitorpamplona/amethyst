@@ -204,7 +204,14 @@ Suite notes:
   replies, edits, reactions and deletes, roles, Buzz DMs (history ask/include/exclude,
   the 9-people cap, an agent's untagged retry), jobs, pins, invite links and a
   community ban, plus a raw unauthenticated socket (`ws-probe.py`) for the AUTH
-  answers. Where amy has no verb the event goes out through `amy event` in the
+  answers. Thread replies, edits, reactions and 9005 deletes go through `amy buzz
+  reply|edit|react|delete`; the reports queue through `amy buzz report list|resolve`;
+  unlisted channels (`relaygroup create --unlisted`, `edit --unlisted`), live 44100/44101
+  membership notices (`amy buzz membership --live`), NIP-LM live mentions (`amy buzz
+  mentions --live`, the relay started with `BUZZ_LIVE_MENTIONS_ENABLED`), NIP-SL send later
+  (`amy buzz send-later`, with the scheduled-sends feature flags set from the environment)
+  and a members-only workspace (`communities.require_relay_membership`) have sections of
+  their own. Where amy still has no verb the event goes out through `amy event` in the
   app's shape and the missing verb is a GAP row. Rows for features newer than the
   `BUZZ_PIN` (writer role, admin-only adds, groups, agents added to a DM in place) run
   only when the relay lists them in NIP-11 `supported_extensions`, so one script covers
@@ -229,8 +236,12 @@ Suite notes:
   on Buzz's own invite page in headless Chrome with the app's key behind a NIP-07 shim and
   checks the relay's `/open/channel/<id>` page; without them it claims over HTTP with the
   app's key. `drive` (`buzz-ui-drive.sh`) clicks through the app (paste the invite in
-  search, Continue, Open my workspaces, open the channel, join, post with the send button;
-  open the admin-only channel; a group is not in a workspace's channel list). It finds every button by OCR (`tesseract` and ImageMagick's
+  search, Continue, Open my workspaces; the Groups section and the unlisted channel with
+  its marker; a private channel that appears and goes as amy adds and removes the app; open
+  the channel, join, post with the send button; the admin-only channel; a mention in
+  Notifications; the Reports screen's Delete message and Dismiss). On a relay with the
+  members-only setting the workspace is members-only for the drive, and amy, signing with
+  the app's key, is refused before the claim and let in after it. It finds every button by OCR (`tesseract` and ImageMagick's
   `convert`, apt `tesseract-ocr imagemagick`) rather than coordinates, and checks **amy → app** by reading amy's
   messages off the app's screenshots (`state-buzz-ui/shots`), **app → amy** with amy on the
   relay. Still read the screenshots yourself: OCR proves text, not layout.

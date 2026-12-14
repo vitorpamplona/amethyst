@@ -11588,4 +11588,24 @@
     <string name="search_help_relays_note">Strukturerade filter växlar resultaten till Anteckningar. Reläresultat och stöd för språk-/domäntillägg beror på dina sökreläer.</string>
     <string name="buzz_channel_admin_adds_only">Bara kanalens ägare och administratörer kan lägga till personer. Be någon av dem att lägga till dig.</string>
     <string name="buzz_group_takes_no_posts">Det här är en grupp, en lista med personer. Den tar inte emot meddelanden.</string>
+    <string name="kc_buzz_send_later_posts_at">Publiceras</string>
+    <string name="kc_buzz_send_later_message">Meddelande</string>
+    <string name="kc_buzz_send_later_pill_scheduled">Schemalagt</string>
+    <string name="kc_buzz_send_later_pill_cancelled">Avbrutet</string>
+    <string name="kc_buzz_send_later_pill_sent">Skickat</string>
+    <string name="kc_buzz_send_later_pill_missed">Missat</string>
+    <string name="kc_buzz_send_later_pill_failed">Misslyckades</string>
+    <string name="relay_group_section_groups">Grupper</string>
+    <string name="buzz_channel_flag_unlisted_desc">Dold i kanallistan för den som inte är medlem. Alla med länken kan ändå öppna den och gå med.</string>
+    <string name="buzz_reports_show_resolved">Visa hanterade</string>
+    <string name="buzz_reports_empty_open">Inga öppna rapporter</string>
+    <string name="buzz_reports_empty_all">Inga rapporter än</string>
+    <string name="buzz_reports_error">Kunde inte läsa in rapporterna: %1$s</string>
+    <string name="buzz_report_refused">Reläet avvisade det: %1$s</string>
+    <string name="buzz_report_reported_by">Rapporterad av %1$s</string>
+    <string name="buzz_report_delete">Radera meddelande</string>
+    <string name="buzz_report_escalate">Eskalera</string>
+    <string name="buzz_report_status_open">Öppen</string>
+    <string name="buzz_report_status_resolved">Hanterad</string>
+    <string name="buzz_report_status_dismissed">Avfärdad</string>
 </resources>

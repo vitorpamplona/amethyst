@@ -10103,4 +10103,24 @@
     <string name="search_help_relays_note">结构化筛选条件会将结果切换到笔记。中继结果以及对语言/域名扩展的支持取决于你的搜索中继。</string>
     <string name="buzz_channel_admin_adds_only">只有此频道的所有者和管理员可以添加成员。请让其中一位添加你。</string>
     <string name="buzz_group_takes_no_posts">这是一个群组，即一份人员名单。它不接收消息。</string>
+    <string name="kc_buzz_send_later_posts_at">发布时间</string>
+    <string name="kc_buzz_send_later_message">消息</string>
+    <string name="kc_buzz_send_later_pill_scheduled">已定时</string>
+    <string name="kc_buzz_send_later_pill_cancelled">已取消</string>
+    <string name="kc_buzz_send_later_pill_sent">已发送</string>
+    <string name="kc_buzz_send_later_pill_missed">已错过</string>
+    <string name="kc_buzz_send_later_pill_failed">失败</string>
+    <string name="relay_group_section_groups">群组</string>
+    <string name="buzz_channel_flag_unlisted_desc">在非成员的频道列表中隐藏。拥有链接的任何人仍可打开并加入。</string>
+    <string name="buzz_reports_show_resolved">显示已处理</string>
+    <string name="buzz_reports_empty_open">没有待处理的举报</string>
+    <string name="buzz_reports_empty_all">暂无举报</string>
+    <string name="buzz_reports_error">无法加载举报：%1$s</string>
+    <string name="buzz_report_refused">中继拒绝了：%1$s</string>
+    <string name="buzz_report_reported_by">举报人：%1$s</string>
+    <string name="buzz_report_delete">删除消息</string>
+    <string name="buzz_report_escalate">上报</string>
+    <string name="buzz_report_status_open">待处理</string>
+    <string name="buzz_report_status_resolved">已处理</string>
+    <string name="buzz_report_status_dismissed">已驳回</string>
 </resources>

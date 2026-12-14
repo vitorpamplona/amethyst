@@ -11688,4 +11688,24 @@
     <string name="nsite_event_failure_timeout">The nSite manifest event request timed out.</string>
     <string name="nsite_event_failure_wrong_event">The retrieved event does not match the requested root or named nSite manifest.</string>
     <string name="nsite_event_failure_invalid_site">The manifest event failed signature or nSite content validation.</string>
+    <string name="kc_buzz_send_later_posts_at">Posts at</string>
+    <string name="kc_buzz_send_later_message">Message</string>
+    <string name="kc_buzz_send_later_pill_scheduled">Scheduled</string>
+    <string name="kc_buzz_send_later_pill_cancelled">Cancelled</string>
+    <string name="kc_buzz_send_later_pill_sent">Sent</string>
+    <string name="kc_buzz_send_later_pill_missed">Missed</string>
+    <string name="kc_buzz_send_later_pill_failed">Failed</string>
+    <string name="relay_group_section_groups">Groups</string>
+    <string name="buzz_channel_flag_unlisted_desc">Hidden from the channel list of people who are not members. Anyone with the link can still open and join it.</string>
+    <string name="buzz_reports_show_resolved">Show resolved</string>
+    <string name="buzz_reports_empty_open">No open reports</string>
+    <string name="buzz_reports_empty_all">No reports yet</string>
+    <string name="buzz_reports_error">Could not load the reports: %1$s</string>
+    <string name="buzz_report_refused">The relay refused it: %1$s</string>
+    <string name="buzz_report_reported_by">Reported by %1$s</string>
+    <string name="buzz_report_delete">Delete message</string>
+    <string name="buzz_report_escalate">Escalate</string>
+    <string name="buzz_report_status_open">Open</string>
+    <string name="buzz_report_status_resolved">Resolved</string>
+    <string name="buzz_report_status_dismissed">Dismissed</string>
 </resources>

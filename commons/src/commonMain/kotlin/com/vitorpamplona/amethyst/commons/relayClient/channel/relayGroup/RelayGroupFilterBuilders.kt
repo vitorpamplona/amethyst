@@ -53,6 +53,7 @@ import com.vitorpamplona.quartz.buzz.workflow.WorkflowStepFailedEvent
 import com.vitorpamplona.quartz.buzz.workflow.WorkflowStepStartedEvent
 import com.vitorpamplona.quartz.buzz.workflow.WorkflowTriggerEvent
 import com.vitorpamplona.quartz.buzz.workflow.WorkflowTriggeredEvent
+import com.vitorpamplona.quartz.buzz.workspace.BUZZ_CHANNEL_TYPE_GROUP
 import com.vitorpamplona.quartz.nip01Core.relay.client.pool.RelayBasedFilter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
@@ -457,6 +458,28 @@ fun buildRelayGroupDirectoryFilter(
             ExplainedFilter(
                 purpose = SubPurpose.RELAY_GROUPS,
                 kinds = RELAY_GROUP_DIRECTORY_KINDS,
+                limit = RELAY_GROUP_DIRECTORY_LIMIT,
+                since = sinceEpoch,
+            ),
+    )
+
+/**
+ * A Buzz workspace's groups (`channel_type` `group`: a named list of people, no posts). Buzz leaves
+ * them out of the unscoped directory read above and serves their 39000s only by id or by the
+ * `#t:["group"]` the relay puts on them, so the channel list asks for them on their own. Harmless
+ * on a vanilla NIP-29 relay, which answers with nothing or with groups the directory already has.
+ */
+fun buildBuzzGroupDirectoryFilter(
+    relay: NormalizedRelayUrl,
+    sinceEpoch: Long?,
+): RelayBasedFilter =
+    RelayBasedFilter(
+        relay = relay,
+        filter =
+            ExplainedFilter(
+                purpose = SubPurpose.RELAY_GROUPS,
+                kinds = listOf(GroupMetadataEvent.KIND),
+                tags = mapOf("t" to listOf(BUZZ_CHANNEL_TYPE_GROUP)),
                 limit = RELAY_GROUP_DIRECTORY_LIMIT,
                 since = sinceEpoch,
             ),

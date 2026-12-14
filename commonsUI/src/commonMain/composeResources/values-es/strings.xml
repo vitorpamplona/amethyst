@@ -10681,4 +10681,24 @@
     <string name="search_help_relays_note">Los filtros estructurados cambian los resultados a Notas. Los resultados de relés y la compatibilidad con extensiones de idioma/dominio dependen de tus relés de búsqueda.</string>
     <string name="buzz_channel_admin_adds_only">Solo los propietarios y administradores de este canal pueden añadir personas. Pide a uno de ellos que te añada.</string>
     <string name="buzz_group_takes_no_posts">Esto es un grupo, una lista de personas. No admite mensajes.</string>
+    <string name="kc_buzz_send_later_posts_at">Se publica el</string>
+    <string name="kc_buzz_send_later_message">Mensaje</string>
+    <string name="kc_buzz_send_later_pill_scheduled">Programado</string>
+    <string name="kc_buzz_send_later_pill_cancelled">Cancelado</string>
+    <string name="kc_buzz_send_later_pill_sent">Enviado</string>
+    <string name="kc_buzz_send_later_pill_missed">Perdido</string>
+    <string name="kc_buzz_send_later_pill_failed">Fallido</string>
+    <string name="relay_group_section_groups">Grupos</string>
+    <string name="buzz_channel_flag_unlisted_desc">Oculto en la lista de canales de quienes no son miembros. Cualquiera con el enlace puede abrirlo y unirse.</string>
+    <string name="buzz_reports_show_resolved">Mostrar resueltos</string>
+    <string name="buzz_reports_empty_open">No hay reportes abiertos</string>
+    <string name="buzz_reports_empty_all">Aún no hay reportes</string>
+    <string name="buzz_reports_error">No se pudieron cargar los reportes: %1$s</string>
+    <string name="buzz_report_refused">El relé lo rechazó: %1$s</string>
+    <string name="buzz_report_reported_by">Reportado por %1$s</string>
+    <string name="buzz_report_delete">Eliminar mensaje</string>
+    <string name="buzz_report_escalate">Escalar</string>
+    <string name="buzz_report_status_open">Abierto</string>
+    <string name="buzz_report_status_resolved">Resuelto</string>
+    <string name="buzz_report_status_dismissed">Descartado</string>
 </resources>

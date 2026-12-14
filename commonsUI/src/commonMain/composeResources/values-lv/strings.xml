@@ -3215,4 +3215,24 @@
     <string name="marmot_failed_to_change_retention">Nevarēja mainīt gaistošās ziņas: %1$s</string>
     <string name="buzz_channel_admin_adds_only">Cilvēkus šim kanālam var pievienot tikai tā īpašnieki un administratori. Palūdz kādam no viņiem tevi pievienot.</string>
     <string name="buzz_group_takes_no_posts">Šī ir grupa — cilvēku saraksts. Tajā nevar sūtīt ziņas.</string>
+    <string name="kc_buzz_send_later_posts_at">Publicēs</string>
+    <string name="kc_buzz_send_later_message">Ziņa</string>
+    <string name="kc_buzz_send_later_pill_scheduled">Ieplānots</string>
+    <string name="kc_buzz_send_later_pill_cancelled">Atcelts</string>
+    <string name="kc_buzz_send_later_pill_sent">Nosūtīts</string>
+    <string name="kc_buzz_send_later_pill_missed">Nokavēts</string>
+    <string name="kc_buzz_send_later_pill_failed">Neizdevās</string>
+    <string name="relay_group_section_groups">Grupas</string>
+    <string name="buzz_channel_flag_unlisted_desc">Paslēpts no kanālu saraksta tiem, kas nav dalībnieki. Ikviens ar saiti joprojām var to atvērt un pievienoties.</string>
+    <string name="buzz_reports_show_resolved">Rādīt atrisinātos</string>
+    <string name="buzz_reports_empty_open">Nav atvērtu ziņojumu</string>
+    <string name="buzz_reports_empty_all">Vēl nav ziņojumu</string>
+    <string name="buzz_reports_error">Neizdevās ielādēt ziņojumus: %1$s</string>
+    <string name="buzz_report_refused">Relejs to noraidīja: %1$s</string>
+    <string name="buzz_report_reported_by">Ziņoja %1$s</string>
+    <string name="buzz_report_delete">Dzēst ziņu</string>
+    <string name="buzz_report_escalate">Nodot augstāk</string>
+    <string name="buzz_report_status_open">Atvērts</string>
+    <string name="buzz_report_status_resolved">Atrisināts</string>
+    <string name="buzz_report_status_dismissed">Noraidīts</string>
 </resources>

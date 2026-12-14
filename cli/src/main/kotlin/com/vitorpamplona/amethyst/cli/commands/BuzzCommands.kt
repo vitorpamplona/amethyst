@@ -80,7 +80,17 @@ object BuzzCommands {
     private val USAGE =
         """
         |amy buzz join <invite-url> [--accept-policy]  redeem a Buzz invite link (HTTP claim, NIP-98)
-        |amy buzz post RELAY GID <text>              post a kind-40002 stream message
+        |amy buzz post RELAY GID <text>              post a kind-9 channel message
+        |    [--mention P,P]                         …notifying these people (a `p` each)
+        |amy buzz reply RELAY GID PARENT <text>      reply in PARENT's thread [--mention P,P] [--broadcast]
+        |amy buzz edit RELAY GID MSG <text>          edit my message (kind 40003)
+        |amy buzz react RELAY GID MSG [EMOJI]        react to a message (kind 7, default +)
+        |amy buzz delete RELAY GID MSG [MSG…]        remove messages (kind 9005; mine, or as admin)
+        |amy buzz mentions RELAY [--live SECS]       my NIP-LM mentions (history, then live for SECS)
+        |    [--since T] [--limit N] [--kinds K,K]
+        |amy buzz membership RELAY [--live SECS]     44100/44101 added/removed notices sent to me
+        |amy buzz send-later schedule|list|status|cancel …  NIP-SL scheduled messages (30360/30361)
+        |amy buzz report list|resolve RELAY …        the moderation queue (owner/admin; 9044)
         |amy buzz read RELAY GID [--limit N]         read recent workspace messages (9/40002/40099)
         |    [--timeout SECS] [--kinds K,K]          …or these kinds; each row carries its tags
         |    [--with-edits]                          …and each message's newest own edit (40003)
@@ -114,6 +124,14 @@ object BuzzCommands {
                 "join" to { rest -> join(dataDir, rest) },
                 "post" to { rest -> post(dataDir, rest) },
                 "read" to { rest -> read(dataDir, rest) },
+                "reply" to { rest -> BuzzMessageCommands.reply(dataDir, rest) },
+                "edit" to { rest -> BuzzMessageCommands.edit(dataDir, rest) },
+                "react" to { rest -> BuzzMessageCommands.react(dataDir, rest) },
+                "delete" to { rest -> BuzzMessageCommands.delete(dataDir, rest) },
+                "mentions" to { rest -> BuzzMessageCommands.mentions(dataDir, rest) },
+                "membership" to { rest -> BuzzMessageCommands.membership(dataDir, rest) },
+                "send-later" to { rest -> BuzzSendLaterCommands.dispatch(dataDir, rest) },
+                "report" to { rest -> BuzzReportCommands.dispatch(dataDir, rest) },
                 "attest" to { rest -> attest(dataDir, rest) },
                 "console" to { rest -> console(dataDir, rest) },
                 "personas" to { rest -> personas(dataDir, rest) },
@@ -526,11 +544,13 @@ object BuzzCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val usage = "buzz post RELAY GID <text>"
-        val text = Args(rest).positionalOrNull(2) ?: return Output.error("bad_args", usage)
+        val usage = "buzz post RELAY GID <text> [--mention P,P]"
+        val args = Args(rest)
+        val text = args.positionalOrNull(2) ?: return Output.error("bad_args", usage)
         if (text.isBlank()) return Output.error("bad_args", "message text must not be blank")
-        return publishScoped(dataDir, rest, usage) { _, groupId, _ ->
-            BuzzChatMessage.build(groupId, text)
+        val mentions = BuzzMessageCommands.mentionsOf(args.flag("mention")) ?: return Output.error("bad_args", "--mention takes pubkeys (hex or npub), comma separated")
+        return publishScoped(dataDir, rest, usage, allowedFlags = arrayOf("mention")) { _, groupId, _ ->
+            BuzzChatMessage.build(groupId, text, mentions = mentions)
         }
     }
 
