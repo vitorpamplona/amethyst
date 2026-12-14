@@ -96,6 +96,16 @@ Path conventions as in the previous plan: `Q:` is quartz's
 | Groups in the channel list | | the directory REQ adds `#t:["group"]`; a Groups section opens the roster | | UI step |
 | Members-only real effect | | | | section 28 and the UI drive: refused before the claim, let in after |
 
+Results of round 2: `buzz-relay-interop.sh` on head `5414efb66` **226 passed, 1 failed, 5 known
+gaps** of 232 (the failure was the harness expecting a 30361 for an author's cancel, which NIP-SL
+does not publish; the row now checks the stored cancel); on the pin `52cbc6113` **166 passed, 0
+failed, 14 known gaps** of 180 (the NIP-LM, NIP-SL and members-only sections are gaps there: the
+pin advertises none of them). The head gaps left: community ban verb, invite
+list/revoke, Buzz's job kinds, WF-08, the Blossom port. Two Buzz behaviours found: buzz-cli
+refuses to mention a non-member of the channel (a client check; the relay takes amy's), and a
+members-only refusal reaches a client as `auth-required` on its post, the AUTH having been
+refused with `restricted: not a relay member`.
+
 Still open: **WF-08** (Buzz needs to persist an approval record, emit a 46010 carrying the
 token, and match 46030/46031 by the token's hash; `buzz-workflow` `lib.rs` still fails a gated
 run) and the **Blossom port** (finding E: BUD-11 says the `server` tag "MUST be a lowercase domain

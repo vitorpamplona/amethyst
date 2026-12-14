@@ -42,7 +42,8 @@ if hits and (1 <= nth <= len(hits) or -len(hits) <= nth <= -1):
 
 # OCR of a screenshot, cached next to it (TSVs of words with boxes). Tesseract reads light text on
 # the app's dark and purple surfaces far better from a grayscale image scaled up, and each scale
-# misses different words, so it reads two; prints "tsv:scale tsv:scale".
+# misses different words, so it reads two; a third, contrast-stretched and inverted, reads the
+# light-on-grey text of cards and outlined buttons. Prints "tsv:scale tsv:scale tsv:scale".
 ocr() { # png
   local base="${1%.png}" k
   for k in 2 3; do
@@ -52,7 +53,12 @@ ocr() { # png
       rm -f "$base.x$k.png"
     fi
   done
-  printf '%s' "$base.x2.tsv:2 $base.x3.tsv:3"
+  if [[ ! -s "$base.n2.tsv" ]]; then
+    convert "$1" -colorspace Gray -resize 200% -level 20%,60% -negate "$base.n2.png"
+    tesseract "$base.n2.png" "$base.n2" --psm 11 tsv >/dev/null 2>&1
+    rm -f "$base.n2.png"
+  fi
+  printf '%s' "$base.x2.tsv:2 $base.x3.tsv:3 $base.n2.tsv:2"
 }
 # Centre "x y" of the nth occurrence (top to bottom) of PHRASE on the screenshot, or nothing.
 ocr_find() { # png phrase [nth]
@@ -79,7 +85,7 @@ wait_text() { # name phrase [secs]
     snap "$1"
     [[ -n "$(ocr_find "$LAST_SHOT" "$2")" ]] && return 0
     [[ $SECONDS -ge $end ]] && return 1
-    rm -f "$LAST_SHOT" "${LAST_SHOT%.png}".x?.tsv; SHOT_N=$((SHOT_N - 1))
+    rm -f "$LAST_SHOT" "${LAST_SHOT%.png}".[xn]?.tsv; SHOT_N=$((SHOT_N - 1))
     sleep 2
   done
 }
@@ -120,7 +126,7 @@ wait_gone() { # name phrase [secs]
     snap "$1"
     [[ -z "$(ocr_find "$LAST_SHOT" "$2")" ]] && return 0
     [[ $SECONDS -ge $end ]] && return 1
-    rm -f "$LAST_SHOT" "${LAST_SHOT%.png}".x?.tsv; SHOT_N=$((SHOT_N - 1))
+    rm -f "$LAST_SHOT" "${LAST_SHOT%.png}".[xn]?.tsv; SHOT_N=$((SHOT_N - 1))
     sleep 2
   done
 }

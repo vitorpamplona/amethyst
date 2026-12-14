@@ -1276,14 +1276,16 @@ else
       && pass sl-posted-in-cli "buzz-cli reads the message amy scheduled" || fail sl-posted-in-cli "rc=$CRC $(cli_err C)"
     unset RESULT_DIRECTION
   fi
-  # Cancel: a second send cancelled before its time never posts, and the relay says cancelled.
+  # Cancel: a second send cancelled before its time never posts. NIP-SL publishes no 30361 for an
+  # author's cancel: the stored instruction becomes the empty cancel, and that is what reads back.
   amy_as B buzz send-later schedule "$RELAY" "$STREAM" "never posted $RANDOM" --in 30
   SL2=$(j '.send_id // empty'); SL2_MSG=$(j '.message_id // empty')
   sleep 1
   amy_as B buzz send-later cancel "$RELAY" "$SL2"
   [[ $RC -eq 0 ]] && pass sl-cancel "the relay took the cancel (generation $(j .generation))" || fail sl-cancel "rc=$RC $(last_err B)"
-  amy_as B buzz send-later status "$RELAY" "$SL2" --wait 15
-  [[ "$(j .status)" == "cancelled" ]] && pass sl-cancelled-status "the relay reports it cancelled" || fail sl-cancelled-status "$(head -c 300 <<<"$OUT")"
+  amy_as B buzz send-later status "$RELAY" "$SL2"
+  [[ "$(j .cancelled)" == true && "$(j '.status // "none"')" == none ]] \
+    && pass sl-cancelled-status "the relay serves the author's cancel (generation $(j .generation)) and no status event" || fail sl-cancelled-status "$(head -c 300 <<<"$OUT")"
   amy_as B buzz send-later cancel "$RELAY" "$SL2"
   refused sl-cancel-again B 'send ended|stale generation' "a second cancel of an ended send"
   amy_as B buzz send-later list "$RELAY"
