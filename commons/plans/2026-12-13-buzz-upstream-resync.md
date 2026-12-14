@@ -104,7 +104,12 @@ pin advertises none of them). The head gaps left: community ban verb, invite
 list/revoke, Buzz's job kinds, WF-08, the Blossom port. Two Buzz behaviours found: buzz-cli
 refuses to mention a non-member of the channel (a client check; the relay takes amy's), and a
 members-only refusal reaches a client as `auth-required` on its post, the AUTH having been
-refused with `restricted: not a relay member`.
+refused with `restricted: not a relay member`. And a **community admin** may read and resolve the
+reports queue (`moderation_authz` grants it `DeleteMessage` too), but Buzz's 9005 path
+(`may_delete_channel_event`) takes only the author or a channel owner/admin, so a community
+admin's "Delete message" is refused with `deletion target not found or not deletable by you`
+unless it also holds the channel's admin role; the app shows that refusal and leaves the report
+open. Worth raising upstream.
 
 Still open: **WF-08** (Buzz needs to persist an approval record, emit a 46010 carrying the
 token, and match 46030/46031 by the token's hash; `buzz-workflow` `lib.rs` still fails a gated

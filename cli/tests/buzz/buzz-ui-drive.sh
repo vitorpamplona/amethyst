@@ -296,11 +296,14 @@ click_text nav-notifications "Notifications" 15 || true
 D sleep 2500
 app_shows mention-in-notifications "mentions the app here" "amy B's mention of the app in Notifications" 45
 
-# 7. The reports queue: the app's account is made a community admin (relay_members role), B
-#    reports a message and a person; the app opens the workspace menu's Reports, deletes the
-#    message and dismisses the other; amy reads the queue and the channel.
+# 7. The reports queue: the app's account is made a community admin (relay_members role: it may
+#    read the queue) and an admin of the chat channel (Buzz's 9005 takes only the author or a
+#    channel owner/admin, not a community admin), B reports a message and a person; the app opens
+#    the workspace menu's Reports, deletes the message and dismisses the other; amy reads the
+#    queue and the channel.
 step "the reports screen"
 psql_q "UPDATE relay_members SET role = 'admin' WHERE lower(pubkey) = lower('$APP_HEX')" >/dev/null
+amy_as A relaygroup put-user "$RELAY" "$CHAT" "$APP_HEX" --buzz-role admin
 amy_as A buzz post "$RELAY" "$CHAT" "a message amy B will report"
 REPORTED=$(j '.event_id // empty')
 amy_as B event --kind 1984 --content "ui report on a message" --relay "$RELAY" \
