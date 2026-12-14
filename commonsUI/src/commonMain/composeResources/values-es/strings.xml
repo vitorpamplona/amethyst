@@ -10681,4 +10681,10 @@
     <string name="search_help_relays_note">Los filtros estructurados cambian los resultados a Notas. Los resultados de relés y la compatibilidad con extensiones de idioma/dominio dependen de tus relés de búsqueda.</string>
     <string name="buzz_channel_admin_adds_only">Solo los propietarios y administradores de este canal pueden añadir personas. Pide a uno de ellos que te añada.</string>
     <string name="buzz_group_takes_no_posts">Esto es un grupo, una lista de personas. No admite mensajes.</string>
+    <string name="marmot_agent_state_running">En curso</string>
+    <string name="marmot_agent_state_waiting">En espera</string>
+    <string name="marmot_agent_state_done">Listo</string>
+    <string name="marmot_agent_state_failed">Falló</string>
+    <string name="marmot_agent_state_declined">Rechazado</string>
+    <string name="marmot_agent_state_cancelled">Cancelado</string>
 </resources>

@@ -10066,4 +10066,10 @@
     <string name="search_help_relays_note">構造化フィルターを使うと結果はノートに切り替わります。relay の結果と言語/ドメイン拡張への対応は、お使いの検索 relay によって異なります。</string>
     <string name="buzz_channel_admin_adds_only">このチャンネルに人を追加できるのは、オーナーと管理者だけです。追加してもらうよう、そのいずれかに頼んでください。</string>
     <string name="buzz_group_takes_no_posts">これはグループ（人のリスト）です。メッセージは投稿できません。</string>
+    <string name="marmot_agent_state_running">実行中</string>
+    <string name="marmot_agent_state_waiting">待機中</string>
+    <string name="marmot_agent_state_done">完了</string>
+    <string name="marmot_agent_state_failed">失敗</string>
+    <string name="marmot_agent_state_declined">拒否</string>
+    <string name="marmot_agent_state_cancelled">キャンセル</string>
 </resources>

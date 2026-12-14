@@ -11588,4 +11588,10 @@
     <string name="search_help_relays_note">Filtros estruturados mudam os resultados para Notas. Os resultados dos relés e o suporte a extensões de idioma/domínio dependem dos seus relés de pesquisa.</string>
     <string name="buzz_channel_admin_adds_only">Só os proprietários e administradores deste canal podem adicionar pessoas. Peça a um deles para adicionar você.</string>
     <string name="buzz_group_takes_no_posts">Este é um grupo, uma lista de pessoas. Ele não recebe mensagens.</string>
+    <string name="marmot_agent_state_running">Em andamento</string>
+    <string name="marmot_agent_state_waiting">Aguardando</string>
+    <string name="marmot_agent_state_done">Concluído</string>
+    <string name="marmot_agent_state_failed">Falhou</string>
+    <string name="marmot_agent_state_declined">Recusado</string>
+    <string name="marmot_agent_state_cancelled">Cancelado</string>
 </resources>

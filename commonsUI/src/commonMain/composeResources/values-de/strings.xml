@@ -11627,4 +11627,10 @@
     <string name="search_help_relays_note">Strukturierte Filter schalten die Ergebnisse auf Beiträge um. Relay-Ergebnisse und die Unterstützung von Sprach-/Domain-Erweiterungen hängen von deinen Such-Relays ab.</string>
     <string name="buzz_channel_admin_adds_only">Nur die Eigentümer und Admins dieses Kanals können Personen hinzufügen. Bitte jemanden von ihnen, dich hinzuzufügen.</string>
     <string name="buzz_group_takes_no_posts">Das ist eine Gruppe, eine Liste von Personen. Sie nimmt keine Nachrichten an.</string>
+    <string name="marmot_agent_state_running">Läuft</string>
+    <string name="marmot_agent_state_waiting">Wartet</string>
+    <string name="marmot_agent_state_done">Fertig</string>
+    <string name="marmot_agent_state_failed">Fehlgeschlagen</string>
+    <string name="marmot_agent_state_declined">Abgelehnt</string>
+    <string name="marmot_agent_state_cancelled">Abgebrochen</string>
 </resources>

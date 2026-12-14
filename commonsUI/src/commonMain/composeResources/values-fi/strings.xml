@@ -3133,4 +3133,10 @@
     <string name="marmot_failed_to_change_retention">Katoavia viestejä ei voitu muuttaa: %1$s</string>
     <string name="buzz_channel_admin_adds_only">Vain tämän kanavan omistajat ja ylläpitäjät voivat lisätä ihmisiä. Pyydä jotakuta heistä lisäämään sinut.</string>
     <string name="buzz_group_takes_no_posts">Tämä on ryhmä, luettelo ihmisistä. Siihen ei voi lähettää viestejä.</string>
+    <string name="marmot_agent_state_running">Käynnissä</string>
+    <string name="marmot_agent_state_waiting">Odottaa</string>
+    <string name="marmot_agent_state_done">Valmis</string>
+    <string name="marmot_agent_state_failed">Epäonnistui</string>
+    <string name="marmot_agent_state_declined">Hylätty</string>
+    <string name="marmot_agent_state_cancelled">Peruttu</string>
 </resources>

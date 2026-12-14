@@ -3229,4 +3229,10 @@
     <string name="marmot_failed_to_change_retention">Kaybolan mesajlar değiştirilemedi: %1$s</string>
     <string name="buzz_channel_admin_adds_only">Bu kanala yalnızca sahipleri ve yöneticileri kişi ekleyebilir. Sizi eklemesi için birinden rica edin.</string>
     <string name="buzz_group_takes_no_posts">Bu bir grup, yani bir kişi listesi. Mesaj kabul etmez.</string>
+    <string name="marmot_agent_state_running">Çalışıyor</string>
+    <string name="marmot_agent_state_waiting">Bekliyor</string>
+    <string name="marmot_agent_state_done">Tamamlandı</string>
+    <string name="marmot_agent_state_failed">Başarısız</string>
+    <string name="marmot_agent_state_declined">Reddedildi</string>
+    <string name="marmot_agent_state_cancelled">İptal edildi</string>
 </resources>

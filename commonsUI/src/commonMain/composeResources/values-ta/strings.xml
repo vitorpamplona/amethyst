@@ -3229,4 +3229,10 @@
     <string name="marmot_failed_to_change_retention">மறையும் செய்திகளை மாற்ற முடியவில்லை: %1$s</string>
     <string name="buzz_channel_admin_adds_only">இந்த சேனலின் உரிமையாளர்களும் நிர்வாகிகளும் மட்டுமே நபர்களைச் சேர்க்க முடியும். உங்களைச் சேர்க்க அவர்களில் ஒருவரிடம் கேளுங்கள்.</string>
     <string name="buzz_group_takes_no_posts">இது ஒரு குழு, நபர்களின் பட்டியல். இதில் செய்திகளை அனுப்ப முடியாது.</string>
+    <string name="marmot_agent_state_running">இயங்குகிறது</string>
+    <string name="marmot_agent_state_waiting">காத்திருக்கிறது</string>
+    <string name="marmot_agent_state_done">முடிந்தது</string>
+    <string name="marmot_agent_state_failed">தோல்வி</string>
+    <string name="marmot_agent_state_declined">நிராகரிக்கப்பட்டது</string>
+    <string name="marmot_agent_state_cancelled">ரத்துசெய்யப்பட்டது</string>
 </resources>

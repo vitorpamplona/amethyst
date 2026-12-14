@@ -3094,4 +3094,10 @@
     <string name="marmot_failed_to_change_retention">Δεν ήταν δυνατή η αλλαγή των μηνυμάτων που εξαφανίζονται: %1$s</string>
     <string name="buzz_channel_admin_adds_only">Μόνο οι κάτοχοι και οι διαχειριστές αυτού του καναλιού μπορούν να προσθέτουν άτομα. Ζήτησε από κάποιον τους να σε προσθέσει.</string>
     <string name="buzz_group_takes_no_posts">Αυτή είναι μια ομάδα, μια λίστα ατόμων. Δεν δέχεται μηνύματα.</string>
+    <string name="marmot_agent_state_running">Εκτελείται</string>
+    <string name="marmot_agent_state_waiting">Σε αναμονή</string>
+    <string name="marmot_agent_state_done">Ολοκληρώθηκε</string>
+    <string name="marmot_agent_state_failed">Απέτυχε</string>
+    <string name="marmot_agent_state_declined">Απορρίφθηκε</string>
+    <string name="marmot_agent_state_cancelled">Ακυρώθηκε</string>
 </resources>

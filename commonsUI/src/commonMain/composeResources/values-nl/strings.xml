@@ -10464,4 +10464,10 @@
     <string name="search_help_relays_note">Gestructureerde filters zetten de resultaten op Notes. Resultaten van relays en ondersteuning voor taal-/domeinextensies hangen af van je zoek-relays.</string>
     <string name="buzz_channel_admin_adds_only">Alleen de eigenaren en beheerders van dit kanaal kunnen mensen toevoegen. Vraag een van hen om je toe te voegen.</string>
     <string name="buzz_group_takes_no_posts">Dit is een groep, een lijst met mensen. Er kunnen geen berichten in.</string>
+    <string name="marmot_agent_state_running">Bezig</string>
+    <string name="marmot_agent_state_waiting">Wacht</string>
+    <string name="marmot_agent_state_done">Klaar</string>
+    <string name="marmot_agent_state_failed">Mislukt</string>
+    <string name="marmot_agent_state_declined">Geweigerd</string>
+    <string name="marmot_agent_state_cancelled">Geannuleerd</string>
 </resources>

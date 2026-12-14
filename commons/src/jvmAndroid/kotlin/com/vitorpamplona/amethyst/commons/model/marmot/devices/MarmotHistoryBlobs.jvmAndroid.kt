@@ -80,21 +80,28 @@ class BlossomHistoryBlobs(
         return held.ifEmpty { null }
     }
 
+    /** [upload] with a fresh key nobody keeps: such a blob is left to expire on its host. */
+    override suspend fun upload(
+        blob: ByteArray,
+        preferredServers: List<String>,
+    ): List<String> = upload(blob, preferredServers, KeyPair().privKey ?: return emptyList())
+
     /**
      * A ratchet tree blob (`features/ratchet-tree-reference.md`, "Upload"): tried at
      * [preferredServers] (the group's default blob endpoints) in order, then at the account's own
-     * servers, until two hold it. Its authorization is signed by a fresh key used for this blob alone,
-     * never the account's, so the host cannot tell who invited whom. The key is not kept: the blob is
-     * left to expire on the host instead of being deleted after its 30 days.
+     * servers, until two hold it. Its authorization is signed by [authKey], the blob's own key used for
+     * nothing else and never the account's, so the host cannot tell who invited whom; the caller keeps it
+     * to upload the blob again and to delete it after its 30 days.
      */
     override suspend fun upload(
         blob: ByteArray,
         preferredServers: List<String>,
+        authKey: ByteArray,
     ): List<String> {
         val targets = (preferredServers + servers()).map { it.trimEnd('/') }.distinct()
         if (targets.isEmpty()) return emptyList()
         val hash = sha256(blob).toHexKey()
-        val auth = BlossomAuth.createUploadAuth(hash, blob.size.toLong(), "Uploading $hash", NostrSignerInternal(KeyPair()))
+        val auth = BlossomAuth.createUploadAuth(hash, blob.size.toLong(), "Uploading $hash", keySigner(authKey))
         val held = mutableListOf<String>()
         for (server in targets) {
             if (held.size >= TREE_SERVERS) break
@@ -102,6 +109,60 @@ class BlossomHistoryBlobs(
         }
         return held
     }
+
+    override suspend fun reupload(
+        serverRoot: String,
+        blob: ByteArray,
+        authKey: ByteArray,
+    ): Boolean {
+        val hash = sha256(blob).toHexKey()
+        val auth = BlossomAuth.createUploadAuth(hash, blob.size.toLong(), "Uploading $hash", keySigner(authKey))
+        return uploadTo(serverRoot.trimEnd('/'), blob, hash, auth) != null
+    }
+
+    override suspend fun delete(
+        serverRoot: String,
+        blobSha256: String,
+        authKey: ByteArray,
+    ): Boolean =
+        try {
+            val server = serverRoot.trimEnd('/')
+            val auth = BlossomAuth.createDeleteAuth(blobSha256, "Deleting $blobSha256", keySigner(authKey), listOf(server))
+            BlossomClient(clientFor(server)).delete(blobSha256, server, auth, "")
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Log.w(TAG, "could not delete a Marmot blob from $serverRoot", e)
+            false
+        }
+
+    override suspend fun holds(
+        serverRoot: String,
+        blobSha256: String,
+    ): Boolean? =
+        try {
+            val url = serverRoot.trimEnd('/') + "/" + blobSha256
+            val request =
+                Request
+                    .Builder()
+                    .url(url)
+                    .head()
+                    .build()
+            withContext(Dispatchers.IO) {
+                clientFor(url).newCall(request).execute().use { response ->
+                    when {
+                        response.isSuccessful -> true
+                        response.code == 404 -> false
+                        else -> null
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Log.w(TAG, "could not check a Marmot blob at $serverRoot", e)
+            null
+        }
+
+    private fun keySigner(authKey: ByteArray) = NostrSignerInternal(KeyPair(privKey = authKey))
 
     private suspend fun uploadTo(
         server: String,

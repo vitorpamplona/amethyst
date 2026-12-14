@@ -10464,4 +10464,10 @@
     <string name="search_help_relays_note">संरचित छलनियाँ परिणामों को टीकाएँ पर ले जाती हैं। पुनःप्रसारक परिणाम और भाषा/डोमेन विस्तारों का समर्थन आपके खोज पुनःप्रसारकों पर निर्भर करता है।</string>
     <string name="buzz_channel_admin_adds_only">केवल इस चैनल के मालिक और एडमिन लोगों को जोड़ सकते हैं। आपको जोड़ने के लिए उनमें से किसी से कहें।</string>
     <string name="buzz_group_takes_no_posts">यह एक समूह है, लोगों की एक सूची। इसमें संदेश नहीं भेजे जा सकते।</string>
+    <string name="marmot_agent_state_running">चल रहा है</string>
+    <string name="marmot_agent_state_waiting">प्रतीक्षा में</string>
+    <string name="marmot_agent_state_done">पूर्ण</string>
+    <string name="marmot_agent_state_failed">विफल</string>
+    <string name="marmot_agent_state_declined">अस्वीकृत</string>
+    <string name="marmot_agent_state_cancelled">रद्द</string>
 </resources>

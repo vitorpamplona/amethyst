@@ -11588,4 +11588,10 @@
     <string name="search_help_relays_note">Strukturerade filter växlar resultaten till Anteckningar. Reläresultat och stöd för språk-/domäntillägg beror på dina sökreläer.</string>
     <string name="buzz_channel_admin_adds_only">Bara kanalens ägare och administratörer kan lägga till personer. Be någon av dem att lägga till dig.</string>
     <string name="buzz_group_takes_no_posts">Det här är en grupp, en lista med personer. Den tar inte emot meddelanden.</string>
+    <string name="marmot_agent_state_running">Körs</string>
+    <string name="marmot_agent_state_waiting">Väntar</string>
+    <string name="marmot_agent_state_done">Klar</string>
+    <string name="marmot_agent_state_failed">Misslyckades</string>
+    <string name="marmot_agent_state_declined">Avböjd</string>
+    <string name="marmot_agent_state_cancelled">Avbruten</string>
 </resources>

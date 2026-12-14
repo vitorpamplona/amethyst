@@ -3371,4 +3371,10 @@
     <string name="marmot_failed_to_change_retention">Не вдалося змінити зникаючі повідомлення: %1$s</string>
     <string name="buzz_channel_admin_adds_only">Додавати людей до цього каналу можуть лише його власники та адміністратори. Попросіть когось із них додати вас.</string>
     <string name="buzz_group_takes_no_posts">Це група — список людей. Повідомлення в неї не надсилаються.</string>
+    <string name="marmot_agent_state_running">Виконується</string>
+    <string name="marmot_agent_state_waiting">Очікує</string>
+    <string name="marmot_agent_state_done">Готово</string>
+    <string name="marmot_agent_state_failed">Помилка</string>
+    <string name="marmot_agent_state_declined">Відхилено</string>
+    <string name="marmot_agent_state_cancelled">Скасовано</string>
 </resources>

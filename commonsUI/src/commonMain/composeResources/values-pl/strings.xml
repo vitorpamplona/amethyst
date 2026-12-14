@@ -11262,4 +11262,10 @@
     <string name="search_help_relays_note">Filtry strukturalne przełączają wyniki na Wpisy. Wyniki z transmiterów i obsługa rozszerzeń języka/domeny zależą od Twoich transmiterów wyszukujących.</string>
     <string name="buzz_channel_admin_adds_only">Tylko właściciele i administratorzy tego kanału mogą dodawać osoby. Poproś jednego z nich, aby cię dodał.</string>
     <string name="buzz_group_takes_no_posts">To jest grupa, czyli lista osób. Nie przyjmuje wiadomości.</string>
+    <string name="marmot_agent_state_running">W toku</string>
+    <string name="marmot_agent_state_waiting">Oczekuje</string>
+    <string name="marmot_agent_state_done">Gotowe</string>
+    <string name="marmot_agent_state_failed">Niepowodzenie</string>
+    <string name="marmot_agent_state_declined">Odrzucono</string>
+    <string name="marmot_agent_state_cancelled">Anulowano</string>
 </resources>

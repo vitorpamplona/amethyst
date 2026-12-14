@@ -3085,4 +3085,10 @@
     <string name="marmot_failed_to_change_retention">無法變更限時訊息：%1$s</string>
     <string name="buzz_channel_admin_adds_only">只有此頻道的擁有者和管理員可以新增成員。請其中一位將你加入。</string>
     <string name="buzz_group_takes_no_posts">這是一個群組，也就是一份人員名單。它不接收訊息。</string>
+    <string name="marmot_agent_state_running">執行中</string>
+    <string name="marmot_agent_state_waiting">等待中</string>
+    <string name="marmot_agent_state_done">已完成</string>
+    <string name="marmot_agent_state_failed">失敗</string>
+    <string name="marmot_agent_state_declined">已拒絕</string>
+    <string name="marmot_agent_state_cancelled">已取消</string>
 </resources>

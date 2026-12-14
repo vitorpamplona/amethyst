@@ -3158,4 +3158,10 @@
     <string name="marmot_failed_to_change_retention">ไม่สามารถเปลี่ยนข้อความที่หายไปได้: %1$s</string>
     <string name="buzz_channel_admin_adds_only">มีเพียงเจ้าของและผู้ดูแลช่องนี้เท่านั้นที่เพิ่มคนได้ ขอให้คนใดคนหนึ่งเพิ่มคุณ</string>
     <string name="buzz_group_takes_no_posts">นี่คือกลุ่ม ซึ่งเป็นรายชื่อของผู้คน ไม่รับข้อความ</string>
+    <string name="marmot_agent_state_running">กำลังทำงาน</string>
+    <string name="marmot_agent_state_waiting">กำลังรอ</string>
+    <string name="marmot_agent_state_done">เสร็จสิ้น</string>
+    <string name="marmot_agent_state_failed">ล้มเหลว</string>
+    <string name="marmot_agent_state_declined">ถูกปฏิเสธ</string>
+    <string name="marmot_agent_state_cancelled">ยกเลิกแล้ว</string>
 </resources>

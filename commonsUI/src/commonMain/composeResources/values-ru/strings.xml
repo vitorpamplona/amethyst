@@ -11262,4 +11262,10 @@
     <string name="search_help_relays_note">Структурные фильтры переключают результаты на Заметки. Результаты relay и поддержка расширений языка/домена зависят от ваших поисковых relay.</string>
     <string name="buzz_channel_admin_adds_only">Добавлять людей в этот канал могут только его владельцы и администраторы. Попросите кого-нибудь из них добавить вас.</string>
     <string name="buzz_group_takes_no_posts">Это группа — список людей. Сообщения в неё не публикуются.</string>
+    <string name="marmot_agent_state_running">Выполняется</string>
+    <string name="marmot_agent_state_waiting">Ожидает</string>
+    <string name="marmot_agent_state_done">Готово</string>
+    <string name="marmot_agent_state_failed">Ошибка</string>
+    <string name="marmot_agent_state_declined">Отклонено</string>
+    <string name="marmot_agent_state_cancelled">Отменено</string>
 </resources>

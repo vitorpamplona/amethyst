@@ -11262,4 +11262,10 @@
     <string name="search_help_relays_note">Strukturirani filtri preklopijo zadetke na Zapiske. Zadetki relejev in podpora razširitvam jezika/domene so odvisni od tvojih iskalnih relejev.</string>
     <string name="buzz_channel_admin_adds_only">Ljudi v ta kanal lahko dodajajo le njegovi lastniki in skrbniki. Prosite enega od njih, naj vas doda.</string>
     <string name="buzz_group_takes_no_posts">To je skupina, seznam ljudi. Ne sprejema sporočil.</string>
+    <string name="marmot_agent_state_running">Poteka</string>
+    <string name="marmot_agent_state_waiting">Čaka</string>
+    <string name="marmot_agent_state_done">Končano</string>
+    <string name="marmot_agent_state_failed">Ni uspelo</string>
+    <string name="marmot_agent_state_declined">Zavrnjeno</string>
+    <string name="marmot_agent_state_cancelled">Preklicano</string>
 </resources>

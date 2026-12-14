@@ -12472,4 +12472,10 @@
     <string name="search_help_relays_note">Strukturované filtry přepnou výsledky na Poznámky. Výsledky z relé a podpora rozšíření jazyka/domény závisí na vašich vyhledávacích relé.</string>
     <string name="buzz_channel_admin_adds_only">Lidi do tohoto kanálu mohou přidávat jen jeho vlastníci a správci. Požádejte některého z nich, aby vás přidal.</string>
     <string name="buzz_group_takes_no_posts">Toto je skupina, seznam lidí. Nepřijímá žádné zprávy.</string>
+    <string name="marmot_agent_state_running">Běží</string>
+    <string name="marmot_agent_state_waiting">Čeká</string>
+    <string name="marmot_agent_state_done">Hotovo</string>
+    <string name="marmot_agent_state_failed">Selhalo</string>
+    <string name="marmot_agent_state_declined">Odmítnuto</string>
+    <string name="marmot_agent_state_cancelled">Zrušeno</string>
 </resources>

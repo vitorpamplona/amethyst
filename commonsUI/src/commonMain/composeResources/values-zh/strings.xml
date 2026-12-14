@@ -10103,4 +10103,10 @@
     <string name="search_help_relays_note">结构化筛选条件会将结果切换到笔记。中继结果以及对语言/域名扩展的支持取决于你的搜索中继。</string>
     <string name="buzz_channel_admin_adds_only">只有此频道的所有者和管理员可以添加成员。请让其中一位添加你。</string>
     <string name="buzz_group_takes_no_posts">这是一个群组，即一份人员名单。它不接收消息。</string>
+    <string name="marmot_agent_state_running">运行中</string>
+    <string name="marmot_agent_state_waiting">等待中</string>
+    <string name="marmot_agent_state_done">已完成</string>
+    <string name="marmot_agent_state_failed">失败</string>
+    <string name="marmot_agent_state_declined">已拒绝</string>
+    <string name="marmot_agent_state_cancelled">已取消</string>
 </resources>

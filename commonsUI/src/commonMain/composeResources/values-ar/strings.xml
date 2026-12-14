@@ -3413,4 +3413,10 @@
     <string name="marmot_failed_to_change_retention">تعذّر تغيير الرسائل المختفية: %1$s</string>
     <string name="buzz_channel_admin_adds_only">يمكن لمالكي هذه القناة ومشرفيها فقط إضافة أشخاص. اطلب من أحدهم إضافتك.</string>
     <string name="buzz_group_takes_no_posts">هذه مجموعة، أي قائمة من الأشخاص. لا تقبل الرسائل.</string>
+    <string name="marmot_agent_state_running">قيد التشغيل</string>
+    <string name="marmot_agent_state_waiting">بانتظار</string>
+    <string name="marmot_agent_state_done">تم</string>
+    <string name="marmot_agent_state_failed">فشل</string>
+    <string name="marmot_agent_state_declined">مرفوض</string>
+    <string name="marmot_agent_state_cancelled">أُلغي</string>
 </resources>

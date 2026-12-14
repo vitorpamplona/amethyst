@@ -10464,4 +10464,10 @@
     <string name="search_help_relays_note">Les filtres structurés basculent les résultats vers Notes. Les résultats des relais et la prise en charge des extensions de langue/domaine dépendent de vos relais de recherche.</string>
     <string name="buzz_channel_admin_adds_only">Seuls les propriétaires et les administrateurs de ce canal peuvent ajouter des personnes. Demandez à l'un d'eux de vous ajouter.</string>
     <string name="buzz_group_takes_no_posts">Ceci est un groupe, une liste de personnes. Il ne reçoit aucun message.</string>
+    <string name="marmot_agent_state_running">En cours</string>
+    <string name="marmot_agent_state_waiting">En attente</string>
+    <string name="marmot_agent_state_done">Terminé</string>
+    <string name="marmot_agent_state_failed">Échec</string>
+    <string name="marmot_agent_state_declined">Refusé</string>
+    <string name="marmot_agent_state_cancelled">Annulé</string>
 </resources>

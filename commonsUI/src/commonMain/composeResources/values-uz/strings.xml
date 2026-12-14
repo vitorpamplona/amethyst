@@ -3140,4 +3140,10 @@
     <string name="marmot_failed_to_change_retention">Yoʻqoladigan xabarlarni oʻzgartirib boʻlmadi: %1$s</string>
     <string name="buzz_channel_admin_adds_only">Bu kanalga faqat uning egalari va adminlari odam qo'sha oladi. Sizni qo'shishni ulardan biridan so'rang.</string>
     <string name="buzz_group_takes_no_posts">Bu guruh, ya'ni odamlar ro'yxati. Unga xabar yuborilmaydi.</string>
+    <string name="marmot_agent_state_running">Bajarilmoqda</string>
+    <string name="marmot_agent_state_waiting">Kutilmoqda</string>
+    <string name="marmot_agent_state_done">Bajarildi</string>
+    <string name="marmot_agent_state_failed">Muvaffaqiyatsiz</string>
+    <string name="marmot_agent_state_declined">Rad etildi</string>
+    <string name="marmot_agent_state_cancelled">Bekor qilindi</string>
 </resources>

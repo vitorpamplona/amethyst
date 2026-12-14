@@ -3133,4 +3133,10 @@
     <string name="marmot_failed_to_change_retention">Imeshindwa kubadilisha jumbe zinazotoweka: %1$s</string>
     <string name="buzz_channel_admin_adds_only">Ni wamiliki na wasimamizi wa chaneli hii pekee wanaoweza kuongeza watu. Mwombe mmoja wao akuongeze.</string>
     <string name="buzz_group_takes_no_posts">Hiki ni kikundi, orodha ya watu. Hakipokei ujumbe.</string>
+    <string name="marmot_agent_state_running">Inaendelea</string>
+    <string name="marmot_agent_state_waiting">Inasubiri</string>
+    <string name="marmot_agent_state_done">Imekamilika</string>
+    <string name="marmot_agent_state_failed">Imeshindwa</string>
+    <string name="marmot_agent_state_declined">Imekataliwa</string>
+    <string name="marmot_agent_state_cancelled">Imeghairiwa</string>
 </resources>

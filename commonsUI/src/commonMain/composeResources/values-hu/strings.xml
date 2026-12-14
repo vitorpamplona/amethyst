@@ -10464,4 +10464,10 @@
     <string name="search_help_relays_note">A strukturált szűrők a Bejegyzések találataira váltanak. Az átjátszók találatai és a nyelvi/domainbővítmények támogatása a keresési átjátszóktól függ.</string>
     <string name="buzz_channel_admin_adds_only">Ehhez a csatornához csak a tulajdonosai és az adminisztrátorai adhatnak hozzá embereket. Kérd meg valamelyiküket, hogy adjon hozzá.</string>
     <string name="buzz_group_takes_no_posts">Ez egy csoport, emberek listája. Nem fogad üzeneteket.</string>
+    <string name="marmot_agent_state_running">Fut</string>
+    <string name="marmot_agent_state_waiting">Várakozik</string>
+    <string name="marmot_agent_state_done">Kész</string>
+    <string name="marmot_agent_state_failed">Sikertelen</string>
+    <string name="marmot_agent_state_declined">Elutasítva</string>
+    <string name="marmot_agent_state_cancelled">Megszakítva</string>
 </resources>

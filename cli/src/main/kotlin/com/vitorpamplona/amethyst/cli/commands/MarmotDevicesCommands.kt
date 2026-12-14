@@ -403,6 +403,9 @@ object MarmotDevicesCommands {
 
                 if (asNew) devices.startLinkAsNewDevice()
                 var decided = false
+                // The request whose code this run showed: if the new device ends it (its person
+                // cancels) before ours answers, the run ends too instead of waiting out --timeout.
+                var shownSession: String? = null
                 var linkedAt: Long? = null
                 while (System.currentTimeMillis() < deadline) {
                     pass(ctx, devices, 3_000)
@@ -434,6 +437,7 @@ object MarmotDevicesCommands {
                         when (val st = prompt?.state) {
                             is DeviceLinkPrompt.State.Comparing -> {
                                 if (!decided && st.canLink) {
+                                    shownSession = prompt.sessionId
                                     decision(st.code)?.let { ok ->
                                         decided = true
                                         if (ok) devices.approveLink(prompt.sessionId, label) else devices.rejectLink(prompt.sessionId)
@@ -442,7 +446,7 @@ object MarmotDevicesCommands {
                             }
 
                             is DeviceLinkPrompt.State.Ended -> {
-                                if (decided) return@coroutineScope Output.error("link_ended", st.reason.name.lowercase())
+                                if (decided || prompt.sessionId == shownSession) return@coroutineScope Output.error("link_ended", st.reason.name.lowercase())
                             }
 
                             DeviceLinkPrompt.State.Linked -> {

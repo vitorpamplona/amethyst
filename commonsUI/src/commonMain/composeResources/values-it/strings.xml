@@ -3103,4 +3103,10 @@
     <string name="marmot_failed_to_change_retention">Impossibile modificare i messaggi effimeri: %1$s</string>
     <string name="buzz_channel_admin_adds_only">Solo i proprietari e gli amministratori di questo canale possono aggiungere persone. Chiedi a uno di loro di aggiungerti.</string>
     <string name="buzz_group_takes_no_posts">Questo è un gruppo, un elenco di persone. Non accetta messaggi.</string>
+    <string name="marmot_agent_state_running">In corso</string>
+    <string name="marmot_agent_state_waiting">In attesa</string>
+    <string name="marmot_agent_state_done">Fatto</string>
+    <string name="marmot_agent_state_failed">Non riuscito</string>
+    <string name="marmot_agent_state_declined">Rifiutato</string>
+    <string name="marmot_agent_state_cancelled">Annullato</string>
 </resources>
