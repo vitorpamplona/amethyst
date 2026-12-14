@@ -12492,4 +12492,10 @@
     <string name="buzz_report_status_open">Otevřené</string>
     <string name="buzz_report_status_resolved">Vyřešené</string>
     <string name="buzz_report_status_dismissed">Zamítnuté</string>
+    <string name="marmot_agent_state_running">Běží</string>
+    <string name="marmot_agent_state_waiting">Čeká</string>
+    <string name="marmot_agent_state_done">Hotovo</string>
+    <string name="marmot_agent_state_failed">Selhalo</string>
+    <string name="marmot_agent_state_declined">Odmítnuto</string>
+    <string name="marmot_agent_state_cancelled">Zrušeno</string>
 </resources>

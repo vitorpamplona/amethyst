@@ -10086,4 +10086,10 @@
     <string name="buzz_report_status_open">未対応</string>
     <string name="buzz_report_status_resolved">解決済み</string>
     <string name="buzz_report_status_dismissed">却下</string>
+    <string name="marmot_agent_state_running">実行中</string>
+    <string name="marmot_agent_state_waiting">待機中</string>
+    <string name="marmot_agent_state_done">完了</string>
+    <string name="marmot_agent_state_failed">失敗</string>
+    <string name="marmot_agent_state_declined">拒否</string>
+    <string name="marmot_agent_state_cancelled">キャンセル</string>
 </resources>

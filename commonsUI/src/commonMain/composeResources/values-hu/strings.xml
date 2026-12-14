@@ -10484,4 +10484,10 @@
     <string name="buzz_report_status_open">Nyitott</string>
     <string name="buzz_report_status_resolved">Megoldva</string>
     <string name="buzz_report_status_dismissed">Elutasítva</string>
+    <string name="marmot_agent_state_running">Fut</string>
+    <string name="marmot_agent_state_waiting">Várakozik</string>
+    <string name="marmot_agent_state_done">Kész</string>
+    <string name="marmot_agent_state_failed">Sikertelen</string>
+    <string name="marmot_agent_state_declined">Elutasítva</string>
+    <string name="marmot_agent_state_cancelled">Megszakítva</string>
 </resources>

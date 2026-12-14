@@ -11708,4 +11708,10 @@
     <string name="buzz_report_status_open">Open</string>
     <string name="buzz_report_status_resolved">Resolved</string>
     <string name="buzz_report_status_dismissed">Dismissed</string>
+    <string name="marmot_agent_state_running">Running</string>
+    <string name="marmot_agent_state_waiting">Waiting</string>
+    <string name="marmot_agent_state_done">Done</string>
+    <string name="marmot_agent_state_failed">Failed</string>
+    <string name="marmot_agent_state_declined">Declined</string>
+    <string name="marmot_agent_state_cancelled">Cancelled</string>
 </resources>

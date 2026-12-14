@@ -4,15 +4,19 @@
 Enough of BUD-01/BUD-02 for both implementations to store and fetch an
 encrypted attachment: `PUT /upload` stores the body under its SHA-256 and
 returns the blob descriptor, `GET /<sha256>` serves it back, `HEAD` answers
-existence checks.
+existence checks, and `DELETE /<sha256>` removes it.
 
 Deliberately unauthenticated. Real Blossom servers verify a kind-24242
 authorization event; this one runs on loopback for the duration of a test run
 and holds nothing but ciphertext the group already encrypted. Checking the
-signature would test the harness, not the protocol.
+signature would test the harness, not the protocol. It does read the author
+of the authorization, unverified: a DELETE must come from the key that last
+uploaded the blob (BUD-02 owners), so a test can tell that a client deleted
+with the blob's own key.
 """
 
 import argparse
+import base64
 import hashlib
 import json
 import os
@@ -23,6 +27,19 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 class Handler(BaseHTTPRequestHandler):
     blob_dir = "."
     base_url = ""
+    owners = {}
+
+    def _auth(self):
+        """The kind-24242 event of the Authorization header, unverified, or None."""
+        header = self.headers.get("Authorization", "")
+        if not header.startswith("Nostr "):
+            return None
+        try:
+            raw = header[len("Nostr "):].strip()
+            raw += "=" * (-len(raw) % 4)
+            return json.loads(base64.b64decode(raw, altchars=b"-_") if "-" in raw or "_" in raw else base64.b64decode(raw))
+        except Exception:
+            return None
 
     def _blob_path(self, sha):
         return os.path.join(self.blob_dir, sha)
@@ -52,6 +69,9 @@ class Handler(BaseHTTPRequestHandler):
         sha = hashlib.sha256(body).hexdigest()
         with open(self._blob_path(sha), "wb") as handle:
             handle.write(body)
+        auth = self._auth()
+        if auth and auth.get("pubkey"):
+            Handler.owners[sha] = auth["pubkey"]
         self._send_json(
             200,
             {
@@ -75,6 +95,25 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+
+    def do_DELETE(self):
+        sha = self._sha_from_path()
+        if sha is None:
+            self._send_json(400, {"message": "bad hash"})
+            return
+        auth = self._auth() or {}
+        tags = auth.get("tags") or []
+        verb_ok = any(t[:2] == ["t", "delete"] for t in tags) and any(t[:2] == ["x", sha] for t in tags)
+        owner = Handler.owners.get(sha)
+        if not verb_ok or (owner is not None and auth.get("pubkey") != owner):
+            print(json.dumps({"delete_refused": sha, "by": auth.get("pubkey"), "owner": owner}), flush=True)
+            self._send_json(403, {"message": "not the uploader"})
+            return
+        if os.path.exists(self._blob_path(sha)):
+            os.remove(self._blob_path(sha))
+        Handler.owners.pop(sha, None)
+        print(json.dumps({"deleted": sha, "by": auth.get("pubkey")}), flush=True)
+        self._send_json(200, {"message": "deleted"})
 
     def do_HEAD(self):
         sha = self._sha_from_path()

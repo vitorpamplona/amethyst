@@ -3160,4 +3160,10 @@
     <string name="buzz_report_status_open">Ochiq</string>
     <string name="buzz_report_status_resolved">Hal qilingan</string>
     <string name="buzz_report_status_dismissed">Rad etilgan</string>
+    <string name="marmot_agent_state_running">Bajarilmoqda</string>
+    <string name="marmot_agent_state_waiting">Kutilmoqda</string>
+    <string name="marmot_agent_state_done">Bajarildi</string>
+    <string name="marmot_agent_state_failed">Muvaffaqiyatsiz</string>
+    <string name="marmot_agent_state_declined">Rad etildi</string>
+    <string name="marmot_agent_state_cancelled">Bekor qilindi</string>
 </resources>

@@ -3153,4 +3153,10 @@
     <string name="buzz_report_status_open">Avoin</string>
     <string name="buzz_report_status_resolved">Ratkaistu</string>
     <string name="buzz_report_status_dismissed">Hylätty</string>
+    <string name="marmot_agent_state_running">Käynnissä</string>
+    <string name="marmot_agent_state_waiting">Odottaa</string>
+    <string name="marmot_agent_state_done">Valmis</string>
+    <string name="marmot_agent_state_failed">Epäonnistui</string>
+    <string name="marmot_agent_state_declined">Hylätty</string>
+    <string name="marmot_agent_state_cancelled">Peruttu</string>
 </resources>

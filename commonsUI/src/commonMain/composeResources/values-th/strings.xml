@@ -3178,4 +3178,10 @@
     <string name="buzz_report_status_open">เปิดอยู่</string>
     <string name="buzz_report_status_resolved">จัดการแล้ว</string>
     <string name="buzz_report_status_dismissed">ปัดตก</string>
+    <string name="marmot_agent_state_running">กำลังทำงาน</string>
+    <string name="marmot_agent_state_waiting">กำลังรอ</string>
+    <string name="marmot_agent_state_done">เสร็จสิ้น</string>
+    <string name="marmot_agent_state_failed">ล้มเหลว</string>
+    <string name="marmot_agent_state_declined">ถูกปฏิเสธ</string>
+    <string name="marmot_agent_state_cancelled">ยกเลิกแล้ว</string>
 </resources>

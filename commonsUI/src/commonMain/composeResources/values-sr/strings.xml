@@ -3215,4 +3215,10 @@
     <string name="buzz_report_status_open">Отворена</string>
     <string name="buzz_report_status_resolved">Решена</string>
     <string name="buzz_report_status_dismissed">Одбачена</string>
+    <string name="marmot_agent_state_running">У току</string>
+    <string name="marmot_agent_state_waiting">Чека</string>
+    <string name="marmot_agent_state_done">Готово</string>
+    <string name="marmot_agent_state_failed">Неуспешно</string>
+    <string name="marmot_agent_state_declined">Одбијено</string>
+    <string name="marmot_agent_state_cancelled">Отказано</string>
 </resources>

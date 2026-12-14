@@ -3114,4 +3114,10 @@
     <string name="buzz_report_status_open">Ανοιχτή</string>
     <string name="buzz_report_status_resolved">Επιλύθηκε</string>
     <string name="buzz_report_status_dismissed">Απορρίφθηκε</string>
+    <string name="marmot_agent_state_running">Εκτελείται</string>
+    <string name="marmot_agent_state_waiting">Σε αναμονή</string>
+    <string name="marmot_agent_state_done">Ολοκληρώθηκε</string>
+    <string name="marmot_agent_state_failed">Απέτυχε</string>
+    <string name="marmot_agent_state_declined">Απορρίφθηκε</string>
+    <string name="marmot_agent_state_cancelled">Ακυρώθηκε</string>
 </resources>

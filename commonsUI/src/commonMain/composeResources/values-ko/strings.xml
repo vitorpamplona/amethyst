@@ -3086,4 +3086,10 @@
     <string name="buzz_report_status_open">열림</string>
     <string name="buzz_report_status_resolved">해결됨</string>
     <string name="buzz_report_status_dismissed">기각됨</string>
+    <string name="marmot_agent_state_running">실행 중</string>
+    <string name="marmot_agent_state_waiting">대기 중</string>
+    <string name="marmot_agent_state_done">완료</string>
+    <string name="marmot_agent_state_failed">실패</string>
+    <string name="marmot_agent_state_declined">거부됨</string>
+    <string name="marmot_agent_state_cancelled">취소됨</string>
 </resources>

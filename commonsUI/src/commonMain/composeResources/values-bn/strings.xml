@@ -3171,4 +3171,10 @@
     <string name="buzz_report_status_open">খোলা</string>
     <string name="buzz_report_status_resolved">সমাধান হয়েছে</string>
     <string name="buzz_report_status_dismissed">খারিজ</string>
+    <string name="marmot_agent_state_running">চলছে</string>
+    <string name="marmot_agent_state_waiting">অপেক্ষমাণ</string>
+    <string name="marmot_agent_state_done">সম্পন্ন</string>
+    <string name="marmot_agent_state_failed">ব্যর্থ</string>
+    <string name="marmot_agent_state_declined">প্রত্যাখ্যাত</string>
+    <string name="marmot_agent_state_cancelled">বাতিল</string>
 </resources>

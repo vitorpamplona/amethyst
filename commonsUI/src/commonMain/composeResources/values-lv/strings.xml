@@ -3235,4 +3235,10 @@
     <string name="buzz_report_status_open">Atvērts</string>
     <string name="buzz_report_status_resolved">Atrisināts</string>
     <string name="buzz_report_status_dismissed">Noraidīts</string>
+    <string name="marmot_agent_state_running">Darbojas</string>
+    <string name="marmot_agent_state_waiting">Gaida</string>
+    <string name="marmot_agent_state_done">Gatavs</string>
+    <string name="marmot_agent_state_failed">Neizdevās</string>
+    <string name="marmot_agent_state_declined">Noraidīts</string>
+    <string name="marmot_agent_state_cancelled">Atcelts</string>
 </resources>

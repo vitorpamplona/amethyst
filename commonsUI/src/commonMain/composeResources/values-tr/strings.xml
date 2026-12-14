@@ -3249,4 +3249,10 @@
     <string name="buzz_report_status_open">Açık</string>
     <string name="buzz_report_status_resolved">Çözüldü</string>
     <string name="buzz_report_status_dismissed">Reddedildi</string>
+    <string name="marmot_agent_state_running">Çalışıyor</string>
+    <string name="marmot_agent_state_waiting">Bekliyor</string>
+    <string name="marmot_agent_state_done">Tamamlandı</string>
+    <string name="marmot_agent_state_failed">Başarısız</string>
+    <string name="marmot_agent_state_declined">Reddedildi</string>
+    <string name="marmot_agent_state_cancelled">İptal edildi</string>
 </resources>

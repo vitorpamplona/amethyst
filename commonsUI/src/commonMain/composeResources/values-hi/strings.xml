@@ -10484,4 +10484,10 @@
     <string name="buzz_report_status_open">खुली</string>
     <string name="buzz_report_status_resolved">सुलझी</string>
     <string name="buzz_report_status_dismissed">खारिज</string>
+    <string name="marmot_agent_state_running">चल रहा है</string>
+    <string name="marmot_agent_state_waiting">प्रतीक्षा में</string>
+    <string name="marmot_agent_state_done">पूर्ण</string>
+    <string name="marmot_agent_state_failed">विफल</string>
+    <string name="marmot_agent_state_declined">अस्वीकृत</string>
+    <string name="marmot_agent_state_cancelled">रद्द</string>
 </resources>

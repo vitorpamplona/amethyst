@@ -10701,4 +10701,10 @@
     <string name="buzz_report_status_open">Abierto</string>
     <string name="buzz_report_status_resolved">Resuelto</string>
     <string name="buzz_report_status_dismissed">Descartado</string>
+    <string name="marmot_agent_state_running">En curso</string>
+    <string name="marmot_agent_state_waiting">En espera</string>
+    <string name="marmot_agent_state_done">Listo</string>
+    <string name="marmot_agent_state_failed">Falló</string>
+    <string name="marmot_agent_state_declined">Rechazado</string>
+    <string name="marmot_agent_state_cancelled">Cancelado</string>
 </resources>

@@ -73,6 +73,10 @@ AMY_BIN="$REPO_ROOT/cli/build/install/amy/bin/amy"
 RELAY_HOST="${RELAY_HOST:-127.0.0.2}"
 RELAY_PORT=7820
 RELAY_DATA="$STATE_DIR/relay"
+# The loopback Blossom store for ui_16/ui_17. 127.0.0.1, which --local-only
+# lets through like the relay's host.
+BLOSSOM_HOST=127.0.0.1
+BLOSSOM_PID=""
 
 MODE="${1:-}"
 [[ $# -gt 0 ]] && shift
@@ -90,6 +94,9 @@ while [[ $# -gt 0 ]]; do
   shift
 done
 RELAY_URL="ws://$RELAY_HOST:$RELAY_PORT"
+BLOSSOM_PORT=$(( RELAY_PORT + 3 ))
+BLOSSOM_URL="http://$BLOSSOM_HOST:$BLOSSOM_PORT"
+export WN_ALLOW_LOOPBACK_BLOB_ENDPOINTS=1
 
 export WN_ALLOW_LOOPBACK_RELAYS=1
 export AMETHYST_SCREEN="${AMETHYST_SCREEN:-1600x1000x24}"
@@ -120,6 +127,10 @@ C_SOCKET="$(short_socket_path "$C_SOCKET")"
 stop_all() {
   "$HEADLESS" stop >/dev/null 2>&1 || true
   stop_daemons
+  # A store a kept run (`start`, `--keep`) left up: its pid is in the state dir.
+  [[ -z "${BLOSSOM_PID:-}" && -s "$STATE_DIR/blossom/pid" ]] && BLOSSOM_PID=$(cat "$STATE_DIR/blossom/pid")
+  stop_blossom
+  rm -f "$STATE_DIR/blossom/pid"
   stop_local_relay
 }
 
@@ -182,14 +193,30 @@ setup_wn() {
 start_app() {
   step "starting the desktop app (sign-up, local relay only) on DISPLAY=$DISPLAY_NUM"
   local args=(start --fresh --local-only --signup "Amethyst UI")
-  AMETHYST_LOCAL_RELAYS="$RELAY_URL" "$HEADLESS" "${args[@]}" 2>&1 | tee -a "$LOG_FILE" | tail -2 >&2
+  # AWT's own file dialog, not GTK's: with no window manager the GTK chooser never
+  # gets the keyboard focus, so a typed path never reaches it (ui_17).
+  JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-} -Dsun.awt.disableGtkFileDialogs=true" \
+    AMETHYST_LOCAL_RELAYS="$RELAY_URL" "$HEADLESS" "${args[@]}" 2>&1 | tee -a "$LOG_FILE" | tail -2 >&2
   local nsec_file="$APP_RUN_DIR/profile/signup.nsec"
   [[ -s "$nsec_file" ]] || { fail_msg "the app wrote no $nsec_file (see $APP_RUN_DIR/app.log)"; return 1; }
   APP_NPUB=$("$AMY_BIN" --json key public "$(cat "$nsec_file")" 2>>"$LOG_FILE" | jq -r '.npub')
-  APP_HEX=$("$AMY_BIN" --json key public "$(cat "$nsec_file")" 2>>"$LOG_FILE" | jq -r '.hex')
+  APP_HEX=$("$AMY_BIN" --json key public "$(cat "$nsec_file")" 2>>"$LOG_FILE" | jq -r '.pubkey')
   [[ -n "$APP_NPUB" && "$APP_NPUB" != null ]] || { fail_msg "could not read the app's npub"; return 1; }
   info "app npub: $APP_NPUB"
   save_state APP_NPUB "$APP_NPUB"
+}
+
+# The app's Blossom server list (kind 10063) names only the loopback store, so
+# its uploads (ui_17) stay on this machine. Signed with the app's own key.
+publish_app_blossom_list() {
+  [[ -n "${BLOSSOM_PID:-}" ]] || return 0
+  local home="$STATE_DIR/app-amy" nsec_file="$APP_RUN_DIR/profile/signup.nsec"
+  # A fresh amy home: one a previous run left holds that run's app key, and `init` keeps it.
+  rm -rf "$home"; mkdir -p "$home"
+  HOME="$home" "$AMY_BIN" --account app --secret-backend plaintext --json init --nsec "$(cat "$nsec_file")" >>"$LOG_FILE" 2>&1 || true
+  HOME="$home" "$AMY_BIN" --account app --secret-backend plaintext --json event --kind 10063 \
+    --tags "[[\"server\",\"$BLOSSOM_URL/\"]]" --relay "$RELAY_URL" >>"$LOG_FILE" 2>&1 \
+    || warn "could not publish the app's Blossom list"
 }
 
 # The app publishes its KeyPackage at login; B must find it before inviting.
@@ -459,7 +486,8 @@ ui_07_remove_member() {
   # Rows: the app (417), then B (474), then C (531), in the order they were added.
   drive click 1025 531 ";" sleep 1500
   shot ui07-remove-dialog
-  drive click "$UI_DIALOG_CONFIRM_X" "$UI_DIALOG_CONFIRM_Y" ";" sleep 4000
+  # Remove Member's confirm is a short text button, left of the other dialogs' spot.
+  drive click "$UI_REMOVE_CONFIRM_X" "$UI_REMOVE_CONFIRM_Y" ";" sleep 4000
   shot ui07-removed
   local deadline=$(( $(date +%s) + 60 ))
   while [[ $(date +%s) -lt $deadline ]]; do
@@ -508,7 +536,16 @@ ui_09_app_retention() {
   b_ignore=$(snapshot_invites B)
   mark=$(app_log_lines)
   ui_open_messages
-  drive click 634 903 ";" sleep 1500 ";" click 750 275 ";" sleep 1500 ";" click 750 467 ";" sleep 1500
+  # The New conversation tab ui_06 opened keeps Marmot Group's card expanded, and
+  # a click on the card would fold it: close that tab, then open a fresh chooser.
+  drive click 634 903 ";" sleep 1500 ";" click "$UI_NEW_TAB_CLOSE_X" "$UI_NEW_TAB_CLOSE_Y" ";" sleep 1000
+  ui_open_messages
+  drive click 634 903 ";" sleep 1500
+  shot ui09-chooser
+  drive click 750 275 ";" sleep 1500
+  shot ui09-marmot-type
+  drive click 750 467 ";" sleep 1500
+  shot ui09-form
   drive click 800 440 ";" type "Retention UI Group" ";" sleep 300 ";" click 430 715 ";" sleep 500
   shot ui09-create-1-day
   drive click 1153 166 ";" sleep 4000
@@ -596,6 +633,193 @@ ui_11_app_leaves() {
     record_result ui_11_app_leaves fail "B still lists the app as a member, or its query failed (rc $rc)"
   fi
 }
+# Whether B's wn lists $2 as an admin of $1: 0 yes, 1 no, 2 no usable answer.
+b_admin() {
+  local out
+  out=$(wn_b --json groups admins "$1" 2>/dev/null) || return 2
+  printf '%s' "$out" | jq -e '.ok == true' >/dev/null 2>&1 || return 2
+  printf '%s' "$out" | jq_list admins | jq_member_ids | grep -qx "$2" && return 0
+  return 1
+}
+# Poll b_admin until it answers $3 (0 or 1), for $4 s.
+wait_b_admin() {
+  local deadline=$(( $(date +%s) + ${4:-60} )) rc=2
+  while [[ $(date +%s) -lt $deadline ]]; do
+    b_admin "$1" "$2"; rc=$?
+    [[ $rc -eq $3 ]] && return 0
+    sleep 3
+  done
+  return 1
+}
+b_group_name() { wn_b --json groups show "$1" 2>/dev/null | jq -r '.result.group.profile.name // .result.group.name // empty'; }
+
+ui_12_app_promotes_b() {
+  RESULT_DIRECTION="app->wn"
+  step "ui_12: the app makes B an admin in Group Info"
+  [[ -n "$G2" ]] || { record_result ui_12_app_promotes_b skip "no group from ui_06"; return; }
+  b_admin "$G2" "$B_HEX"; local before=$?
+  [[ $before -eq 1 ]] || { record_result ui_12_app_promotes_b fail "B must not be an admin before (b_admin rc $before)"; return; }
+  drive click "$UI_CHAT_INFO_X" "$UI_HEADER_Y" ";" sleep 2500
+  shot ui12-group-info
+  # B's row (474): the star left of the remove icon, then the dialog's confirm.
+  drive click "$UI_MEMBER_STAR_X" "$UI_ROW_B_Y" ";" sleep 1500
+  shot ui12-grant-dialog
+  drive click "$UI_DIALOG_CONFIRM_X" "$UI_DIALOG_CONFIRM_Y" ";" sleep 4000
+  shot ui12-b-admin
+  if wait_b_admin "$G2" "$B_HEX" 0 60; then
+    record_result ui_12_app_promotes_b pass "wn lists B as an admin"
+  else
+    record_result ui_12_app_promotes_b fail "wn does not list B as an admin after the app's grant"
+  fi
+}
+
+ui_13_wn_renames() {
+  RESULT_DIRECTION="wn->app"
+  step "ui_13: B, now an admin, renames the app's group; the app shows the new name"
+  [[ -n "$G2" ]] || { record_result ui_13_wn_renames skip "no group from ui_06"; return; }
+  local mark; mark=$(app_log_lines)
+  wn_b groups rename "$G2" "Renamed by White Noise" >>"$LOG_FILE" 2>&1 || {
+    record_result ui_13_wn_renames fail "wn groups rename failed (is B an admin? see ui_12)"; return; }
+  if ! wait_app_log "syncMetadataTo: .* name=Renamed by White Noise members" "$mark" 60; then
+    shot ui13-no-rename; record_result ui_13_wn_renames fail "the app never applied B's rename"; return
+  fi
+  drive sleep 2000
+  shot ui13-renamed-by-wn
+  record_result ui_13_wn_renames pass
+}
+
+ui_14_app_demotes_b() {
+  RESULT_DIRECTION="app->wn"
+  step "ui_14: the app takes B's admin back; B can no longer rename"
+  [[ -n "$G2" ]] || { record_result ui_14_app_demotes_b skip "no group from ui_06"; return; }
+  b_admin "$G2" "$B_HEX" || { record_result ui_14_app_demotes_b skip "B is not an admin (ui_12)"; return; }
+  # Still on Group Info: B's filled star, then the revoke dialog's confirm.
+  drive click "$UI_MEMBER_STAR_X" "$UI_ROW_B_Y" ";" sleep 1500
+  shot ui14-revoke-dialog
+  drive click "$UI_DIALOG_CONFIRM_X" "$UI_DIALOG_CONFIRM_Y" ";" sleep 4000
+  shot ui14-b-not-admin
+  if ! wait_b_admin "$G2" "$B_HEX" 1 60; then
+    record_result ui_14_app_demotes_b fail "wn still lists B as an admin"; return
+  fi
+  if wn_b groups rename "$G2" "B may not rename" >>"$LOG_FILE" 2>&1; then
+    record_result ui_14_app_demotes_b fail "wn let the demoted B rename the group"
+  else
+    record_result ui_14_app_demotes_b pass "wn lists B as a member only, and refuses B's rename"
+  fi
+}
+
+ui_15_app_renames() {
+  RESULT_DIRECTION="app->wn"
+  step "ui_15: the app renames its group in Edit Group Info; B reads the new name"
+  [[ -n "$G2" ]] || { record_result ui_15_app_renames skip "no group from ui_06"; return; }
+  # Group Info's edit (pencil) icon, the name field (select all, type), Save.
+  drive click "$UI_EDIT_X" "$UI_HEADER_Y" ";" sleep 2000
+  shot ui15-edit-form
+  drive click "$UI_EDIT_NAME_X" "$UI_EDIT_NAME_Y" ";" sleep 300 ";" key ctrl+a ";" type "Renamed by Amethyst" ";" sleep 500
+  shot ui15-edit-typed
+  drive click "$UI_EDIT_SAVE_X" "$UI_EDIT_SAVE_Y" ";" sleep 4000
+  shot ui15-renamed
+  local deadline=$(( $(date +%s) + 60 )) name=""
+  while [[ $(date +%s) -lt $deadline ]]; do
+    name=$(b_group_name "$G2")
+    [[ "$name" == "Renamed by Amethyst" ]] && break
+    sleep 3
+  done
+  # A form left open (Save missed) would take every later scenario's clicks.
+  [[ "$name" == "Renamed by Amethyst" ]] || drive key escape ";" sleep 800
+  ui_open_first_chat
+  shot ui15-chat-after-rename
+  if [[ "$name" == "Renamed by Amethyst" ]]; then
+    record_result ui_15_app_renames pass
+  else
+    record_result ui_15_app_renames fail "B reads the name '${name:-<none>}'"
+  fi
+}
+
+# A 48x48 PNG, so the image is unmistakable on a screenshot.
+# make_png FILE SEED: a 96x96 PNG; a different SEED gives different bytes, so the
+# app's picture (ui_17) can't be mistaken for B's (ui_16) by its hash.
+make_png() {
+  python3 -I -c 'import sys,zlib,struct
+w=h=96; k=int(sys.argv[2])
+raw=b"".join(b"\x00"+b"".join(bytes([(200+k)%256,(x*3+k)%256,(y*3)%256]) for x in range(w)) for y in range(h))
+c=lambda t,d: struct.pack(">I",len(d))+t+d+struct.pack(">I",zlib.crc32(t+d)&0xffffffff)
+open(sys.argv[1],"wb").write(b"\x89PNG\r\n\x1a\n"+c(b"IHDR",struct.pack(">IIBBBBB",w,h,8,2,0,0,0))+c(b"IDAT",zlib.compress(raw))+c(b"IEND",b""))' "$1" "${2:-0}"
+}
+
+ui_16_wn_sends_media() {
+  RESULT_DIRECTION="wn->app"
+  step "ui_16: B sends an encrypted picture (MIP-04) to the app's group; the app shows it"
+  [[ -n "$G2" ]] || { record_result ui_16_wn_sends_media skip "no group from ui_06"; return; }
+  [[ -n "${BLOSSOM_PID:-}" ]] || { record_result ui_16_wn_sends_media skip "no Blossom store"; return; }
+  local png="$STATE_DIR/picture-16.png" mark before
+  make_png "$png"
+  ui_open_first_chat
+  before=$(snap)
+  mark=$(app_log_lines)
+  wn_b media upload "$G2" "$png" --send --message "picture from white noise" --server "$BLOSSOM_URL/" >>"$LOG_FILE" 2>&1 || {
+    record_result ui_16_wn_sends_media fail "wn media upload failed"; return; }
+  if ! wait_app_inner 9 "$B_HEX" "$mark" 60; then
+    shot ui16-no-message; record_result ui_16_wn_sends_media fail "the app never decrypted B's picture message"; return
+  fi
+  drive sleep 6000
+  shot ui16-wn-picture
+  local fetched; fetched=$(grep -c '"GET /' "$STATE_DIR/blossom/stdout.log" 2>/dev/null || echo 0)
+  region_changed "$before" "$LAST_SHOT" >>"$LOG_FILE" || {
+    record_result ui_16_wn_sends_media fail "the app decrypted B's picture message but the chat did not change"; return; }
+  if [[ "${fetched:-0}" -lt 1 ]]; then
+    record_result ui_16_wn_sends_media fail "the app never fetched the blob from Blossom"; return
+  fi
+  record_result ui_16_wn_sends_media pass "the app fetched the blob ($fetched GET) and drew the message (read $LAST_SHOT)"
+}
+
+ui_17_app_sends_media() {
+  RESULT_DIRECTION="app->wn"
+  step "ui_17: the app attaches a picture in the composer; B receives and decrypts it"
+  [[ -n "$G2" ]] || { record_result ui_17_app_sends_media skip "no group from ui_06"; return; }
+  [[ -n "${BLOSSOM_PID:-}" ]] || { record_result ui_17_app_sends_media skip "no Blossom store"; return; }
+  local png="$STATE_DIR/picture-17.png"
+  make_png "$png" 17
+  ui_open_first_chat
+  # The composer's gallery icon opens AWT's own file dialog (start_app turns GTK's
+  # off). It opens in the app's working directory, desktopApp/, and a typed path
+  # selects no file in its multiple mode: so the picture goes into desktopApp/build/
+  # (ignored by git), the dialog's Folders list opens build/ (".." is row 0), the
+  # Files list's first row is the picture, then OK.
+  local pick_dir="$REPO_ROOT/desktopApp/build" pick_name="0-marmot-ui-17.png" row
+  cp "$png" "$pick_dir/$pick_name" || { record_result ui_17_app_sends_media fail "could not stage the picture in $pick_dir"; return; }
+  row=$(python3 -I -c 'import os,sys; d=sys.argv[1]; l=sorted(x for x in os.listdir(d) if os.path.isdir(os.path.join(d,x))); print(l.index("build")+1)' "$REPO_ROOT/desktopApp")
+  drive move 900 600 ";" sleep 300 ";" click "$UI_ATTACH_X" "$UI_COMPOSER_Y" ";" sleep 3000
+  shot ui17-file-dialog
+  drive dclick "$UI_AWT_FOLDER_X" $(( UI_AWT_ROW0_Y + row * UI_AWT_ROW_H )) ";" sleep 1500 ";" click "$UI_AWT_FILE_X" "$UI_AWT_ROW0_Y" ";" sleep 600
+  shot ui17-file-picked
+  drive click "$UI_AWT_OK_X" "$UI_AWT_OK_Y" ";" sleep 4000
+  shot ui17-upload-dialog
+  # Original quality, so the bytes B decrypts are the file's own; then Send.
+  drive click "$UI_UPLOAD_ORIGINAL_X" "$UI_UPLOAD_ORIGINAL_Y" ";" sleep 800 ";" click "$UI_UPLOAD_SEND_X" "$UI_UPLOAD_SEND_Y" ";" sleep 8000
+  shot ui17-app-sent
+  rm -f "$pick_dir/$pick_name"
+  # B decrypts it: by the PNG's own hash when the app sent the bytes as they
+  # were, else any of B's rows from the app that carries an image attachment.
+  local want out="$STATE_DIR/picture-17-at-b.bin" deadline=$(( $(date +%s) + 90 )) row=""
+  want=$(sha256sum "$png" | cut -d' ' -f1)
+  while [[ $(date +%s) -lt $deadline ]]; do
+    if wn_b media download "$G2" "$want" --output "$out" >>"$LOG_FILE" 2>&1; then row=same-bytes; break; fi
+    row=$(wn_b --json messages timeline list "$G2" --limit 20 2>/dev/null | jq_list messages \
+      | jq -c --arg a "$APP_HEX" 'select((.sender // "") == $a and (tojson | test("image/(png|jpeg|webp)")))' 2>/dev/null | tail -n 1)
+    [[ -n "$row" ]] && break
+    sleep 4
+  done
+  printf 'ui17 B row: %s\n' "$row" >>"$LOG_FILE"
+  if [[ "$row" == same-bytes ]]; then
+    record_result ui_17_app_sends_media pass "B downloaded and decrypted the app's picture, byte for byte"
+  elif [[ -n "$row" ]]; then
+    record_result ui_17_app_sends_media pass "B lists the app's image message (the app re-encoded the picture)"
+  else
+    record_result ui_17_app_sends_media fail "B has no image from the app"
+  fi
+}
+
 # Group Info's header icons (edit, disband, more, leave) and the confirm button
 # of its dialogs, read off screenshots.
 UI_HEADER_Y=122; UI_DISBAND_X=966; UI_LEAVE_X=1030
@@ -604,14 +828,29 @@ UI_HEADER_Y=122; UI_DISBAND_X=966; UI_LEAVE_X=1030
 UI_CHAT_INFO_X=1069
 # The right-hand (confirm) button of Group Info's dialogs.
 UI_DIALOG_CONFIRM_X=1015; UI_DIALOG_CONFIRM_Y=553
+UI_REMOVE_CONFIRM_X=972; UI_REMOVE_CONFIRM_Y=543
+# The close (x) of the New conversation tab, the first tab after Home and Messages.
+UI_NEW_TAB_CLOSE_X=656; UI_NEW_TAB_CLOSE_Y=70
 # Read off a screenshot of Group Info and of the dialog (1600x1000, wide shell).
 UI_RETENTION_BUTTON_X=540; UI_RETENTION_BUTTON_Y=270
-UI_RETENTION_WEEK_X=640;   UI_RETENTION_WEEK_Y=600
-UI_RETENTION_SAVE_X=990;   UI_RETENTION_SAVE_Y=700
+UI_RETENTION_WEEK_X=623;   UI_RETENTION_WEEK_Y=544
+UI_RETENTION_SAVE_X=972;   UI_RETENTION_SAVE_Y=634
+# Group Info's member rows and their star (grant/revoke) icon, left of remove (1025).
+UI_ROW_B_Y=474; UI_MEMBER_STAR_X=981
+# Group Info's pencil, Edit Group Info's name field and its Save.
+UI_EDIT_X=934; UI_EDIT_NAME_X=800; UI_EDIT_NAME_Y=395; UI_EDIT_SAVE_X=1160; UI_EDIT_SAVE_Y=166
+# The composer's gallery icon, the upload dialog's Original quality and its Send.
+UI_COMPOSER_Y=916; UI_ATTACH_X=718; UI_UPLOAD_SEND_X=1246; UI_UPLOAD_SEND_Y=143
+UI_UPLOAD_ORIGINAL_X=1189; UI_UPLOAD_ORIGINAL_Y=770
+# AWT's file dialog at (0, 0): the Folders and Files lists' first row, their row
+# height, and OK.
+UI_AWT_FOLDER_X=60; UI_AWT_FILE_X=280; UI_AWT_ROW0_Y=123; UI_AWT_ROW_H=17
+UI_AWT_OK_X=23; UI_AWT_OK_Y=378
 
 ALL_SCENARIOS=(ui_01_wn_invites_app ui_02_app_replies ui_03_reactions ui_04_reply ui_05_edit_delete
-               ui_06_app_creates ui_07_remove_member ui_08_wn_leaves ui_09_app_retention
-               ui_10_app_disbands ui_11_app_leaves)
+               ui_06_app_creates ui_16_wn_sends_media ui_17_app_sends_media ui_12_app_promotes_b
+               ui_13_wn_renames ui_14_app_demotes_b ui_15_app_renames ui_07_remove_member
+               ui_08_wn_leaves ui_09_app_retention ui_10_app_disbands ui_11_app_leaves)
 
 # --- main ----------------------------------------------------------------------
 cleanup() {
@@ -633,8 +872,10 @@ mkdir -p "$SHOTS" "$B_DIR/logs" "$C_DIR/logs"
 banner "Marmot UI interop: Amethyst desktop <-> wn ($RUN_TS)"
 preflight
 start_local_relay
+start_blossom && printf '%s\n' "$BLOSSOM_PID" >"$STATE_DIR/blossom/pid" || warn "no Blossom store: ui_16 and ui_17 will skip"
 setup_wn
 start_app || exit 1
+publish_app_blossom_list
 if ! wait_app_keypackage 180; then
   fail_msg "B never found the app's KeyPackage on $RELAY_URL"; exit 1
 fi

@@ -487,7 +487,7 @@ configure_relays() {
     local name="marmot-interop $who"
     local about="Scripted wn identity for Amethyst<->MDK interop harness"
     local out
-    if out=$("$wnfn" profile update --name "$name" --about "$about" 2>&1); then
+    if out=$("$wnfn" profile update --name "$name" --display-name "$name" --about "$about" 2>&1); then
       printf '%s profile update ok: %s\n' "$who" "$out" >>"$LOG_FILE"
     else
       warn "$who profile update failed: $out"

@@ -3073,4 +3073,10 @@
     <string name="buzz_report_status_open">Đang mở</string>
     <string name="buzz_report_status_resolved">Đã xử lý</string>
     <string name="buzz_report_status_dismissed">Đã bác bỏ</string>
+    <string name="marmot_agent_state_running">Đang chạy</string>
+    <string name="marmot_agent_state_waiting">Đang chờ</string>
+    <string name="marmot_agent_state_done">Xong</string>
+    <string name="marmot_agent_state_failed">Thất bại</string>
+    <string name="marmot_agent_state_declined">Đã từ chối</string>
+    <string name="marmot_agent_state_cancelled">Đã hủy</string>
 </resources>

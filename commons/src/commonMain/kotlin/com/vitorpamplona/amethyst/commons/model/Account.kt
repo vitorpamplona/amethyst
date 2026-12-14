@@ -70,6 +70,7 @@ import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.marmot.KeyPackageRelayListState
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotReceiveFlusher
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotTreeBlobLedgerStore
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.AccountMarmotDevicesTransport
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceGroupBlobStores
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceGroupBlobs
@@ -251,6 +252,7 @@ import com.vitorpamplona.crypto.random.RandomInstance
 import com.vitorpamplona.marmot.client.MarmotManager
 import com.vitorpamplona.marmot.client.MarmotPublisher
 import com.vitorpamplona.marmot.client.MarmotPushCoordinator
+import com.vitorpamplona.marmot.features.ratchetTreeReference.RatchetTreeBlobLedger
 import com.vitorpamplona.marmot.features.ratchetTreeReference.RatchetTreeBlobs
 import com.vitorpamplona.marmot.groups.MlsGroupStateStore
 import com.vitorpamplona.quartz.buzz.media.BuzzImeta
@@ -473,6 +475,9 @@ private const val DIRECT_INVITE_SWEEP_START_MS = 20_000L
 
 /** How often the Marmot device-group duties (heartbeats, private KeyPackages, gap fills, pairing expiry) run. */
 private const val MARMOT_DEVICE_GROUP_TICK_MS = 60_000L
+
+/** How often the ratchet tree blobs this device uploaded are checked, re-uploaded or deleted. */
+private const val MARMOT_TREE_BLOB_MAINTENANCE_MS = 6 * 60 * 60 * 1000L
 
 /** How often to sweep the stock relays for Direct Invites while the account is loaded. */
 private const val DIRECT_INVITE_SWEEP_EVERY_MS = 15 * 60_000L
@@ -1388,6 +1393,8 @@ class Account(
                 // Joins Welcomes whose tree is a blob (and advertises that it can), and sends a large
                 // group's tree that way; null where there is no Blossom client.
                 manager.ratchetTreeBlobs = marmotBlobs as? RatchetTreeBlobs
+                // The trees it uploads are kept available and then deleted with their own keys.
+                marmotLocalBlobs?.let { manager.ratchetTreeBlobLedger = RatchetTreeBlobLedger(MarmotTreeBlobLedgerStore(it)) }
             }
         }
 
@@ -5161,6 +5168,18 @@ class Account(
                             delay(MARMOT_DEVICE_GROUP_TICK_MS)
                             // One failed tick (a store read, the trust record) must not stop the timers.
                             runCatchingCancellable { devices.tick() }.onFailure { Log.w("Account", "Marmot device-group tick failed", it) }
+                        }
+                    }
+                }
+
+                // The ratchet tree blobs this device uploaded: stored again where a host lost them,
+                // and deleted with their own keys once their 30 days are over.
+                if (marmotManager.ratchetTreeBlobLedger != null) {
+                    scope.launch(Dispatchers.IO) {
+                        while (isActive) {
+                            runCatchingCancellable { marmotManager.maintainRatchetTreeBlobs() }
+                                .onFailure { Log.w("Account", "Marmot tree blob maintenance failed", it) }
+                            delay(MARMOT_TREE_BLOB_MAINTENANCE_MS)
                         }
                     }
                 }

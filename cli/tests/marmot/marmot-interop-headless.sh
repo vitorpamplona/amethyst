@@ -154,6 +154,8 @@ source "$SCRIPT_DIR/tests-devices.sh"
 source "$SCRIPT_DIR/tests-wn-origin.sh"
 # shellcheck source=tests-pq.sh
 source "$SCRIPT_DIR/tests-pq.sh"
+# shellcheck source=tests-gaps.sh
+source "$SCRIPT_DIR/tests-gaps.sh"
 
 # Make sure Ctrl+C / SIGTERM / SIGHUP all run the full cleanup path —
 # otherwise wnd is nohup'd and keeps running after the script dies,
@@ -251,6 +253,16 @@ ALL_TESTS=(
   test_92_pq_welcome_wn_to_amy
   test_93_pq_welcome_wn_adds_amy_existing
   test_94_pq_welcomes_batched_amy_to_two
+  test_81_leave_reads_as_left
+  test_83_report_amy_to_wn
+  test_84_retention_expiry_both_sides
+  test_86_agent_items_both_ways
+  test_82_large_group_both_ways
+  test_100_invite_split_by_relay_limit
+  test_88_tree_blob_reupload_and_delete
+  test_87_push_gossip_gap
+  test_89_group_image_gap
+  test_101_wn_profile_name_reaches_amy
   test_40_link_amy_new_to_wn_existing
   test_41_prelink_chat_reaches_amy
   test_45_history_reaches_amy
@@ -267,6 +279,7 @@ ALL_TESTS=(
   test_53_rename_fork_recovers
   test_54_history_blossom_restart_attachment
   test_80_link_rejected_on_amy
+  test_85_link_cancelled_by_wn
 )
 
 # --tests runs a subset in the order given. Most tests read state a previous

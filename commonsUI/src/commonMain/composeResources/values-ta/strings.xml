@@ -3249,4 +3249,10 @@
     <string name="buzz_report_status_open">திறந்தது</string>
     <string name="buzz_report_status_resolved">தீர்க்கப்பட்டது</string>
     <string name="buzz_report_status_dismissed">நிராகரிக்கப்பட்டது</string>
+    <string name="marmot_agent_state_running">இயங்குகிறது</string>
+    <string name="marmot_agent_state_waiting">காத்திருக்கிறது</string>
+    <string name="marmot_agent_state_done">முடிந்தது</string>
+    <string name="marmot_agent_state_failed">தோல்வி</string>
+    <string name="marmot_agent_state_declined">நிராகரிக்கப்பட்டது</string>
+    <string name="marmot_agent_state_cancelled">ரத்துசெய்யப்பட்டது</string>
 </resources>

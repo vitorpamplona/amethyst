@@ -3433,4 +3433,10 @@
     <string name="buzz_report_status_open">مفتوح</string>
     <string name="buzz_report_status_resolved">محلول</string>
     <string name="buzz_report_status_dismissed">مرفوض</string>
+    <string name="marmot_agent_state_running">قيد التشغيل</string>
+    <string name="marmot_agent_state_waiting">بانتظار</string>
+    <string name="marmot_agent_state_done">تم</string>
+    <string name="marmot_agent_state_failed">فشل</string>
+    <string name="marmot_agent_state_declined">مرفوض</string>
+    <string name="marmot_agent_state_cancelled">أُلغي</string>
 </resources>

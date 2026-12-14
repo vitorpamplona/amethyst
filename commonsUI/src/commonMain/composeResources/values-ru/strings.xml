@@ -11282,4 +11282,10 @@
     <string name="buzz_report_status_open">Открыта</string>
     <string name="buzz_report_status_resolved">Решена</string>
     <string name="buzz_report_status_dismissed">Отклонена</string>
+    <string name="marmot_agent_state_running">Выполняется</string>
+    <string name="marmot_agent_state_waiting">Ожидает</string>
+    <string name="marmot_agent_state_done">Готово</string>
+    <string name="marmot_agent_state_failed">Ошибка</string>
+    <string name="marmot_agent_state_declined">Отклонено</string>
+    <string name="marmot_agent_state_cancelled">Отменено</string>
 </resources>

@@ -10484,4 +10484,10 @@
     <string name="buzz_report_status_open">Open</string>
     <string name="buzz_report_status_resolved">Afgehandeld</string>
     <string name="buzz_report_status_dismissed">Afgewezen</string>
+    <string name="marmot_agent_state_running">Bezig</string>
+    <string name="marmot_agent_state_waiting">Wacht</string>
+    <string name="marmot_agent_state_done">Klaar</string>
+    <string name="marmot_agent_state_failed">Mislukt</string>
+    <string name="marmot_agent_state_declined">Geweigerd</string>
+    <string name="marmot_agent_state_cancelled">Geannuleerd</string>
 </resources>

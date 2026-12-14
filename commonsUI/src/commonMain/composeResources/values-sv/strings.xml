@@ -11608,4 +11608,10 @@
     <string name="buzz_report_status_open">Öppen</string>
     <string name="buzz_report_status_resolved">Hanterad</string>
     <string name="buzz_report_status_dismissed">Avfärdad</string>
+    <string name="marmot_agent_state_running">Körs</string>
+    <string name="marmot_agent_state_waiting">Väntar</string>
+    <string name="marmot_agent_state_done">Klar</string>
+    <string name="marmot_agent_state_failed">Misslyckades</string>
+    <string name="marmot_agent_state_declined">Avböjd</string>
+    <string name="marmot_agent_state_cancelled">Avbruten</string>
 </resources>

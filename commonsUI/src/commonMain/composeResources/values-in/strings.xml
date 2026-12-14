@@ -3178,4 +3178,10 @@
     <string name="buzz_report_status_open">Terbuka</string>
     <string name="buzz_report_status_resolved">Selesai</string>
     <string name="buzz_report_status_dismissed">Ditolak</string>
+    <string name="marmot_agent_state_running">Berjalan</string>
+    <string name="marmot_agent_state_waiting">Menunggu</string>
+    <string name="marmot_agent_state_done">Selesai</string>
+    <string name="marmot_agent_state_failed">Gagal</string>
+    <string name="marmot_agent_state_declined">Ditolak</string>
+    <string name="marmot_agent_state_cancelled">Dibatalkan</string>
 </resources>

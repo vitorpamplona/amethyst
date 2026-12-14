@@ -3391,4 +3391,10 @@
     <string name="buzz_report_status_open">Відкрита</string>
     <string name="buzz_report_status_resolved">Розглянута</string>
     <string name="buzz_report_status_dismissed">Відхилена</string>
+    <string name="marmot_agent_state_running">Виконується</string>
+    <string name="marmot_agent_state_waiting">Очікує</string>
+    <string name="marmot_agent_state_done">Готово</string>
+    <string name="marmot_agent_state_failed">Помилка</string>
+    <string name="marmot_agent_state_declined">Відхилено</string>
+    <string name="marmot_agent_state_cancelled">Скасовано</string>
 </resources>

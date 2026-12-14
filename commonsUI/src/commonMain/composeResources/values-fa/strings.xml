@@ -3249,4 +3249,10 @@
     <string name="buzz_report_status_open">باز</string>
     <string name="buzz_report_status_resolved">رسیدگی‌شده</string>
     <string name="buzz_report_status_dismissed">ردشده</string>
+    <string name="marmot_agent_state_running">در حال اجرا</string>
+    <string name="marmot_agent_state_waiting">در انتظار</string>
+    <string name="marmot_agent_state_done">انجام شد</string>
+    <string name="marmot_agent_state_failed">ناموفق</string>
+    <string name="marmot_agent_state_declined">رد شد</string>
+    <string name="marmot_agent_state_cancelled">لغو شد</string>
 </resources>

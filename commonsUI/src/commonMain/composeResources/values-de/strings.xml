@@ -11647,4 +11647,10 @@
     <string name="buzz_report_status_open">Offen</string>
     <string name="buzz_report_status_resolved">Erledigt</string>
     <string name="buzz_report_status_dismissed">Verworfen</string>
+    <string name="marmot_agent_state_running">Läuft</string>
+    <string name="marmot_agent_state_waiting">Wartet</string>
+    <string name="marmot_agent_state_done">Fertig</string>
+    <string name="marmot_agent_state_failed">Fehlgeschlagen</string>
+    <string name="marmot_agent_state_declined">Abgelehnt</string>
+    <string name="marmot_agent_state_cancelled">Abgebrochen</string>
 </resources>

@@ -58,6 +58,14 @@ cli/tests/
 │   │                               #   consumed KeyPackage rotation (78),
 │   │                               #   a group on two relays (79), a rejected
 │   │                               #   device link (80)
+│   ├── tests-gaps.sh               # tests 81-89, 100, 101: a leave reads as "left"
+│   │                               #   (81), a 20-member group both ways (82),
+│   │                               #   reports (83), retention sweep (84), a link
+│   │                               #   wn cancels (85), agent items (86), push and
+│   │                               #   group image gaps (87, 89), a tree blob
+│   │                               #   re-uploaded and deleted (88), invites split
+│   │                               #   by a relay's size limit (100, a wn gap),
+│   │                               #   wn's chosen name as amy reads it (101)
 │   └── marmot-ui-latest.sh         # the desktop app vs MDK master: joining
 │                                   #   from a referenced tree, through the UI
 ├── concord/               # Concord: amy's chat verbs vs amy (concord-headless.sh, tests 01-19:
@@ -285,8 +293,18 @@ The Marmot harnesses come in two flavours, same scenarios:
   66 wn catching up after its daemon was down while amy sent, renamed and
   added C, and 67 a second relay: C's inbox list names only it. amy
   never dials a loopback or LAN relay that another user's list names, so on
-  loopback 67 checks that amy withholds that inbox and records a gap; routing
-  to a real second inbox relay needs a routable host. A full run (no `--tests`) records a skip as a failure
+  loopback 67 checks that amy withholds that inbox and records a gap. Inside
+  the network namespace of `tools/interop-ci/netns-run.sh --addr 192.0.1.2/32`
+  (`NETNS_ISOLATED=1`) 67 routes for real: the second relay binds `0.0.0.0`, a
+  fresh wn account X names `ws://192.0.1.2:<port>/` as its kind 10050, amy's
+  Welcome goes there and X joins. Not a TEST-NET address: quartz's
+  `isDialableFromOthers` refuses the documentation and benchmarking blocks
+  (192.0.2/24, 198.51.100/24, 203.0.113/24, 198.18/15) in another user's list,
+  as it should in production, so the namespace puts an ordinary global-unicast
+  address on its loopback instead. The namespace has no route out (netns-run
+  checks), so that address is only another name for lo; no shipped rule is
+  relaxed, and only the test adds it to `AMY_ALLOW_HOSTS`. wn refuses plain
+  `ws://` off loopback, so X keeps its own relays on 127.0.0.x. A full run (no `--tests`) records a skip as a failure
   (`INTEROP_SKIP_AS_FAIL`): every prerequisite is produced there, so a skip
   hides one that broke.
   Tests 55-57 (`tests-wn-origin.sh`) used to be listed here as gaps of the
@@ -298,10 +316,16 @@ The Marmot harnesses come in two flavours, same scenarios:
   its real UI (`tools/desktop-run`: Xvfb, `Drive.java` clicks, screenshots),
   against `wn`/`wnd` B and C on a geode relay it starts itself. The app signs
   up a fresh account with `--local-only`, so nothing reaches public relays.
-  Eleven scenarios: wn invites the app (it joins on the Welcome: Marmot has no
+  Seventeen scenarios: wn invites the app (it joins on the Welcome: Marmot has no
   accept step) and its message shows; the app types a message; reactions,
   replies, edits and deletions both ways from the bubble's action sheet; the
-  app creates a group and adds B and C by npub in Group Info; the app removes
+  app creates a group and adds B and C by npub in Group Info; B sends an
+  encrypted picture (MIP-04, on a loopback Blossom store) and the app fetches
+  and draws it (ui_16); the app attaches a picture through the composer and
+  B decrypts it (ui_17; the app's kind 10063 names only that store); the app
+  makes B an admin (ui_12), B renames the group and the app shows it (ui_13),
+  the app takes the admin back and wn then refuses B's rename (ui_14), the app
+  renames it in Edit Group Info and B reads the name (ui_15); the app removes
   C; B leaves; the app creates a 1-day disappearing group and changes it to a
   week in Group Info; the app disbands it; the app leaves B's group. Each asserts on the wn side (`messages timeline list`:
   `reactions.by_emoji`, `reply_to_message_id`, `edit.edit_count`, `deleted`;
@@ -317,14 +341,13 @@ The Marmot harnesses come in two flavours, same scenarios:
 
   Clicks are coordinates on the 1600x1000 wide shell: when a screen's layout
   moves, read the new spots off a screenshot and update the `ui_*` helpers.
-  Status (2026-12-13, MDK v0.23.0): ui_01, 02, 05, 06 and 08 pass, and wn's
-  reaction does show on the app's bubble in ui_03. Not green yet: the app's own
-  reaction and reply (ui_03, ui_04: the right-click missed the bubble, now
-  moved), removing C (ui_07: Group Info opened from the Messages tab sits at
-  x=1069, now fixed), the 1-day group (ui_09: the type chooser did not advance
-  when its tab was already open) and so the disband (ui_10). ui_11 passed
-  without the app leaving; it now first requires B to list the app. These
-  corrections have not been rerun.
+  Status (2026-12-13, MDK v0.23.0): all 17 scenarios pass, and their
+  screenshots show what each asserts.
+  `marmot-ui-latest.sh` (MDK master) is green: the app joins from a
+  referenced tree, shows wn's sender under its chosen name, and B reads the
+  app's reply. The desktop runs with `-Dsun.awt.disableGtkFileDialogs=true`:
+  with no window manager the GTK chooser never takes the keyboard, so ui_17
+  stages its picture under `desktopApp/build/` and picks it with the mouse.
   The White Noise apps themselves are not driven: the Android app needs an
   emulator (KVM), the iOS app a Mac; `wn` runs the same MDK they embed.
 
@@ -775,6 +798,23 @@ for B/C if this matters to you.
 - **Group image wn→amy** is a gap: `wn groups set-image` uploads to White
   Noise's public media server (the deployment's `group_image_endpoint`), which
   a harness with no public network cannot reach.
+- **Test 100 (invites split by a relay's size limit)** is a gap: `wn groups
+  add-members` never runs MDK's durable invite plan, so 20 invites on an
+  8192-byte relay fail with `event_too_large`. amy splits them (one Commit per
+  invitee), which test 82 exercises the other way.
+- **wn->amy reports (83) and agent-item versions (86)** are gaps: kind 1984 is
+  MDK-reserved with no `wn` verb, and `wn messages edit` carries no item tags.
+  amy->wn works for both.
+- **Test 82 (b), an open amy bug, not a counterpart gap**: amy founds a group,
+  adds 20 amy accounts and then `wn` in one `group add` (one Commit each, 22
+  leaves), and `wn` accepts. Later, A and `wn` sit at epoch 22 and read each
+  other, and the last amy members (M19, M20) also report epoch 22 and read A's
+  messages, but A and `wn` never read theirs; on MDK v0.23.0 those members
+  sometimes stay at 21 instead. Reading A on "no canonical epoch or retained
+  candidate branch" points to two Commits for epoch 22, with the members on the
+  other branch than A and `wn`. amy alone passes the same shape (21 or 22
+  leaves, a Commit from the newest leaf, every leaf sending after it), so it
+  takes `wn` in the group. The test logs what A and the newest member ingest.
 - The harness assumes Amethyst exposes UI affordances for add-member,
   remove-member, rename, promote/demote, and leave. If any of those is missing
   from the current build, the corresponding test will fail with a clear note

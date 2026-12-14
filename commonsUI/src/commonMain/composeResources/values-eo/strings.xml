@@ -3249,4 +3249,10 @@
     <string name="buzz_report_status_open">Malfermita</string>
     <string name="buzz_report_status_resolved">Solvita</string>
     <string name="buzz_report_status_dismissed">Malakceptita</string>
+    <string name="marmot_agent_state_running">Rulanta</string>
+    <string name="marmot_agent_state_waiting">Atendanta</string>
+    <string name="marmot_agent_state_done">Farita</string>
+    <string name="marmot_agent_state_failed">Malsukcesis</string>
+    <string name="marmot_agent_state_declined">Rifuzita</string>
+    <string name="marmot_agent_state_cancelled">Nuligita</string>
 </resources>

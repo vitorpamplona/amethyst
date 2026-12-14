@@ -60,6 +60,7 @@ import com.vitorpamplona.amethyst.cli.commands.LogoffCommand
 import com.vitorpamplona.amethyst.cli.commands.MarmotDevicesCommands
 import com.vitorpamplona.amethyst.cli.commands.MarmotMediaCommands
 import com.vitorpamplona.amethyst.cli.commands.MarmotResetCommand
+import com.vitorpamplona.amethyst.cli.commands.MarmotTreeBlobCommands
 import com.vitorpamplona.amethyst.cli.commands.MessageCommands
 import com.vitorpamplona.amethyst.cli.commands.MuteSetCommands
 import com.vitorpamplona.amethyst.cli.commands.NamecoinCommand
@@ -582,13 +583,14 @@ private suspend fun marmotDispatch(
     route(
         name = "marmot",
         tail = tail,
-        usage = "marmot <key-package|group|message|media|devices|await|reset>",
+        usage = "marmot <key-package|group|message|media|tree-blobs|devices|await|reset>",
         routes =
             mapOf(
                 "key-package" to { rest -> KeyPackageCommands.dispatch(dataDir, rest) },
                 "group" to { rest -> GroupCommands.dispatch(dataDir, rest) },
                 "message" to { rest -> MessageCommands.dispatch(dataDir, rest) },
                 "media" to { rest -> MarmotMediaCommands.dispatch(dataDir, rest) },
+                "tree-blobs" to { rest -> MarmotTreeBlobCommands.dispatch(dataDir, rest) },
                 "devices" to { rest -> MarmotDevicesCommands.dispatch(dataDir, rest) },
                 "await" to { rest -> AwaitCommands.dispatch(dataDir, rest) },
                 "reset" to { rest -> MarmotResetCommand.run(dataDir, rest) },
@@ -1146,6 +1148,7 @@ private fun printUsage() {
         |Marmot (MLS group messaging):
         |  marmot key-package publish                 publish a fresh KeyPackage
         |  marmot key-package check NPUB              fetch NPUB's KeyPackage from relays
+        |  marmot tree-blobs list|maintain [--now T]  ratchet tree blobs kept for Welcomes by reference
         |
         |  marmot group create [--name NAME]          create an empty group (self-only)
         |  marmot group list                          list joined groups
