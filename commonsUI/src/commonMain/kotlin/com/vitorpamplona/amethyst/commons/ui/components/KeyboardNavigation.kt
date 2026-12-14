@@ -450,7 +450,10 @@ internal class KeyboardScrollNode(
                             done = value
                             if (myGeneration == generation) remaining = total - done
                             // The end of the list: nothing more to scroll, and nothing to carry over.
-                            if (abs(consumed - step) > 0.5f) {
+                            // A list's rounding leaves a fraction of a step unconsumed mid-way too, so
+                            // only a list that can go no further stops the animation.
+                            val atEnd = if (step > 0) !state.canScrollForward else !state.canScrollBackward
+                            if (abs(consumed - step) > 0.5f && atEnd) {
                                 blocked = true
                                 if (myGeneration == generation) remaining = 0f
                             }
