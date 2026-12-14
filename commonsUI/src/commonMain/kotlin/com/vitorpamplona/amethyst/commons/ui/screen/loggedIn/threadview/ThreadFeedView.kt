@@ -120,6 +120,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.LoadNote
 import com.vitorpamplona.amethyst.commons.ui.components.MyAsyncImage
 import com.vitorpamplona.amethyst.commons.ui.components.ShowFullTextCache
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedTextField
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.feeds.RefresheableBox
 import com.vitorpamplona.amethyst.commons.ui.layouts.rememberFeedContentPadding
 import com.vitorpamplona.amethyst.commons.ui.markdown.LocalMarkdownAnchors
@@ -414,7 +415,7 @@ fun RenderThreadFeed(
     val anchors = rememberMarkdownAnchors(listState) { with(density) { contentPadding.calculateTopPadding().toPx() } }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().markdownAnchorViewport(anchors),
+        modifier = Modifier.fillMaxSize().markdownAnchorViewport(anchors).keyboardScrollable(listState),
         contentPadding = contentPadding,
         state = listState,
     ) {

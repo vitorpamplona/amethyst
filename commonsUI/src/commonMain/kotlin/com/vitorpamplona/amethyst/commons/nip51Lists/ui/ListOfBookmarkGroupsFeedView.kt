@@ -59,6 +59,7 @@ import com.vitorpamplona.amethyst.commons.resources.podcast_bookmarks
 import com.vitorpamplona.amethyst.commons.resources.podcast_bookmarks_explainer
 import com.vitorpamplona.amethyst.commons.resources.repository_bookmarks
 import com.vitorpamplona.amethyst.commons.resources.repository_bookmarks_explainer
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
 import com.vitorpamplona.amethyst.commons.ui.theme.FeedPadding
@@ -89,6 +90,7 @@ fun ListOfBookmarkGroupsFeedView(
     val bookmarkGroupFeedState by groupListFeedSource.collectAsStateWithLifecycle()
 
     LazyColumn(
+        modifier = Modifier.keyboardScrollable(listState),
         state = listState,
         contentPadding = FeedPadding,
     ) {

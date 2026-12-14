@@ -74,6 +74,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.ClickableBox
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionDialog
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionRow
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionSection
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.fabBottomBarPadding
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
@@ -201,7 +202,7 @@ fun ListOfEmojiPacksFeedView(
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 160.dp),
                 state = gridState,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().keyboardScrollable(gridState),
                 contentPadding =
                     androidx.compose.foundation.layout
                         .PaddingValues(12.dp),

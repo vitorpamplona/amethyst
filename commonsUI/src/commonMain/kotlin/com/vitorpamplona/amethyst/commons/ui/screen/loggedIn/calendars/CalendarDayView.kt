@@ -62,6 +62,7 @@ import com.vitorpamplona.amethyst.commons.resources.calendar_empty_day_title
 import com.vitorpamplona.amethyst.commons.resources.calendar_nav_next_day
 import com.vitorpamplona.amethyst.commons.resources.calendar_nav_previous_day
 import com.vitorpamplona.amethyst.commons.search.calendar.LocalClock
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.layouts.rememberFeedContentPadding
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.rememberTimeOfDayFormatter
@@ -104,7 +105,7 @@ fun CalendarDayView(
                     key = visibleEpochDay,
                     onSwipeLeft = { model.shiftDays(1) },
                     onSwipeRight = { model.shiftDays(-1) },
-                ),
+                ).keyboardScrollable(model.dayListState),
     ) {
         item(key = "day-nav") {
             CalendarNavigationHeader(

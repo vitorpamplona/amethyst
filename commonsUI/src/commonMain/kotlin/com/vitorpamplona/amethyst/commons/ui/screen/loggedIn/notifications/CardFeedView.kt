@@ -80,6 +80,7 @@ import com.vitorpamplona.amethyst.commons.resources.notification_filter_empty
 import com.vitorpamplona.amethyst.commons.resources.notification_filter_show_all
 import com.vitorpamplona.amethyst.commons.resources.refresh
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.feeds.FeedError
 import com.vitorpamplona.amethyst.commons.ui.feeds.LoadingFeed
 import com.vitorpamplona.amethyst.commons.ui.feeds.RelayReachCursor
@@ -367,7 +368,7 @@ private fun FeedLoaded(
     val itemAnimations = rememberFeedItemAnimations(listState)
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().keyboardScrollable(listState),
         contentPadding = rememberFeedContentPadding(FeedPadding),
         state = listState,
     ) {

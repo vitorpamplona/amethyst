@@ -322,6 +322,9 @@ fun DesktopNavigator.handleShortcut(
     // Cmd/Ctrl+T and +W belong to the tabs and windows while each screen has its own, to the dock's columns otherwise.
     val command = (if (singleScreen) matching.firstOrNull { it.forScreens } else null) ?: matching.firstOrNull { !it.forScreens } ?: return false
     if (command.needsLogin && nav == null) return false
+    // Ctrl+Tab cycles the window's tabs only where there are some; elsewhere it moves between
+    // the screen's own tabs (KeyboardNavigationHost).
+    if ((command == Command.NEXT_TAB || command == Command.PREVIOUS_TAB) && stacks?.model !is TabsModel) return false
     // With nothing for it to act on, the key stays with whatever has focus (Ctrl+W in a text field, say).
     if (command.forDock && !dockCan(command)) return false
     // Holding the chord repeats its key-down every few tens of ms: one press, one command (one

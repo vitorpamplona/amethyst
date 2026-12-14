@@ -54,7 +54,6 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Button
@@ -129,6 +128,7 @@ import com.vitorpamplona.amethyst.commons.resources.emoji_import_unreadable
 import com.vitorpamplona.amethyst.commons.resources.emoji_import_unsupported
 import com.vitorpamplona.amethyst.commons.resources.emoji_import_uploading
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.MultiDocumentSelect
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -218,7 +218,7 @@ fun ImportEmojisDialogView(
             Column(
                 modifier =
                     Modifier
-                        .verticalScroll(rememberScrollState())
+                        .keyboardVerticalScroll(rememberScrollState())
                         .animateContentSize(),
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {

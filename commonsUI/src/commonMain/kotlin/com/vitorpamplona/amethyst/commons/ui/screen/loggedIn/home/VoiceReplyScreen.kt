@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -43,6 +42,7 @@ import com.vitorpamplona.amethyst.commons.ui.actions.uploads.UploadProgressIndic
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.VoiceAnonymizationSection
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.VoiceMessagePreview
 import com.vitorpamplona.amethyst.commons.ui.components.PlatformBackHandler
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.PostingTopBar
@@ -115,7 +115,7 @@ private fun VoiceReplyScreenBody(
         modifier =
             Modifier
                 .fillMaxSize()
-                .verticalScroll(scrollState)
+                .keyboardVerticalScroll(scrollState)
                 .padding(horizontal = Size10dp),
     ) {
         // Show the note being replied to

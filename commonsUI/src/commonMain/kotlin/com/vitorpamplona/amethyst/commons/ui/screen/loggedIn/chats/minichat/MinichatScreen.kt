@@ -72,6 +72,7 @@ import com.vitorpamplona.amethyst.commons.service.uploads.SelectedMedia
 import com.vitorpamplona.amethyst.commons.ui.actions.uploads.SelectFromGallery
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.ThinPaddingTextField
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.components.rememberLongNotice
 import com.vitorpamplona.amethyst.commons.ui.components.rememberShortNotice
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
@@ -225,7 +226,7 @@ fun MinichatScreen(
             // Every reply here is rooted at [rootNote], which is already pinned at the top — so
             // suppress the redundant reply-to-root preview each reply would otherwise render.
             CompositionLocalProvider(LocalSuppressReplyToNoteId provides rootId) {
-                LazyColumn(state = listState, modifier = Modifier.fillMaxWidth().weight(1f, true)) {
+                LazyColumn(state = listState, modifier = Modifier.fillMaxWidth().weight(1f, true).keyboardScrollable(listState)) {
                     item("root") {
                         ChatroomMessageCompose(
                             baseNote = rootNote,

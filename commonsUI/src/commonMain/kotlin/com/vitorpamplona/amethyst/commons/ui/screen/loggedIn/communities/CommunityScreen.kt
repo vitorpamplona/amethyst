@@ -49,6 +49,7 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.feed
 import com.vitorpamplona.amethyst.commons.resources.mod_queue
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardTabs
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.feeds.WatchLifecycleAndUpdateModel
 import com.vitorpamplona.amethyst.commons.ui.feeds.rememberForeverPagerState
@@ -208,6 +209,7 @@ fun CommunityScreen(
         // community card as its parent context.
         CompositionLocalProvider(LocalCurrentExternalScope provides note.idHex) {
             HorizontalPager(
+                modifier = Modifier.keyboardTabs(pagerState),
                 state = pagerState,
             ) { page ->
                 when (page) {
