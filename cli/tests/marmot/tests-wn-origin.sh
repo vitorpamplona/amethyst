@@ -595,6 +595,15 @@ test_67_welcome_routed_to_inbox_relay() {
   banner "Test 67 — amy routes the Welcome to C's inbox relay on a second relay"
   local id="67 welcome to inbox relay"
   local r2_port="${RELAY2_PORT:-$(( RELAY_PORT + 3 ))}"
+  # In an isolated namespace with a global-unicast address on lo (tools/interop-ci/netns-run.sh
+  # --addr 192.0.1.2/32), the inbox relay can sit on an address amy dials for another user.
+  # Not TEST-NET: quartz's isDialableFromOthers refuses the documentation blocks.
+  local routable=""
+  if [[ "${NETNS_ISOLATED:-0}" == 1 ]]; then routable=$(detect_routing_host 2>/dev/null || true); fi
+  if [[ -n "$routable" ]]; then
+    _test_67_routable "$id" "$r2_port" "$routable"
+    return
+  fi
   local r2="ws://$RELAY_HOST:$r2_port"
   if ! ( RELAY_PORT=$r2_port RELAY_URL=$r2 RELAY_DATA="$STATE_DIR/relay2"; start_local_relay ) >>"$LOG_FILE" 2>&1; then
     record_result "$id" fail "the second relay did not start on $r2"; return
@@ -604,6 +613,87 @@ test_67_welcome_routed_to_inbox_relay() {
   wn_c relays add --type inbox "$RELAY_URL" >>"$LOG_FILE" 2>&1 || true
   wn_c relays remove --type inbox "$r2" >>"$LOG_FILE" 2>&1 || true
   ( RELAY_DATA="$STATE_DIR/relay2"; stop_local_relay ) >>"$LOG_FILE" 2>&1 || true
+}
+
+# Test 67 on a routable address. MDK refuses a plain ws:// relay that is not loopback
+# (transport-nostr's safety rules), and amy refuses another user's loopback relay, so
+# no single URL suits both. R2 listens on every address of the namespace; a fresh wn
+# account X reads its inbox from R2 by its loopback name, while X's kind 10050, signed
+# by amy holding the same key, names R2 by that routable address. amy A must then send
+# the Welcome to ws://<routable>:R2 — a relay it dials as it would a stranger's.
+_test_67_routable() {
+  local id="$1" r2_port="$2" ip="$3"
+  local r2_lo="ws://$RELAY_HOST:$r2_port" r2_pub="ws://$ip:$r2_port"
+  # AMY_LOCAL_ONLY refuses this host like any public one; in this namespace it is lo.
+  export AMY_ALLOW_HOSTS="${AMY_ALLOW_HOSTS:+$AMY_ALLOW_HOSTS,}$ip"
+  if ! ( RELAY_PORT=$r2_port RELAY_URL=$r2_lo RELAY_BIND=0.0.0.0 RELAY_DATA="$STATE_DIR/relay2"; start_local_relay ) >>"$LOG_FILE" 2>&1; then
+    record_result "$id" fail "the second relay did not start on 0.0.0.0:$r2_port"; return
+  fi
+  local X_DIR="$STATE_DIR/X67" X_SOCKET key nsec x_npub x_hex
+  X_SOCKET="$(short_socket_path "$X_DIR/wnd.sock")"
+  wn_x() { "$WN_BIN" --socket "$X_SOCKET" "$@"; }
+  amy_x() { HOME="$STATE_DIR" "$AMY_BIN" --account X67 --secret-backend plaintext --json "$@"; }
+  _stop_x67() {
+    local pid; pid=$(cat "$X_DIR/pid" 2>/dev/null || true)
+    [[ -n "$pid" ]] && { kill "$pid" 2>/dev/null; sleep 1; kill -9 "$pid" 2>/dev/null; }
+    rm -f "$X_DIR/pid"
+    ( RELAY_DATA="$STATE_DIR/relay2"; stop_local_relay ) >>"$LOG_FILE" 2>&1 || true
+  }
+  key=$("$AMY_BIN" --json key generate) || { record_result "$id" fail "amy key generate failed"; _stop_x67; return; }
+  nsec=$(printf '%s' "$key" | jq -r '.nsec'); x_npub=$(printf '%s' "$key" | jq -r '.npub'); x_hex=$(printf '%s' "$key" | jq -r '.pubkey')
+  mkdir -p "$X_DIR/logs"
+  start_daemon X67 "$X_DIR" "$X_SOCKET"
+  printf '%s\n' "$nsec" | wn_x login --nsec-stdin --relay "$RELAY_URL" >>"$LOG_FILE" 2>&1 || { record_result "$id" fail "wn login for X failed"; _stop_x67; return; }
+  wn_x relays add --type nip65 "$RELAY_URL" >>"$LOG_FILE" 2>&1 || true
+  wn_x relays add --type key_package "$RELAY_URL" >>"$LOG_FILE" 2>&1 || true
+  wn_x relays add --type inbox "$r2_lo" >>"$LOG_FILE" 2>&1 || true
+  wn_x relays remove --type inbox "$RELAY_URL" >>"$LOG_FILE" 2>&1 || true
+  wn_x keys publish >>"$LOG_FILE" 2>&1 || warn "wn keys publish for X failed"
+  sleep 3
+  # The same key, in amy, publishes X's inbox list under the routable name — after wn's,
+  # so it is the newest kind 10050 on R1.
+  amy_x init --nsec "$nsec" >>"$LOG_FILE" 2>&1 || { record_result "$id" fail "amy init X failed"; _stop_x67; return; }
+  nsec=""
+  amy_x event --kind 10050 --tags "[[\"relay\",\"$r2_pub/\"]]" --relay "$RELAY_URL" >>"$LOG_FILE" 2>&1 \
+    || { record_result "$id" fail "amy could not publish X's kind 10050"; _stop_x67; return; }
+  local out gid
+  out=$(amy_json marmot group create --name "Interop-Routing-67") || { record_result "$id" fail "amy create failed"; _stop_x67; return; }
+  gid=$(printf '%s' "$out" | jq -r '.group_id // empty')
+  out=$(amy_json marmot group add "$gid" "$x_npub") || { record_result "$id" fail "amy could not add X"; _stop_x67; return; }
+  printf 'amy group add (routable): %s\n' "$out" >>"$LOG_FILE"
+  if ! printf '%s' "$out" | jq -e --arg u "$r2_pub/" '(.results[0].welcome_targets // []) | index($u) != null' >/dev/null 2>&1; then
+    record_result "$id" fail "amy did not target X's inbox $r2_pub (targets: $(printf '%s' "$out" | jq -c '.results[0].welcome_targets'))"; _stop_x67; return
+  fi
+  local deadline=$(( $(date +%s) + 30 )) f n=0
+  while [[ $(date +%s) -lt $deadline ]]; do
+    # No --since: a gift wrap's created_at is randomized into the past (NIP-59), and X is new.
+    f=$(amy_a fetch --relay "$r2_pub" --kind 1059 --tag "p=$x_hex" --timeout 5 2>/dev/null)
+    n=$(printf '%s' "$f" | jq -r '.count // (.events | length) // 0' 2>/dev/null)
+    [[ "${n:-0}" -ge 1 ]] && break
+    sleep 3
+  done
+  [[ "${n:-0}" -ge 1 ]] || { record_result "$id" fail "no gift-wrapped Welcome for X on $r2_pub"; _stop_x67; return; }
+  local x_gid="" raw
+  deadline=$(( $(date +%s) + 90 ))
+  while [[ $(date +%s) -lt $deadline ]]; do
+    raw=$(wn_x --json groups invites 2>/dev/null || true)
+    x_gid=$(printf '%s' "$raw" | jq_list invites | head -n 1 | jq_group_id 2>/dev/null)
+    [[ -n "$x_gid" ]] && break
+    sleep 3
+  done
+  [[ -n "$x_gid" ]] || { record_result "$id" fail "wn X never received the Welcome from its inbox relay"; _stop_x67; return; }
+  wn_x groups accept "$x_gid" >>"$LOG_FILE" 2>&1 || true
+  amy_json marmot message send "$gid" "routed-67" >/dev/null || true
+  local got=""
+  deadline=$(( $(date +%s) + 90 ))
+  while [[ $(date +%s) -lt $deadline ]]; do
+    got=$(wn_x --json messages list "$x_gid" --limit 20 2>/dev/null | jq_list messages | jq -r 'select((.plaintext // "") | contains("routed-67")) | "x"' 2>/dev/null | head -n 1)
+    [[ -n "$got" ]] && break
+    sleep 3
+  done
+  _stop_x67
+  [[ -n "$got" ]] || { record_result "$id" fail "X joined but never got amy's message"; return; }
+  record_result "$id" pass "$n Welcome wrap(s) on $r2_pub (isolated namespace); X joined and read amy's message"
 }
 
 _test_67_body() {

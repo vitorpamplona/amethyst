@@ -171,7 +171,7 @@ start_daemon B "$B_DIR" "$B_SOCKET"
 ensure_identity B
 for t in nip65 inbox key_package; do wn_b relays add --type "$t" "$RELAY_URL" >/dev/null 2>&1 || true; done
 printf '%s\n' "$B_NPUB" >"$STATE_DIR/b.npub"
-wn_b profile update --name "Bea (MDK master)" >>"$LOG_FILE" 2>&1 || true
+wn_b profile update --name "Bea (MDK master)" --display-name "Bea (MDK master)" >>"$LOG_FILE" 2>&1 || true
 
 # The app's account: a fresh key whose lists amy publishes before the app starts.
 APP_NSEC="$("$AMY_BIN" --json key generate 2>>"$LOG_FILE" | jq -r .nsec)"
@@ -190,7 +190,9 @@ printf '%s\n' "$APP_NPUB" >"$STATE_DIR/app.npub"
 
 step "starting the desktop app"
 export AMETHYST_LOCAL_RELAYS="$RELAY_URL,$TREE_REF_RELAY_URL"
-"$HEADLESS" start --local-only --login-file "$STATE_DIR/app.nsec" | tail -3
+# --fresh: a profile an earlier run left keeps its shared settings (a collapsed
+# drawer section moves every row the drive helpers click).
+"$HEADLESS" start --fresh --local-only --login-file "$STATE_DIR/app.nsec" | tail -3
 
 cat <<EOF
 

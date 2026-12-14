@@ -216,9 +216,8 @@ test_77_mdk_features_amy_lacks() {
   record_result "77 push v2 (0xf2e3, kind 446 v2)" skip "gap: amy does not implement push v2 (needs ML-KEM-768)"
   record_result "77 leaf instance (0x8013)" skip "gap: amy does not advertise 0x8013; it accepts MDK leaves that carry it"
   record_result "77 0x0020 PQ ciphersuite" skip "gap: amy runs 0x0001 only (MDK keeps 0x0020 behind a cargo feature, off by default)"
-  record_result "77 agents in chats (kinds 1201/1202)" skip "gap: amy does not implement agent chat events"
-  record_result "77 in-group reports (kind 1984)" skip "gap: amy has no report verb, and wn's CLI shows no group's reports to read one back"
-  record_result "77 large group, batched invites" skip "gap: not exercised (needs a dozen amy accounts behind a small-message relay)"
+  # Agents in chats, in-group reports and large groups have their own tests now:
+  # 86, 83, 82 and 100 (tests-gaps.sh).
 }
 
 # test 78: a KeyPackage wn consumed is replaced. amy rotates a consumed

@@ -650,6 +650,7 @@ test_54_history_blossom_restart_attachment() {
   [[ -n "$w_pid" ]] && kill -STOP "$w_pid" 2>/dev/null
   amy_link_pair M2 M4
   local linked=$?
+  LAST_PAIRING_AT=$(date +%s)
   [[ -n "$w_pid" ]] && kill -CONT "$w_pid" 2>/dev/null
   [[ $linked -eq 0 ]] || { record_result "$id" fail "M4 did not link"; start_blossom; return; }
   local deadline=$(( $(date +%s) + 180 )) owed="" in4=0

@@ -71,7 +71,7 @@ fun MarmotManager.syncMetadataTo(
     chatroom.members.value = members
     chatroom.memberCount.value = members.size
     Log.d("MarmotDbg") {
-        "syncMetadataTo: group=${nostrGroupId.take(8)}… members $previousCount→${members.size} " +
+        "syncMetadataTo: group=${nostrGroupId.take(8)}… name=${chatroom.displayName.value} members $previousCount→${members.size} " +
             "(leafs=${members.map { it.leafIndex }})"
     }
 }
