@@ -3,6 +3,10 @@
 # setup.sh — preflight + daemon lifecycle + identity bootstrap.
 # Sourced from marmot-interop-headless.sh.
 
+# MDK #4310: post-quantum on by default in every build. A checkout that contains it runs 0x0020
+# without a feature flag (see preflight).
+MDK_PQ_DEFAULT_SHA=95e961d1059252aa61901ba801d110763f88a607
+
 # --- preflight ---------------------------------------------------------------
 preflight() {
   banner "Preflight"
@@ -66,7 +70,7 @@ preflight() {
   # marmot-protocol/mdk as the `wn-cli` package. Pointing the harness at the
   # dead repo tested us against a frozen MIP-era client, which is exactly the
   # blind spot that let our implementation drift off the adopted spec.
-  if [[ ! -d "$WN_REPO/.git" ]]; then
+  if [[ ! -e "$WN_REPO/.git" ]]; then  # a directory, or a file in a git worktree
     if [[ "$NO_BUILD" -eq 1 ]]; then
       fail_msg "mdk checkout missing at $WN_REPO and --no-build set"; exit 1
     fi
@@ -144,26 +148,40 @@ preflight() {
     fi
   fi
 
-  # WN_PQ_SUITES=1: the one local patch, which lets wn/wnd read WN_SUPPORTED_CIPHERSUITES and
-  # WN_REINIT_AUTO_UPGRADE (wn-cli has no switch for the 0x0020 suite), plus MDK's PQ feature.
-  # Without WN_PQ_SUITES a patch left from an earlier run is taken out again.
-  local wn_features=() wn_flavor=""
+  # The one local patch, which lets wn/wnd read WN_SUPPORTED_CIPHERSUITES and
+  # WN_REINIT_AUTO_UPGRADE (wn-cli has no switch for either), goes in whenever wn runs the
+  # post-quantum suite 0x0020: always on an MDK from #4310 (95e961d1, PQ on by default in
+  # every build), where it also keeps wn from upgrading groups by ReInit, which marmot-kmp does
+  # not follow; on an older MDK only with WN_PQ_SUITES=1, which adds MDK's PQ feature too.
+  # Otherwise a patch left from an earlier run is taken out again.
+  local wn_features=() wn_flavor="" wn_pq=0 pq_default=0
+  git -C "$WN_REPO" merge-base --is-ancestor "$MDK_PQ_DEFAULT_SHA" HEAD 2>/dev/null && pq_default=1
+  if [[ "$pq_default" -eq 1 ]]; then
+    wn_pq=1
+  elif [[ "${WN_PQ_SUITES:-0}" == 1 ]]; then
+    wn_pq=1
+    wn_features=(--features marmot-app/pq-ciphersuites-experimental)
+  fi
   local pq_patched=0
   git -C "$WN_REPO" apply --reverse --check "$WN_PQ_PATCH" 2>/dev/null && pq_patched=1
-  if [[ "${WN_PQ_SUITES:-0}" == 1 ]]; then
-    wn_features=(--features marmot-app/pq-ciphersuites-experimental)
+  if [[ "$wn_pq" -eq 1 ]]; then
     wn_flavor="+pq"
     if [[ "$pq_patched" -eq 0 ]]; then
       if [[ "$NO_BUILD" -eq 1 ]]; then
-        warn "WN_PQ_SUITES=1 but $WN_REPO lacks the PQ patch — --no-build keeps the binaries as they are"
+        warn "wn runs 0x0020 but $WN_REPO lacks the PQ patch — --no-build keeps the binaries as they are"
       else
         step "applying $(basename "$WN_PQ_PATCH") to mdk"
         git -C "$WN_REPO" apply "$WN_PQ_PATCH" 2>&1 | tee -a "$LOG_FILE"
         git -C "$WN_REPO" apply --reverse --check "$WN_PQ_PATCH" 2>/dev/null || {
-          fail_msg "the PQ patch does not apply to mdk $(git -C "$WN_REPO" rev-parse --short HEAD) (made for c008da24)"; exit 1
+          fail_msg "the PQ patch does not apply to mdk $(git -C "$WN_REPO" rev-parse --short HEAD)"; exit 1
         }
       fi
     fi
+    # wn and amy both run 0x0020 beside 0x0001 (amy by default): tests 120-141 and ui_40-ui_46
+    # run. marmot-kmp does not follow a ReInit yet, so wn must not start one.
+    export WN_SUPPORTED_CIPHERSUITES="${WN_SUPPORTED_CIPHERSUITES:-0x0001,0x0020}"
+    export WN_REINIT_AUTO_UPGRADE="${WN_REINIT_AUTO_UPGRADE:-0}"
+    info "wn runs 0x0020 ($([[ "$pq_default" -eq 1 ]] && echo "MDK's default" || echo "WN_PQ_SUITES=1, PQ feature"))"
   elif [[ "$pq_patched" -eq 1 && "$NO_BUILD" -ne 1 ]]; then
     step "taking the PQ patch out of mdk"
     git -C "$WN_REPO" apply --reverse "$WN_PQ_PATCH" 2>&1 | tee -a "$LOG_FILE"

@@ -671,15 +671,19 @@ kind:10040 out-of-band.
 
 ### Groups (Marmot / MLS)
 
-amy runs MLS ciphersuite `0x0001` only, as the app does. `AMY_MARMOT_CIPHERSUITES=0x0001,0x0020`
-also runs the post-quantum `0x0020` (ML-KEM-768+X25519, ChaCha20-Poly1305, SHA-384, ML-DSA-44):
-KeyPackages in its derived slot, groups and device groups on it (`cli/tests/marmot/tests-pq-suite.sh`).
+amy runs the post-quantum MLS ciphersuite `0x0020` (ML-KEM-768+X25519, ChaCha20-Poly1305,
+SHA-384, ML-DSA-44) beside the classical `0x0001` by default, as the app does: a KeyPackage of each,
+the `0x0020` one in its derived slot, both listed in its leaves, and device groups linked on
+`0x0020` (`cli/tests/marmot/tests-pq-suite.sh`). `AMY_MARMOT_CIPHERSUITES` overrides the list;
+`AMY_MARMOT_CIPHERSUITES=0x0001` plays a client without the post-quantum suite. Unlike the app,
+`group create` founds on `0x0001` unless `--ciphersuite` says otherwise, since amy creates a group
+before it knows who joins and scripts pick the suite they test.
 
 | Command | What it does |
 |---|---|
-| `amy marmot key-package publish` | Publish a fresh KeyPackage so others can invite you; with `AMY_MARMOT_CIPHERSUITES` (above), also one per extra ciphersuite in its derived slot (`ciphersuite_key_packages`). |
+| `amy marmot key-package publish` | Publish a fresh KeyPackage so others can invite you; also one per extra ciphersuite (`0x0020` by default, see above) in its derived slot (`ciphersuite_key_packages`). |
 | `amy marmot key-package check NPUB [--ciphersuite 0x0020]` | Look up someone else's KeyPackage on relays (`0x0001` unless `--ciphersuite`); shows its `ciphersuite`, `slot` and the `leaf_ciphersuites` its leaf lists. |
-| `amy marmot group create [--name X] [--ciphersuite 0x0020]` | New empty group with you as sole admin, on `0x0001` unless `--ciphersuite` names a suite this run turned on. |
+| `amy marmot group create [--name X] [--ciphersuite 0x0020]` | New empty group with you as sole admin, on `0x0001` unless `--ciphersuite` names a suite this run runs (`0x0020` by default). |
 | `amy marmot group list` | All groups you're a member of. |
 | `amy marmot group show GID` | Members, admins, epoch, metadata. |
 | `amy marmot group add GID NPUB [NPUB…]` | Fetch KeyPackages and invite. |

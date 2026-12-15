@@ -69,6 +69,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.marmot.pq.PqMemberRow
 import com.vitorpamplona.amethyst.commons.marmot.ui.MarmotRetentionChoice
 import com.vitorpamplona.amethyst.commons.marmot.ui.MarmotRetentionPicker
+import com.vitorpamplona.amethyst.commons.model.MarmotInviteeLacksChatSuiteException
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.nip11RelayInfo.loadRelayInfo
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -104,6 +105,7 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_grant_admin_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_group_disbanded_toast
 import com.vitorpamplona.amethyst.commons.resources.marmot_group_disbanding_toast
 import com.vitorpamplona.amethyst.commons.resources.marmot_group_info_title
+import com.vitorpamplona.amethyst.commons.resources.marmot_invitee_lacks_pq_suite
 import com.vitorpamplona.amethyst.commons.resources.marmot_keypackage_required
 import com.vitorpamplona.amethyst.commons.resources.marmot_leave_group
 import com.vitorpamplona.amethyst.commons.resources.marmot_leave_group_confirm
@@ -527,6 +529,9 @@ fun MarmotGroupInfoScreen(
                                 addStatus = loadStringRes(Res.string.marmot_failed_to_add_user, targetName, result.removePrefix("Error: "))
                                 isAddError = true
                             }
+                        } catch (e: MarmotInviteeLacksChatSuiteException) {
+                            addStatus = loadStringRes(Res.string.marmot_failed_to_add_user, targetName, loadStringRes(Res.string.marmot_invitee_lacks_pq_suite))
+                            isAddError = true
                         } catch (e: Exception) {
                             currentCoroutineContext().ensureActive()
                             addStatus = loadStringRes(Res.string.marmot_failed_to_add_user, targetName, e.message ?: loadStringRes(Res.string.marmot_unknown_error))

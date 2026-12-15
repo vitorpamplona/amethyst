@@ -3223,4 +3223,18 @@
     </plurals>
     <string name="marmot_pq_chat_banner_body">Bu yerda nozik narsa ulashishdan oldin ular bilan tekshiring.</string>
     <string name="marmot_pq_review">Ko'rib chiqish</string>
+    <string name="marmot_pq_status_shared">Buni bog'lagan qurilma %1$s ulashgan</string>
+    <string name="marmot_pq_status_waiting">%1$s hisobingiz kalitini ulashishi kutilmoqda. Ungacha bu qurilma yangi chatlarga qo'shilmaydi.</string>
+    <string name="marmot_pq_status_own_founder">Boshqa qurilmalaringizni shu yerdan bog'laganingizda ular shu kalitni oladi.</string>
+    <string name="marmot_pq_status_own_classical">Qurilmalaringiz kvantdan keyingi himoyasiz bog'langan, shuning uchun har biri o'z kalitini saqlaydi. Barcha qurilmalar uni qo'llab-quvvatlagach, ularni tiklab qayta bog'lang.</string>
+    <string name="marmot_pq_status_own_linker_gone">Bu qurilma o'z kalitini saqlaydi. Kontaktlar unga boshqa kalitni ko'radi.</string>
+    <string name="marmot_devices_pq_same_key">Hisobingiz kalitidan foydalanadi</string>
+    <string name="marmot_devices_pq_waiting">Kvantdan keyingi kalitingiz ulashilishi kutilmoqda</string>
+    <string name="marmot_devices_pq_other_key">Boshqa kvantdan keyingi kalitdan foydalanadi</string>
+    <string name="marmot_link_end_update_new_device">Qurilmalaringiz kvantdan keyingi himoyadan foydalanadi, yangi qurilma esa uni hali qo'llab-quvvatlamaydi. U yerda ilovani yangilang, so'ng qayta bog'lang.</string>
+    <string name="marmot_link_end_update_this_device">Yangi qurilma kvantdan keyingi himoyadan foydalanadi, bu qurilma esa uni hali qo'llab-quvvatlamaydi. Bu yerda ilovani yangilang, so'ng qayta bog'lang.</string>
+    <string name="marmot_link_end_update_other_device">Boshqa qurilmangiz hali kvantdan keyingi himoyani qo'llab-quvvatlamaydi. U yerda ilovani yangilang, so'ng qayta bog'lang.</string>
+    <string name="marmot_group_composer_reinitialized">Bu guruh yangi sozlamalar bilan qayta ishga tushirildi, bu ilova ularga hali amal qila olmaydi. Uni o'qishingiz mumkin, lekin unga yubora olmaysiz.</string>
+    <string name="kc_proto_keypackage_post_quantum">Kvantdan keyingi</string>
+    <string name="marmot_invitee_lacks_pq_suite">Bu suhbat kvantdan keyingi himoyadan foydalanadi, uning ilovasi esa uni hali qo'llab-quvvatlamaydi.</string>
 </resources>

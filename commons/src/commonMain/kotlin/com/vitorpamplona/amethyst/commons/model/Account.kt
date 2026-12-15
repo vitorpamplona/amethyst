@@ -68,6 +68,7 @@ import com.vitorpamplona.amethyst.commons.model.localRelays.ForwardKind0ToLocalR
 import com.vitorpamplona.amethyst.commons.model.localRelays.LocalRelayListState
 import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.marmot.KeyPackageRelayListState
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotCiphersuites
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotHeldWelcomeBlobStore
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotPqPinBlobStore
@@ -585,6 +586,14 @@ class Account(
      * carries a `0x8011` proof, and peers' keys are pinned in [marmotLocalBlobs]. Null turns it off.
      */
     val marmotPqSeedStore: AccountPqSeedStore? = null,
+    /**
+     * The MLS ciphersuites Marmot runs (`MarmotManager.supportedCiphersuites`), set before the first
+     * KeyPackage: `0x0001` and the post-quantum `0x0020` by default ([MarmotCiphersuites]), which
+     * publishes a `0x0020` KeyPackage too, founds the device group (and chats started with linked
+     * devices) on it, and turns on the account key transfer (kind 478).
+     * [MarmotCiphersuites.CLASSICAL_ONLY] opts out.
+     */
+    val marmotCiphersuites: List<Int> = MarmotCiphersuites.DEFAULT,
     /** This device's platform for its device-group roster entry (`Android`, `Linux`, …); empty when unknown. */
     val marmotDevicePlatform: String = "",
     /**
@@ -1401,6 +1410,12 @@ class Account(
                         platform = marmotDevicePlatform,
                     ),
             ).also { manager ->
+                // Before anything mints a KeyPackage: a suite the engine cannot run is refused (logged).
+                try {
+                    manager.supportedCiphersuites = marmotCiphersuites
+                } catch (e: IllegalArgumentException) {
+                    Log.w("Account", "Marmot ciphersuites $marmotCiphersuites refused; running 0x0001 only", e)
+                }
                 // Joins Welcomes whose tree is a blob (and advertises that it can), and sends a large
                 // group's tree that way; null where there is no Blossom client.
                 manager.ratchetTreeBlobs = marmotBlobs as? RatchetTreeBlobs

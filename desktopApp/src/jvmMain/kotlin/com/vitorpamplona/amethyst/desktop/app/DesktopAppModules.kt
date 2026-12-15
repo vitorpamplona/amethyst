@@ -58,6 +58,7 @@ import com.vitorpamplona.amethyst.commons.model.cache.MemoryTrimmingService
 import com.vitorpamplona.amethyst.commons.model.cache.attachShell
 import com.vitorpamplona.amethyst.commons.model.dock.DockLayoutPreferences
 import com.vitorpamplona.amethyst.commons.model.location.LocationResult
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotCiphersuites
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.marmotHistoryBlobsOf
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
@@ -131,6 +132,7 @@ import com.vitorpamplona.amethyst.desktop.service.scheduledposts.OsScheduler
 import com.vitorpamplona.amethyst.desktop.tor.DesktopTorManager
 import com.vitorpamplona.amethyst.desktop.update.DesktopAppUpdates
 import com.vitorpamplona.amethyst.desktop.update.InstallChannel
+import com.vitorpamplona.marmot.mip01Groups.MlsCiphersuite
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
@@ -657,6 +659,8 @@ class DesktopAppModules(
             canDownloadLargeFiles = { true },
             // The Marmot post-quantum identity seed, beside the account keys in the keyring or vault.
             marmotPqSeedStore = SecureAccountPqSeedStore.over(keyStorage),
+            // Post-quantum Marmot groups have no setting yet: a developer variable turns 0x0020 on (tests).
+            marmotCiphersuites = marmotCiphersuitesFromEnv(System.getenv(MARMOT_CIPHERSUITES_ENV)),
             // Each account's local-only state (Buzz workspaces and stars, declined Concord invites, ...).
             accountSettingsStore = sharedSettingsStore,
             // The legacy app's feeds and deck go to the first account that loads.
@@ -1054,3 +1058,29 @@ fun installDesktopCrashReporter(
 }
 
 private const val RELAY_HEALTH_FILE = "relay_health.json"
+
+/**
+ * A comma-separated list of MLS ciphersuite ids for Marmot (`0x0001` alone opts out of the
+ * post-quantum `0x0020`); developer and test use only. Unset, the app runs [MarmotCiphersuites.DEFAULT].
+ */
+internal const val MARMOT_CIPHERSUITES_ENV = "AMETHYST_MARMOT_CIPHERSUITES"
+
+/**
+ * The ids [value] lists (`0x0020` or `32`), `0x0001` always first; [MarmotCiphersuites.DEFAULT]
+ * (`0x0001` and `0x0020`) when blank or unreadable.
+ */
+internal fun marmotCiphersuitesFromEnv(value: String?): List<Int> {
+    val ids =
+        value
+            ?.split(',')
+            ?.map { it.trim() }
+            ?.filter { it.isNotEmpty() }
+            ?.map { item -> if (item.startsWith("0x", ignoreCase = true)) item.drop(2).toIntOrNull(16) else item.toIntOrNull() }
+            .orEmpty()
+    if (ids.isEmpty()) return MarmotCiphersuites.DEFAULT
+    if (ids.any { it == null }) {
+        Log.w("DesktopAppModules") { "$MARMOT_CIPHERSUITES_ENV=$value is not a list of ciphersuite ids; running the default ${MarmotCiphersuites.DEFAULT}" }
+        return MarmotCiphersuites.DEFAULT
+    }
+    return (listOf(MlsCiphersuite.DEFAULT.id) + ids.filterNotNull()).distinct()
+}

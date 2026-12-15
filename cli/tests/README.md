@@ -73,8 +73,12 @@ cli/tests/
 │   │                               #   Welcomes, confirm, a lost seed, wn gaps
 │   ├── tests-pq-suite.sh           # tests 120-126: the post-quantum ciphersuite
 │   │                               #   0x0020 both ways (KeyPackage slots, groups,
-│   │                               #   device groups); only with WN_PQ_SUITES=1
-│   ├── patches/                    # the wn env patch WN_PQ_SUITES=1 applies
+│   │                               #   device groups); skip unless wn runs 0x0020
+│   ├── tests-pq-seed.sh            # tests 127-141: the account's post-quantum
+│   │                               #   key between its devices (kind 478): both
+│   │                               #   ways, the hold, a lost seed, #4237
+│   │                               #   refusals, wn gaps; skip unless wn runs 0x0020
+│   ├── patches/                    # the wn env patch applied when wn runs 0x0020
 │   └── marmot-ui-latest.sh         # the desktop app vs MDK master: joining
 │                                   #   from a referenced tree, through the UI
 ├── concord/               # Concord: amy's chat verbs vs amy (concord-headless.sh, tests 01-19:
@@ -364,6 +368,11 @@ The Marmot harnesses come in two flavours, same scenarios:
   stages its picture under `desktopApp/build/` and picks it with the mouse.
   The White Noise apps themselves are not driven: the Android app needs an
   emulator (KVM), the iOS app a Mac; `wn` runs the same MDK they embed.
+  When wn runs `0x0020` (an MDK with #4310, see below) the run adds ui_40-ui_48
+  (`marmot-ui-pqseed.sh`): wn daemons on the app's own key link the app and take or
+  send the account's post-quantum key (kind 478), and ui_48 shows a chat the app
+  founds with its linked wn device on `0x0020`, which wn B joins. ui_42 waits up to
+  17 minutes, the window the app refreshes its leaf in after taking the key.
 
   Tests 70 and 71 send a Welcome's ratchet tree by reference
   (`features/ratchet-tree-reference.md`, MDK 0.24+). amy does so for a large
@@ -424,12 +433,20 @@ Users on White Noise Android's stable release (2026.12.7) still run v0.22.0;
 to check that engine, build it into its own checkout and run the suite there:
 `MDK_PIN=6ef5a3480b93e1f7ba7ab2f12b997b6ce535b91b WN_REPO=/path/to/mdk-0.22 cli/tests/marmot/marmot-interop-headless.sh`.
 
-`WN_PQ_SUITES=1` runs both sides on the post-quantum ciphersuite `0x0020` as well as `0x0001`
-and adds tests 120-126. It pins MDK c008da24 and builds wn with MDK's
-`pq-ciphersuites-experimental` feature. It also applies `marmot/patches/mdk-wn-ciphersuites-env.patch`,
-since wn-cli has no switch for the suite. The patch is local and not upstream: it lets wn read
-`WN_SUPPORTED_CIPHERSUITES`, and `WN_REINIT_AUTO_UPGRADE=0` turns off the automatic ReInit, which
-marmot-kmp does not follow yet. A run without `WN_PQ_SUITES` takes the patch out again.
+amy and the app run the post-quantum ciphersuite `0x0020` beside `0x0001` by default
+(`AMY_MARMOT_CIPHERSUITES=0x0001` plays a classical-only amy). MDK does from #4310 (`95e961d1`,
+not in v0.23.0): against an MDK that contains it, preflight applies
+`marmot/patches/mdk-wn-ciphersuites-env.patch` and tests 120-141 run (127-141: the account key
+transfer, kind 478). The patch is local and not upstream: wn-cli has no switch for the suite, so it
+lets wn read `WN_SUPPORTED_CIPHERSUITES` (tests 133 and 137 start a classical wn with `0x0001`),
+and `WN_REINIT_AUTO_UPGRADE=0` turns off the automatic ReInit upgrade, which marmot-kmp does not
+follow yet. Against the default pin they skip, and the other tests show classical wn beside
+post-quantum amy; a run there takes a patch left from an earlier run out again. A device that
+runs `0x0020` links only into a `0x0020` device group (marmot#565, mdk#4237): amy refuses a
+classical wn's device group with `update_other_device`, so against a wn without `0x0020` the
+device-group amy accounts of tests 40-54 run `0x0001` only. `WN_REPO` may be a `git worktree`.
+`WN_PQ_SUITES=1` without `MDK_PIN` pins MDK master `020739fe` (2026-12-15); with an older
+`MDK_PIN` it builds MDK's `pq-ciphersuites-experimental` feature too.
 
 > These harnesses previously targeted `marmot-protocol/whitenoise-rs`, which was
 > archived on 2026-08-05 pinned to `mdk-core 0.8.0`. Testing against it meant

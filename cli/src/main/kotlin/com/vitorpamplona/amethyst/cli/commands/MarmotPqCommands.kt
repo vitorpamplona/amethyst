@@ -30,11 +30,12 @@ import com.vitorpamplona.marmot.appComponents.accountIdentityProof.AccountPqSeed
 import com.vitorpamplona.marmot.appComponents.accountIdentityProof.PeerPqKeyPins
 import com.vitorpamplona.marmot.client.MarmotIngestResult
 import com.vitorpamplona.marmot.client.MarmotPushCoordinator
-import com.vitorpamplona.marmot.mip00KeyPackages.KeyPackageFetcher
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip19Bech32.toNpub
+import com.vitorpamplona.quartz.utils.TimeUtils
+import com.vitorpamplona.quartz.utils.runCatchingCancellable
 
 /**
  * `amy marmot pq-key` and `amy marmot group pq-status|require-pq`: the account's post-quantum
@@ -93,15 +94,7 @@ object MarmotPqCommands {
             } catch (e: AccountPqSeedUnavailableException) {
                 return Output.error("pq_store_unavailable", e.message, mapOf("status" to "unavailable"))
             }
-            val relays = KeyPackageFetcher.publishRelaysFor(ctx.outboxRelays(), ctx.keyPackageRelays()).ifEmpty { ctx.anyRelays() }
-            val replaced =
-                ctx.marmot.replaceStaleKeyPackages(relays.toList()).mapNotNull { event ->
-                    ctx.marmotDevices?.beforeKeyPackagePublish(event)
-                    val ack = ctx.publish(event, relays)
-                    if (RawEventSupport.publishGuard(ack, event.id) != null) return@mapNotNull null
-                    ctx.marmot.confirmKeyPackagePublished(event)
-                    event.id
-                }
+            val replaced = ctx.replaceStaleKeyPackages()
             // The first pass commits a leaf that carries a lost key at once and schedules the others
             // inside their random window; the second commits those now.
             val refreshed = ctx.marmot.refreshStaleLeaves() + ctx.marmot.refreshStaleLeaves(now = Long.MAX_VALUE / 2)
@@ -132,6 +125,9 @@ object MarmotPqCommands {
                 return Output.error("pq_store_unavailable", e.message, mapOf("status" to "unavailable"))
             }
             val status = identity.status.value as AccountPqIdentity.Status.Active
+            // In a post-quantum device group: the linker whose leaf proves this same key (it was shared
+            // with this device, kind 478), and until when a new device waits for it.
+            val seed = ctx.marmot.deviceGroups?.let { runCatchingCancellable { it.accountPqSeedStatus(TimeUtils.now()) }.getOrNull() }
             Output.emit(
                 mapOf(
                     "status" to "active",
@@ -140,6 +136,8 @@ object MarmotPqCommands {
                     "generated_now" to status.generatedNow,
                     "scheme" to "ML-DSA-44",
                     "pq_pubkey" to if (full) status.publicKey.toHexKey() else null,
+                    "shared_by" to seed?.takeIf { it.sharedByLinker }?.linker,
+                    "hold_until" to seed?.holdUntil,
                 ).filterValues { it != null },
             )
             return 0
@@ -176,6 +174,8 @@ object MarmotPqCommands {
                                 "npub" to it.account.hexToByteArray().toNpub(),
                                 "pq_pubkey_hash" to it.pqPubKeyHash,
                                 "fingerprint" to fingerprint(it.pqPubKeyHash),
+                                // Every key pinned for the account (one per device at first contact, and each confirmed).
+                                "pq_pubkey_hashes" to it.pqPubKeyHashes.sorted(),
                                 "pinned_at" to it.pinnedAt,
                                 "confirmed" to it.confirmed,
                             )
@@ -287,6 +287,7 @@ object MarmotPqCommands {
                                 "leaf_index" to m.leafIndex,
                                 "pq_pubkey_hash" to m.pqPubKeyHash,
                                 "pinned_hash" to m.pin?.pqPubKeyHash,
+                                "pinned_hashes" to m.pin?.pqPubKeyHashes?.sorted(),
                                 "matches_pin" to m.matchesPin,
                                 "alerts" to m.alerts.map { it.kind.name.lowercase() },
                             )

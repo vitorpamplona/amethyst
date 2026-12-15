@@ -3312,4 +3312,18 @@
     </plurals>
     <string name="marmot_pq_chat_banner_body">இங்கே முக்கியமான எதையும் பகிரும் முன் அவர்களிடம் சரிபாருங்கள்.</string>
     <string name="marmot_pq_review">சரிபார்</string>
+    <string name="marmot_pq_status_shared">இதை இணைத்த சாதனமான %1$s பகிர்ந்தது</string>
+    <string name="marmot_pq_status_waiting">உங்கள் கணக்கின் விசையை %1$s பகிரக் காத்திருக்கிறது. அதுவரை இந்தச் சாதனம் புதிய அரட்டைகளில் சேர்க்கப்படாது.</string>
+    <string name="marmot_pq_status_own_founder">இங்கிருந்து இணைக்கும்போது உங்கள் மற்ற சாதனங்கள் இந்த விசையைப் பெறுகின்றன.</string>
+    <string name="marmot_pq_status_own_classical">உங்கள் சாதனங்கள் போஸ்ட்-குவாண்டம் பாதுகாப்பு இல்லாமல் இணைக்கப்பட்டுள்ளன, எனவே ஒவ்வொன்றும் தன் சொந்த விசையை வைத்துள்ளது. எல்லாச் சாதனங்களும் ஆதரித்ததும் மீட்டமைத்து மீண்டும் இணைக்கவும்.</string>
+    <string name="marmot_pq_status_own_linker_gone">இந்தச் சாதனம் தன் சொந்த விசையை வைத்துள்ளது. தொடர்புகள் இதற்கு வேறு விசையைப் பார்க்கின்றனர்.</string>
+    <string name="marmot_devices_pq_same_key">உங்கள் கணக்கின் விசையைப் பயன்படுத்துகிறது</string>
+    <string name="marmot_devices_pq_waiting">உங்கள் போஸ்ட்-குவாண்டம் விசையைப் பகிரக் காத்திருக்கிறது</string>
+    <string name="marmot_devices_pq_other_key">வேறு போஸ்ட்-குவாண்டம் விசையைப் பயன்படுத்துகிறது</string>
+    <string name="marmot_link_end_update_new_device">உங்கள் சாதனங்கள் போஸ்ட்-குவாண்டம் பாதுகாப்பைப் பயன்படுத்துகின்றன, புதிய சாதனம் இன்னும் அதை ஆதரிக்கவில்லை. அங்கே பயன்பாட்டைப் புதுப்பித்து, மீண்டும் இணைக்கவும்.</string>
+    <string name="marmot_link_end_update_this_device">புதிய சாதனம் போஸ்ட்-குவாண்டம் பாதுகாப்பைப் பயன்படுத்துகிறது, இந்தச் சாதனம் இன்னும் அதை ஆதரிக்கவில்லை. இங்கே பயன்பாட்டைப் புதுப்பித்து, மீண்டும் இணைக்கவும்.</string>
+    <string name="marmot_link_end_update_other_device">உங்கள் மற்ற சாதனம் இன்னும் போஸ்ட்-குவாண்டம் பாதுகாப்பை ஆதரிக்கவில்லை. அங்கே பயன்பாட்டைப் புதுப்பித்து, மீண்டும் இணைக்கவும்.</string>
+    <string name="marmot_group_composer_reinitialized">இந்தக் குழு புதிய அமைப்புகளுடன் மீண்டும் தொடங்கப்பட்டது, அவற்றை இந்தப் பயன்பாடு இன்னும் பின்தொடர இயலாது. நீங்கள் இதை இன்னும் படிக்கலாம், ஆனால் இதில் அனுப்ப இயலாது.</string>
+    <string name="kc_proto_keypackage_post_quantum">போஸ்ட்-குவாண்டம்</string>
+    <string name="marmot_invitee_lacks_pq_suite">இந்த அரட்டை போஸ்ட்-குவாண்டம் பாதுகாப்பைப் பயன்படுத்துகிறது, அவர்களின் பயன்பாடு இன்னும் அதை ஆதரிக்கவில்லை.</string>
 </resources>

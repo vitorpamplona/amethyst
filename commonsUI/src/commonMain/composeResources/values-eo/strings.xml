@@ -3312,4 +3312,18 @@
     </plurals>
     <string name="marmot_pq_chat_banner_body">Kontrolu kun ili antaŭ ol dividi ion sentivan ĉi tie.</string>
     <string name="marmot_pq_review">Kontroli</string>
+    <string name="marmot_pq_status_shared">Kundividita de %1$s, la aparato kiu ligis ĉi tiun</string>
+    <string name="marmot_pq_status_waiting">Atendante ke %1$s kundividu la ŝlosilon de via konto. Ĝis tiam ĉi tiu aparato ne estas aldonata al novaj babiloj.</string>
+    <string name="marmot_pq_status_own_founder">Viaj aliaj aparatoj prenas ĉi tiun ŝlosilon kiam vi ligas ilin de ĉi tie.</string>
+    <string name="marmot_pq_status_own_classical">Viaj aparatoj estas ligitaj sen postkvantuma protekto, do ĉiu tenas sian propran ŝlosilon. Restarigu kaj religu ilin kiam ĉiuj aparatoj subtenas ĝin.</string>
+    <string name="marmot_pq_status_own_linker_gone">Ĉi tiu aparato tenas sian propran ŝlosilon. Kontaktoj vidas alian ŝlosilon por ĝi.</string>
+    <string name="marmot_devices_pq_same_key">Uzas la ŝlosilon de via konto</string>
+    <string name="marmot_devices_pq_waiting">Atendante kundividi vian postkvantuman ŝlosilon</string>
+    <string name="marmot_devices_pq_other_key">Uzas alian postkvantuman ŝlosilon</string>
+    <string name="marmot_link_end_update_new_device">Viaj aparatoj uzas postkvantuman protekton, kaj la nova aparato ankoraŭ ne subtenas ĝin. Ĝisdatigu la apon tie, poste ligu denove.</string>
+    <string name="marmot_link_end_update_this_device">La nova aparato uzas postkvantuman protekton, kiun ĉi tiu aparato ankoraŭ ne subtenas. Ĝisdatigu la apon ĉi tie, poste ligu denove.</string>
+    <string name="marmot_link_end_update_other_device">Via alia aparato ankoraŭ ne subtenas postkvantuman protekton. Ĝisdatigu la apon tie, poste ligu denove.</string>
+    <string name="marmot_group_composer_reinitialized">Ĉi tiu grupo estis rekomencita kun novaj agordoj, kiujn ĉi tiu apo ankoraŭ ne povas sekvi. Vi ankoraŭ povas legi ĝin, sed ne sendi al ĝi.</string>
+    <string name="kc_proto_keypackage_post_quantum">Postkvantuma</string>
+    <string name="marmot_invitee_lacks_pq_suite">Ĉi tiu babilejo uzas postkvantuman protekton, kaj ties apo ankoraŭ ne subtenas ĝin.</string>
 </resources>

@@ -43,6 +43,11 @@
 #   ui_20 … ui_29          the account's post-quantum identity: the identity screen, a group's
 #                          requirement, key-change alerts, held invites and a restart
 #                          (marmot-ui-pqid.sh lists them)
+#   ui_40 … ui_46          the account's post-quantum key between its devices (kind 478): the app
+#                          links to wn daemons on its own key (marmot-ui-pqseed.sh lists them);
+#                          only when wn runs 0x0020 (an MDK with #4310, see setup.sh)
+#   ui_48_app_founds_pq_chat with wn AW linked, the app founds a chat and adds wn B: the app, AW and
+#                          B all hold it on 0x0020 (same file)
 #
 # Every scenario records pass/fail from the wn side (what B/C actually got)
 # and saves a screenshot of what the app showed; read them. For what wn sends,
@@ -69,6 +74,8 @@ C_SOCKET="$C_DIR/wnd.sock"
 WN_REPO="${WN_REPO:-$SCRIPT_DIR/state/mdk}"
 WN_BIN="$WN_REPO/target/release/wn"
 WND_BIN="$WN_REPO/target/release/wnd"
+# setup.sh's PQ patch, applied when wn runs 0x0020, as in the headless harness.
+WN_PQ_PATCH="$SCRIPT_DIR/patches/mdk-wn-ciphersuites-env.patch"
 AMY_BIN="$REPO_ROOT/cli/build/install/amy/bin/amy"
 
 # 127.0.0.2, as in the headless harness: wnd takes ws:// only for loopback, and
@@ -102,6 +109,12 @@ BLOSSOM_URL="http://$BLOSSOM_HOST:$BLOSSOM_PORT"
 export WN_ALLOW_LOOPBACK_BLOB_ENDPOINTS=1
 
 export WN_ALLOW_LOOPBACK_RELAYS=1
+# The app runs the post-quantum suite 0x0020 beside 0x0001 by default (AMETHYST_MARMOT_CIPHERSUITES
+# overrides it); wn does when preflight (setup.sh) finds an MDK with #4310, which ui_40-ui_48
+# (marmot-ui-pqseed.sh) need. WN_PQ_SUITES=1 builds an older MDK with its PQ feature instead.
+if [[ "${WN_PQ_SUITES:-0}" == 1 ]]; then
+  export MDK_PIN="${MDK_PIN:-020739fee6471cea5e0034cb7fee93f4abb69129}"
+fi
 export AMETHYST_SCREEN="${AMETHYST_SCREEN:-1600x1000x24}"
 DISPLAY_NUM="${AMETHYST_DISPLAY:-:99}"
 APP_RUN_DIR="${AMETHYST_RUN_DIR:-/tmp/amethyst-desktop-run}"
@@ -126,12 +139,15 @@ source "$SCRIPT_DIR/setup.sh"
 source "$TESTS_DIR/headless/helpers.sh"
 # shellcheck source=marmot-ui-pqid.sh
 source "$SCRIPT_DIR/marmot-ui-pqid.sh"
+# shellcheck source=marmot-ui-pqseed.sh
+source "$SCRIPT_DIR/marmot-ui-pqseed.sh"
 B_SOCKET="$(short_socket_path "$B_SOCKET")"
 C_SOCKET="$(short_socket_path "$C_SOCKET")"
 
 stop_all() {
   "$HEADLESS" stop >/dev/null 2>&1 || true
   stop_daemons
+  stop_pqseed_daemons
   # A store a kept run (`start`, `--keep`) left up: its pid is in the state dir.
   [[ -z "${BLOSSOM_PID:-}" && -s "$STATE_DIR/blossom/pid" ]] && BLOSSOM_PID=$(cat "$STATE_DIR/blossom/pid")
   stop_blossom
@@ -883,6 +899,8 @@ mkdir -p "$SHOTS" "$B_DIR/logs" "$C_DIR/logs"
 
 banner "Marmot UI interop: Amethyst desktop <-> wn ($RUN_TS)"
 preflight
+# preflight exports WN_SUPPORTED_CIPHERSUITES when wn runs 0x0020.
+pqs_enabled && ALL_SCENARIOS+=("${PQSEED_SCENARIOS[@]}")
 start_local_relay
 start_blossom && printf '%s\n' "$BLOSSOM_PID" >"$STATE_DIR/blossom/pid" || warn "no Blossom store: ui_16 and ui_17 will skip"
 setup_wn

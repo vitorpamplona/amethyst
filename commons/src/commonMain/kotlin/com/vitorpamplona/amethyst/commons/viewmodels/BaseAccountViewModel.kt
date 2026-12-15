@@ -136,6 +136,7 @@ import com.vitorpamplona.marmot.client.MarmotManager
 import com.vitorpamplona.marmot.client.MediaUploadKey
 import com.vitorpamplona.marmot.foundation.appEvents.MarmotPolls
 import com.vitorpamplona.marmot.groups.MarmotEpochMovedException
+import com.vitorpamplona.marmot.groups.MarmotGroupReInitializedException
 import com.vitorpamplona.quartz.concord.cord04Roles.ConcordPermissions
 import com.vitorpamplona.quartz.experimental.clink.debits.DebitResponse
 import com.vitorpamplona.quartz.experimental.clink.pointers.NDebit
@@ -2865,6 +2866,9 @@ open class BaseAccountViewModel(
             } catch (e: MarmotEpochMovedException) {
                 // The group moved on while the media uploaded: what it carries opens in no later epoch.
                 notices.notify(MarmotNotice.MediaEpochMoved)
+            } catch (e: MarmotGroupReInitializedException) {
+                // A ReInit ended the group: the chat is frozen and says so above the composer.
+                notices.notify(MarmotNotice.GroupReInitialized)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 // The bubble already carries the failure and its retry; this

@@ -52,8 +52,10 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.marmot.pq.MarmotPqIdentityViewModel
 import com.vitorpamplona.amethyst.commons.marmot.pq.PqFingerprint
+import com.vitorpamplona.amethyst.commons.marmot.pq.PqKeyShareState
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
+import com.vitorpamplona.amethyst.commons.resources.marmot_devices_unnamed
 import com.vitorpamplona.amethyst.commons.resources.marmot_pq_alert_changed
 import com.vitorpamplona.amethyst.commons.resources.marmot_pq_alert_changed_body
 import com.vitorpamplona.amethyst.commons.resources.marmot_pq_alert_downgrade
@@ -78,8 +80,13 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_pq_status_active
 import com.vitorpamplona.amethyst.commons.resources.marmot_pq_status_loading
 import com.vitorpamplona.amethyst.commons.resources.marmot_pq_status_new
 import com.vitorpamplona.amethyst.commons.resources.marmot_pq_status_none
+import com.vitorpamplona.amethyst.commons.resources.marmot_pq_status_own_classical
+import com.vitorpamplona.amethyst.commons.resources.marmot_pq_status_own_founder
+import com.vitorpamplona.amethyst.commons.resources.marmot_pq_status_own_linker_gone
+import com.vitorpamplona.amethyst.commons.resources.marmot_pq_status_shared
 import com.vitorpamplona.amethyst.commons.resources.marmot_pq_status_unavailable
 import com.vitorpamplona.amethyst.commons.resources.marmot_pq_status_unavailable_keypackages
+import com.vitorpamplona.amethyst.commons.resources.marmot_pq_status_waiting
 import com.vitorpamplona.amethyst.commons.resources.marmot_pq_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_user_fallback_name
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -102,6 +109,8 @@ data class MarmotPqIdentityScreenModel(
     val alerts: List<PeerPqKeyPins.Alert>,
     val pinnedKeys: Int,
     val heldInvites: Int,
+    /** Where this device's key came from in its device group (kind 478). */
+    val keyShare: PqKeyShareState = PqKeyShareState.NoDeviceGroup,
 )
 
 /**
@@ -123,12 +132,13 @@ fun MarmotPqIdentityScreen(
     val pins by viewModel.pins.collectAsStateWithLifecycle()
     val held by viewModel.heldInvites.collectAsStateWithLifecycle()
     val failure by viewModel.failure.collectAsStateWithLifecycle()
+    val keyShare by viewModel.keyShare.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = { TopBarWithBackButton(stringRes(Res.string.marmot_pq_title), nav) },
     ) { padding ->
         MarmotPqIdentityContent(
-            model = MarmotPqIdentityScreenModel(status, alerts, pins.size, held.size),
+            model = MarmotPqIdentityScreenModel(status, alerts, pins.size, held.size, keyShare),
             onRetry = viewModel::load,
             onConfirm = viewModel::confirm,
             onDismiss = viewModel::dismiss,
@@ -170,7 +180,7 @@ fun MarmotPqIdentityContent(
         )
 
         SettingsSection(Res.string.marmot_pq_section_mine) {
-            OwnKey(model.status, onRetry)
+            OwnKey(model.status, model.keyShare, onRetry)
         }
 
         if (model.heldInvites > 0) {
@@ -226,6 +236,7 @@ fun MarmotPqIdentityContent(
 @Composable
 private fun OwnKey(
     status: AccountPqIdentity.Status?,
+    keyShare: PqKeyShareState,
     onRetry: () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -250,13 +261,15 @@ private fun OwnKey(
 
             is AccountPqIdentity.Status.Active -> {
                 StatusLine(MaterialSymbols.Shield, stringRes(Res.string.marmot_pq_status_active), MaterialTheme.colorScheme.primary)
-                if (status.generatedNow) {
+                // A new device waiting for its linker's key minted one only to replace it: say that, not "created".
+                if (status.generatedNow && keyShare !is PqKeyShareState.Waiting && keyShare !is PqKeyShareState.Shared) {
                     Text(
                         text = stringRes(Res.string.marmot_pq_status_new),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                KeyShareLine(keyShare)
                 Text(
                     text = stringRes(Res.string.marmot_pq_fingerprint),
                     style = MaterialTheme.typography.labelMedium,
@@ -272,6 +285,23 @@ private fun OwnKey(
             }
         }
     }
+}
+
+/** Where the key came from, in the device group; nothing outside one. */
+@Composable
+private fun KeyShareLine(keyShare: PqKeyShareState) {
+    val unnamed = stringRes(Res.string.marmot_devices_unnamed)
+    val text =
+        when (keyShare) {
+            PqKeyShareState.NoDeviceGroup -> null
+            PqKeyShareState.ClassicalDeviceGroup -> stringRes(Res.string.marmot_pq_status_own_classical)
+            PqKeyShareState.Founder -> stringRes(Res.string.marmot_pq_status_own_founder)
+            PqKeyShareState.LinkerGone -> stringRes(Res.string.marmot_pq_status_own_linker_gone)
+            is PqKeyShareState.Shared -> stringRes(Res.string.marmot_pq_status_shared, keyShare.linkerLabel?.ifBlank { null } ?: unnamed)
+            is PqKeyShareState.Waiting -> stringRes(Res.string.marmot_pq_status_waiting, keyShare.linkerLabel?.ifBlank { null } ?: unnamed)
+        } ?: return
+    val color = if (keyShare is PqKeyShareState.LinkerGone) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+    Text(text = text, style = MaterialTheme.typography.bodySmall, color = color)
 }
 
 @Composable

@@ -10145,4 +10145,18 @@
     </plurals>
     <string name="marmot_pq_chat_banner_body">ここで機密性の高い内容を共有する前に、本人に確認してください。</string>
     <string name="marmot_pq_review">確認</string>
+    <string name="marmot_pq_status_shared">このデバイスをリンクした %1$s が共有</string>
+    <string name="marmot_pq_status_waiting">%1$s がアカウントの鍵を共有するのを待っています。共有されるまで、このデバイスは新しいチャットに追加されません。</string>
+    <string name="marmot_pq_status_own_founder">ここから他のデバイスをリンクすると、そのデバイスはこの鍵を使います。</string>
+    <string name="marmot_pq_status_own_classical">デバイスはポスト量子保護なしでリンクされているため、それぞれが自分の鍵を持ちます。すべてのデバイスが対応したら、リセットしてリンクし直してください。</string>
+    <string name="marmot_pq_status_own_linker_gone">このデバイスは自分の鍵を使い続けます。連絡先にはこのデバイスの別の鍵が表示されます。</string>
+    <string name="marmot_devices_pq_same_key">アカウントの鍵を使用中</string>
+    <string name="marmot_devices_pq_waiting">ポスト量子鍵の共有を待っています</string>
+    <string name="marmot_devices_pq_other_key">別のポスト量子鍵を使用中</string>
+    <string name="marmot_link_end_update_new_device">お使いのデバイスはポスト量子保護を使っていますが、新しいデバイスはまだ対応していません。そちらでアプリを更新してから、もう一度リンクしてください。</string>
+    <string name="marmot_link_end_update_this_device">新しいデバイスはポスト量子保護を使っていますが、このデバイスはまだ対応していません。ここでアプリを更新してから、もう一度リンクしてください。</string>
+    <string name="marmot_link_end_update_other_device">もう一方のデバイスはまだポスト量子保護に対応していません。そちらでアプリを更新してから、もう一度リンクしてください。</string>
+    <string name="marmot_group_composer_reinitialized">このグループは新しい設定で再開されましたが、このアプリはまだそれに追従できません。引き続き読むことはできますが、送信はできません。</string>
+    <string name="kc_proto_keypackage_post_quantum">ポスト量子</string>
+    <string name="marmot_invitee_lacks_pq_suite">このチャットはポスト量子保護を使っていますが、相手のアプリはまだ対応していません。</string>
 </resources>

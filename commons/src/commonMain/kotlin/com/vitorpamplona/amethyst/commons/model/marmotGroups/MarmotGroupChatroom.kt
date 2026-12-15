@@ -173,6 +173,13 @@ class MarmotGroupChatroom(
      */
     var outboundGate = MutableStateFlow<LocalOutboundGate?>(null)
 
+    /**
+     * A committed ReInit ended this group (`protocol-core/reinit.md`): marmot-kmp does not follow
+     * one into a successor group, so the chat is frozen. Its history stays readable; nothing new
+     * can be sent, and the composer says why.
+     */
+    var isReInitialized = MutableStateFlow(false)
+
     var adminPubkeys = MutableStateFlow<List<HexKey>>(emptyList())
     var relays = MutableStateFlow<List<String>>(emptyList())
     var memberCount = MutableStateFlow(0)

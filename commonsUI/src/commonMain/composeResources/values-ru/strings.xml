@@ -11353,4 +11353,18 @@
     </plurals>
     <string name="marmot_pq_chat_banner_body">Уточните у них, прежде чем делиться здесь чем-то важным.</string>
     <string name="marmot_pq_review">Проверить</string>
+    <string name="marmot_pq_status_shared">Передан устройством %1$s, которое привязало это</string>
+    <string name="marmot_pq_status_waiting">Ожидание, пока %1$s передаст ключ вашего аккаунта. До этого это устройство не добавляется в новые чаты.</string>
+    <string name="marmot_pq_status_own_founder">Ваши другие устройства получают этот ключ, когда вы привязываете их отсюда.</string>
+    <string name="marmot_pq_status_own_classical">Ваши устройства привязаны без постквантовой защиты, поэтому у каждого свой ключ. Сбросьте и привяжите их заново, когда все устройства будут её поддерживать.</string>
+    <string name="marmot_pq_status_own_linker_gone">Это устройство сохраняет свой ключ. Контакты видят для него другой ключ.</string>
+    <string name="marmot_devices_pq_same_key">Использует ключ вашего аккаунта</string>
+    <string name="marmot_devices_pq_waiting">Ожидает передачи вашего постквантового ключа</string>
+    <string name="marmot_devices_pq_other_key">Использует другой постквантовый ключ</string>
+    <string name="marmot_link_end_update_new_device">Ваши устройства используют постквантовую защиту, а новое устройство её пока не поддерживает. Обновите там приложение и привяжите заново.</string>
+    <string name="marmot_link_end_update_this_device">Новое устройство использует постквантовую защиту, которую это устройство пока не поддерживает. Обновите здесь приложение и привяжите заново.</string>
+    <string name="marmot_link_end_update_other_device">Ваше другое устройство пока не поддерживает постквантовую защиту. Обновите там приложение и привяжите заново.</string>
+    <string name="marmot_group_composer_reinitialized">Эта группа перезапущена с новыми настройками, за которыми это приложение пока не может следовать. Вы по-прежнему можете её читать, но не можете отправлять в неё.</string>
+    <string name="kc_proto_keypackage_post_quantum">Постквантовый</string>
+    <string name="marmot_invitee_lacks_pq_suite">Этот чат использует постквантовую защиту, а его приложение её пока не поддерживает.</string>
 </resources>

@@ -73,6 +73,9 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_link_end_cannot_link
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_end_codes_differ
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_end_link_failed
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_end_timed_out
+import com.vitorpamplona.amethyst.commons.resources.marmot_link_end_update_new_device
+import com.vitorpamplona.amethyst.commons.resources.marmot_link_end_update_other_device
+import com.vitorpamplona.amethyst.commons.resources.marmot_link_end_update_this_device
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_end_verification_failed
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_failed_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_link_joining
@@ -331,4 +334,7 @@ fun endReasonText(reason: DeviceLinkEndReason): StringResource =
         DeviceLinkEndReason.ANSWERED_ELSEWHERE -> Res.string.marmot_link_end_answered_elsewhere
         DeviceLinkEndReason.CANNOT_LINK -> Res.string.marmot_link_end_cannot_link
         DeviceLinkEndReason.LINK_FAILED -> Res.string.marmot_link_end_link_failed
+        DeviceLinkEndReason.UPDATE_NEW_DEVICE -> Res.string.marmot_link_end_update_new_device
+        DeviceLinkEndReason.UPDATE_THIS_DEVICE -> Res.string.marmot_link_end_update_this_device
+        DeviceLinkEndReason.UPDATE_OTHER_DEVICE -> Res.string.marmot_link_end_update_other_device
     }

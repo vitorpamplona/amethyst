@@ -10547,4 +10547,18 @@
     </plurals>
     <string name="marmot_pq_chat_banner_body">यहाँ कुछ भी संवेदनशील साझा करने से पहले उनसे पूछें।</string>
     <string name="marmot_pq_review">जाँचें</string>
+    <string name="marmot_pq_status_shared">%1$s ने साझा किया, वह डिवाइस जिसने इसे लिंक किया</string>
+    <string name="marmot_pq_status_waiting">%1$s के आपके खाते की कुंजी साझा करने की प्रतीक्षा है। तब तक यह डिवाइस नई चैट में नहीं जोड़ा जाता।</string>
+    <string name="marmot_pq_status_own_founder">जब आप अपने दूसरे डिवाइस यहाँ से लिंक करते हैं, तो वे यह कुंजी ले लेते हैं।</string>
+    <string name="marmot_pq_status_own_classical">आपके डिवाइस पोस्ट-क्वांटम सुरक्षा के बिना लिंक हैं, इसलिए हर डिवाइस अपनी कुंजी रखता है। जब सभी डिवाइस इसे सपोर्ट करें, तब रीसेट करके दोबारा लिंक करें।</string>
+    <string name="marmot_pq_status_own_linker_gone">यह डिवाइस अपनी कुंजी रखता है। संपर्कों को इसके लिए अलग कुंजी दिखती है।</string>
+    <string name="marmot_devices_pq_same_key">आपके खाते की कुंजी इस्तेमाल करता है</string>
+    <string name="marmot_devices_pq_waiting">आपकी पोस्ट-क्वांटम कुंजी साझा करने की प्रतीक्षा</string>
+    <string name="marmot_devices_pq_other_key">अलग पोस्ट-क्वांटम कुंजी इस्तेमाल करता है</string>
+    <string name="marmot_link_end_update_new_device">आपके डिवाइस पोस्ट-क्वांटम सुरक्षा इस्तेमाल करते हैं, और नया डिवाइस अभी इसे सपोर्ट नहीं करता। वहाँ ऐप अपडेट करें, फिर दोबारा लिंक करें।</string>
+    <string name="marmot_link_end_update_this_device">नया डिवाइस पोस्ट-क्वांटम सुरक्षा इस्तेमाल करता है, जिसे यह डिवाइस अभी सपोर्ट नहीं करता। यहाँ ऐप अपडेट करें, फिर दोबारा लिंक करें।</string>
+    <string name="marmot_link_end_update_other_device">आपका दूसरा डिवाइस अभी पोस्ट-क्वांटम सुरक्षा सपोर्ट नहीं करता। वहाँ ऐप अपडेट करें, फिर दोबारा लिंक करें।</string>
+    <string name="marmot_group_composer_reinitialized">यह समूह नई सेटिंग्स के साथ फिर से शुरू हुआ, जिन्हें यह ऐप अभी फ़ॉलो नहीं कर सकता। आप इसे अब भी पढ़ सकते हैं, पर इसमें भेज नहीं सकते।</string>
+    <string name="kc_proto_keypackage_post_quantum">पोस्ट-क्वांटम</string>
+    <string name="marmot_invitee_lacks_pq_suite">यह चैट पोस्ट-क्वांटम सुरक्षा का उपयोग करती है, और उनका ऐप अभी इसे सपोर्ट नहीं करता।</string>
 </resources>

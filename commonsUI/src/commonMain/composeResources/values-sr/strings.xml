@@ -3282,4 +3282,18 @@
     </plurals>
     <string name="marmot_pq_chat_banner_body">Proveri sa njima pre nego što ovde podeliš nešto osetljivo.</string>
     <string name="marmot_pq_review">Pregledaj</string>
+    <string name="marmot_pq_status_shared">Поделио %1$s, уређај који је повезао овај</string>
+    <string name="marmot_pq_status_waiting">Чека се да %1$s подели кључ вашег налога. До тада се овај уређај не додаје у нова ћаскања.</string>
+    <string name="marmot_pq_status_own_founder">Ваши други уређаји преузимају овај кључ када их повежете одавде.</string>
+    <string name="marmot_pq_status_own_classical">Ваши уређаји су повезани без пост-квантне заштите, па сваки задржава свој кључ. Ресетујте их и поново повежите када је сви уређаји буду подржавали.</string>
+    <string name="marmot_pq_status_own_linker_gone">Овај уређај задржава свој кључ. Контакти за њега виде други кључ.</string>
+    <string name="marmot_devices_pq_same_key">Користи кључ вашег налога</string>
+    <string name="marmot_devices_pq_waiting">Чека дељење вашег пост-квантног кључа</string>
+    <string name="marmot_devices_pq_other_key">Користи други пост-квантни кључ</string>
+    <string name="marmot_link_end_update_new_device">Ваши уређаји користе пост-квантну заштиту, а нови уређај је још не подржава. Ажурирајте апликацију тамо, па поново повежите.</string>
+    <string name="marmot_link_end_update_this_device">Нови уређај користи пост-квантну заштиту, коју овај уређај још не подржава. Ажурирајте апликацију овде, па поново повежите.</string>
+    <string name="marmot_link_end_update_other_device">Ваш други уређај још не подржава пост-квантну заштиту. Ажурирајте апликацију тамо, па поново повежите.</string>
+    <string name="marmot_group_composer_reinitialized">Ова група је поново покренута са новим подешавањима која ова апликација још не може да прати. И даље можете да је читате, али не и да шаљете у њу.</string>
+    <string name="kc_proto_keypackage_post_quantum">Пост-квантно</string>
+    <string name="marmot_invitee_lacks_pq_suite">Ово ћаскање користи пост-квантну заштиту, коју његова апликација још не подржава.</string>
 </resources>

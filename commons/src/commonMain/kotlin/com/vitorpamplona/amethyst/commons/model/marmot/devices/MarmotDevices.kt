@@ -34,6 +34,7 @@ import com.vitorpamplona.marmot.features.devicePairing.ExistingDevicePairing
 import com.vitorpamplona.marmot.features.devicePairing.MarmotDevicePairingKinds
 import com.vitorpamplona.marmot.features.devicePairing.NewDevicePairing
 import com.vitorpamplona.marmot.features.devicePairing.PairingDelivery
+import com.vitorpamplona.marmot.features.devicePairing.PairingEndReason
 import com.vitorpamplona.marmot.features.devicePairing.PairingError
 import com.vitorpamplona.marmot.features.devicePairing.PairingException
 import com.vitorpamplona.marmot.features.devicePairing.PairingMessage
@@ -146,6 +147,9 @@ class MarmotDevices(
     // ---- new device ----------------------------------------------------------------------------
     private var newDevice: NewDevicePairing? = null
     private var newDeviceState: NewDeviceLinkState? = null
+
+    /** This new device's Request named a post-quantum KeyPackage: a `cannot_link` means "update the other device". */
+    private var newDeviceAskedPostQuantum = false
 
     // ---- existing device -----------------------------------------------------------------------
     private var existing: ExistingDevicePairing? = null
@@ -378,6 +382,7 @@ class MarmotDevices(
             val ref = KeyPackageUtils.decodeKeyPackage(Base64.decode(event.content)).reference().toHexKey()
             val session = NewDevicePairing.start(signer.pubKey, event.id, ref, clock())
             newDevice = session
+            newDeviceAskedPostQuantum = MlsCiphersuite.fromId(strongest)?.isPostQuantum == true
             newDeviceState = NewDeviceLinkState.WaitingForAnswer
             publishPairing(session.requestMessage)
             refreshState()
@@ -410,7 +415,14 @@ class MarmotDevices(
             is NewDevicePairing.Event.Ended -> {
                 event.cancel?.let { publishPairing(it) }
                 groups.cancelLink(session.sessionId)
-                newDeviceState = NewDeviceLinkState.Ended(DeviceLinkEndReason.of(event.reason))
+                // A post-quantum Request the other device cannot link: that device needs the update
+                // (MDK `UpdateOtherDevice`, mdk#4237).
+                val reason = event.reason
+                val cannotLink = reason is PairingEndReason.Cancelled && reason.reason == CancelReason.CANNOT_LINK
+                newDeviceState =
+                    NewDeviceLinkState.Ended(
+                        if (cannotLink && newDeviceAskedPostQuantum) DeviceLinkEndReason.UPDATE_OTHER_DEVICE else DeviceLinkEndReason.of(reason),
+                    )
                 newDevice = null
             }
         }
@@ -589,12 +601,26 @@ class MarmotDevices(
             return
         }
         // The device group runs on the linked KeyPackage's ciphersuite: one this device does not run,
-        // or not its device group's, cannot be linked here.
+        // or not its device group's, cannot be linked here (mdk#4237). The new device hears
+        // `cannot_link`; this one says which device to update.
         val suite = keyPackage.mlsCiphersuite()?.let { MlsCiphersuite.fromCode(it) }
-        if (suite == null || !groups.canLink(suite)) {
-            Log.w(TAG) { "link request ${request.sessionId.take(8)} names a ${keyPackage.mlsCiphersuite()} KeyPackage this device group cannot take" }
-            prompt.state = DeviceLinkPrompt.State.Ended(DeviceLinkEndReason.CANNOT_LINK)
-            pairing.cancel(request.sessionId)
+        val decoded = runCatching { KeyPackageUtils.decodeKeyPackage(Base64.decode(keyPackage.content)) }.getOrNull()
+        val refusal =
+            when {
+                suite == null -> MarmotDeviceGroupManager.LinkRefusal.CANNOT_LINK
+                else -> groups.linkRefusal(suite, decoded)
+            }
+        if (refusal != null) {
+            Log.w(TAG) { "link request ${request.sessionId.take(8)} names a ${keyPackage.mlsCiphersuite()} KeyPackage this device cannot link: $refusal" }
+            prompt.state =
+                DeviceLinkPrompt.State.Ended(
+                    when (refusal) {
+                        MarmotDeviceGroupManager.LinkRefusal.UPDATE_NEW_DEVICE -> DeviceLinkEndReason.UPDATE_NEW_DEVICE
+                        MarmotDeviceGroupManager.LinkRefusal.UPDATE_THIS_DEVICE -> DeviceLinkEndReason.UPDATE_THIS_DEVICE
+                        MarmotDeviceGroupManager.LinkRefusal.CANNOT_LINK -> DeviceLinkEndReason.CANNOT_LINK
+                    },
+                )
+            pairing.refuse(request.sessionId)?.let { publishPairing(it) }
             return
         }
         prompt.keyPackage = keyPackage
@@ -696,6 +722,21 @@ class MarmotDevices(
                     val gone = groups.pendingDepartures()
                     gone.forEach { groups.applyStaged(groups.stageRemoveDevice(it, now)) }
                     if (gone.isNotEmpty()) publishAll(groups.removeGoneDevicesFromChats())
+                }
+                // Before the top-up: a linked device that takes the account's key issues its private
+                // KeyPackages under it (kind 478, `account-identity-proof-v3.md` "Account seed
+                // transfer"). A repeat counts only once a relay took the send.
+                runStep("account pq seed") {
+                    groups.accountPqSeedSendsDue(now).forEach { send ->
+                        sends.add {
+                            if (transport.publishGroupEvent(send.event)) {
+                                mutex.withLock { groups.accountPqSeedSent(send.slot, clock()) }
+                                Log.i(TAG) { "sent the account's post-quantum key to ${send.slot.take(8)}" }
+                            } else {
+                                Log.w(TAG) { "no relay took the account key for ${send.slot.take(8)}; next pass tries again" }
+                            }
+                        }
+                    }
                 }
                 runStep("top up") { publishAll(groups.topUpSiblings(now)) }
                 runStep("new devices") { addNewDeviceToChatsAndReport(now) }
@@ -1103,8 +1144,21 @@ class MarmotDevices(
     private suspend fun refreshState() {
         val t = groups.trust()
         val roster = if (t.trustsDeviceGroup && !t.unlinked) groups.roster() else null
-        val devices = roster?.devices.orEmpty().map { LinkedDevice.of(it, t.ownSlot, groups.lastActivity(it.slot)) }
         val now = clock()
+        // A failure to read the key status leaves the rows without it; never the screen.
+        val seed = if (roster != null) runCatchingCancellable { groups.accountPqSeedStatus(now) }.getOrNull() else null
+        val ownHash = seed?.leafKeyHashes?.get(t.ownSlot)
+        val devices =
+            roster?.devices.orEmpty().map { entry ->
+                val hash = seed?.takeIf { it.postQuantum }?.leafKeyHashes?.get(entry.slot)
+                LinkedDevice.of(
+                    entry,
+                    t.ownSlot,
+                    groups.lastActivity(entry.slot),
+                    pqKeyHash = hash,
+                    sameAccountKey = if (seed?.postQuantum == true && hash != null && ownHash != null) hash == ownHash else null,
+                )
+            }
         prompts.forEach { (id, p) ->
             if (p.state is DeviceLinkPrompt.State.Comparing) existing?.let { comparingState(it, id, now) }?.let { p.state = it }
         }
@@ -1122,6 +1176,19 @@ class MarmotDevices(
                 moving = t.move != null,
                 owedHistories = groups.owedHistoryCount(),
                 keptDeliveries = groups.keptHistoryCount(),
+                pqKeyShare =
+                    seed?.let {
+                        AccountPqKeyShare(
+                            postQuantum = it.postQuantum,
+                            linkerSlot = it.linker,
+                            linkerLabel = it.linker?.let { slot -> roster?.device(slot)?.label },
+                            linkerPresent = it.linkerPresent,
+                            sharedByLinker = it.sharedByLinker,
+                            holdsAccountKey = it.holdsAccountKey,
+                            holdUntil = it.holdUntil,
+                            pendingSends = it.pendingSends,
+                        )
+                    },
             )
     }
 

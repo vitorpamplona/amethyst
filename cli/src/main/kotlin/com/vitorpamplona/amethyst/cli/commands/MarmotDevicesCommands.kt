@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.cli.SecureFileIO
+import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceLinkEndReason
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceLinkPrompt
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotDevices
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotDevicesSnapshot
@@ -142,10 +143,12 @@ object MarmotDevicesCommands {
         Args(rest).rejectUnknown()
         return withDevices(dataDir) { ctx, devices ->
             // The device group's MLS ciphersuite: the linked KeyPackage's ("0x0001" or "0x0020").
-            val suite =
+            val deviceGroupId =
                 ctx.marmot.deviceGroups
                     ?.trust()
                     ?.trustedNostrGroupId
+            val suite =
+                deviceGroupId
                     ?.let { ctx.marmot.groupManager.getGroup(it) }
                     ?.let {
                         "0x" +
@@ -153,7 +156,14 @@ object MarmotDevicesCommands {
                                 .toString(16)
                                 .padStart(4, '0')
                     }
-            Output.emit(render(devices.state.value) + mapOf("device_group_ciphersuite" to suite))
+            Output.emit(
+                render(devices.state.value) +
+                    mapOf(
+                        "device_group_ciphersuite" to suite,
+                        "device_group_id" to deviceGroupId,
+                        "device_group_mls_id" to deviceGroupId?.let { ctx.marmot.mlsGroupIdHex(it) },
+                    ),
+            )
             0
         } ?: disabled()
     }
@@ -459,6 +469,10 @@ object MarmotDevicesCommands {
 
                             is DeviceLinkPrompt.State.Ended -> {
                                 if (decided || prompt.sessionId == shownSession) return@coroutineScope Output.error("link_ended", st.reason.name.lowercase())
+                                // Refused before any code (mdk#4237): one device must be updated first.
+                                if (st.reason == DeviceLinkEndReason.UPDATE_NEW_DEVICE || st.reason == DeviceLinkEndReason.UPDATE_THIS_DEVICE) {
+                                    return@coroutineScope Output.error("link_ended", st.reason.name.lowercase())
+                                }
                             }
 
                             DeviceLinkPrompt.State.Linked -> {
@@ -536,8 +550,17 @@ object MarmotDevicesCommands {
         ctx.drain(ctx.inboxRelays().associateWith { listOf(filter) }, idleTimeoutMs = timeoutMs).forEach { (_, event) ->
             if (event is GiftWrapEvent) devices.onGiftWrap(event)
         }
+        val adoptedBefore = ctx.marmot.accountPqKeyAdoptedAt.value
         ctx.syncIncoming(timeoutMs)
         devices.tick()
+        // This device took the account's post-quantum key (kind 478): what carried the old one is
+        // stale. Replace it in this run (a run per command keeps no timer): KeyPackages first, then
+        // every leaf, the device group's included, which stops the linker's repeats.
+        if (ctx.marmot.accountPqKeyAdoptedAt.value != adoptedBefore) {
+            ctx.replaceStaleKeyPackages()
+            ctx.marmot.refreshStaleLeaves()
+            devices.tick()
+        }
     }
 
     fun render(s: MarmotDevicesSnapshot): Map<String, Any?> =
@@ -559,14 +582,40 @@ object MarmotDevicesCommands {
                         "linked_by" to it.linkedBy,
                         "add_to_all_chats" to it.addToAllChats,
                         "last_active_at" to it.lastActiveAt,
+                        // The verified 0x8011 key its device-group leaf carries (SHA-256), null for none or
+                        // in a classical device group; whether it equals this device's own.
+                        "pq_pubkey_hash" to it.pqKeyHash,
+                        "account_key" to if (it.isThisDevice) it.pqKeyHash?.let { true } else it.sameAccountKey,
+                        "history_key_bytes" to it.historyKeyBytes,
                     )
                 },
             "new_device" to s.newDevice?.let(::stateName),
-            "prompts" to s.prompts.map { mapOf("session_id" to it.sessionId, "slot" to it.slot, "state" to it.state::class.simpleName?.lowercase()) },
+            "prompts" to
+                s.prompts.map {
+                    mapOf(
+                        "session_id" to it.sessionId,
+                        "slot" to it.slot,
+                        "state" to it.state::class.simpleName?.lowercase(),
+                        "reason" to (it.state as? DeviceLinkPrompt.State.Ended)?.reason?.name?.lowercase(),
+                    )
+                },
             "remaining_chats" to s.remainingChats,
             "moving" to s.moving,
             "owed_histories" to s.owedHistories,
             "kept_deliveries" to s.keptDeliveries,
+            // The account post-quantum key's transfer (kind 478); null outside a device group.
+            "pq_seed" to
+                s.pqKeyShare?.let {
+                    mapOf(
+                        "post_quantum" to it.postQuantum,
+                        "holds_account_key" to it.holdsAccountKey,
+                        "linker" to it.linkerSlot,
+                        "linker_present" to it.linkerPresent,
+                        "shared_by_linker" to it.sharedByLinker,
+                        "hold_until" to it.holdUntil,
+                        "pending_sends" to it.pendingSends,
+                    )
+                },
             "sign_ins" to s.signIns.map { mapOf("slot" to it.slot, "published_at" to it.publishedAt, "kind" to it.kind.name.lowercase(), "confirmed" to it.confirmed) },
         )
 

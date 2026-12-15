@@ -37,6 +37,7 @@ import com.vitorpamplona.amethyst.commons.resources.kc_proto_encryption_older_co
 import com.vitorpamplona.amethyst.commons.resources.kc_proto_key_request_code
 import com.vitorpamplona.amethyst.commons.resources.kc_proto_key_request_title
 import com.vitorpamplona.amethyst.commons.resources.kc_proto_keypackage_legacy
+import com.vitorpamplona.amethyst.commons.resources.kc_proto_keypackage_post_quantum
 import com.vitorpamplona.amethyst.commons.resources.kc_proto_keypackage_title
 import com.vitorpamplona.amethyst.commons.resources.kc_proto_mls_version_meta
 import com.vitorpamplona.amethyst.commons.resources.kc_proto_nutzap_senders
@@ -239,6 +240,7 @@ fun RenderNwcInfo(baseNote: Note) {
 fun RenderMarmotKeyPackage(baseNote: Note) {
     val event = baseNote.event as? PublishedKeyPackage ?: return
     val ciphersuite = remember(event) { event.mlsCiphersuite()?.let(::ciphersuiteShortName) }
+    val isPostQuantum = remember(event) { event.mlsCiphersuite()?.let { MlsCiphersuite.fromCode(it)?.isPostQuantum } == true }
     val version = remember(event) { event.mlsProtocolVersion() }
     // Text only, nothing is dialed: shown as published.
     val relays = remember(event) { event.allRelays()?.map { it.displayUrl() } ?: emptyList() }
@@ -250,7 +252,12 @@ fun RenderMarmotKeyPackage(baseNote: Note) {
         title = stringRes(Res.string.kc_proto_keypackage_title),
         subtitle = ciphersuite,
         tone = if (isLegacy) KindTone.Neutral else KindTone.Primary,
-        status = if (isLegacy) stringRes(Res.string.kc_proto_keypackage_legacy) else null,
+        status =
+            when {
+                isLegacy -> stringRes(Res.string.kc_proto_keypackage_legacy)
+                isPostQuantum -> stringRes(Res.string.kc_proto_keypackage_post_quantum)
+                else -> null
+            },
     ) {
         KindCardMeta(listOf(client, version?.let { stringRes(Res.string.kc_proto_mls_version_meta, it) }))
         KindCardSectionChips(stringRes(Res.string.kc_proto_relays), relays)
