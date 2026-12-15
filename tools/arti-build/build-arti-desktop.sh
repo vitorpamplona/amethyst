@@ -110,12 +110,12 @@ fi
 # (System.mapLibraryName("arti_android")) next to the name cargo writes.
 HOST_TARGET="$(rustc -vV | sed -n 's/^host: //p')"
 case "$HOST_TARGET" in
-    x86_64-unknown-linux-gnu) DEST_TAG="linux-x64";     BUILT="libarti_android.so";    LIB="libarti_android.so" ;;
-    aarch64-unknown-linux-gnu) DEST_TAG="linux-arm64";  BUILT="libarti_android.so";    LIB="libarti_android.so" ;;
-    aarch64-apple-darwin) DEST_TAG="macos-arm64";       BUILT="libarti_android.dylib"; LIB="libarti_android.dylib" ;;
-    x86_64-apple-darwin) DEST_TAG="macos-x64";          BUILT="libarti_android.dylib"; LIB="libarti_android.dylib" ;;
-    x86_64-pc-windows-msvc) DEST_TAG="windows-x64";     BUILT="arti_android.dll";      LIB="arti_android.dll" ;;
-    aarch64-pc-windows-msvc) DEST_TAG="windows-arm64";  BUILT="arti_android.dll";      LIB="arti_android.dll" ;;
+    x86_64-unknown-linux-gnu) DEST_TAG="linux-x64";     BUILT="libarti_android.so";    LIB_FILE="libarti_android.so" ;;
+    aarch64-unknown-linux-gnu) DEST_TAG="linux-arm64";  BUILT="libarti_android.so";    LIB_FILE="libarti_android.so" ;;
+    aarch64-apple-darwin) DEST_TAG="macos-arm64";       BUILT="libarti_android.dylib"; LIB_FILE="libarti_android.dylib" ;;
+    x86_64-apple-darwin) DEST_TAG="macos-x64";          BUILT="libarti_android.dylib"; LIB_FILE="libarti_android.dylib" ;;
+    x86_64-pc-windows-msvc) DEST_TAG="windows-x64";     BUILT="arti_android.dll";      LIB_FILE="arti_android.dll" ;;
+    aarch64-pc-windows-msvc) DEST_TAG="windows-arm64";  BUILT="arti_android.dll";      LIB_FILE="arti_android.dll" ;;
     *)
         echo "Unmapped host target $HOST_TARGET: add it to build-arti-desktop.sh"
         exit 1
@@ -154,7 +154,6 @@ case "$HOST_TARGET" in
         [ "${WindowsSDKVersion:-none}" = "$SDK_PIN\\" ] || [ "${WindowsSDKVersion:-none}" = "$SDK_PIN" ] ||
             toolchain_mismatch "Windows SDK ${WindowsSDKVersion:-none}, but WINDOWS_SDK_VERSION pins $SDK_PIN" "$FIX"
         echo "MSVC ${VCToolsVersion:-?}, Windows SDK ${WindowsSDKVersion:-?}"
-        echo "LIB=${LIB:-unset}"
         # In a developer shell rustc runs the first link.exe on PATH, and Git Bash puts its own
         # /usr/bin/link (coreutils) there first. Name the pinned toolset's linker instead.
         if [ -n "${VCToolsInstallDir:-}" ]; then
@@ -186,7 +185,7 @@ esac
 # macOS has shasum but not always sha256sum.
 sha256() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1; }
 
-COMMITTED="$PROJECT_ROOT/desktopApp/src/jvmMain/appResources/$DEST_TAG/$LIB"
+COMMITTED="$PROJECT_ROOT/desktopApp/src/jvmMain/appResources/$DEST_TAG/$LIB_FILE"
 
 # The Arti source at the pinned tag (the wrapper builds against its crates, as on Android).
 mkdir -p "$ARTI_BUILD_ROOT"
