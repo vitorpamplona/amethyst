@@ -35,6 +35,9 @@ import com.vitorpamplona.marmot.mip01Groups.MlsCiphersuite
 import com.vitorpamplona.mls.components.AppDataDictionary
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageEvent
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
+import com.vitorpamplona.quartz.nip01Core.crypto.verify
+import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 
@@ -45,6 +48,7 @@ object KeyPackageCommands {
         |
         |  marmot key-package publish                 publish a fresh KeyPackage
         |  marmot key-package check NPUB              fetch NPUB's KeyPackage from relays
+        |  marmot key-package check NPUB --all        every slot's current KeyPackage, each with its 0x8011 key hash
         """.trimMargin()
 
     suspend fun dispatch(
@@ -144,15 +148,67 @@ object KeyPackageCommands {
             "undecodable" to null
         }
 
+    /**
+     * Every slot's current kind 30443 of [targetHex] on [relays] (the newest per `d`, signed by it,
+     * not deleted): what a device publishes per ciphersuite, each with its `0x8011` key hash, so a
+     * test can see that every slot of an account proves one key after a kind 478 transfer.
+     */
+    private suspend fun checkAll(
+        ctx: Context,
+        targetHex: String,
+        relays: Set<NormalizedRelayUrl>,
+    ): Int {
+        if (relays.isEmpty()) return Output.error("no_relays", "no relay to look for $targetHex's KeyPackages on")
+        val filter = Filter(kinds = listOf(KeyPackageEvent.KIND), authors = listOf(targetHex))
+        val served = HashMap<String, MutableSet<String>>()
+        val newest = HashMap<String, KeyPackageEvent>()
+        ctx.drain(relays.associateWith { listOf(filter) }, idleTimeoutMs = 10_000).forEach { (relay, event) ->
+            if (event !is KeyPackageEvent || event.pubKey != targetHex || !event.verify()) return@forEach
+            served.getOrPut(event.id) { LinkedHashSet() }.add(relay.url)
+            val slot = event.dTag()
+            val known = newest[slot]
+            if (known == null || event.createdAt > known.createdAt) newest[slot] = event
+        }
+        val rows =
+            newest.values
+                .filter { it.content.isNotBlank() }
+                .sortedBy { it.dTag() }
+                .map { event ->
+                    val proof = pqProofState(event.content)
+                    mapOf(
+                        "event_id" to event.id,
+                        "slot" to event.dTag(),
+                        "created_at" to event.createdAt,
+                        "ciphersuite" to event.mlsCiphersuite(),
+                        "account_identity_proof_v3" to proof.first,
+                        "pq_pubkey_hash" to proof.second,
+                        "found_on" to served[event.id].orEmpty().toList(),
+                    )
+                }
+        if (rows.isEmpty()) return Output.error("not_found", "no KeyPackage for $targetHex on ${relays.size} relay(s)")
+        Output.emit(
+            mapOf(
+                "author" to targetHex,
+                "key_packages" to rows,
+                // One hash here means every slot proves the same account key.
+                "pq_pubkey_hashes" to rows.mapNotNull { it["pq_pubkey_hash"] }.distinct(),
+                "asked" to relays.map { it.url },
+            ),
+        )
+        return 0
+    }
+
     private suspend fun check(
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.isEmpty()) return Output.error("bad_args", "key-package check <npub> [--ciphersuite 0x0020]")
-        val args = Args(rest.drop(1).toTypedArray())
+        if (rest.isEmpty()) return Output.error("bad_args", "key-package check <npub> [--ciphersuite 0x0020 | --all]")
+        val args = Args(rest.drop(1).toTypedArray(), booleanFlags = setOf("all"))
         // Which ciphersuite's KeyPackage to look for: `0x0001` (the default) or another one.
         val suiteArg = args.flag("ciphersuite", "")!!
+        val all = args.bool("all")
         args.rejectUnknown()
+        if (all && suiteArg.isNotEmpty()) return Output.error("bad_args", "--all lists every suite; drop --ciphersuite")
         val wanted =
             if (suiteArg.isEmpty()) {
                 null
@@ -173,6 +229,7 @@ object KeyPackageCommands {
             val recipient =
                 ctx.cachedRelayListsOf(targetHex)
                     ?: RecipientRelayFetcher.fetchRelayLists(ctx.client, targetHex, seed)
+            if (all) return checkAll(ctx, targetHex, KeyPackageFetcher.fetchRelaysFor(recipient.nip65Write(), seed, recipient.keyPackage))
             // The ones `group add` would invite with: valid kind:30443 slots
             // only (a legacy kind:443 alone no longer counts).
             val lookup =

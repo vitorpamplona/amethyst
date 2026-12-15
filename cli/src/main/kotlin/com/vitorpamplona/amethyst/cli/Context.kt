@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.cli
 
 import com.sun.management.UnixOperatingSystemMXBean
+import com.vitorpamplona.amethyst.cli.commands.RawEventSupport
 import com.vitorpamplona.amethyst.cli.secrets.AmyPqSeedStore
 import com.vitorpamplona.amethyst.cli.stores.FileDeviceGroupBlobs
 import com.vitorpamplona.amethyst.cli.stores.FileIngestDedupStore
@@ -52,6 +53,7 @@ import com.vitorpamplona.marmot.client.MarmotPublisher
 import com.vitorpamplona.marmot.client.MarmotSyncPolicy
 import com.vitorpamplona.marmot.features.ratchetTreeReference.RatchetTreeBlobLedger
 import com.vitorpamplona.marmot.features.ratchetTreeReference.RatchetTreeSendPolicy
+import com.vitorpamplona.marmot.mip00KeyPackages.KeyPackageFetcher
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageEvent
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageRelayListEvent
 import com.vitorpamplona.quartz.marmot.mip03GroupMessages.GroupEvent
@@ -425,6 +427,9 @@ class Context(
             // `AMY_MARMOT_CIPHERSUITES`: the MLS ciphersuites this run supports, e.g. `0x0001,0x0020`
             // for the post-quantum suite beside the classical one. Unset or empty: `0x0001` only.
             parseCiphersuites(System.getenv(CIPHERSUITES_ENV))?.let { manager.supportedCiphersuites = it }
+            // A run per command keeps no timer: a leaf whose post-quantum key changed (kind 478, a lost
+            // seed) is refreshed in the run that sees it, not after the app's random 0 to 15 minutes.
+            manager.pqKeyChangeRefreshWindowSecs = 0
             // The account's post-quantum identity (`0x8011`), on for every account that holds a key.
             // `AMY_MARMOT_PQ=off` plays a client without it; `AMY_MARMOT_NEW_GROUP_PQ=keep-v2` keeps
             // the groups it founds on {0x8009}, as MDK's app does (interop tests use both).
@@ -1163,6 +1168,22 @@ class Context(
                 publish(event, relayList).values.any { it.accepted }
             },
         )
+    }
+
+    /**
+     * Publishes a replacement for every KeyPackage that is stale (an older component set, or another
+     * post-quantum key than this device's: after a kind 478 transfer or a lost seed), each announced
+     * in the device group first. Returns the ids a relay took.
+     */
+    suspend fun replaceStaleKeyPackages(): List<HexKey> {
+        val relays = KeyPackageFetcher.publishRelaysFor(outboxRelays(), keyPackageRelays()).ifEmpty { anyRelays() }
+        return marmot.replaceStaleKeyPackages(relays.toList()).mapNotNull { event ->
+            marmotDevices?.beforeKeyPackagePublish(event)
+            val ack = publish(event, relays)
+            if (RawEventSupport.publishGuard(ack, event.id) != null) return@mapNotNull null
+            marmot.confirmKeyPackagePublished(event)
+            event.id
+        }
     }
 
     /**
