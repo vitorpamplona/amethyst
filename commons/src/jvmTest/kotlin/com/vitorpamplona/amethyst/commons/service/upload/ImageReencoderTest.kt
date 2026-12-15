@@ -272,6 +272,19 @@ class ImageReencoderTest {
         }
 
     @Test
+    fun turnsAWebpByItsExifOrientation() =
+        runTest {
+            // Stored 320 x 200 with orientation 6: the JPEG carries no EXIF, so the pixels turn.
+            val src = makeFile("webp", resourceBytes("still-exif-orientation6-320x200.webp"))
+            val reencoded = assertIs<ReencodeResult.Reencoded>(ImageReencoder.reencode(src, CompressionQuality.MEDIUM))
+            track(reencoded.file)
+
+            val decoded = ImageIO.read(reencoded.file)
+            assertEquals(200, decoded.width)
+            assertEquals(320, decoded.height)
+        }
+
+    @Test
     fun outputLivesInAmethystTmpDir() =
         runTest {
             val src = makeJpeg(800, 600)

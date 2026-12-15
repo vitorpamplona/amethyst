@@ -37,8 +37,6 @@ import javax.imageio.IIOImage
 import javax.imageio.ImageIO
 import javax.imageio.ImageWriteParam
 import javax.imageio.stream.FileImageOutputStream
-import javax.imageio.stream.ImageInputStream
-import javax.imageio.stream.ImageInputStreamImpl
 import kotlin.coroutines.coroutineContext
 
 /**
@@ -146,8 +144,8 @@ object ImageReencoder {
             coroutineContext.ensureActive()
             // The output carries no EXIF, so a camera's orientation tag is applied to the pixels;
             // without it a phone photo would upload on its side.
-            val orientation = if (format is ImageFormat.Jpeg) ExifOrientation.read(source) else ExifOrientation.NORMAL
-            val img = ExifOrientation.apply(decodeWithGuard(source, quality.maxDim, hideLength = format is ImageFormat.WebP), orientation)
+            val orientation = if (format is ImageFormat.Jpeg || format is ImageFormat.WebP) ExifOrientation.read(source) else ExifOrientation.NORMAL
+            val img = ExifOrientation.apply(decodeWithGuard(source, quality.maxDim), orientation)
             // 3) Resize only when source exceeds the target box —
             //    Thumbnailator otherwise upscales by default.
             coroutineContext.ensureActive()
@@ -179,20 +177,12 @@ object ImageReencoder {
      * source is larger than `targetMaxDim`, decode at a sub-sampled
      * stride so we don't allocate the full-resolution buffer just to
      * downscale it.
-     *
-     * [hideLength] is for WebP: its reader (TwelveMonkeys) refuses any image whose pixels take
-     * over 2048 times its file size, which turns away a flat screenshot or pixel art saved
-     * lossless. Without a known length it falls back to a fixed cap instead, and the pixel
-     * guard here is the stricter of the two.
      */
     private fun decodeWithGuard(
         source: File,
         targetMaxDim: Int,
-        hideLength: Boolean = false,
     ): BufferedImage {
-        val opened = requireNotNull(ImageIO.createImageInputStream(source)) { "Could not open image input stream" }
-        val stream = if (hideLength) UnknownLengthImageInputStream(opened) else opened
-        stream.use { iis ->
+        requireNotNull(openImageInput(source)) { "Could not open image input stream" }.use { iis ->
             val reader =
                 ImageIO.getImageReaders(iis).let {
                     if (!it.hasNext()) throw UnsupportedFormat("no ImageIO reader for this input")
@@ -213,48 +203,6 @@ object ImageReencoder {
                 return reader.read(0, param)
             } finally {
                 reader.dispose()
-            }
-        }
-    }
-
-    /**
-     * Reads through [delegate] (the buffered stream ImageIO opens for a file) but reports no
-     * length. Subclassing the JDK's `FileImageInputStream` instead would read the file a byte
-     * per system call: minutes for a lossless WebP the buffered stream decodes in a second.
-     */
-    private class UnknownLengthImageInputStream(
-        private val delegate: ImageInputStream,
-    ) : ImageInputStreamImpl() {
-        override fun read(): Int {
-            bitOffset = 0
-            val b = delegate.read()
-            if (b >= 0) streamPos++
-            return b
-        }
-
-        override fun read(
-            b: ByteArray,
-            off: Int,
-            len: Int,
-        ): Int {
-            bitOffset = 0
-            val n = delegate.read(b, off, len)
-            if (n > 0) streamPos += n
-            return n
-        }
-
-        override fun seek(pos: Long) {
-            super.seek(pos)
-            delegate.seek(pos)
-        }
-
-        override fun length(): Long = -1L
-
-        override fun close() {
-            try {
-                super.close()
-            } finally {
-                delegate.close()
             }
         }
     }

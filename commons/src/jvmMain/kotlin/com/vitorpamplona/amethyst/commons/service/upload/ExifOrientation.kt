@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.service.upload
 import java.awt.geom.AffineTransform
 import java.awt.image.BufferedImage
 import java.io.File
+import java.io.RandomAccessFile
 
 /**
  * The EXIF orientation tag: cameras store the pixels as the sensor read them and record the turn a
@@ -32,8 +33,42 @@ import java.io.File
 object ExifOrientation {
     const val NORMAL = 1
 
-    /** The JPEG's orientation, 1 to 8, or [NORMAL] when it has none or is not a JPEG. */
-    fun read(file: File): Int = runCatching { file.inputStream().use { read(it.readNBytes(SCAN_LIMIT)) } }.getOrDefault(NORMAL)
+    /** The JPEG's or WebP's orientation, 1 to 8, or [NORMAL] when it has none or is neither. */
+    fun read(file: File): Int =
+        runCatching {
+            val head = file.inputStream().use { it.readNBytes(SCAN_LIMIT) }
+            if (isWebp(head)) webpExifChunk(file)?.let { read(it) } ?: NORMAL else read(head)
+        }.getOrDefault(NORMAL)
+
+    /**
+     * A WebP's `EXIF` chunk alone, wrapped as a WebP of one chunk: the chunk follows the image
+     * data, so in a large file it lies past what [read] scans. Walks the chunk headers on disk.
+     */
+    private fun webpExifChunk(file: File): ByteArray? =
+        RandomAccessFile(file, "r").use { raf ->
+            val header = ByteArray(8)
+            var at = 12L
+            while (at + 8 <= raf.length()) {
+                raf.seek(at)
+                raf.readFully(header)
+                val size =
+                    (header[4].toLong() and 0xFF) or ((header[5].toLong() and 0xFF) shl 8) or
+                        ((header[6].toLong() and 0xFF) shl 16) or ((header[7].toLong() and 0xFF) shl 24)
+                if (fourCc(header, 0) == "EXIF") {
+                    if (size > MAX_EXIF_BYTES) return null
+                    val out = ByteArray(12 + 8 + size.toInt())
+                    "RIFF????WEBP".toByteArray(Charsets.ISO_8859_1).copyInto(out)
+                    header.copyInto(out, 12)
+                    raf.readFully(out, 20, size.toInt())
+                    return out
+                }
+                at += 8 + size + (size and 1)
+            }
+            null
+        }
+
+    /** EXIF in a JPEG fits one 64 KiB segment; a WebP's is no larger in practice. */
+    private const val MAX_EXIF_BYTES = 1L shl 16
 
     /**
      * [read] for a file already in memory.
@@ -49,9 +84,45 @@ object ExifOrientation {
     private const val SCAN_LIMIT = 1 shl 20
 
     private fun firstOrientation(b: ByteArray): Int? =
-        JpegSegments.leadingSegments(b).firstNotNullOfOrNull { segment ->
-            if (JpegSegments.isExif(b, segment)) orientationInTiff(b, JpegSegments.tiffStart(segment), segment.end) else null
+        if (isWebp(b)) {
+            webpOrientation(b)
+        } else {
+            JpegSegments.leadingSegments(b).firstNotNullOfOrNull { segment ->
+                if (JpegSegments.isExif(b, segment)) orientationInTiff(b, JpegSegments.tiffStart(segment), segment.end) else null
+            }
         }
+
+    private fun isWebp(b: ByteArray): Boolean = b.size >= 12 && fourCc(b, 0) == "RIFF" && fourCc(b, 8) == "WEBP"
+
+    /**
+     * The orientation in a WebP's `EXIF` chunk, which holds the TIFF structure itself; some
+     * writers put JPEG's `Exif\0\0` before it. The chunk comes after the image data, so it can
+     * lie past [SCAN_LIMIT] in a large file: that reads as no orientation.
+     */
+    private fun webpOrientation(b: ByteArray): Int? {
+        var at = 12
+        while (at + 8 <= b.size) {
+            val size =
+                (b[at + 4].toLong() and 0xFF) or ((b[at + 5].toLong() and 0xFF) shl 8) or
+                    ((b[at + 6].toLong() and 0xFF) shl 16) or ((b[at + 7].toLong() and 0xFF) shl 24)
+            val start = at + 8
+            val end = minOf(start.toLong() + size, b.size.toLong()).toInt()
+            if (fourCc(b, at) == "EXIF") {
+                val tiff = if (end - start >= 6 && fourCc(b, start) == "Exif" && b[start + 4] == 0.toByte() && b[start + 5] == 0.toByte()) start + 6 else start
+                return orientationInTiff(b, tiff, end)
+            }
+            // Chunks are padded to an even size.
+            val next = start.toLong() + size + (size and 1)
+            if (next > b.size) return null
+            at = next.toInt()
+        }
+        return null
+    }
+
+    private fun fourCc(
+        b: ByteArray,
+        at: Int,
+    ): String = String(b, at, 4, Charsets.ISO_8859_1)
 
     /** The Orientation tag of IFD0 in the TIFF structure at [start] until [end]. */
     private fun orientationInTiff(
