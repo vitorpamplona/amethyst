@@ -74,8 +74,9 @@ internal object ArtiNative {
 
     private val statusSink = AtomicReference<((permille: Int, ready: Boolean) -> Unit)?>(null)
 
+    // Typed: the body ends in a safe call, which alone would make the lambda return Unit?.
     private val statusTrampoline =
-        staticCFunction { permille: Int, ready: Int ->
+        staticCFunction<Int, Int, Unit> { permille, ready ->
             try {
                 statusSink.value?.invoke(permille, ready != 0)
             } catch (e: Throwable) {
