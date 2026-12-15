@@ -432,13 +432,13 @@ iOS runs the same crate, `lib.rs`, `Cargo.lock`, toolchain and Arti clone as And
 | `arti_stop_socks_proxy()` | `stopSocksProxy()` | `stopSocksProxy`, same wait |
 | `arti_destroy()` | `destroy()` | `destroy` |
 | `arti_socks_accepted_count()` | `socksAcceptedCount()` | none: a test hook proving traffic used the proxy |
+| `arti_set_status_callback(cb)` | `setStatusCallback { permille, ready -> }` | `setStatusCallback` |
+| `arti_rotate_circuits()` | `rotateCircuits()` | `rotateCircuits` |
+| `arti_set_dormant(1/0)` | `setDormant(dormant)` | `setDormant` |
 
-`ffi.rs` also exports `arti_set_status_callback`, `arti_rotate_circuits` and `arti_set_dormant`
-(the C faces of `setStatusCallback`, `rotateCircuits` and `setDormant`), and the committed archives
-have them, but `arti_ffi.h` does not declare them yet, so `ArtiCinteropBridge` cannot call them:
-iOS keeps polling, resets instead of rotating, and never sleeps Arti. The header is an input of
-the archives' source digest, so declaring them needs a rerun of `build-arti-ios.sh` (the archive
-bytes stay the same; `BUILD_INFO` records the new digest), committed with the header change.
+So iOS gets the pushed bootstrap status, circuit rotation and dormancy Android and the desktop
+have. `arti_ffi.h` is an input of the archives' source digest: a change to it needs a rerun of
+`build-arti-ios.sh` (`BUILD_INFO` records the new digest), committed with it.
 
 **Android's `.so` does not change.** The C face is behind the `ffi` Cargo feature, which only
 `build-arti-ios.sh` enables. `lib.rs` gained two things, placed so no existing line moves (rustc

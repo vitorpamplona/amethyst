@@ -24,7 +24,10 @@ import com.vitorpamplona.amethyst.ios.tor.cinterop.arti_bootstrap_progress_permi
 import com.vitorpamplona.amethyst.ios.tor.cinterop.arti_destroy
 import com.vitorpamplona.amethyst.ios.tor.cinterop.arti_initialize
 import com.vitorpamplona.amethyst.ios.tor.cinterop.arti_is_bootstrapped
+import com.vitorpamplona.amethyst.ios.tor.cinterop.arti_rotate_circuits
+import com.vitorpamplona.amethyst.ios.tor.cinterop.arti_set_dormant
 import com.vitorpamplona.amethyst.ios.tor.cinterop.arti_set_log_callback
+import com.vitorpamplona.amethyst.ios.tor.cinterop.arti_set_status_callback
 import com.vitorpamplona.amethyst.ios.tor.cinterop.arti_socks_accepted_count
 import com.vitorpamplona.amethyst.ios.tor.cinterop.arti_start_socks_proxy
 import com.vitorpamplona.amethyst.ios.tor.cinterop.arti_stop_socks_proxy
@@ -69,6 +72,18 @@ internal object ArtiNative {
             }
         }
 
+    private val statusSink = AtomicReference<((permille: Int, ready: Boolean) -> Unit)?>(null)
+
+    private val statusTrampoline =
+        staticCFunction { permille: Int, ready: Int ->
+            try {
+                statusSink.value?.invoke(permille, ready != 0)
+            } catch (e: Throwable) {
+                // An exception must not unwind into Rust.
+                println("ArtiNative status sink threw: $e")
+            }
+        }
+
     val version: String
         get() = arti_version()?.toKString() ?: ""
 
@@ -101,4 +116,19 @@ internal object ArtiNative {
 
     /** SOCKS connections accepted since load. A test hook: proves traffic used the proxy. */
     fun socksAcceptedCount(): Long = arti_socks_accepted_count()
+
+    /**
+     * Every distinct bootstrap status, the current one first, from the next [initialize] on. Runs
+     * on Arti's threads; [sink] must not call back into [ArtiNative]. 0 on success.
+     */
+    fun setStatusCallback(sink: ((permille: Int, ready: Boolean) -> Unit)?): Int {
+        statusSink.value = sink
+        return arti_set_status_callback(if (sink != null) statusTrampoline else null)
+    }
+
+    /** New streams on fresh circuits and exits; the client stays. 0 ok, -1 no client. */
+    fun rotateCircuits(): Int = arti_rotate_circuits()
+
+    /** True sleeps Arti's background work until the next stream, false resumes it. 0 ok, -1 no client. */
+    fun setDormant(dormant: Boolean): Int = arti_set_dormant(if (dormant) 1 else 0)
 }

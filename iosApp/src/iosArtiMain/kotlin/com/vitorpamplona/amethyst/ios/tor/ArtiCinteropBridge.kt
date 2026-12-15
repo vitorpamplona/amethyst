@@ -58,4 +58,12 @@ internal object ArtiCinteropBridge : ArtiBridge {
     override fun stopSocksProxy(): Int = ArtiNative.stopSocksProxy()
 
     override fun destroy(): Int = ArtiNative.destroy()
+
+    // The archives link statically, so unlike Android's JNI library a build without these calls
+    // fails at link time: no fallback is needed here.
+    override fun setStatusCallback(callback: (permille: Int, ready: Boolean) -> Unit): Boolean = ArtiNative.setStatusCallback(callback) == 0
+
+    override fun rotateCircuits(): Int = ArtiNative.rotateCircuits()
+
+    override fun setDormant(dormant: Boolean): Int = ArtiNative.setDormant(dormant)
 }
