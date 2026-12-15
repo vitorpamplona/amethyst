@@ -2807,8 +2807,6 @@
     <string name="security_section_filtering_preferences">வடிகட்டல் விருப்பங்கள்</string>
     <string name="security_spamming_users_empty">இந்த அமர்வில் எந்த கணக்கும் ஸ்பாமாக கொடியிடப்படவில்லை.</string>
     <string name="send">அனுப்பு</string>
-    <string name="send_kind0_to_local_relay_description">பெறப்பட்ட அனைத்து சுயவிவர (kind 0) நிகழ்வுகளையும் உங்கள் உள்ளூர் relay-க்கு அனுப்பு</string>
-    <string name="send_kind0_to_local_relay_title">சுயவிவரங்களை உள்ளூர் relay-க்கு அனுப்பு</string>
     <string name="send_payment_cashu_balance">இந்த பெறுநருக்கு செலவிடக்கூடியது: %1$s sats</string>
     <string name="send_payment_failed">பணம் செலுத்துதல் தோல்வியடைந்தது</string>
     <string name="send_payment_onchain_txid">பரிவர்த்தனை: %1$s</string>
@@ -3225,4 +3223,32 @@
     <string name="search_help_direct_title">நேரடித் தேடல்</string>
     <string name="search_help_direct_description">ஒரு முழுமையான பொது அடையாளங்காட்டியை ஒட்டவும், விரும்பினால் nostr: முன்னொட்டுடன். 64-எழுத்து hex ID, முழு NIP-05 முகவரி (alice@example.com) அல்லது Namecoin பெயர் (name.bit, user@name.bit, d/name, id/name) கூட வேலை செய்யும்.</string>
     <string name="search_help_relays_note">கட்டமைக்கப்பட்ட வடிகட்டிகள் முடிவுகளை குறிப்புகள் தாவலுக்கு மாற்றும். Relay முடிவுகளும் மொழி/டொமைன் நீட்டிப்பு ஆதரவும் உங்கள் தேடல் relays-ஐப் பொறுத்தது.</string>
+    <string name="local_relay_everything_explainer">Amethyst ஒவ்வொரு திரையிலும் உங்கள் உள்ளூர் relay-களிலிருந்து படித்து, அனுப்புவது பெறுவது அனைத்தையும் அவற்றுக்கு நகலெடுக்கிறது.</string>
+    <string name="local_relay_sync_title">உள்ளூர் Relay-களுக்கு ஒத்திசை</string>
+    <string name="local_relay_sync_description">உங்கள் இடுகைகள், குறிப்பீடுகள் மற்றும் செய்திகளை உங்கள் relay-களிலிருந்து உள்ளூர் relay-களுக்கு நகலெடுக்கவும்</string>
+    <string name="local_relay_sync_explainer">புதிய நிகழ்வுகள் வந்தவுடனே உங்கள் உள்ளூர் relay-களை அடைகின்றன. இது முன்பு வந்தவற்றை நகலெடுக்கிறது: நீங்கள் இடுகையிட்ட அனைத்தையும் உங்கள் அவுட்பாக்ஸ் relay-களிலிருந்து; உங்களைக் குறிப்பிடும் அனைத்தையும் உங்கள் இன்பாக்ஸ் relay-களிலிருந்து; உங்கள் செய்திகளை உங்கள் DM இன்பாக்ஸ் relay-களிலிருந்து. NIP-77 ஆதரிக்கும் relay-கள் விடுபட்டதை மட்டுமே அனுப்புகின்றன. Amethyst சில மணிநேரங்களுக்கு ஒருமுறை பின்னணியிலும் ஒத்திசைக்கிறது.</string>
+    <string name="local_relay_sync_now">இப்போது ஒத்திசை</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">%1$d நிகழ்வு நகலெடுக்கப்பட்டது</item>
+        <item quantity="other">%1$d நிகழ்வுகள் நகலெடுக்கப்பட்டன</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">நிகழ்வு நகலெடுக்கப்பட்டது</item>
+        <item quantity="other">நிகழ்வுகள் நகலெடுக்கப்பட்டன</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">%2$d இல் %1$d ரிலே முடிந்தது</item>
+        <item quantity="other">%2$d இல் %1$d ரிலேக்கள் முடிந்தன</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">கடைசி ஒத்திசைவு: %1$s</string>
+    <string name="local_relay_sync_status_waiting">காத்திருக்கிறது</string>
+    <string name="local_relay_sync_status_syncing">ஒத்திசைக்கிறது</string>
+    <string name="local_relay_sync_status_done">முடிந்தது</string>
+    <string name="local_relay_sync_status_paged">முடிந்தது, NIP-77 இல்லாமல்</string>
+    <string name="local_relay_sync_status_failed">தோல்வி: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">முதலில் ஒரு உள்ளூர் relay-ஐச் சேர்க்கவும்.</string>
+    <string name="local_relay_sync_no_sources">நகலெடுக்க உங்களிடம் அவுட்பாக்ஸ், இன்பாக்ஸ் அல்லது DM இன்பாக்ஸ் relay-கள் இல்லை.</string>
+    <string name="local_relay_sync_unavailable">இந்தப் பதிப்பில் ஒத்திசைவு கிடைக்கவில்லை.</string>
+    <string name="local_relay_sync_unreachable">%1$s-ஐ அணுக முடியவில்லை.</string>
+    <string name="local_relay_sync_cancelled">ஒத்திசைவு ரத்துசெய்யப்பட்டது.</string>
 </resources>

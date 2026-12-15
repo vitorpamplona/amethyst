@@ -5662,8 +5662,6 @@
     <string name="security_section_filtering_preferences">Preferências de filtragem</string>
     <string name="security_spamming_users_empty">Nenhuma conta foi marcada como spam nesta sessão.</string>
     <string name="send">Enviar</string>
-    <string name="send_kind0_to_local_relay_description">Enviar todos os eventos de perfil recebidos (kind 0) para o seu relay local</string>
-    <string name="send_kind0_to_local_relay_title">Encaminhar perfis para relay local</string>
     <string name="send_payment_cashu_balance">Disponível para este destinatário: %1$s sats</string>
     <string name="send_payment_failed">Falha no pagamento</string>
     <string name="send_payment_onchain_txid">Transação: %1$s</string>
@@ -11108,6 +11106,34 @@
     <string name="concord_unblock_community">Desbloquear comunidade</string>
     <string name="failed_to_save_the_audio">Falha ao salvar o áudio</string>
     <string name="local_section_device_or_lan_explainer">Relays neste dispositivo ou na sua rede local. Esta lista fica neste dispositivo.</string>
+    <string name="local_relay_everything_explainer">O Amethyst lê dos seus relays locais em todas as telas e copia para eles tudo o que envia e recebe.</string>
+    <string name="local_relay_sync_title">Sincronizar com relays locais</string>
+    <string name="local_relay_sync_description">Copie suas publicações, menções e mensagens dos seus relays para os relays locais</string>
+    <string name="local_relay_sync_explainer">Novos eventos chegam aos seus relays locais assim que aparecem. Isto copia o que veio antes: tudo o que você publicou, dos seus relays de saída; tudo o que menciona você, dos seus relays de entrada; e suas mensagens, dos seus relays de caixa de DM. Relays com suporte a NIP-77 enviam apenas o que falta. O Amethyst também sincroniza em segundo plano a cada poucas horas.</string>
+    <string name="local_relay_sync_now">Sincronizar agora</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">%1$d evento copiado</item>
+        <item quantity="other">%1$d eventos copiados</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">evento copiado</item>
+        <item quantity="other">eventos copiados</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">%1$d de %2$d relay concluído</item>
+        <item quantity="other">%1$d de %2$d relays concluídos</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Última sincronização: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Aguardando</string>
+    <string name="local_relay_sync_status_syncing">Sincronizando</string>
+    <string name="local_relay_sync_status_done">Concluído</string>
+    <string name="local_relay_sync_status_paged">Concluído, sem NIP-77</string>
+    <string name="local_relay_sync_status_failed">Falhou: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Adicione um relay local primeiro.</string>
+    <string name="local_relay_sync_no_sources">Você não tem relays de saída, de entrada ou de DM para copiar.</string>
+    <string name="local_relay_sync_unavailable">A sincronização não está disponível nesta versão.</string>
+    <string name="local_relay_sync_unreachable">Não foi possível conectar a %1$s.</string>
+    <string name="local_relay_sync_cancelled">Sincronização cancelada.</string>
     <string name="login_with_local_signer">Entrar com um assinador local</string>
     <string name="login_with_named_local_signer">Entrar com %1$s</string>
     <string name="login_with_local_signer_waiting">Aguardando o assinador…</string>

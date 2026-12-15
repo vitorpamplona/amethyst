@@ -146,7 +146,7 @@ class UserOutboxFinderSubAssembler(
                 commonRelays - cannotConnect,
                 cannotConnect,
                 hasTried,
-            )
+            ).plusLocalRelays(noOutboxList)
 
         // Chunked like the metadata watcher: a feed hands over whole lists, and a relay that clamps
         // `limit` answers only part of an oversized batch, silently.
@@ -211,5 +211,20 @@ class UserOutboxFinderSubAssembler(
         }
 
         return activeFilters
+    }
+
+    /**
+     * Also asks each local relay for every user it has not answered for yet. It is asked whether
+     * or not it is reachable, like the cache it is, and its EOSE lands in [hasTried] like any relay's.
+     */
+    private fun Map<NormalizedRelayUrl, Set<HexKey>>.plusLocalRelays(users: Set<User>): Map<NormalizedRelayUrl, Set<HexKey>> {
+        val local = localRelays()
+        if (local.isEmpty()) return this
+        val result = toMutableMap()
+        local.forEach { relay ->
+            val untried = users.mapNotNullTo(mutableSetOf()) { user -> user.pubkeyHex.takeIf { hasTried.since(user)?.containsKey(relay) != true } }
+            if (untried.isNotEmpty()) result[relay] = this[relay].orEmpty() + untried
+        }
+        return result
     }
 }

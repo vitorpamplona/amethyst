@@ -5690,8 +5690,6 @@
     <string name="security_section_filtering_preferences">Beállítások szűrése</string>
     <string name="security_spamming_users_empty">Ebben a munkamenetben egyetlen fiókot sem jelölt meg kéretlen tartalomként.</string>
     <string name="send">Küldés</string>
-    <string name="send_kind0_to_local_relay_description">Minden fogadott profil (0 típus) esemény elküldése a helyi átjátszónak</string>
-    <string name="send_kind0_to_local_relay_title">Profilok továbbítása a helyi átjátszónak</string>
     <string name="send_payment_cashu_balance">A címzett számára elküldhető összeg: %1$s satoshi</string>
     <string name="send_payment_failed">Nem sikerült a fizetés</string>
     <string name="send_payment_onchain_txid">Tranzakció: %1$s</string>
@@ -10460,4 +10458,32 @@
     <string name="search_help_direct_title">Közvetlen keresés</string>
     <string name="search_help_direct_description">Illesszen be egy teljes nyilvános azonosítót, akár nostr: előtaggal. Egy 64 karakteres hex azonosító, egy teljes NIP-05 cím (alice@example.com) vagy egy Namecoin név (name.bit, user@name.bit, d/name, id/name) is működik.</string>
     <string name="search_help_relays_note">A strukturált szűrők a Bejegyzések találataira váltanak. Az átjátszók találatai és a nyelvi/domainbővítmények támogatása a keresési átjátszóktól függ.</string>
+    <string name="local_relay_everything_explainer">Az Amethyst minden képernyőn olvas a helyi átjátszóidból, és mindent odamásol, amit küld és fogad.</string>
+    <string name="local_relay_sync_title">Szinkronizálás a helyi átjátszókra</string>
+    <string name="local_relay_sync_description">Másold át a bejegyzéseidet, említéseidet és üzeneteidet az átjátszóidról a helyi átjátszóidra</string>
+    <string name="local_relay_sync_explainer">Az új események azonnal megérkeznek a helyi átjátszóidra. Ez a korábbiakat másolja át: mindent, amit közzétettél, a kimenő átjátszóidról; mindent, ami megemlít téged, a bejövő átjátszóidról; és az üzeneteidet a privát üzenetek átjátszóiról. A NIP-77-et támogató átjátszók csak a hiányzókat küldik. Az Amethyst néhány óránként a háttérben is szinkronizál.</string>
+    <string name="local_relay_sync_now">Szinkronizálás most</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">%1$d esemény átmásolva</item>
+        <item quantity="other">%1$d esemény átmásolva</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">esemény átmásolva</item>
+        <item quantity="other">esemény átmásolva</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">%1$d/%2$d relé kész</item>
+        <item quantity="other">%1$d/%2$d relé kész</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Utolsó szinkronizálás: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Várakozik</string>
+    <string name="local_relay_sync_status_syncing">Szinkronizálás</string>
+    <string name="local_relay_sync_status_done">Kész</string>
+    <string name="local_relay_sync_status_paged">Kész, NIP-77 nélkül</string>
+    <string name="local_relay_sync_status_failed">Sikertelen: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Először adj hozzá egy helyi átjátszót.</string>
+    <string name="local_relay_sync_no_sources">Nincs kimenő, bejövő vagy privát üzenet átjátszód, ahonnan másolni lehetne.</string>
+    <string name="local_relay_sync_unavailable">A szinkronizálás ebben a verzióban nem érhető el.</string>
+    <string name="local_relay_sync_unreachable">%1$s nem érhető el.</string>
+    <string name="local_relay_sync_cancelled">Szinkronizálás megszakítva.</string>
 </resources>

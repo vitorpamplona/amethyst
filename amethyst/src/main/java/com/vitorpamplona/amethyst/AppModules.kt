@@ -79,6 +79,7 @@ import com.vitorpamplona.amethyst.commons.nests.room.activity.NestBridge
 import com.vitorpamplona.amethyst.commons.privacylock.DataStorePrivacyLockSettings
 import com.vitorpamplona.amethyst.commons.relayClient.BlockedRelayFilteringClient
 import com.vitorpamplona.amethyst.commons.relayClient.CacheClientConnector
+import com.vitorpamplona.amethyst.commons.relayClient.LocalRelayCopyClient
 import com.vitorpamplona.amethyst.commons.relayClient.RelayProxyClientConnector
 import com.vitorpamplona.amethyst.commons.relayClient.auth.AuthCoordinator
 import com.vitorpamplona.amethyst.commons.relayClient.diagnostics.BootRelayDiagnostics
@@ -167,6 +168,7 @@ import com.vitorpamplona.amethyst.service.frontpage.FrontPagePrintingForegroundS
 import com.vitorpamplona.amethyst.service.images.ImageCacheFactory
 import com.vitorpamplona.amethyst.service.images.ImageLoaderSetup
 import com.vitorpamplona.amethyst.service.images.ThumbnailDiskCache
+import com.vitorpamplona.amethyst.service.localRelays.LocalRelaySyncWorker
 import com.vitorpamplona.amethyst.service.location.LocationState
 import com.vitorpamplona.amethyst.service.notifications.AlwaysOnNotificationServiceManager
 import com.vitorpamplona.amethyst.service.notifications.ConversationShortcuts
@@ -857,17 +859,30 @@ class AppModules(
     // feed/loader/finder/broadcast sites, most of which don't subtract it).
     // The blocked set is read per-call from the logged-in account.
     //
+    // Then in LocalRelayCopyClient, so every publish also reaches the active account's local
+    // relays and every event new to the cache is copied to them (CacheClientConnector). The EOSE
+    // managers read its local relays and add them to the REQs they build, with their own cursors.
+    //
     // Debug builds also warn, once per producer, about any REQ/COUNT whose filters carry no
     // purpose: those keep relays connected that the always-on notification cannot explain.
     val client: INostrClient =
-        BlockedRelayFilteringClient(
-            NostrClient(websocketBuilder, applicationIOScope, relayFrameDecoder()).let {
-                if (BuildConfig.DEBUG) UntaggedFilterWarningClient(it) else it
-            },
-            blockedRelays = {
+        LocalRelayCopyClient(
+            BlockedRelayFilteringClient(
+                NostrClient(websocketBuilder, applicationIOScope, relayFrameDecoder()).let {
+                    if (BuildConfig.DEBUG) UntaggedFilterWarningClient(it) else it
+                },
+                blockedRelays = {
+                    sessionManager
+                        .loggedInAccount()
+                        ?.blockedRelayList
+                        ?.flow
+                        ?.value ?: emptySet()
+                },
+            ),
+            provider = {
                 sessionManager
                     .loggedInAccount()
-                    ?.blockedRelayList
+                    ?.localRelayList
                     ?.flow
                     ?.value ?: emptySet()
             },
@@ -1134,7 +1149,7 @@ class AppModules(
             signerPermissionStore = signerPermissionStore,
             nip46ClientStore = nip46ClientStore,
             // Same sockets as the app (Tor, blocked relays), but never filed into LocalCache.
-            trustNetworkClientBuilder = { NostrClient(websocketBuilder) },
+            sideClientBuilder = { NostrClient(websocketBuilder) },
             remoteSignerAuthPrompts = remoteSignerAuthPrompts,
             // Long device-group histories go through the account's Blossom servers, on the app's HTTP routes.
             marmotHistoryBlobs = { account -> marmotHistoryBlobsOf(account, roleBasedHttpClientBuilder) },
@@ -1562,6 +1577,9 @@ class AppModules(
 
         // Daily Web of Trust upkeep (Wi-Fi only) for accounts that only get push notifications.
         TrustNetworkSyncWorker.schedule(appContext)
+
+        // Every few hours, catch the accounts' local relays up with their own relays.
+        LocalRelaySyncWorker.schedule(appContext)
 
         // "Starting soon" reminders for NIP-52 appointments the user RSVP'd to as
         // ACCEPTED. The 15-min periodic scanner is only scheduled while it can

@@ -100,7 +100,7 @@ abstract class SingleSubEoseManager<T>(
         if (holders.all { it.isEmpty() }) {
             val uniqueSubscribedAccounts = groups.map { it.first() }
             serve(sub.id, emptyList())
-            sub.updateFilters(updateFilter(uniqueSubscribedAccounts, null)?.ifEmpty { null }?.groupByRelay())
+            sub.updateFilters(buildFilters(uniqueSubscribedAccounts, null)?.ifEmpty { null }?.groupByRelay())
             return
         }
 
@@ -120,7 +120,7 @@ abstract class SingleSubEoseManager<T>(
                 fresh.add(key)
                 return@forEachIndexed
             }
-            val own = updateFilter(listOf(key), null).orEmpty()
+            val own = buildFilters(listOf(key), null).orEmpty()
             val cursors = CursorPlanner.cursorsByRelay(own, holders[index], cursorSource, refusedKinds)
             own.mapTo(mutableSetOf()) { it.relay }.forEach { relay ->
                 windowsPerRelay.getOrPut(relay) { mutableMapOf() }.getOrPut(cursors[relay]) { mutableSetOf() }.add(index)
@@ -134,7 +134,7 @@ abstract class SingleSubEoseManager<T>(
                 val onTheseRelays = relays.toSet()
                 split.flatMap { (since, members) ->
                     val sinceMap: SincePerRelayMap? = since?.let { time -> relays.associateWithTo(mutableMapOf()) { MutableTime(time) } }
-                    val built = updateFilter(members.map { entities[it] }, sinceMap).orEmpty().filter { it.relay in onTheseRelays }
+                    val built = buildFilters(members.map { entities[it] }, sinceMap).orEmpty().filter { it.relay in onTheseRelays }
                     // Each holder accepts answers to the windows sent for it (see [RelayCursors.accepts]).
                     val windows = built.filter { it.filter.until == null }.groupBy({ it.relay }, { it.filter.since })
                     members.flatMap { holders[it] }.distinct().forEach { holder ->
@@ -142,10 +142,16 @@ abstract class SingleSubEoseManager<T>(
                     }
                     built
                 }
-            } + (if (fresh.isEmpty()) emptyList() else updateFilter(fresh, null).orEmpty())
+            } + (if (fresh.isEmpty()) emptyList() else buildFilters(fresh, null).orEmpty())
         serve(sub.id, holders.flatten().distinct())
         sub.updateFilters(filters.ifEmpty { null }?.groupByRelay())
     }
+
+    /** What [updateFilter] builds, plus the local relays' copies, each windowed by [since] too. */
+    private fun buildFilters(
+        keys: List<T>,
+        since: SincePerRelayMap?,
+    ) = withLocalRelays(updateFilter(keys, since), since)
 
     abstract fun updateFilter(
         keys: List<T>,

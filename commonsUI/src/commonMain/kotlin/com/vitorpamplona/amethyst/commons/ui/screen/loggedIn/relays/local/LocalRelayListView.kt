@@ -25,29 +25,30 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.Switch
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
+import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.relays.ui.RelayDragState
 import com.vitorpamplona.amethyst.commons.relays.ui.rememberRelayDragState
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.send_kind0_to_local_relay_description
-import com.vitorpamplona.amethyst.commons.resources.send_kind0_to_local_relay_title
+import com.vitorpamplona.amethyst.commons.resources.local_relay_everything_explainer
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.rememberExtendedNav
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.BasicRelaySetupInfo
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.BasicRelaySetupInfoDialog
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelayUrlEditField
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.relaySetupInfoBuilder
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsRow
+import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.FeedPadding
 import com.vitorpamplona.amethyst.commons.ui.theme.HorzHalfVertPadding
 import com.vitorpamplona.amethyst.commons.ui.theme.HorzPadding
-import com.vitorpamplona.amethyst.commons.ui.theme.SettingsCategorySpacingWithHorzBorderModifier
 import com.vitorpamplona.amethyst.commons.ui.theme.StdVertSpacer
+import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 
 @Composable
@@ -98,20 +99,18 @@ fun LazyListScope.renderLocalItems(
     item {
         Spacer(modifier = StdVertSpacer)
         if (feedState.isNotEmpty()) {
-            SettingsRow(
-                Res.string.send_kind0_to_local_relay_title,
-                Res.string.send_kind0_to_local_relay_description,
-                SettingsCategorySpacingWithHorzBorderModifier,
-            ) {
-                val checked by accountViewModel.account.settings.syncedSettings.security.sendKind0EventsToLocalRelay
-                    .collectAsStateWithLifecycle()
-                Switch(
-                    checked = checked,
-                    onCheckedChange = {
-                        accountViewModel.toggleSendKind0ToLocalRelay(it)
-                    },
-                )
-            }
+            Text(
+                text = stringRes(Res.string.local_relay_everything_explainer),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.grayText,
+                modifier = HorzPadding,
+            )
+            Spacer(modifier = StdVertSpacer)
+            LocalRelaySyncEntry(
+                sync = accountViewModel.account.localRelaySync,
+                onOpen = { nav.nav(Route.LocalRelaySync) },
+                modifier = HorzPadding,
+            )
         }
         Spacer(modifier = StdVertSpacer)
         RelayUrlEditField(

@@ -64,8 +64,8 @@ import com.vitorpamplona.amethyst.commons.model.edits.PrivateStorageRelayListSta
 import com.vitorpamplona.amethyst.commons.model.emphChat.EphemeralChatChannel
 import com.vitorpamplona.amethyst.commons.model.emphChat.EphemeralChatListDecryptionCache
 import com.vitorpamplona.amethyst.commons.model.emphChat.EphemeralChatListState
-import com.vitorpamplona.amethyst.commons.model.localRelays.ForwardKind0ToLocalRelayState
 import com.vitorpamplona.amethyst.commons.model.localRelays.LocalRelayListState
+import com.vitorpamplona.amethyst.commons.model.localRelays.LocalRelaySync
 import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.marmot.KeyPackageRelayListState
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
@@ -449,6 +449,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
@@ -582,11 +583,12 @@ class Account(
      */
     trustNetworkDir: Path? = null,
     /**
-     * Builds a relay client for the trust network sync, apart from [client]: the shared client
-     * files everything it receives into [cache], and a sync receives hundreds of thousands of
-     * cards. Null disables syncing (the index on disk is still used).
+     * Builds a throwaway relay client for the bulk syncs (the trust network, the local relay
+     * sync), apart from [client]: the shared client files everything it receives into [cache],
+     * and a sync receives hundreds of thousands of events. Null disables both syncs (the trust
+     * network index on disk is still used).
      */
-    trustNetworkClientBuilder: (() -> INostrClient)? = null,
+    sideClientBuilder: (() -> INostrClient)? = null,
     /** False on a metered network: background trust network downloads then wait. */
     canDownloadLargeFiles: () -> Boolean = { true },
     relayAuthPermissionStore: RelayAuthPermissionStore = InMemoryRelayAuthPermissionStore(),
@@ -805,8 +807,6 @@ class Account(
             consent = nip46Consent,
             relayAcceptsSignerTraffic = { cache.appHost.nip11Cache.acceptsSignerTraffic(it) },
         )
-
-    val forwardKind0ToLocalRelay = ForwardKind0ToLocalRelayState(client, localRelayList, settings, scope)
 
     val dmRelayList = DmRelayListState(signer, cache, scope, settings)
 
@@ -1058,9 +1058,27 @@ class Account(
             store = trustNetworkDir?.let { TrustNetworkStore(it) },
             // Answers the provider relay's AUTH as this account, so a relay that ranks by the
             // signed-in key (search.brainstorm.world) serves this account's network.
-            source = trustNetworkClientBuilder?.let { RelayTrustNetworkSource(it) { client, authScope -> authenticateSideClient(client, authScope) } },
+            source = sideClientBuilder?.let { RelayTrustNetworkSource(it) { client, authScope -> authenticateSideClient(client, authScope) } },
             scope = scope,
             canDownloadLarge = canDownloadLargeFiles,
+        )
+
+    /**
+     * Copies this account's history from its outbox, inbox and DM relays to its local relays.
+     * New events reach the local relays as they arrive (LocalRelayCopyClient); this catches up
+     * on everything published before, or while the local relay was away.
+     */
+    val localRelaySync =
+        LocalRelaySync(
+            pubKey = signer.pubKey,
+            localRelays = { localRelayList.flow.value },
+            outboxRelays = { nip65RelayList.outboxFlowNoDefaults.value + privateStorageRelayList.flow.value },
+            inboxRelays = { nip65RelayList.inboxFlowNoDefaults.value },
+            dmRelays = { dmRelayList.flow.value },
+            blockedRelays = { blockedRelayList.flow.value },
+            clientBuilder = sideClientBuilder,
+            authenticate = { client, authScope -> authenticateSideClient(client, authScope) },
+            scope = scope,
         )
 
     /**
@@ -1633,14 +1651,6 @@ class Account(
 
     suspend fun updateReportWarningThreshold(threshold: Int): Boolean {
         if (settings.updateReportWarningThreshold(threshold.coerceAtLeast(1))) {
-            sendNewAppSpecificData()
-            return true
-        }
-        return false
-    }
-
-    suspend fun updateSendKind0EventsToLocalRelay(send: Boolean): Boolean {
-        if (settings.changeSendKind0EventsToLocalRelay(send)) {
             sendNewAppSpecificData()
             return true
         }
@@ -4836,6 +4846,12 @@ class Account(
         val addedRelays = newRelays - oldRelays
         if (addedRelays.isNotEmpty()) {
             republishEventsTo(accountSettingsEvents(), addedRelays)
+            // A new local relay starts empty: copy the account's history once the list includes it.
+            // Bounded: removed again before the list caught up, it would wait forever.
+            scope.launch {
+                val listed = withTimeoutOrNull(10_000) { localRelayList.flow.first { it.containsAll(addedRelays) } }
+                if (listed != null) localRelaySync.syncNow()
+            }
         }
     }
 

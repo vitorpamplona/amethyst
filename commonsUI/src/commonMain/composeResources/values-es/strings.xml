@@ -2836,8 +2836,6 @@
     <string name="security_section_filtering_preferences">Preferencias de filtrado</string>
     <string name="security_spamming_users_empty">Ninguna cuenta ha sido marcada como spam en esta sesión.</string>
     <string name="send">Enviar</string>
-    <string name="send_kind0_to_local_relay_description">Enviar todos los eventos de perfil (kind 0) recibidos a tu relay local</string>
-    <string name="send_kind0_to_local_relay_title">Reenviar perfiles al relay local</string>
     <string name="send_payment_cashu_balance">Disponible para este destinatario: %1$s sats</string>
     <string name="send_payment_failed">Pago fallido</string>
     <string name="send_payment_onchain_txid">Transacción: %1$s</string>
@@ -10677,4 +10675,32 @@
     <string name="search_help_direct_title">Búsqueda directa</string>
     <string name="search_help_direct_description">Pega un identificador público completo, opcionalmente con el prefijo nostr:. También sirve un ID hex de 64 caracteres, una dirección NIP-05 completa (alice@example.com) o un nombre Namecoin (name.bit, user@name.bit, d/name, id/name).</string>
     <string name="search_help_relays_note">Los filtros estructurados cambian los resultados a Notas. Los resultados de relés y la compatibilidad con extensiones de idioma/dominio dependen de tus relés de búsqueda.</string>
+    <string name="local_relay_everything_explainer">Amethyst lee de tus relés locales en cada pantalla y copia en ellos todo lo que envía y recibe.</string>
+    <string name="local_relay_sync_title">Sincronizar con relés locales</string>
+    <string name="local_relay_sync_description">Copia tus publicaciones, menciones y mensajes de tus relés a tus relés locales</string>
+    <string name="local_relay_sync_explainer">Los eventos nuevos llegan a tus relés locales en cuanto aparecen. Esto copia lo anterior: todo lo que publicaste, desde tus relés de salida; todo lo que te menciona, desde tus relés de entrada; y tus mensajes, desde tus relés de bandeja de MD. Los relés compatibles con NIP-77 solo envían lo que falta. Amethyst también sincroniza en segundo plano cada pocas horas.</string>
+    <string name="local_relay_sync_now">Sincronizar ahora</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">%1$d evento copiado</item>
+        <item quantity="other">%1$d eventos copiados</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">evento copiado</item>
+        <item quantity="other">eventos copiados</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">%1$d de %2$d relé listo</item>
+        <item quantity="other">%1$d de %2$d relés listos</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Última sincronización: %1$s</string>
+    <string name="local_relay_sync_status_waiting">En espera</string>
+    <string name="local_relay_sync_status_syncing">Sincronizando</string>
+    <string name="local_relay_sync_status_done">Listo</string>
+    <string name="local_relay_sync_status_paged">Listo, sin NIP-77</string>
+    <string name="local_relay_sync_status_failed">Falló: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Primero agrega un relé local.</string>
+    <string name="local_relay_sync_no_sources">No tienes relés de salida, de entrada ni de MD desde los cuales copiar.</string>
+    <string name="local_relay_sync_unavailable">La sincronización no está disponible en esta versión.</string>
+    <string name="local_relay_sync_unreachable">No se pudo conectar con %1$s.</string>
+    <string name="local_relay_sync_cancelled">Sincronización cancelada.</string>
 </resources>

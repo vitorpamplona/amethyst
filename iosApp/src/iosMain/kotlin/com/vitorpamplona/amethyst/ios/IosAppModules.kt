@@ -24,6 +24,7 @@ import com.vitorpamplona.agents.agentFile
 import com.vitorpamplona.amethyst.commons.account.AccountCacheState
 import com.vitorpamplona.amethyst.commons.account.AccountSessionHooks
 import com.vitorpamplona.amethyst.commons.account.AccountSessionManager
+import com.vitorpamplona.amethyst.commons.account.AccountState
 import com.vitorpamplona.amethyst.commons.account.EncryptedFileAccountStores
 import com.vitorpamplona.amethyst.commons.account.StoreAccountSessionStore
 import com.vitorpamplona.amethyst.commons.assistant.AssistantRuntime
@@ -45,6 +46,7 @@ import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.cache.MemoryTrimmingService
 import com.vitorpamplona.amethyst.commons.model.cache.attachShell
 import com.vitorpamplona.amethyst.commons.model.dock.DockLayoutPreferences
+import com.vitorpamplona.amethyst.commons.model.localRelays.keepLocalRelaysSynced
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
 import com.vitorpamplona.amethyst.commons.model.nip03Timestamp.BitcoinExplorerEndpoint
 import com.vitorpamplona.amethyst.commons.model.nip03Timestamp.TorAwareKtorOtsResolverBuilder
@@ -62,6 +64,7 @@ import com.vitorpamplona.amethyst.commons.napplet.permissions.NappletPermissionL
 import com.vitorpamplona.amethyst.commons.privacylock.DataStorePrivacyLockSettings
 import com.vitorpamplona.amethyst.commons.relayClient.BlockedRelayFilteringClient
 import com.vitorpamplona.amethyst.commons.relayClient.CacheClientConnector
+import com.vitorpamplona.amethyst.commons.relayClient.LocalRelayCopyClient
 import com.vitorpamplona.amethyst.commons.relayClient.RelayProxyClientConnector
 import com.vitorpamplona.amethyst.commons.relayClient.auth.AuthCoordinator
 import com.vitorpamplona.amethyst.commons.relayClient.diagnostics.RelayRouteLogger
@@ -526,13 +529,24 @@ class IosAppModules(
     }
 
     // The relay pool. The active account's blocked relays (kind 10006) are subtracted here, once.
+    // Every publish also reaches the active account's local relays, and every event new to the
+    // cache is copied to them (LocalRelayCopyClient); the EOSE managers add them to their REQs.
     val client: INostrClient =
-        BlockedRelayFilteringClient(
-            NostrClient(websocketBuilder, applicationIOScope, relayFrameDecoder()),
-            blockedRelays = {
+        LocalRelayCopyClient(
+            BlockedRelayFilteringClient(
+                NostrClient(websocketBuilder, applicationIOScope, relayFrameDecoder()),
+                blockedRelays = {
+                    sessionManager
+                        .loggedInAccount()
+                        ?.blockedRelayList
+                        ?.flow
+                        ?.value ?: emptySet()
+                },
+            ),
+            provider = {
                 sessionManager
                     .loggedInAccount()
-                    ?.blockedRelayList
+                    ?.localRelayList
                     ?.flow
                     ?.value ?: emptySet()
             },
@@ -594,7 +608,9 @@ class IosAppModules(
             },
         ).also { it.start() }
 
-    val relayStats by lazy { RelayStats(client) }
+    // Created with the client, not on first use, so it counts every connection attempt (see the
+    // desktop's AppModules).
+    val relayStats = RelayStats(client)
 
     val authCoordinator = AuthCoordinator(client, applicationIOScope)
 
@@ -715,7 +731,7 @@ class IosAppModules(
             signerPermissionStore = signerPermissionStore,
             nip46ClientStore = nip46ClientStore,
             remoteSignerMetadata = REMOTE_SIGNER_METADATA,
-            trustNetworkClientBuilder = { NostrClient(websocketBuilder) },
+            sideClientBuilder = { NostrClient(websocketBuilder) },
             remoteSignerAuthPrompts = remoteSignerAuthPrompts,
             marmotHistoryBlobs = null,
             canDownloadLargeFiles = { !connectivity.isMeteredOrMobileNow() },
@@ -735,6 +751,14 @@ class IosAppModules(
             remoteSignerAuthPrompts = remoteSignerAuthPrompts,
             hooks = SessionHooks(),
         )
+
+    // Catches the active account's local relays up on login and every few hours while the app is
+    // open, as on the desktop (Android runs a periodic worker instead).
+    init {
+        applicationIOScope.launch {
+            keepLocalRelaysSynced(sessionManager.accountContent.map { (it as? AccountState.LoggedIn)?.account })
+        }
+    }
 
     /**
      * A removed account's napplet and nSite storage goes with it: its screens close, then its data

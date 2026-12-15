@@ -2871,8 +2871,6 @@
     <string name="security_section_filtering_preferences">Podešavanja filtriranja</string>
     <string name="security_spamming_users_empty">Nijedan nalog nije označen kao neželjeni u ovoj sesiji.</string>
     <string name="send">Pošalji</string>
-    <string name="send_kind0_to_local_relay_description">Pošalji sve primljene profile (kind 0) događaje vašem lokalnom relay-u</string>
-    <string name="send_kind0_to_local_relay_title">Prosleđuj profile lokalnom relay-u</string>
     <string name="send_payment_cashu_balance">Potrošivo za ovog primaoca: %1$s sats</string>
     <string name="send_payment_failed">Plaćanje nije uspelo</string>
     <string name="send_payment_onchain_txid">Transakcija: %1$s</string>
@@ -3191,4 +3189,35 @@
     <string name="search_help_direct_title">Direktna pretraga</string>
     <string name="search_help_direct_description">Nalepite jedan potpun javni identifikator, opciono sa prefiksom nostr:. Radi i hex ID od 64 znaka, potpuna NIP-05 adresa (alice@example.com) ili Namecoin ime (name.bit, user@name.bit, d/name, id/name).</string>
     <string name="search_help_relays_note">Strukturisani filteri prebacuju rezultate na Beleške. Rezultati relay-a i podrška za proširenja jezika/domena zavise od vaših relay-a za pretragu.</string>
+    <string name="local_relay_everything_explainer">Amethyst na svakom ekranu čita iz vaših lokalnih relay-a i kopira u njih sve što šalje i prima.</string>
+    <string name="local_relay_sync_title">Sinhronizuj sa lokalnim relay-ima</string>
+    <string name="local_relay_sync_description">Kopirajte svoje objave, pominjanja i poruke sa svojih relay-a na lokalne relay-e</string>
+    <string name="local_relay_sync_explainer">Novi događaji stižu na vaše lokalne relay-e čim pristignu. Ovo kopira ono što je bilo ranije: sve što ste objavili, sa vaših odlaznih relay-a; sve što vas pominje, sa vaših dolaznih relay-a; i vaše poruke, sa vaših relay-a za privatne poruke. Relay-i koji podržavaju NIP-77 šalju samo ono što nedostaje. Amethyst takođe sinhronizuje u pozadini svakih nekoliko sati.</string>
+    <string name="local_relay_sync_now">Sinhronizuj sada</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">%1$d događaj kopiran</item>
+        <item quantity="few">%1$d događaja kopirana</item>
+        <item quantity="other">%1$d događaja kopirano</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">događaj kopiran</item>
+        <item quantity="few">događaja kopirana</item>
+        <item quantity="other">događaja kopirano</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">Završeno %1$d od %2$d releja</item>
+        <item quantity="few">Završeno %1$d od %2$d releja</item>
+        <item quantity="other">Završeno %1$d od %2$d releja</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Poslednja sinhronizacija: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Čeka</string>
+    <string name="local_relay_sync_status_syncing">Sinhronizacija</string>
+    <string name="local_relay_sync_status_done">Gotovo</string>
+    <string name="local_relay_sync_status_paged">Gotovo, bez NIP-77</string>
+    <string name="local_relay_sync_status_failed">Neuspešno: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Prvo dodajte lokalni relay.</string>
+    <string name="local_relay_sync_no_sources">Nemate odlazne, dolazne niti relay-e za privatne poruke sa kojih biste kopirali.</string>
+    <string name="local_relay_sync_unavailable">Sinhronizacija nije dostupna u ovoj verziji.</string>
+    <string name="local_relay_sync_unreachable">Nije moguće povezati se sa %1$s.</string>
+    <string name="local_relay_sync_cancelled">Sinhronizacija otkazana.</string>
 </resources>

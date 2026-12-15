@@ -2723,8 +2723,6 @@
     <string name="security_section_filtering_preferences">Preferensi filter</string>
     <string name="security_spamming_users_empty">Tidak ada akun yang ditandai sebagai spam dalam sesi ini.</string>
     <string name="send">Kirim</string>
-    <string name="send_kind0_to_local_relay_description">Kirim semua event profil (kind 0) yang diterima ke relay lokal Anda</string>
-    <string name="send_kind0_to_local_relay_title">Teruskan profil ke relay lokal</string>
     <string name="send_payment_cashu_balance">Dapat dibelanjakan untuk penerima ini: %1$s sats</string>
     <string name="send_payment_failed">Pembayaran gagal</string>
     <string name="send_payment_onchain_txid">Transaksi: %1$s</string>
@@ -3154,4 +3152,29 @@
     <string name="search_help_direct_title">Pencarian langsung</string>
     <string name="search_help_direct_description">Tempel satu pengenal publik lengkap, boleh diawali nostr:. ID hex 64 karakter, alamat NIP-05 lengkap (alice@example.com), atau nama Namecoin (name.bit, user@name.bit, d/name, id/name) juga berfungsi.</string>
     <string name="search_help_relays_note">Filter terstruktur mengalihkan hasil ke Catatan. Hasil relay dan dukungan ekstensi bahasa/domain bergantung pada relay pencarian Anda.</string>
+    <string name="local_relay_everything_explainer">Amethyst membaca dari relay lokal Anda di setiap layar dan menyalin semua yang dikirim dan diterimanya ke sana.</string>
+    <string name="local_relay_sync_title">Sinkronkan ke Relay Lokal</string>
+    <string name="local_relay_sync_description">Salin postingan, sebutan, dan pesan Anda dari relay Anda ke relay lokal</string>
+    <string name="local_relay_sync_explainer">Event baru sampai di relay lokal Anda begitu tiba. Ini menyalin yang sebelumnya: semua yang Anda posting, dari relay outbox Anda; semua yang menyebut Anda, dari relay inbox Anda; dan pesan Anda, dari relay inbox DM Anda. Relay yang mendukung NIP-77 hanya mengirim yang belum ada. Amethyst juga menyinkronkan di latar belakang setiap beberapa jam.</string>
+    <string name="local_relay_sync_now">Sinkronkan sekarang</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="other">%1$d event disalin</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="other">event disalin</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="other">%1$d dari %2$d relay selesai</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Sinkronisasi terakhir: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Menunggu</string>
+    <string name="local_relay_sync_status_syncing">Menyinkronkan</string>
+    <string name="local_relay_sync_status_done">Selesai</string>
+    <string name="local_relay_sync_status_paged">Selesai, tanpa NIP-77</string>
+    <string name="local_relay_sync_status_failed">Gagal: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Tambahkan relay lokal terlebih dahulu.</string>
+    <string name="local_relay_sync_no_sources">Anda tidak punya relay outbox, inbox, atau inbox DM untuk disalin.</string>
+    <string name="local_relay_sync_unavailable">Sinkronisasi tidak tersedia di versi ini.</string>
+    <string name="local_relay_sync_unreachable">Tidak dapat menjangkau %1$s.</string>
+    <string name="local_relay_sync_cancelled">Sinkronisasi dibatalkan.</string>
 </resources>

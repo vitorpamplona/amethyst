@@ -107,13 +107,15 @@ class AccountMetadataEoseManager(
      *
      * Deliberately not fixed in [relayListOrDefaultsWhenUnknown]: an empty list there means "they
      * told us: nothing", and defaulting it would override an explicit choice about publishing.
+     *
+     * The local relays are added too, each windowed by its own cursor like the others.
      */
     fun relaysToQuery(query: AccountQueryState): Set<NormalizedRelayUrl> =
         pickAccountDataRelays(
             home = relayFlow(query).value,
             inbox = query.account.nip65RelayList.inboxFlow.value,
             defaults = Constants.eventFinderRelays,
-        )
+        ) + localRelays()
 
     override fun cursorHoldersOf(key: AccountQueryState): List<RelayCursorHolder> = listOf(key.account)
 

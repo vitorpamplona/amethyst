@@ -744,6 +744,9 @@ sealed class Route {
 
     @Serializable object EventSync : Route()
 
+    /** Copies the account's history from its outbox, inbox and DM relays to its local relays. */
+    @Serializable object LocalRelaySync : Route()
+
     /** Developer tools hub: NIP-19 converter, event inspector, kind crawler, relay console. */
     @Serializable object DevTools : Route()
 

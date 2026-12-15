@@ -2818,8 +2818,6 @@
     <string name="security_section_filtering_preferences">Mapendeleo ya uchujaji</string>
     <string name="security_spamming_users_empty">Hakuna akaunti zilizobainishwa kama spam katika kipindi hiki.</string>
     <string name="send">Tuma</string>
-    <string name="send_kind0_to_local_relay_description">Tuma matukio yote ya wasifu yaliyopokelewa (kind 0) kwenye relay yako ya ndani</string>
-    <string name="send_kind0_to_local_relay_title">Peleka wasifu kwenye relay ya ndani</string>
     <string name="send_payment_cashu_balance">Inayoweza kutumika kwa mpokeaji huyu: %1$s sats</string>
     <string name="send_payment_failed">Malipo yameshindwa</string>
     <string name="send_payment_onchain_txid">Muamala: %1$s</string>
@@ -3129,4 +3127,32 @@
     <string name="search_help_direct_title">Utafutaji wa moja kwa moja</string>
     <string name="search_help_direct_description">Bandika kitambulisho kimoja kamili cha umma, ukipenda kikiwa na kiambishi nostr:. Kitambulisho cha hex chenye herufi 64, anwani kamili ya NIP-05 (alice@example.com) au jina la Namecoin (name.bit, user@name.bit, d/name, id/name) pia hufanya kazi.</string>
     <string name="search_help_relays_note">Vichujio vilivyopangwa hubadilisha matokeo kwenda Kumbuka. Matokeo ya relay na usaidizi wa viendelezi vya lugha/kikoa hutegemea relay zako za utafutaji.</string>
+    <string name="local_relay_everything_explainer">Amethyst husoma kutoka relay zako za ndani kwenye kila skrini na kunakili humo kila inachotuma na kupokea.</string>
+    <string name="local_relay_sync_title">Sawazisha kwenye Relay za Ndani</string>
+    <string name="local_relay_sync_description">Nakili machapisho, kutajwa na ujumbe wako kutoka relay zako hadi relay za ndani</string>
+    <string name="local_relay_sync_explainer">Matukio mapya hufika kwenye relay zako za ndani mara yanapowasili. Hii inanakili yaliyotangulia: kila ulichochapisha, kutoka relay zako za kutuma; kila kinachokutaja, kutoka relay zako za kupokea; na ujumbe wako, kutoka relay zako za DM. Relay zinazotumia NIP-77 hutuma tu kilichokosekana. Amethyst pia husawazisha chinichini kila baada ya saa chache.</string>
+    <string name="local_relay_sync_now">Sawazisha sasa</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">Tukio %1$d limenakiliwa</item>
+        <item quantity="other">Matukio %1$d yamenakiliwa</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">tukio limenakiliwa</item>
+        <item quantity="other">matukio yamenakiliwa</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">Relei %1$d kati ya %2$d zimekamilika</item>
+        <item quantity="other">Relei %1$d kati ya %2$d zimekamilika</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Usawazishaji wa mwisho: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Inasubiri</string>
+    <string name="local_relay_sync_status_syncing">Inasawazisha</string>
+    <string name="local_relay_sync_status_done">Imekamilika</string>
+    <string name="local_relay_sync_status_paged">Imekamilika, bila NIP-77</string>
+    <string name="local_relay_sync_status_failed">Imeshindwa: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Ongeza relay ya ndani kwanza.</string>
+    <string name="local_relay_sync_no_sources">Huna relay za kutuma, kupokea au DM za kunakili kutoka.</string>
+    <string name="local_relay_sync_unavailable">Usawazishaji haupatikani katika toleo hili.</string>
+    <string name="local_relay_sync_unreachable">Imeshindwa kufikia %1$s.</string>
+    <string name="local_relay_sync_cancelled">Usawazishaji umeghairiwa.</string>
 </resources>

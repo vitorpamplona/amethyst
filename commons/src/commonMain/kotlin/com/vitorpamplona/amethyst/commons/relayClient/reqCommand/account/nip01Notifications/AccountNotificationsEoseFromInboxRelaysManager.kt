@@ -113,8 +113,10 @@ class AccountNotificationsEoseFromInboxRelaysManager(
         }
 
         val accountsPerRelay = mutableMapOf<NormalizedRelayUrl, MutableList<AccountQueryState>>()
+        // The local relays too, each windowed by its own cursor like the inbox relays.
+        val local = localRelays()
         keys.forEach { key ->
-            key.account.notificationRelays.flow.value.forEach { relay ->
+            (key.account.notificationRelays.flow.value + local).forEach { relay ->
                 accountsPerRelay.getOrPut(relay) { mutableListOf() }.add(key)
             }
         }

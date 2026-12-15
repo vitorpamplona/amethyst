@@ -2845,8 +2845,6 @@
     <string name="security_section_filtering_preferences">تنظیمات فیلتر</string>
     <string name="security_spamming_users_empty">هیچ حسابی در این جلسه به عنوان اسپم علامت‌گذاری نشده است.</string>
     <string name="send">ارسال</string>
-    <string name="send_kind0_to_local_relay_description">ارسال همه رویدادهای پروفایل دریافت شده (kind 0) به relay محلی شما</string>
-    <string name="send_kind0_to_local_relay_title">ارسال پروفایل‌ها به relay محلی</string>
     <string name="send_payment_cashu_balance">قابل هزینه‌کرد برای این دریافت‌کننده: %1$s sats</string>
     <string name="send_payment_failed">پرداخت ناموفق بود</string>
     <string name="send_payment_onchain_txid">تراکنش: %1$s</string>
@@ -3225,4 +3223,32 @@
     <string name="search_help_direct_title">جستجوی مستقیم</string>
     <string name="search_help_direct_description">یک شناسه عمومی کامل را جای‌گذاری کنید، در صورت تمایل با پیشوند nostr:. شناسه hex ۶۴ نویسه‌ای، نشانی کامل NIP-05 (alice@example.com) یا نام Namecoin (name.bit، user@name.bit، d/name، id/name) هم کار می‌کند.</string>
     <string name="search_help_relays_note">فیلترهای ساختاریافته نتایج را به یادداشت‌ها می‌برند. نتایج رله‌ها و پشتیبانی از افزونه‌های زبان/دامنه به رله‌های جستجوی شما بستگی دارد.</string>
+    <string name="local_relay_everything_explainer">Amethyst در هر صفحه از relayهای محلی شما می‌خواند و هر چه می‌فرستد و دریافت می‌کند را در آن‌ها کپی می‌کند.</string>
+    <string name="local_relay_sync_title">همگام‌سازی با relayهای محلی</string>
+    <string name="local_relay_sync_description">پست‌ها، اشاره‌ها و پیام‌هایتان را از relayهایتان به relayهای محلی کپی کنید</string>
+    <string name="local_relay_sync_explainer">رویدادهای جدید به محض رسیدن به relayهای محلی شما می‌رسند. این کار موارد قبلی را کپی می‌کند: هر چه منتشر کرده‌اید، از relayهای خروجی؛ هر چه به شما اشاره می‌کند، از relayهای ورودی؛ و پیام‌هایتان، از relayهای صندوق پیام خصوصی. relayهایی که از NIP-77 پشتیبانی می‌کنند فقط موارد کم‌شده را می‌فرستند. Amethyst همچنین هر چند ساعت یک بار در پس‌زمینه همگام‌سازی می‌کند.</string>
+    <string name="local_relay_sync_now">همگام‌سازی اکنون</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">%1$d رویداد کپی شد</item>
+        <item quantity="other">%1$d رویداد کپی شد</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">رویداد کپی شد</item>
+        <item quantity="other">رویداد کپی شد</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">%1$d از %2$d رله انجام شد</item>
+        <item quantity="other">%1$d از %2$d رله انجام شد</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">آخرین همگام سازی: %1$s</string>
+    <string name="local_relay_sync_status_waiting">در انتظار</string>
+    <string name="local_relay_sync_status_syncing">در حال همگام‌سازی</string>
+    <string name="local_relay_sync_status_done">انجام شد</string>
+    <string name="local_relay_sync_status_paged">انجام شد، بدون NIP-77</string>
+    <string name="local_relay_sync_status_failed">ناموفق: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">ابتدا یک relay محلی اضافه کنید.</string>
+    <string name="local_relay_sync_no_sources">هیچ relay خروجی، ورودی یا صندوق پیام خصوصی برای کپی ندارید.</string>
+    <string name="local_relay_sync_unavailable">همگام‌سازی در این نسخه در دسترس نیست.</string>
+    <string name="local_relay_sync_unreachable">دسترسی به %1$s ممکن نشد.</string>
+    <string name="local_relay_sync_cancelled">همگام‌سازی لغو شد.</string>
 </resources>

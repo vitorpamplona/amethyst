@@ -5979,8 +5979,6 @@
     <string name="security_section_filtering_preferences">Preferencje filtrowania</string>
     <string name="security_spamming_users_empty">W tej sesji żadne konta nie zostały oznaczone jako spam.</string>
     <string name="send">Wyślij</string>
-    <string name="send_kind0_to_local_relay_description">Przesyłaj wszystkie otrzymane wydarzenia profilu (typ 0) do lokalnego transmitera</string>
-    <string name="send_kind0_to_local_relay_title">Prześlij profile do lokalnego transmitera</string>
     <string name="send_payment_cashu_balance">Kwota dla tego odbiorcy: %1$s satoszy</string>
     <string name="send_payment_failed">Płatność nieudana</string>
     <string name="send_payment_onchain_txid">Transakcja: %1$s</string>
@@ -11258,4 +11256,38 @@
     <string name="search_help_direct_title">Bezpośrednie wyszukiwanie</string>
     <string name="search_help_direct_description">Wklej jeden pełny publiczny identyfikator, opcjonalnie z przedrostkiem nostr:. Działa też 64-znakowe ID hex, pełny adres NIP-05 (alice@example.com) lub nazwa Namecoin (name.bit, user@name.bit, d/name, id/name).</string>
     <string name="search_help_relays_note">Filtry strukturalne przełączają wyniki na Wpisy. Wyniki z transmiterów i obsługa rozszerzeń języka/domeny zależą od Twoich transmiterów wyszukujących.</string>
+    <string name="local_relay_everything_explainer">Amethyst na każdym ekranie czyta z Twoich lokalnych transmiterów i kopiuje do nich wszystko, co wysyła i odbiera.</string>
+    <string name="local_relay_sync_title">Synchronizuj z lokalnymi transmiterami</string>
+    <string name="local_relay_sync_description">Skopiuj swoje wpisy, wzmianki i wiadomości ze swoich transmiterów do lokalnych transmiterów</string>
+    <string name="local_relay_sync_explainer">Nowe zdarzenia trafiają do Twoich lokalnych transmiterów od razu po nadejściu. Ta funkcja kopiuje wcześniejsze: wszystko, co opublikowałeś, z Twoich transmiterów wychodzących; wszystko, co Cię wspomina, z Twoich transmiterów przychodzących; i Twoje wiadomości z Twoich transmiterów skrzynki DM. Transmitery obsługujące NIP-77 wysyłają tylko to, czego brakuje. Amethyst synchronizuje też w tle co kilka godzin.</string>
+    <string name="local_relay_sync_now">Synchronizuj teraz</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">Skopiowano %1$d zdarzenie</item>
+        <item quantity="few">Skopiowano %1$d zdarzenia</item>
+        <item quantity="many">Skopiowano %1$d zdarzeń</item>
+        <item quantity="other">Skopiowano %1$d zdarzenia</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">zdarzenie skopiowane</item>
+        <item quantity="few">zdarzenia skopiowane</item>
+        <item quantity="many">zdarzeń skopiowanych</item>
+        <item quantity="other">zdarzenia skopiowanego</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">Ukończono %1$d z %2$d przekaźnika</item>
+        <item quantity="few">Ukończono %1$d z %2$d przekaźników</item>
+        <item quantity="many">Ukończono %1$d z %2$d przekaźników</item>
+        <item quantity="other">Ukończono %1$d z %2$d przekaźników</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Ostatnia synchronizacja: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Oczekuje</string>
+    <string name="local_relay_sync_status_syncing">Synchronizacja</string>
+    <string name="local_relay_sync_status_done">Gotowe</string>
+    <string name="local_relay_sync_status_paged">Gotowe, bez NIP-77</string>
+    <string name="local_relay_sync_status_failed">Niepowodzenie: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Najpierw dodaj lokalny transmiter.</string>
+    <string name="local_relay_sync_no_sources">Nie masz transmiterów wychodzących, przychodzących ani skrzynki DM, z których można kopiować.</string>
+    <string name="local_relay_sync_unavailable">Synchronizacja nie jest dostępna w tej wersji.</string>
+    <string name="local_relay_sync_unreachable">Nie udało się połączyć z %1$s.</string>
+    <string name="local_relay_sync_cancelled">Synchronizacja anulowana.</string>
 </resources>

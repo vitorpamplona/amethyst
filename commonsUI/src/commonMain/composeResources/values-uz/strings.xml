@@ -2822,8 +2822,6 @@
     <string name="security_section_filtering_preferences">Filtrlash sozlamalari</string>
     <string name="security_spamming_users_empty">Bu sessiyada spam sifatida belgilangan hisob yo'q.</string>
     <string name="send">Yuborish</string>
-    <string name="send_kind0_to_local_relay_description">Barcha qabul qilingan profil (kind 0) hodisalarini mahalliy relay ingizga yuboring</string>
-    <string name="send_kind0_to_local_relay_title">Profillarni mahalliy relay ga yo'naltirish</string>
     <string name="send_payment_cashu_balance">Ushbu qabul qiluvchi uchun sarflanishi mumkin: %1$s sats</string>
     <string name="send_payment_failed">To'lov amalga oshmadi</string>
     <string name="send_payment_onchain_txid">Tranzaksiya: %1$s</string>
@@ -3136,4 +3134,32 @@
     <string name="search_help_direct_title">To'g'ridan-to'g'ri qidiruv</string>
     <string name="search_help_direct_description">Bitta to'liq ochiq identifikatorni joylashtiring, xohlasangiz oldiga nostr: qo'shing. 64 belgili hex ID, to'liq NIP-05 manzili (alice@example.com) yoki Namecoin nomi (name.bit, user@name.bit, d/name, id/name) ham ishlaydi.</string>
     <string name="search_help_relays_note">Tuzilgan filtrlar natijalarni Eslatmalar bo'limiga o'tkazadi. Relay natijalari va til/domen kengaytmalarini qo'llab-quvvatlash qidiruv relaylaringizga bog'liq.</string>
+    <string name="local_relay_everything_explainer">Amethyst har bir ekranda mahalliy relay laringizdan o'qiydi va yuborgan hamda olgan hamma narsani ularga nusxalaydi.</string>
+    <string name="local_relay_sync_title">Mahalliy Relay larga sinxronlash</string>
+    <string name="local_relay_sync_description">Postlaringiz, eslatmalaringiz va xabarlaringizni relay laringizdan mahalliy relay larga nusxalang</string>
+    <string name="local_relay_sync_explainer">Yangi hodisalar kelishi bilan mahalliy relay laringizga yetib boradi. Bu avvalgilarini nusxalaydi: siz joylagan hamma narsani chiquvchi relay laringizdan; sizni eslatgan hamma narsani kiruvchi relay laringizdan; va xabarlaringizni DM kiruvchi relay laringizdan. NIP-77 ni qo'llab-quvvatlaydigan relay lar faqat yetishmayotganini yuboradi. Amethyst har bir necha soatda fonda ham sinxronlaydi.</string>
+    <string name="local_relay_sync_now">Hozir sinxronlash</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">%1$d ta hodisa nusxalandi</item>
+        <item quantity="other">%1$d ta hodisa nusxalandi</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">ta hodisa nusxalandi</item>
+        <item quantity="other">ta hodisa nusxalandi</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">%2$d ta relaydan %1$d tasi tayyor</item>
+        <item quantity="other">%2$d ta relaydan %1$d tasi tayyor</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Oxirgi sinxronlash: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Kutilmoqda</string>
+    <string name="local_relay_sync_status_syncing">Sinxronlanmoqda</string>
+    <string name="local_relay_sync_status_done">Tayyor</string>
+    <string name="local_relay_sync_status_paged">Tayyor, NIP-77 siz</string>
+    <string name="local_relay_sync_status_failed">Xatolik: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Avval mahalliy relay qo'shing.</string>
+    <string name="local_relay_sync_no_sources">Nusxalash uchun chiquvchi, kiruvchi yoki DM kiruvchi relay laringiz yo'q.</string>
+    <string name="local_relay_sync_unavailable">Bu versiyada sinxronlash mavjud emas.</string>
+    <string name="local_relay_sync_unreachable">%1$s ga ulanib bo'lmadi.</string>
+    <string name="local_relay_sync_cancelled">Sinxronlash bekor qilindi.</string>
 </resources>
