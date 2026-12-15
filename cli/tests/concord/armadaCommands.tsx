@@ -52,6 +52,8 @@ import { DirectInviteNotifier } from "@/concord/components/DirectInviteNotifier"
 import { MemoryRouter } from "react-router-dom";
 import { ReadStateProvider } from "@/components/ReadStateProvider";
 import { MutedPubkeysProvider } from "@/components/MutedPubkeysProvider";
+import { useDm17Thread } from "@/hooks/useDm17";
+import { dmConvKey } from "@/lib/nip17/conversation";
 
 type Props = { cid?: string; chid?: string };
 
@@ -223,6 +225,66 @@ export async function makeCommands(ctx: Ctx) {
 
   const publish = async (e: NostrEvent) => ctx.pool.event(e, { signal: AbortSignal.timeout(8000) });
 
+  // NIP-17 DMs: one DM screen's hook (useDm17Thread, as DMsPage mounts it for the open
+  // conversation), mounted on first use under the same QueryClient and event store, without a
+  // second copy of the services.
+  type Dm = ReturnType<typeof useDm17Thread>;
+  let dmView: { result: { current: Dm }; rerender: (p: { conv?: string }) => void } | undefined;
+  let dmConv: string | undefined;
+  const dmWrapper = ({ children }: { children: ReactNode }) =>
+    createElement(
+      QueryClientProvider,
+      { client: queryClient },
+      createElement(EventStoreContext.Provider, { value: store }, createElement(ReadStateProvider, null, createElement(MutedPubkeysProvider, null, children))),
+    );
+  const openDm = (peer: string): (() => Dm) => {
+    const conv = dmConvKey([peer]);
+    if (!dmView) dmView = renderHook((p: { conv?: string }) => useDm17Thread(p.conv), { wrapper: dmWrapper, initialProps: { conv } });
+    else if (dmConv !== conv) dmView.rerender({ conv });
+    dmConv = conv;
+    return () => dmView!.result.current;
+  };
+  /** `until` for the DM screen: it re-reads the thread (the store read tops up the inbox) instead. */
+  async function dmUntil<T>(what: string, pred: () => T | undefined | false | null, ms = 45_000): Promise<T> {
+    const end = Date.now() + ms;
+    let lastRefresh = Date.now();
+    for (;;) {
+      let v: T | undefined | false | null;
+      try {
+        v = pred();
+      } catch {
+        v = undefined;
+      }
+      if (v) return v;
+      if (Date.now() > end) throw new Error(`timed out waiting for ${what}`);
+      if (Date.now() - lastRefresh > 4000) {
+        lastRefresh = Date.now();
+        await queryClient.invalidateQueries({ queryKey: ["dm17"] });
+      }
+      await sleep(250);
+    }
+  }
+  const dmRows = (t: Dm) => t.messages.map((m) => ({ id: m.rumorId, author: m.author, kind: m.kind, content: m.content }));
+  /** The row's "didn't reach their inbox" notice (inboxMissFor), as DMsPage shows it under a message. */
+  const dmMiss = (t: Dm, id: string) => {
+    const miss = t.inboxMissFor(id);
+    if (!miss) return null;
+    return {
+      retrying: miss.retrying,
+      recipients: miss.recipients.map((r) => ({
+        pubkey: r.pubkey,
+        cause: r.cause,
+        refusals: r.cause === "refused" ? r.refusals.map((x) => ({ url: x.url, reason: x.reason ?? null })) : [],
+      })),
+    };
+  };
+  const dmView1 = (t: Dm, ids: string[]) => ({
+    messages: dmRows(t),
+    // The note above the composer: recipients with no inbox found (who haven't answered us, since 6eb2cd1d).
+    without_inbox: [...t.withoutInbox],
+    misses: Object.fromEntries(ids.map((id) => [id, dmMiss(t, id)])),
+  });
+
   const tagOf = (tags: string[][], name: string) => tags.find((t) => t[0] === name)?.[1];
   const timelineRows = () => H().timeline.folded.messages.map((m) => {
     const f = H().timeline.folded;
@@ -270,11 +332,14 @@ export async function makeCommands(ctx: Ctx) {
   return {
     whoami: async () => ({ pubkey: ctx.pubkey }),
 
-    /** Account setup, not Concord: a kind 10002 + 10050 naming only $RELAY, so Direct Invites find us. */
-    "publish-relay-lists": async () => {
+    /**
+     * Account setup, not Concord: a kind 10002 + 10050 naming only $RELAY, so Direct Invites find us.
+     * `dm` names other DM inbox relays for the kind 10050 (still published on $RELAY).
+     */
+    "publish-relay-lists": async ({ dm }: { dm?: string[] } = {}) => {
       const now = Math.floor(Date.now() / 1000);
       await publish(finalizeEvent({ kind: 10002, content: "", tags: [["r", ctx.relay]], created_at: now }, ctx.sk));
-      await publish(finalizeEvent({ kind: 10050, content: "", tags: [["relay", ctx.relay]], created_at: now }, ctx.sk));
+      await publish(finalizeEvent({ kind: 10050, content: "", tags: (dm ?? [ctx.relay]).map((r) => ["relay", r]), created_at: now }, ctx.sk));
       return {};
     },
 
@@ -789,6 +854,35 @@ export async function makeCommands(ctx: Ctx) {
       if (!pk) throw new Error("no read address");
       const got = await ctx.pool.relay(relay).query([{ kinds: [1059], authors: [pk] }], { signal: AbortSignal.timeout(8000) });
       return { relay, address: pk, wraps: got.map((e) => e.id).sort() };
+    },
+
+    /** The DM composer's Send (useDm17Thread.send) in the conversation with `peer`; the id is read off the thread. */
+    "dm-send": async ({ peer, text }: { peer: string; text: string }) => {
+      const T = openDm(peer);
+      await dmUntil("DM composer ready", () => T().canSend && T().firstPaintReady);
+      await T().send(text);
+      const row = await dmUntil(`own DM ${text.slice(0, 20)}`, () => dmRows(T()).find((m) => m.author === ctx.pubkey && m.content === text));
+      return { id: row.id, ...dmView1(T(), [row.id]) };
+    },
+
+    /**
+     * The DM screen with `peer`: its messages, the no-inbox note and each `ids` row's inbox-miss
+     * notice. `wait` holds until: `text` shows; `without` lists `peer` (true) or not (false); the
+     * notice on `miss` is shown (true) or gone (false).
+     */
+    "dm-read": async ({ peer, ids, wait, ms }: { peer: string; ids?: string[]; wait?: { text?: string; without?: boolean; miss?: string; missShown?: boolean }; ms?: number }) => {
+      const T = openDm(peer);
+      const watch = [...(ids ?? []), ...(wait?.miss ? [wait.miss] : [])];
+      if (wait) {
+        await dmUntil(`DM view ${JSON.stringify(wait)}`, () => {
+          const t = T();
+          if (wait.text !== undefined && !dmRows(t).some((m) => m.content === wait.text)) return false;
+          if (wait.without !== undefined && t.withoutInbox.includes(peer) !== wait.without) return false;
+          if (wait.miss && (dmMiss(t, wait.miss) !== null) !== (wait.missShown ?? true)) return false;
+          return true;
+        }, ms ?? 45_000);
+      }
+      return dmView1(T(), watch);
     },
 
     toasts: async () => ({ toasts: ctx.env.toasts.map((t) => JSON.stringify(t)) }),

@@ -236,6 +236,18 @@ app_type() { printf '$ app type %s\n' "$1" >>"$LOG_FILE"; drive type "$1" >>"$LO
 # The relay's dotted name is not local (RelayUrlNormalizer.isLocalHost), so the app's default
 # Tor policy routes the account's own relays through its internal Tor, which `--local-only`
 # leaves no way out: switch Tor off in Privacy options (the onion under the drawer).
+# With no OS keyring the app keeps the new account's post-quantum seed in the NIP-49 password
+# file and first asks for a password, in a dialog over the Import screen (marmot-ui-pqid.sh
+# answers the same one, at the same coordinates).
+for _ in $(seq 1 20); do
+  grep -aq "No OS keyring; keys go to the password file" "$APP_LOG" 2>/dev/null && break
+  sleep 1
+done
+if grep -aq "No OS keyring; keys go to the password file" "$APP_LOG" 2>/dev/null; then
+  drive sleep 2000 >>"$LOG_FILE"
+  tap "key password" click 800 490 ";" type "armada-ui-key-password" ";" \
+    click 800 570 ";" type "armada-ui-key-password" ";" click 800 640 ";" sleep 3000
+fi
 tap "skip Import Follow List" click 974 909 ";" sleep 1500
 tap "dismiss key backup banner" click 818 272 ";" sleep 500
 tap "drawer to its end" scroll 260 800 40 ";" sleep 800

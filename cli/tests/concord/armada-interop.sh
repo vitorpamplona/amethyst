@@ -40,10 +40,16 @@
 #      deletes both ways, wrap-owner scrubs (one key on both clients), Guestbook snapshots on a
 #      Refounding both ways, the role-revoke cut and sealed pins/unpins (fresh communities)
 #   j  one community on three relays: both clients write every relay, and talk on with one down
+#   k  NIP-17 DMs between Armada and amy (not Concord, the same two clients): both ways, Armada's
+#      no-inbox note for an amy account without a kind 10050 and its end once that account
+#      answers, amy refusing an inboxless account's send before any wrap goes out, and inbox
+#      relays (slow-ok-relay.mjs) whose OK comes late: relay4 after Armada's send window and its
+#      retry, so the row's inbox-miss notice shows, then clears (Armada 6a62142c, 6eb2cd1d);
+#      relay5 inside amy's 15 s wait, so amy's send to an Armada inbox there counts the late OK
 #
 # Usage:
 #   ARMADA_DIR=/path/to/armada cli/tests/concord/armada-interop.sh [--port N] [--keep]
-#            [--only a,b,c,g,h,i,j]
+#            [--only a,b,c,g,h,i,j,k]
 # Env:  NODE_DIR (dir holding node ≥ 22; default: node on PATH, else /opt/node22/bin)
 #       ARMADA_EXPECT_VECTORS / ARMADA_VECTOR_COMMIT (set by tools/interop-ci/suites/concord.sh on
 #       the pinned channel: fail unless quartz's Armada vectors come from the pinned commit)
@@ -64,7 +70,7 @@ AMY_BIN="${AMY_BIN:-$REPO_ROOT/cli/build/install/amy/bin/amy}"
 RELAY_PORT="${RELAY_PORT:-7781}"
 DRIVER_BASE_PORT="${DRIVER_BASE_PORT:-7790}"
 KEEP=0
-ONLY="a,b,c,d,e,f,g,h,i,j"
+ONLY="a,b,c,d,e,f,g,h,i,j,k"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -182,6 +188,27 @@ if want j; then
   start_extra_relay 2 "$RELAY2_PORT"
   start_extra_relay 3 "$RELAY3_PORT"
   RELAY_MAP="$RELAY2_URL=ws://$RELAY_IP:$RELAY2_PORT $RELAY3_URL=ws://$RELAY_IP:$RELAY3_PORT"
+fi
+# k: fronts for the relay that hold their OK to a DM wrap (kind 1059). relay4 answers past all of
+# Armada's waiting for a silent inbox (the 8 s send window, then a 60 s retry: useDm17
+# WRAP_PUBLISH_MS, AUTH_WAIT_MS), and inside its 120 s late-OK listen (WRAP_LATE_OK_MS); relay5
+# answers past Armada's 8 s but inside amy's 15 s (Context.publish).
+RELAY4_PORT=$((RELAY_PORT + 7)); RELAY4_URL="ws://relay4.concord-interop.test:$RELAY4_PORT"
+RELAY5_PORT=$((RELAY_PORT + 8)); RELAY5_URL="ws://relay5.concord-interop.test:$RELAY5_PORT"
+SLOW_OK_MS="${SLOW_OK_MS:-95000}"
+AMY_SLOW_OK_MS="${AMY_SLOW_OK_MS:-12000}"
+start_slow_front() { # N PORT DELAY_MS
+  printf '%s relay%s.concord-interop.test\n' "$RELAY_IP" "$1" >>"$STATE_DIR/hosts"
+  export AMY_ALLOW_HOSTS="${AMY_ALLOW_HOSTS:+$AMY_ALLOW_HOSTS,}relay$1.concord-interop.test"
+  WS_FROM="$ARMADA_DIR/package.json" node "$SCRIPT_DIR/slow-ok-relay.mjs" --listen "$RELAY_IP:$2" \
+    --upstream "$RELAY_SOCKET" --delay-ms "$3" --kinds 1059 >>"$LOG_DIR/slow-ok-relay$1.log" 2>&1 &
+  PIDS+=("$!")
+  for _ in $(seq 40); do (exec 3<>"/dev/tcp/$RELAY_IP/$2") 2>/dev/null && break; sleep 0.25; done
+  RELAY_MAP="${RELAY_MAP:+$RELAY_MAP }ws://relay$1.concord-interop.test:$2=ws://$RELAY_IP:$2"
+}
+if want k; then
+  start_slow_front 4 "$RELAY4_PORT" "$SLOW_OK_MS"
+  start_slow_front 5 "$RELAY5_PORT" "$AMY_SLOW_OK_MS"
 fi
 
 # --- amy identities ----------------------------------------------------------
@@ -1539,6 +1566,97 @@ scenario_j() {
   check $? j5-talk-with-one-relay-down "both read each other with relay 2 down" "amy rc=$rc Armada rc=$rc2: $(printf '%s' "$out" | head -c 200)"
 }
 
+# =============================================================================
+# k. NIP-17 DMs: Armada's inbox-relay handling against amy's accounts and sends
+# =============================================================================
+scenario_k() {
+  banner "k. NIP-17 DMs: Armada and amy, an inboxless amy account, a late inbox OK"
+  local out rc id who
+  # K: an ordinary amy account (kind 10050 on the relay). N: no kind 10050 at all, only NIP-65.
+  # L: its kind 10050 names relay4, the relay front that answers a wrap's OK SLOW_OK_MS late.
+  for who in K N L; do HEX[$who]=$(amy_as "$who" init | jq -r .hex); done
+  amy_as K relay add "$RELAY_URL" >/dev/null
+  for who in N L; do amy_as "$who" relay outbox add "$RELAY_URL" >/dev/null; amy_as "$who" relay inbox add "$RELAY_URL" >/dev/null; done
+  amy_as L relay dm add "$RELAY4_URL" >/dev/null
+  for who in K N L; do amy_as "$who" relay publish-lists >/dev/null; done
+  out=$(amy_as N fetch --kind 10050 --author "${HEX[N]}" --relay "$RELAY_URL")
+  local n_lists; n_lists=$(printf '%s' "$out" | jq -r '.count // (.events|length) // 0' 2>/dev/null)
+  out=$(amy_as L fetch --kind 10050 --author "${HEX[L]}" --relay "$RELAY_URL")
+  local l_inbox; l_inbox=$(printf '%s' "$out" | jq -c '[.events[0].tags[]? | select(.[0]=="relay") | .[1] | rtrimstr("/")]' 2>/dev/null)
+  [[ "$n_lists" == 0 && "$l_inbox" == "[\"$RELAY4_URL\"]" ]]
+  check $? k0-dm-accounts "N lists no kind 10050; L's names only $l_inbox" "N's kind 10050 count=$n_lists, L's inbox $l_inbox"
+
+  # k1-k2: Armada Y → amy K, into K's inbox; Armada counts the inbox's OK.
+  out=$(arm Y dm-send "{\"peer\":\"${HEX[K]}\",\"text\":\"k1 armada to amy\"}"); rc=$?
+  id=$(printf '%s' "$out" | jq -r '.id // empty')
+  out=$(amy_until K "[.messages[]? | select(.author==\"${HEX[Y]}\" and .content==\"k1 armada to amy\")] | length > 0" 15 dm list --peer "${HEX[Y]}" --since 0)
+  check $? k1-armada-dm-reaches-amy "amy K reads Armada Y's kind 14 (rumor ${id:0:12}) from its inbox" "Armada send rc=$rc id=${id:-none}; amy K: $(printf '%s' "$out" | jq -c '[.messages[]?|{author:.author[0:8],content}]' 2>/dev/null | head -c 300)"
+  # The miss is decided at Armada's 8 s send window; read the row after it.
+  sleep 9
+  out=$(arm Y dm-read "{\"peer\":\"${HEX[K]}\",\"ids\":[\"$id\"]}")
+  [[ -n "$id" && "$(printf '%s' "$out" | jq -c --arg i "$id" '.misses[$i]')" == null ]]
+  check $? k2-armada-counts-amy-inbox-ok "no inbox-miss notice on Armada's row: K's inbox relay took it" "notice: $(printf '%s' "$out" | jq -c --arg i "$id" '.misses[$i]' 2>/dev/null)"
+
+  # k3: amy K → Armada Y (Y's kind 10050).
+  out=$(amy_as K dm send "${HEX[Y]}" "k3 amy to armada"); rc=$?
+  out=$(arm Y dm-read "{\"peer\":\"${HEX[K]}\",\"wait\":{\"text\":\"k3 amy to armada\"}}")
+  [[ $rc -eq 0 && "$(printf '%s' "$out" | jq -r '[.messages[] | select(.content=="k3 amy to armada")][0].author // empty')" == "${HEX[K]}" ]]
+  check $? k3-amy-dm-reaches-armada "Armada Y's DM screen shows amy K's message under K" "amy send rc=$rc ($(err_of)); Armada: $(printf '%s' "$out" | jq -c '[.messages[]?|{author:.author[0:8],content}]' 2>/dev/null | head -c 300)"
+
+  # k4-k6: Armada Y → amy N, who lists no inbox. The wrap goes to N's NIP-65 relays; Armada says so
+  # above the composer, not as a failed delivery on the row (f4c05029), and once N has answered
+  # one of Y's messages the note goes (6eb2cd1d: an answer shows N reads where it went).
+  out=$(arm Y dm-send "{\"peer\":\"${HEX[N]}\",\"text\":\"k4 armada to an inboxless account\"}"); rc=$?
+  id=$(printf '%s' "$out" | jq -r '.id // empty')
+  out=$(arm Y dm-read "{\"peer\":\"${HEX[N]}\",\"wait\":{\"without\":true},\"ms\":20000}")
+  local without_rc=$?
+  sleep 9
+  out=$(arm Y dm-read "{\"peer\":\"${HEX[N]}\",\"ids\":[\"$id\"]}")
+  [[ $without_rc -eq 0 && -n "$id" && "$(printf '%s' "$out" | jq -c --arg i "$id" '.misses[$i]')" == null ]]
+  check $? k4-armada-no-inbox-note "Armada's note names N (no inbox found) and the row carries no miss" "send rc=$rc; without_inbox=$(printf '%s' "$out" | jq -c .without_inbox 2>/dev/null), notice $(printf '%s' "$out" | jq -c --arg i "$id" '.misses[$i]' 2>/dev/null)"
+  out=$(amy_until N "[.messages[]? | select(.author==\"${HEX[Y]}\" and .content==\"k4 armada to an inboxless account\")] | length > 0" 15 dm list --peer "${HEX[Y]}" --since 0)
+  check $? k5-amy-reads-without-inbox "amy N reads it off its NIP-65 relays, where Armada sent it" "amy N: $(printf '%s' "$out" | jq -c '[.messages[]?|.content]' 2>/dev/null | head -c 300) ($(err_of))"
+  # k5b: N has no inbox of its own for the sender's copy, so amy refuses N's answer outright, and
+  # sends nothing (it used to deliver Y's wrap before refusing over N's own copy).
+  out=$(amy_as N dm send "${HEX[Y]}" "k5b refused for want of an inbox"); rc=$?
+  local refused_err; refused_err=$(err_of)
+  out=$(amy_as N dm send "${HEX[Y]}" "k6 the inboxless account answers" --allow-fallback); local frc=$?
+  out=$(arm Y dm-read "{\"peer\":\"${HEX[N]}\",\"wait\":{\"text\":\"k6 the inboxless account answers\"},\"ms\":30000}"); local seen=$?
+  [[ $rc -ne 0 && "$refused_err" == *no_dm_relays*"${HEX[N]}"* && $seen -eq 0 \
+     && "$(printf '%s' "$out" | jq -r '[.messages[]? | select(.content=="k5b refused for want of an inbox")] | length' 2>/dev/null)" == 0 ]]
+  check $? k5b-amy-refuses-before-sending "amy N's send without --allow-fallback is refused (no_dm_relays for N's own copy) and Armada never gets it, while the next one arrives" "rc=$rc '$refused_err'; Armada saw the fallback send: $seen, messages $(printf '%s' "$out" | jq -c '[.messages[]?|.content]' 2>/dev/null | head -c 300)"
+  out=$(arm Y dm-read "{\"peer\":\"${HEX[N]}\",\"wait\":{\"text\":\"k6 the inboxless account answers\",\"without\":false},\"ms\":30000}"); local k6=$?
+  [[ $k6 -eq 0 ]] || out=$(arm Y dm-read "{\"peer\":\"${HEX[N]}\"}")
+  [[ $frc -eq 0 && $k6 -eq 0 ]]
+  check $? k6-amy-answer-ends-no-inbox-note "Armada shows N's answer and drops N from its no-inbox note" "amy send rc=$frc ($(err_of)); Armada: without_inbox=$(printf '%s' "$out" | jq -c .without_inbox 2>/dev/null) $(printf '%s' "$out" | jq -c '[.messages[]?|.content]' 2>/dev/null | head -c 200)"
+
+  # k7-k8: Armada Y → amy L, whose inbox relay stores the wrap but answers ${SLOW_OK_MS} ms late:
+  # after Armada's send window and its retry of a silent inbox, so the row notes a miss, and
+  # inside its late-OK listen, so the late OK clears it again (6a62142c).
+  out=$(arm Y dm-send "{\"peer\":\"${HEX[L]}\",\"text\":\"k7 armada to a slow inbox\"}"); rc=$?
+  id=$(printf '%s' "$out" | jq -r '.id // empty')
+  out=$(arm Y dm-read "{\"peer\":\"${HEX[L]}\",\"wait\":{\"miss\":\"$id\",\"missShown\":true},\"ms\":$((SLOW_OK_MS + 5000))}")
+  [[ -n "$id" && "$(printf '%s' "$out" | jq -r --arg i "$id" --arg r "$RELAY4_URL" '[.misses[$i].recipients[]? | .refusals[]? | select((.url|rtrimstr("/"))==$r and .reason==null)] | length')" -gt 0 ]]
+  check $? k7-armada-notes-silent-inbox "past the send window Armada notes 'no answer' from $RELAY4_URL on the row" "send rc=$rc id=${id:-none}; notice: $(printf '%s' "$out" | jq -c --arg i "$id" '.misses[$i]' 2>/dev/null | head -c 300)"
+  out=$(arm Y dm-read "{\"peer\":\"${HEX[L]}\",\"wait\":{\"miss\":\"$id\",\"missShown\":false},\"ms\":$((SLOW_OK_MS + 20000))}"); local cleared=$?
+  [[ $cleared -eq 0 ]] || out=$(arm Y dm-read "{\"peer\":\"${HEX[L]}\",\"ids\":[\"$id\"]}")
+  [[ $cleared -eq 0 ]]
+  check $? k7b-late-inbox-ok-clears-notice "the inbox's late OK cleared the row's notice" "notice still: $(printf '%s' "$out" | jq -c --arg i "$id" '.misses[$i]' 2>/dev/null | head -c 300); relay front: $(tail -2 "$LOG_DIR/slow-ok-relay4.log" | tr '\n' ' ')"
+  out=$(amy_until L "[.messages[]? | select(.author==\"${HEX[Y]}\" and .content==\"k7 armada to a slow inbox\")] | length > 0" 15 dm list --peer "${HEX[Y]}" --since 0)
+  check $? k8-amy-reads-slow-inbox "amy L reads it off relay4" "amy L: $(printf '%s' "$out" | jq -c '[.messages[]?|.content]' 2>/dev/null | head -c 300) ($(err_of))"
+
+  # k9: the other way, amy's NIP-17 send to an Armada inbox on relay5. amy waits 15 s for an OK
+  # (Context.publish), so a ${AMY_SLOW_OK_MS} ms answer counts as delivered, and Armada reads it.
+  # X runs no later scenario: moving its inbox here leaves the others alone.
+  arm X publish-relay-lists "{\"dm\":[\"$RELAY5_URL\"]}" >/dev/null
+  out=$(amy_as K dm send "${HEX[X]}" "k9 amy to a slow armada inbox"); rc=$?
+  local sent="$out"
+  out=$(arm X dm-read "{\"peer\":\"${HEX[K]}\",\"wait\":{\"text\":\"k9 amy to a slow armada inbox\"}}"); local arc=$?
+  [[ $rc -eq 0 && $arc -eq 0 ]] \
+    && [[ "$(printf '%s' "$sent" | jq -r --arg r "$RELAY5_URL" '[.recipients[]? | select(.pubkey=="'"${HEX[X]}"'") | .published_to[]? | select(. == $r or . == ($r + "/"))] | length')" -gt 0 ]]
+  check $? k9-amy-counts-late-inbox-ok "amy's send counts relay5's late OK as delivered, and Armada X reads it" "amy rc=$rc $(printf '%s' "$sent" | jq -c '[.recipients[]?|{pubkey:.pubkey[0:8],relays_tried,published_to,rejected_by}]' 2>/dev/null | head -c 400) ($(err_of)); Armada rc=$arc"
+}
+
 want a && scenario_a
 want b && scenario_b
 want c && scenario_c
@@ -1549,6 +1667,7 @@ want g && scenario_g
 want h && scenario_h
 want i && scenario_i
 want j && scenario_j
+want k && scenario_k
 
 # Every Armada service stayed up (a crashed one silently stops syncing, so any later check
 # could pass or fail for the wrong reason).
