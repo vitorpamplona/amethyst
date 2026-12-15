@@ -1,18 +1,19 @@
 # shellcheck shell=bash
 #
-# tests-pq-suite.sh — tests 120-129: the post-quantum MLS ciphersuite 0x0020
+# tests-pq-suite.sh — tests 120-126: the post-quantum MLS ciphersuite 0x0020
 # (MLS_128_MLKEM768X25519_CHACHA20POLY1305_SHA384_MLDSA44) between amy and wn.
 #
-# Run with both sides turned on, which neither is by default. WN_PQ_SUITES=1 does
-# all of it (marmot-interop-headless.sh, setup.sh):
+# Both sides run 0x0020 beside 0x0001 by default: amy as the app does (Context.CIPHERSUITES_ENV
+# overrides it), and wn when built from an MDK with #4310 (PQ on by default), which preflight
+# (setup.sh) detects. It then applies patches/mdk-wn-ciphersuites-env.patch, which lets wn/wnd read
 #
-#   AMY_MARMOT_CIPHERSUITES=0x0001,0x0020   amy (Context.CIPHERSUITES_ENV)
-#   WN_SUPPORTED_CIPHERSUITES=0x0001,0x0020 a wn/wnd built from MDK c008da24 with
-#                                           `--features marmot-app/pq-ciphersuites-experimental`
-#                                           and patches/mdk-wn-ciphersuites-env.patch, which
-#                                           reads it (wn-cli itself has no switch for the suite)
-#   WN_REINIT_AUTO_UPGRADE=0                the same patch: wn starts no ReInit, which
-#                                           marmot-kmp does not follow yet
+#   WN_SUPPORTED_CIPHERSUITES=0x0001,0x0020 exported by preflight; tests 133/137 start a
+#                                           classical wn with 0x0001 (wn-cli has no switch)
+#   WN_REINIT_AUTO_UPGRADE=0                wn starts no ReInit, which marmot-kmp does not
+#                                           follow yet
+#
+# Against an MDK without 0x0020 (the default pin, v0.23.0) every test here skips.
+# WN_PQ_SUITES=1 builds an older MDK with its PQ feature instead.
 #
 #   120  KeyPackages: each side's 0x0001 primary lists 0x0020, and its 0x0020
 #        KeyPackage sits in the derived slot SHA-256("marmot-kp-slot-suite" ||
@@ -45,7 +46,7 @@ pq_check() { amy_json marmot key-package check "$@" 2>>"$LOG_FILE"; }
 pq_group_suite() { amy_json marmot group show "$1" 2>/dev/null | jq -r '.ciphersuite // empty'; }
 
 pq_enabled() {
-  [[ ",${AMY_MARMOT_CIPHERSUITES:-}," == *",$PQ_SUITE,"* && ",${WN_SUPPORTED_CIPHERSUITES:-}," == *",$PQ_SUITE,"* ]]
+  [[ ",${AMY_MARMOT_CIPHERSUITES:-0x0001,0x0020}," == *",$PQ_SUITE,"* && ",${WN_SUPPORTED_CIPHERSUITES:-}," == *",$PQ_SUITE,"* ]]
 }
 
 pq_slots_of() {
@@ -66,7 +67,7 @@ pq_slots_of() {
 test_120_pq_keypackage_slots() {
   banner "Test 120 — 0x0020 KeyPackages in derived secondary slots, both ways"
   local id="120 0x0020 KeyPackage slots"
-  pq_enabled || { record_result "$id" skip "set WN_PQ_SUITES=1 (or AMY_MARMOT_CIPHERSUITES and WN_SUPPORTED_CIPHERSUITES to 0x0001,0x0020)"; return; }
+  pq_enabled || { record_result "$id" skip "wn does not run 0x0020: use an MDK with #4310 (MDK_PIN) or WN_PQ_SUITES=1"; return; }
   wn_b keys publish >>"$LOG_FILE" 2>&1 || true
   sleep 3
   local a b
@@ -143,6 +144,7 @@ PW_SOCKET="$(short_socket_path "$PW_DIR/wnd.sock")"
 PW2_SOCKET="$(short_socket_path "$PW2_DIR/wnd.sock")"
 P_NSEC=""
 P_HEX=""
+PD_PQ_BEFORE=""     # PD's own key before any link (test 127)
 wn_pw() { "$WN_BIN" --socket "$PW_SOCKET" "$@"; }
 wn_pw2() { "$WN_BIN" --socket "$PW2_SOCKET" "$@"; }
 amy_p() { local acct="$1"; shift; HOME="$STATE_DIR" "$AMY_BIN" --account "$acct" --secret-backend plaintext --json "$@"; }
@@ -152,7 +154,7 @@ pq_devices_setup() {
   local key
   key=$("$AMY_BIN" --json key generate) || return 1
   P_NSEC=$(printf '%s' "$key" | jq -r '.nsec')
-  P_HEX=$(printf '%s' "$key" | jq -r '.hex')
+  P_HEX=$(printf '%s' "$key" | jq -r '.pubkey')
   mkdir -p "$PW_DIR/logs" "$PW2_DIR/logs"
   start_daemon PW "$PW_DIR" "$PW_SOCKET" || return 1
   printf '%s\n' "$P_NSEC" | wn_pw login --nsec-stdin --relay "$RELAY_URL" >>"$LOG_FILE" 2>&1 || return 1
@@ -162,12 +164,17 @@ pq_devices_setup() {
   amy_p PD init --nsec "$P_NSEC" >>"$LOG_FILE" 2>&1 || return 1
   amy_p PD relay add "$RELAY_URL" >>"$LOG_FILE" 2>&1
   amy_p PD marmot devices enable >>"$LOG_FILE" 2>&1 || return 1
+  # PD's own post-quantum key before any link: test 127 checks it became the founder's.
+  PD_PQ_BEFORE=$(amy_p PD marmot pq-key show 2>/dev/null | jq -r '.pq_pubkey_hash // empty')
+  save_state PD_PQ_BEFORE "$PD_PQ_BEFORE"
   sleep 2
 }
 
 stop_pq_daemons() {
   local d pid
-  for d in "$PW_DIR" "$PW2_DIR"; do
+  # QW, RW and SW are the seed tests' own wn daemons (tests-pq-seed.sh): left running, a later
+  # run finds them "already running" on the last run's accounts.
+  for d in "$PW_DIR" "$PW2_DIR" "$STATE_DIR/QW" "$STATE_DIR/RW" "$STATE_DIR/SW"; do
     [[ -f "$d/pid" ]] || continue
     pid=$(cat "$d/pid" 2>/dev/null); [[ -n "$pid" ]] || continue
     kill -CONT "$pid" 2>/dev/null || continue

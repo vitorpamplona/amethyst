@@ -34,16 +34,15 @@ RESULTS_FILE="$STATE_DIR/results-$RUN_TS.tsv"
 
 WN_REPO="${WN_REPO:-$SCRIPT_DIR/state/mdk}"
 
-# WN_PQ_SUITES=1 runs both sides on the post-quantum ciphersuite 0x0020 beside 0x0001
-# (tests 120-126): wn/wnd are built from MDK c008da24 with its PQ feature and the local
-# patch patches/mdk-wn-ciphersuites-env.patch (setup.sh applies it), since wn-cli has no
-# switch for the suite. Each default below can still be set by hand.
+# The post-quantum suite 0x0020 (tests 120-141): amy runs it beside 0x0001 by default, as the
+# app does, and wn does when built from an MDK with #4310 (PQ on by default); preflight
+# (setup.sh) then applies the local patch patches/mdk-wn-ciphersuites-env.patch, since wn-cli
+# has no switch for the suite, and exports WN_SUPPORTED_CIPHERSUITES. Against the default pin
+# (v0.23.0, classical only) those tests skip and the rest show classical wn beside PQ amy.
+# WN_PQ_SUITES=1 builds an older MDK with its PQ feature instead. MDK_PIN picks the commit;
+# AMY_MARMOT_CIPHERSUITES=0x0001 plays a classical-only amy.
 if [[ "${WN_PQ_SUITES:-0}" == 1 ]]; then
-  export MDK_PIN="${MDK_PIN:-c008da2469198621c7d3146528845b5e07ca4554}"
-  export AMY_MARMOT_CIPHERSUITES="${AMY_MARMOT_CIPHERSUITES:-0x0001,0x0020}"
-  export WN_SUPPORTED_CIPHERSUITES="${WN_SUPPORTED_CIPHERSUITES:-0x0001,0x0020}"
-  # marmot-kmp does not follow a ReInit yet, so wn must not start one.
-  export WN_REINIT_AUTO_UPGRADE="${WN_REINIT_AUTO_UPGRADE:-0}"
+  export MDK_PIN="${MDK_PIN:-020739fee6471cea5e0034cb7fee93f4abb69129}"
 fi
 WN_PQ_PATCH="$SCRIPT_DIR/patches/mdk-wn-ciphersuites-env.patch"
 WN_BIN="$WN_REPO/target/release/wn"
@@ -173,6 +172,8 @@ source "$SCRIPT_DIR/tests-gaps.sh"
 source "$SCRIPT_DIR/tests-pq-suite.sh"
 # shellcheck source=tests-pqid.sh
 source "$SCRIPT_DIR/tests-pqid.sh"
+# shellcheck source=tests-pq-seed.sh
+source "$SCRIPT_DIR/tests-pq-seed.sh"
 
 # Make sure Ctrl+C / SIGTERM / SIGHUP all run the full cleanup path —
 # otherwise wnd is nohup'd and keeps running after the script dies,
@@ -319,7 +320,7 @@ ALL_TESTS=(
   test_118_wn_alerts_gap
   test_119_require_pq_not_admin
 )
-# 120-126 need the post-quantum suite on both sides (tests-pq-suite.sh); a default run leaves them out.
+# 120-141 need the post-quantum suite on both sides (tests-pq-suite.sh, tests-pq-seed.sh); a default run leaves them out.
 if pq_enabled; then
   ALL_TESTS+=(
     test_120_pq_keypackage_slots
@@ -329,6 +330,21 @@ if pq_enabled; then
     test_124_pq_link_wn_existing_amy_new
     test_125_pq_link_amy_existing_wn_new
     test_126_pq_link_amy_to_amy_and_chat
+    test_127_seed_wn_to_amy
+    test_128_seed_amy_to_wn
+    test_129_seed_chain_converges
+    test_130_seed_peer_sees_one_key
+    test_131_seed_history_keys_xwing
+    test_139_seed_wn_state  # before 132-136 freeze, restart and re-key devices
+    test_132_seed_hold
+    test_133_seed_classical_device_group
+    test_134_seed_amy_lost_seed
+    test_135_seed_wn_lost_seed
+    test_136_seed_founder_lost_seed
+    test_137_seed_link_refusals
+    test_138_seed_crafted_gap
+    test_140_seed_wn_remove_gap
+    test_141_seed_wn_signins_gap
   )
 fi
 

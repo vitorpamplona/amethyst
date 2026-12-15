@@ -153,7 +153,7 @@ preflight() {
     if [[ "$NO_BUILD" -eq 1 ]]; then
       fail_msg "wn/wnd not found and --no-build set: $WN_BIN"; exit 1
     fi
-    if [[ ! -d "$WN_REPO/.git" ]]; then
+    if [[ ! -e "$WN_REPO/.git" ]]; then  # a directory, or a file in a git worktree
       # marmot-protocol/whitenoise-rs was archived on 2026-08-05; wn/wnd now
       # ship from marmot-protocol/mdk as the `wn-cli` package.
       step "cloning mdk into $WN_REPO"

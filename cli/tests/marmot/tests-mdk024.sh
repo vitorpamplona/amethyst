@@ -190,14 +190,14 @@ test_76_poll_amy_to_wn() {
 # test 77: what MDK HEAD ships that amy does not implement, one line each, so the
 # matrix shows the gap instead of hiding it. Post-quantum Welcomes (0x8014, kind 442)
 # left this list: tests 90-94 check them; so did the account identity proof v3
-# (0x8011, kind 490): tests 102-119 (tests-pqid.sh).
+# (0x8011, kind 490): tests 102-119 (tests-pqid.sh), the 0x0020 ciphersuite (amy runs
+# it by default: tests 120-126, tests-pq-suite.sh) and the account key transfer
+# (kind 478: tests 127-141, tests-pq-seed.sh).
 test_77_mdk_features_amy_lacks() {
   banner "Test 77 — MDK features amy does not implement (recorded as gaps)"
   record_result "77 0x8010 ReInit (kinds 462/463)" gap "gap: amy does not implement group ReInit"
-  record_result "77 PQ seed transfer (kind 478)" gap "gap: amy keeps one post-quantum seed per device and does not share it with the account's other devices (kind 478 inside the account device group), so each device proves its own key"
   record_result "77 push v2 (0xf2e3, kind 446 v2)" gap "gap: amy does not implement push v2 (crypto-kmp now has ML-KEM-768 and X-Wing)"
   record_result "77 leaf instance (0x8013)" gap "gap: amy does not advertise 0x8013; it accepts MDK leaves that carry it"
-  record_result "77 0x0020 PQ ciphersuite" gap "gap: amy runs 0x0001 only (MDK keeps 0x0020 behind a cargo feature, off by default)"
   # Agents in chats, in-group reports and large groups have their own tests now:
   # 86, 83, 82 and 100 (tests-gaps.sh).
 }

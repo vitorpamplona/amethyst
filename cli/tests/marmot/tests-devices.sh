@@ -48,7 +48,16 @@ K_NSEC=""
 
 wn_w() { "$WN_BIN" --socket "$W_SOCKET" "$@"; }
 wn_w2() { "$WN_BIN" --socket "$W2_SOCKET" "$@"; }
-amy_d() { HOME="$STATE_DIR" "$AMY_BIN" --account D --secret-backend plaintext --json "$@"; }
+# A device that runs 0x0020 links only into a 0x0020 device group (marmot#565, mdk#4237): amy
+# runs it by default and refuses a classical wn's device group ("update_other_device"). Against a
+# wn without 0x0020 the device-group amy accounts opt out (AMY_MARMOT_CIPHERSUITES=0x0001), as an
+# amy user linking to such a White Noise must, so 40-54 still check the classical device group.
+DEVICES_AMY_SUITES=""
+amy_d() { HOME="$STATE_DIR" AMY_MARMOT_CIPHERSUITES="${DEVICES_AMY_SUITES:-${AMY_MARMOT_CIPHERSUITES:-}}" "$AMY_BIN" --account D --secret-backend plaintext --json "$@"; }
+
+# fifo_say WORD: answers a confirmation over fd 7. A reader that already exited (the link ended
+# before its prompt) must not take the harness down with SIGPIPE: the write runs in a subshell.
+fifo_say() { ( printf '%s\n' "$1" >&7 ) 2>/dev/null || true; }
 
 # The result object of a wn --json reply, with or without the {ok,result} envelope.
 wn_result() { jq -c '.result // .'; }
@@ -56,12 +65,16 @@ wn_result() { jq -c '.result // .'; }
 devices_setup() {
   [[ -n "$K_HEX" ]] && return 0
   banner "Device groups — one account on W (wn), D (amy) and later W2 (wn)"
+  if [[ -z "${WN_SUPPORTED_CIPHERSUITES:-}" ]]; then
+    DEVICES_AMY_SUITES=0x0001
+    info "wn runs no 0x0020: amy's device-group accounts run 0x0001 only (a 0x0020 amy refuses a classical device group)"
+  fi
   local key nsec
   key=$("$AMY_BIN" --json key generate) || { fail_msg "amy key generate failed"; return 1; }
   nsec=$(printf '%s' "$key" | jq -r '.nsec')
   K_NSEC="$nsec"
   K_NPUB=$(printf '%s' "$key" | jq -r '.npub')
-  K_HEX=$(printf '%s' "$key" | jq -r '.hex')
+  K_HEX=$(printf '%s' "$key" | jq -r '.pubkey')
   info "K npub: $K_NPUB"
 
   mkdir -p "$W_DIR/logs" "$W2_DIR/logs"
@@ -138,18 +151,23 @@ test_40_link_amy_new_to_wn_existing() {
     prompt=$(printf '%s' "$status" | jq -r '[.prompts[]? | select(.state == "comparing")][0].prompt_id // empty')
     wncode=$(printf '%s' "$status" | jq -c '[.prompts[]? | select(.state == "comparing")][0].code // empty')
     [[ -n "$prompt" && -s "$codef" ]] && break
+    [[ -s "$rcf" ]] && break  # amy's link already ended: its output says why
     sleep 2
   done
+  if [[ -s "$rcf" && ( -z "$prompt" || ! -s "$codef" ) ]]; then
+    exec 7>&-
+    record_result "$id" fail "amy devices link ended before the codes: $(tail -c 300 "$out")"; return
+  fi
   if [[ -z "$prompt" || ! -s "$codef" ]]; then
-    echo no >&7; exec 7>&-
+    fifo_say no; exec 7>&-
     record_result "$id" fail "no code to compare (wn prompt '${prompt}', amy code file $( [[ -s $codef ]] && echo present || echo missing ))"; return
   fi
   if ! compare_codes "$codef" "$wncode"; then
-    echo no >&7; exec 7>&-
+    fifo_say no; exec 7>&-
     record_result "$id" fail "the seven emoji differ"; return
   fi
   local codes_at=$(( $(date +%s) - started ))
-  echo yes >&7
+  fifo_say yes
   wn_w devices link approve --label "amy" "$prompt" >>"$LOG_FILE" 2>&1 || warn "wn devices link approve returned nonzero"
   exec 7>&-
   while [[ ! -s "$rcf" && $(date +%s) -lt $(( started + 330 )) ]]; do sleep 2; done
@@ -231,7 +249,7 @@ test_42_link_wn_new_to_amy_existing() {
   # while W2 links, so the answer under test is amy's. Resumed, W reads the device group's Commit.
   local w_pid; w_pid=$(cat "$W_DIR/pid" 2>/dev/null)
   [[ -n "$w_pid" ]] && kill -STOP "$w_pid" 2>/dev/null
-  wn_w2 devices link start >>"$LOG_FILE" 2>&1 || { [[ -n "$w_pid" ]] && kill -CONT "$w_pid"; echo no >&7; exec 7>&-; record_result "$id" fail "wn devices link start failed"; return; }
+  wn_w2 devices link start >>"$LOG_FILE" 2>&1 || { [[ -n "$w_pid" ]] && kill -CONT "$w_pid"; fifo_say no; exec 7>&-; record_result "$id" fail "wn devices link start failed"; return; }
 
   local deadline=$(( started + 240 )) wncode=""
   while [[ $(date +%s) -lt $deadline ]]; do
@@ -240,16 +258,16 @@ test_42_link_wn_new_to_amy_existing() {
     sleep 2
   done
   if [[ -z "$wncode" || ! -s "$codef" ]]; then
-    echo no >&7; exec 7>&-; [[ -n "$w_pid" ]] && kill -CONT "$w_pid" 2>/dev/null
+    fifo_say no; exec 7>&-; [[ -n "$w_pid" ]] && kill -CONT "$w_pid" 2>/dev/null
     record_result "$id" fail "no code to compare (wn $( [[ -n $wncode ]] && echo comparing || echo not-comparing ), amy code file $( [[ -s $codef ]] && echo present || echo missing ))"; return
   fi
   if ! compare_codes "$codef" "$wncode"; then
-    echo no >&7; exec 7>&-; wn_w2 devices link cancel >>"$LOG_FILE" 2>&1; [[ -n "$w_pid" ]] && kill -CONT "$w_pid" 2>/dev/null
+    fifo_say no; exec 7>&-; wn_w2 devices link cancel >>"$LOG_FILE" 2>&1; [[ -n "$w_pid" ]] && kill -CONT "$w_pid" 2>/dev/null
     record_result "$id" fail "the seven emoji differ"; return
   fi
   local codes_at=$(( $(date +%s) - started ))
   wn_w2 devices link confirm-match >>"$LOG_FILE" 2>&1 || warn "wn confirm-match returned nonzero"
-  echo yes >&7; exec 7>&-
+  fifo_say yes; exec 7>&-
   while [[ ! -s "$rcf" && $(date +%s) -lt $(( started + 330 )) ]]; do sleep 2; done
   [[ -n "$w_pid" ]] && kill -CONT "$w_pid" 2>/dev/null
   local rc; rc=$(cat "$rcf" 2>/dev/null)
@@ -481,7 +499,7 @@ test_51_archive_unpins() {
 }
 
 # amy_k <account> ARGS…: another amy device of K (M2, M3).
-amy_k() { local acct="$1"; shift; HOME="$STATE_DIR" "$AMY_BIN" --account "$acct" --secret-backend plaintext --json "$@"; }
+amy_k() { local acct="$1"; shift; HOME="$STATE_DIR" AMY_MARMOT_CIPHERSUITES="${DEVICES_AMY_SUITES:-${AMY_MARMOT_CIPHERSUITES:-}}" "$AMY_BIN" --account "$acct" --secret-backend plaintext --json "$@"; }
 M_READY=0
 
 # amy_link_pair <existing-acct> <new-acct> [move]: link two amy devices of K, codes compared after.

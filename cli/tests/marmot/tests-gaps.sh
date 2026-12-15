@@ -168,7 +168,7 @@ test_85_link_cancelled_by_wn() {
   # under test is amy's. Freeze both while W3 links.
   local w_pid; w_pid=$(cat "$W_DIR/pid" "$W2_DIR/pid" 2>/dev/null | tr '\n' ' ')
   [[ -n "${w_pid// }" ]] && kill -STOP $w_pid 2>/dev/null
-  wn_w3 devices link start >>"$LOG_FILE" 2>&1 || { [[ -n "${w_pid// }" ]] && kill -CONT $w_pid; echo no >&7; exec 7>&-; record_result "$id" fail "wn devices link start failed"; _stop_w3; return; }
+  wn_w3 devices link start >>"$LOG_FILE" 2>&1 || { [[ -n "${w_pid// }" ]] && kill -CONT $w_pid; fifo_say no; exec 7>&-; record_result "$id" fail "wn devices link start failed"; _stop_w3; return; }
   local deadline=$(( started + 180 )) wncode=""
   while [[ $(date +%s) -lt $deadline ]]; do
     wncode=$(wn_w3 --json devices link status 2>>"$LOG_FILE" | wn_result | jq -c 'select(.new_device.state == "comparing") | .new_device.code // empty')
@@ -176,7 +176,7 @@ test_85_link_cancelled_by_wn() {
     sleep 2
   done
   if [[ -z "$wncode" || ! -s "$codef" ]]; then
-    echo no >&7; exec 7>&-; [[ -n "${w_pid// }" ]] && kill -CONT $w_pid 2>/dev/null
+    fifo_say no; exec 7>&-; [[ -n "${w_pid// }" ]] && kill -CONT $w_pid 2>/dev/null
     record_result "$id" fail "the two never reached the comparison (wn $( [[ -n $wncode ]] && echo comparing || echo not-comparing ), amy code $( [[ -s $codef ]] && echo present || echo missing ))"; _stop_w3; return
   fi
   # The person on the new White Noise device says no.
