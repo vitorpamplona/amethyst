@@ -37,6 +37,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -65,7 +66,9 @@ import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.platform.InspectorInfo
+import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.PlatformTextInputInterceptor
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
@@ -78,6 +81,9 @@ import kotlin.math.abs
  *
  * - Up / Down arrows scroll the list in view by a line, Page Up / Page Down by a screen, and
  *   Home / End (with or without Ctrl) jump to its top and bottom.
+ * - J / K bring the next / previous post to the top of the feed, as feed readers do. A post
+ *   longer than the screen goes a page at a time, so none of it is skipped; a column or a chat,
+ *   which has no posts to step between, goes by a line.
  * - Ctrl+Tab / Ctrl+Shift+Tab, and Ctrl+Page Down / Ctrl+Page Up, move to the screen's next and
  *   previous tab.
  *
@@ -89,8 +95,11 @@ import kotlin.math.abs
  *
  * The host is a focus target that takes the focus on start and again on a press while nothing in
  * it has the focus, so the keys reach it with no field focused. A focused text field keeps its
- * own keys (its cursor moves); whatever it leaves unhandled bubbles up to the host.
+ * own keys (its cursor moves); whatever it leaves unhandled bubbles up to the host. J and K are
+ * letters, which a text field types without consuming their key presses on every platform, so they
+ * step only while no text field takes input; Esc in a field gives the keys back to the feed.
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun KeyboardNavigationHost(
     modifier: Modifier = Modifier,
@@ -100,32 +109,49 @@ fun KeyboardNavigationHost(
     val navigator = remember { KeyboardNavigator() }
     navigator.density = density
     val focusRequester = remember { FocusRequester() }
+    navigator.focusRequester = focusRequester
 
     LaunchedEffect(navigator) { focusRequester.requestFocus() }
 
+    // Every text field below starts its input session through here: while one is open, letters
+    // are being typed.
+    val textInput =
+        remember(navigator) {
+            PlatformTextInputInterceptor { request, nextHandler ->
+                navigator.textInputSessions++
+                try {
+                    nextHandler.startInputMethod(request)
+                } finally {
+                    navigator.textInputSessions--
+                }
+            }
+        }
+
     CompositionLocalProvider(LocalKeyboardNavigator provides navigator) {
-        Box(
-            modifier =
-                modifier
-                    .onGloballyPositioned { navigator.hostCoordinates = it }
-                    .pointerInput(navigator) {
-                        awaitPointerEventScope {
-                            while (true) {
-                                // The initial pass sees every event before the screens do, and consumes none.
-                                val event = awaitPointerEvent(PointerEventPass.Initial)
-                                event.changes.firstOrNull()?.let { navigator.pointer = it.position }
-                                if (event.type == PointerEventType.Press && !navigator.hasFocus) {
-                                    focusRequester.requestFocus()
+        InterceptPlatformTextInput(textInput) {
+            Box(
+                modifier =
+                    modifier
+                        .onGloballyPositioned { navigator.hostCoordinates = it }
+                        .pointerInput(navigator) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    // The initial pass sees every event before the screens do, and consumes none.
+                                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                                    event.changes.firstOrNull()?.let { navigator.pointer = it.position }
+                                    if (event.type == PointerEventType.Press && !navigator.hasFocus) {
+                                        focusRequester.requestFocus()
+                                    }
                                 }
                             }
-                        }
-                    }.onKeyEvent(navigator::onKeyEvent)
-                    .focusRequester(focusRequester)
-                    .onFocusChanged { navigator.hasFocus = it.hasFocus }
-                    .focusTarget(),
-            propagateMinConstraints = true,
-        ) {
-            content()
+                        }.onKeyEvent(navigator::onKeyEvent)
+                        .focusRequester(focusRequester)
+                        .onFocusChanged { navigator.hasFocus = it.hasFocus }
+                        .focusTarget(),
+                propagateMinConstraints = true,
+            ) {
+                content()
+            }
         }
     }
 }
@@ -174,8 +200,11 @@ fun Modifier.keyboardTabs(
 
 private val LocalKeyboardNavigator = staticCompositionLocalOf<KeyboardNavigator?> { null }
 
-/** How far an arrow press scrolls. */
+/** How far an arrow press scrolls, and a J / K press in a column or a chat, which have no posts to step between. */
 private val LINE_STEP = 64.dp
+
+/** How far from the top an item may start and still count as the one at the top (rounding). */
+private const val ITEM_SLOP_PX = 2f
 
 /** What a Page Up/Down leaves in view of the screen it scrolls away from, to keep the reader's place. */
 private val PAGE_OVERLAP = 48.dp
@@ -186,6 +215,10 @@ internal class KeyboardNavigator {
     var density: Density = Density(1f)
     var hostCoordinates: LayoutCoordinates? = null
     var hasFocus = false
+    var focusRequester: FocusRequester? = null
+
+    /** How many text fields have an input session open; while any does, letters are typing. */
+    var textInputSessions = 0
 
     /** The last pointer position, in the host's coordinates. */
     var pointer: Offset? = null
@@ -211,15 +244,35 @@ internal class KeyboardNavigator {
         }
         if (shift) return false
 
+        if (event.key == Key.Escape) return leaveTextField()
+
         return when (event.key) {
             Key.DirectionDown -> scroll(down = true) { it.scrollDown(with(density) { LINE_STEP.toPx() }) }
+
             Key.DirectionUp -> scroll(down = false) { it.scrollDown(-with(density) { LINE_STEP.toPx() }) }
+
+            // As feed readers do: J and K step to the next and the previous post.
+            Key.J -> textInputSessions == 0 && scroll(down = true) { it.step(down = true, density) }
+
+            Key.K -> textInputSessions == 0 && scroll(down = false) { it.step(down = false, density) }
+
             Key.PageDown -> scroll(down = true) { it.scrollDown(it.pageSize(density)) }
+
             Key.PageUp -> scroll(down = false) { it.scrollDown(-it.pageSize(density)) }
+
             Key.MoveHome -> scroll(down = false) { it.toTop() }
+
             Key.MoveEnd -> scroll(down = true) { it.toBottom() }
+
             else -> false
         }
+    }
+
+    /** Esc in a text field that left it unhandled: the focus goes back to the host, and with it J and K. */
+    private fun leaveTextField(): Boolean {
+        if (textInputSessions == 0) return false
+        focusRequester?.requestFocus()
+        return true
     }
 
     /**
@@ -294,10 +347,25 @@ internal interface ScrollAdapter {
     /** The height of the content in view, without the padding the bars cover; [viewportHeight] as a fallback. */
     fun visibleHeight(viewportHeight: Int): Int = viewportHeight
 
+    /**
+     * The items in view, in list order, with where each starts below the top of the content (the
+     * bars' padding is above 0, so an item under the top bar starts below 0). Null where the arrows
+     * step by a line instead: a column has no items, and a chat's reversed list reads bottom up.
+     */
+    fun itemStarts(): List<ItemStart>? = null
+
+    /** Brings the item at [index] to the top of the content; only called where [itemStarts] gives items. */
+    suspend fun animateToItem(index: Int) {}
+
     suspend fun toStart()
 
     suspend fun toEnd()
 }
+
+internal class ItemStart(
+    val index: Int,
+    val offset: Int,
+)
 
 private class LazyListScrollAdapter(
     override val state: LazyListState,
@@ -308,6 +376,14 @@ private class LazyListScrollAdapter(
         val info = state.layoutInfo
         return (info.viewportSize.height - info.beforeContentPadding - info.afterContentPadding).takeIf { it > 0 } ?: viewportHeight
     }
+
+    override fun itemStarts(): List<ItemStart>? {
+        val info = state.layoutInfo
+        if (info.reverseLayout) return null
+        return info.visibleItemsInfo.map { ItemStart(it.index, it.offset) }
+    }
+
+    override suspend fun animateToItem(index: Int) = state.animateScrollToItem(index)
 
     override suspend fun toStart() = state.scrollToItem(0)
 
@@ -332,6 +408,15 @@ private class LazyGridScrollAdapter(
         val info = state.layoutInfo
         return (info.viewportSize.height - info.beforeContentPadding - info.afterContentPadding).takeIf { it > 0 } ?: viewportHeight
     }
+
+    // A row's cells start at the same height, so stepping to the next start steps a row.
+    override fun itemStarts(): List<ItemStart>? {
+        val info = state.layoutInfo
+        if (info.reverseLayout) return null
+        return info.visibleItemsInfo.map { ItemStart(it.index, it.offset.y) }
+    }
+
+    override suspend fun animateToItem(index: Int) = state.animateScrollToItem(index)
 
     override suspend fun toStart() = state.scrollToItem(0)
 
@@ -463,6 +548,48 @@ internal class KeyboardScrollNode(
                     if (myGeneration == generation) remaining = 0f
                 }
             }
+    }
+
+    /**
+     * A J or K press: brings the next post (or the previous one) to the top of the feed. A post
+     * longer than the screen is read a page at a time instead, so no part of it is skipped; a
+     * column or a chat steps by a line.
+     */
+    fun step(
+        down: Boolean,
+        density: Density,
+    ) {
+        if (!isAttached) return
+        val items = adapter.itemStarts()
+        if (items == null) {
+            val line = with(density) { LINE_STEP.toPx() }
+            scrollDown(if (down) line else -line)
+            return
+        }
+        val page = pageSize(density)
+        // Where each item will start once what is left of the last press has scrolled: pressed
+        // again mid-way, the step goes on from the post it is going to.
+        if (down) {
+            val next = items.firstOrNull { it.offset - remaining > ITEM_SLOP_PX }
+            val delta = next?.let { it.offset - remaining }
+            scrollDown(if (delta == null || delta > page) page else delta)
+        } else {
+            val previous = items.lastOrNull { it.offset - remaining < -ITEM_SLOP_PX }
+            if (previous != null) {
+                scrollDown(maxOf(previous.offset - remaining, -page))
+            } else {
+                // The post above is not laid out: it is wholly above the screen.
+                val first = items.firstOrNull() ?: return
+                if (first.index > 0) jumpTo(first.index - 1)
+            }
+        }
+    }
+
+    private fun jumpTo(index: Int) {
+        ++generation
+        remaining = 0f
+        job?.cancel()
+        job = coroutineScope.launch { adapter.animateToItem(index) }
     }
 
     fun toTop() = jump(toEnd = adapter.reversed)
