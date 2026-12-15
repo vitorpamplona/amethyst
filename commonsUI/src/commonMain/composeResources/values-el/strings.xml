@@ -3498,11 +3498,11 @@
     <string name="relay_finder_filter_free">Δωρεάν</string>
     <string name="relay_finder_filter_paid">Επί πληρωμή</string>
     <plurals name="relay_finder_used_by_follows">
-        <item quantity="one">το χρησιμοποιεί %1$d άτομο που ακολουθείτε</item>
-        <item quantity="other">το χρησιμοποιούν %1$d άτομα που ακολουθείτε</item>
+        <item quantity="one">Το χρησιμοποιεί %1$d άτομο που ακολουθείτε</item>
+        <item quantity="other">Το χρησιμοποιούν %1$d άτομα που ακολουθείτε</item>
     </plurals>
-    <string name="relay_finder_source_known">το χρησιμοποιεί ήδη η εφαρμογή</string>
-    <string name="relay_finder_source_nip66">βρέθηκε από παρατηρητές relay</string>
+    <string name="relay_finder_source_known">Το χρησιμοποιεί ήδη η εφαρμογή</string>
+    <string name="relay_finder_source_nip66">Βρέθηκε από παρατηρητές relay</string>
     <string name="relay_finder_free">δωρεάν</string>
     <string name="relay_finder_paid">επί πληρωμή</string>
     <string name="relay_finder_in_your_list">Ήδη στη λίστα σας</string>
@@ -3565,11 +3565,11 @@
         <item quantity="one">%1$s κάθε %2$d ημέρα</item>
         <item quantity="other">%1$s κάθε %2$d ημέρες</item>
     </plurals>
-    <string name="relay_finder_use_instead">Χρήση αυτού</string>
     <string name="relay_finder_add">Προσθήκη</string>
+    <string name="relay_finder_replace">Αντικατάσταση</string>
+    <string name="relay_finder_evidence_holds">Έχει το %1$d% των γεγονότων σας</string>
     <string name="relay_finder_test">Δοκιμή</string>
     <string name="relay_finder_testing">Δοκιμή…</string>
-    <string name="relay_finder_details">Λεπτομέρειες</string>
     <string name="relay_finder_discovering">Αναζήτηση περισσότερων relay…</string>
     <string name="relay_finder_empty_title">Δεν βρέθηκαν ακόμα relay</string>
     <string name="relay_finder_empty_body">Κανείς από όσους ακολουθείτε δεν δηλώνει relay για αυτό, και οι παρατηρητές relay δεν απάντησαν. Δοκιμάστε αργότερα ή προσθέστε ένα relay με το χέρι στις ρυθμίσεις relay.</string>

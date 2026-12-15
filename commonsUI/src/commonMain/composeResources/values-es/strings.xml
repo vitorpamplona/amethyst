@@ -11085,11 +11085,11 @@
     <string name="relay_finder_filter_free">Gratis</string>
     <string name="relay_finder_filter_paid">De pago</string>
     <plurals name="relay_finder_used_by_follows">
-        <item quantity="one">usado por %1$d persona que sigues</item>
-        <item quantity="other">usado por %1$d personas que sigues</item>
+        <item quantity="one">Usado por %1$d persona que sigues</item>
+        <item quantity="other">Usado por %1$d personas que sigues</item>
     </plurals>
-    <string name="relay_finder_source_known">ya lo usa la app</string>
-    <string name="relay_finder_source_nip66">encontrado por monitores de relés</string>
+    <string name="relay_finder_source_known">Ya lo usa la app</string>
+    <string name="relay_finder_source_nip66">Encontrado por monitores de relés</string>
     <string name="relay_finder_free">gratis</string>
     <string name="relay_finder_paid">de pago</string>
     <string name="relay_finder_in_your_list">Ya en tu lista</string>
@@ -11152,11 +11152,11 @@
         <item quantity="one">%1$s cada %2$d día</item>
         <item quantity="other">%1$s cada %2$d días</item>
     </plurals>
-    <string name="relay_finder_use_instead">Usar este</string>
     <string name="relay_finder_add">Agregar</string>
+    <string name="relay_finder_replace">Reemplazar</string>
+    <string name="relay_finder_evidence_holds">Tiene el %1$d% de tus eventos</string>
     <string name="relay_finder_test">Probar</string>
     <string name="relay_finder_testing">Probando…</string>
-    <string name="relay_finder_details">Detalles</string>
     <string name="relay_finder_discovering">Buscando más relés…</string>
     <string name="relay_finder_empty_title">Aún no se encontraron relés</string>
     <string name="relay_finder_empty_body">Nadie a quien sigues usa un relé para esto, y los monitores de relés no respondieron. Inténtalo más tarde o agrega un relé a mano en tu configuración de relés.</string>

@@ -3651,12 +3651,12 @@
     <string name="relay_finder_filter_free">Bezmaksas</string>
     <string name="relay_finder_filter_paid">Maksas</string>
     <plurals name="relay_finder_used_by_follows">
-        <item quantity="zero">izmanto %1$d cilvēki, kuriem sekojat</item>
-        <item quantity="one">izmanto %1$d cilvēks, kuram sekojat</item>
-        <item quantity="other">izmanto %1$d cilvēki, kuriem sekojat</item>
+        <item quantity="zero">Izmanto %1$d cilvēki, kuriem sekojat</item>
+        <item quantity="one">Izmanto %1$d cilvēks, kuram sekojat</item>
+        <item quantity="other">Izmanto %1$d cilvēki, kuriem sekojat</item>
     </plurals>
-    <string name="relay_finder_source_known">lietotne jau izmanto</string>
-    <string name="relay_finder_source_nip66">atrasts ar relay monitoriem</string>
+    <string name="relay_finder_source_known">Lietotne jau izmanto</string>
+    <string name="relay_finder_source_nip66">Atrasts ar relay monitoriem</string>
     <string name="relay_finder_free">bezmaksas</string>
     <string name="relay_finder_paid">maksas</string>
     <string name="relay_finder_in_your_list">Jau jūsu sarakstā</string>
@@ -3721,11 +3721,11 @@
         <item quantity="one">%1$s ik pēc %2$d dienas</item>
         <item quantity="other">%1$s ik pēc %2$d dienām</item>
     </plurals>
-    <string name="relay_finder_use_instead">Izmantot tā vietā</string>
     <string name="relay_finder_add">Pievienot</string>
+    <string name="relay_finder_replace">Aizstāt</string>
+    <string name="relay_finder_evidence_holds">Ir %1$d% jūsu notikumu</string>
     <string name="relay_finder_test">Pārbaudīt</string>
     <string name="relay_finder_testing">Pārbauda…</string>
-    <string name="relay_finder_details">Sīkāk</string>
     <string name="relay_finder_discovering">Meklē vairāk relay…</string>
     <string name="relay_finder_empty_title">Vēl nav atrasts neviens relay</string>
     <string name="relay_finder_empty_body">Neviens, kam sekojat, šim mērķim nenorāda relay, un relay monitori neatbildēja. Mēģiniet vēlāk vai pievienojiet relay manuāli relay iestatījumos.</string>

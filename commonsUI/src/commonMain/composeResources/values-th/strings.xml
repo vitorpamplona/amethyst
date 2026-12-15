@@ -3594,11 +3594,11 @@
     <plurals name="relay_finder_price_days">
         <item quantity="other">%1$s ทุก %2$d วัน</item>
     </plurals>
-    <string name="relay_finder_use_instead">ใช้แทน</string>
     <string name="relay_finder_add">เพิ่ม</string>
+    <string name="relay_finder_replace">แทนที่</string>
+    <string name="relay_finder_evidence_holds">มีอีเวนต์ของคุณ %1$d%</string>
     <string name="relay_finder_test">ทดสอบ</string>
     <string name="relay_finder_testing">กำลังทดสอบ…</string>
-    <string name="relay_finder_details">รายละเอียด</string>
     <string name="relay_finder_discovering">กำลังหารีเลย์เพิ่ม…</string>
     <string name="relay_finder_empty_title">ยังไม่พบรีเลย์</string>
     <string name="relay_finder_empty_body">ไม่มีใครที่คุณติดตามระบุรีเลย์สำหรับหน้าที่นี้ และตัวตรวจติดตามรีเลย์ก็ไม่ตอบกลับ ลองใหม่ภายหลัง หรือเพิ่มรีเลย์เองในการตั้งค่ารีเลย์</string>

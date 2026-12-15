@@ -10871,8 +10871,8 @@
         <item quantity="one">%1$d követettje használja</item>
         <item quantity="other">%1$d követettje használja</item>
     </plurals>
-    <string name="relay_finder_source_known">az alkalmazás már használja</string>
-    <string name="relay_finder_source_nip66">átjátszófigyelők találták</string>
+    <string name="relay_finder_source_known">Az alkalmazás már használja</string>
+    <string name="relay_finder_source_nip66">Átjátszófigyelők találták</string>
     <string name="relay_finder_free">ingyenes</string>
     <string name="relay_finder_paid">fizetős</string>
     <string name="relay_finder_in_your_list">Már a listájában</string>
@@ -10935,11 +10935,11 @@
         <item quantity="one">%1$s / %2$d nap</item>
         <item quantity="other">%1$s / %2$d nap</item>
     </plurals>
-    <string name="relay_finder_use_instead">Használat helyette</string>
     <string name="relay_finder_add">Hozzáadás</string>
+    <string name="relay_finder_replace">Csere</string>
+    <string name="relay_finder_evidence_holds">Az eseményei %1$d%-a megvan rajta</string>
     <string name="relay_finder_test">Teszt</string>
     <string name="relay_finder_testing">Tesztelés…</string>
-    <string name="relay_finder_details">Részletek</string>
     <string name="relay_finder_discovering">További átjátszók keresése…</string>
     <string name="relay_finder_empty_title">Még nincs találat</string>
     <string name="relay_finder_empty_body">A követettjei közül senki sem ad meg átjátszót ehhez, és az átjátszófigyelők nem válaszoltak. Próbálja újra később, vagy adjon hozzá átjátszót kézzel az átjátszóbeállításokban.</string>

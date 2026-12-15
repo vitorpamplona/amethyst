@@ -10935,11 +10935,11 @@
         <item quantity="one">%1$s प्रति %2$d दिन</item>
         <item quantity="other">%1$s प्रति %2$d दिन</item>
     </plurals>
-    <string name="relay_finder_use_instead">इसके स्थान पर उपयोग करें</string>
     <string name="relay_finder_add">जोडें</string>
+    <string name="relay_finder_replace">बदलें</string>
+    <string name="relay_finder_evidence_holds">आपकी %1$d% घटनाएँ हैं</string>
     <string name="relay_finder_test">जाँचें</string>
     <string name="relay_finder_testing">जाँच हो रही है…</string>
-    <string name="relay_finder_details">विवरण</string>
     <string name="relay_finder_discovering">और पुनःप्रसारक ढूँढ रहे हैं…</string>
     <string name="relay_finder_empty_title">अब तक कोई पुनःप्रसारक नहीं मिला</string>
     <string name="relay_finder_empty_body">आपके अनुगमित किसी व्यक्ति ने इसके लिए कोई पुनःप्रसारक सूचीबद्ध नहीं किया, तथा पुनःप्रसारक निरीक्षकों ने उत्तर नहीं दिया। बाद में पुनःप्रयास करें, अथवा पुनःप्रसारक विन्यास में स्वयं एक पुनःप्रसारक जोडें।</string>

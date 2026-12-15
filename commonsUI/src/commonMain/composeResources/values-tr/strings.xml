@@ -3633,11 +3633,11 @@
     <string name="relay_finder_filter_free">Ücretsiz</string>
     <string name="relay_finder_filter_paid">Ücretli</string>
     <plurals name="relay_finder_used_by_follows">
-        <item quantity="one">takip ettiğiniz %1$d kişi kullanıyor</item>
-        <item quantity="other">takip ettiğiniz %1$d kişi kullanıyor</item>
+        <item quantity="one">Takip ettiğiniz %1$d kişi kullanıyor</item>
+        <item quantity="other">Takip ettiğiniz %1$d kişi kullanıyor</item>
     </plurals>
-    <string name="relay_finder_source_known">uygulama zaten kullanıyor</string>
-    <string name="relay_finder_source_nip66">relay izleyicileri tarafından bulundu</string>
+    <string name="relay_finder_source_known">Uygulama zaten kullanıyor</string>
+    <string name="relay_finder_source_nip66">Relay izleyicileri tarafından bulundu</string>
     <string name="relay_finder_free">ücretsiz</string>
     <string name="relay_finder_paid">ücretli</string>
     <string name="relay_finder_in_your_list">Zaten listenizde</string>
@@ -3700,11 +3700,11 @@
         <item quantity="one">her %2$d günde %1$s</item>
         <item quantity="other">her %2$d günde %1$s</item>
     </plurals>
-    <string name="relay_finder_use_instead">Bunun yerine kullan</string>
     <string name="relay_finder_add">Ekle</string>
+    <string name="relay_finder_replace">Değiştir</string>
+    <string name="relay_finder_evidence_holds">Etkinliklerinizin %1$d% kadarı var</string>
     <string name="relay_finder_test">Test et</string>
     <string name="relay_finder_testing">Test ediliyor…</string>
-    <string name="relay_finder_details">Ayrıntılar</string>
     <string name="relay_finder_discovering">Daha fazla relay aranıyor…</string>
     <string name="relay_finder_empty_title">Henüz relay bulunamadı</string>
     <string name="relay_finder_empty_body">Takip ettiğiniz kimse bunun için bir relay listelemiyor ve relay izleyicileri yanıt vermedi. Daha sonra tekrar deneyin veya relay ayarlarınızdan elle bir relay ekleyin.</string>

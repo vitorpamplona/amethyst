@@ -3441,7 +3441,7 @@
         <item quantity="other">내가 팔로우하는 %1$d명이 사용 중</item>
     </plurals>
     <string name="relay_finder_source_known">앱에서 이미 사용 중</string>
-    <string name="relay_finder_source_nip66">relay 모니터가 찾음</string>
+    <string name="relay_finder_source_nip66">Relay 모니터가 찾음</string>
     <string name="relay_finder_free">무료</string>
     <string name="relay_finder_paid">유료</string>
     <string name="relay_finder_in_your_list">이미 내 목록에 있음</string>
@@ -3502,11 +3502,11 @@
     <plurals name="relay_finder_price_days">
         <item quantity="other">%2$d일마다 %1$s</item>
     </plurals>
-    <string name="relay_finder_use_instead">대신 사용</string>
     <string name="relay_finder_add">추가</string>
+    <string name="relay_finder_replace">교체</string>
+    <string name="relay_finder_evidence_holds">내 이벤트의 %1$d% 보유</string>
     <string name="relay_finder_test">테스트</string>
     <string name="relay_finder_testing">테스트 중…</string>
-    <string name="relay_finder_details">세부 정보</string>
     <string name="relay_finder_discovering">relay를 더 찾는 중…</string>
     <string name="relay_finder_empty_title">아직 찾은 relay가 없습니다</string>
     <string name="relay_finder_empty_body">내가 팔로우하는 사람 중 이 용도로 relay를 등록한 사람이 없고, relay 모니터도 응답하지 않았습니다. 나중에 다시 시도하거나 relay 설정에서 직접 relay를 추가하세요.</string>

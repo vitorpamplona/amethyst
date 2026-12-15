@@ -10441,7 +10441,7 @@
         <item quantity="other">フォロー中の %1$d 人が使用</item>
     </plurals>
     <string name="relay_finder_source_known">アプリで使用済み</string>
-    <string name="relay_finder_source_nip66">relay モニターが発見</string>
+    <string name="relay_finder_source_nip66">Relay モニターが発見</string>
     <string name="relay_finder_free">無料</string>
     <string name="relay_finder_paid">有料</string>
     <string name="relay_finder_in_your_list">すでにリストに登録済み</string>
@@ -10502,11 +10502,11 @@
     <plurals name="relay_finder_price_days">
         <item quantity="other">%2$d 日ごとに %1$s</item>
     </plurals>
-    <string name="relay_finder_use_instead">代わりに使う</string>
     <string name="relay_finder_add">追加</string>
+    <string name="relay_finder_replace">置き換える</string>
+    <string name="relay_finder_evidence_holds">あなたのイベントの%1$d%がある</string>
     <string name="relay_finder_test">テスト</string>
     <string name="relay_finder_testing">テスト中…</string>
-    <string name="relay_finder_details">詳細</string>
     <string name="relay_finder_discovering">さらに relay を探しています…</string>
     <string name="relay_finder_empty_title">relay がまだ見つかりません</string>
     <string name="relay_finder_empty_body">フォロー中の人はこの用途の relay を登録しておらず、relay モニターも応答しませんでした。後でもう一度お試しいただくか、relay 設定から手動で relay を追加してください。</string>

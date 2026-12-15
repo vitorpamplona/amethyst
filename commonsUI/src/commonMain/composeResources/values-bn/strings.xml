@@ -3559,7 +3559,7 @@
         <item quantity="other">আপনি ফলো করেন এমন %1$d জন ব্যবহার করেন</item>
     </plurals>
     <string name="relay_finder_source_known">অ্যাপ আগে থেকেই ব্যবহার করে</string>
-    <string name="relay_finder_source_nip66">relay মনিটর খুঁজে পেয়েছে</string>
+    <string name="relay_finder_source_nip66">Relay মনিটর খুঁজে পেয়েছে</string>
     <string name="relay_finder_free">ফ্রি</string>
     <string name="relay_finder_paid">পেইড</string>
     <string name="relay_finder_in_your_list">ইতিমধ্যে আপনার তালিকায় আছে</string>
@@ -3622,11 +3622,11 @@
         <item quantity="one">প্রতি %2$d দিনে %1$s</item>
         <item quantity="other">প্রতি %2$d দিনে %1$s</item>
     </plurals>
-    <string name="relay_finder_use_instead">এর বদলে ব্যবহার করুন</string>
     <string name="relay_finder_add">যোগ করুন</string>
+    <string name="relay_finder_replace">প্রতিস্থাপন করুন</string>
+    <string name="relay_finder_evidence_holds">আপনার ইভেন্টের %1$d% আছে</string>
     <string name="relay_finder_test">পরীক্ষা করুন</string>
     <string name="relay_finder_testing">পরীক্ষা করা হচ্ছে…</string>
-    <string name="relay_finder_details">বিস্তারিত</string>
     <string name="relay_finder_discovering">আরও relay খোঁজা হচ্ছে…</string>
     <string name="relay_finder_empty_title">এখনো কোনো relay পাওয়া যায়নি</string>
     <string name="relay_finder_empty_body">আপনি যাদের ফলো করেন তাদের কেউ এর জন্য কোনো relay তালিকাভুক্ত করেননি, এবং relay মনিটরগুলো উত্তর দেয়নি। পরে চেষ্টা করুন, অথবা আপনার relay সেটিংসে নিজে একটি relay যোগ করুন।</string>

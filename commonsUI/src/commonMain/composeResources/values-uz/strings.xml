@@ -3544,11 +3544,11 @@
     <string name="relay_finder_filter_free">Bepul</string>
     <string name="relay_finder_filter_paid">Pullik</string>
     <plurals name="relay_finder_used_by_follows">
-        <item quantity="one">siz kuzatayotgan %1$d kishi ishlatadi</item>
-        <item quantity="other">siz kuzatayotgan %1$d kishi ishlatadi</item>
+        <item quantity="one">Siz kuzatayotgan %1$d kishi ishlatadi</item>
+        <item quantity="other">Siz kuzatayotgan %1$d kishi ishlatadi</item>
     </plurals>
-    <string name="relay_finder_source_known">ilova allaqachon ishlatadi</string>
-    <string name="relay_finder_source_nip66">relay monitorlari topgan</string>
+    <string name="relay_finder_source_known">Ilova allaqachon ishlatadi</string>
+    <string name="relay_finder_source_nip66">Relay monitorlari topgan</string>
     <string name="relay_finder_free">bepul</string>
     <string name="relay_finder_paid">pullik</string>
     <string name="relay_finder_in_your_list">Allaqachon ro'yxatingizda</string>
@@ -3611,11 +3611,11 @@
         <item quantity="one">har %2$d kunda %1$s</item>
         <item quantity="other">har %2$d kunda %1$s</item>
     </plurals>
-    <string name="relay_finder_use_instead">Uning o'rniga ishlatish</string>
     <string name="relay_finder_add">Qo'shish</string>
+    <string name="relay_finder_replace">Almashtirish</string>
+    <string name="relay_finder_evidence_holds">Hodisalaringizning %1$d% bor</string>
     <string name="relay_finder_test">Sinash</string>
     <string name="relay_finder_testing">Sinalmoqda…</string>
-    <string name="relay_finder_details">Tafsilotlar</string>
     <string name="relay_finder_discovering">Ko'proq relay qidirilmoqda…</string>
     <string name="relay_finder_empty_title">Hali relay topilmadi</string>
     <string name="relay_finder_empty_body">Siz kuzatayotganlarning hech biri bu uchun relay ko'rsatmagan va relay monitorlari javob bermadi. Keyinroq urinib ko'ring yoki relay sozlamalarida relayni qo'lda qo'shing.</string>

@@ -11730,13 +11730,13 @@
     <string name="relay_finder_filter_free">Бесплатные</string>
     <string name="relay_finder_filter_paid">Платные</string>
     <plurals name="relay_finder_used_by_follows">
-        <item quantity="one">используется %1$d человеком из ваших подписок</item>
-        <item quantity="few">используется %1$d людьми из ваших подписок</item>
-        <item quantity="many">используется %1$d людьми из ваших подписок</item>
-        <item quantity="other">используется %1$d людьми из ваших подписок</item>
+        <item quantity="one">Используется %1$d человеком из ваших подписок</item>
+        <item quantity="few">Используется %1$d людьми из ваших подписок</item>
+        <item quantity="many">Используется %1$d людьми из ваших подписок</item>
+        <item quantity="other">Используется %1$d людьми из ваших подписок</item>
     </plurals>
-    <string name="relay_finder_source_known">уже используется приложением</string>
-    <string name="relay_finder_source_nip66">найден мониторами relay</string>
+    <string name="relay_finder_source_known">Уже используется приложением</string>
+    <string name="relay_finder_source_nip66">Найден мониторами relay</string>
     <string name="relay_finder_free">бесплатный</string>
     <string name="relay_finder_paid">платный</string>
     <string name="relay_finder_in_your_list">Уже в вашем списке</string>
@@ -11803,11 +11803,11 @@
         <item quantity="many">%1$s каждые %2$d дней</item>
         <item quantity="other">%1$s каждые %2$d дня</item>
     </plurals>
-    <string name="relay_finder_use_instead">Использовать вместо</string>
     <string name="relay_finder_add">Добавить</string>
+    <string name="relay_finder_replace">Заменить</string>
+    <string name="relay_finder_evidence_holds">Есть %1$d% ваших событий</string>
     <string name="relay_finder_test">Проверить</string>
     <string name="relay_finder_testing">Проверка…</string>
-    <string name="relay_finder_details">Подробнее</string>
     <string name="relay_finder_discovering">Ищем другие relay…</string>
     <string name="relay_finder_empty_title">Пока relay не найдено</string>
     <string name="relay_finder_empty_body">Никто из ваших подписок не указывает relay для этого, а мониторы relay не ответили. Попробуйте позже или добавьте relay вручную в настройках relay.</string>

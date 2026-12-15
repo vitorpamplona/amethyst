@@ -3530,10 +3530,10 @@
     <string name="relay_finder_filter_free">Gratis</string>
     <string name="relay_finder_filter_paid">Berbayar</string>
     <plurals name="relay_finder_used_by_follows">
-        <item quantity="other">dipakai oleh %1$d orang yang Anda ikuti</item>
+        <item quantity="other">Dipakai oleh %1$d orang yang Anda ikuti</item>
     </plurals>
-    <string name="relay_finder_source_known">sudah dipakai aplikasi</string>
-    <string name="relay_finder_source_nip66">ditemukan oleh monitor relay</string>
+    <string name="relay_finder_source_known">Sudah dipakai aplikasi</string>
+    <string name="relay_finder_source_nip66">Ditemukan oleh monitor relay</string>
     <string name="relay_finder_free">gratis</string>
     <string name="relay_finder_paid">berbayar</string>
     <string name="relay_finder_in_your_list">Sudah di daftar Anda</string>
@@ -3594,11 +3594,11 @@
     <plurals name="relay_finder_price_days">
         <item quantity="other">%1$s setiap %2$d hari</item>
     </plurals>
-    <string name="relay_finder_use_instead">Pakai sebagai gantinya</string>
     <string name="relay_finder_add">Tambah</string>
+    <string name="relay_finder_replace">Ganti</string>
+    <string name="relay_finder_evidence_holds">Punya %1$d% acara Anda</string>
     <string name="relay_finder_test">Uji</string>
     <string name="relay_finder_testing">Menguji…</string>
-    <string name="relay_finder_details">Detail</string>
     <string name="relay_finder_discovering">Mencari relay lain…</string>
     <string name="relay_finder_empty_title">Belum ada relay yang ditemukan</string>
     <string name="relay_finder_empty_body">Tidak ada orang yang Anda ikuti yang mencantumkan relay untuk ini, dan monitor relay tidak menjawab. Coba lagi nanti, atau tambahkan relay secara manual di pengaturan relay Anda.</string>

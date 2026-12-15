@@ -11730,13 +11730,13 @@
     <string name="relay_finder_filter_free">Brezplačni</string>
     <string name="relay_finder_filter_paid">Plačljivi</string>
     <plurals name="relay_finder_used_by_follows">
-        <item quantity="one">uporablja ga %1$d oseba, ki ji slediš</item>
-        <item quantity="two">uporabljata ga %1$d osebi, ki jima slediš</item>
-        <item quantity="few">uporabljajo ga %1$d osebe, ki jim slediš</item>
-        <item quantity="other">uporablja ga %1$d oseb, ki jim slediš</item>
+        <item quantity="one">Uporablja ga %1$d oseba, ki ji slediš</item>
+        <item quantity="two">Uporabljata ga %1$d osebi, ki jima slediš</item>
+        <item quantity="few">Uporabljajo ga %1$d osebe, ki jim slediš</item>
+        <item quantity="other">Uporablja ga %1$d oseb, ki jim slediš</item>
     </plurals>
-    <string name="relay_finder_source_known">aplikacija ga že uporablja</string>
-    <string name="relay_finder_source_nip66">našli so ga nadzorniki relejev</string>
+    <string name="relay_finder_source_known">Aplikacija ga že uporablja</string>
+    <string name="relay_finder_source_nip66">Našli so ga nadzorniki relejev</string>
     <string name="relay_finder_free">brezplačen</string>
     <string name="relay_finder_paid">plačljiv</string>
     <string name="relay_finder_in_your_list">Že na tvojem seznamu</string>
@@ -11803,11 +11803,11 @@
         <item quantity="few">%1$s vsake %2$d dni</item>
         <item quantity="other">%1$s vsakih %2$d dni</item>
     </plurals>
-    <string name="relay_finder_use_instead">Uporabi namesto</string>
     <string name="relay_finder_add">Dodaj</string>
+    <string name="relay_finder_replace">Zamenjaj</string>
+    <string name="relay_finder_evidence_holds">Ima %1$d% tvojih dogodkov</string>
     <string name="relay_finder_test">Preizkusi</string>
     <string name="relay_finder_testing">Preizkušanje…</string>
-    <string name="relay_finder_details">Podrobnosti</string>
     <string name="relay_finder_discovering">Iskanje več relejev…</string>
     <string name="relay_finder_empty_title">Še ni najdenih relejev</string>
     <string name="relay_finder_empty_body">Nihče, ki mu slediš, nima releja za to, in nadzorniki relejev niso odgovorili. Poskusi znova pozneje ali rele dodaj ročno v nastavitvah relejev.</string>

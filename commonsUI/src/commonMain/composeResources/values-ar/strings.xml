@@ -4024,11 +4024,11 @@
         <item quantity="many">%1$s كل %2$d يومًا</item>
         <item quantity="other">%1$s كل %2$d يوم</item>
     </plurals>
-    <string name="relay_finder_use_instead">استخدمه بدلًا منه</string>
     <string name="relay_finder_add">أضف</string>
+    <string name="relay_finder_replace">استبدل</string>
+    <string name="relay_finder_evidence_holds">يحتوي على %1$d% من أحداثك</string>
     <string name="relay_finder_test">اختبر</string>
     <string name="relay_finder_testing">جارٍ الاختبار…</string>
-    <string name="relay_finder_details">التفاصيل</string>
     <string name="relay_finder_discovering">جارٍ البحث عن مزيد من المرحّلات…</string>
     <string name="relay_finder_empty_title">لم يُعثر على مرحّلات بعد</string>
     <string name="relay_finder_empty_body">لا أحد ممن تتابعهم يذكر مرحّلًا لهذا الغرض، ولم ترد أدوات مراقبة المرحّلات. حاول لاحقًا، أو أضف مرحّلًا يدويًا في إعدادات المرحّلات.</string>

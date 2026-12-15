@@ -12940,13 +12940,13 @@
     <string name="relay_finder_filter_free">Zdarma</string>
     <string name="relay_finder_filter_paid">Placené</string>
     <plurals name="relay_finder_used_by_follows">
-        <item quantity="one">používá ho %1$d člověk, kterého sledujete</item>
-        <item quantity="few">používají ho %1$d lidé, které sledujete</item>
-        <item quantity="many">používá ho %1$d člověka, kterého sledujete</item>
-        <item quantity="other">používá ho %1$d lidí, které sledujete</item>
+        <item quantity="one">Používá ho %1$d člověk, kterého sledujete</item>
+        <item quantity="few">Používají ho %1$d lidé, které sledujete</item>
+        <item quantity="many">Používá ho %1$d člověka, kterého sledujete</item>
+        <item quantity="other">Používá ho %1$d lidí, které sledujete</item>
     </plurals>
-    <string name="relay_finder_source_known">aplikace ho už používá</string>
-    <string name="relay_finder_source_nip66">nalezeno monitory relé</string>
+    <string name="relay_finder_source_known">Aplikace ho už používá</string>
+    <string name="relay_finder_source_nip66">Nalezeno monitory relé</string>
     <string name="relay_finder_free">zdarma</string>
     <string name="relay_finder_paid">placené</string>
     <string name="relay_finder_in_your_list">Už ve vašem seznamu</string>
@@ -13013,11 +13013,11 @@
         <item quantity="many">%1$s každých %2$d dne</item>
         <item quantity="other">%1$s každých %2$d dní</item>
     </plurals>
-    <string name="relay_finder_use_instead">Použít místo toho</string>
     <string name="relay_finder_add">Přidat</string>
+    <string name="relay_finder_replace">Nahradit</string>
+    <string name="relay_finder_evidence_holds">Má %1$d% vašich událostí</string>
     <string name="relay_finder_test">Otestovat</string>
     <string name="relay_finder_testing">Testování…</string>
-    <string name="relay_finder_details">Podrobnosti</string>
     <string name="relay_finder_discovering">Hledání dalších relé…</string>
     <string name="relay_finder_empty_title">Zatím nenalezena žádná relé</string>
     <string name="relay_finder_empty_body">Nikdo, koho sledujete, pro to neuvádí žádné relé, a monitory relé neodpověděly. Zkuste to později, nebo přidejte relé ručně v nastavení relé.</string>

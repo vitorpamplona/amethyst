@@ -3537,11 +3537,11 @@
     <string name="relay_finder_filter_free">Bure</string>
     <string name="relay_finder_filter_paid">Za kulipia</string>
     <plurals name="relay_finder_used_by_follows">
-        <item quantity="one">inatumiwa na mtu %1$d unayemfuata</item>
-        <item quantity="other">inatumiwa na watu %1$d unaowafuata</item>
+        <item quantity="one">Inatumiwa na mtu %1$d unayemfuata</item>
+        <item quantity="other">Inatumiwa na watu %1$d unaowafuata</item>
     </plurals>
-    <string name="relay_finder_source_known">tayari inatumiwa na programu</string>
-    <string name="relay_finder_source_nip66">imepatikana na vifuatiliaji vya relay</string>
+    <string name="relay_finder_source_known">Tayari inatumiwa na programu</string>
+    <string name="relay_finder_source_nip66">Imepatikana na vifuatiliaji vya relay</string>
     <string name="relay_finder_free">bure</string>
     <string name="relay_finder_paid">ya kulipia</string>
     <string name="relay_finder_in_your_list">Tayari iko kwenye orodha yako</string>
@@ -3604,11 +3604,11 @@
         <item quantity="one">%1$s kila siku %2$d</item>
         <item quantity="other">%1$s kila siku %2$d</item>
     </plurals>
-    <string name="relay_finder_use_instead">Tumia badala yake</string>
     <string name="relay_finder_add">Ongeza</string>
+    <string name="relay_finder_replace">Badilisha</string>
+    <string name="relay_finder_evidence_holds">Ina %1$d% ya matukio yako</string>
     <string name="relay_finder_test">Jaribu</string>
     <string name="relay_finder_testing">Inajaribu…</string>
-    <string name="relay_finder_details">Maelezo</string>
     <string name="relay_finder_discovering">Inatafuta relay zaidi…</string>
     <string name="relay_finder_empty_title">Bado hakuna relay zilizopatikana</string>
     <string name="relay_finder_empty_body">Hakuna unayemfuata anayeorodhesha relay kwa hili, na vifuatiliaji vya relay havikujibu. Jaribu tena baadaye, au ongeza relay mwenyewe katika mipangilio ya relay.</string>

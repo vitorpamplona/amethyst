@@ -3540,8 +3540,8 @@
         <item quantity="one">%1$d seuraamasi henkilö käyttää</item>
         <item quantity="other">%1$d seuraamaasi henkilöä käyttää</item>
     </plurals>
-    <string name="relay_finder_source_known">sovellus käyttää jo</string>
-    <string name="relay_finder_source_nip66">relay-monitorien löytämä</string>
+    <string name="relay_finder_source_known">Sovellus käyttää jo</string>
+    <string name="relay_finder_source_nip66">Relay-monitorien löytämä</string>
     <string name="relay_finder_free">ilmainen</string>
     <string name="relay_finder_paid">maksullinen</string>
     <string name="relay_finder_in_your_list">Jo listallasi</string>
@@ -3604,11 +3604,11 @@
         <item quantity="one">%1$s %2$d päivän välein</item>
         <item quantity="other">%1$s %2$d päivän välein</item>
     </plurals>
-    <string name="relay_finder_use_instead">Käytä tätä</string>
     <string name="relay_finder_add">Lisää</string>
+    <string name="relay_finder_replace">Korvaa</string>
+    <string name="relay_finder_evidence_holds">Sisältää %1$d% tapahtumistasi</string>
     <string name="relay_finder_test">Testaa</string>
     <string name="relay_finder_testing">Testataan…</string>
-    <string name="relay_finder_details">Tiedot</string>
     <string name="relay_finder_discovering">Etsitään lisää relayita…</string>
     <string name="relay_finder_empty_title">Relayita ei löytynyt vielä</string>
     <string name="relay_finder_empty_body">Kukaan seuraamasi ei listaa relayta tähän, eivätkä relay-monitorit vastanneet. Yritä myöhemmin uudelleen tai lisää relay käsin relay-asetuksissa.</string>

@@ -5086,11 +5086,11 @@
     <string name="relay_finder_filter_free">Free</string>
     <string name="relay_finder_filter_paid">Paid</string>
     <plurals name="relay_finder_used_by_follows">
-        <item quantity="one">used by %1$d person you follow</item>
-        <item quantity="other">used by %1$d people you follow</item>
+        <item quantity="one">Used by %1$d person you follow</item>
+        <item quantity="other">Used by %1$d people you follow</item>
     </plurals>
-    <string name="relay_finder_source_known">already used by the app</string>
-    <string name="relay_finder_source_nip66">found by relay monitors</string>
+    <string name="relay_finder_source_known">Already used by the app</string>
+    <string name="relay_finder_source_nip66">Found by relay monitors</string>
     <string name="relay_finder_free">free</string>
     <string name="relay_finder_paid">paid</string>
     <string name="relay_finder_in_your_list">Already in your list</string>
@@ -5153,11 +5153,11 @@
         <item quantity="one">%1$s every %2$d day</item>
         <item quantity="other">%1$s every %2$d days</item>
     </plurals>
-    <string name="relay_finder_use_instead">Use instead</string>
     <string name="relay_finder_add">Add</string>
+    <string name="relay_finder_replace">Replace</string>
+    <string name="relay_finder_evidence_holds">Holds %1$d% of your events</string>
     <string name="relay_finder_test">Test</string>
     <string name="relay_finder_testing">Testing…</string>
-    <string name="relay_finder_details">Details</string>
     <string name="relay_finder_discovering">Looking for more relays…</string>
     <string name="relay_finder_empty_title">No relays found yet</string>
     <string name="relay_finder_empty_body">Nobody you follow lists a relay for this, and the relay monitors did not answer. Try again later, or add a relay by hand in your relay settings.</string>

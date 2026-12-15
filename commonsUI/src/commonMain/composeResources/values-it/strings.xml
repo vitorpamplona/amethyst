@@ -3507,11 +3507,11 @@
     <string name="relay_finder_filter_free">Gratuiti</string>
     <string name="relay_finder_filter_paid">A pagamento</string>
     <plurals name="relay_finder_used_by_follows">
-        <item quantity="one">usato da %1$d persona che segui</item>
-        <item quantity="other">usato da %1$d persone che segui</item>
+        <item quantity="one">Usato da %1$d persona che segui</item>
+        <item quantity="other">Usato da %1$d persone che segui</item>
     </plurals>
-    <string name="relay_finder_source_known">già usato dall'app</string>
-    <string name="relay_finder_source_nip66">trovato dai monitor dei relay</string>
+    <string name="relay_finder_source_known">Già usato dall'app</string>
+    <string name="relay_finder_source_nip66">Trovato dai monitor dei relay</string>
     <string name="relay_finder_free">gratuito</string>
     <string name="relay_finder_paid">a pagamento</string>
     <string name="relay_finder_in_your_list">Già nella tua lista</string>
@@ -3574,11 +3574,11 @@
         <item quantity="one">%1$s ogni %2$d giorno</item>
         <item quantity="other">%1$s ogni %2$d giorni</item>
     </plurals>
-    <string name="relay_finder_use_instead">Usa questo</string>
     <string name="relay_finder_add">Aggiungi</string>
+    <string name="relay_finder_replace">Sostituisci</string>
+    <string name="relay_finder_evidence_holds">Ha il %1$d% dei tuoi eventi</string>
     <string name="relay_finder_test">Testa</string>
     <string name="relay_finder_testing">Test in corso…</string>
-    <string name="relay_finder_details">Dettagli</string>
     <string name="relay_finder_discovering">Ricerca di altri relay…</string>
     <string name="relay_finder_empty_title">Nessun relay trovato finora</string>
     <string name="relay_finder_empty_body">Nessuna delle persone che segui indica un relay per questo, e i monitor dei relay non hanno risposto. Riprova più tardi o aggiungi un relay a mano nelle impostazioni dei relay.</string>

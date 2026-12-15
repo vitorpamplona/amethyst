@@ -10868,11 +10868,11 @@
     <string name="relay_finder_filter_free">Gratis</string>
     <string name="relay_finder_filter_paid">Betaald</string>
     <plurals name="relay_finder_used_by_follows">
-        <item quantity="one">gebruikt door %1$d persoon die je volgt</item>
-        <item quantity="other">gebruikt door %1$d mensen die je volgt</item>
+        <item quantity="one">Gebruikt door %1$d persoon die je volgt</item>
+        <item quantity="other">Gebruikt door %1$d mensen die je volgt</item>
     </plurals>
-    <string name="relay_finder_source_known">al gebruikt door de app</string>
-    <string name="relay_finder_source_nip66">gevonden door relay-monitors</string>
+    <string name="relay_finder_source_known">Al gebruikt door de app</string>
+    <string name="relay_finder_source_nip66">Gevonden door relay-monitors</string>
     <string name="relay_finder_free">gratis</string>
     <string name="relay_finder_paid">betaald</string>
     <string name="relay_finder_in_your_list">Al in je lijst</string>
@@ -10935,11 +10935,11 @@
         <item quantity="one">%1$s per %2$d dag</item>
         <item quantity="other">%1$s per %2$d dagen</item>
     </plurals>
-    <string name="relay_finder_use_instead">In plaats daarvan gebruiken</string>
     <string name="relay_finder_add">Toevoegen</string>
+    <string name="relay_finder_replace">Vervangen</string>
+    <string name="relay_finder_evidence_holds">Heeft %1$d% van je events</string>
     <string name="relay_finder_test">Testen</string>
     <string name="relay_finder_testing">Testen…</string>
-    <string name="relay_finder_details">Details</string>
     <string name="relay_finder_discovering">Meer relays zoeken…</string>
     <string name="relay_finder_empty_title">Nog geen relays gevonden</string>
     <string name="relay_finder_empty_body">Niemand die je volgt heeft hier een relay voor, en de relay-monitors gaven geen antwoord. Probeer het later opnieuw, of voeg zelf een relay toe in je relay-instellingen.</string>

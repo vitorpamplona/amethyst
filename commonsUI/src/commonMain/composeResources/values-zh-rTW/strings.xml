@@ -3521,11 +3521,11 @@
     <plurals name="relay_finder_price_days">
         <item quantity="other">每 %2$d 天 %1$s</item>
     </plurals>
-    <string name="relay_finder_use_instead">改用此中繼</string>
     <string name="relay_finder_add">新增</string>
+    <string name="relay_finder_replace">替換</string>
+    <string name="relay_finder_evidence_holds">有你 %1$d% 的事件</string>
     <string name="relay_finder_test">測試</string>
     <string name="relay_finder_testing">正在測試…</string>
-    <string name="relay_finder_details">詳細資訊</string>
     <string name="relay_finder_discovering">正在尋找更多中繼…</string>
     <string name="relay_finder_empty_title">尚未找到中繼</string>
     <string name="relay_finder_empty_body">你追蹤的人都沒有為此列出中繼，中繼監測器也沒有回應。請稍後再試，或在中繼設定中手動新增中繼。</string>

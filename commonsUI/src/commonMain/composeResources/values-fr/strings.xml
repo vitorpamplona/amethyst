@@ -10868,11 +10868,11 @@
     <string name="relay_finder_filter_free">Gratuit</string>
     <string name="relay_finder_filter_paid">Payant</string>
     <plurals name="relay_finder_used_by_follows">
-        <item quantity="one">utilisé par %1$d personne que vous suivez</item>
-        <item quantity="other">utilisé par %1$d personnes que vous suivez</item>
+        <item quantity="one">Utilisé par %1$d personne que vous suivez</item>
+        <item quantity="other">Utilisé par %1$d personnes que vous suivez</item>
     </plurals>
-    <string name="relay_finder_source_known">déjà utilisé par l'application</string>
-    <string name="relay_finder_source_nip66">trouvé par les moniteurs de relais</string>
+    <string name="relay_finder_source_known">Déjà utilisé par l'application</string>
+    <string name="relay_finder_source_nip66">Trouvé par les moniteurs de relais</string>
     <string name="relay_finder_free">gratuit</string>
     <string name="relay_finder_paid">payant</string>
     <string name="relay_finder_in_your_list">Déjà dans votre liste</string>
@@ -10935,11 +10935,11 @@
         <item quantity="one">%1$s tous les %2$d jour</item>
         <item quantity="other">%1$s tous les %2$d jours</item>
     </plurals>
-    <string name="relay_finder_use_instead">Utiliser à la place</string>
     <string name="relay_finder_add">Ajouter</string>
+    <string name="relay_finder_replace">Remplacer</string>
+    <string name="relay_finder_evidence_holds">A %1$d% de vos événements</string>
     <string name="relay_finder_test">Tester</string>
     <string name="relay_finder_testing">Test en cours…</string>
-    <string name="relay_finder_details">Détails</string>
     <string name="relay_finder_discovering">Recherche d'autres relais…</string>
     <string name="relay_finder_empty_title">Aucun relais trouvé pour l'instant</string>
     <string name="relay_finder_empty_body">Aucune personne que vous suivez n'indique de relais pour cela, et les moniteurs de relais n'ont pas répondu. Réessayez plus tard ou ajoutez un relais à la main dans vos paramètres de relais.</string>

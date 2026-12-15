@@ -3457,11 +3457,11 @@
     <string name="relay_finder_filter_free">Miễn phí</string>
     <string name="relay_finder_filter_paid">Trả phí</string>
     <plurals name="relay_finder_used_by_follows">
-        <item quantity="one">được %1$d người bạn theo dõi sử dụng</item>
-        <item quantity="other">được %1$d người bạn theo dõi sử dụng</item>
+        <item quantity="one">Được %1$d người bạn theo dõi sử dụng</item>
+        <item quantity="other">Được %1$d người bạn theo dõi sử dụng</item>
     </plurals>
-    <string name="relay_finder_source_known">ứng dụng đã dùng</string>
-    <string name="relay_finder_source_nip66">tìm thấy bởi trình giám sát relay</string>
+    <string name="relay_finder_source_known">Ứng dụng đã dùng</string>
+    <string name="relay_finder_source_nip66">Tìm thấy bởi trình giám sát relay</string>
     <string name="relay_finder_free">miễn phí</string>
     <string name="relay_finder_paid">trả phí</string>
     <string name="relay_finder_in_your_list">Đã có trong danh sách của bạn</string>
@@ -3524,11 +3524,11 @@
         <item quantity="one">%1$s mỗi %2$d ngày</item>
         <item quantity="other">%1$s mỗi %2$d ngày</item>
     </plurals>
-    <string name="relay_finder_use_instead">Dùng thay thế</string>
     <string name="relay_finder_add">Thêm</string>
+    <string name="relay_finder_replace">Thay thế</string>
+    <string name="relay_finder_evidence_holds">Có %1$d% sự kiện của bạn</string>
     <string name="relay_finder_test">Kiểm tra</string>
     <string name="relay_finder_testing">Đang kiểm tra…</string>
-    <string name="relay_finder_details">Chi tiết</string>
     <string name="relay_finder_discovering">Đang tìm thêm relay…</string>
     <string name="relay_finder_empty_title">Chưa tìm thấy relay nào</string>
     <string name="relay_finder_empty_body">Không ai bạn theo dõi khai báo relay cho việc này, và các trình giám sát relay không trả lời. Hãy thử lại sau, hoặc tự thêm relay trong cài đặt relay.</string>

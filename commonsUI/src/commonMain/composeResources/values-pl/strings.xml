@@ -11730,13 +11730,13 @@
     <string name="relay_finder_filter_free">Darmowe</string>
     <string name="relay_finder_filter_paid">Płatne</string>
     <plurals name="relay_finder_used_by_follows">
-        <item quantity="one">używa go %1$d obserwowana osoba</item>
-        <item quantity="few">używają go %1$d obserwowane osoby</item>
-        <item quantity="many">używa go %1$d obserwowanych osób</item>
-        <item quantity="other">używa go %1$d obserwowanej osoby</item>
+        <item quantity="one">Używa go %1$d obserwowana osoba</item>
+        <item quantity="few">Używają go %1$d obserwowane osoby</item>
+        <item quantity="many">Używa go %1$d obserwowanych osób</item>
+        <item quantity="other">Używa go %1$d obserwowanej osoby</item>
     </plurals>
-    <string name="relay_finder_source_known">już używany przez aplikację</string>
-    <string name="relay_finder_source_nip66">znaleziony przez monitory transmiterów</string>
+    <string name="relay_finder_source_known">Już używany przez aplikację</string>
+    <string name="relay_finder_source_nip66">Znaleziony przez monitory transmiterów</string>
     <string name="relay_finder_free">darmowy</string>
     <string name="relay_finder_paid">płatny</string>
     <string name="relay_finder_in_your_list">Już na twojej liście</string>
@@ -11803,11 +11803,11 @@
         <item quantity="many">%1$s co %2$d dni</item>
         <item quantity="other">%1$s co %2$d dnia</item>
     </plurals>
-    <string name="relay_finder_use_instead">Użyj zamiast</string>
     <string name="relay_finder_add">Dodaj</string>
+    <string name="relay_finder_replace">Zastąp</string>
+    <string name="relay_finder_evidence_holds">Ma %1$d% twoich zdarzeń</string>
     <string name="relay_finder_test">Testuj</string>
     <string name="relay_finder_testing">Testowanie…</string>
-    <string name="relay_finder_details">Szczegóły</string>
     <string name="relay_finder_discovering">Szukam kolejnych transmiterów…</string>
     <string name="relay_finder_empty_title">Nie znaleziono jeszcze transmiterów</string>
     <string name="relay_finder_empty_body">Nikt z obserwowanych nie podaje transmitera do tego celu, a monitory transmiterów nie odpowiedziały. Spróbuj później albo dodaj transmiter ręcznie w ustawieniach transmiterów.</string>

@@ -124,6 +124,32 @@ class RelayFinderRenderTest {
                 ),
         )
 
+    /** A tested outbox candidate: [found] of the user's 1,210 notes, connecting in [connectMs]. */
+    private fun outboxResult(
+        url: String,
+        found: Int,
+        connectMs: Int,
+        holdsStatus: CheckStatus,
+        verdict: RelayVerdict,
+    ) = RelayResult(
+        relay = relay(url),
+        roles = persistentSetOf(RelayRole.OUTBOX),
+        phase = RelayCheckPhase.DONE,
+        common = persistentListOf(RelayCheck.Connects(RelayReach.CONNECTED, connectMs = connectMs, readMs = connectMs + 60L, status = CheckStatus.GOOD)),
+        perRole =
+            persistentMapOf(
+                RelayRole.OUTBOX to
+                    RelayRoleResult(
+                        RelayRole.OUTBOX,
+                        verdict,
+                        persistentListOf(
+                            RelayCheck.Holds(found = found, expected = 1210, exact = true, oldestFound = null, status = holdsStatus),
+                            RelayCheck.Anonymous(shouldRefuse = false, served = found, refusedMessage = null, status = CheckStatus.GOOD),
+                        ),
+                    ),
+            ),
+    )
+
     private val wineInfo =
         Nip11RelayInformation(
             limitation = RelayInformationLimitation(payment_required = true, auth_required = true),
@@ -155,7 +181,8 @@ class RelayFinderRenderTest {
             replacing = null,
             candidates =
                 persistentListOf(
-                    candidate("wss://nos.lol", RoleFit.GOOD, followsUsing = 112, rtt = 140),
+                    candidate("wss://nos.lol", RoleFit.GREAT, followsUsing = 112, rtt = 140, result = outboxResult("wss://nos.lol", 1186, 120, CheckStatus.GOOD, RelayVerdict.GOOD)),
+                    candidate("wss://nostr.land", RoleFit.GOOD, followsUsing = 9, paid = true, result = outboxResult("wss://nostr.land", 750, 310, CheckStatus.WARN, RelayVerdict.MISSING_DATA), info = wineInfo),
                     candidate("wss://relay.primal.net", RoleFit.UNKNOWN, followsUsing = 87, paid = null, testing = true),
                     candidate("wss://nostr.mom", RoleFit.UNKNOWN, sources = setOf(CandidateSource.KNOWN), paid = null),
                     candidate("wss://relay.nostr.band", RoleFit.UNKNOWN, sources = setOf(CandidateSource.NIP66), paid = null),
@@ -166,7 +193,7 @@ class RelayFinderRenderTest {
             filters = persistentSetOf(),
             loading = false,
             discovering = false,
-            totalCandidates = 7,
+            totalCandidates = 8,
             inRole = 2,
         )
 
@@ -204,6 +231,7 @@ class RelayFinderRenderTest {
             render("dm-replacing-phone-$theme", dark, wide = false, dmState)
             render("dm-replacing-wide-$theme", dark, wide = true, dmState)
             render("outbox-adding-phone-$theme", dark, wide = false, outboxState, outboxCheckup, heightDp = 1700)
+            render("outbox-adding-wide-$theme", dark, wide = true, outboxState, outboxCheckup, heightDp = 1500)
             render("search-empty-phone-$theme", dark, wide = false, emptyState)
             render("inbox-filtered-phone-$theme", dark, wide = false, filteredEmpty)
         }

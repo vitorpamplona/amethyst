@@ -3839,13 +3839,13 @@
     <string name="relay_finder_filter_free">Безкоштовні</string>
     <string name="relay_finder_filter_paid">Платні</string>
     <plurals name="relay_finder_used_by_follows">
-        <item quantity="one">використовує %1$d людина з ваших підписок</item>
-        <item quantity="few">використовують %1$d людини з ваших підписок</item>
-        <item quantity="many">використовують %1$d людей з ваших підписок</item>
-        <item quantity="other">використовують %1$d людини з ваших підписок</item>
+        <item quantity="one">Використовує %1$d людина з ваших підписок</item>
+        <item quantity="few">Використовують %1$d людини з ваших підписок</item>
+        <item quantity="many">Використовують %1$d людей з ваших підписок</item>
+        <item quantity="other">Використовують %1$d людини з ваших підписок</item>
     </plurals>
-    <string name="relay_finder_source_known">застосунок уже використовує</string>
-    <string name="relay_finder_source_nip66">знайдено моніторами relay-серверів</string>
+    <string name="relay_finder_source_known">Застосунок уже використовує</string>
+    <string name="relay_finder_source_nip66">Знайдено моніторами relay-серверів</string>
     <string name="relay_finder_free">безкоштовний</string>
     <string name="relay_finder_paid">платний</string>
     <string name="relay_finder_in_your_list">Уже у вашому списку</string>
@@ -3912,11 +3912,11 @@
         <item quantity="many">%1$s кожні %2$d днів</item>
         <item quantity="other">%1$s кожні %2$d дня</item>
     </plurals>
-    <string name="relay_finder_use_instead">Використати замість</string>
     <string name="relay_finder_add">Додати</string>
+    <string name="relay_finder_replace">Замінити</string>
+    <string name="relay_finder_evidence_holds">Має %1$d% ваших подій</string>
     <string name="relay_finder_test">Перевірити</string>
     <string name="relay_finder_testing">Перевіряємо…</string>
-    <string name="relay_finder_details">Подробиці</string>
     <string name="relay_finder_discovering">Шукаємо більше relay-серверів…</string>
     <string name="relay_finder_empty_title">Relay-серверів ще не знайдено</string>
     <string name="relay_finder_empty_body">Ніхто з ваших підписок не вказує relay-сервер для цього, а монітори relay-серверів не відповіли. Спробуйте пізніше або додайте relay-сервер вручну в налаштуваннях relay-серверів.</string>

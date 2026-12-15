@@ -11992,11 +11992,11 @@
     <string name="relay_finder_filter_free">Gratis</string>
     <string name="relay_finder_filter_paid">Betalt</string>
     <plurals name="relay_finder_used_by_follows">
-        <item quantity="one">används av %1$d person du följer</item>
-        <item quantity="other">används av %1$d personer du följer</item>
+        <item quantity="one">Används av %1$d person du följer</item>
+        <item quantity="other">Används av %1$d personer du följer</item>
     </plurals>
-    <string name="relay_finder_source_known">används redan av appen</string>
-    <string name="relay_finder_source_nip66">hittat av reläövervakare</string>
+    <string name="relay_finder_source_known">Används redan av appen</string>
+    <string name="relay_finder_source_nip66">Hittat av reläövervakare</string>
     <string name="relay_finder_free">gratis</string>
     <string name="relay_finder_paid">betalt</string>
     <string name="relay_finder_in_your_list">Redan i din lista</string>
@@ -12059,11 +12059,11 @@
         <item quantity="one">%1$s varje dag</item>
         <item quantity="other">%1$s var %2$d:e dag</item>
     </plurals>
-    <string name="relay_finder_use_instead">Använd i stället</string>
     <string name="relay_finder_add">Lägg till</string>
+    <string name="relay_finder_replace">Ersätt</string>
+    <string name="relay_finder_evidence_holds">Har %1$d% av dina händelser</string>
     <string name="relay_finder_test">Testa</string>
     <string name="relay_finder_testing">Testar…</string>
-    <string name="relay_finder_details">Detaljer</string>
     <string name="relay_finder_discovering">Letar efter fler reläer…</string>
     <string name="relay_finder_empty_title">Inga reläer hittade än</string>
     <string name="relay_finder_empty_body">Ingen du följer anger ett relä för det här, och reläövervakarna svarade inte. Försök igen senare, eller lägg till ett relä manuellt i dina reläinställningar.</string>

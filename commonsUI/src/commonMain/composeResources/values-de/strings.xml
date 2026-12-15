@@ -12031,11 +12031,11 @@
     <string name="relay_finder_filter_free">Kostenlos</string>
     <string name="relay_finder_filter_paid">Kostenpflichtig</string>
     <plurals name="relay_finder_used_by_follows">
-        <item quantity="one">genutzt von %1$d Person, der du folgst</item>
-        <item quantity="other">genutzt von %1$d Leuten, denen du folgst</item>
+        <item quantity="one">Genutzt von %1$d Person, der du folgst</item>
+        <item quantity="other">Genutzt von %1$d Leuten, denen du folgst</item>
     </plurals>
-    <string name="relay_finder_source_known">schon von der App genutzt</string>
-    <string name="relay_finder_source_nip66">von Relay-Monitoren gefunden</string>
+    <string name="relay_finder_source_known">Schon von der App genutzt</string>
+    <string name="relay_finder_source_nip66">Von Relay-Monitoren gefunden</string>
     <string name="relay_finder_free">kostenlos</string>
     <string name="relay_finder_paid">kostenpflichtig</string>
     <string name="relay_finder_in_your_list">Schon in deiner Liste</string>
@@ -12098,11 +12098,11 @@
         <item quantity="one">%1$s jeden %2$d. Tag</item>
         <item quantity="other">%1$s alle %2$d Tage</item>
     </plurals>
-    <string name="relay_finder_use_instead">Stattdessen nutzen</string>
     <string name="relay_finder_add">Hinzufügen</string>
+    <string name="relay_finder_replace">Ersetzen</string>
+    <string name="relay_finder_evidence_holds">Hat %1$d% deiner Events</string>
     <string name="relay_finder_test">Testen</string>
     <string name="relay_finder_testing">Teste…</string>
-    <string name="relay_finder_details">Details</string>
     <string name="relay_finder_discovering">Suche weitere Relays…</string>
     <string name="relay_finder_empty_title">Noch keine Relays gefunden</string>
     <string name="relay_finder_empty_body">Niemand, dem du folgst, nennt ein Relay dafür, und die Relay-Monitore haben nicht geantwortet. Versuche es später erneut oder füge in deinen Relay-Einstellungen ein Relay von Hand hinzu.</string>

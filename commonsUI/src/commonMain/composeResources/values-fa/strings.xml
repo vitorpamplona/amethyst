@@ -3700,11 +3700,11 @@
         <item quantity="one">%1$s هر %2$d روز</item>
         <item quantity="other">%1$s هر %2$d روز</item>
     </plurals>
-    <string name="relay_finder_use_instead">به جای آن استفاده کن</string>
     <string name="relay_finder_add">افزودن</string>
+    <string name="relay_finder_replace">جایگزین کن</string>
+    <string name="relay_finder_evidence_holds">%1$d% از رویدادهای شما را دارد</string>
     <string name="relay_finder_test">آزمایش</string>
     <string name="relay_finder_testing">در حال آزمایش…</string>
-    <string name="relay_finder_details">جزئیات</string>
     <string name="relay_finder_discovering">در حال جستجوی رله\u200Cهای بیشتر…</string>
     <string name="relay_finder_empty_title">هنوز رله\u200Cای پیدا نشد</string>
     <string name="relay_finder_empty_body">هیچ\u200Cکدام از کسانی که دنبال می\u200Cکنید رله\u200Cای برای این کار معرفی نکرده\u200Cاند و پایشگرهای رله پاسخ ندادند. بعداً دوباره تلاش کنید یا در تنظیمات رله خودتان یک رله اضافه کنید.</string>

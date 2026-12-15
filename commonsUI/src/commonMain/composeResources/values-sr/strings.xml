@@ -3631,12 +3631,12 @@
     <string name="relay_finder_filter_free">Besplatni</string>
     <string name="relay_finder_filter_paid">Plaćeni</string>
     <plurals name="relay_finder_used_by_follows">
-        <item quantity="one">koristi ga %1$d osoba koju pratite</item>
-        <item quantity="few">koriste ga %1$d osobe koje pratite</item>
-        <item quantity="other">koristi ga %1$d osoba koje pratite</item>
+        <item quantity="one">Koristi ga %1$d osoba koju pratite</item>
+        <item quantity="few">Koriste ga %1$d osobe koje pratite</item>
+        <item quantity="other">Koristi ga %1$d osoba koje pratite</item>
     </plurals>
-    <string name="relay_finder_source_known">aplikacija ga već koristi</string>
-    <string name="relay_finder_source_nip66">pronašli su ga monitori relay-a</string>
+    <string name="relay_finder_source_known">Aplikacija ga već koristi</string>
+    <string name="relay_finder_source_nip66">Pronašli su ga monitori relay-a</string>
     <string name="relay_finder_free">besplatan</string>
     <string name="relay_finder_paid">plaćen</string>
     <string name="relay_finder_in_your_list">Već na vašoj listi</string>
@@ -3701,11 +3701,11 @@
         <item quantity="few">%1$s na svaka %2$d dana</item>
         <item quantity="other">%1$s na svakih %2$d dana</item>
     </plurals>
-    <string name="relay_finder_use_instead">Koristi umesto toga</string>
     <string name="relay_finder_add">Dodaj</string>
+    <string name="relay_finder_replace">Zameni</string>
+    <string name="relay_finder_evidence_holds">Ima %1$d% vaših događaja</string>
     <string name="relay_finder_test">Testiraj</string>
     <string name="relay_finder_testing">Testiranje…</string>
-    <string name="relay_finder_details">Detalji</string>
     <string name="relay_finder_discovering">Traženje još relay-a…</string>
     <string name="relay_finder_empty_title">Još nije pronađen nijedan relay</string>
     <string name="relay_finder_empty_body">Niko koga pratite ne navodi relay za ovo, a monitori relay-a nisu odgovorili. Pokušajte ponovo kasnije ili ručno dodajte relay u podešavanjima relay-a.</string>

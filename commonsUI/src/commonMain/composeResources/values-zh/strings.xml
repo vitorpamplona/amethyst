@@ -10539,11 +10539,11 @@
     <plurals name="relay_finder_price_days">
         <item quantity="other">每 %2$d 天 %1$s</item>
     </plurals>
-    <string name="relay_finder_use_instead">改用此中继</string>
     <string name="relay_finder_add">添加</string>
+    <string name="relay_finder_replace">替换</string>
+    <string name="relay_finder_evidence_holds">有你 %1$d% 的事件</string>
     <string name="relay_finder_test">测试</string>
     <string name="relay_finder_testing">正在测试…</string>
-    <string name="relay_finder_details">详情</string>
     <string name="relay_finder_discovering">正在寻找更多中继…</string>
     <string name="relay_finder_empty_title">尚未找到中继</string>
     <string name="relay_finder_empty_body">你关注的人都没有为此列出中继，中继监测器也没有响应。请稍后再试，或在中继设置中手动添加中继。</string>

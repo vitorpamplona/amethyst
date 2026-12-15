@@ -3633,11 +3633,11 @@
     <string name="relay_finder_filter_free">Senpaga</string>
     <string name="relay_finder_filter_paid">Pagenda</string>
     <plurals name="relay_finder_used_by_follows">
-        <item quantity="one">uzata de %1$d homo, kiun vi sekvas</item>
-        <item quantity="other">uzata de %1$d homoj, kiujn vi sekvas</item>
+        <item quantity="one">Uzata de %1$d homo, kiun vi sekvas</item>
+        <item quantity="other">Uzata de %1$d homoj, kiujn vi sekvas</item>
     </plurals>
-    <string name="relay_finder_source_known">jam uzata de la apo</string>
-    <string name="relay_finder_source_nip66">trovita de relay-monitoriloj</string>
+    <string name="relay_finder_source_known">Jam uzata de la apo</string>
+    <string name="relay_finder_source_nip66">Trovita de relay-monitoriloj</string>
     <string name="relay_finder_free">senpaga</string>
     <string name="relay_finder_paid">pagenda</string>
     <string name="relay_finder_in_your_list">Jam en via listo</string>
@@ -3700,11 +3700,11 @@
         <item quantity="one">%1$s ĉiun %2$d tagon</item>
         <item quantity="other">%1$s ĉiujn %2$d tagojn</item>
     </plurals>
-    <string name="relay_finder_use_instead">Uzi anstataŭe</string>
     <string name="relay_finder_add">Aldoni</string>
+    <string name="relay_finder_replace">Anstataŭigi</string>
+    <string name="relay_finder_evidence_holds">Havas %1$d% el viaj eventoj</string>
     <string name="relay_finder_test">Testi</string>
     <string name="relay_finder_testing">Testante…</string>
-    <string name="relay_finder_details">Detaloj</string>
     <string name="relay_finder_discovering">Serĉante pliajn relay-ojn…</string>
     <string name="relay_finder_empty_title">Ankoraŭ neniuj relay-oj trovitaj</string>
     <string name="relay_finder_empty_body">Neniu, kiun vi sekvas, listigas relay-on por tio, kaj la relay-monitoriloj ne respondis. Provu poste, aŭ aldonu relay-on mane en viaj agordoj de relay-oj.</string>

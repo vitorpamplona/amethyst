@@ -3700,11 +3700,11 @@
         <item quantity="one">ஒவ்வொரு %2$d நாளுக்கும் %1$s</item>
         <item quantity="other">ஒவ்வொரு %2$d நாட்களுக்கும் %1$s</item>
     </plurals>
-    <string name="relay_finder_use_instead">பதிலாகப் பயன்படுத்து</string>
     <string name="relay_finder_add">சேர்</string>
+    <string name="relay_finder_replace">மாற்று</string>
+    <string name="relay_finder_evidence_holds">உங்கள் நிகழ்வுகளில் %1$d% உள்ளன</string>
     <string name="relay_finder_test">சோதி</string>
     <string name="relay_finder_testing">சோதிக்கிறது…</string>
-    <string name="relay_finder_details">விவரங்கள்</string>
     <string name="relay_finder_discovering">மேலும் ரிலேக்களைத் தேடுகிறது…</string>
     <string name="relay_finder_empty_title">இன்னும் ரிலேக்கள் கிடைக்கவில்லை</string>
     <string name="relay_finder_empty_body">நீங்கள் பின்தொடர்பவர்களில் யாரும் இதற்கான ரிலேயைப் பட்டியலிடவில்லை, ரிலே கண்காணிப்பாளர்களும் பதிலளிக்கவில்லை. பிறகு மீண்டும் முயலுங்கள், அல்லது ரிலே அமைப்புகளில் கைமுறையாக ஒரு ரிலேயைச் சேருங்கள்.</string>
