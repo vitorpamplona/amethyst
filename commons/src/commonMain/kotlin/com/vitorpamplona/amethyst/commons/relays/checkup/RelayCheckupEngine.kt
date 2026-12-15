@@ -44,6 +44,7 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.EphemeralGiftWrapEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
+import com.vitorpamplona.quartz.nip78AppData.AppSpecificDataEvent
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.collections.immutable.persistentListOf
@@ -371,17 +372,20 @@ class RelayCheckupEngine(
                 // Past the paging cap, or with too many ids the app can't place, the capped paging path
                 // is cheaper and compares like with like.
                 if (diff != null && diff.needIds.size <= RoleExpectations.HOLDS_CAP) {
-                    // Negentropy hands back ids only. Ids the app knows are judged by their kind; the rest
-                    // are fetched from the relay, so this path drops the same versioned events and
-                    // leftover probes the paging path does. Otherwise one relay's extra ids would enter
-                    // the union and every sibling read by paging would look like it misses them.
+                    // Negentropy hands back ids only. Ids the app knows are judged by their kind; the rest,
+                    // and those of a kind a probe could have (whose content decides), are fetched from the
+                    // relay, so this path drops the same versioned events and leftover probes the paging
+                    // path does. Otherwise one relay's extra ids would enter the union and every sibling
+                    // read by paging would look like it misses them.
                     val ids = HashSet<HexKey>()
                     val unknown = ArrayList<HexKey>()
                     diff.needIds.forEach { id ->
                         val kind = subject.knownKindOf(id)
                         when {
                             kind == null -> unknown += id
-                            !onlyRegular || !isVersioned(kind) -> ids += id
+                            onlyRegular && isVersioned(kind) -> Unit
+                            mayBeLeftoverProbe(kind) -> unknown += id
+                            else -> ids += id
                         }
                     }
                     val resolved = if (unknown.size <= MAX_UNKNOWN_LOOKUP) resolveUnknownIds(relay, unknown, onlyRegular) else null
@@ -1101,6 +1105,9 @@ class RelayCheckupEngine(
          * 1059 (the stranger's) or the private-storage probe.
          */
         fun isLeftoverProbe(event: Event) = (event.kind == GiftWrapEvent.KIND && event.content.isEmpty()) || StrangerProbes.isPrivateItemProbe(event)
+
+        /** A kind [isLeftoverProbe] can match: only the event itself tells a probe from a real one. */
+        fun mayBeLeftoverProbe(kind: Int) = kind == GiftWrapEvent.KIND || kind == AppSpecificDataEvent.KIND
 
         /** Replaceable and addressable kinds: a relay keeps one version, so they are compared by `created_at`, not id. */
         fun isVersioned(kind: Int) = kind.isReplaceable() || kind.isAddressable()

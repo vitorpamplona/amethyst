@@ -50,7 +50,6 @@ import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlin.test.AfterTest
-import kotlin.test.Ignore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -89,16 +88,19 @@ class RelayCheckupEnginePathsTest {
         from: Int = 0,
     ): List<Event> = (from until from + count).map { subject.note("note $it", now - 60 - it * 10L) }
 
-    /** Serves the private kinds only to a reader who logged in; anything else to anyone. */
+    /**
+     * Serves the private kinds only to their author, logged in: a REQ for them must name only
+     * authors who authenticated. Anything else to anyone. (Any login would not do: the Checkup
+     * also reads as a stranger who logged in with its own key, and a relay serving it is LEAKY.)
+     */
     private class PrivateNeedsLogin(
         relay: NormalizedRelayUrl,
     ) : OptionalAuthPolicy(relay) {
-        override fun accept(cmd: ReqCmd): PolicyResult<ReqCmd> =
-            if (!isAuthenticated() && cmd.filters.any { f -> f.kinds?.any { it == DraftWrapEvent.KIND || it == AppSpecificDataEvent.KIND } == true }) {
-                PolicyResult.Rejected("auth-required: private events are for their author")
-            } else {
-                PolicyResult.Accepted(cmd)
-            }
+        override fun accept(cmd: ReqCmd): PolicyResult<ReqCmd> {
+            val private = cmd.filters.filter { f -> f.kinds?.any { it == DraftWrapEvent.KIND || it == AppSpecificDataEvent.KIND } == true }
+            val forTheirAuthor = private.all { f -> f.authors?.let { it.isNotEmpty() && authenticatedUsers.containsAll(it) } == true }
+            return if (forTheirAuthor) PolicyResult.Accepted(cmd) else PolicyResult.Rejected("auth-required: private events are for their author")
+        }
     }
 
     private suspend fun privateEvents(): List<Event> =
@@ -143,7 +145,8 @@ class RelayCheckupEnginePathsTest {
 
             val role = check(home, RelayRole.PRIVATE_HOME).role(RelayRole.PRIVATE_HOME)
             assertEquals(RelayVerdict.LEAKY, role.verdict, role.toString())
-            assertEquals(2, role.checks.firstNotNullOf { it as? RelayCheck.Anonymous }.served)
+            // The two private events, plus the run's own private-storage probe it reads back as anyone.
+            assertEquals(3, role.checks.firstNotNullOf { it as? RelayCheck.Anonymous }.served)
         }
 
     @Test
@@ -387,12 +390,6 @@ class RelayCheckupEnginePathsTest {
             assertEquals(3, known.role(RelayRole.OUTBOX).holds?.found)
         }
 
-    @Ignore(
-        "BUG: RelayCheckupEngine.fetchIds, NIP-77 path: an id whose kind the app knows (knownKindOf != null) is " +
-            "kept without the isLeftoverProbe check, so a stranger's empty kind 1059 probe left by an earlier run " +
-            "that the app holds counts toward DM_INBOX Holds over NIP-77 while the paging path drops it; " +
-            "the two paths then disagree (found 2 vs 1) and the union makes paged siblings look like they miss it.",
-    )
     @Test
     fun aKnownLeftoverProbeCountsTheSameOverNip77AsOverPaging() =
         runBlocking {

@@ -257,7 +257,17 @@ class RelayCheckupEngineTest {
             assertEquals(3, holds.found)
             assertEquals(5, holds.expected)
             assertEquals(2, holds.missing)
-            assertTrue(holds.exact)
+            assertTrue(
+                holds.exact,
+                state.relays
+                    .getValue(partial)
+                    .evidence
+                    .toString() + " | " +
+                    state.relays
+                        .getValue(full)
+                        .evidence
+                        .toString(),
+            )
 
             val fullOutbox =
                 state.relays
