@@ -434,10 +434,11 @@ iOS runs the same crate, `lib.rs`, `Cargo.lock`, toolchain and Arti clone as And
 | `arti_socks_accepted_count()` | `socksAcceptedCount()` | none: a test hook proving traffic used the proxy |
 
 `ffi.rs` also exports `arti_set_status_callback`, `arti_rotate_circuits` and `arti_set_dormant`
-(the C faces of `setStatusCallback`, `rotateCircuits` and `setDormant`), but the committed archives
-were built before them, so they are not in `arti_ffi.h` and `ArtiCinteropBridge` does not call
-them yet: iOS keeps polling, resets instead of rotating, and never sleeps Arti. After the next
-Mac rebuild, declare them in the header and override the three `ArtiBridge` defaults.
+(the C faces of `setStatusCallback`, `rotateCircuits` and `setDormant`), and the committed archives
+have them, but `arti_ffi.h` does not declare them yet, so `ArtiCinteropBridge` cannot call them:
+iOS keeps polling, resets instead of rotating, and never sleeps Arti. The header is an input of
+the archives' source digest, so declaring them needs a rerun of `build-arti-ios.sh` (the archive
+bytes stay the same; `BUILD_INFO` records the new digest), committed with the header change.
 
 **Android's `.so` does not change.** The C face is behind the `ffi` Cargo feature, which only
 `build-arti-ios.sh` enables. `lib.rs` gained two things, placed so no existing line moves (rustc
