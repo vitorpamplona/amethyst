@@ -36,8 +36,9 @@ import java.io.File
 import javax.imageio.IIOImage
 import javax.imageio.ImageIO
 import javax.imageio.ImageWriteParam
-import javax.imageio.stream.FileImageInputStream
 import javax.imageio.stream.FileImageOutputStream
+import javax.imageio.stream.ImageInputStream
+import javax.imageio.stream.ImageInputStreamImpl
 import kotlin.coroutines.coroutineContext
 
 /**
@@ -189,9 +190,9 @@ object ImageReencoder {
         targetMaxDim: Int,
         hideLength: Boolean = false,
     ): BufferedImage {
-        val stream = if (hideLength) UnknownLengthFileImageInputStream(source) else ImageIO.createImageInputStream(source)
+        val opened = requireNotNull(ImageIO.createImageInputStream(source)) { "Could not open image input stream" }
+        val stream = if (hideLength) UnknownLengthImageInputStream(opened) else opened
         stream.use { iis ->
-            requireNotNull(iis) { "Could not open image input stream" }
             val reader =
                 ImageIO.getImageReaders(iis).let {
                     if (!it.hasNext()) throw UnsupportedFormat("no ImageIO reader for this input")
@@ -216,10 +217,46 @@ object ImageReencoder {
         }
     }
 
-    private class UnknownLengthFileImageInputStream(
-        file: File,
-    ) : FileImageInputStream(file) {
+    /**
+     * Reads through [delegate] (the buffered stream ImageIO opens for a file) but reports no
+     * length. Subclassing the JDK's `FileImageInputStream` instead would read the file a byte
+     * per system call: minutes for a lossless WebP the buffered stream decodes in a second.
+     */
+    private class UnknownLengthImageInputStream(
+        private val delegate: ImageInputStream,
+    ) : ImageInputStreamImpl() {
+        override fun read(): Int {
+            bitOffset = 0
+            val b = delegate.read()
+            if (b >= 0) streamPos++
+            return b
+        }
+
+        override fun read(
+            b: ByteArray,
+            off: Int,
+            len: Int,
+        ): Int {
+            bitOffset = 0
+            val n = delegate.read(b, off, len)
+            if (n > 0) streamPos += n
+            return n
+        }
+
+        override fun seek(pos: Long) {
+            super.seek(pos)
+            delegate.seek(pos)
+        }
+
         override fun length(): Long = -1L
+
+        override fun close() {
+            try {
+                super.close()
+            } finally {
+                delegate.close()
+            }
+        }
     }
 
     /**
