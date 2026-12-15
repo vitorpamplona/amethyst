@@ -126,6 +126,17 @@ class TorCircuitHealthTrackerTest {
     }
 
     @Test
+    fun `does not fire while the OS blocks the app's network`() {
+        // Backgrounded without a foreground service: Android 15 blocks the app's sockets, so every
+        // relay fails, including the ones that worked a moment ago.
+        val h = Harness(networkAllowed = false)
+        h.succeed(torRelay)
+        h.succeed(torRelayB)
+        h.sustainedFailuresOf(torRelay, torRelayB)
+        assertEquals("a blocked app is not a dead transport", 0, h.deadCount)
+    }
+
+    @Test
     fun `does not fire when Tor is not Active`() {
         val h = Harness(torActive = false)
         h.sustainedFailures()
@@ -213,6 +224,7 @@ class TorCircuitHealthTrackerTest {
     private inner class Harness(
         torActive: Boolean = true,
         connectivityActive: Boolean = true,
+        networkAllowed: Boolean = true,
     ) {
         var now: Long = 1_000_000_000_000L
         var deadCount: Int = 0
@@ -226,6 +238,7 @@ class TorCircuitHealthTrackerTest {
                 isTorRouted = { it != clearRelay },
                 isTorActive = { torActive },
                 isConnectivityActive = { connectivityActive },
+                isNetworkAllowed = { networkAllowed },
                 onCircuitsDead = { deadCount++ },
                 nowMs = { now },
             ).register()

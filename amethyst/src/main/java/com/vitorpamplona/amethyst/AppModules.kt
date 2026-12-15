@@ -884,6 +884,8 @@ class AppModules(
             isTorRouted = { torEvaluatorFlow.shouldUseTorForRelay(it) },
             isTorActive = { torManager.isTorReady() },
             isConnectivityActive = { connManager.status.value is ConnectivityStatus.Active },
+            // Android blocks a backgrounded app's network unless a foreground service keeps it working.
+            isNetworkAllowed = { foregroundTracker.isForeground.value || hasBackgroundKeepAlive.value },
             onCircuitsDead = { torManager.onTorCircuitsDead() },
         ).also { it.register() }
 

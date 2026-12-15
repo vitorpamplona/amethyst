@@ -69,7 +69,11 @@ import com.vitorpamplona.quartz.utils.TimeUtils
  * Tor every few minutes.
  *
  * Gating on connectivity avoids resetting Tor during a general network outage (where clearnet
- * relays fail too). Arti emits no per-stream success log, so this success signal can only come from
+ * relays fail too). [isNetworkAllowed] covers the outage the device's connectivity cannot see: a
+ * mobile OS blocks a backgrounded app's network (Android 15 marks the app `APP_BACKGROUND` about 6 s
+ * after it leaves the screen, unless a foreground service keeps it working; iOS suspends it), so
+ * every relay fails while Tor is fine. Measured on an Android 15 emulator: 177 relays "failed" in
+ * the 35 s after Home and this rotated Tor's circuits for nothing. Arti emits no per-stream success log, so this success signal can only come from
  * the relay layer — a failure-only signal can't tell "all dead" from "some dead", and would reset
  * Tor every time a few dead relays are dialed.
  *
@@ -81,6 +85,7 @@ class TorCircuitHealthTracker(
     private val isTorRouted: (NormalizedRelayUrl) -> Boolean,
     private val isTorActive: () -> Boolean,
     private val isConnectivityActive: () -> Boolean,
+    private val isNetworkAllowed: () -> Boolean = { true },
     private val onCircuitsDead: () -> Unit,
     private val nowMs: () -> Long = TimeUtils::nowMillis,
 ) {
@@ -126,7 +131,7 @@ class TorCircuitHealthTracker(
                 errorMessage: String,
             ) {
                 if (!isTorRouted(relay.url)) return
-                if (!isTorActive() || !isConnectivityActive()) return
+                if (!isTorActive() || !isConnectivityActive() || !isNetworkAllowed()) return
 
                 val now = nowMs()
                 // What tripped it, for the log; null while there is no verdict.
