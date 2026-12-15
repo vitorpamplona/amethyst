@@ -3284,7 +3284,7 @@
         <item quantity="one">%1$d invito atendas ŝlosilan konfirmon</item>
         <item quantity="other">%1$d invitoj atendas ŝlosilan konfirmon</item>
     </plurals>
-    <string name="marmot_pq_held_invites_body">Konfirmu la novajn ŝlosilojn sube por aliĝi. Post restarto, la invito estas denove legata el la relajsoj.</string>
+    <string name="marmot_pq_held_invites_body">Konfirmu la novajn ŝlosilojn sube por aliĝi. La invito atendas ĉi tie ĝis vi faros tion, eĉ post restarto.</string>
     <plurals name="marmot_pq_pinned_keys">
         <item quantity="one">Ĉi tiu aparato memoras la postkvantuman ŝlosilon de %1$d persono</item>
         <item quantity="other">Ĉi tiu aparato memoras la postkvantumajn ŝlosilojn de %1$d personoj</item>

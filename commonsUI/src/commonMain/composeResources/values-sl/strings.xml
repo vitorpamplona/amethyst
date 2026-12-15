@@ -11319,7 +11319,7 @@
         <item quantity="few">%1$d vabila čakajo na potrditev ključa</item>
         <item quantity="other">%1$d vabil čaka na potrditev ključa</item>
     </plurals>
-    <string name="marmot_pq_held_invites_body">Za pridružitev spodaj potrdite nove ključe. Po ponovnem zagonu se vabilo znova prebere z relejev.</string>
+    <string name="marmot_pq_held_invites_body">Za pridružitev spodaj potrdite nove ključe. Vabilo počaka tukaj, dokler tega ne storite, tudi po ponovnem zagonu.</string>
     <plurals name="marmot_pq_pinned_keys">
         <item quantity="one">Ta naprava si zapomni postkvantni ključ %1$d osebe</item>
         <item quantity="two">Ta naprava si zapomni postkvantne ključe %1$d oseb</item>

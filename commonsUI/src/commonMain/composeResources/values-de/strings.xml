@@ -11682,7 +11682,7 @@
         <item quantity="one">%1$d Einladung wartet auf eine Schlüsselbestätigung</item>
         <item quantity="other">%1$d Einladungen warten auf eine Schlüsselbestätigung</item>
     </plurals>
-    <string name="marmot_pq_held_invites_body">Bestätige unten die neuen Schlüssel, um beizutreten. Nach einem Neustart wird die Einladung erneut von den Relays gelesen.</string>
+    <string name="marmot_pq_held_invites_body">Bestätige unten die neuen Schlüssel, um beizutreten. Die Einladung wartet hier, bis du das tust, auch nach einem Neustart.</string>
     <plurals name="marmot_pq_pinned_keys">
         <item quantity="one">Dieses Gerät kennt den Post-Quanten-Schlüssel von %1$d Person</item>
         <item quantity="other">Dieses Gerät kennt die Post-Quanten-Schlüssel von %1$d Personen</item>

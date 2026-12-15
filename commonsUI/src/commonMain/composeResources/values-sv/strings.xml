@@ -11643,7 +11643,7 @@
         <item quantity="one">%1$d inbjudan väntar på en nyckelbekräftelse</item>
         <item quantity="other">%1$d inbjudningar väntar på en nyckelbekräftelse</item>
     </plurals>
-    <string name="marmot_pq_held_invites_body">Bekräfta de nya nycklarna nedan för att gå med. Efter en omstart läses inbjudan in igen från reläerna.</string>
+    <string name="marmot_pq_held_invites_body">Bekräfta de nya nycklarna nedan för att gå med. Inbjudan väntar här tills du gör det, även efter en omstart.</string>
     <plurals name="marmot_pq_pinned_keys">
         <item quantity="one">Den här enheten minns postkvantnyckeln för %1$d person</item>
         <item quantity="other">Den här enheten minns postkvantnycklarna för %1$d personer</item>

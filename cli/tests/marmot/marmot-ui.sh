@@ -40,6 +40,9 @@
 #   ui_10_app_disbands     the app disbands that group from Group Info; wn's disband-status
 #                          reads disbanded
 #   ui_11_app_leaves       the app leaves B's group from Group Info; B no longer lists it
+#   ui_20 … ui_29          the account's post-quantum identity: the identity screen, a group's
+#                          requirement, key-change alerts, held invites and a restart
+#                          (marmot-ui-pqid.sh lists them)
 #
 # Every scenario records pass/fail from the wn side (what B/C actually got)
 # and saves a screenshot of what the app showed; read them. For what wn sends,
@@ -121,6 +124,8 @@ source "$TESTS_DIR/lib.sh"
 source "$SCRIPT_DIR/setup.sh"
 # shellcheck source=../headless/helpers.sh
 source "$TESTS_DIR/headless/helpers.sh"
+# shellcheck source=marmot-ui-pqid.sh
+source "$SCRIPT_DIR/marmot-ui-pqid.sh"
 B_SOCKET="$(short_socket_path "$B_SOCKET")"
 C_SOCKET="$(short_socket_path "$C_SOCKET")"
 
@@ -300,7 +305,9 @@ ui_01_wn_invites_app() {
   out=$(wn_b --json groups create "WN Invites App" "$APP_NPUB" 2>>"$LOG_FILE") || {
     record_result ui_01_wn_invites_app fail "wn groups create failed"; return; }
   G1=$(printf '%s' "$out" | jq_group_id)
-  if ! wait_app_log "synced metadata name=WN Invites App" "$mark" 90; then
+  # syncMetadataTo is logged on both Welcome paths: the classic one (444) and the
+  # post-quantum one (442) MDK sends once every KeyPackage proves a key.
+  if ! wait_app_log "syncMetadataTo: .* name=WN Invites App" "$mark" 90; then
     shot ui01-no-join; record_result ui_01_wn_invites_app fail "the app never joined (no Welcome processed)"; return
   fi
   ui_open_first_chat
@@ -483,8 +490,8 @@ ui_07_remove_member() {
   [[ -n "$G2" ]] || { record_result ui_07_remove_member skip "no group from ui_06"; return; }
   drive click "$UI_CHAT_INFO_X" "$UI_HEADER_Y" ";" sleep 2500
   shot ui07-group-info
-  # Rows: the app (417), then B (474), then C (531), in the order they were added.
-  drive click 1025 531 ";" sleep 1500
+  # Rows: the app, then B, then C, in the order they were added (UI_ROW_*_Y).
+  drive click 1025 "$(ui_row_y "$UI_ROW_C_Y")" ";" sleep 1500
   shot ui07-remove-dialog
   # Remove Member's confirm is a short text button, left of the other dialogs' spot.
   drive click "$UI_REMOVE_CONFIRM_X" "$UI_REMOVE_CONFIRM_Y" ";" sleep 4000
@@ -661,8 +668,8 @@ ui_12_app_promotes_b() {
   [[ $before -eq 1 ]] || { record_result ui_12_app_promotes_b fail "B must not be an admin before (b_admin rc $before)"; return; }
   drive click "$UI_CHAT_INFO_X" "$UI_HEADER_Y" ";" sleep 2500
   shot ui12-group-info
-  # B's row (474): the star left of the remove icon, then the dialog's confirm.
-  drive click "$UI_MEMBER_STAR_X" "$UI_ROW_B_Y" ";" sleep 1500
+  # B's row: the star left of the remove icon, then the dialog's confirm.
+  drive click "$UI_MEMBER_STAR_X" "$(ui_row_y "$UI_ROW_B_Y")" ";" sleep 1500
   shot ui12-grant-dialog
   drive click "$UI_DIALOG_CONFIRM_X" "$UI_DIALOG_CONFIRM_Y" ";" sleep 4000
   shot ui12-b-admin
@@ -694,7 +701,7 @@ ui_14_app_demotes_b() {
   [[ -n "$G2" ]] || { record_result ui_14_app_demotes_b skip "no group from ui_06"; return; }
   b_admin "$G2" "$B_HEX" || { record_result ui_14_app_demotes_b skip "B is not an admin (ui_12)"; return; }
   # Still on Group Info: B's filled star, then the revoke dialog's confirm.
-  drive click "$UI_MEMBER_STAR_X" "$UI_ROW_B_Y" ";" sleep 1500
+  drive click "$UI_MEMBER_STAR_X" "$(ui_row_y "$UI_ROW_B_Y")" ";" sleep 1500
   shot ui14-revoke-dialog
   drive click "$UI_DIALOG_CONFIRM_X" "$UI_DIALOG_CONFIRM_Y" ";" sleep 4000
   shot ui14-b-not-admin
@@ -836,7 +843,11 @@ UI_RETENTION_BUTTON_X=540; UI_RETENTION_BUTTON_Y=270
 UI_RETENTION_WEEK_X=623;   UI_RETENTION_WEEK_Y=544
 UI_RETENTION_SAVE_X=972;   UI_RETENTION_SAVE_Y=634
 # Group Info's member rows and their star (grant/revoke) icon, left of remove (1025).
-UI_ROW_B_Y=474; UI_MEMBER_STAR_X=981
+# The Post-quantum identities section (its line and, for an admin, its button) sits
+# above Members, so the app's row is at 541, B's at 599 and C's at 656. Against an MDK
+# without 0x8011 the section has no button but a line on the members without a key,
+# and the rows sit 32 higher (ui_row_y).
+UI_ROW_B_Y=599; UI_ROW_C_Y=656; UI_MEMBER_STAR_X=981
 # Group Info's pencil, Edit Group Info's name field and its Save.
 UI_EDIT_X=934; UI_EDIT_NAME_X=800; UI_EDIT_NAME_Y=395; UI_EDIT_SAVE_X=1160; UI_EDIT_SAVE_Y=166
 # The composer's gallery icon, the upload dialog's Original quality and its Send.
@@ -850,7 +861,8 @@ UI_AWT_OK_X=23; UI_AWT_OK_Y=378
 ALL_SCENARIOS=(ui_01_wn_invites_app ui_02_app_replies ui_03_reactions ui_04_reply ui_05_edit_delete
                ui_06_app_creates ui_16_wn_sends_media ui_17_app_sends_media ui_12_app_promotes_b
                ui_13_wn_renames ui_14_app_demotes_b ui_15_app_renames ui_07_remove_member
-               ui_08_wn_leaves ui_09_app_retention ui_10_app_disbands ui_11_app_leaves)
+               ui_08_wn_leaves ui_09_app_retention ui_10_app_disbands ui_11_app_leaves
+               "${PQ_SCENARIOS[@]}")
 
 # --- main ----------------------------------------------------------------------
 cleanup() {
@@ -875,6 +887,9 @@ start_local_relay
 start_blossom && printf '%s\n' "$BLOSSOM_PID" >"$STATE_DIR/blossom/pid" || warn "no Blossom store: ui_16 and ui_17 will skip"
 setup_wn
 start_app || exit 1
+# With no OS keyring the app keeps its post-quantum seed in the password file and
+# asks for a new password before it mints its first KeyPackage.
+pq_answer_new_password_if_asked
 publish_app_blossom_list
 if ! wait_app_keypackage 180; then
   fail_msg "B never found the app's KeyPackage on $RELAY_URL"; exit 1

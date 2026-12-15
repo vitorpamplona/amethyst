@@ -3188,7 +3188,7 @@
         <item quantity="one">Mwaliko %1$d unasubiri uthibitisho wa ufunguo</item>
         <item quantity="other">Mialiko %1$d inasubiri uthibitisho wa ufunguo</item>
     </plurals>
-    <string name="marmot_pq_held_invites_body">Thibitisha funguo mpya zilizo hapa chini ili ujiunge. Baada ya kuwasha upya, mwaliko unasomwa tena kutoka kwa relay.</string>
+    <string name="marmot_pq_held_invites_body">Thibitisha funguo mpya zilizo hapa chini ili ujiunge. Mwaliko unasubiri hapa hadi utakapofanya hivyo, hata baada ya kuwasha upya.</string>
     <plurals name="marmot_pq_pinned_keys">
         <item quantity="one">Kifaa hiki kinakumbuka ufunguo wa baada ya kwanta wa mtu %1$d</item>
         <item quantity="other">Kifaa hiki kinakumbuka funguo za baada ya kwanta za watu %1$d</item>

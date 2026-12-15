@@ -1409,7 +1409,7 @@ class Account(
                 // The account's post-quantum identity (`account-identity-proof-v3.md`), on for every
                 // account that can sign: the seed in secure storage, peers' keys pinned beside the
                 // chat settings. Pins and held invites are restored by restoreAll.
-                marmotPqSeedStore?.let { seeds ->
+                marmotPqSeedStore?.takeIf { signer.isWriteable() }?.let { seeds ->
                     manager.pqIdentity = AccountPqIdentity(seeds, signer.pubKey)
                     manager.peerPqKeyPins = PeerPqKeyPins(marmotLocalBlobs?.let { MarmotPqPinBlobStore(it) }, signer.pubKey)
                     // Invites held for a key confirmation outlive a restart (the relay cursor moves on).

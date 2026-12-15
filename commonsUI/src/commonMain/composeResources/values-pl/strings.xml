@@ -11319,7 +11319,7 @@
         <item quantity="many">%1$d zaproszeń czeka na potwierdzenie klucza</item>
         <item quantity="other">%1$d zaproszenia czeka na potwierdzenie klucza</item>
     </plurals>
-    <string name="marmot_pq_held_invites_body">Potwierdź poniżej nowe klucze, aby dołączyć. Po ponownym uruchomieniu zaproszenie zostanie ponownie odczytane z przekaźników.</string>
+    <string name="marmot_pq_held_invites_body">Potwierdź poniżej nowe klucze, aby dołączyć. Zaproszenie czeka tutaj, dopóki tego nie zrobisz, także po ponownym uruchomieniu.</string>
     <plurals name="marmot_pq_pinned_keys">
         <item quantity="one">To urządzenie pamięta klucz postkwantowy %1$d osoby</item>
         <item quantity="few">To urządzenie pamięta klucze postkwantowe %1$d osób</item>

@@ -10736,7 +10736,7 @@
         <item quantity="one">%1$d invitación espera una confirmación de clave</item>
         <item quantity="other">%1$d invitaciones esperan una confirmación de clave</item>
     </plurals>
-    <string name="marmot_pq_held_invites_body">Confirma abajo las claves nuevas para unirte. Tras reiniciar, la invitación se vuelve a leer de los relays.</string>
+    <string name="marmot_pq_held_invites_body">Confirma abajo las claves nuevas para unirte. La invitación espera aquí hasta que lo hagas, incluso tras reiniciar.</string>
     <plurals name="marmot_pq_pinned_keys">
         <item quantity="one">Este dispositivo recuerda la clave poscuántica de %1$d persona</item>
         <item quantity="other">Este dispositivo recuerda las claves poscuánticas de %1$d personas</item>

@@ -3271,7 +3271,7 @@
         <item quantity="one">%1$d ielūgums gaida atslēgas apstiprinājumu</item>
         <item quantity="other">%1$d ielūgumi gaida atslēgas apstiprinājumu</item>
     </plurals>
-    <string name="marmot_pq_held_invites_body">Lai pievienotos, apstiprini jaunās atslēgas zemāk. Pēc restartēšanas ielūgums tiek vēlreiz nolasīts no relejiem.</string>
+    <string name="marmot_pq_held_invites_body">Lai pievienotos, apstiprini jaunās atslēgas zemāk. Ielūgums gaida šeit, līdz to izdarīsi, arī pēc restartēšanas.</string>
     <plurals name="marmot_pq_pinned_keys">
         <item quantity="zero">Šī ierīce atceras %1$d cilvēku pēckvantu atslēgas</item>
         <item quantity="one">Šī ierīce atceras %1$d cilvēka pēckvantu atslēgu</item>

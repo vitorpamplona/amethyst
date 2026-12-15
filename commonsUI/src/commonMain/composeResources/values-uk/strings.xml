@@ -3428,7 +3428,7 @@
         <item quantity="many">%1$d запрошень чекають на підтвердження ключа</item>
         <item quantity="other">%1$d запрошення чекають на підтвердження ключа</item>
     </plurals>
-    <string name="marmot_pq_held_invites_body">Підтвердьте нові ключі нижче, щоб приєднатися. Після перезапуску запрошення знову зчитується з ретрансляторів.</string>
+    <string name="marmot_pq_held_invites_body">Підтвердьте нові ключі нижче, щоб приєднатися. Запрошення чекає тут, доки ви цього не зробите, навіть після перезапуску.</string>
     <plurals name="marmot_pq_pinned_keys">
         <item quantity="one">Цей пристрій пам'ятає постквантовий ключ %1$d людини</item>
         <item quantity="few">Цей пристрій пам'ятає постквантові ключі %1$d людей</item>

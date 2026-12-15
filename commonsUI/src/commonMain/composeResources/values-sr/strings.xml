@@ -3251,7 +3251,7 @@
         <item quantity="few">%1$d pozivnice čekaju potvrdu ključa</item>
         <item quantity="other">%1$d pozivnica čeka potvrdu ključa</item>
     </plurals>
-    <string name="marmot_pq_held_invites_body">Potvrdi nove ključeve ispod da bi se pridružio. Posle ponovnog pokretanja, pozivnica se ponovo čita sa releja.</string>
+    <string name="marmot_pq_held_invites_body">Potvrdi nove ključeve ispod da bi se pridružio. Pozivnica čeka ovde dok to ne uradiš, čak i posle ponovnog pokretanja.</string>
     <plurals name="marmot_pq_pinned_keys">
         <item quantity="one">Ovaj uređaj pamti postkvantni ključ %1$d osobe</item>
         <item quantity="few">Ovaj uređaj pamti postkvantne ključeve %1$d osobe</item>

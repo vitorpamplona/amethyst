@@ -12529,7 +12529,7 @@
         <item quantity="many">%1$d pozvánky čeká na potvrzení klíče</item>
         <item quantity="other">%1$d pozvánek čeká na potvrzení klíče</item>
     </plurals>
-    <string name="marmot_pq_held_invites_body">Pro připojení potvrďte nové klíče níže. Po restartu se pozvánka znovu načte z relé.</string>
+    <string name="marmot_pq_held_invites_body">Pro připojení potvrďte nové klíče níže. Pozvánka tu počká, dokud to neuděláte, i po restartu.</string>
     <plurals name="marmot_pq_pinned_keys">
         <item quantity="one">Toto zařízení si pamatuje postkvantový klíč %1$d osoby</item>
         <item quantity="few">Toto zařízení si pamatuje postkvantové klíče %1$d osob</item>

@@ -11743,7 +11743,7 @@
         <item quantity="one">%1$d invite waits for a key confirmation</item>
         <item quantity="other">%1$d invites wait for a key confirmation</item>
     </plurals>
-    <string name="marmot_pq_held_invites_body">Confirm the new keys below to join. After a restart, the invite is read again from the relays.</string>
+    <string name="marmot_pq_held_invites_body">Confirm the new keys below to join. The invite waits here until you do, even after a restart.</string>
     <plurals name="marmot_pq_pinned_keys">
         <item quantity="one">This device remembers the post-quantum key of %1$d person</item>
         <item quantity="other">This device remembers the post-quantum keys of %1$d people</item>

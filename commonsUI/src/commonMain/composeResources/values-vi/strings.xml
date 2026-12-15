@@ -3108,7 +3108,7 @@
         <item quantity="one">%1$d lời mời đang chờ xác nhận khóa</item>
         <item quantity="other">%1$d lời mời đang chờ xác nhận khóa</item>
     </plurals>
-    <string name="marmot_pq_held_invites_body">Hãy xác nhận các khóa mới bên dưới để tham gia. Sau khi khởi động lại, lời mời được đọc lại từ relay.</string>
+    <string name="marmot_pq_held_invites_body">Hãy xác nhận các khóa mới bên dưới để tham gia. Lời mời sẽ chờ ở đây cho đến khi bạn xác nhận, kể cả sau khi khởi động lại.</string>
     <plurals name="marmot_pq_pinned_keys">
         <item quantity="one">Thiết bị này ghi nhớ khóa hậu lượng tử của %1$d người</item>
         <item quantity="other">Thiết bị này ghi nhớ khóa hậu lượng tử của %1$d người</item>

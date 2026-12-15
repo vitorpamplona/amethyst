@@ -511,6 +511,7 @@ class AccountCacheState(
             marmotLocalBlobs = stores.marmotLocalBlobs,
             marmotDevicePlatform = stores.marmotDevicePlatform,
             marmotHistoryBlobs = marmotHistoryBlobs,
+            marmotPqSeedStore = marmotPqSeedStore,
             powQueue = powQueue,
             relayAuthPermissionStore = relayAuthPermissionStore,
             signerPermissionStore = signerPermissionStore,

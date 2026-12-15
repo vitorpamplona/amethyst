@@ -10519,7 +10519,7 @@
         <item quantity="one">%1$d invitation attend une confirmation de clé</item>
         <item quantity="other">%1$d invitations attendent une confirmation de clé</item>
     </plurals>
-    <string name="marmot_pq_held_invites_body">Confirmez les nouvelles clés ci-dessous pour rejoindre. Après un redémarrage, l'invitation est relue depuis les relais.</string>
+    <string name="marmot_pq_held_invites_body">Confirmez les nouvelles clés ci-dessous pour rejoindre. L'invitation attend ici jusque-là, même après un redémarrage.</string>
     <plurals name="marmot_pq_pinned_keys">
         <item quantity="one">Cet appareil retient la clé post-quantique de %1$d personne</item>
         <item quantity="other">Cet appareil retient les clés post-quantiques de %1$d personnes</item>

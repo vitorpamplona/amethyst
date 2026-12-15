@@ -3284,7 +3284,7 @@
         <item quantity="one">%1$d دعوت در انتظار تأیید کلید است</item>
         <item quantity="other">%1$d دعوت در انتظار تأیید کلید است</item>
     </plurals>
-    <string name="marmot_pq_held_invites_body">برای پیوستن، کلیدهای جدید زیر را تأیید کنید. پس از راه‌اندازی دوباره، دعوت دوباره از رله‌ها خوانده می‌شود.</string>
+    <string name="marmot_pq_held_invites_body">برای پیوستن، کلیدهای جدید زیر را تأیید کنید. دعوت تا وقتی این کار را نکنید اینجا می‌ماند، حتی پس از راه‌اندازی دوباره.</string>
     <plurals name="marmot_pq_pinned_keys">
         <item quantity="one">این دستگاه کلید پساکوانتومی %1$d نفر را به خاطر دارد</item>
         <item quantity="other">این دستگاه کلیدهای پساکوانتومی %1$d نفر را به خاطر دارد</item>

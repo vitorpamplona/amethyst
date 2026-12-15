@@ -11643,7 +11643,7 @@
         <item quantity="one">%1$d convite aguarda uma confirmação de chave</item>
         <item quantity="other">%1$d convites aguardam uma confirmação de chave</item>
     </plurals>
-    <string name="marmot_pq_held_invites_body">Confirme as novas chaves abaixo para entrar. Depois de reiniciar, o convite é lido de novo dos relays.</string>
+    <string name="marmot_pq_held_invites_body">Confirme as novas chaves abaixo para entrar. O convite espera aqui até você confirmar, mesmo depois de reiniciar.</string>
     <plurals name="marmot_pq_pinned_keys">
         <item quantity="one">Este dispositivo lembra a chave pós-quântica de %1$d pessoa</item>
         <item quantity="other">Este dispositivo lembra as chaves pós-quânticas de %1$d pessoas</item>
