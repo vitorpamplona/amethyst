@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.cli
 
 import com.sun.management.UnixOperatingSystemMXBean
+import com.vitorpamplona.amethyst.cli.secrets.AmyPqSeedStore
 import com.vitorpamplona.amethyst.cli.stores.FileDeviceGroupBlobs
 import com.vitorpamplona.amethyst.cli.stores.FileIngestDedupStore
 import com.vitorpamplona.amethyst.cli.stores.FileKeyPackageBundleStore
@@ -33,6 +34,8 @@ import com.vitorpamplona.amethyst.commons.cashu.ops.RestoreOutcome
 import com.vitorpamplona.amethyst.commons.defaults.DefaultDMRelayList
 import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65RelaySet
 import com.vitorpamplona.amethyst.commons.marmot.MarmotDevicePlatform
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotHeldWelcomeBlobStore
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotPqPinBlobStore
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotTreeBlobLedgerStore
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.BlossomHistoryBlobs
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceGroupBlobStores
@@ -42,6 +45,8 @@ import com.vitorpamplona.amethyst.commons.relays.dialableRelays
 import com.vitorpamplona.amethyst.commons.relays.dialableWriteRelays
 import com.vitorpamplona.amethyst.commons.service.upload.BlossomClient
 import com.vitorpamplona.marmot.RecipientRelayFetcher
+import com.vitorpamplona.marmot.appComponents.accountIdentityProof.AccountPqIdentity
+import com.vitorpamplona.marmot.appComponents.accountIdentityProof.PeerPqKeyPins
 import com.vitorpamplona.marmot.client.MarmotManager
 import com.vitorpamplona.marmot.client.MarmotPublisher
 import com.vitorpamplona.marmot.client.MarmotSyncPolicy
@@ -420,6 +425,15 @@ class Context(
             // `AMY_MARMOT_CIPHERSUITES`: the MLS ciphersuites this run supports, e.g. `0x0001,0x0020`
             // for the post-quantum suite beside the classical one. Unset or empty: `0x0001` only.
             parseCiphersuites(System.getenv(CIPHERSUITES_ENV))?.let { manager.supportedCiphersuites = it }
+            // The account's post-quantum identity (`0x8011`), on for every account that holds a key.
+            // `AMY_MARMOT_PQ=off` plays a client without it; `AMY_MARMOT_NEW_GROUP_PQ=keep-v2` keeps
+            // the groups it founds on {0x8009}, as MDK's app does (interop tests use both).
+            if (System.getenv("AMY_MARMOT_PQ") != "off" && dataDir.loadIdentityFileOrNull()?.secret != null) {
+                manager.pqIdentity = AccountPqIdentity(AmyPqSeedStore(dataDir), signer.pubKey)
+            }
+            manager.peerPqKeyPins = PeerPqKeyPins(MarmotPqPinBlobStore(deviceGroupBlobs), signer.pubKey)
+            manager.heldWelcomeStore = MarmotHeldWelcomeBlobStore(deviceGroupBlobs)
+            if (System.getenv("AMY_MARMOT_NEW_GROUP_PQ") == "keep-v2") manager.newGroupPqSelection = MarmotManager.NewGroupPqSelection.KEEP_V2
             // Ratchet trees by reference go through the account's Blossom servers too, on [okhttp].
             val mode = TreeReferenceMode.fromEnv()
             if (mode != TreeReferenceMode.OFF) {

@@ -11653,4 +11653,61 @@
     <string name="marmot_agent_state_failed">Fehlgeschlagen</string>
     <string name="marmot_agent_state_declined">Abgelehnt</string>
     <string name="marmot_agent_state_cancelled">Abgebrochen</string>
+    <string name="marmot_pq_title">Post-Quanten-Identität</string>
+    <string name="marmot_pq_entry_desc">Dein Post-Quanten-Schlüssel für Marmot-Gruppen und Schlüsseländerungen der Personen darin</string>
+    <string name="marmot_pq_search_keywords">Post-Quanten, Quanten, ML-DSA, Schlüssel, Fingerabdruck, Identität, Marmot, Sicherheit</string>
+    <string name="marmot_pq_explainer">Marmot-Gruppen können das Konto jedes Mitglieds zusätzlich zum Nostr-Schlüssel mit einem Post-Quanten-Schlüssel nachweisen, damit sich ein künftiger Quantencomputer nicht als jemand anderes ausgeben kann. Dieses Gerät verwahrt deinen Schlüssel. Er ist nie in einem Backup.</string>
+    <string name="marmot_pq_section_mine">Dein Schlüssel</string>
+    <string name="marmot_pq_fingerprint">Fingerabdruck</string>
+    <string name="marmot_pq_status_active">Auf diesem Gerät aktiv</string>
+    <string name="marmot_pq_status_new">Auf diesem Gerät erstellt. Falls du vorher einen hattest, werden die Personen in deinen Gruppen gebeten, den neuen zu bestätigen.</string>
+    <string name="marmot_pq_status_loading">Schlüssel wird geladen…</string>
+    <string name="marmot_pq_status_unavailable">Der Schlüsselspeicher dieses Geräts hat nicht geantwortet, daher werden keine Einladungen oder Gruppenaktualisierungen gesendet, bis er antwortet. Entsperre das Gerät und versuche es erneut.</string>
+    <string name="marmot_pq_status_unavailable_keypackages">Bis dahin veröffentlicht dieses Gerät kein KeyPackage, daher kann dich niemand über dieses Gerät zu einer neuen Marmot-Gruppe hinzufügen.</string>
+    <string name="marmot_pq_status_none">Dieses Konto kann hier nicht signieren und hat daher auf diesem Gerät keinen Post-Quanten-Schlüssel.</string>
+    <string name="marmot_pq_retry">Erneut versuchen</string>
+    <string name="marmot_pq_section_alerts">Schlüsseländerungen</string>
+    <string name="marmot_pq_alerts_none">Keine Schlüsseländerungen zu prüfen</string>
+    <string name="marmot_pq_alert_changed">%1$s hat einen neuen Post-Quanten-Schlüssel</string>
+    <string name="marmot_pq_alert_downgrade">%1$s weist keinen Post-Quanten-Schlüssel mehr nach</string>
+    <string name="marmot_pq_alert_changed_body">Das passiert, wenn jemand ein Gerät verliert oder neu installiert, aber auch, wenn jemand anderes das Konto kontrolliert. Vergleiche den neuen Fingerabdruck persönlich oder in einem Anruf mit der Person, bevor du ihn bestätigst.</string>
+    <string name="marmot_pq_alert_downgrade_body">Die App ist vielleicht veraltet, oder jemand versucht, die Gruppe auf klassische Schlüssel zurückzuführen. Frag bei der Person nach.</string>
+    <string name="marmot_pq_alert_old_key">Vorher: %1$s</string>
+    <string name="marmot_pq_alert_new_key">Jetzt: %1$s</string>
+    <string name="marmot_pq_confirm">Neuen Schlüssel bestätigen</string>
+    <string name="marmot_pq_dismiss">Verwerfen</string>
+    <string name="marmot_pq_confirm_title">Den neuen Schlüssel von %1$s bestätigen?</string>
+    <string name="marmot_pq_confirm_body">Bestätige erst, wenn %1$s dir außerhalb dieser App gesagt hat, dass dieser Fingerabdruck der eigene ist.</string>
+    <plurals name="marmot_pq_held_invites">
+        <item quantity="one">%1$d Einladung wartet auf eine Schlüsselbestätigung</item>
+        <item quantity="other">%1$d Einladungen warten auf eine Schlüsselbestätigung</item>
+    </plurals>
+    <string name="marmot_pq_held_invites_body">Bestätige unten die neuen Schlüssel, um beizutreten. Nach einem Neustart wird die Einladung erneut von den Relays gelesen.</string>
+    <plurals name="marmot_pq_pinned_keys">
+        <item quantity="one">Dieses Gerät kennt den Post-Quanten-Schlüssel von %1$d Person</item>
+        <item quantity="other">Dieses Gerät kennt die Post-Quanten-Schlüssel von %1$d Personen</item>
+    </plurals>
+    <string name="marmot_pq_failed">Das hat nicht geklappt. Versuche es erneut.</string>
+    <string name="marmot_pq_group_title">Post-Quanten-Identitäten</string>
+    <string name="marmot_pq_group_required">Erforderlich: Jedes Mitglied weist sein Konto mit einem Post-Quanten-Schlüssel nach.</string>
+    <string name="marmot_pq_group_not_required">Nicht erforderlich: Mitglieder weisen ihre Konten nur mit klassischen Schlüsseln nach.</string>
+    <string name="marmot_pq_group_require">Post-Quanten-Identitäten verlangen</string>
+    <string name="marmot_pq_group_drop_classical">Klassischen Nachweis nicht mehr verlangen</string>
+    <plurals name="marmot_pq_group_blocked_members">
+        <item quantity="one">%1$d Mitglied hat noch keinen Post-Quanten-Schlüssel und muss zuerst die App aktualisieren.</item>
+        <item quantity="other">%1$d Mitglieder haben noch keinen Post-Quanten-Schlüssel und müssen zuerst ihre Apps aktualisieren.</item>
+    </plurals>
+    <string name="marmot_pq_group_blocked_no_key">Dieses Gerät hat keinen Post-Quanten-Schlüssel und kann sie daher nicht verlangen.</string>
+    <string name="marmot_pq_group_blocked_other">Diese Gruppe kann noch keine Post-Quanten-Identitäten verlangen.</string>
+    <string name="marmot_pq_group_confirm_body">Jedes Mitglied und alle, die später hinzukommen, müssen einen Post-Quanten-Schlüssel nachweisen. Das lässt sich nicht rückgängig machen.</string>
+    <string name="marmot_pq_group_push_warning">Push-Benachrichtigungen über das ältere Push-Protokoll enden in dieser Gruppe.</string>
+    <string name="marmot_pq_member_key">Post-Quanten-Schlüssel %1$s</string>
+    <string name="marmot_pq_member_none">Kein Post-Quanten-Schlüssel</string>
+    <string name="marmot_pq_member_changed">Schlüssel geändert: frag bei der Person nach</string>
+    <plurals name="marmot_pq_chat_banner_many">
+        <item quantity="one">%1$d Mitglied hat seinen Post-Quanten-Schlüssel geändert</item>
+        <item quantity="other">%1$d Mitglieder haben ihre Post-Quanten-Schlüssel geändert</item>
+    </plurals>
+    <string name="marmot_pq_chat_banner_body">Frag bei ihnen nach, bevor du hier etwas Vertrauliches teilst.</string>
+    <string name="marmot_pq_review">Prüfen</string>
 </resources>

@@ -25,6 +25,7 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.defaults.DefaultDMRelayList
 import com.vitorpamplona.marmot.RecipientRelayFetcher
+import com.vitorpamplona.marmot.appComponents.accountIdentityProof.PeerPqKeyUnconfirmedException
 import com.vitorpamplona.marmot.mip00KeyPackages.KeyPackageFetcher
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 
@@ -108,12 +109,33 @@ object GroupAddMemberCommand {
                 }
 
                 // One commit adds every device; each gets its own Welcome.
+                // A KeyPackage whose post-quantum key differs from the one this device pinned for the
+                // account is held until the user confirms it (`marmot pq-key confirm`), MDK's
+                // `peer_pq_key_unconfirmed`.
                 val (commitEvent, welcomeDeliveries) =
-                    ctx.marmot.addMembers(
-                        nostrGroupId = gid,
-                        keyPackageEvents = kpEvents,
-                        relays = groupRelays.toList(),
-                    )
+                    try {
+                        ctx.marmot.addMembers(
+                            nostrGroupId = gid,
+                            keyPackageEvents = kpEvents,
+                            relays = groupRelays.toList(),
+                        )
+                    } catch (e: PeerPqKeyUnconfirmedException) {
+                        report.add(
+                            mapOf(
+                                "pubkey" to pub,
+                                "status" to "peer_pq_key_unconfirmed",
+                                "pinned_hash" to e.alerts.firstOrNull()?.pinnedHash,
+                                "observed_hash" to e.alerts.firstOrNull()?.observedHash,
+                                "alert" to
+                                    e.alerts
+                                        .firstOrNull()
+                                        ?.kind
+                                        ?.name
+                                        ?.lowercase(),
+                            ),
+                        )
+                        continue
+                    }
 
                 // Order matters: commit first (so invitee doesn't join at a future
                 // epoch), then welcome.
@@ -194,6 +216,13 @@ object GroupAddMemberCommand {
                 mapOf(
                     "group_id" to gid,
                     "epoch" to ctx.marmot.groupEpoch(gid),
+                    // A founding Add whose invitees all carry 0x8011 makes the group require it.
+                    "requires_0x8011" to (
+                        ctx.marmot
+                            .pqGroupStatus(gid)
+                            ?.required
+                            ?.v3 == true
+                    ),
                     "results" to report,
                 ),
             )

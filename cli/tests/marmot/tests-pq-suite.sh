@@ -3,13 +3,16 @@
 # tests-pq-suite.sh — tests 120-129: the post-quantum MLS ciphersuite 0x0020
 # (MLS_128_MLKEM768X25519_CHACHA20POLY1305_SHA384_MLDSA44) between amy and wn.
 #
-# Run with both sides turned on, which neither is by default:
+# Run with both sides turned on, which neither is by default. WN_PQ_SUITES=1 does
+# all of it (marmot-interop-headless.sh, setup.sh):
 #
 #   AMY_MARMOT_CIPHERSUITES=0x0001,0x0020   amy (Context.CIPHERSUITES_ENV)
-#   WN_SUPPORTED_CIPHERSUITES=0x0001,0x0020 a wn/wnd built from MDK with
+#   WN_SUPPORTED_CIPHERSUITES=0x0001,0x0020 a wn/wnd built from MDK c008da24 with
 #                                           `--features marmot-app/pq-ciphersuites-experimental`
-#                                           and the local env patch that reads it (wn-cli
-#                                           itself has no switch for the suite)
+#                                           and patches/mdk-wn-ciphersuites-env.patch, which
+#                                           reads it (wn-cli itself has no switch for the suite)
+#   WN_REINIT_AUTO_UPGRADE=0                the same patch: wn starts no ReInit, which
+#                                           marmot-kmp does not follow yet
 #
 #   120  KeyPackages: each side's 0x0001 primary lists 0x0020, and its 0x0020
 #        KeyPackage sits in the derived slot SHA-256("marmot-kp-slot-suite" ||
@@ -63,7 +66,7 @@ pq_slots_of() {
 test_120_pq_keypackage_slots() {
   banner "Test 120 — 0x0020 KeyPackages in derived secondary slots, both ways"
   local id="120 0x0020 KeyPackage slots"
-  pq_enabled || { record_result "$id" skip "set AMY_MARMOT_CIPHERSUITES and WN_SUPPORTED_CIPHERSUITES to 0x0001,0x0020"; return; }
+  pq_enabled || { record_result "$id" skip "set WN_PQ_SUITES=1 (or AMY_MARMOT_CIPHERSUITES and WN_SUPPORTED_CIPHERSUITES to 0x0001,0x0020)"; return; }
   wn_b keys publish >>"$LOG_FILE" 2>&1 || true
   sleep 3
   local a b

@@ -3184,4 +3184,57 @@
     <string name="marmot_agent_state_failed">ล้มเหลว</string>
     <string name="marmot_agent_state_declined">ถูกปฏิเสธ</string>
     <string name="marmot_agent_state_cancelled">ยกเลิกแล้ว</string>
+    <string name="marmot_pq_title">ตัวตนหลังควอนตัม</string>
+    <string name="marmot_pq_entry_desc">กุญแจหลังควอนตัมของคุณสำหรับกลุ่ม Marmot และการเปลี่ยนกุญแจของคนในกลุ่ม</string>
+    <string name="marmot_pq_search_keywords">หลังควอนตัม, ควอนตัม, ML-DSA, กุญแจ, ลายนิ้วมือ, ตัวตน, Marmot, ความปลอดภัย</string>
+    <string name="marmot_pq_explainer">กลุ่ม Marmot สามารถพิสูจน์บัญชีของสมาชิกแต่ละคนด้วยกุญแจหลังควอนตัมนอกเหนือจากกุญแจ Nostr เพื่อไม่ให้คอมพิวเตอร์ควอนตัมในอนาคตปลอมตัวเป็นใครได้ อุปกรณ์นี้เก็บกุญแจของคุณไว้ และจะไม่อยู่ในข้อมูลสำรองใดๆ</string>
+    <string name="marmot_pq_section_mine">กุญแจของคุณ</string>
+    <string name="marmot_pq_fingerprint">ลายนิ้วมือ</string>
+    <string name="marmot_pq_status_active">ใช้งานอยู่บนอุปกรณ์นี้</string>
+    <string name="marmot_pq_status_new">สร้างบนอุปกรณ์นี้ หากคุณเคยมีกุญแจอื่นมาก่อน คนในกลุ่มของคุณจะถูกขอให้ยืนยันกุญแจใหม่</string>
+    <string name="marmot_pq_status_loading">กำลังโหลดกุญแจ…</string>
+    <string name="marmot_pq_status_unavailable">ที่เก็บกุญแจของอุปกรณ์นี้ไม่ตอบสนอง จึงไม่มีการส่งคำเชิญหรือการอัปเดตกลุ่มจนกว่าจะตอบสนอง ปลดล็อกอุปกรณ์แล้วลองอีกครั้ง</string>
+    <string name="marmot_pq_status_unavailable_keypackages">ระหว่างนี้อุปกรณ์นี้จะไม่เผยแพร่ KeyPackage จึงไม่มีใครเพิ่มคุณเข้ากลุ่ม Marmot ใหม่ผ่านอุปกรณ์นี้ได้</string>
+    <string name="marmot_pq_status_none">บัญชีนี้ลงนามที่นี่ไม่ได้ จึงไม่มีกุญแจหลังควอนตัมบนอุปกรณ์นี้</string>
+    <string name="marmot_pq_retry">ลองอีกครั้ง</string>
+    <string name="marmot_pq_section_alerts">การเปลี่ยนกุญแจ</string>
+    <string name="marmot_pq_alerts_none">ไม่มีการเปลี่ยนกุญแจให้ตรวจสอบ</string>
+    <string name="marmot_pq_alert_changed">%1$s มีกุญแจหลังควอนตัมใหม่</string>
+    <string name="marmot_pq_alert_downgrade">%1$s ไม่ได้พิสูจน์กุญแจหลังควอนตัมอีกต่อไป</string>
+    <string name="marmot_pq_alert_changed_body">สิ่งนี้เกิดขึ้นเมื่อมีคนทำอุปกรณ์หายหรือติดตั้งใหม่ แต่ก็เกิดขึ้นได้เมื่อมีคนอื่นควบคุมบัญชีของเขาด้วย เปรียบเทียบลายนิ้วมือใหม่กับเขาต่อหน้าหรือทางโทรศัพท์ก่อนยืนยัน</string>
+    <string name="marmot_pq_alert_downgrade_body">แอปของเขาอาจเก่า หรือมีคนพยายามบังคับให้กลุ่มกลับไปใช้กุญแจแบบดั้งเดิม ตรวจสอบกับเขา</string>
+    <string name="marmot_pq_alert_old_key">ก่อนหน้า: %1$s</string>
+    <string name="marmot_pq_alert_new_key">ตอนนี้: %1$s</string>
+    <string name="marmot_pq_confirm">ยืนยันกุญแจใหม่</string>
+    <string name="marmot_pq_dismiss">ปิด</string>
+    <string name="marmot_pq_confirm_title">ยืนยันกุญแจใหม่ของ %1$s ไหม</string>
+    <string name="marmot_pq_confirm_body">ยืนยันเฉพาะหลังจากที่ %1$s บอกคุณนอกแอปนี้ว่าลายนิ้วมือนี้เป็นของเขา</string>
+    <plurals name="marmot_pq_held_invites">
+        <item quantity="other">คำเชิญ %1$d รายการกำลังรอการยืนยันกุญแจ</item>
+    </plurals>
+    <string name="marmot_pq_held_invites_body">ยืนยันกุญแจใหม่ด้านล่างเพื่อเข้าร่วม หลังจากรีสตาร์ท คำเชิญจะถูกอ่านจากรีเลย์อีกครั้ง</string>
+    <plurals name="marmot_pq_pinned_keys">
+        <item quantity="other">อุปกรณ์นี้จำกุญแจหลังควอนตัมของ %1$d คนไว้</item>
+    </plurals>
+    <string name="marmot_pq_failed">ไม่สำเร็จ ลองอีกครั้ง</string>
+    <string name="marmot_pq_group_title">ตัวตนหลังควอนตัม</string>
+    <string name="marmot_pq_group_required">จำเป็น: สมาชิกทุกคนพิสูจน์บัญชีด้วยกุญแจหลังควอนตัม</string>
+    <string name="marmot_pq_group_not_required">ไม่จำเป็น: สมาชิกพิสูจน์บัญชีด้วยกุญแจแบบดั้งเดิมเท่านั้น</string>
+    <string name="marmot_pq_group_require">กำหนดให้ใช้ตัวตนหลังควอนตัม</string>
+    <string name="marmot_pq_group_drop_classical">เลิกกำหนดให้ใช้การพิสูจน์แบบดั้งเดิม</string>
+    <plurals name="marmot_pq_group_blocked_members">
+        <item quantity="other">สมาชิก %1$d คนยังไม่มีกุญแจหลังควอนตัม และต้องอัปเดตแอปก่อน</item>
+    </plurals>
+    <string name="marmot_pq_group_blocked_no_key">อุปกรณ์นี้ไม่มีกุญแจหลังควอนตัม จึงกำหนดให้ใช้ไม่ได้</string>
+    <string name="marmot_pq_group_blocked_other">กลุ่มนี้ยังกำหนดให้ใช้ตัวตนหลังควอนตัมไม่ได้</string>
+    <string name="marmot_pq_group_confirm_body">สมาชิกทุกคนและทุกคนที่เพิ่มเข้ามาภายหลังจะต้องพิสูจน์กุญแจหลังควอนตัม การดำเนินการนี้ย้อนกลับไม่ได้</string>
+    <string name="marmot_pq_group_push_warning">การแจ้งเตือนแบบพุชผ่านโปรโตคอลพุชรุ่นเก่าจะหยุดในกลุ่มนี้</string>
+    <string name="marmot_pq_member_key">กุญแจหลังควอนตัม %1$s</string>
+    <string name="marmot_pq_member_none">ไม่มีกุญแจหลังควอนตัม</string>
+    <string name="marmot_pq_member_changed">กุญแจเปลี่ยนแล้ว: ตรวจสอบกับเขา</string>
+    <plurals name="marmot_pq_chat_banner_many">
+        <item quantity="other">สมาชิก %1$d คนเปลี่ยนกุญแจหลังควอนตัม</item>
+    </plurals>
+    <string name="marmot_pq_chat_banner_body">ตรวจสอบกับพวกเขาก่อนแชร์สิ่งที่ละเอียดอ่อนที่นี่</string>
+    <string name="marmot_pq_review">ตรวจสอบ</string>
 </resources>

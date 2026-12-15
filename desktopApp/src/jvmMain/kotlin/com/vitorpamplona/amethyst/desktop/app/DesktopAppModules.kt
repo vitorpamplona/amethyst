@@ -43,6 +43,7 @@ import com.vitorpamplona.amethyst.commons.frontpage.FrontPageInstallInfo
 import com.vitorpamplona.amethyst.commons.frontpage.FrontPagePrinters
 import com.vitorpamplona.amethyst.commons.keystorage.KeyStoragePrompts
 import com.vitorpamplona.amethyst.commons.keystorage.KeyStorageStatus
+import com.vitorpamplona.amethyst.commons.keystorage.SecureAccountPqSeedStore
 import com.vitorpamplona.amethyst.commons.keystorage.SecureKeyStorage
 import com.vitorpamplona.amethyst.commons.keystorage.SecureKeyStorageVault
 import com.vitorpamplona.amethyst.commons.localSigner.JvmLocalSignerPort
@@ -654,6 +655,8 @@ class DesktopAppModules(
             marmotHistoryBlobs = { account -> marmotHistoryBlobsOf(account, roleBasedHttpClientBuilder) },
             // No metered networks to wait out on a desktop.
             canDownloadLargeFiles = { true },
+            // The Marmot post-quantum identity seed, beside the account keys in the keyring or vault.
+            marmotPqSeedStore = SecureAccountPqSeedStore.over(keyStorage),
             // Each account's local-only state (Buzz workspaces and stars, declined Concord invites, ...).
             accountSettingsStore = sharedSettingsStore,
             // The legacy app's feeds and deck go to the first account that loads.

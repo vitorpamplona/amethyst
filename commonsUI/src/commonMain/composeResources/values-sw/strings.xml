@@ -3159,4 +3159,61 @@
     <string name="marmot_agent_state_failed">Imeshindwa</string>
     <string name="marmot_agent_state_declined">Imekataliwa</string>
     <string name="marmot_agent_state_cancelled">Imeghairiwa</string>
+    <string name="marmot_pq_title">Utambulisho wa baada ya kwanta</string>
+    <string name="marmot_pq_entry_desc">Ufunguo wako wa baada ya kwanta kwa vikundi vya Marmot, na mabadiliko ya funguo za watu walio ndani yake</string>
+    <string name="marmot_pq_search_keywords">baada ya kwanta, kwanta, ML-DSA, ufunguo, alama ya kidole, utambulisho, Marmot, usalama</string>
+    <string name="marmot_pq_explainer">Vikundi vya Marmot vinaweza kuthibitisha akaunti ya kila mwanachama kwa ufunguo wa baada ya kwanta pamoja na ufunguo wa Nostr, ili kompyuta ya kwanta ya baadaye isiweze kujifanya mtu yeyote. Kifaa hiki kinahifadhi ufunguo wako. Haumo kamwe kwenye nakala rudufu.</string>
+    <string name="marmot_pq_section_mine">Ufunguo wako</string>
+    <string name="marmot_pq_fingerprint">Alama ya kidole</string>
+    <string name="marmot_pq_status_active">Unatumika kwenye kifaa hiki</string>
+    <string name="marmot_pq_status_new">Umeundwa kwenye kifaa hiki. Kama ulikuwa na mwingine awali, watu wa vikundi vyako wataombwa kuthibitisha huu mpya.</string>
+    <string name="marmot_pq_status_loading">Inapakia ufunguo…</string>
+    <string name="marmot_pq_status_unavailable">Hifadhi ya funguo ya kifaa hiki haikujibu, kwa hiyo hakuna mialiko wala masasisho ya vikundi yanayotumwa hadi ijibu. Fungua kifaa kisha ujaribu tena.</string>
+    <string name="marmot_pq_status_unavailable_keypackages">Hadi wakati huo kifaa hiki hakichapishi KeyPackage yoyote, kwa hivyo hakuna anayeweza kukuongeza kwenye kikundi kipya cha Marmot kupitia kifaa hiki.</string>
+    <string name="marmot_pq_status_none">Akaunti hii haiwezi kutia sahihi hapa, kwa hiyo haina ufunguo wa baada ya kwanta kwenye kifaa hiki.</string>
+    <string name="marmot_pq_retry">Jaribu tena</string>
+    <string name="marmot_pq_section_alerts">Mabadiliko ya funguo</string>
+    <string name="marmot_pq_alerts_none">Hakuna mabadiliko ya funguo ya kukagua</string>
+    <string name="marmot_pq_alert_changed">%1$s ana ufunguo mpya wa baada ya kwanta</string>
+    <string name="marmot_pq_alert_downgrade">%1$s ameacha kuthibitisha ufunguo wa baada ya kwanta</string>
+    <string name="marmot_pq_alert_changed_body">Hii hutokea mtu anapopoteza au kusakinisha upya kifaa, lakini pia mtu mwingine anapodhibiti akaunti yake. Linganisha alama mpya ya kidole naye ana kwa ana au kwa simu kabla ya kuithibitisha.</string>
+    <string name="marmot_pq_alert_downgrade_body">Huenda programu yake imepitwa na wakati, au mtu analazimisha kikundi kurudi kwenye funguo za kawaida. Muulize.</string>
+    <string name="marmot_pq_alert_old_key">Awali: %1$s</string>
+    <string name="marmot_pq_alert_new_key">Sasa: %1$s</string>
+    <string name="marmot_pq_confirm">Thibitisha ufunguo mpya</string>
+    <string name="marmot_pq_dismiss">Ondoa</string>
+    <string name="marmot_pq_confirm_title">Uthibitishe ufunguo mpya wa %1$s?</string>
+    <string name="marmot_pq_confirm_body">Thibitisha tu baada ya %1$s kukuambia, nje ya programu hii, kwamba alama hii ya kidole ni yake.</string>
+    <plurals name="marmot_pq_held_invites">
+        <item quantity="one">Mwaliko %1$d unasubiri uthibitisho wa ufunguo</item>
+        <item quantity="other">Mialiko %1$d inasubiri uthibitisho wa ufunguo</item>
+    </plurals>
+    <string name="marmot_pq_held_invites_body">Thibitisha funguo mpya zilizo hapa chini ili ujiunge. Baada ya kuwasha upya, mwaliko unasomwa tena kutoka kwa relay.</string>
+    <plurals name="marmot_pq_pinned_keys">
+        <item quantity="one">Kifaa hiki kinakumbuka ufunguo wa baada ya kwanta wa mtu %1$d</item>
+        <item quantity="other">Kifaa hiki kinakumbuka funguo za baada ya kwanta za watu %1$d</item>
+    </plurals>
+    <string name="marmot_pq_failed">Haikufanikiwa. Jaribu tena.</string>
+    <string name="marmot_pq_group_title">Utambulisho wa baada ya kwanta</string>
+    <string name="marmot_pq_group_required">Inahitajika: kila mwanachama anathibitisha akaunti yake kwa ufunguo wa baada ya kwanta.</string>
+    <string name="marmot_pq_group_not_required">Haihitajiki: wanachama wanathibitisha akaunti zao kwa funguo za kawaida pekee.</string>
+    <string name="marmot_pq_group_require">Hitaji utambulisho wa baada ya kwanta</string>
+    <string name="marmot_pq_group_drop_classical">Acha kuhitaji uthibitisho wa kawaida</string>
+    <plurals name="marmot_pq_group_blocked_members">
+        <item quantity="one">Mwanachama %1$d bado hana ufunguo wa baada ya kwanta na anahitaji kusasisha programu yake kwanza.</item>
+        <item quantity="other">Wanachama %1$d bado hawana ufunguo wa baada ya kwanta na wanahitaji kusasisha programu zao kwanza.</item>
+    </plurals>
+    <string name="marmot_pq_group_blocked_no_key">Kifaa hiki hakina ufunguo wa baada ya kwanta, kwa hiyo hakiwezi kuuhitaji.</string>
+    <string name="marmot_pq_group_blocked_other">Kikundi hiki bado hakiwezi kuhitaji utambulisho wa baada ya kwanta.</string>
+    <string name="marmot_pq_group_confirm_body">Kila mwanachama, na yeyote atakayeongezwa baadaye, atalazimika kuthibitisha ufunguo wa baada ya kwanta. Hili haliwezi kutenduliwa.</string>
+    <string name="marmot_pq_group_push_warning">Arifa za push kupitia itifaki ya zamani ya push zinakoma kwenye kikundi hiki.</string>
+    <string name="marmot_pq_member_key">Ufunguo wa baada ya kwanta %1$s</string>
+    <string name="marmot_pq_member_none">Hakuna ufunguo wa baada ya kwanta</string>
+    <string name="marmot_pq_member_changed">Ufunguo umebadilika: muulize</string>
+    <plurals name="marmot_pq_chat_banner_many">
+        <item quantity="one">Mwanachama %1$d amebadilisha ufunguo wake wa baada ya kwanta</item>
+        <item quantity="other">Wanachama %1$d wamebadilisha funguo zao za baada ya kwanta</item>
+    </plurals>
+    <string name="marmot_pq_chat_banner_body">Waulize kabla ya kushiriki chochote nyeti hapa.</string>
+    <string name="marmot_pq_review">Kagua</string>
 </resources>

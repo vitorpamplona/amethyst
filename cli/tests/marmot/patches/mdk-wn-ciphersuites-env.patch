@@ -1,0 +1,33 @@
+diff --git a/crates/cli/src/lib.rs b/crates/cli/src/lib.rs
+index 2a17fa22..48416ea6 100644
+--- a/crates/cli/src/lib.rs
++++ b/crates/cli/src/lib.rs
+@@ -1428,6 +1428,28 @@ fn app_for_role(
+         .with_directory_relay_urls(directory_relays)
+         .with_device_groups(wn_device_groups());
+     config.usage_diagnostics_silent = silent;
++    // Local interop patch (Amethyst suite harness, not upstream): WN_SUPPORTED_CIPHERSUITES
++    // (comma-separated hex or decimal ids, e.g. "0x0001,0x0020") sets the ciphersuites this
++    // device runs; WN_REINIT_AUTO_UPGRADE=0 turns the automatic ReInit upgrade off.
++    if let Ok(value) = std::env::var("WN_SUPPORTED_CIPHERSUITES") {
++        let suites: Vec<u16> = value
++            .split(',')
++            .map(str::trim)
++            .filter(|s| !s.is_empty())
++            .map(|s| match s.strip_prefix("0x") {
++                Some(hex) => u16::from_str_radix(hex, 16),
++                None => s.parse::<u16>(),
++            })
++            .collect::<Result<_, _>>()
++            .map_err(|_| WnError::InvalidSecretStore(format!("WN_SUPPORTED_CIPHERSUITES={value}")))?;
++        config = config.with_supported_ciphersuites(suites);
++    }
++    if std::env::var("WN_REINIT_AUTO_UPGRADE").is_ok_and(|v| v.trim() == "0") {
++        config = config.with_reinit_auto_upgrade_tiers(marmot_app::ReInitAutoUpgradeTiers {
++            direct_messages: false,
++            multi_member_groups: false,
++        });
++    }
+     // Explicit test builds only: WN_DEV_SETTLEMENT_QUIESCENCE_MS overrides the
+     // pinned convergence settlement window (e.g. `0` for integration tests).
+     if let Some(ms) = wn_dev_settlement_quiescence_ms()? {

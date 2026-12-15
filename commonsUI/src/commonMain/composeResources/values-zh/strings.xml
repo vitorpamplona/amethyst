@@ -10129,4 +10129,57 @@
     <string name="marmot_agent_state_failed">失败</string>
     <string name="marmot_agent_state_declined">已拒绝</string>
     <string name="marmot_agent_state_cancelled">已取消</string>
+    <string name="marmot_pq_title">抗量子身份</string>
+    <string name="marmot_pq_entry_desc">你在 Marmot 群组中的抗量子密钥,以及群组成员的密钥变更</string>
+    <string name="marmot_pq_search_keywords">抗量子, 量子, ML-DSA, 密钥, 指纹, 身份, Marmot, 安全</string>
+    <string name="marmot_pq_explainer">Marmot 群组可以在 Nostr 密钥之外再用抗量子密钥证明每位成员的账户,这样未来的量子计算机也无法冒充任何人。你的密钥保存在这台设备上,不会出现在任何备份中。</string>
+    <string name="marmot_pq_section_mine">你的密钥</string>
+    <string name="marmot_pq_fingerprint">指纹</string>
+    <string name="marmot_pq_status_active">已在此设备上启用</string>
+    <string name="marmot_pq_status_new">已在此设备上创建。如果你之前有过密钥,你所在群组的成员会被要求确认新密钥。</string>
+    <string name="marmot_pq_status_loading">正在加载密钥…</string>
+    <string name="marmot_pq_status_unavailable">此设备的密钥存储没有响应,因此在其响应之前不会发送任何邀请或群组更新。请解锁设备后重试。</string>
+    <string name="marmot_pq_status_unavailable_keypackages">在此之前，此设备不会发布 KeyPackage，因此没有人能通过它将你添加到新的 Marmot 群组。</string>
+    <string name="marmot_pq_status_none">此账户无法在这里签名,因此在此设备上没有抗量子密钥。</string>
+    <string name="marmot_pq_retry">重试</string>
+    <string name="marmot_pq_section_alerts">密钥变更</string>
+    <string name="marmot_pq_alerts_none">没有需要查看的密钥变更</string>
+    <string name="marmot_pq_alert_changed">%1$s 有了新的抗量子密钥</string>
+    <string name="marmot_pq_alert_downgrade">%1$s 不再证明抗量子密钥</string>
+    <string name="marmot_pq_alert_changed_body">当对方丢失或重装设备时会出现这种情况,但也可能是有人控制了其账户。确认前,请当面或通过通话与对方核对新指纹。</string>
+    <string name="marmot_pq_alert_downgrade_body">对方的应用可能已过时,也可能有人在迫使群组退回到传统密钥。请向对方确认。</string>
+    <string name="marmot_pq_alert_old_key">之前: %1$s</string>
+    <string name="marmot_pq_alert_new_key">现在: %1$s</string>
+    <string name="marmot_pq_confirm">确认新密钥</string>
+    <string name="marmot_pq_dismiss">关闭</string>
+    <string name="marmot_pq_confirm_title">确认 %1$s 的新密钥?</string>
+    <string name="marmot_pq_confirm_body">只有在 %1$s 通过此应用以外的方式告诉你这个指纹属于对方时才确认。</string>
+    <plurals name="marmot_pq_held_invites">
+        <item quantity="other">%1$d 个邀请正在等待密钥确认</item>
+    </plurals>
+    <string name="marmot_pq_held_invites_body">请确认下方的新密钥以加入。重启后,邀请会再次从中继读取。</string>
+    <plurals name="marmot_pq_pinned_keys">
+        <item quantity="other">此设备记住了 %1$d 个人的抗量子密钥</item>
+    </plurals>
+    <string name="marmot_pq_failed">操作未成功,请重试。</string>
+    <string name="marmot_pq_group_title">抗量子身份</string>
+    <string name="marmot_pq_group_required">必需: 每位成员都用抗量子密钥证明自己的账户。</string>
+    <string name="marmot_pq_group_not_required">非必需: 成员仅用传统密钥证明账户。</string>
+    <string name="marmot_pq_group_require">要求抗量子身份</string>
+    <string name="marmot_pq_group_drop_classical">不再要求传统证明</string>
+    <plurals name="marmot_pq_group_blocked_members">
+        <item quantity="other">%1$d 位成员还没有抗量子密钥,需要先更新应用。</item>
+    </plurals>
+    <string name="marmot_pq_group_blocked_no_key">此设备没有抗量子密钥,因此无法要求。</string>
+    <string name="marmot_pq_group_blocked_other">此群组暂时无法要求抗量子身份。</string>
+    <string name="marmot_pq_group_confirm_body">每位成员以及之后加入的人都必须证明抗量子密钥。此操作无法撤销。</string>
+    <string name="marmot_pq_group_push_warning">通过旧推送协议的推送通知将在此群组中停止。</string>
+    <string name="marmot_pq_member_key">抗量子密钥 %1$s</string>
+    <string name="marmot_pq_member_none">无抗量子密钥</string>
+    <string name="marmot_pq_member_changed">密钥已变更: 请向对方确认</string>
+    <plurals name="marmot_pq_chat_banner_many">
+        <item quantity="other">%1$d 位成员更改了抗量子密钥</item>
+    </plurals>
+    <string name="marmot_pq_chat_banner_body">在这里分享敏感内容之前,请先向他们确认。</string>
+    <string name="marmot_pq_review">查看</string>
 </resources>

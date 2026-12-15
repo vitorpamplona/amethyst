@@ -127,6 +127,10 @@ preflight() {
   # so here.
   MDK_PIN="${MDK_PIN:-64d29df981a28d20c9280ecf49edb779ec225d73}"
   if [[ "$(git -C "$WN_REPO" rev-parse HEAD 2>/dev/null)" != "$MDK_PIN" ]]; then
+    # The PQ patch of an earlier WN_PQ_SUITES run would block the checkout: take it out first.
+    if [[ "$NO_BUILD" -ne 1 ]] && git -C "$WN_REPO" apply --reverse --check "$WN_PQ_PATCH" 2>/dev/null; then
+      git -C "$WN_REPO" apply --reverse "$WN_PQ_PATCH" 2>&1 | tee -a "$LOG_FILE"
+    fi
     if [[ "$NO_BUILD" -eq 1 ]]; then
       info "mdk is not at the pinned $MDK_PIN and --no-build set — testing whatever is checked out"
     else
@@ -140,7 +144,32 @@ preflight() {
     fi
   fi
 
-  # No source patches. The harness used to carry two against whitenoise-rs:
+  # WN_PQ_SUITES=1: the one local patch, which lets wn/wnd read WN_SUPPORTED_CIPHERSUITES and
+  # WN_REINIT_AUTO_UPGRADE (wn-cli has no switch for the 0x0020 suite), plus MDK's PQ feature.
+  # Without WN_PQ_SUITES a patch left from an earlier run is taken out again.
+  local wn_features=() wn_flavor=""
+  local pq_patched=0
+  git -C "$WN_REPO" apply --reverse --check "$WN_PQ_PATCH" 2>/dev/null && pq_patched=1
+  if [[ "${WN_PQ_SUITES:-0}" == 1 ]]; then
+    wn_features=(--features marmot-app/pq-ciphersuites-experimental)
+    wn_flavor="+pq"
+    if [[ "$pq_patched" -eq 0 ]]; then
+      if [[ "$NO_BUILD" -eq 1 ]]; then
+        warn "WN_PQ_SUITES=1 but $WN_REPO lacks the PQ patch — --no-build keeps the binaries as they are"
+      else
+        step "applying $(basename "$WN_PQ_PATCH") to mdk"
+        git -C "$WN_REPO" apply "$WN_PQ_PATCH" 2>&1 | tee -a "$LOG_FILE"
+        git -C "$WN_REPO" apply --reverse --check "$WN_PQ_PATCH" 2>/dev/null || {
+          fail_msg "the PQ patch does not apply to mdk $(git -C "$WN_REPO" rev-parse --short HEAD) (made for c008da24)"; exit 1
+        }
+      fi
+    fi
+  elif [[ "$pq_patched" -eq 1 && "$NO_BUILD" -ne 1 ]]; then
+    step "taking the PQ patch out of mdk"
+    git -C "$WN_REPO" apply --reverse "$WN_PQ_PATCH" 2>&1 | tee -a "$LOG_FILE"
+  fi
+
+  # No other source patches. The harness used to carry two against whitenoise-rs:
   #
   #   1. mock-keyring, so wnd could run where the kernel keyring is blocked.
   #      MDK replaces this with a native flag: `--secret-store file` keeps
@@ -162,6 +191,7 @@ preflight() {
   local built_marker="$WN_REPO/target/release/.harness-built-sha"
   local want_sha
   want_sha=$(git -C "$WN_REPO" rev-parse HEAD 2>/dev/null || echo "")
+  [[ -n "$want_sha" ]] && want_sha="$want_sha$wn_flavor"
   local built_sha=""
   [[ -f "$built_marker" ]] && built_sha=$(cat "$built_marker" 2>/dev/null || echo "")
   if [[ -x "$WN_BIN" && -x "$WND_BIN" && -n "$want_sha" && "$built_sha" != "$want_sha" ]]; then
@@ -181,7 +211,7 @@ preflight() {
     for attempt in $(seq 1 $max); do
       step "building wn + wnd (attempt $attempt/$max, ~5 min first run)"
       ( cd "$WN_REPO" && \
-          cargo build --release -p wn-cli --bin wn --bin wnd ) \
+          cargo build --release -p wn-cli --bin wn --bin wnd "${wn_features[@]}" ) \
         2>&1 | tee -a "$LOG_FILE"
       [[ -x "$WN_BIN" && -x "$WND_BIN" ]] && break
       [[ "$attempt" -lt "$max" ]] && warn "wn/wnd build failed (likely transient 503 from rustup or crates.io) — retrying"

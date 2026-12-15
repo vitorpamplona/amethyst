@@ -3092,4 +3092,57 @@
     <string name="marmot_agent_state_failed">실패</string>
     <string name="marmot_agent_state_declined">거부됨</string>
     <string name="marmot_agent_state_cancelled">취소됨</string>
+    <string name="marmot_pq_title">양자 내성 신원</string>
+    <string name="marmot_pq_entry_desc">Marmot 그룹용 양자 내성 키와 그룹 참여자들의 키 변경</string>
+    <string name="marmot_pq_search_keywords">양자 내성, 양자, ML-DSA, 키, 지문, 신원, Marmot, 보안</string>
+    <string name="marmot_pq_explainer">Marmot 그룹은 각 멤버의 계정을 Nostr 키와 함께 양자 내성 키로도 증명할 수 있어, 미래의 양자 컴퓨터가 누구도 사칭할 수 없습니다. 키는 이 기기에 보관되며 백업에는 절대 포함되지 않습니다.</string>
+    <string name="marmot_pq_section_mine">내 키</string>
+    <string name="marmot_pq_fingerprint">지문</string>
+    <string name="marmot_pq_status_active">이 기기에서 활성화됨</string>
+    <string name="marmot_pq_status_new">이 기기에서 만들었습니다. 이전에 다른 키가 있었다면 그룹 참여자들에게 새 키를 확인해 달라는 요청이 갑니다.</string>
+    <string name="marmot_pq_status_loading">키를 불러오는 중…</string>
+    <string name="marmot_pq_status_unavailable">이 기기의 키 저장소가 응답하지 않아, 응답할 때까지 초대나 그룹 업데이트를 보내지 않습니다. 기기 잠금을 해제하고 다시 시도하세요.</string>
+    <string name="marmot_pq_status_unavailable_keypackages">그때까지 이 기기는 KeyPackage를 게시하지 않으므로 누구도 이 기기를 통해 사용자를 새 Marmot 그룹에 추가할 수 없습니다.</string>
+    <string name="marmot_pq_status_none">이 계정은 여기서 서명할 수 없어 이 기기에 양자 내성 키가 없습니다.</string>
+    <string name="marmot_pq_retry">다시 시도</string>
+    <string name="marmot_pq_section_alerts">키 변경</string>
+    <string name="marmot_pq_alerts_none">확인할 키 변경이 없습니다</string>
+    <string name="marmot_pq_alert_changed">%1$s 님의 양자 내성 키가 새로 바뀌었습니다</string>
+    <string name="marmot_pq_alert_downgrade">%1$s 님이 더 이상 양자 내성 키를 증명하지 않습니다</string>
+    <string name="marmot_pq_alert_changed_body">기기를 잃어버리거나 다시 설치하면 생기는 일이지만, 다른 사람이 계정을 제어할 때도 생깁니다. 확인하기 전에 새 지문을 본인과 직접 만나거나 통화로 대조하세요.</string>
+    <string name="marmot_pq_alert_downgrade_body">앱이 오래되었거나 누군가 그룹을 기존 키로 되돌리려 하는 것일 수 있습니다. 본인에게 확인하세요.</string>
+    <string name="marmot_pq_alert_old_key">이전: %1$s</string>
+    <string name="marmot_pq_alert_new_key">현재: %1$s</string>
+    <string name="marmot_pq_confirm">새 키 확인</string>
+    <string name="marmot_pq_dismiss">닫기</string>
+    <string name="marmot_pq_confirm_title">%1$s 님의 새 키를 확인할까요?</string>
+    <string name="marmot_pq_confirm_body">%1$s 님이 이 앱 밖에서 이 지문이 본인 것이라고 알려 준 뒤에만 확인하세요.</string>
+    <plurals name="marmot_pq_held_invites">
+        <item quantity="other">초대 %1$d개가 키 확인을 기다리고 있습니다</item>
+    </plurals>
+    <string name="marmot_pq_held_invites_body">참여하려면 아래의 새 키를 확인하세요. 다시 시작하면 초대를 릴레이에서 다시 읽어 옵니다.</string>
+    <plurals name="marmot_pq_pinned_keys">
+        <item quantity="other">이 기기는 %1$d명의 양자 내성 키를 기억하고 있습니다</item>
+    </plurals>
+    <string name="marmot_pq_failed">실패했습니다. 다시 시도하세요.</string>
+    <string name="marmot_pq_group_title">양자 내성 신원</string>
+    <string name="marmot_pq_group_required">필수: 모든 멤버가 양자 내성 키로 계정을 증명합니다.</string>
+    <string name="marmot_pq_group_not_required">필수 아님: 멤버는 기존 키로만 계정을 증명합니다.</string>
+    <string name="marmot_pq_group_require">양자 내성 신원 필수로 설정</string>
+    <string name="marmot_pq_group_drop_classical">기존 증명 필수 해제</string>
+    <plurals name="marmot_pq_group_blocked_members">
+        <item quantity="other">멤버 %1$d명에게 아직 양자 내성 키가 없어 먼저 앱을 업데이트해야 합니다.</item>
+    </plurals>
+    <string name="marmot_pq_group_blocked_no_key">이 기기에 양자 내성 키가 없어 필수로 설정할 수 없습니다.</string>
+    <string name="marmot_pq_group_blocked_other">이 그룹은 아직 양자 내성 신원을 필수로 설정할 수 없습니다.</string>
+    <string name="marmot_pq_group_confirm_body">모든 멤버와 나중에 추가되는 사람은 양자 내성 키를 증명해야 합니다. 되돌릴 수 없습니다.</string>
+    <string name="marmot_pq_group_push_warning">이 그룹에서는 이전 푸시 프로토콜을 통한 푸시 알림이 중단됩니다.</string>
+    <string name="marmot_pq_member_key">양자 내성 키 %1$s</string>
+    <string name="marmot_pq_member_none">양자 내성 키 없음</string>
+    <string name="marmot_pq_member_changed">키 변경됨: 본인에게 확인하세요</string>
+    <plurals name="marmot_pq_chat_banner_many">
+        <item quantity="other">멤버 %1$d명이 양자 내성 키를 변경했습니다</item>
+    </plurals>
+    <string name="marmot_pq_chat_banner_body">여기서 민감한 내용을 공유하기 전에 본인들에게 확인하세요.</string>
+    <string name="marmot_pq_review">검토</string>
 </resources>

@@ -66,6 +66,15 @@ cli/tests/
 │   │                               #   re-uploaded and deleted (88), invites split
 │   │                               #   by a relay's size limit (100, a wn gap),
 │   │                               #   wn's chosen name as amy reads it (101)
+│   ├── tests-pqid.sh               # tests 102-119: the account post-quantum
+│   │                               #   identity (0x8011): proofs in KeyPackages,
+│   │                               #   {0x8011} groups, enabling it in a group,
+│   │                               #   pins, key-change alerts, held adds and
+│   │                               #   Welcomes, confirm, a lost seed, wn gaps
+│   ├── tests-pq-suite.sh           # tests 120-126: the post-quantum ciphersuite
+│   │                               #   0x0020 both ways (KeyPackage slots, groups,
+│   │                               #   device groups); only with WN_PQ_SUITES=1
+│   ├── patches/                    # the wn env patch WN_PQ_SUITES=1 applies
 │   └── marmot-ui-latest.sh         # the desktop app vs MDK master: joining
 │                                   #   from a referenced tree, through the UI
 ├── concord/               # Concord: amy's chat verbs vs amy (concord-headless.sh, tests 01-19:
@@ -409,6 +418,13 @@ v0.23.0 promotes unchanged). Override with `MDK_PIN=<sha>` to test another MDK.
 Users on White Noise Android's stable release (2026.12.7) still run v0.22.0;
 to check that engine, build it into its own checkout and run the suite there:
 `MDK_PIN=6ef5a3480b93e1f7ba7ab2f12b997b6ce535b91b WN_REPO=/path/to/mdk-0.22 cli/tests/marmot/marmot-interop-headless.sh`.
+
+`WN_PQ_SUITES=1` runs both sides on the post-quantum ciphersuite `0x0020` as well as `0x0001`
+and adds tests 120-126. It pins MDK c008da24 and builds wn with MDK's
+`pq-ciphersuites-experimental` feature. It also applies `marmot/patches/mdk-wn-ciphersuites-env.patch`,
+since wn-cli has no switch for the suite. The patch is local and not upstream: it lets wn read
+`WN_SUPPORTED_CIPHERSUITES`, and `WN_REINIT_AUTO_UPGRADE=0` turns off the automatic ReInit, which
+marmot-kmp does not follow yet. A run without `WN_PQ_SUITES` takes the patch out again.
 
 > These harnesses previously targeted `marmot-protocol/whitenoise-rs`, which was
 > archived on 2026-08-05 pinned to `mdk-core 0.8.0`. Testing against it meant

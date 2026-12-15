@@ -25,11 +25,16 @@ import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.marmot.RecipientRelayFetcher
+import com.vitorpamplona.marmot.appComponents.AppComponentIds
 import com.vitorpamplona.marmot.appComponents.NostrWelcomeWrapKeyV1
+import com.vitorpamplona.marmot.appComponents.accountIdentityProof.AccountIdentityProofV3
+import com.vitorpamplona.marmot.appComponents.accountIdentityProof.AccountIdentityProofs
 import com.vitorpamplona.marmot.mip00KeyPackages.KeyPackageFetcher
 import com.vitorpamplona.marmot.mip00KeyPackages.KeyPackageUtils
 import com.vitorpamplona.marmot.mip01Groups.MlsCiphersuite
+import com.vitorpamplona.mls.components.AppDataDictionary
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageEvent
+import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 
@@ -117,6 +122,28 @@ object KeyPackageCommands {
             "undecodable"
         }
 
+    /**
+     * The KeyPackage's `0x8011` account identity proof v3: `valid` (with the SHA-256 of its
+     * post-quantum key), `absent`, `invalid`, or `undecodable`.
+     */
+    private fun pqProofState(content: String): Pair<String, String?> =
+        try {
+            val keyPackage = KeyPackageUtils.decodeKeyPackage(Base64.decode(content))
+            val leaf = keyPackage.leafNode
+            // The proof binds the leaf key under the KeyPackage's own suite (a 0x0020 one included).
+            val suite = MlsCiphersuite.fromId(keyPackage.cipherSuite)
+            if (AppDataDictionary.fromExtensions(leaf.extensions)?.get(AppComponentIds.ACCOUNT_IDENTITY_PROOF_V3) == null) {
+                "absent" to null
+            } else if (suite == null) {
+                "invalid" to null
+            } else {
+                AccountIdentityProofs.verifiedPqPubKey(leaf, suite)?.let { "valid" to AccountIdentityProofV3.pqPubKeyHash(it).toHexKey() }
+                    ?: ("invalid" to null)
+            }
+        } catch (e: Exception) {
+            "undecodable" to null
+        }
+
     private suspend fun check(
         dataDir: DataDir,
         rest: Array<String>,
@@ -163,6 +190,7 @@ object KeyPackageCommands {
             if (event == null) {
                 return Output.error("not_found", "no valid KeyPackage for $targetHex on ${relays.size} relay(s)")
             }
+            val pqProof = pqProofState(event.content)
             Output.emit(
                 mapOf(
                     "event_id" to event.id,
@@ -183,6 +211,9 @@ object KeyPackageCommands {
                     // The `0x8014` X-Wing key a kind 442 post-quantum Welcome is sealed to: `valid`,
                     // `absent` (a kind 444 Welcome) or `invalid` (no inviter may use this KeyPackage).
                     "welcome_wrap_key" to welcomeWrapKeyState(event.content),
+                    // The `0x8011` account identity proof v3 (`valid`, `absent`, `invalid`) and its key's hash.
+                    "account_identity_proof_v3" to pqProof.first,
+                    "pq_pubkey_hash" to pqProof.second,
                     // Where it was found, not every relay asked: those are `asked`.
                     "found_on" to lookup.foundOn(event).map { it.url },
                     "asked" to relays.map { it.url },

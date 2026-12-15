@@ -42,6 +42,7 @@ import com.vitorpamplona.quartz.experimental.ephemChat.chat.EphemeralChatEvent
 import com.vitorpamplona.quartz.marmot.mip02Welcome.WelcomeEvent
 import com.vitorpamplona.quartz.marmot.mip03GroupMessages.GroupEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.IEvent
 import com.vitorpamplona.quartz.nip17Dm.base.ChatroomKeyable
 import com.vitorpamplona.quartz.nip21UriScheme.toNostrUri
@@ -530,6 +531,12 @@ private suspend fun processMarmotWelcomeFlow(
             }
         }
 
+        is MarmotIngestResult.HeldWelcome -> {
+            // A member's post-quantum key differs from the one pinned here: the invite waits for the
+            // user to confirm it (the post-quantum identity screen lists it).
+            Log.w("MarmotDbg") { "processMarmotWelcomeFlow: invite to ${result.nostrGroupId.take(8)}… held for a key confirmation" }
+        }
+
         is MarmotIngestResult.Failure -> {
             Log.w("MarmotDbg") { "processMarmotWelcomeFlow: ERROR (attempt ${attempt + 1}) ${result.message}" }
             // One that can never succeed is already marked terminal; anything else can pass.
@@ -539,6 +546,26 @@ private suspend fun processMarmotWelcomeFlow(
         else -> {
             Log.d("MarmotDbg") { "processMarmotWelcomeFlow: ${innerEvent.id.take(8)}… → ${result::class.simpleName}" }
         }
+    }
+}
+
+/**
+ * The groups a held Welcome joined once the user confirmed a member's new post-quantum key
+ * ([com.vitorpamplona.marmot.client.MarmotManager.confirmPeerPqKey]): the chat appears as for
+ * any join.
+ */
+suspend fun onMarmotHeldWelcomesRetried(
+    account: Account,
+    results: Map<HexKey, MarmotIngestResult>,
+) {
+    val manager = account.marmotManager ?: return
+    for (result in results.values) {
+        if (result !is MarmotIngestResult.JoinedGroup) continue
+        val chatroom = account.marmotGroupList.getOrCreateGroup(result.nostrGroupId)
+        chatroom.awaitingReinvite.value = false
+        manager.syncMetadataTo(result.nostrGroupId, chatroom)
+        account.marmotGroupList.notifyGroupChanged(result.nostrGroupId)
+        if (result.needsKeyPackageRotation) account.marmot.publishMarmotKeyPackages()
     }
 }
 
@@ -596,6 +623,10 @@ private suspend fun processMarmotPqWelcomeFlow(
             if (result.needsKeyPackageRotation) account.marmot.publishMarmotKeyPackages()
             account.marmotNotifier().notifyJoinedGroup(result.nostrGroupId, rumor.id, account)
             account.marmotDevices?.afterIngest()
+        }
+
+        is MarmotIngestResult.HeldWelcome -> {
+            Log.w("MarmotDbg") { "processMarmotPqWelcomeFlow: invite to ${result.nostrGroupId.take(8)}… held for a key confirmation" }
         }
 
         is MarmotIngestResult.Failure -> {
@@ -939,7 +970,7 @@ class GroupEventHandler(
                 }
             }
 
-            is MarmotIngestResult.JoinedGroup, is MarmotIngestResult.AlreadyInGroup -> {}
+            is MarmotIngestResult.JoinedGroup, is MarmotIngestResult.AlreadyInGroup, is MarmotIngestResult.HeldWelcome -> {}
         }
     }
 

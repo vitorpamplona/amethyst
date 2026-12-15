@@ -1336,6 +1336,9 @@ sealed class Route {
     /** This account's Marmot devices: the roster, linking, and the device-group switch. */
     @Serializable object MarmotDevicesSettings : Route()
 
+    /** This account's post-quantum identity: its key, and the peer key changes to review. */
+    @Serializable object MarmotPqIdentitySettings : Route()
+
     /**
      * Linking a device with the seven-emoji comparison. [asNewDevice]: this device joins the
      * account's others; otherwise it approves a new one, the request [sessionId] or the next to come.

@@ -830,6 +830,7 @@ class AccountSessionManager(
             accountsCache.removeAccount(hex)
             localPreferences.deleteAccount(accountInfo)
             accountsCache.deleteAccountFiles(hex)
+            accountsCache.deleteMarmotPqSeed(hex)
             hooks.onAccountRemoved(hex)
             loginWithDefaultAccount()
         } else {
@@ -839,6 +840,7 @@ class AccountSessionManager(
             accountsCache.removeAccount(hex)
             localPreferences.deleteAccount(accountInfo)
             accountsCache.deleteAccountFiles(hex)
+            accountsCache.deleteMarmotPqSeed(hex)
             hooks.onAccountRemoved(hex)
         }
     }

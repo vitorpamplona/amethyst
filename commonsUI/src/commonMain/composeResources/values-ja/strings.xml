@@ -10092,4 +10092,57 @@
     <string name="marmot_agent_state_failed">失敗</string>
     <string name="marmot_agent_state_declined">拒否</string>
     <string name="marmot_agent_state_cancelled">キャンセル</string>
+    <string name="marmot_pq_title">耐量子アイデンティティ</string>
+    <string name="marmot_pq_entry_desc">Marmotグループ用の耐量子鍵と、グループ参加者の鍵の変更</string>
+    <string name="marmot_pq_search_keywords">耐量子, 量子, ML-DSA, 鍵, フィンガープリント, アイデンティティ, Marmot, セキュリティ</string>
+    <string name="marmot_pq_explainer">Marmotグループでは、各メンバーのアカウントをNostrの鍵に加えて耐量子鍵でも証明できるため、将来の量子コンピューターが誰かになりすますことはできません。鍵はこのデバイスに保管され、バックアップには含まれません。</string>
+    <string name="marmot_pq_section_mine">あなたの鍵</string>
+    <string name="marmot_pq_fingerprint">フィンガープリント</string>
+    <string name="marmot_pq_status_active">このデバイスで有効</string>
+    <string name="marmot_pq_status_new">このデバイスで作成されました。以前に別の鍵があった場合、グループの参加者に新しい鍵の確認が求められます。</string>
+    <string name="marmot_pq_status_loading">鍵を読み込み中…</string>
+    <string name="marmot_pq_status_unavailable">このデバイスの鍵ストアが応答しなかったため、応答があるまで招待やグループの更新は送信されません。デバイスのロックを解除して、もう一度お試しください。</string>
+    <string name="marmot_pq_status_unavailable_keypackages">それまでこの端末は KeyPackage を公開しないため、この端末を通じて新しい Marmot グループに追加されることはありません。</string>
+    <string name="marmot_pq_status_none">このアカウントはここで署名できないため、このデバイスには耐量子鍵がありません。</string>
+    <string name="marmot_pq_retry">再試行</string>
+    <string name="marmot_pq_section_alerts">鍵の変更</string>
+    <string name="marmot_pq_alerts_none">確認が必要な鍵の変更はありません</string>
+    <string name="marmot_pq_alert_changed">%1$sさんの耐量子鍵が新しくなりました</string>
+    <string name="marmot_pq_alert_downgrade">%1$sさんが耐量子鍵を証明しなくなりました</string>
+    <string name="marmot_pq_alert_changed_body">デバイスを紛失したり再インストールしたりすると起こりますが、別の誰かがアカウントを操作している場合にも起こります。確認する前に、新しいフィンガープリントを本人と直接または通話で照合してください。</string>
+    <string name="marmot_pq_alert_downgrade_body">アプリが古いか、誰かがグループを従来の鍵に戻そうとしている可能性があります。本人に確認してください。</string>
+    <string name="marmot_pq_alert_old_key">以前: %1$s</string>
+    <string name="marmot_pq_alert_new_key">現在: %1$s</string>
+    <string name="marmot_pq_confirm">新しい鍵を確認</string>
+    <string name="marmot_pq_dismiss">閉じる</string>
+    <string name="marmot_pq_confirm_title">%1$sさんの新しい鍵を確認しますか?</string>
+    <string name="marmot_pq_confirm_body">このフィンガープリントが本人のものだと、%1$sさんからこのアプリ以外で伝えられた場合にのみ確認してください。</string>
+    <plurals name="marmot_pq_held_invites">
+        <item quantity="other">%1$d件の招待が鍵の確認を待っています</item>
+    </plurals>
+    <string name="marmot_pq_held_invites_body">参加するには、下の新しい鍵を確認してください。再起動後、招待はリレーから再度読み込まれます。</string>
+    <plurals name="marmot_pq_pinned_keys">
+        <item quantity="other">このデバイスは%1$d人の耐量子鍵を記憶しています</item>
+    </plurals>
+    <string name="marmot_pq_failed">うまくいきませんでした。もう一度お試しください。</string>
+    <string name="marmot_pq_group_title">耐量子アイデンティティ</string>
+    <string name="marmot_pq_group_required">必須: すべてのメンバーが耐量子鍵でアカウントを証明します。</string>
+    <string name="marmot_pq_group_not_required">必須ではありません: メンバーは従来の鍵だけでアカウントを証明します。</string>
+    <string name="marmot_pq_group_require">耐量子アイデンティティを必須にする</string>
+    <string name="marmot_pq_group_drop_classical">従来の証明を必須にしない</string>
+    <plurals name="marmot_pq_group_blocked_members">
+        <item quantity="other">%1$d人のメンバーにまだ耐量子鍵がありません。先にアプリを更新する必要があります。</item>
+    </plurals>
+    <string name="marmot_pq_group_blocked_no_key">このデバイスには耐量子鍵がないため、必須にできません。</string>
+    <string name="marmot_pq_group_blocked_other">このグループはまだ耐量子アイデンティティを必須にできません。</string>
+    <string name="marmot_pq_group_confirm_body">すべてのメンバーと、今後追加される人は、耐量子鍵を証明する必要があります。この操作は元に戻せません。</string>
+    <string name="marmot_pq_group_push_warning">このグループでは、旧プッシュプロトコルによるプッシュ通知が止まります。</string>
+    <string name="marmot_pq_member_key">耐量子鍵 %1$s</string>
+    <string name="marmot_pq_member_none">耐量子鍵なし</string>
+    <string name="marmot_pq_member_changed">鍵が変更されました: 本人に確認してください</string>
+    <plurals name="marmot_pq_chat_banner_many">
+        <item quantity="other">%1$d人のメンバーが耐量子鍵を変更しました</item>
+    </plurals>
+    <string name="marmot_pq_chat_banner_body">ここで機密性の高い内容を共有する前に、本人に確認してください。</string>
+    <string name="marmot_pq_review">確認</string>
 </resources>

@@ -113,6 +113,16 @@ class SecretStore internal constructor(
 
     fun resolve(secret: IdentitySecret): String = backendFor(secret).resolve(secret)
 
+    /**
+     * Stores [secretHex] under [name] in the same backend as [like] (the identity's own secret), so a
+     * second secret of the account (its post-quantum seed) is kept exactly as its key is.
+     */
+    fun storeLike(
+        like: IdentitySecret,
+        name: String,
+        secretHex: String,
+    ): IdentitySecret = backendFor(like).store(name, secretHex)
+
     fun delete(secret: IdentitySecret) {
         try {
             backendFor(secret).delete(secret)

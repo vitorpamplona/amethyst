@@ -10707,4 +10707,61 @@
     <string name="marmot_agent_state_failed">Falló</string>
     <string name="marmot_agent_state_declined">Rechazado</string>
     <string name="marmot_agent_state_cancelled">Cancelado</string>
+    <string name="marmot_pq_title">Identidad poscuántica</string>
+    <string name="marmot_pq_entry_desc">Tu clave poscuántica para los grupos de Marmot y los cambios de clave de sus integrantes</string>
+    <string name="marmot_pq_search_keywords">poscuántica, cuántica, ML-DSA, clave, huella, identidad, Marmot, seguridad</string>
+    <string name="marmot_pq_explainer">Los grupos de Marmot pueden demostrar la cuenta de cada integrante con una clave poscuántica además de la clave de Nostr, para que una futura computadora cuántica no pueda hacerse pasar por nadie. Este dispositivo guarda tu clave. Nunca va en una copia de seguridad.</string>
+    <string name="marmot_pq_section_mine">Tu clave</string>
+    <string name="marmot_pq_fingerprint">Huella</string>
+    <string name="marmot_pq_status_active">Activa en este dispositivo</string>
+    <string name="marmot_pq_status_new">Creada en este dispositivo. Si tenías una antes, se pedirá a las personas de tus grupos que confirmen la nueva.</string>
+    <string name="marmot_pq_status_loading">Cargando la clave…</string>
+    <string name="marmot_pq_status_unavailable">El almacén de claves de este dispositivo no respondió, así que no se envían invitaciones ni actualizaciones de grupo hasta que responda. Desbloquea el dispositivo e inténtalo de nuevo.</string>
+    <string name="marmot_pq_status_unavailable_keypackages">Hasta entonces, este dispositivo no publica ningún KeyPackage, así que nadie puede añadirte a un grupo de Marmot nuevo a través de él.</string>
+    <string name="marmot_pq_status_none">Esta cuenta no puede firmar aquí, así que no tiene clave poscuántica en este dispositivo.</string>
+    <string name="marmot_pq_retry">Reintentar</string>
+    <string name="marmot_pq_section_alerts">Cambios de clave</string>
+    <string name="marmot_pq_alerts_none">No hay cambios de clave para revisar</string>
+    <string name="marmot_pq_alert_changed">%1$s tiene una nueva clave poscuántica</string>
+    <string name="marmot_pq_alert_downgrade">%1$s dejó de demostrar una clave poscuántica</string>
+    <string name="marmot_pq_alert_changed_body">Esto pasa cuando alguien pierde o reinstala un dispositivo, pero también cuando otra persona controla su cuenta. Compara la nueva huella con esa persona en persona o en una llamada antes de confirmarla.</string>
+    <string name="marmot_pq_alert_downgrade_body">Puede que su app esté desactualizada, o que alguien esté forzando al grupo a volver a las claves clásicas. Consúltalo con esa persona.</string>
+    <string name="marmot_pq_alert_old_key">Antes: %1$s</string>
+    <string name="marmot_pq_alert_new_key">Ahora: %1$s</string>
+    <string name="marmot_pq_confirm">Confirmar clave nueva</string>
+    <string name="marmot_pq_dismiss">Descartar</string>
+    <string name="marmot_pq_confirm_title">¿Confirmar la nueva clave de %1$s?</string>
+    <string name="marmot_pq_confirm_body">Confirma solo después de que %1$s te haya dicho, fuera de esta app, que esta huella es suya.</string>
+    <plurals name="marmot_pq_held_invites">
+        <item quantity="one">%1$d invitación espera una confirmación de clave</item>
+        <item quantity="other">%1$d invitaciones esperan una confirmación de clave</item>
+    </plurals>
+    <string name="marmot_pq_held_invites_body">Confirma abajo las claves nuevas para unirte. Tras reiniciar, la invitación se vuelve a leer de los relays.</string>
+    <plurals name="marmot_pq_pinned_keys">
+        <item quantity="one">Este dispositivo recuerda la clave poscuántica de %1$d persona</item>
+        <item quantity="other">Este dispositivo recuerda las claves poscuánticas de %1$d personas</item>
+    </plurals>
+    <string name="marmot_pq_failed">No funcionó. Inténtalo de nuevo.</string>
+    <string name="marmot_pq_group_title">Identidades poscuánticas</string>
+    <string name="marmot_pq_group_required">Obligatorio: cada integrante demuestra su cuenta con una clave poscuántica.</string>
+    <string name="marmot_pq_group_not_required">No obligatorio: los integrantes demuestran sus cuentas solo con claves clásicas.</string>
+    <string name="marmot_pq_group_require">Exigir identidades poscuánticas</string>
+    <string name="marmot_pq_group_drop_classical">Dejar de exigir la prueba clásica</string>
+    <plurals name="marmot_pq_group_blocked_members">
+        <item quantity="one">%1$d integrante aún no tiene clave poscuántica y debe actualizar su app primero.</item>
+        <item quantity="other">%1$d integrantes aún no tienen clave poscuántica y deben actualizar sus apps primero.</item>
+    </plurals>
+    <string name="marmot_pq_group_blocked_no_key">Este dispositivo no tiene clave poscuántica, así que no puede exigirlas.</string>
+    <string name="marmot_pq_group_blocked_other">Este grupo aún no puede exigir identidades poscuánticas.</string>
+    <string name="marmot_pq_group_confirm_body">Cada integrante, y quien se añada después, tendrá que demostrar una clave poscuántica. Esto no se puede deshacer.</string>
+    <string name="marmot_pq_group_push_warning">Las notificaciones push del protocolo push anterior dejan de funcionar en este grupo.</string>
+    <string name="marmot_pq_member_key">Clave poscuántica %1$s</string>
+    <string name="marmot_pq_member_none">Sin clave poscuántica</string>
+    <string name="marmot_pq_member_changed">La clave cambió: consúltalo con esa persona</string>
+    <plurals name="marmot_pq_chat_banner_many">
+        <item quantity="one">%1$d integrante cambió su clave poscuántica</item>
+        <item quantity="other">%1$d integrantes cambiaron sus claves poscuánticas</item>
+    </plurals>
+    <string name="marmot_pq_chat_banner_body">Consúltalo con ellos antes de compartir algo delicado aquí.</string>
+    <string name="marmot_pq_review">Revisar</string>
 </resources>

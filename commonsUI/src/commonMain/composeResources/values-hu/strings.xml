@@ -10490,4 +10490,61 @@
     <string name="marmot_agent_state_failed">Sikertelen</string>
     <string name="marmot_agent_state_declined">Elutasítva</string>
     <string name="marmot_agent_state_cancelled">Megszakítva</string>
+    <string name="marmot_pq_title">Kvantumbiztos identitás</string>
+    <string name="marmot_pq_entry_desc">A Marmot-csoportokhoz használt kvantumbiztos kulcsod, és a csoporttagok kulcsváltásai</string>
+    <string name="marmot_pq_search_keywords">kvantumbiztos, kvantum, ML-DSA, kulcs, ujjlenyomat, identitás, Marmot, biztonság</string>
+    <string name="marmot_pq_explainer">A Marmot-csoportok minden tag fiókját a Nostr-kulcs mellett kvantumbiztos kulccsal is igazolhatják, így egy jövőbeli kvantumszámítógép sem adhatja ki magát senkinek. Ez az eszköz őrzi a kulcsodat. Soha nem kerül biztonsági mentésbe.</string>
+    <string name="marmot_pq_section_mine">A kulcsod</string>
+    <string name="marmot_pq_fingerprint">Ujjlenyomat</string>
+    <string name="marmot_pq_status_active">Aktív ezen az eszközön</string>
+    <string name="marmot_pq_status_new">Ezen az eszközön jött létre. Ha korábban volt másik, a csoportjaid tagjait megkérjük, hogy erősítsék meg az újat.</string>
+    <string name="marmot_pq_status_loading">Kulcs betöltése…</string>
+    <string name="marmot_pq_status_unavailable">Az eszköz kulcstárolója nem válaszolt, ezért amíg nem válaszol, nem küldünk meghívókat és csoportfrissítéseket. Oldd fel az eszközt, és próbáld újra.</string>
+    <string name="marmot_pq_status_unavailable_keypackages">Addig ez az eszköz nem tesz közzé KeyPackage-et, így senki sem tud rajta keresztül új Marmot-csoporthoz adni.</string>
+    <string name="marmot_pq_status_none">Ez a fiók itt nem tud aláírni, ezért ezen az eszközön nincs kvantumbiztos kulcsa.</string>
+    <string name="marmot_pq_retry">Újra</string>
+    <string name="marmot_pq_section_alerts">Kulcsváltások</string>
+    <string name="marmot_pq_alerts_none">Nincs ellenőrizendő kulcsváltás</string>
+    <string name="marmot_pq_alert_changed">%1$s új kvantumbiztos kulcsot használ</string>
+    <string name="marmot_pq_alert_downgrade">%1$s már nem igazol kvantumbiztos kulcsot</string>
+    <string name="marmot_pq_alert_changed_body">Ez akkor fordul elő, ha valaki elveszít vagy újratelepít egy eszközt, de akkor is, ha valaki más irányítja a fiókját. Mielőtt megerősíted, vesd össze az új ujjlenyomatot vele személyesen vagy hívásban.</string>
+    <string name="marmot_pq_alert_downgrade_body">Lehet, hogy elavult az alkalmazása, vagy valaki a klasszikus kulcsokhoz akarja visszakényszeríteni a csoportot. Kérdezd meg őt.</string>
+    <string name="marmot_pq_alert_old_key">Korábban: %1$s</string>
+    <string name="marmot_pq_alert_new_key">Most: %1$s</string>
+    <string name="marmot_pq_confirm">Új kulcs megerősítése</string>
+    <string name="marmot_pq_dismiss">Elvetés</string>
+    <string name="marmot_pq_confirm_title">Megerősíted %1$s új kulcsát?</string>
+    <string name="marmot_pq_confirm_body">Csak akkor erősítsd meg, ha %1$s ezen az alkalmazáson kívül elmondta neked, hogy ez az ujjlenyomat az övé.</string>
+    <plurals name="marmot_pq_held_invites">
+        <item quantity="one">%1$d meghívó kulcsmegerősítésre vár</item>
+        <item quantity="other">%1$d meghívó kulcsmegerősítésre vár</item>
+    </plurals>
+    <string name="marmot_pq_held_invites_body">A csatlakozáshoz erősítsd meg lent az új kulcsokat. Újraindítás után a meghívót újra beolvassuk a relékről.</string>
+    <plurals name="marmot_pq_pinned_keys">
+        <item quantity="one">Ez az eszköz %1$d személy kvantumbiztos kulcsát jegyzi meg</item>
+        <item quantity="other">Ez az eszköz %1$d személy kvantumbiztos kulcsát jegyzi meg</item>
+    </plurals>
+    <string name="marmot_pq_failed">Nem sikerült. Próbáld újra.</string>
+    <string name="marmot_pq_group_title">Kvantumbiztos identitások</string>
+    <string name="marmot_pq_group_required">Kötelező: minden tag kvantumbiztos kulccsal igazolja a fiókját.</string>
+    <string name="marmot_pq_group_not_required">Nem kötelező: a tagok csak klasszikus kulcsokkal igazolják a fiókjukat.</string>
+    <string name="marmot_pq_group_require">Kvantumbiztos identitások megkövetelése</string>
+    <string name="marmot_pq_group_drop_classical">Klasszikus igazolás megkövetelésének megszüntetése</string>
+    <plurals name="marmot_pq_group_blocked_members">
+        <item quantity="one">%1$d tagnak még nincs kvantumbiztos kulcsa, előbb frissítenie kell az alkalmazását.</item>
+        <item quantity="other">%1$d tagnak még nincs kvantumbiztos kulcsa, előbb frissíteniük kell az alkalmazásukat.</item>
+    </plurals>
+    <string name="marmot_pq_group_blocked_no_key">Ennek az eszköznek nincs kvantumbiztos kulcsa, ezért nem követelheti meg őket.</string>
+    <string name="marmot_pq_group_blocked_other">Ez a csoport még nem követelhet meg kvantumbiztos identitásokat.</string>
+    <string name="marmot_pq_group_confirm_body">Minden tagnak, és mindenkinek, akit később adnak hozzá, kvantumbiztos kulcsot kell igazolnia. Ez nem vonható vissza.</string>
+    <string name="marmot_pq_group_push_warning">A régebbi push-protokollon érkező push-értesítések ebben a csoportban megszűnnek.</string>
+    <string name="marmot_pq_member_key">Kvantumbiztos kulcs: %1$s</string>
+    <string name="marmot_pq_member_none">Nincs kvantumbiztos kulcs</string>
+    <string name="marmot_pq_member_changed">A kulcs megváltozott: kérdezd meg őt</string>
+    <plurals name="marmot_pq_chat_banner_many">
+        <item quantity="one">%1$d tag megváltoztatta a kvantumbiztos kulcsát</item>
+        <item quantity="other">%1$d tag megváltoztatta a kvantumbiztos kulcsát</item>
+    </plurals>
+    <string name="marmot_pq_chat_banner_body">Kérdezd meg őket, mielőtt bármi érzékenyt megosztasz itt.</string>
+    <string name="marmot_pq_review">Áttekintés</string>
 </resources>

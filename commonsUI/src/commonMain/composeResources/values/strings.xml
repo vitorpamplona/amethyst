@@ -11714,4 +11714,61 @@
     <string name="marmot_agent_state_failed">Failed</string>
     <string name="marmot_agent_state_declined">Declined</string>
     <string name="marmot_agent_state_cancelled">Cancelled</string>
+    <string name="marmot_pq_title">Post-quantum identity</string>
+    <string name="marmot_pq_entry_desc">Your post-quantum key for Marmot groups, and key changes of the people in them</string>
+    <string name="marmot_pq_search_keywords">post-quantum, quantum, ML-DSA, key, fingerprint, identity, Marmot, security</string>
+    <string name="marmot_pq_explainer">Marmot groups can prove each member's account with a post-quantum key as well as with the Nostr key, so a future quantum computer cannot pass as anyone. This device keeps your key. It is never in a backup.</string>
+    <string name="marmot_pq_section_mine">Your key</string>
+    <string name="marmot_pq_fingerprint">Fingerprint</string>
+    <string name="marmot_pq_status_active">Active on this device</string>
+    <string name="marmot_pq_status_new">Created on this device. If you had one before, people in your groups are asked to confirm the new one.</string>
+    <string name="marmot_pq_status_loading">Loading the key…</string>
+    <string name="marmot_pq_status_unavailable">This device's key store did not answer, so no invites or group updates are sent until it does. Unlock the device and try again.</string>
+    <string name="marmot_pq_status_unavailable_keypackages">Until then this device publishes no KeyPackage, so no one can add you to a new Marmot group through it.</string>
+    <string name="marmot_pq_status_none">This account cannot sign here, so it has no post-quantum key on this device.</string>
+    <string name="marmot_pq_retry">Try again</string>
+    <string name="marmot_pq_section_alerts">Key changes</string>
+    <string name="marmot_pq_alerts_none">No key changes to review</string>
+    <string name="marmot_pq_alert_changed">%1$s has a new post-quantum key</string>
+    <string name="marmot_pq_alert_downgrade">%1$s stopped proving a post-quantum key</string>
+    <string name="marmot_pq_alert_changed_body">This happens when they lose or reinstall a device, but also when someone else controls their account. Compare the new fingerprint with them in person or on a call before you confirm it.</string>
+    <string name="marmot_pq_alert_downgrade_body">Their app may be out of date, or someone may be pushing the group back to classical keys. Check with them.</string>
+    <string name="marmot_pq_alert_old_key">Before: %1$s</string>
+    <string name="marmot_pq_alert_new_key">Now: %1$s</string>
+    <string name="marmot_pq_confirm">Confirm new key</string>
+    <string name="marmot_pq_dismiss">Dismiss</string>
+    <string name="marmot_pq_confirm_title">Confirm the new key of %1$s?</string>
+    <string name="marmot_pq_confirm_body">Confirm only after %1$s told you, outside this app, that this fingerprint is theirs.</string>
+    <plurals name="marmot_pq_held_invites">
+        <item quantity="one">%1$d invite waits for a key confirmation</item>
+        <item quantity="other">%1$d invites wait for a key confirmation</item>
+    </plurals>
+    <string name="marmot_pq_held_invites_body">Confirm the new keys below to join. After a restart, the invite is read again from the relays.</string>
+    <plurals name="marmot_pq_pinned_keys">
+        <item quantity="one">This device remembers the post-quantum key of %1$d person</item>
+        <item quantity="other">This device remembers the post-quantum keys of %1$d people</item>
+    </plurals>
+    <string name="marmot_pq_failed">That did not work. Try again.</string>
+    <string name="marmot_pq_group_title">Post-quantum identities</string>
+    <string name="marmot_pq_group_required">Required: every member proves their account with a post-quantum key.</string>
+    <string name="marmot_pq_group_not_required">Not required: members prove their accounts with classical keys only.</string>
+    <string name="marmot_pq_group_require">Require post-quantum identities</string>
+    <string name="marmot_pq_group_drop_classical">Stop requiring the classical proof</string>
+    <plurals name="marmot_pq_group_blocked_members">
+        <item quantity="one">%1$d member has no post-quantum key yet and needs to update their app first.</item>
+        <item quantity="other">%1$d members have no post-quantum key yet and need to update their apps first.</item>
+    </plurals>
+    <string name="marmot_pq_group_blocked_no_key">This device has no post-quantum key, so it cannot require them.</string>
+    <string name="marmot_pq_group_blocked_other">This group cannot require post-quantum identities yet.</string>
+    <string name="marmot_pq_group_confirm_body">Every member, and everyone added later, will have to prove a post-quantum key. This cannot be undone.</string>
+    <string name="marmot_pq_group_push_warning">Push notifications through the older push protocol stop in this group.</string>
+    <string name="marmot_pq_member_key">Post-quantum key %1$s</string>
+    <string name="marmot_pq_member_none">No post-quantum key</string>
+    <string name="marmot_pq_member_changed">Key changed: check with them</string>
+    <plurals name="marmot_pq_chat_banner_many">
+        <item quantity="one">%1$d member changed their post-quantum key</item>
+        <item quantity="other">%1$d members changed their post-quantum keys</item>
+    </plurals>
+    <string name="marmot_pq_chat_banner_body">Check with them before you share anything sensitive here.</string>
+    <string name="marmot_pq_review">Review</string>
 </resources>

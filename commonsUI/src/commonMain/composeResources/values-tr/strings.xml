@@ -3255,4 +3255,61 @@
     <string name="marmot_agent_state_failed">Başarısız</string>
     <string name="marmot_agent_state_declined">Reddedildi</string>
     <string name="marmot_agent_state_cancelled">İptal edildi</string>
+    <string name="marmot_pq_title">Kuantum sonrası kimlik</string>
+    <string name="marmot_pq_entry_desc">Marmot grupları için kuantum sonrası anahtarın ve gruplardaki kişilerin anahtar değişiklikleri</string>
+    <string name="marmot_pq_search_keywords">kuantum sonrası, kuantum, ML-DSA, anahtar, parmak izi, kimlik, Marmot, güvenlik</string>
+    <string name="marmot_pq_explainer">Marmot grupları her üyenin hesabını Nostr anahtarının yanında kuantum sonrası bir anahtarla da kanıtlayabilir; böylece gelecekteki bir kuantum bilgisayarı kimsenin yerine geçemez. Anahtarın bu cihazda saklanır. Hiçbir yedeğe girmez.</string>
+    <string name="marmot_pq_section_mine">Anahtarın</string>
+    <string name="marmot_pq_fingerprint">Parmak izi</string>
+    <string name="marmot_pq_status_active">Bu cihazda etkin</string>
+    <string name="marmot_pq_status_new">Bu cihazda oluşturuldu. Daha önce başka bir anahtarın varsa gruplarındaki kişilerden yenisini onaylamaları istenir.</string>
+    <string name="marmot_pq_status_loading">Anahtar yükleniyor…</string>
+    <string name="marmot_pq_status_unavailable">Bu cihazın anahtar deposu yanıt vermedi; yanıt verene kadar davet veya grup güncellemesi gönderilmez. Cihazın kilidini açıp tekrar dene.</string>
+    <string name="marmot_pq_status_unavailable_keypackages">O zamana kadar bu cihaz KeyPackage yayımlamaz, bu yüzden kimse seni bu cihaz üzerinden yeni bir Marmot grubuna ekleyemez.</string>
+    <string name="marmot_pq_status_none">Bu hesap burada imzalayamıyor, bu yüzden bu cihazda kuantum sonrası anahtarı yok.</string>
+    <string name="marmot_pq_retry">Tekrar dene</string>
+    <string name="marmot_pq_section_alerts">Anahtar değişiklikleri</string>
+    <string name="marmot_pq_alerts_none">İncelenecek anahtar değişikliği yok</string>
+    <string name="marmot_pq_alert_changed">%1$s yeni bir kuantum sonrası anahtar kullanıyor</string>
+    <string name="marmot_pq_alert_downgrade">%1$s artık kuantum sonrası anahtar kanıtlamıyor</string>
+    <string name="marmot_pq_alert_changed_body">Bu, biri cihazını kaybettiğinde veya yeniden kurduğunda olur, ama hesabını başka biri kontrol ettiğinde de olur. Onaylamadan önce yeni parmak izini kişiyle yüz yüze veya bir aramada karşılaştır.</string>
+    <string name="marmot_pq_alert_downgrade_body">Uygulaması eski olabilir ya da biri grubu klasik anahtarlara geri döndürmeye zorluyor olabilir. Kişiye sor.</string>
+    <string name="marmot_pq_alert_old_key">Önce: %1$s</string>
+    <string name="marmot_pq_alert_new_key">Şimdi: %1$s</string>
+    <string name="marmot_pq_confirm">Yeni anahtarı onayla</string>
+    <string name="marmot_pq_dismiss">Kapat</string>
+    <string name="marmot_pq_confirm_title">%1$s için yeni anahtar onaylansın mı?</string>
+    <string name="marmot_pq_confirm_body">Ancak %1$s bu uygulamanın dışında bu parmak izinin kendisine ait olduğunu söyledikten sonra onayla.</string>
+    <plurals name="marmot_pq_held_invites">
+        <item quantity="one">%1$d davet anahtar onayı bekliyor</item>
+        <item quantity="other">%1$d davet anahtar onayı bekliyor</item>
+    </plurals>
+    <string name="marmot_pq_held_invites_body">Katılmak için aşağıdaki yeni anahtarları onayla. Yeniden başlatmadan sonra davet aktarıcılardan tekrar okunur.</string>
+    <plurals name="marmot_pq_pinned_keys">
+        <item quantity="one">Bu cihaz %1$d kişinin kuantum sonrası anahtarını hatırlıyor</item>
+        <item quantity="other">Bu cihaz %1$d kişinin kuantum sonrası anahtarlarını hatırlıyor</item>
+    </plurals>
+    <string name="marmot_pq_failed">Olmadı. Tekrar dene.</string>
+    <string name="marmot_pq_group_title">Kuantum sonrası kimlikler</string>
+    <string name="marmot_pq_group_required">Zorunlu: her üye hesabını kuantum sonrası bir anahtarla kanıtlar.</string>
+    <string name="marmot_pq_group_not_required">Zorunlu değil: üyeler hesaplarını yalnızca klasik anahtarlarla kanıtlar.</string>
+    <string name="marmot_pq_group_require">Kuantum sonrası kimlikleri zorunlu kıl</string>
+    <string name="marmot_pq_group_drop_classical">Klasik kanıtı zorunlu tutmayı bırak</string>
+    <plurals name="marmot_pq_group_blocked_members">
+        <item quantity="one">%1$d üyenin henüz kuantum sonrası anahtarı yok, önce uygulamasını güncellemesi gerekiyor.</item>
+        <item quantity="other">%1$d üyenin henüz kuantum sonrası anahtarı yok, önce uygulamalarını güncellemeleri gerekiyor.</item>
+    </plurals>
+    <string name="marmot_pq_group_blocked_no_key">Bu cihazın kuantum sonrası anahtarı yok, bu yüzden bunları zorunlu kılamaz.</string>
+    <string name="marmot_pq_group_blocked_other">Bu grup henüz kuantum sonrası kimlikleri zorunlu kılamaz.</string>
+    <string name="marmot_pq_group_confirm_body">Her üye ve sonradan eklenen herkes kuantum sonrası bir anahtar kanıtlamak zorunda kalacak. Bu geri alınamaz.</string>
+    <string name="marmot_pq_group_push_warning">Eski push protokolüyle gelen push bildirimleri bu grupta durur.</string>
+    <string name="marmot_pq_member_key">Kuantum sonrası anahtar %1$s</string>
+    <string name="marmot_pq_member_none">Kuantum sonrası anahtar yok</string>
+    <string name="marmot_pq_member_changed">Anahtar değişti: kişiye sor</string>
+    <plurals name="marmot_pq_chat_banner_many">
+        <item quantity="one">%1$d üye kuantum sonrası anahtarını değiştirdi</item>
+        <item quantity="other">%1$d üye kuantum sonrası anahtarlarını değiştirdi</item>
+    </plurals>
+    <string name="marmot_pq_chat_banner_body">Burada hassas bir şey paylaşmadan önce onlara sor.</string>
+    <string name="marmot_pq_review">İncele</string>
 </resources>

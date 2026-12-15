@@ -3120,4 +3120,61 @@
     <string name="marmot_agent_state_failed">Απέτυχε</string>
     <string name="marmot_agent_state_declined">Απορρίφθηκε</string>
     <string name="marmot_agent_state_cancelled">Ακυρώθηκε</string>
+    <string name="marmot_pq_title">Μετακβαντική ταυτότητα</string>
+    <string name="marmot_pq_entry_desc">Το μετακβαντικό σου κλειδί για τις ομάδες Marmot και οι αλλαγές κλειδιών των μελών τους</string>
+    <string name="marmot_pq_search_keywords">μετακβαντικό, κβαντικό, ML-DSA, κλειδί, αποτύπωμα, ταυτότητα, Marmot, ασφάλεια</string>
+    <string name="marmot_pq_explainer">Οι ομάδες Marmot μπορούν να αποδεικνύουν τον λογαριασμό κάθε μέλους με ένα μετακβαντικό κλειδί πέρα από το κλειδί Nostr, ώστε ένας μελλοντικός κβαντικός υπολογιστής να μην μπορεί να υποδυθεί κανέναν. Αυτή η συσκευή φυλάει το κλειδί σου. Δεν μπαίνει ποτέ σε αντίγραφο ασφαλείας.</string>
+    <string name="marmot_pq_section_mine">Το κλειδί σου</string>
+    <string name="marmot_pq_fingerprint">Αποτύπωμα</string>
+    <string name="marmot_pq_status_active">Ενεργό σε αυτή τη συσκευή</string>
+    <string name="marmot_pq_status_new">Δημιουργήθηκε σε αυτή τη συσκευή. Αν είχες άλλο στο παρελθόν, θα ζητηθεί από τα άτομα των ομάδων σου να επιβεβαιώσουν το νέο.</string>
+    <string name="marmot_pq_status_loading">Φόρτωση κλειδιού…</string>
+    <string name="marmot_pq_status_unavailable">Ο χώρος κλειδιών της συσκευής δεν απάντησε, οπότε δεν στέλνονται προσκλήσεις ή ενημερώσεις ομάδων μέχρι να απαντήσει. Ξεκλείδωσε τη συσκευή και δοκίμασε ξανά.</string>
+    <string name="marmot_pq_status_unavailable_keypackages">Μέχρι τότε αυτή η συσκευή δεν δημοσιεύει KeyPackage, οπότε κανείς δεν μπορεί να σε προσθέσει μέσω αυτής σε νέα ομάδα Marmot.</string>
+    <string name="marmot_pq_status_none">Αυτός ο λογαριασμός δεν μπορεί να υπογράψει εδώ, οπότε δεν έχει μετακβαντικό κλειδί σε αυτή τη συσκευή.</string>
+    <string name="marmot_pq_retry">Δοκίμασε ξανά</string>
+    <string name="marmot_pq_section_alerts">Αλλαγές κλειδιών</string>
+    <string name="marmot_pq_alerts_none">Δεν υπάρχουν αλλαγές κλειδιών για έλεγχο</string>
+    <string name="marmot_pq_alert_changed">Ο/Η %1$s έχει νέο μετακβαντικό κλειδί</string>
+    <string name="marmot_pq_alert_downgrade">Ο/Η %1$s δεν αποδεικνύει πια μετακβαντικό κλειδί</string>
+    <string name="marmot_pq_alert_changed_body">Αυτό συμβαίνει όταν κάποιος χάνει ή επανεγκαθιστά μια συσκευή, αλλά και όταν κάποιος άλλος ελέγχει τον λογαριασμό του. Σύγκρινε το νέο αποτύπωμα μαζί του από κοντά ή σε κλήση πριν το επιβεβαιώσεις.</string>
+    <string name="marmot_pq_alert_downgrade_body">Η εφαρμογή του μπορεί να είναι παλιά, ή κάποιος προσπαθεί να γυρίσει την ομάδα πίσω σε κλασικά κλειδιά. Ρώτα τον.</string>
+    <string name="marmot_pq_alert_old_key">Πριν: %1$s</string>
+    <string name="marmot_pq_alert_new_key">Τώρα: %1$s</string>
+    <string name="marmot_pq_confirm">Επιβεβαίωση νέου κλειδιού</string>
+    <string name="marmot_pq_dismiss">Απόρριψη</string>
+    <string name="marmot_pq_confirm_title">Επιβεβαίωση του νέου κλειδιού του/της %1$s;</string>
+    <string name="marmot_pq_confirm_body">Επιβεβαίωσε μόνο αφού ο/η %1$s σου πει, εκτός αυτής της εφαρμογής, ότι αυτό το αποτύπωμα είναι δικό του/της.</string>
+    <plurals name="marmot_pq_held_invites">
+        <item quantity="one">%1$d πρόσκληση περιμένει επιβεβαίωση κλειδιού</item>
+        <item quantity="other">%1$d προσκλήσεις περιμένουν επιβεβαίωση κλειδιού</item>
+    </plurals>
+    <string name="marmot_pq_held_invites_body">Επιβεβαίωσε τα νέα κλειδιά παρακάτω για να συμμετάσχεις. Μετά από επανεκκίνηση, η πρόσκληση διαβάζεται ξανά από τα relays.</string>
+    <plurals name="marmot_pq_pinned_keys">
+        <item quantity="one">Αυτή η συσκευή θυμάται το μετακβαντικό κλειδί %1$d ατόμου</item>
+        <item quantity="other">Αυτή η συσκευή θυμάται τα μετακβαντικά κλειδιά %1$d ατόμων</item>
+    </plurals>
+    <string name="marmot_pq_failed">Δεν πέτυχε. Δοκίμασε ξανά.</string>
+    <string name="marmot_pq_group_title">Μετακβαντικές ταυτότητες</string>
+    <string name="marmot_pq_group_required">Απαιτούνται: κάθε μέλος αποδεικνύει τον λογαριασμό του με μετακβαντικό κλειδί.</string>
+    <string name="marmot_pq_group_not_required">Δεν απαιτούνται: τα μέλη αποδεικνύουν τους λογαριασμούς τους μόνο με κλασικά κλειδιά.</string>
+    <string name="marmot_pq_group_require">Απαίτηση μετακβαντικών ταυτοτήτων</string>
+    <string name="marmot_pq_group_drop_classical">Τέλος στην απαίτηση της κλασικής απόδειξης</string>
+    <plurals name="marmot_pq_group_blocked_members">
+        <item quantity="one">%1$d μέλος δεν έχει ακόμη μετακβαντικό κλειδί και πρέπει πρώτα να ενημερώσει την εφαρμογή του.</item>
+        <item quantity="other">%1$d μέλη δεν έχουν ακόμη μετακβαντικό κλειδί και πρέπει πρώτα να ενημερώσουν τις εφαρμογές τους.</item>
+    </plurals>
+    <string name="marmot_pq_group_blocked_no_key">Αυτή η συσκευή δεν έχει μετακβαντικό κλειδί, οπότε δεν μπορεί να τις απαιτήσει.</string>
+    <string name="marmot_pq_group_blocked_other">Αυτή η ομάδα δεν μπορεί ακόμη να απαιτήσει μετακβαντικές ταυτότητες.</string>
+    <string name="marmot_pq_group_confirm_body">Κάθε μέλος, και όποιος προστεθεί αργότερα, θα πρέπει να αποδείξει μετακβαντικό κλειδί. Αυτό δεν αναιρείται.</string>
+    <string name="marmot_pq_group_push_warning">Οι ειδοποιήσεις push μέσω του παλαιότερου πρωτοκόλλου push σταματούν σε αυτή την ομάδα.</string>
+    <string name="marmot_pq_member_key">Μετακβαντικό κλειδί %1$s</string>
+    <string name="marmot_pq_member_none">Χωρίς μετακβαντικό κλειδί</string>
+    <string name="marmot_pq_member_changed">Το κλειδί άλλαξε: ρώτα το μέλος</string>
+    <plurals name="marmot_pq_chat_banner_many">
+        <item quantity="one">%1$d μέλος άλλαξε το μετακβαντικό του κλειδί</item>
+        <item quantity="other">%1$d μέλη άλλαξαν τα μετακβαντικά τους κλειδιά</item>
+    </plurals>
+    <string name="marmot_pq_chat_banner_body">Ρώτα τους πριν μοιραστείς κάτι ευαίσθητο εδώ.</string>
+    <string name="marmot_pq_review">Έλεγχος</string>
 </resources>

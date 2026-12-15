@@ -3177,4 +3177,61 @@
     <string name="marmot_agent_state_failed">ব্যর্থ</string>
     <string name="marmot_agent_state_declined">প্রত্যাখ্যাত</string>
     <string name="marmot_agent_state_cancelled">বাতিল</string>
+    <string name="marmot_pq_title">পোস্ট-কোয়ান্টাম পরিচয়</string>
+    <string name="marmot_pq_entry_desc">Marmot গ্রুপের জন্য আপনার পোস্ট-কোয়ান্টাম কী, এবং সেগুলোর সদস্যদের কী পরিবর্তন</string>
+    <string name="marmot_pq_search_keywords">পোস্ট-কোয়ান্টাম, কোয়ান্টাম, ML-DSA, কী, ফিঙ্গারপ্রিন্ট, পরিচয়, Marmot, নিরাপত্তা</string>
+    <string name="marmot_pq_explainer">Marmot গ্রুপ প্রত্যেক সদস্যের অ্যাকাউন্ট Nostr কীর পাশাপাশি একটি পোস্ট-কোয়ান্টাম কী দিয়েও প্রমাণ করতে পারে, যাতে ভবিষ্যতের কোনো কোয়ান্টাম কম্পিউটার কারও ছদ্মবেশ ধরতে না পারে। এই ডিভাইস আপনার কী রাখে। এটি কখনো কোনো ব্যাকআপে যায় না।</string>
+    <string name="marmot_pq_section_mine">আপনার কী</string>
+    <string name="marmot_pq_fingerprint">ফিঙ্গারপ্রিন্ট</string>
+    <string name="marmot_pq_status_active">এই ডিভাইসে সক্রিয়</string>
+    <string name="marmot_pq_status_new">এই ডিভাইসে তৈরি হয়েছে। আগে আপনার অন্য কী থাকলে, আপনার গ্রুপের লোকদের নতুনটি নিশ্চিত করতে বলা হবে।</string>
+    <string name="marmot_pq_status_loading">কী লোড হচ্ছে…</string>
+    <string name="marmot_pq_status_unavailable">এই ডিভাইসের কী সংরক্ষণাগার সাড়া দেয়নি, তাই সাড়া না দেওয়া পর্যন্ত কোনো আমন্ত্রণ বা গ্রুপ আপডেট পাঠানো হবে না। ডিভাইস আনলক করে আবার চেষ্টা করুন।</string>
+    <string name="marmot_pq_status_unavailable_keypackages">ততক্ষণ এই ডিভাইস কোনো KeyPackage প্রকাশ করে না, তাই কেউ এর মাধ্যমে আপনাকে নতুন Marmot গ্রুপে যোগ করতে পারবে না।</string>
+    <string name="marmot_pq_status_none">এই অ্যাকাউন্ট এখানে স্বাক্ষর করতে পারে না, তাই এই ডিভাইসে এর কোনো পোস্ট-কোয়ান্টাম কী নেই।</string>
+    <string name="marmot_pq_retry">আবার চেষ্টা করুন</string>
+    <string name="marmot_pq_section_alerts">কী পরিবর্তন</string>
+    <string name="marmot_pq_alerts_none">পর্যালোচনার মতো কোনো কী পরিবর্তন নেই</string>
+    <string name="marmot_pq_alert_changed">%1$s-এর একটি নতুন পোস্ট-কোয়ান্টাম কী আছে</string>
+    <string name="marmot_pq_alert_downgrade">%1$s আর পোস্ট-কোয়ান্টাম কী প্রমাণ করছেন না</string>
+    <string name="marmot_pq_alert_changed_body">কেউ ডিভাইস হারালে বা আবার ইনস্টল করলে এটি ঘটে, তবে অন্য কেউ তার অ্যাকাউন্ট নিয়ন্ত্রণ করলেও ঘটে। নিশ্চিত করার আগে নতুন ফিঙ্গারপ্রিন্টটি তার সঙ্গে সামনাসামনি বা কলে মিলিয়ে নিন।</string>
+    <string name="marmot_pq_alert_downgrade_body">তার অ্যাপ হয়তো পুরোনো, অথবা কেউ গ্রুপটিকে প্রচলিত কীতে ফিরিয়ে নিতে চাইছে। তার সঙ্গে যাচাই করুন।</string>
+    <string name="marmot_pq_alert_old_key">আগে: %1$s</string>
+    <string name="marmot_pq_alert_new_key">এখন: %1$s</string>
+    <string name="marmot_pq_confirm">নতুন কী নিশ্চিত করুন</string>
+    <string name="marmot_pq_dismiss">বাতিল করুন</string>
+    <string name="marmot_pq_confirm_title">%1$s-এর নতুন কী নিশ্চিত করবেন?</string>
+    <string name="marmot_pq_confirm_body">শুধু তখনই নিশ্চিত করুন যখন %1$s এই অ্যাপের বাইরে আপনাকে জানিয়েছেন যে এই ফিঙ্গারপ্রিন্টটি তার।</string>
+    <plurals name="marmot_pq_held_invites">
+        <item quantity="one">%1$dটি আমন্ত্রণ কী নিশ্চিতকরণের অপেক্ষায় আছে</item>
+        <item quantity="other">%1$dটি আমন্ত্রণ কী নিশ্চিতকরণের অপেক্ষায় আছে</item>
+    </plurals>
+    <string name="marmot_pq_held_invites_body">যোগ দিতে নিচের নতুন কীগুলো নিশ্চিত করুন। রিস্টার্টের পরে আমন্ত্রণটি রিলে থেকে আবার পড়া হয়।</string>
+    <plurals name="marmot_pq_pinned_keys">
+        <item quantity="one">এই ডিভাইস %1$d জনের পোস্ট-কোয়ান্টাম কী মনে রাখে</item>
+        <item quantity="other">এই ডিভাইস %1$d জনের পোস্ট-কোয়ান্টাম কী মনে রাখে</item>
+    </plurals>
+    <string name="marmot_pq_failed">কাজ হয়নি। আবার চেষ্টা করুন।</string>
+    <string name="marmot_pq_group_title">পোস্ট-কোয়ান্টাম পরিচয়</string>
+    <string name="marmot_pq_group_required">আবশ্যক: প্রত্যেক সদস্য একটি পোস্ট-কোয়ান্টাম কী দিয়ে নিজের অ্যাকাউন্ট প্রমাণ করেন।</string>
+    <string name="marmot_pq_group_not_required">আবশ্যক নয়: সদস্যরা শুধু প্রচলিত কী দিয়ে নিজেদের অ্যাকাউন্ট প্রমাণ করেন।</string>
+    <string name="marmot_pq_group_require">পোস্ট-কোয়ান্টাম পরিচয় আবশ্যক করুন</string>
+    <string name="marmot_pq_group_drop_classical">প্রচলিত প্রমাণ আর আবশ্যক রাখবেন না</string>
+    <plurals name="marmot_pq_group_blocked_members">
+        <item quantity="one">%1$d জন সদস্যের এখনো পোস্ট-কোয়ান্টাম কী নেই, আগে অ্যাপ আপডেট করতে হবে।</item>
+        <item quantity="other">%1$d জন সদস্যের এখনো পোস্ট-কোয়ান্টাম কী নেই, আগে অ্যাপ আপডেট করতে হবে।</item>
+    </plurals>
+    <string name="marmot_pq_group_blocked_no_key">এই ডিভাইসের পোস্ট-কোয়ান্টাম কী নেই, তাই এটি এগুলো আবশ্যক করতে পারে না।</string>
+    <string name="marmot_pq_group_blocked_other">এই গ্রুপ এখনো পোস্ট-কোয়ান্টাম পরিচয় আবশ্যক করতে পারে না।</string>
+    <string name="marmot_pq_group_confirm_body">প্রত্যেক সদস্য, এবং পরে যোগ হওয়া সবাইকে, একটি পোস্ট-কোয়ান্টাম কী প্রমাণ করতে হবে। এটি ফেরানো যায় না।</string>
+    <string name="marmot_pq_group_push_warning">পুরোনো পুশ প্রোটোকলের মাধ্যমে পুশ বিজ্ঞপ্তি এই গ্রুপে বন্ধ হয়ে যাবে।</string>
+    <string name="marmot_pq_member_key">পোস্ট-কোয়ান্টাম কী %1$s</string>
+    <string name="marmot_pq_member_none">কোনো পোস্ট-কোয়ান্টাম কী নেই</string>
+    <string name="marmot_pq_member_changed">কী বদলেছে: তার সঙ্গে যাচাই করুন</string>
+    <plurals name="marmot_pq_chat_banner_many">
+        <item quantity="one">%1$d জন সদস্য তার পোস্ট-কোয়ান্টাম কী বদলেছেন</item>
+        <item quantity="other">%1$d জন সদস্য তাদের পোস্ট-কোয়ান্টাম কী বদলেছেন</item>
+    </plurals>
+    <string name="marmot_pq_chat_banner_body">এখানে সংবেদনশীল কিছু শেয়ার করার আগে তাদের সঙ্গে যাচাই করুন।</string>
+    <string name="marmot_pq_review">পর্যালোচনা</string>
 </resources>

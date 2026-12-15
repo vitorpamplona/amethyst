@@ -10490,4 +10490,61 @@
     <string name="marmot_agent_state_failed">Échec</string>
     <string name="marmot_agent_state_declined">Refusé</string>
     <string name="marmot_agent_state_cancelled">Annulé</string>
+    <string name="marmot_pq_title">Identité post-quantique</string>
+    <string name="marmot_pq_entry_desc">Votre clé post-quantique pour les groupes Marmot, et les changements de clé de leurs membres</string>
+    <string name="marmot_pq_search_keywords">post-quantique, quantique, ML-DSA, clé, empreinte, identité, Marmot, sécurité</string>
+    <string name="marmot_pq_explainer">Les groupes Marmot peuvent prouver le compte de chaque membre avec une clé post-quantique en plus de la clé Nostr, pour qu'un futur ordinateur quantique ne puisse se faire passer pour personne. Cet appareil conserve votre clé. Elle n'est jamais dans une sauvegarde.</string>
+    <string name="marmot_pq_section_mine">Votre clé</string>
+    <string name="marmot_pq_fingerprint">Empreinte</string>
+    <string name="marmot_pq_status_active">Active sur cet appareil</string>
+    <string name="marmot_pq_status_new">Créée sur cet appareil. Si vous en aviez une avant, les personnes de vos groupes devront confirmer la nouvelle.</string>
+    <string name="marmot_pq_status_loading">Chargement de la clé…</string>
+    <string name="marmot_pq_status_unavailable">Le stockage de clés de cet appareil n'a pas répondu : aucune invitation ni mise à jour de groupe n'est envoyée tant qu'il ne répond pas. Déverrouillez l'appareil et réessayez.</string>
+    <string name="marmot_pq_status_unavailable_keypackages">D'ici là, cet appareil ne publie aucun KeyPackage : personne ne peut donc vous ajouter à un nouveau groupe Marmot par son intermédiaire.</string>
+    <string name="marmot_pq_status_none">Ce compte ne peut pas signer ici, il n'a donc pas de clé post-quantique sur cet appareil.</string>
+    <string name="marmot_pq_retry">Réessayer</string>
+    <string name="marmot_pq_section_alerts">Changements de clé</string>
+    <string name="marmot_pq_alerts_none">Aucun changement de clé à vérifier</string>
+    <string name="marmot_pq_alert_changed">%1$s a une nouvelle clé post-quantique</string>
+    <string name="marmot_pq_alert_downgrade">%1$s ne prouve plus de clé post-quantique</string>
+    <string name="marmot_pq_alert_changed_body">Cela arrive quand quelqu'un perd ou réinstalle un appareil, mais aussi quand quelqu'un d'autre contrôle son compte. Comparez la nouvelle empreinte avec la personne, en face à face ou par appel, avant de la confirmer.</string>
+    <string name="marmot_pq_alert_downgrade_body">Son application est peut-être obsolète, ou quelqu'un tente de ramener le groupe aux clés classiques. Vérifiez auprès de la personne.</string>
+    <string name="marmot_pq_alert_old_key">Avant : %1$s</string>
+    <string name="marmot_pq_alert_new_key">Maintenant : %1$s</string>
+    <string name="marmot_pq_confirm">Confirmer la nouvelle clé</string>
+    <string name="marmot_pq_dismiss">Ignorer</string>
+    <string name="marmot_pq_confirm_title">Confirmer la nouvelle clé de %1$s ?</string>
+    <string name="marmot_pq_confirm_body">Ne confirmez qu'après que %1$s vous a dit, en dehors de cette application, que cette empreinte est la sienne.</string>
+    <plurals name="marmot_pq_held_invites">
+        <item quantity="one">%1$d invitation attend une confirmation de clé</item>
+        <item quantity="other">%1$d invitations attendent une confirmation de clé</item>
+    </plurals>
+    <string name="marmot_pq_held_invites_body">Confirmez les nouvelles clés ci-dessous pour rejoindre. Après un redémarrage, l'invitation est relue depuis les relais.</string>
+    <plurals name="marmot_pq_pinned_keys">
+        <item quantity="one">Cet appareil retient la clé post-quantique de %1$d personne</item>
+        <item quantity="other">Cet appareil retient les clés post-quantiques de %1$d personnes</item>
+    </plurals>
+    <string name="marmot_pq_failed">Cela n'a pas fonctionné. Réessayez.</string>
+    <string name="marmot_pq_group_title">Identités post-quantiques</string>
+    <string name="marmot_pq_group_required">Exigées : chaque membre prouve son compte avec une clé post-quantique.</string>
+    <string name="marmot_pq_group_not_required">Non exigées : les membres prouvent leurs comptes uniquement avec des clés classiques.</string>
+    <string name="marmot_pq_group_require">Exiger les identités post-quantiques</string>
+    <string name="marmot_pq_group_drop_classical">Ne plus exiger la preuve classique</string>
+    <plurals name="marmot_pq_group_blocked_members">
+        <item quantity="one">%1$d membre n'a pas encore de clé post-quantique et doit d'abord mettre à jour son application.</item>
+        <item quantity="other">%1$d membres n'ont pas encore de clé post-quantique et doivent d'abord mettre à jour leurs applications.</item>
+    </plurals>
+    <string name="marmot_pq_group_blocked_no_key">Cet appareil n'a pas de clé post-quantique, il ne peut donc pas les exiger.</string>
+    <string name="marmot_pq_group_blocked_other">Ce groupe ne peut pas encore exiger d'identités post-quantiques.</string>
+    <string name="marmot_pq_group_confirm_body">Chaque membre, et toute personne ajoutée plus tard, devra prouver une clé post-quantique. C'est irréversible.</string>
+    <string name="marmot_pq_group_push_warning">Les notifications push de l'ancien protocole push s'arrêtent dans ce groupe.</string>
+    <string name="marmot_pq_member_key">Clé post-quantique %1$s</string>
+    <string name="marmot_pq_member_none">Pas de clé post-quantique</string>
+    <string name="marmot_pq_member_changed">Clé modifiée : vérifiez auprès de la personne</string>
+    <plurals name="marmot_pq_chat_banner_many">
+        <item quantity="one">%1$d membre a changé sa clé post-quantique</item>
+        <item quantity="other">%1$d membres ont changé leurs clés post-quantiques</item>
+    </plurals>
+    <string name="marmot_pq_chat_banner_body">Vérifiez auprès d'eux avant de partager quoi que ce soit de sensible ici.</string>
+    <string name="marmot_pq_review">Vérifier</string>
 </resources>

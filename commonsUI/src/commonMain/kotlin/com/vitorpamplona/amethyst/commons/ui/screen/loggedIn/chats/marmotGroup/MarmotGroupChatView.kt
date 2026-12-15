@@ -210,6 +210,8 @@ fun MarmotGroupChatView(
         val isOutOfSync by chatroom.isOutOfSync.collectAsStateWithLifecycle()
         val awaitingReinvite by chatroom.awaitingReinvite.collectAsStateWithLifecycle()
         val gate = outboundGate
+        // A member's post-quantum key changed or vanished: high severity, above the composer.
+        MarmotPqAlertBanner(nostrGroupId, accountViewModel, nav)
         if (awaitingReinvite) {
             MarmotGroupNoticeRow(stringRes(Res.string.marmot_awaiting_reinvite))
         } else if (gate != null) {
