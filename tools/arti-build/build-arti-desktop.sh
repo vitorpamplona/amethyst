@@ -154,6 +154,19 @@ case "$HOST_TARGET" in
         [ "${WindowsSDKVersion:-none}" = "$SDK_PIN\\" ] || [ "${WindowsSDKVersion:-none}" = "$SDK_PIN" ] ||
             toolchain_mismatch "Windows SDK ${WindowsSDKVersion:-none}, but WINDOWS_SDK_VERSION pins $SDK_PIN" "$FIX"
         echo "MSVC ${VCToolsVersion:-?}, Windows SDK ${WindowsSDKVersion:-?}"
+        # In a developer shell rustc runs the first link.exe on PATH, and Git Bash puts its own
+        # /usr/bin/link (coreutils) there first. Name the pinned toolset's linker instead.
+        if [ -n "${VCToolsInstallDir:-}" ]; then
+            case "$HOST_TARGET" in
+                x86_64-*) MSVC_BIN="bin\\Hostx64\\x64" ;;
+                aarch64-*) MSVC_BIN="bin\\Hostarm64\\arm64" ;;
+            esac
+            MSVC_LINK="${VCToolsInstallDir%\\}\\$MSVC_BIN\\link.exe"
+            [ -f "$(cygpath -u "$MSVC_LINK")" ] || toolchain_mismatch "no linker at $MSVC_LINK" "$FIX"
+            TRIPLE_VAR=$(echo "$HOST_TARGET" | tr 'a-z-' 'A-Z_')
+            export "CARGO_TARGET_${TRIPLE_VAR}_LINKER=$MSVC_LINK"
+            echo "linker $MSVC_LINK"
+        fi
         if [ "$HOST_TARGET" = aarch64-pc-windows-msvc ]; then
             LLVM_PIN=$(awk '{sub(/^llvmorg-/, "", $1); print $1}' "$SCRIPT_DIR/WINDOWS_ARM64_LLVM")
             LLVM_FOUND=$(clang --version 2>/dev/null | sed -n 's/.*clang version \([0-9.]*\).*/\1/p' | head -1)
