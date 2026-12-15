@@ -3164,7 +3164,9 @@
     <string name="relay_checkup_intro_note">Pemeriksaan mengirim beberapa acara uji berumur pendek, dan tidak pernah mengubah daftar Anda tanpa bertanya.</string>
     <string name="relay_checkup_metered_warning">Sepertinya Anda memakai data seluler. Pemeriksaan ini mengunduh beberapa megabyte dari relay Anda.</string>
     <string name="relay_checkup_metered_confirm">Tetap periksa</string>
-    <string name="relay_checkup_card_body">Lihat apakah setiap relay bekerja dengan baik: menyimpan postingan Anda, menerima balasan, dan menjaga DM Anda tetap privat.</string>
+    <string name="relay_checkup_row_all_healthy">Semua relay sehat</string>
+    <string name="relay_checkup_row_never_run">Periksa relay Anda</string>
+    <string name="relay_checkup_mark_description">Pemeriksaan terakhir: %1$s</string>
     <string name="relay_checkup_failure_title">Pemeriksaan tidak dapat dijalankan</string>
     <string name="relay_checkup_failure_no_relays">Anda belum punya relay di daftar Anda. Tambahkan di pengaturan relay, lalu jalankan pemeriksaan.</string>
     <string name="relay_checkup_failure_offline">Sepertinya Anda sedang offline. Sambungkan ke internet dan coba lagi.</string>

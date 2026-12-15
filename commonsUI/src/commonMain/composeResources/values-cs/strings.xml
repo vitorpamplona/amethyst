@@ -12478,7 +12478,9 @@
     <string name="relay_checkup_intro_note">Odešle několik krátkodobých testovacích událostí a nikdy nezmění vaše seznamy bez zeptání.</string>
     <string name="relay_checkup_metered_warning">Zdá se, že používáte mobilní data. Kontrola stáhne z vašich relé několik megabajtů.</string>
     <string name="relay_checkup_metered_confirm">Přesto zkontrolovat</string>
-    <string name="relay_checkup_card_body">Zjistěte, zda každé relé dělá svou práci: uchovává vaše příspěvky, přijímá odpovědi a drží vaše DM v soukromí.</string>
+    <string name="relay_checkup_row_all_healthy">Všechna relé jsou v pořádku</string>
+    <string name="relay_checkup_row_never_run">Zkontrolujte svá relé</string>
+    <string name="relay_checkup_mark_description">Poslední kontrola: %1$s</string>
     <string name="relay_checkup_failure_title">Kontrolu nešlo spustit</string>
     <string name="relay_checkup_failure_no_relays">Ve svých seznamech zatím nemáte žádná relé. Přidejte nějaká v nastavení relé a pak spusťte kontrolu.</string>
     <string name="relay_checkup_failure_offline">Zdá se, že jste offline. Připojte se k internetu a zkuste to znovu.</string>

@@ -3139,7 +3139,9 @@
     <string name="relay_checkup_intro_note">Unatuma matukio machache ya majaribio ya muda mfupi, na haubadilishi orodha zako bila kukuuliza.</string>
     <string name="relay_checkup_metered_warning">Inaonekana unatumia data ya simu. Ukaguzi unapakua megabaiti chache kutoka kwa relay zako.</string>
     <string name="relay_checkup_metered_confirm">Kagua hata hivyo</string>
-    <string name="relay_checkup_card_body">Angalia kama kila relay inafanya kazi yake: inahifadhi machapisho yako, inakubali majibu na inaweka DM zako faragha.</string>
+    <string name="relay_checkup_row_all_healthy">Relay zote ziko sawa</string>
+    <string name="relay_checkup_row_never_run">Kagua relay zako</string>
+    <string name="relay_checkup_mark_description">Ukaguzi wa mwisho: %1$s</string>
     <string name="relay_checkup_failure_title">Ukaguzi haukuweza kuendeshwa</string>
     <string name="relay_checkup_failure_no_relays">Bado huna relay katika orodha zako. Ongeza baadhi katika mipangilio ya relay, kisha endesha ukaguzi.</string>
     <string name="relay_checkup_failure_offline">Inaonekana uko nje ya mtandao. Unganisha kwenye intaneti na ujaribu tena.</string>

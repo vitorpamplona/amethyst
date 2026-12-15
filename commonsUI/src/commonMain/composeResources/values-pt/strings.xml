@@ -11594,7 +11594,9 @@
     <string name="relay_checkup_intro_note">Ele envia alguns eventos de teste de curta duração e nunca muda suas listas sem perguntar.</string>
     <string name="relay_checkup_metered_warning">Parece que você está usando dados móveis. O checkup baixa alguns megabytes dos seus relays.</string>
     <string name="relay_checkup_metered_confirm">Verificar mesmo assim</string>
-    <string name="relay_checkup_card_body">Veja se cada relay faz o trabalho dele: guarda suas publicações, aceita respostas e mantém suas DMs privadas.</string>
+    <string name="relay_checkup_row_all_healthy">Todos os relays estão saudáveis</string>
+    <string name="relay_checkup_row_never_run">Verifique seus relays</string>
+    <string name="relay_checkup_mark_description">Último checkup: %1$s</string>
     <string name="relay_checkup_failure_title">Não foi possível fazer o checkup</string>
     <string name="relay_checkup_failure_no_relays">Você ainda não tem relays nas suas listas. Adicione alguns nas configurações de relay e depois faça o checkup.</string>
     <string name="relay_checkup_failure_offline">Parece que você está offline. Conecte-se à internet e tente de novo.</string>

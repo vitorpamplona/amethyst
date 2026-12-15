@@ -3091,7 +3091,9 @@
     <string name="relay_checkup_intro_note">它會傳送幾條短時有效的測試事件，未經你同意絕不會修改你的清單。</string>
     <string name="relay_checkup_metered_warning">你似乎正在使用行動數據。體檢會從你的中繼下載幾 MB 資料。</string>
     <string name="relay_checkup_metered_confirm">仍然檢查</string>
-    <string name="relay_checkup_card_body">看看每個中繼是否盡職：儲存你的貼文、接受回覆、讓你的私信保持私密。</string>
+    <string name="relay_checkup_row_all_healthy">所有中繼均正常</string>
+    <string name="relay_checkup_row_never_run">檢查你的中繼</string>
+    <string name="relay_checkup_mark_description">上次體檢：%1$s</string>
     <string name="relay_checkup_failure_title">體檢無法執行</string>
     <string name="relay_checkup_failure_no_relays">你的清單中還沒有中繼。請先在中繼設定中新增，再執行體檢。</string>
     <string name="relay_checkup_failure_offline">你似乎處於離線狀態。請連線網路後重試。</string>

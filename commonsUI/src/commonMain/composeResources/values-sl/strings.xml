@@ -11268,7 +11268,9 @@
     <string name="relay_checkup_intro_note">Pošlje nekaj kratkotrajnih testnih dogodkov in tvojih seznamov nikoli ne spremeni, ne da bi te vprašal.</string>
     <string name="relay_checkup_metered_warning">Videti je, da uporabljaš mobilne podatke. Pregled s tvojih relejev prenese nekaj megabajtov.</string>
     <string name="relay_checkup_metered_confirm">Vseeno preveri</string>
-    <string name="relay_checkup_card_body">Poglej, ali vsak rele opravlja svoje delo: hrani tvoje objave, sprejema odgovore in ohranja tvoja zasebna sporočila zasebna.</string>
+    <string name="relay_checkup_row_all_healthy">Vsi releji so v redu</string>
+    <string name="relay_checkup_row_never_run">Preglej svoje releje</string>
+    <string name="relay_checkup_mark_description">Zadnji pregled: %1$s</string>
     <string name="relay_checkup_failure_title">Pregleda ni bilo mogoče zagnati</string>
     <string name="relay_checkup_failure_no_relays">Na svojih seznamih še nimaš relejev. Dodaj jih v nastavitvah relejev, nato zaženi pregled.</string>
     <string name="relay_checkup_failure_offline">Videti je, da nisi povezan. Poveži se z internetom in poskusi znova.</string>

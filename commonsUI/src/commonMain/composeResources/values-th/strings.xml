@@ -3164,7 +3164,9 @@
     <string name="relay_checkup_intro_note">จะส่งอีเวนต์ทดสอบอายุสั้นไม่กี่รายการ และจะไม่เปลี่ยนรายการของคุณโดยไม่ถามก่อน</string>
     <string name="relay_checkup_metered_warning">ดูเหมือนคุณกำลังใช้อินเทอร์เน็ตมือถือ การตรวจจะดาวน์โหลดข้อมูลไม่กี่เมกะไบต์จากรีเลย์ของคุณ</string>
     <string name="relay_checkup_metered_confirm">ตรวจต่อไป</string>
-    <string name="relay_checkup_card_body">ดูว่าแต่ละรีเลย์ทำหน้าที่ของมันหรือไม่: เก็บโพสต์ของคุณ รับการตอบกลับ และเก็บ DM ของคุณเป็นส่วนตัว</string>
+    <string name="relay_checkup_row_all_healthy">รีเลย์ทั้งหมดปกติดี</string>
+    <string name="relay_checkup_row_never_run">ตรวจรีเลย์ของคุณ</string>
+    <string name="relay_checkup_mark_description">ตรวจล่าสุด: %1$s</string>
     <string name="relay_checkup_failure_title">ไม่สามารถเริ่มการตรวจได้</string>
     <string name="relay_checkup_failure_no_relays">ยังไม่มีรีเลย์ในรายการของคุณ เพิ่มรีเลย์ในการตั้งค่ารีเลย์ก่อน แล้วค่อยตรวจ</string>
     <string name="relay_checkup_failure_offline">ดูเหมือนคุณออฟไลน์อยู่ เชื่อมต่ออินเทอร์เน็ตแล้วลองอีกครั้ง</string>

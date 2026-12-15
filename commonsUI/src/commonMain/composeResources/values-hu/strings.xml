@@ -10470,7 +10470,9 @@
     <string name="relay_checkup_intro_note">Néhány rövid életű teszteseményt küld, és soha nem módosítja a listáit kérdés nélkül.</string>
     <string name="relay_checkup_metered_warning">Úgy tűnik, mobiladatot használ. Az ellenőrzés néhány megabájtot tölt le az átjátszóiról.</string>
     <string name="relay_checkup_metered_confirm">Ellenőrzés mégis</string>
-    <string name="relay_checkup_card_body">Nézze meg, hogy minden átjátszó elvégzi-e a dolgát: megtartja a bejegyzéseit, elfogadja a válaszokat, és privátan kezeli a közvetlen üzeneteit.</string>
+    <string name="relay_checkup_row_all_healthy">Minden átjátszó rendben van</string>
+    <string name="relay_checkup_row_never_run">Ellenőrizze az átjátszóit</string>
+    <string name="relay_checkup_mark_description">Legutóbbi ellenőrzés: %1$s</string>
     <string name="relay_checkup_failure_title">Az ellenőrzés nem futott le</string>
     <string name="relay_checkup_failure_no_relays">Még nincsenek átjátszók a listáiban. Adjon hozzá néhányat az átjátszóbeállításokban, majd futtassa az ellenőrzést.</string>
     <string name="relay_checkup_failure_offline">Úgy tűnik, nincs internetkapcsolat. Csatlakozzon az internethez, és próbálja újra.</string>

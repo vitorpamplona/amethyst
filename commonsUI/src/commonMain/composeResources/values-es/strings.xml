@@ -10687,7 +10687,9 @@
     <string name="relay_checkup_intro_note">Envía algunos eventos de prueba de corta duración y nunca cambia tus listas sin preguntarte.</string>
     <string name="relay_checkup_metered_warning">Parece que usas datos móviles. La revisión descarga unos pocos megabytes de tus relés.</string>
     <string name="relay_checkup_metered_confirm">Revisar de todas formas</string>
-    <string name="relay_checkup_card_body">Comprueba si cada relé hace su trabajo: guarda tus publicaciones, acepta respuestas y mantiene privados tus DM.</string>
+    <string name="relay_checkup_row_all_healthy">Todos los relés están bien</string>
+    <string name="relay_checkup_row_never_run">Revisa tus relés</string>
+    <string name="relay_checkup_mark_description">Última revisión: %1$s</string>
     <string name="relay_checkup_failure_title">No se pudo hacer la revisión</string>
     <string name="relay_checkup_failure_no_relays">Aún no tienes relés en tus listas. Agrega algunos en la configuración de relés y luego haz la revisión.</string>
     <string name="relay_checkup_failure_offline">Parece que no tienes conexión. Conéctate a internet e inténtalo de nuevo.</string>

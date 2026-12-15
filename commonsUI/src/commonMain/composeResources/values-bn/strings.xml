@@ -3157,7 +3157,9 @@
     <string name="relay_checkup_intro_note">এটি কয়েকটি স্বল্পস্থায়ী টেস্ট ইভেন্ট পাঠায়, এবং জিজ্ঞাসা না করে কখনো আপনার তালিকা বদলায় না।</string>
     <string name="relay_checkup_metered_warning">মনে হচ্ছে আপনি মোবাইল ডেটা ব্যবহার করছেন। চেকআপ আপনার relay থেকে কয়েক মেগাবাইট ডাউনলোড করে।</string>
     <string name="relay_checkup_metered_confirm">তবুও পরীক্ষা করুন</string>
-    <string name="relay_checkup_card_body">দেখুন প্রতিটি relay তার কাজ করছে কি না: আপনার পোস্ট রাখছে, উত্তর গ্রহণ করছে এবং আপনার DM গোপন রাখছে।</string>
+    <string name="relay_checkup_row_all_healthy">সব Relay ঠিক আছে</string>
+    <string name="relay_checkup_row_never_run">আপনার Relay চেক করুন</string>
+    <string name="relay_checkup_mark_description">শেষ চেকআপ: %1$s</string>
     <string name="relay_checkup_failure_title">চেকআপ চালানো যায়নি</string>
     <string name="relay_checkup_failure_no_relays">আপনার তালিকায় এখনো কোনো relay নেই। relay সেটিংসে কিছু যোগ করুন, তারপর চেকআপ চালান।</string>
     <string name="relay_checkup_failure_offline">মনে হচ্ছে আপনি অফলাইনে আছেন। ইন্টারনেটে যুক্ত হয়ে আবার চেষ্টা করুন।</string>

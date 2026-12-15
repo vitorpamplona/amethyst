@@ -11268,7 +11268,9 @@
     <string name="relay_checkup_intro_note">Она отправляет несколько недолговечных тестовых событий и никогда не меняет ваши списки без спроса.</string>
     <string name="relay_checkup_metered_warning">Похоже, вы используете мобильный интернет. Проверка загрузит с ваших relay несколько мегабайт.</string>
     <string name="relay_checkup_metered_confirm">Всё равно проверить</string>
-    <string name="relay_checkup_card_body">Узнайте, справляется ли каждый relay со своей работой: хранит ваши записи, принимает ответы и держит ваши ЛС в тайне.</string>
+    <string name="relay_checkup_row_all_healthy">Все relay в порядке</string>
+    <string name="relay_checkup_row_never_run">Проверьте свои relay</string>
+    <string name="relay_checkup_mark_description">Последняя проверка: %1$s</string>
     <string name="relay_checkup_failure_title">Не удалось запустить проверку</string>
     <string name="relay_checkup_failure_no_relays">В ваших списках пока нет relay. Добавьте их в настройках relay, затем запустите проверку.</string>
     <string name="relay_checkup_failure_offline">Похоже, вы не в сети. Подключитесь к интернету и попробуйте снова.</string>

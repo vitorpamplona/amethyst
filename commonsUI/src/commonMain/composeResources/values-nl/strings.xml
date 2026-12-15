@@ -10470,7 +10470,9 @@
     <string name="relay_checkup_intro_note">Hij verstuurt een paar kortlevende test-events en wijzigt je lijsten nooit zonder te vragen.</string>
     <string name="relay_checkup_metered_warning">Je lijkt mobiele data te gebruiken. De check downloadt een paar megabyte van je relays.</string>
     <string name="relay_checkup_metered_confirm">Toch checken</string>
-    <string name="relay_checkup_card_body">Bekijk of elke relay zijn werk doet: je posts bewaart, reacties accepteert en je DM's privé houdt.</string>
+    <string name="relay_checkup_row_all_healthy">Alle relays in orde</string>
+    <string name="relay_checkup_row_never_run">Controleer je relays</string>
+    <string name="relay_checkup_mark_description">Laatste check: %1$s</string>
     <string name="relay_checkup_failure_title">De check kon niet worden uitgevoerd</string>
     <string name="relay_checkup_failure_no_relays">Je hebt nog geen relays in je lijsten. Voeg er een paar toe in de relay-instellingen en voer dan de check uit.</string>
     <string name="relay_checkup_failure_offline">Je lijkt offline te zijn. Maak verbinding met internet en probeer het opnieuw.</string>

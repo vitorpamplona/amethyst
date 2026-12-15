@@ -3419,7 +3419,9 @@
     <string name="relay_checkup_intro_note">يرسل بضعة أحداث اختبار قصيرة العمر، ولا يغيّر قوائمك أبدًا دون أن يسألك.</string>
     <string name="relay_checkup_metered_warning">يبدو أنك تستخدم بيانات الجوال. ينزّل الفحص بضعة ميغابايتات من مرحّلاتك.</string>
     <string name="relay_checkup_metered_confirm">افحص على أي حال</string>
-    <string name="relay_checkup_card_body">تحقّق مما إذا كان كل مرحّل يؤدي عمله: يحتفظ بمنشوراتك، ويقبل الردود، ويحافظ على خصوصية رسائلك الخاصة.</string>
+    <string name="relay_checkup_row_all_healthy">كل المرحّلات سليمة</string>
+    <string name="relay_checkup_row_never_run">افحص مرحّلاتك</string>
+    <string name="relay_checkup_mark_description">آخر فحص: %1$s</string>
     <string name="relay_checkup_failure_title">تعذّر تشغيل الفحص</string>
     <string name="relay_checkup_failure_no_relays">لا توجد مرحّلات في قوائمك بعد. أضف بعضها في إعدادات المرحّلات، ثم شغّل الفحص.</string>
     <string name="relay_checkup_failure_offline">يبدو أنك غير متصل. اتصل بالإنترنت وحاول مرة أخرى.</string>

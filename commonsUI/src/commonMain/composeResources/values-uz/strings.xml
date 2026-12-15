@@ -3146,7 +3146,9 @@
     <string name="relay_checkup_intro_note">U bir nechta qisqa muddatli sinov hodisalarini yuboradi va ro'yxatlaringizni so'ramasdan hech qachon o'zgartirmaydi.</string>
     <string name="relay_checkup_metered_warning">Siz mobil internetdan foydalanayotganga o'xshaysiz. Tekshiruv relaylaringizdan bir necha megabayt yuklab oladi.</string>
     <string name="relay_checkup_metered_confirm">Baribir tekshirish</string>
-    <string name="relay_checkup_card_body">Har bir relay o'z ishini qilyaptimi, ko'ring: postlaringizni saqlaydimi, javoblarni qabul qiladimi va DM laringizni maxfiy saqlaydimi.</string>
+    <string name="relay_checkup_row_all_healthy">Barcha relay'lar yaxshi</string>
+    <string name="relay_checkup_row_never_run">Relay'laringizni tekshiring</string>
+    <string name="relay_checkup_mark_description">Oxirgi tekshiruv: %1$s</string>
     <string name="relay_checkup_failure_title">Tekshiruvni ishga tushirib bo'lmadi</string>
     <string name="relay_checkup_failure_no_relays">Ro'yxatlaringizda hali relay yo'q. Relay sozlamalarida bir nechtasini qo'shing, keyin tekshiruvni ishga tushiring.</string>
     <string name="relay_checkup_failure_offline">Siz oflayn ko'rinasiz. Internetga ulaning va qayta urinib ko'ring.</string>

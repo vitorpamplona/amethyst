@@ -3235,7 +3235,9 @@
     <string name="relay_checkup_intro_note">Kısa ömürlü birkaç test etkinliği gönderir ve listelerinizi size sormadan asla değiştirmez.</string>
     <string name="relay_checkup_metered_warning">Mobil veri kullanıyor gibi görünüyorsunuz. Kontrol, relay'lerinizden birkaç megabayt indirir.</string>
     <string name="relay_checkup_metered_confirm">Yine de kontrol et</string>
-    <string name="relay_checkup_card_body">Her relay'in işini yapıp yapmadığını görün: gönderilerinizi saklıyor mu, yanıtları kabul ediyor mu ve DM'lerinizi gizli tutuyor mu.</string>
+    <string name="relay_checkup_row_all_healthy">Tüm relay'ler sağlıklı</string>
+    <string name="relay_checkup_row_never_run">Relay'lerinizi kontrol edin</string>
+    <string name="relay_checkup_mark_description">Son kontrol: %1$s</string>
     <string name="relay_checkup_failure_title">Kontrol çalıştırılamadı</string>
     <string name="relay_checkup_failure_no_relays">Listelerinizde henüz relay yok. Relay ayarlarından birkaç tane ekleyin, sonra kontrolü çalıştırın.</string>
     <string name="relay_checkup_failure_offline">Çevrimdışı görünüyorsunuz. İnternete bağlanın ve tekrar deneyin.</string>

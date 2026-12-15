@@ -11268,7 +11268,9 @@
     <string name="relay_checkup_intro_note">Wysyła kilka krótkotrwałych zdarzeń testowych i nigdy nie zmienia twoich list bez pytania.</string>
     <string name="relay_checkup_metered_warning">Wygląda na to, że korzystasz z danych komórkowych. Przegląd pobierze kilka megabajtów z twoich transmiterów.</string>
     <string name="relay_checkup_metered_confirm">Sprawdź mimo to</string>
-    <string name="relay_checkup_card_body">Zobacz, czy każdy transmiter robi swoje: przechowuje twoje posty, przyjmuje odpowiedzi i chroni prywatność twoich DM.</string>
+    <string name="relay_checkup_row_all_healthy">Wszystkie transmitery w porządku</string>
+    <string name="relay_checkup_row_never_run">Sprawdź swoje transmitery</string>
+    <string name="relay_checkup_mark_description">Ostatni przegląd: %1$s</string>
     <string name="relay_checkup_failure_title">Nie udało się uruchomić przeglądu</string>
     <string name="relay_checkup_failure_no_relays">Nie masz jeszcze żadnych transmiterów na swoich listach. Dodaj kilka w ustawieniach transmiterów, a potem uruchom przegląd.</string>
     <string name="relay_checkup_failure_offline">Wygląda na to, że jesteś offline. Połącz się z internetem i spróbuj ponownie.</string>

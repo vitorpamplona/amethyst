@@ -11633,7 +11633,9 @@
     <string name="relay_checkup_intro_note">Er sendet ein paar kurzlebige Test-Events und ändert deine Listen nie, ohne zu fragen.</string>
     <string name="relay_checkup_metered_warning">Du scheinst mobile Daten zu nutzen. Der Check lädt ein paar Megabyte von deinen Relays herunter.</string>
     <string name="relay_checkup_metered_confirm">Trotzdem prüfen</string>
-    <string name="relay_checkup_card_body">Sieh nach, ob jedes Relay seinen Job macht: deine Beiträge behält, Antworten annimmt und deine DMs privat hält.</string>
+    <string name="relay_checkup_row_all_healthy">Alle Relays in Ordnung</string>
+    <string name="relay_checkup_row_never_run">Prüfe deine Relays</string>
+    <string name="relay_checkup_mark_description">Letzter Check: %1$s</string>
     <string name="relay_checkup_failure_title">Der Check konnte nicht laufen</string>
     <string name="relay_checkup_failure_no_relays">Du hast noch keine Relays in deinen Listen. Füge in den Relay-Einstellungen welche hinzu und starte dann den Check.</string>
     <string name="relay_checkup_failure_offline">Du scheinst offline zu sein. Verbinde dich mit dem Internet und versuche es erneut.</string>

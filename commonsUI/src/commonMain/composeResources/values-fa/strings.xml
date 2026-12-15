@@ -3235,7 +3235,9 @@
     <string name="relay_checkup_intro_note">چند رویداد آزمایشی کوتاه\u200Cعمر می\u200Cفرستد و هرگز بدون پرسیدن فهرست\u200Cهای شما را تغییر نمی\u200Cدهد.</string>
     <string name="relay_checkup_metered_warning">به نظر می\u200Cرسد از داده موبایل استفاده می\u200Cکنید. بررسی چند مگابایت از رله\u200Cهای شما دانلود می\u200Cکند.</string>
     <string name="relay_checkup_metered_confirm">در هر صورت بررسی کن</string>
-    <string name="relay_checkup_card_body">ببینید آیا هر رله کارش را انجام می\u200Cدهد: پست\u200Cهایتان را نگه می\u200Cدارد، پاسخ\u200Cها را می\u200Cپذیرد و پیام\u200Cهای خصوصی\u200Cتان را خصوصی نگه می\u200Cدارد.</string>
+    <string name="relay_checkup_row_all_healthy">همه رله\u200Cها سالم هستند</string>
+    <string name="relay_checkup_row_never_run">رله\u200Cهای خود را بررسی کنید</string>
+    <string name="relay_checkup_mark_description">آخرین بررسی: %1$s</string>
     <string name="relay_checkup_failure_title">بررسی اجرا نشد</string>
     <string name="relay_checkup_failure_no_relays">هنوز هیچ رله\u200Cای در فهرست\u200Cهایتان ندارید. چند رله در تنظیمات رله اضافه کنید، سپس بررسی را اجرا کنید.</string>
     <string name="relay_checkup_failure_offline">به نظر می\u200Cرسد آفلاین هستید. به اینترنت وصل شوید و دوباره تلاش کنید.</string>

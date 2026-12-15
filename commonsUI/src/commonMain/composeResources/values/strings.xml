@@ -1162,7 +1162,9 @@
     <string name="relay_checkup_intro_note">It sends a few short-lived test events, and never changes your lists without asking.</string>
     <string name="relay_checkup_metered_warning">You appear to be on mobile data. The checkup downloads a few megabytes from your relays.</string>
     <string name="relay_checkup_metered_confirm">Check anyway</string>
-    <string name="relay_checkup_card_body">See whether each relay does its job: keeps your posts, accepts replies and keeps your DMs private.</string>
+    <string name="relay_checkup_row_all_healthy">All relays healthy</string>
+    <string name="relay_checkup_row_never_run">Check your relays</string>
+    <string name="relay_checkup_mark_description">Last checkup: %1$s</string>
 
     <string name="relay_checkup_failure_title">The checkup could not run</string>
     <string name="relay_checkup_failure_no_relays">You have no relays in your lists yet. Add some in the relay settings, then run the checkup.</string>

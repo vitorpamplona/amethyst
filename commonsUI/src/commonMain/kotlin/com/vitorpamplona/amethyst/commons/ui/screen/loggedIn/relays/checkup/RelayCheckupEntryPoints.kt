@@ -23,7 +23,6 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -34,7 +33,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
@@ -44,12 +48,11 @@ import com.vitorpamplona.amethyst.commons.relays.checkup.CheckupPhase
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckupState
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_all_good
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_card_body
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_checking
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_find_a_relay
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_needs_attention
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_start
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_pill_issues
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_row_all_healthy
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_row_never_run
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -60,37 +63,40 @@ import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
  * Ways into the Checkup and the Finder from the relay settings (plan §4 and §5 entry points).
  */
 
-/** The "Check my relays" card on top of the relay settings, with the last run's result once there is one. */
+/**
+ * The one Checkup line on top of the relay settings: "2 issues · checked 3 hours ago", "All relays
+ * healthy · checked …", or "Check your relays" before the first run. Opens the Checkup.
+ */
 @Composable
-fun RelayCheckupEntryCard(
+fun RelayCheckupStatusRow(
     accountViewModel: AccountViewModel,
     nav: INav,
     modifier: Modifier = Modifier,
 ) {
     val state by accountViewModel.relayCheckup.state.collectAsStateWithLifecycle()
-    RelayCheckupEntryCard(state, modifier) { nav.nav(Route.RelayCheckup) }
+    RelayCheckupStatusRow(state, modifier) { nav.nav(Route.RelayCheckup) }
 }
 
 @Composable
-internal fun RelayCheckupEntryCard(
+internal fun RelayCheckupStatusRow(
     state: RelayCheckupState,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val hasReport = state.phase == CheckupPhase.DONE && state.relays.isNotEmpty()
+    // The same checklist before and after a run: tinted and badged by the last result once there is one.
+    val status = if (hasReport) state.overallStatus() else null
     CheckupCard(modifier, onClick = onClick) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
                 if (state.phase == CheckupPhase.RUNNING) {
                     CheckupSpinner()
                 } else {
-                    // The same checklist before and after a run: tinted and badged by the last result once there is one.
-                    val status = if (hasReport) state.overallStatus() else null
                     Icon(
                         MaterialSymbols.Checklist,
                         contentDescription = null,
                         tint = status?.color() ?: MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier.size(22.dp),
                     )
                     if (status != null) {
                         StatusDot(
@@ -103,41 +109,46 @@ internal fun RelayCheckupEntryCard(
                     }
                 }
             }
-            Column(Modifier.weight(1f)) {
-                Text(stringRes(Res.string.relay_checkup_start), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                val problems = state.problemCount
-                val line =
-                    when {
-                        state.phase == CheckupPhase.RUNNING -> {
-                            pluralStringRes(Res.plurals.relay_checkup_checking, state.relays.size, state.relays.size)
-                        }
+            val problems = state.problemCount
+            val grey = MaterialTheme.colorScheme.grayText
+            val line =
+                when {
+                    state.phase == CheckupPhase.RUNNING -> {
+                        AnnotatedString(pluralStringRes(Res.plurals.relay_checkup_checking, state.relays.size, state.relays.size))
+                    }
 
-                        hasReport -> {
-                            val verdict =
-                                if (problems == 0) {
-                                    stringRes(Res.string.relay_checkup_all_good)
-                                } else {
-                                    pluralStringRes(Res.plurals.relay_checkup_needs_attention, problems, problems)
-                                }
-                            listOfNotNull(verdict, checkedAgo(state.finishedAt)).joinToString(" · ")
-                        }
-
-                        else -> {
-                            stringRes(Res.string.relay_checkup_card_body)
+                    hasReport -> {
+                        val verdict =
+                            if (problems == 0) {
+                                stringRes(Res.string.relay_checkup_row_all_healthy)
+                            } else {
+                                pluralStringRes(Res.plurals.relay_checkup_pill_issues, problems, problems)
+                            }
+                        val verdictColor = if (problems == 0) MaterialTheme.colorScheme.onSurface else state.overallStatus().color()
+                        val ago = checkedAgo(state.finishedAt)
+                        buildAnnotatedString {
+                            withStyle(SpanStyle(color = verdictColor, fontWeight = FontWeight.SemiBold)) { append(verdict) }
+                            if (ago != null) withStyle(SpanStyle(color = grey)) { append(" · $ago") }
                         }
                     }
-                Text(
-                    text = line,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (hasReport && problems > 0) state.overallStatus().color() else MaterialTheme.colorScheme.grayText,
-                )
-            }
-            Icon(MaterialSymbols.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.grayText)
+
+                    else -> {
+                        AnnotatedString(stringRes(Res.string.relay_checkup_row_never_run))
+                    }
+                }
+            Text(
+                text = line,
+                style = MaterialTheme.typography.titleSmall,
+                color = if (state.phase == CheckupPhase.RUNNING) grey else MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(MaterialSymbols.ChevronRight, contentDescription = null, tint = grey)
         }
     }
 }
 
-/** The small "Find a relay" button in a relay list's header, opening the Finder for [role]. */
 @Composable
 fun FindRelayButton(
     role: RelayRole,

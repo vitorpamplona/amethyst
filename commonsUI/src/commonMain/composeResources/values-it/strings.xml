@@ -3109,7 +3109,9 @@
     <string name="relay_checkup_intro_note">Invia alcuni eventi di prova di breve durata e non modifica mai le tue liste senza chiedere.</string>
     <string name="relay_checkup_metered_warning">Sembra che tu stia usando i dati mobili. Il controllo scarica alcuni megabyte dai tuoi relay.</string>
     <string name="relay_checkup_metered_confirm">Controlla comunque</string>
-    <string name="relay_checkup_card_body">Scopri se ogni relay fa il suo lavoro: conserva i tuoi post, accetta risposte e mantiene privati i tuoi DM.</string>
+    <string name="relay_checkup_row_all_healthy">Tutti i relay sono a posto</string>
+    <string name="relay_checkup_row_never_run">Controlla i tuoi relay</string>
+    <string name="relay_checkup_mark_description">Ultimo controllo: %1$s</string>
     <string name="relay_checkup_failure_title">Impossibile eseguire il controllo</string>
     <string name="relay_checkup_failure_no_relays">Non hai ancora relay nelle tue liste. Aggiungine alcuni nelle impostazioni dei relay, poi esegui il controllo.</string>
     <string name="relay_checkup_failure_offline">Sembra che tu sia offline. Connettiti a internet e riprova.</string>

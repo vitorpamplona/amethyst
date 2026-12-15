@@ -3235,7 +3235,9 @@
     <string name="relay_checkup_intro_note">இது சில குறுகிய கால சோதனை நிகழ்வுகளை அனுப்பும், கேட்காமல் உங்கள் பட்டியல்களை ஒருபோதும் மாற்றாது.</string>
     <string name="relay_checkup_metered_warning">நீங்கள் மொபைல் டேட்டாவில் இருப்பதாகத் தெரிகிறது. பரிசோதனை உங்கள் ரிலேக்களிலிருந்து சில மெகாபைட்டுகளைப் பதிவிறக்கும்.</string>
     <string name="relay_checkup_metered_confirm">பரவாயில்லை, சோதி</string>
-    <string name="relay_checkup_card_body">ஒவ்வொரு ரிலேயும் தன் வேலையைச் செய்கிறதா என்று பாருங்கள்: உங்கள் இடுகைகளை வைத்திருக்கிறதா, பதில்களை ஏற்கிறதா, உங்கள் DM-களைத் தனிப்பட்டதாக வைக்கிறதா.</string>
+    <string name="relay_checkup_row_all_healthy">எல்லா ரிலேக்களும் சரியாக உள்ளன</string>
+    <string name="relay_checkup_row_never_run">உங்கள் ரிலேக்களைச் சரிபார்க்கவும்</string>
+    <string name="relay_checkup_mark_description">கடைசி பரிசோதனை: %1$s</string>
     <string name="relay_checkup_failure_title">பரிசோதனையை இயக்க முடியவில்லை</string>
     <string name="relay_checkup_failure_no_relays">உங்கள் பட்டியல்களில் இன்னும் ரிலேக்கள் இல்லை. ரிலே அமைப்புகளில் சிலவற்றைச் சேர்த்து, பின் பரிசோதனையை இயக்குங்கள்.</string>
     <string name="relay_checkup_failure_offline">நீங்கள் ஆஃப்லைனில் இருப்பதாகத் தெரிகிறது. இணையத்துடன் இணைந்து மீண்டும் முயலுங்கள்.</string>

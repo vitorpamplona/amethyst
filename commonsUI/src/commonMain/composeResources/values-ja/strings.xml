@@ -10072,7 +10072,9 @@
     <string name="relay_checkup_intro_note">短時間で消えるテストイベントをいくつか送信します。確認なしにリストを変更することはありません。</string>
     <string name="relay_checkup_metered_warning">モバイルデータ通信を使用しているようです。チェックでは relay から数 MB をダウンロードします。</string>
     <string name="relay_checkup_metered_confirm">それでもチェック</string>
-    <string name="relay_checkup_card_body">各 relay が役割を果たしているか確認します。投稿の保存、返信の受け付け、DM の非公開化をチェックします。</string>
+    <string name="relay_checkup_row_all_healthy">すべての relay が正常</string>
+    <string name="relay_checkup_row_never_run">relay をチェック</string>
+    <string name="relay_checkup_mark_description">前回のチェック: %1$s</string>
     <string name="relay_checkup_failure_title">チェックを実行できませんでした</string>
     <string name="relay_checkup_failure_no_relays">リストに relay がまだありません。relay 設定で追加してから、チェックを実行してください。</string>
     <string name="relay_checkup_failure_offline">オフラインのようです。インターネットに接続して、もう一度お試しください。</string>

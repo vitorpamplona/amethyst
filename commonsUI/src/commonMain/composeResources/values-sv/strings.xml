@@ -11594,7 +11594,9 @@
     <string name="relay_checkup_intro_note">Den skickar några kortlivade testhändelser och ändrar aldrig dina listor utan att fråga.</string>
     <string name="relay_checkup_metered_warning">Du verkar använda mobildata. Kontrollen laddar ner några megabyte från dina reläer.</string>
     <string name="relay_checkup_metered_confirm">Kontrollera ändå</string>
-    <string name="relay_checkup_card_body">Se om varje relä gör sitt jobb: behåller dina inlägg, tar emot svar och håller dina DM privata.</string>
+    <string name="relay_checkup_row_all_healthy">Alla reläer mår bra</string>
+    <string name="relay_checkup_row_never_run">Kontrollera dina reläer</string>
+    <string name="relay_checkup_mark_description">Senaste kontroll: %1$s</string>
     <string name="relay_checkup_failure_title">Kontrollen kunde inte köras</string>
     <string name="relay_checkup_failure_no_relays">Du har inga reläer i dina listor än. Lägg till några i reläinställningarna och kör sedan kontrollen.</string>
     <string name="relay_checkup_failure_offline">Du verkar vara offline. Anslut till internet och försök igen.</string>

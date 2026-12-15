@@ -10470,7 +10470,9 @@
     <string name="relay_checkup_intro_note">यह कुछ अल्पकालिक परीक्षण घटनाएँ भेजती है, तथा पूछे बिना आपकी सूचियाँ कभी नहीं बदलती।</string>
     <string name="relay_checkup_metered_warning">लगता है आप चलदूरभाष सामग्री पर हैं। यह जाँच आपके पुनःप्रसारकों से कुछ मेगाबाइट का अवरोहण करती है।</string>
     <string name="relay_checkup_metered_confirm">फिर भी जाँचें</string>
-    <string name="relay_checkup_card_body">देखें कि क्या प्रत्येक पुनःप्रसारक अपना कार्य करता है: आपके पत्र रखता है, प्रतिवचन स्वीकार करता है तथा आपके सीधासन्देश निजी रखता है।</string>
+    <string name="relay_checkup_row_all_healthy">सभी पुनःप्रसारक ठीक हैं</string>
+    <string name="relay_checkup_row_never_run">अपने पुनःप्रसारक जाँचें</string>
+    <string name="relay_checkup_mark_description">पिछली जाँच: %1$s</string>
     <string name="relay_checkup_failure_title">जाँच नहीं चल सकी</string>
     <string name="relay_checkup_failure_no_relays">आपकी सूचियों में अब तक कोई पुनःप्रसारक नहीं। पुनःप्रसारक विन्यास में कुछ जोडें, फिर जाँच चलाएँ।</string>
     <string name="relay_checkup_failure_offline">लगता है आप असंयोजित हैं। सम्वादजाल से जुडें तथा पुनःप्रयास करें।</string>

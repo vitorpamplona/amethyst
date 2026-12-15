@@ -3201,7 +3201,9 @@
     <string name="relay_checkup_intro_note">Šalje nekoliko kratkotrajnih test događaja i nikada ne menja vaše liste bez pitanja.</string>
     <string name="relay_checkup_metered_warning">Izgleda da koristite mobilne podatke. Provera preuzima nekoliko megabajta sa vaših relay-a.</string>
     <string name="relay_checkup_metered_confirm">Ipak proveri</string>
-    <string name="relay_checkup_card_body">Pogledajte da li svaki relay radi svoj posao: čuva vaše objave, prima odgovore i čuva vaše DM poruke privatnim.</string>
+    <string name="relay_checkup_row_all_healthy">Svi relay-i su u redu</string>
+    <string name="relay_checkup_row_never_run">Proverite svoje relay-e</string>
+    <string name="relay_checkup_mark_description">Poslednja provera: %1$s</string>
     <string name="relay_checkup_failure_title">Provera nije mogla da se pokrene</string>
     <string name="relay_checkup_failure_no_relays">Još nemate relay-e na svojim listama. Dodajte neke u podešavanjima relay-a, pa pokrenite proveru.</string>
     <string name="relay_checkup_failure_offline">Izgleda da niste povezani. Povežite se na internet i pokušajte ponovo.</string>

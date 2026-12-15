@@ -3072,7 +3072,9 @@
     <string name="relay_checkup_intro_note">잠깐만 유지되는 테스트 이벤트를 몇 개 보내며, 묻지 않고 목록을 바꾸지 않습니다.</string>
     <string name="relay_checkup_metered_warning">모바일 데이터를 사용 중인 것 같습니다. 점검하는 동안 relay에서 몇 메가바이트를 다운로드합니다.</string>
     <string name="relay_checkup_metered_confirm">그래도 점검</string>
-    <string name="relay_checkup_card_body">각 relay가 제 역할을 하는지 확인하세요. 게시물 보관, 답글 수신, DM 비공개 유지를 점검합니다.</string>
+    <string name="relay_checkup_row_all_healthy">모든 relay 정상</string>
+    <string name="relay_checkup_row_never_run">relay 점검하기</string>
+    <string name="relay_checkup_mark_description">마지막 점검: %1$s</string>
     <string name="relay_checkup_failure_title">점검을 실행할 수 없습니다</string>
     <string name="relay_checkup_failure_no_relays">아직 목록에 relay가 없습니다. relay 설정에서 추가한 다음 점검을 실행하세요.</string>
     <string name="relay_checkup_failure_offline">오프라인 상태인 것 같습니다. 인터넷에 연결한 후 다시 시도하세요.</string>

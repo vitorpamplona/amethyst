@@ -3235,7 +3235,9 @@
     <string name="relay_checkup_intro_note">Ĝi sendas kelkajn mallongdaŭrajn testajn eventojn kaj neniam ŝanĝas viajn listojn sen demandi.</string>
     <string name="relay_checkup_metered_warning">Ŝajnas, ke vi uzas mobilajn datumojn. La kontrolo elŝutas kelkajn megabajtojn de viaj relay-oj.</string>
     <string name="relay_checkup_metered_confirm">Kontroli tamen</string>
-    <string name="relay_checkup_card_body">Vidu, ĉu ĉiu relay-o faras sian laboron: konservas viajn afiŝojn, akceptas respondojn kaj tenas viajn DM-ojn privataj.</string>
+    <string name="relay_checkup_row_all_healthy">Ĉiuj relay-oj en ordo</string>
+    <string name="relay_checkup_row_never_run">Kontrolu viajn relay-ojn</string>
+    <string name="relay_checkup_mark_description">Lasta kontrolo: %1$s</string>
     <string name="relay_checkup_failure_title">La kontrolo ne povis ruliĝi</string>
     <string name="relay_checkup_failure_no_relays">Vi ankoraŭ ne havas relay-ojn en viaj listoj. Aldonu kelkajn en la agordoj de relay-oj, poste rulu la kontrolon.</string>
     <string name="relay_checkup_failure_offline">Ŝajnas, ke vi estas eksterrete. Konektiĝu al la interreto kaj provu denove.</string>

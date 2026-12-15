@@ -3139,7 +3139,9 @@
     <string name="relay_checkup_intro_note">Se lähettää muutaman lyhytikäisen testitapahtuman eikä koskaan muuta listojasi kysymättä.</string>
     <string name="relay_checkup_metered_warning">Näytät käyttävän mobiilidataa. Tarkistus lataa relayistasi muutaman megatavun.</string>
     <string name="relay_checkup_metered_confirm">Tarkista silti</string>
-    <string name="relay_checkup_card_body">Katso, hoitaako jokainen relay tehtävänsä: säilyttää julkaisusi, hyväksyy vastaukset ja pitää DM-viestisi yksityisinä.</string>
+    <string name="relay_checkup_row_all_healthy">Kaikki relayt kunnossa</string>
+    <string name="relay_checkup_row_never_run">Tarkista relaysi</string>
+    <string name="relay_checkup_mark_description">Viimeisin tarkistus: %1$s</string>
     <string name="relay_checkup_failure_title">Tarkistusta ei voitu suorittaa</string>
     <string name="relay_checkup_failure_no_relays">Listoissasi ei ole vielä relayita. Lisää niitä relay-asetuksissa ja tee sitten tarkistus.</string>
     <string name="relay_checkup_failure_offline">Näytät olevan offline-tilassa. Yhdistä internetiin ja yritä uudelleen.</string>

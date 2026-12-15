@@ -3221,7 +3221,9 @@
     <string name="relay_checkup_intro_note">Tā nosūta dažus īslaicīgus testa notikumus un nekad nemaina jūsu sarakstus, nepajautājot.</string>
     <string name="relay_checkup_metered_warning">Šķiet, ka izmantojat mobilos datus. Pārbaude lejupielādē dažus megabaitus no jūsu relay.</string>
     <string name="relay_checkup_metered_confirm">Tik un tā pārbaudīt</string>
-    <string name="relay_checkup_card_body">Pārbaudiet, vai katrs relay dara savu darbu: glabā jūsu ierakstus, pieņem atbildes un glabā jūsu DM privāti.</string>
+    <string name="relay_checkup_row_all_healthy">Visi relay ir kārtībā</string>
+    <string name="relay_checkup_row_never_run">Pārbaudiet savus relay</string>
+    <string name="relay_checkup_mark_description">Pēdējā pārbaude: %1$s</string>
     <string name="relay_checkup_failure_title">Pārbaudi neizdevās palaist</string>
     <string name="relay_checkup_failure_no_relays">Jūsu sarakstos vēl nav neviena relay. Pievienojiet dažus relay iestatījumos un tad palaidiet pārbaudi.</string>
     <string name="relay_checkup_failure_offline">Šķiet, ka esat bezsaistē. Pieslēdzieties internetam un mēģiniet vēlreiz.</string>

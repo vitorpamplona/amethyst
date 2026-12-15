@@ -20,10 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -31,7 +28,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.relays.checkup.CheckStatus
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckupState
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
@@ -127,20 +123,6 @@ class RelayCheckupRenderTest {
             listOf(false, true).forEach { dark ->
                 render("c-report-$host", 412, 1500, ScreenLayoutSpec.Phone, dark) {
                     RelayCheckupReportScaffold(relay, state.relays[relay], RelayCheckupActions.None, EmptyNav(), iconOf = { null })
-                }
-            }
-        }
-    }
-
-    @Test
-    fun entryCards() {
-        listOf(false, true).forEach { dark ->
-            render("entry-cards", 412, 420, ScreenLayoutSpec.Phone, dark) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    RelayCheckupEntryCard(RelayCheckupSamples.idle()) {}
-                    RelayCheckupEntryCard(RelayCheckupSamples.running()) {}
-                    RelayCheckupEntryCard(RelayCheckupSamples.doneWithProblems()) {}
-                    RelayCheckupEntryCard(RelayCheckupSamples.doneAllGood()) {}
                 }
             }
         }

@@ -3059,7 +3059,9 @@
     <string name="relay_checkup_intro_note">Nó gửi vài sự kiện thử nghiệm tồn tại ngắn, và không bao giờ thay đổi danh sách của bạn mà không hỏi.</string>
     <string name="relay_checkup_metered_warning">Có vẻ bạn đang dùng dữ liệu di động. Bài kiểm tra sẽ tải vài megabyte từ các relay của bạn.</string>
     <string name="relay_checkup_metered_confirm">Vẫn kiểm tra</string>
-    <string name="relay_checkup_card_body">Xem từng relay có làm đúng việc không: giữ bài đăng của bạn, nhận phản hồi và giữ DM của bạn riêng tư.</string>
+    <string name="relay_checkup_row_all_healthy">Tất cả relay đều ổn</string>
+    <string name="relay_checkup_row_never_run">Kiểm tra relay của bạn</string>
+    <string name="relay_checkup_mark_description">Lần kiểm tra gần nhất: %1$s</string>
     <string name="relay_checkup_failure_title">Không thể chạy kiểm tra</string>
     <string name="relay_checkup_failure_no_relays">Danh sách của bạn chưa có relay nào. Hãy thêm trong cài đặt relay rồi chạy kiểm tra.</string>
     <string name="relay_checkup_failure_offline">Có vẻ bạn đang ngoại tuyến. Hãy kết nối internet rồi thử lại.</string>

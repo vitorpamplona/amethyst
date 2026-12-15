@@ -3100,7 +3100,9 @@
     <string name="relay_checkup_intro_note">Στέλνει λίγα δοκιμαστικά γεγονότα μικρής διάρκειας και δεν αλλάζει ποτέ τις λίστες σας χωρίς να ρωτήσει.</string>
     <string name="relay_checkup_metered_warning">Φαίνεται ότι χρησιμοποιείτε δεδομένα κινητής. Ο έλεγχος κατεβάζει λίγα megabyte από τα relay σας.</string>
     <string name="relay_checkup_metered_confirm">Έλεγχος ούτως ή άλλως</string>
-    <string name="relay_checkup_card_body">Δείτε αν κάθε relay κάνει τη δουλειά του: κρατά τις αναρτήσεις σας, δέχεται απαντήσεις και κρατά ιδιωτικά τα DM σας.</string>
+    <string name="relay_checkup_row_all_healthy">Όλα τα relay είναι εντάξει</string>
+    <string name="relay_checkup_row_never_run">Ελέγξτε τα relay σας</string>
+    <string name="relay_checkup_mark_description">Τελευταίος έλεγχος: %1$s</string>
     <string name="relay_checkup_failure_title">Ο έλεγχος δεν μπόρεσε να εκτελεστεί</string>
     <string name="relay_checkup_failure_no_relays">Δεν έχετε ακόμα relay στις λίστες σας. Προσθέστε μερικά στις ρυθμίσεις relay και μετά εκτελέστε τον έλεγχο.</string>
     <string name="relay_checkup_failure_offline">Φαίνεται ότι είστε εκτός σύνδεσης. Συνδεθείτε στο διαδίκτυο και δοκιμάστε ξανά.</string>

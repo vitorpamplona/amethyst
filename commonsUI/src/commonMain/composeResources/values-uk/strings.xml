@@ -3377,7 +3377,9 @@
     <string name="relay_checkup_intro_note">Вона надсилає кілька короткочасних тестових подій і ніколи не змінює ваші списки без запиту.</string>
     <string name="relay_checkup_metered_warning">Схоже, ви використовуєте мобільний інтернет. Перевірка завантажує кілька мегабайтів з ваших relay-серверів.</string>
     <string name="relay_checkup_metered_confirm">Усе одно перевірити</string>
-    <string name="relay_checkup_card_body">Дізнайтеся, чи кожен relay-сервер виконує свою роботу: зберігає ваші дописи, приймає відповіді й тримає ваші DM у таємниці.</string>
+    <string name="relay_checkup_row_all_healthy">Усі relay-сервери в порядку</string>
+    <string name="relay_checkup_row_never_run">Перевірте свої relay-сервери</string>
+    <string name="relay_checkup_mark_description">Остання перевірка: %1$s</string>
     <string name="relay_checkup_failure_title">Не вдалося запустити перевірку</string>
     <string name="relay_checkup_failure_no_relays">У ваших списках ще немає relay-серверів. Додайте кілька в налаштуваннях relay-серверів, а потім запустіть перевірку.</string>
     <string name="relay_checkup_failure_offline">Схоже, ви офлайн. Підключіться до інтернету й спробуйте ще раз.</string>

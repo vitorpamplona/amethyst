@@ -10470,7 +10470,9 @@
     <string name="relay_checkup_intro_note">Il envoie quelques événements de test éphémères et ne modifie jamais vos listes sans vous demander.</string>
     <string name="relay_checkup_metered_warning">Vous semblez utiliser des données mobiles. Le bilan télécharge quelques mégaoctets depuis vos relais.</string>
     <string name="relay_checkup_metered_confirm">Vérifier quand même</string>
-    <string name="relay_checkup_card_body">Voyez si chaque relais fait son travail : garder vos publications, accepter les réponses et garder vos MP privés.</string>
+    <string name="relay_checkup_row_all_healthy">Tous les relais vont bien</string>
+    <string name="relay_checkup_row_never_run">Vérifiez vos relais</string>
+    <string name="relay_checkup_mark_description">Dernier bilan : %1$s</string>
     <string name="relay_checkup_failure_title">Le bilan n'a pas pu s'exécuter</string>
     <string name="relay_checkup_failure_no_relays">Vous n'avez encore aucun relais dans vos listes. Ajoutez-en dans les paramètres des relais, puis lancez le bilan.</string>
     <string name="relay_checkup_failure_offline">Vous semblez être hors ligne. Connectez-vous à Internet et réessayez.</string>

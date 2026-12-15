@@ -102,7 +102,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.blocked.rend
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.broadcast.BroadcastRelayListViewModel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.broadcast.renderBroadcastItems
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.FindRelayButton
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.RelayCheckupEntryCard
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.RelayCheckupStatusRow
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelayExporter
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelayListCollection
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelayZipExporter
@@ -396,7 +396,7 @@ fun MappedAllRelayListView(
                     .imePaddingSafe(),
         ) {
             item {
-                RelayCheckupEntryCard(accountViewModel, nav, SettingsCategoryFirstWithHorzBorderModifier.padding(bottom = 16.dp))
+                RelayCheckupStatusRow(accountViewModel, nav, SettingsCategoryFirstWithHorzBorderModifier.padding(bottom = 8.dp))
             }
 
             item {
