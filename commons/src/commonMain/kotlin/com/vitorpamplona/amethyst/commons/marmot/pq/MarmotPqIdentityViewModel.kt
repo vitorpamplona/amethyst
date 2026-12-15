@@ -25,6 +25,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.model.marmot.devices.AccountPqKeyShare
 import com.vitorpamplona.amethyst.commons.model.onMarmotHeldWelcomesRetried
 import com.vitorpamplona.marmot.appComponents.accountIdentityProof.AccountPqIdentity
 import com.vitorpamplona.marmot.appComponents.accountIdentityProof.PeerPqKeyPins
@@ -35,8 +36,12 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlin.reflect.KClass
 
@@ -45,6 +50,48 @@ enum class PqActionFailure {
     LOAD,
     CONFIRM,
     DISMISS,
+}
+
+/**
+ * Where this device's post-quantum account key came from, in its device group (kind 478,
+ * `account-identity-proof-v3.md` "Account seed transfer"): what the identity screen says under the
+ * fingerprint.
+ */
+sealed interface PqKeyShareState {
+    /** This device is in no device group: its key is its own. */
+    data object NoDeviceGroup : PqKeyShareState
+
+    /** The device group is classical (`0x0001`): no key travels between devices, each keeps its own. */
+    data object ClassicalDeviceGroup : PqKeyShareState
+
+    /** This device founded the device group: its key is the account's, and it shares it with the devices it links. */
+    data object Founder : PqKeyShareState
+
+    /** This device runs the key of the device that linked it, [linkerLabel] (null once that device left). */
+    data class Shared(
+        val linkerLabel: String?,
+    ) : PqKeyShareState
+
+    /** Waiting for [linkerLabel] to send the account's key; private KeyPackages are held back until [holdUntil]. */
+    data class Waiting(
+        val linkerLabel: String?,
+        val holdUntil: Long?,
+    ) : PqKeyShareState
+
+    /** The device that linked this one left before it shared the key: this device keeps its own. */
+    data object LinkerGone : PqKeyShareState
+
+    companion object {
+        fun of(share: AccountPqKeyShare?): PqKeyShareState =
+            when {
+                share == null -> NoDeviceGroup
+                !share.postQuantum -> ClassicalDeviceGroup
+                share.linkerSlot == null -> Founder
+                share.sharedByLinker -> Shared(share.linkerLabel)
+                !share.linkerPresent -> LinkerGone
+                else -> Waiting(share.linkerLabel, share.holdUntil)
+            }
+    }
 }
 
 /**
@@ -72,6 +119,15 @@ class MarmotPqIdentityViewModel(
 
     /** Invites whose tree shows a member with another key than the pinned one. */
     val heldInvites: StateFlow<Set<HexKey>> = manager?.heldWelcomeGroupIds ?: MutableStateFlow(emptySet<HexKey>()).asStateFlow()
+
+    /** Where this device's key came from in its device group; [PqKeyShareState.NoDeviceGroup] without one. */
+    val keyShare: StateFlow<PqKeyShareState> =
+        account?.marmotDevices?.state?.let { devices ->
+            devices
+                .map { PqKeyShareState.of(it.pqKeyShare) }
+                .distinctUntilChanged()
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PqKeyShareState.of(devices.value.pqKeyShare))
+        } ?: MutableStateFlow<PqKeyShareState>(PqKeyShareState.NoDeviceGroup).asStateFlow()
 
     private val _failure = MutableStateFlow<PqActionFailure?>(null)
     val failure: StateFlow<PqActionFailure?> = _failure.asStateFlow()

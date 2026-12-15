@@ -5303,6 +5303,7 @@
     <string name="marmot_group_composer_disbanding">This group is being ended. You can still read it.</string>
     <string name="marmot_group_composer_leaving">You are leaving this group.</string>
     <string name="marmot_group_composer_removed">You are no longer a member of this group.</string>
+    <string name="marmot_group_composer_reinitialized">This group was restarted with new settings, which this app cannot follow yet. You can still read it, but not send to it.</string>
     <string name="marmot_group_disbanded_toast">Group disbanded</string>
     <string name="marmot_group_disbanding_toast">Ending the group. It finishes once the group agrees.</string>
     <string name="marmot_group_info_updated">Group info updated</string>
@@ -11068,6 +11069,9 @@
     <string name="marmot_devices_status_leaving">Signing out</string>
     <string name="marmot_devices_status_moved">Moved</string>
     <string name="marmot_devices_last_active">Active %1$s</string>
+    <string name="marmot_devices_pq_same_key">Uses your account's key</string>
+    <string name="marmot_devices_pq_waiting">Waiting to share your post-quantum key</string>
+    <string name="marmot_devices_pq_other_key">Uses a different post-quantum key</string>
     <string name="marmot_devices_linked_at">Linked %1$s</string>
     <string name="marmot_devices_not_linked">This device is not linked to any other yet.</string>
     <string name="marmot_devices_remove_title">Remove %1$s?</string>
@@ -11122,6 +11126,9 @@
     <string name="marmot_link_end_answered_elsewhere">Another of your devices answered.</string>
     <string name="marmot_link_end_cannot_link">This request cannot be linked: its device could not be found.</string>
     <string name="marmot_link_end_link_failed">The emoji matched, but adding the device failed.</string>
+    <string name="marmot_link_end_update_new_device">Your devices use post-quantum protection, and the new device does not support it yet. Update the app there, then link again.</string>
+    <string name="marmot_link_end_update_this_device">The new device uses post-quantum protection, which this device does not support yet. Update the app here, then link again.</string>
+    <string name="marmot_link_end_update_other_device">Your other device does not support post-quantum protection yet. Update the app there, then link again.</string>
     <string name="marmot_link_done">Done</string>
     <string name="marmot_link_request_title">Link a new device?</string>
     <string name="marmot_link_request_body">A new device signed in to this account asks to join your devices. Compare the emoji only if you just started this on it.</string>
@@ -11726,6 +11733,11 @@
     <string name="marmot_pq_status_unavailable">This device's key store did not answer, so no invites or group updates are sent until it does. Unlock the device and try again.</string>
     <string name="marmot_pq_status_unavailable_keypackages">Until then this device publishes no KeyPackage, so no one can add you to a new Marmot group through it.</string>
     <string name="marmot_pq_status_none">This account cannot sign here, so it has no post-quantum key on this device.</string>
+    <string name="marmot_pq_status_shared">Shared by %1$s, the device that linked this one</string>
+    <string name="marmot_pq_status_waiting">Waiting for %1$s to share your account's key. Until it does, this device is not added to new chats.</string>
+    <string name="marmot_pq_status_own_founder">Your other devices take this key when you link them from here.</string>
+    <string name="marmot_pq_status_own_classical">Your devices are linked without post-quantum protection, so each keeps its own key. Reset and link them again once every device supports it.</string>
+    <string name="marmot_pq_status_own_linker_gone">This device keeps its own key. Contacts see a different key for it.</string>
     <string name="marmot_pq_retry">Try again</string>
     <string name="marmot_pq_section_alerts">Key changes</string>
     <string name="marmot_pq_alerts_none">No key changes to review</string>

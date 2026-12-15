@@ -3186,4 +3186,16 @@
     </plurals>
     <string name="marmot_pq_chat_banner_body">Verifica con loro prima di condividere qui qualcosa di delicato.</string>
     <string name="marmot_pq_review">Verifica</string>
+    <string name="marmot_pq_status_shared">Condivisa da %1$s, il dispositivo che ha collegato questo</string>
+    <string name="marmot_pq_status_waiting">In attesa che %1$s condivida la chiave del tuo account. Fino ad allora, questo dispositivo non viene aggiunto alle nuove chat.</string>
+    <string name="marmot_pq_status_own_founder">I tuoi altri dispositivi prendono questa chiave quando li colleghi da qui.</string>
+    <string name="marmot_pq_status_own_classical">I tuoi dispositivi sono collegati senza protezione post-quantistica, quindi ognuno mantiene la propria chiave. Reimpostali e ricollegali quando tutti la supporteranno.</string>
+    <string name="marmot_pq_status_own_linker_gone">Questo dispositivo mantiene la propria chiave. I contatti vedono una chiave diversa per esso.</string>
+    <string name="marmot_devices_pq_same_key">Usa la chiave del tuo account</string>
+    <string name="marmot_devices_pq_waiting">In attesa di condividere la tua chiave post-quantistica</string>
+    <string name="marmot_devices_pq_other_key">Usa un'altra chiave post-quantistica</string>
+    <string name="marmot_link_end_update_new_device">I tuoi dispositivi usano la protezione post-quantistica e il nuovo dispositivo non la supporta ancora. Aggiorna l'app lì, poi collega di nuovo.</string>
+    <string name="marmot_link_end_update_this_device">Il nuovo dispositivo usa la protezione post-quantistica, che questo dispositivo non supporta ancora. Aggiorna l'app qui, poi collega di nuovo.</string>
+    <string name="marmot_link_end_update_other_device">L'altro tuo dispositivo non supporta ancora la protezione post-quantistica. Aggiorna l'app lì, poi collega di nuovo.</string>
+    <string name="marmot_group_composer_reinitialized">Questo gruppo è stato riavviato con nuove impostazioni che questa app non può ancora seguire. Puoi ancora leggerlo, ma non inviarvi messaggi.</string>
 </resources>

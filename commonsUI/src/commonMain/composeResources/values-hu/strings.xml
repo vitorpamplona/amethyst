@@ -10547,4 +10547,16 @@
     </plurals>
     <string name="marmot_pq_chat_banner_body">Kérdezd meg őket, mielőtt bármi érzékenyt megosztasz itt.</string>
     <string name="marmot_pq_review">Áttekintés</string>
+    <string name="marmot_pq_status_shared">Megosztotta: %1$s, az eszköz, amely ezt összekapcsolta</string>
+    <string name="marmot_pq_status_waiting">Várakozás arra, hogy %1$s megossza a fiókod kulcsát. Addig ez az eszköz nem kerül be új csevegésekbe.</string>
+    <string name="marmot_pq_status_own_founder">A többi eszközöd átveszi ezt a kulcsot, amikor innen kapcsolod össze őket.</string>
+    <string name="marmot_pq_status_own_classical">Az eszközeid kvantumbiztos védelem nélkül vannak összekapcsolva, így mindegyik a saját kulcsát tartja meg. Ha már mindegyik támogatja, állítsd vissza és kapcsold össze őket újra.</string>
+    <string name="marmot_pq_status_own_linker_gone">Ez az eszköz megtartja a saját kulcsát. A partnereid más kulcsot látnak hozzá.</string>
+    <string name="marmot_devices_pq_same_key">A fiókod kulcsát használja</string>
+    <string name="marmot_devices_pq_waiting">Várakozik a kvantumbiztos kulcsod megosztására</string>
+    <string name="marmot_devices_pq_other_key">Másik kvantumbiztos kulcsot használ</string>
+    <string name="marmot_link_end_update_new_device">Az eszközeid kvantumbiztos védelmet használnak, az új eszköz pedig még nem támogatja. Frissítsd ott az alkalmazást, majd kapcsold össze újra.</string>
+    <string name="marmot_link_end_update_this_device">Az új eszköz kvantumbiztos védelmet használ, amelyet ez az eszköz még nem támogat. Frissítsd itt az alkalmazást, majd kapcsold össze újra.</string>
+    <string name="marmot_link_end_update_other_device">A másik eszközöd még nem támogatja a kvantumbiztos védelmet. Frissítsd ott az alkalmazást, majd kapcsold össze újra.</string>
+    <string name="marmot_group_composer_reinitialized">Ez a csoport új beállításokkal indult újra, amelyeket ez az alkalmazás még nem tud követni. Továbbra is olvashatod, de nem küldhetsz bele.</string>
 </resources>

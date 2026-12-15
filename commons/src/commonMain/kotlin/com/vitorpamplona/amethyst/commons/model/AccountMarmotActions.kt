@@ -1106,8 +1106,13 @@ class AccountMarmotActions(
      * The manager delays each refresh by a random amount within a window of
      * hours, so a new release does not make a whole group commit at once; this
      * loop only gives it a clock. Runs until [account]'s scope is cancelled.
+     *
+     * Taking the account's post-quantum key from the linker (kind 478) makes every KeyPackage and
+     * leaf under the old key stale at once: the loop wakes, replaces the KeyPackages, and checks
+     * every minute while the leaves' bounded random delay (MDK's 0 to 15 minutes) runs out.
      */
     suspend fun runMarmotLeafRefreshLoop() {
+        var fastUntil = 0L
         while (currentCoroutineContext().isActive) {
             val manager = account.marmotManager ?: return
             if (account.isWriteable()) {
@@ -1119,7 +1124,14 @@ class AccountMarmotActions(
                     Log.w("MarmotDbg", "leaf refresh pass failed", e)
                 }
             }
-            delay(LEAF_REFRESH_CHECK_INTERVAL_MS)
+            val adoptedAt = manager.accountPqKeyAdoptedAt.value
+            val wait = if (TimeUtils.now() < fastUntil) PQ_KEY_CHANGE_CHECK_INTERVAL_MS else LEAF_REFRESH_CHECK_INTERVAL_MS
+            val adopted = withTimeoutOrNull(wait) { manager.accountPqKeyAdoptedAt.first { it != adoptedAt } }
+            if (adopted != null) {
+                Log.i("MarmotDbg") { "took the account's post-quantum key: replacing KeyPackages, refreshing leaves" }
+                ensureMarmotKeyPackagePublished()
+                fastUntil = TimeUtils.now() + MarmotManager.PQ_KEY_CHANGE_REFRESH_WINDOW_SECS + PQ_KEY_CHANGE_CHECK_INTERVAL_MS / 1000
+            }
         }
     }
 
@@ -2003,6 +2015,9 @@ class AccountMarmotActions(
 
         /** How often the leaf-refresh loop asks whether a delayed refresh is due: 30 minutes. */
         private const val LEAF_REFRESH_CHECK_INTERVAL_MS = 30L * 60 * 1000
+
+        /** How often it asks while a post-quantum key change's leaf refreshes are due: a minute. */
+        private const val PQ_KEY_CHANGE_CHECK_INTERVAL_MS = 60L * 1000
 
         // Retries of an unconfirmed KeyPackage publish: after 30 s, 2 min, 8 min and 32 min.
         private const val KEY_PACKAGE_RETRY_FIRST_MS = 30_000L

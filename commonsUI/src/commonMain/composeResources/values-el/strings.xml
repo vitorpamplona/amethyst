@@ -3177,4 +3177,16 @@
     </plurals>
     <string name="marmot_pq_chat_banner_body">Ρώτα τους πριν μοιραστείς κάτι ευαίσθητο εδώ.</string>
     <string name="marmot_pq_review">Έλεγχος</string>
+    <string name="marmot_pq_status_shared">Κοινοποιήθηκε από %1$s, τη συσκευή που συνέδεσε αυτήν</string>
+    <string name="marmot_pq_status_waiting">Αναμονή για να μοιραστεί η %1$s το κλειδί του λογαριασμού σου. Μέχρι τότε, αυτή η συσκευή δεν προστίθεται σε νέες συνομιλίες.</string>
+    <string name="marmot_pq_status_own_founder">Οι άλλες συσκευές σου παίρνουν αυτό το κλειδί όταν τις συνδέεις από εδώ.</string>
+    <string name="marmot_pq_status_own_classical">Οι συσκευές σου είναι συνδεδεμένες χωρίς μετακβαντική προστασία, οπότε η καθεμία κρατά το δικό της κλειδί. Κάνε επαναφορά και σύνδεσέ τες ξανά όταν την υποστηρίζουν όλες.</string>
+    <string name="marmot_pq_status_own_linker_gone">Αυτή η συσκευή κρατά το δικό της κλειδί. Οι επαφές βλέπουν διαφορετικό κλειδί για αυτήν.</string>
+    <string name="marmot_devices_pq_same_key">Χρησιμοποιεί το κλειδί του λογαριασμού σου</string>
+    <string name="marmot_devices_pq_waiting">Αναμονή κοινοποίησης του μετακβαντικού κλειδιού σου</string>
+    <string name="marmot_devices_pq_other_key">Χρησιμοποιεί διαφορετικό μετακβαντικό κλειδί</string>
+    <string name="marmot_link_end_update_new_device">Οι συσκευές σου χρησιμοποιούν μετακβαντική προστασία και η νέα συσκευή δεν την υποστηρίζει ακόμη. Ενημέρωσε εκεί την εφαρμογή και σύνδεσε ξανά.</string>
+    <string name="marmot_link_end_update_this_device">Η νέα συσκευή χρησιμοποιεί μετακβαντική προστασία, την οποία αυτή η συσκευή δεν υποστηρίζει ακόμη. Ενημέρωσε εδώ την εφαρμογή και σύνδεσε ξανά.</string>
+    <string name="marmot_link_end_update_other_device">Η άλλη συσκευή σου δεν υποστηρίζει ακόμη μετακβαντική προστασία. Ενημέρωσε εκεί την εφαρμογή και σύνδεσε ξανά.</string>
+    <string name="marmot_group_composer_reinitialized">Αυτή η ομάδα ξεκίνησε ξανά με νέες ρυθμίσεις, τις οποίες αυτή η εφαρμογή δεν μπορεί ακόμη να ακολουθήσει. Μπορείς ακόμη να τη διαβάζεις, αλλά όχι να στέλνεις σε αυτήν.</string>
 </resources>

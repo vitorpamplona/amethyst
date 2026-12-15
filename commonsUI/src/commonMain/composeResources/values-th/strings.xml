@@ -3237,4 +3237,16 @@
     </plurals>
     <string name="marmot_pq_chat_banner_body">ตรวจสอบกับพวกเขาก่อนแชร์สิ่งที่ละเอียดอ่อนที่นี่</string>
     <string name="marmot_pq_review">ตรวจสอบ</string>
+    <string name="marmot_pq_status_shared">แชร์โดย %1$s อุปกรณ์ที่ลิงก์อุปกรณ์นี้</string>
+    <string name="marmot_pq_status_waiting">กำลังรอให้ %1$s แชร์คีย์ของบัญชีคุณ ระหว่างนี้อุปกรณ์นี้จะไม่ถูกเพิ่มในแชตใหม่</string>
+    <string name="marmot_pq_status_own_founder">อุปกรณ์อื่นของคุณจะใช้คีย์นี้เมื่อคุณลิงก์จากที่นี่</string>
+    <string name="marmot_pq_status_own_classical">อุปกรณ์ของคุณลิงก์กันโดยไม่มีการป้องกันหลังควอนตัม แต่ละเครื่องจึงใช้คีย์ของตัวเอง รีเซ็ตและลิงก์ใหม่เมื่ออุปกรณ์ทุกเครื่องรองรับแล้ว</string>
+    <string name="marmot_pq_status_own_linker_gone">อุปกรณ์นี้ใช้คีย์ของตัวเอง ผู้ติดต่อจะเห็นคีย์อื่นสำหรับอุปกรณ์นี้</string>
+    <string name="marmot_devices_pq_same_key">ใช้คีย์ของบัญชีคุณ</string>
+    <string name="marmot_devices_pq_waiting">กำลังรอแชร์คีย์หลังควอนตัมของคุณ</string>
+    <string name="marmot_devices_pq_other_key">ใช้คีย์หลังควอนตัมอื่น</string>
+    <string name="marmot_link_end_update_new_device">อุปกรณ์ของคุณใช้การป้องกันหลังควอนตัม แต่อุปกรณ์ใหม่ยังไม่รองรับ อัปเดตแอปบนอุปกรณ์นั้น แล้วลิงก์อีกครั้ง</string>
+    <string name="marmot_link_end_update_this_device">อุปกรณ์ใหม่ใช้การป้องกันหลังควอนตัม ซึ่งอุปกรณ์นี้ยังไม่รองรับ อัปเดตแอปที่นี่ แล้วลิงก์อีกครั้ง</string>
+    <string name="marmot_link_end_update_other_device">อุปกรณ์อีกเครื่องของคุณยังไม่รองรับการป้องกันหลังควอนตัม อัปเดตแอปบนอุปกรณ์นั้น แล้วลิงก์อีกครั้ง</string>
+    <string name="marmot_group_composer_reinitialized">กลุ่มนี้เริ่มใหม่ด้วยการตั้งค่าใหม่ที่แอปนี้ยังติดตามไม่ได้ คุณยังอ่านได้ แต่ส่งข้อความในกลุ่มนี้ไม่ได้</string>
 </resources>

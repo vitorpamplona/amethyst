@@ -11353,4 +11353,16 @@
     </plurals>
     <string name="marmot_pq_chat_banner_body">Preden tukaj delite kaj občutljivega, preverite pri njih.</string>
     <string name="marmot_pq_review">Preglej</string>
+    <string name="marmot_pq_status_shared">Delila naprava %1$s, ki je povezala to napravo</string>
+    <string name="marmot_pq_status_waiting">Čakanje, da %1$s deli ključ vašega računa. Do takrat ta naprava ni dodana v nove klepete.</string>
+    <string name="marmot_pq_status_own_founder">Vaše druge naprave prevzamejo ta ključ, ko jih povežete od tu.</string>
+    <string name="marmot_pq_status_own_classical">Vaše naprave so povezane brez postkvantne zaščite, zato vsaka obdrži svoj ključ. Ponastavite in jih znova povežite, ko jo bodo podpirale vse naprave.</string>
+    <string name="marmot_pq_status_own_linker_gone">Ta naprava obdrži svoj ključ. Stiki zanjo vidijo drug ključ.</string>
+    <string name="marmot_devices_pq_same_key">Uporablja ključ vašega računa</string>
+    <string name="marmot_devices_pq_waiting">Čaka na deljenje vašega postkvantnega ključa</string>
+    <string name="marmot_devices_pq_other_key">Uporablja drug postkvantni ključ</string>
+    <string name="marmot_link_end_update_new_device">Vaše naprave uporabljajo postkvantno zaščito, nova naprava pa je še ne podpira. Tam posodobite aplikacijo in znova povežite.</string>
+    <string name="marmot_link_end_update_this_device">Nova naprava uporablja postkvantno zaščito, ki je ta naprava še ne podpira. Tu posodobite aplikacijo in znova povežite.</string>
+    <string name="marmot_link_end_update_other_device">Vaša druga naprava še ne podpira postkvantne zaščite. Tam posodobite aplikacijo in znova povežite.</string>
+    <string name="marmot_group_composer_reinitialized">Ta skupina je bila znova zagnana z novimi nastavitvami, ki jim ta aplikacija še ne more slediti. Še vedno jo lahko berete, ne morete pa ji pošiljati.</string>
 </resources>

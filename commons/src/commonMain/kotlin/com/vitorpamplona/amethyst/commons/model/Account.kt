@@ -260,6 +260,7 @@ import com.vitorpamplona.marmot.client.MarmotPushCoordinator
 import com.vitorpamplona.marmot.features.ratchetTreeReference.RatchetTreeBlobLedger
 import com.vitorpamplona.marmot.features.ratchetTreeReference.RatchetTreeBlobs
 import com.vitorpamplona.marmot.groups.MlsGroupStateStore
+import com.vitorpamplona.marmot.mip01Groups.MlsCiphersuite
 import com.vitorpamplona.quartz.buzz.media.BuzzImeta
 import com.vitorpamplona.quartz.buzz.threading.buzzThread
 import com.vitorpamplona.quartz.buzz.threading.buzzThreadRootForReplyTo
@@ -585,6 +586,12 @@ class Account(
      * carries a `0x8011` proof, and peers' keys are pinned in [marmotLocalBlobs]. Null turns it off.
      */
     val marmotPqSeedStore: AccountPqSeedStore? = null,
+    /**
+     * The MLS ciphersuites Marmot runs (`MarmotManager.supportedCiphersuites`), set before the first
+     * KeyPackage: `0x0001` only by default; adding `0x0020` publishes a post-quantum KeyPackage too,
+     * founds the device group on it, and turns on the account key transfer (kind 478).
+     */
+    val marmotCiphersuites: List<Int> = listOf(MlsCiphersuite.DEFAULT.id),
     /** This device's platform for its device-group roster entry (`Android`, `Linux`, …); empty when unknown. */
     val marmotDevicePlatform: String = "",
     /**
@@ -1401,6 +1408,12 @@ class Account(
                         platform = marmotDevicePlatform,
                     ),
             ).also { manager ->
+                // Before anything mints a KeyPackage: a suite the engine cannot run is refused (logged).
+                try {
+                    manager.supportedCiphersuites = marmotCiphersuites
+                } catch (e: IllegalArgumentException) {
+                    Log.w("Account", "Marmot ciphersuites $marmotCiphersuites refused; running 0x0001 only", e)
+                }
                 // Joins Welcomes whose tree is a blob (and advertises that it can), and sends a large
                 // group's tree that way; null where there is no Blossom client.
                 manager.ratchetTreeBlobs = marmotBlobs as? RatchetTreeBlobs

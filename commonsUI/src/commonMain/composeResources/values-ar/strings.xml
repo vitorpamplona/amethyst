@@ -3512,4 +3512,16 @@
     </plurals>
     <string name="marmot_pq_chat_banner_body">تحقق منهم قبل أن تشارك هنا أي شيء حساس.</string>
     <string name="marmot_pq_review">مراجعة</string>
+    <string name="marmot_pq_status_shared">شاركه %1$s، الجهاز الذي ربط هذا الجهاز</string>
+    <string name="marmot_pq_status_waiting">في انتظار أن يشارك %1$s مفتاح حسابك. وحتى يفعل، لن يُضاف هذا الجهاز إلى المحادثات الجديدة.</string>
+    <string name="marmot_pq_status_own_founder">تأخذ أجهزتك الأخرى هذا المفتاح عندما تربطها من هنا.</string>
+    <string name="marmot_pq_status_own_classical">أجهزتك مرتبطة دون حماية ما بعد الكم، لذا يحتفظ كل جهاز بمفتاحه الخاص. أعد الضبط واربطها مجددًا عندما تدعمها كل الأجهزة.</string>
+    <string name="marmot_pq_status_own_linker_gone">يحتفظ هذا الجهاز بمفتاحه الخاص. ترى جهات الاتصال مفتاحًا مختلفًا له.</string>
+    <string name="marmot_devices_pq_same_key">يستخدم مفتاح حسابك</string>
+    <string name="marmot_devices_pq_waiting">في انتظار مشاركة مفتاح ما بعد الكم الخاص بك</string>
+    <string name="marmot_devices_pq_other_key">يستخدم مفتاح ما بعد الكم مختلفًا</string>
+    <string name="marmot_link_end_update_new_device">تستخدم أجهزتك حماية ما بعد الكم، والجهاز الجديد لا يدعمها بعد. حدّث التطبيق هناك، ثم اربط مجددًا.</string>
+    <string name="marmot_link_end_update_this_device">يستخدم الجهاز الجديد حماية ما بعد الكم، وهذا الجهاز لا يدعمها بعد. حدّث التطبيق هنا، ثم اربط مجددًا.</string>
+    <string name="marmot_link_end_update_other_device">جهازك الآخر لا يدعم حماية ما بعد الكم بعد. حدّث التطبيق هناك، ثم اربط مجددًا.</string>
+    <string name="marmot_group_composer_reinitialized">أُعيد تشغيل هذه المجموعة بإعدادات جديدة لا يستطيع هذا التطبيق متابعتها بعد. لا يزال بإمكانك قراءتها، لكن لا يمكنك الإرسال إليها.</string>
 </resources>

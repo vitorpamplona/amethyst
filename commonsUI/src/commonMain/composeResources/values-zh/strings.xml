@@ -10182,4 +10182,16 @@
     </plurals>
     <string name="marmot_pq_chat_banner_body">在这里分享敏感内容之前,请先向他们确认。</string>
     <string name="marmot_pq_review">查看</string>
+    <string name="marmot_pq_status_shared">由关联此设备的 %1$s 共享</string>
+    <string name="marmot_pq_status_waiting">正在等待 %1$s 共享你账户的密钥。在此之前，此设备不会被加入新的聊天。</string>
+    <string name="marmot_pq_status_own_founder">从这里关联其他设备时，它们会使用这个密钥。</string>
+    <string name="marmot_pq_status_own_classical">你的设备在没有后量子保护的情况下关联，因此每台设备各自保留自己的密钥。等所有设备都支持后，请重置并重新关联。</string>
+    <string name="marmot_pq_status_own_linker_gone">此设备保留自己的密钥。联系人会看到它使用不同的密钥。</string>
+    <string name="marmot_devices_pq_same_key">使用你账户的密钥</string>
+    <string name="marmot_devices_pq_waiting">正在等待共享你的后量子密钥</string>
+    <string name="marmot_devices_pq_other_key">使用不同的后量子密钥</string>
+    <string name="marmot_link_end_update_new_device">你的设备使用后量子保护，而新设备尚不支持。请在那台设备上更新应用，然后重新关联。</string>
+    <string name="marmot_link_end_update_this_device">新设备使用后量子保护，而此设备尚不支持。请在此更新应用，然后重新关联。</string>
+    <string name="marmot_link_end_update_other_device">你的另一台设备尚不支持后量子保护。请在那台设备上更新应用，然后重新关联。</string>
+    <string name="marmot_group_composer_reinitialized">此群组已使用新设置重新启动，本应用暂时无法跟随。你仍可阅读，但无法在其中发送消息。</string>
 </resources>

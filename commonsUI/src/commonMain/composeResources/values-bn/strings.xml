@@ -3234,4 +3234,16 @@
     </plurals>
     <string name="marmot_pq_chat_banner_body">এখানে সংবেদনশীল কিছু শেয়ার করার আগে তাদের সঙ্গে যাচাই করুন।</string>
     <string name="marmot_pq_review">পর্যালোচনা</string>
+    <string name="marmot_pq_status_shared">%1$s শেয়ার করেছে, যে ডিভাইস এটিকে লিঙ্ক করেছে</string>
+    <string name="marmot_pq_status_waiting">%1$s আপনার অ্যাকাউন্টের কী শেয়ার করার অপেক্ষায়। তা না হওয়া পর্যন্ত এই ডিভাইস নতুন চ্যাটে যোগ হবে না।</string>
+    <string name="marmot_pq_status_own_founder">এখান থেকে লিঙ্ক করলে আপনার অন্য ডিভাইসগুলো এই কী নেয়।</string>
+    <string name="marmot_pq_status_own_classical">আপনার ডিভাইসগুলো পোস্ট-কোয়ান্টাম সুরক্ষা ছাড়া লিঙ্ক করা, তাই প্রতিটি নিজের কী রাখে। সব ডিভাইস সমর্থন করলে রিসেট করে আবার লিঙ্ক করুন।</string>
+    <string name="marmot_pq_status_own_linker_gone">এই ডিভাইস নিজের কী রাখে। পরিচিতরা এর জন্য আলাদা কী দেখেন।</string>
+    <string name="marmot_devices_pq_same_key">আপনার অ্যাকাউন্টের কী ব্যবহার করে</string>
+    <string name="marmot_devices_pq_waiting">আপনার পোস্ট-কোয়ান্টাম কী শেয়ার করার অপেক্ষায়</string>
+    <string name="marmot_devices_pq_other_key">আলাদা পোস্ট-কোয়ান্টাম কী ব্যবহার করে</string>
+    <string name="marmot_link_end_update_new_device">আপনার ডিভাইসগুলো পোস্ট-কোয়ান্টাম সুরক্ষা ব্যবহার করে, আর নতুন ডিভাইস এখনও তা সমর্থন করে না। সেখানে অ্যাপ আপডেট করুন, তারপর আবার লিঙ্ক করুন।</string>
+    <string name="marmot_link_end_update_this_device">নতুন ডিভাইস পোস্ট-কোয়ান্টাম সুরক্ষা ব্যবহার করে, যা এই ডিভাইস এখনও সমর্থন করে না। এখানে অ্যাপ আপডেট করুন, তারপর আবার লিঙ্ক করুন।</string>
+    <string name="marmot_link_end_update_other_device">আপনার অন্য ডিভাইস এখনও পোস্ট-কোয়ান্টাম সুরক্ষা সমর্থন করে না। সেখানে অ্যাপ আপডেট করুন, তারপর আবার লিঙ্ক করুন।</string>
+    <string name="marmot_group_composer_reinitialized">এই গ্রুপটি নতুন সেটিংসে আবার শুরু হয়েছে, যা এই অ্যাপ এখনও অনুসরণ করতে পারে না। আপনি এখনও এটি পড়তে পারবেন, কিন্তু এতে পাঠাতে পারবেন না।</string>
 </resources>

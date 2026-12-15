@@ -76,6 +76,9 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_devices_move_this_des
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_moving
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_needs_signer
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_not_linked
+import com.vitorpamplona.amethyst.commons.resources.marmot_devices_pq_other_key
+import com.vitorpamplona.amethyst.commons.resources.marmot_devices_pq_same_key
+import com.vitorpamplona.amethyst.commons.resources.marmot_devices_pq_waiting
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_remaining_chats
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_remove_body
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_remove_title
@@ -264,7 +267,7 @@ fun MarmotDevicesContent(
             }
             snapshot.devices.forEachIndexed { index, device ->
                 if (index > 0) SettingsDivider()
-                DeviceRow(device, onRemove = { removing = device }, onRename = { renaming = device })
+                DeviceRow(device, snapshot.ownSlot, onRemove = { removing = device }, onRename = { renaming = device })
             }
         }
 
@@ -369,6 +372,7 @@ private const val MAX_LABEL_CHARS = 64
 @Composable
 private fun DeviceRow(
     device: LinkedDevice,
+    ownSlot: String?,
     onRemove: () -> Unit,
     onRename: () -> Unit,
 ) {
@@ -384,6 +388,20 @@ private fun DeviceRow(
                 add(stringRes(Res.string.marmot_devices_last_active, timeAgoNoDot(device.lastActiveAt)))
             } else if (device.linkedAt > 0) {
                 add(stringRes(Res.string.marmot_devices_linked_at, timeAgoNoDot(device.linkedAt)))
+            }
+            // In a post-quantum device group: whether this device carries the account's key yet.
+            if (!device.isThisDevice) {
+                when (device.sameAccountKey) {
+                    true -> {
+                        add(stringRes(Res.string.marmot_devices_pq_same_key))
+                    }
+
+                    false -> {
+                        add(stringRes(if (device.linkedBy == ownSlot) Res.string.marmot_devices_pq_waiting else Res.string.marmot_devices_pq_other_key))
+                    }
+
+                    null -> {}
+                }
             }
         }.joinToString(" · ")
 

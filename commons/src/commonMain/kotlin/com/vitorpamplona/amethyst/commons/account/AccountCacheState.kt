@@ -54,6 +54,7 @@ import com.vitorpamplona.amethyst.commons.util.platformFileSystem
 import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.cordn.client.CordnBlobCipher
 import com.vitorpamplona.marmot.appComponents.accountIdentityProof.AccountPqSeedStore
+import com.vitorpamplona.marmot.mip01Groups.MlsCiphersuite
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
@@ -163,6 +164,12 @@ class AccountCacheState(
     val marmotHistoryBlobs: ((Account) -> MarmotHistoryBlobs?)?,
     /** Where the pages NIP-46 signers send with `auth_url` challenges wait for the user. */
     val remoteSignerAuthPrompts: RemoteSignerAuthPrompts? = null,
+    /**
+     * The MLS ciphersuites Marmot runs for every account (`MarmotManager.supportedCiphersuites`):
+     * `0x0001` only unless a front end turns the post-quantum `0x0020` on. There is no setting for
+     * it yet; the desktop reads a developer variable (`AMETHYST_MARMOT_CIPHERSUITES`) for tests.
+     */
+    val marmotCiphersuites: List<Int> = listOf(MlsCiphersuite.DEFAULT.id),
     /** The computer's NIP-5F socket, for accounts that log in with a local signer; null where there is none. */
     val localSignerPort: LocalSignerPort? = null,
     private val fileSystem: FileSystem = platformFileSystem,
@@ -512,6 +519,7 @@ class AccountCacheState(
             marmotDevicePlatform = stores.marmotDevicePlatform,
             marmotHistoryBlobs = marmotHistoryBlobs,
             marmotPqSeedStore = marmotPqSeedStore,
+            marmotCiphersuites = marmotCiphersuites,
             powQueue = powQueue,
             relayAuthPermissionStore = relayAuthPermissionStore,
             signerPermissionStore = signerPermissionStore,

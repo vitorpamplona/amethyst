@@ -3312,4 +3312,16 @@
     </plurals>
     <string name="marmot_pq_chat_banner_body">Burada hassas bir şey paylaşmadan önce onlara sor.</string>
     <string name="marmot_pq_review">İncele</string>
+    <string name="marmot_pq_status_shared">Bu cihazı bağlayan %1$s tarafından paylaşıldı</string>
+    <string name="marmot_pq_status_waiting">%1$s hesabının anahtarını paylaşması bekleniyor. O zamana kadar bu cihaz yeni sohbetlere eklenmez.</string>
+    <string name="marmot_pq_status_own_founder">Diğer cihazların, onları buradan bağladığında bu anahtarı alır.</string>
+    <string name="marmot_pq_status_own_classical">Cihazların kuantum sonrası koruma olmadan bağlı, bu yüzden her biri kendi anahtarını tutar. Tüm cihazlar desteklediğinde sıfırlayıp yeniden bağla.</string>
+    <string name="marmot_pq_status_own_linker_gone">Bu cihaz kendi anahtarını tutar. Kişiler onun için farklı bir anahtar görür.</string>
+    <string name="marmot_devices_pq_same_key">Hesabının anahtarını kullanıyor</string>
+    <string name="marmot_devices_pq_waiting">Kuantum sonrası anahtarının paylaşılması bekleniyor</string>
+    <string name="marmot_devices_pq_other_key">Farklı bir kuantum sonrası anahtar kullanıyor</string>
+    <string name="marmot_link_end_update_new_device">Cihazların kuantum sonrası koruma kullanıyor ve yeni cihaz bunu henüz desteklemiyor. Oradaki uygulamayı güncelle, sonra yeniden bağla.</string>
+    <string name="marmot_link_end_update_this_device">Yeni cihaz, bu cihazın henüz desteklemediği kuantum sonrası koruma kullanıyor. Buradaki uygulamayı güncelle, sonra yeniden bağla.</string>
+    <string name="marmot_link_end_update_other_device">Diğer cihazın henüz kuantum sonrası korumayı desteklemiyor. Oradaki uygulamayı güncelle, sonra yeniden bağla.</string>
+    <string name="marmot_group_composer_reinitialized">Bu grup, bu uygulamanın henüz izleyemediği yeni ayarlarla yeniden başlatıldı. Okumaya devam edebilirsin ama gruba gönderemezsin.</string>
 </resources>

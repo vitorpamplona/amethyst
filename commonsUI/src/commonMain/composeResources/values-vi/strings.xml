@@ -3136,4 +3136,16 @@
     </plurals>
     <string name="marmot_pq_chat_banner_body">Hãy hỏi lại họ trước khi chia sẻ điều gì nhạy cảm ở đây.</string>
     <string name="marmot_pq_review">Xem lại</string>
+    <string name="marmot_pq_status_shared">Được chia sẻ bởi %1$s, thiết bị đã liên kết thiết bị này</string>
+    <string name="marmot_pq_status_waiting">Đang chờ %1$s chia sẻ khóa của tài khoản bạn. Trong lúc đó, thiết bị này không được thêm vào các cuộc trò chuyện mới.</string>
+    <string name="marmot_pq_status_own_founder">Các thiết bị khác của bạn sẽ nhận khóa này khi bạn liên kết chúng từ đây.</string>
+    <string name="marmot_pq_status_own_classical">Các thiết bị của bạn được liên kết không có bảo vệ hậu lượng tử, nên mỗi thiết bị giữ khóa riêng. Hãy đặt lại và liên kết lại khi mọi thiết bị đều hỗ trợ.</string>
+    <string name="marmot_pq_status_own_linker_gone">Thiết bị này giữ khóa riêng. Danh bạ thấy một khóa khác cho thiết bị này.</string>
+    <string name="marmot_devices_pq_same_key">Dùng khóa của tài khoản bạn</string>
+    <string name="marmot_devices_pq_waiting">Đang chờ chia sẻ khóa hậu lượng tử của bạn</string>
+    <string name="marmot_devices_pq_other_key">Dùng một khóa hậu lượng tử khác</string>
+    <string name="marmot_link_end_update_new_device">Các thiết bị của bạn dùng bảo vệ hậu lượng tử, còn thiết bị mới chưa hỗ trợ. Hãy cập nhật ứng dụng trên thiết bị đó rồi liên kết lại.</string>
+    <string name="marmot_link_end_update_this_device">Thiết bị mới dùng bảo vệ hậu lượng tử mà thiết bị này chưa hỗ trợ. Hãy cập nhật ứng dụng ở đây rồi liên kết lại.</string>
+    <string name="marmot_link_end_update_other_device">Thiết bị kia của bạn chưa hỗ trợ bảo vệ hậu lượng tử. Hãy cập nhật ứng dụng trên thiết bị đó rồi liên kết lại.</string>
+    <string name="marmot_group_composer_reinitialized">Nhóm này đã được khởi động lại với cài đặt mới mà ứng dụng này chưa theo được. Bạn vẫn có thể đọc, nhưng không thể gửi vào nhóm.</string>
 </resources>

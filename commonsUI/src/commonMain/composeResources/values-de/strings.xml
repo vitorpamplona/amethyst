@@ -11710,4 +11710,16 @@
     </plurals>
     <string name="marmot_pq_chat_banner_body">Frag bei ihnen nach, bevor du hier etwas Vertrauliches teilst.</string>
     <string name="marmot_pq_review">Prüfen</string>
+    <string name="marmot_pq_status_shared">Geteilt von %1$s, dem Gerät, das dieses verknüpft hat</string>
+    <string name="marmot_pq_status_waiting">Warte darauf, dass %1$s den Schlüssel deines Kontos teilt. Bis dahin wird dieses Gerät neuen Chats nicht hinzugefügt.</string>
+    <string name="marmot_pq_status_own_founder">Deine anderen Geräte übernehmen diesen Schlüssel, wenn du sie von hier aus verknüpfst.</string>
+    <string name="marmot_pq_status_own_classical">Deine Geräte sind ohne Post-Quanten-Schutz verknüpft, daher behält jedes seinen eigenen Schlüssel. Setze sie zurück und verknüpfe sie neu, sobald alle Geräte ihn unterstützen.</string>
+    <string name="marmot_pq_status_own_linker_gone">Dieses Gerät behält seinen eigenen Schlüssel. Kontakte sehen für es einen anderen Schlüssel.</string>
+    <string name="marmot_devices_pq_same_key">Nutzt den Schlüssel deines Kontos</string>
+    <string name="marmot_devices_pq_waiting">Wartet auf deinen Post-Quanten-Schlüssel</string>
+    <string name="marmot_devices_pq_other_key">Nutzt einen anderen Post-Quanten-Schlüssel</string>
+    <string name="marmot_link_end_update_new_device">Deine Geräte nutzen Post-Quanten-Schutz, und das neue Gerät unterstützt ihn noch nicht. Aktualisiere dort die App und verknüpfe erneut.</string>
+    <string name="marmot_link_end_update_this_device">Das neue Gerät nutzt Post-Quanten-Schutz, den dieses Gerät noch nicht unterstützt. Aktualisiere hier die App und verknüpfe erneut.</string>
+    <string name="marmot_link_end_update_other_device">Dein anderes Gerät unterstützt noch keinen Post-Quanten-Schutz. Aktualisiere dort die App und verknüpfe erneut.</string>
+    <string name="marmot_group_composer_reinitialized">Diese Gruppe wurde mit neuen Einstellungen neu gestartet, denen diese App noch nicht folgen kann. Du kannst sie weiter lesen, aber nichts mehr senden.</string>
 </resources>

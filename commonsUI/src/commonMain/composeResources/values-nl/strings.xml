@@ -10547,4 +10547,16 @@
     </plurals>
     <string name="marmot_pq_chat_banner_body">Vraag het hun voordat je hier iets gevoeligs deelt.</string>
     <string name="marmot_pq_review">Controleren</string>
+    <string name="marmot_pq_status_shared">Gedeeld door %1$s, het apparaat dat dit apparaat heeft gekoppeld</string>
+    <string name="marmot_pq_status_waiting">Wachten tot %1$s de sleutel van je account deelt. Tot dan wordt dit apparaat niet aan nieuwe chats toegevoegd.</string>
+    <string name="marmot_pq_status_own_founder">Je andere apparaten nemen deze sleutel over als je ze vanaf hier koppelt.</string>
+    <string name="marmot_pq_status_own_classical">Je apparaten zijn gekoppeld zonder post-kwantumbescherming, dus elk houdt zijn eigen sleutel. Reset ze en koppel ze opnieuw zodra alle apparaten het ondersteunen.</string>
+    <string name="marmot_pq_status_own_linker_gone">Dit apparaat houdt zijn eigen sleutel. Contacten zien er een andere sleutel voor.</string>
+    <string name="marmot_devices_pq_same_key">Gebruikt de sleutel van je account</string>
+    <string name="marmot_devices_pq_waiting">Wacht op het delen van je post-kwantumsleutel</string>
+    <string name="marmot_devices_pq_other_key">Gebruikt een andere post-kwantumsleutel</string>
+    <string name="marmot_link_end_update_new_device">Je apparaten gebruiken post-kwantumbescherming en het nieuwe apparaat ondersteunt die nog niet. Werk de app daar bij en koppel opnieuw.</string>
+    <string name="marmot_link_end_update_this_device">Het nieuwe apparaat gebruikt post-kwantumbescherming, die dit apparaat nog niet ondersteunt. Werk de app hier bij en koppel opnieuw.</string>
+    <string name="marmot_link_end_update_other_device">Je andere apparaat ondersteunt nog geen post-kwantumbescherming. Werk de app daar bij en koppel opnieuw.</string>
+    <string name="marmot_group_composer_reinitialized">Deze groep is opnieuw gestart met nieuwe instellingen die deze app nog niet kan volgen. Je kunt hem nog lezen, maar er niets meer naartoe sturen.</string>
 </resources>

@@ -11671,4 +11671,16 @@
     </plurals>
     <string name="marmot_pq_chat_banner_body">Confirme com eles antes de compartilhar algo sensível aqui.</string>
     <string name="marmot_pq_review">Revisar</string>
+    <string name="marmot_pq_status_shared">Compartilhada por %1$s, o dispositivo que vinculou este</string>
+    <string name="marmot_pq_status_waiting">Aguardando %1$s compartilhar a chave da sua conta. Até lá, este dispositivo não é adicionado a novos chats.</string>
+    <string name="marmot_pq_status_own_founder">Seus outros dispositivos recebem esta chave quando você os vincula a partir daqui.</string>
+    <string name="marmot_pq_status_own_classical">Seus dispositivos estão vinculados sem proteção pós-quântica, então cada um mantém sua própria chave. Redefina e vincule-os de novo quando todos a suportarem.</string>
+    <string name="marmot_pq_status_own_linker_gone">Este dispositivo mantém sua própria chave. Seus contatos veem uma chave diferente para ele.</string>
+    <string name="marmot_devices_pq_same_key">Usa a chave da sua conta</string>
+    <string name="marmot_devices_pq_waiting">Aguardando compartilhar sua chave pós-quântica</string>
+    <string name="marmot_devices_pq_other_key">Usa outra chave pós-quântica</string>
+    <string name="marmot_link_end_update_new_device">Seus dispositivos usam proteção pós-quântica e o novo dispositivo ainda não a suporta. Atualize o app nele e vincule novamente.</string>
+    <string name="marmot_link_end_update_this_device">O novo dispositivo usa proteção pós-quântica, que este dispositivo ainda não suporta. Atualize o app aqui e vincule novamente.</string>
+    <string name="marmot_link_end_update_other_device">Seu outro dispositivo ainda não suporta proteção pós-quântica. Atualize o app nele e vincule novamente.</string>
+    <string name="marmot_group_composer_reinitialized">Este grupo foi reiniciado com novas configurações que este app ainda não consegue acompanhar. Você ainda pode lê-lo, mas não enviar mensagens.</string>
 </resources>

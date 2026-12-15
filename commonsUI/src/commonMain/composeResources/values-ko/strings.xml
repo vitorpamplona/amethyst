@@ -3145,4 +3145,16 @@
     </plurals>
     <string name="marmot_pq_chat_banner_body">여기서 민감한 내용을 공유하기 전에 본인들에게 확인하세요.</string>
     <string name="marmot_pq_review">검토</string>
+    <string name="marmot_pq_status_shared">이 기기를 연결한 %1$s에서 공유함</string>
+    <string name="marmot_pq_status_waiting">%1$s에서 계정 키를 공유하기를 기다리는 중입니다. 그때까지 이 기기는 새 채팅에 추가되지 않습니다.</string>
+    <string name="marmot_pq_status_own_founder">여기에서 다른 기기를 연결하면 그 기기가 이 키를 사용합니다.</string>
+    <string name="marmot_pq_status_own_classical">기기들이 양자 내성 보호 없이 연결되어 있어 각 기기가 자체 키를 유지합니다. 모든 기기가 지원하면 재설정하고 다시 연결하세요.</string>
+    <string name="marmot_pq_status_own_linker_gone">이 기기는 자체 키를 유지합니다. 연락처에는 이 기기의 다른 키가 표시됩니다.</string>
+    <string name="marmot_devices_pq_same_key">계정 키 사용 중</string>
+    <string name="marmot_devices_pq_waiting">양자 내성 키 공유 대기 중</string>
+    <string name="marmot_devices_pq_other_key">다른 양자 내성 키 사용 중</string>
+    <string name="marmot_link_end_update_new_device">기기들이 양자 내성 보호를 사용하지만 새 기기는 아직 지원하지 않습니다. 그 기기에서 앱을 업데이트한 후 다시 연결하세요.</string>
+    <string name="marmot_link_end_update_this_device">새 기기는 양자 내성 보호를 사용하지만 이 기기는 아직 지원하지 않습니다. 이 기기에서 앱을 업데이트한 후 다시 연결하세요.</string>
+    <string name="marmot_link_end_update_other_device">다른 기기가 아직 양자 내성 보호를 지원하지 않습니다. 그 기기에서 앱을 업데이트한 후 다시 연결하세요.</string>
+    <string name="marmot_group_composer_reinitialized">이 그룹은 새 설정으로 다시 시작되었지만 이 앱은 아직 따라갈 수 없습니다. 계속 읽을 수는 있지만 보낼 수는 없습니다.</string>
 </resources>

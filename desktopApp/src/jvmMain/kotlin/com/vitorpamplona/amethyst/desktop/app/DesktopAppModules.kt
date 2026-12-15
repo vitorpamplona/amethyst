@@ -131,6 +131,7 @@ import com.vitorpamplona.amethyst.desktop.service.scheduledposts.OsScheduler
 import com.vitorpamplona.amethyst.desktop.tor.DesktopTorManager
 import com.vitorpamplona.amethyst.desktop.update.DesktopAppUpdates
 import com.vitorpamplona.amethyst.desktop.update.InstallChannel
+import com.vitorpamplona.marmot.mip01Groups.MlsCiphersuite
 import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
@@ -657,6 +658,8 @@ class DesktopAppModules(
             canDownloadLargeFiles = { true },
             // The Marmot post-quantum identity seed, beside the account keys in the keyring or vault.
             marmotPqSeedStore = SecureAccountPqSeedStore.over(keyStorage),
+            // Post-quantum Marmot groups have no setting yet: a developer variable turns 0x0020 on (tests).
+            marmotCiphersuites = marmotCiphersuitesFromEnv(System.getenv(MARMOT_CIPHERSUITES_ENV)),
             // Each account's local-only state (Buzz workspaces and stars, declined Concord invites, ...).
             accountSettingsStore = sharedSettingsStore,
             // The legacy app's feeds and deck go to the first account that loads.
@@ -1054,3 +1057,22 @@ fun installDesktopCrashReporter(
 }
 
 private const val RELAY_HEALTH_FILE = "relay_health.json"
+
+/** A comma-separated list of MLS ciphersuite ids (`0x0001,0x0020`) for Marmot; developer and test use only. */
+internal const val MARMOT_CIPHERSUITES_ENV = "AMETHYST_MARMOT_CIPHERSUITES"
+
+/** The ids [value] lists (`0x0020` or `32`), `0x0001` always first; `0x0001` alone when blank or unreadable. */
+internal fun marmotCiphersuitesFromEnv(value: String?): List<Int> {
+    val ids =
+        value
+            ?.split(',')
+            ?.map { it.trim() }
+            ?.filter { it.isNotEmpty() }
+            ?.map { item -> if (item.startsWith("0x", ignoreCase = true)) item.drop(2).toIntOrNull(16) else item.toIntOrNull() }
+            .orEmpty()
+    if (ids.any { it == null }) {
+        Log.w("DesktopAppModules") { "$MARMOT_CIPHERSUITES_ENV=$value is not a list of ciphersuite ids; running 0x0001 only" }
+        return listOf(MlsCiphersuite.DEFAULT.id)
+    }
+    return (listOf(MlsCiphersuite.DEFAULT.id) + ids.filterNotNull()).distinct()
+}

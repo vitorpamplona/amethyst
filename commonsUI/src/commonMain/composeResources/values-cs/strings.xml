@@ -12563,4 +12563,16 @@
     </plurals>
     <string name="marmot_pq_chat_banner_body">Než zde budete sdílet něco citlivého, ověřte si to u nich.</string>
     <string name="marmot_pq_review">Zkontrolovat</string>
+    <string name="marmot_pq_status_shared">Sdílí %1$s, zařízení, které toto zařízení propojilo</string>
+    <string name="marmot_pq_status_waiting">Čeká se, až %1$s nasdílí klíč vašeho účtu. Do té doby se toto zařízení nepřidává do nových chatů.</string>
+    <string name="marmot_pq_status_own_founder">Vaše další zařízení převezmou tento klíč, když je propojíte odsud.</string>
+    <string name="marmot_pq_status_own_classical">Vaše zařízení jsou propojena bez postkvantové ochrany, takže každé má vlastní klíč. Až ji budou podporovat všechna zařízení, obnovte je a propojte znovu.</string>
+    <string name="marmot_pq_status_own_linker_gone">Toto zařízení si ponechává vlastní klíč. Kontakty pro něj vidí jiný klíč.</string>
+    <string name="marmot_devices_pq_same_key">Používá klíč vašeho účtu</string>
+    <string name="marmot_devices_pq_waiting">Čeká na sdílení vašeho postkvantového klíče</string>
+    <string name="marmot_devices_pq_other_key">Používá jiný postkvantový klíč</string>
+    <string name="marmot_link_end_update_new_device">Vaše zařízení používají postkvantovou ochranu a nové zařízení ji zatím nepodporuje. Aktualizujte tam aplikaci a propojte znovu.</string>
+    <string name="marmot_link_end_update_this_device">Nové zařízení používá postkvantovou ochranu, kterou toto zařízení zatím nepodporuje. Aktualizujte zde aplikaci a propojte znovu.</string>
+    <string name="marmot_link_end_update_other_device">Vaše druhé zařízení zatím nepodporuje postkvantovou ochranu. Aktualizujte tam aplikaci a propojte znovu.</string>
+    <string name="marmot_group_composer_reinitialized">Tato skupina byla restartována s novým nastavením, které tato aplikace zatím neumí sledovat. Můžete ji dál číst, ale nemůžete do ní posílat.</string>
 </resources>

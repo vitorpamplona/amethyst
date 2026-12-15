@@ -10547,4 +10547,16 @@
     </plurals>
     <string name="marmot_pq_chat_banner_body">Vérifiez auprès d'eux avant de partager quoi que ce soit de sensible ici.</string>
     <string name="marmot_pq_review">Vérifier</string>
+    <string name="marmot_pq_status_shared">Partagée par %1$s, l'appareil qui a associé celui-ci</string>
+    <string name="marmot_pq_status_waiting">En attente que %1$s partage la clé de votre compte. D'ici là, cet appareil n'est pas ajouté aux nouvelles discussions.</string>
+    <string name="marmot_pq_status_own_founder">Vos autres appareils reprennent cette clé quand vous les associez depuis celui-ci.</string>
+    <string name="marmot_pq_status_own_classical">Vos appareils sont associés sans protection post-quantique, chacun garde donc sa propre clé. Réinitialisez-les et associez-les à nouveau quand tous la prendront en charge.</string>
+    <string name="marmot_pq_status_own_linker_gone">Cet appareil garde sa propre clé. Vos contacts voient une clé différente pour lui.</string>
+    <string name="marmot_devices_pq_same_key">Utilise la clé de votre compte</string>
+    <string name="marmot_devices_pq_waiting">En attente du partage de votre clé post-quantique</string>
+    <string name="marmot_devices_pq_other_key">Utilise une autre clé post-quantique</string>
+    <string name="marmot_link_end_update_new_device">Vos appareils utilisent la protection post-quantique et le nouvel appareil ne la prend pas encore en charge. Mettez l'application à jour sur celui-ci, puis associez-le à nouveau.</string>
+    <string name="marmot_link_end_update_this_device">Le nouvel appareil utilise la protection post-quantique, que cet appareil ne prend pas encore en charge. Mettez l'application à jour ici, puis associez-le à nouveau.</string>
+    <string name="marmot_link_end_update_other_device">Votre autre appareil ne prend pas encore en charge la protection post-quantique. Mettez l'application à jour sur celui-ci, puis associez à nouveau.</string>
+    <string name="marmot_group_composer_reinitialized">Ce groupe a été redémarré avec de nouveaux paramètres que cette application ne peut pas encore suivre. Vous pouvez toujours le lire, mais plus y envoyer de messages.</string>
 </resources>

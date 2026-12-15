@@ -3302,4 +3302,16 @@
     </plurals>
     <string name="marmot_pq_chat_banner_body">Pirms dalies šeit ar kaut ko sensitīvu, pārbaudi pie viņiem.</string>
     <string name="marmot_pq_review">Pārskatīt</string>
+    <string name="marmot_pq_status_shared">Kopīgoja %1$s, ierīce, kas sasaistīja šo</string>
+    <string name="marmot_pq_status_waiting">Gaida, kamēr %1$s kopīgos tava konta atslēgu. Līdz tam šī ierīce netiek pievienota jaunām tērzēšanām.</string>
+    <string name="marmot_pq_status_own_founder">Tavas citas ierīces pārņem šo atslēgu, kad tās sasaisti no šejienes.</string>
+    <string name="marmot_pq_status_own_classical">Tavas ierīces ir sasaistītas bez pēckvantu aizsardzības, tāpēc katra patur savu atslēgu. Atiestati un sasaisti tās no jauna, kad visas ierīces to atbalsta.</string>
+    <string name="marmot_pq_status_own_linker_gone">Šī ierīce patur savu atslēgu. Kontakti tai redz citu atslēgu.</string>
+    <string name="marmot_devices_pq_same_key">Izmanto tava konta atslēgu</string>
+    <string name="marmot_devices_pq_waiting">Gaida tavas pēckvantu atslēgas kopīgošanu</string>
+    <string name="marmot_devices_pq_other_key">Izmanto citu pēckvantu atslēgu</string>
+    <string name="marmot_link_end_update_new_device">Tavas ierīces izmanto pēckvantu aizsardzību, bet jaunā ierīce to vēl neatbalsta. Atjaunini tur lietotni un sasaisti vēlreiz.</string>
+    <string name="marmot_link_end_update_this_device">Jaunā ierīce izmanto pēckvantu aizsardzību, ko šī ierīce vēl neatbalsta. Atjaunini šeit lietotni un sasaisti vēlreiz.</string>
+    <string name="marmot_link_end_update_other_device">Tava otra ierīce vēl neatbalsta pēckvantu aizsardzību. Atjaunini tur lietotni un sasaisti vēlreiz.</string>
+    <string name="marmot_group_composer_reinitialized">Šī grupa tika restartēta ar jauniem iestatījumiem, kuriem šī lietotne vēl nespēj sekot. Tu joprojām vari to lasīt, bet nevari tajā sūtīt.</string>
 </resources>

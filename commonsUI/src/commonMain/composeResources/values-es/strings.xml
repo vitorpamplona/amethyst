@@ -10764,4 +10764,16 @@
     </plurals>
     <string name="marmot_pq_chat_banner_body">Consúltalo con ellos antes de compartir algo delicado aquí.</string>
     <string name="marmot_pq_review">Revisar</string>
+    <string name="marmot_pq_status_shared">Compartida por %1$s, el dispositivo que vinculó este</string>
+    <string name="marmot_pq_status_waiting">Esperando a que %1$s comparta la clave de tu cuenta. Hasta entonces, este dispositivo no se añade a chats nuevos.</string>
+    <string name="marmot_pq_status_own_founder">Tus otros dispositivos toman esta clave cuando los vinculas desde aquí.</string>
+    <string name="marmot_pq_status_own_classical">Tus dispositivos están vinculados sin protección poscuántica, así que cada uno conserva su propia clave. Restablécelos y vuelve a vincularlos cuando todos la admitan.</string>
+    <string name="marmot_pq_status_own_linker_gone">Este dispositivo conserva su propia clave. Tus contactos ven una clave distinta para él.</string>
+    <string name="marmot_devices_pq_same_key">Usa la clave de tu cuenta</string>
+    <string name="marmot_devices_pq_waiting">Esperando a compartir tu clave poscuántica</string>
+    <string name="marmot_devices_pq_other_key">Usa otra clave poscuántica</string>
+    <string name="marmot_link_end_update_new_device">Tus dispositivos usan protección poscuántica y el nuevo dispositivo aún no la admite. Actualiza la app allí y vuelve a vincular.</string>
+    <string name="marmot_link_end_update_this_device">El nuevo dispositivo usa protección poscuántica, que este dispositivo aún no admite. Actualiza la app aquí y vuelve a vincular.</string>
+    <string name="marmot_link_end_update_other_device">Tu otro dispositivo aún no admite protección poscuántica. Actualiza la app allí y vuelve a vincular.</string>
+    <string name="marmot_group_composer_reinitialized">Este grupo se reinició con una configuración nueva que esta app aún no puede seguir. Puedes seguir leyéndolo, pero no enviar mensajes.</string>
 </resources>

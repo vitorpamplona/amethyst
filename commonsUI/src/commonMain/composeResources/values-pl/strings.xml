@@ -11353,4 +11353,16 @@
     </plurals>
     <string name="marmot_pq_chat_banner_body">Zanim udostępnisz tu coś poufnego, sprawdź to u nich.</string>
     <string name="marmot_pq_review">Sprawdź</string>
+    <string name="marmot_pq_status_shared">Udostępniony przez %1$s, urządzenie, które połączyło to</string>
+    <string name="marmot_pq_status_waiting">Czekam, aż %1$s udostępni klucz Twojego konta. Do tego czasu to urządzenie nie jest dodawane do nowych czatów.</string>
+    <string name="marmot_pq_status_own_founder">Twoje inne urządzenia przejmują ten klucz, gdy łączysz je stąd.</string>
+    <string name="marmot_pq_status_own_classical">Twoje urządzenia są połączone bez ochrony postkwantowej, więc każde ma własny klucz. Zresetuj je i połącz ponownie, gdy wszystkie będą ją obsługiwać.</string>
+    <string name="marmot_pq_status_own_linker_gone">To urządzenie zachowuje własny klucz. Kontakty widzą dla niego inny klucz.</string>
+    <string name="marmot_devices_pq_same_key">Używa klucza Twojego konta</string>
+    <string name="marmot_devices_pq_waiting">Czeka na udostępnienie Twojego klucza postkwantowego</string>
+    <string name="marmot_devices_pq_other_key">Używa innego klucza postkwantowego</string>
+    <string name="marmot_link_end_update_new_device">Twoje urządzenia używają ochrony postkwantowej, a nowe urządzenie jeszcze jej nie obsługuje. Zaktualizuj tam aplikację i połącz ponownie.</string>
+    <string name="marmot_link_end_update_this_device">Nowe urządzenie używa ochrony postkwantowej, której to urządzenie jeszcze nie obsługuje. Zaktualizuj tu aplikację i połącz ponownie.</string>
+    <string name="marmot_link_end_update_other_device">Twoje drugie urządzenie nie obsługuje jeszcze ochrony postkwantowej. Zaktualizuj tam aplikację i połącz ponownie.</string>
+    <string name="marmot_group_composer_reinitialized">Ta grupa została uruchomiona ponownie z nowymi ustawieniami, których ta aplikacja nie potrafi jeszcze śledzić. Nadal możesz ją czytać, ale nie możesz do niej wysyłać.</string>
 </resources>
