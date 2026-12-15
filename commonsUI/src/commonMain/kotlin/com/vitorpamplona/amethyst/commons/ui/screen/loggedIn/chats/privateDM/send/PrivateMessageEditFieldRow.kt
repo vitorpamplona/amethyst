@@ -38,6 +38,9 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,6 +56,7 @@ import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.navigation.routeFor
 import com.vitorpamplona.amethyst.commons.model.navigation.routes.routeFor
+import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.EmojiPackState
 import com.vitorpamplona.amethyst.commons.nip30CustomEmojis.ui.ShowEmojiSuggestionList
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
@@ -68,7 +72,9 @@ import com.vitorpamplona.amethyst.commons.ui.actions.uploads.SelectFromGallery
 import com.vitorpamplona.amethyst.commons.ui.components.EditFieldLeadingIcons
 import com.vitorpamplona.amethyst.commons.ui.components.PlatformBackHandler
 import com.vitorpamplona.amethyst.commons.ui.components.ThinPaddingTextField
+import com.vitorpamplona.amethyst.commons.ui.components.rememberEnterSendsMessage
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.components.sendOnEnter
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.ClickableUserPicture
@@ -166,6 +172,35 @@ fun PrivateMessageEditFieldRow(
         )
     }
 
+    val send: () -> Unit = {
+        accountViewModel.launchSigner {
+            channelScreenModel.sendPostSync()
+            onSendNewMessage()
+        }
+    }
+
+    var shownUsers by remember { mutableStateOf<List<User>>(emptyList()) }
+    var shownEmoji by remember { mutableStateOf<List<EmojiPackState.EmojiMedia>>(emptyList()) }
+    val pickFirstSuggestion: () -> Boolean = {
+        val user = shownUsers.firstOrNull()
+        val emoji = shownEmoji.firstOrNull()
+        when {
+            user != null -> {
+                channelScreenModel.autocompleteWithUser(user)
+                true
+            }
+
+            emoji != null -> {
+                channelScreenModel.autocompleteWithEmoji(emoji)
+                true
+            }
+
+            else -> {
+                false
+            }
+        }
+    }
+
     Column(
         modifier = EditFieldModifier,
     ) {
@@ -175,6 +210,7 @@ fun PrivateMessageEditFieldRow(
                 channelScreenModel::autocompleteWithUser,
                 accountViewModel,
                 SuggestionListDefaultHeightChat,
+                onShown = { shown -> shownUsers = shown },
             )
         }
 
@@ -184,6 +220,7 @@ fun PrivateMessageEditFieldRow(
                 channelScreenModel::autocompleteWithEmoji,
                 channelScreenModel::autocompleteWithEmojiUrl,
                 SuggestionListDefaultHeightChat,
+                onShown = { shown -> shownEmoji = shown },
             )
         }
 
@@ -206,7 +243,12 @@ fun PrivateMessageEditFieldRow(
         if (missingRelays.isNotEmpty()) {
             RecipientMissingRelaysWarning(missingRelays, accountViewModel, nav)
         } else {
-            EditField(channelScreenModel, onSendNewMessage, accountViewModel)
+            EditField(
+                channelScreenModel = channelScreenModel,
+                onSend = send,
+                accountViewModel = accountViewModel,
+                onPickSuggestion = pickFirstSuggestion,
+            )
         }
     }
 }
@@ -214,9 +256,12 @@ fun PrivateMessageEditFieldRow(
 @Composable
 fun EditField(
     channelScreenModel: ChatNewMessageViewModel,
-    onSendNewMessage: () -> Unit,
+    onSend: () -> Unit,
     accountViewModel: AccountViewModel,
+    onPickSuggestion: () -> Boolean = { false },
 ) {
+    val enterSends = rememberEnterSendsMessage()
+
     ThinPaddingTextField(
         state = channelScreenModel.message,
         onTextChanged = { channelScreenModel.onMessageChanged() },
@@ -226,7 +271,17 @@ fun EditField(
         inputTransformation = MentionPreservingInputTransformation,
         keyboardOptions = PostKeyboard,
         shape = EditFieldBorder,
-        modifier = Modifier.fillMaxWidth().testTag("private-dm-message"),
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .testTag("private-dm-message")
+                .sendOnEnter(
+                    enabled = enterSends,
+                    isActive = { channelScreenModel.canPost() },
+                    onSend = onSend,
+                    isComposing = { channelScreenModel.message.composition != null },
+                    onPickSuggestion = onPickSuggestion,
+                ),
         placeholder = {
             Text(
                 text = stringRes(Res.string.chat_composer_hint),
@@ -237,12 +292,8 @@ fun EditField(
             ThinSendButton(
                 isActive = channelScreenModel.canPost(),
                 modifier = EditFieldTrailingIconModifier,
-            ) {
-                accountViewModel.launchSigner {
-                    channelScreenModel.sendPostSync()
-                    onSendNewMessage()
-                }
-            }
+                onClick = onSend,
+            )
         },
         leadingIcon = {
             KeyboardLeadingIcon(channelScreenModel, accountViewModel)

@@ -55,11 +55,12 @@ class PrivateMessageEditFieldRowUiTest {
                         it.message.setTextAndPlaceCursorAtEnd("gm")
                     }
                 }
-            AmethystPreviewTheme {
+            AmethystPreviewTheme(dark = false) {
                 EditField(model, { sent++ }, accountViewModel)
             }
         }
 
+        assertTrue(model.canPost())
         val field = compose.onNodeWithTag("private-dm-message")
         field.performClick()
         field.performKeyInput { withKeyDown(Key.ShiftLeft) { pressKey(Key.Enter) } }
@@ -72,7 +73,10 @@ class PrivateMessageEditFieldRowUiTest {
                 .endsWith("\n"),
         )
 
+        assertTrue(model.canPost())
         field.performKeyInput { pressKey(Key.Enter) }
+        compose.waitForIdle()
+        assertEquals("gm\n", model.message.text.toString())
         compose.waitUntil(timeoutMillis = 5_000) { sent == 1 }
         assertEquals(1, sent)
     }
