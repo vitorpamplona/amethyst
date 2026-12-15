@@ -174,6 +174,8 @@ object MarmotPqCommands {
                                 "npub" to it.account.hexToByteArray().toNpub(),
                                 "pq_pubkey_hash" to it.pqPubKeyHash,
                                 "fingerprint" to fingerprint(it.pqPubKeyHash),
+                                // Every key pinned for the account (one per device at first contact, and each confirmed).
+                                "pq_pubkey_hashes" to it.pqPubKeyHashes.sorted(),
                                 "pinned_at" to it.pinnedAt,
                                 "confirmed" to it.confirmed,
                             )
@@ -285,6 +287,7 @@ object MarmotPqCommands {
                                 "leaf_index" to m.leafIndex,
                                 "pq_pubkey_hash" to m.pqPubKeyHash,
                                 "pinned_hash" to m.pin?.pqPubKeyHash,
+                                "pinned_hashes" to m.pin?.pqPubKeyHashes?.sorted(),
                                 "matches_pin" to m.matchesPin,
                                 "alerts" to m.alerts.map { it.kind.name.lowercase() },
                             )
