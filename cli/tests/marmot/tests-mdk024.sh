@@ -189,29 +189,12 @@ test_76_poll_amy_to_wn() {
 
 # test 77: what MDK HEAD ships that amy does not implement, one line each, so the
 # matrix shows the gap instead of hiding it. Post-quantum Welcomes (0x8014, kind 442)
-# left this list: tests 90-94 check them. The first line checks what
-# that costs today: wn's KeyPackages carry the v3 proof (0x8011), amy's do not, and
-# wn still invites amy (every chat test above), because MDK requires 0x8011 only
-# when the creator and every founding KeyPackage carry it.
+# left this list: tests 90-94 check them; so did the account identity proof v3
+# (0x8011, kind 490): tests 102-119 (tests-pqid.sh).
 test_77_mdk_features_amy_lacks() {
   banner "Test 77 — MDK features amy does not implement (recorded as gaps)"
-  local wn_caps amy_caps
-  wn_caps=$(amy_json marmot key-package check "$B_NPUB" 2>/dev/null | jq -c '.app_components // []' 2>/dev/null)
-  amy_caps=$(amy_json marmot key-package check "$A_NPUB" 2>/dev/null | jq -c '.app_components // []' 2>/dev/null)
-  printf 'test 77: wn KP app components %s, amy KP app components %s\n' "$wn_caps" "$amy_caps" >>"$LOG_FILE"
-  if printf '%s' "$wn_caps" | jq -e 'index("0x8011")' >/dev/null 2>&1; then
-    if printf '%s' "$amy_caps" | jq -e 'index("0x8011")' >/dev/null 2>&1; then
-      record_result "77 0x8011 account-identity-proof v3" fail "amy's KeyPackage lists 0x8011, which amy does not implement"
-    else
-      record_result "77 0x8011 account-identity-proof v3" gap "gap: wn's KeyPackages carry 0x8011 and amy's do not; wn still invites amy, and links an amy device, since MDK requires 0x8011 only when every founding KeyPackage has it (crypto-kmp now has ML-DSA-44; creating the proof needs an account post-quantum key and where to store it, a maintainer decision)"
-    fi
-  elif [[ "$wn_caps" == "[]" || -z "$wn_caps" ]]; then
-    record_result "77 0x8011 account-identity-proof v3" fail "amy could not read the app components of wn's KeyPackage"
-  else
-    record_result "77 0x8011 account-identity-proof v3" gap "gap: wn's KeyPackages do not carry 0x8011 at this MDK ($wn_caps)"
-  fi
   record_result "77 0x8010 ReInit (kinds 462/463)" gap "gap: amy does not implement group ReInit"
-  record_result "77 PQ seed transfer (kinds 478/490)" gap "gap: amy does not implement the account PQ seed (the seed moves inside the account device group as kind 478; follows the 0x8011 key-storage decision)"
+  record_result "77 PQ seed transfer (kind 478)" gap "gap: amy keeps one post-quantum seed per device and does not share it with the account's other devices (kind 478 inside the account device group), so each device proves its own key"
   record_result "77 push v2 (0xf2e3, kind 446 v2)" gap "gap: amy does not implement push v2 (crypto-kmp now has ML-KEM-768 and X-Wing)"
   record_result "77 leaf instance (0x8013)" gap "gap: amy does not advertise 0x8013; it accepts MDK leaves that carry it"
   record_result "77 0x0020 PQ ciphersuite" gap "gap: amy runs 0x0001 only (MDK keeps 0x0020 behind a cargo feature, off by default)"

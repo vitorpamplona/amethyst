@@ -156,6 +156,8 @@ source "$SCRIPT_DIR/tests-wn-origin.sh"
 source "$SCRIPT_DIR/tests-pq.sh"
 # shellcheck source=tests-gaps.sh
 source "$SCRIPT_DIR/tests-gaps.sh"
+# shellcheck source=tests-pqid.sh
+source "$SCRIPT_DIR/tests-pqid.sh"
 
 # Make sure Ctrl+C / SIGTERM / SIGHUP all run the full cleanup path —
 # otherwise wnd is nohup'd and keeps running after the script dies,
@@ -280,6 +282,26 @@ ALL_TESTS=(
   test_54_history_blossom_restart_attachment
   test_80_link_rejected_on_amy
   test_85_link_cancelled_by_wn
+  # Last: they change C's and amy's post-quantum keys, which peers that pinned
+  # the old ones then hold until confirmed.
+  test_102_keypackages_carry_pq_proofs
+  test_103_own_key_matches_keypackage
+  test_104_amy_group_requires_v3
+  test_105_wn_group_is_v2
+  test_106_enable_v3_in_existing_group
+  test_107_wn_commits_in_v3_group
+  test_108_amy_adds_c_to_v3_group
+  test_109_pins_list_peers
+  test_110_peer_key_change_alerts
+  test_111_add_with_changed_key_refused
+  test_112_welcome_with_changed_key_held
+  test_113_confirm_joins_held_group
+  test_114_amy_lost_seed_regenerates
+  test_115_wn_holds_amys_changed_key
+  test_116_wn_enable_v3_gap
+  test_117_wn_confirm_gap
+  test_118_wn_alerts_gap
+  test_119_require_pq_not_admin
 )
 
 # --tests runs a subset in the order given. Most tests read state a previous

@@ -66,6 +66,11 @@ cli/tests/
 │   │                               #   re-uploaded and deleted (88), invites split
 │   │                               #   by a relay's size limit (100, a wn gap),
 │   │                               #   wn's chosen name as amy reads it (101)
+│   ├── tests-pqid.sh               # tests 102-119: the account post-quantum
+│   │                               #   identity (0x8011): proofs in KeyPackages,
+│   │                               #   {0x8011} groups, enabling it in a group,
+│   │                               #   pins, key-change alerts, held adds and
+│   │                               #   Welcomes, confirm, a lost seed, wn gaps
 │   └── marmot-ui-latest.sh         # the desktop app vs MDK master: joining
 │                                   #   from a referenced tree, through the UI
 ├── concord/               # Concord: amy's chat verbs vs amy (concord-headless.sh, tests 01-19:
