@@ -3159,4 +3159,61 @@
     <string name="marmot_agent_state_failed">Epäonnistui</string>
     <string name="marmot_agent_state_declined">Hylätty</string>
     <string name="marmot_agent_state_cancelled">Peruttu</string>
+    <string name="marmot_pq_title">Kvanttiturvallinen identiteetti</string>
+    <string name="marmot_pq_entry_desc">Kvanttiturvallinen avaimesi Marmot-ryhmiin ja ryhmien jäsenten avainmuutokset</string>
+    <string name="marmot_pq_search_keywords">kvanttiturvallinen, kvantti, ML-DSA, avain, sormenjälki, identiteetti, Marmot, tietoturva</string>
+    <string name="marmot_pq_explainer">Marmot-ryhmät voivat todistaa jokaisen jäsenen tilin Nostr-avaimen lisäksi kvanttiturvallisella avaimella, jotta tuleva kvanttitietokone ei voi esiintyä kenenäkään. Tämä laite säilyttää avaimesi. Se ei ole koskaan varmuuskopiossa.</string>
+    <string name="marmot_pq_section_mine">Avaimesi</string>
+    <string name="marmot_pq_fingerprint">Sormenjälki</string>
+    <string name="marmot_pq_status_active">Käytössä tällä laitteella</string>
+    <string name="marmot_pq_status_new">Luotu tällä laitteella. Jos sinulla oli aiemmin toinen, ryhmiesi jäseniä pyydetään vahvistamaan uusi.</string>
+    <string name="marmot_pq_status_loading">Ladataan avainta…</string>
+    <string name="marmot_pq_status_unavailable">Tämän laitteen avainsäilö ei vastannut, joten kutsuja tai ryhmäpäivityksiä ei lähetetä ennen kuin se vastaa. Avaa laitteen lukitus ja yritä uudelleen.</string>
+    <string name="marmot_pq_status_unavailable_keypackages">Siihen asti tämä laite ei julkaise KeyPackagea, joten kukaan ei voi lisätä sinua sen kautta uuteen Marmot-ryhmään.</string>
+    <string name="marmot_pq_status_none">Tämä tili ei voi allekirjoittaa täällä, joten sillä ei ole kvanttiturvallista avainta tällä laitteella.</string>
+    <string name="marmot_pq_retry">Yritä uudelleen</string>
+    <string name="marmot_pq_section_alerts">Avainmuutokset</string>
+    <string name="marmot_pq_alerts_none">Ei tarkistettavia avainmuutoksia</string>
+    <string name="marmot_pq_alert_changed">Käyttäjällä %1$s on uusi kvanttiturvallinen avain</string>
+    <string name="marmot_pq_alert_downgrade">%1$s ei enää todista kvanttiturvallista avainta</string>
+    <string name="marmot_pq_alert_changed_body">Näin käy, kun joku kadottaa tai asentaa laitteen uudelleen, mutta myös kun joku muu hallitsee hänen tiliään. Vertaa uutta sormenjälkeä hänen kanssaan kasvokkain tai puhelussa ennen kuin vahvistat sen.</string>
+    <string name="marmot_pq_alert_downgrade_body">Hänen sovelluksensa voi olla vanhentunut, tai joku yrittää pakottaa ryhmän takaisin perinteisiin avaimiin. Varmista asia häneltä.</string>
+    <string name="marmot_pq_alert_old_key">Ennen: %1$s</string>
+    <string name="marmot_pq_alert_new_key">Nyt: %1$s</string>
+    <string name="marmot_pq_confirm">Vahvista uusi avain</string>
+    <string name="marmot_pq_dismiss">Hylkää</string>
+    <string name="marmot_pq_confirm_title">Vahvistetaanko käyttäjän %1$s uusi avain?</string>
+    <string name="marmot_pq_confirm_body">Vahvista vasta, kun %1$s on kertonut sinulle tämän sovelluksen ulkopuolella, että sormenjälki on hänen.</string>
+    <plurals name="marmot_pq_held_invites">
+        <item quantity="one">%1$d kutsu odottaa avaimen vahvistusta</item>
+        <item quantity="other">%1$d kutsua odottaa avaimen vahvistusta</item>
+    </plurals>
+    <string name="marmot_pq_held_invites_body">Liity vahvistamalla uudet avaimet alla. Uudelleenkäynnistyksen jälkeen kutsu luetaan uudelleen välittäjiltä.</string>
+    <plurals name="marmot_pq_pinned_keys">
+        <item quantity="one">Tämä laite muistaa %1$d henkilön kvanttiturvallisen avaimen</item>
+        <item quantity="other">Tämä laite muistaa %1$d henkilön kvanttiturvalliset avaimet</item>
+    </plurals>
+    <string name="marmot_pq_failed">Se ei onnistunut. Yritä uudelleen.</string>
+    <string name="marmot_pq_group_title">Kvanttiturvalliset identiteetit</string>
+    <string name="marmot_pq_group_required">Vaaditaan: jokainen jäsen todistaa tilinsä kvanttiturvallisella avaimella.</string>
+    <string name="marmot_pq_group_not_required">Ei vaadita: jäsenet todistavat tilinsä vain perinteisillä avaimilla.</string>
+    <string name="marmot_pq_group_require">Vaadi kvanttiturvalliset identiteetit</string>
+    <string name="marmot_pq_group_drop_classical">Lopeta perinteisen todisteen vaatiminen</string>
+    <plurals name="marmot_pq_group_blocked_members">
+        <item quantity="one">%1$d jäsenellä ei ole vielä kvanttiturvallista avainta, ja hänen on ensin päivitettävä sovelluksensa.</item>
+        <item quantity="other">%1$d jäsenellä ei ole vielä kvanttiturvallista avainta, ja heidän on ensin päivitettävä sovelluksensa.</item>
+    </plurals>
+    <string name="marmot_pq_group_blocked_no_key">Tällä laitteella ei ole kvanttiturvallista avainta, joten se ei voi vaatia niitä.</string>
+    <string name="marmot_pq_group_blocked_other">Tämä ryhmä ei voi vielä vaatia kvanttiturvallisia identiteettejä.</string>
+    <string name="marmot_pq_group_confirm_body">Jokaisen jäsenen ja jokaisen myöhemmin lisätyn on todistettava kvanttiturvallinen avain. Tätä ei voi perua.</string>
+    <string name="marmot_pq_group_push_warning">Vanhemman push-protokollan push-ilmoitukset loppuvat tässä ryhmässä.</string>
+    <string name="marmot_pq_member_key">Kvanttiturvallinen avain %1$s</string>
+    <string name="marmot_pq_member_none">Ei kvanttiturvallista avainta</string>
+    <string name="marmot_pq_member_changed">Avain vaihtui: varmista asia häneltä</string>
+    <plurals name="marmot_pq_chat_banner_many">
+        <item quantity="one">%1$d jäsen vaihtoi kvanttiturvallisen avaimensa</item>
+        <item quantity="other">%1$d jäsentä vaihtoi kvanttiturvalliset avaimensa</item>
+    </plurals>
+    <string name="marmot_pq_chat_banner_body">Varmista asia heiltä ennen kuin jaat täällä mitään arkaluonteista.</string>
+    <string name="marmot_pq_review">Tarkista</string>
 </resources>

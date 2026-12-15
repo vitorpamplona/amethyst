@@ -49,6 +49,8 @@ import com.vitorpamplona.amethyst.commons.frontpage.FrontPageEditionStore
 import com.vitorpamplona.amethyst.commons.frontpage.FrontPageInstallInfo
 import com.vitorpamplona.amethyst.commons.frontpage.FrontPagePrinters
 import com.vitorpamplona.amethyst.commons.frontpage.FrontPageScheduleWatcher
+import com.vitorpamplona.amethyst.commons.keystorage.SecureAccountPqSeedStore
+import com.vitorpamplona.amethyst.commons.keystorage.SecureKeyStorage
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.model.NoteState
 import com.vitorpamplona.amethyst.commons.model.UiSettings
@@ -1141,6 +1143,8 @@ class AppModules(
             // Unknown (a cold start before the first callback) asks the system for the active
             // network; no network at all waits, like mobile data.
             canDownloadLargeFiles = { !connManager.isMeteredOrMobileNow() },
+            // The Marmot post-quantum identity seed, beside the account keys in secure storage.
+            marmotPqSeedStore = SecureAccountPqSeedStore.over(SecureKeyStorage.create(appContext)),
             // Each account's local-only state (Buzz workspaces and stars, declined Concord invites, ...).
             accountSettingsStore = sharedSettingsStore,
         )

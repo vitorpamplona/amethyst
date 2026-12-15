@@ -3129,4 +3129,61 @@
     <string name="marmot_agent_state_failed">Non riuscito</string>
     <string name="marmot_agent_state_declined">Rifiutato</string>
     <string name="marmot_agent_state_cancelled">Annullato</string>
+    <string name="marmot_pq_title">Identità post-quantistica</string>
+    <string name="marmot_pq_entry_desc">La tua chiave post-quantistica per i gruppi Marmot e i cambi di chiave delle persone che ne fanno parte</string>
+    <string name="marmot_pq_search_keywords">post-quantistica, quantistica, ML-DSA, chiave, impronta, identità, Marmot, sicurezza</string>
+    <string name="marmot_pq_explainer">I gruppi Marmot possono dimostrare l'account di ogni membro con una chiave post-quantistica oltre alla chiave Nostr, così un futuro computer quantistico non può spacciarsi per nessuno. Questo dispositivo custodisce la tua chiave. Non finisce mai in un backup.</string>
+    <string name="marmot_pq_section_mine">La tua chiave</string>
+    <string name="marmot_pq_fingerprint">Impronta</string>
+    <string name="marmot_pq_status_active">Attiva su questo dispositivo</string>
+    <string name="marmot_pq_status_new">Creata su questo dispositivo. Se ne avevi una prima, alle persone dei tuoi gruppi verrà chiesto di confermare quella nuova.</string>
+    <string name="marmot_pq_status_loading">Caricamento della chiave…</string>
+    <string name="marmot_pq_status_unavailable">L'archivio chiavi di questo dispositivo non ha risposto, quindi non vengono inviati inviti né aggiornamenti di gruppo finché non risponde. Sblocca il dispositivo e riprova.</string>
+    <string name="marmot_pq_status_unavailable_keypackages">Fino ad allora questo dispositivo non pubblica alcun KeyPackage, quindi nessuno può aggiungerti a un nuovo gruppo Marmot tramite esso.</string>
+    <string name="marmot_pq_status_none">Questo account non può firmare qui, quindi non ha una chiave post-quantistica su questo dispositivo.</string>
+    <string name="marmot_pq_retry">Riprova</string>
+    <string name="marmot_pq_section_alerts">Cambi di chiave</string>
+    <string name="marmot_pq_alerts_none">Nessun cambio di chiave da verificare</string>
+    <string name="marmot_pq_alert_changed">%1$s ha una nuova chiave post-quantistica</string>
+    <string name="marmot_pq_alert_downgrade">%1$s non dimostra più una chiave post-quantistica</string>
+    <string name="marmot_pq_alert_changed_body">Succede quando qualcuno perde o reinstalla un dispositivo, ma anche quando qualcun altro controlla il suo account. Confronta la nuova impronta con la persona, di persona o in una chiamata, prima di confermarla.</string>
+    <string name="marmot_pq_alert_downgrade_body">La sua app potrebbe essere vecchia, oppure qualcuno sta riportando il gruppo alle chiavi classiche. Verifica con la persona.</string>
+    <string name="marmot_pq_alert_old_key">Prima: %1$s</string>
+    <string name="marmot_pq_alert_new_key">Ora: %1$s</string>
+    <string name="marmot_pq_confirm">Conferma nuova chiave</string>
+    <string name="marmot_pq_dismiss">Ignora</string>
+    <string name="marmot_pq_confirm_title">Confermare la nuova chiave di %1$s?</string>
+    <string name="marmot_pq_confirm_body">Conferma solo dopo che %1$s ti ha detto, fuori da questa app, che questa impronta è sua.</string>
+    <plurals name="marmot_pq_held_invites">
+        <item quantity="one">%1$d invito attende una conferma della chiave</item>
+        <item quantity="other">%1$d inviti attendono una conferma della chiave</item>
+    </plurals>
+    <string name="marmot_pq_held_invites_body">Conferma le nuove chiavi qui sotto per unirti. Dopo un riavvio, l'invito viene riletto dai relay.</string>
+    <plurals name="marmot_pq_pinned_keys">
+        <item quantity="one">Questo dispositivo ricorda la chiave post-quantistica di %1$d persona</item>
+        <item quantity="other">Questo dispositivo ricorda le chiavi post-quantistiche di %1$d persone</item>
+    </plurals>
+    <string name="marmot_pq_failed">Non ha funzionato. Riprova.</string>
+    <string name="marmot_pq_group_title">Identità post-quantistiche</string>
+    <string name="marmot_pq_group_required">Richieste: ogni membro dimostra il proprio account con una chiave post-quantistica.</string>
+    <string name="marmot_pq_group_not_required">Non richieste: i membri dimostrano i propri account solo con chiavi classiche.</string>
+    <string name="marmot_pq_group_require">Richiedi identità post-quantistiche</string>
+    <string name="marmot_pq_group_drop_classical">Non richiedere più la prova classica</string>
+    <plurals name="marmot_pq_group_blocked_members">
+        <item quantity="one">%1$d membro non ha ancora una chiave post-quantistica e deve prima aggiornare l'app.</item>
+        <item quantity="other">%1$d membri non hanno ancora una chiave post-quantistica e devono prima aggiornare le app.</item>
+    </plurals>
+    <string name="marmot_pq_group_blocked_no_key">Questo dispositivo non ha una chiave post-quantistica, quindi non può richiederle.</string>
+    <string name="marmot_pq_group_blocked_other">Questo gruppo non può ancora richiedere identità post-quantistiche.</string>
+    <string name="marmot_pq_group_confirm_body">Ogni membro, e chiunque venga aggiunto in seguito, dovrà dimostrare una chiave post-quantistica. Non si può annullare.</string>
+    <string name="marmot_pq_group_push_warning">Le notifiche push tramite il vecchio protocollo push smettono di funzionare in questo gruppo.</string>
+    <string name="marmot_pq_member_key">Chiave post-quantistica %1$s</string>
+    <string name="marmot_pq_member_none">Nessuna chiave post-quantistica</string>
+    <string name="marmot_pq_member_changed">Chiave cambiata: verifica con la persona</string>
+    <plurals name="marmot_pq_chat_banner_many">
+        <item quantity="one">%1$d membro ha cambiato la propria chiave post-quantistica</item>
+        <item quantity="other">%1$d membri hanno cambiato le proprie chiavi post-quantistiche</item>
+    </plurals>
+    <string name="marmot_pq_chat_banner_body">Verifica con loro prima di condividere qui qualcosa di delicato.</string>
+    <string name="marmot_pq_review">Verifica</string>
 </resources>

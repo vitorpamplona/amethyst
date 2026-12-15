@@ -94,6 +94,16 @@ object GroupReadCommands {
                     "description" to (meta?.description ?: ""),
                     "epoch" to ctx.marmot.groupEpoch(gid),
                     "admins" to (meta?.adminPubkeys ?: emptyList()),
+                    "requires_0x8009" to
+                        ctx.marmot
+                            .pqGroupStatus(gid)
+                            ?.required
+                            ?.v2,
+                    "requires_0x8011" to
+                        ctx.marmot
+                            .pqGroupStatus(gid)
+                            ?.required
+                            ?.v3,
                     "relays" to (meta?.relays ?: emptyList()),
                     "avatar_url" to meta?.avatarUrl?.url,
                     // Hints are opaque bytes by contract; render them as text

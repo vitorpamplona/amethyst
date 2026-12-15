@@ -10490,4 +10490,61 @@
     <string name="marmot_agent_state_failed">विफल</string>
     <string name="marmot_agent_state_declined">अस्वीकृत</string>
     <string name="marmot_agent_state_cancelled">रद्द</string>
+    <string name="marmot_pq_title">पोस्ट-क्वांटम पहचान</string>
+    <string name="marmot_pq_entry_desc">Marmot समूहों के लिए आपकी पोस्ट-क्वांटम कुंजी, और उनमें शामिल लोगों की कुंजी में बदलाव</string>
+    <string name="marmot_pq_search_keywords">पोस्ट-क्वांटम, क्वांटम, ML-DSA, कुंजी, फ़िंगरप्रिंट, पहचान, Marmot, सुरक्षा</string>
+    <string name="marmot_pq_explainer">Marmot समूह हर सदस्य का खाता Nostr कुंजी के साथ-साथ एक पोस्ट-क्वांटम कुंजी से भी साबित कर सकते हैं, ताकि भविष्य का कोई क्वांटम कंप्यूटर किसी का रूप न ले सके। यह डिवाइस आपकी कुंजी रखता है। यह कभी किसी बैकअप में नहीं जाती।</string>
+    <string name="marmot_pq_section_mine">आपकी कुंजी</string>
+    <string name="marmot_pq_fingerprint">फ़िंगरप्रिंट</string>
+    <string name="marmot_pq_status_active">इस डिवाइस पर सक्रिय</string>
+    <string name="marmot_pq_status_new">इस डिवाइस पर बनाई गई। अगर पहले आपके पास कोई और कुंजी थी, तो आपके समूहों के लोगों से नई कुंजी की पुष्टि करने को कहा जाएगा।</string>
+    <string name="marmot_pq_status_loading">कुंजी लोड हो रही है…</string>
+    <string name="marmot_pq_status_unavailable">इस डिवाइस के कुंजी भंडार ने जवाब नहीं दिया, इसलिए जवाब मिलने तक कोई आमंत्रण या समूह अपडेट नहीं भेजा जाएगा। डिवाइस अनलॉक करें और फिर से कोशिश करें।</string>
+    <string name="marmot_pq_status_unavailable_keypackages">तब तक यह डिवाइस कोई KeyPackage प्रकाशित नहीं करता, इसलिए कोई भी इसके ज़रिए आपको किसी नए Marmot समूह में नहीं जोड़ सकता।</string>
+    <string name="marmot_pq_status_none">यह खाता यहाँ हस्ताक्षर नहीं कर सकता, इसलिए इस डिवाइस पर इसकी कोई पोस्ट-क्वांटम कुंजी नहीं है।</string>
+    <string name="marmot_pq_retry">फिर से कोशिश करें</string>
+    <string name="marmot_pq_section_alerts">कुंजी में बदलाव</string>
+    <string name="marmot_pq_alerts_none">जाँचने के लिए कोई कुंजी बदलाव नहीं</string>
+    <string name="marmot_pq_alert_changed">%1$s की नई पोस्ट-क्वांटम कुंजी है</string>
+    <string name="marmot_pq_alert_downgrade">%1$s अब पोस्ट-क्वांटम कुंजी साबित नहीं करते</string>
+    <string name="marmot_pq_alert_changed_body">ऐसा तब होता है जब कोई डिवाइस खो देता है या दोबारा इंस्टॉल करता है, लेकिन तब भी जब कोई और उनके खाते पर नियंत्रण रखता हो। पुष्टि करने से पहले नया फ़िंगरप्रिंट उनसे आमने-सामने या कॉल पर मिलाएँ।</string>
+    <string name="marmot_pq_alert_downgrade_body">हो सकता है उनका ऐप पुराना हो, या कोई समूह को पारंपरिक कुंजियों पर वापस धकेल रहा हो। उनसे पूछें।</string>
+    <string name="marmot_pq_alert_old_key">पहले: %1$s</string>
+    <string name="marmot_pq_alert_new_key">अब: %1$s</string>
+    <string name="marmot_pq_confirm">नई कुंजी की पुष्टि करें</string>
+    <string name="marmot_pq_dismiss">खारिज करें</string>
+    <string name="marmot_pq_confirm_title">%1$s की नई कुंजी की पुष्टि करें?</string>
+    <string name="marmot_pq_confirm_body">पुष्टि तभी करें जब %1$s ने इस ऐप के बाहर आपको बताया हो कि यह फ़िंगरप्रिंट उनका है।</string>
+    <plurals name="marmot_pq_held_invites">
+        <item quantity="one">%1$d आमंत्रण कुंजी की पुष्टि का इंतज़ार कर रहा है</item>
+        <item quantity="other">%1$d आमंत्रण कुंजी की पुष्टि का इंतज़ार कर रहे हैं</item>
+    </plurals>
+    <string name="marmot_pq_held_invites_body">शामिल होने के लिए नीचे दी गई नई कुंजियों की पुष्टि करें। रीस्टार्ट के बाद आमंत्रण रिले से फिर से पढ़ा जाता है।</string>
+    <plurals name="marmot_pq_pinned_keys">
+        <item quantity="one">यह डिवाइस %1$d व्यक्ति की पोस्ट-क्वांटम कुंजी याद रखता है</item>
+        <item quantity="other">यह डिवाइस %1$d लोगों की पोस्ट-क्वांटम कुंजियाँ याद रखता है</item>
+    </plurals>
+    <string name="marmot_pq_failed">यह काम नहीं किया। फिर से कोशिश करें।</string>
+    <string name="marmot_pq_group_title">पोस्ट-क्वांटम पहचानें</string>
+    <string name="marmot_pq_group_required">आवश्यक: हर सदस्य अपना खाता पोस्ट-क्वांटम कुंजी से साबित करता है।</string>
+    <string name="marmot_pq_group_not_required">आवश्यक नहीं: सदस्य अपने खाते केवल पारंपरिक कुंजियों से साबित करते हैं।</string>
+    <string name="marmot_pq_group_require">पोस्ट-क्वांटम पहचान आवश्यक करें</string>
+    <string name="marmot_pq_group_drop_classical">पारंपरिक प्रमाण की आवश्यकता बंद करें</string>
+    <plurals name="marmot_pq_group_blocked_members">
+        <item quantity="one">%1$d सदस्य के पास अभी पोस्ट-क्वांटम कुंजी नहीं है और उन्हें पहले अपना ऐप अपडेट करना होगा।</item>
+        <item quantity="other">%1$d सदस्यों के पास अभी पोस्ट-क्वांटम कुंजी नहीं है और उन्हें पहले अपने ऐप अपडेट करने होंगे।</item>
+    </plurals>
+    <string name="marmot_pq_group_blocked_no_key">इस डिवाइस के पास पोस्ट-क्वांटम कुंजी नहीं है, इसलिए यह इन्हें आवश्यक नहीं कर सकता।</string>
+    <string name="marmot_pq_group_blocked_other">यह समूह अभी पोस्ट-क्वांटम पहचान आवश्यक नहीं कर सकता।</string>
+    <string name="marmot_pq_group_confirm_body">हर सदस्य, और बाद में जोड़े गए हर व्यक्ति को, पोस्ट-क्वांटम कुंजी साबित करनी होगी। इसे पलटा नहीं जा सकता।</string>
+    <string name="marmot_pq_group_push_warning">पुराने पुश प्रोटोकॉल से आने वाली पुश सूचनाएँ इस समूह में बंद हो जाएँगी।</string>
+    <string name="marmot_pq_member_key">पोस्ट-क्वांटम कुंजी %1$s</string>
+    <string name="marmot_pq_member_none">कोई पोस्ट-क्वांटम कुंजी नहीं</string>
+    <string name="marmot_pq_member_changed">कुंजी बदली: उनसे पूछें</string>
+    <plurals name="marmot_pq_chat_banner_many">
+        <item quantity="one">%1$d सदस्य ने अपनी पोस्ट-क्वांटम कुंजी बदली</item>
+        <item quantity="other">%1$d सदस्यों ने अपनी पोस्ट-क्वांटम कुंजियाँ बदलीं</item>
+    </plurals>
+    <string name="marmot_pq_chat_banner_body">यहाँ कुछ भी संवेदनशील साझा करने से पहले उनसे पूछें।</string>
+    <string name="marmot_pq_review">जाँचें</string>
 </resources>

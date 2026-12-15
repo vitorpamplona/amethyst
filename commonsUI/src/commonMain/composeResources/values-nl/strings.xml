@@ -10490,4 +10490,61 @@
     <string name="marmot_agent_state_failed">Mislukt</string>
     <string name="marmot_agent_state_declined">Geweigerd</string>
     <string name="marmot_agent_state_cancelled">Geannuleerd</string>
+    <string name="marmot_pq_title">Post-kwantumidentiteit</string>
+    <string name="marmot_pq_entry_desc">Je post-kwantumsleutel voor Marmot-groepen en sleutelwijzigingen van de mensen erin</string>
+    <string name="marmot_pq_search_keywords">post-kwantum, kwantum, ML-DSA, sleutel, vingerafdruk, identiteit, Marmot, beveiliging</string>
+    <string name="marmot_pq_explainer">Marmot-groepen kunnen het account van elk lid naast de Nostr-sleutel ook met een post-kwantumsleutel bewijzen, zodat een toekomstige kwantumcomputer zich niet als iemand kan voordoen. Dit apparaat bewaart je sleutel. Die zit nooit in een back-up.</string>
+    <string name="marmot_pq_section_mine">Je sleutel</string>
+    <string name="marmot_pq_fingerprint">Vingerafdruk</string>
+    <string name="marmot_pq_status_active">Actief op dit apparaat</string>
+    <string name="marmot_pq_status_new">Op dit apparaat gemaakt. Als je er eerder een had, wordt de mensen in je groepen gevraagd de nieuwe te bevestigen.</string>
+    <string name="marmot_pq_status_loading">Sleutel laden…</string>
+    <string name="marmot_pq_status_unavailable">De sleutelopslag van dit apparaat antwoordde niet, dus er worden geen uitnodigingen of groepsupdates verstuurd tot dat wel gebeurt. Ontgrendel het apparaat en probeer het opnieuw.</string>
+    <string name="marmot_pq_status_unavailable_keypackages">Tot die tijd publiceert dit apparaat geen KeyPackage, dus niemand kan je via dit apparaat aan een nieuwe Marmot-groep toevoegen.</string>
+    <string name="marmot_pq_status_none">Dit account kan hier niet ondertekenen en heeft daarom geen post-kwantumsleutel op dit apparaat.</string>
+    <string name="marmot_pq_retry">Opnieuw proberen</string>
+    <string name="marmot_pq_section_alerts">Sleutelwijzigingen</string>
+    <string name="marmot_pq_alerts_none">Geen sleutelwijzigingen om te controleren</string>
+    <string name="marmot_pq_alert_changed">%1$s heeft een nieuwe post-kwantumsleutel</string>
+    <string name="marmot_pq_alert_downgrade">%1$s bewijst geen post-kwantumsleutel meer</string>
+    <string name="marmot_pq_alert_changed_body">Dit gebeurt als iemand een apparaat kwijtraakt of opnieuw installeert, maar ook als iemand anders het account beheert. Vergelijk de nieuwe vingerafdruk persoonlijk of in een gesprek met die persoon voordat je hem bevestigt.</string>
+    <string name="marmot_pq_alert_downgrade_body">Hun app is misschien verouderd, of iemand probeert de groep terug te dwingen naar klassieke sleutels. Vraag het hun.</string>
+    <string name="marmot_pq_alert_old_key">Eerder: %1$s</string>
+    <string name="marmot_pq_alert_new_key">Nu: %1$s</string>
+    <string name="marmot_pq_confirm">Nieuwe sleutel bevestigen</string>
+    <string name="marmot_pq_dismiss">Sluiten</string>
+    <string name="marmot_pq_confirm_title">De nieuwe sleutel van %1$s bevestigen?</string>
+    <string name="marmot_pq_confirm_body">Bevestig pas nadat %1$s je buiten deze app heeft verteld dat deze vingerafdruk van hen is.</string>
+    <plurals name="marmot_pq_held_invites">
+        <item quantity="one">%1$d uitnodiging wacht op een sleutelbevestiging</item>
+        <item quantity="other">%1$d uitnodigingen wachten op een sleutelbevestiging</item>
+    </plurals>
+    <string name="marmot_pq_held_invites_body">Bevestig hieronder de nieuwe sleutels om lid te worden. Na een herstart wordt de uitnodiging opnieuw van de relays gelezen.</string>
+    <plurals name="marmot_pq_pinned_keys">
+        <item quantity="one">Dit apparaat onthoudt de post-kwantumsleutel van %1$d persoon</item>
+        <item quantity="other">Dit apparaat onthoudt de post-kwantumsleutels van %1$d personen</item>
+    </plurals>
+    <string name="marmot_pq_failed">Dat is niet gelukt. Probeer het opnieuw.</string>
+    <string name="marmot_pq_group_title">Post-kwantumidentiteiten</string>
+    <string name="marmot_pq_group_required">Vereist: elk lid bewijst zijn account met een post-kwantumsleutel.</string>
+    <string name="marmot_pq_group_not_required">Niet vereist: leden bewijzen hun accounts alleen met klassieke sleutels.</string>
+    <string name="marmot_pq_group_require">Post-kwantumidentiteiten vereisen</string>
+    <string name="marmot_pq_group_drop_classical">Het klassieke bewijs niet langer vereisen</string>
+    <plurals name="marmot_pq_group_blocked_members">
+        <item quantity="one">%1$d lid heeft nog geen post-kwantumsleutel en moet eerst de app bijwerken.</item>
+        <item quantity="other">%1$d leden hebben nog geen post-kwantumsleutel en moeten eerst hun apps bijwerken.</item>
+    </plurals>
+    <string name="marmot_pq_group_blocked_no_key">Dit apparaat heeft geen post-kwantumsleutel en kan ze dus niet vereisen.</string>
+    <string name="marmot_pq_group_blocked_other">Deze groep kan nog geen post-kwantumidentiteiten vereisen.</string>
+    <string name="marmot_pq_group_confirm_body">Elk lid, en iedereen die later wordt toegevoegd, moet een post-kwantumsleutel bewijzen. Dit kan niet ongedaan worden gemaakt.</string>
+    <string name="marmot_pq_group_push_warning">Pushmeldingen via het oudere pushprotocol stoppen in deze groep.</string>
+    <string name="marmot_pq_member_key">Post-kwantumsleutel %1$s</string>
+    <string name="marmot_pq_member_none">Geen post-kwantumsleutel</string>
+    <string name="marmot_pq_member_changed">Sleutel gewijzigd: vraag het hun</string>
+    <plurals name="marmot_pq_chat_banner_many">
+        <item quantity="one">%1$d lid heeft zijn post-kwantumsleutel gewijzigd</item>
+        <item quantity="other">%1$d leden hebben hun post-kwantumsleutels gewijzigd</item>
+    </plurals>
+    <string name="marmot_pq_chat_banner_body">Vraag het hun voordat je hier iets gevoeligs deelt.</string>
+    <string name="marmot_pq_review">Controleren</string>
 </resources>

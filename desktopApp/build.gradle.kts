@@ -68,6 +68,8 @@ dependencies {
     // Quartz Nostr library (will use JVM target)
     implementation(libs.quartz)
     implementation(libs.cordn)
+    // The account post-quantum seed store the app module hands to commons is marmot-kmp's type.
+    implementation(libs.marmot)
 
     // Commons library (headless) + its Compose UI half
     implementation(project(":commons"))
@@ -167,9 +169,6 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.mockk)
     testImplementation(libs.okhttp)
-    // The device-group screens' tests build roster and sign-in states out of marmot-kmp's types,
-    // already on the runtime classpath through commons.
-    testImplementation(libs.marmot)
 
     // Compose UI testing (createComposeRule / onNodeWithText / etc.)
     testImplementation(libs.jetbrains.compose.ui.test.junit4)

@@ -3221,4 +3221,65 @@
     <string name="marmot_agent_state_failed">Неуспешно</string>
     <string name="marmot_agent_state_declined">Одбијено</string>
     <string name="marmot_agent_state_cancelled">Отказано</string>
+    <string name="marmot_pq_title">Postkvantni identitet</string>
+    <string name="marmot_pq_entry_desc">Tvoj postkvantni ključ za Marmot grupe i promene ključeva ljudi u njima</string>
+    <string name="marmot_pq_search_keywords">postkvantni, kvantni, ML-DSA, ključ, otisak, identitet, Marmot, bezbednost</string>
+    <string name="marmot_pq_explainer">Marmot grupe mogu da dokažu nalog svakog člana postkvantnim ključem pored Nostr ključa, tako da budući kvantni računar ne može da se predstavi kao bilo ko. Ovaj uređaj čuva tvoj ključ. On nikada nije u rezervnoj kopiji.</string>
+    <string name="marmot_pq_section_mine">Tvoj ključ</string>
+    <string name="marmot_pq_fingerprint">Otisak</string>
+    <string name="marmot_pq_status_active">Aktivan na ovom uređaju</string>
+    <string name="marmot_pq_status_new">Napravljen na ovom uređaju. Ako si ranije imao drugi, ljudi u tvojim grupama biće zamoljeni da potvrde novi.</string>
+    <string name="marmot_pq_status_loading">Učitavanje ključa…</string>
+    <string name="marmot_pq_status_unavailable">Skladište ključeva ovog uređaja nije odgovorilo, pa se pozivnice i ažuriranja grupa ne šalju dok ne odgovori. Otključaj uređaj i pokušaj ponovo.</string>
+    <string name="marmot_pq_status_unavailable_keypackages">Dotle ovaj uređaj ne objavljuje nijedan KeyPackage, pa niko ne može da te preko njega doda u novu Marmot grupu.</string>
+    <string name="marmot_pq_status_none">Ovaj nalog ovde ne može da potpisuje, pa nema postkvantni ključ na ovom uređaju.</string>
+    <string name="marmot_pq_retry">Pokušaj ponovo</string>
+    <string name="marmot_pq_section_alerts">Promene ključeva</string>
+    <string name="marmot_pq_alerts_none">Nema promena ključeva za pregled</string>
+    <string name="marmot_pq_alert_changed">%1$s ima novi postkvantni ključ</string>
+    <string name="marmot_pq_alert_downgrade">%1$s više ne dokazuje postkvantni ključ</string>
+    <string name="marmot_pq_alert_changed_body">Ovo se dešava kada neko izgubi ili ponovo instalira uređaj, ali i kada neko drugi kontroliše njegov nalog. Uporedi novi otisak sa tom osobom uživo ili u pozivu pre nego što ga potvrdiš.</string>
+    <string name="marmot_pq_alert_downgrade_body">Njegova aplikacija je možda zastarela, ili neko pokušava da vrati grupu na klasične ključeve. Proveri sa njim.</string>
+    <string name="marmot_pq_alert_old_key">Ranije: %1$s</string>
+    <string name="marmot_pq_alert_new_key">Sada: %1$s</string>
+    <string name="marmot_pq_confirm">Potvrdi novi ključ</string>
+    <string name="marmot_pq_dismiss">Odbaci</string>
+    <string name="marmot_pq_confirm_title">Potvrditi novi ključ korisnika %1$s?</string>
+    <string name="marmot_pq_confirm_body">Potvrdi tek kada ti %1$s van ove aplikacije kaže da je ovaj otisak njegov.</string>
+    <plurals name="marmot_pq_held_invites">
+        <item quantity="one">%1$d pozivnica čeka potvrdu ključa</item>
+        <item quantity="few">%1$d pozivnice čekaju potvrdu ključa</item>
+        <item quantity="other">%1$d pozivnica čeka potvrdu ključa</item>
+    </plurals>
+    <string name="marmot_pq_held_invites_body">Potvrdi nove ključeve ispod da bi se pridružio. Posle ponovnog pokretanja, pozivnica se ponovo čita sa releja.</string>
+    <plurals name="marmot_pq_pinned_keys">
+        <item quantity="one">Ovaj uređaj pamti postkvantni ključ %1$d osobe</item>
+        <item quantity="few">Ovaj uređaj pamti postkvantne ključeve %1$d osobe</item>
+        <item quantity="other">Ovaj uređaj pamti postkvantne ključeve %1$d osoba</item>
+    </plurals>
+    <string name="marmot_pq_failed">Nije uspelo. Pokušaj ponovo.</string>
+    <string name="marmot_pq_group_title">Postkvantni identiteti</string>
+    <string name="marmot_pq_group_required">Obavezno: svaki član dokazuje svoj nalog postkvantnim ključem.</string>
+    <string name="marmot_pq_group_not_required">Nije obavezno: članovi dokazuju naloge samo klasičnim ključevima.</string>
+    <string name="marmot_pq_group_require">Zahtevaj postkvantne identitete</string>
+    <string name="marmot_pq_group_drop_classical">Prestani da zahtevaš klasični dokaz</string>
+    <plurals name="marmot_pq_group_blocked_members">
+        <item quantity="one">%1$d član još nema postkvantni ključ i mora prvo da ažurira aplikaciju.</item>
+        <item quantity="few">%1$d člana još nemaju postkvantni ključ i moraju prvo da ažuriraju aplikacije.</item>
+        <item quantity="other">%1$d članova još nema postkvantni ključ i mora prvo da ažurira aplikacije.</item>
+    </plurals>
+    <string name="marmot_pq_group_blocked_no_key">Ovaj uređaj nema postkvantni ključ, pa ne može da ih zahteva.</string>
+    <string name="marmot_pq_group_blocked_other">Ova grupa još ne može da zahteva postkvantne identitete.</string>
+    <string name="marmot_pq_group_confirm_body">Svaki član, i svako ko bude dodat kasnije, moraće da dokaže postkvantni ključ. Ovo se ne može poništiti.</string>
+    <string name="marmot_pq_group_push_warning">Push obaveštenja preko starijeg push protokola u ovoj grupi prestaju.</string>
+    <string name="marmot_pq_member_key">Postkvantni ključ %1$s</string>
+    <string name="marmot_pq_member_none">Bez postkvantnog ključa</string>
+    <string name="marmot_pq_member_changed">Ključ je promenjen: proveri sa njim</string>
+    <plurals name="marmot_pq_chat_banner_many">
+        <item quantity="one">%1$d član je promenio svoj postkvantni ključ</item>
+        <item quantity="few">%1$d člana su promenila svoje postkvantne ključeve</item>
+        <item quantity="other">%1$d članova je promenilo svoje postkvantne ključeve</item>
+    </plurals>
+    <string name="marmot_pq_chat_banner_body">Proveri sa njima pre nego što ovde podeliš nešto osetljivo.</string>
+    <string name="marmot_pq_review">Pregledaj</string>
 </resources>

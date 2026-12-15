@@ -3184,4 +3184,57 @@
     <string name="marmot_agent_state_failed">Gagal</string>
     <string name="marmot_agent_state_declined">Ditolak</string>
     <string name="marmot_agent_state_cancelled">Dibatalkan</string>
+    <string name="marmot_pq_title">Identitas pascakuantum</string>
+    <string name="marmot_pq_entry_desc">Kunci pascakuantum Anda untuk grup Marmot, dan perubahan kunci orang-orang di dalamnya</string>
+    <string name="marmot_pq_search_keywords">pascakuantum, kuantum, ML-DSA, kunci, sidik jari, identitas, Marmot, keamanan</string>
+    <string name="marmot_pq_explainer">Grup Marmot dapat membuktikan akun setiap anggota dengan kunci pascakuantum selain kunci Nostr, sehingga komputer kuantum di masa depan tidak bisa menyamar sebagai siapa pun. Perangkat ini menyimpan kunci Anda. Kunci itu tidak pernah masuk cadangan.</string>
+    <string name="marmot_pq_section_mine">Kunci Anda</string>
+    <string name="marmot_pq_fingerprint">Sidik jari</string>
+    <string name="marmot_pq_status_active">Aktif di perangkat ini</string>
+    <string name="marmot_pq_status_new">Dibuat di perangkat ini. Jika sebelumnya Anda punya kunci lain, orang-orang di grup Anda akan diminta mengonfirmasi yang baru.</string>
+    <string name="marmot_pq_status_loading">Memuat kunci…</string>
+    <string name="marmot_pq_status_unavailable">Penyimpanan kunci perangkat ini tidak merespons, jadi tidak ada undangan atau pembaruan grup yang dikirim sampai ia merespons. Buka kunci perangkat lalu coba lagi.</string>
+    <string name="marmot_pq_status_unavailable_keypackages">Sampai saat itu perangkat ini tidak menerbitkan KeyPackage, jadi tidak ada yang bisa menambahkan Anda ke grup Marmot baru melalui perangkat ini.</string>
+    <string name="marmot_pq_status_none">Akun ini tidak bisa menandatangani di sini, jadi tidak punya kunci pascakuantum di perangkat ini.</string>
+    <string name="marmot_pq_retry">Coba lagi</string>
+    <string name="marmot_pq_section_alerts">Perubahan kunci</string>
+    <string name="marmot_pq_alerts_none">Tidak ada perubahan kunci untuk ditinjau</string>
+    <string name="marmot_pq_alert_changed">%1$s punya kunci pascakuantum baru</string>
+    <string name="marmot_pq_alert_downgrade">%1$s tidak lagi membuktikan kunci pascakuantum</string>
+    <string name="marmot_pq_alert_changed_body">Ini terjadi saat seseorang kehilangan atau memasang ulang perangkat, tetapi juga saat orang lain mengendalikan akunnya. Bandingkan sidik jari baru dengan orang itu secara langsung atau lewat panggilan sebelum Anda mengonfirmasinya.</string>
+    <string name="marmot_pq_alert_downgrade_body">Aplikasinya mungkin sudah usang, atau seseorang sedang memaksa grup kembali ke kunci klasik. Tanyakan kepadanya.</string>
+    <string name="marmot_pq_alert_old_key">Sebelumnya: %1$s</string>
+    <string name="marmot_pq_alert_new_key">Sekarang: %1$s</string>
+    <string name="marmot_pq_confirm">Konfirmasi kunci baru</string>
+    <string name="marmot_pq_dismiss">Tutup</string>
+    <string name="marmot_pq_confirm_title">Konfirmasi kunci baru %1$s?</string>
+    <string name="marmot_pq_confirm_body">Konfirmasi hanya setelah %1$s memberi tahu Anda, di luar aplikasi ini, bahwa sidik jari ini miliknya.</string>
+    <plurals name="marmot_pq_held_invites">
+        <item quantity="other">%1$d undangan menunggu konfirmasi kunci</item>
+    </plurals>
+    <string name="marmot_pq_held_invites_body">Konfirmasi kunci baru di bawah untuk bergabung. Setelah dimulai ulang, undangan dibaca lagi dari relay.</string>
+    <plurals name="marmot_pq_pinned_keys">
+        <item quantity="other">Perangkat ini mengingat kunci pascakuantum %1$d orang</item>
+    </plurals>
+    <string name="marmot_pq_failed">Tidak berhasil. Coba lagi.</string>
+    <string name="marmot_pq_group_title">Identitas pascakuantum</string>
+    <string name="marmot_pq_group_required">Wajib: setiap anggota membuktikan akunnya dengan kunci pascakuantum.</string>
+    <string name="marmot_pq_group_not_required">Tidak wajib: anggota membuktikan akun hanya dengan kunci klasik.</string>
+    <string name="marmot_pq_group_require">Wajibkan identitas pascakuantum</string>
+    <string name="marmot_pq_group_drop_classical">Berhenti mewajibkan bukti klasik</string>
+    <plurals name="marmot_pq_group_blocked_members">
+        <item quantity="other">%1$d anggota belum punya kunci pascakuantum dan perlu memperbarui aplikasinya dulu.</item>
+    </plurals>
+    <string name="marmot_pq_group_blocked_no_key">Perangkat ini tidak punya kunci pascakuantum, jadi tidak bisa mewajibkannya.</string>
+    <string name="marmot_pq_group_blocked_other">Grup ini belum bisa mewajibkan identitas pascakuantum.</string>
+    <string name="marmot_pq_group_confirm_body">Setiap anggota, dan siapa pun yang ditambahkan nanti, harus membuktikan kunci pascakuantum. Ini tidak bisa dibatalkan.</string>
+    <string name="marmot_pq_group_push_warning">Notifikasi push melalui protokol push lama berhenti di grup ini.</string>
+    <string name="marmot_pq_member_key">Kunci pascakuantum %1$s</string>
+    <string name="marmot_pq_member_none">Tanpa kunci pascakuantum</string>
+    <string name="marmot_pq_member_changed">Kunci berubah: tanyakan kepadanya</string>
+    <plurals name="marmot_pq_chat_banner_many">
+        <item quantity="other">%1$d anggota mengganti kunci pascakuantumnya</item>
+    </plurals>
+    <string name="marmot_pq_chat_banner_body">Tanyakan kepada mereka sebelum membagikan hal sensitif di sini.</string>
+    <string name="marmot_pq_review">Tinjau</string>
 </resources>

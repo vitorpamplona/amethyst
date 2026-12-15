@@ -48,6 +48,10 @@ object GroupCommands {
         |    [--dim WxH] [--thumbhash TEXT]            (optional opaque render hints)
         |  marmot group clear-avatar-url GID          remove the https avatar link
         |  marmot group set-retention GID SECS        set disappearing messages (0 disables)
+        |  marmot group pq-status GID                 required identity proofs, members' post-quantum keys
+        |  marmot group require-pq GID                require the post-quantum proof 0x8011 (admin);
+        |    [--drop-v2] [--force]                     --drop-v2 also stops requiring 0x8009, --force
+        |                                              goes ahead though push v1 is in use
         |  marmot group remove GID NPUB               remove member
         |  marmot group leave GID                     self-remove
         |  marmot group disband GID --yes             end the group for everyone (irreversible)
@@ -69,6 +73,8 @@ object GroupCommands {
                 "admins" to { rest -> GroupReadCommands.admins(dataDir, rest) },
                 "add" to { rest -> GroupAddMemberCommand.run(dataDir, rest) },
                 "rename" to { rest -> GroupMetadataCommands.rename(dataDir, rest) },
+                "pq-status" to { rest -> MarmotPqCommands.groupStatus(dataDir, rest) },
+                "require-pq" to { rest -> MarmotPqCommands.requirePq(dataDir, rest) },
                 "set-description" to { rest -> GroupMetadataCommands.setDescription(dataDir, rest) },
                 "describe" to { rest -> GroupMetadataCommands.setDescription(dataDir, rest) },
                 "promote" to { rest -> GroupMetadataCommands.promote(dataDir, rest) },

@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.marmot.pq.PqMemberRow
 import com.vitorpamplona.amethyst.commons.marmot.ui.MarmotRetentionChoice
 import com.vitorpamplona.amethyst.commons.marmot.ui.MarmotRetentionPicker
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
@@ -188,6 +189,7 @@ fun MarmotGroupInfoScreen(
     val members by chatroom.members.collectAsStateWithLifecycle()
     val isCurrentProfile by chatroom.isCurrentProfile.collectAsStateWithLifecycle()
     val hasEncryptedMedia by chatroom.hasEncryptedMediaPolicy.collectAsStateWithLifecycle()
+    val pqState by rememberGroupPqViewModel(nostrGroupId, accountViewModel).state.collectAsStateWithLifecycle()
     var showLeaveDialog by remember { mutableStateOf(false) }
     var showDisbandDialog by remember { mutableStateOf(false) }
     var isLeaving by remember { mutableStateOf(false) }
@@ -443,6 +445,13 @@ fun MarmotGroupInfoScreen(
                     }
                 }
 
+                if (isCurrentProfile) {
+                    item {
+                        MarmotGroupPqSection(nostrGroupId, accountViewModel)
+                        HorizontalDivider()
+                    }
+                }
+
                 item {
                     Text(
                         text = stringRes(Res.string.members),
@@ -453,6 +462,7 @@ fun MarmotGroupInfoScreen(
                 }
 
                 val memberPubkeys = members.map { it.pubkey }
+                val pqRows = pqState?.members?.associateBy { it.account }.orEmpty()
                 items(members, key = { it.leafIndex }) { member ->
                     val isMe = member.pubkey == myPubkey
                     val isAdmin = member.pubkey in adminPubkeys
@@ -473,6 +483,7 @@ fun MarmotGroupInfoScreen(
                         onRemoveClick = { memberToRemove = member },
                         onPromoteClick = { memberToPromote = member },
                         onDemoteClick = { memberToDemote = member },
+                        pqRow = pqRows[member.pubkey],
                     )
                     HorizontalDivider()
                 }
@@ -774,6 +785,7 @@ fun MemberRow(
     onRemoveClick: () -> Unit,
     onPromoteClick: () -> Unit,
     onDemoteClick: () -> Unit,
+    pqRow: PqMemberRow? = null,
 ) {
     Row(
         modifier =
@@ -808,6 +820,7 @@ fun MemberRow(
                     fontWeight = if (isMe || isAdmin) FontWeight.Bold else FontWeight.Normal,
                 )
             }
+            pqRow?.let { PqMemberLine(it) }
         }
         if (canPromote) {
             IconButton(onClick = onPromoteClick) {

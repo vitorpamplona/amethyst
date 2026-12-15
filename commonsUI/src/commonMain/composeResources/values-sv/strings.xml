@@ -11614,4 +11614,61 @@
     <string name="marmot_agent_state_failed">Misslyckades</string>
     <string name="marmot_agent_state_declined">Avböjd</string>
     <string name="marmot_agent_state_cancelled">Avbruten</string>
+    <string name="marmot_pq_title">Postkvantidentitet</string>
+    <string name="marmot_pq_entry_desc">Din postkvantnyckel för Marmot-grupper och nyckeländringar hos personerna i dem</string>
+    <string name="marmot_pq_search_keywords">postkvant, kvant, ML-DSA, nyckel, fingeravtryck, identitet, Marmot, säkerhet</string>
+    <string name="marmot_pq_explainer">Marmot-grupper kan bevisa varje medlems konto med en postkvantnyckel utöver Nostr-nyckeln, så att en framtida kvantdator inte kan utge sig för att vara någon. Den här enheten förvarar din nyckel. Den finns aldrig i en säkerhetskopia.</string>
+    <string name="marmot_pq_section_mine">Din nyckel</string>
+    <string name="marmot_pq_fingerprint">Fingeravtryck</string>
+    <string name="marmot_pq_status_active">Aktiv på den här enheten</string>
+    <string name="marmot_pq_status_new">Skapad på den här enheten. Om du hade en tidigare ombeds personerna i dina grupper att bekräfta den nya.</string>
+    <string name="marmot_pq_status_loading">Läser in nyckeln…</string>
+    <string name="marmot_pq_status_unavailable">Enhetens nyckelförråd svarade inte, så inga inbjudningar eller gruppuppdateringar skickas förrän det gör det. Lås upp enheten och försök igen.</string>
+    <string name="marmot_pq_status_unavailable_keypackages">Tills dess publicerar den här enheten inget KeyPackage, så ingen kan lägga till dig i en ny Marmot-grupp via den.</string>
+    <string name="marmot_pq_status_none">Det här kontot kan inte signera här och har därför ingen postkvantnyckel på den här enheten.</string>
+    <string name="marmot_pq_retry">Försök igen</string>
+    <string name="marmot_pq_section_alerts">Nyckeländringar</string>
+    <string name="marmot_pq_alerts_none">Inga nyckeländringar att granska</string>
+    <string name="marmot_pq_alert_changed">%1$s har en ny postkvantnyckel</string>
+    <string name="marmot_pq_alert_downgrade">%1$s bevisar inte längre någon postkvantnyckel</string>
+    <string name="marmot_pq_alert_changed_body">Det händer när någon tappar bort eller installerar om en enhet, men också när någon annan styr kontot. Jämför det nya fingeravtrycket med personen öga mot öga eller i ett samtal innan du bekräftar det.</string>
+    <string name="marmot_pq_alert_downgrade_body">Appen kan vara föråldrad, eller så försöker någon tvinga tillbaka gruppen till klassiska nycklar. Kolla med personen.</string>
+    <string name="marmot_pq_alert_old_key">Före: %1$s</string>
+    <string name="marmot_pq_alert_new_key">Nu: %1$s</string>
+    <string name="marmot_pq_confirm">Bekräfta ny nyckel</string>
+    <string name="marmot_pq_dismiss">Stäng</string>
+    <string name="marmot_pq_confirm_title">Bekräfta den nya nyckeln för %1$s?</string>
+    <string name="marmot_pq_confirm_body">Bekräfta först när %1$s har sagt till dig, utanför den här appen, att fingeravtrycket är deras.</string>
+    <plurals name="marmot_pq_held_invites">
+        <item quantity="one">%1$d inbjudan väntar på en nyckelbekräftelse</item>
+        <item quantity="other">%1$d inbjudningar väntar på en nyckelbekräftelse</item>
+    </plurals>
+    <string name="marmot_pq_held_invites_body">Bekräfta de nya nycklarna nedan för att gå med. Efter en omstart läses inbjudan in igen från reläerna.</string>
+    <plurals name="marmot_pq_pinned_keys">
+        <item quantity="one">Den här enheten minns postkvantnyckeln för %1$d person</item>
+        <item quantity="other">Den här enheten minns postkvantnycklarna för %1$d personer</item>
+    </plurals>
+    <string name="marmot_pq_failed">Det fungerade inte. Försök igen.</string>
+    <string name="marmot_pq_group_title">Postkvantidentiteter</string>
+    <string name="marmot_pq_group_required">Krävs: varje medlem bevisar sitt konto med en postkvantnyckel.</string>
+    <string name="marmot_pq_group_not_required">Krävs inte: medlemmar bevisar sina konton bara med klassiska nycklar.</string>
+    <string name="marmot_pq_group_require">Kräv postkvantidentiteter</string>
+    <string name="marmot_pq_group_drop_classical">Sluta kräva det klassiska beviset</string>
+    <plurals name="marmot_pq_group_blocked_members">
+        <item quantity="one">%1$d medlem har ingen postkvantnyckel än och behöver uppdatera sin app först.</item>
+        <item quantity="other">%1$d medlemmar har ingen postkvantnyckel än och behöver uppdatera sina appar först.</item>
+    </plurals>
+    <string name="marmot_pq_group_blocked_no_key">Den här enheten har ingen postkvantnyckel och kan därför inte kräva dem.</string>
+    <string name="marmot_pq_group_blocked_other">Den här gruppen kan inte kräva postkvantidentiteter än.</string>
+    <string name="marmot_pq_group_confirm_body">Varje medlem, och alla som läggs till senare, måste bevisa en postkvantnyckel. Det går inte att ångra.</string>
+    <string name="marmot_pq_group_push_warning">Pushnotiser via det äldre pushprotokollet slutar fungera i den här gruppen.</string>
+    <string name="marmot_pq_member_key">Postkvantnyckel %1$s</string>
+    <string name="marmot_pq_member_none">Ingen postkvantnyckel</string>
+    <string name="marmot_pq_member_changed">Nyckeln ändrades: kolla med personen</string>
+    <plurals name="marmot_pq_chat_banner_many">
+        <item quantity="one">%1$d medlem bytte sin postkvantnyckel</item>
+        <item quantity="other">%1$d medlemmar bytte sina postkvantnycklar</item>
+    </plurals>
+    <string name="marmot_pq_chat_banner_body">Kolla med dem innan du delar något känsligt här.</string>
+    <string name="marmot_pq_review">Granska</string>
 </resources>

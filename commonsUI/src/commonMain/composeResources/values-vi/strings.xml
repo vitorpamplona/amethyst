@@ -3079,4 +3079,61 @@
     <string name="marmot_agent_state_failed">Thất bại</string>
     <string name="marmot_agent_state_declined">Đã từ chối</string>
     <string name="marmot_agent_state_cancelled">Đã hủy</string>
+    <string name="marmot_pq_title">Danh tính hậu lượng tử</string>
+    <string name="marmot_pq_entry_desc">Khóa hậu lượng tử của bạn cho các nhóm Marmot và các thay đổi khóa của người trong nhóm</string>
+    <string name="marmot_pq_search_keywords">hậu lượng tử, lượng tử, ML-DSA, khóa, dấu vân tay, danh tính, Marmot, bảo mật</string>
+    <string name="marmot_pq_explainer">Các nhóm Marmot có thể chứng minh tài khoản của từng thành viên bằng một khóa hậu lượng tử ngoài khóa Nostr, để máy tính lượng tử trong tương lai không thể mạo danh bất kỳ ai. Thiết bị này giữ khóa của bạn. Khóa không bao giờ nằm trong bản sao lưu.</string>
+    <string name="marmot_pq_section_mine">Khóa của bạn</string>
+    <string name="marmot_pq_fingerprint">Dấu vân tay</string>
+    <string name="marmot_pq_status_active">Đang hoạt động trên thiết bị này</string>
+    <string name="marmot_pq_status_new">Được tạo trên thiết bị này. Nếu trước đây bạn có khóa khác, những người trong nhóm của bạn sẽ được yêu cầu xác nhận khóa mới.</string>
+    <string name="marmot_pq_status_loading">Đang tải khóa…</string>
+    <string name="marmot_pq_status_unavailable">Kho khóa của thiết bị này không phản hồi, nên không lời mời hay cập nhật nhóm nào được gửi cho đến khi nó phản hồi. Hãy mở khóa thiết bị và thử lại.</string>
+    <string name="marmot_pq_status_unavailable_keypackages">Cho đến lúc đó, thiết bị này không công bố KeyPackage nào, nên không ai có thể thêm bạn vào nhóm Marmot mới qua thiết bị này.</string>
+    <string name="marmot_pq_status_none">Tài khoản này không thể ký ở đây, nên không có khóa hậu lượng tử trên thiết bị này.</string>
+    <string name="marmot_pq_retry">Thử lại</string>
+    <string name="marmot_pq_section_alerts">Thay đổi khóa</string>
+    <string name="marmot_pq_alerts_none">Không có thay đổi khóa nào cần xem</string>
+    <string name="marmot_pq_alert_changed">%1$s có khóa hậu lượng tử mới</string>
+    <string name="marmot_pq_alert_downgrade">%1$s không còn chứng minh khóa hậu lượng tử</string>
+    <string name="marmot_pq_alert_changed_body">Điều này xảy ra khi ai đó làm mất hoặc cài lại thiết bị, nhưng cũng xảy ra khi người khác kiểm soát tài khoản của họ. Hãy so dấu vân tay mới với họ trực tiếp hoặc qua cuộc gọi trước khi xác nhận.</string>
+    <string name="marmot_pq_alert_downgrade_body">Ứng dụng của họ có thể đã cũ, hoặc ai đó đang ép nhóm quay lại khóa truyền thống. Hãy hỏi lại họ.</string>
+    <string name="marmot_pq_alert_old_key">Trước: %1$s</string>
+    <string name="marmot_pq_alert_new_key">Hiện tại: %1$s</string>
+    <string name="marmot_pq_confirm">Xác nhận khóa mới</string>
+    <string name="marmot_pq_dismiss">Bỏ qua</string>
+    <string name="marmot_pq_confirm_title">Xác nhận khóa mới của %1$s?</string>
+    <string name="marmot_pq_confirm_body">Chỉ xác nhận sau khi %1$s đã cho bạn biết, ngoài ứng dụng này, rằng dấu vân tay này là của họ.</string>
+    <plurals name="marmot_pq_held_invites">
+        <item quantity="one">%1$d lời mời đang chờ xác nhận khóa</item>
+        <item quantity="other">%1$d lời mời đang chờ xác nhận khóa</item>
+    </plurals>
+    <string name="marmot_pq_held_invites_body">Hãy xác nhận các khóa mới bên dưới để tham gia. Sau khi khởi động lại, lời mời được đọc lại từ relay.</string>
+    <plurals name="marmot_pq_pinned_keys">
+        <item quantity="one">Thiết bị này ghi nhớ khóa hậu lượng tử của %1$d người</item>
+        <item quantity="other">Thiết bị này ghi nhớ khóa hậu lượng tử của %1$d người</item>
+    </plurals>
+    <string name="marmot_pq_failed">Không thành công. Hãy thử lại.</string>
+    <string name="marmot_pq_group_title">Danh tính hậu lượng tử</string>
+    <string name="marmot_pq_group_required">Bắt buộc: mọi thành viên chứng minh tài khoản bằng khóa hậu lượng tử.</string>
+    <string name="marmot_pq_group_not_required">Không bắt buộc: thành viên chỉ chứng minh tài khoản bằng khóa truyền thống.</string>
+    <string name="marmot_pq_group_require">Yêu cầu danh tính hậu lượng tử</string>
+    <string name="marmot_pq_group_drop_classical">Ngừng yêu cầu bằng chứng truyền thống</string>
+    <plurals name="marmot_pq_group_blocked_members">
+        <item quantity="one">%1$d thành viên chưa có khóa hậu lượng tử và cần cập nhật ứng dụng trước.</item>
+        <item quantity="other">%1$d thành viên chưa có khóa hậu lượng tử và cần cập nhật ứng dụng trước.</item>
+    </plurals>
+    <string name="marmot_pq_group_blocked_no_key">Thiết bị này không có khóa hậu lượng tử nên không thể yêu cầu chúng.</string>
+    <string name="marmot_pq_group_blocked_other">Nhóm này chưa thể yêu cầu danh tính hậu lượng tử.</string>
+    <string name="marmot_pq_group_confirm_body">Mọi thành viên, và bất kỳ ai được thêm sau, sẽ phải chứng minh khóa hậu lượng tử. Không thể hoàn tác.</string>
+    <string name="marmot_pq_group_push_warning">Thông báo đẩy qua giao thức đẩy cũ sẽ dừng trong nhóm này.</string>
+    <string name="marmot_pq_member_key">Khóa hậu lượng tử %1$s</string>
+    <string name="marmot_pq_member_none">Không có khóa hậu lượng tử</string>
+    <string name="marmot_pq_member_changed">Khóa đã đổi: hãy hỏi lại họ</string>
+    <plurals name="marmot_pq_chat_banner_many">
+        <item quantity="one">%1$d thành viên đã đổi khóa hậu lượng tử</item>
+        <item quantity="other">%1$d thành viên đã đổi khóa hậu lượng tử</item>
+    </plurals>
+    <string name="marmot_pq_chat_banner_body">Hãy hỏi lại họ trước khi chia sẻ điều gì nhạy cảm ở đây.</string>
+    <string name="marmot_pq_review">Xem lại</string>
 </resources>

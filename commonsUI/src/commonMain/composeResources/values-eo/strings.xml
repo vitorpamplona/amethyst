@@ -3255,4 +3255,61 @@
     <string name="marmot_agent_state_failed">Malsukcesis</string>
     <string name="marmot_agent_state_declined">Rifuzita</string>
     <string name="marmot_agent_state_cancelled">Nuligita</string>
+    <string name="marmot_pq_title">Postkvantuma identeco</string>
+    <string name="marmot_pq_entry_desc">Via postkvantuma ŝlosilo por Marmot-grupoj kaj ŝlosilŝanĝoj de la homoj en ili</string>
+    <string name="marmot_pq_search_keywords">postkvantuma, kvantuma, ML-DSA, ŝlosilo, fingrospuro, identeco, Marmot, sekureco</string>
+    <string name="marmot_pq_explainer">Marmot-grupoj povas pruvi la konton de ĉiu ano per postkvantuma ŝlosilo krom la Nostr-ŝlosilo, por ke estonta kvantuma komputilo ne povu ŝajnigi sin iu ajn. Ĉi tiu aparato konservas vian ŝlosilon. Ĝi neniam estas en sekurkopio.</string>
+    <string name="marmot_pq_section_mine">Via ŝlosilo</string>
+    <string name="marmot_pq_fingerprint">Fingrospuro</string>
+    <string name="marmot_pq_status_active">Aktiva en ĉi tiu aparato</string>
+    <string name="marmot_pq_status_new">Kreita en ĉi tiu aparato. Se vi antaŭe havis alian, la homoj en viaj grupoj estos petataj konfirmi la novan.</string>
+    <string name="marmot_pq_status_loading">Ŝargado de la ŝlosilo…</string>
+    <string name="marmot_pq_status_unavailable">La ŝlosilkonservejo de ĉi tiu aparato ne respondis, do neniuj invitoj aŭ grupaj ĝisdatigoj estas sendataj ĝis ĝi respondos. Malŝlosu la aparaton kaj reprovu.</string>
+    <string name="marmot_pq_status_unavailable_keypackages">Ĝis tiam ĉi tiu aparato publikigas neniun KeyPackage, do neniu povas aldoni vin per ĝi al nova Marmot-grupo.</string>
+    <string name="marmot_pq_status_none">Ĉi tiu konto ne povas subskribi ĉi tie, do ĝi ne havas postkvantuman ŝlosilon en ĉi tiu aparato.</string>
+    <string name="marmot_pq_retry">Reprovi</string>
+    <string name="marmot_pq_section_alerts">Ŝlosilŝanĝoj</string>
+    <string name="marmot_pq_alerts_none">Neniuj ŝlosilŝanĝoj por kontroli</string>
+    <string name="marmot_pq_alert_changed">%1$s havas novan postkvantuman ŝlosilon</string>
+    <string name="marmot_pq_alert_downgrade">%1$s ne plu pruvas postkvantuman ŝlosilon</string>
+    <string name="marmot_pq_alert_changed_body">Tio okazas kiam iu perdas aŭ reinstalas aparaton, sed ankaŭ kiam iu alia regas ties konton. Komparu la novan fingrospuron kun la persono vizaĝ-al-vizaĝe aŭ en voko antaŭ ol konfirmi ĝin.</string>
+    <string name="marmot_pq_alert_downgrade_body">Ties apo eble estas malnova, aŭ iu provas devigi la grupon reen al klasikaj ŝlosiloj. Kontrolu kun la persono.</string>
+    <string name="marmot_pq_alert_old_key">Antaŭe: %1$s</string>
+    <string name="marmot_pq_alert_new_key">Nun: %1$s</string>
+    <string name="marmot_pq_confirm">Konfirmi novan ŝlosilon</string>
+    <string name="marmot_pq_dismiss">Forigi</string>
+    <string name="marmot_pq_confirm_title">Ĉu konfirmi la novan ŝlosilon de %1$s?</string>
+    <string name="marmot_pq_confirm_body">Konfirmu nur post kiam %1$s diris al vi, ekster ĉi tiu apo, ke ĉi tiu fingrospuro estas ties.</string>
+    <plurals name="marmot_pq_held_invites">
+        <item quantity="one">%1$d invito atendas ŝlosilan konfirmon</item>
+        <item quantity="other">%1$d invitoj atendas ŝlosilan konfirmon</item>
+    </plurals>
+    <string name="marmot_pq_held_invites_body">Konfirmu la novajn ŝlosilojn sube por aliĝi. Post restarto, la invito estas denove legata el la relajsoj.</string>
+    <plurals name="marmot_pq_pinned_keys">
+        <item quantity="one">Ĉi tiu aparato memoras la postkvantuman ŝlosilon de %1$d persono</item>
+        <item quantity="other">Ĉi tiu aparato memoras la postkvantumajn ŝlosilojn de %1$d personoj</item>
+    </plurals>
+    <string name="marmot_pq_failed">Tio ne funkciis. Reprovu.</string>
+    <string name="marmot_pq_group_title">Postkvantumaj identecoj</string>
+    <string name="marmot_pq_group_required">Devigaj: ĉiu ano pruvas sian konton per postkvantuma ŝlosilo.</string>
+    <string name="marmot_pq_group_not_required">Ne devigaj: anoj pruvas siajn kontojn nur per klasikaj ŝlosiloj.</string>
+    <string name="marmot_pq_group_require">Postuli postkvantumajn identecojn</string>
+    <string name="marmot_pq_group_drop_classical">Ĉesi postuli la klasikan pruvon</string>
+    <plurals name="marmot_pq_group_blocked_members">
+        <item quantity="one">%1$d ano ankoraŭ ne havas postkvantuman ŝlosilon kaj unue devas ĝisdatigi sian apon.</item>
+        <item quantity="other">%1$d anoj ankoraŭ ne havas postkvantuman ŝlosilon kaj unue devas ĝisdatigi siajn apojn.</item>
+    </plurals>
+    <string name="marmot_pq_group_blocked_no_key">Ĉi tiu aparato ne havas postkvantuman ŝlosilon, do ĝi ne povas postuli ilin.</string>
+    <string name="marmot_pq_group_blocked_other">Ĉi tiu grupo ankoraŭ ne povas postuli postkvantumajn identecojn.</string>
+    <string name="marmot_pq_group_confirm_body">Ĉiu ano, kaj ĉiu aldonita poste, devos pruvi postkvantuman ŝlosilon. Tio ne estas malfarebla.</string>
+    <string name="marmot_pq_group_push_warning">Puŝaj sciigoj per la pli malnova puŝa protokolo ĉesas en ĉi tiu grupo.</string>
+    <string name="marmot_pq_member_key">Postkvantuma ŝlosilo %1$s</string>
+    <string name="marmot_pq_member_none">Neniu postkvantuma ŝlosilo</string>
+    <string name="marmot_pq_member_changed">Ŝlosilo ŝanĝiĝis: kontrolu kun la persono</string>
+    <plurals name="marmot_pq_chat_banner_many">
+        <item quantity="one">%1$d ano ŝanĝis sian postkvantuman ŝlosilon</item>
+        <item quantity="other">%1$d anoj ŝanĝis siajn postkvantumajn ŝlosilojn</item>
+    </plurals>
+    <string name="marmot_pq_chat_banner_body">Kontrolu kun ili antaŭ ol dividi ion sentivan ĉi tie.</string>
+    <string name="marmot_pq_review">Kontroli</string>
 </resources>

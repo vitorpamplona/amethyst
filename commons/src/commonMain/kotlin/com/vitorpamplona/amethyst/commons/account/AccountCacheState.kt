@@ -53,6 +53,7 @@ import com.vitorpamplona.amethyst.commons.util.KmpLock
 import com.vitorpamplona.amethyst.commons.util.platformFileSystem
 import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.cordn.client.CordnBlobCipher
+import com.vitorpamplona.marmot.appComponents.accountIdentityProof.AccountPqSeedStore
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
@@ -149,6 +150,12 @@ class AccountCacheState(
     val trustNetworkClientBuilder: (() -> INostrClient)?,
     /** False on a metered network: background Web of Trust downloads then wait. */
     val canDownloadLargeFiles: () -> Boolean,
+    /**
+     * Where each account's post-quantum (ML-DSA-44) seed lives: the platform's secure key storage
+     * (`SecureAccountPqSeedStore.over(keyStorage)`). Every front end passes one, so the identity is on
+     * for every account that can sign; null keeps it off (a front end without secure storage).
+     */
+    val marmotPqSeedStore: AccountPqSeedStore?,
     /**
      * Blossom for Marmot device-group history bundles, over the app's HTTP routes
      * (`marmotHistoryBlobsOf`); null where there is none.
@@ -267,6 +274,15 @@ class AccountCacheState(
      * account's conversations (decrypted NIP-17 messages included) stayed in memory until the
      * process died.
      */
+    override suspend fun deleteMarmotPqSeed(pubkey: HexKey) {
+        try {
+            marmotPqSeedStore?.delete(pubkey)
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Log.w("AccountCacheState", "Could not delete the post-quantum seed of $pubkey", e)
+        }
+    }
+
     override fun deleteAccountFiles(pubkey: HexKey) {
         cache.chatroomList.remove(pubkey)
         val dir = accountsRootDir() / pubkey

@@ -11614,4 +11614,61 @@
     <string name="marmot_agent_state_failed">Falhou</string>
     <string name="marmot_agent_state_declined">Recusado</string>
     <string name="marmot_agent_state_cancelled">Cancelado</string>
+    <string name="marmot_pq_title">Identidade pós-quântica</string>
+    <string name="marmot_pq_entry_desc">Sua chave pós-quântica para grupos Marmot e as mudanças de chave das pessoas neles</string>
+    <string name="marmot_pq_search_keywords">pós-quântica, quântica, ML-DSA, chave, impressão digital, identidade, Marmot, segurança</string>
+    <string name="marmot_pq_explainer">Os grupos Marmot podem comprovar a conta de cada membro com uma chave pós-quântica além da chave Nostr, para que um futuro computador quântico não possa se passar por ninguém. Este dispositivo guarda sua chave. Ela nunca vai para um backup.</string>
+    <string name="marmot_pq_section_mine">Sua chave</string>
+    <string name="marmot_pq_fingerprint">Impressão digital</string>
+    <string name="marmot_pq_status_active">Ativa neste dispositivo</string>
+    <string name="marmot_pq_status_new">Criada neste dispositivo. Se você tinha uma antes, as pessoas dos seus grupos serão solicitadas a confirmar a nova.</string>
+    <string name="marmot_pq_status_loading">Carregando a chave…</string>
+    <string name="marmot_pq_status_unavailable">O armazenamento de chaves deste dispositivo não respondeu, então nenhum convite ou atualização de grupo é enviado até que ele responda. Desbloqueie o dispositivo e tente de novo.</string>
+    <string name="marmot_pq_status_unavailable_keypackages">Até lá, este dispositivo não publica nenhum KeyPackage, então ninguém pode adicionar você a um novo grupo Marmot por meio dele.</string>
+    <string name="marmot_pq_status_none">Esta conta não pode assinar aqui, por isso não tem chave pós-quântica neste dispositivo.</string>
+    <string name="marmot_pq_retry">Tentar de novo</string>
+    <string name="marmot_pq_section_alerts">Mudanças de chave</string>
+    <string name="marmot_pq_alerts_none">Nenhuma mudança de chave para revisar</string>
+    <string name="marmot_pq_alert_changed">%1$s tem uma nova chave pós-quântica</string>
+    <string name="marmot_pq_alert_downgrade">%1$s deixou de comprovar uma chave pós-quântica</string>
+    <string name="marmot_pq_alert_changed_body">Isso acontece quando a pessoa perde ou reinstala um dispositivo, mas também quando outra pessoa controla a conta dela. Compare a nova impressão digital com ela pessoalmente ou numa chamada antes de confirmar.</string>
+    <string name="marmot_pq_alert_downgrade_body">O app dela pode estar desatualizado, ou alguém pode estar forçando o grupo de volta às chaves clássicas. Confirme com ela.</string>
+    <string name="marmot_pq_alert_old_key">Antes: %1$s</string>
+    <string name="marmot_pq_alert_new_key">Agora: %1$s</string>
+    <string name="marmot_pq_confirm">Confirmar nova chave</string>
+    <string name="marmot_pq_dismiss">Dispensar</string>
+    <string name="marmot_pq_confirm_title">Confirmar a nova chave de %1$s?</string>
+    <string name="marmot_pq_confirm_body">Confirme somente depois que %1$s disser a você, fora deste app, que esta impressão digital é dela.</string>
+    <plurals name="marmot_pq_held_invites">
+        <item quantity="one">%1$d convite aguarda uma confirmação de chave</item>
+        <item quantity="other">%1$d convites aguardam uma confirmação de chave</item>
+    </plurals>
+    <string name="marmot_pq_held_invites_body">Confirme as novas chaves abaixo para entrar. Depois de reiniciar, o convite é lido de novo dos relays.</string>
+    <plurals name="marmot_pq_pinned_keys">
+        <item quantity="one">Este dispositivo lembra a chave pós-quântica de %1$d pessoa</item>
+        <item quantity="other">Este dispositivo lembra as chaves pós-quânticas de %1$d pessoas</item>
+    </plurals>
+    <string name="marmot_pq_failed">Não deu certo. Tente de novo.</string>
+    <string name="marmot_pq_group_title">Identidades pós-quânticas</string>
+    <string name="marmot_pq_group_required">Obrigatório: todo membro comprova sua conta com uma chave pós-quântica.</string>
+    <string name="marmot_pq_group_not_required">Não obrigatório: os membros comprovam suas contas apenas com chaves clássicas.</string>
+    <string name="marmot_pq_group_require">Exigir identidades pós-quânticas</string>
+    <string name="marmot_pq_group_drop_classical">Deixar de exigir a prova clássica</string>
+    <plurals name="marmot_pq_group_blocked_members">
+        <item quantity="one">%1$d membro ainda não tem chave pós-quântica e precisa atualizar o app primeiro.</item>
+        <item quantity="other">%1$d membros ainda não têm chave pós-quântica e precisam atualizar os apps primeiro.</item>
+    </plurals>
+    <string name="marmot_pq_group_blocked_no_key">Este dispositivo não tem chave pós-quântica, então não pode exigi-las.</string>
+    <string name="marmot_pq_group_blocked_other">Este grupo ainda não pode exigir identidades pós-quânticas.</string>
+    <string name="marmot_pq_group_confirm_body">Todo membro, e quem for adicionado depois, terá de comprovar uma chave pós-quântica. Isso não pode ser desfeito.</string>
+    <string name="marmot_pq_group_push_warning">As notificações push pelo protocolo de push antigo param neste grupo.</string>
+    <string name="marmot_pq_member_key">Chave pós-quântica %1$s</string>
+    <string name="marmot_pq_member_none">Sem chave pós-quântica</string>
+    <string name="marmot_pq_member_changed">A chave mudou: confirme com a pessoa</string>
+    <plurals name="marmot_pq_chat_banner_many">
+        <item quantity="one">%1$d membro mudou sua chave pós-quântica</item>
+        <item quantity="other">%1$d membros mudaram suas chaves pós-quânticas</item>
+    </plurals>
+    <string name="marmot_pq_chat_banner_body">Confirme com eles antes de compartilhar algo sensível aqui.</string>
+    <string name="marmot_pq_review">Revisar</string>
 </resources>

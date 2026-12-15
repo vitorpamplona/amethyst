@@ -3255,4 +3255,61 @@
     <string name="marmot_agent_state_failed">ناموفق</string>
     <string name="marmot_agent_state_declined">رد شد</string>
     <string name="marmot_agent_state_cancelled">لغو شد</string>
+    <string name="marmot_pq_title">هویت پساکوانتومی</string>
+    <string name="marmot_pq_entry_desc">کلید پساکوانتومی شما برای گروه‌های Marmot و تغییر کلید افراد در آن‌ها</string>
+    <string name="marmot_pq_search_keywords">پساکوانتومی، کوانتومی، ML-DSA، کلید، اثر انگشت، هویت، Marmot، امنیت</string>
+    <string name="marmot_pq_explainer">گروه‌های Marmot می‌توانند حساب هر عضو را علاوه بر کلید Nostr با یک کلید پساکوانتومی هم اثبات کنند تا یک رایانهٔ کوانتومی آینده نتواند خود را جای کسی جا بزند. این دستگاه کلید شما را نگه می‌دارد. این کلید هرگز در پشتیبان نیست.</string>
+    <string name="marmot_pq_section_mine">کلید شما</string>
+    <string name="marmot_pq_fingerprint">اثر انگشت</string>
+    <string name="marmot_pq_status_active">فعال روی این دستگاه</string>
+    <string name="marmot_pq_status_new">روی این دستگاه ساخته شد. اگر قبلاً کلید دیگری داشتید، از افراد گروه‌هایتان خواسته می‌شود کلید جدید را تأیید کنند.</string>
+    <string name="marmot_pq_status_loading">در حال بارگیری کلید…</string>
+    <string name="marmot_pq_status_unavailable">انبار کلید این دستگاه پاسخ نداد، پس تا وقتی پاسخ ندهد هیچ دعوت یا به‌روزرسانی گروهی فرستاده نمی‌شود. قفل دستگاه را باز کنید و دوباره تلاش کنید.</string>
+    <string name="marmot_pq_status_unavailable_keypackages">تا آن زمان این دستگاه هیچ KeyPackage منتشر نمی‌کند، بنابراین هیچ‌کس نمی‌تواند از طریق آن شما را به گروه Marmot تازه‌ای اضافه کند.</string>
+    <string name="marmot_pq_status_none">این حساب اینجا نمی‌تواند امضا کند، پس روی این دستگاه کلید پساکوانتومی ندارد.</string>
+    <string name="marmot_pq_retry">تلاش دوباره</string>
+    <string name="marmot_pq_section_alerts">تغییرات کلید</string>
+    <string name="marmot_pq_alerts_none">هیچ تغییر کلیدی برای بررسی نیست</string>
+    <string name="marmot_pq_alert_changed">%1$s کلید پساکوانتومی جدیدی دارد</string>
+    <string name="marmot_pq_alert_downgrade">%1$s دیگر کلید پساکوانتومی اثبات نمی‌کند</string>
+    <string name="marmot_pq_alert_changed_body">این وقتی پیش می‌آید که کسی دستگاهش را گم کند یا دوباره نصب کند، اما وقتی هم که کس دیگری حسابش را در دست دارد. پیش از تأیید، اثر انگشت جدید را حضوری یا در تماس با خود او مقایسه کنید.</string>
+    <string name="marmot_pq_alert_downgrade_body">شاید برنامهٔ او قدیمی باشد، یا کسی می‌خواهد گروه را به کلیدهای کلاسیک برگرداند. از خود او بپرسید.</string>
+    <string name="marmot_pq_alert_old_key">قبلاً: %1$s</string>
+    <string name="marmot_pq_alert_new_key">اکنون: %1$s</string>
+    <string name="marmot_pq_confirm">تأیید کلید جدید</string>
+    <string name="marmot_pq_dismiss">رد کردن</string>
+    <string name="marmot_pq_confirm_title">کلید جدید %1$s تأیید شود؟</string>
+    <string name="marmot_pq_confirm_body">فقط وقتی تأیید کنید که %1$s بیرون از این برنامه به شما گفته باشد این اثر انگشت مال اوست.</string>
+    <plurals name="marmot_pq_held_invites">
+        <item quantity="one">%1$d دعوت در انتظار تأیید کلید است</item>
+        <item quantity="other">%1$d دعوت در انتظار تأیید کلید است</item>
+    </plurals>
+    <string name="marmot_pq_held_invites_body">برای پیوستن، کلیدهای جدید زیر را تأیید کنید. پس از راه‌اندازی دوباره، دعوت دوباره از رله‌ها خوانده می‌شود.</string>
+    <plurals name="marmot_pq_pinned_keys">
+        <item quantity="one">این دستگاه کلید پساکوانتومی %1$d نفر را به خاطر دارد</item>
+        <item quantity="other">این دستگاه کلیدهای پساکوانتومی %1$d نفر را به خاطر دارد</item>
+    </plurals>
+    <string name="marmot_pq_failed">نشد. دوباره تلاش کنید.</string>
+    <string name="marmot_pq_group_title">هویت‌های پساکوانتومی</string>
+    <string name="marmot_pq_group_required">الزامی: هر عضو حساب خود را با یک کلید پساکوانتومی اثبات می‌کند.</string>
+    <string name="marmot_pq_group_not_required">غیرالزامی: اعضا حساب‌هایشان را فقط با کلیدهای کلاسیک اثبات می‌کنند.</string>
+    <string name="marmot_pq_group_require">الزامی کردن هویت‌های پساکوانتومی</string>
+    <string name="marmot_pq_group_drop_classical">توقف الزام اثبات کلاسیک</string>
+    <plurals name="marmot_pq_group_blocked_members">
+        <item quantity="one">%1$d عضو هنوز کلید پساکوانتومی ندارد و باید اول برنامه‌اش را به‌روز کند.</item>
+        <item quantity="other">%1$d عضو هنوز کلید پساکوانتومی ندارند و باید اول برنامه‌هایشان را به‌روز کنند.</item>
+    </plurals>
+    <string name="marmot_pq_group_blocked_no_key">این دستگاه کلید پساکوانتومی ندارد، پس نمی‌تواند آن‌ها را الزامی کند.</string>
+    <string name="marmot_pq_group_blocked_other">این گروه هنوز نمی‌تواند هویت‌های پساکوانتومی را الزامی کند.</string>
+    <string name="marmot_pq_group_confirm_body">هر عضو، و هر کسی که بعداً اضافه شود، باید یک کلید پساکوانتومی اثبات کند. این کار برگشت‌پذیر نیست.</string>
+    <string name="marmot_pq_group_push_warning">اعلان‌های پوش از طریق پروتکل پوش قدیمی‌تر در این گروه متوقف می‌شوند.</string>
+    <string name="marmot_pq_member_key">کلید پساکوانتومی %1$s</string>
+    <string name="marmot_pq_member_none">بدون کلید پساکوانتومی</string>
+    <string name="marmot_pq_member_changed">کلید تغییر کرد: از خودش بپرسید</string>
+    <plurals name="marmot_pq_chat_banner_many">
+        <item quantity="one">%1$d عضو کلید پساکوانتومی‌اش را تغییر داد</item>
+        <item quantity="other">%1$d عضو کلیدهای پساکوانتومی‌شان را تغییر دادند</item>
+    </plurals>
+    <string name="marmot_pq_chat_banner_body">پیش از هم‌رسانی هر چیز حساسی در اینجا، از آن‌ها بپرسید.</string>
+    <string name="marmot_pq_review">بررسی</string>
 </resources>
