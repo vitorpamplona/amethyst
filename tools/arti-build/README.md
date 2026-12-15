@@ -33,6 +33,7 @@ committed binary wasn't tampered with. **Six** things have to be fixed:
 | absolute paths *embedded* in the binary | `--remap-path-prefix` in [`repro-env.sh`](repro-env.sh) |
 | codegen/link **ordering** keyed on the real build path | **canonical build path** (`build-arti.sh` builds in `/tmp/amethyst-arti-build`) |
 | the build time and debug GUID MSVC's linker stamps into a Windows DLL | `/Brepro` in [`build-arti-desktop.sh`](build-arti-desktop.sh) |
+| the desktop's C compiler and linker (gcc, Xcode, MSVC, the Windows SDK, clang) | [`LINUX_BUILD_IMAGE`](LINUX_BUILD_IMAGE), [`MACOS_XCODE_VERSION`](MACOS_XCODE_VERSION), [`WINDOWS_MSVC_TOOLSET`](WINDOWS_MSVC_TOOLSET), [`WINDOWS_SDK_VERSION`](WINDOWS_SDK_VERSION), [`WINDOWS_ARM64_LLVM`](WINDOWS_ARM64_LLVM); see "Desktop reproducibility" |
 
 > **Why the NDK is pinned.** It is not just an SDK detail: the NDK supplies the
 > clang that compiles Arti's C dependencies (`ring`, `zstd-sys`,
@@ -388,12 +389,17 @@ Each library is built on its own OS, never cross-compiled: the C code inside (ri
 would take the cross compiler's bytes.
 
 ```bash
-./build-arti-desktop.sh           # this host's library, into its appResources folder
-./build-arti-desktop.sh --check   # build and compare with the committed one, touch nothing
+./build-arti-desktop.sh                  # this host's library, into its appResources folder
+./build-arti-desktop.sh --check          # also compare with the committed one
+./build-arti-desktop.sh --linux          # on a Mac: the Linux library for Docker's architecture
+DOCKER_DEFAULT_PLATFORM=linux/amd64 ./build-arti-desktop.sh --linux   # linux-x64 from a Mac
 ```
 
-On Windows, run it from Git Bash with the MSVC Build Tools installed (and clang for arm64, which
-ring needs). The `build-arti-desktop` workflow (`.github/workflows/build-arti-desktop.yml`) runs
+The script refuses a C toolchain other than the pinned one ("Desktop reproducibility"), unless
+`--any-toolchain` says to build anyway. On Linux it needs only Docker: it runs itself inside the
+pinned image. On Windows, run it from Git Bash inside a developer shell opened with the pinned
+toolset and SDK, `vcvarsall.bat <x64|arm64> <WINDOWS_SDK_VERSION> -vcvars_ver=<WINDOWS_MSVC_TOOLSET>`,
+with the pinned LLVM's `bin` first on `PATH` for arm64 (ring needs clang there). The `build-arti-desktop` workflow (`.github/workflows/build-arti-desktop.yml`) runs
 it on one GitHub runner per platform on every push that touches `tools/arti-build/`, and uploads
 each library as an artifact (`arti-desktop-<os>-<arch>`): after a version bump, commit those
 five files. A leg whose library is committed fails when the source no longer builds those bytes.
@@ -406,11 +412,26 @@ the built-in Tor off (`DesktopTor.hasBuiltInTor`), and the "external" SOCKS choi
 ### Desktop reproducibility
 
 Same pins as Android (rustc from `rust-toolchain.toml`, `Cargo.lock`, the canonical build path,
-`repro-env.sh`), minus the NDK: the C compiler is the host's (gcc on Linux, Xcode's clang on macOS,
-MSVC on Windows), so a byte match needs the same one. The committed linux-x64 library was built
-on Ubuntu 24.04 (GCC 13.3, `readelf -p .comment` shows it) and rebuilds byte for byte there; it
-needs glibc 2.34 or later. The workflow's runner images pin the other compilers only as far as
-GitHub keeps those images stable.
+`repro-env.sh`). Where Android pins the NDK, the desktop pins each host's C toolchain, because it
+stamps its version into the library and shapes its code:
+
+| Platform | C toolchain | Pinned by |
+|---|---|---|
+| Linux (x64, arm64) | gcc 12.2 and binutils of Debian 12, in the official `rust:1.98.1-bookworm` image | [`LINUX_BUILD_IMAGE`](LINUX_BUILD_IMAGE), by digest; the script starts it through Docker, at `/work` |
+| macOS (arm64) | Xcode 16.4's clang, ld and macOS 15.5 SDK | [`MACOS_XCODE_VERSION`](MACOS_XCODE_VERSION); select it with `DEVELOPER_DIR` |
+| Windows (x64, arm64) | the frozen side-by-side MSVC 14.44 toolset and Windows SDK 10.0.26100.0 | [`WINDOWS_MSVC_TOOLSET`](WINDOWS_MSVC_TOOLSET), [`WINDOWS_SDK_VERSION`](WINDOWS_SDK_VERSION) |
+| Windows arm64 | clang for ring's C code, from LLVM 23.1.8 | [`WINDOWS_ARM64_LLVM`](WINDOWS_ARM64_LLVM): tag, archive, sha256 |
+
+GitHub's runner images are not a pin: they update these compilers in place. On 2026-12-15 one
+commit reproduced on one image and not on the next, two jobs of the same run on either side of
+the roll-out. On Linux, gcc `13.3.0-6ubuntu2~24.04.1` became `~24.04.2`, and the version string
+plus the build-id note that hashes it changed linux-arm64 in 21 bytes. On Windows, the default
+MSVC toolset went from 14.52.37029 to 14.52.37032 in the same image release, 363 bytes. Hence
+the container image by digest, and on Windows a side-by-side toolset, which Visual Studio never
+updates, in place of the default one, which it does.
+
+`readelf -p .comment` shows a Linux library's gcc. The Linux libraries need glibc 2.34 or later
+(the newest `GLIBC_` symbol version they reference).
 
 Arti's own permission check of its state directory (fs-mistrust) is off on every host but Android
 (`lib.rs`, `dangerously_trust_everyone`), so `DesktopTor` makes the Tor folder owner-only (700).

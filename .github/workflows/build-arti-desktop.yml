@@ -6,6 +6,12 @@ name: Build Arti (desktop)
 # desktopApp/src/jvmMain/appResources/<os>-<arch>/ (tools/arti-build/README.md, "Desktop"). A leg
 # whose library is already committed fails when this source no longer builds those exact bytes:
 # the committed binary must be what the pinned source and toolchain produce.
+#
+# The runner's own C toolchain is not that pin: hosted images update gcc and MSVC in place, and
+# on 2026-12-15 the same commit reproduced on one image and not on the next. So Linux builds in the
+# container image LINUX_BUILD_IMAGE names, macOS selects MACOS_XCODE_VERSION's Xcode, and Windows
+# builds in a developer shell with the frozen MSVC toolset and SDK the WINDOWS_* files name
+# (tools/arti-build/README.md, "Reproducible builds").
 
 on:
   workflow_dispatch:
@@ -76,8 +82,59 @@ jobs:
             echo "present=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Pinned Xcode (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          version=$(sed 's/(.*//' tools/arti-build/MACOS_XCODE_VERSION | tr -d '[:space:]')
+          echo "DEVELOPER_DIR=/Applications/Xcode_${version}.app/Contents/Developer" >> "$GITHUB_ENV"
+
+      # ring compiles its C code with clang for aarch64-pc-windows-msvc, and the image's clang moves
+      # with Visual Studio: use the LLVM release WINDOWS_ARM64_LLVM names, checked against its sha256.
+      - name: Pinned LLVM version (Windows arm64)
+        id: llvm
+        if: matrix.tag == 'windows-arm64'
+        run: |
+          read -r tag file sha < tools/arti-build/WINDOWS_ARM64_LLVM
+          { echo "tag=$tag"; echo "file=$file"; echo "sha=$sha"; } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v6
+        if: matrix.tag == 'windows-arm64'
+        id: llvm-cache
+        with:
+          path: ${{ runner.temp }}/llvm-pinned
+          key: llvm-${{ steps.llvm.outputs.tag }}-${{ steps.llvm.outputs.sha }}-clang-only
+
+      - name: Pinned LLVM (Windows arm64)
+        if: matrix.tag == 'windows-arm64' && steps.llvm-cache.outputs.cache-hit != 'true'
+        run: |
+          url="https://github.com/llvm/llvm-project/releases/download/${{ steps.llvm.outputs.tag }}/${{ steps.llvm.outputs.file }}"
+          curl -sSfL -o "$RUNNER_TEMP/llvm.tar.xz" "${url//+/%2B}"
+          echo "${{ steps.llvm.outputs.sha }}  $RUNNER_TEMP/llvm.tar.xz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/llvm-pinned"
+          root="${{ steps.llvm.outputs.file }}"; root="${root%.tar.xz}"
+          # clang and its own headers are all ring needs: skip the rest of the 1.1 GB archive.
+          /c/Windows/System32/tar.exe -xf "$RUNNER_TEMP/llvm.tar.xz" -C "$RUNNER_TEMP/llvm-pinned" --strip-components=1 \
+            "$root/bin/clang.exe" "$root/lib/clang"
+          rm "$RUNNER_TEMP/llvm.tar.xz"
+
       - name: Build
+        if: runner.os != 'Windows'
         run: tools/arti-build/build-arti-desktop.sh
+
+      # A developer shell with the pinned toolset and SDK, the environment rustc and cc read MSVC
+      # from: the image's default toolset is updated in place, a side-by-side one is frozen.
+      - name: Build (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set "VS=%%i"
+          set /p MSVC=<tools\arti-build\WINDOWS_MSVC_TOOLSET
+          set /p SDK=<tools\arti-build\WINDOWS_SDK_VERSION
+          if "%RUNNER_ARCH%"=="ARM64" (set "ARCH=arm64") else (set "ARCH=x64")
+          call "%VS%\VC\Auxiliary\Build\vcvarsall.bat" %ARCH% %SDK% -vcvars_ver=%MSVC%
+          if errorlevel 1 exit /b 1
+          if "%ARCH%"=="arm64" set "PATH=%RUNNER_TEMP%\llvm-pinned\bin;%PATH%"
+          "%ProgramFiles%\Git\bin\bash.exe" tools/arti-build/build-arti-desktop.sh
 
       - name: Same bytes as the committed library
         if: steps.committed.outputs.present == 'true'

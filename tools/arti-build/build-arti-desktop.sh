@@ -23,13 +23,32 @@
 # ring, sqlite, zstd — then takes the cross compiler's bytes). .github/workflows/
 # build-arti-desktop.yml runs this on one runner per platform and uploads the results.
 #
+# The C compiler and linker are inputs of the library as much as rustc is: they stamp their
+# version into it and shape its code. So each one is pinned too (README.md, "Reproducible builds"):
+#   Linux   the build runs in the container image LINUX_BUILD_IMAGE names, by digest; this script
+#           starts it through Docker when it is not already running inside it. A hosted runner's
+#           own gcc moves with every image update (13.3.0-6ubuntu2~24.04.1 -> .2 changed the
+#           linux-arm64 library in 21 bytes).
+#   macOS   the Xcode MACOS_XCODE_VERSION names (its clang, SDK and ld), as IOS_XCODE_VERSION does
+#           for iOS; select it with DEVELOPER_DIR or xcode-select.
+#   Windows the MSVC toolset WINDOWS_MSVC_TOOLSET names and the SDK WINDOWS_SDK_VERSION names, from
+#           a Visual Studio developer shell opened with them (vcvarsall.bat <arch> <sdk>
+#           -vcvars_ver=<toolset>, as the workflow does): a frozen side-by-side toolset, because
+#           the default one is updated in place (14.52.37029 -> .37032 changed windows-x64 in 363
+#           bytes). windows-arm64 also needs the LLVM release WINDOWS_ARM64_LLVM names first on
+#           PATH: ring compiles its C code there with clang.
+#
 # Prerequisites: rustup (rust-toolchain.toml pins and installs the compiler), git, and a C
-# compiler (gcc on Linux, Xcode's clang on macOS, MSVC Build Tools on Windows; ring also wants
-# clang for aarch64-pc-windows-msvc).
+# compiler (Xcode's clang on macOS, MSVC Build Tools on Windows; ring also wants clang for
+# aarch64-pc-windows-msvc). Linux needs only Docker: the pinned image brings the rest.
 #
 # Usage:
-#   ./build-arti-desktop.sh            # build for this host
-#   ./build-arti-desktop.sh --check    # build into a temp dir and compare with the committed one
+#   ./build-arti-desktop.sh                  # build for this host
+#   ./build-arti-desktop.sh --check          # also compare with the committed library
+#   ./build-arti-desktop.sh --linux          # from macOS: the Linux library for Docker's own
+#                                            # architecture (linux-arm64 on Apple silicon)
+#   ./build-arti-desktop.sh --any-toolchain  # build with this machine's own C toolchain; the
+#                                            # library will not match the committed one
 
 set -euo pipefail
 
@@ -45,6 +64,36 @@ WRAPPER_DIR="$ARTI_SOURCE_DIR/arti-android-wrapper"
 # down so a toolchain bump cannot move it.
 export MACOSX_DEPLOYMENT_TARGET=11.0
 
+CHECK=false
+LINUX=false
+ANY_TOOLCHAIN=false
+for arg in "$@"; do
+    case "$arg" in
+        --check) CHECK=true ;;
+        --linux) LINUX=true ;;
+        --any-toolchain) ANY_TOOLCHAIN=true ;;
+        *) echo "Unknown option: $arg"; exit 1 ;;
+    esac
+done
+
+# Linux builds happen inside the pinned image. Outside it, start it and run this script there,
+# with the checkout mounted at /work: every path the build sees is then the same on every machine.
+LINUX_IMAGE=$(tr -d '[:space:]' < "$SCRIPT_DIR/LINUX_BUILD_IMAGE")
+if { [ "$(uname -s)" = "Linux" ] || [ "$LINUX" = true ]; } && [ "${ARTI_BUILD_IMAGE:-}" != "$LINUX_IMAGE" ] && [ "$ANY_TOOLCHAIN" = false ]; then
+    if ! command -v docker >/dev/null 2>&1; then
+        echo "✗ Linux builds run in the pinned image $LINUX_IMAGE (LINUX_BUILD_IMAGE), and there is no docker here." >&2
+        echo "  Install Docker, or pass --any-toolchain to build with this machine's gcc anyway." >&2
+        exit 1
+    fi
+    FORWARD=()
+    [ "$CHECK" = true ] && FORWARD+=(--check)
+    echo "Building inside $LINUX_IMAGE"
+    exec docker run --rm \
+        -v "$PROJECT_ROOT:/work" -w /work/tools/arti-build \
+        -e "ARTI_BUILD_IMAGE=$LINUX_IMAGE" \
+        "$LINUX_IMAGE" ./build-arti-desktop.sh ${FORWARD[@]+"${FORWARD[@]}"}
+fi
+
 # rustup picks the compiler from rust-toolchain.toml in the *current* directory, not from the
 # --manifest-path: run from here, or cargo silently builds with whatever the default is.
 cd "$SCRIPT_DIR"
@@ -56,13 +105,6 @@ if [ "$FOUND_RUST" != "$PINNED_RUST" ]; then
     exit 1
 fi
 
-CHECK=false
-for arg in "$@"; do
-    case "$arg" in
-        --check) CHECK=true ;;
-        *) echo "Unknown option: $arg"; exit 1 ;;
-    esac
-done
 
 # Rust host triple -> Compose resources folder and the file name the JVM looks for
 # (System.mapLibraryName("arti_android")) next to the name cargo writes.
@@ -77,6 +119,53 @@ case "$HOST_TARGET" in
     *)
         echo "Unmapped host target $HOST_TARGET: add it to build-arti-desktop.sh"
         exit 1
+        ;;
+esac
+
+# The pinned C toolchain (see the top of this file). --any-toolchain builds anyway, for a
+# library nobody compares with the committed one.
+toolchain_mismatch() {
+    if [ "$ANY_TOOLCHAIN" = true ]; then
+        echo "warning: $1; --any-toolchain, so building anyway: the library will not match the committed one" >&2
+    else
+        echo "✗ $1." >&2
+        echo "  The C toolchain is an input of the library: another one gives other bytes. $2" >&2
+        echo "  Or pass --any-toolchain to build with this one anyway." >&2
+        exit 1
+    fi
+}
+case "$HOST_TARGET" in
+    *-apple-darwin)
+        XCODE_PIN=$(tr -d '[:space:]' < "$SCRIPT_DIR/MACOS_XCODE_VERSION")
+        XCODE_FOUND=$(xcodebuild -version 2>/dev/null | awk '/^Xcode/{v=$2} /^Build version/{b=$3} END{print v"("b")"}')
+        [ "$XCODE_FOUND" = "$XCODE_PIN" ] ||
+            toolchain_mismatch "Xcode $XCODE_FOUND, but MACOS_XCODE_VERSION pins $XCODE_PIN" \
+                "Select it with DEVELOPER_DIR=/Applications/Xcode_<version>.app/Contents/Developer or xcode-select -s."
+        echo "Xcode $XCODE_FOUND"
+        ;;
+    *-pc-windows-msvc)
+        MSVC_PIN=$(tr -d '[:space:]' < "$SCRIPT_DIR/WINDOWS_MSVC_TOOLSET")
+        SDK_PIN=$(tr -d '[:space:]' < "$SCRIPT_DIR/WINDOWS_SDK_VERSION")
+        FIX="Open a developer shell with them: vcvarsall.bat <x64|arm64> $SDK_PIN -vcvars_ver=$MSVC_PIN."
+        case "${VCToolsVersion:-none}" in
+            "$MSVC_PIN" | "$MSVC_PIN".*) ;;
+            *) toolchain_mismatch "MSVC toolset ${VCToolsVersion:-none (no developer shell)}, but WINDOWS_MSVC_TOOLSET pins $MSVC_PIN" "$FIX" ;;
+        esac
+        [ "${WindowsSDKVersion:-none}" = "$SDK_PIN\\" ] || [ "${WindowsSDKVersion:-none}" = "$SDK_PIN" ] ||
+            toolchain_mismatch "Windows SDK ${WindowsSDKVersion:-none}, but WINDOWS_SDK_VERSION pins $SDK_PIN" "$FIX"
+        echo "MSVC ${VCToolsVersion:-?}, Windows SDK ${WindowsSDKVersion:-?}"
+        if [ "$HOST_TARGET" = aarch64-pc-windows-msvc ]; then
+            LLVM_PIN=$(awk '{sub(/^llvmorg-/, "", $1); print $1}' "$SCRIPT_DIR/WINDOWS_ARM64_LLVM")
+            LLVM_FOUND=$(clang --version 2>/dev/null | sed -n 's/.*clang version \([0-9.]*\).*/\1/p' | head -1)
+            [ "$LLVM_FOUND" = "$LLVM_PIN" ] ||
+                toolchain_mismatch "clang ${LLVM_FOUND:-not found}, but WINDOWS_ARM64_LLVM pins $LLVM_PIN" \
+                    "Put that LLVM release's bin first on PATH."
+            echo "clang $LLVM_FOUND ($(command -v clang))"
+        fi
+        ;;
+    *-linux-gnu)
+        [ "${ARTI_BUILD_IMAGE:-}" = "$LINUX_IMAGE" ] || toolchain_mismatch "not inside $LINUX_IMAGE" "Run this script without --any-toolchain: it starts the image."
+        echo "$(gcc --version | head -1)"
         ;;
 esac
 
