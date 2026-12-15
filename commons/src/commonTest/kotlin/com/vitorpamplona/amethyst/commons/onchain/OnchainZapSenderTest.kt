@@ -149,6 +149,61 @@ class OnchainZapSenderTest {
         }
 
     @Test
+    fun theWithdrawPreviewIsWhatGetsBroadcastForEveryAddressType() =
+        runTest {
+            // One address of each standard type, from quartz's embit-generated vectors, plus the
+            // forms a pasted or scanned destination takes: an uppercase Taproot QR and a BIP-21 URI.
+            val destinations =
+                listOf(
+                    "1HccDixEDqtbLiS4S4CXqGnSx6z4Zptjp8" to "76a914b63df889a8447621842f90177f37d2f64ce5a89188ac",
+                    "34cqwrbgnG4iCefCBKKnrTZSLuRhqf9A5H" to "a914201e6282ecc74ae3ba2dd77871795fa028defcfc87",
+                    "bc1q88mz2ndj3gwcvt8mnrkpp5jrrmg2trje5j2etm" to "001439f6254db28a1d862cfb98ec10d2431ed0a58e59",
+                    "bc1quxgtw6va9l53fy68u00tjdzeegpauxrfdel0q57x4lkny2kyfjcqdhd3at" to
+                        "0020e190b7699d2fe9149347e3deb93459ca03de18696e7ef053c6afed322ac44cb0",
+                    "bc1ppjqgwn796h6mze44uuzjkk3np52cn604g0yqpe4slcsgxuagy5cqzfjmmp" to
+                        "51200c80874fc5d5f5b166b5e7052b5a330d1589e9f543c800e6b0fe208373a82530",
+                    "BITCOIN:BC1PPJQGWN796H6MZE44UUZJKK3NP52CN604G0YQPE4SLCSGXUAGY5CQZFJMMP" to
+                        "51200c80874fc5d5f5b166b5e7052b5a330d1589e9f543c800e6b0fe208373a82530",
+                    "bitcoin:bc1q88mz2ndj3gwcvt8mnrkpp5jrrmg2trje5j2etm?amount=0.0004&label=Exchange" to
+                        "001439f6254db28a1d862cfb98ec10d2431ed0a58e59",
+                )
+            val utxos = listOf(Utxo("3".repeat(64), 0, 30_000L, 6), Utxo("4".repeat(64), 1, 25_000L, 2))
+
+            destinations.forEach { (destination, scriptHex) ->
+                val ready =
+                    assertIs<OnchainWithdrawCheck.Ready>(
+                        OnchainWithdrawPlanner.check(destination, 40_000L, 4.0, senderPubKey, utxos),
+                        destination,
+                    )
+
+                val backend = FakeBackend(utxos)
+                val result =
+                    OnchainZapSender.sendToAddress(
+                        backend = backend,
+                        signer = senderSigner,
+                        senderPubKey = senderPubKey,
+                        recipientAddress = ready.address.address,
+                        amountSats = ready.amountSats,
+                        feeRateSatPerVByte = 4.0,
+                    )
+
+                val sent = assertIs<OnchainZapSendResult.Success>(result, destination)
+                assertEquals(ready.feeSats, sent.feeSats, destination)
+                assertEquals(ready.changeSats, sent.changeSats, destination)
+                val tx = BitcoinTransaction.parse(backend.broadcastedHex!!)
+                assertEquals(
+                    scriptHex,
+                    tx.outputs
+                        .first()
+                        .scriptPubKey
+                        .toHexKey(),
+                    destination,
+                )
+                assertEquals(40_000L, tx.outputs.first().valueSats, destination)
+            }
+        }
+
+    @Test
     fun insufficientFundsFailsAtBuilding() =
         runTest {
             val backend = FakeBackend(listOf(Utxo("2".repeat(64), 0, 10_000L, 6)))
