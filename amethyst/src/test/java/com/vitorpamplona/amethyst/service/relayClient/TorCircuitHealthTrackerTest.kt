@@ -37,6 +37,22 @@ import org.junit.Test
 class TorCircuitHealthTrackerTest {
     private val torRelay = NormalizedRelayUrl("wss://torrelay.example/")
     private val clearRelay = NormalizedRelayUrl("wss://clearrelay.example/")
+    private val torRelayB = NormalizedRelayUrl("wss://torrelay-b.example/")
+    private val deadTorRelay = NormalizedRelayUrl("wss://torrelay-dead.example/")
+
+    /** Like [sustainedFailures], cycling the failures over [relays]. */
+    private fun Harness.sustainedFailuresOf(
+        vararg relays: NormalizedRelayUrl,
+        count: Int = TorCircuitHealthTracker.FAIL_THRESHOLD,
+    ) {
+        val start = now
+        repeat(count - 1) {
+            fail(relays[it % relays.size])
+            now += 1_000
+        }
+        now = start + TorCircuitHealthTracker.SUSTAINED_MS + 1
+        fail(relays[(count - 1) % relays.size])
+    }
 
     /**
      * Drives a sustained, threshold-meeting failure streak: spreads count-1 failures in small
@@ -147,6 +163,49 @@ class TorCircuitHealthTrackerTest {
         assertEquals(2, h.deadCount)
     }
 
+    @Test
+    fun `once a Tor relay has connected, relays that never did are ignored`() {
+        val h = Harness()
+        h.succeed(torRelay)
+        // An outbox list full of dead relays: they fail on and on while circuits are fine.
+        h.sustainedFailuresOf(deadTorRelay, count = TorCircuitHealthTracker.FAIL_THRESHOLD * 4)
+        assertEquals("dead relays say nothing about the circuits", 0, h.deadCount)
+    }
+
+    @Test
+    fun `relays that had connected failing together still fire`() {
+        val h = Harness()
+        h.succeed(torRelay)
+        h.succeed(torRelayB)
+        h.sustainedFailuresOf(torRelay, torRelayB, deadTorRelay)
+        assertEquals(1, h.deadCount)
+    }
+
+    @Test
+    fun `one relay that had connected failing alone does not fire`() {
+        val h = Harness()
+        h.succeed(torRelay)
+        h.succeed(torRelayB)
+        h.sustainedFailuresOf(torRelay, count = TorCircuitHealthTracker.FAIL_THRESHOLD * 4)
+        assertEquals("one relay down is that relay's problem", 0, h.deadCount)
+    }
+
+    @Test
+    fun `self-heals stop after the cap until a Tor relay connects again`() {
+        val h = Harness()
+        repeat(TorCircuitHealthTracker.MAX_HEALS_WITHOUT_SUCCESS + 2) {
+            h.sustainedFailures()
+            h.now += TorCircuitHealthTracker.SUSTAINED_MS + 1
+        }
+        assertEquals(TorCircuitHealthTracker.MAX_HEALS_WITHOUT_SUCCESS, h.deadCount)
+
+        // A relay connects: circuits worked again, so a later outage may heal again.
+        h.succeed(torRelay)
+        h.succeed(torRelayB)
+        h.sustainedFailuresOf(torRelay, torRelayB)
+        assertEquals(TorCircuitHealthTracker.MAX_HEALS_WITHOUT_SUCCESS + 1, h.deadCount)
+    }
+
     // ------------------------------------------------------------------
     // harness
     // ------------------------------------------------------------------
@@ -164,7 +223,7 @@ class TorCircuitHealthTrackerTest {
         init {
             TorCircuitHealthTracker(
                 client = client,
-                isTorRouted = { it == torRelay },
+                isTorRouted = { it != clearRelay },
                 isTorActive = { torActive },
                 isConnectivityActive = { connectivityActive },
                 onCircuitsDead = { deadCount++ },
@@ -177,6 +236,10 @@ class TorCircuitHealthTrackerTest {
         fun failClear() = client.listener!!.onCannotConnect(relayClient(clearRelay), "boom")
 
         fun succeedTor() = client.listener!!.onConnected(relayClient(torRelay), 400, false)
+
+        fun fail(relay: NormalizedRelayUrl) = client.listener!!.onCannotConnect(relayClient(relay), "SOCKS: Connection refused")
+
+        fun succeed(relay: NormalizedRelayUrl) = client.listener!!.onConnected(relayClient(relay), 400, false)
     }
 
     private fun relayClient(relayUrl: NormalizedRelayUrl): IRelayClient =
