@@ -405,7 +405,9 @@ object DmCommands {
         allowFallback: Boolean,
         extra: Map<String, Any?> = emptyMap(),
     ): Int {
-        val recipientsOut = mutableListOf<Map<String, Any?>>()
+        // Resolve every wrap's relays before publishing any: a refusal (the sender's own copy
+        // included) must leave nothing sent, or a retry would deliver the message twice.
+        val routed = mutableListOf<Pair<GiftWrapEvent, DmActions.DmRelaySet>>()
         for (wrap in result.wraps) {
             val target = wrap.recipientPubKey() ?: continue
             val resolution = resolveDmRelays(ctx, target, allowFallback)
@@ -415,6 +417,11 @@ object DmCommands {
                     "$target has no kind:10050; pass --allow-fallback to use NIP-65 read or bootstrap",
                 )
             }
+            routed.add(wrap to resolution)
+        }
+        val recipientsOut = mutableListOf<Map<String, Any?>>()
+        for ((wrap, resolution) in routed) {
+            val target = wrap.recipientPubKey() ?: continue
             val ack = ctx.publish(wrap, resolution.relays)
             recipientsOut.add(
                 mapOf(
