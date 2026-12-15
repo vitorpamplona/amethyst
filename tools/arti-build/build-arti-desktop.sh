@@ -154,6 +154,7 @@ case "$HOST_TARGET" in
         [ "${WindowsSDKVersion:-none}" = "$SDK_PIN\\" ] || [ "${WindowsSDKVersion:-none}" = "$SDK_PIN" ] ||
             toolchain_mismatch "Windows SDK ${WindowsSDKVersion:-none}, but WINDOWS_SDK_VERSION pins $SDK_PIN" "$FIX"
         echo "MSVC ${VCToolsVersion:-?}, Windows SDK ${WindowsSDKVersion:-?}"
+        echo "LIB=${LIB:-unset}"
         # In a developer shell rustc runs the first link.exe on PATH, and Git Bash puts its own
         # /usr/bin/link (coreutils) there first. Name the pinned toolset's linker instead.
         if [ -n "${VCToolsInstallDir:-}" ]; then
