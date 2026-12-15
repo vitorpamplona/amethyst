@@ -11057,4 +11057,71 @@
     <string name="relay_move_progress_detail">%1$s al aanwezig · %2$s geweigerd</string>
     <string name="relay_move_remove_old_hint">Je apps gebruiken %1$s niet meer. Je events blijven daar staan.</string>
     <string name="relay_move_keep_old_hint">Je apps gebruiken beide relays tot je %1$s verwijdert.</string>
+    <string name="relay_checkup_verdict_not_delivered">Niet bezorgd</string>
+    <string name="relay_checkup_verdict_trusted_only">Alleen vertrouwd</string>
+    <string name="relay_checkup_verdict_strangers_pay">Betalen om te bereiken</string>
+    <string name="relay_checkup_verdict_no_delete">Niet wisbaar</string>
+    <string name="relay_checkup_verdict_public">Openbaar</string>
+    <string name="relay_checkup_verdict_partial_index">Onvolledig</string>
+    <string name="relay_checkup_verdict_poor_index">Weinig lijsten</string>
+    <string name="relay_checkup_line_not_delivered_inbox">Accepteerde de vermelding van een onbekende maar bezorgde die nooit bij je</string>
+    <string name="relay_checkup_line_not_delivered_dm">Accepteerde de DM van een onbekende maar bezorgde die nooit bij je</string>
+    <string name="relay_checkup_line_not_delivered_private">Accepteerde je privégegevens maar gaf ze nooit terug</string>
+    <string name="relay_checkup_line_trusted_only">Alleen mensen die deze relay vertrouwt kunnen je bereiken</string>
+    <string name="relay_checkup_line_restricted_read">Beperkt wie hier mag lezen, jij ook</string>
+    <string name="relay_checkup_line_strangers_pay">Onbekenden moeten betalen om je te bereiken</string>
+    <string name="relay_checkup_line_no_delete">Laat je geen berichten wissen die naar jou zijn gestuurd</string>
+    <string name="relay_checkup_line_public">Hier staan posts van anderen: een openbare relay, geen privéopslag</string>
+    <plurals name="relay_checkup_line_follows_lists">
+        <item quantity="one">Heeft %1$d van %2$d relaylijsten van mensen die je volgt</item>
+        <item quantity="other">Heeft %1$d van %2$d relaylijsten van mensen die je volgt</item>
+    </plurals>
+    <plurals name="relay_checkup_line_outdated">
+        <item quantity="one">%1$d verouderd</item>
+        <item quantity="other">%1$d verouderd</item>
+    </plurals>
+    <plurals name="relay_checkup_line_follows_posts">
+        <item quantity="one">Posts van %1$d persoon die je volgt</item>
+        <item quantity="other">Posts van %1$d mensen die je volgt</item>
+    </plurals>
+    <string name="relay_checkup_line_no_follows_posts">Geen posts van mensen die je volgt</string>
+    <string name="relay_checkup_about">ongeveer %1$s</string>
+    <plurals name="relay_checkup_older_estimate">
+        <item quantity="one">ongeveer %1$s ouder</item>
+        <item quantity="other">ongeveer %1$s ouder</item>
+    </plurals>
+    <string name="relay_checkup_report_not_delivered">Bezorgt niet wat hij accepteert</string>
+    <string name="relay_checkup_report_trusted_only">Hier bereiken alleen mensen die hij vertrouwt je</string>
+    <string name="relay_checkup_report_strangers_pay">Onbekenden betalen om je hier te bereiken</string>
+    <string name="relay_checkup_report_no_delete">Laat je geen berichten wissen</string>
+    <string name="relay_checkup_report_public">Een openbare relay, geen privéopslag</string>
+    <string name="relay_checkup_report_index">Mist de relaylijsten van mensen die je volgt</string>
+    <string name="relay_checkup_explain_not_delivered">De relay zei dat hij het event had aangenomen maar gaf het nooit door, dus wat mensen je hier sturen, komt misschien nooit bij je aan.</string>
+    <string name="relay_checkup_explain_trusted_only">Deze relay neemt alleen events aan van mensen die hij vertrouwt, zoals je Web of Trust of zijn leden. Dat houdt spam buiten, maar hier krijg je geen reacties, vermeldingen of DM's van iemand anders.</string>
+    <string name="relay_checkup_explain_strangers_pay">Deze relay laat mensen betalen om te posten. Hier krijg je geen reacties, vermeldingen of DM's van iemand die niet heeft betaald.</string>
+    <string name="relay_checkup_explain_no_delete">Relays horen je berichten die naar jou zijn gestuurd te laten wissen. Deze hield een bericht nadat je had gevraagd het te wissen.</string>
+    <string name="relay_checkup_explain_public">Privéopslag hoort alleen je eigen gegevens te bevatten en ze alleen aan jou te tonen. Deze relay levert posts van anderen, dus het is een openbare relay.</string>
+    <string name="relay_checkup_explain_index">De app vraagt deze relay waar de mensen die je volgt posten. Hij mist veel van hun relaylijsten, dus sommige van hun posts laden misschien niet.</string>
+    <string name="relay_checkup_check_delivers_mentions">Bezorgt vermeldingen bij je</string>
+    <string name="relay_checkup_check_delivers_dms">Bezorgt DM's bij je</string>
+    <string name="relay_checkup_check_gives_back">Geeft je gegevens terug</string>
+    <string name="relay_checkup_check_hides_logged_in">Verbergt ze voor andere ingelogde mensen</string>
+    <string name="relay_checkup_refused_stranger">weigerde de login van iemand anders</string>
+    <plurals name="relay_checkup_served_stranger">
+        <item quantity="one">gaf %1$d aan de login van iemand anders</item>
+        <item quantity="other">gaf %1$d aan de login van iemand anders</item>
+    </plurals>
+    <string name="relay_checkup_check_deletes">Laat je ze wissen</string>
+    <string name="relay_checkup_check_only_yours">Bevat alleen jouw gegevens</string>
+    <plurals name="relay_checkup_others_authors">
+        <item quantity="one">posts van %1$d ander persoon</item>
+        <item quantity="other">posts van %1$d andere mensen</item>
+    </plurals>
+    <string name="relay_checkup_check_follows_lists">Heeft de relaylijsten van mensen die je volgt</string>
+    <string name="relay_checkup_check_follows_posts">Levert posts van mensen die je volgt</string>
+    <string name="relay_finder_fails_delivers">Accepteert berichten maar bezorgt ze nooit</string>
+    <string name="relay_finder_fails_keeps_others_out">Een openbare relay: hier staan posts van anderen</string>
+    <string name="relay_finder_fails_lets_you_delete">Laat je geen berichten wissen die naar jou zijn gestuurd</string>
+    <string name="relay_checkup_line_leaky_logged_in_dms">Iedereen die inlogt kan je DM's downloaden</string>
+    <string name="relay_checkup_line_leaky_logged_in_private">Iedereen die inlogt kan je privégegevens lezen</string>
 </resources>

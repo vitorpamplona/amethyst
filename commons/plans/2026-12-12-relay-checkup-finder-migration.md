@@ -163,14 +163,15 @@ Three things the app gets wrong silently today, which a Checkup would surface:
 | Role | Reach | Write | Holds | Policy |
 |---|---|---|---|---|
 | Outbox | ✓ | own ephemeral 20166 | `authors=[me]`: replaceables 0/3/10002/100xx compared by `created_at` with the newest known; recent 30 days compared by id with the union of the other outboxes (negentropy if NIP-77, else paged REQ); NIP-45 count for older history | serves `authors=[me]` without AUTH (otherwise others can't read the posts) |
-| Inbox | ✓ | **stranger** ephemeral 20166 with `p=me`, signed by a throwaway key | `#p=[me]` last 30 days compared with the union of the other inboxes | accepts the stranger's write |
-| DM inbox | ✓ | stranger 1059 with `p=me` and a 10-minute NIP-40 expiry | 1059 `#p=[me]` compared with the other DM relays | serves 1059 to the user after AUTH; **refuses an anonymous `#p=[me]` read** |
+| Inbox | ✓ | **stranger** ephemeral 20166 with `p=me`, signed by a throwaway key | `#p=[me]` last 30 days compared with the union of the other inboxes | accepts the stranger's write; **delivers it**: the user's own live `#p=[me]` subscription, opened before the stranger writes, receives it within 5 s |
+| DM inbox | ✓ | stranger 1059 with `p=me` and a 10-minute NIP-40 expiry | 1059 `#p=[me]` compared with the other DM relays | serves 1059 to the user after AUTH (**read back by id**); **refuses an anonymous `#p=[me]` read** and **the same read by the stranger logged in with its own key** (NIP-17 "Relays"); the user's NIP-09 deletion removes the wrap (NIP-59 "Other Considerations") |
 | KeyPackage | ✓ | own 20166 | the newest 30443 is present and matches the one the app published | serves 30443 without AUTH |
-| Private home | ✓ | own 20166 | the newest 31234 drafts and 30078 are present | **refuses** an anonymous read of 31234 |
-| Indexer | ✓ | — | the newest 0/3/10002/10050/10051 are present (newest `created_at` wins) | — |
+| Private home | ✓ | own 20166, and an empty 30078 (`d=amethyst-relay-checkup`, 10-minute expiry) read back by id, then deleted (kind 5) | the newest 31234 drafts and 30078 are present | **refuses** an anonymous read of 31234/30078, and a logged-in stranger's; shows the user no one else's events (a `limit=20` read with no author: any other author is a public relay) |
+| Indexer | ✓ | — | the newest 0/3/10002/10050/10051 are present (newest `created_at` wins); **the 10002 of up to 20 follows** (those whose list the app holds first), outdated copies counted as missing: ≥ 80 % current is good, ≥ 50 % a warning, less a problem | — |
 | Search | ✓ | — | a NIP-50 query for the user's display name returns their kind 0 | `supported_nips` contains 50 |
 | Broadcast | ✓ | own 20166 | — | — |
-| Proxy / Favorite | ✓ | — | a sample REQ returns recent events | — |
+| Proxy | ✓ | — | recent posts (3 days) of up to 20 follows: events and distinct authors served; none is missing data | — |
+| Favorite | ✓ | — | a sample REQ returns recent events | — |
 
 The policy probes need a second connection **without AUTH**. The crawl client always answers
 AUTH, so the engine opens a separate anonymous client with no `RelayAuthenticator`.
@@ -178,6 +179,29 @@ AUTH, so the engine opens a separate anonymous client with no `RelayAuthenticato
 **Verdicts per relay and role:** `GOOD`, `SLOW`, `MISSING_DATA` (with counts), `STALE` (an old
 replaceable), `LEAKY` (privacy probe failed), `READ_ONLY`, `PAID`, `NEEDS_LOGIN`, `OFFLINE`,
 `NOT_TESTED`. This extends the assistant's `Verdict` with `STALE`, `LEAKY` and `READ_ONLY`.
+
+Accepted is not delivered (added 2026-12-15). An OK only proves the relay took an event, so the
+roles that receive are also tested for handing it over, and the verdicts grew:
+
+| Verdict | Severity | When |
+|---|---|---|
+| `NOT_DELIVERED` | problem | inbox: the stranger's mention never reached the user's live subscription; DM inbox: the stranger's wrap is not served back by id; private: the user's 30078 is not served back |
+| `TRUSTED_ONLY` | warning | inbox or DM inbox refused the stranger as `restricted:`/`blocked:`, with web-of-trust words ("not in web of trust", "follow", "whitelist", "member"…), after a login the stranger passed, or plainly with NIP-11 `restricted_writes`; or turned the user's own read away as restricted. A WoT inbox can be a choice: the user is told not everyone reaches them |
+| `STRANGERS_PAY` | warning | inbox or DM inbox refused the stranger for payment (or a paid relay refused it as restricted) |
+| `LEAKY` | problem | also when a stranger logged in with its own key gets the user's gift wraps or private items |
+| `NO_DELETE` | warning | DM inbox kept the wrap after the user's kind 5. On private storage a kept probe is only noted |
+| `PUBLIC` | warning | private storage shows the user other people's events |
+| `PARTIAL_INDEX` / `POOR_INDEX` | warning / problem | indexer holds < 80 % / < 50 % of the follows' current relay lists |
+
+The Finder reads the same results: `DELIVERS` (inbox, DM, private), `KEEPS_OTHERS_OUT` (private)
+and the soft `LETS_YOU_DELETE` (DM inbox: a lesser fit, GOOD at best, not POOR) join the fit
+criteria; `TRUSTED_ONLY`/`STRANGERS_PAY` fail `ACCEPTS_STRANGER_WRITE`, a logged-in stranger's
+leak fails `AUTH_TO_READ`, and the follows check decides `INDEXES_RELAY_LISTS`.
+
+Every new probe is short-lived and goes only to the relay under test: the stranger's wrap and the
+30078 expire in 10 minutes and are deleted by the user's kind 5 (which expires with them); the run
+signs one wrap and one deletion per run, not per relay. History counted only with NIP-45, or past
+the 2,000-event paging cap, shows as an estimate ("about 1,200 older").
 
 **Relay count per role (decided 2026-12-12): aim for 3.** A role with a single relay has no backup
 when it goes down, and nothing to compare it with. Besides the per-relay verdicts, each role gets

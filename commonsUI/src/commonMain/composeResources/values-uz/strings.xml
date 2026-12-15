@@ -3733,4 +3733,71 @@
     <string name="relay_move_progress_detail">%1$s tasi allaqachon bor · %2$s tasi rad etildi</string>
     <string name="relay_move_remove_old_hint">Ilovalaringiz %1$s dan foydalanishni to'xtatadi. Hodisalaringiz u yerda qoladi.</string>
     <string name="relay_move_keep_old_hint">%1$s ni olib tashlamaguningizcha ilovalaringiz ikkala relaydan foydalanadi.</string>
+    <string name="relay_checkup_verdict_not_delivered">Yetkazilmadi</string>
+    <string name="relay_checkup_verdict_trusted_only">Faqat ishonchlilar</string>
+    <string name="relay_checkup_verdict_strangers_pay">Pullik kirish</string>
+    <string name="relay_checkup_verdict_no_delete">O'chirib bo'lmaydi</string>
+    <string name="relay_checkup_verdict_public">Ommaviy</string>
+    <string name="relay_checkup_verdict_partial_index">To'liq emas</string>
+    <string name="relay_checkup_verdict_poor_index">Kam ro'yxat</string>
+    <string name="relay_checkup_line_not_delivered_inbox">Siz tanimagan odamning eslatib o'tishini qabul qildi, lekin sizga hech qachon yetkazmadi</string>
+    <string name="relay_checkup_line_not_delivered_dm">Siz tanimagan odamning DM ini qabul qildi, lekin sizga hech qachon yetkazmadi</string>
+    <string name="relay_checkup_line_not_delivered_private">Shaxsiy ma'lumotlaringizni qabul qildi, lekin hech qachon qaytarmadi</string>
+    <string name="relay_checkup_line_trusted_only">Sizga faqat bu relay ishonadigan odamlar yeta oladi</string>
+    <string name="relay_checkup_line_restricted_read">Bu yerda kim o'qiy olishini cheklaydi, siz ham</string>
+    <string name="relay_checkup_line_strangers_pay">Siz tanimagan odamlar sizga yetish uchun to'lashi kerak</string>
+    <string name="relay_checkup_line_no_delete">Sizga yuborilgan xabarlarni o'chirishga ruxsat bermaydi</string>
+    <string name="relay_checkup_line_public">Bu yerda boshqalarning postlari bor: bu ommaviy relay, shaxsiy saqlash emas</string>
+    <plurals name="relay_checkup_line_follows_lists">
+        <item quantity="one">Kuzatayotganlaringizning %2$d ta relay ro'yxatidan %1$d tasi bor</item>
+        <item quantity="other">Kuzatayotganlaringizning %2$d ta relay ro'yxatidan %1$d tasi bor</item>
+    </plurals>
+    <plurals name="relay_checkup_line_outdated">
+        <item quantity="one">%1$d tasi eskirgan</item>
+        <item quantity="other">%1$d tasi eskirgan</item>
+    </plurals>
+    <plurals name="relay_checkup_line_follows_posts">
+        <item quantity="one">Siz kuzatayotgan %1$d kishining postlari</item>
+        <item quantity="other">Siz kuzatayotgan %1$d kishining postlari</item>
+    </plurals>
+    <string name="relay_checkup_line_no_follows_posts">Siz kuzatayotganlardan post yo'q</string>
+    <string name="relay_checkup_about">taxminan %1$s</string>
+    <plurals name="relay_checkup_older_estimate">
+        <item quantity="one">taxminan %1$s ta eskiroq</item>
+        <item quantity="other">taxminan %1$s ta eskiroq</item>
+    </plurals>
+    <string name="relay_checkup_report_not_delivered">Qabul qilganini yetkazmaydi</string>
+    <string name="relay_checkup_report_trusted_only">Bu yerda sizga faqat u ishonganlar yetadi</string>
+    <string name="relay_checkup_report_strangers_pay">Bu yerda sizga yetish uchun begonalar to'laydi</string>
+    <string name="relay_checkup_report_no_delete">Xabarlarni o'chirishga ruxsat bermaydi</string>
+    <string name="relay_checkup_report_public">Ommaviy relay, shaxsiy saqlash emas</string>
+    <string name="relay_checkup_report_index">Kuzatayotganlaringizning relay ro'yxatlari yetishmaydi</string>
+    <string name="relay_checkup_explain_not_delivered">Relay hodisani qabul qilganini aytdi, lekin uni hech qachon uzatmadi, shuning uchun odamlar bu yerda sizga yuborganlari sizga hech qachon yetib bormasligi mumkin.</string>
+    <string name="relay_checkup_explain_trusted_only">Bu relay faqat o'zi ishonadigan odamlardan, masalan ishonch tarmog'ingiz yoki o'z a'zolaridan hodisalarni qabul qiladi. Bu spamni to'sadi, lekin bu yerda boshqa hech kimdan javob, eslatib o'tish yoki DM olmaysiz.</string>
+    <string name="relay_checkup_explain_strangers_pay">Bu relay post qilish uchun odamlardan pul oladi. To'lamagan hech kimdan bu yerda javob, eslatib o'tish yoki DM olmaysiz.</string>
+    <string name="relay_checkup_explain_no_delete">Relaylar sizga yuborilgan xabarlarni o'chirishga ruxsat berishi kerak. Bu relay siz o'chirishni so'raganingizdan keyin ham xabarni saqlab qoldi.</string>
+    <string name="relay_checkup_explain_public">Shaxsiy saqlash faqat o'z ma'lumotlaringizni saqlashi va ularni faqat sizga ko'rsatishi kerak. Bu relay boshqalarning postlarini beradi, demak u ommaviy relay.</string>
+    <string name="relay_checkup_explain_index">Ilova siz kuzatayotgan odamlar qayerda post qilishini shu relaydan so'raydi. Unda ularning ko'p relay ro'yxatlari yo'q, shuning uchun ularning ba'zi postlari yuklanmasligi mumkin.</string>
+    <string name="relay_checkup_check_delivers_mentions">Eslatib o'tishlarni sizga yetkazadi</string>
+    <string name="relay_checkup_check_delivers_dms">DM larni sizga yetkazadi</string>
+    <string name="relay_checkup_check_gives_back">Ma'lumotlaringizni qaytaradi</string>
+    <string name="relay_checkup_check_hides_logged_in">Ularni kirgan boshqa odamlardan yashiradi</string>
+    <string name="relay_checkup_refused_stranger">boshqa birovning kirishini rad etdi</string>
+    <plurals name="relay_checkup_served_stranger">
+        <item quantity="one">boshqa birovning kirishiga %1$d tasini berdi</item>
+        <item quantity="other">boshqa birovning kirishiga %1$d tasini berdi</item>
+    </plurals>
+    <string name="relay_checkup_check_deletes">Ularni o'chirishga ruxsat beradi</string>
+    <string name="relay_checkup_check_only_yours">Faqat sizning ma'lumotlaringizni saqlaydi</string>
+    <plurals name="relay_checkup_others_authors">
+        <item quantity="one">boshqa %1$d kishining postlari</item>
+        <item quantity="other">boshqa %1$d kishining postlari</item>
+    </plurals>
+    <string name="relay_checkup_check_follows_lists">Kuzatayotganlaringizning relay ro'yxatlari bor</string>
+    <string name="relay_checkup_check_follows_posts">Siz kuzatayotganlarning postlarini beradi</string>
+    <string name="relay_finder_fails_delivers">Xabarlarni qabul qiladi, lekin hech qachon yetkazmaydi</string>
+    <string name="relay_finder_fails_keeps_others_out">Ommaviy relay: bu yerda boshqalarning postlari bor</string>
+    <string name="relay_finder_fails_lets_you_delete">Sizga yuborilgan xabarlarni o'chirishga ruxsat bermaydi</string>
+    <string name="relay_checkup_line_leaky_logged_in_dms">Kirgan har kim shaxsiy xabarlaringizni yuklab ola oladi</string>
+    <string name="relay_checkup_line_leaky_logged_in_private">Kirgan har kim shaxsiy ma'lumotlaringizni o'qiy oladi</string>
 </resources>

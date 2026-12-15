@@ -3822,4 +3822,71 @@
     <string name="relay_move_progress_detail">%1$s jam tie · %2$s rifuzitaj</string>
     <string name="relay_move_remove_old_hint">Viaj aplikaĵoj ĉesos uzi %1$s. Viaj eventoj restos tie.</string>
     <string name="relay_move_keep_old_hint">Viaj aplikaĵoj uzos ambaŭ relay-ojn ĝis vi forigos %1$s.</string>
+    <string name="relay_checkup_verdict_not_delivered">Ne liverita</string>
+    <string name="relay_checkup_verdict_trusted_only">Nur fidataj</string>
+    <string name="relay_checkup_verdict_strangers_pay">Pagi por atingi</string>
+    <string name="relay_checkup_verdict_no_delete">Ne forigebla</string>
+    <string name="relay_checkup_verdict_public">Publika</string>
+    <string name="relay_checkup_verdict_partial_index">Nekompleta</string>
+    <string name="relay_checkup_verdict_poor_index">Malmultaj listoj</string>
+    <string name="relay_checkup_line_not_delivered_inbox">Akceptis mencion de iu, kiun vi ne konas, sed neniam liveris ĝin al vi</string>
+    <string name="relay_checkup_line_not_delivered_dm">Akceptis DM de iu, kiun vi ne konas, sed neniam liveris ĝin al vi</string>
+    <string name="relay_checkup_line_not_delivered_private">Akceptis viajn privatajn datumojn, sed neniam redonis ilin</string>
+    <string name="relay_checkup_line_trusted_only">Nur homoj, kiujn ĉi tiu relay-o fidas, povas atingi vin</string>
+    <string name="relay_checkup_line_restricted_read">Limigas, kiu povas legi ĉi tie, inkluzive de vi</string>
+    <string name="relay_checkup_line_strangers_pay">Homoj, kiujn vi ne konas, devas pagi por atingi vin</string>
+    <string name="relay_checkup_line_no_delete">Ne lasas vin forigi mesaĝojn senditajn al vi</string>
+    <string name="relay_checkup_line_public">Afiŝoj de aliaj homoj estas ĉi tie: publika relay-o, ne privata konservejo</string>
+    <plurals name="relay_checkup_line_follows_lists">
+        <item quantity="one">Havas %1$d el %2$d relay-listoj de viaj sekvatoj</item>
+        <item quantity="other">Havas %1$d el %2$d relay-listoj de viaj sekvatoj</item>
+    </plurals>
+    <plurals name="relay_checkup_line_outdated">
+        <item quantity="one">%1$d malfreŝa</item>
+        <item quantity="other">%1$d malfreŝaj</item>
+    </plurals>
+    <plurals name="relay_checkup_line_follows_posts">
+        <item quantity="one">Afiŝoj de %1$d homo, kiun vi sekvas</item>
+        <item quantity="other">Afiŝoj de %1$d homoj, kiujn vi sekvas</item>
+    </plurals>
+    <string name="relay_checkup_line_no_follows_posts">Neniuj afiŝoj de homoj, kiujn vi sekvas</string>
+    <string name="relay_checkup_about">ĉirkaŭ %1$s</string>
+    <plurals name="relay_checkup_older_estimate">
+        <item quantity="one">ĉirkaŭ %1$s pli malnova</item>
+        <item quantity="other">ĉirkaŭ %1$s pli malnovaj</item>
+    </plurals>
+    <string name="relay_checkup_report_not_delivered">Ne liveras tion, kion ĝi akceptas</string>
+    <string name="relay_checkup_report_trusted_only">Nur homoj, kiujn ĝi fidas, atingas vin ĉi tie</string>
+    <string name="relay_checkup_report_strangers_pay">Nekonatoj pagas por atingi vin ĉi tie</string>
+    <string name="relay_checkup_report_no_delete">Ne lasas vin forigi mesaĝojn</string>
+    <string name="relay_checkup_report_public">Publika relay-o, ne privata konservejo</string>
+    <string name="relay_checkup_report_index">Mankas relay-listoj de viaj sekvatoj</string>
+    <string name="relay_checkup_explain_not_delivered">La relay-o diris, ke ĝi akceptis la eventon, sed neniam plusendis ĝin, do tio, kion homoj sendas al vi ĉi tie, eble neniam atingos vin.</string>
+    <string name="relay_checkup_explain_trusted_only">Ĉi tiu relay-o akceptas eventojn nur de homoj, kiujn ĝi fidas, ekzemple via reto de fido aŭ ĝiaj membroj. Tio tenas spamon ekstere, sed vi ne ricevos ĉi tie respondojn, menciojn aŭ DM-ojn de iu ajn alia.</string>
+    <string name="relay_checkup_explain_strangers_pay">Ĉi tiu relay-o pagigas homojn por afiŝi. Vi ne ricevos ĉi tie respondojn, menciojn aŭ DM-ojn de iu ajn, kiu ne pagis.</string>
+    <string name="relay_checkup_explain_no_delete">Relay-oj devus lasi vin forigi mesaĝojn senditajn al vi. Ĉi tiu konservis mesaĝon post kiam vi petis forigi ĝin.</string>
+    <string name="relay_checkup_explain_public">Privata konservejo tenu nur viajn proprajn datumojn kaj montru ilin nur al vi. Ĉi tiu relay-o servas afiŝojn de aliaj homoj, do ĝi estas publika relay-o.</string>
+    <string name="relay_checkup_explain_index">La apo demandas al ĉi tiu relay-o, kie afiŝas la homoj, kiujn vi sekvas. Al ĝi mankas multaj el iliaj relay-listoj, do kelkaj el iliaj afiŝoj eble ne ŝargiĝos.</string>
+    <string name="relay_checkup_check_delivers_mentions">Liveras menciojn al vi</string>
+    <string name="relay_checkup_check_delivers_dms">Liveras DM-ojn al vi</string>
+    <string name="relay_checkup_check_gives_back">Redonas viajn datumojn</string>
+    <string name="relay_checkup_check_hides_logged_in">Kaŝas ilin de aliaj ensalutintaj homoj</string>
+    <string name="relay_checkup_refused_stranger">rifuzis ies alian ensaluton</string>
+    <plurals name="relay_checkup_served_stranger">
+        <item quantity="one">donis %1$d al ies alia ensaluto</item>
+        <item quantity="other">donis %1$d al ies alia ensaluto</item>
+    </plurals>
+    <string name="relay_checkup_check_deletes">Lasas vin forigi ilin</string>
+    <string name="relay_checkup_check_only_yours">Tenas nur viajn datumojn</string>
+    <plurals name="relay_checkup_others_authors">
+        <item quantity="one">afiŝoj de %1$d alia homo</item>
+        <item quantity="other">afiŝoj de %1$d aliaj homoj</item>
+    </plurals>
+    <string name="relay_checkup_check_follows_lists">Havas la relay-listojn de viaj sekvatoj</string>
+    <string name="relay_checkup_check_follows_posts">Servas afiŝojn de homoj, kiujn vi sekvas</string>
+    <string name="relay_finder_fails_delivers">Akceptas mesaĝojn, sed neniam liveras ilin</string>
+    <string name="relay_finder_fails_keeps_others_out">Publika relay-o: afiŝoj de aliaj homoj estas ĉi tie</string>
+    <string name="relay_finder_fails_lets_you_delete">Ne lasas vin forigi mesaĝojn senditajn al vi</string>
+    <string name="relay_checkup_line_leaky_logged_in_dms">Ĉiu, kiu ensalutas, povas elŝuti viajn privatajn mesaĝojn</string>
+    <string name="relay_checkup_line_leaky_logged_in_private">Ĉiu, kiu ensalutas, povas legi viajn privatajn datumojn</string>
 </resources>

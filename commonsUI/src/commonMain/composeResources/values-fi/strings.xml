@@ -3726,4 +3726,71 @@
     <string name="relay_move_progress_detail">%1$s jo siellä · %2$s hylätty</string>
     <string name="relay_move_remove_old_hint">Sovelluksesi lopettavat relayn %1$s käytön. Tapahtumasi jäävät sinne.</string>
     <string name="relay_move_keep_old_hint">Sovelluksesi käyttävät molempia relayta, kunnes poistat relayn %1$s.</string>
+    <string name="relay_checkup_verdict_not_delivered">Ei toimita</string>
+    <string name="relay_checkup_verdict_trusted_only">Vain luotetut</string>
+    <string name="relay_checkup_verdict_strangers_pay">Maksullinen pääsy</string>
+    <string name="relay_checkup_verdict_no_delete">Ei poistoa</string>
+    <string name="relay_checkup_verdict_public">Julkinen</string>
+    <string name="relay_checkup_verdict_partial_index">Puutteellinen</string>
+    <string name="relay_checkup_verdict_poor_index">Vähän listoja</string>
+    <string name="relay_checkup_line_not_delivered_inbox">Hyväksyi tuntemattoman maininnan, mutta ei koskaan toimittanut sitä sinulle</string>
+    <string name="relay_checkup_line_not_delivered_dm">Hyväksyi tuntemattoman DM-viestin, mutta ei koskaan toimittanut sitä sinulle</string>
+    <string name="relay_checkup_line_not_delivered_private">Hyväksyi yksityiset tietosi, mutta ei koskaan antanut niitä takaisin</string>
+    <string name="relay_checkup_line_trusted_only">Vain ihmiset, joihin tämä relay luottaa, voivat tavoittaa sinut</string>
+    <string name="relay_checkup_line_restricted_read">Rajoittaa, kuka täällä voi lukea, myös sinua</string>
+    <string name="relay_checkup_line_strangers_pay">Tuntemattomien on maksettava tavoittaakseen sinut</string>
+    <string name="relay_checkup_line_no_delete">Ei anna poistaa sinulle lähetettyjä viestejä</string>
+    <string name="relay_checkup_line_public">Täällä on muiden julkaisuja: julkinen relay, ei yksityinen tallennus</string>
+    <plurals name="relay_checkup_line_follows_lists">
+        <item quantity="one">Sisältää %1$d/%2$d seurattaviesi relay-listasta</item>
+        <item quantity="other">Sisältää %1$d/%2$d seurattaviesi relay-listasta</item>
+    </plurals>
+    <plurals name="relay_checkup_line_outdated">
+        <item quantity="one">%1$d vanhentunut</item>
+        <item quantity="other">%1$d vanhentunutta</item>
+    </plurals>
+    <plurals name="relay_checkup_line_follows_posts">
+        <item quantity="one">Julkaisuja %1$d seurattavaltasi</item>
+        <item quantity="other">Julkaisuja %1$d seurattavaltasi</item>
+    </plurals>
+    <string name="relay_checkup_line_no_follows_posts">Ei julkaisuja seurattaviltasi</string>
+    <string name="relay_checkup_about">noin %1$s</string>
+    <plurals name="relay_checkup_older_estimate">
+        <item quantity="one">noin %1$s vanhempi</item>
+        <item quantity="other">noin %1$s vanhempaa</item>
+    </plurals>
+    <string name="relay_checkup_report_not_delivered">Ei toimita sitä, minkä hyväksyy</string>
+    <string name="relay_checkup_report_trusted_only">Täällä sinut tavoittavat vain ne, joihin se luottaa</string>
+    <string name="relay_checkup_report_strangers_pay">Tuntemattomat maksavat tavoittaakseen sinut täällä</string>
+    <string name="relay_checkup_report_no_delete">Ei anna poistaa viestejä</string>
+    <string name="relay_checkup_report_public">Julkinen relay, ei yksityinen tallennus</string>
+    <string name="relay_checkup_report_index">Seurattaviesi relay-listoja puuttuu</string>
+    <string name="relay_checkup_explain_not_delivered">Relay ilmoitti ottaneensa tapahtuman vastaan, mutta ei koskaan välittänyt sitä eteenpäin, joten se, mitä sinulle täällä lähetetään, ei ehkä koskaan tavoita sinua.</string>
+    <string name="relay_checkup_explain_trusted_only">Tämä relay ottaa tapahtumia vastaan vain ihmisiltä, joihin se luottaa, kuten luottamusverkostosi ihmisiltä tai omilta jäseniltään. Se pitää roskapostin poissa, mutta täällä et saa vastauksia, mainintoja tai DM-viestejä keneltäkään muulta.</string>
+    <string name="relay_checkup_explain_strangers_pay">Tämä relay veloittaa julkaisemisesta. Täällä et saa vastauksia, mainintoja tai DM-viestejä keneltäkään, joka ei ole maksanut.</string>
+    <string name="relay_checkup_explain_no_delete">Relayiden pitäisi antaa sinun poistaa sinulle lähetettyjä viestejä. Tämä säilytti viestin, vaikka pyysit poistamaan sen.</string>
+    <string name="relay_checkup_explain_public">Yksityisen tallennuksen pitäisi sisältää vain omat tietosi ja näyttää ne vain sinulle. Tämä relay antaa muiden julkaisuja, joten se on julkinen relay.</string>
+    <string name="relay_checkup_explain_index">Sovellus kysyy tältä relayltä, missä seurattavasi julkaisevat. Siitä puuttuu monia heidän relay-listojaan, joten osa heidän julkaisuistaan ei ehkä lataudu.</string>
+    <string name="relay_checkup_check_delivers_mentions">Toimittaa maininnat sinulle</string>
+    <string name="relay_checkup_check_delivers_dms">Toimittaa DM-viestit sinulle</string>
+    <string name="relay_checkup_check_gives_back">Antaa tietosi takaisin</string>
+    <string name="relay_checkup_check_hides_logged_in">Piilottaa ne muilta kirjautuneilta</string>
+    <string name="relay_checkup_refused_stranger">hylkäsi jonkun muun kirjautumisen</string>
+    <plurals name="relay_checkup_served_stranger">
+        <item quantity="one">antoi %1$d tapahtuman jollekulle muulle kirjautuneelle</item>
+        <item quantity="other">antoi %1$d tapahtumaa jollekulle muulle kirjautuneelle</item>
+    </plurals>
+    <string name="relay_checkup_check_deletes">Antaa poistaa ne</string>
+    <string name="relay_checkup_check_only_yours">Sisältää vain omat tietosi</string>
+    <plurals name="relay_checkup_others_authors">
+        <item quantity="one">julkaisuja %1$d muulta ihmiseltä</item>
+        <item quantity="other">julkaisuja %1$d muulta ihmiseltä</item>
+    </plurals>
+    <string name="relay_checkup_check_follows_lists">Sisältää seurattaviesi relay-listat</string>
+    <string name="relay_checkup_check_follows_posts">Antaa seurattaviesi julkaisuja</string>
+    <string name="relay_finder_fails_delivers">Hyväksyy viestit, mutta ei koskaan toimita niitä</string>
+    <string name="relay_finder_fails_keeps_others_out">Julkinen relay: täällä on muiden julkaisuja</string>
+    <string name="relay_finder_fails_lets_you_delete">Ei anna poistaa sinulle lähetettyjä viestejä</string>
+    <string name="relay_checkup_line_leaky_logged_in_dms">Kuka tahansa kirjautunut voi ladata yksityisviestisi</string>
+    <string name="relay_checkup_line_leaky_logged_in_private">Kuka tahansa kirjautunut voi lukea yksityiset tietosi</string>
 </resources>

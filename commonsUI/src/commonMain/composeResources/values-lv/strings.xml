@@ -3851,4 +3851,77 @@
     <string name="relay_move_progress_detail">jau tur: %1$s · noraidīti: %2$s</string>
     <string name="relay_move_remove_old_hint">Jūsu lietotnes vairs neizmantos %1$s. Jūsu notikumi tur paliks.</string>
     <string name="relay_move_keep_old_hint">Jūsu lietotnes izmanto abus relay, līdz noņemsiet %1$s.</string>
+    <string name="relay_checkup_verdict_not_delivered">Nepiegādā</string>
+    <string name="relay_checkup_verdict_trusted_only">Tikai uzticamie</string>
+    <string name="relay_checkup_verdict_strangers_pay">Maksas saziņa</string>
+    <string name="relay_checkup_verdict_no_delete">Nevar dzēst</string>
+    <string name="relay_checkup_verdict_public">Publisks</string>
+    <string name="relay_checkup_verdict_partial_index">Nepilnīgs</string>
+    <string name="relay_checkup_verdict_poor_index">Maz sarakstu</string>
+    <string name="relay_checkup_line_not_delivered_inbox">Pieņēma svešinieka pieminējumu, bet nekad to jums nepiegādāja</string>
+    <string name="relay_checkup_line_not_delivered_dm">Pieņēma svešinieka DM, bet nekad to jums nepiegādāja</string>
+    <string name="relay_checkup_line_not_delivered_private">Pieņēma jūsu privātos datus, bet nekad tos neatdeva</string>
+    <string name="relay_checkup_line_trusted_only">Jūs var sasniegt tikai cilvēki, kuriem šis relay uzticas</string>
+    <string name="relay_checkup_line_restricted_read">Ierobežo, kas šeit var lasīt, arī jūs</string>
+    <string name="relay_checkup_line_strangers_pay">Svešiniekiem jāmaksā, lai jūs sasniegtu</string>
+    <string name="relay_checkup_line_no_delete">Neļauj dzēst jums nosūtītos ziņojumus</string>
+    <string name="relay_checkup_line_public">Šeit ir citu cilvēku ieraksti: tas ir publisks relay, nevis privātā krātuve</string>
+    <plurals name="relay_checkup_line_follows_lists">
+        <item quantity="zero">Ir %1$d no %2$d jūsu sekoto cilvēku relay sarakstiem</item>
+        <item quantity="one">Ir %1$d no %2$d jūsu sekoto cilvēku relay sarakstiem</item>
+        <item quantity="other">Ir %1$d no %2$d jūsu sekoto cilvēku relay sarakstiem</item>
+    </plurals>
+    <plurals name="relay_checkup_line_outdated">
+        <item quantity="zero">%1$d novecojuši</item>
+        <item quantity="one">%1$d novecojis</item>
+        <item quantity="other">%1$d novecojuši</item>
+    </plurals>
+    <plurals name="relay_checkup_line_follows_posts">
+        <item quantity="zero">Ieraksti no %1$d cilvēkiem, kuriem sekojat</item>
+        <item quantity="one">Ieraksti no %1$d cilvēka, kuram sekojat</item>
+        <item quantity="other">Ieraksti no %1$d cilvēkiem, kuriem sekojat</item>
+    </plurals>
+    <string name="relay_checkup_line_no_follows_posts">Nav ierakstu no cilvēkiem, kuriem sekojat</string>
+    <string name="relay_checkup_about">aptuveni %1$s</string>
+    <plurals name="relay_checkup_older_estimate">
+        <item quantity="zero">aptuveni %1$s vecāki</item>
+        <item quantity="one">aptuveni %1$s vecāks</item>
+        <item quantity="other">aptuveni %1$s vecāki</item>
+    </plurals>
+    <string name="relay_checkup_report_not_delivered">Nepiegādā to, ko pieņem</string>
+    <string name="relay_checkup_report_trusted_only">Šeit jūs sasniedz tikai tie, kuriem tas uzticas</string>
+    <string name="relay_checkup_report_strangers_pay">Svešinieki maksā, lai jūs šeit sasniegtu</string>
+    <string name="relay_checkup_report_no_delete">Neļauj dzēst ziņojumus</string>
+    <string name="relay_checkup_report_public">Publisks relay, nevis privātā krātuve</string>
+    <string name="relay_checkup_report_index">Trūkst to cilvēku relay sarakstu, kuriem sekojat</string>
+    <string name="relay_checkup_explain_not_delivered">Relay apstiprināja, ka pieņēma notikumu, bet nekad to nenodeva tālāk, tāpēc tas, ko cilvēki jums šeit sūta, var nekad jūs nesasniegt.</string>
+    <string name="relay_checkup_explain_trusted_only">Šis relay pieņem notikumus tikai no cilvēkiem, kuriem uzticas, piemēram, no jūsu uzticības tīkla vai saviem dalībniekiem. Tas attur surogātpastu, bet šeit jūs nesaņemsiet atbildes, pieminējumus vai DM ne no viena cita.</string>
+    <string name="relay_checkup_explain_strangers_pay">Šis relay iekasē maksu par publicēšanu. Šeit jūs nesaņemsiet atbildes, pieminējumus vai DM no neviena, kurš nav samaksājis.</string>
+    <string name="relay_checkup_explain_no_delete">Relay vajadzētu ļaut jums dzēst jums nosūtītos ziņojumus. Šis paturēja ziņojumu pēc tam, kad lūdzāt to dzēst.</string>
+    <string name="relay_checkup_explain_public">Privātajā krātuvē jāglabā tikai jūsu dati un jārāda tie tikai jums. Šis relay izsniedz citu cilvēku ierakstus, tāpēc tas ir publisks relay.</string>
+    <string name="relay_checkup_explain_index">Lietotne jautā šim relay, kur publicē cilvēki, kuriem sekojat. Tajā trūkst daudzu viņu relay sarakstu, tāpēc daži viņu ieraksti var neielādēties.</string>
+    <string name="relay_checkup_check_delivers_mentions">Piegādā jums pieminējumus</string>
+    <string name="relay_checkup_check_delivers_dms">Piegādā jums DM</string>
+    <string name="relay_checkup_check_gives_back">Atdod jūsu datus</string>
+    <string name="relay_checkup_check_hides_logged_in">Slēpj tos no citiem pieteikušamies cilvēkiem</string>
+    <string name="relay_checkup_refused_stranger">atteica kāda cita pieteikšanos</string>
+    <plurals name="relay_checkup_served_stranger">
+        <item quantity="zero">izsniedza %1$d notikumus kādam citam pieteikušamies</item>
+        <item quantity="one">izsniedza %1$d notikumu kādam citam pieteikušamies</item>
+        <item quantity="other">izsniedza %1$d notikumus kādam citam pieteikušamies</item>
+    </plurals>
+    <string name="relay_checkup_check_deletes">Ļauj tos dzēst</string>
+    <string name="relay_checkup_check_only_yours">Glabā tikai jūsu datus</string>
+    <plurals name="relay_checkup_others_authors">
+        <item quantity="zero">ieraksti no %1$d citiem cilvēkiem</item>
+        <item quantity="one">ieraksti no %1$d cita cilvēka</item>
+        <item quantity="other">ieraksti no %1$d citiem cilvēkiem</item>
+    </plurals>
+    <string name="relay_checkup_check_follows_lists">Ir to cilvēku relay saraksti, kuriem sekojat</string>
+    <string name="relay_checkup_check_follows_posts">Izsniedz ierakstus no cilvēkiem, kuriem sekojat</string>
+    <string name="relay_finder_fails_delivers">Pieņem ziņojumus, bet nekad tos nepiegādā</string>
+    <string name="relay_finder_fails_keeps_others_out">Publisks relay: šeit ir citu cilvēku ieraksti</string>
+    <string name="relay_finder_fails_lets_you_delete">Neļauj dzēst jums nosūtītos ziņojumus</string>
+    <string name="relay_checkup_line_leaky_logged_in_dms">Ikviens, kas piesakās, var lejupielādēt jūsu privātās ziņas</string>
+    <string name="relay_checkup_line_leaky_logged_in_private">Ikviens, kas piesakās, var lasīt jūsu privātos datus</string>
 </resources>

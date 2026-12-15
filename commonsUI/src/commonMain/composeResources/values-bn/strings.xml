@@ -3744,4 +3744,71 @@
     <string name="relay_move_progress_detail">%1$s আগে থেকেই আছে · %2$s প্রত্যাখ্যাত</string>
     <string name="relay_move_remove_old_hint">আপনার অ্যাপগুলো %1$s ব্যবহার বন্ধ করবে। আপনার ইভেন্টগুলো সেখানেই থাকবে।</string>
     <string name="relay_move_keep_old_hint">আপনি %1$s না সরানো পর্যন্ত আপনার অ্যাপগুলো দুটি relay-ই ব্যবহার করবে।</string>
+    <string name="relay_checkup_verdict_not_delivered">পৌঁছায়নি</string>
+    <string name="relay_checkup_verdict_trusted_only">শুধু বিশ্বস্ত</string>
+    <string name="relay_checkup_verdict_strangers_pay">টাকা দিয়ে পৌঁছাতে হয়</string>
+    <string name="relay_checkup_verdict_no_delete">মোছা যায় না</string>
+    <string name="relay_checkup_verdict_public">পাবলিক</string>
+    <string name="relay_checkup_verdict_partial_index">অসম্পূর্ণ</string>
+    <string name="relay_checkup_verdict_poor_index">কম তালিকা</string>
+    <string name="relay_checkup_line_not_delivered_inbox">অপরিচিত কারো উল্লেখ গ্রহণ করেছে, কিন্তু কখনো আপনার কাছে পৌঁছে দেয়নি</string>
+    <string name="relay_checkup_line_not_delivered_dm">অপরিচিত কারো DM গ্রহণ করেছে, কিন্তু কখনো আপনার কাছে পৌঁছে দেয়নি</string>
+    <string name="relay_checkup_line_not_delivered_private">আপনার প্রাইভেট ডেটা গ্রহণ করেছে, কিন্তু কখনো ফেরত দেয়নি</string>
+    <string name="relay_checkup_line_trusted_only">শুধু এই relay যাদের বিশ্বাস করে, তারাই আপনার কাছে পৌঁছাতে পারে</string>
+    <string name="relay_checkup_line_restricted_read">এখানে কে পড়তে পারবে তা সীমিত করে, আপনাকেও</string>
+    <string name="relay_checkup_line_strangers_pay">আপনার কাছে পৌঁছাতে অপরিচিতদের টাকা দিতে হয়</string>
+    <string name="relay_checkup_line_no_delete">আপনাকে পাঠানো বার্তা আপনাকে মুছতে দেয় না</string>
+    <string name="relay_checkup_line_public">এখানে অন্যদের পোস্ট আছে: এটি পাবলিক relay, প্রাইভেট স্টোরেজ নয়</string>
+    <plurals name="relay_checkup_line_follows_lists">
+        <item quantity="one">আপনি যাদের ফলো করেন তাদের relay তালিকার %2$d টির মধ্যে %1$d টি আছে</item>
+        <item quantity="other">আপনি যাদের ফলো করেন তাদের relay তালিকার %2$d টির মধ্যে %1$d টি আছে</item>
+    </plurals>
+    <plurals name="relay_checkup_line_outdated">
+        <item quantity="one">%1$d টি পুরোনো</item>
+        <item quantity="other">%1$d টি পুরোনো</item>
+    </plurals>
+    <plurals name="relay_checkup_line_follows_posts">
+        <item quantity="one">আপনি ফলো করেন এমন %1$d জনের পোস্ট</item>
+        <item quantity="other">আপনি ফলো করেন এমন %1$d জনের পোস্ট</item>
+    </plurals>
+    <string name="relay_checkup_line_no_follows_posts">আপনি যাদের ফলো করেন তাদের কোনো পোস্ট নেই</string>
+    <string name="relay_checkup_about">প্রায় %1$s</string>
+    <plurals name="relay_checkup_older_estimate">
+        <item quantity="one">আরও প্রায় %1$s টি পুরোনো</item>
+        <item quantity="other">আরও প্রায় %1$s টি পুরোনো</item>
+    </plurals>
+    <string name="relay_checkup_report_not_delivered">যা গ্রহণ করে তা পৌঁছে দেয় না</string>
+    <string name="relay_checkup_report_trusted_only">এখানে শুধু এর বিশ্বস্তরাই আপনার কাছে পৌঁছায়</string>
+    <string name="relay_checkup_report_strangers_pay">এখানে আপনার কাছে পৌঁছাতে অপরিচিতদের টাকা দিতে হয়</string>
+    <string name="relay_checkup_report_no_delete">আপনাকে বার্তা মুছতে দেয় না</string>
+    <string name="relay_checkup_report_public">একটি পাবলিক relay, প্রাইভেট স্টোরেজ নয়</string>
+    <string name="relay_checkup_report_index">আপনি যাদের ফলো করেন তাদের relay তালিকা নেই</string>
+    <string name="relay_checkup_explain_not_delivered">relay বলেছে ইভেন্টটি নিয়েছে, কিন্তু কখনো তা পৌঁছে দেয়নি, তাই মানুষ এখানে আপনাকে যা পাঠায় তা হয়তো কখনো আপনার কাছে পৌঁছাবে না।</string>
+    <string name="relay_checkup_explain_trusted_only">এই relay শুধু তার বিশ্বস্ত মানুষের ইভেন্ট নেয়, যেমন আপনার ওয়েব অফ ট্রাস্ট বা এর সদস্যরা। এতে স্প্যাম আটকায়, কিন্তু এখানে অন্য কারো উত্তর, উল্লেখ বা DM আপনি পাবেন না।</string>
+    <string name="relay_checkup_explain_strangers_pay">এই relay-এ পোস্ট করতে মানুষকে টাকা দিতে হয়। যারা টাকা দেয়নি তাদের উত্তর, উল্লেখ বা DM আপনি এখানে পাবেন না।</string>
+    <string name="relay_checkup_explain_no_delete">relay-এর উচিত আপনাকে পাঠানো বার্তা আপনাকে মুছতে দেওয়া। আপনি মুছতে বলার পরও এটি একটি বার্তা রেখে দিয়েছে।</string>
+    <string name="relay_checkup_explain_public">প্রাইভেট স্টোরেজে শুধু আপনার নিজের ডেটা থাকা উচিত এবং তা শুধু আপনাকেই দেখানো উচিত। এই relay অন্যদের পোস্ট দেয়, তাই এটি একটি পাবলিক relay।</string>
+    <string name="relay_checkup_explain_index">আপনি যাদের ফলো করেন তারা কোথায় পোস্ট করে, অ্যাপ তা এই relay-কে জিজ্ঞাসা করে। এতে তাদের অনেকের relay তালিকা নেই, তাই তাদের কিছু পোস্ট হয়তো লোড হবে না।</string>
+    <string name="relay_checkup_check_delivers_mentions">উল্লেখ আপনার কাছে পৌঁছে দেয়</string>
+    <string name="relay_checkup_check_delivers_dms">DM আপনার কাছে পৌঁছে দেয়</string>
+    <string name="relay_checkup_check_gives_back">আপনার ডেটা ফেরত দেয়</string>
+    <string name="relay_checkup_check_hides_logged_in">লগ ইন করা অন্যদের থেকে এগুলো লুকায়</string>
+    <string name="relay_checkup_refused_stranger">অন্য কারো লগ ইন প্রত্যাখ্যান করেছে</string>
+    <plurals name="relay_checkup_served_stranger">
+        <item quantity="one">অন্য কারো লগ ইনে %1$d টি দিয়েছে</item>
+        <item quantity="other">অন্য কারো লগ ইনে %1$d টি দিয়েছে</item>
+    </plurals>
+    <string name="relay_checkup_check_deletes">এগুলো মুছতে দেয়</string>
+    <string name="relay_checkup_check_only_yours">শুধু আপনার ডেটা রাখে</string>
+    <plurals name="relay_checkup_others_authors">
+        <item quantity="one">অন্য %1$d জনের পোস্ট</item>
+        <item quantity="other">অন্য %1$d জনের পোস্ট</item>
+    </plurals>
+    <string name="relay_checkup_check_follows_lists">আপনি যাদের ফলো করেন তাদের relay তালিকা আছে</string>
+    <string name="relay_checkup_check_follows_posts">আপনি যাদের ফলো করেন তাদের পোস্ট দেয়</string>
+    <string name="relay_finder_fails_delivers">বার্তা গ্রহণ করে, কিন্তু কখনো পৌঁছে দেয় না</string>
+    <string name="relay_finder_fails_keeps_others_out">পাবলিক relay: এখানে অন্যদের পোস্ট আছে</string>
+    <string name="relay_finder_fails_lets_you_delete">আপনাকে পাঠানো বার্তা আপনাকে মুছতে দেয় না</string>
+    <string name="relay_checkup_line_leaky_logged_in_dms">লগ ইন করা যে কেউ আপনার DM ডাউনলোড করতে পারে</string>
+    <string name="relay_checkup_line_leaky_logged_in_private">লগ ইন করা যে কেউ আপনার প্রাইভেট ডেটা পড়তে পারে</string>
 </resources>

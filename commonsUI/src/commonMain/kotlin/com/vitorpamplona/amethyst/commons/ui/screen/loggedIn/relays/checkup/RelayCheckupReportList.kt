@@ -548,15 +548,21 @@ internal fun RelayFixes(
     FixButtons {
         when (roleResult.verdict) {
             RelayVerdict.MISSING_DATA -> {
-                val missing = roleResult.holds?.missing ?: 0
-                val copy =
-                    if (missing > 0) {
-                        pluralStringRes(Res.plurals.relay_checkup_copy_n_missing, missing, grouped(missing))
-                    } else {
-                        stringRes(Res.string.relay_checkup_copy_missing)
-                    }
-                PrimaryFix(copy) { actions.copyMissing(relay, role) }
-                SecondaryFix(findReplacement) { actions.findReplacement(role, relay) }
+                if (roleResult.holds == null && roleResult.checks.any { it is RelayCheck.Sample }) {
+                    // A sample read that came back empty (a proxy or feed relay): nothing of the user's to copy.
+                    PrimaryFix(findReplacement) { actions.findReplacement(role, relay) }
+                    if (!snoozed) TertiaryFix(keep) { actions.keep(relay, role) }
+                } else {
+                    val missing = roleResult.holds?.missing ?: 0
+                    val copy =
+                        if (missing > 0) {
+                            pluralStringRes(Res.plurals.relay_checkup_copy_n_missing, missing, grouped(missing))
+                        } else {
+                            stringRes(Res.string.relay_checkup_copy_missing)
+                        }
+                    PrimaryFix(copy) { actions.copyMissing(relay, role) }
+                    SecondaryFix(findReplacement) { actions.findReplacement(role, relay) }
+                }
             }
 
             RelayVerdict.STALE -> {
@@ -604,6 +610,25 @@ internal fun RelayFixes(
 
             RelayVerdict.SLOW -> {
                 SecondaryFix(findReplacement) { actions.findReplacement(role, relay) }
+                if (!snoozed) TertiaryFix(keep) { actions.keep(relay, role) }
+            }
+
+            RelayVerdict.NOT_DELIVERED, RelayVerdict.POOR_INDEX, RelayVerdict.PARTIAL_INDEX -> {
+                PrimaryFix(findReplacement) { actions.findReplacement(role, relay) }
+                Row {
+                    TertiaryFix(stringRes(Res.string.relay_checkup_check_again)) { actions.recheck(relay) }
+                    if (!snoozed) TertiaryFix(keep) { actions.keep(relay, role) }
+                }
+            }
+
+            // A web-of-trust or paid inbox can be the user's choice: say what it costs, offer a way out.
+            RelayVerdict.TRUSTED_ONLY, RelayVerdict.STRANGERS_PAY, RelayVerdict.NO_DELETE -> {
+                SecondaryFix(findReplacement) { actions.findReplacement(role, relay) }
+                if (!snoozed) TertiaryFix(keep) { actions.keep(relay, role) }
+            }
+
+            RelayVerdict.PUBLIC -> {
+                PrimaryFix(stringRes(Res.string.relay_checkup_replace_private)) { actions.findReplacement(role, relay) }
                 if (!snoozed) TertiaryFix(keep) { actions.keep(relay, role) }
             }
 

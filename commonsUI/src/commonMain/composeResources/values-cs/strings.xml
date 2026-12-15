@@ -13151,4 +13151,83 @@
     <string name="relay_move_progress_detail">už tam: %1$s · odmítnuto: %2$s</string>
     <string name="relay_move_remove_old_hint">Vaše aplikace přestanou %1$s používat. Vaše události na něm zůstanou.</string>
     <string name="relay_move_keep_old_hint">Vaše aplikace budou používat obě relé, dokud %1$s neodeberete.</string>
+    <string name="relay_checkup_verdict_not_delivered">Nedoručuje</string>
+    <string name="relay_checkup_verdict_trusted_only">Jen důvěryhodní</string>
+    <string name="relay_checkup_verdict_strangers_pay">Za poplatek</string>
+    <string name="relay_checkup_verdict_no_delete">Nelze mazat</string>
+    <string name="relay_checkup_verdict_public">Veřejné</string>
+    <string name="relay_checkup_verdict_partial_index">Neúplné</string>
+    <string name="relay_checkup_verdict_poor_index">Málo seznamů</string>
+    <string name="relay_checkup_line_not_delivered_inbox">Přijalo zmínku od cizího člověka, ale nikdy vám ji nedoručilo</string>
+    <string name="relay_checkup_line_not_delivered_dm">Přijalo DM od cizího člověka, ale nikdy vám ji nedoručilo</string>
+    <string name="relay_checkup_line_not_delivered_private">Přijalo vaše soukromá data, ale nikdy je nevrátilo</string>
+    <string name="relay_checkup_line_trusted_only">Zastihnou vás tu jen lidé, kterým toto relé důvěřuje</string>
+    <string name="relay_checkup_line_restricted_read">Omezuje, kdo tu smí číst, včetně vás</string>
+    <string name="relay_checkup_line_strangers_pay">Cizí lidé musí platit, aby vás zastihli</string>
+    <string name="relay_checkup_line_no_delete">Nedovolí vám mazat zprávy, které vám přišly</string>
+    <string name="relay_checkup_line_public">Jsou tu příspěvky jiných lidí: veřejné relé, ne soukromé úložiště</string>
+    <plurals name="relay_checkup_line_follows_lists">
+        <item quantity="one">Má %1$d z %2$d seznamu relé lidí, které sledujete</item>
+        <item quantity="few">Má %1$d z %2$d seznamů relé lidí, které sledujete</item>
+        <item quantity="many">Má %1$d z %2$d seznamů relé lidí, které sledujete</item>
+        <item quantity="other">Má %1$d z %2$d seznamů relé lidí, které sledujete</item>
+    </plurals>
+    <plurals name="relay_checkup_line_outdated">
+        <item quantity="one">%1$d zastaralý</item>
+        <item quantity="few">%1$d zastaralé</item>
+        <item quantity="many">%1$d zastaralého</item>
+        <item quantity="other">%1$d zastaralých</item>
+    </plurals>
+    <plurals name="relay_checkup_line_follows_posts">
+        <item quantity="one">Příspěvky od %1$d člověka, kterého sledujete</item>
+        <item quantity="few">Příspěvky od %1$d lidí, které sledujete</item>
+        <item quantity="many">Příspěvky od %1$d lidí, které sledujete</item>
+        <item quantity="other">Příspěvky od %1$d lidí, které sledujete</item>
+    </plurals>
+    <string name="relay_checkup_line_no_follows_posts">Žádné příspěvky od lidí, které sledujete</string>
+    <string name="relay_checkup_about">asi %1$s</string>
+    <plurals name="relay_checkup_older_estimate">
+        <item quantity="one">asi %1$s starší</item>
+        <item quantity="few">asi %1$s starší</item>
+        <item quantity="many">asi %1$s staršího</item>
+        <item quantity="other">asi %1$s starších</item>
+    </plurals>
+    <string name="relay_checkup_report_not_delivered">Nedoručuje, co přijme</string>
+    <string name="relay_checkup_report_trusted_only">Zastihnou vás tu jen ti, kterým důvěřuje</string>
+    <string name="relay_checkup_report_strangers_pay">Cizí lidé tu platí, aby vás zastihli</string>
+    <string name="relay_checkup_report_no_delete">Nedovolí vám mazat zprávy</string>
+    <string name="relay_checkup_report_public">Veřejné relé, ne soukromé úložiště</string>
+    <string name="relay_checkup_report_index">Chybí mu seznamy relé lidí, které sledujete</string>
+    <string name="relay_checkup_explain_not_delivered">Relé tvrdilo, že událost přijalo, ale nikdy ji nepředalo dál, takže to, co vám sem lidé pošlou, se k vám nemusí nikdy dostat.</string>
+    <string name="relay_checkup_explain_trusted_only">Toto relé přijímá události jen od lidí, kterým důvěřuje, například z vaší sítě důvěry (web of trust) nebo od svých členů. Brání to spamu, ale od nikoho jiného tu nedostanete odpovědi, zmínky ani DM.</string>
+    <string name="relay_checkup_explain_strangers_pay">Toto relé si za publikování účtuje poplatek. Od nikoho, kdo nezaplatil, tu nedostanete odpovědi, zmínky ani DM.</string>
+    <string name="relay_checkup_explain_no_delete">Relé by vám měla dovolit mazat zprávy, které vám přišly. Toto si zprávu ponechalo i poté, co jste požádali o její smazání.</string>
+    <string name="relay_checkup_explain_public">Soukromé úložiště má uchovávat jen vaše data a ukazovat je jen vám. Toto relé poskytuje příspěvky jiných lidí, takže jde o veřejné relé.</string>
+    <string name="relay_checkup_explain_index">Aplikace se tohoto relé ptá, kde publikují lidé, které sledujete. Chybí mu mnoho jejich seznamů relé, takže se některé jejich příspěvky nemusí načíst.</string>
+    <string name="relay_checkup_check_delivers_mentions">Doručuje vám zmínky</string>
+    <string name="relay_checkup_check_delivers_dms">Doručuje vám DM</string>
+    <string name="relay_checkup_check_gives_back">Vrací vaše data</string>
+    <string name="relay_checkup_check_hides_logged_in">Skrývá je před jinými přihlášenými lidmi</string>
+    <string name="relay_checkup_refused_stranger">odmítlo přihlášení někoho jiného</string>
+    <plurals name="relay_checkup_served_stranger">
+        <item quantity="one">vydalo %1$d někomu jinému po přihlášení</item>
+        <item quantity="few">vydalo %1$d někomu jinému po přihlášení</item>
+        <item quantity="many">vydalo %1$d někomu jinému po přihlášení</item>
+        <item quantity="other">vydalo %1$d někomu jinému po přihlášení</item>
+    </plurals>
+    <string name="relay_checkup_check_deletes">Dovolí vám je smazat</string>
+    <string name="relay_checkup_check_only_yours">Uchovává jen vaše data</string>
+    <plurals name="relay_checkup_others_authors">
+        <item quantity="one">příspěvky od %1$d jiného člověka</item>
+        <item quantity="few">příspěvky od %1$d jiných lidí</item>
+        <item quantity="many">příspěvky od %1$d jiných lidí</item>
+        <item quantity="other">příspěvky od %1$d jiných lidí</item>
+    </plurals>
+    <string name="relay_checkup_check_follows_lists">Má seznamy relé lidí, které sledujete</string>
+    <string name="relay_checkup_check_follows_posts">Poskytuje příspěvky lidí, které sledujete</string>
+    <string name="relay_finder_fails_delivers">Přijímá zprávy, ale nikdy je nedoručí</string>
+    <string name="relay_finder_fails_keeps_others_out">Veřejné relé: jsou tu příspěvky jiných lidí</string>
+    <string name="relay_finder_fails_lets_you_delete">Nedovolí vám mazat zprávy, které vám přišly</string>
+    <string name="relay_checkup_line_leaky_logged_in_dms">Kdokoli se přihlásí, může stáhnout vaše DM</string>
+    <string name="relay_checkup_line_leaky_logged_in_private">Kdokoli se přihlásí, může číst vaše soukromá data</string>
 </resources>

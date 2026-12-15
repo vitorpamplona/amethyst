@@ -11057,4 +11057,71 @@
     <string name="relay_move_progress_detail">%1$s már ott van · %2$s elutasítva</string>
     <string name="relay_move_remove_old_hint">Az alkalmazásai nem használják tovább ezt: %1$s. Az eseményei ott maradnak.</string>
     <string name="relay_move_keep_old_hint">Az alkalmazásai mindkét átjátszót használják, amíg el nem távolítja ezt: %1$s.</string>
+    <string name="relay_checkup_verdict_not_delivered">Nem kézbesít</string>
+    <string name="relay_checkup_verdict_trusted_only">Csak megbízhatók</string>
+    <string name="relay_checkup_verdict_strangers_pay">Fizetős elérés</string>
+    <string name="relay_checkup_verdict_no_delete">Nem törölhető</string>
+    <string name="relay_checkup_verdict_public">Nyilvános</string>
+    <string name="relay_checkup_verdict_partial_index">Hiányos</string>
+    <string name="relay_checkup_verdict_poor_index">Kevés lista</string>
+    <string name="relay_checkup_line_not_delivered_inbox">Elfogadta egy ismeretlen említését, de soha nem kézbesítette Önnek</string>
+    <string name="relay_checkup_line_not_delivered_dm">Elfogadta egy ismeretlen közvetlen üzenetét, de soha nem kézbesítette Önnek</string>
+    <string name="relay_checkup_line_not_delivered_private">Elfogadta a privát adatait, de soha nem adta vissza őket</string>
+    <string name="relay_checkup_line_trusted_only">Csak azok érhetik el Önt, akikben ez az átjátszó megbízik</string>
+    <string name="relay_checkup_line_restricted_read">Korlátozza, ki olvashat itt, Önt is beleértve</string>
+    <string name="relay_checkup_line_strangers_pay">Az ismeretleneknek fizetniük kell, hogy elérjék Önt</string>
+    <string name="relay_checkup_line_no_delete">Nem engedi törölni az Önnek küldött üzeneteket</string>
+    <string name="relay_checkup_line_public">Mások bejegyzései is itt vannak: ez nyilvános átjátszó, nem privát tárhely</string>
+    <plurals name="relay_checkup_line_follows_lists">
+        <item quantity="one">%2$d követettje átjátszólistájából %1$d megvan rajta</item>
+        <item quantity="other">%2$d követettje átjátszólistájából %1$d megvan rajta</item>
+    </plurals>
+    <plurals name="relay_checkup_line_outdated">
+        <item quantity="one">%1$d elavult</item>
+        <item quantity="other">%1$d elavult</item>
+    </plurals>
+    <plurals name="relay_checkup_line_follows_posts">
+        <item quantity="one">%1$d követettje bejegyzései</item>
+        <item quantity="other">%1$d követettje bejegyzései</item>
+    </plurals>
+    <string name="relay_checkup_line_no_follows_posts">Nincsenek bejegyzések a követettjeitől</string>
+    <string name="relay_checkup_about">kb. %1$s</string>
+    <plurals name="relay_checkup_older_estimate">
+        <item quantity="one">kb. %1$s régebbi</item>
+        <item quantity="other">kb. %1$s régebbi</item>
+    </plurals>
+    <string name="relay_checkup_report_not_delivered">Nem kézbesíti, amit elfogad</string>
+    <string name="relay_checkup_report_trusted_only">Itt csak azok érik el, akikben megbízik</string>
+    <string name="relay_checkup_report_strangers_pay">Az ismeretlenek fizetnek, hogy itt elérjék Önt</string>
+    <string name="relay_checkup_report_no_delete">Nem engedi törölni az üzeneteket</string>
+    <string name="relay_checkup_report_public">Nyilvános átjátszó, nem privát tárhely</string>
+    <string name="relay_checkup_report_index">Hiányoznak a követettjei átjátszólistái</string>
+    <string name="relay_checkup_explain_not_delivered">Az átjátszó azt jelezte, hogy átvette az eseményt, de soha nem adta tovább, így amit itt küldenek Önnek, lehet, hogy soha nem jut el Önhöz.</string>
+    <string name="relay_checkup_explain_trusted_only">Ez az átjátszó csak azoktól fogad el eseményeket, akikben megbízik, például a bizalmi hálójából vagy a saját tagjaitól. Ez távol tartja a spamet, de itt senki mástól nem kap válaszokat, említéseket vagy közvetlen üzeneteket.</string>
+    <string name="relay_checkup_explain_strangers_pay">Ez az átjátszó díjat kér a posztolásért. Itt nem kap válaszokat, említéseket vagy közvetlen üzeneteket senkitől, aki nem fizetett.</string>
+    <string name="relay_checkup_explain_no_delete">Az átjátszóknak engedniük kellene, hogy törölje az Önnek küldött üzeneteket. Ez megtartott egy üzenetet azután, hogy Ön a törlését kérte.</string>
+    <string name="relay_checkup_explain_public">A privát tárhelynek csak az Ön adatait kellene tárolnia, és csak Önnek mutatnia. Ez az átjátszó mások bejegyzéseit is kiszolgálja, tehát nyilvános átjátszó.</string>
+    <string name="relay_checkup_explain_index">Az alkalmazás ettől az átjátszótól kérdezi meg, hol posztolnak a követettjei. Sok átjátszólistájuk hiányzik róla, így egyes bejegyzéseik nem töltődhetnek be.</string>
+    <string name="relay_checkup_check_delivers_mentions">Kézbesíti Önnek az említéseket</string>
+    <string name="relay_checkup_check_delivers_dms">Kézbesíti Önnek a közvetlen üzeneteket</string>
+    <string name="relay_checkup_check_gives_back">Visszaadja az adatait</string>
+    <string name="relay_checkup_check_hides_logged_in">Elrejti őket más bejelentkezett felhasználók elől</string>
+    <string name="relay_checkup_refused_stranger">elutasította valaki más bejelentkezését</string>
+    <plurals name="relay_checkup_served_stranger">
+        <item quantity="one">%1$d eseményt kiadott egy másik bejelentkezett felhasználónak</item>
+        <item quantity="other">%1$d eseményt kiadott egy másik bejelentkezett felhasználónak</item>
+    </plurals>
+    <string name="relay_checkup_check_deletes">Engedi törölni őket</string>
+    <string name="relay_checkup_check_only_yours">Csak az Ön adatait tárolja</string>
+    <plurals name="relay_checkup_others_authors">
+        <item quantity="one">%1$d másik személy bejegyzései</item>
+        <item quantity="other">%1$d másik személy bejegyzései</item>
+    </plurals>
+    <string name="relay_checkup_check_follows_lists">Megvannak rajta a követettjei átjátszólistái</string>
+    <string name="relay_checkup_check_follows_posts">Kiszolgálja a követettjei bejegyzéseit</string>
+    <string name="relay_finder_fails_delivers">Elfogadja az üzeneteket, de soha nem kézbesíti őket</string>
+    <string name="relay_finder_fails_keeps_others_out">Nyilvános átjátszó: mások bejegyzései is itt vannak</string>
+    <string name="relay_finder_fails_lets_you_delete">Nem engedi törölni az Önnek küldött üzeneteket</string>
+    <string name="relay_checkup_line_leaky_logged_in_dms">Bárki, aki bejelentkezik, letöltheti a privát üzeneteit</string>
+    <string name="relay_checkup_line_leaky_logged_in_private">Bárki, aki bejelentkezik, elolvashatja a privát adatait</string>
 </resources>

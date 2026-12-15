@@ -11057,4 +11057,71 @@
     <string name="relay_move_progress_detail">%1$s déjà présents · %2$s refusés</string>
     <string name="relay_move_remove_old_hint">Vos applis n'utilisent plus %1$s. Vos événements y restent.</string>
     <string name="relay_move_keep_old_hint">Vos applis utilisent les deux relais jusqu'à ce que vous retiriez %1$s.</string>
+    <string name="relay_checkup_verdict_not_delivered">Non distribué</string>
+    <string name="relay_checkup_verdict_trusted_only">Confiance seule</string>
+    <string name="relay_checkup_verdict_strangers_pay">Accès payant</string>
+    <string name="relay_checkup_verdict_no_delete">Pas de suppression</string>
+    <string name="relay_checkup_verdict_public">Public</string>
+    <string name="relay_checkup_verdict_partial_index">Incomplet</string>
+    <string name="relay_checkup_verdict_poor_index">Peu de listes</string>
+    <string name="relay_checkup_line_not_delivered_inbox">A accepté la mention d'un inconnu mais ne vous l'a jamais distribuée</string>
+    <string name="relay_checkup_line_not_delivered_dm">A accepté le MP d'un inconnu mais ne vous l'a jamais distribué</string>
+    <string name="relay_checkup_line_not_delivered_private">A accepté vos données privées mais ne les a jamais rendues</string>
+    <string name="relay_checkup_line_trusted_only">Seules les personnes auxquelles ce relais fait confiance peuvent vous joindre</string>
+    <string name="relay_checkup_line_restricted_read">Limite qui peut lire ici, vous compris</string>
+    <string name="relay_checkup_line_strangers_pay">Les inconnus doivent payer pour vous joindre</string>
+    <string name="relay_checkup_line_no_delete">Ne vous laisse pas supprimer les messages qui vous sont envoyés</string>
+    <string name="relay_checkup_line_public">Les publications d'autres personnes sont ici : un relais public, pas un stockage privé</string>
+    <plurals name="relay_checkup_line_follows_lists">
+        <item quantity="one">A %1$d des %2$d listes de relais de vos abonnements</item>
+        <item quantity="other">A %1$d des %2$d listes de relais de vos abonnements</item>
+    </plurals>
+    <plurals name="relay_checkup_line_outdated">
+        <item quantity="one">%1$d périmée</item>
+        <item quantity="other">%1$d périmées</item>
+    </plurals>
+    <plurals name="relay_checkup_line_follows_posts">
+        <item quantity="one">Publications de %1$d personne que vous suivez</item>
+        <item quantity="other">Publications de %1$d personnes que vous suivez</item>
+    </plurals>
+    <string name="relay_checkup_line_no_follows_posts">Aucune publication des personnes que vous suivez</string>
+    <string name="relay_checkup_about">environ %1$s</string>
+    <plurals name="relay_checkup_older_estimate">
+        <item quantity="one">environ %1$s plus ancien</item>
+        <item quantity="other">environ %1$s plus anciens</item>
+    </plurals>
+    <string name="relay_checkup_report_not_delivered">Ne distribue pas ce qu'il accepte</string>
+    <string name="relay_checkup_report_trusted_only">Seules les personnes de confiance vous joignent ici</string>
+    <string name="relay_checkup_report_strangers_pay">Les inconnus paient pour vous joindre ici</string>
+    <string name="relay_checkup_report_no_delete">Ne vous laisse pas supprimer de messages</string>
+    <string name="relay_checkup_report_public">Un relais public, pas un stockage privé</string>
+    <string name="relay_checkup_report_index">Il manque les listes de relais de vos abonnements</string>
+    <string name="relay_checkup_explain_not_delivered">Le relais a dit avoir pris l'événement mais ne l'a jamais transmis, donc ce qu'on vous envoie ici risque de ne jamais vous parvenir.</string>
+    <string name="relay_checkup_explain_trusted_only">Ce relais n'accepte que les événements des personnes auxquelles il fait confiance, comme votre Web of Trust ou ses membres. Cela bloque le spam, mais vous ne recevrez ici ni réponses, ni mentions, ni MP de qui que ce soit d'autre.</string>
+    <string name="relay_checkup_explain_strangers_pay">Ce relais fait payer la publication. Vous ne recevrez ici ni réponses, ni mentions, ni MP de quiconque n'a pas payé.</string>
+    <string name="relay_checkup_explain_no_delete">Les relais devraient vous laisser supprimer les messages qui vous sont envoyés. Celui-ci a gardé un message après que vous avez demandé sa suppression.</string>
+    <string name="relay_checkup_explain_public">Un stockage privé ne devrait contenir que vos propres données et ne les montrer qu'à vous. Ce relais sert les publications d'autres personnes, c'est donc un relais public.</string>
+    <string name="relay_checkup_explain_index">L'application demande à ce relais où publient les personnes que vous suivez. Il lui manque beaucoup de leurs listes de relais, donc certaines de leurs publications risquent de ne pas se charger.</string>
+    <string name="relay_checkup_check_delivers_mentions">Vous distribue les mentions</string>
+    <string name="relay_checkup_check_delivers_dms">Vous distribue les MP</string>
+    <string name="relay_checkup_check_gives_back">Rend vos données</string>
+    <string name="relay_checkup_check_hides_logged_in">Les cache aux autres personnes connectées</string>
+    <string name="relay_checkup_refused_stranger">a refusé la connexion de quelqu'un d'autre</string>
+    <plurals name="relay_checkup_served_stranger">
+        <item quantity="one">en a servi %1$d à la connexion de quelqu'un d'autre</item>
+        <item quantity="other">en a servi %1$d à la connexion de quelqu'un d'autre</item>
+    </plurals>
+    <string name="relay_checkup_check_deletes">Vous laisse les supprimer</string>
+    <string name="relay_checkup_check_only_yours">Ne contient que vos données</string>
+    <plurals name="relay_checkup_others_authors">
+        <item quantity="one">publications de %1$d autre personne</item>
+        <item quantity="other">publications de %1$d autres personnes</item>
+    </plurals>
+    <string name="relay_checkup_check_follows_lists">A les listes de relais de vos abonnements</string>
+    <string name="relay_checkup_check_follows_posts">Sert les publications des personnes que vous suivez</string>
+    <string name="relay_finder_fails_delivers">Accepte les messages mais ne les distribue jamais</string>
+    <string name="relay_finder_fails_keeps_others_out">Un relais public : les publications d'autres personnes sont ici</string>
+    <string name="relay_finder_fails_lets_you_delete">Ne vous laisse pas supprimer les messages qui vous sont envoyés</string>
+    <string name="relay_checkup_line_leaky_logged_in_dms">N'importe qui connecté peut télécharger vos messages privés</string>
+    <string name="relay_checkup_line_leaky_logged_in_private">N'importe qui connecté peut lire vos données privées</string>
 </resources>

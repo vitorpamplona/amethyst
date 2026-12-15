@@ -11941,4 +11941,83 @@
     <string name="relay_move_progress_detail">%1$s že tam · %2$s zavrnjenih</string>
     <string name="relay_move_remove_old_hint">Tvoje aplikacije nehajo uporabljati %1$s. Tvoji dogodki ostanejo tam.</string>
     <string name="relay_move_keep_old_hint">Tvoje aplikacije uporabljajo oba releja, dokler ne odstraniš %1$s.</string>
+    <string name="relay_checkup_verdict_not_delivered">Ne dostavi</string>
+    <string name="relay_checkup_verdict_trusted_only">Samo zaupani</string>
+    <string name="relay_checkup_verdict_strangers_pay">Plačljiv stik</string>
+    <string name="relay_checkup_verdict_no_delete">Brez brisanja</string>
+    <string name="relay_checkup_verdict_public">Javno</string>
+    <string name="relay_checkup_verdict_partial_index">Nepopolno</string>
+    <string name="relay_checkup_verdict_poor_index">Malo seznamov</string>
+    <string name="relay_checkup_line_not_delivered_inbox">Sprejel je omembo neznanca, a ti je ni nikoli dostavil</string>
+    <string name="relay_checkup_line_not_delivered_dm">Sprejel je zasebno sporočilo neznanca, a ti ga ni nikoli dostavil</string>
+    <string name="relay_checkup_line_not_delivered_private">Sprejel je tvoje zasebne podatke, a jih ni nikoli vrnil</string>
+    <string name="relay_checkup_line_trusted_only">Dosežejo te lahko samo ljudje, ki jim ta rele zaupa</string>
+    <string name="relay_checkup_line_restricted_read">Omejuje, kdo lahko tukaj bere, tudi tebe</string>
+    <string name="relay_checkup_line_strangers_pay">Neznanci morajo plačati, da te dosežejo</string>
+    <string name="relay_checkup_line_no_delete">Ne dovoli brisanja sporočil, poslanih tebi</string>
+    <string name="relay_checkup_line_public">Tukaj so objave drugih ljudi: to je javni rele, ne zasebna shramba</string>
+    <plurals name="relay_checkup_line_follows_lists">
+        <item quantity="one">Ima %1$d od %2$d seznamov relejev ljudi, ki jim slediš</item>
+        <item quantity="two">Ima %1$d od %2$d seznamov relejev ljudi, ki jim slediš</item>
+        <item quantity="few">Ima %1$d od %2$d seznamov relejev ljudi, ki jim slediš</item>
+        <item quantity="other">Ima %1$d od %2$d seznamov relejev ljudi, ki jim slediš</item>
+    </plurals>
+    <plurals name="relay_checkup_line_outdated">
+        <item quantity="one">%1$d zastarel</item>
+        <item quantity="two">%1$d zastarela</item>
+        <item quantity="few">%1$d zastareli</item>
+        <item quantity="other">%1$d zastarelih</item>
+    </plurals>
+    <plurals name="relay_checkup_line_follows_posts">
+        <item quantity="one">Objave %1$d osebe, ki ji slediš</item>
+        <item quantity="two">Objave %1$d oseb, ki jim slediš</item>
+        <item quantity="few">Objave %1$d oseb, ki jim slediš</item>
+        <item quantity="other">Objave %1$d oseb, ki jim slediš</item>
+    </plurals>
+    <string name="relay_checkup_line_no_follows_posts">Ni objav ljudi, ki jim slediš</string>
+    <string name="relay_checkup_about">približno %1$s</string>
+    <plurals name="relay_checkup_older_estimate">
+        <item quantity="one">približno %1$s starejši</item>
+        <item quantity="two">približno %1$s starejša</item>
+        <item quantity="few">približno %1$s starejši</item>
+        <item quantity="other">približno %1$s starejših</item>
+    </plurals>
+    <string name="relay_checkup_report_not_delivered">Ne dostavi tistega, kar sprejme</string>
+    <string name="relay_checkup_report_trusted_only">Tukaj te dosežejo samo tisti, ki jim zaupa</string>
+    <string name="relay_checkup_report_strangers_pay">Neznanci plačajo, da te tukaj dosežejo</string>
+    <string name="relay_checkup_report_no_delete">Ne dovoli brisanja sporočil</string>
+    <string name="relay_checkup_report_public">Javni rele, ne zasebna shramba</string>
+    <string name="relay_checkup_report_index">Manjkajo seznami relejev ljudi, ki jim slediš</string>
+    <string name="relay_checkup_explain_not_delivered">Rele je sporočil, da je dogodek sprejel, a ga ni nikoli posredoval, zato to, kar ti ljudje pošljejo sem, morda nikoli ne pride do tebe.</string>
+    <string name="relay_checkup_explain_trusted_only">Ta rele sprejema dogodke samo od ljudi, ki jim zaupa, na primer iz tvoje mreže zaupanja ali od svojih članov. To zadrži neželeno pošto, a tukaj ne prejmeš odgovorov, omemb ali zasebnih sporočil od nikogar drugega.</string>
+    <string name="relay_checkup_explain_strangers_pay">Ta rele zaračuna objavljanje. Tukaj ne prejmeš odgovorov, omemb ali zasebnih sporočil od nikogar, ki ni plačal.</string>
+    <string name="relay_checkup_explain_no_delete">Releji bi ti morali dovoliti brisanje sporočil, poslanih tebi. Ta je sporočilo obdržal kljub tvoji zahtevi za izbris.</string>
+    <string name="relay_checkup_explain_public">Zasebna shramba bi morala hraniti samo tvoje podatke in jih pokazati samo tebi. Ta rele daje objave drugih ljudi, zato je javni rele.</string>
+    <string name="relay_checkup_explain_index">Aplikacija ta rele vpraša, kje objavljajo ljudje, ki jim slediš. Manjka mu veliko njihovih seznamov relejev, zato se nekatere njihove objave morda ne bodo naložile.</string>
+    <string name="relay_checkup_check_delivers_mentions">Ti dostavi omembe</string>
+    <string name="relay_checkup_check_delivers_dms">Ti dostavi zasebna sporočila</string>
+    <string name="relay_checkup_check_gives_back">Vrne tvoje podatke</string>
+    <string name="relay_checkup_check_hides_logged_in">Jih skrije pred drugimi prijavljenimi</string>
+    <string name="relay_checkup_refused_stranger">zavrnil je prijavo nekoga drugega</string>
+    <plurals name="relay_checkup_served_stranger">
+        <item quantity="one">izdal je %1$d dogodek drugi prijavljeni osebi</item>
+        <item quantity="two">izdal je %1$d dogodka drugi prijavljeni osebi</item>
+        <item quantity="few">izdal je %1$d dogodke drugi prijavljeni osebi</item>
+        <item quantity="other">izdal je %1$d dogodkov drugi prijavljeni osebi</item>
+    </plurals>
+    <string name="relay_checkup_check_deletes">Dovoli ti jih izbrisati</string>
+    <string name="relay_checkup_check_only_yours">Hrani samo tvoje podatke</string>
+    <plurals name="relay_checkup_others_authors">
+        <item quantity="one">objave %1$d druge osebe</item>
+        <item quantity="two">objave %1$d drugih oseb</item>
+        <item quantity="few">objave %1$d drugih oseb</item>
+        <item quantity="other">objave %1$d drugih oseb</item>
+    </plurals>
+    <string name="relay_checkup_check_follows_lists">Ima sezname relejev ljudi, ki jim slediš</string>
+    <string name="relay_checkup_check_follows_posts">Daje objave ljudi, ki jim slediš</string>
+    <string name="relay_finder_fails_delivers">Sprejema sporočila, a jih nikoli ne dostavi</string>
+    <string name="relay_finder_fails_keeps_others_out">Javni rele: tukaj so objave drugih ljudi</string>
+    <string name="relay_finder_fails_lets_you_delete">Ne dovoli brisanja sporočil, poslanih tebi</string>
+    <string name="relay_checkup_line_leaky_logged_in_dms">Vsakdo, ki se prijavi, lahko prenese tvoja zasebna sporočila</string>
+    <string name="relay_checkup_line_leaky_logged_in_private">Vsakdo, ki se prijavi, lahko bere tvoje zasebne podatke</string>
 </resources>

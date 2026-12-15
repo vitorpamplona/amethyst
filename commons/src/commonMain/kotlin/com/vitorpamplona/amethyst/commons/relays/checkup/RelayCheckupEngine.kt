@@ -35,11 +35,15 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllPages
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.negentropyReconcileIds
 import com.vitorpamplona.quartz.nip01Core.relay.client.auth.RelayAuthenticator
 import com.vitorpamplona.quartz.nip01Core.relay.client.listeners.RelayConnectionListener
+import com.vitorpamplona.quartz.nip01Core.relay.client.reqs.SubscriptionListener
 import com.vitorpamplona.quartz.nip01Core.relay.client.single.IRelayClient
+import com.vitorpamplona.quartz.nip01Core.relay.client.single.newSubId
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
+import com.vitorpamplona.quartz.nip59Giftwrap.wraps.EphemeralGiftWrapEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
+import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.collections.immutable.persistentListOf
@@ -47,12 +51,14 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
@@ -111,6 +117,12 @@ class RelayCheckupEngine(
             while (map.size > RECENT_MAX_ENTRIES) map.remove(map.keys.first())
         }
     }
+
+    /** The sampled follows and the `created_at` of the newest relay list the app holds of each. */
+    class Follows(
+        val sample: List<HexKey>,
+        val knownListAt: Map<HexKey, Long>,
+    )
 
     /** The id set of one relay for one role's Holds filter. [served] false when the relay never answered it. */
     class IdSet(
@@ -171,6 +183,12 @@ class RelayCheckupEngine(
         private val ownProbeLock = Mutex()
         private var ownProbe: Result<Event>? = null
 
+        private val sharedProbeLock = Mutex()
+        private var strangerWrap: Event? = null
+        private var privateItem: Result<Event>? = null
+        private val deletions = HashMap<HexKey, Result<Event>>()
+        private var follows: Deferred<Follows>? = null
+
         fun pingOf(relay: NormalizedRelayUrl): Int? = lock.withLock { pings[relay] }
 
         // The stranger probes this run published: never part of what a relay "should hold".
@@ -207,6 +225,52 @@ class RelayCheckupEngine(
                         .also { ownProbe = it }
                 }
             }
+
+        /**
+         * The stranger's empty gift wrap, signed once per run and shared by every DM relay, so the
+         * user signs one deletion of it, not one per relay. Signed again once it is
+         * [SHARED_PROBE_MAX_AGE_SECONDS] old, well before its expiration.
+         */
+        suspend fun strangerGiftWrap(): Event =
+            sharedProbeLock.withLock {
+                strangerWrap?.takeIf { TimeUtils.now() - it.createdAt < SHARED_PROBE_MAX_AGE_SECONDS }
+                    ?: stranger.sign(StrangerProbes.giftWrap(subject.pubKey)).also { strangerWrap = it }
+            }
+
+        /** The user's private-storage probe (see [StrangerProbes.privateItem]), signed once per run like [ownProbe]. */
+        suspend fun privateItem(): Result<Event> =
+            sharedProbeLock.withLock {
+                val cached = privateItem
+                val fresh = cached?.getOrNull()?.let { TimeUtils.now() - it.createdAt < SHARED_PROBE_MAX_AGE_SECONDS } ?: false
+                if (cached != null && (cached.isFailure || fresh)) {
+                    cached
+                } else {
+                    runCatching<Event> { subject.signer.sign(StrangerProbes.privateItem()) }
+                        .onFailure { if (it is CancellationException) throw it }
+                        .also { privateItem = it }
+                }
+            }
+
+        /** The user's deletion request of [probe], signed once per probe whichever relays it goes to. */
+        suspend fun deletionOf(probe: Event): Result<Event> =
+            sharedProbeLock.withLock {
+                deletions[probe.id] ?: runCatching<Event> { subject.signer.sign(StrangerProbes.deletionOf(probe)) }
+                    .onFailure { if (it is CancellationException) throw it }
+                    .also { deletions[probe.id] = it }
+            }
+
+        /** The follows the indexer and proxy checks sample, and the newest relay list the app knows of each. */
+        suspend fun follows(): Follows {
+            val pending =
+                lock.withLock {
+                    follows ?: authScope
+                        .async {
+                            val sample = subject.followsSample(RoleExpectations.FOLLOWS_SAMPLE).distinct()
+                            Follows(sample, sample.mapNotNull { pk -> subject.latestKnown(AdvertisedRelayListEvent.KIND, pk)?.let { pk to it.createdAt } }.toMap())
+                        }.also { follows = it }
+                }
+            return pending.await()
+        }
 
         /**
          * [relay]'s ids for [role]'s Holds filter over the window, fetched once per run. A [sibling]
@@ -481,7 +545,7 @@ class RelayCheckupEngine(
         evidence += Evidence(RelayProbes.reqText(connectFilters), read.summary())
         val reach = read.reach
         val connectMs = run.pingOf(relay)
-        common += RelayCheck.Connects(reach, connectMs, read.elapsedMs.takeIf { reach == RelayReach.CONNECTED }, RelayCheckClassifier.connectsStatus(reach, connectMs, read.elapsedMs))
+        common += RelayCheck.Connects(reach, connectMs, read.elapsedMs.takeIf { reach == RelayReach.CONNECTED }, RelayCheckClassifier.connectsStatus(reach, connectMs, read.elapsedMs), message = if (read.refused) read.message else null)
 
         phase(RelayCheckPhase.READING_INFO)
         val nip11 = info.await()
@@ -504,9 +568,18 @@ class RelayCheckupEngine(
             common += ownWrite(run, relay, limits?.payment_required, evidence)
         }
 
+        // The probes this relay accepted, per role: read back, hidden from strangers, then deleted.
+        val accepted = HashMap<RelayRole, Event>()
+        val delivered = HashSet<RelayRole>()
+
         roles.filter { RoleExpectations.strangerWrite(it) != RoleExpectations.StrangerWrite.NONE }.forEach { role ->
             phase(RelayCheckPhase.WRITING_AS_STRANGER)
-            perRole.getValue(role) += strangerWrite(run, relay, role, limits?.payment_required, evidence)
+            perRole.getValue(role) += strangerWrite(run, relay, role, limits?.payment_required, evidence, accepted, delivered)
+        }
+
+        if (RelayRole.PRIVATE_HOME in roles) {
+            phase(RelayCheckPhase.WRITING)
+            perRole.getValue(RelayRole.PRIVATE_HOME) += privateItemRoundTrip(run, relay, evidence, accepted, delivered)
         }
 
         roles.forEach { role ->
@@ -516,7 +589,7 @@ class RelayCheckupEngine(
                     when (role) {
                         RelayRole.OUTBOX -> mine > 0
                         RelayRole.KEY_PACKAGE -> KeyPackageEvent.KIND in newest
-                        else -> run.ids(relay, role).ids.isNotEmpty()
+                        else -> role in delivered || run.ids(relay, role).ids.isNotEmpty()
                     }
                 val answer = RelayProbes.read(run.anonymous, relay, listOf(probe.filter))
                 evidence += Evidence("anonymous " + RelayProbes.reqText(listOf(probe.filter)), answer.summary())
@@ -527,7 +600,24 @@ class RelayCheckupEngine(
                         refusedMessage = if (answer.refused) answer.message else null,
                         status = RelayCheckClassifier.anonymousStatus(probe.shouldRefuse, answer.served, answer.refused, holdsAny, answer.finished),
                     )
+                if (RoleExpectations.probesLoggedInStranger(role)) {
+                    perRole.getValue(role) += loggedInStrangerRead(run, relay, probe.filter, holdsAny, evidence)
+                }
             }
+        }
+
+        // The user deletes what this relay accepted (NIP-09): the check, and the cleanup.
+        roles.filter { RoleExpectations.deletesProbe(it) }.forEach { role ->
+            val probe = accepted[role] ?: return@forEach
+            deleteProbe(run, relay, role, probe, evidence)?.let { perRole.getValue(role) += it }
+        }
+
+        roles.filter { RoleExpectations.checksOthers(it) }.forEach { role ->
+            perRole.getValue(role) += othersVisible(run, relay, evidence)
+        }
+
+        roles.filter { RoleExpectations.indexesFollows(it) }.forEach { role ->
+            followsLists(run, relay, evidence)?.let { perRole.getValue(role) += it }
         }
 
         roles.filter { RoleExpectations.searches(it) }.forEach { role ->
@@ -536,10 +626,7 @@ class RelayCheckupEngine(
         }
 
         roles.filter { RoleExpectations.samples(it) }.forEach { role ->
-            val filter = RoleExpectations.sampleFilter()
-            val answer = RelayProbes.read(run.crawl, relay, listOf(filter))
-            evidence += Evidence(RelayProbes.reqText(listOf(filter)), answer.summary())
-            perRole.getValue(role) += RelayCheck.Sample(answer.served, RelayCheckClassifier.sampleStatus(answer.served))
+            perRole.getValue(role) += sample(run, relay, role, evidence)
         }
 
         // The replaceables, by created_at against the newest the app knows.
@@ -622,23 +709,285 @@ class RelayCheckupEngine(
         return writeCheck(asStranger = false, answer, paidRelay)
     }
 
+    /**
+     * The stranger's write [role] needs, and for the inbox and DM inbox whether it reached the user:
+     * an inbox's mention must arrive on the user's own live subscription, opened before the stranger
+     * writes; a DM inbox's gift wrap must be served back by id to the logged-in user. An accepted
+     * probe goes in [accepted], a delivered one's role in [delivered].
+     */
     private suspend fun strangerWrite(
         run: Run,
         relay: NormalizedRelayUrl,
         role: RelayRole,
         paidRelay: Boolean?,
         evidence: MutableList<Evidence>,
-    ): RelayCheck.Write {
-        val template =
+        accepted: MutableMap<RelayRole, Event>,
+        delivered: MutableSet<RelayRole>,
+    ): List<RelayCheck> {
+        val me = subject.pubKey
+        val event: Event =
             when (RoleExpectations.strangerWrite(role)) {
-                RoleExpectations.StrangerWrite.GIFT_WRAP -> StrangerProbes.giftWrap(subject.pubKey)
-                else -> StrangerProbes.taggedEphemeral(subject.pubKey)
+                RoleExpectations.StrangerWrite.GIFT_WRAP -> run.strangerGiftWrap()
+                else -> run.stranger.sign(StrangerProbes.taggedEphemeral(me))
             }
-        val event: Event = run.stranger.sign(template)
         run.addProbe(event.id)
+        val delivery = RoleExpectations.delivery(role)
+
+        if (delivery == RoleExpectations.Delivery.LIVE_MENTION) {
+            val filter = RoleExpectations.liveMentionFilter(me, event.createdAt - LIVE_SINCE_SLACK_SECONDS)
+            val watch = LiveWatch(event.id)
+            val subId = "checkup-" + newSubId()
+            try {
+                run.crawl.subscribe(subId, mapOf(relay to listOf(filter)), watch)
+                withTimeoutOrNull(RoleExpectations.LIVE_READY_MS) { watch.ready.await() }
+                val answer = RelayProbes.writeThroughAuth(run.strangerClient, event, setOf(relay))[relay]
+                evidence += Evidence("stranger " + RelayProbes.eventText(event), RelayProbes.okText(answer))
+                val write = writeCheck(asStranger = true, answer, paidRelay)
+                if (write.outcome != WriteOutcome.ACCEPTED) return listOf(write)
+                accepted[role] = event
+                val start = TimeUtils.now()
+                val got = withTimeoutOrNull(RoleExpectations.DELIVERY_WAIT_MS) { watch.arrived.await() } != null
+                evidence +=
+                    Evidence(
+                        "live " + RelayProbes.reqText(listOf(filter)),
+                        if (got) "delivered the stranger's ${event.kind} in ${TimeUtils.now() - start} s" else "not delivered within ${RoleExpectations.DELIVERY_WAIT_MS} ms" + (watch.closed?.let { " · CLOSED: $it" } ?: ""),
+                    )
+                if (got) delivered += role
+                return listOf(write, RelayCheck.Delivered(live = true, delivered = got, status = RelayCheckClassifier.deliveredStatus(got)))
+            } finally {
+                run.crawl.unsubscribe(subId)
+            }
+        }
+
         val answer = RelayProbes.writeThroughAuth(run.strangerClient, event, setOf(relay))[relay]
         evidence += Evidence("stranger " + RelayProbes.eventText(event), RelayProbes.okText(answer))
-        return writeCheck(asStranger = true, answer, paidRelay)
+        val write = writeCheck(asStranger = true, answer, paidRelay)
+        if (write.outcome != WriteOutcome.ACCEPTED) return listOf(write)
+        accepted[role] = event
+        if (delivery != RoleExpectations.Delivery.GIFT_WRAP_BY_ID) return listOf(write)
+        val readBack = readBackById(run, relay, delivery, event, evidence) ?: return listOf(write)
+        if (readBack) delivered += role
+        return listOf(write, RelayCheck.Delivered(live = false, delivered = readBack, status = RelayCheckClassifier.deliveredStatus(readBack)))
+    }
+
+    /** Hears the user's live subscription: [ready] at its EOSE (or CLOSED), [arrived] once [id] comes. */
+    private class LiveWatch(
+        private val id: HexKey,
+    ) : SubscriptionListener {
+        val ready = CompletableDeferred<Unit>()
+        val arrived = CompletableDeferred<Unit>()
+        var closed: String? = null
+
+        override fun onEose(
+            relay: NormalizedRelayUrl,
+            forFilters: List<Filter>?,
+        ) {
+            ready.complete(Unit)
+        }
+
+        override suspend fun onEvent(
+            event: Event,
+            isLive: Boolean,
+            relay: NormalizedRelayUrl,
+            forFilters: List<Filter>?,
+        ) {
+            if (event.id == id) arrived.complete(Unit)
+        }
+
+        override fun onClosed(
+            message: String,
+            relay: NormalizedRelayUrl,
+            forFilters: List<Filter>?,
+        ) {
+            closed = message
+            ready.complete(Unit)
+        }
+
+        override fun onCannotConnect(
+            relay: NormalizedRelayUrl,
+            message: String,
+            forFilters: List<Filter>?,
+        ) {
+            closed = message
+            ready.complete(Unit)
+        }
+    }
+
+    /**
+     * Reads [probe] back by id as the logged-in user. True when served, false when the relay
+     * answered without it, null when the read never finished (proves nothing).
+     */
+    private suspend fun readBackById(
+        run: Run,
+        relay: NormalizedRelayUrl,
+        delivery: RoleExpectations.Delivery,
+        probe: Event,
+        evidence: MutableList<Evidence>,
+    ): Boolean? {
+        val filter = RoleExpectations.byIdFilter(delivery, subject.pubKey, probe.id)
+        var found = false
+        val answer = RelayProbes.read(run.crawl, relay, listOf(filter)) { if (it.id == probe.id) found = true }
+        evidence += Evidence("read back " + RelayProbes.reqText(listOf(filter)), answer.summary())
+        return if (found) {
+            true
+        } else if (answer.finished) {
+            false
+        } else {
+            null
+        }
+    }
+
+    /**
+     * The private-storage round trip: the user writes [StrangerProbes.privateItem] and reads it
+     * back by id, logged in. A relay that takes it but never gives it back is not storing it.
+     */
+    private suspend fun privateItemRoundTrip(
+        run: Run,
+        relay: NormalizedRelayUrl,
+        evidence: MutableList<Evidence>,
+        accepted: MutableMap<RelayRole, Event>,
+        delivered: MutableSet<RelayRole>,
+    ): List<RelayCheck> {
+        val event =
+            run.privateItem().getOrElse { e ->
+                evidence += Evidence("sign kind ${StrangerProbes.privateItem().kind}", "signer refused: ${e.message ?: e::class.simpleName}")
+                return emptyList()
+            }
+        run.addProbe(event.id)
+        val answer = RelayProbes.writeThroughAuth(run.crawl, event, setOf(relay))[relay]
+        evidence += Evidence(RelayProbes.eventText(event), RelayProbes.okText(answer))
+        if (answer?.result?.accepted != true) return emptyList()
+        accepted[RelayRole.PRIVATE_HOME] = event
+        val readBack = readBackById(run, relay, RoleExpectations.Delivery.PRIVATE_ITEM_BY_ID, event, evidence) ?: return emptyList()
+        if (readBack) delivered += RelayRole.PRIVATE_HOME
+        return listOf(RelayCheck.Delivered(live = false, delivered = readBack, status = RelayCheckClassifier.deliveredStatus(readBack)))
+    }
+
+    /**
+     * The privacy probe again, as a stranger logged in with its own key. A relay refusing it with
+     * `auth-required:` is asked once more after [RelayProbes.AUTH_SETTLE_MS], by which time the
+     * stranger's client has answered the challenge.
+     */
+    private suspend fun loggedInStrangerRead(
+        run: Run,
+        relay: NormalizedRelayUrl,
+        filter: Filter,
+        holdsAny: Boolean,
+        evidence: MutableList<Evidence>,
+    ): RelayCheck.LoggedInStranger {
+        var answer = RelayProbes.read(run.strangerClient, relay, listOf(filter))
+        if (answer.served == 0 && answer.doneReason?.contains("auth-required") == true) {
+            delay(RelayProbes.AUTH_SETTLE_MS)
+            answer = RelayProbes.read(run.strangerClient, relay, listOf(filter))
+        }
+        evidence += Evidence("logged-in stranger " + RelayProbes.reqText(listOf(filter)), answer.summary())
+        return RelayCheck.LoggedInStranger(
+            served = answer.served,
+            refusedMessage = if (answer.refused) answer.message else null,
+            status = RelayCheckClassifier.anonymousStatus(shouldRefuse = true, answer.served, answer.refused, holdsAny, answer.finished),
+        )
+    }
+
+    /**
+     * The user's NIP-09 deletion of [probe], then [probe] read by id again. Null when the signer
+     * refused or the read never finished. NIP-59 ("Other Considerations"): relays SHOULD delete
+     * `kind:1059` events whose p-tag matches the signer of NIP-09 deletions, so the recipient may
+     * delete a stranger's gift wrap.
+     */
+    private suspend fun deleteProbe(
+        run: Run,
+        relay: NormalizedRelayUrl,
+        role: RelayRole,
+        probe: Event,
+        evidence: MutableList<Evidence>,
+    ): RelayCheck.Deletion? {
+        val deletion =
+            run.deletionOf(probe).getOrElse { e ->
+                evidence += Evidence("sign kind 5", "signer refused: ${e.message ?: e::class.simpleName}")
+                return null
+            }
+        val answer = RelayProbes.writeThroughAuth(run.crawl, deletion, setOf(relay))[relay]
+        evidence += Evidence(RelayProbes.eventText(deletion), RelayProbes.okText(answer))
+        val delivery = if (probe.kind == GiftWrapEvent.KIND) RoleExpectations.Delivery.GIFT_WRAP_BY_ID else RoleExpectations.Delivery.PRIVATE_ITEM_BY_ID
+        val stillThere = readBackById(run, relay, delivery, probe, evidence) ?: return null
+        return RelayCheck.Deletion(deleted = !stillThere, status = RelayCheckClassifier.deletionStatus(!stillThere, RoleExpectations.mustDelete(role)))
+    }
+
+    /** Other people's events the logged-in user sees here: gift wraps and events tagging the user don't count. */
+    private suspend fun othersVisible(
+        run: Run,
+        relay: NormalizedRelayUrl,
+        evidence: MutableList<Evidence>,
+    ): RelayCheck.OthersVisible {
+        val me = subject.pubKey
+        val filter = RoleExpectations.othersFilter()
+        val authors = HashSet<HexKey>()
+        var events = 0
+        val answer =
+            RelayProbes.read(run.crawl, relay, listOf(filter)) { event ->
+                val wrap = event.kind == GiftWrapEvent.KIND || event.kind == EphemeralGiftWrapEvent.KIND
+                val tagsMe = event.tags.any { it.size > 1 && it[0] == "p" && it[1] == me }
+                if (event.pubKey != me && !wrap && !tagsMe) {
+                    events++
+                    authors += event.pubKey
+                }
+            }
+        evidence += Evidence(RelayProbes.reqText(listOf(filter)), answer.summary() + " · ${authors.size} other authors")
+        return RelayCheck.OthersVisible(authors.size, events, RelayCheckClassifier.othersStatus(authors.size))
+    }
+
+    /** The relay lists of a sample of the user's follows, compared with the newest the app knows. Null with no follows. */
+    private suspend fun followsLists(
+        run: Run,
+        relay: NormalizedRelayUrl,
+        evidence: MutableList<Evidence>,
+    ): RelayCheck.FollowsLists? {
+        val follows = run.follows()
+        if (follows.sample.isEmpty()) return null
+        val wanted = follows.sample.toHashSet()
+        val newest = HashMap<HexKey, Long>()
+        val filter = RoleExpectations.followsListsFilter(follows.sample)
+        val answer =
+            RelayProbes.read(run.crawl, relay, listOf(filter)) { event ->
+                if (event.kind == AdvertisedRelayListEvent.KIND && event.pubKey in wanted) newest[event.pubKey] = maxOf(newest[event.pubKey] ?: 0, event.createdAt)
+            }
+        if (!answer.finished && newest.isEmpty()) return null
+        val stale = newest.count { (pk, at) -> follows.knownListAt[pk]?.let { at < it } == true }
+        evidence += Evidence(RelayProbes.reqText(listOf(filter)), answer.summary() + " · ${newest.size} of ${follows.sample.size} follows' lists, $stale outdated")
+        val current = newest.size - stale
+        return RelayCheck.FollowsLists(follows.sample.size, newest.size, stale, RelayCheckClassifier.followsListsStatus(current, follows.sample.size))
+    }
+
+    /**
+     * The sample read: for a proxy, recent posts of the user's follows, which is what the app asks
+     * it for; for relay feeds (or a user who follows no one), a few recent events of anyone.
+     */
+    private suspend fun sample(
+        run: Run,
+        relay: NormalizedRelayUrl,
+        role: RelayRole,
+        evidence: MutableList<Evidence>,
+    ): RelayCheck.Sample {
+        val follows = if (RoleExpectations.samplesFollows(role)) run.follows().sample else emptyList()
+        if (follows.isEmpty()) {
+            val filter = RoleExpectations.sampleFilter()
+            val answer = RelayProbes.read(run.crawl, relay, listOf(filter))
+            evidence += Evidence(RelayProbes.reqText(listOf(filter)), answer.summary())
+            return RelayCheck.Sample(answer.served, RelayCheckClassifier.sampleStatus(answer.served))
+        }
+        val wanted = follows.toHashSet()
+        val filter = RoleExpectations.followsPostsFilter(follows, TimeUtils.now() - RoleExpectations.PROXY_SINCE_SECONDS)
+        val authors = HashSet<HexKey>()
+        var events = 0
+        val answer =
+            RelayProbes.read(run.crawl, relay, listOf(filter)) { event ->
+                if (event.pubKey in wanted) {
+                    events++
+                    authors += event.pubKey
+                }
+            }
+        evidence += Evidence(RelayProbes.reqText(listOf(filter)), answer.summary() + " · ${authors.size} of ${follows.size} follows")
+        return RelayCheck.Sample(events, RelayCheckClassifier.sampleStatus(events), authors = authors.size, fromFollows = true)
     }
 
     private fun writeCheck(
@@ -715,7 +1064,7 @@ class RelayCheckupEngine(
         if (siblingCounts.isEmpty()) return listOf(exact)
         val expected = maxOf(ownCount, siblingCounts.max())
         evidence += Evidence("[\"COUNT\",\"checkup\",…until ${TimeUtils.now() - RoleExpectations.HOLDS_WINDOW_SECONDS}]", "$ownCount here; up to $expected on the role's other relays")
-        return listOf(exact, RelayCheck.Holds(ownCount, expected, exact = false, oldestFound = null, status = RelayCheckClassifier.holdsStatus(ownCount, expected)))
+        return listOf(exact, RelayCheck.Holds(ownCount, expected, exact = false, oldestFound = null, status = RelayCheckClassifier.holdsStatus(ownCount, expected), olderHistory = true))
     }
 
     companion object {
@@ -732,6 +1081,12 @@ class RelayCheckupEngine(
         private const val ID_LOOKUP_CHUNK = 500
         private const val OWN_PROBE_MAX_AGE_SECONDS = 30L
 
+        /** The run's shared probes (the stranger's gift wrap, the private item) are signed again past this age; they expire at 10 minutes. */
+        private const val SHARED_PROBE_MAX_AGE_SECONDS = 300L
+
+        /** The inbox's live subscription starts this long before the mention, so a clock a little behind still matches. */
+        private const val LIVE_SINCE_SLACK_SECONDS = 5L
+
         /** More unknown NIP-77 ids than this and the Holds check pages instead of looking them up. */
         private const val MAX_UNKNOWN_LOOKUP = 500
 
@@ -741,8 +1096,11 @@ class RelayCheckupEngine(
         private const val COUNT_IDLE_MS = 8_000L
         private const val COUNT_DEADLINE_MS = 12_000L
 
-        /** An empty kind 1059: a stranger probe of an earlier run, left by a relay that ignores NIP-40. */
-        fun isLeftoverProbe(event: Event) = event.kind == GiftWrapEvent.KIND && event.content.isEmpty()
+        /**
+         * A probe of an earlier run, left by a relay that ignores NIP-40 and NIP-09: an empty kind
+         * 1059 (the stranger's) or the private-storage probe.
+         */
+        fun isLeftoverProbe(event: Event) = (event.kind == GiftWrapEvent.KIND && event.content.isEmpty()) || StrangerProbes.isPrivateItemProbe(event)
 
         /** Replaceable and addressable kinds: a relay keeps one version, so they are compared by `created_at`, not id. */
         fun isVersioned(kind: Int) = kind.isReplaceable() || kind.isAddressable()

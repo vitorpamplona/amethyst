@@ -12181,4 +12181,71 @@
     <string name="relay_move_progress_detail">%1$s já estavam lá · %2$s recusados</string>
     <string name="relay_move_remove_old_hint">Seus apps deixam de usar %1$s. Seus eventos continuam lá.</string>
     <string name="relay_move_keep_old_hint">Seus apps usam os dois relays até você remover %1$s.</string>
+    <string name="relay_checkup_verdict_not_delivered">Não entrega</string>
+    <string name="relay_checkup_verdict_trusted_only">Só confiáveis</string>
+    <string name="relay_checkup_verdict_strangers_pay">Pago para alcançar</string>
+    <string name="relay_checkup_verdict_no_delete">Não apaga</string>
+    <string name="relay_checkup_verdict_public">Público</string>
+    <string name="relay_checkup_verdict_partial_index">Incompleto</string>
+    <string name="relay_checkup_verdict_poor_index">Poucas listas</string>
+    <string name="relay_checkup_line_not_delivered_inbox">Aceitou a menção de um desconhecido, mas nunca a entregou a você</string>
+    <string name="relay_checkup_line_not_delivered_dm">Aceitou a DM de um desconhecido, mas nunca a entregou a você</string>
+    <string name="relay_checkup_line_not_delivered_private">Aceitou seus dados privados, mas nunca os devolveu</string>
+    <string name="relay_checkup_line_trusted_only">Só pessoas em quem este relay confia podem alcançar você</string>
+    <string name="relay_checkup_line_restricted_read">Restringe quem pode ler aqui, inclusive você</string>
+    <string name="relay_checkup_line_strangers_pay">Desconhecidos precisam pagar para alcançar você</string>
+    <string name="relay_checkup_line_no_delete">Não deixa você apagar mensagens enviadas a você</string>
+    <string name="relay_checkup_line_public">Há publicações de outras pessoas aqui: é um relay público, não um armazenamento privado</string>
+    <plurals name="relay_checkup_line_follows_lists">
+        <item quantity="one">Tem %1$d de %2$d listas de relays de quem você segue</item>
+        <item quantity="other">Tem %1$d de %2$d listas de relays de quem você segue</item>
+    </plurals>
+    <plurals name="relay_checkup_line_outdated">
+        <item quantity="one">%1$d desatualizada</item>
+        <item quantity="other">%1$d desatualizadas</item>
+    </plurals>
+    <plurals name="relay_checkup_line_follows_posts">
+        <item quantity="one">Publicações de %1$d pessoa que você segue</item>
+        <item quantity="other">Publicações de %1$d pessoas que você segue</item>
+    </plurals>
+    <string name="relay_checkup_line_no_follows_posts">Nenhuma publicação de quem você segue</string>
+    <string name="relay_checkup_about">cerca de %1$s</string>
+    <plurals name="relay_checkup_older_estimate">
+        <item quantity="one">cerca de %1$s mais antigo</item>
+        <item quantity="other">cerca de %1$s mais antigos</item>
+    </plurals>
+    <string name="relay_checkup_report_not_delivered">Não entrega o que aceita</string>
+    <string name="relay_checkup_report_trusted_only">Só quem tem a confiança dele alcança você aqui</string>
+    <string name="relay_checkup_report_strangers_pay">Desconhecidos pagam para alcançar você aqui</string>
+    <string name="relay_checkup_report_no_delete">Não deixa você apagar mensagens</string>
+    <string name="relay_checkup_report_public">Um relay público, não um armazenamento privado</string>
+    <string name="relay_checkup_report_index">Faltam as listas de relays de quem você segue</string>
+    <string name="relay_checkup_explain_not_delivered">O relay disse que recebeu o evento, mas nunca o repassou, então o que as pessoas enviam para você aqui pode nunca chegar.</string>
+    <string name="relay_checkup_explain_trusted_only">Este relay só aceita eventos de pessoas em quem confia, como sua rede de confiança (web of trust) ou seus membros. Isso afasta o spam, mas você não vai receber aqui respostas, menções ou DMs de mais ninguém.</string>
+    <string name="relay_checkup_explain_strangers_pay">Este relay cobra para publicar. Você não vai receber aqui respostas, menções ou DMs de quem não pagou.</string>
+    <string name="relay_checkup_explain_no_delete">Os relays devem deixar você apagar mensagens enviadas a você. Este manteve uma mensagem depois que você pediu para apagá-la.</string>
+    <string name="relay_checkup_explain_public">Um armazenamento privado deve guardar só os seus dados e mostrá-los só para você. Este relay entrega publicações de outras pessoas, então é um relay público.</string>
+    <string name="relay_checkup_explain_index">O app pergunta a este relay onde as pessoas que você segue publicam. Faltam muitas das listas de relays delas, então algumas publicações delas podem não carregar.</string>
+    <string name="relay_checkup_check_delivers_mentions">Entrega menções a você</string>
+    <string name="relay_checkup_check_delivers_dms">Entrega DMs a você</string>
+    <string name="relay_checkup_check_gives_back">Devolve seus dados</string>
+    <string name="relay_checkup_check_hides_logged_in">Esconde-os de outras pessoas logadas</string>
+    <string name="relay_checkup_refused_stranger">recusou o login de outra pessoa</string>
+    <plurals name="relay_checkup_served_stranger">
+        <item quantity="one">entregou %1$d ao login de outra pessoa</item>
+        <item quantity="other">entregou %1$d ao login de outra pessoa</item>
+    </plurals>
+    <string name="relay_checkup_check_deletes">Deixa você apagá-las</string>
+    <string name="relay_checkup_check_only_yours">Guarda só os seus dados</string>
+    <plurals name="relay_checkup_others_authors">
+        <item quantity="one">publicações de %1$d outra pessoa</item>
+        <item quantity="other">publicações de %1$d outras pessoas</item>
+    </plurals>
+    <string name="relay_checkup_check_follows_lists">Tem as listas de relays de quem você segue</string>
+    <string name="relay_checkup_check_follows_posts">Entrega publicações de quem você segue</string>
+    <string name="relay_finder_fails_delivers">Aceita mensagens, mas nunca as entrega</string>
+    <string name="relay_finder_fails_keeps_others_out">Um relay público: há publicações de outras pessoas aqui</string>
+    <string name="relay_finder_fails_lets_you_delete">Não deixa você apagar mensagens enviadas a você</string>
+    <string name="relay_checkup_line_leaky_logged_in_dms">Qualquer pessoa que faça login pode baixar suas mensagens diretas</string>
+    <string name="relay_checkup_line_leaky_logged_in_private">Qualquer pessoa que faça login pode ler seus dados privados</string>
 </resources>

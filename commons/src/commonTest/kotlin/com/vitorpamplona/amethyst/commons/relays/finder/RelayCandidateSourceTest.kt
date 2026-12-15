@@ -232,9 +232,69 @@ class RelayCandidateSourceTest {
                         RelayRole.DM_INBOX,
                         RelayCheck.Write(asStranger = true, outcome = WriteOutcome.ACCEPTED, message = null, elapsedMs = 300, afterLogin = false, status = CheckStatus.GOOD),
                         RelayCheck.Anonymous(shouldRefuse = true, served = 0, refusedMessage = "auth-required: log in", status = CheckStatus.GOOD),
+                        RelayCheck.Delivered(live = false, delivered = true, status = CheckStatus.GOOD),
+                        RelayCheck.Deletion(deleted = true, status = CheckStatus.GOOD),
                     ),
             )
         assertEquals(RoleFit.GREAT, roleFit(RelayRole.DM_INBOX, great))
+    }
+
+    private val strangerAccepted = RelayCheck.Write(asStranger = true, outcome = WriteOutcome.ACCEPTED, message = null, elapsedMs = 300, afterLogin = false, status = CheckStatus.GOOD)
+    private val anonymousRefused = RelayCheck.Anonymous(shouldRefuse = true, served = 0, refusedMessage = "auth-required: log in", status = CheckStatus.GOOD)
+
+    @Test
+    fun aDmInboxThatKeepsDeletedWrapsIsALesserFitNotAPoorOne() {
+        val noDelete =
+            FitEvidence(
+                info = Nip11RelayInformation(supported_nips = listOf("42")),
+                reachable = true,
+                result =
+                    resultOf(
+                        RelayRole.DM_INBOX,
+                        strangerAccepted,
+                        anonymousRefused,
+                        RelayCheck.Delivered(live = false, delivered = true, status = CheckStatus.GOOD),
+                        RelayCheck.Deletion(deleted = false, status = CheckStatus.WARN),
+                    ),
+            )
+        assertEquals(RoleFit.GOOD, roleFit(RelayRole.DM_INBOX, noDelete))
+        assertEquals(listOf(FitCriterion.LETS_YOU_DELETE), evaluateFit(RelayRole.DM_INBOX, noDelete).filter { it.second == false }.map { it.first })
+    }
+
+    @Test
+    fun aDmInboxThatNeverDeliversOrServesAnyLoginIsPoor() {
+        val lost = FitEvidence(reachable = true, result = resultOf(RelayRole.DM_INBOX, strangerAccepted, RelayCheck.Delivered(live = false, delivered = false, status = CheckStatus.BAD)))
+        assertEquals(listOf(FitCriterion.DELIVERS), evaluateFit(RelayRole.DM_INBOX, lost).filter { it.second == false }.map { it.first })
+        assertEquals(RoleFit.POOR, roleFit(RelayRole.DM_INBOX, lost))
+
+        val anyLogin = FitEvidence(reachable = true, result = resultOf(RelayRole.DM_INBOX, strangerAccepted, anonymousRefused, RelayCheck.LoggedInStranger(served = 1, refusedMessage = null, status = CheckStatus.BAD)))
+        assertEquals(listOf(FitCriterion.AUTH_TO_READ), evaluateFit(RelayRole.DM_INBOX, anyLogin).filter { it.second == false }.map { it.first })
+    }
+
+    @Test
+    fun webOfTrustAndPaidInboxesArePoorFits() {
+        listOf(RelayVerdict.TRUSTED_ONLY, RelayVerdict.STRANGERS_PAY).forEach { verdict ->
+            listOf(RelayRole.INBOX, RelayRole.DM_INBOX).forEach { role ->
+                val evidence = FitEvidence(reachable = true, result = RelayResult(wine, persistentSetOf(role), RelayCheckPhase.DONE, perRole = persistentMapOf(role to RelayRoleResult(role, verdict))))
+                assertEquals(RoleFit.POOR, roleFit(role, evidence), "$verdict in $role")
+                assertTrue(FitCriterion.ACCEPTS_STRANGER_WRITE in evaluateFit(role, evidence).filter { it.second == false }.map { it.first })
+            }
+        }
+    }
+
+    @Test
+    fun aPublicRelayIsAPoorPrivateHome() {
+        val public = FitEvidence(reachable = true, result = resultOf(RelayRole.PRIVATE_HOME, RelayCheck.OthersVisible(authors = 4, events = 20, status = CheckStatus.WARN)))
+        assertEquals(RoleFit.POOR, roleFit(RelayRole.PRIVATE_HOME, public))
+        assertEquals(listOf(FitCriterion.KEEPS_OTHERS_OUT), evaluateFit(RelayRole.PRIVATE_HOME, public).filter { it.second == false }.map { it.first })
+    }
+
+    @Test
+    fun anIndexerIsRatedOnTheFollowsListsItHolds() {
+        val good = FitEvidence(reachable = true, result = resultOf(RelayRole.INDEXER, RelayCheck.FollowsLists(sampled = 20, found = 19, stale = 1, status = CheckStatus.GOOD)))
+        assertEquals(RoleFit.GREAT, roleFit(RelayRole.INDEXER, good))
+        val poor = FitEvidence(reachable = true, roleDefault = true, result = resultOf(RelayRole.INDEXER, RelayCheck.FollowsLists(sampled = 20, found = 5, stale = 0, status = CheckStatus.BAD)))
+        assertEquals(RoleFit.POOR, roleFit(RelayRole.INDEXER, poor))
     }
 
     @Test
@@ -339,10 +399,16 @@ class RelayCandidateSourceTest {
             listOf(FitCriterion.REACHABLE, FitCriterion.ACCEPTS_OWN_WRITE, FitCriterion.FREE_OR_PAYABLE, FitCriterion.OPEN_READ, FitCriterion.KEEPS_HISTORY),
             RoleFitRules.criteria(RelayRole.OUTBOX),
         )
-        assertEquals(listOf(FitCriterion.REACHABLE, FitCriterion.ACCEPTS_STRANGER_WRITE), RoleFitRules.criteria(RelayRole.INBOX))
-        assertEquals(listOf(FitCriterion.REACHABLE, FitCriterion.ACCEPTS_STRANGER_WRITE, FitCriterion.AUTH_TO_READ), RoleFitRules.criteria(RelayRole.DM_INBOX))
+        assertEquals(listOf(FitCriterion.REACHABLE, FitCriterion.ACCEPTS_STRANGER_WRITE, FitCriterion.DELIVERS), RoleFitRules.criteria(RelayRole.INBOX))
+        assertEquals(
+            listOf(FitCriterion.REACHABLE, FitCriterion.ACCEPTS_STRANGER_WRITE, FitCriterion.AUTH_TO_READ, FitCriterion.DELIVERS, FitCriterion.LETS_YOU_DELETE),
+            RoleFitRules.criteria(RelayRole.DM_INBOX),
+        )
         assertEquals(listOf(FitCriterion.REACHABLE, FitCriterion.ACCEPTS_OWN_WRITE, FitCriterion.OPEN_READ), RoleFitRules.criteria(RelayRole.KEY_PACKAGE))
-        assertEquals(listOf(FitCriterion.REACHABLE, FitCriterion.ACCEPTS_OWN_WRITE, FitCriterion.AUTH_TO_READ), RoleFitRules.criteria(RelayRole.PRIVATE_HOME))
+        assertEquals(
+            listOf(FitCriterion.REACHABLE, FitCriterion.ACCEPTS_OWN_WRITE, FitCriterion.AUTH_TO_READ, FitCriterion.DELIVERS, FitCriterion.KEEPS_OTHERS_OUT),
+            RoleFitRules.criteria(RelayRole.PRIVATE_HOME),
+        )
         assertEquals(listOf(FitCriterion.REACHABLE, FitCriterion.SEARCHABLE), RoleFitRules.criteria(RelayRole.SEARCH))
         assertEquals(listOf(FitCriterion.REACHABLE, FitCriterion.INDEXES_RELAY_LISTS), RoleFitRules.criteria(RelayRole.INDEXER))
     }

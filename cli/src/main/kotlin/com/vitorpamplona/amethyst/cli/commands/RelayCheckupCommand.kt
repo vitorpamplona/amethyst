@@ -41,6 +41,8 @@ import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.okhttp.BasicOkHttpWebSocket
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
+import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
+import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -171,6 +173,21 @@ object RelayCheckupCommand {
 
         override suspend fun ownCopy(filter: Filter): List<Event> = ctx.store.query(filter)
 
+        override suspend fun followsSample(n: Int): List<HexKey> {
+            val follows =
+                (ctx.latestReplaceable(pubKey, ContactListEvent.KIND) as? ContactListEvent)
+                    ?.verifiedFollowKeySet()
+                    ?.filter { it != pubKey }
+                    .orEmpty()
+            val (known, unknown) = follows.shuffled().partition { latestKnown(AdvertisedRelayListEvent.KIND, it) != null }
+            return (known + unknown).take(n)
+        }
+
+        override suspend fun latestKnown(
+            kind: Int,
+            author: HexKey,
+        ): Event? = ctx.latestReplaceable(author, kind)
+
         override suspend fun knownKindOf(id: HexKey): Int? =
             ctx.store
                 .query<Event>(Filter(ids = listOf(id)))
@@ -226,13 +243,18 @@ object RelayCheckupCommand {
 
     private fun checkReport(check: RelayCheck): Map<String, Any?> =
         when (check) {
-            is RelayCheck.Connects -> linkedMapOf("check" to "connects", "reach" to check.reach.name.lowercase(), "connect_ms" to check.connectMs, "read_ms" to check.readMs)
+            is RelayCheck.Connects -> linkedMapOf("check" to "connects", "reach" to check.reach.name.lowercase(), "connect_ms" to check.connectMs, "read_ms" to check.readMs, "message" to check.message)
             is RelayCheck.Info -> linkedMapOf("check" to "info", "name" to check.info?.name, "paid" to check.paid, "auth_required" to check.authRequired, "payments_url" to check.paymentsUrl, "error" to check.error)
             is RelayCheck.Write -> linkedMapOf("check" to if (check.asStranger) "stranger_write" else "write", "outcome" to check.outcome.name.lowercase(), "message" to check.message, "elapsed_ms" to check.elapsedMs, "after_login" to check.afterLogin)
             is RelayCheck.Replaceables -> linkedMapOf("check" to "replaceables", "kinds" to check.kinds.mapKeys { it.key.toString() }.mapValues { it.value.name.lowercase() })
             is RelayCheck.Holds -> linkedMapOf("check" to "holds", "found" to check.found, "expected" to check.expected, "missing" to check.missing, "exact" to check.exact, "oldest_found" to check.oldestFound)
             is RelayCheck.Anonymous -> linkedMapOf("check" to "anonymous", "should_refuse" to check.shouldRefuse, "served" to check.served, "refused" to check.refusedMessage)
             is RelayCheck.Search -> linkedMapOf("check" to "search", "supports_nip50" to check.supportsNip50, "found_user" to check.foundUser)
-            is RelayCheck.Sample -> linkedMapOf("check" to "sample", "events" to check.events)
+            is RelayCheck.Sample -> linkedMapOf("check" to "sample", "events" to check.events, "authors" to check.authors, "from_follows" to check.fromFollows)
+            is RelayCheck.Delivered -> linkedMapOf("check" to if (check.live) "delivered_live" else "read_back", "delivered" to check.delivered)
+            is RelayCheck.LoggedInStranger -> linkedMapOf("check" to "logged_in_stranger", "served" to check.served, "refused" to check.refusedMessage)
+            is RelayCheck.Deletion -> linkedMapOf("check" to "deletion", "deleted" to check.deleted)
+            is RelayCheck.OthersVisible -> linkedMapOf("check" to "others_visible", "authors" to check.authors, "events" to check.events)
+            is RelayCheck.FollowsLists -> linkedMapOf("check" to "follows_relay_lists", "sampled" to check.sampled, "found" to check.found, "stale" to check.stale, "current" to check.current)
         } + ("status" to check.status.name.lowercase())
 }

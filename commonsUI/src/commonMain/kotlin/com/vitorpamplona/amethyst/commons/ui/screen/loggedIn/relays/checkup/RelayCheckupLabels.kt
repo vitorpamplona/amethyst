@@ -35,6 +35,7 @@ import com.vitorpamplona.amethyst.commons.relays.checkup.RelayVerdict
 import com.vitorpamplona.amethyst.commons.relays.checkup.ReplaceableState
 import com.vitorpamplona.amethyst.commons.relays.checkup.WriteOutcome
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_about
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_has_dms
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_has_events
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_has_invite_keys
@@ -46,17 +47,23 @@ import com.vitorpamplona.amethyst.commons.resources.relay_checkup_checked_days_a
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_checked_hours_ago
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_checked_just_now
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_checked_minutes_ago
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_explain_index
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_explain_leaky_dms
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_explain_leaky_private
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_explain_login_to_read
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_explain_missing
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_explain_needs_login
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_explain_no_delete
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_explain_not_delivered
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_explain_offline
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_explain_paid
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_explain_public
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_explain_read_only
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_explain_read_only_inbox
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_explain_slow
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_explain_stale
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_explain_strangers_pay
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_explain_trusted_only
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_failure_no_relays
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_failure_offline
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_failure_signer
@@ -76,21 +83,35 @@ import com.vitorpamplona.amethyst.commons.resources.relay_checkup_kind_profile
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_kind_relay_list
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_does_not_find_you
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_finds_you
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_follows_lists
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_follows_posts
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_leaky
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_leaky_dms
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_leaky_logged_in_dms
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_leaky_logged_in_private
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_leaky_private
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_login_to_read
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_missing_lists
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_needs_login
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_no_delete
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_no_follows_posts
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_no_search
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_not_delivered_dm
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_not_delivered_inbox
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_not_delivered_private
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_old_copy
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_outdated
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_paid
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_private
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_public
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_refuses_posts
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_refuses_stranger_dms
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_refuses_strangers
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_restricted_read
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_sample
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_slow
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_strangers_pay
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_trusted_only
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_missing_dms
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_missing_events
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_missing_invite_keys
@@ -98,6 +119,7 @@ import com.vitorpamplona.amethyst.commons.resources.relay_checkup_missing_lists
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_missing_notes
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_missing_notifications
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_missing_private_items
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_older_estimate
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_phase_comparing_dms
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_phase_comparing_events
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_phase_comparing_notes
@@ -119,17 +141,23 @@ import com.vitorpamplona.amethyst.commons.resources.relay_checkup_reach_refused
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_reach_timeout
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_reach_waiting_for_tor
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_report_good
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_report_index
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_report_leaky
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_report_leaky_dms
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_report_login_to_read
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_report_missing_data
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_report_needs_login
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_report_no_delete
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_report_not_delivered
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_report_not_tested
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_report_offline
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_report_paid
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_report_public
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_report_read_only
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_report_slow
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_report_stale
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_report_strangers_pay
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_report_trusted_only
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_broadcast
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_broadcast_sub
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_dm_inbox
@@ -170,12 +198,19 @@ import com.vitorpamplona.amethyst.commons.resources.relay_checkup_verdict_good
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_verdict_leaky
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_verdict_missing_data
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_verdict_needs_login
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_verdict_no_delete
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_verdict_not_delivered
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_verdict_not_tested
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_verdict_offline
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_verdict_paid
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_verdict_partial_index
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_verdict_poor_index
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_verdict_public
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_verdict_read_only
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_verdict_slow
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_verdict_stale
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_verdict_strangers_pay
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_verdict_trusted_only
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_write_accepted
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_write_auth_required
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_write_no_answer
@@ -265,6 +300,13 @@ internal fun RelayVerdict.labelRes(): StringResource =
         RelayVerdict.PAID -> Res.string.relay_checkup_verdict_paid
         RelayVerdict.NEEDS_LOGIN -> Res.string.relay_checkup_verdict_needs_login
         RelayVerdict.OFFLINE -> Res.string.relay_checkup_verdict_offline
+        RelayVerdict.NOT_DELIVERED -> Res.string.relay_checkup_verdict_not_delivered
+        RelayVerdict.TRUSTED_ONLY -> Res.string.relay_checkup_verdict_trusted_only
+        RelayVerdict.STRANGERS_PAY -> Res.string.relay_checkup_verdict_strangers_pay
+        RelayVerdict.NO_DELETE -> Res.string.relay_checkup_verdict_no_delete
+        RelayVerdict.PUBLIC -> Res.string.relay_checkup_verdict_public
+        RelayVerdict.PARTIAL_INDEX -> Res.string.relay_checkup_verdict_partial_index
+        RelayVerdict.POOR_INDEX -> Res.string.relay_checkup_verdict_poor_index
         RelayVerdict.NOT_TESTED -> Res.string.relay_checkup_verdict_not_tested
     }
 
@@ -369,12 +411,41 @@ internal fun checkedAgo(
     }
 }
 
-/** "1,208 of 1,210 notes" for [holds] in [role]. */
+/**
+ * "1,208 of 1,210 notes" for [holds] in [role], "about 1,208 of 1,210 notes" when it is not exact
+ * (the relay's history ran past the paging cap, or was only counted with NIP-45).
+ */
 @Composable
 internal fun holdsLine(
     role: RelayRole,
     holds: RelayCheck.Holds,
-): String = pluralStringRes(role.dataNoun().holds, holds.expected, grouped(holds.found), grouped(holds.expected))
+): String {
+    val line = pluralStringRes(role.dataNoun().holds, holds.expected, grouped(holds.found), grouped(holds.expected))
+    return if (holds.exact) line else stringRes(Res.string.relay_checkup_about, line)
+}
+
+/** The older-history estimate (NIP-45 COUNT past the exact window) of a role, when the Checkup made one. */
+internal fun RelayRoleResult.olderEstimate(): RelayCheck.Holds? = checks.firstNotNullOfOrNull { (it as? RelayCheck.Holds)?.takeIf { h -> h.olderHistory } }
+
+/** "about 1,200 older", for the older-history estimate. */
+@Composable
+internal fun olderLine(older: RelayCheck.Holds): String = pluralStringRes(Res.plurals.relay_checkup_older_estimate, older.found, grouped(older.found))
+
+/** "Has 18 of 20 of your follows' relay lists · 2 outdated". */
+@Composable
+internal fun followsListsLine(check: RelayCheck.FollowsLists): String {
+    val has = pluralStringRes(Res.plurals.relay_checkup_line_follows_lists, check.sampled, check.current, check.sampled)
+    return if (check.stale > 0) has + " · " + pluralStringRes(Res.plurals.relay_checkup_line_outdated, check.stale, check.stale) else has
+}
+
+/** What a sample read served: "Posts from 5 people you follow", or "12 recent events" for relay feeds. */
+@Composable
+internal fun sampleLine(sample: RelayCheck.Sample): String =
+    when {
+        !sample.fromFollows -> pluralStringRes(Res.plurals.relay_checkup_line_sample, sample.events, sample.events)
+        sample.events == 0 -> stringRes(Res.string.relay_checkup_line_no_follows_posts)
+        else -> (sample.authors ?: 0).let { pluralStringRes(Res.plurals.relay_checkup_line_follows_posts, it, it) }
+    }
 
 /**
  * The one line under a relay in a role card: what it holds compared with its siblings, or what
@@ -393,6 +464,8 @@ internal fun evidenceLine(
     val search = checks.firstNotNullOfOrNull { it as? RelayCheck.Search }
     val sample = checks.firstNotNullOfOrNull { it as? RelayCheck.Sample }
     val anonymous = checks.firstNotNullOfOrNull { it as? RelayCheck.Anonymous }
+    val follows = checks.firstNotNullOfOrNull { it as? RelayCheck.FollowsLists }
+    val older = roleResult.olderEstimate()
     val ping = result.connectMs?.let { stringRes(Res.string.relay_monitor_ms, it) }
 
     val parts =
@@ -402,10 +475,26 @@ internal fun evidenceLine(
                     if (roleResult.verdict == RelayVerdict.SLOW) add(stringRes(Res.string.relay_checkup_line_slow))
                     if (anonymous != null && anonymous.shouldRefuse && anonymous.status == CheckStatus.GOOD) add(stringRes(Res.string.relay_checkup_line_private))
                     when {
-                        holds != null -> add(holdsLine(role, holds))
-                        search != null && search.foundUser -> add(stringRes(Res.string.relay_checkup_line_finds_you))
-                        sample != null -> add(pluralStringRes(Res.plurals.relay_checkup_line_sample, sample.events, sample.events))
-                        replaceables != null -> add(stringRes(Res.string.relay_checkup_check_has_lists))
+                        holds != null -> {
+                            add(holdsLine(role, holds))
+                            older?.let { add(olderLine(it)) }
+                        }
+
+                        search != null && search.foundUser -> {
+                            add(stringRes(Res.string.relay_checkup_line_finds_you))
+                        }
+
+                        sample != null -> {
+                            add(sampleLine(sample))
+                        }
+
+                        follows != null -> {
+                            add(followsListsLine(follows))
+                        }
+
+                        replaceables != null -> {
+                            add(stringRes(Res.string.relay_checkup_check_has_lists))
+                        }
                     }
                     ping?.let { add(it) }
                 }
@@ -416,6 +505,8 @@ internal fun evidenceLine(
                     if (holds != null && holds.missing > 0) {
                         add(pluralStringRes(role.dataNoun().missing, holds.missing, grouped(holds.missing)))
                         holds.oldestFound?.let { add(stringRes(Res.string.relay_checkup_keeps_since, formatDay(it))) }
+                    } else if (sample != null && sample.events == 0) {
+                        add(sampleLine(sample))
                     } else {
                         replaceables
                             ?.kinds
@@ -437,11 +528,13 @@ internal fun evidenceLine(
             }
 
             RelayVerdict.LEAKY -> {
+                val anonymousLeak = anonymous != null && anonymous.shouldRefuse && anonymous.served > 0
+                val loginLeak = !anonymousLeak && checks.any { it is RelayCheck.LoggedInStranger && it.served > 0 }
                 listOf(
-                    when (role) {
-                        RelayRole.DM_INBOX -> stringRes(Res.string.relay_checkup_line_leaky_dms)
-                        RelayRole.PRIVATE_HOME -> stringRes(Res.string.relay_checkup_line_leaky_private)
-                        else -> stringRes(Res.string.relay_checkup_line_leaky)
+                    when {
+                        loginLeak && role == RelayRole.DM_INBOX -> stringRes(Res.string.relay_checkup_line_leaky_logged_in_dms)
+                        loginLeak -> stringRes(Res.string.relay_checkup_line_leaky_logged_in_private)
+                        else -> leakyLine(role)
                     },
                 )
             }
@@ -473,6 +566,37 @@ internal fun evidenceLine(
                 listOf(stringRes(reach.labelRes()))
             }
 
+            RelayVerdict.NOT_DELIVERED -> {
+                listOf(
+                    when (role) {
+                        RelayRole.INBOX -> stringRes(Res.string.relay_checkup_line_not_delivered_inbox)
+                        RelayRole.DM_INBOX -> stringRes(Res.string.relay_checkup_line_not_delivered_dm)
+                        else -> stringRes(Res.string.relay_checkup_line_not_delivered_private)
+                    },
+                )
+            }
+
+            RelayVerdict.TRUSTED_ONLY -> {
+                val readRefused = result.common.firstNotNullOfOrNull { it as? RelayCheck.Connects }?.reach == RelayReach.REFUSED
+                listOf(stringRes(if (readRefused) Res.string.relay_checkup_line_restricted_read else Res.string.relay_checkup_line_trusted_only))
+            }
+
+            RelayVerdict.STRANGERS_PAY -> {
+                listOf(stringRes(Res.string.relay_checkup_line_strangers_pay))
+            }
+
+            RelayVerdict.NO_DELETE -> {
+                listOf(stringRes(Res.string.relay_checkup_line_no_delete))
+            }
+
+            RelayVerdict.PUBLIC -> {
+                listOf(stringRes(Res.string.relay_checkup_line_public))
+            }
+
+            RelayVerdict.PARTIAL_INDEX, RelayVerdict.POOR_INDEX -> {
+                listOfNotNull(follows?.let { followsListsLine(it) })
+            }
+
             RelayVerdict.NOT_TESTED -> {
                 emptyList()
             }
@@ -492,6 +616,15 @@ internal fun evidenceLine(
     val all = if (searchProblem != null && parts.isEmpty()) listOf(searchProblem) else parts
     return all.ifEmpty { listOf(stringRes(roleResult.verdict.labelRes())) }.joinToString(" · ")
 }
+
+/** A leak to readers who never log in, in the role's words. */
+@Composable
+private fun leakyLine(role: RelayRole): String =
+    when (role) {
+        RelayRole.DM_INBOX -> stringRes(Res.string.relay_checkup_line_leaky_dms)
+        RelayRole.PRIVATE_HOME -> stringRes(Res.string.relay_checkup_line_leaky_private)
+        else -> stringRes(Res.string.relay_checkup_line_leaky)
+    }
 
 /** What a relay is doing right now, in plain words, for the running screen (B). */
 @Composable
@@ -566,6 +699,12 @@ internal fun reportHeadlineRes(
         RelayVerdict.PAID -> Res.string.relay_checkup_report_paid
         RelayVerdict.NEEDS_LOGIN -> if (worstRole?.servesStrangers() == true) Res.string.relay_checkup_report_login_to_read else Res.string.relay_checkup_report_needs_login
         RelayVerdict.OFFLINE -> Res.string.relay_checkup_report_offline
+        RelayVerdict.NOT_DELIVERED -> Res.string.relay_checkup_report_not_delivered
+        RelayVerdict.TRUSTED_ONLY -> Res.string.relay_checkup_report_trusted_only
+        RelayVerdict.STRANGERS_PAY -> Res.string.relay_checkup_report_strangers_pay
+        RelayVerdict.NO_DELETE -> Res.string.relay_checkup_report_no_delete
+        RelayVerdict.PUBLIC -> Res.string.relay_checkup_report_public
+        RelayVerdict.PARTIAL_INDEX, RelayVerdict.POOR_INDEX -> Res.string.relay_checkup_report_index
         RelayVerdict.NOT_TESTED -> Res.string.relay_checkup_report_not_tested
     }
 
@@ -583,6 +722,12 @@ internal fun explanationRes(
         RelayVerdict.NEEDS_LOGIN -> if (role.servesStrangers()) Res.string.relay_checkup_explain_login_to_read else Res.string.relay_checkup_explain_needs_login
         RelayVerdict.OFFLINE -> Res.string.relay_checkup_explain_offline
         RelayVerdict.SLOW -> Res.string.relay_checkup_explain_slow
+        RelayVerdict.NOT_DELIVERED -> Res.string.relay_checkup_explain_not_delivered
+        RelayVerdict.TRUSTED_ONLY -> Res.string.relay_checkup_explain_trusted_only
+        RelayVerdict.STRANGERS_PAY -> Res.string.relay_checkup_explain_strangers_pay
+        RelayVerdict.NO_DELETE -> Res.string.relay_checkup_explain_no_delete
+        RelayVerdict.PUBLIC -> Res.string.relay_checkup_explain_public
+        RelayVerdict.PARTIAL_INDEX, RelayVerdict.POOR_INDEX -> Res.string.relay_checkup_explain_index
         RelayVerdict.GOOD, RelayVerdict.NOT_TESTED -> null
     }
 

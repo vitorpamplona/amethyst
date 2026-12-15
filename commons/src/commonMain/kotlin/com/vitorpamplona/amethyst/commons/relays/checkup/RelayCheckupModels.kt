@@ -67,6 +67,28 @@ enum class RelayVerdict(
     PAID(CheckStatus.WARN),
     NEEDS_LOGIN(CheckStatus.WARN),
     OFFLINE(CheckStatus.BAD),
+
+    /** Took the probe (a stranger's mention or DM, the user's private item) but never handed it to the user. */
+    NOT_DELIVERED(CheckStatus.BAD),
+
+    /** An inbox that only takes events from people it trusts (web of trust, allow list): strangers can't reach the user. */
+    TRUSTED_ONLY(CheckStatus.WARN),
+
+    /** An inbox where strangers must pay to post: only people who paid can reach the user. */
+    STRANGERS_PAY(CheckStatus.WARN),
+
+    /** A DM inbox that kept a gift wrap after its recipient asked to delete it (NIP-59, NIP-09). */
+    NO_DELETE(CheckStatus.WARN),
+
+    /** A private-storage relay that serves other people's posts: a public relay. */
+    PUBLIC(CheckStatus.WARN),
+
+    /** An indexer missing some of the user's follows' relay lists (see [RoleExpectations.FOLLOWS_GOOD_RATIO]). */
+    PARTIAL_INDEX(CheckStatus.WARN),
+
+    /** An indexer missing most of them (below [RoleExpectations.FOLLOWS_WARN_RATIO]). */
+    POOR_INDEX(CheckStatus.BAD),
+
     NOT_TESTED(CheckStatus.NOT_TESTED),
 }
 
@@ -99,6 +121,8 @@ sealed interface RelayCheck {
         val connectMs: Int?,
         val readMs: Long?,
         override val status: CheckStatus,
+        /** The relay's own words when it refused the read (`restricted: members only`). */
+        val message: String? = null,
     ) : RelayCheck
 
     /** What the NIP-11 document says; [info] null with [error] when it has none. */
@@ -144,6 +168,8 @@ sealed interface RelayCheck {
         val exact: Boolean,
         val oldestFound: Long?,
         override val status: CheckStatus,
+        /** True for the NIP-45 count of history older than the exact window: always an estimate. */
+        val olderHistory: Boolean = false,
     ) : RelayCheck {
         val missing: Int get() = (expected - found).coerceAtLeast(0)
     }
@@ -169,12 +195,69 @@ sealed interface RelayCheck {
         override val status: CheckStatus,
     ) : RelayCheck
 
-    /** A sample read for relays that hold nothing of the user (proxy, favorite feeds). */
+    /**
+     * A sample read for relays that hold nothing of the user (proxy, favorite feeds). With
+     * [fromFollows] it asked for recent posts of the user's follows, [authors] of whom it served.
+     */
     @Immutable
     data class Sample(
         val events: Int,
         override val status: CheckStatus,
+        val authors: Int? = null,
+        val fromFollows: Boolean = false,
     ) : RelayCheck
+
+    /**
+     * Whether a probe the relay accepted reached the user: the stranger's mention on the user's own
+     * live subscription ([live], inbox), or the stranger's gift wrap or the user's private item read
+     * back by id as the logged-in user (DM inbox, private storage).
+     */
+    @Immutable
+    data class Delivered(
+        val live: Boolean,
+        val delivered: Boolean,
+        override val status: CheckStatus,
+    ) : RelayCheck
+
+    /**
+     * A read of the user's DMs or private items by a stranger who logged in with its own key
+     * (NIP-42). [served] above zero means anyone with an account can download them.
+     */
+    @Immutable
+    data class LoggedInStranger(
+        val served: Int,
+        val refusedMessage: String?,
+        override val status: CheckStatus,
+    ) : RelayCheck
+
+    /** Whether the probe was gone after the user's NIP-09 deletion request. */
+    @Immutable
+    data class Deletion(
+        val deleted: Boolean,
+        override val status: CheckStatus,
+    ) : RelayCheck
+
+    /** Recent events the logged-in user can see here from [authors] other people: a private relay has none. */
+    @Immutable
+    data class OthersVisible(
+        val authors: Int,
+        val events: Int,
+        override val status: CheckStatus,
+    ) : RelayCheck
+
+    /**
+     * The relay lists (10002) of [sampled] of the user's follows: [found] served, [stale] of them
+     * older than the newest the app knows.
+     */
+    @Immutable
+    data class FollowsLists(
+        val sampled: Int,
+        val found: Int,
+        val stale: Int,
+        override val status: CheckStatus,
+    ) : RelayCheck {
+        val current: Int get() = (found - stale).coerceAtLeast(0)
+    }
 }
 
 /** One relay in one role: its verdict and the checks behind it. */

@@ -3708,4 +3708,65 @@
     <string name="relay_move_progress_detail">มีอยู่แล้ว %1$s · ถูกปฏิเสธ %2$s</string>
     <string name="relay_move_remove_old_hint">แอปของคุณจะเลิกใช้ %1$s อีเวนต์ของคุณยังอยู่ที่นั่น</string>
     <string name="relay_move_keep_old_hint">แอปของคุณจะใช้ทั้งสองรีเลย์จนกว่าคุณจะลบ %1$s</string>
+    <string name="relay_checkup_verdict_not_delivered">ไม่ส่งต่อ</string>
+    <string name="relay_checkup_verdict_trusted_only">เฉพาะคนที่เชื่อถือ</string>
+    <string name="relay_checkup_verdict_strangers_pay">ต้องจ่ายจึงติดต่อได้</string>
+    <string name="relay_checkup_verdict_no_delete">ลบไม่ได้</string>
+    <string name="relay_checkup_verdict_public">สาธารณะ</string>
+    <string name="relay_checkup_verdict_partial_index">ไม่ครบ</string>
+    <string name="relay_checkup_verdict_poor_index">รายการน้อย</string>
+    <string name="relay_checkup_line_not_delivered_inbox">รับการกล่าวถึงจากคนที่คุณไม่รู้จัก แต่ไม่เคยส่งต่อถึงคุณ</string>
+    <string name="relay_checkup_line_not_delivered_dm">รับ DM จากคนที่คุณไม่รู้จัก แต่ไม่เคยส่งต่อถึงคุณ</string>
+    <string name="relay_checkup_line_not_delivered_private">รับข้อมูลส่วนตัวของคุณ แต่ไม่เคยส่งคืน</string>
+    <string name="relay_checkup_line_trusted_only">เฉพาะคนที่รีเลย์นี้เชื่อถือเท่านั้นที่ติดต่อคุณได้</string>
+    <string name="relay_checkup_line_restricted_read">จำกัดว่าใครอ่านที่นี่ได้ รวมถึงคุณด้วย</string>
+    <string name="relay_checkup_line_strangers_pay">คนที่คุณไม่รู้จักต้องจ่ายเงินจึงติดต่อคุณได้</string>
+    <string name="relay_checkup_line_no_delete">ไม่ให้คุณลบข้อความที่ส่งถึงคุณ</string>
+    <string name="relay_checkup_line_public">มีโพสต์ของคนอื่นอยู่ที่นี่: เป็นรีเลย์สาธารณะ ไม่ใช่ที่เก็บส่วนตัว</string>
+    <plurals name="relay_checkup_line_follows_lists">
+        <item quantity="other">มีรายการรีเลย์ของคนที่คุณติดตาม %1$d จาก %2$d รายการ</item>
+    </plurals>
+    <plurals name="relay_checkup_line_outdated">
+        <item quantity="other">เก่า %1$d รายการ</item>
+    </plurals>
+    <plurals name="relay_checkup_line_follows_posts">
+        <item quantity="other">โพสต์จากคนที่คุณติดตาม %1$d คน</item>
+    </plurals>
+    <string name="relay_checkup_line_no_follows_posts">ไม่มีโพสต์จากคนที่คุณติดตาม</string>
+    <string name="relay_checkup_about">ประมาณ %1$s</string>
+    <plurals name="relay_checkup_older_estimate">
+        <item quantity="other">ที่เก่ากว่าประมาณ %1$s รายการ</item>
+    </plurals>
+    <string name="relay_checkup_report_not_delivered">ไม่ส่งต่อสิ่งที่รับไว้</string>
+    <string name="relay_checkup_report_trusted_only">ที่นี่มีแค่คนที่รีเลย์เชื่อถือที่ติดต่อคุณได้</string>
+    <string name="relay_checkup_report_strangers_pay">ที่นี่คนที่คุณไม่รู้จักต้องจ่ายเงินจึงติดต่อคุณได้</string>
+    <string name="relay_checkup_report_no_delete">ไม่ให้คุณลบข้อความ</string>
+    <string name="relay_checkup_report_public">รีเลย์สาธารณะ ไม่ใช่ที่เก็บส่วนตัว</string>
+    <string name="relay_checkup_report_index">ขาดรายการรีเลย์ของคนที่คุณติดตาม</string>
+    <string name="relay_checkup_explain_not_delivered">รีเลย์บอกว่ารับอีเวนต์ไว้แล้ว แต่ไม่เคยส่งต่อ สิ่งที่คนอื่นส่งถึงคุณที่นี่จึงอาจไม่มีวันถึงคุณ</string>
+    <string name="relay_checkup_explain_trusted_only">รีเลย์นี้รับอีเวนต์เฉพาะจากคนที่เชื่อถือ เช่น เครือข่ายความเชื่อถือ (Web of Trust) ของคุณ หรือสมาชิกของรีเลย์ วิธีนี้กันสแปมได้ แต่คุณจะไม่ได้รับการตอบกลับ การกล่าวถึง หรือ DM จากคนอื่นที่นี่</string>
+    <string name="relay_checkup_explain_strangers_pay">รีเลย์นี้เก็บเงินคนที่จะโพสต์ คุณจะไม่ได้รับการตอบกลับ การกล่าวถึง หรือ DM ที่นี่จากคนที่ยังไม่ได้จ่าย</string>
+    <string name="relay_checkup_explain_no_delete">รีเลย์ควรให้คุณลบข้อความที่ส่งถึงคุณได้ แต่รีเลย์นี้ยังเก็บข้อความไว้หลังจากคุณขอให้ลบ</string>
+    <string name="relay_checkup_explain_public">ที่เก็บส่วนตัวควรเก็บแค่ข้อมูลของคุณเอง และแสดงให้คุณเห็นเท่านั้น รีเลย์นี้ส่งโพสต์ของคนอื่นด้วย จึงเป็นรีเลย์สาธารณะ</string>
+    <string name="relay_checkup_explain_index">แอปถามรีเลย์นี้ว่าคนที่คุณติดตามโพสต์ที่ไหน รีเลย์นี้ขาดรายการรีเลย์ของพวกเขาไปมาก โพสต์บางส่วนของพวกเขาจึงอาจโหลดไม่ขึ้น</string>
+    <string name="relay_checkup_check_delivers_mentions">ส่งการกล่าวถึงถึงคุณ</string>
+    <string name="relay_checkup_check_delivers_dms">ส่ง DM ถึงคุณ</string>
+    <string name="relay_checkup_check_gives_back">ส่งข้อมูลของคุณคืน</string>
+    <string name="relay_checkup_check_hides_logged_in">ซ่อนจากคนอื่นที่เข้าสู่ระบบ</string>
+    <string name="relay_checkup_refused_stranger">ปฏิเสธการเข้าสู่ระบบของคนอื่น</string>
+    <plurals name="relay_checkup_served_stranger">
+        <item quantity="other">ส่ง %1$d รายการให้การเข้าสู่ระบบของคนอื่น</item>
+    </plurals>
+    <string name="relay_checkup_check_deletes">ให้คุณลบได้</string>
+    <string name="relay_checkup_check_only_yours">เก็บแค่ข้อมูลของคุณ</string>
+    <plurals name="relay_checkup_others_authors">
+        <item quantity="other">โพสต์จากคนอื่น %1$d คน</item>
+    </plurals>
+    <string name="relay_checkup_check_follows_lists">มีรายการรีเลย์ของคนที่คุณติดตาม</string>
+    <string name="relay_checkup_check_follows_posts">ส่งโพสต์จากคนที่คุณติดตาม</string>
+    <string name="relay_finder_fails_delivers">รับข้อความ แต่ไม่เคยส่งต่อ</string>
+    <string name="relay_finder_fails_keeps_others_out">รีเลย์สาธารณะ: มีโพสต์ของคนอื่นอยู่ที่นี่</string>
+    <string name="relay_finder_fails_lets_you_delete">ไม่ให้คุณลบข้อความที่ส่งถึงคุณ</string>
+    <string name="relay_checkup_line_leaky_logged_in_dms">ใครก็ตามที่เข้าสู่ระบบสามารถดาวน์โหลด DM ของคุณได้</string>
+    <string name="relay_checkup_line_leaky_logged_in_private">ใครก็ตามที่เข้าสู่ระบบสามารถอ่านข้อมูลส่วนตัวของคุณได้</string>
 </resources>

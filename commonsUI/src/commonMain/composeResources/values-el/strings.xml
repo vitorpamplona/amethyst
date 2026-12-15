@@ -3687,4 +3687,71 @@
     <string name="relay_move_progress_detail">%1$s υπήρχαν ήδη · %2$s απορρίφθηκαν</string>
     <string name="relay_move_remove_old_hint">Οι εφαρμογές σας σταματούν να χρησιμοποιούν το %1$s. Τα γεγονότα σας μένουν εκεί.</string>
     <string name="relay_move_keep_old_hint">Οι εφαρμογές σας χρησιμοποιούν και τα δύο relay μέχρι να αφαιρέσετε το %1$s.</string>
+    <string name="relay_checkup_verdict_not_delivered">Δεν παραδίδει</string>
+    <string name="relay_checkup_verdict_trusted_only">Μόνο έμπιστοι</string>
+    <string name="relay_checkup_verdict_strangers_pay">Επαφή με πληρωμή</string>
+    <string name="relay_checkup_verdict_no_delete">Χωρίς διαγραφή</string>
+    <string name="relay_checkup_verdict_public">Δημόσιο</string>
+    <string name="relay_checkup_verdict_partial_index">Ελλιπές</string>
+    <string name="relay_checkup_verdict_poor_index">Λίγες λίστες</string>
+    <string name="relay_checkup_line_not_delivered_inbox">Δέχτηκε αναφορά από άγνωστο, αλλά δεν σας την παρέδωσε ποτέ</string>
+    <string name="relay_checkup_line_not_delivered_dm">Δέχτηκε DM από άγνωστο, αλλά δεν σας το παρέδωσε ποτέ</string>
+    <string name="relay_checkup_line_not_delivered_private">Δέχτηκε τα ιδιωτικά σας δεδομένα, αλλά δεν τα επέστρεψε ποτέ</string>
+    <string name="relay_checkup_line_trusted_only">Μόνο όσοι εμπιστεύεται αυτό το relay μπορούν να σας βρουν</string>
+    <string name="relay_checkup_line_restricted_read">Περιορίζει ποιος μπορεί να διαβάσει εδώ, ακόμη και εσάς</string>
+    <string name="relay_checkup_line_strangers_pay">Οι άγνωστοι πρέπει να πληρώσουν για να σας βρουν</string>
+    <string name="relay_checkup_line_no_delete">Δεν σας αφήνει να διαγράψετε μηνύματα που σας στάλθηκαν</string>
+    <string name="relay_checkup_line_public">Εδώ υπάρχουν αναρτήσεις άλλων: είναι δημόσιο relay, όχι ιδιωτικός χώρος</string>
+    <plurals name="relay_checkup_line_follows_lists">
+        <item quantity="one">Έχει %1$d από %2$d λίστες relay των ατόμων που ακολουθείτε</item>
+        <item quantity="other">Έχει %1$d από %2$d λίστες relay των ατόμων που ακολουθείτε</item>
+    </plurals>
+    <plurals name="relay_checkup_line_outdated">
+        <item quantity="one">%1$d παλιά</item>
+        <item quantity="other">%1$d παλιές</item>
+    </plurals>
+    <plurals name="relay_checkup_line_follows_posts">
+        <item quantity="one">Αναρτήσεις από %1$d άτομο που ακολουθείτε</item>
+        <item quantity="other">Αναρτήσεις από %1$d άτομα που ακολουθείτε</item>
+    </plurals>
+    <string name="relay_checkup_line_no_follows_posts">Καμία ανάρτηση από άτομα που ακολουθείτε</string>
+    <string name="relay_checkup_about">περίπου %1$s</string>
+    <plurals name="relay_checkup_older_estimate">
+        <item quantity="one">περίπου %1$s παλαιότερο</item>
+        <item quantity="other">περίπου %1$s παλαιότερα</item>
+    </plurals>
+    <string name="relay_checkup_report_not_delivered">Δεν παραδίδει ό,τι δέχεται</string>
+    <string name="relay_checkup_report_trusted_only">Εδώ σας βρίσκουν μόνο όσοι εμπιστεύεται</string>
+    <string name="relay_checkup_report_strangers_pay">Οι άγνωστοι πληρώνουν για να σας βρουν εδώ</string>
+    <string name="relay_checkup_report_no_delete">Δεν σας αφήνει να διαγράψετε μηνύματα</string>
+    <string name="relay_checkup_report_public">Δημόσιο relay, όχι ιδιωτικός χώρος</string>
+    <string name="relay_checkup_report_index">Λείπουν λίστες relay των ατόμων που ακολουθείτε</string>
+    <string name="relay_checkup_explain_not_delivered">Το relay είπε ότι δέχτηκε το γεγονός, αλλά δεν το προώθησε ποτέ, οπότε ό,τι σας στέλνουν εδώ μπορεί να μη σας φτάσει ποτέ.</string>
+    <string name="relay_checkup_explain_trusted_only">Αυτό το relay δέχεται γεγονότα μόνο από άτομα που εμπιστεύεται, όπως το δίκτυο εμπιστοσύνης σας ή τα μέλη του. Έτσι κρατά έξω το spam, αλλά εδώ δεν θα λαμβάνετε απαντήσεις, αναφορές ή DM από κανέναν άλλο.</string>
+    <string name="relay_checkup_explain_strangers_pay">Αυτό το relay χρεώνει για τις δημοσιεύσεις. Εδώ δεν θα λαμβάνετε απαντήσεις, αναφορές ή DM από όποιον δεν έχει πληρώσει.</string>
+    <string name="relay_checkup_explain_no_delete">Τα relay πρέπει να σας αφήνουν να διαγράφετε μηνύματα που σας στάλθηκαν. Αυτό κράτησε ένα μήνυμα αφού ζητήσατε να διαγραφεί.</string>
+    <string name="relay_checkup_explain_public">Ο ιδιωτικός χώρος πρέπει να κρατά μόνο τα δικά σας δεδομένα και να τα δείχνει μόνο σε εσάς. Αυτό το relay δίνει αναρτήσεις άλλων, άρα είναι δημόσιο relay.</string>
+    <string name="relay_checkup_explain_index">Η εφαρμογή ρωτά αυτό το relay πού δημοσιεύουν τα άτομα που ακολουθείτε. Του λείπουν πολλές από τις λίστες relay τους, οπότε κάποιες αναρτήσεις τους μπορεί να μη φορτώνονται.</string>
+    <string name="relay_checkup_check_delivers_mentions">Σας παραδίδει αναφορές</string>
+    <string name="relay_checkup_check_delivers_dms">Σας παραδίδει DM</string>
+    <string name="relay_checkup_check_gives_back">Επιστρέφει τα δεδομένα σας</string>
+    <string name="relay_checkup_check_hides_logged_in">Τα κρύβει από άλλους συνδεδεμένους</string>
+    <string name="relay_checkup_refused_stranger">απέρριψε τη σύνδεση κάποιου άλλου</string>
+    <plurals name="relay_checkup_served_stranger">
+        <item quantity="one">έδωσε %1$d γεγονός σε κάποιον άλλο συνδεδεμένο</item>
+        <item quantity="other">έδωσε %1$d γεγονότα σε κάποιον άλλο συνδεδεμένο</item>
+    </plurals>
+    <string name="relay_checkup_check_deletes">Σας αφήνει να τα διαγράψετε</string>
+    <string name="relay_checkup_check_only_yours">Κρατά μόνο τα δικά σας δεδομένα</string>
+    <plurals name="relay_checkup_others_authors">
+        <item quantity="one">αναρτήσεις από %1$d άλλο άτομο</item>
+        <item quantity="other">αναρτήσεις από %1$d άλλα άτομα</item>
+    </plurals>
+    <string name="relay_checkup_check_follows_lists">Έχει τις λίστες relay των ατόμων που ακολουθείτε</string>
+    <string name="relay_checkup_check_follows_posts">Δίνει αναρτήσεις από άτομα που ακολουθείτε</string>
+    <string name="relay_finder_fails_delivers">Δέχεται μηνύματα, αλλά δεν τα παραδίδει ποτέ</string>
+    <string name="relay_finder_fails_keeps_others_out">Δημόσιο relay: εδώ υπάρχουν αναρτήσεις άλλων</string>
+    <string name="relay_finder_fails_lets_you_delete">Δεν σας αφήνει να διαγράψετε μηνύματα που σας στάλθηκαν</string>
+    <string name="relay_checkup_line_leaky_logged_in_dms">Οποιοσδήποτε συνδεθεί μπορεί να κατεβάσει τα DM σας</string>
+    <string name="relay_checkup_line_leaky_logged_in_private">Οποιοσδήποτε συνδεθεί μπορεί να διαβάσει τα ιδιωτικά σας δεδομένα</string>
 </resources>

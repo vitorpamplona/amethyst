@@ -222,8 +222,26 @@ object RelayCheckupSamples {
                 relay(
                     "auth.nostr1.com",
                     320,
-                    role(RelayRole.DM_INBOX, RelayVerdict.GOOD, holds(DMS, DMS), strangerOk, anonymousRefused),
-                    role(RelayRole.PRIVATE_HOME, RelayVerdict.GOOD, holds(37, 37), anonymousRefused),
+                    role(
+                        RelayRole.DM_INBOX,
+                        RelayVerdict.GOOD,
+                        holds(DMS, DMS),
+                        strangerOk,
+                        RelayCheck.Delivered(live = false, delivered = true, status = CheckStatus.GOOD),
+                        anonymousRefused,
+                        RelayCheck.LoggedInStranger(served = 0, refusedMessage = "restricted: only for the recipient", status = CheckStatus.GOOD),
+                        RelayCheck.Deletion(deleted = true, status = CheckStatus.GOOD),
+                    ),
+                    role(
+                        RelayRole.PRIVATE_HOME,
+                        RelayVerdict.GOOD,
+                        holds(37, 37),
+                        RelayCheck.Delivered(live = false, delivered = true, status = CheckStatus.GOOD),
+                        anonymousRefused,
+                        RelayCheck.LoggedInStranger(served = 0, refusedMessage = "restricted: only for the author", status = CheckStatus.GOOD),
+                        RelayCheck.Deletion(deleted = true, status = CheckStatus.GOOD),
+                        RelayCheck.OthersVisible(authors = 0, events = 0, status = CheckStatus.GOOD),
+                    ),
                     common = listOf(connects(320), info("auth.nostr1.com", auth = true), ownWrite(510)),
                 ),
                 relay(
@@ -303,6 +321,102 @@ object RelayCheckupSamples {
                     FindabilityRow(10002, total - 1, total, persistentListOf(url("purplepag.es")), persistentListOf(), CheckStatus.WARN),
                     FindabilityRow(10050, total, total, persistentListOf(), persistentListOf(), CheckStatus.GOOD),
                 ),
+        )
+    }
+
+    /**
+     * The delivery, privacy and indexing checks: a web-of-trust inbox, a paid one, one that never
+     * delivers, a DM relay that keeps deleted wraps and one that serves any login, a public
+     * "private" relay, two weak indexers, a proxy rated on the follows' posts, and estimated history.
+     */
+    fun doneWithDeliveryProblems(now: Long = TimeUtils.now()): RelayCheckupState {
+        val strangerOk = RelayCheck.Write(true, WriteOutcome.ACCEPTED, null, 280, false, CheckStatus.GOOD)
+        val anonymousRefused = RelayCheck.Anonymous(shouldRefuse = true, served = 0, refusedMessage = "auth-required: please log in", status = CheckStatus.GOOD)
+        val deliveredById = RelayCheck.Delivered(live = false, delivered = true, status = CheckStatus.GOOD)
+        val relays =
+            listOf(
+                relay(
+                    "nos.lol",
+                    180,
+                    role(
+                        RelayRole.OUTBOX,
+                        RelayVerdict.GOOD,
+                        allCurrent(),
+                        RelayCheck.Holds(2000, 2000, exact = false, oldestFound = null, status = CheckStatus.GOOD),
+                        RelayCheck.Holds(1200, 1214, exact = false, oldestFound = null, status = CheckStatus.WARN),
+                    ),
+                    role(RelayRole.INBOX, RelayVerdict.GOOD, holds(3410, 3410), strangerOk, RelayCheck.Delivered(live = true, delivered = true, status = CheckStatus.GOOD)),
+                ),
+                relay(
+                    "wot.example.com",
+                    210,
+                    role(RelayRole.INBOX, RelayVerdict.TRUSTED_ONLY, RelayCheck.Write(true, WriteOutcome.RESTRICTED, "restricted: not in web of trust", 150, false, CheckStatus.BAD)),
+                ),
+                relay(
+                    "paid-inbox.example.com",
+                    230,
+                    role(RelayRole.INBOX, RelayVerdict.STRANGERS_PAY, RelayCheck.Write(true, WriteOutcome.PAYMENT_REQUIRED, "restricted: payment required to post here", 160, false, CheckStatus.WARN)),
+                ),
+                relay(
+                    "blackhole.example.com",
+                    190,
+                    role(RelayRole.INBOX, RelayVerdict.NOT_DELIVERED, strangerOk, RelayCheck.Delivered(live = true, delivered = false, status = CheckStatus.BAD)),
+                    evidence = listOf(Evidence("live [\"REQ\",\"checkup\",{\"kinds\":[20166],\"#p\":[\"3bf0…\"]}]", "not delivered within 5000 ms")),
+                ),
+                relay(
+                    "dm.nodelete.example.com",
+                    260,
+                    role(
+                        RelayRole.DM_INBOX,
+                        RelayVerdict.NO_DELETE,
+                        holds(DMS, DMS),
+                        strangerOk,
+                        deliveredById,
+                        anonymousRefused,
+                        RelayCheck.LoggedInStranger(served = 0, refusedMessage = "restricted: only for the recipient", status = CheckStatus.GOOD),
+                        RelayCheck.Deletion(deleted = false, status = CheckStatus.WARN),
+                    ),
+                    common = listOf(connects(260), info("dm.nodelete.example.com", auth = true), ownWrite(420)),
+                ),
+                relay(
+                    "dm.anylogin.example.com",
+                    240,
+                    role(
+                        RelayRole.DM_INBOX,
+                        RelayVerdict.LEAKY,
+                        holds(DMS, DMS),
+                        strangerOk,
+                        deliveredById,
+                        anonymousRefused,
+                        RelayCheck.LoggedInStranger(served = 3, refusedMessage = null, status = CheckStatus.BAD),
+                    ),
+                    common = listOf(connects(240), info("dm.anylogin.example.com", auth = true), ownWrite(380)),
+                ),
+                relay(
+                    "public.example.com",
+                    170,
+                    role(
+                        RelayRole.PRIVATE_HOME,
+                        RelayVerdict.PUBLIC,
+                        holds(37, 37),
+                        deliveredById,
+                        anonymousRefused,
+                        RelayCheck.Deletion(deleted = true, status = CheckStatus.GOOD),
+                        RelayCheck.OthersVisible(authors = 14, events = 20, status = CheckStatus.WARN),
+                    ),
+                ),
+                relay("index-partial.example.com", 200, role(RelayRole.INDEXER, RelayVerdict.PARTIAL_INDEX, allCurrent(), RelayCheck.FollowsLists(20, 14, 1, CheckStatus.WARN))),
+                relay("index-poor.example.com", 220, role(RelayRole.INDEXER, RelayVerdict.POOR_INDEX, allCurrent(), RelayCheck.FollowsLists(20, 6, 0, CheckStatus.BAD))),
+                relay("purplepag.es", 150, role(RelayRole.INDEXER, RelayVerdict.GOOD, allCurrent(), RelayCheck.FollowsLists(20, 19, 0, CheckStatus.GOOD))),
+                relay("proxy.example.com", 130, role(RelayRole.PROXY, RelayVerdict.GOOD, RelayCheck.Sample(18, CheckStatus.GOOD, authors = 7, fromFollows = true))),
+                relay("empty-proxy.example.com", 140, role(RelayRole.PROXY, RelayVerdict.MISSING_DATA, RelayCheck.Sample(0, CheckStatus.WARN, authors = 0, fromFollows = true))),
+            )
+        return RelayCheckupState(
+            phase = CheckupPhase.DONE,
+            startedAt = now - 180,
+            finishedAt = now - 120,
+            relays = relays.associateBy { it.relay }.toImmutableMap(),
+            roles = summarize(relays, listsOf(relays)).toImmutableList(),
         )
     }
 

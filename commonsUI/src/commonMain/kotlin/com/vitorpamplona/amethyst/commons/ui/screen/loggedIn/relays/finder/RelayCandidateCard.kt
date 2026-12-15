@@ -463,4 +463,9 @@ private fun checkLine(
         is RelayCheck.Info -> {
             null
         }
+
+        // The fit criteria (delivers, keeps others out, lets you delete, follows' lists) show these as warnings.
+        is RelayCheck.Delivered, is RelayCheck.LoggedInStranger, is RelayCheck.Deletion, is RelayCheck.OthersVisible, is RelayCheck.FollowsLists -> {
+            null
+        }
     }

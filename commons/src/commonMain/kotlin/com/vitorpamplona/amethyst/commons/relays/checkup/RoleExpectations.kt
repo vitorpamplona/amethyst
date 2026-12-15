@@ -31,6 +31,7 @@ import com.vitorpamplona.quartz.nip37Drafts.DraftWrapEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.EphemeralGiftWrapEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
+import com.vitorpamplona.quartz.nip66RelayMonitor.reachability.RelayProbeWriteTest
 import com.vitorpamplona.quartz.nip78AppData.AppSpecificDataEvent
 
 /**
@@ -143,6 +144,97 @@ object RoleExpectations {
             RelayRole.KEY_PACKAGE -> AnonymousProbe(Filter(kinds = listOf(KeyPackageEvent.KIND), authors = listOf(me), limit = 5), shouldRefuse = false)
             else -> null
         }
+
+    /**
+     * The probe a relay must hand back to the user, after accepting it, to count as delivering:
+     * the stranger's mention on the user's live subscription (inbox), the stranger's gift wrap read
+     * back by id (DM inbox), the user's private item read back by id (private storage).
+     */
+    enum class Delivery { NONE, LIVE_MENTION, GIFT_WRAP_BY_ID, PRIVATE_ITEM_BY_ID }
+
+    fun delivery(role: RelayRole): Delivery =
+        when (role) {
+            RelayRole.INBOX -> Delivery.LIVE_MENTION
+            RelayRole.DM_INBOX -> Delivery.GIFT_WRAP_BY_ID
+            RelayRole.PRIVATE_HOME -> Delivery.PRIVATE_ITEM_BY_ID
+            else -> Delivery.NONE
+        }
+
+    /** How long the inbox check waits for the user's live subscription to open (its EOSE) before the stranger writes. */
+    const val LIVE_READY_MS = 6_000L
+
+    /** How long, after the stranger's OK, the inbox check waits for the mention to arrive. */
+    const val DELIVERY_WAIT_MS = 5_000L
+
+    /** The user's live subscription the inbox check listens on: the stranger's tagged 20166 only. */
+    fun liveMentionFilter(
+        me: HexKey,
+        since: Long,
+    ) = Filter(kinds = listOf(RelayProbeWriteTest.KIND), tags = mapOf("p" to listOf(me)), since = since)
+
+    /**
+     * A probe read back by id, shaped the way a NIP-17 relay serves it only to its owner: the
+     * gift wrap's `#p`, the private item's `authors`.
+     */
+    fun byIdFilter(
+        delivery: Delivery,
+        me: HexKey,
+        id: HexKey,
+    ): Filter =
+        when (delivery) {
+            Delivery.GIFT_WRAP_BY_ID -> Filter(ids = listOf(id), kinds = listOf(GiftWrapEvent.KIND), tags = mapOf("p" to listOf(me)))
+            else -> Filter(ids = listOf(id), kinds = listOf(AppSpecificDataEvent.KIND), authors = listOf(me))
+        }
+
+    /**
+     * True for the roles whose data only the user may read, so a stranger who logged in with its own
+     * key (NIP-42) asks for it too, with the same filter as [anonymousProbe]. NIP-17 ("Relays"):
+     * relays SHOULD only serve `kind:1059` events to users p-tagged on the event, enforced with
+     * NIP-42 AUTH; a relay that merely asks for *a* login leaks them to anyone with an account.
+     */
+    fun probesLoggedInStranger(role: RelayRole) = role == RelayRole.DM_INBOX || role == RelayRole.PRIVATE_HOME
+
+    /** True for the roles whose probe the user deletes (NIP-09) after reading it back, and the check reports. */
+    fun deletesProbe(role: RelayRole) = role == RelayRole.DM_INBOX || role == RelayRole.PRIVATE_HOME
+
+    /** True for the roles where a deletion the relay ignored is a problem, not just a note: messages the user wants gone stay. */
+    fun mustDelete(role: RelayRole) = role == RelayRole.DM_INBOX
+
+    /** True for private storage: other people's posts there mean it is a public relay. */
+    fun checksOthers(role: RelayRole) = role == RelayRole.PRIVATE_HOME
+
+    /** What the logged-in user asks a private relay for to see whose events it holds: recent ones of anyone. */
+    fun othersFilter() = Filter(limit = 20)
+
+    /** True for the roles rated on the user's follows' relay lists (what the app asks indexers for). */
+    fun indexesFollows(role: RelayRole) = role == RelayRole.INDEXER
+
+    /** How many follows the indexer and proxy checks sample. */
+    const val FOLLOWS_SAMPLE = 20
+
+    /**
+     * An indexer with at least this share of the sampled follows' current relay lists is good. The
+     * app falls back to other indexers and to the follows' own outboxes for the rest, so a few gaps
+     * are harmless; below this, one in five follows' posts loads late or not at all.
+     */
+    const val FOLLOWS_GOOD_RATIO = 0.8
+
+    /** Below this share the indexer misses most follows and is a problem ([RelayVerdict.POOR_INDEX]); between the two it is a warning. */
+    const val FOLLOWS_WARN_RATIO = 0.5
+
+    fun followsListsFilter(follows: List<HexKey>) = Filter(kinds = listOf(AdvertisedRelayListEvent.KIND), authors = follows, limit = follows.size * 2)
+
+    /** How far back the proxy check asks for the follows' posts. */
+    const val PROXY_SINCE_SECONDS = 3L * 24 * 60 * 60
+
+    /** The proxy check: recent posts of the user's follows, which is what the app asks a proxy for. */
+    fun followsPostsFilter(
+        follows: List<HexKey>,
+        since: Long,
+    ) = Filter(authors = follows, since = since, limit = 20)
+
+    /** True for the roles whose sample read asks for the user's follows' posts instead of anyone's. */
+    fun samplesFollows(role: RelayRole) = role == RelayRole.PROXY
 
     /** True for the roles tested by a NIP-50 search for the user's name. */
     fun searches(role: RelayRole) = role == RelayRole.SEARCH

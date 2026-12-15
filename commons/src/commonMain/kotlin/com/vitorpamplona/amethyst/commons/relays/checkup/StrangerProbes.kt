@@ -25,9 +25,12 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.eventTemplate
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
+import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip40Expiration.ExpirationTag
+import com.vitorpamplona.quartz.nip40Expiration.expiration
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip66RelayMonitor.reachability.RelayProbeWriteTest
+import com.vitorpamplona.quartz.nip78AppData.AppSpecificDataEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 
 /**
@@ -76,4 +79,44 @@ object StrangerProbes {
             add(PTag.assemble(recipient, null))
             add(ExpirationTag.assemble(createdAt + GIFT_WRAP_EXPIRATION_SECONDS))
         }
+
+    /** The `d` tag of the private-storage probe: one address, so every run replaces the last. */
+    const val PRIVATE_ITEM_D_TAG = "amethyst-relay-checkup"
+
+    /** How long the private-storage probe may live if its deletion fails (plan §4: 10 minutes). */
+    const val PRIVATE_ITEM_EXPIRATION_SECONDS = 600L
+
+    const val PRIVATE_ITEM_CONTENT = ""
+
+    /**
+     * The user's private-storage probe: an empty NIP-78 app-data event (30078) under
+     * [PRIVATE_ITEM_D_TAG], expiring in [PRIVATE_ITEM_EXPIRATION_SECONDS]. No app reads that `d`
+     * tag, so nothing shows it; the Checkup deletes it right after reading it back.
+     */
+    fun privateItem(createdAt: Long = TimeUtils.now()): EventTemplate<AppSpecificDataEvent> =
+        AppSpecificDataEvent.build(PRIVATE_ITEM_D_TAG, PRIVATE_ITEM_CONTENT, createdAt) {
+            add(ExpirationTag.assemble(createdAt + PRIVATE_ITEM_EXPIRATION_SECONDS))
+        }
+
+    /**
+     * The user's NIP-09 deletion request (kind 5) of [probe]: its `e` tag (and `a` for an
+     * addressable) and a `k` tag with its kind. It expires with the probe, so it does not outlive
+     * what it deletes.
+     *
+     * For a stranger's gift wrap the user is not the signer: NIP-59 ("Other Considerations") says
+     * relays SHOULD delete `kind:1059` events whose p-tag matches the signer of NIP-09 deletions,
+     * and NIP-17 ("Delete, edit and disappearing messages") relies on gift wraps being deletable by
+     * their `p`-tagged recipient.
+     */
+    fun deletionOf(
+        probe: Event,
+        createdAt: Long = TimeUtils.now(),
+    ): EventTemplate<DeletionRequestEvent> =
+        DeletionRequestEvent.build(listOf(probe), createdAt) {
+            val expiresAt = probe.expiration() ?: (createdAt + PRIVATE_ITEM_EXPIRATION_SECONDS)
+            add(ExpirationTag.assemble(maxOf(expiresAt, createdAt + 60)))
+        }
+
+    /** True for the private-storage probe of an earlier run, left by a relay that ignores NIP-40 and NIP-09. */
+    fun isPrivateItemProbe(event: Event): Boolean = event.kind == AppSpecificDataEvent.KIND && event.tags.any { it.size > 1 && it[0] == "d" && it[1] == PRIVATE_ITEM_D_TAG }
 }

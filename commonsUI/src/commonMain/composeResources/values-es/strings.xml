@@ -11274,4 +11274,71 @@
     <string name="relay_move_progress_detail">%1$s ya estaban · %2$s rechazados</string>
     <string name="relay_move_remove_old_hint">Tus apps dejan de usar %1$s. Tus eventos se quedan allí.</string>
     <string name="relay_move_keep_old_hint">Tus apps usan ambos relés hasta que quites %1$s.</string>
+    <string name="relay_checkup_verdict_not_delivered">No entrega</string>
+    <string name="relay_checkup_verdict_trusted_only">Solo confianza</string>
+    <string name="relay_checkup_verdict_strangers_pay">Pago para llegar</string>
+    <string name="relay_checkup_verdict_no_delete">No borra</string>
+    <string name="relay_checkup_verdict_public">Público</string>
+    <string name="relay_checkup_verdict_partial_index">Incompleto</string>
+    <string name="relay_checkup_verdict_poor_index">Pocas listas</string>
+    <string name="relay_checkup_line_not_delivered_inbox">Aceptó la mención de un desconocido, pero nunca te la entregó</string>
+    <string name="relay_checkup_line_not_delivered_dm">Aceptó el DM de un desconocido, pero nunca te lo entregó</string>
+    <string name="relay_checkup_line_not_delivered_private">Aceptó tus datos privados, pero nunca los devolvió</string>
+    <string name="relay_checkup_line_trusted_only">Solo las personas en las que confía este relé pueden llegar a ti</string>
+    <string name="relay_checkup_line_restricted_read">Limita quién puede leer aquí, incluso a ti</string>
+    <string name="relay_checkup_line_strangers_pay">Los desconocidos deben pagar para llegar a ti</string>
+    <string name="relay_checkup_line_no_delete">No te deja borrar los mensajes que te envían</string>
+    <string name="relay_checkup_line_public">Aquí hay publicaciones de otras personas: es un relé público, no almacenamiento privado</string>
+    <plurals name="relay_checkup_line_follows_lists">
+        <item quantity="one">Tiene %1$d de %2$d listas de relés de las personas que sigues</item>
+        <item quantity="other">Tiene %1$d de %2$d listas de relés de las personas que sigues</item>
+    </plurals>
+    <plurals name="relay_checkup_line_outdated">
+        <item quantity="one">%1$d desactualizada</item>
+        <item quantity="other">%1$d desactualizadas</item>
+    </plurals>
+    <plurals name="relay_checkup_line_follows_posts">
+        <item quantity="one">Publicaciones de %1$d persona que sigues</item>
+        <item quantity="other">Publicaciones de %1$d personas que sigues</item>
+    </plurals>
+    <string name="relay_checkup_line_no_follows_posts">Ninguna publicación de las personas que sigues</string>
+    <string name="relay_checkup_about">unos %1$s</string>
+    <plurals name="relay_checkup_older_estimate">
+        <item quantity="one">unos %1$s más antiguo</item>
+        <item quantity="other">unos %1$s más antiguos</item>
+    </plurals>
+    <string name="relay_checkup_report_not_delivered">No entrega lo que acepta</string>
+    <string name="relay_checkup_report_trusted_only">Aquí solo te llegan las personas en las que confía</string>
+    <string name="relay_checkup_report_strangers_pay">Los desconocidos pagan para llegar a ti aquí</string>
+    <string name="relay_checkup_report_no_delete">No te deja borrar mensajes</string>
+    <string name="relay_checkup_report_public">Un relé público, no almacenamiento privado</string>
+    <string name="relay_checkup_report_index">Le faltan las listas de relés de las personas que sigues</string>
+    <string name="relay_checkup_explain_not_delivered">El relé dijo que recibió el evento, pero nunca lo transmitió, así que lo que la gente te envíe aquí puede no llegarte nunca.</string>
+    <string name="relay_checkup_explain_trusted_only">Este relé solo acepta eventos de personas en las que confía, como tu red de confianza (web of trust) o sus miembros. Eso evita el spam, pero aquí no recibirás respuestas, menciones ni DM de nadie más.</string>
+    <string name="relay_checkup_explain_strangers_pay">Este relé cobra por publicar. Aquí no recibirás respuestas, menciones ni DM de nadie que no haya pagado.</string>
+    <string name="relay_checkup_explain_no_delete">Los relés deberían dejarte borrar los mensajes que te envían. Este conservó un mensaje después de que pidieras borrarlo.</string>
+    <string name="relay_checkup_explain_public">El almacenamiento privado solo debería guardar tus propios datos y mostrártelos solo a ti. Este relé sirve publicaciones de otras personas, así que es un relé público.</string>
+    <string name="relay_checkup_explain_index">La app le pregunta a este relé dónde publican las personas que sigues. Le faltan muchas de sus listas de relés, así que puede que algunas de sus publicaciones no carguen.</string>
+    <string name="relay_checkup_check_delivers_mentions">Te entrega las menciones</string>
+    <string name="relay_checkup_check_delivers_dms">Te entrega los DM</string>
+    <string name="relay_checkup_check_gives_back">Te devuelve tus datos</string>
+    <string name="relay_checkup_check_hides_logged_in">Los oculta a otras personas con sesión iniciada</string>
+    <string name="relay_checkup_refused_stranger">rechazó la sesión de otra persona</string>
+    <plurals name="relay_checkup_served_stranger">
+        <item quantity="one">entregó %1$d a la sesión de otra persona</item>
+        <item quantity="other">entregó %1$d a la sesión de otra persona</item>
+    </plurals>
+    <string name="relay_checkup_check_deletes">Te deja borrarlos</string>
+    <string name="relay_checkup_check_only_yours">Solo guarda tus datos</string>
+    <plurals name="relay_checkup_others_authors">
+        <item quantity="one">publicaciones de %1$d persona más</item>
+        <item quantity="other">publicaciones de %1$d personas más</item>
+    </plurals>
+    <string name="relay_checkup_check_follows_lists">Tiene las listas de relés de las personas que sigues</string>
+    <string name="relay_checkup_check_follows_posts">Sirve publicaciones de las personas que sigues</string>
+    <string name="relay_finder_fails_delivers">Acepta mensajes, pero nunca los entrega</string>
+    <string name="relay_finder_fails_keeps_others_out">Un relé público: aquí hay publicaciones de otras personas</string>
+    <string name="relay_finder_fails_lets_you_delete">No te deja borrar los mensajes que te envían</string>
+    <string name="relay_checkup_line_leaky_logged_in_dms">Cualquiera que inicie sesión puede descargar tus mensajes directos</string>
+    <string name="relay_checkup_line_leaky_logged_in_private">Cualquiera que inicie sesión puede leer tus datos privados</string>
 </resources>

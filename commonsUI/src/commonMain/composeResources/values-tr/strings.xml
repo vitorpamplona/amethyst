@@ -3822,4 +3822,71 @@
     <string name="relay_move_progress_detail">%1$s zaten orada · %2$s reddedildi</string>
     <string name="relay_move_remove_old_hint">Uygulamalarınız %1$s adresini kullanmayı bırakır. Etkinlikleriniz orada kalır.</string>
     <string name="relay_move_keep_old_hint">Siz %1$s adresini kaldırana kadar uygulamalarınız iki relay'i de kullanır.</string>
+    <string name="relay_checkup_verdict_not_delivered">İletilmedi</string>
+    <string name="relay_checkup_verdict_trusted_only">Yalnızca güvenilenler</string>
+    <string name="relay_checkup_verdict_strangers_pay">Ulaşmak ücretli</string>
+    <string name="relay_checkup_verdict_no_delete">Silinemiyor</string>
+    <string name="relay_checkup_verdict_public">Herkese açık</string>
+    <string name="relay_checkup_verdict_partial_index">Eksik</string>
+    <string name="relay_checkup_verdict_poor_index">Az liste</string>
+    <string name="relay_checkup_line_not_delivered_inbox">Tanımadığınız birinin bahsetmesini kabul etti ama size hiç iletmedi</string>
+    <string name="relay_checkup_line_not_delivered_dm">Tanımadığınız birinin DM'ini kabul etti ama size hiç iletmedi</string>
+    <string name="relay_checkup_line_not_delivered_private">Özel verilerinizi kabul etti ama hiç geri vermedi</string>
+    <string name="relay_checkup_line_trusted_only">Size yalnızca bu relay'in güvendiği kişiler ulaşabilir</string>
+    <string name="relay_checkup_line_restricted_read">Burada kimin okuyabileceğini kısıtlıyor, siz de dahil</string>
+    <string name="relay_checkup_line_strangers_pay">Tanımadığınız kişiler size ulaşmak için ödeme yapmalı</string>
+    <string name="relay_checkup_line_no_delete">Size gönderilen mesajları silmenize izin vermiyor</string>
+    <string name="relay_checkup_line_public">Başkalarının gönderileri burada: özel depolama değil, herkese açık bir relay</string>
+    <plurals name="relay_checkup_line_follows_lists">
+        <item quantity="one">Takip ettiklerinizin relay listelerinden %2$d listenin %1$d tanesi var</item>
+        <item quantity="other">Takip ettiklerinizin relay listelerinden %2$d listenin %1$d tanesi var</item>
+    </plurals>
+    <plurals name="relay_checkup_line_outdated">
+        <item quantity="one">%1$d tanesi eski</item>
+        <item quantity="other">%1$d tanesi eski</item>
+    </plurals>
+    <plurals name="relay_checkup_line_follows_posts">
+        <item quantity="one">Takip ettiğiniz %1$d kişiden gönderiler</item>
+        <item quantity="other">Takip ettiğiniz %1$d kişiden gönderiler</item>
+    </plurals>
+    <string name="relay_checkup_line_no_follows_posts">Takip ettiğiniz kişilerden gönderi yok</string>
+    <string name="relay_checkup_about">yaklaşık %1$s</string>
+    <plurals name="relay_checkup_older_estimate">
+        <item quantity="one">yaklaşık %1$s daha eski</item>
+        <item quantity="other">yaklaşık %1$s daha eski</item>
+    </plurals>
+    <string name="relay_checkup_report_not_delivered">Kabul ettiğini iletmiyor</string>
+    <string name="relay_checkup_report_trusted_only">Burada size yalnızca güvendiği kişiler ulaşıyor</string>
+    <string name="relay_checkup_report_strangers_pay">Burada tanımadıklarınız size ulaşmak için ödüyor</string>
+    <string name="relay_checkup_report_no_delete">Mesajları silmenize izin vermiyor</string>
+    <string name="relay_checkup_report_public">Özel depolama değil, herkese açık bir relay</string>
+    <string name="relay_checkup_report_index">Takip ettiklerinizin relay listeleri eksik</string>
+    <string name="relay_checkup_explain_not_delivered">Relay etkinliği aldığını söyledi ama hiç iletmedi, bu yüzden insanların size burada gönderdikleri size hiç ulaşmayabilir.</string>
+    <string name="relay_checkup_explain_trusted_only">Bu relay yalnızca güvendiği kişilerden, örneğin güven ağınızdan veya üyelerinden etkinlik kabul ediyor. Bu spam'i dışarıda tutar, ama burada başka kimseden yanıt, bahsetme veya DM almazsınız.</string>
+    <string name="relay_checkup_explain_strangers_pay">Bu relay paylaşım için insanlardan ücret alıyor. Ödeme yapmamış kimseden burada yanıt, bahsetme veya DM almazsınız.</string>
+    <string name="relay_checkup_explain_no_delete">Relay'ler size gönderilen mesajları silmenize izin vermelidir. Bu relay, silmenizi istedikten sonra bir mesajı tuttu.</string>
+    <string name="relay_checkup_explain_public">Özel depolama yalnızca kendi verilerinizi tutmalı ve onları yalnızca size göstermelidir. Bu relay başkalarının gönderilerini sunuyor, yani herkese açık bir relay.</string>
+    <string name="relay_checkup_explain_index">Uygulama, takip ettiğiniz kişilerin nerede paylaşım yaptığını bu relay'e sorar. Onların relay listelerinin çoğu bunda yok, bu yüzden bazı gönderileri yüklenmeyebilir.</string>
+    <string name="relay_checkup_check_delivers_mentions">Bahsetmeleri size iletiyor</string>
+    <string name="relay_checkup_check_delivers_dms">DM'leri size iletiyor</string>
+    <string name="relay_checkup_check_gives_back">Verilerinizi geri veriyor</string>
+    <string name="relay_checkup_check_hides_logged_in">Giriş yapmış diğer kişilerden gizliyor</string>
+    <string name="relay_checkup_refused_stranger">başka birinin girişini reddetti</string>
+    <plurals name="relay_checkup_served_stranger">
+        <item quantity="one">başka birinin girişine %1$d tane verdi</item>
+        <item quantity="other">başka birinin girişine %1$d tane verdi</item>
+    </plurals>
+    <string name="relay_checkup_check_deletes">Silmenize izin veriyor</string>
+    <string name="relay_checkup_check_only_yours">Yalnızca sizin verilerinizi tutuyor</string>
+    <plurals name="relay_checkup_others_authors">
+        <item quantity="one">%1$d başka kişiden gönderiler</item>
+        <item quantity="other">%1$d başka kişiden gönderiler</item>
+    </plurals>
+    <string name="relay_checkup_check_follows_lists">Takip ettiklerinizin relay listeleri var</string>
+    <string name="relay_checkup_check_follows_posts">Takip ettiğiniz kişilerin gönderilerini sunuyor</string>
+    <string name="relay_finder_fails_delivers">Mesajları kabul ediyor ama hiç iletmiyor</string>
+    <string name="relay_finder_fails_keeps_others_out">Herkese açık bir relay: başkalarının gönderileri burada</string>
+    <string name="relay_finder_fails_lets_you_delete">Size gönderilen mesajları silmenize izin vermiyor</string>
+    <string name="relay_checkup_line_leaky_logged_in_dms">Giriş yapan herkes DM'lerinizi indirebilir</string>
+    <string name="relay_checkup_line_leaky_logged_in_private">Giriş yapan herkes özel verilerinizi okuyabilir</string>
 </resources>

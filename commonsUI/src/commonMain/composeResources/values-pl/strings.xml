@@ -11941,4 +11941,83 @@
     <string name="relay_move_progress_detail">już były: %1$s · odrzucone: %2$s</string>
     <string name="relay_move_remove_old_hint">Twoje aplikacje przestaną używać %1$s. Twoje zdarzenia tam zostaną.</string>
     <string name="relay_move_keep_old_hint">Twoje aplikacje używają obu transmiterów, dopóki nie usuniesz %1$s.</string>
+    <string name="relay_checkup_verdict_not_delivered">Nie dostarcza</string>
+    <string name="relay_checkup_verdict_trusted_only">Tylko zaufani</string>
+    <string name="relay_checkup_verdict_strangers_pay">Płatny kontakt</string>
+    <string name="relay_checkup_verdict_no_delete">Bez usuwania</string>
+    <string name="relay_checkup_verdict_public">Publiczny</string>
+    <string name="relay_checkup_verdict_partial_index">Niepełny</string>
+    <string name="relay_checkup_verdict_poor_index">Mało list</string>
+    <string name="relay_checkup_line_not_delivered_inbox">Przyjął wzmiankę od nieznajomego, ale nigdy jej ci nie dostarczył</string>
+    <string name="relay_checkup_line_not_delivered_dm">Przyjął DM od nieznajomego, ale nigdy go ci nie dostarczył</string>
+    <string name="relay_checkup_line_not_delivered_private">Przyjął twoje prywatne dane, ale nigdy ich nie oddał</string>
+    <string name="relay_checkup_line_trusted_only">Dotrzeć do ciebie mogą tylko osoby, którym ten transmiter ufa</string>
+    <string name="relay_checkup_line_restricted_read">Ogranicza, kto może tu czytać, także ciebie</string>
+    <string name="relay_checkup_line_strangers_pay">Nieznajomi muszą zapłacić, aby do ciebie dotrzeć</string>
+    <string name="relay_checkup_line_no_delete">Nie pozwala usuwać wiadomości wysłanych do ciebie</string>
+    <string name="relay_checkup_line_public">Są tu posty innych osób: to publiczny transmiter, nie prywatny schowek</string>
+    <plurals name="relay_checkup_line_follows_lists">
+        <item quantity="one">Ma %1$d z %2$d list transmiterów twoich obserwowanych</item>
+        <item quantity="few">Ma %1$d z %2$d list transmiterów twoich obserwowanych</item>
+        <item quantity="many">Ma %1$d z %2$d list transmiterów twoich obserwowanych</item>
+        <item quantity="other">Ma %1$d z %2$d list transmiterów twoich obserwowanych</item>
+    </plurals>
+    <plurals name="relay_checkup_line_outdated">
+        <item quantity="one">%1$d nieaktualna</item>
+        <item quantity="few">%1$d nieaktualne</item>
+        <item quantity="many">%1$d nieaktualnych</item>
+        <item quantity="other">%1$d nieaktualnej</item>
+    </plurals>
+    <plurals name="relay_checkup_line_follows_posts">
+        <item quantity="one">Posty od %1$d obserwowanej osoby</item>
+        <item quantity="few">Posty od %1$d obserwowanych osób</item>
+        <item quantity="many">Posty od %1$d obserwowanych osób</item>
+        <item quantity="other">Posty od %1$d obserwowanej osoby</item>
+    </plurals>
+    <string name="relay_checkup_line_no_follows_posts">Brak postów od osób, które obserwujesz</string>
+    <string name="relay_checkup_about">około %1$s</string>
+    <plurals name="relay_checkup_older_estimate">
+        <item quantity="one">około %1$s starszego</item>
+        <item quantity="few">około %1$s starszych</item>
+        <item quantity="many">około %1$s starszych</item>
+        <item quantity="other">około %1$s starszych</item>
+    </plurals>
+    <string name="relay_checkup_report_not_delivered">Nie dostarcza tego, co przyjmuje</string>
+    <string name="relay_checkup_report_trusted_only">Docierają tu do ciebie tylko zaufani</string>
+    <string name="relay_checkup_report_strangers_pay">Nieznajomi płacą, aby tu do ciebie dotrzeć</string>
+    <string name="relay_checkup_report_no_delete">Nie pozwala usuwać wiadomości</string>
+    <string name="relay_checkup_report_public">Publiczny transmiter, nie prywatny schowek</string>
+    <string name="relay_checkup_report_index">Brakuje list transmiterów twoich obserwowanych</string>
+    <string name="relay_checkup_explain_not_delivered">Transmiter potwierdził przyjęcie zdarzenia, ale nigdy go nie przekazał, więc to, co ludzie tu do ciebie wysyłają, może do ciebie nie dotrzeć.</string>
+    <string name="relay_checkup_explain_trusted_only">Ten transmiter przyjmuje zdarzenia tylko od osób, którym ufa, na przykład z twojej sieci zaufania lub od swoich członków. To chroni przed spamem, ale nie dostaniesz tu odpowiedzi, wzmianek ani DM od nikogo innego.</string>
+    <string name="relay_checkup_explain_strangers_pay">Ten transmiter pobiera opłaty za publikowanie. Nie dostaniesz tu odpowiedzi, wzmianek ani DM od nikogo, kto nie zapłacił.</string>
+    <string name="relay_checkup_explain_no_delete">Transmitery powinny pozwalać usuwać wiadomości wysłane do ciebie. Ten zatrzymał wiadomość mimo twojej prośby o jej usunięcie.</string>
+    <string name="relay_checkup_explain_public">Prywatny schowek powinien przechowywać tylko twoje dane i pokazywać je tylko tobie. Ten transmiter udostępnia posty innych osób, więc jest transmiterem publicznym.</string>
+    <string name="relay_checkup_explain_index">Aplikacja pyta ten transmiter, gdzie publikują osoby, które obserwujesz. Brakuje w nim wielu ich list transmiterów, więc część ich postów może się nie wczytać.</string>
+    <string name="relay_checkup_check_delivers_mentions">Dostarcza ci wzmianki</string>
+    <string name="relay_checkup_check_delivers_dms">Dostarcza ci DM</string>
+    <string name="relay_checkup_check_gives_back">Oddaje twoje dane</string>
+    <string name="relay_checkup_check_hides_logged_in">Ukrywa je przed innymi zalogowanymi</string>
+    <string name="relay_checkup_refused_stranger">odrzucił logowanie kogoś innego</string>
+    <plurals name="relay_checkup_served_stranger">
+        <item quantity="one">udostępnił %1$d zdarzenie komuś innemu po zalogowaniu</item>
+        <item quantity="few">udostępnił %1$d zdarzenia komuś innemu po zalogowaniu</item>
+        <item quantity="many">udostępnił %1$d zdarzeń komuś innemu po zalogowaniu</item>
+        <item quantity="other">udostępnił %1$d zdarzenia komuś innemu po zalogowaniu</item>
+    </plurals>
+    <string name="relay_checkup_check_deletes">Pozwala je usuwać</string>
+    <string name="relay_checkup_check_only_yours">Przechowuje tylko twoje dane</string>
+    <plurals name="relay_checkup_others_authors">
+        <item quantity="one">posty od %1$d innej osoby</item>
+        <item quantity="few">posty od %1$d innych osób</item>
+        <item quantity="many">posty od %1$d innych osób</item>
+        <item quantity="other">posty od %1$d innej osoby</item>
+    </plurals>
+    <string name="relay_checkup_check_follows_lists">Ma listy transmiterów twoich obserwowanych</string>
+    <string name="relay_checkup_check_follows_posts">Udostępnia posty osób, które obserwujesz</string>
+    <string name="relay_finder_fails_delivers">Przyjmuje wiadomości, ale nigdy ich nie dostarcza</string>
+    <string name="relay_finder_fails_keeps_others_out">Publiczny transmiter: są tu posty innych osób</string>
+    <string name="relay_finder_fails_lets_you_delete">Nie pozwala usuwać wiadomości wysłanych do ciebie</string>
+    <string name="relay_checkup_line_leaky_logged_in_dms">Każdy, kto się zaloguje, może pobrać twoje wiadomości prywatne</string>
+    <string name="relay_checkup_line_leaky_logged_in_private">Każdy, kto się zaloguje, może odczytać twoje prywatne dane</string>
 </resources>

@@ -46,6 +46,29 @@ object RelayCheckClassifier {
         return PAYMENT_WORDS.any { it in text }
     }
 
+    private val RESTRICTION_WORDS = listOf("web of trust", "web-of-trust", "follow", "whitelist", "allowlist", "allow list", "not allowed", "members only", "member", "invite", "trusted")
+    private val WOT = Regex("\\bwot\\b")
+
+    /**
+     * True when a refusal says the relay only takes events from some people: a web of trust
+     * ("not in web of trust", "you must be followed by…"), an allow list, members, invitees.
+     */
+    fun mentionsRestriction(message: String?): Boolean {
+        val text = message?.trim()?.lowercase() ?: return false
+        return RESTRICTION_WORDS.any { it in text } || WOT.containsMatchIn(text)
+    }
+
+    /** True when a relay's refusal uses NIP-01's `restricted:` or `blocked:` prefix, or says who it takes. */
+    fun isRestriction(message: String?): Boolean {
+        val prefix =
+            message
+                ?.trim()
+                ?.lowercase()
+                ?.substringBefore(':')
+                ?.trim() ?: return false
+        return prefix == "restricted" || prefix == "blocked" || mentionsRestriction(message)
+    }
+
     /** The relay's answer to a probe event; [paidRelay] is its NIP-11 `payment_required`, when read. */
     fun writeOutcomeOf(
         result: PublishResult,
@@ -63,6 +86,7 @@ object RelayCheckClassifier {
             mentionsPayment(message) -> WriteOutcome.PAYMENT_REQUIRED
             (prefix == "restricted" || prefix == "blocked") && paidRelay == true -> WriteOutcome.PAYMENT_REQUIRED
             prefix == "restricted" || prefix == "blocked" -> WriteOutcome.RESTRICTED
+            mentionsRestriction(message) -> WriteOutcome.RESTRICTED
             else -> WriteOutcome.REJECTED
         }
     }
@@ -186,23 +210,75 @@ object RelayCheckClassifier {
 
     fun sampleStatus(events: Int): CheckStatus = if (events > 0) CheckStatus.GOOD else CheckStatus.WARN
 
+    /** A probe the relay accepted and handed back to the user is good; one it kept to itself is bad. */
+    fun deliveredStatus(delivered: Boolean): CheckStatus = if (delivered) CheckStatus.GOOD else CheckStatus.BAD
+
+    /**
+     * The user's deletion of the probe: gone is good. Where the role needs deletions to work
+     * ([RoleExpectations.mustDelete]) a kept probe is a warning, elsewhere only a note.
+     */
+    fun deletionStatus(
+        deleted: Boolean,
+        mustDelete: Boolean,
+    ): CheckStatus =
+        when {
+            deleted -> CheckStatus.GOOD
+            mustDelete -> CheckStatus.WARN
+            else -> CheckStatus.NOT_TESTED
+        }
+
+    /** Other people's events on a private relay: any at all and it is a public one. */
+    fun othersStatus(authors: Int): CheckStatus = if (authors > 0) CheckStatus.WARN else CheckStatus.GOOD
+
+    /**
+     * The share of the sampled follows' relay lists an indexer serves current: at least
+     * [RoleExpectations.FOLLOWS_GOOD_RATIO] is good, at least [RoleExpectations.FOLLOWS_WARN_RATIO] a
+     * warning, less is bad. An outdated copy counts as missing: it sends the app to relays the
+     * follow left. No sample is NOT_TESTED.
+     */
+    fun followsListsStatus(
+        current: Int,
+        sampled: Int,
+    ): CheckStatus {
+        if (sampled <= 0) return CheckStatus.NOT_TESTED
+        val ratio = current.toDouble() / sampled
+        return when {
+            ratio >= RoleExpectations.FOLLOWS_GOOD_RATIO -> CheckStatus.GOOD
+            ratio >= RoleExpectations.FOLLOWS_WARN_RATIO -> CheckStatus.WARN
+            else -> CheckStatus.BAD
+        }
+    }
+
+    /** The roles strangers write to, where a relay that picks who may post limits who reaches the user. */
+    fun isInboxRole(role: RelayRole) = role == RelayRole.INBOX || role == RelayRole.DM_INBOX
+
     /**
      * One relay's verdict in [role], from the [common] checks (connection, NIP-11, the user's own
      * write) and the role's own [checks]. The worst finding wins, in this order:
      *
      *  1. NOT_TESTED: blocked, waiting for Tor, or no connection check yet.
-     *  2. OFFLINE: no connection, no answer, or a refusal with no login or payment to explain it.
-     *  3. PAID / NEEDS_LOGIN: the read was refused, and NIP-11 or the refusal says why.
-     *  4. LEAKY: a relay that must refuse strangers (DM inbox, private home) served one.
-     *  5. PAID / NEEDS_LOGIN / READ_ONLY / OFFLINE from a write the role needs (the user's own for
-     *     the roles the user writes to, a stranger's for inbox and DM inbox): READ_ONLY when the relay
-     *     refused it outright (restricted, rejected, proof of work).
-     *  6. NEEDS_LOGIN: an outbox or key package relay that does not serve the user's events to a
+     *  2. OFFLINE: no connection, no answer, or a refusal with no login, payment or restriction to
+     *     explain it.
+     *  3. PAID / NEEDS_LOGIN: the read was refused, and NIP-11 or the refusal says why;
+     *     TRUSTED_ONLY: an inbox that refused the user's own read as `restricted:`/`blocked:`.
+     *  4. LEAKY: a relay that must refuse strangers (DM inbox, private home) served one, anonymous
+     *     or logged in with its own key.
+     *  5. From a write the role needs (the user's own for the roles the user writes to, a stranger's
+     *     for inbox and DM inbox): PAID / NEEDS_LOGIN / READ_ONLY / OFFLINE for the user's own;
+     *     for a stranger's, STRANGERS_PAY when strangers must pay, TRUSTED_ONLY when the relay
+     *     restricts who may post (a `restricted:`/`blocked:` OK, web-of-trust words, a login the
+     *     stranger could not pass, or a plain refusal from a relay whose NIP-11 says
+     *     `restricted_writes`), READ_ONLY for any other refusal.
+     *  6. NOT_DELIVERED: it accepted the probe but never handed it to the user.
+     *  7. NEEDS_LOGIN: an outbox or key package relay that does not serve the user's events to a
      *     reader who never logs in; most other people's apps read that way.
-     *  7. MISSING_DATA: a replaceable missing, events missing next to the role's other relays, a
+     *  8. POOR_INDEX / PARTIAL_INDEX: an indexer missing the follows' relay lists.
+     *  9. PUBLIC: a private-storage relay that shows the user other people's posts.
+     * 10. MISSING_DATA: a replaceable missing, events missing next to the role's other relays, a
      *     search that does not find the user, a sample read that came back empty.
-     *  8. STALE: an older copy of a replaceable than the newest the app knows.
-     *  9. SLOW: a slow connection or read, or a write the relay rate-limited or never answered.
+     * 11. NO_DELETE: a DM inbox that kept the gift wrap the user deleted.
+     * 12. STALE: an older copy of a replaceable than the newest the app knows.
+     * 13. SLOW: a slow connection or read, or a write the relay rate-limited or never answered.
      */
     fun verdictOf(
         role: RelayRole,
@@ -212,6 +288,7 @@ object RelayCheckClassifier {
         val connects = common.firstNotNullOfOrNull { it as? RelayCheck.Connects } ?: return RelayVerdict.NOT_TESTED
         val info = common.firstNotNullOfOrNull { it as? RelayCheck.Info }
         val paid = info?.paid == true
+        val inbox = isInboxRole(role)
         when (connects.reach) {
             RelayReach.BLOCKED, RelayReach.WAITING_FOR_TOR -> {
                 return RelayVerdict.NOT_TESTED
@@ -222,16 +299,15 @@ object RelayCheckClassifier {
             }
 
             RelayReach.AUTH_REQUIRED -> {
-                return if (paid) RelayVerdict.PAID else RelayVerdict.NEEDS_LOGIN
+                return if (paid || mentionsPayment(connects.message)) RelayVerdict.PAID else RelayVerdict.NEEDS_LOGIN
             }
 
             RelayReach.REFUSED -> {
-                return if (paid) {
-                    RelayVerdict.PAID
-                } else if (info?.authRequired == true) {
-                    RelayVerdict.NEEDS_LOGIN
-                } else {
-                    RelayVerdict.OFFLINE
+                return when {
+                    paid || mentionsPayment(connects.message) -> RelayVerdict.PAID
+                    info?.authRequired == true -> RelayVerdict.NEEDS_LOGIN
+                    inbox && isRestriction(connects.message) -> RelayVerdict.TRUSTED_ONLY
+                    else -> RelayVerdict.OFFLINE
                 }
             }
 
@@ -240,15 +316,13 @@ object RelayCheckClassifier {
 
         val anonymous = checks.firstNotNullOfOrNull { it as? RelayCheck.Anonymous }
         if (anonymous != null && anonymous.shouldRefuse && anonymous.served > 0) return RelayVerdict.LEAKY
+        val loggedInStranger = checks.firstNotNullOfOrNull { it as? RelayCheck.LoggedInStranger }
+        if (loggedInStranger != null && loggedInStranger.served > 0) return RelayVerdict.LEAKY
 
-        val writes =
-            listOfNotNull(
-                if (RoleExpectations.writesOwn(role)) common.firstNotNullOfOrNull { (it as? RelayCheck.Write)?.takeIf { w -> !w.asStranger } } else null,
-                checks.firstNotNullOfOrNull { (it as? RelayCheck.Write)?.takeIf { w -> w.asStranger } },
-            )
         var slow = RelayCheckClassifier.isSlow(connects.connectMs, connects.readMs)
-        writes.forEach { write ->
-            when (write.outcome) {
+        val own = if (RoleExpectations.writesOwn(role)) common.firstNotNullOfOrNull { (it as? RelayCheck.Write)?.takeIf { w -> !w.asStranger } } else null
+        if (own != null) {
+            when (own.outcome) {
                 WriteOutcome.PAYMENT_REQUIRED -> {
                     return RelayVerdict.PAID
                 }
@@ -272,8 +346,67 @@ object RelayCheckClassifier {
                 WriteOutcome.ACCEPTED, WriteOutcome.NOT_TESTED -> {}
             }
         }
+        val stranger = checks.firstNotNullOfOrNull { (it as? RelayCheck.Write)?.takeIf { w -> w.asStranger } }
+        if (stranger != null) {
+            val restrictedWrites = info?.info?.limitation?.restricted_writes == true
+            when (stranger.outcome) {
+                WriteOutcome.PAYMENT_REQUIRED -> {
+                    return if (inbox) RelayVerdict.STRANGERS_PAY else RelayVerdict.PAID
+                }
+
+                WriteOutcome.AUTH_REQUIRED -> {
+                    return if (inbox) {
+                        (if (paid) RelayVerdict.STRANGERS_PAY else RelayVerdict.TRUSTED_ONLY)
+                    } else if (paid) {
+                        RelayVerdict.PAID
+                    } else {
+                        RelayVerdict.NEEDS_LOGIN
+                    }
+                }
+
+                WriteOutcome.RESTRICTED -> {
+                    return if (inbox) {
+                        (if (paid) RelayVerdict.STRANGERS_PAY else RelayVerdict.TRUSTED_ONLY)
+                    } else if (paid) {
+                        RelayVerdict.PAID
+                    } else {
+                        RelayVerdict.READ_ONLY
+                    }
+                }
+
+                WriteOutcome.REJECTED, WriteOutcome.POW -> {
+                    return if (inbox && restrictedWrites) {
+                        RelayVerdict.TRUSTED_ONLY
+                    } else if (paid) {
+                        RelayVerdict.PAID
+                    } else {
+                        RelayVerdict.READ_ONLY
+                    }
+                }
+
+                WriteOutcome.UNREACHABLE -> {
+                    return RelayVerdict.OFFLINE
+                }
+
+                WriteOutcome.RATE_LIMITED, WriteOutcome.NO_ANSWER -> {
+                    slow = true
+                }
+
+                WriteOutcome.ACCEPTED, WriteOutcome.NOT_TESTED -> {}
+            }
+        }
+
+        val delivered = checks.firstNotNullOfOrNull { it as? RelayCheck.Delivered }
+        if (delivered != null && !delivered.delivered) return RelayVerdict.NOT_DELIVERED
 
         if (anonymous != null && !anonymous.shouldRefuse && anonymous.status == CheckStatus.WARN) return RelayVerdict.NEEDS_LOGIN
+
+        val follows = checks.firstNotNullOfOrNull { it as? RelayCheck.FollowsLists }
+        if (follows?.status == CheckStatus.BAD) return RelayVerdict.POOR_INDEX
+        if (follows?.status == CheckStatus.WARN) return RelayVerdict.PARTIAL_INDEX
+
+        val others = checks.firstNotNullOfOrNull { it as? RelayCheck.OthersVisible }
+        if (others != null && others.authors > 0) return RelayVerdict.PUBLIC
 
         val replaceables = checks.firstNotNullOfOrNull { it as? RelayCheck.Replaceables }
         val holds = checks.firstNotNullOfOrNull { (it as? RelayCheck.Holds)?.takeIf { h -> h.exact } }
@@ -283,6 +416,10 @@ object RelayCheckClassifier {
         if (holds != null && holds.missing > 0) return RelayVerdict.MISSING_DATA
         if (search != null && search.status != CheckStatus.NOT_TESTED && !search.foundUser) return RelayVerdict.MISSING_DATA
         if (sample != null && sample.events == 0) return RelayVerdict.MISSING_DATA
+
+        val deletion = checks.firstNotNullOfOrNull { it as? RelayCheck.Deletion }
+        if (deletion != null && !deletion.deleted && RoleExpectations.mustDelete(role)) return RelayVerdict.NO_DELETE
+
         if (replaceables != null && replaceables.kinds.values.any { it == ReplaceableState.STALE }) return RelayVerdict.STALE
         return if (slow) RelayVerdict.SLOW else RelayVerdict.GOOD
     }

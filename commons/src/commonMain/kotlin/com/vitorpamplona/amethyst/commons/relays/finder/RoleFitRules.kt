@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.relays.finder
 
+import com.vitorpamplona.amethyst.commons.relays.checkup.CheckStatus
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheck
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayReach
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayResult
@@ -35,7 +36,10 @@ import com.vitorpamplona.quartz.utils.TimeUtils
  * NIP-11 claims and NIP-66 reports first, and the Checkup's checks override them once the relay has
  * been tested: what the relay did beats what it says about itself.
  */
-enum class FitCriterion {
+enum class FitCriterion(
+    /** A soft criterion failing makes a relay a lesser fit (GOOD at best), not a POOR one. */
+    val soft: Boolean = false,
+) {
     /** The relay answers at all. Every role needs it. */
     REACHABLE,
 
@@ -60,8 +64,17 @@ enum class FitCriterion {
     /** Answers NIP-50 searches. */
     SEARCHABLE,
 
-    /** Holds the relay lists (10002) of many people. */
+    /** Holds the relay lists (10002) of many people: of the user's follows, once tested. */
     INDEXES_RELAY_LISTS,
+
+    /** Hands back what it accepted: a stranger's mention or DM to the user, the user's private item. */
+    DELIVERS,
+
+    /** Holds only the user's own data: no other people's posts (private storage). */
+    KEEPS_OTHERS_OUT,
+
+    /** Lets the user delete gift wraps sent to them (NIP-59). A lesser fit without it, not a poor one. */
+    LETS_YOU_DELETE(soft = true),
 }
 
 /**
@@ -86,6 +99,9 @@ object RoleFitRules {
             if (role == RelayRole.OUTBOX) add(FitCriterion.KEEPS_HISTORY)
             if (RoleExpectations.searches(role)) add(FitCriterion.SEARCHABLE)
             if (role == RelayRole.INDEXER) add(FitCriterion.INDEXES_RELAY_LISTS)
+            if (RoleExpectations.delivery(role) != RoleExpectations.Delivery.NONE) add(FitCriterion.DELIVERS)
+            if (RoleExpectations.checksOthers(role)) add(FitCriterion.KEEPS_OTHERS_OUT)
+            if (RoleExpectations.mustDelete(role)) add(FitCriterion.LETS_YOU_DELETE)
         }
 
     /** Only the shape of [RoleExpectations.anonymousProbe] is read here, never its filter. */
@@ -138,16 +154,32 @@ private fun FitEvidence.verdictSays(
     val verdict = result?.perRole?.get(role)?.verdict ?: return null
     return when {
         verdict == RelayVerdict.OFFLINE && criterion == FitCriterion.REACHABLE -> false
+
         verdict == RelayVerdict.LEAKY && criterion == FitCriterion.AUTH_TO_READ -> false
+
         verdict == RelayVerdict.NEEDS_LOGIN && criterion == FitCriterion.OPEN_READ -> false
+
         verdict == RelayVerdict.READ_ONLY && (criterion == FitCriterion.ACCEPTS_OWN_WRITE || criterion == FitCriterion.ACCEPTS_STRANGER_WRITE) -> false
+
+        // A web-of-trust or paid inbox is a choice the user may make, but a poor fit: not everyone reaches them.
+        (verdict == RelayVerdict.TRUSTED_ONLY || verdict == RelayVerdict.STRANGERS_PAY) && criterion == FitCriterion.ACCEPTS_STRANGER_WRITE -> false
+
+        verdict == RelayVerdict.NOT_DELIVERED && criterion == FitCriterion.DELIVERS -> false
+
+        verdict == RelayVerdict.PUBLIC && criterion == FitCriterion.KEEPS_OTHERS_OUT -> false
+
+        verdict == RelayVerdict.NO_DELETE && criterion == FitCriterion.LETS_YOU_DELETE -> false
+
+        verdict == RelayVerdict.POOR_INDEX && criterion == FitCriterion.INDEXES_RELAY_LISTS -> false
+
         else -> null
     }
 }
 
 /**
  * Folds [evaluateFit] into a [RoleFit]: POOR when any criterion fails, GREAT when all are met,
- * GOOD when at least one besides reachability is met and none fails, UNKNOWN otherwise.
+ * GOOD when at least one besides reachability is met and none fails (or only a
+ * [FitCriterion.soft] one), UNKNOWN otherwise.
  */
 fun roleFit(
     role: RelayRole,
@@ -156,7 +188,8 @@ fun roleFit(
 
 fun foldFit(ticks: List<Pair<FitCriterion, Boolean?>>): RoleFit =
     when {
-        ticks.any { it.second == false } -> RoleFit.POOR
+        ticks.any { it.second == false && !it.first.soft } -> RoleFit.POOR
+        ticks.any { it.second == false } -> RoleFit.GOOD
         ticks.isNotEmpty() && ticks.all { it.second == true } -> RoleFit.GREAT
         ticks.any { it.first != FitCriterion.REACHABLE && it.second == true } -> RoleFit.GOOD
         else -> RoleFit.UNKNOWN
@@ -217,8 +250,11 @@ private fun FitEvidence.meets(
 
         FitCriterion.AUTH_TO_READ -> {
             val anonymous = check<RelayCheck.Anonymous>(role) { it.shouldRefuse }
+            val stranger = check<RelayCheck.LoggedInStranger>(role)
             when {
                 anonymous != null && anonymous.served > 0 -> false
+
+                stranger != null && stranger.served > 0 -> false
 
                 anonymous != null && anonymous.refusedMessage != null -> true
 
@@ -258,7 +294,23 @@ private fun FitEvidence.meets(
         }
 
         FitCriterion.INDEXES_RELAY_LISTS -> {
-            if (roleDefault) true else null
+            when (check<RelayCheck.FollowsLists>(role)?.status) {
+                CheckStatus.GOOD -> true
+                CheckStatus.BAD -> false
+                else -> if (roleDefault) true else null
+            }
+        }
+
+        FitCriterion.DELIVERS -> {
+            check<RelayCheck.Delivered>(role)?.delivered
+        }
+
+        FitCriterion.KEEPS_OTHERS_OUT -> {
+            check<RelayCheck.OthersVisible>(role)?.let { it.authors == 0 }
+        }
+
+        FitCriterion.LETS_YOU_DELETE -> {
+            check<RelayCheck.Deletion>(role)?.deleted
         }
     }
 

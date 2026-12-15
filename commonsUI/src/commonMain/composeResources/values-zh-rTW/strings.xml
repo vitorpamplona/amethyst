@@ -3635,4 +3635,65 @@
     <string name="relay_move_progress_detail">%1$s 已存在 · %2$s 被拒絕</string>
     <string name="relay_move_remove_old_hint">你的應用程式將不再使用 %1$s。你的事件仍保留在那裡。</string>
     <string name="relay_move_keep_old_hint">在你移除 %1$s 之前，你的應用程式會同時使用這兩個中繼。</string>
+    <string name="relay_checkup_verdict_not_delivered">未送達</string>
+    <string name="relay_checkup_verdict_trusted_only">僅限信任者</string>
+    <string name="relay_checkup_verdict_strangers_pay">付費聯絡</string>
+    <string name="relay_checkup_verdict_no_delete">無法刪除</string>
+    <string name="relay_checkup_verdict_public">公開</string>
+    <string name="relay_checkup_verdict_partial_index">不完整</string>
+    <string name="relay_checkup_verdict_poor_index">清單太少</string>
+    <string name="relay_checkup_line_not_delivered_inbox">接受了陌生人的提及，卻從未送達給你</string>
+    <string name="relay_checkup_line_not_delivered_dm">接受了陌生人的私信，卻從未送達給你</string>
+    <string name="relay_checkup_line_not_delivered_private">接受了你的私密資料，卻從未還給你</string>
+    <string name="relay_checkup_line_trusted_only">只有此中繼信任的人才能聯絡你</string>
+    <string name="relay_checkup_line_restricted_read">限制誰能在這裡讀取，包括你</string>
+    <string name="relay_checkup_line_strangers_pay">陌生人必須付費才能聯絡你</string>
+    <string name="relay_checkup_line_no_delete">不讓你刪除發給你的訊息</string>
+    <string name="relay_checkup_line_public">這裡有別人的貼文：這是公開中繼，不是私密儲存</string>
+    <plurals name="relay_checkup_line_follows_lists">
+        <item quantity="other">有你追蹤的人的中繼清單 %1$d/%2$d 份</item>
+    </plurals>
+    <plurals name="relay_checkup_line_outdated">
+        <item quantity="other">%1$d 份已過時</item>
+    </plurals>
+    <plurals name="relay_checkup_line_follows_posts">
+        <item quantity="other">有你追蹤的 %1$d 個人的貼文</item>
+    </plurals>
+    <string name="relay_checkup_line_no_follows_posts">沒有你追蹤的人的貼文</string>
+    <string name="relay_checkup_about">約 %1$s</string>
+    <plurals name="relay_checkup_older_estimate">
+        <item quantity="other">另有約 %1$s 個更早的</item>
+    </plurals>
+    <string name="relay_checkup_report_not_delivered">接受的內容不送達</string>
+    <string name="relay_checkup_report_trusted_only">這裡只有它信任的人能聯絡到你</string>
+    <string name="relay_checkup_report_strangers_pay">陌生人要付費才能在這裡聯絡你</string>
+    <string name="relay_checkup_report_no_delete">不讓你刪除訊息</string>
+    <string name="relay_checkup_report_public">公開中繼，不是私密儲存</string>
+    <string name="relay_checkup_report_index">缺少你追蹤的人的中繼清單</string>
+    <string name="relay_checkup_explain_not_delivered">中繼說它收下了事件，卻從未轉交出去，所以別人在這裡傳給你的內容可能永遠到不了你這裡。</string>
+    <string name="relay_checkup_explain_trusted_only">此中繼只接受它信任的人的事件，例如你的信任網路或它的會員。這能擋住垃圾訊息，但你在這裡收不到其他人的回覆、提及或私信。</string>
+    <string name="relay_checkup_explain_strangers_pay">此中繼向發文的人收費。沒有付費的人傳來的回覆、提及或私信，你在這裡都收不到。</string>
+    <string name="relay_checkup_explain_no_delete">中繼應該讓你刪除發給你的訊息。此中繼在你要求刪除後仍保留了訊息。</string>
+    <string name="relay_checkup_explain_public">私密儲存應只保存你自己的資料，並只顯示給你。此中繼提供別人的貼文，所以它是公開中繼。</string>
+    <string name="relay_checkup_explain_index">應用程式會向此中繼詢問你追蹤的人在哪裡發文。它缺少很多他們的中繼清單，所以他們的部分貼文可能無法載入。</string>
+    <string name="relay_checkup_check_delivers_mentions">把提及送達給你</string>
+    <string name="relay_checkup_check_delivers_dms">把私信送達給你</string>
+    <string name="relay_checkup_check_gives_back">把你的資料還給你</string>
+    <string name="relay_checkup_check_hides_logged_in">對其他已登入的人隱藏</string>
+    <string name="relay_checkup_refused_stranger">拒絕了別人的登入</string>
+    <plurals name="relay_checkup_served_stranger">
+        <item quantity="other">向別人的登入提供了 %1$d 個</item>
+    </plurals>
+    <string name="relay_checkup_check_deletes">讓你刪除它們</string>
+    <string name="relay_checkup_check_only_yours">只保存你的資料</string>
+    <plurals name="relay_checkup_others_authors">
+        <item quantity="other">有其他 %1$d 個人的貼文</item>
+    </plurals>
+    <string name="relay_checkup_check_follows_lists">有你追蹤的人的中繼清單</string>
+    <string name="relay_checkup_check_follows_posts">提供你追蹤的人的貼文</string>
+    <string name="relay_finder_fails_delivers">接受訊息但從不送達</string>
+    <string name="relay_finder_fails_keeps_others_out">公開中繼：這裡有別人的貼文</string>
+    <string name="relay_finder_fails_lets_you_delete">不讓你刪除發給你的訊息</string>
+    <string name="relay_checkup_line_leaky_logged_in_dms">任何登入的人都能下載你的私訊</string>
+    <string name="relay_checkup_line_leaky_logged_in_private">任何登入的人都能讀取你的私密資料</string>
 </resources>

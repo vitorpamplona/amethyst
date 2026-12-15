@@ -4050,4 +4050,83 @@
     <string name="relay_move_progress_detail">уже є: %1$s · відхилено: %2$s</string>
     <string name="relay_move_remove_old_hint">Ваші застосунки перестануть використовувати %1$s. Ваші події залишаться там.</string>
     <string name="relay_move_keep_old_hint">Ваші застосунки використовують обидва relay-сервери, доки ви не видалите %1$s.</string>
+    <string name="relay_checkup_verdict_not_delivered">Не доставляє</string>
+    <string name="relay_checkup_verdict_trusted_only">Лише довірені</string>
+    <string name="relay_checkup_verdict_strangers_pay">Платний доступ</string>
+    <string name="relay_checkup_verdict_no_delete">Без видалення</string>
+    <string name="relay_checkup_verdict_public">Публічний</string>
+    <string name="relay_checkup_verdict_partial_index">Неповний</string>
+    <string name="relay_checkup_verdict_poor_index">Мало списків</string>
+    <string name="relay_checkup_line_not_delivered_inbox">Прийняв згадку від незнайомої людини, але так і не доставив її вам</string>
+    <string name="relay_checkup_line_not_delivered_dm">Прийняв DM від незнайомої людини, але так і не доставив його вам</string>
+    <string name="relay_checkup_line_not_delivered_private">Прийняв ваші приватні дані, але так і не віддав їх назад</string>
+    <string name="relay_checkup_line_trusted_only">З вами можуть зв'язатися лише люди, яким довіряє цей relay-сервер</string>
+    <string name="relay_checkup_line_restricted_read">Обмежує, хто може тут читати, зокрема й вас</string>
+    <string name="relay_checkup_line_strangers_pay">Незнайомі люди мають заплатити, щоб з вами зв'язатися</string>
+    <string name="relay_checkup_line_no_delete">Не дає видаляти повідомлення, надіслані вам</string>
+    <string name="relay_checkup_line_public">Тут є дописи інших людей: це публічний relay-сервер, а не приватне сховище</string>
+    <plurals name="relay_checkup_line_follows_lists">
+        <item quantity="one">Має %1$d з %2$d списків relay-серверів ваших підписок</item>
+        <item quantity="few">Має %1$d з %2$d списків relay-серверів ваших підписок</item>
+        <item quantity="many">Має %1$d з %2$d списків relay-серверів ваших підписок</item>
+        <item quantity="other">Має %1$d з %2$d списків relay-серверів ваших підписок</item>
+    </plurals>
+    <plurals name="relay_checkup_line_outdated">
+        <item quantity="one">%1$d застарілий</item>
+        <item quantity="few">%1$d застарілі</item>
+        <item quantity="many">%1$d застарілих</item>
+        <item quantity="other">%1$d застарілого</item>
+    </plurals>
+    <plurals name="relay_checkup_line_follows_posts">
+        <item quantity="one">Дописи від %1$d людини з ваших підписок</item>
+        <item quantity="few">Дописи від %1$d людей з ваших підписок</item>
+        <item quantity="many">Дописи від %1$d людей з ваших підписок</item>
+        <item quantity="other">Дописи від %1$d людини з ваших підписок</item>
+    </plurals>
+    <string name="relay_checkup_line_no_follows_posts">Немає дописів від людей з ваших підписок</string>
+    <string name="relay_checkup_about">приблизно %1$s</string>
+    <plurals name="relay_checkup_older_estimate">
+        <item quantity="one">приблизно %1$s старіша</item>
+        <item quantity="few">приблизно %1$s старіші</item>
+        <item quantity="many">приблизно %1$s старіших</item>
+        <item quantity="other">приблизно %1$s старішої</item>
+    </plurals>
+    <string name="relay_checkup_report_not_delivered">Не доставляє те, що приймає</string>
+    <string name="relay_checkup_report_trusted_only">Тут з вами зв'язуються лише ті, кому він довіряє</string>
+    <string name="relay_checkup_report_strangers_pay">Незнайомі люди платять, щоб тут з вами зв'язатися</string>
+    <string name="relay_checkup_report_no_delete">Не дає видаляти повідомлення</string>
+    <string name="relay_checkup_report_public">Публічний relay-сервер, а не приватне сховище</string>
+    <string name="relay_checkup_report_index">Бракує списків relay-серверів ваших підписок</string>
+    <string name="relay_checkup_explain_not_delivered">Relay-сервер повідомив, що прийняв подію, але так і не передав її далі, тож те, що вам тут надсилають, може ніколи до вас не дійти.</string>
+    <string name="relay_checkup_explain_trusted_only">Цей relay-сервер приймає події лише від людей, яким довіряє, наприклад з вашої мережі довіри або від своїх учасників. Це захищає від спаму, але відповідей, згадок і DM від когось іще ви тут не отримаєте.</string>
+    <string name="relay_checkup_explain_strangers_pay">Цей relay-сервер бере плату за публікацію. Відповідей, згадок і DM від тих, хто не заплатив, ви тут не отримаєте.</string>
+    <string name="relay_checkup_explain_no_delete">Relay-сервери мають дозволяти вам видаляти повідомлення, надіслані вам. Цей зберіг повідомлення після вашого запиту на видалення.</string>
+    <string name="relay_checkup_explain_public">Приватне сховище має зберігати лише ваші дані й показувати їх лише вам. Цей relay-сервер віддає дописи інших людей, тож це публічний relay-сервер.</string>
+    <string name="relay_checkup_explain_index">Застосунок питає в цього relay-сервера, де публікують люди з ваших підписок. У ньому бракує багатьох їхніх списків relay-серверів, тож частина їхніх дописів може не завантажитися.</string>
+    <string name="relay_checkup_check_delivers_mentions">Доставляє вам згадки</string>
+    <string name="relay_checkup_check_delivers_dms">Доставляє вам DM</string>
+    <string name="relay_checkup_check_gives_back">Віддає ваші дані назад</string>
+    <string name="relay_checkup_check_hides_logged_in">Приховує їх від інших людей, які увійшли</string>
+    <string name="relay_checkup_refused_stranger">відмовив у вході іншій людині</string>
+    <plurals name="relay_checkup_served_stranger">
+        <item quantity="one">віддав %1$d подію іншій людині, яка увійшла</item>
+        <item quantity="few">віддав %1$d події іншій людині, яка увійшла</item>
+        <item quantity="many">віддав %1$d подій іншій людині, яка увійшла</item>
+        <item quantity="other">віддав %1$d події іншій людині, яка увійшла</item>
+    </plurals>
+    <string name="relay_checkup_check_deletes">Дає їх видаляти</string>
+    <string name="relay_checkup_check_only_yours">Зберігає лише ваші дані</string>
+    <plurals name="relay_checkup_others_authors">
+        <item quantity="one">дописи від %1$d іншої людини</item>
+        <item quantity="few">дописи від %1$d інших людей</item>
+        <item quantity="many">дописи від %1$d інших людей</item>
+        <item quantity="other">дописи від %1$d іншої людини</item>
+    </plurals>
+    <string name="relay_checkup_check_follows_lists">Має списки relay-серверів ваших підписок</string>
+    <string name="relay_checkup_check_follows_posts">Віддає дописи людей з ваших підписок</string>
+    <string name="relay_finder_fails_delivers">Приймає повідомлення, але не доставляє їх</string>
+    <string name="relay_finder_fails_keeps_others_out">Публічний relay-сервер: тут є дописи інших людей</string>
+    <string name="relay_finder_fails_lets_you_delete">Не дає видаляти повідомлення, надіслані вам</string>
+    <string name="relay_checkup_line_leaky_logged_in_dms">Будь-хто, хто ввійде, може завантажити ваші особисті повідомлення</string>
+    <string name="relay_checkup_line_leaky_logged_in_private">Будь-хто, хто ввійде, може прочитати ваші приватні дані</string>
 </resources>

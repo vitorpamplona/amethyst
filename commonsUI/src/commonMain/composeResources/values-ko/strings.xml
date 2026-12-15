@@ -3616,4 +3616,65 @@
     <string name="relay_move_progress_detail">%1$s개 이미 있음 · %2$s개 거부됨</string>
     <string name="relay_move_remove_old_hint">앱이 더 이상 %1$s을(를) 사용하지 않습니다. 이벤트는 그곳에 남습니다.</string>
     <string name="relay_move_keep_old_hint">%1$s을(를) 제거할 때까지 앱이 두 relay를 모두 사용합니다.</string>
+    <string name="relay_checkup_verdict_not_delivered">전달 안 됨</string>
+    <string name="relay_checkup_verdict_trusted_only">신뢰한 사람만</string>
+    <string name="relay_checkup_verdict_strangers_pay">유료 연락</string>
+    <string name="relay_checkup_verdict_no_delete">삭제 불가</string>
+    <string name="relay_checkup_verdict_public">공개</string>
+    <string name="relay_checkup_verdict_partial_index">불완전</string>
+    <string name="relay_checkup_verdict_poor_index">목록 부족</string>
+    <string name="relay_checkup_line_not_delivered_inbox">모르는 사람의 멘션을 받았지만 나에게 전달하지 않음</string>
+    <string name="relay_checkup_line_not_delivered_dm">모르는 사람의 DM을 받았지만 나에게 전달하지 않음</string>
+    <string name="relay_checkup_line_not_delivered_private">내 비공개 데이터를 받았지만 돌려주지 않음</string>
+    <string name="relay_checkup_line_trusted_only">이 relay가 신뢰하는 사람만 나에게 연락할 수 있음</string>
+    <string name="relay_checkup_line_restricted_read">나를 포함해 여기서 읽을 수 있는 사람을 제한함</string>
+    <string name="relay_checkup_line_strangers_pay">모르는 사람은 결제해야 나에게 연락할 수 있음</string>
+    <string name="relay_checkup_line_no_delete">나에게 온 메시지를 삭제할 수 없음</string>
+    <string name="relay_checkup_line_public">다른 사람의 게시물이 있음: 비공개 저장소가 아닌 공개 relay</string>
+    <plurals name="relay_checkup_line_follows_lists">
+        <item quantity="other">팔로우하는 사람의 relay 목록 %2$d개 중 %1$d개 보유</item>
+    </plurals>
+    <plurals name="relay_checkup_line_outdated">
+        <item quantity="other">%1$d개 오래됨</item>
+    </plurals>
+    <plurals name="relay_checkup_line_follows_posts">
+        <item quantity="other">내가 팔로우하는 %1$d명의 게시물</item>
+    </plurals>
+    <string name="relay_checkup_line_no_follows_posts">내가 팔로우하는 사람의 게시물이 없음</string>
+    <string name="relay_checkup_about">약 %1$s</string>
+    <plurals name="relay_checkup_older_estimate">
+        <item quantity="other">이전 항목 약 %1$s개</item>
+    </plurals>
+    <string name="relay_checkup_report_not_delivered">받은 것을 전달하지 않음</string>
+    <string name="relay_checkup_report_trusted_only">여기서는 신뢰받는 사람만 나에게 닿음</string>
+    <string name="relay_checkup_report_strangers_pay">여기서는 모르는 사람이 결제해야 나에게 닿음</string>
+    <string name="relay_checkup_report_no_delete">메시지를 삭제할 수 없음</string>
+    <string name="relay_checkup_report_public">비공개 저장소가 아닌 공개 relay</string>
+    <string name="relay_checkup_report_index">팔로우하는 사람의 relay 목록이 없음</string>
+    <string name="relay_checkup_explain_not_delivered">relay는 이벤트를 받았다고 했지만 전달하지 않았습니다. 그래서 사람들이 여기로 보낸 것이 나에게 도착하지 않을 수 있습니다.</string>
+    <string name="relay_checkup_explain_trusted_only">이 relay는 내 신뢰망(Web of Trust)이나 회원처럼 신뢰하는 사람의 이벤트만 받습니다. 스팸은 막지만, 그 밖의 사람에게서 오는 답글, 멘션, DM은 여기서 받을 수 없습니다.</string>
+    <string name="relay_checkup_explain_strangers_pay">이 relay는 게시하려면 요금을 받습니다. 결제하지 않은 사람의 답글, 멘션, DM은 여기서 받을 수 없습니다.</string>
+    <string name="relay_checkup_explain_no_delete">relay는 나에게 온 메시지를 삭제할 수 있게 해야 합니다. 이 relay는 삭제를 요청한 뒤에도 메시지를 남겨 두었습니다.</string>
+    <string name="relay_checkup_explain_public">비공개 저장소는 내 데이터만 보관하고 나에게만 보여줘야 합니다. 이 relay는 다른 사람의 게시물을 제공하므로 공개 relay입니다.</string>
+    <string name="relay_checkup_explain_index">앱은 이 relay에 내가 팔로우하는 사람이 어디에 게시하는지 묻습니다. 이 relay에는 그들의 relay 목록이 많이 없어서 일부 게시물이 로드되지 않을 수 있습니다.</string>
+    <string name="relay_checkup_check_delivers_mentions">멘션을 나에게 전달함</string>
+    <string name="relay_checkup_check_delivers_dms">DM을 나에게 전달함</string>
+    <string name="relay_checkup_check_gives_back">내 데이터를 돌려줌</string>
+    <string name="relay_checkup_check_hides_logged_in">로그인한 다른 사람에게 숨김</string>
+    <string name="relay_checkup_refused_stranger">다른 사람의 로그인을 거부함</string>
+    <plurals name="relay_checkup_served_stranger">
+        <item quantity="other">다른 사람의 로그인에 %1$d개를 제공함</item>
+    </plurals>
+    <string name="relay_checkup_check_deletes">삭제할 수 있게 함</string>
+    <string name="relay_checkup_check_only_yours">내 데이터만 보관함</string>
+    <plurals name="relay_checkup_others_authors">
+        <item quantity="other">다른 사람 %1$d명의 게시물</item>
+    </plurals>
+    <string name="relay_checkup_check_follows_lists">팔로우하는 사람의 relay 목록이 있음</string>
+    <string name="relay_checkup_check_follows_posts">팔로우하는 사람의 게시물을 제공함</string>
+    <string name="relay_finder_fails_delivers">메시지를 받지만 전달하지 않음</string>
+    <string name="relay_finder_fails_keeps_others_out">공개 relay: 다른 사람의 게시물이 있음</string>
+    <string name="relay_finder_fails_lets_you_delete">나에게 온 메시지를 삭제할 수 없음</string>
+    <string name="relay_checkup_line_leaky_logged_in_dms">로그인한 누구나 내 DM을 다운로드할 수 있음</string>
+    <string name="relay_checkup_line_leaky_logged_in_private">로그인한 누구나 내 비공개 데이터를 읽을 수 있음</string>
 </resources>

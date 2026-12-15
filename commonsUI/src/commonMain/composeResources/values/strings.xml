@@ -1486,6 +1486,71 @@
     <string name="relay_checkup_check_finds_you">Finds your profile</string>
     <string name="relay_checkup_check_sample">Serves recent events</string>
 
+    <string name="relay_checkup_verdict_not_delivered">Not delivered</string>
+    <string name="relay_checkup_verdict_trusted_only">Trusted only</string>
+    <string name="relay_checkup_verdict_strangers_pay">Pay to reach</string>
+    <string name="relay_checkup_verdict_no_delete">Can't delete</string>
+    <string name="relay_checkup_verdict_public">Public</string>
+    <string name="relay_checkup_verdict_partial_index">Incomplete</string>
+    <string name="relay_checkup_verdict_poor_index">Few lists</string>
+    <string name="relay_checkup_line_not_delivered_inbox">Accepted a stranger's mention but never delivered it to you</string>
+    <string name="relay_checkup_line_not_delivered_dm">Accepted a stranger's DM but never delivered it to you</string>
+    <string name="relay_checkup_line_not_delivered_private">Accepted your private data but never gave it back</string>
+    <string name="relay_checkup_line_trusted_only">Only people this relay trusts can reach you</string>
+    <string name="relay_checkup_line_restricted_read">Restricts who can read here, you included</string>
+    <string name="relay_checkup_line_leaky_logged_in_dms">Anyone who logs in can download your DMs</string>
+    <string name="relay_checkup_line_leaky_logged_in_private">Anyone who logs in can read your private data</string>
+    <string name="relay_checkup_line_strangers_pay">Strangers must pay to reach you</string>
+    <string name="relay_checkup_line_no_delete">Doesn't let you delete messages sent to you</string>
+    <string name="relay_checkup_line_public">Other people's posts are here: a public relay, not private storage</string>
+    <plurals name="relay_checkup_line_follows_lists">
+        <item quantity="one">Has %1$d of %2$d of your follows' relay lists</item>
+        <item quantity="other">Has %1$d of %2$d of your follows' relay lists</item>
+    </plurals>
+    <plurals name="relay_checkup_line_outdated">
+        <item quantity="one">%1$d outdated</item>
+        <item quantity="other">%1$d outdated</item>
+    </plurals>
+    <plurals name="relay_checkup_line_follows_posts">
+        <item quantity="one">Posts from %1$d person you follow</item>
+        <item quantity="other">Posts from %1$d people you follow</item>
+    </plurals>
+    <string name="relay_checkup_line_no_follows_posts">No posts from people you follow</string>
+    <string name="relay_checkup_about">about %1$s</string>
+    <plurals name="relay_checkup_older_estimate">
+        <item quantity="one">about %1$s older</item>
+        <item quantity="other">about %1$s older</item>
+    </plurals>
+    <string name="relay_checkup_report_not_delivered">Doesn't deliver what it accepts</string>
+    <string name="relay_checkup_report_trusted_only">Only people it trusts reach you here</string>
+    <string name="relay_checkup_report_strangers_pay">Strangers pay to reach you here</string>
+    <string name="relay_checkup_report_no_delete">Doesn't let you delete messages</string>
+    <string name="relay_checkup_report_public">A public relay, not private storage</string>
+    <string name="relay_checkup_report_index">Missing your follows' relay lists</string>
+    <string name="relay_checkup_explain_not_delivered">The relay said it took the event but never passed it on, so what people send you here may never reach you.</string>
+    <string name="relay_checkup_explain_trusted_only">This relay only takes events from people it trusts, such as your web of trust or its members. That keeps spam out, but you won't get replies, mentions or DMs from anyone else here.</string>
+    <string name="relay_checkup_explain_strangers_pay">This relay charges people to post. You won't get replies, mentions or DMs here from anyone who hasn't paid.</string>
+    <string name="relay_checkup_explain_no_delete">Relays should let you delete messages sent to you. This one kept a message after you asked to delete it.</string>
+    <string name="relay_checkup_explain_public">Private storage should hold only your own data and show it only to you. This relay serves other people's posts, so it is a public relay.</string>
+    <string name="relay_checkup_explain_index">The app asks this relay where the people you follow post. It is missing many of their relay lists, so some of their posts may not load.</string>
+    <string name="relay_checkup_check_delivers_mentions">Delivers mentions to you</string>
+    <string name="relay_checkup_check_delivers_dms">Delivers DMs to you</string>
+    <string name="relay_checkup_check_gives_back">Gives your data back</string>
+    <string name="relay_checkup_check_hides_logged_in">Hides them from other logged-in people</string>
+    <string name="relay_checkup_refused_stranger">refused someone else's login</string>
+    <plurals name="relay_checkup_served_stranger">
+        <item quantity="one">served %1$d to someone else's login</item>
+        <item quantity="other">served %1$d to someone else's login</item>
+    </plurals>
+    <string name="relay_checkup_check_deletes">Lets you delete them</string>
+    <string name="relay_checkup_check_only_yours">Holds only your data</string>
+    <plurals name="relay_checkup_others_authors">
+        <item quantity="one">posts from %1$d other person</item>
+        <item quantity="other">posts from %1$d other people</item>
+    </plurals>
+    <string name="relay_checkup_check_follows_lists">Has your follows' relay lists</string>
+    <string name="relay_checkup_check_follows_posts">Serves posts from people you follow</string>
+
     <string name="relay_checkup_explain_leaky_dms">The messages are encrypted, but anyone can see when and how often you get DMs. DM relays should ask you to log in before they hand out your messages.</string>
     <string name="relay_checkup_explain_leaky_private">Your drafts and private data are encrypted, but anyone can see that they exist and when they change. This relay should ask you to log in before it hands them out.</string>
     <string name="relay_checkup_explain_missing">This relay does not have all your events. Copying refills it, but if it deletes old events on its own it will lose them again. Consider a relay that keeps history.</string>
@@ -5110,6 +5175,9 @@
     <string name="relay_finder_fails_keeps_history">Deletes old posts</string>
     <string name="relay_finder_fails_searchable">Does not answer searches</string>
     <string name="relay_finder_fails_indexes">Holds few relay lists</string>
+    <string name="relay_finder_fails_delivers">Accepts messages but never delivers them</string>
+    <string name="relay_finder_fails_keeps_others_out">A public relay: other people's posts are here</string>
+    <string name="relay_finder_fails_lets_you_delete">Doesn't let you delete messages sent to you</string>
     <string name="relay_finder_check_connects">Connects</string>
     <string name="relay_finder_check_own_write">Accepts your post</string>
     <string name="relay_finder_check_stranger_write">Accepts a stranger's post</string>

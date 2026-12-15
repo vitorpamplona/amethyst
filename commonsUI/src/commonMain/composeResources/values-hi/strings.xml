@@ -11057,4 +11057,71 @@
     <string name="relay_move_progress_detail">%1$s पहले से वहाँ · %2$s अस्वीकृत</string>
     <string name="relay_move_remove_old_hint">आपके ऐप %1$s का उपयोग बंद कर देंगे। आपकी घटनाएँ उस पर बनी रहेंगी।</string>
     <string name="relay_move_keep_old_hint">जब तक आप %1$s नहीं हटाते, आपके ऐप दोनों पुनःप्रसारकों का उपयोग करेंगे।</string>
+    <string name="relay_checkup_verdict_not_delivered">नहीं पहुँचाया</string>
+    <string name="relay_checkup_verdict_trusted_only">केवल विश्वसनीय</string>
+    <string name="relay_checkup_verdict_strangers_pay">सशुल्क पहुँच</string>
+    <string name="relay_checkup_verdict_no_delete">मिटा नहीं सकते</string>
+    <string name="relay_checkup_verdict_public">सार्वजनिक</string>
+    <string name="relay_checkup_verdict_partial_index">अपूर्ण</string>
+    <string name="relay_checkup_verdict_poor_index">कम सूचियाँ</string>
+    <string name="relay_checkup_line_not_delivered_inbox">अपरिचित का उल्लेख स्वीकार किया, परन्तु आप तक कभी नहीं पहुँचाया</string>
+    <string name="relay_checkup_line_not_delivered_dm">अपरिचित का सीधासन्देश स्वीकार किया, परन्तु आप तक कभी नहीं पहुँचाया</string>
+    <string name="relay_checkup_line_not_delivered_private">आपकी निजी सामग्री स्वीकार की, परन्तु कभी लौटाई नहीं</string>
+    <string name="relay_checkup_line_trusted_only">केवल वे लोग आप तक पहुँच सकते हैं जिन पर यह पुनःप्रसारक विश्वास करता है</string>
+    <string name="relay_checkup_line_restricted_read">यहाँ कौन पढ सकता है, इसे सीमित करता है, आपको भी</string>
+    <string name="relay_checkup_line_strangers_pay">आप तक पहुँचने हेतु अपरिचितों को शुल्क देना पडता है</string>
+    <string name="relay_checkup_line_no_delete">आपको भेजे गए सन्देश मिटाने नहीं देता</string>
+    <string name="relay_checkup_line_public">यहाँ अन्य लोगों के पत्र हैं: यह सार्वजनिक पुनःप्रसारक है, निजी भण्डार नहीं</string>
+    <plurals name="relay_checkup_line_follows_lists">
+        <item quantity="one">आपके अनुगमितों की %2$d में से %1$d पुनःप्रसारक सूची है</item>
+        <item quantity="other">आपके अनुगमितों की %2$d में से %1$d पुनःप्रसारक सूचियाँ हैं</item>
+    </plurals>
+    <plurals name="relay_checkup_line_outdated">
+        <item quantity="one">%1$d पुरानी</item>
+        <item quantity="other">%1$d पुरानी</item>
+    </plurals>
+    <plurals name="relay_checkup_line_follows_posts">
+        <item quantity="one">आपके %1$d अनुगमित के पत्र</item>
+        <item quantity="other">आपके %1$d अनुगमितों के पत्र</item>
+    </plurals>
+    <string name="relay_checkup_line_no_follows_posts">आपके अनुगमितों का कोई पत्र नहीं</string>
+    <string name="relay_checkup_about">लगभग %1$s</string>
+    <plurals name="relay_checkup_older_estimate">
+        <item quantity="one">लगभग %1$s और पुरानी</item>
+        <item quantity="other">लगभग %1$s और पुरानी</item>
+    </plurals>
+    <string name="relay_checkup_report_not_delivered">जो स्वीकार करता है, उसे पहुँचाता नहीं</string>
+    <string name="relay_checkup_report_trusted_only">यहाँ केवल इसके विश्वसनीय लोग आप तक पहुँचते हैं</string>
+    <string name="relay_checkup_report_strangers_pay">यहाँ आप तक पहुँचने हेतु अपरिचित शुल्क देते हैं</string>
+    <string name="relay_checkup_report_no_delete">आपको सन्देश मिटाने नहीं देता</string>
+    <string name="relay_checkup_report_public">एक सार्वजनिक पुनःप्रसारक, निजी भण्डार नहीं</string>
+    <string name="relay_checkup_report_index">आपके अनुगमितों की पुनःप्रसारक सूचियाँ अनुपस्थित</string>
+    <string name="relay_checkup_explain_not_delivered">पुनःप्रसारक ने कहा कि उसने घटना ले ली, परन्तु उसे कभी आगे नहीं पहुँचाया, इसलिए लोग यहाँ आपको जो भेजते हैं वह सम्भवतः आप तक कभी नहीं पहुँचेगा।</string>
+    <string name="relay_checkup_explain_trusted_only">यह पुनःप्रसारक केवल उन्हीं लोगों की घटनाएँ लेता है जिन पर यह विश्वास करता है, जैसे आपका विश्वास-जाल अथवा इसके सदस्य। इससे अवांछित सन्देश बाहर रहते हैं, परन्तु यहाँ आपको किसी अन्य से प्रतिवचन, उल्लेख अथवा सीधासन्देश नहीं मिलेंगे।</string>
+    <string name="relay_checkup_explain_strangers_pay">यह पुनःप्रसारक प्रकाशन हेतु लोगों से शुल्क लेता है। जिसने शुल्क नहीं दिया, उससे आपको यहाँ प्रतिवचन, उल्लेख अथवा सीधासन्देश नहीं मिलेंगे।</string>
+    <string name="relay_checkup_explain_no_delete">पुनःप्रसारकों को आपको भेजे गए सन्देश मिटाने देने चाहिए। आपके मिटाने को कहने के पश्चात भी इसने एक सन्देश रखा।</string>
+    <string name="relay_checkup_explain_public">निजी भण्डार में केवल आपकी अपनी सामग्री होनी चाहिए तथा वह केवल आपको दिखनी चाहिए। यह पुनःप्रसारक अन्य लोगों के पत्र देता है, इसलिए यह सार्वजनिक पुनःप्रसारक है।</string>
+    <string name="relay_checkup_explain_index">क्रमक इस पुनःप्रसारक से पूछता है कि आपके अनुगमित कहाँ प्रकाशित करते हैं। इसके पास उनकी कई पुनःप्रसारक सूचियाँ नहीं हैं, इसलिए उनके कुछ पत्र सम्भवतः नहीं आएँगे।</string>
+    <string name="relay_checkup_check_delivers_mentions">उल्लेख आप तक पहुँचाता है</string>
+    <string name="relay_checkup_check_delivers_dms">सीधासन्देश आप तक पहुँचाता है</string>
+    <string name="relay_checkup_check_gives_back">आपकी सामग्री लौटाता है</string>
+    <string name="relay_checkup_check_hides_logged_in">प्रवेशांकित अन्य लोगों से इन्हें छिपाता है</string>
+    <string name="relay_checkup_refused_stranger">किसी अन्य का प्रवेशांकन अस्वीकार किया</string>
+    <plurals name="relay_checkup_served_stranger">
+        <item quantity="one">किसी अन्य के प्रवेशांकन को %1$d दी</item>
+        <item quantity="other">किसी अन्य के प्रवेशांकन को %1$d दीं</item>
+    </plurals>
+    <string name="relay_checkup_check_deletes">इन्हें मिटाने देता है</string>
+    <string name="relay_checkup_check_only_yours">केवल आपकी सामग्री रखता है</string>
+    <plurals name="relay_checkup_others_authors">
+        <item quantity="one">%1$d अन्य व्यक्ति के पत्र</item>
+        <item quantity="other">%1$d अन्य लोगों के पत्र</item>
+    </plurals>
+    <string name="relay_checkup_check_follows_lists">आपके अनुगमितों की पुनःप्रसारक सूचियाँ हैं</string>
+    <string name="relay_checkup_check_follows_posts">आपके अनुगमितों के पत्र देता है</string>
+    <string name="relay_finder_fails_delivers">सन्देश स्वीकार करता है, परन्तु कभी पहुँचाता नहीं</string>
+    <string name="relay_finder_fails_keeps_others_out">सार्वजनिक पुनःप्रसारक: यहाँ अन्य लोगों के पत्र हैं</string>
+    <string name="relay_finder_fails_lets_you_delete">आपको भेजे गए सन्देश मिटाने नहीं देता</string>
+    <string name="relay_checkup_line_leaky_logged_in_dms">प्रवेश करने वाला कोई भी आपके DM डाउनलोड कर सकता है</string>
+    <string name="relay_checkup_line_leaky_logged_in_private">प्रवेश करने वाला कोई भी आपकी निजी सामग्री पढ सकता है</string>
 </resources>

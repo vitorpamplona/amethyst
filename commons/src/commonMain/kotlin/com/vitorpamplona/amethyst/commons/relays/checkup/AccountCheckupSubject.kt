@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.relays.checkup
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageEvent
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageRelayListEvent
+import com.vitorpamplona.quartz.nip01Core.core.Address
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
@@ -86,6 +87,23 @@ class AccountCheckupSubject(
             .getNoteIfExists(id)
             ?.event
             ?.kind
+
+    override suspend fun followsSample(n: Int): List<HexKey> {
+        val follows =
+            account.kind3FollowList.flow.value.authors
+                .filter { it != account.pubKey }
+        // Follows whose relay list the app holds first: an indexer missing one of those is really missing it.
+        val (known, unknown) = follows.shuffled().partition { latestKnown(AdvertisedRelayListEvent.KIND, it) != null }
+        return (known + unknown).take(n)
+    }
+
+    override suspend fun latestKnown(
+        kind: Int,
+        author: HexKey,
+    ): Event? =
+        account.cache
+            .getAddressableNoteIfExists(Address(kind, author, ""))
+            ?.event
 
     override fun searchName(): String? =
         account.userProfile().metadataOrNull()?.bestName()

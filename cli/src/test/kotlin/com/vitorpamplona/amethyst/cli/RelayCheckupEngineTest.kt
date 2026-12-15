@@ -40,10 +40,12 @@ import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.NostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.auth.RelayAuthenticator
+import com.vitorpamplona.quartz.nip01Core.relay.commands.toRelay.EventCmd
 import com.vitorpamplona.quartz.nip01Core.relay.commands.toRelay.ReqCmd
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
+import com.vitorpamplona.quartz.nip01Core.relay.server.policies.IRelayPolicy
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.OptionalAuthPolicy
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.PolicyResult
 import com.vitorpamplona.quartz.nip01Core.relay.sockets.WebSocket
@@ -52,9 +54,13 @@ import com.vitorpamplona.quartz.nip01Core.relay.sockets.WebsocketBuilder
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip01Core.signers.eventTemplate
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
+import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
+import com.vitorpamplona.quartz.nip37Drafts.DraftWrapEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
+import com.vitorpamplona.quartz.nip66RelayMonitor.reachability.RelayProbeWriteTest
+import com.vitorpamplona.quartz.nip78AppData.AppSpecificDataEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -66,6 +72,7 @@ import kotlinx.coroutines.withTimeout
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -100,20 +107,67 @@ class RelayCheckupEngineTest {
 
     private fun url(port: Int) = RelayUrlNormalizer.normalize("ws://127.0.0.1:$port/")
 
-    /** A relay that serves gift wraps only to a logged-in reader, and takes anyone's events. */
-    private class DmReadsNeedAuth(
+    /**
+     * A NIP-17 relay: serves gift wraps (and the user's drafts and app data) only to the logged-in
+     * user they are for: the `#p` of a gift wrap REQ, the `authors` of a private REQ, must all be
+     * logged in. With [anyLogin] it serves them to anyone who logged in at all, the leak the
+     * authenticated stranger's probe catches. Takes anyone's events.
+     */
+    private open class DmReadsNeedAuth(
         relay: NormalizedRelayUrl,
+        private val anyLogin: Boolean = false,
     ) : OptionalAuthPolicy(relay) {
-        override fun accept(cmd: ReqCmd): PolicyResult<ReqCmd> =
-            if (!isAuthenticated() && cmd.filters.any { it.kinds?.contains(GiftWrapEvent.KIND) == true }) {
-                PolicyResult.Rejected("auth-required: gift wraps are for their recipient")
-            } else {
-                PolicyResult.Accepted(cmd)
-            }
+        override fun accept(cmd: ReqCmd): PolicyResult<ReqCmd> {
+            val wraps = cmd.filters.filter { it.kinds?.contains(GiftWrapEvent.KIND) == true }
+            val private = cmd.filters.filter { it.kinds?.any { k -> k == AppSpecificDataEvent.KIND || k == DraftWrapEvent.KIND } == true }
+            if (wraps.isEmpty() && private.isEmpty()) return PolicyResult.Accepted(cmd)
+            if (!isAuthenticated()) return PolicyResult.Rejected("auth-required: gift wraps are for their recipient")
+            if (anyLogin) return PolicyResult.Accepted(cmd)
+            val forMe =
+                wraps.all { f -> f.tags?.get("p")?.let { it.isNotEmpty() && authenticatedUsers.containsAll(it) } == true } &&
+                    private.all { f -> f.authors?.let { it.isNotEmpty() && authenticatedUsers.containsAll(it) } == true }
+            return if (forMe) PolicyResult.Accepted(cmd) else PolicyResult.Rejected("restricted: only for the logged-in recipient")
+        }
     }
 
-    private fun gatedRelay(relay: NormalizedRelayUrl) {
-        hubs[relay] = InProcessRelays(defaultPolicy = { DmReadsNeedAuth(relay) })
+    private fun gatedRelay(
+        relay: NormalizedRelayUrl,
+        anyLogin: Boolean = false,
+    ) {
+        hubs[relay] = InProcessRelays(defaultPolicy = { DmReadsNeedAuth(relay, anyLogin) })
+    }
+
+    /** A relay that takes every event but never hands out those of [kinds], stored or live. */
+    private class BlackHole(
+        relay: NormalizedRelayUrl,
+        private val kinds: Set<Int>,
+    ) : OptionalAuthPolicy(relay) {
+        override fun canSendToSession(event: Event): Boolean = event.kind !in kinds
+
+        override val filtersOutgoingEvents: Boolean get() = true
+    }
+
+    /** A relay that refuses events from anyone but [trusted] with [message] (a web-of-trust or paid relay). */
+    private class OnlyFrom(
+        relay: NormalizedRelayUrl,
+        private val trusted: Set<HexKey>,
+        private val message: String,
+    ) : OptionalAuthPolicy(relay) {
+        override fun accept(cmd: EventCmd): PolicyResult<EventCmd> = if (cmd.event.pubKey in trusted) PolicyResult.Accepted(cmd) else PolicyResult.Rejected(message)
+    }
+
+    /** A NIP-17 relay that refuses deletion requests. */
+    private class NoDeletes(
+        relay: NormalizedRelayUrl,
+    ) : DmReadsNeedAuth(relay) {
+        override fun accept(cmd: EventCmd): PolicyResult<EventCmd> = if (cmd.event.kind == DeletionRequestEvent.KIND) PolicyResult.Rejected("blocked: deletions are not allowed here") else PolicyResult.Accepted(cmd)
+    }
+
+    private fun policy(
+        relay: NormalizedRelayUrl,
+        build: () -> IRelayPolicy,
+    ) {
+        hubs[relay] = InProcessRelays(defaultPolicy = build)
     }
 
     private suspend fun seed(
@@ -133,6 +187,8 @@ class RelayCheckupEngineTest {
         private val lists: Map<RelayRole, List<NormalizedRelayUrl>>,
         private val latest: Map<Int, Event> = emptyMap(),
         private val nips: Map<NormalizedRelayUrl, List<String>> = emptyMap(),
+        private val follows: List<HexKey> = emptyList(),
+        private val knownLists: Map<HexKey, Event> = emptyMap(),
     ) : RelayCheckupSubject {
         override val pubKey: HexKey = this@RelayCheckupEngineTest.signer.pubKey
         override val signer = this@RelayCheckupEngineTest.signer
@@ -158,6 +214,13 @@ class RelayCheckupEngineTest {
         override suspend fun ownCopy(filter: Filter): List<Event> = emptyList()
 
         override suspend fun knownKindOf(id: HexKey): Int? = null
+
+        override suspend fun followsSample(n: Int): List<HexKey> = follows.take(n)
+
+        override suspend fun latestKnown(
+            kind: Int,
+            author: HexKey,
+        ): Event? = if (kind == AdvertisedRelayListEvent.KIND) knownLists[author] else null
     }
 
     private suspend fun runCheckup(
@@ -219,11 +282,11 @@ class RelayCheckupEngineTest {
                     .isNotEmpty(),
             )
 
-            // Two outboxes of the three the role wants: one more is advised, and the missing data is a problem.
+            // Two outboxes of the three the role wants: more are advised, but only the missing data is a problem.
             val summary = state.roles.single { it.role == RelayRole.OUTBOX }
             assertEquals(1, summary.healthy)
             assertEquals(2, summary.toAdd)
-            assertTrue(state.problemCount >= 2)
+            assertEquals(1, state.problemCount)
         }
 
     @Test
@@ -337,6 +400,14 @@ class RelayCheckupEngineTest {
             assertTrue(result.common.none { it is RelayCheck.Write })
             assertEquals(RelayVerdict.GOOD, result.perRole.getValue(RelayRole.INBOX).verdict)
             assertTrue(result.evidence.any { it.sent.startsWith("stranger") && it.received.startsWith("OK true") }, result.evidence.toString())
+            // Accepted is not enough: the mention reached the user's own live subscription.
+            val delivered =
+                result.perRole
+                    .getValue(RelayRole.INBOX)
+                    .checks
+                    .firstNotNullOf { it as? RelayCheck.Delivered }
+            assertTrue(delivered.delivered, delivered.toString())
+            assertEquals(CheckStatus.GOOD, delivered.status)
         }
 
     @Test
@@ -368,5 +439,205 @@ class RelayCheckupEngineTest {
             assertEquals(RelayVerdict.MISSING_DATA, outboxRole.verdict)
             assertEquals(0, outboxRole.holds?.found)
             assertEquals(4, outboxRole.holds?.expected)
+        }
+
+    private fun RelayCheckupState.role(
+        relay: NormalizedRelayUrl,
+        role: RelayRole,
+    ) = relays.getValue(relay).perRole.getValue(role)
+
+    @Test
+    fun inboxThatAcceptsButNeverDeliversIsNotDelivered() =
+        runBlocking {
+            val hole = url(7851)
+            policy(hole) { BlackHole(hole, setOf(RelayProbeWriteTest.KIND)) }
+            val (_, state) = runCheckup(Subject(mapOf(RelayRole.INBOX to listOf(hole))), setOf(RelayRole.INBOX))
+
+            val inbox = state.role(hole, RelayRole.INBOX)
+            assertEquals(WriteOutcome.ACCEPTED, inbox.checks.firstNotNullOf { it as? RelayCheck.Write }.outcome)
+            val delivered = inbox.checks.firstNotNullOf { it as? RelayCheck.Delivered }
+            assertFalse(delivered.delivered)
+            assertEquals(CheckStatus.BAD, delivered.status)
+            assertEquals(RelayVerdict.NOT_DELIVERED, inbox.verdict, inbox.toString())
+        }
+
+    @Test
+    fun webOfTrustInboxOnlyLetsTrustedPeopleReachYou() =
+        runBlocking {
+            val wot = url(7852)
+            policy(wot) { OnlyFrom(wot, setOf(signer.pubKey), "restricted: not in web of trust") }
+            val roles = setOf(RelayRole.INBOX, RelayRole.DM_INBOX)
+            val (_, state) = runCheckup(Subject(mapOf(RelayRole.INBOX to listOf(wot), RelayRole.DM_INBOX to listOf(wot))), roles)
+
+            assertEquals(RelayVerdict.TRUSTED_ONLY, state.role(wot, RelayRole.INBOX).verdict, state.role(wot, RelayRole.INBOX).toString())
+            assertEquals(RelayVerdict.TRUSTED_ONLY, state.role(wot, RelayRole.DM_INBOX).verdict, state.role(wot, RelayRole.DM_INBOX).toString())
+            assertEquals(CheckStatus.WARN, RelayVerdict.TRUSTED_ONLY.status)
+        }
+
+    @Test
+    fun paidInboxMakesStrangersPay() =
+        runBlocking {
+            val paid = url(7853)
+            policy(paid) { OnlyFrom(paid, setOf(signer.pubKey), "restricted: payment required to post here") }
+            val (_, state) = runCheckup(Subject(mapOf(RelayRole.INBOX to listOf(paid))), setOf(RelayRole.INBOX))
+
+            val inbox = state.role(paid, RelayRole.INBOX)
+            assertEquals(RelayVerdict.STRANGERS_PAY, inbox.verdict, inbox.toString())
+            assertEquals(CheckStatus.WARN, RelayVerdict.STRANGERS_PAY.status)
+        }
+
+    @Test
+    fun dmInboxDeliversHidesAndDeletesTheStrangersWrap() =
+        runBlocking {
+            val dm = url(7854)
+            gatedRelay(dm)
+            val (_, state) = runCheckup(Subject(mapOf(RelayRole.DM_INBOX to listOf(dm))), setOf(RelayRole.DM_INBOX))
+
+            val role = state.role(dm, RelayRole.DM_INBOX)
+            assertEquals(RelayVerdict.GOOD, role.verdict, role.toString())
+            assertTrue(role.checks.firstNotNullOf { it as? RelayCheck.Delivered }.delivered)
+            val stranger = role.checks.firstNotNullOf { it as? RelayCheck.LoggedInStranger }
+            assertEquals(0, stranger.served)
+            assertEquals(CheckStatus.GOOD, stranger.status)
+            val deletion = role.checks.firstNotNullOf { it as? RelayCheck.Deletion }
+            assertTrue(deletion.deleted, deletion.toString())
+            // The deletion also cleaned up the probe: the relay holds no gift wrap any more.
+            val left = (hubs.getValue(dm)).getOrCreate(dm).store.query<Event>(Filter(kinds = listOf(GiftWrapEvent.KIND)))
+            assertTrue(left.isEmpty(), left.toString())
+        }
+
+    @Test
+    fun dmRelayServingAnyLoggedInUserIsLeaky() =
+        runBlocking {
+            val dm = url(7855)
+            gatedRelay(dm, anyLogin = true)
+            val (_, state) = runCheckup(Subject(mapOf(RelayRole.DM_INBOX to listOf(dm))), setOf(RelayRole.DM_INBOX))
+
+            val role = state.role(dm, RelayRole.DM_INBOX)
+            // Anonymous readers are refused, but the stranger who logged in with its own key gets the wrap.
+            assertEquals(0, role.checks.firstNotNullOf { it as? RelayCheck.Anonymous }.served)
+            val stranger = role.checks.firstNotNullOf { it as? RelayCheck.LoggedInStranger }
+            assertTrue(stranger.served > 0, stranger.toString())
+            assertEquals(CheckStatus.BAD, stranger.status)
+            assertEquals(RelayVerdict.LEAKY, role.verdict, role.toString())
+        }
+
+    @Test
+    fun dmRelayThatRefusesDeletionsIsNoDelete() =
+        runBlocking {
+            val dm = url(7856)
+            policy(dm) { NoDeletes(dm) }
+            val (_, state) = runCheckup(Subject(mapOf(RelayRole.DM_INBOX to listOf(dm))), setOf(RelayRole.DM_INBOX))
+
+            val role = state.role(dm, RelayRole.DM_INBOX)
+            assertFalse(role.checks.firstNotNullOf { it as? RelayCheck.Deletion }.deleted)
+            assertEquals(RelayVerdict.NO_DELETE, role.verdict, role.toString())
+        }
+
+    @Test
+    fun dmRelayThatAcceptsButNeverServesIsNotDelivered() =
+        runBlocking {
+            val dm = url(7857)
+            policy(dm) { BlackHole(dm, setOf(GiftWrapEvent.KIND)) }
+            val (_, state) = runCheckup(Subject(mapOf(RelayRole.DM_INBOX to listOf(dm))), setOf(RelayRole.DM_INBOX))
+
+            val role = state.role(dm, RelayRole.DM_INBOX)
+            assertFalse(role.checks.firstNotNullOf { it as? RelayCheck.Delivered }.delivered)
+            assertEquals(RelayVerdict.NOT_DELIVERED, role.verdict, role.toString())
+        }
+
+    @Test
+    fun privateRelayGivesBackHidesAndDeletesTheProbe() =
+        runBlocking {
+            val home = url(7858)
+            gatedRelay(home)
+            val (_, state) = runCheckup(Subject(mapOf(RelayRole.PRIVATE_HOME to listOf(home))), setOf(RelayRole.PRIVATE_HOME))
+
+            val role = state.role(home, RelayRole.PRIVATE_HOME)
+            assertEquals(RelayVerdict.GOOD, role.verdict, role.toString())
+            assertTrue(role.checks.firstNotNullOf { it as? RelayCheck.Delivered }.delivered)
+            assertEquals(0, role.checks.firstNotNullOf { it as? RelayCheck.LoggedInStranger }.served)
+            assertTrue(role.checks.firstNotNullOf { it as? RelayCheck.Deletion }.deleted)
+            assertEquals(0, role.checks.firstNotNullOf { it as? RelayCheck.OthersVisible }.authors)
+            val left = (hubs.getValue(home)).getOrCreate(home).store.query<Event>(Filter(kinds = listOf(AppSpecificDataEvent.KIND)))
+            assertTrue(left.isEmpty(), left.toString())
+        }
+
+    @Test
+    fun privateRelayWithOtherPeoplesPostsIsPublic() =
+        runBlocking {
+            val home = url(7859)
+            gatedRelay(home)
+            val others = (1..3).map { NostrSignerInternal(KeyPair()) }
+            seed(home, *others.map { it.sign(eventTemplate<Event>(1, "hello", TimeUtils.now() - 120)) }.toTypedArray())
+            val (_, state) = runCheckup(Subject(mapOf(RelayRole.PRIVATE_HOME to listOf(home))), setOf(RelayRole.PRIVATE_HOME))
+
+            val role = state.role(home, RelayRole.PRIVATE_HOME)
+            assertEquals(3, role.checks.firstNotNullOf { it as? RelayCheck.OthersVisible }.authors)
+            assertEquals(RelayVerdict.PUBLIC, role.verdict, role.toString())
+            assertEquals(CheckStatus.WARN, RelayVerdict.PUBLIC.status)
+        }
+
+    @Test
+    fun indexerIsRatedOnYourFollowsRelayLists() =
+        runBlocking {
+            val full = url(7860)
+            val partial = url(7861)
+            val poor = url(7862)
+            val now = TimeUtils.now()
+            val follows = (1..10).map { NostrSignerInternal(KeyPair()) }
+            val latest = follows.map { it.sign(AdvertisedRelayListEvent.build(listOf(), createdAt = now - 60)) }
+            val older = follows.map { it.sign(AdvertisedRelayListEvent.build(listOf(), createdAt = now - 6_000)) }
+            // 9 current and 1 outdated; 6 current; 2 current.
+            seed(full, *(latest.take(9) + older[9]).toTypedArray())
+            seed(partial, *latest.take(6).toTypedArray())
+            seed(poor, *latest.take(2).toTypedArray())
+
+            val subject =
+                Subject(
+                    mapOf(RelayRole.INDEXER to listOf(full, partial, poor)),
+                    follows = follows.map { it.pubKey },
+                    knownLists = latest.associateBy { it.pubKey },
+                )
+            val (_, state) = runCheckup(subject, setOf(RelayRole.INDEXER))
+
+            val fullCheck = state.role(full, RelayRole.INDEXER).checks.firstNotNullOf { it as? RelayCheck.FollowsLists }
+            assertEquals(10, fullCheck.sampled)
+            assertEquals(10, fullCheck.found)
+            assertEquals(1, fullCheck.stale)
+            assertEquals(CheckStatus.GOOD, fullCheck.status)
+            assertEquals(RelayVerdict.GOOD, state.role(full, RelayRole.INDEXER).verdict, state.role(full, RelayRole.INDEXER).toString())
+
+            assertEquals(
+                6,
+                state
+                    .role(partial, RelayRole.INDEXER)
+                    .checks
+                    .firstNotNullOf { it as? RelayCheck.FollowsLists }
+                    .found,
+            )
+            assertEquals(RelayVerdict.PARTIAL_INDEX, state.role(partial, RelayRole.INDEXER).verdict)
+            assertEquals(RelayVerdict.POOR_INDEX, state.role(poor, RelayRole.INDEXER).verdict)
+        }
+
+    @Test
+    fun proxyIsRatedOnYourFollowsPosts() =
+        runBlocking {
+            val proxy = url(7863)
+            val empty = url(7864)
+            val follows = (1..3).map { NostrSignerInternal(KeyPair()) }
+            seed(proxy, *follows.flatMap { f -> (1..2).map { f.sign(eventTemplate<Event>(1, "post $it", TimeUtils.now() - it * 300)) } }.toTypedArray())
+            // Only strangers' posts here: the "anyone" sample would call it fine.
+            seed(empty, NostrSignerInternal(KeyPair()).sign(eventTemplate<Event>(1, "not a follow", TimeUtils.now() - 60)))
+
+            val subject = Subject(mapOf(RelayRole.PROXY to listOf(proxy, empty)), follows = follows.map { it.pubKey })
+            val (_, state) = runCheckup(subject, setOf(RelayRole.PROXY))
+
+            val sample = state.role(proxy, RelayRole.PROXY).checks.firstNotNullOf { it as? RelayCheck.Sample }
+            assertTrue(sample.fromFollows)
+            assertEquals(6, sample.events)
+            assertEquals(3, sample.authors)
+            assertEquals(RelayVerdict.GOOD, state.role(proxy, RelayRole.PROXY).verdict)
+            assertEquals(RelayVerdict.MISSING_DATA, state.role(empty, RelayRole.PROXY).verdict, state.role(empty, RelayRole.PROXY).toString())
         }
 }

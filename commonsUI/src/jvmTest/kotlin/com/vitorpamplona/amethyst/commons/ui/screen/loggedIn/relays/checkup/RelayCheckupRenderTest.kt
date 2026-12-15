@@ -105,6 +105,7 @@ class RelayCheckupRenderTest {
         checkup("a1-phone-idle", RelayCheckupSamples.idle(), 412, 900, ScreenLayoutSpec.Phone)
         checkup("a1-phone-failure", RelayCheckupSamples.failure(), 412, 900, ScreenLayoutSpec.Phone)
         checkup("b-phone-running", RelayCheckupSamples.running(), 412, 1500, ScreenLayoutSpec.Phone)
+        checkup("a1-phone-delivery", RelayCheckupSamples.doneWithDeliveryProblems(), 412, 3400, ScreenLayoutSpec.Phone)
     }
 
     @Test
@@ -119,6 +120,19 @@ class RelayCheckupRenderTest {
     fun reportScreens() {
         val state = RelayCheckupSamples.doneWithProblems()
         listOf("relay.example.net", "relay.bitcoiner.social", "nostr.wine", "auth.nostr1.com", "relay.nostr.band", "not.checked.example").forEach { host ->
+            val relay = NormalizedRelayUrl("wss://$host/")
+            listOf(false, true).forEach { dark ->
+                render("c-report-$host", 412, 1500, ScreenLayoutSpec.Phone, dark) {
+                    RelayCheckupReportScaffold(relay, state.relays[relay], RelayCheckupActions.None, EmptyNav(), iconOf = { null })
+                }
+            }
+        }
+    }
+
+    @Test
+    fun deliveryReportScreens() {
+        val state = RelayCheckupSamples.doneWithDeliveryProblems()
+        listOf("nos.lol", "blackhole.example.com", "dm.nodelete.example.com", "dm.anylogin.example.com", "public.example.com", "index-partial.example.com", "proxy.example.com").forEach { host ->
             val relay = NormalizedRelayUrl("wss://$host/")
             listOf(false, true).forEach { dark ->
                 render("c-report-$host", 412, 1500, ScreenLayoutSpec.Phone, dark) {

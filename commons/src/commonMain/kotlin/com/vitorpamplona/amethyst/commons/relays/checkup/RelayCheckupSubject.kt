@@ -78,6 +78,18 @@ interface RelayCheckupSubject {
     /** The kind of an event the app holds, by id; null when it doesn't hold it. */
     suspend fun knownKindOf(id: HexKey): Int?
 
+    /**
+     * Up to [n] of the people the user follows, those whose relay list (10002) the app holds first,
+     * so an indexer missing one is really missing it. Empty when the user follows no one.
+     */
+    suspend fun followsSample(n: Int): List<HexKey> = emptyList()
+
+    /** The newest replaceable of [kind] by [author] the app holds, or null. */
+    suspend fun latestKnown(
+        kind: Int,
+        author: HexKey,
+    ): Event? = null
+
     /** What a NIP-50 search for the user should find them by. */
     fun searchName(): String? = (latestOwn(MetadataEvent.KIND) as? MetadataEvent)?.contactMetaData()?.bestName()
 

@@ -30,9 +30,12 @@ import com.vitorpamplona.amethyst.commons.relays.finder.RoleFit
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_fails_auth_to_read
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_fails_auth_to_read_dm
+import com.vitorpamplona.amethyst.commons.resources.relay_finder_fails_delivers
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_fails_free_or_payable
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_fails_indexes
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_fails_keeps_history
+import com.vitorpamplona.amethyst.commons.resources.relay_finder_fails_keeps_others_out
+import com.vitorpamplona.amethyst.commons.resources.relay_finder_fails_lets_you_delete
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_fails_open_read
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_fails_own_write
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_fails_reachable
@@ -193,6 +196,9 @@ fun FitCriterion.failureLabel(role: RelayRole): StringResource =
         FitCriterion.KEEPS_HISTORY -> Res.string.relay_finder_fails_keeps_history
         FitCriterion.SEARCHABLE -> Res.string.relay_finder_fails_searchable
         FitCriterion.INDEXES_RELAY_LISTS -> Res.string.relay_finder_fails_indexes
+        FitCriterion.DELIVERS -> Res.string.relay_finder_fails_delivers
+        FitCriterion.KEEPS_OTHERS_OUT -> Res.string.relay_finder_fails_keeps_others_out
+        FitCriterion.LETS_YOU_DELETE -> Res.string.relay_finder_fails_lets_you_delete
     }
 
 fun RelayReach.label(): StringResource =

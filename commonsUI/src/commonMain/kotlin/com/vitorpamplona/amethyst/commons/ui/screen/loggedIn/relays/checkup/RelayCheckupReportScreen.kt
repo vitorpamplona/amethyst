@@ -68,12 +68,20 @@ import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_accepts_
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_again
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_asks_login
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_connects
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_deletes
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_delivers_dms
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_delivers_mentions
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_finds_you
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_follows_lists
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_follows_posts
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_free
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_gives_back
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_has_lists
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_hides
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_hides_logged_in
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_older_history
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_oldest
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_only_yours
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_paid
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_public_read
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_relay_info
@@ -89,15 +97,19 @@ import com.vitorpamplona.amethyst.commons.resources.relay_checkup_info
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_kept_note
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_missing_lists
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_old_copy
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_outdated
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_sample
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_measured_by_app
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_never
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_no
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_others_authors
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_refused_anonymous
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_refused_stranger
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_refused_without_login
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_relay_rules
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_report_not_found
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_served_anonymous
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_served_stranger
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_used_for
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_write_accepted
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_write_accepted_in
@@ -353,7 +365,7 @@ internal fun RenderCheck(
                     grouped(check.found),
                     grouped(check.expected),
                 )
-            CheckLine(check.status, stringRes(if (check.exact) noun.has else Res.string.relay_checkup_check_older_history), value)
+            CheckLine(check.status, stringRes(if (check.olderHistory) Res.string.relay_checkup_check_older_history else noun.has), value)
             check.oldestFound?.let {
                 CheckLine(CheckStatus.NOT_TESTED, stringRes(Res.string.relay_checkup_check_oldest), formatDay(it))
             }
@@ -395,11 +407,60 @@ internal fun RenderCheck(
         }
 
         is RelayCheck.Sample -> {
-            CheckLine(
-                check.status,
-                stringRes(Res.string.relay_checkup_check_sample),
-                pluralStringRes(Res.plurals.relay_checkup_line_sample, check.events, check.events),
-            )
+            if (check.fromFollows) {
+                CheckLine(
+                    check.status,
+                    stringRes(Res.string.relay_checkup_check_follows_posts),
+                    pluralStringRes(Res.plurals.relay_checkup_line_sample, check.events, check.events),
+                    supporting = if (check.events > 0) sampleLine(check) else null,
+                )
+            } else {
+                CheckLine(
+                    check.status,
+                    stringRes(Res.string.relay_checkup_check_sample),
+                    pluralStringRes(Res.plurals.relay_checkup_line_sample, check.events, check.events),
+                )
+            }
+        }
+
+        is RelayCheck.Delivered -> {
+            val label =
+                when {
+                    check.live -> Res.string.relay_checkup_check_delivers_mentions
+                    role == RelayRole.DM_INBOX -> Res.string.relay_checkup_check_delivers_dms
+                    else -> Res.string.relay_checkup_check_gives_back
+                }
+            CheckLine(check.status, stringRes(label), stringRes(if (check.delivered) Res.string.relay_checkup_yes else Res.string.relay_checkup_no))
+        }
+
+        is RelayCheck.LoggedInStranger -> {
+            val value =
+                if (check.served == 0) {
+                    stringRes(Res.string.relay_checkup_refused_stranger)
+                } else {
+                    pluralStringRes(Res.plurals.relay_checkup_served_stranger, check.served, check.served)
+                }
+            CheckLine(check.status, stringRes(Res.string.relay_checkup_check_hides_logged_in), value, check.refusedMessage)
+        }
+
+        is RelayCheck.Deletion -> {
+            CheckLine(check.status, stringRes(Res.string.relay_checkup_check_deletes), stringRes(if (check.deleted) Res.string.relay_checkup_yes else Res.string.relay_checkup_no))
+        }
+
+        is RelayCheck.OthersVisible -> {
+            val value =
+                if (check.authors == 0) {
+                    stringRes(Res.string.relay_checkup_yes)
+                } else {
+                    pluralStringRes(Res.plurals.relay_checkup_others_authors, check.authors, check.authors)
+                }
+            CheckLine(check.status, stringRes(Res.string.relay_checkup_check_only_yours), value)
+        }
+
+        is RelayCheck.FollowsLists -> {
+            val value = stringRes(Res.string.relay_checkup_count_of, grouped(check.current), grouped(check.sampled))
+            val outdated = if (check.stale > 0) pluralStringRes(Res.plurals.relay_checkup_line_outdated, check.stale, check.stale) else null
+            CheckLine(check.status, stringRes(Res.string.relay_checkup_check_follows_lists), value, outdated)
         }
     }
 }

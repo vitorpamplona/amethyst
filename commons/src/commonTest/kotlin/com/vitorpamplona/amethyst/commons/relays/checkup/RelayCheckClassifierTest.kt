@@ -164,6 +164,94 @@ class RelayCheckClassifierTest {
     }
 
     @Test
+    fun restrictionWordsAreRestricted() {
+        val of = RelayCheckClassifier::writeOutcomeOf
+        assertEquals(WriteOutcome.RESTRICTED, of(PublishResult(false, "not in web of trust"), null))
+        assertEquals(WriteOutcome.RESTRICTED, of(PublishResult(false, "error: you must be followed by a member"), null))
+        assertEquals(WriteOutcome.RESTRICTED, of(PublishResult(false, "WoT score too low"), null))
+        assertEquals(WriteOutcome.PAYMENT_REQUIRED, of(PublishResult(false, "restricted: payment required to post here"), null))
+        assertEquals(WriteOutcome.REJECTED, of(PublishResult(false, "invalid: two tags with the same name"), null))
+    }
+
+    @Test
+    fun inboxRestrictionsAreWarningsNotBreakage() {
+        val v = RelayCheckClassifier::verdictOf
+        val base = listOf(connects(), info())
+        listOf(RelayRole.INBOX, RelayRole.DM_INBOX).forEach { role ->
+            assertEquals(RelayVerdict.TRUSTED_ONLY, v(role, base, listOf(write(WriteOutcome.RESTRICTED, stranger = true))))
+            // A stranger who logged in and was still refused is not on the relay's list.
+            assertEquals(RelayVerdict.TRUSTED_ONLY, v(role, base, listOf(write(WriteOutcome.AUTH_REQUIRED, stranger = true))))
+            assertEquals(RelayVerdict.STRANGERS_PAY, v(role, base, listOf(write(WriteOutcome.PAYMENT_REQUIRED, stranger = true))))
+            assertEquals(RelayVerdict.STRANGERS_PAY, v(role, listOf(connects(), info(paid = true)), listOf(write(WriteOutcome.RESTRICTED, stranger = true))))
+            // NIP-11 restricted_writes explains a plain refusal.
+            val restrictedWrites = RelayCheck.Info(Nip11RelayInformation(limitation = Nip11RelayInformation.RelayInformationLimitation(restricted_writes = true)), null, false, false, null, CheckStatus.GOOD)
+            assertEquals(RelayVerdict.TRUSTED_ONLY, v(role, listOf(connects(), restrictedWrites), listOf(write(WriteOutcome.REJECTED, stranger = true))))
+            // The user turned away from reading their own inbox.
+            val refused = RelayCheck.Connects(RelayReach.REFUSED, 100, null, CheckStatus.BAD, message = "restricted: members only")
+            assertEquals(RelayVerdict.TRUSTED_ONLY, v(role, listOf(refused, info()), emptyList()))
+            assertEquals(CheckStatus.WARN, RelayVerdict.TRUSTED_ONLY.status)
+            assertEquals(CheckStatus.WARN, RelayVerdict.STRANGERS_PAY.status)
+        }
+        // The same refusal on an outbox is still a dead relay.
+        val refused = RelayCheck.Connects(RelayReach.REFUSED, 100, null, CheckStatus.BAD, message = "restricted: members only")
+        assertEquals(RelayVerdict.OFFLINE, v(RelayRole.OUTBOX, listOf(refused, info()), emptyList()))
+    }
+
+    @Test
+    fun deliveryPrivacyAndDeletion() {
+        val v = RelayCheckClassifier::verdictOf
+        val base = listOf(connects(), info())
+        val accepted = write(WriteOutcome.ACCEPTED, stranger = true)
+
+        fun delivered(ok: Boolean) = RelayCheck.Delivered(live = false, delivered = ok, status = RelayCheckClassifier.deliveredStatus(ok))
+        assertEquals(RelayVerdict.NOT_DELIVERED, v(RelayRole.INBOX, base, listOf(accepted, delivered(false))))
+        assertEquals(RelayVerdict.NOT_DELIVERED, v(RelayRole.DM_INBOX, base, listOf(accepted, delivered(false))))
+        assertEquals(RelayVerdict.GOOD, v(RelayRole.DM_INBOX, base, listOf(accepted, delivered(true))))
+        assertEquals(CheckStatus.BAD, RelayVerdict.NOT_DELIVERED.status)
+
+        val strangerGotIt = RelayCheck.LoggedInStranger(2, null, RelayCheckClassifier.anonymousStatus(true, 2, false, true))
+        assertEquals(RelayVerdict.LEAKY, v(RelayRole.DM_INBOX, base, listOf(accepted, delivered(true), anonymous(true, 0, true), strangerGotIt)))
+
+        fun deletion(
+            ok: Boolean,
+            role: RelayRole,
+        ) = RelayCheck.Deletion(ok, RelayCheckClassifier.deletionStatus(ok, RoleExpectations.mustDelete(role)))
+        assertEquals(RelayVerdict.NO_DELETE, v(RelayRole.DM_INBOX, base, listOf(accepted, delivered(true), deletion(false, RelayRole.DM_INBOX))))
+        assertEquals(RelayVerdict.GOOD, v(RelayRole.DM_INBOX, base, listOf(accepted, delivered(true), deletion(true, RelayRole.DM_INBOX))))
+        // Private storage only notes a kept probe.
+        assertEquals(RelayVerdict.GOOD, v(RelayRole.PRIVATE_HOME, base, listOf(delivered(true), deletion(false, RelayRole.PRIVATE_HOME))))
+        assertEquals(CheckStatus.NOT_TESTED, RelayCheckClassifier.deletionStatus(false, mustDelete = false))
+
+        val others = RelayCheck.OthersVisible(3, 12, RelayCheckClassifier.othersStatus(3))
+        assertEquals(RelayVerdict.PUBLIC, v(RelayRole.PRIVATE_HOME, base, listOf(delivered(true), others)))
+        assertEquals(RelayVerdict.GOOD, v(RelayRole.PRIVATE_HOME, base, listOf(delivered(true), RelayCheck.OthersVisible(0, 0, RelayCheckClassifier.othersStatus(0)))))
+        // A leak outranks being public.
+        assertEquals(RelayVerdict.LEAKY, v(RelayRole.PRIVATE_HOME, base, listOf(anonymous(true, 1, false), others)))
+    }
+
+    @Test
+    fun indexersAreRatedOnTheFollowsLists() {
+        val s = RelayCheckClassifier::followsListsStatus
+        assertEquals(CheckStatus.GOOD, s(16, 20))
+        assertEquals(CheckStatus.WARN, s(15, 20))
+        assertEquals(CheckStatus.WARN, s(10, 20))
+        assertEquals(CheckStatus.BAD, s(9, 20))
+        assertEquals(CheckStatus.NOT_TESTED, s(0, 0))
+        val v = RelayCheckClassifier::verdictOf
+        val base = listOf(connects(), info())
+
+        fun lists(
+            found: Int,
+            stale: Int,
+        ) = RelayCheck.FollowsLists(20, found, stale, s(found - stale, 20))
+        assertEquals(RelayVerdict.GOOD, v(RelayRole.INDEXER, base, listOf(lists(20, 2))))
+        // Outdated copies count as missing.
+        assertEquals(RelayVerdict.PARTIAL_INDEX, v(RelayRole.INDEXER, base, listOf(lists(20, 6))))
+        assertEquals(RelayVerdict.POOR_INDEX, v(RelayRole.INDEXER, base, listOf(lists(8, 0))))
+        assertEquals(CheckStatus.BAD, RelayVerdict.POOR_INDEX.status)
+    }
+
+    @Test
     fun roleSummaries() {
         val good = { _: NormalizedRelayUrl -> RelayVerdict.GOOD }
         RelayCheckClassifier.roleSummaryOf(RelayRole.OUTBOX, emptyList(), good).let {

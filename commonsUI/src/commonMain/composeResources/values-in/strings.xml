@@ -3708,4 +3708,65 @@
     <string name="relay_move_progress_detail">%1$s sudah ada · %2$s ditolak</string>
     <string name="relay_move_remove_old_hint">Aplikasi Anda berhenti memakai %1$s. Acara Anda tetap ada di sana.</string>
     <string name="relay_move_keep_old_hint">Aplikasi Anda memakai kedua relay sampai Anda menghapus %1$s.</string>
+    <string name="relay_checkup_verdict_not_delivered">Tidak terkirim</string>
+    <string name="relay_checkup_verdict_trusted_only">Hanya tepercaya</string>
+    <string name="relay_checkup_verdict_strangers_pay">Bayar untuk kontak</string>
+    <string name="relay_checkup_verdict_no_delete">Tak bisa hapus</string>
+    <string name="relay_checkup_verdict_public">Publik</string>
+    <string name="relay_checkup_verdict_partial_index">Tidak lengkap</string>
+    <string name="relay_checkup_verdict_poor_index">Sedikit daftar</string>
+    <string name="relay_checkup_line_not_delivered_inbox">Menerima sebutan dari orang asing tetapi tidak pernah menyampaikannya kepada Anda</string>
+    <string name="relay_checkup_line_not_delivered_dm">Menerima DM dari orang asing tetapi tidak pernah menyampaikannya kepada Anda</string>
+    <string name="relay_checkup_line_not_delivered_private">Menerima data privat Anda tetapi tidak pernah mengembalikannya</string>
+    <string name="relay_checkup_line_trusted_only">Hanya orang yang dipercaya relay ini yang bisa menghubungi Anda</string>
+    <string name="relay_checkup_line_restricted_read">Membatasi siapa yang bisa membaca di sini, termasuk Anda</string>
+    <string name="relay_checkup_line_strangers_pay">Orang asing harus membayar untuk menghubungi Anda</string>
+    <string name="relay_checkup_line_no_delete">Tidak mengizinkan Anda menghapus pesan yang dikirim kepada Anda</string>
+    <string name="relay_checkup_line_public">Ada postingan orang lain di sini: relay publik, bukan penyimpanan privat</string>
+    <plurals name="relay_checkup_line_follows_lists">
+        <item quantity="other">Punya %1$d dari %2$d daftar relay orang yang Anda ikuti</item>
+    </plurals>
+    <plurals name="relay_checkup_line_outdated">
+        <item quantity="other">%1$d usang</item>
+    </plurals>
+    <plurals name="relay_checkup_line_follows_posts">
+        <item quantity="other">Postingan dari %1$d orang yang Anda ikuti</item>
+    </plurals>
+    <string name="relay_checkup_line_no_follows_posts">Tidak ada postingan dari orang yang Anda ikuti</string>
+    <string name="relay_checkup_about">sekitar %1$s</string>
+    <plurals name="relay_checkup_older_estimate">
+        <item quantity="other">sekitar %1$s yang lebih lama</item>
+    </plurals>
+    <string name="relay_checkup_report_not_delivered">Tidak menyampaikan apa yang diterimanya</string>
+    <string name="relay_checkup_report_trusted_only">Di sini hanya orang yang dipercayainya yang bisa menghubungi Anda</string>
+    <string name="relay_checkup_report_strangers_pay">Di sini orang asing harus membayar untuk menghubungi Anda</string>
+    <string name="relay_checkup_report_no_delete">Tidak mengizinkan Anda menghapus pesan</string>
+    <string name="relay_checkup_report_public">Relay publik, bukan penyimpanan privat</string>
+    <string name="relay_checkup_report_index">Tidak punya daftar relay orang yang Anda ikuti</string>
+    <string name="relay_checkup_explain_not_delivered">Relay mengatakan telah menerima acara itu tetapi tidak pernah meneruskannya, jadi apa yang dikirim orang kepada Anda di sini mungkin tidak pernah sampai.</string>
+    <string name="relay_checkup_explain_trusted_only">Relay ini hanya menerima acara dari orang yang dipercayainya, seperti web of trust Anda atau anggotanya. Ini mencegah spam, tetapi Anda tidak akan mendapat balasan, sebutan, atau DM dari orang lain di sini.</string>
+    <string name="relay_checkup_explain_strangers_pay">Relay ini memungut biaya dari orang yang memposting. Anda tidak akan mendapat balasan, sebutan, atau DM di sini dari orang yang belum membayar.</string>
+    <string name="relay_checkup_explain_no_delete">Relay seharusnya mengizinkan Anda menghapus pesan yang dikirim kepada Anda. Relay ini tetap menyimpan pesan setelah Anda meminta untuk menghapusnya.</string>
+    <string name="relay_checkup_explain_public">Penyimpanan privat seharusnya hanya menyimpan data Anda sendiri dan hanya menampilkannya kepada Anda. Relay ini menyajikan postingan orang lain, jadi ini relay publik.</string>
+    <string name="relay_checkup_explain_index">Aplikasi menanyakan relay ini di mana orang yang Anda ikuti memposting. Relay ini tidak punya banyak daftar relay mereka, jadi sebagian postingan mereka mungkin tidak termuat.</string>
+    <string name="relay_checkup_check_delivers_mentions">Menyampaikan sebutan kepada Anda</string>
+    <string name="relay_checkup_check_delivers_dms">Menyampaikan DM kepada Anda</string>
+    <string name="relay_checkup_check_gives_back">Mengembalikan data Anda</string>
+    <string name="relay_checkup_check_hides_logged_in">Menyembunyikannya dari orang lain yang masuk</string>
+    <string name="relay_checkup_refused_stranger">menolak login orang lain</string>
+    <plurals name="relay_checkup_served_stranger">
+        <item quantity="other">memberikan %1$d kepada login orang lain</item>
+    </plurals>
+    <string name="relay_checkup_check_deletes">Mengizinkan Anda menghapusnya</string>
+    <string name="relay_checkup_check_only_yours">Hanya menyimpan data Anda</string>
+    <plurals name="relay_checkup_others_authors">
+        <item quantity="other">postingan dari %1$d orang lain</item>
+    </plurals>
+    <string name="relay_checkup_check_follows_lists">Punya daftar relay orang yang Anda ikuti</string>
+    <string name="relay_checkup_check_follows_posts">Menyajikan postingan dari orang yang Anda ikuti</string>
+    <string name="relay_finder_fails_delivers">Menerima pesan tetapi tidak pernah menyampaikannya</string>
+    <string name="relay_finder_fails_keeps_others_out">Relay publik: ada postingan orang lain di sini</string>
+    <string name="relay_finder_fails_lets_you_delete">Tidak mengizinkan Anda menghapus pesan yang dikirim kepada Anda</string>
+    <string name="relay_checkup_line_leaky_logged_in_dms">Siapa pun yang masuk bisa mengunduh DM Anda</string>
+    <string name="relay_checkup_line_leaky_logged_in_private">Siapa pun yang masuk bisa membaca data privat Anda</string>
 </resources>

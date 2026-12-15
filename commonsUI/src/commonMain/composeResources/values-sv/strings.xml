@@ -12181,4 +12181,71 @@
     <string name="relay_move_progress_detail">%1$s fanns redan · %2$s nekades</string>
     <string name="relay_move_remove_old_hint">Dina appar slutar använda %1$s. Dina händelser ligger kvar där.</string>
     <string name="relay_move_keep_old_hint">Dina appar använder båda reläerna tills du tar bort %1$s.</string>
+    <string name="relay_checkup_verdict_not_delivered">Levereras inte</string>
+    <string name="relay_checkup_verdict_trusted_only">Bara betrodda</string>
+    <string name="relay_checkup_verdict_strangers_pay">Betala för att nå</string>
+    <string name="relay_checkup_verdict_no_delete">Kan inte radera</string>
+    <string name="relay_checkup_verdict_public">Offentligt</string>
+    <string name="relay_checkup_verdict_partial_index">Ofullständigt</string>
+    <string name="relay_checkup_verdict_poor_index">Få listor</string>
+    <string name="relay_checkup_line_not_delivered_inbox">Tog emot ett omnämnande från en främling men levererade det aldrig till dig</string>
+    <string name="relay_checkup_line_not_delivered_dm">Tog emot ett DM från en främling men levererade det aldrig till dig</string>
+    <string name="relay_checkup_line_not_delivered_private">Tog emot dina privata data men gav aldrig tillbaka dem</string>
+    <string name="relay_checkup_line_trusted_only">Bara personer som det här reläet litar på kan nå dig</string>
+    <string name="relay_checkup_line_restricted_read">Begränsar vem som kan läsa här, även dig</string>
+    <string name="relay_checkup_line_strangers_pay">Främlingar måste betala för att nå dig</string>
+    <string name="relay_checkup_line_no_delete">Låter dig inte radera meddelanden som skickats till dig</string>
+    <string name="relay_checkup_line_public">Andra personers inlägg finns här: ett offentligt relä, inte privat lagring</string>
+    <plurals name="relay_checkup_line_follows_lists">
+        <item quantity="one">Har %1$d av %2$d relälistor från personer du följer</item>
+        <item quantity="other">Har %1$d av %2$d relälistor från personer du följer</item>
+    </plurals>
+    <plurals name="relay_checkup_line_outdated">
+        <item quantity="one">%1$d inaktuell</item>
+        <item quantity="other">%1$d inaktuella</item>
+    </plurals>
+    <plurals name="relay_checkup_line_follows_posts">
+        <item quantity="one">Inlägg från %1$d person du följer</item>
+        <item quantity="other">Inlägg från %1$d personer du följer</item>
+    </plurals>
+    <string name="relay_checkup_line_no_follows_posts">Inga inlägg från personer du följer</string>
+    <string name="relay_checkup_about">ungefär %1$s</string>
+    <plurals name="relay_checkup_older_estimate">
+        <item quantity="one">ungefär %1$s äldre</item>
+        <item quantity="other">ungefär %1$s äldre</item>
+    </plurals>
+    <string name="relay_checkup_report_not_delivered">Levererar inte det som det tar emot</string>
+    <string name="relay_checkup_report_trusted_only">Bara de som det litar på når dig här</string>
+    <string name="relay_checkup_report_strangers_pay">Främlingar betalar för att nå dig här</string>
+    <string name="relay_checkup_report_no_delete">Låter dig inte radera meddelanden</string>
+    <string name="relay_checkup_report_public">Ett offentligt relä, inte privat lagring</string>
+    <string name="relay_checkup_report_index">Saknar relälistorna från personer du följer</string>
+    <string name="relay_checkup_explain_not_delivered">Reläet sa att det tog emot händelsen men skickade aldrig vidare den, så det som folk skickar till dig här kanske aldrig når dig.</string>
+    <string name="relay_checkup_explain_trusted_only">Det här reläet tar bara emot händelser från personer som det litar på, till exempel ditt web of trust eller dess medlemmar. Det håller borta spam, men här får du inga svar, omnämnanden eller DM från någon annan.</string>
+    <string name="relay_checkup_explain_strangers_pay">Det här reläet tar betalt för att publicera. Här får du inga svar, omnämnanden eller DM från någon som inte har betalat.</string>
+    <string name="relay_checkup_explain_no_delete">Reläer bör låta dig radera meddelanden som skickats till dig. Det här behöll ett meddelande efter att du bett om att det skulle raderas.</string>
+    <string name="relay_checkup_explain_public">Privat lagring ska bara innehålla dina egna data och bara visa dem för dig. Det här reläet visar andra personers inlägg, så det är ett offentligt relä.</string>
+    <string name="relay_checkup_explain_index">Appen frågar det här reläet var personerna du följer publicerar. Det saknar många av deras relälistor, så en del av deras inlägg kanske inte laddas.</string>
+    <string name="relay_checkup_check_delivers_mentions">Levererar omnämnanden till dig</string>
+    <string name="relay_checkup_check_delivers_dms">Levererar DM till dig</string>
+    <string name="relay_checkup_check_gives_back">Ger tillbaka dina data</string>
+    <string name="relay_checkup_check_hides_logged_in">Döljer dem för andra inloggade personer</string>
+    <string name="relay_checkup_refused_stranger">nekade någon annans inloggning</string>
+    <plurals name="relay_checkup_served_stranger">
+        <item quantity="one">visade %1$d för någon annans inloggning</item>
+        <item quantity="other">visade %1$d för någon annans inloggning</item>
+    </plurals>
+    <string name="relay_checkup_check_deletes">Låter dig radera dem</string>
+    <string name="relay_checkup_check_only_yours">Innehåller bara dina data</string>
+    <plurals name="relay_checkup_others_authors">
+        <item quantity="one">inlägg från %1$d annan person</item>
+        <item quantity="other">inlägg från %1$d andra personer</item>
+    </plurals>
+    <string name="relay_checkup_check_follows_lists">Har relälistorna från personer du följer</string>
+    <string name="relay_checkup_check_follows_posts">Visar inlägg från personer du följer</string>
+    <string name="relay_finder_fails_delivers">Tar emot meddelanden men levererar dem aldrig</string>
+    <string name="relay_finder_fails_keeps_others_out">Ett offentligt relä: andra personers inlägg finns här</string>
+    <string name="relay_finder_fails_lets_you_delete">Låter dig inte radera meddelanden som skickats till dig</string>
+    <string name="relay_checkup_line_leaky_logged_in_dms">Vem som helst som loggar in kan ladda ner dina DM</string>
+    <string name="relay_checkup_line_leaky_logged_in_private">Vem som helst som loggar in kan läsa dina privata data</string>
 </resources>

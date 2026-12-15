@@ -3831,4 +3831,77 @@
     <string name="relay_move_progress_detail">već tamo: %1$s · odbijeno: %2$s</string>
     <string name="relay_move_remove_old_hint">Vaše aplikacije prestaju da koriste %1$s. Vaši događaji ostaju tamo.</string>
     <string name="relay_move_keep_old_hint">Vaše aplikacije koriste oba relay-a dok ne uklonite %1$s.</string>
+    <string name="relay_checkup_verdict_not_delivered">Ne isporučuje</string>
+    <string name="relay_checkup_verdict_trusted_only">Samo pouzdani</string>
+    <string name="relay_checkup_verdict_strangers_pay">Plaćen kontakt</string>
+    <string name="relay_checkup_verdict_no_delete">Bez brisanja</string>
+    <string name="relay_checkup_verdict_public">Javno</string>
+    <string name="relay_checkup_verdict_partial_index">Nepotpuno</string>
+    <string name="relay_checkup_verdict_poor_index">Malo lista</string>
+    <string name="relay_checkup_line_not_delivered_inbox">Prihvatio je pominjanje od nepoznate osobe, ali vam ga nikada nije isporučio</string>
+    <string name="relay_checkup_line_not_delivered_dm">Prihvatio je DM poruku od nepoznate osobe, ali vam je nikada nije isporučio</string>
+    <string name="relay_checkup_line_not_delivered_private">Prihvatio je vaše privatne podatke, ali ih nikada nije vratio</string>
+    <string name="relay_checkup_line_trusted_only">Mogu da vas dosegnu samo ljudi kojima ovaj relay veruje</string>
+    <string name="relay_checkup_line_restricted_read">Ograničava ko može ovde da čita, uključujući i vas</string>
+    <string name="relay_checkup_line_strangers_pay">Nepoznati ljudi moraju da plate da bi vas dosegli</string>
+    <string name="relay_checkup_line_no_delete">Ne dozvoljava vam da brišete poruke poslate vama</string>
+    <string name="relay_checkup_line_public">Ovde su objave drugih ljudi: ovo je javni relay, a ne privatno skladište</string>
+    <plurals name="relay_checkup_line_follows_lists">
+        <item quantity="one">Ima %1$d od %2$d lista relay-a ljudi koje pratite</item>
+        <item quantity="few">Ima %1$d od %2$d lista relay-a ljudi koje pratite</item>
+        <item quantity="other">Ima %1$d od %2$d lista relay-a ljudi koje pratite</item>
+    </plurals>
+    <plurals name="relay_checkup_line_outdated">
+        <item quantity="one">%1$d zastarela</item>
+        <item quantity="few">%1$d zastarele</item>
+        <item quantity="other">%1$d zastarelih</item>
+    </plurals>
+    <plurals name="relay_checkup_line_follows_posts">
+        <item quantity="one">Objave %1$d osobe koju pratite</item>
+        <item quantity="few">Objave %1$d osobe koje pratite</item>
+        <item quantity="other">Objave %1$d osoba koje pratite</item>
+    </plurals>
+    <string name="relay_checkup_line_no_follows_posts">Nema objava ljudi koje pratite</string>
+    <string name="relay_checkup_about">oko %1$s</string>
+    <plurals name="relay_checkup_older_estimate">
+        <item quantity="one">oko %1$s starijeg</item>
+        <item quantity="few">oko %1$s starija</item>
+        <item quantity="other">oko %1$s starijih</item>
+    </plurals>
+    <string name="relay_checkup_report_not_delivered">Ne isporučuje ono što prihvati</string>
+    <string name="relay_checkup_report_trusted_only">Ovde vas dosežu samo oni kojima veruje</string>
+    <string name="relay_checkup_report_strangers_pay">Nepoznati plaćaju da bi vas ovde dosegli</string>
+    <string name="relay_checkup_report_no_delete">Ne dozvoljava brisanje poruka</string>
+    <string name="relay_checkup_report_public">Javni relay, a ne privatno skladište</string>
+    <string name="relay_checkup_report_index">Nedostaju liste relay-a ljudi koje pratite</string>
+    <string name="relay_checkup_explain_not_delivered">Relay je rekao da je primio događaj, ali ga nikada nije prosledio, pa ono što vam ljudi ovde šalju možda nikada neće stići do vas.</string>
+    <string name="relay_checkup_explain_trusted_only">Ovaj relay prima događaje samo od ljudi kojima veruje, na primer iz vaše mreže poverenja ili od svojih članova. To sprečava spam, ali ovde nećete dobijati odgovore, pominjanja ni DM poruke ni od koga drugog.</string>
+    <string name="relay_checkup_explain_strangers_pay">Ovaj relay naplaćuje objavljivanje. Ovde nećete dobijati odgovore, pominjanja ni DM poruke od onih koji nisu platili.</string>
+    <string name="relay_checkup_explain_no_delete">Relay-i bi trebalo da vam dozvole da brišete poruke poslate vama. Ovaj je zadržao poruku i nakon što ste zatražili njeno brisanje.</string>
+    <string name="relay_checkup_explain_public">Privatno skladište bi trebalo da čuva samo vaše podatke i da ih pokazuje samo vama. Ovaj relay daje objave drugih ljudi, pa je javni relay.</string>
+    <string name="relay_checkup_explain_index">Aplikacija pita ovaj relay gde objavljuju ljudi koje pratite. Nedostaju mu mnoge njihove liste relay-a, pa se neke njihove objave možda neće učitati.</string>
+    <string name="relay_checkup_check_delivers_mentions">Isporučuje vam pominjanja</string>
+    <string name="relay_checkup_check_delivers_dms">Isporučuje vam DM poruke</string>
+    <string name="relay_checkup_check_gives_back">Vraća vaše podatke</string>
+    <string name="relay_checkup_check_hides_logged_in">Skriva ih od drugih prijavljenih ljudi</string>
+    <string name="relay_checkup_refused_stranger">odbio je prijavu nekog drugog</string>
+    <plurals name="relay_checkup_served_stranger">
+        <item quantity="one">dao je %1$d događaj nekom drugom ko se prijavio</item>
+        <item quantity="few">dao je %1$d događaja nekom drugom ko se prijavio</item>
+        <item quantity="other">dao je %1$d događaja nekom drugom ko se prijavio</item>
+    </plurals>
+    <string name="relay_checkup_check_deletes">Dozvoljava vam da ih brišete</string>
+    <string name="relay_checkup_check_only_yours">Čuva samo vaše podatke</string>
+    <plurals name="relay_checkup_others_authors">
+        <item quantity="one">objave %1$d druge osobe</item>
+        <item quantity="few">objave %1$d druge osobe</item>
+        <item quantity="other">objave %1$d drugih osoba</item>
+    </plurals>
+    <string name="relay_checkup_check_follows_lists">Ima liste relay-a ljudi koje pratite</string>
+    <string name="relay_checkup_check_follows_posts">Daje objave ljudi koje pratite</string>
+    <string name="relay_finder_fails_delivers">Prihvata poruke, ali ih nikada ne isporučuje</string>
+    <string name="relay_finder_fails_keeps_others_out">Javni relay: ovde su objave drugih ljudi</string>
+    <string name="relay_finder_fails_lets_you_delete">Ne dozvoljava vam da brišete poruke poslate vama</string>
+    <string name="relay_checkup_line_leaky_logged_in_dms">Svako ko se prijavi može da preuzme vaše privatne poruke</string>
+    <string name="relay_checkup_line_leaky_logged_in_private">Svako ko se prijavi može da čita vaše privatne podatke</string>
 </resources>

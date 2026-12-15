@@ -3646,4 +3646,71 @@
     <string name="relay_move_progress_detail">%1$s đã có sẵn · %2$s bị từ chối</string>
     <string name="relay_move_remove_old_hint">Các ứng dụng của bạn ngừng dùng %1$s. Sự kiện của bạn vẫn ở đó.</string>
     <string name="relay_move_keep_old_hint">Các ứng dụng của bạn dùng cả hai relay cho đến khi bạn xóa %1$s.</string>
+    <string name="relay_checkup_verdict_not_delivered">Không chuyển</string>
+    <string name="relay_checkup_verdict_trusted_only">Chỉ người tin cậy</string>
+    <string name="relay_checkup_verdict_strangers_pay">Trả phí để liên lạc</string>
+    <string name="relay_checkup_verdict_no_delete">Không xóa được</string>
+    <string name="relay_checkup_verdict_public">Công khai</string>
+    <string name="relay_checkup_verdict_partial_index">Chưa đủ</string>
+    <string name="relay_checkup_verdict_poor_index">Ít danh sách</string>
+    <string name="relay_checkup_line_not_delivered_inbox">Đã nhận lượt nhắc của người lạ nhưng không bao giờ chuyển cho bạn</string>
+    <string name="relay_checkup_line_not_delivered_dm">Đã nhận DM của người lạ nhưng không bao giờ chuyển cho bạn</string>
+    <string name="relay_checkup_line_not_delivered_private">Đã nhận dữ liệu riêng tư của bạn nhưng không bao giờ trả lại</string>
+    <string name="relay_checkup_line_trusted_only">Chỉ những người relay này tin cậy mới liên lạc được với bạn</string>
+    <string name="relay_checkup_line_restricted_read">Giới hạn ai được đọc ở đây, kể cả bạn</string>
+    <string name="relay_checkup_line_strangers_pay">Người lạ phải trả phí để liên lạc với bạn</string>
+    <string name="relay_checkup_line_no_delete">Không cho bạn xóa tin nhắn gửi cho bạn</string>
+    <string name="relay_checkup_line_public">Có bài đăng của người khác ở đây: đây là relay công khai, không phải nơi lưu trữ riêng tư</string>
+    <plurals name="relay_checkup_line_follows_lists">
+        <item quantity="one">Có %1$d trên %2$d danh sách relay của những người bạn theo dõi</item>
+        <item quantity="other">Có %1$d trên %2$d danh sách relay của những người bạn theo dõi</item>
+    </plurals>
+    <plurals name="relay_checkup_line_outdated">
+        <item quantity="one">%1$d đã cũ</item>
+        <item quantity="other">%1$d đã cũ</item>
+    </plurals>
+    <plurals name="relay_checkup_line_follows_posts">
+        <item quantity="one">Bài đăng từ %1$d người bạn theo dõi</item>
+        <item quantity="other">Bài đăng từ %1$d người bạn theo dõi</item>
+    </plurals>
+    <string name="relay_checkup_line_no_follows_posts">Không có bài đăng từ người bạn theo dõi</string>
+    <string name="relay_checkup_about">khoảng %1$s</string>
+    <plurals name="relay_checkup_older_estimate">
+        <item quantity="one">khoảng %1$s cũ hơn</item>
+        <item quantity="other">khoảng %1$s cũ hơn</item>
+    </plurals>
+    <string name="relay_checkup_report_not_delivered">Không chuyển những gì nó nhận</string>
+    <string name="relay_checkup_report_trusted_only">Ở đây chỉ người nó tin cậy mới liên lạc được với bạn</string>
+    <string name="relay_checkup_report_strangers_pay">Ở đây người lạ phải trả phí để liên lạc với bạn</string>
+    <string name="relay_checkup_report_no_delete">Không cho bạn xóa tin nhắn</string>
+    <string name="relay_checkup_report_public">Relay công khai, không phải nơi lưu trữ riêng tư</string>
+    <string name="relay_checkup_report_index">Thiếu danh sách relay của những người bạn theo dõi</string>
+    <string name="relay_checkup_explain_not_delivered">Relay nói rằng nó đã nhận sự kiện nhưng không bao giờ chuyển tiếp, nên những gì người khác gửi cho bạn ở đây có thể không bao giờ đến được với bạn.</string>
+    <string name="relay_checkup_explain_trusted_only">Relay này chỉ nhận sự kiện từ những người nó tin cậy, như mạng lưới tin cậy (web of trust) của bạn hoặc thành viên của nó. Cách này chặn được thư rác, nhưng bạn sẽ không nhận được phản hồi, lượt nhắc hay DM từ bất kỳ ai khác ở đây.</string>
+    <string name="relay_checkup_explain_strangers_pay">Relay này thu phí người đăng bài. Bạn sẽ không nhận được phản hồi, lượt nhắc hay DM ở đây từ bất kỳ ai chưa trả phí.</string>
+    <string name="relay_checkup_explain_no_delete">Relay nên cho bạn xóa tin nhắn gửi cho bạn. Relay này vẫn giữ một tin nhắn sau khi bạn yêu cầu xóa.</string>
+    <string name="relay_checkup_explain_public">Nơi lưu trữ riêng tư chỉ nên giữ dữ liệu của chính bạn và chỉ hiển thị cho bạn. Relay này cung cấp bài đăng của người khác, nên nó là relay công khai.</string>
+    <string name="relay_checkup_explain_index">Ứng dụng hỏi relay này nơi những người bạn theo dõi đăng bài. Nó thiếu nhiều danh sách relay của họ, nên một số bài đăng của họ có thể không tải được.</string>
+    <string name="relay_checkup_check_delivers_mentions">Chuyển lượt nhắc cho bạn</string>
+    <string name="relay_checkup_check_delivers_dms">Chuyển DM cho bạn</string>
+    <string name="relay_checkup_check_gives_back">Trả lại dữ liệu của bạn</string>
+    <string name="relay_checkup_check_hides_logged_in">Ẩn chúng với người khác đã đăng nhập</string>
+    <string name="relay_checkup_refused_stranger">đã từ chối đăng nhập của người khác</string>
+    <plurals name="relay_checkup_served_stranger">
+        <item quantity="one">đã cung cấp %1$d cho đăng nhập của người khác</item>
+        <item quantity="other">đã cung cấp %1$d cho đăng nhập của người khác</item>
+    </plurals>
+    <string name="relay_checkup_check_deletes">Cho bạn xóa chúng</string>
+    <string name="relay_checkup_check_only_yours">Chỉ giữ dữ liệu của bạn</string>
+    <plurals name="relay_checkup_others_authors">
+        <item quantity="one">bài đăng từ %1$d người khác</item>
+        <item quantity="other">bài đăng từ %1$d người khác</item>
+    </plurals>
+    <string name="relay_checkup_check_follows_lists">Có danh sách relay của những người bạn theo dõi</string>
+    <string name="relay_checkup_check_follows_posts">Cung cấp bài đăng từ người bạn theo dõi</string>
+    <string name="relay_finder_fails_delivers">Nhận tin nhắn nhưng không bao giờ chuyển</string>
+    <string name="relay_finder_fails_keeps_others_out">Relay công khai: có bài đăng của người khác ở đây</string>
+    <string name="relay_finder_fails_lets_you_delete">Không cho bạn xóa tin nhắn gửi cho bạn</string>
+    <string name="relay_checkup_line_leaky_logged_in_dms">Bất kỳ ai đăng nhập đều có thể tải tin nhắn riêng của bạn</string>
+    <string name="relay_checkup_line_leaky_logged_in_private">Bất kỳ ai đăng nhập đều có thể đọc dữ liệu riêng tư của bạn</string>
 </resources>

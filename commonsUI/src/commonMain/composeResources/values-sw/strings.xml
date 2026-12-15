@@ -3726,4 +3726,71 @@
     <string name="relay_move_progress_detail">%1$s tayari zipo · %2$s zimekataliwa</string>
     <string name="relay_move_remove_old_hint">Programu zako zitaacha kutumia %1$s. Matukio yako yatabaki humo.</string>
     <string name="relay_move_keep_old_hint">Programu zako zinatumia relay zote mbili hadi uondoe %1$s.</string>
+    <string name="relay_checkup_verdict_not_delivered">Haikuwasilisha</string>
+    <string name="relay_checkup_verdict_trusted_only">Wanaoaminiwa tu</string>
+    <string name="relay_checkup_verdict_strangers_pay">Lipa kukufikia</string>
+    <string name="relay_checkup_verdict_no_delete">Haifuti</string>
+    <string name="relay_checkup_verdict_public">Ya umma</string>
+    <string name="relay_checkup_verdict_partial_index">Haijakamilika</string>
+    <string name="relay_checkup_verdict_poor_index">Orodha chache</string>
+    <string name="relay_checkup_line_not_delivered_inbox">Ilikubali kutajwa na mtu usiyemjua lakini haikukuwasilishia kamwe</string>
+    <string name="relay_checkup_line_not_delivered_dm">Ilikubali DM ya mtu usiyemjua lakini haikukuwasilishia kamwe</string>
+    <string name="relay_checkup_line_not_delivered_private">Ilikubali data yako ya faragha lakini haikuirudisha kamwe</string>
+    <string name="relay_checkup_line_trusted_only">Ni watu tu ambao relay hii inawaamini wanaoweza kukufikia</string>
+    <string name="relay_checkup_line_restricted_read">Inazuia nani anaweza kusoma hapa, wewe pia</string>
+    <string name="relay_checkup_line_strangers_pay">Watu usiowajua lazima walipe ili kukufikia</string>
+    <string name="relay_checkup_line_no_delete">Haikuruhusu kufuta ujumbe uliotumiwa</string>
+    <string name="relay_checkup_line_public">Machapisho ya watu wengine yako hapa: ni relay ya umma, si hifadhi ya faragha</string>
+    <plurals name="relay_checkup_line_follows_lists">
+        <item quantity="one">Ina orodha %1$d kati ya %2$d za relay za unaowafuata</item>
+        <item quantity="other">Ina orodha %1$d kati ya %2$d za relay za unaowafuata</item>
+    </plurals>
+    <plurals name="relay_checkup_line_outdated">
+        <item quantity="one">%1$d imepitwa na wakati</item>
+        <item quantity="other">%1$d zimepitwa na wakati</item>
+    </plurals>
+    <plurals name="relay_checkup_line_follows_posts">
+        <item quantity="one">Machapisho kutoka kwa mtu %1$d unayemfuata</item>
+        <item quantity="other">Machapisho kutoka kwa watu %1$d unaowafuata</item>
+    </plurals>
+    <string name="relay_checkup_line_no_follows_posts">Hakuna machapisho kutoka kwa watu unaowafuata</string>
+    <string name="relay_checkup_about">takriban %1$s</string>
+    <plurals name="relay_checkup_older_estimate">
+        <item quantity="one">takriban %1$s ya zamani zaidi</item>
+        <item quantity="other">takriban %1$s za zamani zaidi</item>
+    </plurals>
+    <string name="relay_checkup_report_not_delivered">Haiwasilishi inachokubali</string>
+    <string name="relay_checkup_report_trusted_only">Ni wale tu inaowaamini wanaokufikia hapa</string>
+    <string name="relay_checkup_report_strangers_pay">Watu usiowajua hulipa ili kukufikia hapa</string>
+    <string name="relay_checkup_report_no_delete">Haikuruhusu kufuta ujumbe</string>
+    <string name="relay_checkup_report_public">Relay ya umma, si hifadhi ya faragha</string>
+    <string name="relay_checkup_report_index">Inakosa orodha za relay za unaowafuata</string>
+    <string name="relay_checkup_explain_not_delivered">Relay ilisema imepokea tukio lakini haikulipitisha kamwe, kwa hiyo kile watu wanachokutumia hapa huenda kisikufikie kamwe.</string>
+    <string name="relay_checkup_explain_trusted_only">Relay hii inakubali matukio tu kutoka kwa watu inaowaamini, kama mtandao wako wa uaminifu au wanachama wake. Hilo huzuia barua taka, lakini hutapata majibu, kutajwa wala DM kutoka kwa mtu mwingine yeyote hapa.</string>
+    <string name="relay_checkup_explain_strangers_pay">Relay hii inawatoza watu ili kuchapisha. Hutapata majibu, kutajwa wala DM hapa kutoka kwa mtu yeyote ambaye hajalipa.</string>
+    <string name="relay_checkup_explain_no_delete">Relay zinapaswa kukuruhusu kufuta ujumbe uliotumiwa. Hii ilihifadhi ujumbe baada ya wewe kuomba ufutwe.</string>
+    <string name="relay_checkup_explain_public">Hifadhi ya faragha inapaswa kuwa na data yako tu na kuionyesha kwako tu. Relay hii inatoa machapisho ya watu wengine, kwa hiyo ni relay ya umma.</string>
+    <string name="relay_checkup_explain_index">Programu inauliza relay hii watu unaowafuata wanachapisha wapi. Inakosa orodha nyingi za relay zao, kwa hiyo baadhi ya machapisho yao huenda yasipakie.</string>
+    <string name="relay_checkup_check_delivers_mentions">Inakuwasilishia kutajwa</string>
+    <string name="relay_checkup_check_delivers_dms">Inakuwasilishia DM</string>
+    <string name="relay_checkup_check_gives_back">Inarudisha data yako</string>
+    <string name="relay_checkup_check_hides_logged_in">Inaficha kutoka kwa watu wengine walioingia</string>
+    <string name="relay_checkup_refused_stranger">ilikataa kuingia kwa mtu mwingine</string>
+    <plurals name="relay_checkup_served_stranger">
+        <item quantity="one">ilitoa %1$d kwa kuingia kwa mtu mwingine</item>
+        <item quantity="other">ilitoa %1$d kwa kuingia kwa mtu mwingine</item>
+    </plurals>
+    <string name="relay_checkup_check_deletes">Inakuruhusu kuifuta</string>
+    <string name="relay_checkup_check_only_yours">Ina data yako tu</string>
+    <plurals name="relay_checkup_others_authors">
+        <item quantity="one">machapisho kutoka kwa mtu %1$d mwingine</item>
+        <item quantity="other">machapisho kutoka kwa watu %1$d wengine</item>
+    </plurals>
+    <string name="relay_checkup_check_follows_lists">Ina orodha za relay za unaowafuata</string>
+    <string name="relay_checkup_check_follows_posts">Inatoa machapisho ya watu unaowafuata</string>
+    <string name="relay_finder_fails_delivers">Inakubali ujumbe lakini haiuwasilishi kamwe</string>
+    <string name="relay_finder_fails_keeps_others_out">Relay ya umma: machapisho ya watu wengine yako hapa</string>
+    <string name="relay_finder_fails_lets_you_delete">Haikuruhusu kufuta ujumbe uliotumiwa</string>
+    <string name="relay_checkup_line_leaky_logged_in_dms">Mtu yeyote anayeingia anaweza kupakua jumbe zako za faragha</string>
+    <string name="relay_checkup_line_leaky_logged_in_private">Mtu yeyote anayeingia anaweza kusoma data yako ya faragha</string>
 </resources>
