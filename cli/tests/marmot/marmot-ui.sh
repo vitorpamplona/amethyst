@@ -491,7 +491,7 @@ ui_07_remove_member() {
   drive click "$UI_CHAT_INFO_X" "$UI_HEADER_Y" ";" sleep 2500
   shot ui07-group-info
   # Rows: the app, then B, then C, in the order they were added (UI_ROW_*_Y).
-  drive click 1025 "$UI_ROW_C_Y" ";" sleep 1500
+  drive click 1025 "$(ui_row_y "$UI_ROW_C_Y")" ";" sleep 1500
   shot ui07-remove-dialog
   # Remove Member's confirm is a short text button, left of the other dialogs' spot.
   drive click "$UI_REMOVE_CONFIRM_X" "$UI_REMOVE_CONFIRM_Y" ";" sleep 4000
@@ -669,7 +669,7 @@ ui_12_app_promotes_b() {
   drive click "$UI_CHAT_INFO_X" "$UI_HEADER_Y" ";" sleep 2500
   shot ui12-group-info
   # B's row: the star left of the remove icon, then the dialog's confirm.
-  drive click "$UI_MEMBER_STAR_X" "$UI_ROW_B_Y" ";" sleep 1500
+  drive click "$UI_MEMBER_STAR_X" "$(ui_row_y "$UI_ROW_B_Y")" ";" sleep 1500
   shot ui12-grant-dialog
   drive click "$UI_DIALOG_CONFIRM_X" "$UI_DIALOG_CONFIRM_Y" ";" sleep 4000
   shot ui12-b-admin
@@ -701,7 +701,7 @@ ui_14_app_demotes_b() {
   [[ -n "$G2" ]] || { record_result ui_14_app_demotes_b skip "no group from ui_06"; return; }
   b_admin "$G2" "$B_HEX" || { record_result ui_14_app_demotes_b skip "B is not an admin (ui_12)"; return; }
   # Still on Group Info: B's filled star, then the revoke dialog's confirm.
-  drive click "$UI_MEMBER_STAR_X" "$UI_ROW_B_Y" ";" sleep 1500
+  drive click "$UI_MEMBER_STAR_X" "$(ui_row_y "$UI_ROW_B_Y")" ";" sleep 1500
   shot ui14-revoke-dialog
   drive click "$UI_DIALOG_CONFIRM_X" "$UI_DIALOG_CONFIRM_Y" ";" sleep 4000
   shot ui14-b-not-admin
@@ -844,7 +844,9 @@ UI_RETENTION_WEEK_X=623;   UI_RETENTION_WEEK_Y=544
 UI_RETENTION_SAVE_X=972;   UI_RETENTION_SAVE_Y=634
 # Group Info's member rows and their star (grant/revoke) icon, left of remove (1025).
 # The Post-quantum identities section (its line and, for an admin, its button) sits
-# above Members, so the app's row is at 541, B's at 599 and C's at 656.
+# above Members, so the app's row is at 541, B's at 599 and C's at 656. Against an MDK
+# without 0x8011 the section has no button but a line on the members without a key,
+# and the rows sit 32 higher (ui_row_y).
 UI_ROW_B_Y=599; UI_ROW_C_Y=656; UI_MEMBER_STAR_X=981
 # Group Info's pencil, Edit Group Info's name field and its Save.
 UI_EDIT_X=934; UI_EDIT_NAME_X=800; UI_EDIT_NAME_Y=395; UI_EDIT_SAVE_X=1160; UI_EDIT_SAVE_Y=166

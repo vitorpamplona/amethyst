@@ -70,6 +70,17 @@ UI_PQ_ALERT_Y_RESTARTED=566  # ui_28: restarted key card, no held invite
 # two (a long name), so click between them.
 UI_PQ_KEY_CONFIRM_X=986; UI_PQ_KEY_CONFIRM_Y=604
 
+# Group Info's member row $1 (read against an MDK with 0x8011), moved up 32 px when B
+# carries no post-quantum key: Group Info then shows no Require button.
+PQ_ROWS_SHIFT=""
+ui_row_y() {
+  if [[ -z "$PQ_ROWS_SHIFT" ]]; then
+    pq_reader_init >/dev/null 2>&1 || true
+    if pq_wn_has_v3; then PQ_ROWS_SHIFT=0; else PQ_ROWS_SHIFT=-32; fi
+  fi
+  echo $(( $1 + PQ_ROWS_SHIFT ))
+}
+
 # The first key kept on a machine with no keyring: answer "Set a password for your key".
 pq_answer_new_password_if_asked() {
   local i
@@ -167,7 +178,7 @@ ui_22_pq_app_requires() {
   RESULT_DIRECTION="app->wn"
   step "ui_22: the app requires post-quantum identities in Group Info"
   [[ -n "$PQ_P1" ]] || { record_result ui_22_pq_app_requires skip "no group from ui_21"; return; }
-  if ! pq_wn_has_v3; then record_result ui_22_pq_app_requires gap "this MDK predates 0x8011: the button is disabled while B and C carry no key"; return; fi
+  if ! pq_wn_has_v3; then record_result ui_22_pq_app_requires gap "this MDK predates 0x8011: Group Info offers no Require button while B and C carry no key"; return; fi
   local mark; mark=$(app_log_lines)
   drive click "$UI_PQ_REQUIRE_X" "$UI_PQ_REQUIRE_Y" ";" sleep 1500
   shot ui22-require-dialog
