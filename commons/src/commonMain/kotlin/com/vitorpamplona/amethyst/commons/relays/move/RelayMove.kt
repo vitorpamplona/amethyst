@@ -33,6 +33,8 @@ import com.vitorpamplona.amethyst.commons.relays.checkup.RelayVerdict
 import com.vitorpamplona.amethyst.commons.relays.checkup.WriteOutcome
 import com.vitorpamplona.amethyst.commons.relays.checkup.relaysIn
 import com.vitorpamplona.amethyst.commons.relays.checkup.replaceRelay
+import com.vitorpamplona.amethyst.commons.relays.eventsync.CopyObserver
+import com.vitorpamplona.amethyst.commons.relays.eventsync.CopyResult
 import com.vitorpamplona.amethyst.commons.relays.eventsync.CopySpec
 import com.vitorpamplona.amethyst.commons.relays.eventsync.CopyTargets
 import com.vitorpamplona.amethyst.commons.relays.eventsync.EventCopier
@@ -46,6 +48,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -129,6 +132,12 @@ interface RelayMoveHost {
 
     val copier: EventCopier
 
+    /** Runs one copy; [copier]'s unless a test stands in for the relays. */
+    suspend fun copy(
+        spec: CopySpec,
+        observer: CopyObserver,
+    ): CopyResult = copier.copy(spec, observer)
+
     fun relaysIn(role: RelayRole): List<NormalizedRelayUrl>
 
     /** Every relay the app has seen worth reading, busiest first. */
@@ -156,6 +165,8 @@ interface RelayMoveHost {
 class RelayMove(
     private val host: RelayMoveHost,
     private val checker: RelayChecker,
+    /** Where the checks and the copy run; tests pass their virtual-time dispatcher. */
+    private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     constructor(deps: RelayToolsDeps, checker: RelayChecker) : this(AccountRelayMoveHost(deps), checker)
 
@@ -234,7 +245,7 @@ class RelayMove(
                 sources = sources.map { MoveSourceProgress(it, CheckStatus.NOT_TESTED, 0, null) }.toImmutableList(),
             )
         job =
-            host.scope.launch(Dispatchers.IO) {
+            host.scope.launch(dispatcher) {
                 val result = runChecks(plan) { r -> _state.update { if (it.plan == plan) it.copy(preflight = r) else it } }
                 val failure =
                     preflightFailure(result)
@@ -250,7 +261,7 @@ class RelayMove(
         if (copyRunning || current.checking) return
         if (current.step == MoveStep.PLAN || (current.step == MoveStep.PREFLIGHT && current.failure != null)) return
         job?.cancel()
-        job = host.scope.launch(Dispatchers.IO) { copyThenVerify(plan) }
+        job = host.scope.launch(dispatcher) { copyThenVerify(plan) }
     }
 
     /** Pauses the copy ([startCopy] resumes it), or cancels a check that is running. */
@@ -272,7 +283,7 @@ class RelayMove(
         val plan = _state.value.plan ?: return false
         if (_state.value.step != MoveStep.SWITCH) return false
         return host.scope
-            .async(Dispatchers.IO) {
+            .async(dispatcher) {
                 var saved = true
                 plan.roles.forEach { role ->
                     val replacing = if (removeOld) plan.from else null
@@ -370,7 +381,7 @@ class RelayMove(
                         }
                     }
                 try {
-                    host.copier.copy(spec, tracker)
+                    host.copy(spec, tracker)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {

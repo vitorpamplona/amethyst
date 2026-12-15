@@ -1,0 +1,375 @@
+/*
+ * Copyright (c) 2025 Vitor Pamplona
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+ * Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+ * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package com.vitorpamplona.amethyst.cli
+
+import com.vitorpamplona.amethyst.commons.relays.checkup.CheckStatus
+import com.vitorpamplona.amethyst.commons.relays.checkup.CheckupFailure
+import com.vitorpamplona.amethyst.commons.relays.checkup.CheckupPhase
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheck
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckPhase
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckup
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckupState
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayVerdict
+import com.vitorpamplona.amethyst.commons.relays.checkup.RoleCountAdvice
+import com.vitorpamplona.amethyst.commons.relays.checkup.WriteOutcome
+import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
+import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
+import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlin.test.AfterTest
+import kotlin.test.Ignore
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+import kotlin.time.TimeSource
+
+/**
+ * [RelayCheckup], the account-scoped holder, against in-process geode relays: how a run starts,
+ * streams and finishes, stopping it, rechecking one relay, republishing stale lists, snoozing a
+ * problem, and the failures it reports.
+ */
+class RelayCheckupHolderTest {
+    private val rig = RelayRig()
+    private val now = TimeUtils.now()
+
+    @AfterTest
+    fun teardown() = rig.close()
+
+    private suspend fun RelayCheckup.await(
+        timeoutMs: Long = 120_000,
+        predicate: (RelayCheckupState) -> Boolean,
+    ): RelayCheckupState = withTimeout(timeoutMs) { state.first(predicate) }
+
+    private fun RelayCheckupState.verdict(
+        relay: NormalizedRelayUrl,
+        role: RelayRole = RelayRole.OUTBOX,
+    ) = relays[relay]?.perRole?.get(role)?.verdict
+
+    private fun RelayCheckupState.isDone(relay: NormalizedRelayUrl) = relays[relay]?.phase == RelayCheckPhase.DONE
+
+    private suspend fun TestSubject.notes(
+        count: Int,
+        from: Int = 0,
+    ): List<Event> = (from until from + count).map { note("note $it", now - 60 - it * 10L) }
+
+    @Test
+    fun aRunStreamsEachRelayAsItFinishesThenEnds() =
+        runBlocking {
+            val fast = relayUrl(8201)
+            val hanging = relayUrl(8202)
+            rig.modes[hanging] = RelayMode.HANGING
+            val subject = TestSubject(rig)
+            // Different roles: a role's relays wait for each other's ids, so a sibling would hold the fast one back.
+            subject.lists[RelayRole.OUTBOX] = listOf(fast)
+            subject.lists[RelayRole.INDEXER] = listOf(hanging)
+            val checkup = RelayCheckup(subject, rig.scope)
+            assertEquals(CheckupPhase.IDLE, checkup.state.value.phase)
+
+            checkup.start(setOf(RelayRole.OUTBOX, RelayRole.INDEXER))
+            val started = checkup.state.value
+            assertEquals(CheckupPhase.RUNNING, started.phase)
+            assertNotNull(started.startedAt)
+            assertEquals(setOf(fast, hanging), started.relays.keys)
+            assertTrue(started.relays.values.none { it.phase == RelayCheckPhase.DONE })
+
+            // The fast relay's result arrives while the hanging one is still being checked.
+            val midway = checkup.await { it.isDone(fast) }
+            assertEquals(CheckupPhase.RUNNING, midway.phase)
+            assertFalse(midway.isDone(hanging))
+            assertEquals(RelayVerdict.GOOD, midway.verdict(fast))
+            assertEquals(CheckStatus.RUNNING, midway.roles.single { it.role == RelayRole.INDEXER }.status, "a role with a relay still running is RUNNING")
+
+            // A second start while running is ignored.
+            checkup.start(setOf(RelayRole.INBOX))
+            assertEquals(setOf(fast, hanging), checkup.state.value.relays.keys)
+
+            val done = checkup.await { it.phase == CheckupPhase.DONE }
+            assertEquals(null, done.failure)
+            assertNotNull(done.finishedAt)
+            assertEquals(RelayVerdict.OFFLINE, done.verdict(hanging, RelayRole.INDEXER))
+            assertEquals(RelayVerdict.GOOD, done.verdict(fast))
+            val outbox = done.roles.single { it.role == RelayRole.OUTBOX }
+            assertEquals(1, outbox.healthy)
+            assertEquals(RoleCountAdvice.TOO_FEW, outbox.advice)
+            assertEquals(1, done.problemCount, "the offline relay; too few relays is advice, not a problem")
+        }
+
+    @Test
+    fun stopEndsTheRunAndKeepsWhatFinished() =
+        runBlocking {
+            val fast = relayUrl(8211)
+            val hanging = relayUrl(8212)
+            rig.modes[hanging] = RelayMode.HANGING
+            val subject = TestSubject(rig)
+            subject.lists[RelayRole.OUTBOX] = listOf(fast)
+            subject.lists[RelayRole.INDEXER] = listOf(hanging)
+            val checkup = RelayCheckup(subject, rig.scope)
+            checkup.start(setOf(RelayRole.OUTBOX, RelayRole.INDEXER))
+            checkup.await { it.isDone(fast) }
+
+            val stoppedAt = TimeSource.Monotonic.markNow()
+            checkup.stop()
+            val done = checkup.await(timeoutMs = 10_000) { it.phase == CheckupPhase.DONE }
+            assertTrue(stoppedAt.elapsedNow().inWholeMilliseconds < 10_000)
+            assertEquals(RelayVerdict.GOOD, done.verdict(fast))
+            assertEquals(RelayVerdict.NOT_TESTED, done.verdict(hanging, RelayRole.INDEXER), "the relay the run did not finish has no verdict")
+            assertEquals(RelayCheckPhase.DONE, done.relays.getValue(hanging).phase)
+
+            // A new run can start after a stop.
+            rig.modes[hanging] = RelayMode.UP
+            checkup.start(setOf(RelayRole.OUTBOX, RelayRole.INDEXER))
+            val again = checkup.await { it.phase == CheckupPhase.DONE }
+            assertEquals(RelayVerdict.GOOD, again.verdict(hanging, RelayRole.INDEXER))
+        }
+
+    @Test
+    fun noRelaysIsAFailureAndEveryEmptyRoleIsAProblem() =
+        runBlocking {
+            val checkup = RelayCheckup(TestSubject(rig), rig.scope)
+            checkup.start(setOf(RelayRole.OUTBOX, RelayRole.DM_INBOX))
+            val state = checkup.state.value
+            assertEquals(CheckupPhase.DONE, state.phase)
+            assertEquals(CheckupFailure.NO_RELAYS, state.failure)
+            assertEquals(listOf(RoleCountAdvice.EMPTY, RoleCountAdvice.EMPTY), state.roles.map { it.advice })
+            assertEquals(2, state.problemCount)
+        }
+
+    @Test
+    fun aSignerThatCannotSignIsReported() =
+        runBlocking {
+            val relay = relayUrl(8221)
+            val keys = NostrSignerInternal(KeyPair())
+            val subject = TestSubject(rig, keys = keys, signer = RefusingSigner(keys))
+            subject.lists[RelayRole.OUTBOX] = listOf(relay)
+            val checkup = RelayCheckup(subject, rig.scope)
+            checkup.start(setOf(RelayRole.OUTBOX))
+            val done = checkup.await { it.phase == CheckupPhase.DONE }
+            assertEquals(CheckupFailure.SIGNER_CANNOT_SIGN, done.failure)
+            val write =
+                done.relays
+                    .getValue(relay)
+                    .common
+                    .firstNotNullOf { it as? RelayCheck.Write }
+            assertEquals(WriteOutcome.NOT_TESTED, write.outcome)
+            assertTrue(write.message?.contains("signer locked") == true, write.toString())
+        }
+
+    @Ignore(
+        "BUG: RelayCheckup never sets CheckupFailure.OFFLINE. finish() only reports SIGNER_CANNOT_SIGN or null, so " +
+            "when no relay at all answers (the device is offline) the run ends with failure = null and every relay " +
+            "OFFLINE, and the UI's relay_checkup_failure_offline (\"You seem to be offline\") is unreachable.",
+    )
+    @Test
+    fun noRelayAnsweringIsTheOfflineFailure() =
+        runBlocking {
+            val a = relayUrl(8231)
+            val b = relayUrl(8232)
+            rig.modes[a] = RelayMode.DEAD
+            rig.modes[b] = RelayMode.DEAD
+            val subject = TestSubject(rig)
+            subject.lists[RelayRole.OUTBOX] = listOf(a, b)
+            val checkup = RelayCheckup(subject, rig.scope)
+            checkup.start(setOf(RelayRole.OUTBOX))
+            val done = checkup.await { it.phase == CheckupPhase.DONE }
+            assertEquals(RelayVerdict.OFFLINE, done.verdict(a))
+            assertEquals(RelayVerdict.OFFLINE, done.verdict(b))
+            assertEquals(CheckupFailure.OFFLINE, done.failure)
+        }
+
+    @Test
+    fun recheckReadsTheRelayAgainAgainstTheSiblingsTheRunRead() =
+        runBlocking {
+            val a = relayUrl(8241)
+            val b = relayUrl(8242)
+            val subject = TestSubject(rig)
+            val shared = subject.notes(3)
+            rig.seed(a, shared)
+            rig.seed(b, shared)
+            subject.lists[RelayRole.OUTBOX] = listOf(a, b)
+            val checkup = RelayCheckup(subject, rig.scope)
+            checkup.start(setOf(RelayRole.OUTBOX))
+            checkup.await { it.phase == CheckupPhase.DONE }
+
+            rig.seed(b, subject.notes(1, from = 10))
+            checkup.recheck(a)
+            val pending = checkup.state.value
+            assertEquals(RelayCheckPhase.WAITING, pending.relays.getValue(a).phase, "the recheck shows at once")
+            assertEquals(CheckupPhase.DONE, pending.phase, "a recheck is not a new run")
+            // b answers from the run, which saw 3: nothing missing yet.
+            val rechecked = checkup.await { it.isDone(a) }
+            assertEquals(RelayVerdict.GOOD, rechecked.verdict(a))
+
+            // Rechecking b reads b afresh; it holds one event a lacks.
+            checkup.recheck(b)
+            checkup.await { it.isDone(b) && it.relays.getValue(b).checkedAt != null }
+            assertEquals(
+                4,
+                checkup.state.value.relays[b]
+                    ?.perRole
+                    ?.get(RelayRole.OUTBOX)
+                    ?.holds
+                    ?.found,
+            )
+
+            // And the next recheck of a compares it with b as b was just read.
+            checkup.recheck(a)
+            val third = checkup.await { it.isDone(a) && it.verdict(a) == RelayVerdict.MISSING_DATA }
+            assertEquals(
+                1,
+                third.relays
+                    .getValue(a)
+                    .perRole
+                    .getValue(RelayRole.OUTBOX)
+                    .holds
+                    ?.missing,
+            )
+        }
+
+    @Ignore(
+        "BUG: RelayCheckup.recheck drops a recheck asked for right after the previous one published DONE. The " +
+            "recheck job publishes DONE from inside engine.checkRelay, then keeps running while Run.close() closes " +
+            "its clients; recheck() sees rechecks[relay].isActive and returns silently, so a Recheck tap as the " +
+            "result appears does nothing and the screen shows the old result.",
+    )
+    @Test
+    fun aRecheckRightAfterTheLastOneShowsDoneIsNotDropped() =
+        runBlocking {
+            val relay = relayUrl(8244)
+            val subject = TestSubject(rig)
+            rig.seed(relay, subject.notes(2))
+            subject.lists[RelayRole.OUTBOX] = listOf(relay)
+            val checkup = RelayCheckup(subject, rig.scope)
+            checkup.start(setOf(RelayRole.OUTBOX))
+            checkup.await { it.phase == CheckupPhase.DONE }
+
+            checkup.recheck(relay)
+            checkup.await { it.isDone(relay) }
+            // The user taps Recheck again as soon as the result shows.
+            checkup.recheck(relay)
+            assertEquals(
+                RelayCheckPhase.WAITING,
+                checkup.state.value.relays
+                    .getValue(relay)
+                    .phase,
+                "the second recheck was ignored",
+            )
+        }
+
+    @Test
+    fun recheckOfARelayInNoListAndNoReportIsIgnored() =
+        runBlocking {
+            val checkup = RelayCheckup(TestSubject(rig), rig.scope)
+            val before = checkup.state.value
+            checkup.recheck(relayUrl(8243))
+            assertEquals(before, checkup.state.value)
+        }
+
+    @Test
+    fun republishCountsOnlyTheRelaysThatTookTheLists() =
+        runBlocking {
+            val takes = relayUrl(8251)
+            val refuses = relayUrl(8252)
+            rig.policy(refuses) { RefuseWrites("blocked: lists not welcome", kinds = setOf(AdvertisedRelayListEvent.KIND)) }
+            val subject = TestSubject(rig)
+            val old = subject.keys.sign(AdvertisedRelayListEvent.build(listOf(), createdAt = now - 3_600))
+            val latest = subject.keys.sign(AdvertisedRelayListEvent.build(listOf(), createdAt = now - 60))
+            rig.seed(takes, listOf(old))
+            rig.seed(refuses, listOf(old))
+            subject.latest[AdvertisedRelayListEvent.KIND] = latest
+            subject.lists[RelayRole.INDEXER] = listOf(takes, refuses)
+            val checkup = RelayCheckup(subject, rig.scope)
+            checkup.start(setOf(RelayRole.INDEXER))
+            val done = checkup.await { it.phase == CheckupPhase.DONE }
+            assertEquals(listOf(takes, refuses), done.findability.single { it.kind == AdvertisedRelayListEvent.KIND }.stale)
+
+            assertEquals(1, checkup.republishLatestLists())
+            val row =
+                checkup.state.value.findability
+                    .single { it.kind == AdvertisedRelayListEvent.KIND }
+            assertEquals(listOf(refuses), row.stale, "the relay that refused keeps its old copy")
+            assertEquals(RelayVerdict.GOOD, checkup.state.value.verdict(takes, RelayRole.INDEXER))
+            assertEquals(RelayVerdict.STALE, checkup.state.value.verdict(refuses, RelayRole.INDEXER))
+        }
+
+    @Test
+    fun republishWithNothingStaleSendsNothing() =
+        runBlocking {
+            val relay = relayUrl(8253)
+            val subject = TestSubject(rig)
+            val latest = subject.keys.sign(AdvertisedRelayListEvent.build(listOf(), createdAt = now - 60))
+            rig.seed(relay, listOf(latest))
+            subject.latest[AdvertisedRelayListEvent.KIND] = latest
+            subject.lists[RelayRole.INDEXER] = listOf(relay)
+            val checkup = RelayCheckup(subject, rig.scope)
+            checkup.start(setOf(RelayRole.INDEXER))
+            checkup.await { it.phase == CheckupPhase.DONE }
+            assertEquals(0, checkup.republishLatestLists())
+        }
+
+    @Test
+    fun aSnoozedProblemLeavesTheCountUntilItsVerdictChanges() =
+        runBlocking {
+            val full = relayUrl(8261)
+            val partial = relayUrl(8262)
+            val subject = TestSubject(rig)
+            val notes = subject.notes(3)
+            rig.seed(full, notes)
+            rig.seed(partial, notes.take(2))
+            subject.lists[RelayRole.OUTBOX] = listOf(full, partial)
+            val checkup = RelayCheckup(subject, rig.scope)
+            checkup.start(setOf(RelayRole.OUTBOX))
+            val done = checkup.await { it.phase == CheckupPhase.DONE }
+            assertEquals(RelayVerdict.MISSING_DATA, done.verdict(partial))
+            val problems = done.problemCount
+            assertTrue(problems >= 1)
+
+            checkup.snooze(partial, RelayRole.OUTBOX)
+            assertTrue(checkup.state.value.isSnoozed(partial, RelayRole.OUTBOX))
+            assertEquals(problems - 1, checkup.state.value.problemCount)
+            // Snoozing a role the relay has no result for does nothing.
+            checkup.snooze(partial, RelayRole.INBOX)
+            assertEquals(1, checkup.state.value.snoozed.size)
+
+            // Same verdict after a recheck: still snoozed.
+            checkup.recheck(partial)
+            checkup.await { it.isDone(partial) }
+            assertEquals(RelayVerdict.MISSING_DATA, checkup.state.value.verdict(partial))
+            assertTrue(checkup.state.value.isSnoozed(partial, RelayRole.OUTBOX))
+            assertEquals(problems - 1, checkup.state.value.problemCount)
+
+            // A different problem brings it back. (The last recheck's job ends a moment after its DONE.)
+            delay(1_000)
+            rig.modes[partial] = RelayMode.DEAD
+            checkup.recheck(partial)
+            val offline = checkup.await { it.isDone(partial) && it.verdict(partial) == RelayVerdict.OFFLINE }
+            assertFalse(offline.isSnoozed(partial, RelayRole.OUTBOX))
+            assertEquals(problems, offline.problemCount)
+        }
+}
