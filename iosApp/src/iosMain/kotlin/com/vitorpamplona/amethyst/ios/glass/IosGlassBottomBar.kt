@@ -79,6 +79,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collectLatest
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
+import platform.Foundation.NSClassFromString
 import platform.Foundation.NSData
 import platform.Foundation.NSProcessInfo
 import platform.Foundation.create
@@ -90,17 +91,18 @@ import platform.UIKit.UIButtonTypeSystem
 import platform.UIKit.UIColor
 import platform.UIKit.UIControlEventTouchUpInside
 import platform.UIKit.UIControlStateNormal
-import platform.UIKit.UIGlassEffect
 import platform.UIKit.UIImage
 import platform.UIKit.UIImageRenderingMode
 import platform.UIKit.UILayoutConstraintAxisHorizontal
 import platform.UIKit.UIStackView
 import platform.UIKit.UIStackViewDistributionFillEqually
 import platform.UIKit.UIView
+import platform.UIKit.UIVisualEffect
 import platform.UIKit.UIVisualEffectView
 import platform.UIKit.setAccessibilityLabel
 import platform.UIKit.setAccessibilityTraits
 import platform.UIKit.setAccessibilityValue
+import platform.darwin.NSObjectMeta
 import kotlin.math.roundToInt
 
 /**
@@ -233,7 +235,11 @@ object IosGlassBottomBar : NativeBottomBar {
 
     private const val HIDE_GRACE_MS = 200L
 
-    /** `UIGlassEffect` is iOS 26 and up; asking for it on older systems crashes. */
+    /**
+     * `UIGlassEffect` is iOS 26 and up, so [GlassPill] looks it up by name ([glassEffect]): naming
+     * the class in code links it, and dyld then refuses to start the app at all below iOS 26
+     * ("Symbol not found: _OBJC_CLASS_$_UIGlassEffect"), before this check can say no.
+     */
     @OptIn(ExperimentalForeignApi::class)
     fun isSupported(): Boolean = NSProcessInfo.processInfo.operatingSystemVersion.useContents { majorVersion } >= 26
 }
@@ -262,7 +268,7 @@ private data class PillStyle(
  * then (or animating) made the pill work through a whole scroll and cut its own animations short.
  */
 private class GlassPill {
-    val view = UIVisualEffectView(effect = UIGlassEffect())
+    val view = UIVisualEffectView(effect = glassEffect())
     private val row = UIStackView()
     private var shown: List<Route> = emptyList()
     private var shownImages: List<UIImage> = emptyList()
@@ -431,3 +437,10 @@ private const val CAPTURE_SETTLE_MS = 120L
 private fun Color.toUIColor(): UIColor = UIColor.colorWithRed(red.toDouble(), green = green.toDouble(), blue = blue.toDouble(), alpha = alpha.toDouble())
 
 private const val SELECTION_ANIMATION_S = 0.22
+
+/**
+ * A new `UIGlassEffect`, found by name at run time so the app still starts below iOS 26, where
+ * the class does not exist (null there; [IosGlassBottomBar.isSupported] keeps the pill off).
+ */
+@OptIn(BetaInteropApi::class)
+private fun glassEffect(): UIVisualEffect? = (NSClassFromString("UIGlassEffect") as? NSObjectMeta)?.new() as? UIVisualEffect

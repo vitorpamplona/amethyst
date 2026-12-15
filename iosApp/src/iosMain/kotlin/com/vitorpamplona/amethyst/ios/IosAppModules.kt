@@ -551,6 +551,8 @@ class IosAppModules(
             isTorRouted = { torRelayState.shouldUseTorForRelay(it) },
             isTorActive = { torManager.isTorReady() },
             isConnectivityActive = { connectivity.status.value is ConnectivityStatus.Active },
+            // iOS suspends a backgrounded app, and its sockets with it.
+            isNetworkAllowed = { appLifecycle.isForeground.value },
             onCircuitsDead = { torManager.onTorCircuitsDead() },
         ).also { it.register() }
 
