@@ -10519,7 +10519,7 @@
         <item quantity="one">%1$d आमंत्रण कुंजी की पुष्टि का इंतज़ार कर रहा है</item>
         <item quantity="other">%1$d आमंत्रण कुंजी की पुष्टि का इंतज़ार कर रहे हैं</item>
     </plurals>
-    <string name="marmot_pq_held_invites_body">शामिल होने के लिए नीचे दी गई नई कुंजियों की पुष्टि करें। रीस्टार्ट के बाद आमंत्रण रिले से फिर से पढ़ा जाता है।</string>
+    <string name="marmot_pq_held_invites_body">शामिल होने के लिए नीचे दी गई नई कुंजियों की पुष्टि करें। जब तक आप ऐसा नहीं करते, आमंत्रण यहीं रहेगा, रीस्टार्ट के बाद भी।</string>
     <plurals name="marmot_pq_pinned_keys">
         <item quantity="one">यह डिवाइस %1$d व्यक्ति की पोस्ट-क्वांटम कुंजी याद रखता है</item>
         <item quantity="other">यह डिवाइस %1$d लोगों की पोस्ट-क्वांटम कुंजियाँ याद रखता है</item>

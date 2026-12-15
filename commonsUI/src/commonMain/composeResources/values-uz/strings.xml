@@ -3195,7 +3195,7 @@
         <item quantity="one">%1$d ta taklif kalit tasdig'ini kutmoqda</item>
         <item quantity="other">%1$d ta taklif kalit tasdig'ini kutmoqda</item>
     </plurals>
-    <string name="marmot_pq_held_invites_body">Qo'shilish uchun quyidagi yangi kalitlarni tasdiqlang. Qayta ishga tushirilgandan keyin taklif relaylardan yana o'qiladi.</string>
+    <string name="marmot_pq_held_invites_body">Qo'shilish uchun quyidagi yangi kalitlarni tasdiqlang. Siz buni qilmaguningizcha taklif shu yerda kutadi, qayta ishga tushirilgandan keyin ham.</string>
     <plurals name="marmot_pq_pinned_keys">
         <item quantity="one">Bu qurilma %1$d kishining postkvant kalitini eslab qoladi</item>
         <item quantity="other">Bu qurilma %1$d kishining postkvant kalitlarini eslab qoladi</item>

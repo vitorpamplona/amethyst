@@ -3206,7 +3206,7 @@
         <item quantity="one">%1$dটি আমন্ত্রণ কী নিশ্চিতকরণের অপেক্ষায় আছে</item>
         <item quantity="other">%1$dটি আমন্ত্রণ কী নিশ্চিতকরণের অপেক্ষায় আছে</item>
     </plurals>
-    <string name="marmot_pq_held_invites_body">যোগ দিতে নিচের নতুন কীগুলো নিশ্চিত করুন। রিস্টার্টের পরে আমন্ত্রণটি রিলে থেকে আবার পড়া হয়।</string>
+    <string name="marmot_pq_held_invites_body">যোগ দিতে নিচের নতুন কীগুলো নিশ্চিত করুন। আপনি তা না করা পর্যন্ত আমন্ত্রণটি এখানে থাকবে, রিস্টার্টের পরেও।</string>
     <plurals name="marmot_pq_pinned_keys">
         <item quantity="one">এই ডিভাইস %1$d জনের পোস্ট-কোয়ান্টাম কী মনে রাখে</item>
         <item quantity="other">এই ডিভাইস %1$d জনের পোস্ট-কোয়ান্টাম কী মনে রাখে</item>

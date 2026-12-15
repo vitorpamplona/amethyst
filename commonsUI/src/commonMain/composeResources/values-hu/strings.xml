@@ -10519,7 +10519,7 @@
         <item quantity="one">%1$d meghívó kulcsmegerősítésre vár</item>
         <item quantity="other">%1$d meghívó kulcsmegerősítésre vár</item>
     </plurals>
-    <string name="marmot_pq_held_invites_body">A csatlakozáshoz erősítsd meg lent az új kulcsokat. Újraindítás után a meghívót újra beolvassuk a relékről.</string>
+    <string name="marmot_pq_held_invites_body">A csatlakozáshoz erősítsd meg lent az új kulcsokat. A meghívó addig itt vár, újraindítás után is.</string>
     <plurals name="marmot_pq_pinned_keys">
         <item quantity="one">Ez az eszköz %1$d személy kvantumbiztos kulcsát jegyzi meg</item>
         <item quantity="other">Ez az eszköz %1$d személy kvantumbiztos kulcsát jegyzi meg</item>

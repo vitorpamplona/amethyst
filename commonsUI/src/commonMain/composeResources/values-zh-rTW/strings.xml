@@ -3139,7 +3139,7 @@
     <plurals name="marmot_pq_held_invites">
         <item quantity="other">%1$d 個邀請正在等待金鑰確認</item>
     </plurals>
-    <string name="marmot_pq_held_invites_body">請確認下方的新金鑰以加入。重新啟動後,邀請會再次從中繼站讀取。</string>
+    <string name="marmot_pq_held_invites_body">請確認下方的新金鑰以加入。在你確認之前，邀請會一直留在這裡，重新啟動後也是。</string>
     <plurals name="marmot_pq_pinned_keys">
         <item quantity="other">此裝置記住了 %1$d 個人的抗量子金鑰</item>
     </plurals>

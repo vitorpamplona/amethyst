@@ -3284,7 +3284,7 @@
         <item quantity="one">%1$d davet anahtar onayı bekliyor</item>
         <item quantity="other">%1$d davet anahtar onayı bekliyor</item>
     </plurals>
-    <string name="marmot_pq_held_invites_body">Katılmak için aşağıdaki yeni anahtarları onayla. Yeniden başlatmadan sonra davet aktarıcılardan tekrar okunur.</string>
+    <string name="marmot_pq_held_invites_body">Katılmak için aşağıdaki yeni anahtarları onayla. Bunu yapana kadar davet, yeniden başlatmadan sonra bile burada bekler.</string>
     <plurals name="marmot_pq_pinned_keys">
         <item quantity="one">Bu cihaz %1$d kişinin kuantum sonrası anahtarını hatırlıyor</item>
         <item quantity="other">Bu cihaz %1$d kişinin kuantum sonrası anahtarlarını hatırlıyor</item>

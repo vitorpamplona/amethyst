@@ -10157,7 +10157,7 @@
     <plurals name="marmot_pq_held_invites">
         <item quantity="other">%1$d 个邀请正在等待密钥确认</item>
     </plurals>
-    <string name="marmot_pq_held_invites_body">请确认下方的新密钥以加入。重启后,邀请会再次从中继读取。</string>
+    <string name="marmot_pq_held_invites_body">请确认下方的新密钥以加入。在你确认之前，邀请会一直留在这里，重启后也是。</string>
     <plurals name="marmot_pq_pinned_keys">
         <item quantity="other">此设备记住了 %1$d 个人的抗量子密钥</item>
     </plurals>

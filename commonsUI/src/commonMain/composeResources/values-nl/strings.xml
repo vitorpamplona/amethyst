@@ -10519,7 +10519,7 @@
         <item quantity="one">%1$d uitnodiging wacht op een sleutelbevestiging</item>
         <item quantity="other">%1$d uitnodigingen wachten op een sleutelbevestiging</item>
     </plurals>
-    <string name="marmot_pq_held_invites_body">Bevestig hieronder de nieuwe sleutels om lid te worden. Na een herstart wordt de uitnodiging opnieuw van de relays gelezen.</string>
+    <string name="marmot_pq_held_invites_body">Bevestig hieronder de nieuwe sleutels om lid te worden. De uitnodiging wacht hier tot je dat doet, ook na een herstart.</string>
     <plurals name="marmot_pq_pinned_keys">
         <item quantity="one">Dit apparaat onthoudt de post-kwantumsleutel van %1$d persoon</item>
         <item quantity="other">Dit apparaat onthoudt de post-kwantumsleutels van %1$d personen</item>

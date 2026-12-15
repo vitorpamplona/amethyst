@@ -3472,7 +3472,7 @@
         <item quantity="many">%1$d دعوة تنتظر تأكيد مفتاح</item>
         <item quantity="other">%1$d دعوة تنتظر تأكيد مفتاح</item>
     </plurals>
-    <string name="marmot_pq_held_invites_body">أكّد المفاتيح الجديدة أدناه للانضمام. بعد إعادة التشغيل، تُقرأ الدعوة من المرحّلات مرة أخرى.</string>
+    <string name="marmot_pq_held_invites_body">أكّد المفاتيح الجديدة أدناه للانضمام. تبقى الدعوة هنا حتى تفعل ذلك، حتى بعد إعادة التشغيل.</string>
     <plurals name="marmot_pq_pinned_keys">
         <item quantity="zero">يتذكر هذا الجهاز المفاتيح ما بعد الكمومية لـ %1$d شخص</item>
         <item quantity="one">يتذكر هذا الجهاز المفتاح ما بعد الكمومي لـ %1$d شخص</item>

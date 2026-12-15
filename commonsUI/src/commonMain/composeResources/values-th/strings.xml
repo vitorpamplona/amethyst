@@ -3212,7 +3212,7 @@
     <plurals name="marmot_pq_held_invites">
         <item quantity="other">คำเชิญ %1$d รายการกำลังรอการยืนยันกุญแจ</item>
     </plurals>
-    <string name="marmot_pq_held_invites_body">ยืนยันกุญแจใหม่ด้านล่างเพื่อเข้าร่วม หลังจากรีสตาร์ท คำเชิญจะถูกอ่านจากรีเลย์อีกครั้ง</string>
+    <string name="marmot_pq_held_invites_body">ยืนยันกุญแจใหม่ด้านล่างเพื่อเข้าร่วม คำเชิญจะรออยู่ที่นี่จนกว่าคุณจะยืนยัน แม้หลังจากรีสตาร์ท</string>
     <plurals name="marmot_pq_pinned_keys">
         <item quantity="other">อุปกรณ์นี้จำกุญแจหลังควอนตัมของ %1$d คนไว้</item>
     </plurals>

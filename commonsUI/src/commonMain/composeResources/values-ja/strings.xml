@@ -10120,7 +10120,7 @@
     <plurals name="marmot_pq_held_invites">
         <item quantity="other">%1$d件の招待が鍵の確認を待っています</item>
     </plurals>
-    <string name="marmot_pq_held_invites_body">参加するには、下の新しい鍵を確認してください。再起動後、招待はリレーから再度読み込まれます。</string>
+    <string name="marmot_pq_held_invites_body">参加するには、下の新しい鍵を確認してください。確認するまで、招待は再起動後もここで待機します。</string>
     <plurals name="marmot_pq_pinned_keys">
         <item quantity="other">このデバイスは%1$d人の耐量子鍵を記憶しています</item>
     </plurals>

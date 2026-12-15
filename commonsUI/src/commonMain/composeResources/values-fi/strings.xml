@@ -3188,7 +3188,7 @@
         <item quantity="one">%1$d kutsu odottaa avaimen vahvistusta</item>
         <item quantity="other">%1$d kutsua odottaa avaimen vahvistusta</item>
     </plurals>
-    <string name="marmot_pq_held_invites_body">Liity vahvistamalla uudet avaimet alla. Uudelleenkäynnistyksen jälkeen kutsu luetaan uudelleen välittäjiltä.</string>
+    <string name="marmot_pq_held_invites_body">Liity vahvistamalla uudet avaimet alla. Kutsu odottaa täällä siihen asti, myös uudelleenkäynnistyksen jälkeen.</string>
     <plurals name="marmot_pq_pinned_keys">
         <item quantity="one">Tämä laite muistaa %1$d henkilön kvanttiturvallisen avaimen</item>
         <item quantity="other">Tämä laite muistaa %1$d henkilön kvanttiturvalliset avaimet</item>

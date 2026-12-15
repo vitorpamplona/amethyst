@@ -3212,7 +3212,7 @@
     <plurals name="marmot_pq_held_invites">
         <item quantity="other">%1$d undangan menunggu konfirmasi kunci</item>
     </plurals>
-    <string name="marmot_pq_held_invites_body">Konfirmasi kunci baru di bawah untuk bergabung. Setelah dimulai ulang, undangan dibaca lagi dari relay.</string>
+    <string name="marmot_pq_held_invites_body">Konfirmasi kunci baru di bawah untuk bergabung. Undangan menunggu di sini sampai Anda melakukannya, bahkan setelah dimulai ulang.</string>
     <plurals name="marmot_pq_pinned_keys">
         <item quantity="other">Perangkat ini mengingat kunci pascakuantum %1$d orang</item>
     </plurals>

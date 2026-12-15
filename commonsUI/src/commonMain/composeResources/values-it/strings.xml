@@ -3158,7 +3158,7 @@
         <item quantity="one">%1$d invito attende una conferma della chiave</item>
         <item quantity="other">%1$d inviti attendono una conferma della chiave</item>
     </plurals>
-    <string name="marmot_pq_held_invites_body">Conferma le nuove chiavi qui sotto per unirti. Dopo un riavvio, l'invito viene riletto dai relay.</string>
+    <string name="marmot_pq_held_invites_body">Conferma le nuove chiavi qui sotto per unirti. L'invito resta qui finché non lo fai, anche dopo un riavvio.</string>
     <plurals name="marmot_pq_pinned_keys">
         <item quantity="one">Questo dispositivo ricorda la chiave post-quantistica di %1$d persona</item>
         <item quantity="other">Questo dispositivo ricorda le chiavi post-quantistiche di %1$d persone</item>
