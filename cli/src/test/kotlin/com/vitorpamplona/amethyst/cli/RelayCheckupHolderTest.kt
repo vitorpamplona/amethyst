@@ -42,7 +42,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlin.test.AfterTest
-import kotlin.test.Ignore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -181,11 +180,6 @@ class RelayCheckupHolderTest {
             assertTrue(write.message?.contains("signer locked") == true, write.toString())
         }
 
-    @Ignore(
-        "BUG: RelayCheckup never sets CheckupFailure.OFFLINE. finish() only reports SIGNER_CANNOT_SIGN or null, so " +
-            "when no relay at all answers (the device is offline) the run ends with failure = null and every relay " +
-            "OFFLINE, and the UI's relay_checkup_failure_offline (\"You seem to be offline\") is unreachable.",
-    )
     @Test
     fun noRelayAnsweringIsTheOfflineFailure() =
         runBlocking {
@@ -252,12 +246,6 @@ class RelayCheckupHolderTest {
             )
         }
 
-    @Ignore(
-        "BUG: RelayCheckup.recheck drops a recheck asked for right after the previous one published DONE. The " +
-            "recheck job publishes DONE from inside engine.checkRelay, then keeps running while Run.close() closes " +
-            "its clients; recheck() sees rechecks[relay].isActive and returns silently, so a Recheck tap as the " +
-            "result appears does nothing and the screen shows the old result.",
-    )
     @Test
     fun aRecheckRightAfterTheLastOneShowsDoneIsNotDropped() =
         runBlocking {

@@ -135,7 +135,11 @@ class RelayCheckup(
     /** Re-runs the checks on one relay only, in every role it holds. */
     fun recheck(relay: NormalizedRelayUrl) {
         lock.withLock {
-            if (rechecks[relay]?.isActive == true) return
+            // A recheck is busy until its result shows; after that its job only closes its clients,
+            // so a new tap replaces it instead of being dropped.
+            val previous = rechecks[relay]
+            if (previous?.isActive == true && _state.value.relays[relay]?.phase != RelayCheckPhase.DONE) return
+            previous?.cancel()
             val rs = subject.rolesOf(relay, roles).ifEmpty { _state.value.relays[relay]?.roles ?: return }
             publish(RelayResult(relay, rs.toImmutableSet()))
             rechecks[relay] =
@@ -239,6 +243,14 @@ class RelayCheckup(
 
     private fun finish(failure: CheckupFailure?) {
         _state.update { s ->
+            // Every relay the run reached answered nothing: the device is offline, not the relays.
+            // A stopped run (some relays unfinished) never claims that.
+            val unfinished = s.relays.values.any { it.phase != RelayCheckPhase.DONE }
+            val verdicts =
+                s.relays.values
+                    .flatMap { result -> result.perRole.values.map { it.verdict } }
+                    .filter { it != RelayVerdict.NOT_TESTED }
+            val offline = !unfinished && verdicts.isNotEmpty() && verdicts.all { it == RelayVerdict.OFFLINE }
             // Relays the run did not get to keep their roles, with no verdict.
             val relays =
                 s.relays.mapValues { (relay, result) ->
@@ -250,7 +262,7 @@ class RelayCheckup(
                 relays = relays.toImmutableMap(),
                 roles = summaries(relays),
                 findability = findability(relays),
-                failure = failure,
+                failure = failure ?: if (offline) CheckupFailure.OFFLINE else null,
             )
         }
     }
