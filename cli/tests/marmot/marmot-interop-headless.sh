@@ -156,6 +156,8 @@ source "$SCRIPT_DIR/tests-wn-origin.sh"
 source "$SCRIPT_DIR/tests-pq.sh"
 # shellcheck source=tests-gaps.sh
 source "$SCRIPT_DIR/tests-gaps.sh"
+# shellcheck source=tests-pq-suite.sh
+source "$SCRIPT_DIR/tests-pq-suite.sh"
 
 # Make sure Ctrl+C / SIGTERM / SIGHUP all run the full cleanup path —
 # otherwise wnd is nohup'd and keeps running after the script dies,
@@ -166,6 +168,7 @@ cleanup() {
   trap - EXIT INT TERM HUP
   stop_daemons
   stop_device_daemons
+  stop_pq_daemons
   stop_blossom
   stop_tree_ref_relay
   stop_local_relay
@@ -281,6 +284,18 @@ ALL_TESTS=(
   test_80_link_rejected_on_amy
   test_85_link_cancelled_by_wn
 )
+# 120-126 need the post-quantum suite on both sides (tests-pq-suite.sh); a default run leaves them out.
+if pq_enabled; then
+  ALL_TESTS+=(
+    test_120_pq_keypackage_slots
+    test_121_pq_group_amy_to_wn
+    test_122_pq_group_wn_to_amy
+    test_123_classical_group_with_pq_wn
+    test_124_pq_link_wn_existing_amy_new
+    test_125_pq_link_amy_existing_wn_new
+    test_126_pq_link_amy_to_amy_and_chat
+  )
+fi
 
 # --tests runs a subset in the order given. Most tests read state a previous
 # one saved (GROUP_02, GROUP_05, …), so a subset that skips a producer will

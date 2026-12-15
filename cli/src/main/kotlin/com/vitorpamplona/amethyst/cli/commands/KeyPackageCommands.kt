@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.cli.commands
 
+import com.vitorpamplona.amethyst.cli.Args
 import com.vitorpamplona.amethyst.cli.Context
 import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
@@ -27,6 +28,8 @@ import com.vitorpamplona.marmot.RecipientRelayFetcher
 import com.vitorpamplona.marmot.appComponents.NostrWelcomeWrapKeyV1
 import com.vitorpamplona.marmot.mip00KeyPackages.KeyPackageFetcher
 import com.vitorpamplona.marmot.mip00KeyPackages.KeyPackageUtils
+import com.vitorpamplona.marmot.mip01Groups.MlsCiphersuite
+import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageEvent
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 
@@ -68,15 +71,39 @@ object KeyPackageCommands {
             RawEventSupport.publishGuard(ack, event.id)?.let { return it }
             // Confirmed by a relay: starts the grace period of any bundle this displaced.
             ctx.marmot.confirmKeyPackagePublished(event)
+            // Then one KeyPackage per other ciphersuite turned on, each in its derived secondary
+            // slot (`foundation/key-packages.md`): always a fresh one, as the primary is.
+            val suiteEvents = ArrayList<Map<String, Any?>>()
+            for (id in ctx.marmot.supportedCiphersuites.filter { it != MlsCiphersuite.DEFAULT.id }) {
+                val suite = MlsCiphersuite.fromId(id) ?: continue
+                val suiteEvent = ctx.marmot.generateKeyPackageEvent(relays.toList(), suite)
+                ctx.marmotDevices?.beforeKeyPackagePublish(suiteEvent)
+                val suiteAck = ctx.publish(suiteEvent, relays)
+                RawEventSupport.publishGuard(suiteAck, suiteEvent.id)?.let { return it }
+                ctx.marmot.confirmKeyPackagePublished(suiteEvent)
+                suiteEvents.add(mapOf("ciphersuite" to suite.code, "event_id" to suiteEvent.id, "slot" to suiteEvent.dTag()))
+            }
             Output.emit(
                 mapOf(
                     "event_id" to event.id,
                     "kind" to event.kind,
+                    "ciphersuite_key_packages" to suiteEvents,
                 ) + RawEventSupport.ackFields(ack),
             )
             return 0
         }
     }
+
+    @OptIn(ExperimentalEncodingApi::class)
+    private fun leafCiphersuites(content: String): List<String> =
+        try {
+            KeyPackageUtils
+                .decodeKeyPackage(Base64.decode(content))
+                .leafNode.capabilities.ciphersuites
+                .map { "0x" + it.toString(16).padStart(4, '0') }
+        } catch (e: Exception) {
+            emptyList()
+        }
 
     @OptIn(ExperimentalEncodingApi::class)
     private fun welcomeWrapKeyState(content: String): String =
@@ -94,7 +121,17 @@ object KeyPackageCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        if (rest.isEmpty()) return Output.error("bad_args", "key-package check <npub>")
+        if (rest.isEmpty()) return Output.error("bad_args", "key-package check <npub> [--ciphersuite 0x0020]")
+        val args = Args(rest.drop(1).toTypedArray())
+        // Which ciphersuite's KeyPackage to look for: `0x0001` (the default) or another one.
+        val suiteArg = args.flag("ciphersuite", "")!!
+        args.rejectUnknown()
+        val wanted =
+            if (suiteArg.isEmpty()) {
+                null
+            } else {
+                Context.parseCiphersuites(suiteArg)?.singleOrNull() ?: return Output.error("bad_args", "--ciphersuite must be one ciphersuite id, such as 0x0020")
+            }
         Context.open(dataDir).use { ctx ->
             ctx.prepare()
             val targetHex = ctx.requireUserHex(rest[0])
@@ -119,6 +156,7 @@ object KeyPackageCommands {
                     myOutbox = seed,
                     targetKeyPackageRelays = recipient.keyPackage,
                     idleTimeoutMs = 10_000,
+                    compatible = { kp -> wanted == null || kp.cipherSuite == wanted },
                 )
             val relays = lookup.relays
             val event = lookup.keyPackage
@@ -132,6 +170,11 @@ object KeyPackageCommands {
                     "kind" to event.kind,
                     "created_at" to event.createdAt,
                     "has_content" to event.content.isNotBlank(),
+                    // The KeyPackage's own ciphersuite (`mls_ciphersuite`), its slot, and the suites
+                    // its leaf lists: a 0x0001 primary lists each suite the device publishes elsewhere.
+                    "ciphersuite" to event.mlsCiphersuite(),
+                    "slot" to (event as? KeyPackageEvent)?.dTag(),
+                    "leaf_ciphersuites" to leafCiphersuites(event.content),
                     // The `mls_extensions` tag as published: what an inviter reads capabilities from
                     // (`0xf2e1` = joins from a ratchet tree by reference).
                     "mls_extensions" to event.mlsExtensions()?.map { it.lowercase() },

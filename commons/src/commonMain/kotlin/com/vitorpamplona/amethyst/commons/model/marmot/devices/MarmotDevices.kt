@@ -38,7 +38,9 @@ import com.vitorpamplona.marmot.features.devicePairing.PairingError
 import com.vitorpamplona.marmot.features.devicePairing.PairingException
 import com.vitorpamplona.marmot.features.devicePairing.PairingMessage
 import com.vitorpamplona.marmot.features.devicePairing.PairingMessageException
+import com.vitorpamplona.marmot.mip00KeyPackages.KeyPackageSlots
 import com.vitorpamplona.marmot.mip00KeyPackages.KeyPackageUtils
+import com.vitorpamplona.marmot.mip01Groups.MlsCiphersuite
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -152,6 +154,8 @@ class MarmotDevices(
         val request: PairingMessage.Request,
         val requestedAt: Long,
         var keyPackage: KeyPackageEvent? = null,
+        /** The new device's roster slot: the KeyPackage's own, or for another suite's its primary. */
+        var slot: HexKey? = null,
         var label: String = "",
         var state: DeviceLinkPrompt.State = DeviceLinkPrompt.State.Preparing,
     )
@@ -356,9 +360,21 @@ class MarmotDevices(
             check(!groups.isMoving()) { "This device is already moving to another device group" }
             newDevice?.cancel()?.let { publishPairing(it) }
             val relays = keyPackageRelays()
-            val event = manager.generateKeyPackageEvent(relays.toList())
-            check(transport.publishKeyPackage(event)) { "No relay accepted the KeyPackage" }
-            manager.confirmKeyPackagePublished(event)
+            val primary = manager.generateKeyPackageEvent(relays.toList())
+            check(transport.publishKeyPackage(primary)) { "No relay accepted the KeyPackage" }
+            manager.confirmKeyPackagePublished(primary)
+            // A device running a post-quantum suite links with its strongest one, as MDK does: a
+            // device group's ciphersuite is the linked KeyPackage's (`device-group.md`).
+            val strongest = MlsCiphersuite.preferenceOrder(manager.supportedCiphersuites).first()
+            val event =
+                if (strongest == MlsCiphersuite.DEFAULT.id) {
+                    primary
+                } else {
+                    manager.generateKeyPackageEvent(relays.toList(), checkNotNull(MlsCiphersuite.fromId(strongest))).also {
+                        check(transport.publishKeyPackage(it)) { "No relay accepted the KeyPackage" }
+                        manager.confirmKeyPackagePublished(it)
+                    }
+                }
             val ref = KeyPackageUtils.decodeKeyPackage(Base64.decode(event.content)).reference().toHexKey()
             val session = NewDevicePairing.start(signer.pubKey, event.id, ref, clock())
             newDevice = session
@@ -526,10 +542,17 @@ class MarmotDevices(
         if (!fetching.add(sessionId)) return
         sends.add {
             val fetched = runCatchingCancellable { transport.fetchOwnKeyPackage(request.keyPackageEventId) }.getOrNull()
+            // A KeyPackage of another suite sits in a derived slot: the account's primaries say whose.
+            val accountKeyPackages =
+                if (fetched != null && fetched.mlsCiphersuite() != MlsCiphersuite.DEFAULT.code) {
+                    runCatchingCancellable { transport.ownKeyPackages() }.getOrNull().orEmpty()
+                } else {
+                    emptyList()
+                }
             locked {
                 fetching.remove(sessionId)
                 if (fetched != null && existing === pairing && prompts[sessionId] === prompt && prompt.state == DeviceLinkPrompt.State.Preparing) {
-                    answerWith(pairing, prompt, fetched, clock())
+                    answerWith(pairing, prompt, fetched, clock(), accountKeyPackages)
                     refreshState()
                 }
             }
@@ -541,12 +564,16 @@ class MarmotDevices(
         prompt: Prompt,
         keyPackage: KeyPackageEvent,
         now: Long,
+        accountKeyPackages: List<KeyPackageEvent> = emptyList(),
     ) {
         val request = prompt.request
         val matches =
             keyPackage.pubKey == signer.pubKey &&
                 runCatching { KeyPackageUtils.decodeKeyPackage(Base64.decode(keyPackage.content)).reference().toHexKey() }.getOrNull() == request.keyPackageRef
-        val ownOrLinked = keyPackage.dTag().let { slot -> slot == groups.trust().ownSlot || groups.roster()?.device(slot) != null }
+        // The roster slot: a 0x0001 KeyPackage's own, another suite's the primary slot it derives
+        // from (`device-group.md`, "Sign-ins"), so this device's own sign-in reads as its own too.
+        val slot = prompt.slot ?: KeyPackageUtils.canonicalSlot(keyPackage, accountKeyPackages + keyPackage)
+        val ownOrLinked = slot != null && (slot == groups.trust().ownSlot || groups.roster()?.device(slot) != null)
         if (matches && ownOrLinked) {
             // This device's own Request (an echo, or one from an earlier run of a per-command front
             // end), or a device already in the roster: not a request to answer, and it must not
@@ -555,13 +582,23 @@ class MarmotDevices(
             pairing.cancel(request.sessionId)
             return
         }
-        if (!matches) {
-            Log.w(TAG) { "link request ${request.sessionId.take(8)} names a KeyPackage this account cannot find or that does not match" }
+        if (!matches || slot == null) {
+            Log.w(TAG) { "link request ${request.sessionId.take(8)} names a KeyPackage this account cannot find, that does not match, or whose primary slot is missing" }
+            prompt.state = DeviceLinkPrompt.State.Ended(DeviceLinkEndReason.CANNOT_LINK)
+            pairing.cancel(request.sessionId)
+            return
+        }
+        // The device group runs on the linked KeyPackage's ciphersuite: one this device does not run,
+        // or not its device group's, cannot be linked here.
+        val suite = keyPackage.mlsCiphersuite()?.let { MlsCiphersuite.fromCode(it) }
+        if (suite == null || !groups.canLink(suite)) {
+            Log.w(TAG) { "link request ${request.sessionId.take(8)} names a ${keyPackage.mlsCiphersuite()} KeyPackage this device group cannot take" }
             prompt.state = DeviceLinkPrompt.State.Ended(DeviceLinkEndReason.CANNOT_LINK)
             pairing.cancel(request.sessionId)
             return
         }
         prompt.keyPackage = keyPackage
+        prompt.slot = slot
         if (pairing.competingRequests(now)) {
             markCompeting(now)
             return
@@ -597,7 +634,9 @@ class MarmotDevices(
         val prompt = checkNotNull(prompts[sessionId]) { "No link request $sessionId" }
         val now = clock()
         check(pairing.canOfferLink(sessionId, now)) { "This request cannot be linked now" }
-        val (groupId, key) = groups.confirmTarget()
+        // The device group runs on the confirmed KeyPackage's ciphersuite.
+        val suite = prompt.keyPackage?.mlsCiphersuite()?.let { MlsCiphersuite.fromCode(it) } ?: MlsCiphersuite.DEFAULT
+        val (groupId, key) = groups.confirmTarget(suite)
         prompt.label = label
         publishPairing(pairing.confirmLink(sessionId, groupId, key, now))
         prompt.state = DeviceLinkPrompt.State.Linking
@@ -622,7 +661,7 @@ class MarmotDevices(
         now: Long,
     ) {
         val keyPackage = checkNotNull(prompt.keyPackage)
-        val slot = checkNotNull(keyPackage.dTag().takeIf { it.isNotEmpty() }) { "The KeyPackage has no slot" }
+        val slot = checkNotNull((prompt.slot ?: keyPackage.dTag()).takeIf { it.isNotEmpty() }) { "The KeyPackage has no slot" }
         val applied = groups.applyStaged(groups.approve(link, Base64.decode(keyPackage.content), slot, prompt.label, now))
         applied.welcome?.let { welcome -> sends.add { transport.publishToSelf(welcome.giftWrapEvent) } }
         Log.d(TAG) { "approved ${slot.take(8)} into the device group; Welcome ${if (applied.welcome != null) "sent" else "none"}" }
@@ -758,7 +797,21 @@ class MarmotDevices(
     }
 
     private suspend fun recordSignIns(packages: List<KeyPackageEvent>) {
-        val publications = packages.mapNotNull { kp -> kp.dTag().takeIf { it.isNotEmpty() }?.let { MarmotDeviceGroupManager.Publication(it, kp.createdAt) } }
+        // A KeyPackage of another suite in a slot derived from a known or published primary is that
+        // device's, not a sign-in of its own (`device-group.md`, "Sign-ins": logical devices).
+        val known =
+            buildSet {
+                add(groups.trust().ownSlot)
+                groups.roster()?.devices?.forEach { add(it.slot) }
+            }
+        val secondary =
+            packages.filterTo(HashSet()) { kp ->
+                val suite = kp.mlsCiphersuite()?.let { MlsCiphersuite.fromCode(it) }
+                suite != null &&
+                    suite != MlsCiphersuite.DEFAULT &&
+                    (known.any { it.length == 64 && KeyPackageSlots.deriveSuiteSlotHex(it, suite.id) == kp.dTag() } || KeyPackageUtils.canonicalSlot(kp, packages) != null)
+            }
+        val publications = packages.filter { it !in secondary }.mapNotNull { kp -> kp.dTag().takeIf { it.isNotEmpty() }?.let { MarmotDeviceGroupManager.Publication(it, kp.createdAt) } }
         groups.recordFirstCheck(publications.map { it.slot })
         val classes = groups.classifySignIns(publications)
         val signIns =
@@ -909,16 +962,18 @@ class MarmotDevices(
         relays: List<String>,
         profile: GroupProfileV1?,
         invites: List<MarmotManager.MemberInvite> = emptyList(),
+        /** The chat's ciphersuite; one some sibling's leaf does not list falls back to `0x0001`. */
+        ciphersuite: MlsCiphersuite = MlsCiphersuite.DEFAULT,
     ): MarmotDeviceGroupManager.SiblingAdd =
         locked {
             if (invites.isEmpty() && !_state.value.linked) {
                 // No invitee and no sibling: marmot-kmp's createChat would still call
                 // addWithSiblings, which refuses an Add of no one. The chat starts alone.
-                manager.createCurrentProfileGroup(nostrGroupId, relays, profile)
-                return@locked MarmotDeviceGroupManager.SiblingAdd(MarmotManager.SiblingAddResult(null, emptyList(), null), emptyList(), emptyList())
+                manager.createCurrentProfileGroup(nostrGroupId, relays, profile, ciphersuite = ciphersuite)
+                return@locked MarmotDeviceGroupManager.SiblingAdd(MarmotManager.SiblingAddResult(null, emptyList(), null), emptyList(), emptyList(), ciphersuite.id)
             }
             val now = clock()
-            val add = groups.createChat(nostrGroupId, relays, profile, invites, now)
+            val add = groups.createChat(nostrGroupId, relays, profile, invites, now, ciphersuite)
             publishSiblingAdd(add, now)
             refreshState()
             add
@@ -930,7 +985,8 @@ class MarmotDevices(
     ) {
         add.result.welcomes.forEach { welcome -> sends.add { transport.publishWelcome(welcome) } }
         publishAll(add.deviceGroupEvents)
-        publishAll(add.missing.map { slot -> groups.requestKeyPackages(slot, REQUESTED_KEY_PACKAGES, now) })
+        val suite = MlsCiphersuite.fromId(add.ciphersuite) ?: MlsCiphersuite.DEFAULT
+        publishAll(add.missing.map { slot -> groups.requestKeyPackages(slot, REQUESTED_KEY_PACKAGES, now, suite) })
     }
 
     /** Before the user's Leave of [nostrGroupId]: the decline that takes siblings out of it too. */
@@ -1059,7 +1115,7 @@ class MarmotDevices(
                 unlinked = t.unlinked,
                 devices = devices,
                 newDevice = newDeviceState,
-                prompts = prompts.map { (id, p) -> DeviceLinkPrompt(id, p.keyPackage?.dTag(), p.requestedAt, p.state) },
+                prompts = prompts.map { (id, p) -> DeviceLinkPrompt(id, p.slot ?: p.keyPackage?.dTag(), p.requestedAt, p.state) },
                 remainingChats = if (t.trustsDeviceGroup) groups.remainingExpectedChats() else null,
                 // A sign-in whose device has linked since the last check is one of the devices now.
                 signIns = lastSignIns.filter { signIn -> devices.none { it.slot == signIn.slot } },

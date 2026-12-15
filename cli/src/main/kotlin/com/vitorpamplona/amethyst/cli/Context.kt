@@ -417,6 +417,9 @@ class Context(
                     null
                 },
         ).also { manager ->
+            // `AMY_MARMOT_CIPHERSUITES`: the MLS ciphersuites this run supports, e.g. `0x0001,0x0020`
+            // for the post-quantum suite beside the classical one. Unset or empty: `0x0001` only.
+            parseCiphersuites(System.getenv(CIPHERSUITES_ENV))?.let { manager.supportedCiphersuites = it }
             // Ratchet trees by reference go through the account's Blossom servers too, on [okhttp].
             val mode = TreeReferenceMode.fromEnv()
             if (mode != TreeReferenceMode.OFF) {
@@ -1245,6 +1248,27 @@ class Context(
 
         /** Replaces [bootstrapRelays]' seed set, comma-separated. */
         const val BOOTSTRAP_ENV = "AMY_BOOTSTRAP_RELAYS"
+
+        /** The MLS ciphersuites this run supports, comma-separated ([parseCiphersuites]). */
+        const val CIPHERSUITES_ENV = "AMY_MARMOT_CIPHERSUITES"
+
+        /**
+         * The ciphersuite ids of a comma-separated list (`0x0020` or `32`), or null when [value] is
+         * blank. An id that is not a number fails, rather than silently running classical only.
+         */
+        fun parseCiphersuites(value: String?): List<Int>? {
+            val items =
+                value
+                    ?.split(',')
+                    ?.map { it.trim() }
+                    ?.filter { it.isNotEmpty() }
+                    .orEmpty()
+            if (items.isEmpty()) return null
+            return items.map { item ->
+                val id = if (item.startsWith("0x", ignoreCase = true)) item.drop(2).toIntOrNull(16) else item.toIntOrNull()
+                requireNotNull(id) { "$CIPHERSUITES_ENV: '$item' is not a ciphersuite id" }
+            }
+        }
 
         /** How often a bunker account asks its signer `switch_relays`: once a day. */
         private const val SWITCH_RELAYS_INTERVAL_SECONDS = 24 * 60 * 60L

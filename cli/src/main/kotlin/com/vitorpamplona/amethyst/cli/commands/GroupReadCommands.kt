@@ -90,6 +90,16 @@ object GroupReadCommands {
                 mapOf(
                     "group_id" to gid,
                     "mls_group_id" to ctx.marmot.mlsGroupIdHex(gid),
+                    // The group's MLS ciphersuite, fixed for its lifetime: "0x0001" or "0x0020".
+                    "ciphersuite" to
+                        ctx.marmot.groupManager
+                            .getGroup(gid)
+                            ?.let {
+                                "0x" +
+                                    it.cipherSuite.id
+                                        .toString(16)
+                                        .padStart(4, '0')
+                            },
                     "name" to (meta?.name ?: ""),
                     "description" to (meta?.description ?: ""),
                     "epoch" to ctx.marmot.groupEpoch(gid),

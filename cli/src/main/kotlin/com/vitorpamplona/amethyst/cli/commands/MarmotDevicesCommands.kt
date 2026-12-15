@@ -140,8 +140,20 @@ object MarmotDevicesCommands {
         rest: Array<String>,
     ): Int {
         Args(rest).rejectUnknown()
-        return withDevices(dataDir) { _, devices ->
-            Output.emit(render(devices.state.value))
+        return withDevices(dataDir) { ctx, devices ->
+            // The device group's MLS ciphersuite: the linked KeyPackage's ("0x0001" or "0x0020").
+            val suite =
+                ctx.marmot.deviceGroups
+                    ?.trust()
+                    ?.trustedNostrGroupId
+                    ?.let { ctx.marmot.groupManager.getGroup(it) }
+                    ?.let {
+                        "0x" +
+                            it.cipherSuite.id
+                                .toString(16)
+                                .padStart(4, '0')
+                    }
+            Output.emit(render(devices.state.value) + mapOf("device_group_ciphersuite" to suite))
             0
         } ?: disabled()
     }

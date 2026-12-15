@@ -1026,6 +1026,12 @@ class AccountMarmotActions(
         // A fresh mint can displace an earlier bundle in the same slot, so the
         // confirmation starts that bundle's grace period like a rotation does.
         publishKeyPackage(manager, event, relays)
+        // Each other ciphersuite this device runs goes into its derived secondary slot, once the
+        // primary that lists it is out (`foundation/key-packages.md`). None while only 0x0001 runs.
+        manager.generateSuiteKeyPackageEvents(relays.toList()).forEach { suiteEvent ->
+            account.cache.justConsumeMyOwnEvent(suiteEvent)
+            publishKeyPackage(manager, suiteEvent, relays)
+        }
         // Same as the rotation path: we have just changed who owns the newest
         // KeyPackage, so any cached answer is stale by construction.
         lastOwnerCheck = null

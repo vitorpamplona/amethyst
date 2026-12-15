@@ -270,6 +270,7 @@ private fun ciphersuiteShortName(code: String): String =
         MlsCiphersuite.MLS_256_DHKEMP521_AES256GCM_SHA512_P521 -> "P-521 · AES-256-GCM · P-521"
         MlsCiphersuite.MLS_256_DHKEMX448_CHACHA20POLY1305_SHA512_ED448 -> "X448 · ChaCha20-Poly1305 · Ed448"
         MlsCiphersuite.MLS_256_DHKEMP384_AES256GCM_SHA384_P384 -> "P-384 · AES-256-GCM · P-384"
+        MlsCiphersuite.MLS_128_MLKEM768X25519_CHACHA20POLY1305_SHA384_MLDSA44 -> "ML-KEM-768+X25519 · ChaCha20-Poly1305 · ML-DSA-44"
         null -> code
     }
 
