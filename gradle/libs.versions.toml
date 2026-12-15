@@ -135,6 +135,7 @@ nucleus = "3.0.4"
 jcodec = "0.2.5"
 commonsImaging = "1.0.0-alpha6"
 thumbnailator = "0.4.21"
+twelvemonkeys = "3.15.3"
 zxing = "3.5.4"
 webkit = "1.18.0"
 # Cross-process UI embedding (SurfaceControlViewHost wrapper) for the in-app browser surface. Apache-2.0.
@@ -225,6 +226,7 @@ coil-video = { group = "io.coil-kt.coil3", name = "coil-video", version.ref = "c
 jxl-coder = { group = "io.github.awxkee", name = "jxl-coder", version.ref = "jxlCoder" }
 commons-imaging = { group = "org.apache.commons", name = "commons-imaging", version.ref = "commonsImaging" }
 thumbnailator = { group = "net.coobird", name = "thumbnailator", version.ref = "thumbnailator" }
+twelvemonkeys-imageio-webp = { group = "com.twelvemonkeys.imageio", name = "imageio-webp", version.ref = "twelvemonkeys" }
 slf4j-nop = { module = "org.slf4j:slf4j-nop", version.ref = "slf4j" }
 composemediaplayer = { group = "io.github.kdroidfilter", name = "composemediaplayer", version.ref = "composemediaplayer" }
 composemediaplayer-audio = { group = "io.github.kdroidfilter", name = "composemediaplayer-audio", version.ref = "composemediaplayer" }

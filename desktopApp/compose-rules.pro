@@ -151,6 +151,11 @@
 # Coil image loader — uses ServiceLoader for decoder/fetcher registration
 -keep class coil3.** { *; }
 
+# TwelveMonkeys WebP reader: ImageIO finds it through ServiceLoader
+# (META-INF/services/javax.imageio.spi.ImageReaderSpi), which shrinking cannot
+# see. Without it a still WebP fails the upload re-encode (ImageReencoder).
+-keep class com.twelvemonkeys.** { *; }
+
 # OkHttp/Okio — platform detection and I/O via reflection
 -keep class okhttp3.** { *; }
 -keep class okio.** { *; }

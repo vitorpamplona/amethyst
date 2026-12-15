@@ -36,6 +36,7 @@ import java.io.File
 import javax.imageio.IIOImage
 import javax.imageio.ImageIO
 import javax.imageio.ImageWriteParam
+import javax.imageio.stream.FileImageInputStream
 import javax.imageio.stream.FileImageOutputStream
 import kotlin.coroutines.coroutineContext
 
@@ -145,7 +146,7 @@ object ImageReencoder {
             // The output carries no EXIF, so a camera's orientation tag is applied to the pixels;
             // without it a phone photo would upload on its side.
             val orientation = if (format is ImageFormat.Jpeg) ExifOrientation.read(source) else ExifOrientation.NORMAL
-            val img = ExifOrientation.apply(decodeWithGuard(source, quality.maxDim), orientation)
+            val img = ExifOrientation.apply(decodeWithGuard(source, quality.maxDim, hideLength = format is ImageFormat.WebP), orientation)
             // 3) Resize only when source exceeds the target box —
             //    Thumbnailator otherwise upscales by default.
             coroutineContext.ensureActive()
@@ -177,12 +178,19 @@ object ImageReencoder {
      * source is larger than `targetMaxDim`, decode at a sub-sampled
      * stride so we don't allocate the full-resolution buffer just to
      * downscale it.
+     *
+     * [hideLength] is for WebP: its reader (TwelveMonkeys) refuses any image whose pixels take
+     * over 2048 times its file size, which turns away a flat screenshot or pixel art saved
+     * lossless. Without a known length it falls back to a fixed cap instead, and the pixel
+     * guard here is the stricter of the two.
      */
     private fun decodeWithGuard(
         source: File,
         targetMaxDim: Int,
+        hideLength: Boolean = false,
     ): BufferedImage {
-        ImageIO.createImageInputStream(source).use { iis ->
+        val stream = if (hideLength) UnknownLengthFileImageInputStream(source) else ImageIO.createImageInputStream(source)
+        stream.use { iis ->
             requireNotNull(iis) { "Could not open image input stream" }
             val reader =
                 ImageIO.getImageReaders(iis).let {
@@ -206,6 +214,12 @@ object ImageReencoder {
                 reader.dispose()
             }
         }
+    }
+
+    private class UnknownLengthFileImageInputStream(
+        file: File,
+    ) : FileImageInputStream(file) {
+        override fun length(): Long = -1L
     }
 
     /**

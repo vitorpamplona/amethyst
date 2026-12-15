@@ -242,6 +242,36 @@ class ImageReencoderTest {
     }
 
     @Test
+    fun reencodesStaticLossyWebpToJpeg() =
+        runTest {
+            // Regression: ImageIO ships no WebP reader, so a still WebP failed the upload with
+            // "no ImageIO reader for this input". The TwelveMonkeys plugin reads it.
+            val src = makeFile("webp", resourceBytes("still-lossy-1600x900.webp"))
+            val result = ImageReencoder.reencode(src, CompressionQuality.MEDIUM)
+            val reencoded = assertIs<ReencodeResult.Reencoded>(result)
+            track(reencoded.file)
+
+            val decoded = ImageIO.read(reencoded.file)
+            assertTrue(decoded != null, "output must be a valid JPEG")
+            assertEquals(640, decoded.width, "Medium clamps long edge to 640")
+            assertEquals(360, decoded.height, "aspect ratio kept")
+        }
+
+    @Test
+    fun reencodesStaticLosslessWebpWithAlphaToJpeg() =
+        runTest {
+            val src = makeFile("webp", resourceBytes("still-lossless-alpha-320x200.webp"))
+            val result = ImageReencoder.reencode(src, CompressionQuality.MEDIUM)
+            val reencoded = assertIs<ReencodeResult.Reencoded>(result)
+            track(reencoded.file)
+
+            val decoded = ImageIO.read(reencoded.file)
+            assertTrue(decoded != null, "output must be a valid JPEG")
+            assertEquals(320, decoded.width, "never upscales")
+            assertEquals(200, decoded.height)
+        }
+
+    @Test
     fun outputLivesInAmethystTmpDir() =
         runTest {
             val src = makeJpeg(800, 600)
@@ -261,6 +291,8 @@ class ImageReencoderTest {
         }
 
     // ---------- helpers ----------
+
+    private fun resourceBytes(name: String): ByteArray = requireNotNull(javaClass.getResourceAsStream("/upload/$name")) { "missing test resource $name" }.use { it.readBytes() }
 
     private fun track(file: File) {
         createdFiles += file

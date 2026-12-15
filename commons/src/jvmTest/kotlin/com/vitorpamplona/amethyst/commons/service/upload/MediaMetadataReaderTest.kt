@@ -30,6 +30,16 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class MediaMetadataReaderTest {
+    @Test
+    fun computeReadsStillWebpDimensionsAndHashes() {
+        val bytes = requireNotNull(javaClass.getResourceAsStream("/upload/still-lossy-1600x900.webp")).use { it.readBytes() }
+        val meta = MediaMetadataReader.compute(bytes, "image/webp")
+        assertEquals(1600, meta.width)
+        assertEquals(900, meta.height)
+        assertNotNull(meta.blurhash)
+        assertNotNull(meta.thumbhash)
+    }
+
     // --- guessMimeType ---
 
     @Test
