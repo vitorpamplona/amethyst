@@ -109,6 +109,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.EmptyState
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.LocalIconButtonIconSize
 import com.vitorpamplona.amethyst.commons.ui.components.LocalIconButtonSize
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.feeds.rememberFeedItemAnimations
 import com.vitorpamplona.amethyst.commons.ui.layouts.DisappearingScaffold
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
@@ -442,7 +443,7 @@ private fun CordnGroupChat(
                         // are reversed to match.
                         reverseLayout = true,
                         contentPadding = FeedPadding,
-                        modifier = if (rows.isEmpty()) Modifier.fillMaxWidth() else Modifier.fillMaxSize(),
+                        modifier = Modifier.keyboardScrollable(listState).then(if (rows.isEmpty()) Modifier.fillMaxWidth() else Modifier.fillMaxSize()),
                     ) {
                         itemsIndexed(rows, key = { _, it -> it.envelope.id }) { index, message ->
                             // `rows` runs newest-first and the list is reverse-laid-out,

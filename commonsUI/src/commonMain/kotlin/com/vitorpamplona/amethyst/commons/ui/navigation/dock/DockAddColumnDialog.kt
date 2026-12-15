@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.HorizontalDivider
@@ -67,6 +66,7 @@ import com.vitorpamplona.amethyst.commons.resources.dock_column_search
 import com.vitorpamplona.amethyst.commons.resources.dock_column_settings
 import com.vitorpamplona.amethyst.commons.resources.dock_column_wallet
 import com.vitorpamplona.amethyst.commons.resources.dock_pin_screen
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.notifications.notificationTypeFilterLabel
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -124,7 +124,7 @@ internal fun DockAddColumnDialog(
         onDismissRequest = dismiss,
         title = { Text(stringRes(Res.string.dock_add_column)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+            Column(Modifier.keyboardVerticalScroll(rememberScrollState())) {
                 PickRow(stringRes(Res.string.dock_pin_screen)) {
                     controller.pickingColumn = false
                     onPinScreen()

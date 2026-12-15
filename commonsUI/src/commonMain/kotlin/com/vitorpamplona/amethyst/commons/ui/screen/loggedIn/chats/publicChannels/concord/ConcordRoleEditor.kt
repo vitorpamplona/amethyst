@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
@@ -74,6 +73,7 @@ import com.vitorpamplona.amethyst.commons.resources.concord_role_editor_position
 import com.vitorpamplona.amethyst.commons.resources.concord_role_editor_title
 import com.vitorpamplona.amethyst.commons.resources.save
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.concord.cord04Roles.AuthorityResolver
@@ -147,7 +147,7 @@ fun ConcordRoleEditorDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringRes(Res.string.concord_role_editor_title)) },
         text = {
-            Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+            Column(Modifier.heightIn(max = 420.dp).keyboardVerticalScroll(rememberScrollState())) {
                 if (roles.isEmpty()) {
                     Text(
                         stringRes(Res.string.concord_role_editor_empty),
@@ -226,7 +226,7 @@ private fun ConcordRoleFormDialog(
         title = { Text(stringRes(if (draft.roleId == null) Res.string.concord_role_editor_new else Res.string.concord_role_editor_edit)) },
         text = {
             Column(
-                Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
+                Modifier.heightIn(max = 480.dp).keyboardVerticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 OutlinedTextField(

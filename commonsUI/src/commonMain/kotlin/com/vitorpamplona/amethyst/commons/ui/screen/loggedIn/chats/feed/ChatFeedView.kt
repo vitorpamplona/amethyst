@@ -54,6 +54,7 @@ import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.composer.DraftTagState
 import com.vitorpamplona.amethyst.commons.model.privateChats.isSubjectOnlyChatMessage
 import com.vitorpamplona.amethyst.commons.ui.components.CrossfadeIfEnabled
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.feeds.FeedEmpty
 import com.vitorpamplona.amethyst.commons.ui.feeds.FeedError
 import com.vitorpamplona.amethyst.commons.ui.feeds.LoadingFeed
@@ -332,7 +333,7 @@ fun ChatFeedLoaded(
 
             LazyColumn(
                 contentPadding = FeedPadding,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().keyboardScrollable(listState),
                 reverseLayout = true,
                 state = listState,
             ) {

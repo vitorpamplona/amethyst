@@ -322,6 +322,12 @@ fun DesktopNavigator.handleShortcut(
     // Cmd/Ctrl+T and +W belong to the tabs and windows while each screen has its own, to the dock's columns otherwise.
     val command = (if (singleScreen) matching.firstOrNull { it.forScreens } else null) ?: matching.firstOrNull { !it.forScreens } ?: return false
     if (command.needsLogin && nav == null) return false
+    // Ctrl+Tab cycles the window's tabs while there are two to cycle; with one, or in a layout
+    // without tabs, it moves between the screen's own tabs (KeyboardNavigationHost).
+    if (command == Command.NEXT_TAB || command == Command.PREVIOUS_TAB) {
+        val tabs = stacks?.model as? TabsModel
+        if (tabs == null || tabs.strip().size < 2) return false
+    }
     // With nothing for it to act on, the key stays with whatever has focus (Ctrl+W in a text field, say).
     if (command.forDock && !dockCan(command)) return false
     // Holding the chord repeats its key-down every few tens of ms: one press, one command (one
@@ -551,9 +557,11 @@ private fun MenuScope.ScreenWindowItems(
         enabled = screens.canReopen,
         shortcut = Command.REOPEN_CLOSED.shortcut,
     ) { navigator.run(Command.REOPEN_CLOSED, onQuit) }
-    if (tabs) {
-        Item(stringRes(Res.string.navigation_next_tab), shortcut = Command.NEXT_TAB.shortcut) { navigator.run(Command.NEXT_TAB, onQuit) }
-        Item(stringRes(Res.string.navigation_previous_tab), shortcut = Command.PREVIOUS_TAB.shortcut) { navigator.run(Command.PREVIOUS_TAB, onQuit) }
+    if (tabsModel != null) {
+        // With one tab there is nothing to cycle, and Ctrl+Tab goes to the screen's own tabs.
+        val cycles = tabsModel.strip().size >= 2
+        Item(stringRes(Res.string.navigation_next_tab), enabled = cycles, shortcut = Command.NEXT_TAB.shortcut.takeIf { cycles }) { navigator.run(Command.NEXT_TAB, onQuit) }
+        Item(stringRes(Res.string.navigation_previous_tab), enabled = cycles, shortcut = Command.PREVIOUS_TAB.shortcut.takeIf { cycles }) { navigator.run(Command.PREVIOUS_TAB, onQuit) }
     }
     val focused = navigator.windows.focusedScreenWindow
     if (focused != null && tabsModel != null && tabsModel.windows().any { it.id == focused }) {

@@ -38,7 +38,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -73,6 +72,7 @@ import com.vitorpamplona.amethyst.commons.resources.chats_history_stalled_retry
 import com.vitorpamplona.amethyst.commons.resources.chats_history_subtitle
 import com.vitorpamplona.amethyst.commons.resources.chats_history_subtitle_no_date
 import com.vitorpamplona.amethyst.commons.resources.chats_history_waiting
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.quartz.nip01Core.relay.client.paging.RelayPagingProgress
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import kotlinx.coroutines.delay
@@ -312,7 +312,7 @@ fun DmHistoryRelayDialog(
             Column(
                 Modifier
                     .heightIn(max = 360.dp)
-                    .verticalScroll(rememberScrollState()),
+                    .keyboardVerticalScroll(rememberScrollState()),
             ) {
                 rows.forEach { (relay, p) ->
                     Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
@@ -421,7 +421,7 @@ fun RelayReachDetailDialog(
             Column(
                 Modifier
                     .heightIn(max = 360.dp)
-                    .verticalScroll(rememberScrollState()),
+                    .keyboardVerticalScroll(rememberScrollState()),
             ) {
                 rows.forEach { c ->
                     Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {

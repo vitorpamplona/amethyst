@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -83,6 +82,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.MyAsyncImage
 import com.vitorpamplona.amethyst.commons.ui.components.RichTextViewer
 import com.vitorpamplona.amethyst.commons.ui.components.RobohashFallbackAsyncImage
 import com.vitorpamplona.amethyst.commons.ui.components.TranslatableRichTextViewer
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberTextSharer
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.ClickableUserPicture
@@ -169,7 +169,7 @@ fun LongCommunityHeader(
     val image = noteEvent?.image()?.imageUrl
     val tagList = noteEvent?.tags?.toImmutableListOfLists() ?: EmptyTagList
 
-    Column(Modifier.verticalScroll(rememberScrollState())) {
+    Column(Modifier.keyboardVerticalScroll(rememberScrollState())) {
         Box(contentAlignment = Alignment.TopEnd) {
             image?.let {
                 MyAsyncImage(
