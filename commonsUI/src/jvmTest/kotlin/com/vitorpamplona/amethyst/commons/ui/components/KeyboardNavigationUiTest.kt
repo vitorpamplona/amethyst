@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.components
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -172,6 +173,53 @@ class KeyboardNavigationUiTest {
         compose.onNodeWithTag("left").performMouseInput { moveTo(center) }
         press(Key.DirectionDown)
         assertTrue(left.offset() > 0, "the list under the mouse scrolls")
+    }
+
+    @Test
+    fun aColumnWithNothingToScrollUnderTheMouseLeavesTheKeysToTheFeed() {
+        val feed = LazyListState()
+        val rail = ScrollState(0)
+        compose.setContent {
+            KeyboardNavigationHost {
+                Row {
+                    // The navigation rail: it scrolls only when its items outgrow the window.
+                    Column(Modifier.size(80.dp, 400.dp).testTag("rail").keyboardVerticalScroll(rail)) {
+                        Box(Modifier.size(80.dp, 200.dp))
+                    }
+                    LazyColumn(state = feed, modifier = Modifier.size(200.dp, 400.dp).keyboardScrollable(feed)) {
+                        items((0 until 100).toList()) { Box(Modifier.fillMaxWidth().height(ITEM_DP.dp)) }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("rail").performMouseInput { moveTo(center) }
+        press(Key.DirectionDown)
+        assertTrue(feed.offset() > 0, "a rail that fits takes no keys: the feed scrolls")
+    }
+
+    @Test
+    fun aListAtItsEndUnderTheMouseKeepsTheKeys() {
+        val feed = LazyListState()
+        val side = LazyListState()
+        compose.setContent {
+            KeyboardNavigationHost {
+                Row {
+                    LazyColumn(state = side, modifier = Modifier.size(100.dp, 400.dp).testTag("side").keyboardScrollable(side)) {
+                        items((0 until 100).toList()) { Box(Modifier.fillMaxWidth().height(ITEM_DP.dp)) }
+                    }
+                    LazyColumn(state = feed, modifier = Modifier.size(200.dp, 400.dp).keyboardScrollable(feed)) {
+                        items((0 until 100).toList()) { Box(Modifier.fillMaxWidth().height(ITEM_DP.dp)) }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("side").performMouseInput { moveTo(center) }
+        press(Key.DirectionUp)
+        assertEquals(0, feed.offset(), "the list under the mouse is at its top: nothing else scrolls")
     }
 
     @Test
@@ -329,6 +377,32 @@ class KeyboardNavigationUiTest {
         compose.waitForIdle()
         press(Key.J)
         assertEquals(1, list.itemAtTop(), "after Esc leaves the field, J steps again")
+    }
+
+    /**
+     * A desktop screen window has a host of its own inside the main window's composition, and the
+     * text-input interceptors chain: a field typing in that window must not stop J and K in the
+     * main one, whose keys it never sees.
+     */
+    @Test
+    fun aFieldTypesOnlyForItsOwnHost() {
+        val text = TextFieldState("")
+        var outer: KeyboardNavigator? = null
+        var inner: KeyboardNavigator? = null
+        compose.setContent {
+            KeyboardNavigationHost {
+                outer = LocalKeyboardNavigator.current
+                KeyboardNavigationHost {
+                    inner = LocalKeyboardNavigator.current
+                    BasicTextField(text, Modifier.width(200.dp).testTag("field"))
+                }
+            }
+        }
+        compose.onNodeWithTag("field").performClick()
+        compose.waitForIdle()
+
+        assertEquals(1, inner?.textInputSessions, "the field's own host knows it types")
+        assertEquals(0, outer?.textInputSessions, "the host around it does not count it")
     }
 
     private fun Int.px() = toFloat()
