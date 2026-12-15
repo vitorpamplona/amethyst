@@ -10471,6 +10471,8 @@
     <string name="wallet_onchain_withdraw_invalid_address">Nem a Bitcoin fő hálózatának címe</string>
     <string name="wallet_onchain_withdraw_own_address">Ez a saját pénztárcád címe</string>
     <string name="wallet_onchain_withdraw_request_from">Fizetési kérés: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Csendes fizetés: a címzett új címet kap, amelyet rajta kívül senki sem köthet hozzá</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Az aláíród nem tud csendes fizetési címekre fizetni. Használj egy szokásos bitcoin-címet.</string>
     <string name="wallet_onchain_withdraw_max">Max</string>
     <string name="wallet_onchain_withdraw_available">Elérhető: %1$s satoshi</string>
     <string name="wallet_onchain_withdraw_pending">%1$s satoshi még megerősítésre vár, ezért még nem küldhető el</string>

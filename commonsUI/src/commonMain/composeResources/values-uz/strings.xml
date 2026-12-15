@@ -3147,6 +3147,8 @@
     <string name="wallet_onchain_withdraw_invalid_address">Bu Bitcoin asosiy tarmog'i manzili emas</string>
     <string name="wallet_onchain_withdraw_own_address">Bu o'z hamyoningiz manzili</string>
     <string name="wallet_onchain_withdraw_request_from">To'lov so'rovi: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Jim to'lov: qabul qiluvchi boshqa hech kim unga bog'lay olmaydigan yangi manzil oladi</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Imzolovchingiz jim to'lov manzillariga to'lay olmaydi. Oddiy Bitcoin manzilidan foydalaning.</string>
     <string name="wallet_onchain_withdraw_max">Maks.</string>
     <string name="wallet_onchain_withdraw_available">Mavjud: %1$s sats</string>
     <string name="wallet_onchain_withdraw_pending">%1$s sats hali tasdiqlanmoqda va hozircha yuborib bo'lmaydi</string>

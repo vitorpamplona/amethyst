@@ -3060,6 +3060,8 @@
     <string name="wallet_onchain_withdraw_invalid_address">Không phải địa chỉ mạng chính Bitcoin</string>
     <string name="wallet_onchain_withdraw_own_address">Đây là địa chỉ ví của chính bạn</string>
     <string name="wallet_onchain_withdraw_request_from">Yêu cầu thanh toán: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Thanh toán im lặng: người nhận có một địa chỉ mới mà không ai khác liên kết được với họ</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Trình ký của bạn không thể thanh toán đến địa chỉ thanh toán im lặng. Hãy dùng địa chỉ Bitcoin thông thường.</string>
     <string name="wallet_onchain_withdraw_max">Tối đa</string>
     <string name="wallet_onchain_withdraw_available">Khả dụng: %1$s sats</string>
     <string name="wallet_onchain_withdraw_pending">%1$s sats vẫn đang chờ xác nhận và chưa thể gửi</string>

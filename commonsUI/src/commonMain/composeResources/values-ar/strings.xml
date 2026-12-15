@@ -3420,6 +3420,8 @@
     <string name="wallet_onchain_withdraw_invalid_address">ليس عنوانًا على الشبكة الرئيسية لبيتكوين</string>
     <string name="wallet_onchain_withdraw_own_address">هذا عنوان محفظتك نفسها</string>
     <string name="wallet_onchain_withdraw_request_from">طلب دفع: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">دفعة صامتة: يحصل المستلم على عنوان جديد لا يستطيع أحد غيره ربطه به</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">لا يستطيع المُوقِّع لديك الدفع إلى عناوين الدفعات الصامتة. استخدم عنوان بيتكوين عاديًا.</string>
     <string name="wallet_onchain_withdraw_max">الحد الأقصى</string>
     <string name="wallet_onchain_withdraw_available">المتاح: %1$s sats</string>
     <string name="wallet_onchain_withdraw_pending">لا تزال %1$s sats قيد التأكيد ولا يمكن إرسالها بعد</string>

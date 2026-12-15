@@ -3140,6 +3140,8 @@
     <string name="wallet_onchain_withdraw_invalid_address">Ei Bitcoinin pääverkon osoite</string>
     <string name="wallet_onchain_withdraw_own_address">Tämä on oman lompakkosi osoite</string>
     <string name="wallet_onchain_withdraw_request_from">Maksupyyntö: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Hiljainen maksu: vastaanottaja saa uuden osoitteen, jota kukaan muu ei voi yhdistää häneen</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Allekirjoittajasi ei voi maksaa hiljaisten maksujen osoitteisiin. Käytä tavallista Bitcoin-osoitetta.</string>
     <string name="wallet_onchain_withdraw_max">Maks.</string>
     <string name="wallet_onchain_withdraw_available">Käytettävissä: %1$s sats</string>
     <string name="wallet_onchain_withdraw_pending">%1$s sats odottaa vielä vahvistusta, eikä sitä voi vielä lähettää</string>

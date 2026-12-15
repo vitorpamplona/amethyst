@@ -3165,6 +3165,8 @@
     <string name="wallet_onchain_withdraw_invalid_address">ไม่ใช่ที่อยู่บนเมนเน็ตของ Bitcoin</string>
     <string name="wallet_onchain_withdraw_own_address">นี่คือที่อยู่ของกระเป๋าของคุณเอง</string>
     <string name="wallet_onchain_withdraw_request_from">คำขอชำระเงิน: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">การชำระเงินแบบเงียบ: ผู้รับจะได้ที่อยู่ใหม่ที่ไม่มีใครเชื่อมโยงกลับไปหาเขาได้</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">ผู้ลงนามของคุณจ่ายไปยังที่อยู่แบบ silent payment ไม่ได้ ใช้ที่อยู่บิตคอยน์ทั่วไปแทน</string>
     <string name="wallet_onchain_withdraw_max">สูงสุด</string>
     <string name="wallet_onchain_withdraw_available">ใช้ได้: %1$s sats</string>
     <string name="wallet_onchain_withdraw_pending">%1$s sats ยังรอการยืนยันอยู่และยังส่งไม่ได้</string>

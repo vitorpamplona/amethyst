@@ -11634,6 +11634,8 @@
     <string name="wallet_onchain_withdraw_invalid_address">Keine Bitcoin-Mainnet-Adresse</string>
     <string name="wallet_onchain_withdraw_own_address">Das ist die Adresse deiner eigenen Wallet</string>
     <string name="wallet_onchain_withdraw_request_from">Zahlungsanforderung: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Stille Zahlung: Der Empfänger bekommt eine neue Adresse, die niemand sonst mit ihm verknüpfen kann</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Dein Signer kann nicht an Silent-Payment-Adressen zahlen. Nutze eine normale Bitcoin-Adresse.</string>
     <string name="wallet_onchain_withdraw_max">Max</string>
     <string name="wallet_onchain_withdraw_available">Verfügbar: %1$s sats</string>
     <string name="wallet_onchain_withdraw_pending">%1$s sats werden noch bestätigt und können noch nicht gesendet werden</string>

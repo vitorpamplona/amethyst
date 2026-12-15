@@ -10110,6 +10110,8 @@
     <string name="wallet_onchain_withdraw_invalid_address">不是比特币主网地址</string>
     <string name="wallet_onchain_withdraw_own_address">这是你自己钱包的地址</string>
     <string name="wallet_onchain_withdraw_request_from">付款请求:%1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">静默支付:收款人会得到一个新地址,其他人无法把它与收款人联系起来</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">你的签名器无法向静默支付地址付款。请使用普通比特币地址。</string>
     <string name="wallet_onchain_withdraw_max">最大</string>
     <string name="wallet_onchain_withdraw_available">可用:%1$s sats</string>
     <string name="wallet_onchain_withdraw_pending">%1$s sats 仍在确认中,暂时无法发送</string>

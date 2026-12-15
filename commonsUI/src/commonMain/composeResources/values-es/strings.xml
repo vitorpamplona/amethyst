@@ -10688,6 +10688,8 @@
     <string name="wallet_onchain_withdraw_invalid_address">No es una dirección de la red principal de Bitcoin</string>
     <string name="wallet_onchain_withdraw_own_address">Es la dirección de tu propio monedero</string>
     <string name="wallet_onchain_withdraw_request_from">Solicitud de pago: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Pago silencioso: quien recibe obtiene una dirección nueva que nadie más puede vincular con esa persona</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Tu firmante no puede pagar direcciones de pagos silenciosos. Usa una dirección de bitcoin normal.</string>
     <string name="wallet_onchain_withdraw_max">Máx.</string>
     <string name="wallet_onchain_withdraw_available">Disponible: %1$s sats</string>
     <string name="wallet_onchain_withdraw_pending">%1$s sats aún se están confirmando y todavía no se pueden enviar</string>

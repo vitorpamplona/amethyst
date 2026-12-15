@@ -3053,6 +3053,8 @@
     <string name="wallet_onchain_withdraw_invalid_address">不是比特幣主網地址</string>
     <string name="wallet_onchain_withdraw_own_address">這是你自己錢包的地址</string>
     <string name="wallet_onchain_withdraw_request_from">付款請求:%1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">靜默支付:收款人會得到一個新地址,其他人無法把它與收款人連結起來</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">你的簽署器無法向靜默支付地址付款。請使用一般比特幣地址。</string>
     <string name="wallet_onchain_withdraw_max">最大</string>
     <string name="wallet_onchain_withdraw_available">可用:%1$s sats</string>
     <string name="wallet_onchain_withdraw_pending">%1$s sats 仍在確認中,暫時無法傳送</string>

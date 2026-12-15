@@ -3073,6 +3073,8 @@
     <string name="wallet_onchain_withdraw_invalid_address">비트코인 메인넷 주소가 아닙니다</string>
     <string name="wallet_onchain_withdraw_own_address">내 지갑의 주소입니다</string>
     <string name="wallet_onchain_withdraw_request_from">결제 요청: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">사일런트 페이먼트: 받는 사람은 다른 누구도 그 사람과 연결할 수 없는 새 주소로 받습니다</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">현재 서명기는 사일런트 페이먼트 주소로 보낼 수 없습니다. 일반 비트코인 주소를 사용하세요.</string>
     <string name="wallet_onchain_withdraw_max">최대</string>
     <string name="wallet_onchain_withdraw_available">사용 가능: %1$s sats</string>
     <string name="wallet_onchain_withdraw_pending">%1$s sats는 아직 컨펌 중이라 아직 보낼 수 없습니다</string>

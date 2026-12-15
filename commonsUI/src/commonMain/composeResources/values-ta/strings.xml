@@ -3236,6 +3236,8 @@
     <string name="wallet_onchain_withdraw_invalid_address">இது பிட்காயின் மெயின்நெட் முகவரி அல்ல</string>
     <string name="wallet_onchain_withdraw_own_address">இது உங்கள் சொந்த பணப்பையின் முகவரி</string>
     <string name="wallet_onchain_withdraw_request_from">கட்டணக் கோரிக்கை: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">சைலண்ட் பேமெண்ட்: பெறுநருக்கு ஒரு புதிய முகவரி கிடைக்கும்; அதை வேறு யாரும் அவருடன் இணைக்க முடியாது</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">உங்கள் கையொப்பமிடுபவரால் சைலண்ட் பேமெண்ட் முகவரிகளுக்குச் செலுத்த முடியாது. வழக்கமான பிட்காயின் முகவரியைப் பயன்படுத்தவும்.</string>
     <string name="wallet_onchain_withdraw_max">அதிகபட்சம்</string>
     <string name="wallet_onchain_withdraw_available">கிடைப்பது: %1$s sats</string>
     <string name="wallet_onchain_withdraw_pending">%1$s sats இன்னும் உறுதிப்படுத்தப்படுகிறது, இப்போது அனுப்ப முடியாது</string>

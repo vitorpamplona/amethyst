@@ -3140,6 +3140,8 @@
     <string name="wallet_onchain_withdraw_invalid_address">Si anwani ya mtandao mkuu wa Bitcoin</string>
     <string name="wallet_onchain_withdraw_own_address">Hii ni anwani ya mkoba wako mwenyewe</string>
     <string name="wallet_onchain_withdraw_request_from">Ombi la malipo: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Malipo ya kimya: mpokeaji hupata anwani mpya ambayo hakuna mwingine anayeweza kuihusisha naye</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Kitia sahihi chako hakiwezi kulipa anwani za malipo ya kimya. Tumia anwani ya kawaida ya Bitcoin.</string>
     <string name="wallet_onchain_withdraw_max">Juu kabisa</string>
     <string name="wallet_onchain_withdraw_available">Inapatikana: %1$s sats</string>
     <string name="wallet_onchain_withdraw_pending">%1$s sats bado zinathibitishwa na haziwezi kutumwa bado</string>

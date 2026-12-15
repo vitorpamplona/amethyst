@@ -27,7 +27,33 @@ import com.vitorpamplona.quartz.nipBCOnchainZaps.address.BitcoinUri
 import com.vitorpamplona.quartz.nipBCOnchainZaps.builder.InsufficientFundsException
 import com.vitorpamplona.quartz.nipBCOnchainZaps.builder.OnchainZapBuilder
 import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.Utxo
+import com.vitorpamplona.quartz.nipBCOnchainZaps.silentpayments.SilentPaymentAddress
 import com.vitorpamplona.quartz.nipBCOnchainZaps.taproot.TaprootAddress
+
+/** What a withdrawal pays: a plain address, or a BIP-352 silent payment address. */
+@Immutable
+sealed interface WithdrawDestination {
+    /** The destination as the user would recognise it. */
+    val display: String
+
+    /** The smallest amount nodes relay to this destination. */
+    val dustThresholdSats: Long
+
+    data class Address(
+        val address: BitcoinAddress,
+    ) : WithdrawDestination {
+        override val display: String get() = address.address
+        override val dustThresholdSats: Long get() = address.dustThresholdSats
+    }
+
+    /** Pays a fresh Taproot output that only the recipient can find. */
+    data class SilentPayment(
+        val address: SilentPaymentAddress,
+    ) : WithdrawDestination {
+        override val display: String get() = address.address
+        override val dustThresholdSats: Long get() = OnchainZapBuilder.DUST_THRESHOLD_SATS
+    }
+}
 
 /**
  * Where a withdrawal from the NIP-BC wallet stands, given what the user typed:
@@ -43,6 +69,12 @@ sealed interface OnchainWithdrawCheck {
 
     /** The destination is this wallet's own Taproot address, which the builder refuses to pay. */
     data object OwnAddress : OnchainWithdrawCheck
+
+    /**
+     * The destination is only a silent payment address, and this account's signer can't derive
+     * one (it doesn't hold the key here: a remote or external signer).
+     */
+    data object SilentPaymentUnsupported : OnchainWithdrawCheck
 
     /** No positive amount entered. */
     data object NoAmount : OnchainWithdrawCheck
@@ -65,7 +97,7 @@ sealed interface OnchainWithdrawCheck {
      * balance snapshot, or null when no snapshot has loaded (the send path still checks for real).
      */
     data class Ready(
-        val address: BitcoinAddress,
+        val destination: WithdrawDestination,
         val amountSats: Long,
         val feeSats: Long?,
         val changeSats: Long?,
@@ -77,13 +109,35 @@ sealed interface OnchainWithdrawCheck {
 
 /**
  * Validates and previews a plain on-chain withdrawal (no zap receipt) from the account's NIP-BC
- * Taproot wallet to any standard mainnet address, for the wallet's Withdraw screen.
+ * Taproot wallet to any standard mainnet address or silent payment address, for the wallet's
+ * Withdraw screen.
  *
  * The preview runs [OnchainZapBuilder.buildToScripts] on the cached UTXOs, the same coin
  * selection [OnchainZapSender.sendToAddress] runs, so a [OnchainWithdrawCheck.Ready] with a fee
- * is a transaction the send path will build with that same fee.
+ * is a transaction the send path will build with that same fee. A silent payment previews with
+ * a P2TR output of the same size, as `SilentPaymentBuilder` selects coins.
  */
 object OnchainWithdrawPlanner {
+    // Same size as any P2TR output, which is what a silent payment pays.
+    private val silentPaymentPlaceholder = byteArrayOf(0x51, 0x20) + ByteArray(31) + byteArrayOf(0x01)
+
+    /**
+     * What a request pays, given whether the signer can make silent payments: the silent
+     * payment address when it can, else the plain address (a request may carry both).
+     */
+    fun destinationOf(
+        request: BitcoinUri,
+        canPaySilentPayments: Boolean,
+    ): WithdrawDestination? {
+        val silent = request.silentPayment
+        val address = request.address
+        return when {
+            silent != null && canPaySilentPayments -> WithdrawDestination.SilentPayment(silent)
+            address != null -> WithdrawDestination.Address(address)
+            else -> null
+        }
+    }
+
     /**
      * What the destination field asks to pay: a bare address or a `bitcoin:` URI (which may also
      * carry an amount and a label). Null when it is neither.
@@ -110,6 +164,8 @@ object OnchainWithdrawPlanner {
      * @param feeRateSatPerVByte The selected fee tier's rate, or null while estimates load.
      * @param senderPubKey The account's x-only pubkey, whose Taproot address is the wallet.
      * @param utxos The wallet's cached outputs, or null when the balance has not loaded.
+     * @param canPaySilentPayments Whether the signer can pay silent payment addresses
+     *        (`NostrSigner.supportsSilentPayments`).
      */
     fun check(
         destination: String,
@@ -117,32 +173,43 @@ object OnchainWithdrawPlanner {
         feeRateSatPerVByte: Double?,
         senderPubKey: HexKey,
         utxos: List<Utxo>?,
+        canPaySilentPayments: Boolean = false,
     ): OnchainWithdrawCheck {
         if (destination.isBlank()) return OnchainWithdrawCheck.NoAddress
-        val address = parseDestination(destination)?.address ?: return OnchainWithdrawCheck.InvalidAddress
+        val request = parseDestination(destination) ?: return OnchainWithdrawCheck.InvalidAddress
+        val payTo =
+            destinationOf(request, canPaySilentPayments)
+                ?: return if (request.silentPayment != null) OnchainWithdrawCheck.SilentPaymentUnsupported else OnchainWithdrawCheck.InvalidAddress
 
-        val ownScript = runCatching { TaprootAddress.scriptPubKeyForRecipient(senderPubKey) }.getOrNull()
-        if (ownScript != null && ownScript.contentEquals(address.scriptPubKey)) return OnchainWithdrawCheck.OwnAddress
+        val recipientScript =
+            when (payTo) {
+                is WithdrawDestination.Address -> payTo.address.scriptPubKey
+                is WithdrawDestination.SilentPayment -> silentPaymentPlaceholder
+            }
+        if (payTo is WithdrawDestination.Address) {
+            val ownScript = runCatching { TaprootAddress.scriptPubKeyForRecipient(senderPubKey) }.getOrNull()
+            if (ownScript != null && ownScript.contentEquals(recipientScript)) return OnchainWithdrawCheck.OwnAddress
+        }
 
         if (amountSats == null || amountSats <= 0) return OnchainWithdrawCheck.NoAmount
-        if (amountSats < address.dustThresholdSats) return OnchainWithdrawCheck.BelowDust(address.dustThresholdSats)
+        if (amountSats < payTo.dustThresholdSats) return OnchainWithdrawCheck.BelowDust(payTo.dustThresholdSats)
         if (feeRateSatPerVByte == null || feeRateSatPerVByte <= 0) return OnchainWithdrawCheck.WaitingForFees
         // More than exists: the builder refuses it with an IllegalArgumentException, not as missing funds.
         if (amountSats > BitcoinUri.MAX_SATS) {
             return OnchainWithdrawCheck.InsufficientFunds(utxos?.let { maxSendableSats(it, feeRateSatPerVByte) } ?: 0L)
         }
 
-        if (utxos == null) return OnchainWithdrawCheck.Ready(address, amountSats, feeSats = null, changeSats = null)
+        if (utxos == null) return OnchainWithdrawCheck.Ready(payTo, amountSats, feeSats = null, changeSats = null)
 
         return try {
             val built =
                 OnchainZapBuilder.buildToScripts(
                     senderPubKey = senderPubKey,
-                    recipients = listOf(address.scriptPubKey to amountSats),
+                    recipients = listOf(recipientScript to amountSats),
                     feeRateSatPerVByte = feeRateSatPerVByte,
                     availableUtxos = utxos,
                 )
-            OnchainWithdrawCheck.Ready(address, amountSats, built.feeSats, built.changeSats)
+            OnchainWithdrawCheck.Ready(payTo, amountSats, built.feeSats, built.changeSats)
         } catch (_: InsufficientFundsException) {
             OnchainWithdrawCheck.InsufficientFunds(maxSendableSats(utxos, feeRateSatPerVByte))
         }

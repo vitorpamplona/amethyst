@@ -3165,6 +3165,8 @@
     <string name="wallet_onchain_withdraw_invalid_address">Bukan alamat mainnet Bitcoin</string>
     <string name="wallet_onchain_withdraw_own_address">Ini alamat dompet Anda sendiri</string>
     <string name="wallet_onchain_withdraw_request_from">Permintaan pembayaran: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Pembayaran senyap: penerima mendapat alamat baru yang tidak bisa dikaitkan orang lain dengannya</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Penanda tangan Anda tidak bisa membayar ke alamat pembayaran senyap. Gunakan alamat Bitcoin biasa.</string>
     <string name="wallet_onchain_withdraw_max">Maks</string>
     <string name="wallet_onchain_withdraw_available">Tersedia: %1$s sats</string>
     <string name="wallet_onchain_withdraw_pending">%1$s sats masih menunggu konfirmasi dan belum bisa dikirim</string>

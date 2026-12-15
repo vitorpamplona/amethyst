@@ -10471,6 +10471,8 @@
     <string name="wallet_onchain_withdraw_invalid_address">Ce n'est pas une adresse du réseau principal Bitcoin</string>
     <string name="wallet_onchain_withdraw_own_address">C'est l'adresse de votre propre portefeuille</string>
     <string name="wallet_onchain_withdraw_request_from">Demande de paiement : %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Paiement silencieux : le destinataire reçoit une nouvelle adresse que personne d'autre ne peut relier à lui</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Votre signataire ne peut pas payer les adresses de paiement silencieux. Utilisez une adresse Bitcoin classique.</string>
     <string name="wallet_onchain_withdraw_max">Max</string>
     <string name="wallet_onchain_withdraw_available">Disponible : %1$s sats</string>
     <string name="wallet_onchain_withdraw_pending">%1$s sats sont encore en cours de confirmation et ne peuvent pas encore être envoyés</string>

@@ -12479,6 +12479,8 @@
     <string name="wallet_onchain_withdraw_invalid_address">Toto není adresa hlavní sítě Bitcoinu</string>
     <string name="wallet_onchain_withdraw_own_address">Toto je adresa vaší vlastní peněženky</string>
     <string name="wallet_onchain_withdraw_request_from">Platební požadavek: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Tichá platba: příjemce dostane novou adresu, kterou s ním nikdo jiný nespojí</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Váš podepisovač neumí platit na adresy tichých plateb. Použijte běžnou bitcoinovou adresu.</string>
     <string name="wallet_onchain_withdraw_max">Max</string>
     <string name="wallet_onchain_withdraw_available">K dispozici: %1$s sats</string>
     <string name="wallet_onchain_withdraw_pending">%1$s sats se ještě potvrzuje a zatím je nelze odeslat</string>

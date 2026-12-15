@@ -3236,6 +3236,8 @@
     <string name="wallet_onchain_withdraw_invalid_address">Bitcoin ana ağ adresi değil</string>
     <string name="wallet_onchain_withdraw_own_address">Bu, kendi cüzdanınızın adresi</string>
     <string name="wallet_onchain_withdraw_request_from">Ödeme isteği: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Sessiz ödeme: alıcı, başka hiç kimsenin kendisiyle ilişkilendiremeyeceği yeni bir adres alır</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">İmzalayıcınız sessiz ödeme adreslerine ödeme yapamıyor. Normal bir Bitcoin adresi kullanın.</string>
     <string name="wallet_onchain_withdraw_max">Maks.</string>
     <string name="wallet_onchain_withdraw_available">Kullanılabilir: %1$s sats</string>
     <string name="wallet_onchain_withdraw_pending">%1$s sats hâlâ onaylanıyor ve henüz gönderilemez</string>

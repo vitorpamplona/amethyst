@@ -11269,6 +11269,8 @@
     <string name="wallet_onchain_withdraw_invalid_address">To ni naslov glavnega omrežja Bitcoin</string>
     <string name="wallet_onchain_withdraw_own_address">To je naslov tvoje lastne denarnice</string>
     <string name="wallet_onchain_withdraw_request_from">Zahteva za plačilo: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Tiho plačilo: prejemnik dobi nov naslov, ki ga nihče drug ne more povezati z njim</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Tvoj podpisnik ne zna plačati na naslove tihih plačil. Uporabi običajen bitcoin naslov.</string>
     <string name="wallet_onchain_withdraw_max">Največ</string>
     <string name="wallet_onchain_withdraw_available">Na voljo: %1$s satov</string>
     <string name="wallet_onchain_withdraw_pending">%1$s satov še čaka na potrditev in jih še ni mogoče poslati</string>

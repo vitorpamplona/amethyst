@@ -28,11 +28,14 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nipBCOnchainZaps.address.BitcoinAddress
 import com.vitorpamplona.quartz.nipBCOnchainZaps.builder.OnchainZapBuilder
 import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.OnchainBackend
+import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.Utxo
 import com.vitorpamplona.quartz.nipBCOnchainZaps.psbt.Psbt
 import com.vitorpamplona.quartz.nipBCOnchainZaps.psbt.PsbtFinalizer
 import com.vitorpamplona.quartz.nipBCOnchainZaps.psbt.PsbtSignatureVerifier
 import com.vitorpamplona.quartz.nipBCOnchainZaps.psbt.inputTapKeySig
 import com.vitorpamplona.quartz.nipBCOnchainZaps.psbt.setInputTapKeySig
+import com.vitorpamplona.quartz.nipBCOnchainZaps.silentpayments.SilentPaymentAddress
+import com.vitorpamplona.quartz.nipBCOnchainZaps.silentpayments.SilentPaymentBuilder
 import com.vitorpamplona.quartz.nipBCOnchainZaps.taproot.TaprootAddress
 import com.vitorpamplona.quartz.nipBCOnchainZaps.zap.OnchainZapEvent
 import kotlin.coroutines.cancellation.CancellationException
@@ -381,6 +384,48 @@ object OnchainZapSender {
         recipientAddress: String,
         amountSats: Long,
         feeRateSatPerVByte: Double,
+    ): OnchainZapSendResult =
+        sendWalletPayment(backend, signer, senderPubKey) { utxos ->
+            OnchainZapBuilder.buildToScripts(
+                senderPubKey = senderPubKey,
+                recipients = listOf(BitcoinAddress.scriptPubKeyFor(recipientAddress) to amountSats),
+                feeRateSatPerVByte = feeRateSatPerVByte,
+                availableUtxos = utxos,
+            )
+        }
+
+    /**
+     * Pay a BIP-352 silent payment address from the sender's NIP-BC Taproot
+     * wallet. The output key is derived from the inputs the payment spends,
+     * through the signer's ECDH share ([NostrSigner.silentPaymentEcdhShare]),
+     * so the wallet key never leaves the signer. Like [sendToAddress], there
+     * is no receipt. Fails at [OnchainZapSendStage.BUILDING] when the signer
+     * can't give that share ([NostrSigner.supportsSilentPayments]).
+     */
+    suspend fun sendToSilentPayment(
+        backend: OnchainBackend,
+        signer: NostrSigner,
+        senderPubKey: HexKey,
+        recipient: SilentPaymentAddress,
+        amountSats: Long,
+        feeRateSatPerVByte: Double,
+    ): OnchainZapSendResult =
+        sendWalletPayment(backend, signer, senderPubKey) { utxos ->
+            SilentPaymentBuilder.build(
+                senderPubKey = senderPubKey,
+                recipients = listOf(recipient to amountSats),
+                feeRateSatPerVByte = feeRateSatPerVByte,
+                availableUtxos = utxos,
+                ecdhShare = signer::silentPaymentEcdhShare,
+            )
+        }
+
+    /** Load, build with [build], sign, verify and broadcast a payment that has no receipt. */
+    private suspend fun sendWalletPayment(
+        backend: OnchainBackend,
+        signer: NostrSigner,
+        senderPubKey: HexKey,
+        build: suspend (utxos: List<Utxo>) -> OnchainZapBuilder.Result,
     ): OnchainZapSendResult {
         // 1. Load the sender's UTXOs.
         val utxos =
@@ -393,15 +438,10 @@ object OnchainZapSender {
                 return fail(OnchainZapSendStage.LOADING_UTXOS, OnchainZapSendError.LOAD_UTXOS_FAILED, "Could not load your Bitcoin balance", e)
             }
 
-        // 2. Decode the destination address and assemble the unsigned PSBT.
+        // 2. Assemble the unsigned PSBT.
         val built =
             try {
-                OnchainZapBuilder.buildToScripts(
-                    senderPubKey = senderPubKey,
-                    recipients = listOf(BitcoinAddress.scriptPubKeyFor(recipientAddress) to amountSats),
-                    feeRateSatPerVByte = feeRateSatPerVByte,
-                    availableUtxos = utxos,
-                )
+                build(utxos)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
@@ -418,7 +458,7 @@ object OnchainZapSender {
                 return fail(OnchainZapSendStage.SIGNING, OnchainZapSendError.SIGN_FAILED, e.message ?: "Could not sign the transaction", e)
             }
 
-        // 4. Broadcast. No receipt stage: an address send has nothing to publish.
+        // 4. Broadcast. No receipt stage: a wallet payment has nothing to publish.
         val txid =
             try {
                 backend.broadcast(rawTxHex)

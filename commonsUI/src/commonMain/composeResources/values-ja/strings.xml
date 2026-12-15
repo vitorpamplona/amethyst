@@ -10073,6 +10073,8 @@
     <string name="wallet_onchain_withdraw_invalid_address">ビットコインのメインネットのアドレスではありません</string>
     <string name="wallet_onchain_withdraw_own_address">これはあなた自身のウォレットのアドレスです</string>
     <string name="wallet_onchain_withdraw_request_from">支払いリクエスト: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">サイレントペイメント:受取人は、他の誰にも本人と結びつけられない新しいアドレスで受け取ります</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">お使いの署名者はサイレントペイメントのアドレスに支払えません。通常のビットコインアドレスを使ってください。</string>
     <string name="wallet_onchain_withdraw_max">最大</string>
     <string name="wallet_onchain_withdraw_available">利用可能: %1$s sats</string>
     <string name="wallet_onchain_withdraw_pending">%1$s sats はまだ承認待ちのため、まだ送金できません</string>

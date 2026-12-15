@@ -3101,6 +3101,8 @@
     <string name="wallet_onchain_withdraw_invalid_address">Δεν είναι διεύθυνση του κύριου δικτύου Bitcoin</string>
     <string name="wallet_onchain_withdraw_own_address">Αυτή είναι η διεύθυνση του δικού σας πορτοφολιού</string>
     <string name="wallet_onchain_withdraw_request_from">Αίτημα πληρωμής: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Σιωπηλή πληρωμή: ο παραλήπτης παίρνει μια νέα διεύθυνση που κανείς άλλος δεν μπορεί να συνδέσει μαζί του</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Ο υπογράφων σας δεν μπορεί να πληρώσει διευθύνσεις σιωπηλών πληρωμών. Χρησιμοποιήστε μια κανονική διεύθυνση bitcoin.</string>
     <string name="wallet_onchain_withdraw_max">Μέγ.</string>
     <string name="wallet_onchain_withdraw_available">Διαθέσιμα: %1$s sats</string>
     <string name="wallet_onchain_withdraw_pending">%1$s sats επιβεβαιώνονται ακόμα και δεν μπορούν να σταλούν ακόμα</string>

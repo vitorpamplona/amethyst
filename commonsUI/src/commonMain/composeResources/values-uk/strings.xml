@@ -3378,6 +3378,8 @@
     <string name="wallet_onchain_withdraw_invalid_address">Це не адреса основної мережі Bitcoin</string>
     <string name="wallet_onchain_withdraw_own_address">Це адреса вашого власного гаманця</string>
     <string name="wallet_onchain_withdraw_request_from">Запит на оплату: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Тихий платіж: отримувач отримує нову адресу, яку ніхто інший не зможе пов'язати з ним</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Ваш підписувач не вміє платити на адреси тихих платежів. Використайте звичайну біткоїн-адресу.</string>
     <string name="wallet_onchain_withdraw_max">Макс.</string>
     <string name="wallet_onchain_withdraw_available">Доступно: %1$s sats</string>
     <string name="wallet_onchain_withdraw_pending">%1$s sats ще підтверджуються і поки не можуть бути надіслані</string>

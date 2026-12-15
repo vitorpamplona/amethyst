@@ -38,6 +38,9 @@ import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.OnchainBackend
 import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.Utxo
 import com.vitorpamplona.quartz.nipBCOnchainZaps.psbt.BitcoinTransaction
 import com.vitorpamplona.quartz.nipBCOnchainZaps.psbt.PsbtSigner
+import com.vitorpamplona.quartz.nipBCOnchainZaps.silentpayments.SilentPaymentAddress
+import com.vitorpamplona.quartz.nipBCOnchainZaps.silentpayments.SilentPayments
+import com.vitorpamplona.quartz.nipBCOnchainZaps.taproot.TaprootAddress
 import com.vitorpamplona.quartz.nipBCOnchainZaps.zap.OnchainZapEvent
 import com.vitorpamplona.quartz.utils.Secp256k1Instance
 import kotlinx.coroutines.test.runTest
@@ -182,7 +185,7 @@ class OnchainZapSenderTest {
                         backend = backend,
                         signer = senderSigner,
                         senderPubKey = senderPubKey,
-                        recipientAddress = ready.address.address,
+                        recipientAddress = ready.destination.display,
                         amountSats = ready.amountSats,
                         feeRateSatPerVByte = 4.0,
                     )
@@ -201,6 +204,64 @@ class OnchainZapSenderTest {
                 )
                 assertEquals(40_000L, tx.outputs.first().valueSats, destination)
             }
+        }
+
+    // BIP-352's first test vector address.
+    private val silent =
+        SilentPaymentAddress.parse(
+            "sp1qqgste7k9hx0qftg6qmwlkqtwuy6cycyavzmzj85c6qdfhjdpdjtdgqjuexzk6murw56suy3e0rd2cgqvycxttddwsvgxe2usfpxumr70xc9pkqwv",
+        )
+
+    @Test
+    fun aSilentPaymentPaysTheKeyItsSpentInputsDeriveAtThePreviewedFee() =
+        runTest {
+            val utxos = listOf(Utxo("3".repeat(64), 0, 30_000L, 6), Utxo("4".repeat(64), 1, 25_000L, 2))
+            val ready =
+                assertIs<OnchainWithdrawCheck.Ready>(
+                    OnchainWithdrawPlanner.check(silent.address, 40_000L, 4.0, senderPubKey, utxos, canPaySilentPayments = senderSigner.supportsSilentPayments()),
+                )
+            val payTo = assertIs<WithdrawDestination.SilentPayment>(ready.destination)
+
+            val backend = FakeBackend(utxos)
+            val sent =
+                assertIs<OnchainZapSendResult.Success>(
+                    OnchainZapSender.sendToSilentPayment(backend, senderSigner, senderPubKey, payTo.address, ready.amountSats, 4.0),
+                )
+            assertEquals(null, sent.receiptEventId)
+            assertEquals(ready.feeSats, sent.feeSats)
+            assertEquals(ready.changeSats, sent.changeSats)
+
+            // What BIP-352's plain sender math derives from the inputs this transaction spends.
+            val tx = BitcoinTransaction.parse(backend.broadcastedHex!!)
+            val spentKey = TaprootAddress.tweakSecretKey(senderPriv.hexToByteArray())
+            val expected =
+                SilentPayments
+                    .outputKeys(
+                        listOf(silent),
+                        tx.inputs.map { SilentPayments.Input(it.outPoint.txid, it.outPoint.vout, spentKey, isTaproot = true) },
+                    )!!
+                    .single()
+            assertEquals(
+                TaprootAddress.outputKeyToScriptPubKey(expected).toHexKey(),
+                tx.outputs
+                    .first()
+                    .scriptPubKey
+                    .toHexKey(),
+            )
+            assertEquals(40_000L, tx.outputs.first().valueSats)
+        }
+
+    @Test
+    fun aSignerWithoutSilentPaymentsFailsBeforeAnythingIsSigned() =
+        runTest {
+            val backend = FakeBackend(listOf(Utxo("5".repeat(64), 0, 250_000L, 6)))
+            val remoteLike = TamperingSigner(senderSigner, attackerControlledPubKey = recipientPubKey)
+            assertEquals(false, remoteLike.supportsSilentPayments())
+
+            val result = OnchainZapSender.sendToSilentPayment(backend, remoteLike, senderPubKey, silent, 50_000L, 5.0)
+            val failed = assertIs<OnchainZapSendResult.Failure>(result)
+            assertEquals(OnchainZapSendStage.BUILDING, failed.stage)
+            assertEquals(null, backend.broadcastedHex)
         }
 
     @Test

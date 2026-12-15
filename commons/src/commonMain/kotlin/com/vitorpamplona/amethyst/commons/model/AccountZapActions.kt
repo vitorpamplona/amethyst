@@ -50,6 +50,7 @@ import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapRequestEvent
 import com.vitorpamplona.quartz.nipB1Bolt12Zaps.builder.Bolt12ZapBuilder
 import com.vitorpamplona.quartz.nipB1Bolt12Zaps.verify.Bolt12ZapValidation
+import com.vitorpamplona.quartz.nipBCOnchainZaps.silentpayments.SilentPaymentAddress
 import com.vitorpamplona.quartz.utils.BigDecimal
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.launch
@@ -360,6 +361,32 @@ class AccountZapActions(
                 signer = account.signer,
                 senderPubKey = account.signer.pubKey,
                 recipientAddress = recipientAddress,
+                amountSats = amountSats,
+                feeRateSatPerVByte = feeRateSatPerVByte,
+            ).alsoRefreshBalanceIfSpent()
+    }
+
+    /** Whether this account's signer can pay silent payment addresses (it holds the key). */
+    fun canPaySilentPayments(): Boolean = account.signer.supportsSilentPayments()
+
+    /**
+     * Pay a BIP-352 silent payment address from the account's NIP-BC wallet.
+     * No receipt, like [sendOnchainToAddress]. See [OnchainZapSender.sendToSilentPayment].
+     */
+    suspend fun sendOnchainToSilentPayment(
+        recipient: SilentPaymentAddress,
+        amountSats: Long,
+        feeRateSatPerVByte: Double,
+    ): OnchainZapSendResult {
+        val backend =
+            account.cache.onchainBackend
+                ?: return onchainBackendNotConfigured()
+        return OnchainZapSender
+            .sendToSilentPayment(
+                backend = backend,
+                signer = account.signer,
+                senderPubKey = account.signer.pubKey,
+                recipient = recipient,
                 amountSats = amountSats,
                 feeRateSatPerVByte = feeRateSatPerVByte,
             ).alsoRefreshBalanceIfSpent()

@@ -10471,6 +10471,8 @@
     <string name="wallet_onchain_withdraw_invalid_address">Geen adres op het Bitcoin-mainnet</string>
     <string name="wallet_onchain_withdraw_own_address">Dit is het adres van je eigen wallet</string>
     <string name="wallet_onchain_withdraw_request_from">Betaalverzoek: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Stille betaling: de ontvanger krijgt een nieuw adres dat niemand anders aan hem kan koppelen</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Je ondertekenaar kan niet naar stille-betalingsadressen betalen. Gebruik een gewoon bitcoinadres.</string>
     <string name="wallet_onchain_withdraw_max">Max</string>
     <string name="wallet_onchain_withdraw_available">Beschikbaar: %1$s sats</string>
     <string name="wallet_onchain_withdraw_pending">%1$s sats worden nog bevestigd en kunnen nog niet verstuurd worden</string>

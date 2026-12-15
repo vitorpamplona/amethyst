@@ -3202,6 +3202,8 @@
     <string name="wallet_onchain_withdraw_invalid_address">Nije adresa glavne Bitcoin mreže</string>
     <string name="wallet_onchain_withdraw_own_address">Ovo je adresa tvog sopstvenog novčanika</string>
     <string name="wallet_onchain_withdraw_request_from">Zahtev za plaćanje: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Tiho plaćanje: primalac dobija novu adresu koju niko drugi ne može da poveže s njim</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Tvoj potpisnik ne može da plaća na adrese tihih plaćanja. Koristi običnu bitcoin adresu.</string>
     <string name="wallet_onchain_withdraw_max">Maks.</string>
     <string name="wallet_onchain_withdraw_available">Dostupno: %1$s sats</string>
     <string name="wallet_onchain_withdraw_pending">%1$s sats se još potvrđuje i još ne može da se pošalje</string>

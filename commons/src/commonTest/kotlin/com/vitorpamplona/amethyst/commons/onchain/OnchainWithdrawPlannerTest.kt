@@ -47,7 +47,8 @@ class OnchainWithdrawPlannerTest {
         amount: Long?,
         feeRate: Double? = 5.0,
         cached: List<Utxo>? = utxos,
-    ) = OnchainWithdrawPlanner.check(destination, amount, feeRate, senderPubKey, cached)
+        canPaySilentPayments: Boolean = true,
+    ) = OnchainWithdrawPlanner.check(destination, amount, feeRate, senderPubKey, cached, canPaySilentPayments)
 
     @Test
     fun walksThroughWhatIsMissing() {
@@ -70,7 +71,7 @@ class OnchainWithdrawPlannerTest {
     @Test
     fun previewsTheFeeAndChangeTheSendPathWillUse() {
         val ready = assertIs<OnchainWithdrawCheck.Ready>(check(segwit, 50_000L))
-        assertEquals(segwit, ready.address.address)
+        assertEquals(segwit, ready.destination.display)
         val fee = ready.feeSats!!
         assertTrue(fee > 0)
         // Only the confirmed 100k output is spent: the 0-conf one is not.
@@ -100,7 +101,7 @@ class OnchainWithdrawPlannerTest {
     @Test
     fun acceptsTheUppercaseFormOfAReceiveQrCode() {
         val ready = assertIs<OnchainWithdrawCheck.Ready>(check("BITCOIN:${segwit.uppercase()}", 50_000L))
-        assertEquals(segwit, ready.address.address)
+        assertEquals(segwit, ready.destination.display)
     }
 
     @Test
@@ -119,10 +120,48 @@ class OnchainWithdrawPlannerTest {
     @Test
     fun acceptsAScannedPaymentRequest() {
         val ready = assertIs<OnchainWithdrawCheck.Ready>(check("bitcoin:$segwit?amount=0.0005&label=Exchange", 50_000L))
-        assertEquals(segwit, ready.address.address)
+        assertEquals(segwit, ready.destination.display)
 
         val request = OnchainWithdrawPlanner.parseDestination("bitcoin:$segwit?amount=0.0005&label=Exchange")
         assertEquals(50_000L, request?.amountSats)
         assertEquals("Exchange", request?.label)
     }
+
+    // BIP-352's first test vector address.
+    private val silent = "sp1qqgste7k9hx0qftg6qmwlkqtwuy6cycyavzmzj85c6qdfhjdpdjtdgqjuexzk6murw56suy3e0rd2cgqvycxttddwsvgxe2usfpxumr70xc9pkqwv"
+
+    @Test
+    fun paysASilentPaymentAtTheFeeOfATaprootOutput() {
+        val ready = assertIs<OnchainWithdrawCheck.Ready>(check(silent, 50_000L))
+        val payTo = assertIs<WithdrawDestination.SilentPayment>(ready.destination)
+        assertEquals(silent, payTo.display)
+
+        val taproot = assertIs<OnchainWithdrawCheck.Ready>(check(TaprootAddress.fromPubKey(otherKey()), 50_000L))
+        assertEquals(taproot.feeSats, ready.feeSats)
+        assertEquals(taproot.changeSats, ready.changeSats)
+
+        assertEquals(OnchainWithdrawCheck.BelowDust(330L), check(silent, 329L))
+    }
+
+    @Test
+    fun prefersTheSilentPaymentOfARequestWhenTheSignerCanPayIt() {
+        val both = "bitcoin:$segwit?sp=$silent"
+        assertIs<WithdrawDestination.SilentPayment>(assertIs<OnchainWithdrawCheck.Ready>(check(both, 50_000L)).destination)
+
+        val fallback = assertIs<OnchainWithdrawCheck.Ready>(check(both, 50_000L, canPaySilentPayments = false))
+        assertEquals(segwit, assertIs<WithdrawDestination.Address>(fallback.destination).display)
+    }
+
+    @Test
+    fun refusesAnOnlySilentPaymentWhenTheSignerCantPayIt() {
+        assertEquals(OnchainWithdrawCheck.SilentPaymentUnsupported, check(silent, 50_000L, canPaySilentPayments = false))
+        assertEquals(OnchainWithdrawCheck.SilentPaymentUnsupported, check("bitcoin:?sp=$silent", 50_000L, canPaySilentPayments = false))
+        assertEquals(OnchainWithdrawCheck.InvalidAddress, check(silent.dropLast(1) + "x", 50_000L))
+    }
+
+    private fun otherKey() =
+        Secp256k1Instance
+            .compressedPubKeyFor("0000000000000000000000000000000000000000000000000000000000000009".hexToByteArray())
+            .copyOfRange(1, 33)
+            .toHexKey()
 }

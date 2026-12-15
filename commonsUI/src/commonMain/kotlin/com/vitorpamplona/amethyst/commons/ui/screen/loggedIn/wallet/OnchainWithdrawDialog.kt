@@ -65,6 +65,7 @@ import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.onchain.OnchainWithdrawCheck
 import com.vitorpamplona.amethyst.commons.onchain.OnchainWithdrawPlanner
 import com.vitorpamplona.amethyst.commons.onchain.OnchainZapSendResult
+import com.vitorpamplona.amethyst.commons.onchain.WithdrawDestination
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.accessibility_scan_qr_code
 import com.vitorpamplona.amethyst.commons.resources.ic_qrcode
@@ -89,6 +90,8 @@ import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_max
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_own_address
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_pending
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_request_from
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_silent_payment
+import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_silent_payment_unsupported
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_success
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_title
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_total
@@ -164,9 +167,11 @@ fun OnchainWithdrawDialog(
     }
 
     val amountSats = if (sendMax) maxSats else amountInput.toLongOrNull()
+    // A silent payment needs the wallet key's ECDH share, which only a signer holding the key here gives.
+    val canPaySilentPayments = remember(accountViewModel) { accountViewModel.account.zaps.canPaySilentPayments() }
     val check =
-        remember(addressInput, amountSats, feeRate, funds) {
-            OnchainWithdrawPlanner.check(addressInput, amountSats, feeRate, senderPubKey, funds?.utxos)
+        remember(addressInput, amountSats, feeRate, funds, canPaySilentPayments) {
+            OnchainWithdrawPlanner.check(addressInput, amountSats, feeRate, senderPubKey, funds?.utxos, canPaySilentPayments)
         }
 
     ModalBottomSheet(
@@ -229,6 +234,8 @@ fun OnchainWithdrawDialog(
                                 onAddressChange = onDestinationChange,
                                 check = check,
                                 requestLabel = request?.label?.takeIf { it.isNotBlank() },
+                                paysSilentPayment =
+                                    request?.let { OnchainWithdrawPlanner.destinationOf(it, canPaySilentPayments) } is WithdrawDestination.SilentPayment,
                             )
 
                             SectionSpacer()
@@ -283,12 +290,17 @@ fun OnchainWithdrawDialog(
                                 val rate = feeRate ?: return@Button
                                 sending = true
                                 scope.launch {
+                                    val zaps = accountViewModel.account.zaps
                                     result =
-                                        accountViewModel.account.zaps.sendOnchainToAddress(
-                                            recipientAddress = toSend.address.address,
-                                            amountSats = toSend.amountSats,
-                                            feeRateSatPerVByte = rate,
-                                        )
+                                        when (val payTo = toSend.destination) {
+                                            is WithdrawDestination.Address -> {
+                                                zaps.sendOnchainToAddress(payTo.address.address, toSend.amountSats, rate)
+                                            }
+
+                                            is WithdrawDestination.SilentPayment -> {
+                                                zaps.sendOnchainToSilentPayment(payTo.address, toSend.amountSats, rate)
+                                            }
+                                        }
                                     sending = false
                                 }
                             },
@@ -332,6 +344,7 @@ private fun DestinationSection(
     onAddressChange: (String) -> Unit,
     check: OnchainWithdrawCheck,
     requestLabel: String?,
+    paysSilentPayment: Boolean,
 ) {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
@@ -343,6 +356,7 @@ private fun DestinationSection(
         when (check) {
             OnchainWithdrawCheck.InvalidAddress -> stringRes(Res.string.wallet_onchain_withdraw_invalid_address)
             OnchainWithdrawCheck.OwnAddress -> stringRes(Res.string.wallet_onchain_withdraw_own_address)
+            OnchainWithdrawCheck.SilentPaymentUnsupported -> stringRes(Res.string.wallet_onchain_withdraw_silent_payment_unsupported)
             else -> null
         }
 
@@ -350,6 +364,10 @@ private fun DestinationSection(
         when {
             error != null -> {
                 { Text(error) }
+            }
+
+            paysSilentPayment -> {
+                { Text(stringRes(Res.string.wallet_onchain_withdraw_silent_payment)) }
             }
 
             requestLabel != null -> {

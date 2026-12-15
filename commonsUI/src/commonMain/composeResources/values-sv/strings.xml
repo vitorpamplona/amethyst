@@ -11595,6 +11595,8 @@
     <string name="wallet_onchain_withdraw_invalid_address">Inte en adress på Bitcoins huvudnät</string>
     <string name="wallet_onchain_withdraw_own_address">Det här är din egen plånboks adress</string>
     <string name="wallet_onchain_withdraw_request_from">Betalningsbegäran: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Tyst betalning: mottagaren får en ny adress som ingen annan kan koppla till hen</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Din signerare kan inte betala till adresser för tysta betalningar. Använd en vanlig bitcoinadress.</string>
     <string name="wallet_onchain_withdraw_max">Max</string>
     <string name="wallet_onchain_withdraw_available">Tillgängligt: %1$s sats</string>
     <string name="wallet_onchain_withdraw_pending">%1$s sats bekräftas fortfarande och kan inte skickas än</string>

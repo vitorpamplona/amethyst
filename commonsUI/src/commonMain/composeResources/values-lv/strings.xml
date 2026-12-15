@@ -3222,6 +3222,8 @@
     <string name="wallet_onchain_withdraw_invalid_address">Šī nav Bitcoin galvenā tīkla adrese</string>
     <string name="wallet_onchain_withdraw_own_address">Šī ir tava paša maka adrese</string>
     <string name="wallet_onchain_withdraw_request_from">Maksājuma pieprasījums: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Klusais maksājums: saņēmējs iegūst jaunu adresi, ko neviens cits nevar ar viņu sasaistīt</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Tavs parakstītājs nevar maksāt uz kluso maksājumu adresēm. Izmanto parastu Bitcoin adresi.</string>
     <string name="wallet_onchain_withdraw_max">Maks.</string>
     <string name="wallet_onchain_withdraw_available">Pieejams: %1$s sats</string>
     <string name="wallet_onchain_withdraw_pending">%1$s sats vēl tiek apstiprināti, un tos vēl nevar nosūtīt</string>

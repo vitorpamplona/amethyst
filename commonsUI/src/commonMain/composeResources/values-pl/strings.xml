@@ -11269,6 +11269,8 @@
     <string name="wallet_onchain_withdraw_invalid_address">To nie jest adres sieci głównej Bitcoina</string>
     <string name="wallet_onchain_withdraw_own_address">To adres Twojego własnego portfela</string>
     <string name="wallet_onchain_withdraw_request_from">Żądanie płatności: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Cicha płatność: odbiorca dostaje nowy adres, którego nikt inny nie powiąże z nim</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Twój podpisujący nie obsługuje płatności na adresy cichych płatności. Użyj zwykłego adresu bitcoin.</string>
     <string name="wallet_onchain_withdraw_max">Maks.</string>
     <string name="wallet_onchain_withdraw_available">Dostępne: %1$s satoszy</string>
     <string name="wallet_onchain_withdraw_pending">%1$s satoszy wciąż czeka na potwierdzenie i nie można ich jeszcze wysłać</string>

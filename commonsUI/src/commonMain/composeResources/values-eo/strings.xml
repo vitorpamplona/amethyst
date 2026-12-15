@@ -3236,6 +3236,8 @@
     <string name="wallet_onchain_withdraw_invalid_address">Ne estas adreso de la ĉefa reto de Bitcoin</string>
     <string name="wallet_onchain_withdraw_own_address">Ĉi tio estas la adreso de via propra monujo</string>
     <string name="wallet_onchain_withdraw_request_from">Pagopeto: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Silenta pago: la ricevonto ricevas novan adreson, kiun neniu alia povas ligi al li</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Via subskribilo ne povas pagi al adresoj de silentaj pagoj. Uzu ordinaran bitcoin-adreson.</string>
     <string name="wallet_onchain_withdraw_max">Maks.</string>
     <string name="wallet_onchain_withdraw_available">Disponebla: %1$s sats</string>
     <string name="wallet_onchain_withdraw_pending">%1$s sats ankoraŭ konfirmiĝas kaj ankoraŭ ne sendeblas</string>

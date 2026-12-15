@@ -3236,6 +3236,8 @@
     <string name="wallet_onchain_withdraw_invalid_address">آدرس شبکه اصلی بیت‌کوین نیست</string>
     <string name="wallet_onchain_withdraw_own_address">این آدرس کیف پول خود شماست</string>
     <string name="wallet_onchain_withdraw_request_from">درخواست پرداخت: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">پرداخت بی‌صدا: گیرنده آدرس تازه‌ای می‌گیرد که هیچ‌کس دیگری نمی‌تواند آن را به او ربط دهد</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">امضاکنندهٔ شما نمی‌تواند به آدرس‌های پرداخت بی‌صدا پرداخت کند. از یک آدرس بیت‌کوین معمولی استفاده کنید.</string>
     <string name="wallet_onchain_withdraw_max">حداکثر</string>
     <string name="wallet_onchain_withdraw_available">موجود: %1$s sats</string>
     <string name="wallet_onchain_withdraw_pending">%1$s sats هنوز در حال تأیید است و فعلاً قابل ارسال نیست</string>

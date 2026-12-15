@@ -10471,6 +10471,8 @@
     <string name="wallet_onchain_withdraw_invalid_address">यह बिटकॉइन मेननेट का पता नहीं है</string>
     <string name="wallet_onchain_withdraw_own_address">यह आपके अपने धनकोष का पता है</string>
     <string name="wallet_onchain_withdraw_request_from">भुगतान अनुरोध: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">साइलेंट पेमेंट: पाने वाले को एक नया पता मिलता है, जिसे कोई और उससे जोड़ नहीं सकता</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">आपका साइनर साइलेंट पेमेंट पतों पर भुगतान नहीं कर सकता। कोई सामान्य बिटकॉइन पता इस्तेमाल करें।</string>
     <string name="wallet_onchain_withdraw_max">अधिकतम</string>
     <string name="wallet_onchain_withdraw_available">उपलब्ध: %1$s साट्स</string>
     <string name="wallet_onchain_withdraw_pending">%1$s साट्स की अभी पुष्टि हो रही है, इसलिए इन्हें अभी नहीं भेजा जा सकता</string>

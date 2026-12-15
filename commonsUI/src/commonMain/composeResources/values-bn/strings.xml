@@ -3158,6 +3158,8 @@
     <string name="wallet_onchain_withdraw_invalid_address">এটি বিটকয়েন মেইননেট ঠিকানা নয়</string>
     <string name="wallet_onchain_withdraw_own_address">এটি আপনার নিজের ওয়ালেটের ঠিকানা</string>
     <string name="wallet_onchain_withdraw_request_from">পেমেন্টের অনুরোধ: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">সাইলেন্ট পেমেন্ট: প্রাপক একটি নতুন ঠিকানা পান, যা অন্য কেউ তার সাথে মেলাতে পারে না</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">আপনার সাইনার সাইলেন্ট পেমেন্ট ঠিকানায় পাঠাতে পারে না। একটি সাধারণ বিটকয়েন ঠিকানা ব্যবহার করুন।</string>
     <string name="wallet_onchain_withdraw_max">সর্বোচ্চ</string>
     <string name="wallet_onchain_withdraw_available">উপলব্ধ: %1$s sats</string>
     <string name="wallet_onchain_withdraw_pending">%1$s sats এখনও কনফার্ম হচ্ছে, তাই এখনই পাঠানো যাবে না</string>

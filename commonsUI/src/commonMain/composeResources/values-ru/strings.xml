@@ -11269,6 +11269,8 @@
     <string name="wallet_onchain_withdraw_invalid_address">Это не адрес основной сети Bitcoin</string>
     <string name="wallet_onchain_withdraw_own_address">Это адрес вашего собственного кошелька</string>
     <string name="wallet_onchain_withdraw_request_from">Запрос на оплату: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Тихий платёж: получатель получает новый адрес, который никто другой не сможет связать с ним</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Ваш подписант не умеет платить на адреса тихих платежей. Используйте обычный биткоин-адрес.</string>
     <string name="wallet_onchain_withdraw_max">Макс.</string>
     <string name="wallet_onchain_withdraw_available">Доступно: %1$s sats</string>
     <string name="wallet_onchain_withdraw_pending">%1$s sats ещё подтверждаются и пока не могут быть отправлены</string>
