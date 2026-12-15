@@ -34,6 +34,12 @@
 seed_list() { amy_p "${1:-PD}" marmot devices list 2>/dev/null; }
 seed_own_hash() { amy_p "${1:-PD}" marmot pq-key show 2>/dev/null | jq -r '.pq_pubkey_hash // empty'; }
 seed_own_slot() { seed_list "$1" | jq -r '.this_slot // empty'; }
+# seed_wn_diag WN_FN: what wn itself holds (wn devices status, MDK #4304), for a failure message:
+# its account key, and the key each roster device carries. Empty where wn has no such verb.
+seed_wn_diag() {
+  "$WN_BIN" devices --help 2>/dev/null | grep -qE '^ +status' || return 0
+  "$1" --json devices status 2>>"$LOG_FILE" | jq -c '(.result // .) | {wn_account_key: ((.account_pq_key_hash_hex // "") | .[0:12]), roster: [.device_group.devices[]? | ((.account_pq_key_hash_hex // "none") | .[0:12])]}' 2>/dev/null
+}
 # Every 0x8011 hash on the device group's leaves, one per line, sorted and unique.
 seed_leaf_hashes() { seed_list "$1" | jq -r '[.devices[]? | .pq_pubkey_hash // "none"] | unique | .[]'; }
 
@@ -120,7 +126,7 @@ test_128_seed_amy_to_wn() {
   local why; why=$(seed_ready) || { record_result "$id" skip "$why"; return; }
   seed_pd_on_founder || { record_result "$id" skip "PD does not hold the account key (test 127)"; return; }
   [[ "$(seed_list PD | jq -r '.pq_seed.holds_account_key')" == true ]] || { record_result "$id" fail "PD holds the founder's key but does not count as holding the account key"; return; }
-  seed_wait 240 seed_pw2_on_account_refreshing || { record_result "$id" fail "PW2's leaf never carried the account key: $(seed_list PD | jq -c '{pq_seed, devices: [.devices[]? | {label, linked_by: (.linked_by // "" | .[0:8]), pq_pubkey_hash: (.pq_pubkey_hash // "" | .[0:12])}]}')"; return; }
+  seed_wait 240 seed_pw2_on_account_refreshing || { record_result "$id" fail "PW2's leaf never carried the account key: $(seed_list PD | jq -c '{pq_seed, devices: [.devices[]? | {label, linked_by: (.linked_by // "" | .[0:8]), pq_pubkey_hash: (.pq_pubkey_hash // "" | .[0:12])}]}'); PW2 itself: $(seed_wn_diag wn_pw2)"; return; }
   local pending; pending=$(seed_list PD | jq -r '.pq_seed.pending_sends | length')
   [[ "$pending" == 0 ]] || { seed_sync PD 2; pending=$(seed_list PD | jq -r '.pq_seed.pending_sends | length'); }
   [[ "$pending" == 0 ]] || { record_result "$id" fail "PW2 carries the key but PD still repeats to $pending device(s)"; return; }
@@ -329,7 +335,7 @@ test_134_seed_amy_lost_seed() {
   [[ -n "$new" && "$new" != "$account" ]] || { record_result "$id" fail "PD did not mint a new key (${new:0:12}..)"; return; }
   # PW sees PD's leaf on another key and sends the seed again (its repeat restarts at once).
   # wn sends from its maintenance pass, once it has read PD's refreshed leaf: run it while waiting.
-  seed_wait 240 seed_pd_on_founder_poking_pw || { record_result "$id" fail "PD stayed on ${new:0:12}..; PW's ${account:0:12}.."; return; }
+  seed_wait 240 seed_pd_on_founder_poking_pw || { record_result "$id" fail "PD stayed on ${new:0:12}..; PW's ${account:0:12}..; PW itself: $(seed_wn_diag wn_pw)"; return; }
   record_result "$id" pass "PD minted ${new:0:12}.., then PW's seed brought it back to ${account:0:12}.. (the harness ran wn's maintenance while waiting)"
 }
 
@@ -354,7 +360,7 @@ test_135_seed_wn_lost_seed() {
     [[ "$changed" == 1 && "$h" == "$account" ]] && break
     sleep 3
   done
-  [[ "$h" == "$account" ]] || { record_result "$id" fail "PW2's leaf is on ${h:-no key} (changed=$changed), not the account key"; return; }
+  [[ "$h" == "$account" ]] || { record_result "$id" fail "PW2's leaf is on ${h:-no key} (changed=$changed), not the account key; PW2 itself: $(seed_wn_diag wn_pw2)"; return; }
   [[ "$changed" == 1 ]] && record_result "$id" pass "PW2's leaf showed its new key, then took the account key again" \
     || record_result "$id" pass "PW2 is on the account key (its new key was replaced before amy saw a leaf with it)"
 }
@@ -379,9 +385,9 @@ test_136_seed_founder_lost_seed() {
     [[ -n "$new" && "$new" != "$old" ]] && seed_pd_on_founder && seed_pw2_on_account_refreshing && break
     sleep 3
   done
-  [[ -n "$new" && "$new" != "$old" ]] || { record_result "$id" fail "PW's leaf still carries ${old:0:12}.."; return; }
+  [[ -n "$new" && "$new" != "$old" ]] || { record_result "$id" fail "PW's leaf still carries ${old:0:12}..; PW itself: $(seed_wn_diag wn_pw)"; return; }
   seed_pd_on_founder || { record_result "$id" fail "PD did not take PW's new key ${new:0:12}.."; return; }
-  seed_pw2_on_account || { record_result "$id" fail "PW2 did not take the new key from PD"; return; }
+  seed_pw2_on_account || { record_result "$id" fail "PW2 did not take the new key from PD; PW2 itself: $(seed_wn_diag wn_pw2)"; return; }
   # A, in a chat with P (130), sees the change once P's leaves there are refreshed.
   local gid; gid=$(load_state GROUP_130 2>/dev/null)
   if [[ -n "$gid" ]]; then
