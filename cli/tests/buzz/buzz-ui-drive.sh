@@ -171,6 +171,17 @@ fi
 # 1. A fresh sign-up starts on "Import Follow List"; skip it, open Search, paste the invite link:
 #    the search bar turns it into the app's invite screen.
 step "invite link → search → invite screen"
+# With no OS keyring the app keeps the new account's post-quantum seed in the NIP-49 password
+# file and first asks for a password ("Set a password for your key", Password focused); the
+# dialog covers the Import screen, so answer it first (marmot-ui.sh answers the same one).
+if wait_text key-password "Set a password" 20; then
+  D type "buzz-ui-key-password"; D sleep 300
+  if click_text key-password-confirm "Confirm password" 20; then
+    D type "buzz-ui-key-password"; D sleep 300
+    # OCR does not read "Save key" (dark on light purple); the button sits 69 px under the field.
+    D click "$X" $((Y + 69)); D sleep 1500
+  fi
+fi
 click_text skip-import "Skip for now" 15 || true
 D sleep 800
 click_text nav-search "Search" 15 || true

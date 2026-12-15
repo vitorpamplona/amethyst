@@ -247,6 +247,10 @@ pushd "$STATE_DIR" >/dev/null
 SETSID=(); [[ $SERVE_ONLY -eq 1 ]] && SETSID=(setsid)
 WEB_ENV=(); [[ -n "$WEB_DIR" ]] && WEB_ENV=(BUZZ_WEB_DIR="$WEB_DIR")
 # Private-channel media revocation (section 22) is real only in enforce; the default is off.
+# Send later (section 27) is behind two live settings. Since c515f62a9 (2026-12-14) the relay
+# reads BUZZ_SCHEDULED_SENDS_*, and the BUZZ_FEATURE_FLAG_* names (with the `environment`
+# provider, now a deprecated alias of `static`) only as legacy aliases; older relays read only
+# those, so both are set.
 MEDIA_MODE="${BUZZ_MEDIA_READ_MODE:-enforce}"
 "${SETSID[@]}" env DATABASE_URL="$PG_URL" \
   REDIS_URL="redis://127.0.0.1:$BUZZ_REDIS_PORT" \
@@ -265,6 +269,8 @@ MEDIA_MODE="${BUZZ_MEDIA_READ_MODE:-enforce}"
   BUZZ_FEATURE_FLAGS_PROVIDER=environment \
   BUZZ_FEATURE_FLAG_BUZZ_RELAY_SCHEDULED_SENDS_ENABLED=true \
   BUZZ_FEATURE_FLAG_BUZZ_RELAY_SCHEDULED_SENDS_ACCEPTING=true \
+  BUZZ_SCHEDULED_SENDS_ENABLED=true \
+  BUZZ_SCHEDULED_SENDS_ACCEPTING=true \
   "${WEB_ENV[@]}" \
   BUZZ_AUTO_MIGRATE=true \
   RELAY_OWNER_PUBKEY="${HEX[A]}" \

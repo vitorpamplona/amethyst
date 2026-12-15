@@ -12,7 +12,7 @@
 #
 # pinned  BUZZ_PIN. latest  Buzz's default branch.
 BUZZ_URL="https://github.com/block/buzz.git"
-BUZZ_PIN="5414efb66c52207190a30f359cfc2a3b98f5c9f6"   # 2026-12-11
+BUZZ_PIN="173681929f3a4c0a89802ca5a447069b11c818f3"   # 2026-12-15
 BUZZ_DIR="$SUITE_CACHE/buzz"
 
 suite_resolve() {

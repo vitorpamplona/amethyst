@@ -739,6 +739,16 @@ else
   [[ -n "$BC_REPLY" && ( "$BC_ROOT" == "$ROOT" || "$BC_PARENT" == "$ROOT" ) ]] \
     && pass bc-reply-thread "amy reads buzz-cli's reply under amy's root (root marker '$BC_ROOT', reply marker '$BC_PARENT')" \
     || fail bc-reply-thread "reply $BC_REPLY: root '$BC_ROOT' parent '$BC_PARENT' (want $ROOT); rc=$CRC $(cli_err B)"
+  # A direct thread reply shared in its channel (["broadcast","1"]): buzz-app sends it since
+  # dfefcced1, buzz-cli with --broadcast; Amethyst shows it in the channel (MinichatReply).
+  buzz_as B messages send --channel "$STREAM" --content "buzz-cli shares a reply" --reply-to "$ROOT" --broadcast
+  BC_BCAST=$(cj '.event_id // empty')
+  amy_as C buzz read "$RELAY" "$STREAM" --limit 80 --kinds 9
+  ROW=$(j -c ".messages[]? | select(.id==\"$BC_BCAST\")")
+  [[ -n "$BC_BCAST" && "$(jq -r '[.tags[] | select(.[0]=="broadcast" and .[1]=="1")] | length' <<<"$ROW" 2>/dev/null)" == 1 \
+     && "$(jq -r "[.tags[] | select(.[0]==\"e\" and .[1]==\"$ROOT\")] | length" <<<"$ROW" 2>/dev/null)" -ge 1 ]] \
+    && pass bc-broadcast-reply-read-by-amy "amy reads buzz-cli's channel-shared reply: [broadcast,1] and an e tag to amy's root" \
+    || fail bc-broadcast-reply-read-by-amy "reply '$BC_BCAST' read as '$ROW'; rc=$CRC $(cli_err B)"
   buzz_as B messages edit --event "$BC_MSG" --content "edited by buzz-cli"
   amy_as C buzz read "$RELAY" "$STREAM" --limit 50 --with-edits
   [[ "$(j ".messages[]? | select(.id==\"$BC_MSG\") | .edited_content // empty")" == "edited by buzz-cli" ]] \
@@ -784,6 +794,12 @@ else
   buzz_as B messages thread --channel "$STREAM" --event "$AM_MSG"
   [[ -n "$AM_REPLY" && "$(printf '%s' "$COUT" | jq -r "[..|objects|select(.id? == \"$AM_REPLY\")] | length" 2>/dev/null)" -ge 1 ]] \
     && pass bc-thread-amy-reply "buzz-cli's thread read of amy's post lists amy's buzz reply" || fail bc-thread-amy-reply "reply '$AM_REPLY'; rc=$CRC $(head -c 300 <<<"$COUT")"
+  amy_as C buzz reply "$RELAY" "$STREAM" "$AM_MSG" "amy C shares a reply in the channel" --broadcast
+  AM_BCAST=$(j '.event_id // empty')
+  buzz_as B messages get --channel "$STREAM" --limit 50 --kinds 9
+  [[ -n "$AM_BCAST" && "$(printf '%s' "$COUT" | jq -r "[..|objects|select(.id? == \"$AM_BCAST\") | .tags[]? | select(.[0]==\"broadcast\" and .[1]==\"1\")] | length" 2>/dev/null)" -ge 1 ]] \
+    && pass bc-get-amy-broadcast-reply "buzz-cli's channel read holds amy's buzz reply --broadcast with [broadcast,1]" \
+    || fail bc-get-amy-broadcast-reply "reply '$AM_BCAST' ($(last_err C)); rc=$CRC $(head -c 300 <<<"$COUT")"
   amy_as C buzz react "$RELAY" "$STREAM" "$AM_MSG" "👍"
   buzz_as B reactions get --event "$AM_MSG"
   [[ $RC -eq 0 && "$(printf '%s' "$COUT" | jq -r '[..|strings|select(. == "👍")] | length' 2>/dev/null)" -ge 1 ]] \
@@ -843,7 +859,7 @@ amy_as A buzz workflow trigger "$RELAY" "agent-build" --task "not a uuid" --chan
 refused wf-trigger-bad-id A "bad workflow_id format" "a workflow id that is not a UUID"
 amy_as A buzz workflow def "$RELAY" --channel "$STREAM" --yaml "$WF_YAML" --id "agent-build"
 refused wf-def-bad-id A 'bad workflow_id format' "a 30620 whose d is not a UUID"
-# Approval: the grant's d is sha256(token). Buzz at 5414efb66 issues no token (a run that reaches
+# Approval: the grant's d is sha256(token). Buzz (still at 173681929) issues no token (a run that reaches
 # request_approval fails with approval_not_supported, WF-08), so only the lookup is checkable.
 amy_as A buzz workflow approve "$RELAY" --token "$(new_uuid)"
 refused wf-approve-unknown-token A "approval not found" "a grant for a token the relay never issued"
@@ -1376,3 +1392,43 @@ else
     || fail members-only-unlocked-read "H's $MO_MSG not in C's read"
   psql_q "UPDATE communities SET require_relay_membership = false"
 fi
+
+# ---------------------------------------------------------------------------
+banner "29. Profiles by tag, the reserved channel id (buzz f5c47f1a7, 65a966a0b)"
+# ---------------------------------------------------------------------------
+# A tag filter on kind 0 matches in SQL before the page limit (f5c47f1a7). One older profile
+# carries the tag and five newer ones don't: {kinds:[0], #t:[T], limit:2} must still find it.
+# Before, the relay read the newest two profiles, then dropped both for lacking the tag.
+P0_TAG="interop-profile-$RANDOM$RANDOM"
+amy_as E event --kind 0 --content '{"name":"tagged-e"}' --relay "$RELAY" --tags "[[\"t\",\"$P0_TAG\"],[\"k\",\"github\"]]"
+P0_ID=$(j '.event.id // empty')
+[[ $RC -eq 0 && -n "$P0_ID" ]] || fail profile-tag-setup "E's tagged kind 0: rc=$RC $(last_reason E)"
+sleep 1
+P0_NEWER=0
+for n in 1 2 3 4 5; do
+  who="P$n"
+  key=$("$AMY_BIN" --json key generate 2>/dev/null)
+  HEX[$who]=$(jq -r .pubkey <<<"$key"); NSEC[$who]=$(jq -r .nsec <<<"$key")
+  mkdir -p "$STATE_DIR/home-$who"
+  amy_as "$who" init --nsec "${NSEC[$who]}"; amy_as "$who" relay add "$RELAY"
+  amy_as "$who" event --kind 0 --content "{\"name\":\"untagged-$n\"}" --relay "$RELAY"
+  [[ $RC -eq 0 ]] && P0_NEWER=$((P0_NEWER + 1))
+done
+amy_as C fetch --kind 0 --tag "t=$P0_TAG" --limit 2 --relay "$RELAY" --timeout 6
+P0_GOT=$(j '[.events[]?.id] | join(",")')
+[[ $RC -eq 0 && "$P0_GOT" == "$P0_ID" ]] \
+  && pass profile-tag-before-limit "{kinds:[0], #t, limit:2} finds E's older tagged profile past $P0_NEWER newer untagged ones" \
+  || fail profile-tag-before-limit "rc=$RC got [$P0_GOT], want $P0_ID ($P0_NEWER newer untagged profiles)"
+# Different tag names must all match (NIP-01): #t and #k both name E's profile, #t and a #k it lacks don't.
+amy_as C fetch --kind 0 --tag "t=$P0_TAG,k=github" --limit 2 --relay "$RELAY" --timeout 6
+P0_AND=$(j '[.events[]?.id] | join(",")')
+amy_as C fetch --kind 0 --tag "t=$P0_TAG,k=gitlab" --limit 2 --relay "$RELAY" --timeout 6
+P0_NONE=$(j '.count // ([.events[]?]|length)')
+[[ "$P0_AND" == "$P0_ID" && "$P0_NONE" == 0 ]] \
+  && pass profile-tags-all-names "#t+#k finds it, #t with a #k it lacks finds nothing" \
+  || fail profile-tags-all-names "#t+#k got [$P0_AND] (want $P0_ID); #t+#k=gitlab count=$P0_NONE (want 0)"
+
+# The all-zero UUID is the relay's id for rows of no channel (65a966a0b): an `h` naming it is
+# refused for every event, not only migration writes.
+amy_as B event --kind 9 --content "into the home id" --relay "$RELAY" --tags '[["h","00000000-0000-0000-0000-000000000000"]]'
+refused home-channel-id-refused B 'channel ID is reserved' "a kind 9 whose h names the all-zero channel id"
