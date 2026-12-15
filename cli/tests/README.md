@@ -83,7 +83,8 @@ cli/tests/
 │   ├── concord-ui.sh       #   amy vs the desktop app on a local relay (setup/expect/stop)
 │   ├── armada-interop.sh   #   amy vs Armada (ARMADA_DIR) on one geode, Armada's hooks in vitest:
 │   ├── armada-driver.test.tsx #  the driver it runs inside the Armada checkout,
-│   ├── armadaCommands.tsx  #     and its command table (scenarios a–h)
+│   ├── armadaCommands.tsx  #     and its command table (scenarios a–k)
+│   ├── slow-ok-relay.mjs   #     a relay front that holds kind 1059 OKs (scenario k)
 │   ├── armada-ui.sh        #   the desktop app vs Armada's REAL web UI (Vite + Playwright)
 │   └── armada-ui-driver.mjs #    the Playwright driver it runs (JSON over local HTTP)
 ├── emoji/                 # NIP-30 emoji packs: create/add/import (folder, zip,
@@ -226,9 +227,11 @@ Suite notes:
   unlisted channels (`relaygroup create --unlisted`, `edit --unlisted`), live 44100/44101
   membership notices (`amy buzz membership --live`), NIP-LM live mentions (`amy buzz
   mentions --live`, the relay started with `BUZZ_LIVE_MENTIONS_ENABLED`), NIP-SL send later
-  (`amy buzz send-later`, with the scheduled-sends feature flags set from the environment)
-  and a members-only workspace (`communities.require_relay_membership`) have sections of
-  their own. Where amy still has no verb the event goes out through `amy event` in the
+  (`amy buzz send-later`; the relay gets both the `BUZZ_SCHEDULED_SENDS_*` settings of
+  Buzz's settings registry and the older `BUZZ_FEATURE_FLAG_*` names, so pin and head both turn
+  it on), a members-only workspace (`communities.require_relay_membership`), and kind 0
+  profiles found by tag ahead of the limit plus the reserved all-zero channel id (section 29)
+  have sections of their own. Where amy still has no verb the event goes out through `amy event` in the
   app's shape and the missing verb is a GAP row. Rows for features newer than the
   `BUZZ_PIN` (writer role, admin-only adds, groups, agents added to a DM in place) run
   only when the relay lists them in NIP-11 `supported_extensions`, so one script covers
@@ -236,8 +239,8 @@ Suite notes:
   move the backing services; `--serve-only` starts and seeds the relay and leaves it
   running (state in `BUZZ_STATE_DIR/serve.env`); `--web-dir` serves Buzz's built `web/`
   bundle (invite and `/open/` pages) from the relay. With `--cli-bin` (upstream's `buzz`
-  CLI, `-p buzz-cli`) Buzz's own client runs against amy both ways (sends, replies, edits,
-  reactions, diffs, DMs, forum, canvas), agent G is registered through a NIP-OA
+  CLI, `-p buzz-cli`) Buzz's own client runs against amy both ways (sends, replies, replies shared in the
+  channel (`["broadcast","1"]`), edits, reactions, diffs, DMs, forum, canvas), agent G is registered through a NIP-OA
   `BUZZ_AUTH_TAG`, and section 22 checks media (Blossom upload, imeta, private-channel
   reads with `BUZZ_MEDIA_READ_MODE=enforce`, the default here). Refusal rows use
   `refused`, which needs both a non-zero exit and the relay's reason.
@@ -252,7 +255,9 @@ Suite notes:
   `node_modules` with `playwright-core` and `nostr-tools`) `buzz-web-invite.mjs` redeems it
   on Buzz's own invite page in headless Chrome with the app's key behind a NIP-07 shim and
   checks the relay's `/open/channel/<id>` page; without them it claims over HTTP with the
-  app's key. `drive` (`buzz-ui-drive.sh`) clicks through the app (paste the invite in
+  app's key. `drive` (`buzz-ui-drive.sh`) first answers the app's "Set a password for your key"
+  dialog (no OS keyring here, so the new account's post-quantum seed goes to the password
+  file), then clicks through the app (paste the invite in
   search, Continue, Open my workspaces; the Groups section and the unlisted channel with
   its marker; a private channel that appears and goes as amy adds and removes the app; open
   the channel, join, post with the send button; the admin-only channel; a mention in
@@ -525,7 +530,15 @@ edits that write Tenure and Role deletes both ways, wrap-owner scrubs (the delet
 retires the wrap on the relay; with one key on both clients each retires the other's wraps),
 Guestbook snapshots on a Refounding both ways, the role-revoke cut and live sealed pins. (j)
 puts one community on three relays (`relay2`/`relay3.concord-interop.test`, the driver's
-`RELAY_MAP`): both clients' wraps land on every relay, and they talk on with one stopped. A
+`RELAY_MAP`): both clients' wraps land on every relay, and they talk on with one stopped. (k)
+is NIP-17 DMs between amy and Armada's `useDm17Thread`: both ways on kind 10050 inbox relays, a
+peer with no 10050 (Armada's "without inbox" note, which ends once that peer answers; amy
+refuses that peer's own sends without `--allow-fallback` and then sends nothing), and inbox
+relays that answer an EVENT late: `slow-ok-relay.mjs` is a websocket front on the geode relay
+that holds the OK to a kind 1059. `relay4.concord-interop.test` holds it `SLOW_OK_MS` (95 s:
+past Armada's 8 s window and its 60 s retry of a silent inbox, inside its 120 s late-OK listen),
+so the row's miss notice goes up and the late OK must clear it (Armada `6a62142c`);
+`relay5` holds it `AMY_SLOW_OK_MS` (12 s), inside amy's 15 s wait, so amy's `dm send` counts it. A
 check that something is absent first sees it present, and only a whole read (or a specific
 refusal) counts as absent. A `gap` line names a behaviour amy lacks (today: Timeouts,
 Nicknames, community pauses, polls / calendar / channel zaps, the approval gate), or one the
@@ -550,9 +563,10 @@ and invites the Armada user, who accepts in Armada's message requests; the app o
 the Armada member. Screenshots of both UIs land in `concord/state-armada-ui/shots/`,
 numbered in order: read them, as the app side is checked by its effects on Armada and on
 the relay (amy reads the app account's own state). The app is clicked at fixed coordinates
-of the wide shell, so the screen is 1600x1000; the first step switches the app's Tor off
-(Privacy options), because a relay with a dotted name is not "local" to the app's default
-Tor policy and `--local-only` leaves Tor no way out. `run-headless.sh --local-only` runs
+of the wide shell, so the screen is 1600x1000. The first steps answer the app's key-password
+dialog (no OS keyring here) and switch the app's Tor off (Privacy options), because a relay with a
+dotted name is not "local" to the app's default Tor policy and `--local-only` leaves Tor no way
+out. `run-headless.sh --local-only` runs
 Gradle `--offline`: build the desktop app online once first.
 
 ```bash
