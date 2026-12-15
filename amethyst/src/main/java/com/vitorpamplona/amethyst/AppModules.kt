@@ -149,6 +149,8 @@ import com.vitorpamplona.amethyst.commons.tor.TorManager
 import com.vitorpamplona.amethyst.commons.tor.TorRelayState
 import com.vitorpamplona.amethyst.commons.tor.TorSettings
 import com.vitorpamplona.amethyst.commons.tor.okHttpClientForRelay
+import com.vitorpamplona.amethyst.commons.tor.redialTorRelays
+import com.vitorpamplona.amethyst.commons.tor.torRelayDemand
 import com.vitorpamplona.amethyst.commons.ui.playback.pip.BackgroundMedia
 import com.vitorpamplona.amethyst.connectedApps.consent.Nip46ConsentBridge
 import com.vitorpamplona.amethyst.model.nip60Cashu.CashuPreferences
@@ -882,8 +884,35 @@ class AppModules(
             isTorRouted = { torEvaluatorFlow.shouldUseTorForRelay(it) },
             isTorActive = { torManager.isTorReady() },
             isConnectivityActive = { connManager.status.value is ConnectivityStatus.Active },
+            // Android blocks a backgrounded app's network unless a foreground service keeps it working.
+            isNetworkAllowed = { foregroundTracker.isForeground.value || hasBackgroundKeepAlive.value },
             onCircuitsDead = { torManager.onTorCircuitsDead() },
         ).also { it.register() }
+
+    // Tor's dormancy follows what the app is doing with it: awake while a Tor-routed relay is
+    // connected or wanted by the running pool, or while a foreground service or sandbox hold keeps
+    // the app working in the background; asleep once none of that has held for a couple of minutes.
+    // A connection still wakes it on its own, so this only decides when Arti's background work runs.
+    //
+    // And when TorManager answers dead circuits by rotating them (same client, fresh exits), the
+    // status does not move, so nothing else would notice: drop the idle connections that rode the
+    // dead circuits and re-dial the Tor-routed relays that failed on them now, not after their backoff.
+    init {
+        torManager.useTorDemand(
+            torRelayDemand(
+                client = client,
+                routing = torEvaluatorFlow.flow,
+                keepAlive = hasBackgroundKeepAlive,
+            ),
+        )
+        applicationIOScope.launch {
+            torManager.circuitRotations.drop(1).collect {
+                okHttpClients.factory.evictPooledConnections()
+                okHttpClientForRelays.factory.evictPooledConnections()
+                client.redialTorRelays(torEvaluatorFlow.flow.value)
+            }
+        }
+    }
 
     // Watches for changes on Tor and Relay List Settings
     val relayProxyClientConnector =

@@ -18,23 +18,13 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package com.vitorpamplona.amethyst.commons.tor
+package com.vitorpamplona.amethyst.ui.tor
 
-import kotlinx.coroutines.flow.StateFlow
+/** The native library's base name, as `System.loadLibrary` and `System.mapLibraryName` take it. */
+internal const val ARTI_LIBRARY = "arti_android"
 
 /**
- * Platform-agnostic interface for Tor daemon management.
- *
- * Implementations are reactive: status is derived from settings changes.
- * Android uses tor-android + jtorctl. Desktop uses kmp-tor.
+ * Loads the Arti library into this process. Android finds it in the APK's `lib/<abi>/`; the
+ * desktop app looks in its packaged resources first (see the JVM actual).
  */
-interface ITorManager {
-    val status: StateFlow<TorServiceStatus>
-    val activePortOrNull: StateFlow<Int?>
-
-    suspend fun dormant()
-
-    suspend fun active()
-
-    suspend fun newIdentity()
-}
+internal expect fun loadArtiLibrary()

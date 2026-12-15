@@ -1,6 +1,6 @@
 # Deterministic build environment for libarti_android.so.
 #
-# Sourced by build-arti.sh (Android targets) and build-arti-host.sh (host target)
+# Sourced by build-arti.sh (Android targets) and build-arti-desktop.sh (desktop hosts)
 # so the two paths stay in lockstep. Makes the Rust build byte-for-byte
 # reproducible, which is what lets F-Droid / Zapstore / any third party rebuild
 # the shipped .so from this tag and confirm it matches.

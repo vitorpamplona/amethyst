@@ -367,16 +367,16 @@ android {
     testOptions {
         unitTests.isReturnDefaultValues = true
         // Lets TorArtiNativeIntegrationTest's System.loadLibrary("arti_android")
-        // find the desktop-host build of our Arti JNI shim. The Android .so
+        // find the host build of our Arti JNI shim: the Linux x86_64 one the
+        // desktop app ships (tools/arti-build/build-arti-desktop.sh). The Android .so
         // variants live in src/main/jniLibs/<abi>/ — one per ABI in [shippedAbis]
-        // — and are loaded on-device; this Linux x86_64 .so is just for JVM
-        // unit-test runs.
+        // — and are loaded on-device.
         // -Pamethyst.arti.integration=true opts the (slow, network-dependent)
         // tests in; see TorArtiNativeIntegrationTest.kdoc.
         unitTests.all { test ->
             test.systemProperty(
                 "java.library.path",
-                "$projectDir/src/test/native-libs/x86_64-linux",
+                "$rootDir/desktopApp/src/jvmMain/appResources/linux-x64",
             )
             project
                 .findProperty("amethyst.arti.integration")

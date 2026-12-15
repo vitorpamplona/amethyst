@@ -56,8 +56,24 @@ import com.vitorpamplona.quartz.utils.TimeUtils
  * A gap longer than [SUSTAINED_MS] between failures also restarts the streak, so sparse unrelated
  * failures never accumulate.
  *
+ * Only relays that have worked count. Once any Tor-routed relay has connected in this run, a
+ * failure counts only if that relay has connected over Tor before, and the streak must hold at
+ * least [MIN_PROVEN_FAILING] (up to [FAIL_THRESHOLD], or every proven relay when fewer) distinct
+ * such relays. A relay that never once connected says nothing about the circuits: an outbox list
+ * holds hundreds of dead relays, and their failures alone tripped this on healthy circuits (the
+ * desktop, measured: a request through Arti took 1-2 s while this fired every 30-50 s). Before any
+ * relay has connected (a cold start on dead circuits) every Tor-routed failure still counts.
+ *
+ * Self-heals are capped at [MAX_HEALS_WITHOUT_SUCCESS] (TorManager's rotation, then its reset)
+ * until a Tor-routed relay connects again, so a set of Tor relays that are all dead cannot restart
+ * Tor every few minutes.
+ *
  * Gating on connectivity avoids resetting Tor during a general network outage (where clearnet
- * relays fail too). Arti emits no per-stream success log, so this success signal can only come from
+ * relays fail too). [isNetworkAllowed] covers the outage the device's connectivity cannot see: a
+ * mobile OS blocks a backgrounded app's network (Android 15 marks the app `APP_BACKGROUND` about 6 s
+ * after it leaves the screen, unless a foreground service keeps it working; iOS suspends it), so
+ * every relay fails while Tor is fine. Measured on an Android 15 emulator: 177 relays "failed" in
+ * the 35 s after Home and this rotated Tor's circuits for nothing. Arti emits no per-stream success log, so this success signal can only come from
  * the relay layer — a failure-only signal can't tell "all dead" from "some dead", and would reset
  * Tor every time a few dead relays are dialed.
  *
@@ -69,6 +85,7 @@ class TorCircuitHealthTracker(
     private val isTorRouted: (NormalizedRelayUrl) -> Boolean,
     private val isTorActive: () -> Boolean,
     private val isConnectivityActive: () -> Boolean,
+    private val isNetworkAllowed: () -> Boolean = { true },
     private val onCircuitsDead: () -> Unit,
     private val nowMs: () -> Long = TimeUtils::nowMillis,
 ) {
@@ -80,6 +97,15 @@ class TorCircuitHealthTracker(
 
     /** Failures in the current streak. */
     private var streakCount: Int = 0
+
+    /** Tor-routed relays that connected at least once in this run: their failures are evidence. */
+    private val provenRelays = HashSet<NormalizedRelayUrl>()
+
+    /** Distinct proven relays failing in the current streak. */
+    private val failingProven = HashSet<NormalizedRelayUrl>()
+
+    /** Self-heals requested since the last Tor-routed success. */
+    private var healsSinceSuccess: Int = 0
 
     /** Guards the streak fields; KMP-safe replacement for `synchronized`. */
     private val lock = KmpLock()
@@ -93,7 +119,11 @@ class TorCircuitHealthTracker(
             ) {
                 if (!isTorRouted(relay.url)) return
                 // One Tor success means circuits work — end the streak.
-                lock.withLock { resetStreak() }
+                lock.withLock {
+                    provenRelays.add(relay.url)
+                    healsSinceSuccess = 0
+                    resetStreak()
+                }
             }
 
             override fun onCannotConnect(
@@ -101,30 +131,53 @@ class TorCircuitHealthTracker(
                 errorMessage: String,
             ) {
                 if (!isTorRouted(relay.url)) return
-                if (!isTorActive() || !isConnectivityActive()) return
+                if (!isTorActive() || !isConnectivityActive() || !isNetworkAllowed()) return
 
                 val now = nowMs()
-                val fire =
+                // What tripped it, for the log; null while there is no verdict.
+                val verdict: String? =
                     lock.withLock {
+                        if (healsSinceSuccess >= MAX_HEALS_WITHOUT_SUCCESS) return@withLock null
+                        val proven = provenRelays.isNotEmpty()
+                        // A relay that never connected over Tor may simply be dead.
+                        if (proven && relay.url !in provenRelays) return@withLock null
+
                         // Start a fresh streak on the first failure, or whenever the gap since the
                         // last failure is too long for them to count as the same sustained outage.
                         if (streakStartMs < 0 || now - lastFailureMs > SUSTAINED_MS) {
                             streakStartMs = now
                             streakCount = 0
+                            failingProven.clear()
                         }
                         streakCount++
                         lastFailureMs = now
 
-                        if (streakCount >= FAIL_THRESHOLD && now - streakStartMs >= SUSTAINED_MS) {
+                        val enough =
+                            if (proven) {
+                                failingProven.add(relay.url)
+                                failingProven.size >= maxOf(MIN_PROVEN_FAILING, minOf(FAIL_THRESHOLD, provenRelays.size))
+                            } else {
+                                streakCount >= FAIL_THRESHOLD
+                            }
+
+                        if (enough && now - streakStartMs >= SUSTAINED_MS) {
+                            val what =
+                                if (proven) {
+                                    "${failingProven.size} Tor relays that had connected before"
+                                } else {
+                                    "$streakCount Tor relay attempts, none ever connected,"
+                                }
+                            val spanMs = now - streakStartMs
+                            healsSinceSuccess++
                             resetStreak() // re-arm; a fresh streak must build before firing again
-                            true
+                            "$what failed for ${spanMs}ms with no success (self-heal $healsSinceSuccess of $MAX_HEALS_WITHOUT_SUCCESS)"
                         } else {
-                            false
+                            null
                         }
                     }
 
-                if (fire) {
-                    Log.w(TAG) { "Tor Active but $FAIL_THRESHOLD+ Tor relays failed for ${SUSTAINED_MS}ms+ with no success — requesting self-heal" }
+                if (verdict != null) {
+                    Log.w(TAG) { "Tor Active but $verdict — requesting self-heal" }
                     onCircuitsDead()
                 }
             }
@@ -134,6 +187,7 @@ class TorCircuitHealthTracker(
         streakStartMs = -1L
         lastFailureMs = -1L
         streakCount = 0
+        failingProven.clear()
     }
 
     fun register() {
@@ -155,5 +209,14 @@ class TorCircuitHealthTracker(
          * Doubles as the post-Active warmup grace and the max gap between failures of one streak.
          */
         const val SUSTAINED_MS = 30_000L
+
+        /**
+         * Distinct proven relays that must fail together once one has connected: one relay alone
+         * going down is that relay's problem, not the circuits'.
+         */
+        const val MIN_PROVEN_FAILING = 2
+
+        /** Self-heals (TorManager rotates, then resets) allowed before a Tor relay connects again. */
+        const val MAX_HEALS_WITHOUT_SUCCESS = 2
     }
 }

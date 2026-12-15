@@ -20,24 +20,23 @@
  */
 package com.vitorpamplona.amethyst.ui.tor
 
-import android.content.Context
 import com.vitorpamplona.amethyst.commons.tor.ArtiBridge
-import com.vitorpamplona.amethyst.commons.tor.TorService
-import kotlinx.coroutines.CoroutineScope
-import okio.FileSystem
-import okio.Path.Companion.toOkioPath
-import java.io.File
+import com.vitorpamplona.quartz.utils.Log
 
 /**
- * Android's [ArtiBridge]: the JNI calls of [ArtiNative] (`libarti_android.so`).
+ * The [ArtiBridge] of Android and the desktop: the JNI calls of [ArtiNative], over the same
+ * wrapper crate (`tools/arti-build`) built for each platform.
  *
- * [ArtiNative] stays in this package because its JNI symbol names (`Java_com_vitorpamplona_
- * amethyst_ui_tor_ArtiNative_*`) are compiled into the `.so`, and R8 keeps it and
- * [ArtiLogCallback] by name (`proguard-rules.pro`, `tools/r8-verify/reflection-contract.txt`).
+ * [ArtiNative] keeps its package because its JNI symbol names (`Java_com_vitorpamplona_
+ * amethyst_ui_tor_ArtiNative_*`) are compiled into the library, and Android's R8 keeps it and
+ * [ArtiLogCallback] by name (`amethyst/proguard-rules.pro`, `tools/r8-verify/reflection-contract.txt`).
  *
- * Touching [ArtiNative] runs `System.loadLibrary`, so this object never does it on its own: the
- * first bridge call [TorService] makes, on its IO dispatcher, loads the library, as it did before
- * the lifecycle moved to commons.
+ * Touching [ArtiNative] loads the library, so this object never does it on its own: the first
+ * bridge call `TorService` makes, on its IO dispatcher, loads it.
+ *
+ * The status callback, [rotateCircuits] and [setDormant] came with a later build of the library.
+ * A library without them (a stale local build) throws [UnsatisfiedLinkError], which these answer
+ * as [ArtiBridge.UNSUPPORTED] so the lifecycle keeps its older behavior instead of crashing.
  */
 object ArtiNativeBridge : ArtiBridge {
     override fun setLogCallback(callback: (String) -> Unit) = ArtiNative.setLogCallback(ArtiLogCallback { callback(it) })
@@ -53,16 +52,24 @@ object ArtiNativeBridge : ArtiBridge {
     override fun stopSocksProxy(): Int = ArtiNative.stopSocksProxy()
 
     override fun destroy(): Int = ArtiNative.destroy()
-}
 
-/** The app's [TorService]: Arti over JNI, its state and cache in `<filesDir>/arti`. */
-fun androidTorService(
-    context: Context,
-    scope: CoroutineScope,
-): TorService =
-    TorService(
-        engine = ArtiNativeBridge,
-        dataDir = File(context.filesDir, "arti").toOkioPath(),
-        fileSystem = FileSystem.SYSTEM,
-        scope = scope,
-    )
+    override fun setStatusCallback(callback: (permille: Int, ready: Boolean) -> Unit): Boolean =
+        try {
+            ArtiNative.setStatusCallback(ArtiStatusCallback { permille, ready -> callback(permille, ready != 0) })
+            true
+        } catch (e: UnsatisfiedLinkError) {
+            Log.w("ArtiNativeBridge") { "Arti library has no status callback, polling instead: ${e.message}" }
+            false
+        }
+
+    override fun rotateCircuits(): Int = orUnsupported { ArtiNative.rotateCircuits() }
+
+    override fun setDormant(dormant: Boolean): Int = orUnsupported { ArtiNative.setDormant(if (dormant) 1 else 0) }
+
+    private inline fun orUnsupported(call: () -> Int): Int =
+        try {
+            call()
+        } catch (_: UnsatisfiedLinkError) {
+            ArtiBridge.UNSUPPORTED
+        }
+}

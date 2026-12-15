@@ -74,7 +74,7 @@ class DesktopAppServices(
 
     override val torStatus: Flow<TorServiceStatus> get() = modules.torManager.status
 
-    override val torStuck: Flow<Boolean> get() = modules.torManager.stuck
+    override val torStuck: Flow<Boolean> get() = modules.torManager.connectionFailure
 
     override val drawerSectionCollapsePrefs: DrawerSectionCollapsePreferences get() = modules.drawerSectionCollapsePrefs
 
