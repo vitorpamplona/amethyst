@@ -675,9 +675,11 @@ amy runs the post-quantum MLS ciphersuite `0x0020` (ML-KEM-768+X25519, ChaCha20-
 SHA-384, ML-DSA-44) beside the classical `0x0001` by default, as the app does: a KeyPackage of each,
 the `0x0020` one in its derived slot, both listed in its leaves, and device groups linked on
 `0x0020` (`cli/tests/marmot/tests-pq-suite.sh`). `AMY_MARMOT_CIPHERSUITES` overrides the list;
-`AMY_MARMOT_CIPHERSUITES=0x0001` plays a client without the post-quantum suite. Unlike the app,
-`group create` founds on `0x0001` unless `--ciphersuite` says otherwise, since amy creates a group
-before it knows who joins and scripts pick the suite they test.
+`AMY_MARMOT_CIPHERSUITES=0x0001` plays a client without the post-quantum suite. `group create`
+founds on `0x0001` unless `--ciphersuite` says otherwise, since amy creates a group before it knows
+who joins and scripts pick the suite they test. The app does the same for a chat founded alone, so
+a classical-only invitee can still join; only a chat founded with linked devices that all run
+`0x0020` starts post-quantum (`MarmotCiphersuites.founding`).
 
 | Command | What it does |
 |---|---|

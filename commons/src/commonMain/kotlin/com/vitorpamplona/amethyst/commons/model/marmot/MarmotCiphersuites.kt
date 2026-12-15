@@ -45,6 +45,9 @@ object MarmotCiphersuites {
      * `0x0001`, as White Noise up to 0.23 does, could not join a `0x0020` one. A chat founded with
      * this account's linked devices starts on the most preferred of [supported] (post-quantum
      * first), and `MarmotDevices.createChat` keeps it on `0x0001` when one of them does not list it.
+     *
+     * This departs from MDK, which founds a solo chat on `0x0020`, on purpose: the maintainer chose
+     * to keep classical-only invitees able to join (2026-12-15).
      */
     fun founding(
         supported: Collection<Int>,
