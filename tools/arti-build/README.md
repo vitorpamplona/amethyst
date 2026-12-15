@@ -23,7 +23,7 @@ rebuild if you want to verify binaries, update the Arti version, or modify the J
 
 The shipped `.so` is **built to be reproducible** so anyone — F-Droid, Zapstore,
 or an independent auditor — can rebuild it from this tag and confirm the
-committed binary wasn't tampered with. **Five** things have to be fixed:
+committed binary wasn't tampered with. **Six** things have to be fixed:
 
 | Source of non-determinism | Pinned by |
 |---|---|
@@ -32,6 +32,7 @@ committed binary wasn't tampered with. **Five** things have to be fixed:
 | transitive dependency versions | committed [`Cargo.lock`](Cargo.lock); builds run `cargo --locked` |
 | absolute paths *embedded* in the binary | `--remap-path-prefix` in [`repro-env.sh`](repro-env.sh) |
 | codegen/link **ordering** keyed on the real build path | **canonical build path** (`build-arti.sh` builds in `/tmp/amethyst-arti-build`) |
+| the build time and debug GUID MSVC's linker stamps into a Windows DLL | `/Brepro` in [`build-arti-desktop.sh`](build-arti-desktop.sh) |
 
 > **Why the NDK is pinned.** It is not just an SDK detail: the NDK supplies the
 > clang that compiles Arti's C dependencies (`ring`, `zstd-sys`,

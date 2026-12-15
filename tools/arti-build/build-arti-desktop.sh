@@ -110,6 +110,14 @@ PATCH
 # shellcheck source=repro-env.sh
 source "$SCRIPT_DIR/repro-env.sh"
 
+# MSVC's linker stamps every DLL with the build time and a fresh debug GUID (the COFF header,
+# the debug directory and its CodeView record), so two runs of the same source differ in ~28
+# bytes. /Brepro derives both from the image's content instead. Here and not in repro-env.sh,
+# whose bytes are an input of the iOS archives' source digest.
+case "$HOST_TARGET" in
+    *-pc-windows-msvc) export RUSTFLAGS="${RUSTFLAGS} -C link-arg=/Brepro" ;;
+esac
+
 echo "Building Arti $ARTI_VERSION shim for $HOST_TARGET"
 # rust-toolchain.toml lists only the Android targets; the host's own std ships with the toolchain.
 cargo build --release --locked \
