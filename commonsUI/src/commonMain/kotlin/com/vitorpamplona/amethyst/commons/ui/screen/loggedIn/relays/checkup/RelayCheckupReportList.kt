@@ -613,12 +613,11 @@ internal fun RelayFixes(
                 if (!snoozed) TertiaryFix(keep) { actions.keep(relay, role) }
             }
 
+            // Rechecking rarely changes these (the top bar's "Run again" is there), so two buttons
+            // fit one line on a phone.
             RelayVerdict.NOT_DELIVERED, RelayVerdict.POOR_INDEX, RelayVerdict.PARTIAL_INDEX -> {
                 PrimaryFix(findReplacement) { actions.findReplacement(role, relay) }
-                Row {
-                    TertiaryFix(stringRes(Res.string.relay_checkup_check_again)) { actions.recheck(relay) }
-                    if (!snoozed) TertiaryFix(keep) { actions.keep(relay, role) }
-                }
+                if (!snoozed) TertiaryFix(keep) { actions.keep(relay, role) }
             }
 
             // A web-of-trust or paid inbox can be the user's choice: say what it costs, offer a way out.
