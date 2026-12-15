@@ -3126,7 +3126,7 @@
         <item quantity="one">ελέγχθηκε πριν από %1$d ημέρα</item>
         <item quantity="other">ελέγχθηκε πριν από %1$d ημέρες</item>
     </plurals>
-    <string name="relay_checkup_findability_title">Πώς σας βρίσκουν οι άλλοι</string>
+    <string name="relay_checkup_findability_title">Το προφίλ και οι λίστες σας</string>
     <string name="relay_checkup_findability_sub">Τα relay ευρετηρίου και τα εξερχόμενα relay σας δίνουν σε άλλες εφαρμογές το προφίλ και τις λίστες relay σας. Όλα πρέπει να έχουν το πιο πρόσφατο αντίγραφο.</string>
     <string name="relay_checkup_kind_profile">Προφίλ</string>
     <string name="relay_checkup_kind_follows">Λίστα ακολούθησης</string>
@@ -3210,12 +3210,6 @@
         <item quantity="other">%1$d προβλήματα</item>
     </plurals>
     <string name="relay_checkup_advice_empty">Δεν έχετε relay εδώ. Ο ιδανικός αριθμός είναι 3.</string>
-    <string name="relay_checkup_advice_none_healthy">Κανένα από αυτά τα relay δεν λειτουργεί τώρα. Ο ιδανικός αριθμός είναι 3.</string>
-    <string name="relay_checkup_advice_single">Με ένα μόνο relay, τίποτα δεν το καλύπτει αν πέσει. Ο ιδανικός αριθμός είναι 3.</string>
-    <plurals name="relay_checkup_advice_too_few">
-        <item quantity="one">Αν πέσει ένα, σας μένει μόνο %1$d. Ο ιδανικός αριθμός είναι 3.</item>
-        <item quantity="other">Αν πέσει ένα, σας μένουν μόνο %1$d. Ο ιδανικός αριθμός είναι 3.</item>
-    </plurals>
     <plurals name="relay_checkup_advice_more">
         <item quantity="one">%1$d relay. Κάθε ένα πάνω από τα 3 είναι ένα relay ακόμα από το οποίο πρέπει να διαβάζουν ή στο οποίο πρέπει να στέλνουν οι εφαρμογές των άλλων.</item>
         <item quantity="other">%1$d relay. Κάθε ένα πάνω από τα 3 είναι ένα relay ακόμα από το οποίο πρέπει να διαβάζουν ή στο οποίο πρέπει να στέλνουν οι εφαρμογές των άλλων.</item>
@@ -3340,8 +3334,6 @@
     </plurals>
     <string name="relay_checkup_done_count">%1$d ολοκληρώθηκαν</string>
     <string name="relay_checkup_section_now">Τώρα</string>
-    <string name="relay_checkup_section_done">Ολοκληρώθηκαν</string>
-    <string name="relay_checkup_section_up_next">Επόμενα</string>
     <string name="relay_checkup_phase_waiting">Αναμονή…</string>
     <string name="relay_checkup_phase_connecting">Σύνδεση…</string>
     <string name="relay_checkup_phase_logging_in">Είσοδος…</string>
@@ -3435,6 +3427,33 @@
         <item quantity="other">%1$d από %2$d relay λειτουργούν</item>
     </plurals>
     <string name="relay_checkup_working_fine">Λειτουργούν κανονικά</string>
+    <string name="relay_checkup_headline_outbox">Οι αναρτήσεις σας ίσως δεν φτάνουν σε όλους</string>
+    <string name="relay_checkup_headline_inbox">Οι απαντήσεις και οι αναφορές ίσως δεν σας φτάνουν</string>
+    <string name="relay_checkup_headline_dm_inbox">Τα DM σας ίσως δεν σας φτάνουν</string>
+    <string name="relay_checkup_headline_key_package">Οι άλλοι ίσως δεν μπορούν να σας προσκαλέσουν σε ομαδικές συνομιλίες</string>
+    <string name="relay_checkup_headline_private_home">Τα πρόχειρα και τα ιδιωτικά σας δεδομένα ίσως δεν είναι ασφαλή</string>
+    <string name="relay_checkup_headline_indexer">Η εφαρμογή ίσως δυσκολεύεται να βρει άτομα</string>
+    <string name="relay_checkup_headline_search">Η αναζήτηση ίσως δεν λειτουργεί καλά</string>
+    <string name="relay_checkup_headline_broadcast">Κάποιες αναρτήσεις σας ίσως δεν μεταδίδονται</string>
+    <string name="relay_checkup_headline_proxy">Οι ροές σας ίσως δεν φορτώνουν</string>
+    <string name="relay_checkup_headline_favorite">Κάποιες ροές relay ίσως δεν φορτώνουν</string>
+    <string name="relay_checkup_headline_trusted">Κάποια αξιόπιστα relay δεν λειτουργούν</string>
+    <string name="relay_checkup_headline_local">Το αντίγραφο σε αυτή τη συσκευή ίσως είναι παλιό</string>
+    <string name="relay_checkup_headline_findability">Άλλες εφαρμογές ίσως δείχνουν παλιό αντίγραφο του προφίλ σας</string>
+    <plurals name="relay_checkup_headline_more">
+        <item quantity="one">%1$d ακόμη για έλεγχο</item>
+        <item quantity="other">%1$d ακόμη για έλεγχο</item>
+    </plurals>
+    <plurals name="relay_checkup_all_healthy">
+        <item quantity="one">Το %1$d relay σας είναι εντάξει</item>
+        <item quantity="other">Τα %1$d relay σας είναι εντάξει</item>
+    </plurals>
+    <string name="relay_checkup_glance_title">Τα relay σας με μια ματιά</string>
+    <string name="relay_checkup_glance_legend">Κάθε κουκκίδα είναι ένα relay: πατήστε μία για την αναφορά του. Ένας διακεκομμένος κύκλος είναι θέση για ένα ακόμη. Το ιδανικό είναι 3 ανά λίστα.</string>
+    <string name="relay_checkup_dot_description">%1$s: %2$s</string>
+    <string name="relay_checkup_dot_checking">Έλεγχος</string>
+    <string name="relay_checkup_count_card_title">Relay ανά λίστα</string>
+    <string name="relay_checkup_count_card_sub">Το ιδανικό είναι 3 ανά λίστα: αν πέσει ένα, τα άλλα φροντίζουν να μπορούν να σας βρίσκουν.</string>
     <plurals name="relay_checkup_more_working">
         <item quantity="one">%1$d ακόμη λειτουργεί</item>
         <item quantity="other">%1$d ακόμη λειτουργούν</item>

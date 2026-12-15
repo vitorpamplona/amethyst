@@ -3085,7 +3085,7 @@
         <item quantity="one">kiểm tra %1$d ngày trước</item>
         <item quantity="other">kiểm tra %1$d ngày trước</item>
     </plurals>
-    <string name="relay_checkup_findability_title">Cách người khác tìm thấy bạn</string>
+    <string name="relay_checkup_findability_title">Hồ sơ và danh sách của bạn</string>
     <string name="relay_checkup_findability_sub">Các relay chỉ mục và relay outbox của bạn cung cấp hồ sơ và danh sách relay của bạn cho các ứng dụng khác. Tất cả nên có bản mới nhất.</string>
     <string name="relay_checkup_kind_profile">Hồ sơ</string>
     <string name="relay_checkup_kind_follows">Danh sách theo dõi</string>
@@ -3169,12 +3169,6 @@
         <item quantity="other">%1$d vấn đề</item>
     </plurals>
     <string name="relay_checkup_advice_empty">Bạn chưa có relay nào ở đây. Số lượng lý tưởng là 3.</string>
-    <string name="relay_checkup_advice_none_healthy">Hiện không relay nào ở đây hoạt động. Số lượng lý tưởng là 3.</string>
-    <string name="relay_checkup_advice_single">Chỉ có một relay thì khi nó ngừng hoạt động sẽ không có gì dự phòng. Số lượng lý tưởng là 3.</string>
-    <plurals name="relay_checkup_advice_too_few">
-        <item quantity="one">Nếu một relay ngừng hoạt động, bạn chỉ còn %1$d. Số lượng lý tưởng là 3.</item>
-        <item quantity="other">Nếu một relay ngừng hoạt động, bạn chỉ còn %1$d. Số lượng lý tưởng là 3.</item>
-    </plurals>
     <plurals name="relay_checkup_advice_more">
         <item quantity="one">%1$d relay. Mỗi relay vượt quá 3 là thêm một relay mà ứng dụng của người khác phải đọc hoặc gửi tới.</item>
         <item quantity="other">%1$d relay. Mỗi relay vượt quá 3 là thêm một relay mà ứng dụng của người khác phải đọc hoặc gửi tới.</item>
@@ -3299,8 +3293,6 @@
     </plurals>
     <string name="relay_checkup_done_count">Xong %1$d</string>
     <string name="relay_checkup_section_now">Đang chạy</string>
-    <string name="relay_checkup_section_done">Đã xong</string>
-    <string name="relay_checkup_section_up_next">Tiếp theo</string>
     <string name="relay_checkup_phase_waiting">Đang chờ…</string>
     <string name="relay_checkup_phase_connecting">Đang kết nối…</string>
     <string name="relay_checkup_phase_logging_in">Đang đăng nhập…</string>
@@ -3394,6 +3386,33 @@
         <item quantity="other">%1$d/%2$d relay đang hoạt động</item>
     </plurals>
     <string name="relay_checkup_working_fine">Hoạt động tốt</string>
+    <string name="relay_checkup_headline_outbox">Bài đăng của bạn có thể không đến được với mọi người</string>
+    <string name="relay_checkup_headline_inbox">Trả lời và lượt nhắc có thể không đến được với bạn</string>
+    <string name="relay_checkup_headline_dm_inbox">DM của bạn có thể không đến được với bạn</string>
+    <string name="relay_checkup_headline_key_package">Mọi người có thể không mời được bạn vào trò chuyện nhóm</string>
+    <string name="relay_checkup_headline_private_home">Bản nháp và dữ liệu riêng tư của bạn có thể không an toàn</string>
+    <string name="relay_checkup_headline_indexer">Ứng dụng có thể gặp khó khăn khi tìm người</string>
+    <string name="relay_checkup_headline_search">Tìm kiếm có thể không hoạt động tốt</string>
+    <string name="relay_checkup_headline_broadcast">Một số bài đăng của bạn có thể không được phát đi</string>
+    <string name="relay_checkup_headline_proxy">Bảng tin của bạn có thể không tải được</string>
+    <string name="relay_checkup_headline_favorite">Một số bảng tin relay có thể không tải được</string>
+    <string name="relay_checkup_headline_trusted">Một số relay tin cậy không hoạt động</string>
+    <string name="relay_checkup_headline_local">Bản sao trên thiết bị này có thể đã cũ</string>
+    <string name="relay_checkup_headline_findability">Ứng dụng khác có thể hiển thị bản cũ của hồ sơ bạn</string>
+    <plurals name="relay_checkup_headline_more">
+        <item quantity="one">còn %1$d mục cần xem</item>
+        <item quantity="other">còn %1$d mục cần xem</item>
+    </plurals>
+    <plurals name="relay_checkup_all_healthy">
+        <item quantity="one">%1$d relay của bạn đều ổn</item>
+        <item quantity="other">%1$d relay của bạn đều ổn</item>
+    </plurals>
+    <string name="relay_checkup_glance_title">Tổng quan relay của bạn</string>
+    <string name="relay_checkup_glance_legend">Mỗi chấm là một relay: chạm vào để xem báo cáo. Vòng tròn nét đứt là chỗ cho thêm một relay; 3 relay mỗi danh sách là lý tưởng.</string>
+    <string name="relay_checkup_dot_description">%1$s: %2$s</string>
+    <string name="relay_checkup_dot_checking">Đang kiểm tra</string>
+    <string name="relay_checkup_count_card_title">Relay mỗi danh sách</string>
+    <string name="relay_checkup_count_card_sub">3 relay mỗi danh sách là lý tưởng: nếu một relay ngừng hoạt động, các relay khác vẫn giúp người khác liên lạc được với bạn.</string>
     <plurals name="relay_checkup_more_working">
         <item quantity="one">%1$d relay khác đang hoạt động</item>
         <item quantity="other">%1$d relay khác đang hoạt động</item>

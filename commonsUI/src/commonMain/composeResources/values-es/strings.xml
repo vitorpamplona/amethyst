@@ -10713,7 +10713,7 @@
         <item quantity="one">revisado hace %1$d día</item>
         <item quantity="other">revisado hace %1$d días</item>
     </plurals>
-    <string name="relay_checkup_findability_title">Cómo te encuentran los demás</string>
+    <string name="relay_checkup_findability_title">Tu perfil y tus listas</string>
     <string name="relay_checkup_findability_sub">Los indexadores y tus relés de salida dan a otras apps tu perfil y tus listas de relés. Todos deberían tener la copia más reciente.</string>
     <string name="relay_checkup_kind_profile">Perfil</string>
     <string name="relay_checkup_kind_follows">Lista de seguidos</string>
@@ -10797,12 +10797,6 @@
         <item quantity="other">%1$d problemas</item>
     </plurals>
     <string name="relay_checkup_advice_empty">No tienes relés aquí. Lo ideal es tener 3.</string>
-    <string name="relay_checkup_advice_none_healthy">Ninguno de estos relés funciona ahora mismo. Lo ideal es tener 3.</string>
-    <string name="relay_checkup_advice_single">Con un solo relé, no hay respaldo si se cae. Lo ideal es tener 3.</string>
-    <plurals name="relay_checkup_advice_too_few">
-        <item quantity="one">Si uno se cae, solo te queda %1$d. Lo ideal es tener 3.</item>
-        <item quantity="other">Si uno se cae, solo te quedan %1$d. Lo ideal es tener 3.</item>
-    </plurals>
     <plurals name="relay_checkup_advice_more">
         <item quantity="one">%1$d relé. Cada uno por encima de 3 es un relé más que las apps de otras personas tienen que leer o al que tienen que enviar.</item>
         <item quantity="other">%1$d relés. Cada uno por encima de 3 es un relé más que las apps de otras personas tienen que leer o al que tienen que enviar.</item>
@@ -10927,8 +10921,6 @@
     </plurals>
     <string name="relay_checkup_done_count">%1$d listos</string>
     <string name="relay_checkup_section_now">Ahora</string>
-    <string name="relay_checkup_section_done">Listos</string>
-    <string name="relay_checkup_section_up_next">A continuación</string>
     <string name="relay_checkup_phase_waiting">Esperando…</string>
     <string name="relay_checkup_phase_connecting">Conectando…</string>
     <string name="relay_checkup_phase_logging_in">Iniciando sesión…</string>
@@ -11022,6 +11014,33 @@
         <item quantity="other">%1$d de %2$d relés funcionando</item>
     </plurals>
     <string name="relay_checkup_working_fine">Funcionan bien</string>
+    <string name="relay_checkup_headline_outbox">Puede que tus publicaciones no lleguen a todos</string>
+    <string name="relay_checkup_headline_inbox">Puede que las respuestas y menciones no te lleguen</string>
+    <string name="relay_checkup_headline_dm_inbox">Puede que tus DM no te estén llegando</string>
+    <string name="relay_checkup_headline_key_package">Puede que otros no puedan invitarte a chats de grupo</string>
+    <string name="relay_checkup_headline_private_home">Puede que tus borradores y datos privados no estén seguros</string>
+    <string name="relay_checkup_headline_indexer">Puede que la app tenga problemas para encontrar a la gente</string>
+    <string name="relay_checkup_headline_search">Puede que la búsqueda no funcione bien</string>
+    <string name="relay_checkup_headline_broadcast">Puede que algunas de tus publicaciones no se transmitan</string>
+    <string name="relay_checkup_headline_proxy">Puede que tus feeds no carguen</string>
+    <string name="relay_checkup_headline_favorite">Puede que algunos feeds de relés no carguen</string>
+    <string name="relay_checkup_headline_trusted">Algunos relés de confianza no funcionan</string>
+    <string name="relay_checkup_headline_local">Puede que la copia en este dispositivo esté desactualizada</string>
+    <string name="relay_checkup_headline_findability">Puede que otras apps muestren una copia antigua de tu perfil</string>
+    <plurals name="relay_checkup_headline_more">
+        <item quantity="one">%1$d más por revisar</item>
+        <item quantity="other">%1$d más por revisar</item>
+    </plurals>
+    <plurals name="relay_checkup_all_healthy">
+        <item quantity="one">Tu %1$d relé está bien</item>
+        <item quantity="other">Tus %1$d relés están bien</item>
+    </plurals>
+    <string name="relay_checkup_glance_title">Tus relés de un vistazo</string>
+    <string name="relay_checkup_glance_legend">Cada punto es un relé: toca uno para ver su informe. Un círculo discontinuo es espacio para uno más; lo ideal son 3 por lista.</string>
+    <string name="relay_checkup_dot_description">%1$s: %2$s</string>
+    <string name="relay_checkup_dot_checking">Revisando</string>
+    <string name="relay_checkup_count_card_title">Relés por lista</string>
+    <string name="relay_checkup_count_card_sub">Lo ideal son 3 por lista: si uno falla, los demás te mantienen localizable.</string>
     <plurals name="relay_checkup_more_working">
         <item quantity="one">%1$d más funcionando</item>
         <item quantity="other">%1$d más funcionando</item>

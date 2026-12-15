@@ -3186,7 +3186,7 @@
     <plurals name="relay_checkup_checked_days_ago">
         <item quantity="other">diperiksa %1$d hari lalu</item>
     </plurals>
-    <string name="relay_checkup_findability_title">Cara orang lain menemukan Anda</string>
+    <string name="relay_checkup_findability_title">Profil dan daftar Anda</string>
     <string name="relay_checkup_findability_sub">Pengindeks dan relay outbox Anda memberi aplikasi lain profil dan daftar relay Anda. Semuanya harus punya salinan terbaru.</string>
     <string name="relay_checkup_kind_profile">Profil</string>
     <string name="relay_checkup_kind_follows">Daftar ikuti</string>
@@ -3266,11 +3266,6 @@
         <item quantity="other">%1$d masalah</item>
     </plurals>
     <string name="relay_checkup_advice_empty">Anda tidak punya relay di sini. Jumlah idealnya 3.</string>
-    <string name="relay_checkup_advice_none_healthy">Tidak ada relay di sini yang berfungsi saat ini. Jumlah idealnya 3.</string>
-    <string name="relay_checkup_advice_single">Dengan satu relay saja, tidak ada cadangan jika relay itu mati. Jumlah idealnya 3.</string>
-    <plurals name="relay_checkup_advice_too_few">
-        <item quantity="other">Jika satu mati, Anda hanya punya %1$d tersisa. Jumlah idealnya 3.</item>
-    </plurals>
     <plurals name="relay_checkup_advice_more">
         <item quantity="other">%1$d relay. Setiap relay di atas 3 berarti satu relay lagi yang harus dibaca atau dikirimi oleh aplikasi orang lain.</item>
     </plurals>
@@ -3376,8 +3371,6 @@
     </plurals>
     <string name="relay_checkup_done_count">%1$d selesai</string>
     <string name="relay_checkup_section_now">Sekarang</string>
-    <string name="relay_checkup_section_done">Selesai</string>
-    <string name="relay_checkup_section_up_next">Berikutnya</string>
     <string name="relay_checkup_phase_waiting">Menunggu…</string>
     <string name="relay_checkup_phase_connecting">Menghubungkan…</string>
     <string name="relay_checkup_phase_logging_in">Masuk…</string>
@@ -3469,6 +3462,31 @@
         <item quantity="other">%1$d dari %2$d relay berfungsi</item>
     </plurals>
     <string name="relay_checkup_working_fine">Berfungsi baik</string>
+    <string name="relay_checkup_headline_outbox">Postingan Anda mungkin tidak sampai ke semua orang</string>
+    <string name="relay_checkup_headline_inbox">Balasan dan sebutan mungkin tidak sampai ke Anda</string>
+    <string name="relay_checkup_headline_dm_inbox">DM Anda mungkin tidak sampai ke Anda</string>
+    <string name="relay_checkup_headline_key_package">Orang lain mungkin tidak bisa mengundang Anda ke obrolan grup</string>
+    <string name="relay_checkup_headline_private_home">Draf dan data privat Anda mungkin tidak aman</string>
+    <string name="relay_checkup_headline_indexer">Aplikasi mungkin kesulitan menemukan orang</string>
+    <string name="relay_checkup_headline_search">Pencarian mungkin tidak berfungsi dengan baik</string>
+    <string name="relay_checkup_headline_broadcast">Sebagian postingan Anda mungkin tidak disiarkan</string>
+    <string name="relay_checkup_headline_proxy">Feed Anda mungkin tidak termuat</string>
+    <string name="relay_checkup_headline_favorite">Sebagian feed relay mungkin tidak termuat</string>
+    <string name="relay_checkup_headline_trusted">Sebagian relay tepercaya tidak berfungsi</string>
+    <string name="relay_checkup_headline_local">Salinan di perangkat ini mungkin sudah usang</string>
+    <string name="relay_checkup_headline_findability">Aplikasi lain mungkin menampilkan salinan lama profil Anda</string>
+    <plurals name="relay_checkup_headline_more">
+        <item quantity="other">%1$d lagi perlu dilihat</item>
+    </plurals>
+    <plurals name="relay_checkup_all_healthy">
+        <item quantity="other">%1$d relay Anda sehat</item>
+    </plurals>
+    <string name="relay_checkup_glance_title">Sekilas relay Anda</string>
+    <string name="relay_checkup_glance_legend">Setiap titik adalah relay: ketuk salah satunya untuk melihat laporannya. Lingkaran putus-putus adalah tempat untuk satu lagi; 3 per daftar adalah ideal.</string>
+    <string name="relay_checkup_dot_description">%1$s: %2$s</string>
+    <string name="relay_checkup_dot_checking">Sedang diperiksa</string>
+    <string name="relay_checkup_count_card_title">Relay per daftar</string>
+    <string name="relay_checkup_count_card_sub">3 per daftar adalah ideal: jika satu mati, yang lain membuat Anda tetap bisa dijangkau.</string>
     <plurals name="relay_checkup_more_working">
         <item quantity="other">%1$d lainnya berfungsi</item>
     </plurals>

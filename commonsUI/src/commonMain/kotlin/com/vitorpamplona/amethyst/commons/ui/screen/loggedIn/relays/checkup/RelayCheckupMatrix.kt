@@ -46,7 +46,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -74,8 +73,6 @@ import com.vitorpamplona.amethyst.commons.relays.checkup.RelayResult
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRoleResult
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayVerdict
-import com.vitorpamplona.amethyst.commons.relays.checkup.RoleCountAdvice
-import com.vitorpamplona.amethyst.commons.relays.checkup.RoleSummary
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_cell_count
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_cell_current
@@ -83,10 +80,7 @@ import com.vitorpamplona.amethyst.commons.resources.relay_checkup_cell_finds_you
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_cell_private
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_column_ping
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_column_relay
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_find_a_relay
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_not_available
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_pill_add
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_pill_empty
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_scroll_more
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_select_relay
 import com.vitorpamplona.amethyst.commons.resources.relay_monitor_ms
@@ -181,14 +175,14 @@ private fun LazyListScope.matrixItems(
 ) {
     state.failure?.let { failure -> item(key = "failure") { CheckupFailureCard(failure, actions, onStart) } }
     if (state.relays.isNotEmpty()) {
-        item(key = "hero") { CheckupSummaryHero(state) }
+        item(key = "hero") { CheckupHeadline(state, actions) }
         item(key = "matrix") { RelayRoleMatrix(state, selected, onSelect) }
         if (state.findability.any { it.status == CheckStatus.WARN || it.status == CheckStatus.BAD }) {
             item(key = "findability") { FindabilityCard(state.findability, actions) }
         }
-        val short = state.shownRoles().filter { it.advice == RoleCountAdvice.EMPTY || it.advice == RoleCountAdvice.TOO_FEW }
-        if (short.isNotEmpty()) {
-            item(key = "advice") { RoleCountCard(short, actions) }
+        val counts = state.countAdviceRoles()
+        if (counts.isNotEmpty()) {
+            item(key = "advice") { RelayCountCard(counts, actions) }
         }
     }
     advancedItems(actions)
@@ -434,36 +428,5 @@ private fun MatrixPill(
             textAlign = TextAlign.Center,
             maxLines = 2,
         )
-    }
-}
-
-/** On the wide Checkup, the roles short of relays in one card, each with its own "Find a relay". */
-@Composable
-private fun RoleCountCard(
-    summaries: List<RoleSummary>,
-    actions: RelayCheckupActions,
-) {
-    CheckupCard {
-        summaries.forEachIndexed { index, summary ->
-            if (index > 0) HorizontalDivider(Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringRes(summary.role.titleRes()), style = MaterialTheme.typography.titleSmall)
-                        if (summary.advice == RoleCountAdvice.EMPTY) {
-                            StatusPill(stringRes(Res.string.relay_checkup_pill_empty), CheckStatus.BAD)
-                        } else {
-                            StatusPill(stringRes(Res.string.relay_checkup_pill_add, summary.toAdd), CheckStatus.WARN)
-                        }
-                    }
-                    CardSubtitle(roleAdviceText(summary) ?: "")
-                }
-                if (summary.role.findable) {
-                    TextButton(onClick = { actions.findRelay(summary.role) }) {
-                        Text(stringRes(Res.string.relay_checkup_find_a_relay))
-                    }
-                }
-            }
-        }
     }
 }

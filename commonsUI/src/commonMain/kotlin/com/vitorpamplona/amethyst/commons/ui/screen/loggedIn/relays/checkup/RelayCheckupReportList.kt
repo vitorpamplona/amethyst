@@ -62,17 +62,10 @@ import com.vitorpamplona.amethyst.commons.relays.checkup.RoleCountAdvice
 import com.vitorpamplona.amethyst.commons.relays.checkup.RoleSummary
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_advanced
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_advice_empty
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_advice_more
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_advice_none_healthy
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_advice_single
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_advice_too_few
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_all_good
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_again
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_copy_missing
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_copy_n_missing
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_failure_title
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_find_a_relay
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_find_replacement
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_findability_sub
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_findability_title
@@ -87,19 +80,15 @@ import com.vitorpamplona.amethyst.commons.resources.relay_checkup_log_in
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_missing_on
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_missing_on_more
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_more_working
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_needs_attention
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_nothing_to_send
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_old_copy_on
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_old_copy_on_more
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_open_payment
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_open_relay_settings
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_pill_add
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_pill_empty
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_pill_issues
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_pill_up_to_date
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_relays_working
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_replace_private
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_ring_fraction
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_all_good
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_send_latest
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_sending
@@ -165,16 +154,22 @@ internal fun CheckupReportList(
     ) {
         state.failure?.let { failure -> item(key = "failure") { CheckupFailureCard(failure, actions, onStart) } }
         if (state.relays.isNotEmpty()) {
-            item(key = "hero") { CheckupSummaryHero(state) }
+            item(key = "hero") { CheckupHeadline(state, actions) }
+            item(key = "glance") { RelayGlanceCard(state, actions.openReport) }
             // Stale profile or relay lists are the first thing to fix; current ones join "Working fine".
             val findabilityStale = state.findability.any { it.status == CheckStatus.WARN || it.status == CheckStatus.BAD }
             if (findabilityStale) {
                 item(key = "findability") { FindabilityCard(state.findability, actions) }
             }
-            val byTier = state.shownRoles().groupBy { it.tier(state) }
+            val withRelays = state.shownRoles().filter { it.relays.isNotEmpty() }
+            val byTier = withRelays.groupBy { it.tier(state) }
             val withProblems = RoleCardTier.entries.filter { it != RoleCardTier.FINE }.flatMap { byTier[it].orEmpty() }
             items(withProblems, key = { "role-" + it.role.name }) { summary ->
                 RoleCard(summary, state, actions, iconOf)
+            }
+            val counts = state.countAdviceRoles()
+            if (counts.isNotEmpty()) {
+                item(key = "counts") { RelayCountCard(counts, actions) }
             }
             val fine = byTier[RoleCardTier.FINE].orEmpty()
             val fineFindability = if (findabilityStale) emptyList() else state.findability
@@ -214,26 +209,6 @@ internal fun summaryLine(
 ): String {
     val working = pluralStringRes(Res.plurals.relay_checkup_relays_working, total, good, total)
     return listOfNotNull(working, checkedAgo(finishedAt)).joinToString(" · ")
-}
-
-@Composable
-internal fun CheckupSummaryHero(state: RelayCheckupState) {
-    val total = state.relays.size
-    val good = state.relays.values.count { it.worst == RelayVerdict.GOOD }
-    val problems = state.problemCount
-    val status = state.overallStatus()
-    CheckupHero(
-        status = status,
-        title =
-            if (problems == 0) {
-                stringRes(Res.string.relay_checkup_all_good)
-            } else {
-                pluralStringRes(Res.plurals.relay_checkup_needs_attention, problems, problems)
-            },
-        subtitle = summaryLine(good, total, state.finishedAt),
-    ) {
-        ProgressRing(good, total, status, stringRes(Res.string.relay_checkup_ring_fraction, good, total))
-    }
 }
 
 @Composable
@@ -368,7 +343,7 @@ internal fun FindabilityCard(
 private fun RelayRoleResult.isProblem() = verdict.status == CheckStatus.WARN || verdict.status == CheckStatus.BAD
 
 /** How a role card sorts on the phone report: the worst first, the roles with nothing to fix folded into one card. */
-internal enum class RoleCardTier { BAD, WARN, ADVICE, FINE }
+internal enum class RoleCardTier { BAD, WARN, FINE }
 
 /** The role's problems the hero counts: every relay with a warning or worse there, unless the user kept it. */
 private fun RoleSummary.problems(state: RelayCheckupState): List<RelayRoleResult> =
@@ -381,10 +356,10 @@ private fun RoleSummary.problems(state: RelayCheckupState): List<RelayRoleResult
 
 internal fun RoleSummary.tier(state: RelayCheckupState): RoleCardTier {
     val problems = problems(state)
+    // Relay counts are advice, gathered in one card (RelayCountCard); a role card is for relays with problems.
     return when {
-        advice == RoleCountAdvice.EMPTY || problems.any { it.verdict.status == CheckStatus.BAD } -> RoleCardTier.BAD
-        advice == RoleCountAdvice.TOO_FEW || problems.isNotEmpty() -> RoleCardTier.WARN
-        advice == RoleCountAdvice.MORE_THAN_IDEAL -> RoleCardTier.ADVICE
+        problems.any { it.verdict.status == CheckStatus.BAD } -> RoleCardTier.BAD
+        problems.isNotEmpty() -> RoleCardTier.WARN
         else -> RoleCardTier.FINE
     }
 }
@@ -412,7 +387,7 @@ internal fun RoleCard(
     var showQuiet by remember(role) { mutableStateOf(false) }
 
     CheckupCard {
-        CardTitle(stringRes(role.titleRes())) { RolePill(summary, problems) }
+        CardTitle(stringRes(role.titleRes())) { RolePill(problems) }
         CardSubtitle(stringRes(role.subtitleRes()))
         Spacer(Modifier.height(4.dp))
         loud.forEachIndexed { index, url ->
@@ -439,7 +414,6 @@ internal fun RoleCard(
                 }
             }
         }
-        RoleAdvice(summary, actions)
     }
 }
 
@@ -488,7 +462,7 @@ internal fun WorkingFineCard(
     iconOf: RelayIconUrl,
 ) {
     CheckupCard {
-        CardTitle(stringRes(Res.string.relay_checkup_working_fine)) { VerdictPill(RelayVerdict.GOOD) }
+        CardTitle(stringRes(Res.string.relay_checkup_working_fine))
         Spacer(Modifier.height(4.dp))
         roles.forEachIndexed { index, summary ->
             if (index > 0) RoleRowDivider()
@@ -496,7 +470,7 @@ internal fun WorkingFineCard(
             var expanded by remember(role) { mutableStateOf(false) }
             ExpandToggleRow(
                 label = stringRes(role.titleRes()),
-                supporting = pluralStringRes(Res.plurals.relay_checkup_role_all_good, summary.relays.size, summary.relays.size),
+                supporting = workingLine(summary, state),
                 expanded = expanded,
                 onToggle = { expanded = !expanded },
             )
@@ -524,19 +498,26 @@ internal fun WorkingFineCard(
     }
 }
 
+/** "3 relays, all working", or "2 of 3 relays working" when one has a problem the user kept. */
 @Composable
-private fun RolePill(
+private fun workingLine(
     summary: RoleSummary,
-    problems: List<RelayRoleResult>,
-) {
-    when {
-        summary.advice == RoleCountAdvice.EMPTY -> {
-            StatusPill(stringRes(Res.string.relay_checkup_pill_empty), CheckStatus.BAD)
-        }
+    state: RelayCheckupState,
+): String {
+    val total = summary.relays.size
+    val good = summary.relays.count { state.isQuiet(it, summary.role) }
+    return if (good == total) {
+        pluralStringRes(Res.plurals.relay_checkup_role_all_good, total, total)
+    } else {
+        pluralStringRes(Res.plurals.relay_checkup_relays_working, total, good, total)
+    }
+}
 
-        problems.size == 1 -> {
-            VerdictPill(problems.first().verdict)
-        }
+@Composable
+private fun RolePill(problems: List<RelayRoleResult>) {
+    when {
+        // One problem: its relay row carries the pill, so the title doesn't repeat it.
+        problems.size == 1 -> {}
 
         problems.size > 1 -> {
             StatusPill(
@@ -545,71 +526,11 @@ private fun RolePill(
             )
         }
 
-        summary.advice == RoleCountAdvice.TOO_FEW -> {
-            StatusPill(stringRes(Res.string.relay_checkup_pill_add, summary.toAdd), CheckStatus.WARN)
-        }
-
         else -> {
             VerdictPill(RelayVerdict.GOOD)
         }
     }
 }
-
-/** The role's count advice: aim for 3 relays (plan §4, "Relay count per role"). */
-@Composable
-internal fun RoleAdvice(
-    summary: RoleSummary,
-    actions: RelayCheckupActions,
-) {
-    val role = summary.role
-    when (summary.advice) {
-        RoleCountAdvice.EMPTY -> {
-            CardSubtitle(stringRes(Res.string.relay_checkup_advice_empty), Modifier.padding(top = 6.dp), CheckStatus.BAD)
-            if (role.findable) {
-                FixButtons { PrimaryFix(stringRes(Res.string.relay_checkup_find_a_relay)) { actions.findRelay(role) } }
-            }
-        }
-
-        RoleCountAdvice.TOO_FEW -> {
-            val text = roleAdviceText(summary) ?: ""
-            CardSubtitle(text, Modifier.padding(top = 6.dp), CheckStatus.WARN)
-            if (role.findable) {
-                FixButtons { SecondaryFix(stringRes(Res.string.relay_checkup_find_a_relay)) { actions.findRelay(role) } }
-            }
-        }
-
-        RoleCountAdvice.MORE_THAN_IDEAL -> {
-            CardSubtitle(pluralStringRes(Res.plurals.relay_checkup_advice_more, summary.relays.size, summary.relays.size), Modifier.padding(top = 6.dp))
-        }
-
-        RoleCountAdvice.OK -> {}
-    }
-}
-
-/** The role's count advice in words; null when the count is fine. */
-@Composable
-internal fun roleAdviceText(summary: RoleSummary): String? =
-    when (summary.advice) {
-        RoleCountAdvice.EMPTY -> {
-            stringRes(Res.string.relay_checkup_advice_empty)
-        }
-
-        RoleCountAdvice.TOO_FEW -> {
-            when (summary.healthy) {
-                0 -> stringRes(Res.string.relay_checkup_advice_none_healthy)
-                1 -> stringRes(Res.string.relay_checkup_advice_single)
-                else -> pluralStringRes(Res.plurals.relay_checkup_advice_too_few, summary.healthy - 1, summary.healthy - 1)
-            }
-        }
-
-        RoleCountAdvice.MORE_THAN_IDEAL -> {
-            pluralStringRes(Res.plurals.relay_checkup_advice_more, summary.relays.size, summary.relays.size)
-        }
-
-        RoleCountAdvice.OK -> {
-            null
-        }
-    }
 
 /** The fixes for one relay's problem in one role: one primary action, and a way out. */
 @Composable

@@ -3172,7 +3172,7 @@
         <item quantity="one">%1$d kun oldin tekshirildi</item>
         <item quantity="other">%1$d kun oldin tekshirildi</item>
     </plurals>
-    <string name="relay_checkup_findability_title">Boshqalar sizni qanday topadi</string>
+    <string name="relay_checkup_findability_title">Profilingiz va ro'yxatlaringiz</string>
     <string name="relay_checkup_findability_sub">Indeksatorlar va chiquvchi relaylaringiz boshqa ilovalarga profilingiz va relay ro'yxatlaringizni beradi. Ularning barchasida eng so'nggi nusxa bo'lishi kerak.</string>
     <string name="relay_checkup_kind_profile">Profil</string>
     <string name="relay_checkup_kind_follows">Kuzatish ro'yxati</string>
@@ -3256,12 +3256,6 @@
         <item quantity="other">%1$d ta muammo</item>
     </plurals>
     <string name="relay_checkup_advice_empty">Bu yerda relayingiz yo'q. Ideal son 3 ta.</string>
-    <string name="relay_checkup_advice_none_healthy">Bu relaylarning hech biri hozir ishlamayapti. Ideal son 3 ta.</string>
-    <string name="relay_checkup_advice_single">Bitta relay bilan, u ishdan chiqsa, uning zaxirasi bo'lmaydi. Ideal son 3 ta.</string>
-    <plurals name="relay_checkup_advice_too_few">
-        <item quantity="one">Bittasi ishdan chiqsa, sizda faqat %1$d ta qoladi. Ideal son 3 ta.</item>
-        <item quantity="other">Bittasi ishdan chiqsa, sizda faqat %1$d ta qoladi. Ideal son 3 ta.</item>
-    </plurals>
     <plurals name="relay_checkup_advice_more">
         <item quantity="one">%1$d ta relay. 3 tadan ortiq har biri boshqalarning ilovalari o'qishi yoki yuborishi kerak bo'lgan yana bitta relay demakdir.</item>
         <item quantity="other">%1$d ta relay. 3 tadan ortiq har biri boshqalarning ilovalari o'qishi yoki yuborishi kerak bo'lgan yana bitta relay demakdir.</item>
@@ -3386,8 +3380,6 @@
     </plurals>
     <string name="relay_checkup_done_count">%1$d ta tayyor</string>
     <string name="relay_checkup_section_now">Hozir</string>
-    <string name="relay_checkup_section_done">Tayyor</string>
-    <string name="relay_checkup_section_up_next">Navbatda</string>
     <string name="relay_checkup_phase_waiting">Kutilmoqda…</string>
     <string name="relay_checkup_phase_connecting">Ulanilmoqda…</string>
     <string name="relay_checkup_phase_logging_in">Kirilmoqda…</string>
@@ -3481,6 +3473,33 @@
         <item quantity="other">%2$d ta relaydan %1$d tasi ishlayapti</item>
     </plurals>
     <string name="relay_checkup_working_fine">Yaxshi ishlayapti</string>
+    <string name="relay_checkup_headline_outbox">Postlaringiz hammaga yetib bormasligi mumkin</string>
+    <string name="relay_checkup_headline_inbox">Javoblar va eslatmalar sizga yetib kelmasligi mumkin</string>
+    <string name="relay_checkup_headline_dm_inbox">DM laringiz sizga yetib kelmayotgan bo'lishi mumkin</string>
+    <string name="relay_checkup_headline_key_package">Odamlar sizni guruh chatlariga taklif qila olmasligi mumkin</string>
+    <string name="relay_checkup_headline_private_home">Qoralamalaringiz va shaxsiy ma'lumotlaringiz xavfsiz bo'lmasligi mumkin</string>
+    <string name="relay_checkup_headline_indexer">Ilova odamlarni topishda qiynalishi mumkin</string>
+    <string name="relay_checkup_headline_search">Qidiruv yaxshi ishlamasligi mumkin</string>
+    <string name="relay_checkup_headline_broadcast">Ba'zi postlaringiz translyatsiya qilinmasligi mumkin</string>
+    <string name="relay_checkup_headline_proxy">Lentalaringiz yuklanmasligi mumkin</string>
+    <string name="relay_checkup_headline_favorite">Ba'zi relay lentalari yuklanmasligi mumkin</string>
+    <string name="relay_checkup_headline_trusted">Ba'zi ishonchli relaylar ishlamayapti</string>
+    <string name="relay_checkup_headline_local">Shu qurilmadagi nusxa eskirgan bo'lishi mumkin</string>
+    <string name="relay_checkup_headline_findability">Boshqa ilovalar profilingizning eski nusxasini ko'rsatishi mumkin</string>
+    <plurals name="relay_checkup_headline_more">
+        <item quantity="one">yana %1$d ta ko'rib chiqish kerak</item>
+        <item quantity="other">yana %1$d ta ko'rib chiqish kerak</item>
+    </plurals>
+    <plurals name="relay_checkup_all_healthy">
+        <item quantity="one">%1$d ta relayingiz soz</item>
+        <item quantity="other">%1$d ta relayingiz soz</item>
+    </plurals>
+    <string name="relay_checkup_glance_title">Relaylaringiz bir qarashda</string>
+    <string name="relay_checkup_glance_legend">Har bir nuqta — relay: hisobotini ko'rish uchun bosing. Uzuq chiziqli doira yana bittasi uchun joy; har bir ro'yxatda 3 ta ideal.</string>
+    <string name="relay_checkup_dot_description">%1$s: %2$s</string>
+    <string name="relay_checkup_dot_checking">Tekshirilmoqda</string>
+    <string name="relay_checkup_count_card_title">Har bir ro'yxatdagi relaylar</string>
+    <string name="relay_checkup_count_card_sub">Har bir ro'yxatda 3 ta ideal: biri ishdan chiqsa, qolganlari sizga yetib borish imkonini saqlaydi.</string>
     <plurals name="relay_checkup_more_working">
         <item quantity="one">Yana %1$d tasi ishlayapti</item>
         <item quantity="other">Yana %1$d tasi ishlayapti</item>

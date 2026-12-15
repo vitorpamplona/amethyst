@@ -22,36 +22,25 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.vitorpamplona.amethyst.commons.relays.checkup.CheckStatus
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckPhase
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckupState
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayResult
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
-import com.vitorpamplona.amethyst.commons.relays.checkup.RelayVerdict
 import com.vitorpamplona.amethyst.commons.resources.Res
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_checking
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_done_count
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_section_done
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_section_now
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_section_up_next
-import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 
 /*
  * Screen B: a check in progress. Results stream in relay by relay; every relay mid-check says in
@@ -69,15 +58,16 @@ internal fun CheckupRunningList(
     // (one composable per relay) skip unless their own relay changed.
     val all = remember(state.relays) { state.relays.values.toList() }
     val now = remember(all) { all.filter { it.phase != RelayCheckPhase.DONE && it.phase != RelayCheckPhase.WAITING } }
-    val waiting = remember(all) { all.filter { it.phase == RelayCheckPhase.WAITING } }
-    val done = remember(all) { all.filter { it.phase == RelayCheckPhase.DONE } }
+    val done = remember(all) { all.count { it.phase == RelayCheckPhase.DONE } }
 
+    // The map fills in dot by dot as relays finish (tap a finished one for its report); the relays
+    // being checked right now say, under it, what they are doing.
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item(key = "progress") { RunningProgressCard(all.size, done.size) }
+        item(key = "progress") { RunningGlanceCard(state, all.size, done, actions.openReport) }
         if (now.isNotEmpty()) {
             item(key = "now-label") { SectionLabel(stringRes(Res.string.relay_checkup_section_now)) }
             item(key = "now") {
@@ -85,28 +75,6 @@ internal fun CheckupRunningList(
                     now.forEachIndexed { index, relay ->
                         if (index > 0) RowDivider()
                         key(relay.relay) { NowRow(relay, iconOf) }
-                    }
-                }
-            }
-        }
-        if (done.isNotEmpty()) {
-            item(key = "done-label") { SectionLabel(stringRes(Res.string.relay_checkup_section_done)) }
-            item(key = "done") {
-                CheckupCard {
-                    done.forEachIndexed { index, relay ->
-                        if (index > 0) RowDivider()
-                        key(relay.relay) { DoneRow(relay, iconOf, actions) }
-                    }
-                }
-            }
-        }
-        if (waiting.isNotEmpty()) {
-            item(key = "waiting-label") { SectionLabel(stringRes(Res.string.relay_checkup_section_up_next)) }
-            item(key = "waiting") {
-                CheckupCard {
-                    waiting.forEachIndexed { index, relay ->
-                        if (index > 0) RowDivider()
-                        key(relay.relay) { WaitingRow(relay, iconOf) }
                     }
                 }
             }
@@ -141,57 +109,7 @@ private fun NowRow(
 }
 
 @Composable
-private fun DoneRow(
-    relay: RelayResult,
-    iconOf: RelayIconUrl,
-    actions: RelayCheckupActions,
-) {
-    val worst = relay.worst
-    CheckupRelayRow(
-        relay = relay.relay,
-        iconUrl = relay.iconUrl(relay.relay, iconOf),
-        line = doneLine(relay),
-        lineStatus = worst.status,
-        onClick = { actions.openReport(relay.relay) },
-        trailing = { VerdictPill(worst) },
-    )
-}
-
-@Composable
-private fun WaitingRow(
-    relay: RelayResult,
-    iconOf: RelayIconUrl,
-) {
-    CheckupRelayRow(
-        relay = relay.relay,
-        iconUrl = relay.iconUrl(relay.relay, iconOf),
-        line = rolesLine(relay.roles),
-    )
-}
-
-@Composable
 private fun RowDivider() = HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-
-@Composable
-internal fun RunningProgressCard(
-    total: Int,
-    done: Int,
-) {
-    CheckupCard {
-        CardTitle(pluralStringRes(Res.plurals.relay_checkup_checking, total, total)) {
-            Text(
-                stringRes(Res.string.relay_checkup_done_count, done),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.grayText,
-            )
-        }
-        Spacer(Modifier.height(10.dp))
-        LinearProgressIndicator(
-            progress = { if (total == 0) 0f else done.toFloat() / total },
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
 
 /** "Posts · Reach you · Invites" */
 @Composable
@@ -200,14 +118,3 @@ internal fun rolesLine(roles: Collection<RelayRole>): String =
         .filter { it in roles }
         .map { stringRes(it.shortRes()) }
         .joinToString(" · ")
-
-/** A finished relay in one line: its roles when all is well, else its worst role and what is wrong there. */
-@Composable
-internal fun doneLine(relay: RelayResult): String {
-    val worst = relay.worstRoleResult()
-    return if (worst == null || worst.verdict == RelayVerdict.GOOD || worst.verdict.status == CheckStatus.NOT_TESTED) {
-        rolesLine(relay.roles)
-    } else {
-        stringRes(worst.role.shortRes()) + " · " + evidenceLine(relay, worst)
-    }
-}

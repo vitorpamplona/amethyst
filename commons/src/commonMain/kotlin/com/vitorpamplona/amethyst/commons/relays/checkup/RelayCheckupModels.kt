@@ -271,13 +271,17 @@ data class RelayCheckupState(
         role: RelayRole,
     ): Boolean = snoozed.any { it.relay == relay && it.role == role }
 
-    /** Problems the hero counts: every non-good (relay, role) pair not snoozed, every role short of relays, every stale index row. */
+    /**
+     * Problems the hero counts: every non-good (relay, role) pair not snoozed, every role with no
+     * relays, every stale index row. A role with relays but fewer than the ideal is advice
+     * ([RoleCountAdvice.TOO_FEW]), not a problem: it does not count here.
+     */
     val problemCount: Int
         get() =
             relays.values.sumOf { r ->
                 r.perRole.values.count { (it.verdict.status == CheckStatus.WARN || it.verdict.status == CheckStatus.BAD) && !isSnoozed(r.relay, it.role) }
             } +
-                roles.count { it.advice == RoleCountAdvice.TOO_FEW || it.advice == RoleCountAdvice.EMPTY } +
+                roles.count { it.advice == RoleCountAdvice.EMPTY } +
                 findability.count { it.status == CheckStatus.WARN || it.status == CheckStatus.BAD }
 }
 

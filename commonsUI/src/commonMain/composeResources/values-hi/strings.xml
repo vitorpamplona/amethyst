@@ -10496,7 +10496,7 @@
         <item quantity="one">%1$d दिन पहले जाँचा गया</item>
         <item quantity="other">%1$d दिन पहले जाँचा गया</item>
     </plurals>
-    <string name="relay_checkup_findability_title">अन्य लोग आपको कैसे ढूँढते हैं</string>
+    <string name="relay_checkup_findability_title">आपका परिचय तथा सूचियाँ</string>
     <string name="relay_checkup_findability_sub">अनुक्रमणीकार तथा आपके निर्गतपेटिका पुनःप्रसारक अन्य क्रमकों को आपका परिचय तथा पुनःप्रसारक सूचियाँ देते हैं। सभी के पास नवीनतम प्रति होनी चाहिए।</string>
     <string name="relay_checkup_kind_profile">परिचय</string>
     <string name="relay_checkup_kind_follows">अनुगमन सूची</string>
@@ -10580,12 +10580,6 @@
         <item quantity="other">%1$d समस्याएँ</item>
     </plurals>
     <string name="relay_checkup_advice_empty">यहाँ आपका कोई पुनःप्रसारक नहीं। ३ आदर्श संख्या है।</string>
-    <string name="relay_checkup_advice_none_healthy">इनमें से कोई पुनःप्रसारक अभी कार्य नहीं कर रहा। ३ आदर्श संख्या है।</string>
-    <string name="relay_checkup_advice_single">एक ही पुनःप्रसारक हो तो उसके बन्द होने पर कोई विकल्प नहीं रहता। ३ आदर्श संख्या है।</string>
-    <plurals name="relay_checkup_advice_too_few">
-        <item quantity="one">यदि एक बन्द हो जाए, तो आपके पास केवल %1$d बचेगा। ३ आदर्श संख्या है।</item>
-        <item quantity="other">यदि एक बन्द हो जाए, तो आपके पास केवल %1$d बचेंगे। ३ आदर्श संख्या है।</item>
-    </plurals>
     <plurals name="relay_checkup_advice_more">
         <item quantity="one">%1$d पुनःप्रसारक। ३ से अधिक प्रत्येक पुनःप्रसारक वह एक और पुनःप्रसारक है जिससे अन्य लोगों के क्रमकों को पढना अथवा जिसे भेजना पडता है।</item>
         <item quantity="other">%1$d पुनःप्रसारक। ३ से अधिक प्रत्येक पुनःप्रसारक वह एक और पुनःप्रसारक है जिससे अन्य लोगों के क्रमकों को पढना अथवा जिसे भेजना पडता है।</item>
@@ -10710,8 +10704,6 @@
     </plurals>
     <string name="relay_checkup_done_count">%1$d पूर्ण</string>
     <string name="relay_checkup_section_now">अभी</string>
-    <string name="relay_checkup_section_done">पूर्ण</string>
-    <string name="relay_checkup_section_up_next">आगामी</string>
     <string name="relay_checkup_phase_waiting">प्रतीक्षा…</string>
     <string name="relay_checkup_phase_connecting">संयोजन हो रहा है…</string>
     <string name="relay_checkup_phase_logging_in">प्रवेशांकन…</string>
@@ -10805,6 +10797,33 @@
         <item quantity="other">%2$d में से %1$d पुनःप्रसारक कार्यरत</item>
     </plurals>
     <string name="relay_checkup_working_fine">ठीक से कार्यरत</string>
+    <string name="relay_checkup_headline_outbox">हो सकता है आपके पत्र सभी तक न पहुँचें</string>
+    <string name="relay_checkup_headline_inbox">हो सकता है प्रतिवचन तथा उल्लेख आप तक न पहुँचें</string>
+    <string name="relay_checkup_headline_dm_inbox">हो सकता है आपके सीधासन्देश आप तक न पहुँच रहे हों</string>
+    <string name="relay_checkup_headline_key_package">हो सकता है लोग आपको समूह चर्चाओं में आमन्त्रित न कर पाएँ</string>
+    <string name="relay_checkup_headline_private_home">हो सकता है आपके प्रारूप तथा निजी आँकड़े सुरक्षित न हों</string>
+    <string name="relay_checkup_headline_indexer">हो सकता है क्रमक को लोगों को ढूँढने में कठिनाई हो</string>
+    <string name="relay_checkup_headline_search">हो सकता है खोज ठीक से कार्य न करे</string>
+    <string name="relay_checkup_headline_broadcast">हो सकता है आपके कुछ पत्र प्रसारित न हों</string>
+    <string name="relay_checkup_headline_proxy">हो सकता है आपके प्रवाह न खुलें</string>
+    <string name="relay_checkup_headline_favorite">हो सकता है कुछ पुनःप्रसारक प्रवाह न खुलें</string>
+    <string name="relay_checkup_headline_trusted">कुछ विश्वसनीय पुनःप्रसारक कार्य नहीं कर रहे</string>
+    <string name="relay_checkup_headline_local">हो सकता है इस यन्त्र पर की प्रति पुरानी हो</string>
+    <string name="relay_checkup_headline_findability">हो सकता है अन्य क्रमक आपके परिचय की पुरानी प्रति दिखाएँ</string>
+    <plurals name="relay_checkup_headline_more">
+        <item quantity="one">%1$d और देखने योग्य</item>
+        <item quantity="other">%1$d और देखने योग्य</item>
+    </plurals>
+    <plurals name="relay_checkup_all_healthy">
+        <item quantity="one">आपका %1$d पुनःप्रसारक स्वस्थ है</item>
+        <item quantity="other">आपके %1$d पुनःप्रसारक स्वस्थ हैं</item>
+    </plurals>
+    <string name="relay_checkup_glance_title">आपके पुनःप्रसारक एक दृष्टि में</string>
+    <string name="relay_checkup_glance_legend">प्रत्येक बिन्दु एक पुनःप्रसारक है: उसका विवरण देखने के लिए किसी एक पर दबाएँ। खण्डित वृत्त एक और के लिए स्थान है; प्रति सूची ३ आदर्श हैं।</string>
+    <string name="relay_checkup_dot_description">%1$s: %2$s</string>
+    <string name="relay_checkup_dot_checking">जाँच हो रही है</string>
+    <string name="relay_checkup_count_card_title">प्रति सूची पुनःप्रसारक</string>
+    <string name="relay_checkup_count_card_sub">प्रति सूची ३ आदर्श हैं: यदि एक बन्द हो जाए, तो अन्य आपको पहुँच में रखते हैं।</string>
     <plurals name="relay_checkup_more_working">
         <item quantity="one">%1$d और कार्यरत</item>
         <item quantity="other">%1$d और कार्यरत</item>

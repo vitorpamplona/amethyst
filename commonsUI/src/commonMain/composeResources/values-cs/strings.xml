@@ -12512,7 +12512,7 @@
         <item quantity="many">zkontrolováno před %1$d dne</item>
         <item quantity="other">zkontrolováno před %1$d dny</item>
     </plurals>
-    <string name="relay_checkup_findability_title">Jak vás ostatní najdou</string>
+    <string name="relay_checkup_findability_title">Váš profil a seznamy</string>
     <string name="relay_checkup_findability_sub">Indexery a vaše odchozí relé dávají ostatním aplikacím váš profil a seznamy relé. Všechny by měly mít nejnovější kopii.</string>
     <string name="relay_checkup_kind_profile">Profil</string>
     <string name="relay_checkup_kind_follows">Seznam sledovaných</string>
@@ -12604,14 +12604,6 @@
         <item quantity="other">%1$d problémů</item>
     </plurals>
     <string name="relay_checkup_advice_empty">Nemáte tu žádná relé. Ideální počet jsou 3.</string>
-    <string name="relay_checkup_advice_none_healthy">Žádné z těchto relé teď nefunguje. Ideální počet jsou 3.</string>
-    <string name="relay_checkup_advice_single">S jediným relé ho nic nezastoupí, když vypadne. Ideální počet jsou 3.</string>
-    <plurals name="relay_checkup_advice_too_few">
-        <item quantity="one">Když jedno vypadne, zbude vám jen %1$d. Ideální počet jsou 3.</item>
-        <item quantity="few">Když jedno vypadne, zbudou vám jen %1$d. Ideální počet jsou 3.</item>
-        <item quantity="many">Když jedno vypadne, zbude vám jen %1$d. Ideální počet jsou 3.</item>
-        <item quantity="other">Když jedno vypadne, zbude vám jen %1$d. Ideální počet jsou 3.</item>
-    </plurals>
     <plurals name="relay_checkup_advice_more">
         <item quantity="one">%1$d relé. Každé nad 3 je další relé, ze kterého musí aplikace ostatních číst nebo na které musí posílat.</item>
         <item quantity="few">%1$d relé. Každé nad 3 je další relé, ze kterého musí aplikace ostatních číst nebo na které musí posílat.</item>
@@ -12774,8 +12766,6 @@
     </plurals>
     <string name="relay_checkup_done_count">Hotovo: %1$d</string>
     <string name="relay_checkup_section_now">Teď</string>
-    <string name="relay_checkup_section_done">Hotovo</string>
-    <string name="relay_checkup_section_up_next">Na řadě</string>
     <string name="relay_checkup_phase_waiting">Čekání…</string>
     <string name="relay_checkup_phase_connecting">Připojování…</string>
     <string name="relay_checkup_phase_logging_in">Přihlašování…</string>
@@ -12873,6 +12863,37 @@
         <item quantity="other">Funguje %1$d z %2$d relé</item>
     </plurals>
     <string name="relay_checkup_working_fine">Funguje správně</string>
+    <string name="relay_checkup_headline_outbox">Vaše příspěvky se nemusí dostat ke všem</string>
+    <string name="relay_checkup_headline_inbox">Odpovědi a zmínky se k vám nemusí dostat</string>
+    <string name="relay_checkup_headline_dm_inbox">Vaše DM k vám možná nedorazí</string>
+    <string name="relay_checkup_headline_key_package">Ostatní vás možná nemohou pozvat do skupinových chatů</string>
+    <string name="relay_checkup_headline_private_home">Vaše koncepty a soukromá data nemusí být v bezpečí</string>
+    <string name="relay_checkup_headline_indexer">Aplikace může mít potíže najít lidi</string>
+    <string name="relay_checkup_headline_search">Vyhledávání nemusí fungovat dobře</string>
+    <string name="relay_checkup_headline_broadcast">Některé vaše příspěvky nemusí být rozeslány</string>
+    <string name="relay_checkup_headline_proxy">Vaše kanály se nemusí načíst</string>
+    <string name="relay_checkup_headline_favorite">Některé kanály relé se nemusí načíst</string>
+    <string name="relay_checkup_headline_trusted">Některá důvěryhodná relé nefungují</string>
+    <string name="relay_checkup_headline_local">Kopie v tomto zařízení může být zastaralá</string>
+    <string name="relay_checkup_headline_findability">Jiné aplikace mohou zobrazovat starou kopii vašeho profilu</string>
+    <plurals name="relay_checkup_headline_more">
+        <item quantity="one">ještě %1$d věc k prohlédnutí</item>
+        <item quantity="few">ještě %1$d věci k prohlédnutí</item>
+        <item quantity="many">ještě %1$d věci k prohlédnutí</item>
+        <item quantity="other">ještě %1$d věcí k prohlédnutí</item>
+    </plurals>
+    <plurals name="relay_checkup_all_healthy">
+        <item quantity="one">Vaše %1$d relé je v pořádku</item>
+        <item quantity="few">Vaše %1$d relé jsou v pořádku</item>
+        <item quantity="many">Vašich %1$d relé je v pořádku</item>
+        <item quantity="other">Vašich %1$d relé je v pořádku</item>
+    </plurals>
+    <string name="relay_checkup_glance_title">Vaše relé v kostce</string>
+    <string name="relay_checkup_glance_legend">Každá tečka je jedno relé: klepnutím zobrazíte jeho zprávu. Přerušovaný kruh je místo pro další; ideální jsou 3 na seznam.</string>
+    <string name="relay_checkup_dot_description">%1$s: %2$s</string>
+    <string name="relay_checkup_dot_checking">Kontroluje se</string>
+    <string name="relay_checkup_count_card_title">Relé na seznam</string>
+    <string name="relay_checkup_count_card_sub">Ideální jsou 3 na seznam: když jedno vypadne, ostatní zajistí, že budete dál k zastižení.</string>
     <plurals name="relay_checkup_more_working">
         <item quantity="one">%1$d další funguje</item>
         <item quantity="few">%1$d další fungují</item>

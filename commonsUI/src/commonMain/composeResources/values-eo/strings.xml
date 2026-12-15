@@ -3261,7 +3261,7 @@
         <item quantity="one">kontrolita antaŭ %1$d tago</item>
         <item quantity="other">kontrolita antaŭ %1$d tagoj</item>
     </plurals>
-    <string name="relay_checkup_findability_title">Kiel aliaj trovas vin</string>
+    <string name="relay_checkup_findability_title">Via profilo kaj listoj</string>
     <string name="relay_checkup_findability_sub">Indeksiloj kaj viaj eliraj relay-oj donas al aliaj apoj vian profilon kaj listojn de relay-oj. Ĉiuj havu la plej freŝan kopion.</string>
     <string name="relay_checkup_kind_profile">Profilo</string>
     <string name="relay_checkup_kind_follows">Listo de sekvatoj</string>
@@ -3345,12 +3345,6 @@
         <item quantity="other">%1$d problemoj</item>
     </plurals>
     <string name="relay_checkup_advice_empty">Vi havas neniujn relay-ojn ĉi tie. 3 estas la ideala nombro.</string>
-    <string name="relay_checkup_advice_none_healthy">Neniu el ĉi tiuj relay-oj funkcias nun. 3 estas la ideala nombro.</string>
-    <string name="relay_checkup_advice_single">Kun nur unu relay-o, nenio anstataŭas ĝin, se ĝi paneas. 3 estas la ideala nombro.</string>
-    <plurals name="relay_checkup_advice_too_few">
-        <item quantity="one">Se unu paneas, restas al vi nur %1$d. 3 estas la ideala nombro.</item>
-        <item quantity="other">Se unu paneas, restas al vi nur %1$d. 3 estas la ideala nombro.</item>
-    </plurals>
     <plurals name="relay_checkup_advice_more">
         <item quantity="one">%1$d relay-o. Ĉiu super 3 estas unu plia relay-o, el kiu la apoj de aliaj homoj devas legi aŭ al kiu ili devas sendi.</item>
         <item quantity="other">%1$d relay-oj. Ĉiu super 3 estas unu plia relay-o, el kiu la apoj de aliaj homoj devas legi aŭ al kiu ili devas sendi.</item>
@@ -3475,8 +3469,6 @@
     </plurals>
     <string name="relay_checkup_done_count">%1$d finitaj</string>
     <string name="relay_checkup_section_now">Nun</string>
-    <string name="relay_checkup_section_done">Finitaj</string>
-    <string name="relay_checkup_section_up_next">Sekvaj</string>
     <string name="relay_checkup_phase_waiting">Atendante…</string>
     <string name="relay_checkup_phase_connecting">Konektiĝante…</string>
     <string name="relay_checkup_phase_logging_in">Ensalutante…</string>
@@ -3570,6 +3562,33 @@
         <item quantity="other">%1$d el %2$d relay-oj funkcias</item>
     </plurals>
     <string name="relay_checkup_working_fine">Funkcias bone</string>
+    <string name="relay_checkup_headline_outbox">Viaj afiŝoj eble ne atingas ĉiujn</string>
+    <string name="relay_checkup_headline_inbox">Respondoj kaj mencioj eble ne atingas vin</string>
+    <string name="relay_checkup_headline_dm_inbox">Viaj DM-oj eble ne atingas vin</string>
+    <string name="relay_checkup_headline_key_package">Aliaj eble ne povas inviti vin al grupaj babiloj</string>
+    <string name="relay_checkup_headline_private_home">Viaj malnetoj kaj privataj datumoj eble ne estas sekuraj</string>
+    <string name="relay_checkup_headline_indexer">La apo eble malfacile trovas homojn</string>
+    <string name="relay_checkup_headline_search">Serĉo eble ne bone funkcias</string>
+    <string name="relay_checkup_headline_broadcast">Kelkaj el viaj afiŝoj eble ne estas elsenditaj</string>
+    <string name="relay_checkup_headline_proxy">Viaj fluoj eble ne ŝargiĝas</string>
+    <string name="relay_checkup_headline_favorite">Kelkaj fluoj de relay-oj eble ne ŝargiĝas</string>
+    <string name="relay_checkup_headline_trusted">Kelkaj fidindaj relay-oj ne funkcias</string>
+    <string name="relay_checkup_headline_local">La kopio en ĉi tiu aparato eble estas malaktuala</string>
+    <string name="relay_checkup_headline_findability">Aliaj apoj eble montras malnovan kopion de via profilo</string>
+    <plurals name="relay_checkup_headline_more">
+        <item quantity="one">ankoraŭ %1$d por rigardi</item>
+        <item quantity="other">ankoraŭ %1$d por rigardi</item>
+    </plurals>
+    <plurals name="relay_checkup_all_healthy">
+        <item quantity="one">Via %1$d relay-o estas sana</item>
+        <item quantity="other">Viaj %1$d relay-oj estas sanaj</item>
+    </plurals>
+    <string name="relay_checkup_glance_title">Viaj relay-oj unuavide</string>
+    <string name="relay_checkup_glance_legend">Ĉiu punkto estas relay-o: tuŝetu unu por ĝia raporto. Streketa cirklo estas loko por unu plia; 3 po listo estas ideale.</string>
+    <string name="relay_checkup_dot_description">%1$s: %2$s</string>
+    <string name="relay_checkup_dot_checking">Kontrolante</string>
+    <string name="relay_checkup_count_card_title">Relay-oj po listo</string>
+    <string name="relay_checkup_count_card_sub">3 po listo estas ideale: se unu paneas, la aliaj tenas vin atingebla.</string>
     <plurals name="relay_checkup_more_working">
         <item quantity="one">%1$d plia funkcias</item>
         <item quantity="other">%1$d pliaj funkcias</item>

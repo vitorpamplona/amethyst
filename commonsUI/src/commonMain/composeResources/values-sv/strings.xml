@@ -11620,7 +11620,7 @@
         <item quantity="one">kontrollerat för %1$d dag sedan</item>
         <item quantity="other">kontrollerat för %1$d dagar sedan</item>
     </plurals>
-    <string name="relay_checkup_findability_title">Hur andra hittar dig</string>
+    <string name="relay_checkup_findability_title">Din profil och dina listor</string>
     <string name="relay_checkup_findability_sub">Indexerare och dina utkorgsreläer ger andra appar din profil och dina relälistor. Alla bör ha den senaste versionen.</string>
     <string name="relay_checkup_kind_profile">Profil</string>
     <string name="relay_checkup_kind_follows">Följlista</string>
@@ -11704,12 +11704,6 @@
         <item quantity="other">%1$d problem</item>
     </plurals>
     <string name="relay_checkup_advice_empty">Du har inga reläer här. 3 är det idealiska antalet.</string>
-    <string name="relay_checkup_advice_none_healthy">Inget av de här reläerna fungerar just nu. 3 är det idealiska antalet.</string>
-    <string name="relay_checkup_advice_single">Med bara ett relä finns ingen reserv om det går ner. 3 är det idealiska antalet.</string>
-    <plurals name="relay_checkup_advice_too_few">
-        <item quantity="one">Om ett går ner har du bara %1$d kvar. 3 är det idealiska antalet.</item>
-        <item quantity="other">Om ett går ner har du bara %1$d kvar. 3 är det idealiska antalet.</item>
-    </plurals>
     <plurals name="relay_checkup_advice_more">
         <item quantity="one">%1$d relä. Varje relä utöver 3 är ett relä till som andras appar måste läsa från eller skicka till.</item>
         <item quantity="other">%1$d reläer. Varje relä utöver 3 är ett relä till som andras appar måste läsa från eller skicka till.</item>
@@ -11834,8 +11828,6 @@
     </plurals>
     <string name="relay_checkup_done_count">%1$d klara</string>
     <string name="relay_checkup_section_now">Nu</string>
-    <string name="relay_checkup_section_done">Klart</string>
-    <string name="relay_checkup_section_up_next">Näst på tur</string>
     <string name="relay_checkup_phase_waiting">Väntar…</string>
     <string name="relay_checkup_phase_connecting">Ansluter…</string>
     <string name="relay_checkup_phase_logging_in">Loggar in…</string>
@@ -11929,6 +11921,33 @@
         <item quantity="other">%1$d av %2$d reläer fungerar</item>
     </plurals>
     <string name="relay_checkup_working_fine">Fungerar bra</string>
+    <string name="relay_checkup_headline_outbox">Dina inlägg kanske inte når alla</string>
+    <string name="relay_checkup_headline_inbox">Svar och omnämnanden kanske inte når dig</string>
+    <string name="relay_checkup_headline_dm_inbox">Dina DM kanske inte når fram till dig</string>
+    <string name="relay_checkup_headline_key_package">Andra kanske inte kan bjuda in dig till gruppchattar</string>
+    <string name="relay_checkup_headline_private_home">Dina utkast och privata data kanske inte är säkra</string>
+    <string name="relay_checkup_headline_indexer">Appen kan ha svårt att hitta personer</string>
+    <string name="relay_checkup_headline_search">Sökningen kanske inte fungerar bra</string>
+    <string name="relay_checkup_headline_broadcast">Vissa av dina inlägg kanske inte sänds ut</string>
+    <string name="relay_checkup_headline_proxy">Dina flöden kanske inte laddas</string>
+    <string name="relay_checkup_headline_favorite">Vissa reläflöden kanske inte laddas</string>
+    <string name="relay_checkup_headline_trusted">Vissa betrodda reläer fungerar inte</string>
+    <string name="relay_checkup_headline_local">Kopian på den här enheten kan vara inaktuell</string>
+    <string name="relay_checkup_headline_findability">Andra appar kan visa en gammal kopia av din profil</string>
+    <plurals name="relay_checkup_headline_more">
+        <item quantity="one">%1$d till att titta på</item>
+        <item quantity="other">%1$d till att titta på</item>
+    </plurals>
+    <plurals name="relay_checkup_all_healthy">
+        <item quantity="one">Ditt %1$d relä fungerar bra</item>
+        <item quantity="other">Dina %1$d reläer fungerar bra</item>
+    </plurals>
+    <string name="relay_checkup_glance_title">Dina reläer i överblick</string>
+    <string name="relay_checkup_glance_legend">Varje prick är ett relä: tryck på ett för dess rapport. En streckad cirkel är plats för ett till; 3 per lista är idealiskt.</string>
+    <string name="relay_checkup_dot_description">%1$s: %2$s</string>
+    <string name="relay_checkup_dot_checking">Kontrolleras</string>
+    <string name="relay_checkup_count_card_title">Reläer per lista</string>
+    <string name="relay_checkup_count_card_sub">3 per lista är idealiskt: om ett går ner håller de andra dig nåbar.</string>
     <plurals name="relay_checkup_more_working">
         <item quantity="one">%1$d till fungerar</item>
         <item quantity="other">%1$d till fungerar</item>

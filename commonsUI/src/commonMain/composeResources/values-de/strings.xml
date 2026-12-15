@@ -11659,7 +11659,7 @@
         <item quantity="one">vor %1$d Tag geprüft</item>
         <item quantity="other">vor %1$d Tagen geprüft</item>
     </plurals>
-    <string name="relay_checkup_findability_title">Wie andere dich finden</string>
+    <string name="relay_checkup_findability_title">Dein Profil und deine Listen</string>
     <string name="relay_checkup_findability_sub">Indexer und deine Outbox-Relays geben anderen Apps dein Profil und deine Relay-Listen. Alle sollten die neueste Version haben.</string>
     <string name="relay_checkup_kind_profile">Profil</string>
     <string name="relay_checkup_kind_follows">Folgeliste</string>
@@ -11743,12 +11743,6 @@
         <item quantity="other">%1$d Probleme</item>
     </plurals>
     <string name="relay_checkup_advice_empty">Du hast hier keine Relays. 3 sind ideal.</string>
-    <string name="relay_checkup_advice_none_healthy">Keines dieser Relays funktioniert gerade. 3 sind ideal.</string>
-    <string name="relay_checkup_advice_single">Mit nur einem Relay springt nichts ein, wenn es ausfällt. 3 sind ideal.</string>
-    <plurals name="relay_checkup_advice_too_few">
-        <item quantity="one">Fällt eins aus, bleibt dir nur %1$d. 3 sind ideal.</item>
-        <item quantity="other">Fällt eins aus, bleiben dir nur %1$d. 3 sind ideal.</item>
-    </plurals>
     <plurals name="relay_checkup_advice_more">
         <item quantity="one">%1$d Relay. Jedes über 3 hinaus ist ein Relay mehr, von dem die Apps anderer Leute lesen oder an das sie senden müssen.</item>
         <item quantity="other">%1$d Relays. Jedes über 3 hinaus ist ein Relay mehr, von dem die Apps anderer Leute lesen oder an das sie senden müssen.</item>
@@ -11873,8 +11867,6 @@
     </plurals>
     <string name="relay_checkup_done_count">%1$d fertig</string>
     <string name="relay_checkup_section_now">Jetzt</string>
-    <string name="relay_checkup_section_done">Fertig</string>
-    <string name="relay_checkup_section_up_next">Als Nächstes</string>
     <string name="relay_checkup_phase_waiting">Warte…</string>
     <string name="relay_checkup_phase_connecting">Verbinde…</string>
     <string name="relay_checkup_phase_logging_in">Melde an…</string>
@@ -11968,6 +11960,33 @@
         <item quantity="other">%1$d von %2$d Relays funktionieren</item>
     </plurals>
     <string name="relay_checkup_working_fine">Funktioniert</string>
+    <string name="relay_checkup_headline_outbox">Deine Beiträge erreichen vielleicht nicht alle</string>
+    <string name="relay_checkup_headline_inbox">Antworten und Erwähnungen erreichen dich vielleicht nicht</string>
+    <string name="relay_checkup_headline_dm_inbox">Deine DMs kommen vielleicht nicht bei dir an</string>
+    <string name="relay_checkup_headline_key_package">Andere können dich vielleicht nicht in Gruppenchats einladen</string>
+    <string name="relay_checkup_headline_private_home">Deine Entwürfe und privaten Daten sind vielleicht nicht sicher</string>
+    <string name="relay_checkup_headline_indexer">Die App findet Leute vielleicht nur schwer</string>
+    <string name="relay_checkup_headline_search">Die Suche funktioniert vielleicht nicht gut</string>
+    <string name="relay_checkup_headline_broadcast">Einige deiner Beiträge werden vielleicht nicht per Broadcast verteilt</string>
+    <string name="relay_checkup_headline_proxy">Deine Feeds laden vielleicht nicht</string>
+    <string name="relay_checkup_headline_favorite">Einige Relay-Feeds laden vielleicht nicht</string>
+    <string name="relay_checkup_headline_trusted">Einige vertrauenswürdige Relays funktionieren nicht</string>
+    <string name="relay_checkup_headline_local">Die Kopie auf diesem Gerät ist vielleicht veraltet</string>
+    <string name="relay_checkup_headline_findability">Andere Apps zeigen vielleicht eine alte Version deines Profils</string>
+    <plurals name="relay_checkup_headline_more">
+        <item quantity="one">%1$d weitere Sache zum Ansehen</item>
+        <item quantity="other">%1$d weitere Sachen zum Ansehen</item>
+    </plurals>
+    <plurals name="relay_checkup_all_healthy">
+        <item quantity="one">Dein %1$d Relay ist in Ordnung</item>
+        <item quantity="other">Deine %1$d Relays sind in Ordnung</item>
+    </plurals>
+    <string name="relay_checkup_glance_title">Deine Relays auf einen Blick</string>
+    <string name="relay_checkup_glance_legend">Jeder Punkt ist ein Relay: Tippe auf einen für seinen Bericht. Ein gestrichelter Kreis ist Platz für ein weiteres; 3 pro Liste sind ideal.</string>
+    <string name="relay_checkup_dot_description">%1$s: %2$s</string>
+    <string name="relay_checkup_dot_checking">Wird geprüft</string>
+    <string name="relay_checkup_count_card_title">Relays pro Liste</string>
+    <string name="relay_checkup_count_card_sub">3 pro Liste sind ideal: Fällt eines aus, halten dich die anderen erreichbar.</string>
     <plurals name="relay_checkup_more_working">
         <item quantity="one">%1$d weiteres funktioniert</item>
         <item quantity="other">%1$d weitere funktionieren</item>

@@ -10131,7 +10131,7 @@
     <plurals name="relay_checkup_checked_days_ago">
         <item quantity="other">%1$d 天前检查</item>
     </plurals>
-    <string name="relay_checkup_findability_title">别人如何找到你</string>
+    <string name="relay_checkup_findability_title">你的个人资料和列表</string>
     <string name="relay_checkup_findability_sub">索引器和你的发件箱中继会向其他应用提供你的个人资料和中继列表。它们都应该有最新的副本。</string>
     <string name="relay_checkup_kind_profile">个人资料</string>
     <string name="relay_checkup_kind_follows">关注列表</string>
@@ -10211,11 +10211,6 @@
         <item quantity="other">%1$d 个问题</item>
     </plurals>
     <string name="relay_checkup_advice_empty">这里没有中继。理想数量是 3 个。</string>
-    <string name="relay_checkup_advice_none_healthy">这些中继目前都无法正常工作。理想数量是 3 个。</string>
-    <string name="relay_checkup_advice_single">只有一个中继时，它一旦宕机就没有备份。理想数量是 3 个。</string>
-    <plurals name="relay_checkup_advice_too_few">
-        <item quantity="other">如果有一个宕机，你只剩 %1$d 个。理想数量是 3 个。</item>
-    </plurals>
     <plurals name="relay_checkup_advice_more">
         <item quantity="other">%1$d 个中继。超过 3 个后，每多一个，别人的应用就要多读取或发送一个中继。</item>
     </plurals>
@@ -10321,8 +10316,6 @@
     </plurals>
     <string name="relay_checkup_done_count">已完成 %1$d 个</string>
     <string name="relay_checkup_section_now">进行中</string>
-    <string name="relay_checkup_section_done">已完成</string>
-    <string name="relay_checkup_section_up_next">接下来</string>
     <string name="relay_checkup_phase_waiting">等待中…</string>
     <string name="relay_checkup_phase_connecting">正在连接…</string>
     <string name="relay_checkup_phase_logging_in">正在登录…</string>
@@ -10414,6 +10407,31 @@
         <item quantity="other">%2$d 个中继中有 %1$d 个正常</item>
     </plurals>
     <string name="relay_checkup_working_fine">运行正常</string>
+    <string name="relay_checkup_headline_outbox">你的帖子可能无法送达所有人</string>
+    <string name="relay_checkup_headline_inbox">回复和提及可能无法送达你</string>
+    <string name="relay_checkup_headline_dm_inbox">你的私信可能没有送达你</string>
+    <string name="relay_checkup_headline_key_package">别人可能无法邀请你加入群聊</string>
+    <string name="relay_checkup_headline_private_home">你的草稿和私密数据可能不安全</string>
+    <string name="relay_checkup_headline_indexer">应用可能难以找到别人</string>
+    <string name="relay_checkup_headline_search">搜索可能无法正常工作</string>
+    <string name="relay_checkup_headline_broadcast">你的部分帖子可能无法广播</string>
+    <string name="relay_checkup_headline_proxy">你的动态可能无法加载</string>
+    <string name="relay_checkup_headline_favorite">部分中继动态可能无法加载</string>
+    <string name="relay_checkup_headline_trusted">部分受信任的中继无法工作</string>
+    <string name="relay_checkup_headline_local">本设备上的副本可能已过期</string>
+    <string name="relay_checkup_headline_findability">其他应用可能显示你的旧版个人资料</string>
+    <plurals name="relay_checkup_headline_more">
+        <item quantity="other">还有 %1$d 项需要查看</item>
+    </plurals>
+    <plurals name="relay_checkup_all_healthy">
+        <item quantity="other">你的 %1$d 个中继运行正常</item>
+    </plurals>
+    <string name="relay_checkup_glance_title">你的中继概览</string>
+    <string name="relay_checkup_glance_legend">每个圆点代表一个中继：点按可查看其报告。虚线圆圈表示还可以再添加一个；每个列表 3 个最理想。</string>
+    <string name="relay_checkup_dot_description">%1$s: %2$s</string>
+    <string name="relay_checkup_dot_checking">正在检查</string>
+    <string name="relay_checkup_count_card_title">每个列表的中继</string>
+    <string name="relay_checkup_count_card_sub">每个列表 3 个最理想：即使一个宕机，其他中继也能让别人联系到你。</string>
     <plurals name="relay_checkup_more_working">
         <item quantity="other">另有 %1$d 个正常</item>
     </plurals>

@@ -3251,7 +3251,7 @@
         <item quantity="one">pārbaudīts pirms %1$d dienas</item>
         <item quantity="other">pārbaudīts pirms %1$d dienām</item>
     </plurals>
-    <string name="relay_checkup_findability_title">Kā citi jūs atrod</string>
+    <string name="relay_checkup_findability_title">Jūsu profils un saraksti</string>
     <string name="relay_checkup_findability_sub">Indeksētāji un jūsu izsūtnes relay sniedz citām lietotnēm jūsu profilu un relay sarakstus. Visiem tiem jābūt jaunākajai kopijai.</string>
     <string name="relay_checkup_kind_profile">Profils</string>
     <string name="relay_checkup_kind_follows">Sekošanas saraksts</string>
@@ -3339,13 +3339,6 @@
         <item quantity="other">%1$d problēmas</item>
     </plurals>
     <string name="relay_checkup_advice_empty">Šeit jums nav neviena relay. Ideālais skaits ir 3.</string>
-    <string name="relay_checkup_advice_none_healthy">Neviens no šiem relay pašlaik nedarbojas. Ideālais skaits ir 3.</string>
-    <string name="relay_checkup_advice_single">Ar vienu relay nekas to neaizstās, ja tas nedarbosies. Ideālais skaits ir 3.</string>
-    <plurals name="relay_checkup_advice_too_few">
-        <item quantity="zero">Ja viens pārstās darboties, jums paliks tikai %1$d. Ideālais skaits ir 3.</item>
-        <item quantity="one">Ja viens pārstās darboties, jums paliks tikai %1$d. Ideālais skaits ir 3.</item>
-        <item quantity="other">Ja viens pārstās darboties, jums paliks tikai %1$d. Ideālais skaits ir 3.</item>
-    </plurals>
     <plurals name="relay_checkup_advice_more">
         <item quantity="zero">%1$d relay. Katrs virs 3 ir vēl viens relay, no kura citu cilvēku lietotnēm jālasa vai uz kuru jāsūta.</item>
         <item quantity="one">%1$d relay. Katrs virs 3 ir vēl viens relay, no kura citu cilvēku lietotnēm jālasa vai uz kuru jāsūta.</item>
@@ -3489,8 +3482,6 @@
     </plurals>
     <string name="relay_checkup_done_count">Pabeigti: %1$d</string>
     <string name="relay_checkup_section_now">Tagad</string>
-    <string name="relay_checkup_section_done">Pabeigti</string>
-    <string name="relay_checkup_section_up_next">Nākamie</string>
     <string name="relay_checkup_phase_waiting">Gaida…</string>
     <string name="relay_checkup_phase_connecting">Savienojas…</string>
     <string name="relay_checkup_phase_logging_in">Piesakās…</string>
@@ -3586,6 +3577,35 @@
         <item quantity="other">Darbojas %1$d no %2$d relay</item>
     </plurals>
     <string name="relay_checkup_working_fine">Darbojas labi</string>
+    <string name="relay_checkup_headline_outbox">Jūsu ieraksti var nesasniegt visus</string>
+    <string name="relay_checkup_headline_inbox">Atbildes un pieminējumi var jūs nesasniegt</string>
+    <string name="relay_checkup_headline_dm_inbox">Jūsu DM var jūs nesasniegt</string>
+    <string name="relay_checkup_headline_key_package">Citi, iespējams, nevar jūs uzaicināt grupu tērzēšanā</string>
+    <string name="relay_checkup_headline_private_home">Jūsu melnraksti un privātie dati var nebūt drošībā</string>
+    <string name="relay_checkup_headline_indexer">Lietotnei var būt grūtības atrast cilvēkus</string>
+    <string name="relay_checkup_headline_search">Meklēšana var nedarboties labi</string>
+    <string name="relay_checkup_headline_broadcast">Daži jūsu ieraksti var netikt pārraidīti</string>
+    <string name="relay_checkup_headline_proxy">Jūsu plūsmas var neielādēties</string>
+    <string name="relay_checkup_headline_favorite">Dažas relay plūsmas var neielādēties</string>
+    <string name="relay_checkup_headline_trusted">Daži uzticamie relay nedarbojas</string>
+    <string name="relay_checkup_headline_local">Kopija šajā ierīcē var būt novecojusi</string>
+    <string name="relay_checkup_headline_findability">Citas lietotnes var rādīt vecu jūsu profila kopiju</string>
+    <plurals name="relay_checkup_headline_more">
+        <item quantity="zero">vēl %1$d lietas, ko apskatīt</item>
+        <item quantity="one">vēl %1$d lieta, ko apskatīt</item>
+        <item quantity="other">vēl %1$d lietas, ko apskatīt</item>
+    </plurals>
+    <plurals name="relay_checkup_all_healthy">
+        <item quantity="zero">Jūsu %1$d relay ir kārtībā</item>
+        <item quantity="one">Jūsu %1$d relay ir kārtībā</item>
+        <item quantity="other">Jūsu %1$d relay ir kārtībā</item>
+    </plurals>
+    <string name="relay_checkup_glance_title">Jūsu relay īsumā</string>
+    <string name="relay_checkup_glance_legend">Katrs punkts ir relay: pieskarieties vienam, lai redzētu tā pārskatu. Raustīts aplis ir vieta vēl vienam; ideāli ir 3 katrā sarakstā.</string>
+    <string name="relay_checkup_dot_description">%1$s: %2$s</string>
+    <string name="relay_checkup_dot_checking">Pārbauda</string>
+    <string name="relay_checkup_count_card_title">Relay katrā sarakstā</string>
+    <string name="relay_checkup_count_card_sub">Ideāli ir 3 katrā sarakstā: ja viens pārstāj darboties, pārējie nodrošina, ka jūs joprojām var sasniegt.</string>
     <plurals name="relay_checkup_more_working">
         <item quantity="zero">Vēl %1$d darbojas</item>
         <item quantity="one">Vēl %1$d darbojas</item>

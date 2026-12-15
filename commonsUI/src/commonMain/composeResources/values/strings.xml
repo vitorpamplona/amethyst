@@ -1191,7 +1191,7 @@
         <item quantity="other">checked %1$d days ago</item>
     </plurals>
 
-    <string name="relay_checkup_findability_title">How others find you</string>
+    <string name="relay_checkup_findability_title">Your profile and lists</string>
     <string name="relay_checkup_findability_sub">Indexers and your outbox relays give other apps your profile and relay lists. They should all have the latest copy.</string>
     <string name="relay_checkup_kind_profile">Profile</string>
     <string name="relay_checkup_kind_follows">Follow list</string>
@@ -1278,12 +1278,6 @@
     </plurals>
 
     <string name="relay_checkup_advice_empty">You have no relays here. 3 is the ideal number.</string>
-    <string name="relay_checkup_advice_none_healthy">None of these relays work right now. 3 is the ideal number.</string>
-    <string name="relay_checkup_advice_single">With a single relay, nothing backs it up if it goes down. 3 is the ideal number.</string>
-    <plurals name="relay_checkup_advice_too_few">
-        <item quantity="one">If one goes down, you only have %1$d left. 3 is the ideal number.</item>
-        <item quantity="other">If one goes down, you only have %1$d left. 3 is the ideal number.</item>
-    </plurals>
     <plurals name="relay_checkup_advice_more">
         <item quantity="one">%1$d relay. Each one past 3 is one more relay other people's apps have to read from or send to.</item>
         <item quantity="other">%1$d relays. Each one past 3 is one more relay other people's apps have to read from or send to.</item>
@@ -1414,8 +1408,6 @@
     </plurals>
     <string name="relay_checkup_done_count">%1$d done</string>
     <string name="relay_checkup_section_now">Now</string>
-    <string name="relay_checkup_section_done">Done</string>
-    <string name="relay_checkup_section_up_next">Up next</string>
     <string name="relay_checkup_phase_waiting">Waiting…</string>
     <string name="relay_checkup_phase_connecting">Connecting…</string>
     <string name="relay_checkup_phase_logging_in">Logging in…</string>
@@ -1513,6 +1505,33 @@
         <item quantity="other">%1$d of %2$d relays working</item>
     </plurals>
     <string name="relay_checkup_working_fine">Working fine</string>
+    <string name="relay_checkup_headline_outbox">Your posts may not reach everyone</string>
+    <string name="relay_checkup_headline_inbox">Replies and mentions may not reach you</string>
+    <string name="relay_checkup_headline_dm_inbox">Your DMs may not be reaching you</string>
+    <string name="relay_checkup_headline_key_package">People may not be able to invite you to group chats</string>
+    <string name="relay_checkup_headline_private_home">Your drafts and private data may not be safe</string>
+    <string name="relay_checkup_headline_indexer">The app may have trouble finding people</string>
+    <string name="relay_checkup_headline_search">Search may not work well</string>
+    <string name="relay_checkup_headline_broadcast">Some of your posts may not be broadcast</string>
+    <string name="relay_checkup_headline_proxy">Your feeds may not load</string>
+    <string name="relay_checkup_headline_favorite">Some relay feeds may not load</string>
+    <string name="relay_checkup_headline_trusted">Some trusted relays are not working</string>
+    <string name="relay_checkup_headline_local">The copy on this device may be out of date</string>
+    <string name="relay_checkup_headline_findability">Other apps may show an old copy of your profile</string>
+    <plurals name="relay_checkup_headline_more">
+        <item quantity="one">%1$d more to look at</item>
+        <item quantity="other">%1$d more to look at</item>
+    </plurals>
+    <plurals name="relay_checkup_all_healthy">
+        <item quantity="one">Your %1$d relay is healthy</item>
+        <item quantity="other">Your %1$d relays are healthy</item>
+    </plurals>
+    <string name="relay_checkup_glance_title">Your relays at a glance</string>
+    <string name="relay_checkup_glance_legend">Each dot is a relay: tap one for its report. A dashed circle is room for one more; 3 per list is ideal.</string>
+    <string name="relay_checkup_dot_description">%1$s: %2$s</string>
+    <string name="relay_checkup_dot_checking">Checking</string>
+    <string name="relay_checkup_count_card_title">Relays per list</string>
+    <string name="relay_checkup_count_card_sub">3 per list is ideal: if one goes down, the others keep you reachable.</string>
     <plurals name="relay_checkup_more_working">
         <item quantity="one">%1$d more working</item>
         <item quantity="other">%1$d more working</item>

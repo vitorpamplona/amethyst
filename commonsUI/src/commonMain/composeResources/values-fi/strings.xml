@@ -3165,7 +3165,7 @@
         <item quantity="one">tarkistettu %1$d päivä sitten</item>
         <item quantity="other">tarkistettu %1$d päivää sitten</item>
     </plurals>
-    <string name="relay_checkup_findability_title">Miten muut löytävät sinut</string>
+    <string name="relay_checkup_findability_title">Profiilisi ja listasi</string>
     <string name="relay_checkup_findability_sub">Hakemistorelayt ja lähtevien relaysi antavat muille sovelluksille profiilisi ja relay-listasi. Kaikilla niillä pitäisi olla uusin versio.</string>
     <string name="relay_checkup_kind_profile">Profiili</string>
     <string name="relay_checkup_kind_follows">Seurauslista</string>
@@ -3249,12 +3249,6 @@
         <item quantity="other">%1$d ongelmaa</item>
     </plurals>
     <string name="relay_checkup_advice_empty">Sinulla ei ole täällä relayita. 3 on ihanteellinen määrä.</string>
-    <string name="relay_checkup_advice_none_healthy">Mikään näistä relayista ei toimi juuri nyt. 3 on ihanteellinen määrä.</string>
-    <string name="relay_checkup_advice_single">Yhdellä relaylla ei ole varaa, jos se kaatuu. 3 on ihanteellinen määrä.</string>
-    <plurals name="relay_checkup_advice_too_few">
-        <item quantity="one">Jos yksi kaatuu, sinulle jää vain %1$d. 3 on ihanteellinen määrä.</item>
-        <item quantity="other">Jos yksi kaatuu, sinulle jää vain %1$d. 3 on ihanteellinen määrä.</item>
-    </plurals>
     <plurals name="relay_checkup_advice_more">
         <item quantity="one">%1$d relay. Jokainen 3:n ylittävä on yksi relay lisää, josta muiden sovellusten on luettava tai johon niiden on lähetettävä.</item>
         <item quantity="other">%1$d relayta. Jokainen 3:n ylittävä on yksi relay lisää, josta muiden sovellusten on luettava tai johon niiden on lähetettävä.</item>
@@ -3379,8 +3373,6 @@
     </plurals>
     <string name="relay_checkup_done_count">%1$d valmiina</string>
     <string name="relay_checkup_section_now">Nyt</string>
-    <string name="relay_checkup_section_done">Valmiit</string>
-    <string name="relay_checkup_section_up_next">Seuraavaksi</string>
     <string name="relay_checkup_phase_waiting">Odotetaan…</string>
     <string name="relay_checkup_phase_connecting">Yhdistetään…</string>
     <string name="relay_checkup_phase_logging_in">Kirjaudutaan sisään…</string>
@@ -3474,6 +3466,33 @@
         <item quantity="other">%1$d / %2$d relaysta toimii</item>
     </plurals>
     <string name="relay_checkup_working_fine">Toimivat hyvin</string>
+    <string name="relay_checkup_headline_outbox">Julkaisusi eivät ehkä tavoita kaikkia</string>
+    <string name="relay_checkup_headline_inbox">Vastaukset ja maininnat eivät ehkä tavoita sinua</string>
+    <string name="relay_checkup_headline_dm_inbox">DM-viestisi eivät ehkä tavoita sinua</string>
+    <string name="relay_checkup_headline_key_package">Muut eivät ehkä voi kutsua sinua ryhmächatteihin</string>
+    <string name="relay_checkup_headline_private_home">Luonnoksesi ja yksityiset tietosi eivät ehkä ole turvassa</string>
+    <string name="relay_checkup_headline_indexer">Sovelluksella voi olla vaikeuksia löytää ihmisiä</string>
+    <string name="relay_checkup_headline_search">Haku ei ehkä toimi hyvin</string>
+    <string name="relay_checkup_headline_broadcast">Osaa julkaisuistasi ei ehkä lähetetä eteenpäin</string>
+    <string name="relay_checkup_headline_proxy">Syötteesi eivät ehkä lataudu</string>
+    <string name="relay_checkup_headline_favorite">Osa relay-syötteistä ei ehkä lataudu</string>
+    <string name="relay_checkup_headline_trusted">Osa luotetuista relayista ei toimi</string>
+    <string name="relay_checkup_headline_local">Tämän laitteen kopio voi olla vanhentunut</string>
+    <string name="relay_checkup_headline_findability">Muut sovellukset voivat näyttää profiilistasi vanhan version</string>
+    <plurals name="relay_checkup_headline_more">
+        <item quantity="one">%1$d lisää tarkistettavaa</item>
+        <item quantity="other">%1$d lisää tarkistettavaa</item>
+    </plurals>
+    <plurals name="relay_checkup_all_healthy">
+        <item quantity="one">%1$d relaysi on kunnossa</item>
+        <item quantity="other">Kaikki %1$d relaytasi ovat kunnossa</item>
+    </plurals>
+    <string name="relay_checkup_glance_title">Relaysi yhdellä silmäyksellä</string>
+    <string name="relay_checkup_glance_legend">Jokainen piste on relay: napauta sitä nähdäksesi sen raportin. Katkoviivaympyrä on tilaa yhdelle lisää; 3 listaa kohden on ihanteellinen.</string>
+    <string name="relay_checkup_dot_description">%1$s: %2$s</string>
+    <string name="relay_checkup_dot_checking">Tarkistetaan</string>
+    <string name="relay_checkup_count_card_title">Relayta listaa kohden</string>
+    <string name="relay_checkup_count_card_sub">3 listaa kohden on ihanteellinen: jos yksi kaatuu, muut pitävät sinut tavoitettavissa.</string>
     <plurals name="relay_checkup_more_working">
         <item quantity="one">%1$d muu toimii</item>
         <item quantity="other">%1$d muuta toimii</item>
