@@ -3228,4 +3228,6 @@
     <string name="marmot_link_end_update_this_device">Uusi laite käyttää kvanttiturvallista suojausta, jota tämä laite ei vielä tue. Päivitä sovellus täällä ja linkitä uudelleen.</string>
     <string name="marmot_link_end_update_other_device">Toinen laitteesi ei vielä tue kvanttiturvallista suojausta. Päivitä sovellus siellä ja linkitä uudelleen.</string>
     <string name="marmot_group_composer_reinitialized">Tämä ryhmä käynnistettiin uudelleen uusilla asetuksilla, joita tämä sovellus ei vielä pysty seuraamaan. Voit yhä lukea sitä, mutta et lähettää siihen.</string>
+    <string name="kc_proto_keypackage_post_quantum">Kvanttiturvallinen</string>
+    <string name="marmot_invitee_lacks_pq_suite">Tämä keskustelu käyttää kvanttiturvallista suojausta, jota hänen sovelluksensa ei vielä tue.</string>
 </resources>

@@ -10194,4 +10194,6 @@
     <string name="marmot_link_end_update_this_device">新设备使用后量子保护，而此设备尚不支持。请在此更新应用，然后重新关联。</string>
     <string name="marmot_link_end_update_other_device">你的另一台设备尚不支持后量子保护。请在那台设备上更新应用，然后重新关联。</string>
     <string name="marmot_group_composer_reinitialized">此群组已使用新设置重新启动，本应用暂时无法跟随。你仍可阅读，但无法在其中发送消息。</string>
+    <string name="kc_proto_keypackage_post_quantum">后量子</string>
+    <string name="marmot_invitee_lacks_pq_suite">此聊天使用后量子保护，而对方的应用尚不支持。</string>
 </resources>

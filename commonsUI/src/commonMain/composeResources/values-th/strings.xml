@@ -3249,4 +3249,6 @@
     <string name="marmot_link_end_update_this_device">อุปกรณ์ใหม่ใช้การป้องกันหลังควอนตัม ซึ่งอุปกรณ์นี้ยังไม่รองรับ อัปเดตแอปที่นี่ แล้วลิงก์อีกครั้ง</string>
     <string name="marmot_link_end_update_other_device">อุปกรณ์อีกเครื่องของคุณยังไม่รองรับการป้องกันหลังควอนตัม อัปเดตแอปบนอุปกรณ์นั้น แล้วลิงก์อีกครั้ง</string>
     <string name="marmot_group_composer_reinitialized">กลุ่มนี้เริ่มใหม่ด้วยการตั้งค่าใหม่ที่แอปนี้ยังติดตามไม่ได้ คุณยังอ่านได้ แต่ส่งข้อความในกลุ่มนี้ไม่ได้</string>
+    <string name="kc_proto_keypackage_post_quantum">หลังควอนตัม</string>
+    <string name="marmot_invitee_lacks_pq_suite">แชทนี้ใช้การป้องกันหลังควอนตัม และแอปของเขายังไม่รองรับ</string>
 </resources>

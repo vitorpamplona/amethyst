@@ -10157,4 +10157,6 @@
     <string name="marmot_link_end_update_this_device">新しいデバイスはポスト量子保護を使っていますが、このデバイスはまだ対応していません。ここでアプリを更新してから、もう一度リンクしてください。</string>
     <string name="marmot_link_end_update_other_device">もう一方のデバイスはまだポスト量子保護に対応していません。そちらでアプリを更新してから、もう一度リンクしてください。</string>
     <string name="marmot_group_composer_reinitialized">このグループは新しい設定で再開されましたが、このアプリはまだそれに追従できません。引き続き読むことはできますが、送信はできません。</string>
+    <string name="kc_proto_keypackage_post_quantum">ポスト量子</string>
+    <string name="marmot_invitee_lacks_pq_suite">このチャットはポスト量子保護を使っていますが、相手のアプリはまだ対応していません。</string>
 </resources>

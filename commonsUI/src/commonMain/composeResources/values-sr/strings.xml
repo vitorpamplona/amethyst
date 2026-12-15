@@ -3294,4 +3294,6 @@
     <string name="marmot_link_end_update_this_device">Нови уређај користи пост-квантну заштиту, коју овај уређај још не подржава. Ажурирајте апликацију овде, па поново повежите.</string>
     <string name="marmot_link_end_update_other_device">Ваш други уређај још не подржава пост-квантну заштиту. Ажурирајте апликацију тамо, па поново повежите.</string>
     <string name="marmot_group_composer_reinitialized">Ова група је поново покренута са новим подешавањима која ова апликација још не може да прати. И даље можете да је читате, али не и да шаљете у њу.</string>
+    <string name="kc_proto_keypackage_post_quantum">Пост-квантно</string>
+    <string name="marmot_invitee_lacks_pq_suite">Ово ћаскање користи пост-квантну заштиту, коју његова апликација још не подржава.</string>
 </resources>

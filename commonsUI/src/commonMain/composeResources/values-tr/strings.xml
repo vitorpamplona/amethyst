@@ -3324,4 +3324,6 @@
     <string name="marmot_link_end_update_this_device">Yeni cihaz, bu cihazın henüz desteklemediği kuantum sonrası koruma kullanıyor. Buradaki uygulamayı güncelle, sonra yeniden bağla.</string>
     <string name="marmot_link_end_update_other_device">Diğer cihazın henüz kuantum sonrası korumayı desteklemiyor. Oradaki uygulamayı güncelle, sonra yeniden bağla.</string>
     <string name="marmot_group_composer_reinitialized">Bu grup, bu uygulamanın henüz izleyemediği yeni ayarlarla yeniden başlatıldı. Okumaya devam edebilirsin ama gruba gönderemezsin.</string>
+    <string name="kc_proto_keypackage_post_quantum">Kuantum sonrası</string>
+    <string name="marmot_invitee_lacks_pq_suite">Bu sohbet kuantum sonrası koruma kullanıyor ve onun uygulaması bunu henüz desteklemiyor.</string>
 </resources>

@@ -11365,4 +11365,6 @@
     <string name="marmot_link_end_update_this_device">Nova naprava uporablja postkvantno zaščito, ki je ta naprava še ne podpira. Tu posodobite aplikacijo in znova povežite.</string>
     <string name="marmot_link_end_update_other_device">Vaša druga naprava še ne podpira postkvantne zaščite. Tam posodobite aplikacijo in znova povežite.</string>
     <string name="marmot_group_composer_reinitialized">Ta skupina je bila znova zagnana z novimi nastavitvami, ki jim ta aplikacija še ne more slediti. Še vedno jo lahko berete, ne morete pa ji pošiljati.</string>
+    <string name="kc_proto_keypackage_post_quantum">Postkvantno</string>
+    <string name="marmot_invitee_lacks_pq_suite">Ta klepet uporablja postkvantno zaščito, ki je njegova aplikacija še ne podpira.</string>
 </resources>

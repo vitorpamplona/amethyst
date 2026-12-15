@@ -3176,4 +3176,6 @@
     <string name="marmot_link_end_update_this_device">新裝置使用後量子保護，而此裝置尚不支援。請在此更新應用程式，然後重新連結。</string>
     <string name="marmot_link_end_update_other_device">你的另一台裝置尚不支援後量子保護。請在那台裝置上更新應用程式，然後重新連結。</string>
     <string name="marmot_group_composer_reinitialized">此群組已使用新設定重新啟動，本應用程式暫時無法跟隨。你仍可閱讀，但無法在其中傳送訊息。</string>
+    <string name="kc_proto_keypackage_post_quantum">後量子</string>
+    <string name="marmot_invitee_lacks_pq_suite">此聊天使用後量子保護，而對方的應用程式尚不支援。</string>
 </resources>

@@ -12575,4 +12575,6 @@
     <string name="marmot_link_end_update_this_device">Nové zařízení používá postkvantovou ochranu, kterou toto zařízení zatím nepodporuje. Aktualizujte zde aplikaci a propojte znovu.</string>
     <string name="marmot_link_end_update_other_device">Vaše druhé zařízení zatím nepodporuje postkvantovou ochranu. Aktualizujte tam aplikaci a propojte znovu.</string>
     <string name="marmot_group_composer_reinitialized">Tato skupina byla restartována s novým nastavením, které tato aplikace zatím neumí sledovat. Můžete ji dál číst, ale nemůžete do ní posílat.</string>
+    <string name="kc_proto_keypackage_post_quantum">Postkvantový</string>
+    <string name="marmot_invitee_lacks_pq_suite">Tento chat používá postkvantovou ochranu a jeho aplikace ji zatím nepodporuje.</string>
 </resources>

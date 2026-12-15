@@ -3324,4 +3324,6 @@
     <string name="marmot_link_end_update_this_device">La nova aparato uzas postkvantuman protekton, kiun ĉi tiu aparato ankoraŭ ne subtenas. Ĝisdatigu la apon ĉi tie, poste ligu denove.</string>
     <string name="marmot_link_end_update_other_device">Via alia aparato ankoraŭ ne subtenas postkvantuman protekton. Ĝisdatigu la apon tie, poste ligu denove.</string>
     <string name="marmot_group_composer_reinitialized">Ĉi tiu grupo estis rekomencita kun novaj agordoj, kiujn ĉi tiu apo ankoraŭ ne povas sekvi. Vi ankoraŭ povas legi ĝin, sed ne sendi al ĝi.</string>
+    <string name="kc_proto_keypackage_post_quantum">Postkvantuma</string>
+    <string name="marmot_invitee_lacks_pq_suite">Ĉi tiu babilejo uzas postkvantuman protekton, kaj ties apo ankoraŭ ne subtenas ĝin.</string>
 </resources>

@@ -25,13 +25,20 @@ import kotlin.test.assertEquals
 
 class MarmotCiphersuitesFromEnvTest {
     @Test
-    fun unsetRunsTheDefaultOnly() {
-        assertEquals(listOf(0x0001), marmotCiphersuitesFromEnv(null))
-        assertEquals(listOf(0x0001), marmotCiphersuitesFromEnv(""))
+    fun unsetRunsThePostQuantumSuiteBesideTheClassicalOne() {
+        assertEquals(listOf(0x0001, 0x0020), marmotCiphersuitesFromEnv(null))
+        assertEquals(listOf(0x0001, 0x0020), marmotCiphersuitesFromEnv(""))
+        assertEquals(listOf(0x0001, 0x0020), marmotCiphersuitesFromEnv(" , "))
     }
 
     @Test
-    fun hexAndDecimalIdsKeepTheDefaultFirst() {
+    fun classicalOnlyOptsOut() {
+        assertEquals(listOf(0x0001), marmotCiphersuitesFromEnv("0x0001"))
+        assertEquals(listOf(0x0001), marmotCiphersuitesFromEnv("1"))
+    }
+
+    @Test
+    fun hexAndDecimalIdsKeepTheClassicalSuiteFirst() {
         assertEquals(listOf(0x0001, 0x0020), marmotCiphersuitesFromEnv("0x0001,0x0020"))
         assertEquals(listOf(0x0001, 0x0020), marmotCiphersuitesFromEnv(" 0x0020 "))
         assertEquals(listOf(0x0001, 0x0020), marmotCiphersuitesFromEnv("32,1"))
@@ -39,6 +46,6 @@ class MarmotCiphersuitesFromEnvTest {
 
     @Test
     fun anUnreadableListFallsBackToTheDefault() {
-        assertEquals(listOf(0x0001), marmotCiphersuitesFromEnv("0x0020,pq"))
+        assertEquals(listOf(0x0001, 0x0020), marmotCiphersuitesFromEnv("0x0020,pq"))
     }
 }

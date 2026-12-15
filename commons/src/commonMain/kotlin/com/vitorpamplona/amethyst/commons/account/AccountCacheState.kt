@@ -33,6 +33,7 @@ import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.GeohashIdentityStore
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.location.LocationResult
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotCiphersuites
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.MarmotHistoryBlobs
 import com.vitorpamplona.amethyst.commons.model.nip46Signer.Nip46ConsentPrompter
@@ -54,7 +55,6 @@ import com.vitorpamplona.amethyst.commons.util.platformFileSystem
 import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.cordn.client.CordnBlobCipher
 import com.vitorpamplona.marmot.appComponents.accountIdentityProof.AccountPqSeedStore
-import com.vitorpamplona.marmot.mip01Groups.MlsCiphersuite
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
@@ -166,10 +166,11 @@ class AccountCacheState(
     val remoteSignerAuthPrompts: RemoteSignerAuthPrompts? = null,
     /**
      * The MLS ciphersuites Marmot runs for every account (`MarmotManager.supportedCiphersuites`):
-     * `0x0001` only unless a front end turns the post-quantum `0x0020` on. There is no setting for
-     * it yet; the desktop reads a developer variable (`AMETHYST_MARMOT_CIPHERSUITES`) for tests.
+     * `0x0001` and the post-quantum `0x0020` by default ([MarmotCiphersuites.DEFAULT]) on Android,
+     * iOS and the desktop. There is no user setting; the desktop reads a developer variable
+     * (`AMETHYST_MARMOT_CIPHERSUITES`, `0x0001` to opt out) for tests.
      */
-    val marmotCiphersuites: List<Int> = listOf(MlsCiphersuite.DEFAULT.id),
+    val marmotCiphersuites: List<Int> = MarmotCiphersuites.DEFAULT,
     /** The computer's NIP-5F socket, for accounts that log in with a local signer; null where there is none. */
     val localSignerPort: LocalSignerPort? = null,
     private val fileSystem: FileSystem = platformFileSystem,

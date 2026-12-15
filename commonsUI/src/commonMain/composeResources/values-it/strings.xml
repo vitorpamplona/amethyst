@@ -3198,4 +3198,6 @@
     <string name="marmot_link_end_update_this_device">Il nuovo dispositivo usa la protezione post-quantistica, che questo dispositivo non supporta ancora. Aggiorna l'app qui, poi collega di nuovo.</string>
     <string name="marmot_link_end_update_other_device">L'altro tuo dispositivo non supporta ancora la protezione post-quantistica. Aggiorna l'app lì, poi collega di nuovo.</string>
     <string name="marmot_group_composer_reinitialized">Questo gruppo è stato riavviato con nuove impostazioni che questa app non può ancora seguire. Puoi ancora leggerlo, ma non inviarvi messaggi.</string>
+    <string name="kc_proto_keypackage_post_quantum">Post-quantistico</string>
+    <string name="marmot_invitee_lacks_pq_suite">Questa chat usa la protezione post-quantistica, che la sua app non supporta ancora.</string>
 </resources>

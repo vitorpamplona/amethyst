@@ -5290,6 +5290,7 @@
     <string name="marmot_enable_encrypted_media_needs_server">Add a Blossom media server in Settings first — the group needs somewhere to upload attachments to.</string>
     <string name="marmot_encrypted_media_enabled_toast">This group now uses encrypted attachments</string>
     <string name="marmot_failed_to_add_user">Failed to add %1$s: %2$s</string>
+    <string name="marmot_invitee_lacks_pq_suite">This chat uses post-quantum protection, and their app does not support it yet.</string>
     <string name="marmot_failed_to_create_group">Failed to create group: %1$s</string>
     <string name="marmot_failed_to_disband">Could not disband the group: %1$s</string>
     <string name="marmot_failed_to_enable_encrypted_media">Could not switch this group to encrypted attachments: %1$s</string>
@@ -8906,6 +8907,7 @@
     </plurals>
     <string name="kc_proto_keypackage_title">Group chat key package</string>
     <string name="kc_proto_keypackage_legacy">Legacy</string>
+    <string name="kc_proto_keypackage_post_quantum">Post-quantum</string>
     <string name="kc_proto_mls_version_meta">MLS %1$s</string>
     <string name="kc_proto_cashu_mint_quote_title">Cashu deposit quote</string>
     <string name="kc_proto_cashu_history_title">Cashu wallet activity</string>

@@ -10559,4 +10559,6 @@
     <string name="marmot_link_end_update_this_device">Le nouvel appareil utilise la protection post-quantique, que cet appareil ne prend pas encore en charge. Mettez l'application à jour ici, puis associez-le à nouveau.</string>
     <string name="marmot_link_end_update_other_device">Votre autre appareil ne prend pas encore en charge la protection post-quantique. Mettez l'application à jour sur celui-ci, puis associez à nouveau.</string>
     <string name="marmot_group_composer_reinitialized">Ce groupe a été redémarré avec de nouveaux paramètres que cette application ne peut pas encore suivre. Vous pouvez toujours le lire, mais plus y envoyer de messages.</string>
+    <string name="kc_proto_keypackage_post_quantum">Post-quantique</string>
+    <string name="marmot_invitee_lacks_pq_suite">Cette discussion utilise la protection post-quantique, que son application ne prend pas encore en charge.</string>
 </resources>

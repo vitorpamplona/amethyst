@@ -68,6 +68,7 @@ import com.vitorpamplona.amethyst.commons.model.localRelays.ForwardKind0ToLocalR
 import com.vitorpamplona.amethyst.commons.model.localRelays.LocalRelayListState
 import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.marmot.KeyPackageRelayListState
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotCiphersuites
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotHeldWelcomeBlobStore
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotPqPinBlobStore
@@ -260,7 +261,6 @@ import com.vitorpamplona.marmot.client.MarmotPushCoordinator
 import com.vitorpamplona.marmot.features.ratchetTreeReference.RatchetTreeBlobLedger
 import com.vitorpamplona.marmot.features.ratchetTreeReference.RatchetTreeBlobs
 import com.vitorpamplona.marmot.groups.MlsGroupStateStore
-import com.vitorpamplona.marmot.mip01Groups.MlsCiphersuite
 import com.vitorpamplona.quartz.buzz.media.BuzzImeta
 import com.vitorpamplona.quartz.buzz.threading.buzzThread
 import com.vitorpamplona.quartz.buzz.threading.buzzThreadRootForReplyTo
@@ -588,10 +588,12 @@ class Account(
     val marmotPqSeedStore: AccountPqSeedStore? = null,
     /**
      * The MLS ciphersuites Marmot runs (`MarmotManager.supportedCiphersuites`), set before the first
-     * KeyPackage: `0x0001` only by default; adding `0x0020` publishes a post-quantum KeyPackage too,
-     * founds the device group on it, and turns on the account key transfer (kind 478).
+     * KeyPackage: `0x0001` and the post-quantum `0x0020` by default ([MarmotCiphersuites]), which
+     * publishes a `0x0020` KeyPackage too, founds the device group (and chats started with linked
+     * devices) on it, and turns on the account key transfer (kind 478).
+     * [MarmotCiphersuites.CLASSICAL_ONLY] opts out.
      */
-    val marmotCiphersuites: List<Int> = listOf(MlsCiphersuite.DEFAULT.id),
+    val marmotCiphersuites: List<Int> = MarmotCiphersuites.DEFAULT,
     /** This device's platform for its device-group roster entry (`Android`, `Linux`, …); empty when unknown. */
     val marmotDevicePlatform: String = "",
     /**

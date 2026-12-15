@@ -35,6 +35,7 @@ import com.vitorpamplona.amethyst.commons.cashu.ops.RestoreOutcome
 import com.vitorpamplona.amethyst.commons.defaults.DefaultDMRelayList
 import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65RelaySet
 import com.vitorpamplona.amethyst.commons.marmot.MarmotDevicePlatform
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotCiphersuites
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotHeldWelcomeBlobStore
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotPqPinBlobStore
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotTreeBlobLedgerStore
@@ -424,9 +425,10 @@ class Context(
                     null
                 },
         ).also { manager ->
-            // `AMY_MARMOT_CIPHERSUITES`: the MLS ciphersuites this run supports, e.g. `0x0001,0x0020`
-            // for the post-quantum suite beside the classical one. Unset or empty: `0x0001` only.
-            parseCiphersuites(System.getenv(CIPHERSUITES_ENV))?.let { manager.supportedCiphersuites = it }
+            // `AMY_MARMOT_CIPHERSUITES`: the MLS ciphersuites this run supports. Unset or empty: the
+            // app's default, the post-quantum `0x0020` beside the classical `0x0001`
+            // ([MarmotCiphersuites.DEFAULT]); `0x0001` plays a client without the post-quantum suite.
+            manager.supportedCiphersuites = ciphersuitesFor(System.getenv(CIPHERSUITES_ENV))
             // A run per command keeps no timer: a leaf whose post-quantum key changed (kind 478, a lost
             // seed) is refreshed in the run that sees it, not after the app's random 0 to 15 minutes.
             manager.pqKeyChangeRefreshWindowSecs = 0
@@ -1286,6 +1288,9 @@ class Context(
 
         /** The MLS ciphersuites this run supports, comma-separated ([parseCiphersuites]). */
         const val CIPHERSUITES_ENV = "AMY_MARMOT_CIPHERSUITES"
+
+        /** The suites a run supports for [CIPHERSUITES_ENV]'s [value]: [MarmotCiphersuites.DEFAULT] when unset. */
+        fun ciphersuitesFor(value: String?): List<Int> = parseCiphersuites(value) ?: MarmotCiphersuites.DEFAULT
 
         /**
          * The ciphersuite ids of a comma-separated list (`0x0020` or `32`), or null when [value] is

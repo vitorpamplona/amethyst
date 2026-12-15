@@ -11365,4 +11365,6 @@
     <string name="marmot_link_end_update_this_device">Новое устройство использует постквантовую защиту, которую это устройство пока не поддерживает. Обновите здесь приложение и привяжите заново.</string>
     <string name="marmot_link_end_update_other_device">Ваше другое устройство пока не поддерживает постквантовую защиту. Обновите там приложение и привяжите заново.</string>
     <string name="marmot_group_composer_reinitialized">Эта группа перезапущена с новыми настройками, за которыми это приложение пока не может следовать. Вы по-прежнему можете её читать, но не можете отправлять в неё.</string>
+    <string name="kc_proto_keypackage_post_quantum">Постквантовый</string>
+    <string name="marmot_invitee_lacks_pq_suite">Этот чат использует постквантовую защиту, а его приложение её пока не поддерживает.</string>
 </resources>

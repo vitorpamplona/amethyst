@@ -11722,4 +11722,6 @@
     <string name="marmot_link_end_update_this_device">Das neue Gerät nutzt Post-Quanten-Schutz, den dieses Gerät noch nicht unterstützt. Aktualisiere hier die App und verknüpfe erneut.</string>
     <string name="marmot_link_end_update_other_device">Dein anderes Gerät unterstützt noch keinen Post-Quanten-Schutz. Aktualisiere dort die App und verknüpfe erneut.</string>
     <string name="marmot_group_composer_reinitialized">Diese Gruppe wurde mit neuen Einstellungen neu gestartet, denen diese App noch nicht folgen kann. Du kannst sie weiter lesen, aber nichts mehr senden.</string>
+    <string name="kc_proto_keypackage_post_quantum">Post-Quanten</string>
+    <string name="marmot_invitee_lacks_pq_suite">Dieser Chat nutzt Post-Quanten-Schutz, den die App dieser Person noch nicht unterstützt.</string>
 </resources>

@@ -3314,4 +3314,6 @@
     <string name="marmot_link_end_update_this_device">Jaunā ierīce izmanto pēckvantu aizsardzību, ko šī ierīce vēl neatbalsta. Atjaunini šeit lietotni un sasaisti vēlreiz.</string>
     <string name="marmot_link_end_update_other_device">Tava otra ierīce vēl neatbalsta pēckvantu aizsardzību. Atjaunini tur lietotni un sasaisti vēlreiz.</string>
     <string name="marmot_group_composer_reinitialized">Šī grupa tika restartēta ar jauniem iestatījumiem, kuriem šī lietotne vēl nespēj sekot. Tu joprojām vari to lasīt, bet nevari tajā sūtīt.</string>
+    <string name="kc_proto_keypackage_post_quantum">Pēckvantu</string>
+    <string name="marmot_invitee_lacks_pq_suite">Šī tērzēšana izmanto pēckvantu aizsardzību, ko viņa lietotne vēl neatbalsta.</string>
 </resources>

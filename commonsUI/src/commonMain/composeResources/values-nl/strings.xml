@@ -10559,4 +10559,6 @@
     <string name="marmot_link_end_update_this_device">Het nieuwe apparaat gebruikt post-kwantumbescherming, die dit apparaat nog niet ondersteunt. Werk de app hier bij en koppel opnieuw.</string>
     <string name="marmot_link_end_update_other_device">Je andere apparaat ondersteunt nog geen post-kwantumbescherming. Werk de app daar bij en koppel opnieuw.</string>
     <string name="marmot_group_composer_reinitialized">Deze groep is opnieuw gestart met nieuwe instellingen die deze app nog niet kan volgen. Je kunt hem nog lezen, maar er niets meer naartoe sturen.</string>
+    <string name="kc_proto_keypackage_post_quantum">Post-kwantum</string>
+    <string name="marmot_invitee_lacks_pq_suite">Deze chat gebruikt post-kwantumbescherming, die hun app nog niet ondersteunt.</string>
 </resources>

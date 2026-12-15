@@ -3148,4 +3148,6 @@
     <string name="marmot_link_end_update_this_device">Thiết bị mới dùng bảo vệ hậu lượng tử mà thiết bị này chưa hỗ trợ. Hãy cập nhật ứng dụng ở đây rồi liên kết lại.</string>
     <string name="marmot_link_end_update_other_device">Thiết bị kia của bạn chưa hỗ trợ bảo vệ hậu lượng tử. Hãy cập nhật ứng dụng trên thiết bị đó rồi liên kết lại.</string>
     <string name="marmot_group_composer_reinitialized">Nhóm này đã được khởi động lại với cài đặt mới mà ứng dụng này chưa theo được. Bạn vẫn có thể đọc, nhưng không thể gửi vào nhóm.</string>
+    <string name="kc_proto_keypackage_post_quantum">Hậu lượng tử</string>
+    <string name="marmot_invitee_lacks_pq_suite">Cuộc trò chuyện này dùng bảo vệ hậu lượng tử, và ứng dụng của họ chưa hỗ trợ.</string>
 </resources>

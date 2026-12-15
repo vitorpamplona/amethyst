@@ -3524,4 +3524,6 @@
     <string name="marmot_link_end_update_this_device">يستخدم الجهاز الجديد حماية ما بعد الكم، وهذا الجهاز لا يدعمها بعد. حدّث التطبيق هنا، ثم اربط مجددًا.</string>
     <string name="marmot_link_end_update_other_device">جهازك الآخر لا يدعم حماية ما بعد الكم بعد. حدّث التطبيق هناك، ثم اربط مجددًا.</string>
     <string name="marmot_group_composer_reinitialized">أُعيد تشغيل هذه المجموعة بإعدادات جديدة لا يستطيع هذا التطبيق متابعتها بعد. لا يزال بإمكانك قراءتها، لكن لا يمكنك الإرسال إليها.</string>
+    <string name="kc_proto_keypackage_post_quantum">ما بعد الكم</string>
+    <string name="marmot_invitee_lacks_pq_suite">تستخدم هذه المحادثة حماية ما بعد الكم، وتطبيقه لا يدعمها بعد.</string>
 </resources>

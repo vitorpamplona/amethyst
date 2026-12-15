@@ -11683,4 +11683,6 @@
     <string name="marmot_link_end_update_this_device">Den nya enheten använder postkvantskydd, som den här enheten inte stöder än. Uppdatera appen här och länka sedan igen.</string>
     <string name="marmot_link_end_update_other_device">Din andra enhet stöder inte postkvantskydd än. Uppdatera appen där och länka sedan igen.</string>
     <string name="marmot_group_composer_reinitialized">Den här gruppen startades om med nya inställningar som den här appen inte kan följa än. Du kan fortfarande läsa den, men inte skicka till den.</string>
+    <string name="kc_proto_keypackage_post_quantum">Postkvant</string>
+    <string name="marmot_invitee_lacks_pq_suite">Den här chatten använder postkvantskydd, som personens app inte stöder än.</string>
 </resources>

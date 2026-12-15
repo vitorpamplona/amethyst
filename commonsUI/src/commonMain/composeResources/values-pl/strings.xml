@@ -11365,4 +11365,6 @@
     <string name="marmot_link_end_update_this_device">Nowe urządzenie używa ochrony postkwantowej, której to urządzenie jeszcze nie obsługuje. Zaktualizuj tu aplikację i połącz ponownie.</string>
     <string name="marmot_link_end_update_other_device">Twoje drugie urządzenie nie obsługuje jeszcze ochrony postkwantowej. Zaktualizuj tam aplikację i połącz ponownie.</string>
     <string name="marmot_group_composer_reinitialized">Ta grupa została uruchomiona ponownie z nowymi ustawieniami, których ta aplikacja nie potrafi jeszcze śledzić. Nadal możesz ją czytać, ale nie możesz do niej wysyłać.</string>
+    <string name="kc_proto_keypackage_post_quantum">Postkwantowy</string>
+    <string name="marmot_invitee_lacks_pq_suite">Ten czat używa ochrony postkwantowej, której jego aplikacja jeszcze nie obsługuje.</string>
 </resources>

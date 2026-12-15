@@ -3228,4 +3228,6 @@
     <string name="marmot_link_end_update_this_device">Kifaa kipya kinatumia ulinzi wa baada ya kwantamu, ambao kifaa hiki bado hakiutumii. Sasisha programu hapa, kisha unganisha tena.</string>
     <string name="marmot_link_end_update_other_device">Kifaa chako kingine bado hakitumii ulinzi wa baada ya kwantamu. Sasisha programu huko, kisha unganisha tena.</string>
     <string name="marmot_group_composer_reinitialized">Kikundi hiki kilianzishwa upya kwa mipangilio mipya ambayo programu hii bado haiwezi kuifuata. Bado unaweza kukisoma, lakini huwezi kutuma ndani yake.</string>
+    <string name="kc_proto_keypackage_post_quantum">Baada ya kwantamu</string>
+    <string name="marmot_invitee_lacks_pq_suite">Gumzo hili linatumia ulinzi wa baada ya kwantamu, na programu yao bado haiutumii.</string>
 </resources>

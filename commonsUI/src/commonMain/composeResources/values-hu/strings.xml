@@ -10559,4 +10559,6 @@
     <string name="marmot_link_end_update_this_device">Az új eszköz kvantumbiztos védelmet használ, amelyet ez az eszköz még nem támogat. Frissítsd itt az alkalmazást, majd kapcsold össze újra.</string>
     <string name="marmot_link_end_update_other_device">A másik eszközöd még nem támogatja a kvantumbiztos védelmet. Frissítsd ott az alkalmazást, majd kapcsold össze újra.</string>
     <string name="marmot_group_composer_reinitialized">Ez a csoport új beállításokkal indult újra, amelyeket ez az alkalmazás még nem tud követni. Továbbra is olvashatod, de nem küldhetsz bele.</string>
+    <string name="kc_proto_keypackage_post_quantum">Kvantumbiztos</string>
+    <string name="marmot_invitee_lacks_pq_suite">Ez a csevegés kvantumbiztos védelmet használ, amelyet az alkalmazása még nem támogat.</string>
 </resources>

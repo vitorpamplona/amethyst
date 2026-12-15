@@ -3189,4 +3189,6 @@
     <string name="marmot_link_end_update_this_device">Η νέα συσκευή χρησιμοποιεί μετακβαντική προστασία, την οποία αυτή η συσκευή δεν υποστηρίζει ακόμη. Ενημέρωσε εδώ την εφαρμογή και σύνδεσε ξανά.</string>
     <string name="marmot_link_end_update_other_device">Η άλλη συσκευή σου δεν υποστηρίζει ακόμη μετακβαντική προστασία. Ενημέρωσε εκεί την εφαρμογή και σύνδεσε ξανά.</string>
     <string name="marmot_group_composer_reinitialized">Αυτή η ομάδα ξεκίνησε ξανά με νέες ρυθμίσεις, τις οποίες αυτή η εφαρμογή δεν μπορεί ακόμη να ακολουθήσει. Μπορείς ακόμη να τη διαβάζεις, αλλά όχι να στέλνεις σε αυτήν.</string>
+    <string name="kc_proto_keypackage_post_quantum">Μετακβαντικό</string>
+    <string name="marmot_invitee_lacks_pq_suite">Αυτή η συνομιλία χρησιμοποιεί μετακβαντική προστασία, την οποία η εφαρμογή του δεν υποστηρίζει ακόμη.</string>
 </resources>

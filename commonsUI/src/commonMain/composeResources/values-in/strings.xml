@@ -3249,4 +3249,6 @@
     <string name="marmot_link_end_update_this_device">Perangkat baru menggunakan perlindungan pasca-kuantum, yang belum didukung perangkat ini. Perbarui aplikasi di sini, lalu tautkan lagi.</string>
     <string name="marmot_link_end_update_other_device">Perangkat Anda yang lain belum mendukung perlindungan pasca-kuantum. Perbarui aplikasi di sana, lalu tautkan lagi.</string>
     <string name="marmot_group_composer_reinitialized">Grup ini dimulai ulang dengan pengaturan baru yang belum dapat diikuti aplikasi ini. Anda masih dapat membacanya, tetapi tidak dapat mengirim ke sana.</string>
+    <string name="kc_proto_keypackage_post_quantum">Pasca-kuantum</string>
+    <string name="marmot_invitee_lacks_pq_suite">Obrolan ini memakai perlindungan pasca-kuantum, dan aplikasinya belum mendukungnya.</string>
 </resources>

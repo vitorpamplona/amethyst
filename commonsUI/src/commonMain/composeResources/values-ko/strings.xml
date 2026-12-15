@@ -3157,4 +3157,6 @@
     <string name="marmot_link_end_update_this_device">새 기기는 양자 내성 보호를 사용하지만 이 기기는 아직 지원하지 않습니다. 이 기기에서 앱을 업데이트한 후 다시 연결하세요.</string>
     <string name="marmot_link_end_update_other_device">다른 기기가 아직 양자 내성 보호를 지원하지 않습니다. 그 기기에서 앱을 업데이트한 후 다시 연결하세요.</string>
     <string name="marmot_group_composer_reinitialized">이 그룹은 새 설정으로 다시 시작되었지만 이 앱은 아직 따라갈 수 없습니다. 계속 읽을 수는 있지만 보낼 수는 없습니다.</string>
+    <string name="kc_proto_keypackage_post_quantum">양자 내성</string>
+    <string name="marmot_invitee_lacks_pq_suite">이 채팅은 양자 내성 보호를 사용하지만, 상대방의 앱은 아직 이를 지원하지 않습니다.</string>
 </resources>

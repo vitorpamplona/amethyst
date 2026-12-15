@@ -3246,4 +3246,6 @@
     <string name="marmot_link_end_update_this_device">নতুন ডিভাইস পোস্ট-কোয়ান্টাম সুরক্ষা ব্যবহার করে, যা এই ডিভাইস এখনও সমর্থন করে না। এখানে অ্যাপ আপডেট করুন, তারপর আবার লিঙ্ক করুন।</string>
     <string name="marmot_link_end_update_other_device">আপনার অন্য ডিভাইস এখনও পোস্ট-কোয়ান্টাম সুরক্ষা সমর্থন করে না। সেখানে অ্যাপ আপডেট করুন, তারপর আবার লিঙ্ক করুন।</string>
     <string name="marmot_group_composer_reinitialized">এই গ্রুপটি নতুন সেটিংসে আবার শুরু হয়েছে, যা এই অ্যাপ এখনও অনুসরণ করতে পারে না। আপনি এখনও এটি পড়তে পারবেন, কিন্তু এতে পাঠাতে পারবেন না।</string>
+    <string name="kc_proto_keypackage_post_quantum">পোস্ট-কোয়ান্টাম</string>
+    <string name="marmot_invitee_lacks_pq_suite">এই চ্যাট পোস্ট-কোয়ান্টাম সুরক্ষা ব্যবহার করে, এবং তাদের অ্যাপ এখনও তা সমর্থন করে না।</string>
 </resources>
