@@ -29,7 +29,7 @@ test_70_tree_by_reference_amy_to_wn() {
     caps=$(amy_json marmot key-package check "$who" 2>/dev/null || true)
     printf 'KP of %s: %s\n' "$who" "$caps" >>"$LOG_FILE"
     if ! printf '%s' "$caps" | jq -e '(.mls_extensions // []) | index("0xf2e1")' >/dev/null 2>&1; then
-      record_result "$id" skip "gap: this MDK's KeyPackages do not advertise 0xf2e1 (ratchet tree by reference needs MDK >= 0.23)"; return
+      record_result "$id" gap "this MDK's KeyPackages do not advertise 0xf2e1 (ratchet tree by reference needs MDK >= 0.23)"; return
     fi
   done
 
@@ -135,7 +135,7 @@ test_71_tree_by_reference_wn_to_amy() {
   local wn_version
   wn_version=$("$WN_BIN" --version 2>/dev/null | awk '{print $2}')
   if [[ "$(printf '%s\n0.24\n' "${wn_version:-0}" | sort -V | head -n1)" != "0.24" ]]; then
-    record_result "$id" skip "gap: wn ${wn_version:-?} never sends a ratchet tree by reference (MDK >= 0.24)"; return
+    record_result "$id" gap "wn ${wn_version:-?} never sends a ratchet tree by reference (MDK >= 0.24)"; return
   fi
   if ! start_tree_ref_relay; then
     stop_tree_ref_relay

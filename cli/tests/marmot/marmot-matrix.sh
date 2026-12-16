@@ -12,8 +12,9 @@
 #
 # Headless (default) runs marmot-interop-headless.sh with the cell's wn and amy, its own state dir
 # (state-matrix-<cell>) and its own relay and Blossom ports, so one cell does not wipe another's
-# results. --ui runs the desktop app suite (marmot-ui.sh, or the named marmot-ui-*.sh) the same way:
-# the app's side is AMETHYST_MARMOT_CIPHERSUITES. 142-146 (tests-matrix.sh) run in the cells
+# results. --ui runs the desktop app suite (marmot-ui.sh, or the named marmot-ui-*.sh) the same way,
+# its mode (run, start, stop) among the flags: in cells C and D the app turns its post-quantum
+# setting off in the UI after sign-up (UI_MX_APP_PQ=off), the way a user makes it classical. 142-146 (tests-matrix.sh) run in the cells
 # where they apply: the refusals marmot-spec #565 asks for, which pass as "expected refusal".
 #
 # The classical amy runs with AMY_MARMOT_CIPHERSUITES=0x0001, which overrides every amy account's
@@ -80,7 +81,18 @@ printf 'matrix cell %s: amy %s, wn %s at %s, relay port %s\n' \
 
 if [[ -n "$UI" ]]; then
   export MARMOT_UI_STATE_DIR="$SCRIPT_DIR/state-matrix-ui-$CELL"
-  exec "$SCRIPT_DIR/$UI" --port "$RELAY_PORT" "${PASS[@]}"
+  # The classical app runs on its own setting, turned off in the UI as a user would
+  # (marmot-ui-matrix.sh): the env override would lock the switch that ui_50 turns back on.
+  if [[ -n "$amy" ]]; then
+    unset AMETHYST_MARMOT_CIPHERSUITES
+    export UI_MX_APP_PQ=off
+  fi
+  # The UI suites read their mode (run, start, stop) first; run when none is given.
+  mode=run; rest=()
+  for a in "${PASS[@]}"; do
+    case "$a" in run|start|stop) mode="$a" ;; *) rest+=("$a") ;; esac
+  done
+  exec "$SCRIPT_DIR/$UI" "$mode" --port "$RELAY_PORT" "${rest[@]}"
 fi
 export MARMOT_STATE_DIR="$SCRIPT_DIR/state-matrix-$CELL"
 exec "$SCRIPT_DIR/marmot-interop-headless.sh" --port "$RELAY_PORT" "${PASS[@]}"

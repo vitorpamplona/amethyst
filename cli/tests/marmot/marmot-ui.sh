@@ -51,6 +51,8 @@
 #   ui_49_link_refused_offers_setting  a post-quantum app and a classical wn (marmot-matrix.sh cell
 #                          A): the link is refused, explained, and the setting offered; off, it
 #                          links (marmot-ui-matrix.sh)
+#   ui_50_classical_app_links  a classical app (cells C and D): links to a classical wn at once; a
+#                          post-quantum wn refuses, the setting is offered, on, it links (same file)
 #
 # Every scenario records pass/fail from the wn side (what B/C actually got)
 # and saves a screenshot of what the app showed; read them. For what wn sends,
@@ -909,6 +911,8 @@ preflight
 pqs_enabled && ALL_SCENARIOS+=("${PQSEED_SCENARIOS[@]}")
 # marmot-matrix.sh cell A (a post-quantum app, a classical wn): the link refusal and its way out.
 ui_mx_enabled && ALL_SCENARIOS+=("${UI_MATRIX_SCENARIOS[@]}")
+# Cells C and D (a classical app, its setting turned off below): linking to wn either way.
+ui_mx_classical_enabled && ALL_SCENARIOS+=("${UI_MATRIX_CLASSICAL_SCENARIOS[@]}")
 start_local_relay
 start_blossom && printf '%s\n' "$BLOSSOM_PID" >"$STATE_DIR/blossom/pid" || warn "no Blossom store: ui_16 and ui_17 will skip"
 setup_wn
@@ -923,6 +927,8 @@ fi
 shot app-started
 # A new account first sees "Import follows": skip it.
 drive click 975 910 ";" sleep 1500
+# Cells C and D: the account goes classical through its setting, before any chat.
+ui_mx_app_setting_off || exit 1
 
 if [[ "$MODE" == start ]]; then
   cat <<EOT

@@ -612,7 +612,7 @@ test_88_tree_blob_reupload_and_delete() {
   local caps
   caps=$(amy_json marmot key-package check "$B_NPUB" 2>/dev/null || true)
   if ! printf '%s' "$caps" | jq -e '(.mls_extensions // []) | index("0xf2e1")' >/dev/null 2>&1; then
-    record_result "$id" skip "gap: this MDK's KeyPackages do not advertise 0xf2e1"; return
+    record_result "$id" gap "this MDK's KeyPackages do not advertise 0xf2e1"; return
   fi
   local out gid mls_gid b_ignore b_gid
   out=$(amy_json marmot group create --name "Interop-88") || { record_result "$id" fail "create failed"; return; }

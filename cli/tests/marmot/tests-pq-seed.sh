@@ -335,7 +335,7 @@ test_134_seed_amy_lost_seed() {
   [[ -n "$new" && "$new" != "$account" ]] || { record_result "$id" fail "PD did not mint a new key (${new:0:12}..)"; return; }
   # PW sees PD's leaf on another key and sends the seed again (its repeat restarts at once).
   # wn sends from its maintenance pass, once it has read PD's refreshed leaf: run it while waiting.
-  seed_wait 240 seed_pd_on_founder_poking_pw || { record_result "$id" fail "PD stayed on ${new:0:12}..; PW's ${account:0:12}..; PW itself: $(seed_wn_diag wn_pw)"; return; }
+  seed_wait 240 seed_pd_on_founder_poking_pw || { record_result "$id" fail "PD stayed on ${new:0:12}..; PD's own leaf $(seed_list PD | jq -r '[.devices[]? | select(.is_this_device)][0].pq_pubkey_hash // "none"' | cut -c1-12)..; PW's ${account:0:12}..; PW itself: $(seed_wn_diag wn_pw)"; return; }
   record_result "$id" pass "PD minted ${new:0:12}.., then PW's seed brought it back to ${account:0:12}.. (the harness ran wn's maintenance while waiting)"
 }
 

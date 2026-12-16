@@ -32,9 +32,7 @@ PQS_ADOPTED_EARLY=0  # the app took AW's key before ui_41 could freeze AW
 wn_aw() { "$WN_BIN" --socket "$PQS_AW_SOCKET" "$@"; }
 wn_aw2() { "$WN_BIN" --socket "$PQS_AW2_SOCKET" "$@"; }
 
-pqs_enabled() {
-  [[ ",${AMETHYST_MARMOT_CIPHERSUITES:-0x0001,0x0020}," == *",0x0020,"* && ",${WN_SUPPORTED_CIPHERSUITES:-}," == *",0x0020,"* ]]
-}
+pqs_enabled() { ui_app_pq && ui_wn_pq; }
 
 # The amy reader (marmot-ui-pqid.sh's pq_reader), on the post-quantum suite too.
 pqs_reader() { AMY_MARMOT_CIPHERSUITES="${AMETHYST_MARMOT_CIPHERSUITES:-}" pq_reader "$@"; }

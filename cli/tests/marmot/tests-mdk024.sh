@@ -179,7 +179,7 @@ test_76_poll_amy_to_wn() {
   done
   printf 'test 76 wn vote row: %s\n' "$vote" >>"$LOG_FILE"
   if [[ -z "$vote" ]]; then
-    record_result "$id" skip "gap: wn shows amy's poll, but its CLI shows neither a tally nor the vote to read amy's vote back"; return
+    record_result "$id" gap "wn shows amy's poll, but its CLI shows neither a tally nor the vote to read amy's vote back"; return
   fi
   if ! printf '%s' "$vote" | jq -e '[.tags[]? | select(.[0] == "response")][0][1] == "1"' >/dev/null 2>&1; then
     record_result "$id" fail "wn holds amy's vote but not for option 1: $(printf '%s' "$vote" | head -c 300)"; return
@@ -319,10 +319,12 @@ test_80_link_rejected_on_amy() {
   [[ -n "${K_HEX:-}" ]] || { record_result "$id" skip "no device-group account (tests 40-54 did not run)"; return; }
   local nsec="${K_NSEC:-}"
   [[ "$nsec" == nsec1* ]] || { record_result "$id" skip "K's nsec is not in this run's memory"; return; }
-  amy_n() { HOME="$STATE_DIR" "$AMY_BIN" --account N --secret-backend plaintext --json "$@"; }
+  # N links into W's device group: its suite setting matches wn's, as D's does (tests-devices.sh).
+  amy_n() { HOME="$STATE_DIR" AMY_MARMOT_CIPHERSUITES="" "$AMY_BIN" --account N --secret-backend plaintext --json "$@"; }
   amy_n init --nsec "$nsec" >>"$LOG_FILE" 2>&1 || { record_result "$id" fail "amy init N failed"; return; }
   nsec=""
   amy_n relay add "$RELAY_URL" >>"$LOG_FILE" 2>&1
+  devices_match_suite amy_n || { record_result "$id" fail "amy pq-suite on N failed"; return; }
   amy_n marmot devices enable >>"$LOG_FILE" 2>&1 || { record_result "$id" fail "amy marmot devices enable failed"; return; }
 
   local before out rc err="$STATE_DIR/n-link.err"
