@@ -10551,6 +10551,7 @@
     <string name="relay_finder_discovering">正在寻找更多中继…</string>
     <string name="relay_finder_empty_title">尚未找到中继</string>
     <string name="relay_finder_empty_body">你关注的人都没有为此列出中继，中继监测器也没有响应。请稍后再试，或在中继设置中手动添加中继。</string>
+    <string name="relay_finder_empty_body_follows">你关注的人都还没有列出这类中继。请在中继设置中手动添加中继。</string>
     <string name="relay_finder_empty_filtered">没有符合这些筛选条件的中继。</string>
     <string name="relay_finder_show_all">显示全部</string>
     <string name="relay_finder_saved_title">已保存</string>

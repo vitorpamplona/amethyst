@@ -10514,6 +10514,7 @@
     <string name="relay_finder_discovering">さらに relay を探しています…</string>
     <string name="relay_finder_empty_title">relay がまだ見つかりません</string>
     <string name="relay_finder_empty_body">フォロー中の人はこの用途の relay を登録しておらず、relay モニターも応答しませんでした。後でもう一度お試しいただくか、relay 設定から手動で relay を追加してください。</string>
+    <string name="relay_finder_empty_body_follows">フォロー中の人はまだこの種類の relay を登録していません。relay 設定から手動で relay を追加してください。</string>
     <string name="relay_finder_empty_filtered">このフィルターに一致する relay はありません。</string>
     <string name="relay_finder_show_all">すべて表示</string>
     <string name="relay_finder_saved_title">保存しました</string>

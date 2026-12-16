@@ -4073,6 +4073,7 @@
     <string name="relay_finder_discovering">جارٍ البحث عن مزيد من المرحّلات…</string>
     <string name="relay_finder_empty_title">لم يُعثر على مرحّلات بعد</string>
     <string name="relay_finder_empty_body">لا أحد ممن تتابعهم يذكر مرحّلًا لهذا الغرض، ولم ترد أدوات مراقبة المرحّلات. حاول لاحقًا، أو أضف مرحّلًا يدويًا في إعدادات المرحّلات.</string>
+    <string name="relay_finder_empty_body_follows">لا أحد ممن تتابعهم يذكر مرحّلًا من هذا النوع بعد. أضف مرحّلًا يدويًا في إعدادات المرحّلات.</string>
     <string name="relay_finder_empty_filtered">لا يطابق أي مرحّل هذه المرشّحات.</string>
     <string name="relay_finder_show_all">اعرض الكل</string>
     <string name="relay_finder_saved_title">تم الحفظ</string>

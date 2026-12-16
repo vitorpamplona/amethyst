@@ -78,7 +78,7 @@ class RelayCandidateSourceTest {
         val candidates =
             buildCandidates(
                 FinderInputs(
-                    role = RelayRole.INBOX,
+                    role = RelayRole.BROADCAST,
                     blocked = setOf(spam),
                     follows = mapOf(spam to listOf(alice), wine to listOf(bob)),
                     known = listOf(spam, damus),
@@ -91,7 +91,7 @@ class RelayCandidateSourceTest {
 
     @Test
     fun localRelaysAreDroppedForNip65RolesOnly() {
-        val outbox = buildCandidates(FinderInputs(RelayRole.OUTBOX, known = listOf(local, damus)))
+        val outbox = buildCandidates(FinderInputs(RelayRole.OUTBOX, follows = mapOf(local to listOf(alice), damus to listOf(bob))))
         assertEquals(listOf(damus), outbox.map { it.relay })
 
         val privateHome = buildCandidates(FinderInputs(RelayRole.PRIVATE_HOME, known = listOf(local, damus)))
@@ -151,7 +151,26 @@ class RelayCandidateSourceTest {
         val wineRow = candidates.single()
         assertEquals(9, wineRow.followsUsing)
         assertEquals(CandidateLimits.FOLLOW_SAMPLE, wineRow.followSample.size)
-        assertEquals(setOf(CandidateSource.FOLLOWS, CandidateSource.KNOWN), wineRow.sources)
+        assertEquals(setOf(CandidateSource.FOLLOWS), wineRow.sources, "an outbox is recommended from the follows' outboxes only")
+    }
+
+    @Test
+    fun aListTheFollowsPublishIsRecommendedOnlyFromThatList() {
+        for (role in listOf(RelayRole.OUTBOX, RelayRole.INBOX, RelayRole.DM_INBOX, RelayRole.KEY_PACKAGE)) {
+            val candidates =
+                buildCandidates(
+                    FinderInputs(
+                        role = role,
+                        follows = mapOf(wine to listOf(alice)),
+                        known = listOf(damus),
+                        nip66 = mapOf(auth to Nip66RelayReport(auth, supportedNips = setOf(1, 42))),
+                    ),
+                )
+            assertEquals(listOf(wine), candidates.map { it.relay }, "$role: only the follows' own list of that kind")
+        }
+        // A list no one publishes still takes the relays the app knows and NIP-66's.
+        val broadcast = buildCandidates(FinderInputs(RelayRole.BROADCAST, known = listOf(damus), nip66 = mapOf(auth to Nip66RelayReport(auth)))).map { it.relay }
+        assertEquals(listOf(damus, auth), broadcast)
     }
 
     @Test
@@ -159,7 +178,7 @@ class RelayCandidateSourceTest {
         val candidates =
             buildCandidates(
                 FinderInputs(
-                    role = RelayRole.INBOX,
+                    role = RelayRole.BROADCAST,
                     follows = mapOf(chat to listOf(alice)),
                     known = listOf(damus),
                     nip66 = mapOf(auth to Nip66RelayReport(auth)),
@@ -169,18 +188,21 @@ class RelayCandidateSourceTest {
     }
 
     @Test
-    fun searchUsesDefaultsAndOnlyNip50Discoveries() {
+    fun searchIsRecommendedFromTheFollowsSearchListsAndTheDefaults() {
         val nip50 = relay("wss://search.example.com")
+        val followed = relay("wss://search.follow.example.com")
         val candidates =
             buildCandidates(
                 FinderInputs(
                     role = RelayRole.SEARCH,
+                    follows = mapOf(followed to listOf(alice)),
                     known = listOf(damus),
                     nip66 = mapOf(nip50 to Nip66RelayReport(nip50, supportedNips = setOf(1, 50)), chat to Nip66RelayReport(chat, supportedNips = setOf(1))),
                 ),
             ).map { it.relay }
+        assertTrue(followed in candidates)
         assertTrue(candidates.containsAll(DefaultSearchRelayList))
-        assertTrue(nip50 in candidates)
+        assertFalse(nip50 in candidates, "a NIP-66 listing is not a follow's search list")
         assertFalse(chat in candidates)
         assertFalse(damus in candidates)
     }
@@ -350,7 +372,7 @@ class RelayCandidateSourceTest {
         val candidates =
             buildCandidates(
                 FinderInputs(
-                    role = RelayRole.INBOX,
+                    role = RelayRole.BROADCAST,
                     myRelays = listOf(auth),
                     follows = mapOf(wine to listOf(alice), chat to listOf(bob)),
                     known = listOf(damus),
@@ -454,14 +476,20 @@ class RelayCandidateSourceTest {
         val many = buildCandidates(FinderInputs(RelayRole.OUTBOX, follows = three.associateWith { listOf(alice) }, known = listOf(spam)))
         assertEquals(setOf(FinderFilter.USED_BY_FOLLOWS), defaultFilters(RelayRole.OUTBOX, many))
         // Roles the follows publish nothing for never start filtered.
-        assertEquals(emptySet<FinderFilter>(), defaultFilters(RelayRole.SEARCH, many))
+        assertEquals(emptySet<FinderFilter>(), defaultFilters(RelayRole.BROADCAST, many))
     }
 
     @Test
     fun indexersAreNeverOfferedForTheListsThatHoldTheUsersData() {
         val indexer = DefaultIndexerRelayList.first()
         for (role in listOf(RelayRole.OUTBOX, RelayRole.INBOX, RelayRole.DM_INBOX, RelayRole.KEY_PACKAGE, RelayRole.PRIVATE_HOME)) {
-            val offered = buildCandidates(FinderInputs(role, known = listOf(indexer, damus), follows = mapOf(indexer to listOf(alice)))).map { it.relay }
+            val inputs =
+                if (role.hasFollowSource()) {
+                    FinderInputs(role, follows = mapOf(indexer to listOf(alice), damus to listOf(bob)))
+                } else {
+                    FinderInputs(role, known = listOf(indexer, damus))
+                }
+            val offered = buildCandidates(inputs).map { it.relay }
             assertFalse(indexer in offered, "$role offered the indexer $indexer")
             assertTrue(damus in offered, "$role dropped a general relay")
         }

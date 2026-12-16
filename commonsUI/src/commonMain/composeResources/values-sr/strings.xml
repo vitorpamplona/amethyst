@@ -3723,6 +3723,7 @@
     <string name="relay_finder_discovering">Traženje još relay-a…</string>
     <string name="relay_finder_empty_title">Još nije pronađen nijedan relay</string>
     <string name="relay_finder_empty_body">Niko koga pratite ne navodi relay za ovo, a monitori relay-a nisu odgovorili. Pokušajte ponovo kasnije ili ručno dodajte relay u podešavanjima relay-a.</string>
+    <string name="relay_finder_empty_body_follows">Niko koga pratite još ne navodi relay ove vrste. Ručno dodajte relay u podešavanjima relay-a.</string>
     <string name="relay_finder_empty_filtered">Nijedan relay ne odgovara ovim filterima.</string>
     <string name="relay_finder_show_all">Prikaži sve</string>
     <string name="relay_finder_saved_title">Sačuvano</string>

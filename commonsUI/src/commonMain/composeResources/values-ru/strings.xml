@@ -11830,6 +11830,7 @@
     <string name="relay_finder_discovering">Ищем другие relay…</string>
     <string name="relay_finder_empty_title">Пока relay не найдено</string>
     <string name="relay_finder_empty_body">Никто из ваших подписок не указывает relay для этого, а мониторы relay не ответили. Попробуйте позже или добавьте relay вручную в настройках relay.</string>
+    <string name="relay_finder_empty_body_follows">Никто из ваших подписок пока не указывает relay такого типа. Добавьте relay вручную в настройках relay.</string>
     <string name="relay_finder_empty_filtered">Ни один relay не подходит под эти фильтры.</string>
     <string name="relay_finder_show_all">Показать все</string>
     <string name="relay_finder_saved_title">Сохранено</string>

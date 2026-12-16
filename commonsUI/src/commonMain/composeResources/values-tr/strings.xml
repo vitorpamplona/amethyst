@@ -3717,6 +3717,7 @@
     <string name="relay_finder_discovering">Daha fazla relay aranıyor…</string>
     <string name="relay_finder_empty_title">Henüz relay bulunamadı</string>
     <string name="relay_finder_empty_body">Takip ettiğiniz kimse bunun için bir relay listelemiyor ve relay izleyicileri yanıt vermedi. Daha sonra tekrar deneyin veya relay ayarlarınızdan elle bir relay ekleyin.</string>
+    <string name="relay_finder_empty_body_follows">Takip ettiğiniz kimse henüz bu türde bir relay listelemiyor. Relay ayarlarınızdan elle bir relay ekleyin.</string>
     <string name="relay_finder_empty_filtered">Bu filtrelere uyan relay yok.</string>
     <string name="relay_finder_show_all">Tümünü göster</string>
     <string name="relay_finder_saved_title">Kaydedildi</string>

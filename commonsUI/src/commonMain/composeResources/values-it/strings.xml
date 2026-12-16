@@ -3591,6 +3591,7 @@
     <string name="relay_finder_discovering">Ricerca di altri relay…</string>
     <string name="relay_finder_empty_title">Nessun relay trovato finora</string>
     <string name="relay_finder_empty_body">Nessuna delle persone che segui indica un relay per questo, e i monitor dei relay non hanno risposto. Riprova più tardi o aggiungi un relay a mano nelle impostazioni dei relay.</string>
+    <string name="relay_finder_empty_body_follows">Nessuna delle persone che segui indica ancora un relay di questo tipo. Aggiungi un relay a mano nelle impostazioni dei relay.</string>
     <string name="relay_finder_empty_filtered">Nessun relay corrisponde a questi filtri.</string>
     <string name="relay_finder_show_all">Mostra tutti</string>
     <string name="relay_finder_saved_title">Salvato</string>

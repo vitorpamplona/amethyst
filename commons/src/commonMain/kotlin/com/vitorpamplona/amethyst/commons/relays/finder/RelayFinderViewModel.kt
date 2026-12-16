@@ -29,7 +29,10 @@ import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayToolsDeps
 import com.vitorpamplona.amethyst.commons.relays.checkup.relaysIn
 import com.vitorpamplona.amethyst.commons.relays.checkup.replaceRelay
+import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAll
+import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
 import com.vitorpamplona.quartz.nip66RelayMonitor.reachability.RelayProber
@@ -56,6 +59,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Where a candidate came from (plan §5, in priority order). */
 enum class CandidateSource { FOLLOWS, KNOWN, NIP66 }
@@ -172,6 +176,7 @@ class RelayFinderViewModel(
         loading.value = false
 
         coroutineScope {
+            launch { fetchFollowLists() }
             launch { loadInfo() }
             launch { probeTop() }
             if (cachedNip66 == null) {
@@ -191,6 +196,48 @@ class RelayFinderViewModel(
                     probeTop()
                 }
             }
+        }
+    }
+
+    /**
+     * Reads the follows' lists of the role's kind from relays (the cache holds only the ones the
+     * app needed so far, so few DM, key package or search lists), then recounts the follows per
+     * relay. Asked where such lists live: the user's indexers and own relays, and the relays most
+     * follows post to.
+     */
+    private suspend fun fetchFollowLists() {
+        val kind = role.followListKind() ?: return
+        val account = deps.account
+        val follows =
+            account.kind3FollowList.flow.value.authors
+                .toList()
+        if (follows.isEmpty()) return
+        val sources =
+            (
+                account.relaysIn(RelayRole.INDEXER) +
+                    account.relaysIn(RelayRole.OUTBOX) +
+                    account.relaysIn(RelayRole.INBOX) +
+                    account.followsPerRelayFor(RelayRole.OUTBOX).keys.take(FOLLOW_OUTBOXES)
+            ).distinct()
+        if (sources.isEmpty()) return
+        val filters = follows.chunked(AUTHORS_PER_FILTER).map { Filter(kinds = listOf(kind), authors = it) }
+        val client = deps.crawlClient()
+        try {
+            val events = withTimeoutOrNull(FOLLOW_LISTS_TIMEOUT_MS) { client.fetchAll(filters = sources.associateWith { filters }, idleTimeoutMs = FOLLOW_LISTS_IDLE_MS) }.orEmpty()
+            val newest = HashMap<HexKey, Event>()
+            events.forEach { event -> if (event.kind == kind && (newest[event.pubKey]?.createdAt ?: -1) < event.createdAt) newest[event.pubKey] = event }
+            if (newest.isEmpty()) return
+            val counted = account.followsPerRelayFor(role, newest)
+            inputs.update { it.copy(follows = counted) }
+            // Lists that just arrived name relays the first pass could not: their NIP-11 and liveness.
+            loadInfo()
+            probeTop()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Reading the follows' lists failed", e)
+        } finally {
+            client.close()
         }
     }
 
@@ -307,5 +354,11 @@ class RelayFinderViewModel(
 
         /** How many known relays the merge looks at; it keeps [CandidateLimits.KNOWN] of them. */
         const val KNOWN_SCAN = 300
+
+        /** The follows' busiest outboxes also asked for their lists. */
+        const val FOLLOW_OUTBOXES = 10
+        const val AUTHORS_PER_FILTER = 300
+        const val FOLLOW_LISTS_IDLE_MS = 5_000L
+        const val FOLLOW_LISTS_TIMEOUT_MS = 20_000L
     }
 }

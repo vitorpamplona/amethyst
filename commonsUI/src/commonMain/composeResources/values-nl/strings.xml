@@ -10952,6 +10952,7 @@
     <string name="relay_finder_discovering">Meer relays zoeken…</string>
     <string name="relay_finder_empty_title">Nog geen relays gevonden</string>
     <string name="relay_finder_empty_body">Niemand die je volgt heeft hier een relay voor, en de relay-monitors gaven geen antwoord. Probeer het later opnieuw, of voeg zelf een relay toe in je relay-instellingen.</string>
+    <string name="relay_finder_empty_body_follows">Nog niemand die je volgt heeft een relay van dit soort. Voeg zelf een relay toe in je relay-instellingen.</string>
     <string name="relay_finder_empty_filtered">Geen relay past bij deze filters.</string>
     <string name="relay_finder_show_all">Alles tonen</string>
     <string name="relay_finder_saved_title">Opgeslagen</string>

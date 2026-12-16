@@ -12076,6 +12076,7 @@
     <string name="relay_finder_discovering">Procurando mais relays…</string>
     <string name="relay_finder_empty_title">Nenhum relay encontrado ainda</string>
     <string name="relay_finder_empty_body">Ninguém que você segue indica um relay para isso, e os monitores de relays não responderam. Tente de novo mais tarde ou adicione um relay manualmente nas configurações de relay.</string>
+    <string name="relay_finder_empty_body_follows">Ninguém que você segue indica ainda um relay deste tipo. Adicione um relay manualmente nas configurações de relay.</string>
     <string name="relay_finder_empty_filtered">Nenhum relay corresponde a estes filtros.</string>
     <string name="relay_finder_show_all">Mostrar todos</string>
     <string name="relay_finder_saved_title">Salvo</string>

@@ -3639,6 +3639,7 @@
     <string name="relay_finder_discovering">আরও relay খোঁজা হচ্ছে…</string>
     <string name="relay_finder_empty_title">এখনো কোনো relay পাওয়া যায়নি</string>
     <string name="relay_finder_empty_body">আপনি যাদের ফলো করেন তাদের কেউ এর জন্য কোনো relay তালিকাভুক্ত করেননি, এবং relay মনিটরগুলো উত্তর দেয়নি। পরে চেষ্টা করুন, অথবা আপনার relay সেটিংসে নিজে একটি relay যোগ করুন।</string>
+    <string name="relay_finder_empty_body_follows">আপনি যাদের ফলো করেন তাদের কেউ এখনো এই ধরনের কোনো relay তালিকাভুক্ত করেননি। আপনার relay সেটিংসে নিজে একটি relay যোগ করুন।</string>
     <string name="relay_finder_empty_filtered">এই ফিল্টারগুলোর সাথে কোনো relay মেলে না।</string>
     <string name="relay_finder_show_all">সব দেখান</string>
     <string name="relay_finder_saved_title">সংরক্ষিত</string>

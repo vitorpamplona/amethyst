@@ -3606,6 +3606,7 @@
     <string name="relay_finder_discovering">Mencari relay lain…</string>
     <string name="relay_finder_empty_title">Belum ada relay yang ditemukan</string>
     <string name="relay_finder_empty_body">Tidak ada orang yang Anda ikuti yang mencantumkan relay untuk ini, dan monitor relay tidak menjawab. Coba lagi nanti, atau tambahkan relay secara manual di pengaturan relay Anda.</string>
+    <string name="relay_finder_empty_body_follows">Belum ada orang yang Anda ikuti yang mencantumkan relay jenis ini. Tambahkan relay secara manual di pengaturan relay Anda.</string>
     <string name="relay_finder_empty_filtered">Tidak ada relay yang cocok dengan filter ini.</string>
     <string name="relay_finder_show_all">Tampilkan semua</string>
     <string name="relay_finder_saved_title">Tersimpan</string>

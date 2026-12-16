@@ -3717,6 +3717,7 @@
     <string name="relay_finder_discovering">மேலும் ரிலேக்களைத் தேடுகிறது…</string>
     <string name="relay_finder_empty_title">இன்னும் ரிலேக்கள் கிடைக்கவில்லை</string>
     <string name="relay_finder_empty_body">நீங்கள் பின்தொடர்பவர்களில் யாரும் இதற்கான ரிலேயைப் பட்டியலிடவில்லை, ரிலே கண்காணிப்பாளர்களும் பதிலளிக்கவில்லை. பிறகு மீண்டும் முயலுங்கள், அல்லது ரிலே அமைப்புகளில் கைமுறையாக ஒரு ரிலேயைச் சேருங்கள்.</string>
+    <string name="relay_finder_empty_body_follows">நீங்கள் பின்தொடர்பவர்களில் யாரும் இன்னும் இந்த வகை ரிலேயைப் பட்டியலிடவில்லை. ரிலே அமைப்புகளில் கைமுறையாக ஒரு ரிலேயைச் சேருங்கள்.</string>
     <string name="relay_finder_empty_filtered">இந்த வடிகட்டிகளுக்குப் பொருந்தும் ரிலே இல்லை.</string>
     <string name="relay_finder_show_all">அனைத்தையும் காட்டு</string>
     <string name="relay_finder_saved_title">சேமிக்கப்பட்டது</string>

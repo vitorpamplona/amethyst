@@ -12076,6 +12076,7 @@
     <string name="relay_finder_discovering">Letar efter fler reläer…</string>
     <string name="relay_finder_empty_title">Inga reläer hittade än</string>
     <string name="relay_finder_empty_body">Ingen du följer anger ett relä för det här, och reläövervakarna svarade inte. Försök igen senare, eller lägg till ett relä manuellt i dina reläinställningar.</string>
+    <string name="relay_finder_empty_body_follows">Ingen du följer anger ännu ett relä av det här slaget. Lägg till ett relä manuellt i dina reläinställningar.</string>
     <string name="relay_finder_empty_filtered">Inget relä matchar de här filtren.</string>
     <string name="relay_finder_show_all">Visa alla</string>
     <string name="relay_finder_saved_title">Sparat</string>

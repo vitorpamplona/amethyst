@@ -12115,6 +12115,7 @@
     <string name="relay_finder_discovering">Suche weitere Relays…</string>
     <string name="relay_finder_empty_title">Noch keine Relays gefunden</string>
     <string name="relay_finder_empty_body">Niemand, dem du folgst, nennt ein Relay dafür, und die Relay-Monitore haben nicht geantwortet. Versuche es später erneut oder füge in deinen Relay-Einstellungen ein Relay von Hand hinzu.</string>
+    <string name="relay_finder_empty_body_follows">Niemand, dem du folgst, nennt bisher ein Relay dieser Art. Füge in deinen Relay-Einstellungen ein Relay von Hand hinzu.</string>
     <string name="relay_finder_empty_filtered">Kein Relay passt zu diesen Filtern.</string>
     <string name="relay_finder_show_all">Alle zeigen</string>
     <string name="relay_finder_saved_title">Gespeichert</string>

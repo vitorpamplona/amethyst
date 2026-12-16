@@ -10952,6 +10952,7 @@
     <string name="relay_finder_discovering">További átjátszók keresése…</string>
     <string name="relay_finder_empty_title">Még nincs találat</string>
     <string name="relay_finder_empty_body">A követettjei közül senki sem ad meg átjátszót ehhez, és az átjátszófigyelők nem válaszoltak. Próbálja újra később, vagy adjon hozzá átjátszót kézzel az átjátszóbeállításokban.</string>
+    <string name="relay_finder_empty_body_follows">A követettjei közül még senki sem ad meg ilyen típusú átjátszót. Adjon hozzá átjátszót kézzel az átjátszóbeállításokban.</string>
     <string name="relay_finder_empty_filtered">Egy átjátszó sem felel meg ezeknek a szűrőknek.</string>
     <string name="relay_finder_show_all">Összes megjelenítése</string>
     <string name="relay_finder_saved_title">Mentve</string>

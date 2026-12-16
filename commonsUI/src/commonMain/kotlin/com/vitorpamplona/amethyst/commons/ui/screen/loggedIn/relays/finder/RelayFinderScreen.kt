@@ -70,6 +70,7 @@ import com.vitorpamplona.amethyst.commons.relays.finder.FinderFilter
 import com.vitorpamplona.amethyst.commons.relays.finder.RelayFinderState
 import com.vitorpamplona.amethyst.commons.relays.finder.RelayFinderViewModel
 import com.vitorpamplona.amethyst.commons.relays.finder.RoleFit
+import com.vitorpamplona.amethyst.commons.relays.finder.hasFollowSource
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_add_another
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_aim_for
@@ -77,6 +78,7 @@ import com.vitorpamplona.amethyst.commons.resources.relay_finder_copy_events
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_discovering
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_done
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_empty_body
+import com.vitorpamplona.amethyst.commons.resources.relay_finder_empty_body_follows
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_empty_filtered
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_empty_title
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_replacing
@@ -314,7 +316,7 @@ fun RelayFinderContent(
 
                 if (!state.loading && !state.discovering && fresh.isEmpty()) {
                     item(key = "empty") {
-                        EmptyState(filtered = state.totalCandidates > mine.size, onShowAll = { state.filters.forEach(onToggle) })
+                        EmptyState(filtered = state.totalCandidates > mine.size, fromFollowsOnly = state.role.hasFollowSource(), onShowAll = { state.filters.forEach(onToggle) })
                     }
                 }
 
@@ -399,6 +401,7 @@ private fun Explainer(state: RelayFinderState) {
 @Composable
 private fun EmptyState(
     filtered: Boolean,
+    fromFollowsOnly: Boolean,
     onShowAll: () -> Unit,
 ) {
     Column(
@@ -412,7 +415,8 @@ private fun EmptyState(
             Text(stringRes(Res.string.relay_finder_empty_title), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
             Spacer(Modifier.size(6.dp))
             Text(
-                stringRes(Res.string.relay_finder_empty_body),
+                // A list the follows publish is recommended from their lists alone: no monitors to blame.
+                stringRes(if (fromFollowsOnly) Res.string.relay_finder_empty_body_follows else Res.string.relay_finder_empty_body),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.grayText,
                 textAlign = TextAlign.Center,

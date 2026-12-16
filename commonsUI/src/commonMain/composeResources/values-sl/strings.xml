@@ -11830,6 +11830,7 @@
     <string name="relay_finder_discovering">Iskanje več relejev…</string>
     <string name="relay_finder_empty_title">Še ni najdenih relejev</string>
     <string name="relay_finder_empty_body">Nihče, ki mu slediš, nima releja za to, in nadzorniki relejev niso odgovorili. Poskusi znova pozneje ali rele dodaj ročno v nastavitvah relejev.</string>
+    <string name="relay_finder_empty_body_follows">Nihče, ki mu slediš, še nima releja te vrste. Rele dodaj ročno v nastavitvah relejev.</string>
     <string name="relay_finder_empty_filtered">Nobeden rele ne ustreza tem filtrom.</string>
     <string name="relay_finder_show_all">Pokaži vse</string>
     <string name="relay_finder_saved_title">Shranjeno</string>

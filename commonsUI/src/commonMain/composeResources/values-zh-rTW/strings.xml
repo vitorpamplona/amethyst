@@ -3533,6 +3533,7 @@
     <string name="relay_finder_discovering">正在尋找更多中繼…</string>
     <string name="relay_finder_empty_title">尚未找到中繼</string>
     <string name="relay_finder_empty_body">你追蹤的人都沒有為此列出中繼，中繼監測器也沒有回應。請稍後再試，或在中繼設定中手動新增中繼。</string>
+    <string name="relay_finder_empty_body_follows">你追蹤的人都還沒有列出這類中繼。請在中繼設定中手動新增中繼。</string>
     <string name="relay_finder_empty_filtered">沒有符合這些篩選條件的中繼。</string>
     <string name="relay_finder_show_all">顯示全部</string>
     <string name="relay_finder_saved_title">已儲存</string>

@@ -3606,6 +3606,7 @@
     <string name="relay_finder_discovering">กำลังหารีเลย์เพิ่ม…</string>
     <string name="relay_finder_empty_title">ยังไม่พบรีเลย์</string>
     <string name="relay_finder_empty_body">ไม่มีใครที่คุณติดตามระบุรีเลย์สำหรับหน้าที่นี้ และตัวตรวจติดตามรีเลย์ก็ไม่ตอบกลับ ลองใหม่ภายหลัง หรือเพิ่มรีเลย์เองในการตั้งค่ารีเลย์</string>
+    <string name="relay_finder_empty_body_follows">ยังไม่มีใครที่คุณติดตามระบุรีเลย์ประเภทนี้ เพิ่มรีเลย์เองในการตั้งค่ารีเลย์</string>
     <string name="relay_finder_empty_filtered">ไม่มีรีเลย์ที่ตรงกับตัวกรองเหล่านี้</string>
     <string name="relay_finder_show_all">แสดงทั้งหมด</string>
     <string name="relay_finder_saved_title">บันทึกแล้ว</string>

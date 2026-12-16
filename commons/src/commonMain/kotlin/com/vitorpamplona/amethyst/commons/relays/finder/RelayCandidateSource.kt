@@ -25,21 +25,57 @@ import com.vitorpamplona.amethyst.commons.defaults.DefaultSearchRelayList
 import com.vitorpamplona.amethyst.commons.model.Account
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayResult
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
+import com.vitorpamplona.amethyst.commons.relays.dialableReadRelays
 import com.vitorpamplona.amethyst.commons.relays.dialableRelays
+import com.vitorpamplona.amethyst.commons.relays.dialableWriteRelays
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageRelayListEvent
+import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.isDialableFromOthers
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
+import com.vitorpamplona.quartz.nip17Dm.settings.DmRelayListEvent
+import com.vitorpamplona.quartz.nip50Search.SearchRelayListEvent
+import com.vitorpamplona.quartz.nip51Lists.relayLists.IndexerRelayListEvent
+import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
 
 /*
- * Where the Relay Finder's candidates come from (plan §5) and how they merge: the follows' own
- * lists for the role, the relays the app already talks to, and NIP-66 discovery, in that order.
+ * Where the Relay Finder's candidates come from (plan §5) and how they merge. A role the follows
+ * publish a list for is recommended only from that same list kind (a DM inbox from the follows'
+ * 10050s, an outbox from their 10002 write relays, ...), plus the app's own defaults for it. The
+ * other roles, private everywhere, fall back to the relays the app talks to and NIP-66 discovery.
  */
 
+/** The kind of the follows' lists that recommend relays for [role], or null when no one publishes it. */
+fun RelayRole.followListKind(): Int? =
+    when (this) {
+        RelayRole.OUTBOX, RelayRole.INBOX -> AdvertisedRelayListEvent.KIND
+        RelayRole.DM_INBOX -> DmRelayListEvent.KIND
+        RelayRole.KEY_PACKAGE -> KeyPackageRelayListEvent.KIND
+        RelayRole.SEARCH -> SearchRelayListEvent.KIND
+        RelayRole.INDEXER -> IndexerRelayListEvent.KIND
+        else -> null
+    }
+
 /** Whether the follows publish a list for [role] the Finder can count. */
-fun RelayRole.hasFollowSource(): Boolean = this == RelayRole.OUTBOX || this == RelayRole.INBOX || this == RelayRole.DM_INBOX || this == RelayRole.KEY_PACKAGE
+fun RelayRole.hasFollowSource(): Boolean = followListKind() != null
+
+/**
+ * [role]'s relays in someone else's list [event] (of [followListKind]), only relays others may
+ * dial; null when the event is not that list. Search and indexer lists count their public relays.
+ */
+fun RelayRole.relaysOf(event: Event): List<NormalizedRelayUrl>? =
+    when {
+        this == RelayRole.OUTBOX && event is AdvertisedRelayListEvent -> event.dialableWriteRelays()
+        this == RelayRole.INBOX && event is AdvertisedRelayListEvent -> event.dialableReadRelays()
+        this == RelayRole.DM_INBOX && event is DmRelayListEvent -> event.dialableRelays()
+        this == RelayRole.KEY_PACKAGE && event is KeyPackageRelayListEvent -> event.dialableRelays()
+        this == RelayRole.SEARCH && event is SearchRelayListEvent -> event.publicRelays().filter { it.isDialableFromOthers() }
+        this == RelayRole.INDEXER && event is IndexerRelayListEvent -> event.publicRelays().filter { it.isDialableFromOthers() }
+        else -> null
+    }
 
 /** The lists that keep the user's own events, where a profile-and-lists indexer has no place. */
 fun RelayRole.holdsUserData(): Boolean = this == RelayRole.OUTBOX || this == RelayRole.INBOX || this == RelayRole.DM_INBOX || this == RelayRole.KEY_PACKAGE || this == RelayRole.PRIVATE_HOME
@@ -85,23 +121,34 @@ fun followsPerRelay(
         .associateTo(LinkedHashMap()) { it.key to it.value }
 }
 
-/** One follow's relays for [role], from their lists in the cache; only relays others may dial. */
-fun Account.followRelaysFor(
+/** One follow's list for [role] in the cache, or null when the app has not seen it. */
+fun Account.cachedFollowList(
     role: RelayRole,
     pubkey: HexKey,
-): List<NormalizedRelayUrl>? =
+): Event? =
     when (role) {
-        RelayRole.OUTBOX -> cache.getUserIfExists(pubkey)?.outboxRelays()
-        RelayRole.INBOX -> cache.getUserIfExists(pubkey)?.inboxRelays()
-        RelayRole.DM_INBOX -> cache.getUserIfExists(pubkey)?.dmInboxRelaysStrict()
-        RelayRole.KEY_PACKAGE -> (cache.getAddressableNoteIfExists(KeyPackageRelayListEvent.createAddress(pubkey))?.event as? KeyPackageRelayListEvent)?.dialableRelays()
+        RelayRole.OUTBOX, RelayRole.INBOX -> cache.getUserIfExists(pubkey)?.authorRelayList()
+        RelayRole.DM_INBOX -> cache.getUserIfExists(pubkey)?.dmInboxRelayList()
+        RelayRole.KEY_PACKAGE -> cache.getAddressableNoteIfExists(KeyPackageRelayListEvent.createAddress(pubkey))?.event
+        RelayRole.SEARCH -> cache.getAddressableNoteIfExists(SearchRelayListEvent.createAddress(pubkey))?.event
+        RelayRole.INDEXER -> cache.getAddressableNoteIfExists(IndexerRelayListEvent.createAddress(pubkey))?.event
         else -> null
     }
 
-/** [followsPerRelay] for the account's follows. */
-fun Account.followsPerRelayFor(role: RelayRole): Map<NormalizedRelayUrl, List<HexKey>> {
+/**
+ * [followsPerRelay] for the account's follows, each follow's list being the newest of the cached
+ * one and the one in [fetched] (by pubkey, read from relays by the Finder).
+ */
+fun Account.followsPerRelayFor(
+    role: RelayRole,
+    fetched: Map<HexKey, Event> = emptyMap(),
+): Map<NormalizedRelayUrl, List<HexKey>> {
     if (!role.hasFollowSource()) return emptyMap()
-    return followsPerRelay(kind3FollowList.flow.value.authors) { followRelaysFor(role, it) }
+    return followsPerRelay(kind3FollowList.flow.value.authors) { pubkey ->
+        val cached = cachedFollowList(role, pubkey)
+        val newest = listOfNotNull(cached, fetched[pubkey]).maxByOrNull { it.createdAt }
+        newest?.let { role.relaysOf(it) }
+    }
 }
 
 /** What the probe of a candidate found. */
@@ -171,6 +218,9 @@ fun buildCandidates(inputs: FinderInputs): List<RelayCandidate> {
 
     val defaults = role.defaultRelays()
     defaults.forEach { add(it, CandidateSource.KNOWN) }
+    // A list the follows publish is recommended only from that list: a relay the app merely talks
+    // to, or one NIP-66 lists, says nothing about how good it is for this job.
+    val sameKindOnly = role.hasFollowSource()
     // Known relays matter for the roles anyone's relay can do; a search or indexer relay is special.
     val knownForRole =
         when (role) {
@@ -185,13 +235,15 @@ fun buildCandidates(inputs: FinderInputs): List<RelayCandidate> {
                 inputs.known
             }
         }
-    knownForRole.take(CandidateLimits.KNOWN).forEach { add(it, CandidateSource.KNOWN) }
+    if (!sameKindOnly) {
+        knownForRole.take(CandidateLimits.KNOWN).forEach { add(it, CandidateSource.KNOWN) }
 
-    inputs.nip66.values
-        .filter { RoleFitRules.nip66Suits(role, it) && allowed(it.relay) }
-        .sortedBy { it.rttOpenMs ?: Long.MAX_VALUE }
-        .take(CandidateLimits.NIP66)
-        .forEach { add(it.relay, CandidateSource.NIP66) }
+        inputs.nip66.values
+            .filter { RoleFitRules.nip66Suits(role, it) && allowed(it.relay) }
+            .sortedBy { it.rttOpenMs ?: Long.MAX_VALUE }
+            .take(CandidateLimits.NIP66)
+            .forEach { add(it.relay, CandidateSource.NIP66) }
+    }
     // A relay the user or their follows already use also gets NIP-66's word on it.
     sources.keys.forEach { relay -> if (relay in inputs.nip66) sources[relay]?.add(CandidateSource.NIP66) }
 

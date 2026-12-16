@@ -3582,6 +3582,7 @@
     <string name="relay_finder_discovering">Αναζήτηση περισσότερων relay…</string>
     <string name="relay_finder_empty_title">Δεν βρέθηκαν ακόμα relay</string>
     <string name="relay_finder_empty_body">Κανείς από όσους ακολουθείτε δεν δηλώνει relay για αυτό, και οι παρατηρητές relay δεν απάντησαν. Δοκιμάστε αργότερα ή προσθέστε ένα relay με το χέρι στις ρυθμίσεις relay.</string>
+    <string name="relay_finder_empty_body_follows">Κανείς από όσους ακολουθείτε δεν δηλώνει ακόμη relay αυτού του είδους. Προσθέστε ένα relay με το χέρι στις ρυθμίσεις relay.</string>
     <string name="relay_finder_empty_filtered">Κανένα relay δεν ταιριάζει με αυτά τα φίλτρα.</string>
     <string name="relay_finder_show_all">Εμφάνιση όλων</string>
     <string name="relay_finder_saved_title">Αποθηκεύτηκε</string>

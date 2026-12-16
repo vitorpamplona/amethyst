@@ -3621,6 +3621,7 @@
     <string name="relay_finder_discovering">Inatafuta relay zaidi…</string>
     <string name="relay_finder_empty_title">Bado hakuna relay zilizopatikana</string>
     <string name="relay_finder_empty_body">Hakuna unayemfuata anayeorodhesha relay kwa hili, na vifuatiliaji vya relay havikujibu. Jaribu tena baadaye, au ongeza relay mwenyewe katika mipangilio ya relay.</string>
+    <string name="relay_finder_empty_body_follows">Hakuna unayemfuata anayeorodhesha relay ya aina hii bado. Ongeza relay mwenyewe katika mipangilio ya relay.</string>
     <string name="relay_finder_empty_filtered">Hakuna relay inayolingana na vichujio hivi.</string>
     <string name="relay_finder_show_all">Onyesha zote</string>
     <string name="relay_finder_saved_title">Imehifadhiwa</string>

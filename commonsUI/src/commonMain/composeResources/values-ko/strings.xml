@@ -3514,6 +3514,7 @@
     <string name="relay_finder_discovering">relay를 더 찾는 중…</string>
     <string name="relay_finder_empty_title">아직 찾은 relay가 없습니다</string>
     <string name="relay_finder_empty_body">내가 팔로우하는 사람 중 이 용도로 relay를 등록한 사람이 없고, relay 모니터도 응답하지 않았습니다. 나중에 다시 시도하거나 relay 설정에서 직접 relay를 추가하세요.</string>
+    <string name="relay_finder_empty_body_follows">내가 팔로우하는 사람 중 아직 이 종류의 relay를 등록한 사람이 없습니다. relay 설정에서 직접 relay를 추가하세요.</string>
     <string name="relay_finder_empty_filtered">이 필터에 맞는 relay가 없습니다.</string>
     <string name="relay_finder_show_all">모두 보기</string>
     <string name="relay_finder_saved_title">저장됨</string>

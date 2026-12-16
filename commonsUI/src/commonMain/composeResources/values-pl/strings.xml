@@ -11830,6 +11830,7 @@
     <string name="relay_finder_discovering">Szukam kolejnych transmiterów…</string>
     <string name="relay_finder_empty_title">Nie znaleziono jeszcze transmiterów</string>
     <string name="relay_finder_empty_body">Nikt z obserwowanych nie podaje transmitera do tego celu, a monitory transmiterów nie odpowiedziały. Spróbuj później albo dodaj transmiter ręcznie w ustawieniach transmiterów.</string>
+    <string name="relay_finder_empty_body_follows">Nikt z obserwowanych nie podaje jeszcze transmitera tego rodzaju. Dodaj transmiter ręcznie w ustawieniach transmiterów.</string>
     <string name="relay_finder_empty_filtered">Żaden transmiter nie pasuje do tych filtrów.</string>
     <string name="relay_finder_show_all">Pokaż wszystkie</string>
     <string name="relay_finder_saved_title">Zapisano</string>

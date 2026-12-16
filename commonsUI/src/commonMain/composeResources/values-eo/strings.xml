@@ -3717,6 +3717,7 @@
     <string name="relay_finder_discovering">Serĉante pliajn relay-ojn…</string>
     <string name="relay_finder_empty_title">Ankoraŭ neniuj relay-oj trovitaj</string>
     <string name="relay_finder_empty_body">Neniu, kiun vi sekvas, listigas relay-on por tio, kaj la relay-monitoriloj ne respondis. Provu poste, aŭ aldonu relay-on mane en viaj agordoj de relay-oj.</string>
+    <string name="relay_finder_empty_body_follows">Neniu, kiun vi sekvas, ankoraŭ listigas relay-on de ĉi tiu speco. Aldonu relay-on mane en viaj agordoj de relay-oj.</string>
     <string name="relay_finder_empty_filtered">Neniu relay-o kongruas kun ĉi tiuj filtriloj.</string>
     <string name="relay_finder_show_all">Montri ĉiujn</string>
     <string name="relay_finder_saved_title">Konservita</string>

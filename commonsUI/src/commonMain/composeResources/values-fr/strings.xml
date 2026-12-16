@@ -10952,6 +10952,7 @@
     <string name="relay_finder_discovering">Recherche d'autres relais…</string>
     <string name="relay_finder_empty_title">Aucun relais trouvé pour l'instant</string>
     <string name="relay_finder_empty_body">Aucune personne que vous suivez n'indique de relais pour cela, et les moniteurs de relais n'ont pas répondu. Réessayez plus tard ou ajoutez un relais à la main dans vos paramètres de relais.</string>
+    <string name="relay_finder_empty_body_follows">Aucune personne que vous suivez n'indique encore de relais de ce type. Ajoutez un relais à la main dans vos paramètres de relais.</string>
     <string name="relay_finder_empty_filtered">Aucun relais ne correspond à ces filtres.</string>
     <string name="relay_finder_show_all">Tout afficher</string>
     <string name="relay_finder_saved_title">Enregistré</string>

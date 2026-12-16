@@ -3939,6 +3939,7 @@
     <string name="relay_finder_discovering">Шукаємо більше relay-серверів…</string>
     <string name="relay_finder_empty_title">Relay-серверів ще не знайдено</string>
     <string name="relay_finder_empty_body">Ніхто з ваших підписок не вказує relay-сервер для цього, а монітори relay-серверів не відповіли. Спробуйте пізніше або додайте relay-сервер вручну в налаштуваннях relay-серверів.</string>
+    <string name="relay_finder_empty_body_follows">Ніхто з ваших підписок поки не вказує relay-сервер такого типу. Додайте relay-сервер вручну в налаштуваннях relay-серверів.</string>
     <string name="relay_finder_empty_filtered">Жоден relay-сервер не відповідає цим фільтрам.</string>
     <string name="relay_finder_show_all">Показати всі</string>
     <string name="relay_finder_saved_title">Збережено</string>

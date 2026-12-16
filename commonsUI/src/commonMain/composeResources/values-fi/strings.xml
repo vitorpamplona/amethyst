@@ -3621,6 +3621,7 @@
     <string name="relay_finder_discovering">Etsitään lisää relayita…</string>
     <string name="relay_finder_empty_title">Relayita ei löytynyt vielä</string>
     <string name="relay_finder_empty_body">Kukaan seuraamasi ei listaa relayta tähän, eivätkä relay-monitorit vastanneet. Yritä myöhemmin uudelleen tai lisää relay käsin relay-asetuksissa.</string>
+    <string name="relay_finder_empty_body_follows">Kukaan seuraamasi ei vielä listaa tämäntyyppistä relayta. Lisää relay käsin relay-asetuksissa.</string>
     <string name="relay_finder_empty_filtered">Mikään relay ei vastaa näitä suodattimia.</string>
     <string name="relay_finder_show_all">Näytä kaikki</string>
     <string name="relay_finder_saved_title">Tallennettu</string>

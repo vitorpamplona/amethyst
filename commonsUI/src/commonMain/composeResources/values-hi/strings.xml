@@ -10952,6 +10952,7 @@
     <string name="relay_finder_discovering">और पुनःप्रसारक ढूँढ रहे हैं…</string>
     <string name="relay_finder_empty_title">अब तक कोई पुनःप्रसारक नहीं मिला</string>
     <string name="relay_finder_empty_body">आपके अनुगमित किसी व्यक्ति ने इसके लिए कोई पुनःप्रसारक सूचीबद्ध नहीं किया, तथा पुनःप्रसारक निरीक्षकों ने उत्तर नहीं दिया। बाद में पुनःप्रयास करें, अथवा पुनःप्रसारक विन्यास में स्वयं एक पुनःप्रसारक जोडें।</string>
+    <string name="relay_finder_empty_body_follows">आपके अनुगमित किसी व्यक्ति ने अभी तक इस प्रकार का कोई पुनःप्रसारक सूचीबद्ध नहीं किया। पुनःप्रसारक विन्यास में स्वयं एक पुनःप्रसारक जोडें।</string>
     <string name="relay_finder_empty_filtered">इन छलनियों के अनुकूल कोई पुनःप्रसारक नहीं।</string>
     <string name="relay_finder_show_all">सभी दिखाएँ</string>
     <string name="relay_finder_saved_title">सुरक्षित</string>

@@ -3541,6 +3541,7 @@
     <string name="relay_finder_discovering">Đang tìm thêm relay…</string>
     <string name="relay_finder_empty_title">Chưa tìm thấy relay nào</string>
     <string name="relay_finder_empty_body">Không ai bạn theo dõi khai báo relay cho việc này, và các trình giám sát relay không trả lời. Hãy thử lại sau, hoặc tự thêm relay trong cài đặt relay.</string>
+    <string name="relay_finder_empty_body_follows">Chưa ai bạn theo dõi khai báo relay loại này. Hãy tự thêm relay trong cài đặt relay.</string>
     <string name="relay_finder_empty_filtered">Không có relay nào khớp với các bộ lọc này.</string>
     <string name="relay_finder_show_all">Hiện tất cả</string>
     <string name="relay_finder_saved_title">Đã lưu</string>

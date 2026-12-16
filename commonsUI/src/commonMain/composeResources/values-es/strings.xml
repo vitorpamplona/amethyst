@@ -11169,6 +11169,7 @@
     <string name="relay_finder_discovering">Buscando más relés…</string>
     <string name="relay_finder_empty_title">Aún no se encontraron relés</string>
     <string name="relay_finder_empty_body">Nadie a quien sigues usa un relé para esto, y los monitores de relés no respondieron. Inténtalo más tarde o agrega un relé a mano en tu configuración de relés.</string>
+    <string name="relay_finder_empty_body_follows">Nadie a quien sigues usa todavía un relé de este tipo. Agrega un relé a mano en tu configuración de relés.</string>
     <string name="relay_finder_empty_filtered">Ningún relé coincide con estos filtros.</string>
     <string name="relay_finder_show_all">Mostrar todos</string>
     <string name="relay_finder_saved_title">Guardado</string>

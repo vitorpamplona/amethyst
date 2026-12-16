@@ -3743,6 +3743,7 @@
     <string name="relay_finder_discovering">Meklē vairāk relay…</string>
     <string name="relay_finder_empty_title">Vēl nav atrasts neviens relay</string>
     <string name="relay_finder_empty_body">Neviens, kam sekojat, šim mērķim nenorāda relay, un relay monitori neatbildēja. Mēģiniet vēlāk vai pievienojiet relay manuāli relay iestatījumos.</string>
+    <string name="relay_finder_empty_body_follows">Neviens, kam sekojat, vēl nenorāda šāda veida relay. Pievienojiet relay manuāli relay iestatījumos.</string>
     <string name="relay_finder_empty_filtered">Neviens relay neatbilst šiem filtriem.</string>
     <string name="relay_finder_show_all">Rādīt visus</string>
     <string name="relay_finder_saved_title">Saglabāts</string>

@@ -5238,6 +5238,7 @@
     <string name="relay_finder_discovering">Looking for more relays…</string>
     <string name="relay_finder_empty_title">No relays found yet</string>
     <string name="relay_finder_empty_body">Nobody you follow lists a relay for this, and the relay monitors did not answer. Try again later, or add a relay by hand in your relay settings.</string>
+    <string name="relay_finder_empty_body_follows">None of the people you follow list a relay of this kind yet. Add a relay by hand in your relay settings.</string>
     <string name="relay_finder_empty_filtered">No relay matches these filters.</string>
     <string name="relay_finder_show_all">Show all</string>
     <string name="relay_finder_saved_title">Saved</string>

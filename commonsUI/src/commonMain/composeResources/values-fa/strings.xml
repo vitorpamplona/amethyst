@@ -3717,6 +3717,7 @@
     <string name="relay_finder_discovering">در حال جستجوی رله\u200Cهای بیشتر…</string>
     <string name="relay_finder_empty_title">هنوز رله\u200Cای پیدا نشد</string>
     <string name="relay_finder_empty_body">هیچ\u200Cکدام از کسانی که دنبال می\u200Cکنید رله\u200Cای برای این کار معرفی نکرده\u200Cاند و پایشگرهای رله پاسخ ندادند. بعداً دوباره تلاش کنید یا در تنظیمات رله خودتان یک رله اضافه کنید.</string>
+    <string name="relay_finder_empty_body_follows">هیچ‌کدام از کسانی که دنبال می‌کنید هنوز رله‌ای از این نوع معرفی نکرده‌اند. در تنظیمات رله خودتان یک رله اضافه کنید.</string>
     <string name="relay_finder_empty_filtered">هیچ رله\u200Cای با این فیلترها جور نیست.</string>
     <string name="relay_finder_show_all">نمایش همه</string>
     <string name="relay_finder_saved_title">ذخیره شد</string>

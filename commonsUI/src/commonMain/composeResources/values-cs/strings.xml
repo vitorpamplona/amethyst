@@ -13040,6 +13040,7 @@
     <string name="relay_finder_discovering">Hledání dalších relé…</string>
     <string name="relay_finder_empty_title">Zatím nenalezena žádná relé</string>
     <string name="relay_finder_empty_body">Nikdo, koho sledujete, pro to neuvádí žádné relé, a monitory relé neodpověděly. Zkuste to později, nebo přidejte relé ručně v nastavení relé.</string>
+    <string name="relay_finder_empty_body_follows">Nikdo, koho sledujete, zatím neuvádí relé tohoto druhu. Přidejte relé ručně v nastavení relé.</string>
     <string name="relay_finder_empty_filtered">Těmto filtrům neodpovídá žádné relé.</string>
     <string name="relay_finder_show_all">Zobrazit vše</string>
     <string name="relay_finder_saved_title">Uloženo</string>

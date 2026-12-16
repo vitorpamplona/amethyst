@@ -3628,6 +3628,7 @@
     <string name="relay_finder_discovering">Ko'proq relay qidirilmoqda…</string>
     <string name="relay_finder_empty_title">Hali relay topilmadi</string>
     <string name="relay_finder_empty_body">Siz kuzatayotganlarning hech biri bu uchun relay ko'rsatmagan va relay monitorlari javob bermadi. Keyinroq urinib ko'ring yoki relay sozlamalarida relayni qo'lda qo'shing.</string>
+    <string name="relay_finder_empty_body_follows">Siz kuzatayotganlarning hech biri hali bu turdagi relay ko'rsatmagan. Relay sozlamalarida relayni qo'lda qo'shing.</string>
     <string name="relay_finder_empty_filtered">Bu filtrlarga mos relay yo'q.</string>
     <string name="relay_finder_show_all">Hammasini ko'rsatish</string>
     <string name="relay_finder_saved_title">Saqlandi</string>
