@@ -20,10 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -520,9 +517,11 @@ private fun RoleRelayRow(
 }
 
 /**
- * The phone report's last card: every role with nothing to fix, one row each ("Group chat invites,
- * 3 relays, all working"), and "How others find you" while it is current. A row opens to its relays.
+ * The report's last card: every list with nothing to fix, its name and "3 relays, all working"
+ * over its relays (each opens its report), and "How others find you" while it is current.
+ * Everything shows at once: a list here is good news to read, not a folder to open.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun WorkingFineCard(
     roles: List<RoleSummary>,
@@ -531,100 +530,79 @@ internal fun WorkingFineCard(
     actions: RelayCheckupActions,
     iconOf: RelayIconUrl,
 ) {
-    // One tile per list; tapping one opens its relays under the grid, one list at a time.
-    var open by rememberSaveable { mutableStateOf<String?>(null) }
-    val findabilityKey = "findability"
     CheckupCard {
         CardTitle(stringRes(Res.string.relay_checkup_working_fine))
-        Spacer(Modifier.height(10.dp))
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val columns = (maxWidth / TileMinWidth).toInt().coerceIn(2, 4)
-            // A tile's key is its role's name, or [findabilityKey] for "How others find you".
-            val keys = roles.map { it.role.name } + if (findability.isNotEmpty()) listOf(findabilityKey) else emptyList()
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                keys.chunked(columns).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        row.forEach { tileKey ->
-                            val summary = roles.firstOrNull { it.role.name == tileKey }
-                            if (summary != null) {
-                                val all = summary.relays.all { state.isQuiet(it, summary.role) }
-                                ListTile(
-                                    badge = { RoleIconBadge(summary.role, if (all) CheckStatus.GOOD else CheckStatus.NOT_TESTED, size = 32.dp) },
-                                    title = stringRes(summary.role.shortRes()),
-                                    line = workingLine(summary, state),
-                                    selected = open == tileKey,
-                                    onClick = { open = if (open == tileKey) null else tileKey },
-                                    modifier = Modifier.weight(1f),
-                                )
-                            } else {
-                                ListTile(
-                                    badge = { IconBadge(MaterialSymbols.AccountCircle, CheckStatus.GOOD, size = 32.dp) },
-                                    title = stringRes(Res.string.relay_checkup_findability_title),
-                                    line = stringRes(Res.string.relay_checkup_pill_up_to_date),
-                                    selected = open == tileKey,
-                                    onClick = { open = if (open == tileKey) null else tileKey },
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                        }
-                        repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
-                    }
+        roles.forEachIndexed { index, summary ->
+            if (index > 0) HorizontalDivider(Modifier.padding(top = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            val all = summary.relays.all { state.isQuiet(it, summary.role) }
+            FineListHeader(
+                badge = { RoleIconBadge(summary.role, if (all) CheckStatus.GOOD else CheckStatus.NOT_TESTED, size = 28.dp) },
+                title = stringRes(summary.role.shortRes()),
+                line = workingLine(summary, state),
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                // Each chip's touch target already pads it to 48 dp.
+                modifier = Modifier.padding(start = 38.dp),
+            ) {
+                summary.relays.forEach { url ->
+                    FineRelayChip(url, state.relays[url].iconUrl(url, iconOf), state.isQuiet(url, summary.role)) { actions.openReport(url) }
                 }
             }
         }
-        val openRole = roles.firstOrNull { it.role.name == open }
-        AnimatedVisibility(visible = openRole != null || (open == findabilityKey && findability.isNotEmpty())) {
-            Column(Modifier.padding(top = 12.dp)) {
-                if (openRole != null) {
-                    val role = openRole.role
-                    // Keyed by role: switching tiles starts the next list fresh.
-                    key(role) {
-                        Text(stringRes(role.titleRes()), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                        CardSubtitle(stringRes(role.subtitleRes()))
-                        openRole.relays.forEach { url -> RoleRelayRow(url, role, state, actions, iconOf) }
-                        RoleCardFooter(role, state, actions)
-                    }
-                } else {
-                    Text(stringRes(Res.string.relay_checkup_findability_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                    CardSubtitle(stringRes(Res.string.relay_checkup_findability_sub))
-                    Spacer(Modifier.height(4.dp))
-                    findability.forEach { row -> CheckLine(row.status, kindLabel(row.kind), findabilityValue(row)) }
-                }
+        if (findability.isNotEmpty()) {
+            if (roles.isNotEmpty()) HorizontalDivider(Modifier.padding(top = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            FineListHeader(
+                badge = { IconBadge(MaterialSymbols.AccountCircle, CheckStatus.GOOD, size = 28.dp) },
+                title = stringRes(Res.string.relay_checkup_findability_title),
+                line = stringRes(Res.string.relay_checkup_pill_up_to_date),
+            )
+            Column(Modifier.padding(start = 38.dp, top = 2.dp)) {
+                findability.forEach { row -> CheckLine(row.status, kindLabel(row.kind), findabilityValue(row)) }
             }
         }
     }
 }
 
-private val TileMinWidth = 168.dp
-
-/** One list in "Working fine": its badge, its name and how many relays work. */
+/** A list's line in "Working fine": its badge, its name, and how many of its relays work. */
 @Composable
-private fun ListTile(
+private fun FineListHeader(
     badge: @Composable () -> Unit,
     title: String,
     line: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    val container = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.04f)
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        badge()
+        Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+    }
+}
+
+/** One relay of a working list: its icon and name, a gray dot when its problem was kept. Opens its report. */
+@Composable
+private fun FineRelayChip(
+    relay: NormalizedRelayUrl,
+    iconUrl: String?,
+    good: Boolean,
+    onClick: () -> Unit,
+) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
-        color = container,
-        border = if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)) else null,
-        modifier = modifier,
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f),
     ) {
         Row(
-            modifier = Modifier.padding(10.dp),
+            modifier = Modifier.padding(start = 4.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            badge()
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
+            CheckupRelayIcon(relay, iconUrl, 22.dp)
+            Text(relay.displayUrl(), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (!good) StatusDot(CheckStatus.NOT_TESTED)
         }
     }
 }
