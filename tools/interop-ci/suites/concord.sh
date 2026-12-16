@@ -16,7 +16,7 @@
 #         write down what changed in the harness if it did not.
 # latest  Armada's default branch.
 ARMADA_URL="https://relay.ngit.dev/npub10qdp2fc9ta6vraczxrcs8prqnv69fru2k6s2dj48gqjcylulmtjsg9arpj/armada.git"
-ARMADA_PIN="aa71c8931d721a05c7c16a5265c501ccee82e8d2"   # 2026-12-14, the DM inbox fixes after v0.69.19
+ARMADA_PIN="8fde80471b33ec6277bb0ed6b14edc1c2390e962"   # 2026-12-15, signer errors and the community list read-back
 ARMADA_DIR_CI="$SUITE_CACHE/armada"
 # quartz's ConcordAppEventVectorTest replays golden files Armada wrote; their "source" names the
 # Armada commit. On the pinned channel that commit must be ARMADA_PIN, or the unit vectors and
