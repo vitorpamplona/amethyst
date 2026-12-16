@@ -3129,7 +3129,7 @@
         <item quantity="other">ελέγχθηκε πριν από %1$d ημέρες</item>
     </plurals>
     <string name="relay_checkup_findability_title">Το προφίλ και οι λίστες σας</string>
-    <string name="relay_checkup_findability_sub">Τα relay ευρετηρίου και τα εξερχόμενα relay σας δίνουν σε άλλες εφαρμογές το προφίλ και τις λίστες relay σας. Όλα πρέπει να έχουν το πιο πρόσφατο αντίγραφο.</string>
+    <string name="relay_checkup_findability_sub">Τα εξερχόμενα relay σας, τα relay ευρετηρίου και τα relay αναζήτησης δίνουν σε άλλες εφαρμογές το προφίλ και τις λίστες relay σας. Όλα πρέπει να έχουν το πιο πρόσφατο αντίγραφο.</string>
     <string name="relay_checkup_kind_profile">Προφίλ</string>
     <string name="relay_checkup_kind_follows">Λίστα ακολούθησης</string>
     <string name="relay_checkup_kind_relay_list">Λίστα relay</string>
@@ -3154,6 +3154,19 @@
         <item quantity="other">Στάλθηκε σε %1$d relay</item>
     </plurals>
     <string name="relay_checkup_nothing_to_send">Όλα τα relay έχουν ήδη τις πιο πρόσφατες λίστες σας.</string>
+    <string name="relay_checkup_send_nothing_known">Η εφαρμογή δεν έχει αντίγραφο αυτών των λιστών για αποστολή.</string>
+    <string name="relay_checkup_send_took_one">Το %1$s έχει πλέον τις πιο πρόσφατες λίστες σας.</string>
+    <string name="relay_checkup_send_not_kept_one">Το %1$s τις δέχτηκε, αλλά ακόμη δεν τις διαθέτει.</string>
+    <string name="relay_checkup_send_refused_one">Το %1$s τις απέρριψε: %2$s</string>
+    <string name="relay_checkup_send_refused_one_plain">Το %1$s τις απέρριψε.</string>
+    <plurals name="relay_checkup_send_not_kept_count">
+        <item quantity="one">%1$d relay τις δέχτηκε, αλλά ακόμη δεν τις διαθέτει</item>
+        <item quantity="other">%1$d relay τις δέχτηκαν, αλλά ακόμη δεν τις διαθέτουν</item>
+    </plurals>
+    <plurals name="relay_checkup_send_refused_count">
+        <item quantity="one">%1$d relay τις απέρριψε</item>
+        <item quantity="other">%1$d relay τις απέρριψαν</item>
+    </plurals>
     <string name="relay_checkup_role_outbox_sub">Άλλες εφαρμογές διαβάζουν από εδώ τις αναρτήσεις, το προφίλ και τις λίστες σας.</string>
     <string name="relay_checkup_role_inbox_sub">Εδώ φτάνουν απαντήσεις, αναφορές, αντιδράσεις και zaps για εσάς. Πρέπει να μπορεί να τους στείλει οποιοσδήποτε.</string>
     <string name="relay_checkup_role_dm_inbox_sub">Εδώ παραδίδονται τα DM προς εσάς. Πρέπει να δέχονται DM από όλους και να τα δείχνουν μόνο σε εσάς.</string>

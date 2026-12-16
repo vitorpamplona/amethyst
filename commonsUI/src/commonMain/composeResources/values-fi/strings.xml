@@ -3168,7 +3168,7 @@
         <item quantity="other">tarkistettu %1$d päivää sitten</item>
     </plurals>
     <string name="relay_checkup_findability_title">Profiilisi ja listasi</string>
-    <string name="relay_checkup_findability_sub">Hakemistorelayt ja lähtevien relaysi antavat muille sovelluksille profiilisi ja relay-listasi. Kaikilla niillä pitäisi olla uusin versio.</string>
+    <string name="relay_checkup_findability_sub">Lähtevien relaysi, hakemistorelayt ja hakurelayt antavat muille sovelluksille profiilisi ja relay-listasi. Kaikilla niillä pitäisi olla uusin versio.</string>
     <string name="relay_checkup_kind_profile">Profiili</string>
     <string name="relay_checkup_kind_follows">Seurauslista</string>
     <string name="relay_checkup_kind_relay_list">Relay-lista</string>
@@ -3193,6 +3193,19 @@
         <item quantity="other">Lähetetty %1$d relayhin</item>
     </plurals>
     <string name="relay_checkup_nothing_to_send">Jokaisella relaylla on jo uusimmat listasi.</string>
+    <string name="relay_checkup_send_nothing_known">Sovelluksella ei ole kopiota näistä listoista lähetettäväksi.</string>
+    <string name="relay_checkup_send_took_one">Relaylla %1$s on nyt uusimmat listasi.</string>
+    <string name="relay_checkup_send_not_kept_one">%1$s hyväksyi ne, mutta ei vieläkään tarjoa niitä.</string>
+    <string name="relay_checkup_send_refused_one">%1$s hylkäsi ne: %2$s</string>
+    <string name="relay_checkup_send_refused_one_plain">%1$s hylkäsi ne.</string>
+    <plurals name="relay_checkup_send_not_kept_count">
+        <item quantity="one">%1$d relay hyväksyi ne, mutta ei vieläkään tarjoa niitä</item>
+        <item quantity="other">%1$d relayta hyväksyi ne, mutta ei vieläkään tarjoa niitä</item>
+    </plurals>
+    <plurals name="relay_checkup_send_refused_count">
+        <item quantity="one">%1$d relay hylkäsi ne</item>
+        <item quantity="other">%1$d relayta hylkäsi ne</item>
+    </plurals>
     <string name="relay_checkup_role_outbox_sub">Muut sovellukset lukevat julkaisusi, profiilisi ja listasi näistä.</string>
     <string name="relay_checkup_role_inbox_sub">Sinulle tulevat vastaukset, maininnat, reaktiot ja zapit saapuvat tänne. Kenen tahansa on voitava lähettää niihin.</string>
     <string name="relay_checkup_role_dm_inbox_sub">Sinulle tulevat DM-viestit toimitetaan tänne. Niiden pitäisi ottaa vastaan kenen tahansa DM-viesti ja näyttää se vain sinulle.</string>

@@ -168,7 +168,7 @@ private fun LazyListScope.reportPaneItems(
     if (selected == null) {
         item(key = "select") { CardSubtitle(stringRes(Res.string.relay_checkup_select_relay)) }
     } else {
-        relayReportItems(selected, state.relays[selected], actions, iconOf, latency, showHero = true) { state.isSnoozed(selected, it) }
+        relayReportItems(selected, state.relays[selected], actions, iconOf, latency, showHero = true, isSnoozed = { state.isSnoozed(selected, it) }, sent = state.sent[selected])
     }
 }
 

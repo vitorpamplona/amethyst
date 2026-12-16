@@ -3088,7 +3088,7 @@
         <item quantity="other">kiểm tra %1$d ngày trước</item>
     </plurals>
     <string name="relay_checkup_findability_title">Hồ sơ và danh sách của bạn</string>
-    <string name="relay_checkup_findability_sub">Các relay chỉ mục và relay outbox của bạn cung cấp hồ sơ và danh sách relay của bạn cho các ứng dụng khác. Tất cả nên có bản mới nhất.</string>
+    <string name="relay_checkup_findability_sub">Các relay outbox, relay chỉ mục và relay tìm kiếm của bạn cung cấp hồ sơ và danh sách relay của bạn cho các ứng dụng khác. Tất cả nên có bản mới nhất.</string>
     <string name="relay_checkup_kind_profile">Hồ sơ</string>
     <string name="relay_checkup_kind_follows">Danh sách theo dõi</string>
     <string name="relay_checkup_kind_relay_list">Danh sách relay</string>
@@ -3113,6 +3113,19 @@
         <item quantity="other">Đã gửi tới %1$d relay</item>
     </plurals>
     <string name="relay_checkup_nothing_to_send">Mọi relay đều đã có danh sách mới nhất của bạn.</string>
+    <string name="relay_checkup_send_nothing_known">Ứng dụng không có bản sao của các danh sách này để gửi.</string>
+    <string name="relay_checkup_send_took_one">%1$s hiện đã có danh sách mới nhất của bạn.</string>
+    <string name="relay_checkup_send_not_kept_one">%1$s đã nhận nhưng vẫn chưa cung cấp chúng.</string>
+    <string name="relay_checkup_send_refused_one">%1$s đã từ chối chúng: %2$s</string>
+    <string name="relay_checkup_send_refused_one_plain">%1$s đã từ chối chúng.</string>
+    <plurals name="relay_checkup_send_not_kept_count">
+        <item quantity="one">%1$d relay đã nhận nhưng vẫn chưa cung cấp chúng</item>
+        <item quantity="other">%1$d relay đã nhận nhưng vẫn chưa cung cấp chúng</item>
+    </plurals>
+    <plurals name="relay_checkup_send_refused_count">
+        <item quantity="one">%1$d relay đã từ chối chúng</item>
+        <item quantity="other">%1$d relay đã từ chối chúng</item>
+    </plurals>
     <string name="relay_checkup_role_outbox_sub">Các ứng dụng khác đọc bài đăng, hồ sơ và danh sách của bạn từ đây.</string>
     <string name="relay_checkup_role_inbox_sub">Phản hồi, lượt nhắc, cảm xúc và zap gửi cho bạn sẽ đến đây. Ai cũng phải gửi được tới các relay này.</string>
     <string name="relay_checkup_role_dm_inbox_sub">DM gửi cho bạn được chuyển đến đây. Các relay này nên nhận DM của bất kỳ ai và chỉ hiển thị cho bạn.</string>

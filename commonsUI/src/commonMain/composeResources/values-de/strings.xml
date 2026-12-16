@@ -11662,7 +11662,7 @@
         <item quantity="other">vor %1$d Tagen geprüft</item>
     </plurals>
     <string name="relay_checkup_findability_title">Dein Profil und deine Listen</string>
-    <string name="relay_checkup_findability_sub">Indexer und deine Outbox-Relays geben anderen Apps dein Profil und deine Relay-Listen. Alle sollten die neueste Version haben.</string>
+    <string name="relay_checkup_findability_sub">Deine Outbox-, Indexer- und Such-Relays geben anderen Apps dein Profil und deine Relay-Listen. Alle sollten die neueste Version haben.</string>
     <string name="relay_checkup_kind_profile">Profil</string>
     <string name="relay_checkup_kind_follows">Folgeliste</string>
     <string name="relay_checkup_kind_relay_list">Relay-Liste</string>
@@ -11687,6 +11687,19 @@
         <item quantity="other">An %1$d Relays gesendet</item>
     </plurals>
     <string name="relay_checkup_nothing_to_send">Jedes Relay hat schon deine neuesten Listen.</string>
+    <string name="relay_checkup_send_nothing_known">Die App hat keine Kopie dieser Listen, die sie senden könnte.</string>
+    <string name="relay_checkup_send_took_one">%1$s hat jetzt deine neuesten Listen.</string>
+    <string name="relay_checkup_send_not_kept_one">%1$s hat sie angenommen, liefert sie aber immer noch nicht aus.</string>
+    <string name="relay_checkup_send_refused_one">%1$s hat sie abgelehnt: %2$s</string>
+    <string name="relay_checkup_send_refused_one_plain">%1$s hat sie abgelehnt.</string>
+    <plurals name="relay_checkup_send_not_kept_count">
+        <item quantity="one">%1$d Relay hat sie angenommen, liefert sie aber immer noch nicht aus</item>
+        <item quantity="other">%1$d Relays haben sie angenommen, liefern sie aber immer noch nicht aus</item>
+    </plurals>
+    <plurals name="relay_checkup_send_refused_count">
+        <item quantity="one">%1$d Relay hat sie abgelehnt</item>
+        <item quantity="other">%1$d Relays haben sie abgelehnt</item>
+    </plurals>
     <string name="relay_checkup_role_outbox_sub">Andere Apps lesen hier deine Beiträge, dein Profil und deine Listen.</string>
     <string name="relay_checkup_role_inbox_sub">Antworten, Erwähnungen, Reaktionen und Zaps für dich landen hier. Jeder muss hierher senden können.</string>
     <string name="relay_checkup_role_dm_inbox_sub">DMs an dich werden hier zugestellt. Sie sollten DMs von jedem annehmen und sie nur dir zeigen.</string>

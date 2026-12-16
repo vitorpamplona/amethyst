@@ -1194,7 +1194,7 @@
     </plurals>
 
     <string name="relay_checkup_findability_title">Your profile and lists</string>
-    <string name="relay_checkup_findability_sub">Indexers and your outbox relays give other apps your profile and relay lists. They should all have the latest copy.</string>
+    <string name="relay_checkup_findability_sub">Your outbox, indexer and search relays give other apps your profile and relay lists. They should all have the latest copy.</string>
     <string name="relay_checkup_kind_profile">Profile</string>
     <string name="relay_checkup_kind_follows">Follow list</string>
     <string name="relay_checkup_kind_relay_list">Relay list</string>
@@ -1219,6 +1219,19 @@
         <item quantity="other">Sent to %1$d relays</item>
     </plurals>
     <string name="relay_checkup_nothing_to_send">Every relay already has your latest lists.</string>
+    <string name="relay_checkup_send_nothing_known">The app has no copy of these lists to send.</string>
+    <string name="relay_checkup_send_took_one">%1$s now has your latest lists.</string>
+    <string name="relay_checkup_send_not_kept_one">%1$s accepted them but still does not serve them.</string>
+    <string name="relay_checkup_send_refused_one">%1$s refused them: %2$s</string>
+    <string name="relay_checkup_send_refused_one_plain">%1$s refused them.</string>
+    <plurals name="relay_checkup_send_not_kept_count">
+        <item quantity="one">%1$d relay accepted them but still does not serve them</item>
+        <item quantity="other">%1$d relays accepted them but still do not serve them</item>
+    </plurals>
+    <plurals name="relay_checkup_send_refused_count">
+        <item quantity="one">%1$d relay refused them</item>
+        <item quantity="other">%1$d relays refused them</item>
+    </plurals>
 
     <string name="relay_checkup_role_outbox_sub">Other apps read your posts, profile and lists from these.</string>
     <string name="relay_checkup_role_inbox_sub">Replies, mentions, reactions and zaps for you land here. Anyone must be able to send to them.</string>

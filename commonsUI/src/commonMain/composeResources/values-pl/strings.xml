@@ -11305,7 +11305,7 @@
         <item quantity="other">sprawdzono %1$d dnia temu</item>
     </plurals>
     <string name="relay_checkup_findability_title">Twój profil i listy</string>
-    <string name="relay_checkup_findability_sub">Indeksery i twoje transmitery wychodzące podają innym aplikacjom twój profil i listy transmiterów. Wszystkie powinny mieć najnowszą kopię.</string>
+    <string name="relay_checkup_findability_sub">Twoje transmitery wychodzące, indeksujące i wyszukiwania podają innym aplikacjom twój profil i listy transmiterów. Wszystkie powinny mieć najnowszą kopię.</string>
     <string name="relay_checkup_kind_profile">Profil</string>
     <string name="relay_checkup_kind_follows">Lista obserwowanych</string>
     <string name="relay_checkup_kind_relay_list">Lista transmiterów</string>
@@ -11336,6 +11336,23 @@
         <item quantity="other">Wysłano do %1$d transmitera</item>
     </plurals>
     <string name="relay_checkup_nothing_to_send">Każdy transmiter ma już twoje najnowsze listy.</string>
+    <string name="relay_checkup_send_nothing_known">Aplikacja nie ma kopii tych list do wysłania.</string>
+    <string name="relay_checkup_send_took_one">%1$s ma już twoje najnowsze listy.</string>
+    <string name="relay_checkup_send_not_kept_one">%1$s je przyjął, ale nadal ich nie udostępnia.</string>
+    <string name="relay_checkup_send_refused_one">%1$s je odrzucił: %2$s</string>
+    <string name="relay_checkup_send_refused_one_plain">%1$s je odrzucił.</string>
+    <plurals name="relay_checkup_send_not_kept_count">
+        <item quantity="one">%1$d transmiter je przyjął, ale nadal ich nie udostępnia</item>
+        <item quantity="few">%1$d transmitery je przyjęły, ale nadal ich nie udostępniają</item>
+        <item quantity="many">%1$d transmiterów je przyjęło, ale nadal ich nie udostępnia</item>
+        <item quantity="other">%1$d transmitera je przyjęło, ale nadal ich nie udostępnia</item>
+    </plurals>
+    <plurals name="relay_checkup_send_refused_count">
+        <item quantity="one">%1$d transmiter je odrzucił</item>
+        <item quantity="few">%1$d transmitery je odrzuciły</item>
+        <item quantity="many">%1$d transmiterów je odrzuciło</item>
+        <item quantity="other">%1$d transmitera je odrzuciło</item>
+    </plurals>
     <string name="relay_checkup_role_outbox_sub">Z nich inne aplikacje czytają twoje posty, profil i listy.</string>
     <string name="relay_checkup_role_inbox_sub">Tu trafiają odpowiedzi, wzmianki, reakcje i zapy dla ciebie. Każdy musi móc do nich wysyłać.</string>
     <string name="relay_checkup_role_dm_inbox_sub">Tu dostarczane są DM do ciebie. Powinny przyjmować DM od każdego i pokazywać je tylko tobie.</string>

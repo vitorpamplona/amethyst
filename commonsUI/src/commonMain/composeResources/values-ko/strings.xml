@@ -3097,7 +3097,7 @@
         <item quantity="other">%1$d일 전 점검함</item>
     </plurals>
     <string name="relay_checkup_findability_title">내 프로필과 목록</string>
-    <string name="relay_checkup_findability_sub">인덱서와 아웃박스 relay는 다른 앱에 내 프로필과 relay 목록을 제공합니다. 모두 최신 사본을 갖고 있어야 합니다.</string>
+    <string name="relay_checkup_findability_sub">아웃박스, 인덱서, 검색 relay는 다른 앱에 내 프로필과 relay 목록을 제공합니다. 모두 최신 사본을 갖고 있어야 합니다.</string>
     <string name="relay_checkup_kind_profile">프로필</string>
     <string name="relay_checkup_kind_follows">팔로우 목록</string>
     <string name="relay_checkup_kind_relay_list">Relay 목록</string>
@@ -3119,6 +3119,17 @@
         <item quantity="other">relay %1$d개에 보냄</item>
     </plurals>
     <string name="relay_checkup_nothing_to_send">모든 relay에 이미 최신 목록이 있습니다.</string>
+    <string name="relay_checkup_send_nothing_known">앱에 보낼 이 목록의 사본이 없습니다.</string>
+    <string name="relay_checkup_send_took_one">이제 %1$s에 최신 목록이 있습니다.</string>
+    <string name="relay_checkup_send_not_kept_one">%1$s이(가) 목록을 받았지만 아직 제공하지 않습니다.</string>
+    <string name="relay_checkup_send_refused_one">%1$s이(가) 목록을 거부했습니다: %2$s</string>
+    <string name="relay_checkup_send_refused_one_plain">%1$s이(가) 목록을 거부했습니다.</string>
+    <plurals name="relay_checkup_send_not_kept_count">
+        <item quantity="other">relay %1$d개가 목록을 받았지만 아직 제공하지 않습니다</item>
+    </plurals>
+    <plurals name="relay_checkup_send_refused_count">
+        <item quantity="other">relay %1$d개가 목록을 거부했습니다</item>
+    </plurals>
     <string name="relay_checkup_role_outbox_sub">다른 앱은 여기에서 내 게시물, 프로필, 목록을 읽습니다.</string>
     <string name="relay_checkup_role_inbox_sub">나에게 온 답글, 멘션, 반응, zap이 여기에 도착합니다. 누구나 여기에 보낼 수 있어야 합니다.</string>
     <string name="relay_checkup_role_dm_inbox_sub">나에게 온 DM이 여기로 전달됩니다. 누구의 DM이든 받되 나에게만 보여줘야 합니다.</string>

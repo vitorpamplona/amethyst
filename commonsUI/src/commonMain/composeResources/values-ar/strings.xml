@@ -3464,7 +3464,7 @@
         <item quantity="other">فُحص قبل %1$d يوم</item>
     </plurals>
     <string name="relay_checkup_findability_title">ملفك الشخصي وقوائمك</string>
-    <string name="relay_checkup_findability_sub">تعطي مرحّلات الفهرسة ومرحّلاتك الصادرة التطبيقات الأخرى ملفك الشخصي وقوائم مرحّلاتك. يجب أن تملك جميعها أحدث نسخة.</string>
+    <string name="relay_checkup_findability_sub">تعطي مرحّلاتك الصادرة ومرحّلات الفهرسة والبحث التطبيقات الأخرى ملفك الشخصي وقوائم مرحّلاتك. يجب أن تملك جميعها أحدث نسخة.</string>
     <string name="relay_checkup_kind_profile">الملف الشخصي</string>
     <string name="relay_checkup_kind_follows">قائمة المتابَعين</string>
     <string name="relay_checkup_kind_relay_list">قائمة المرحّلات</string>
@@ -3501,6 +3501,27 @@
         <item quantity="other">أُرسلت إلى %1$d مرحّل</item>
     </plurals>
     <string name="relay_checkup_nothing_to_send">كل المرحّلات لديها بالفعل أحدث قوائمك.</string>
+    <string name="relay_checkup_send_nothing_known">لا يملك التطبيق نسخة من هذه القوائم لإرسالها.</string>
+    <string name="relay_checkup_send_took_one">أصبحت لدى %1$s أحدث قوائمك.</string>
+    <string name="relay_checkup_send_not_kept_one">قبِلها %1$s لكنه لا يزال لا يقدّمها.</string>
+    <string name="relay_checkup_send_refused_one">رفضها %1$s: %2$s</string>
+    <string name="relay_checkup_send_refused_one_plain">رفضها %1$s.</string>
+    <plurals name="relay_checkup_send_not_kept_count">
+        <item quantity="zero">%1$d مرحّلات قبلتها لكنها لا تزال لا تقدّمها</item>
+        <item quantity="one">%1$d مرحّل قبِلها لكنه لا يزال لا يقدّمها</item>
+        <item quantity="two">%1$d مرحّلان قبِلاها لكنهما لا يزالان لا يقدّمانها</item>
+        <item quantity="few">%1$d مرحّلات قبلتها لكنها لا تزال لا تقدّمها</item>
+        <item quantity="many">%1$d مرحّلًا قبلتها لكنها لا تزال لا تقدّمها</item>
+        <item quantity="other">%1$d مرحّل قبلتها لكنها لا تزال لا تقدّمها</item>
+    </plurals>
+    <plurals name="relay_checkup_send_refused_count">
+        <item quantity="zero">%1$d مرحّلات رفضتها</item>
+        <item quantity="one">%1$d مرحّل رفضها</item>
+        <item quantity="two">%1$d مرحّلان رفضاها</item>
+        <item quantity="few">%1$d مرحّلات رفضتها</item>
+        <item quantity="many">%1$d مرحّلًا رفضتها</item>
+        <item quantity="other">%1$d مرحّل رفضتها</item>
+    </plurals>
     <string name="relay_checkup_role_outbox_sub">تقرأ التطبيقات الأخرى منشوراتك وملفك الشخصي وقوائمك من هذه المرحّلات.</string>
     <string name="relay_checkup_role_inbox_sub">تصل هنا الردود والإشارات والتفاعلات والزابات الموجّهة إليك. يجب أن يتمكن أي شخص من الإرسال إليها.</string>
     <string name="relay_checkup_role_dm_inbox_sub">تُسلَّم هنا الرسائل الخاصة الموجّهة إليك. يجب أن تقبل الرسائل الخاصة من أي شخص وتعرضها لك وحدك.</string>

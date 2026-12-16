@@ -3189,7 +3189,7 @@
         <item quantity="other">ตรวจเมื่อ %1$d วันที่แล้ว</item>
     </plurals>
     <string name="relay_checkup_findability_title">โปรไฟล์และรายการของคุณ</string>
-    <string name="relay_checkup_findability_sub">Indexer และรีเลย์ขาออกของคุณส่งโปรไฟล์และรายการรีเลย์ของคุณให้แอปอื่น ทุกตัวควรมีฉบับล่าสุด</string>
+    <string name="relay_checkup_findability_sub">รีเลย์ขาออก Indexer และรีเลย์ค้นหาของคุณส่งโปรไฟล์และรายการรีเลย์ของคุณให้แอปอื่น ทุกตัวควรมีฉบับล่าสุด</string>
     <string name="relay_checkup_kind_profile">โปรไฟล์</string>
     <string name="relay_checkup_kind_follows">รายการที่ติดตาม</string>
     <string name="relay_checkup_kind_relay_list">รายการรีเลย์</string>
@@ -3211,6 +3211,17 @@
         <item quantity="other">ส่งไปยัง %1$d รีเลย์แล้ว</item>
     </plurals>
     <string name="relay_checkup_nothing_to_send">ทุกรีเลย์มีรายการล่าสุดของคุณแล้ว</string>
+    <string name="relay_checkup_send_nothing_known">แอปไม่มีสำเนาของรายการเหล่านี้ให้ส่ง</string>
+    <string name="relay_checkup_send_took_one">%1$s มีรายการล่าสุดของคุณแล้ว</string>
+    <string name="relay_checkup_send_not_kept_one">%1$s รับไว้แล้ว แต่ยังไม่ให้บริการรายการเหล่านั้น</string>
+    <string name="relay_checkup_send_refused_one">%1$s ปฏิเสธรายการเหล่านั้น: %2$s</string>
+    <string name="relay_checkup_send_refused_one_plain">%1$s ปฏิเสธรายการเหล่านั้น</string>
+    <plurals name="relay_checkup_send_not_kept_count">
+        <item quantity="other">%1$d รีเลย์รับไว้แล้ว แต่ยังไม่ให้บริการรายการเหล่านั้น</item>
+    </plurals>
+    <plurals name="relay_checkup_send_refused_count">
+        <item quantity="other">%1$d รีเลย์ปฏิเสธรายการเหล่านั้น</item>
+    </plurals>
     <string name="relay_checkup_role_outbox_sub">แอปอื่นอ่านโพสต์ โปรไฟล์ และรายการของคุณจากรีเลย์เหล่านี้</string>
     <string name="relay_checkup_role_inbox_sub">การตอบกลับ การกล่าวถึง รีแอคชัน และ Zap ถึงคุณจะมาที่นี่ ทุกคนต้องส่งมาที่รีเลย์เหล่านี้ได้</string>
     <string name="relay_checkup_role_dm_inbox_sub">DM ถึงคุณจะส่งมาที่นี่ รีเลย์เหล่านี้ควรรับ DM จากทุกคน และแสดงให้คุณเห็นเท่านั้น</string>

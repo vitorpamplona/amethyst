@@ -28,6 +28,7 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.isAddressable
 import com.vitorpamplona.quartz.nip01Core.core.isReplaceable
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
+import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PagedFetchResult
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.count
@@ -557,7 +558,12 @@ class RelayCheckupEngine(
                 val plain = replaceableKinds.filter { it != KeyPackageEvent.KIND }
                 if (plain.isNotEmpty()) add(Filter(kinds = plain, authors = listOf(me), limit = plain.size * 4))
                 if (KeyPackageEvent.KIND in replaceableKinds) add(Filter(kinds = listOf(KeyPackageEvent.KIND), authors = listOf(me), limit = 10))
-                add(Filter(authors = listOf(me), limit = 5))
+                // A few of the user's events of any kind, for the outbox's "holds anything" read. Only
+                // for the outbox: relays that serve some kinds (indexers like purplepag.es) close a REQ
+                // with a filter that names none, and that would read as a relay that refused us.
+                if (RelayRole.OUTBOX in roles) add(Filter(authors = listOf(me), limit = 5))
+                // Lists with nothing of the user's to compare still need one read to see the relay answer.
+                if (isEmpty()) add(Filter(kinds = listOf(MetadataEvent.KIND), authors = listOf(me), limit = 1))
             }
         var mine = 0
         val read =

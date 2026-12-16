@@ -3138,7 +3138,7 @@
         <item quantity="other">controllato %1$d giorni fa</item>
     </plurals>
     <string name="relay_checkup_findability_title">Il tuo profilo e le tue liste</string>
-    <string name="relay_checkup_findability_sub">Gli indicizzatori e i tuoi relay outbox forniscono alle altre app il tuo profilo e le tue liste relay. Dovrebbero avere tutti la copia più recente.</string>
+    <string name="relay_checkup_findability_sub">I tuoi relay outbox, di indicizzazione e di ricerca forniscono alle altre app il tuo profilo e le tue liste relay. Dovrebbero avere tutti la copia più recente.</string>
     <string name="relay_checkup_kind_profile">Profilo</string>
     <string name="relay_checkup_kind_follows">Lista dei seguiti</string>
     <string name="relay_checkup_kind_relay_list">Lista relay</string>
@@ -3163,6 +3163,19 @@
         <item quantity="other">Inviato a %1$d relay</item>
     </plurals>
     <string name="relay_checkup_nothing_to_send">Ogni relay ha già le tue liste più recenti.</string>
+    <string name="relay_checkup_send_nothing_known">L'app non ha una copia di queste liste da inviare.</string>
+    <string name="relay_checkup_send_took_one">%1$s ora ha le tue liste più recenti.</string>
+    <string name="relay_checkup_send_not_kept_one">%1$s le ha accettate, ma continua a non fornirle.</string>
+    <string name="relay_checkup_send_refused_one">%1$s le ha rifiutate: %2$s</string>
+    <string name="relay_checkup_send_refused_one_plain">%1$s le ha rifiutate.</string>
+    <plurals name="relay_checkup_send_not_kept_count">
+        <item quantity="one">%1$d relay le ha accettate, ma continua a non fornirle</item>
+        <item quantity="other">%1$d relay le hanno accettate, ma continuano a non fornirle</item>
+    </plurals>
+    <plurals name="relay_checkup_send_refused_count">
+        <item quantity="one">%1$d relay le ha rifiutate</item>
+        <item quantity="other">%1$d relay le hanno rifiutate</item>
+    </plurals>
     <string name="relay_checkup_role_outbox_sub">Le altre app leggono da qui i tuoi post, il profilo e le liste.</string>
     <string name="relay_checkup_role_inbox_sub">Qui arrivano risposte, menzioni, reazioni e zap per te. Chiunque deve poterci inviare.</string>
     <string name="relay_checkup_role_dm_inbox_sub">Qui vengono recapitati i DM per te. Dovrebbero accettare DM da chiunque e mostrarli solo a te.</string>

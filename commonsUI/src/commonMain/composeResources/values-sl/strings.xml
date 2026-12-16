@@ -11305,7 +11305,7 @@
         <item quantity="other">preverjeno pred %1$d dnevi</item>
     </plurals>
     <string name="relay_checkup_findability_title">Tvoj profil in seznami</string>
-    <string name="relay_checkup_findability_sub">Indekserji in tvoji releji outbox drugim aplikacijam dajejo tvoj profil in sezname relejev. Vsi bi morali imeti najnovejšo kopijo.</string>
+    <string name="relay_checkup_findability_sub">Tvoji releji outbox ter indeksni in iskalni releji drugim aplikacijam dajejo tvoj profil in sezname relejev. Vsi bi morali imeti najnovejšo kopijo.</string>
     <string name="relay_checkup_kind_profile">Profil</string>
     <string name="relay_checkup_kind_follows">Seznam sledenih</string>
     <string name="relay_checkup_kind_relay_list">Seznam relejev</string>
@@ -11336,6 +11336,23 @@
         <item quantity="other">Poslano na %1$d relejev</item>
     </plurals>
     <string name="relay_checkup_nothing_to_send">Vsak rele že ima tvoje najnovejše sezname.</string>
+    <string name="relay_checkup_send_nothing_known">Aplikacija nima kopije teh seznamov za pošiljanje.</string>
+    <string name="relay_checkup_send_took_one">%1$s ima zdaj tvoje najnovejše sezname.</string>
+    <string name="relay_checkup_send_not_kept_one">%1$s jih je sprejel, vendar jih še vedno ne streže.</string>
+    <string name="relay_checkup_send_refused_one">%1$s jih je zavrnil: %2$s</string>
+    <string name="relay_checkup_send_refused_one_plain">%1$s jih je zavrnil.</string>
+    <plurals name="relay_checkup_send_not_kept_count">
+        <item quantity="one">%1$d rele jih je sprejel, vendar jih še vedno ne streže</item>
+        <item quantity="two">%1$d releja sta jih sprejela, vendar jih še vedno ne strežeta</item>
+        <item quantity="few">%1$d releji so jih sprejeli, vendar jih še vedno ne strežejo</item>
+        <item quantity="other">%1$d relejev jih je sprejelo, vendar jih še vedno ne streže</item>
+    </plurals>
+    <plurals name="relay_checkup_send_refused_count">
+        <item quantity="one">%1$d rele jih je zavrnil</item>
+        <item quantity="two">%1$d releja sta jih zavrnila</item>
+        <item quantity="few">%1$d releji so jih zavrnili</item>
+        <item quantity="other">%1$d relejev jih je zavrnilo</item>
+    </plurals>
     <string name="relay_checkup_role_outbox_sub">Druge aplikacije od tod berejo tvoje objave, profil in sezname.</string>
     <string name="relay_checkup_role_inbox_sub">Sem prispejo odgovori, omembe, reakcije in zapi zate. Vsakdo mora imeti možnost pošiljati nanje.</string>
     <string name="relay_checkup_role_dm_inbox_sub">Sem se dostavljajo zasebna sporočila zate. Sprejeti bi morali zasebno sporočilo kogarkoli in ga pokazati samo tebi.</string>

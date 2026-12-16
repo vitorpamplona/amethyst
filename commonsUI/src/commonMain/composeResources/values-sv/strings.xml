@@ -11623,7 +11623,7 @@
         <item quantity="other">kontrollerat för %1$d dagar sedan</item>
     </plurals>
     <string name="relay_checkup_findability_title">Din profil och dina listor</string>
-    <string name="relay_checkup_findability_sub">Indexerare och dina utkorgsreläer ger andra appar din profil och dina relälistor. Alla bör ha den senaste versionen.</string>
+    <string name="relay_checkup_findability_sub">Dina utkorgs-, indexerings- och sökreläer ger andra appar din profil och dina relälistor. Alla bör ha den senaste versionen.</string>
     <string name="relay_checkup_kind_profile">Profil</string>
     <string name="relay_checkup_kind_follows">Följlista</string>
     <string name="relay_checkup_kind_relay_list">Relälista</string>
@@ -11648,6 +11648,19 @@
         <item quantity="other">Skickat till %1$d reläer</item>
     </plurals>
     <string name="relay_checkup_nothing_to_send">Alla reläer har redan dina senaste listor.</string>
+    <string name="relay_checkup_send_nothing_known">Appen har ingen kopia av de här listorna att skicka.</string>
+    <string name="relay_checkup_send_took_one">%1$s har nu dina senaste listor.</string>
+    <string name="relay_checkup_send_not_kept_one">%1$s tog emot dem men levererar dem fortfarande inte.</string>
+    <string name="relay_checkup_send_refused_one">%1$s avvisade dem: %2$s</string>
+    <string name="relay_checkup_send_refused_one_plain">%1$s avvisade dem.</string>
+    <plurals name="relay_checkup_send_not_kept_count">
+        <item quantity="one">%1$d relä tog emot dem men levererar dem fortfarande inte</item>
+        <item quantity="other">%1$d reläer tog emot dem men levererar dem fortfarande inte</item>
+    </plurals>
+    <plurals name="relay_checkup_send_refused_count">
+        <item quantity="one">%1$d relä avvisade dem</item>
+        <item quantity="other">%1$d reläer avvisade dem</item>
+    </plurals>
     <string name="relay_checkup_role_outbox_sub">Andra appar läser dina inlägg, din profil och dina listor härifrån.</string>
     <string name="relay_checkup_role_inbox_sub">Svar, omnämnanden, reaktioner och zaps till dig hamnar här. Vem som helst måste kunna skicka till dem.</string>
     <string name="relay_checkup_role_dm_inbox_sub">DM till dig levereras hit. De ska ta emot DM från vem som helst och bara visa dem för dig.</string>

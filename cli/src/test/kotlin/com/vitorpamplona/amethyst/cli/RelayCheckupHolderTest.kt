@@ -30,9 +30,11 @@ import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckupState
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayVerdict
 import com.vitorpamplona.amethyst.commons.relays.checkup.RoleCountAdvice
+import com.vitorpamplona.amethyst.commons.relays.checkup.SendListsResult
 import com.vitorpamplona.amethyst.commons.relays.checkup.WriteOutcome
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
+import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
@@ -327,13 +329,55 @@ class RelayCheckupHolderTest {
             val done = checkup.await { it.phase == CheckupPhase.DONE }
             assertEquals(listOf(takes, refuses), done.findability.single { it.kind == AdvertisedRelayListEvent.KIND }.stale)
 
-            assertEquals(1, checkup.republishLatestLists())
+            val sent = checkup.republishLatestLists()
+            assertEquals(2, sent.tried)
+            assertEquals(1, sent.took, "the relay that took them serves the latest now")
+            assertEquals(1, sent.refused)
             val row =
                 checkup.state.value.findability
                     .single { it.kind == AdvertisedRelayListEvent.KIND }
             assertEquals(listOf(refuses), row.stale, "the relay that refused keeps its old copy")
             assertEquals(RelayVerdict.GOOD, checkup.state.value.verdict(takes, RelayRole.INDEXER))
             assertEquals(RelayVerdict.STALE, checkup.state.value.verdict(refuses, RelayRole.INDEXER))
+        }
+
+    @Test
+    fun sendingOneIndexerItsMissingProfileReportsWhetherItWorked() =
+        runBlocking {
+            val takes = relayUrl(8271)
+            val refuses = relayUrl(8272)
+            rig.policy(refuses) { RefuseWrites("blocked: profiles not welcome", kinds = setOf(MetadataEvent.KIND)) }
+            val subject = TestSubject(rig)
+            val profile = subject.keys.sign(MetadataEvent.newUser(name = "alice", createdAt = now - 60))
+            val relayList = subject.keys.sign(AdvertisedRelayListEvent.build(listOf(), createdAt = now - 60))
+            rig.seed(takes, listOf(relayList))
+            rig.seed(refuses, listOf(relayList))
+            subject.latest[MetadataEvent.KIND] = profile
+            subject.latest[AdvertisedRelayListEvent.KIND] = relayList
+            subject.lists[RelayRole.INDEXER] = listOf(takes, refuses)
+            val checkup = RelayCheckup(subject, rig.scope)
+            checkup.start(setOf(RelayRole.INDEXER))
+            val done = checkup.await { it.phase == CheckupPhase.DONE }
+            assertEquals(RelayVerdict.MISSING_DATA, done.verdict(takes, RelayRole.INDEXER))
+            val kinds =
+                done.relays
+                    .getValue(takes)
+                    .perRole
+                    .getValue(RelayRole.INDEXER)
+                    .checks
+                    .firstNotNullOf { it as? RelayCheck.Replaceables }
+                    .kinds.keys
+            assertEquals(setOf(MetadataEvent.KIND, AdvertisedRelayListEvent.KIND), kinds, "an indexer is judged on the profile and the relay list only")
+
+            val took = checkup.sendLatestLists(takes, RelayRole.INDEXER)
+            assertEquals(SendListsResult(tried = 1, took = 1, notKept = 0), took)
+            assertEquals(RelayVerdict.GOOD, checkup.state.value.verdict(takes, RelayRole.INDEXER), "read back after the send")
+            assertEquals(took, checkup.state.value.sent[takes])
+
+            val refused = checkup.sendLatestLists(refuses, RelayRole.INDEXER)
+            assertEquals(1, refused.refused)
+            assertTrue(refused.refusal?.contains("profiles not welcome") == true, refused.toString())
+            assertEquals(RelayVerdict.MISSING_DATA, checkup.state.value.verdict(refuses, RelayRole.INDEXER))
         }
 
     @Test
@@ -348,7 +392,7 @@ class RelayCheckupHolderTest {
             val checkup = RelayCheckup(subject, rig.scope)
             checkup.start(setOf(RelayRole.INDEXER))
             checkup.await { it.phase == CheckupPhase.DONE }
-            assertEquals(0, checkup.republishLatestLists())
+            assertEquals(0, checkup.republishLatestLists().tried)
         }
 
     @Test

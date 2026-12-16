@@ -112,6 +112,27 @@ interface RelayCheckupSubject {
         }
     }
 
+    /**
+     * Sends [events] to [relay] alone. Null when it accepted every one; else its words for the
+     * first it turned away (empty when it never answered).
+     */
+    suspend fun republishTo(
+        events: List<Event>,
+        relay: NormalizedRelayUrl,
+    ): String? {
+        if (events.isEmpty()) return null
+        val client = crawlClient()
+        try {
+            events.forEach { event ->
+                val result = client.publishAndCollectResults(event, setOf(relay), REPUBLISH_TIMEOUT_S)[relay]
+                if (result?.accepted != true) return result?.message.orEmpty()
+            }
+            return null
+        } finally {
+            client.close()
+        }
+    }
+
     companion object {
         const val REPUBLISH_TIMEOUT_S = 15L
         const val NIP11_TIMEOUT_MS = 8_000L

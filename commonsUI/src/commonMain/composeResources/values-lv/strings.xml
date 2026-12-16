@@ -3254,7 +3254,7 @@
         <item quantity="other">pārbaudīts pirms %1$d dienām</item>
     </plurals>
     <string name="relay_checkup_findability_title">Jūsu profils un saraksti</string>
-    <string name="relay_checkup_findability_sub">Indeksētāji un jūsu izsūtnes relay sniedz citām lietotnēm jūsu profilu un relay sarakstus. Visiem tiem jābūt jaunākajai kopijai.</string>
+    <string name="relay_checkup_findability_sub">Jūsu izsūtnes, indeksētāju un meklēšanas relay sniedz citām lietotnēm jūsu profilu un relay sarakstus. Visiem tiem jābūt jaunākajai kopijai.</string>
     <string name="relay_checkup_kind_profile">Profils</string>
     <string name="relay_checkup_kind_follows">Sekošanas saraksts</string>
     <string name="relay_checkup_kind_relay_list">Relay saraksts</string>
@@ -3282,6 +3282,21 @@
         <item quantity="other">Nosūtīts uz %1$d relay</item>
     </plurals>
     <string name="relay_checkup_nothing_to_send">Visiem relay jau ir jūsu jaunākie saraksti.</string>
+    <string name="relay_checkup_send_nothing_known">Lietotnei nav šo sarakstu kopijas, ko nosūtīt.</string>
+    <string name="relay_checkup_send_took_one">%1$s tagad ir jūsu jaunākie saraksti.</string>
+    <string name="relay_checkup_send_not_kept_one">%1$s tos pieņēma, bet joprojām tos nesniedz.</string>
+    <string name="relay_checkup_send_refused_one">%1$s tos noraidīja: %2$s</string>
+    <string name="relay_checkup_send_refused_one_plain">%1$s tos noraidīja.</string>
+    <plurals name="relay_checkup_send_not_kept_count">
+        <item quantity="zero">%1$d relay tos pieņēma, bet joprojām tos nesniedz</item>
+        <item quantity="one">%1$d relay tos pieņēma, bet joprojām tos nesniedz</item>
+        <item quantity="other">%1$d relay tos pieņēma, bet joprojām tos nesniedz</item>
+    </plurals>
+    <plurals name="relay_checkup_send_refused_count">
+        <item quantity="zero">%1$d relay tos noraidīja</item>
+        <item quantity="one">%1$d relay tos noraidīja</item>
+        <item quantity="other">%1$d relay tos noraidīja</item>
+    </plurals>
     <string name="relay_checkup_role_outbox_sub">Citas lietotnes no tiem lasa jūsu ierakstus, profilu un sarakstus.</string>
     <string name="relay_checkup_role_inbox_sub">Šeit nonāk jums adresētās atbildes, pieminējumi, reakcijas un zap. Ikvienam jāspēj uz tiem sūtīt.</string>
     <string name="relay_checkup_role_dm_inbox_sub">DM jums tiek piegādāti šeit. Tiem jāpieņem ikviena DM un jārāda tie tikai jums.</string>

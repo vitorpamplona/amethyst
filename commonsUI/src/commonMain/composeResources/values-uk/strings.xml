@@ -3414,7 +3414,7 @@
         <item quantity="other">перевірено %1$d дня тому</item>
     </plurals>
     <string name="relay_checkup_findability_title">Ваш профіль і списки</string>
-    <string name="relay_checkup_findability_sub">Індексатори та ваші outbox relay-сервери віддають іншим застосункам ваш профіль і списки relay-серверів. У всіх має бути найновіша копія.</string>
+    <string name="relay_checkup_findability_sub">Ваші outbox, індексаторні та пошукові relay-сервери віддають іншим застосункам ваш профіль і списки relay-серверів. У всіх має бути найновіша копія.</string>
     <string name="relay_checkup_kind_profile">Профіль</string>
     <string name="relay_checkup_kind_follows">Список підписок</string>
     <string name="relay_checkup_kind_relay_list">Список relay-серверів</string>
@@ -3445,6 +3445,23 @@
         <item quantity="other">Надіслано на %1$d relay-сервера</item>
     </plurals>
     <string name="relay_checkup_nothing_to_send">Кожен relay-сервер уже має ваші найновіші списки.</string>
+    <string name="relay_checkup_send_nothing_known">Застосунок не має копії цих списків для надсилання.</string>
+    <string name="relay_checkup_send_took_one">%1$s тепер має ваші найновіші списки.</string>
+    <string name="relay_checkup_send_not_kept_one">%1$s прийняв їх, але досі не віддає.</string>
+    <string name="relay_checkup_send_refused_one">%1$s відхилив їх: %2$s</string>
+    <string name="relay_checkup_send_refused_one_plain">%1$s відхилив їх.</string>
+    <plurals name="relay_checkup_send_not_kept_count">
+        <item quantity="one">%1$d relay-сервер прийняв їх, але досі не віддає</item>
+        <item quantity="few">%1$d relay-сервери прийняли їх, але досі не віддають</item>
+        <item quantity="many">%1$d relay-серверів прийняли їх, але досі не віддають</item>
+        <item quantity="other">%1$d relay-сервера прийняли їх, але досі не віддають</item>
+    </plurals>
+    <plurals name="relay_checkup_send_refused_count">
+        <item quantity="one">%1$d relay-сервер відхилив їх</item>
+        <item quantity="few">%1$d relay-сервери відхилили їх</item>
+        <item quantity="many">%1$d relay-серверів відхилили їх</item>
+        <item quantity="other">%1$d relay-сервера відхилили їх</item>
+    </plurals>
     <string name="relay_checkup_role_outbox_sub">Інші застосунки читають звідси ваші дописи, профіль і списки.</string>
     <string name="relay_checkup_role_inbox_sub">Сюди надходять відповіді, згадки, реакції та запи для вас. Будь-хто має могти надсилати на них.</string>
     <string name="relay_checkup_role_dm_inbox_sub">Сюди доставляються DM для вас. Вони мають приймати DM від будь-кого й показувати їх лише вам.</string>

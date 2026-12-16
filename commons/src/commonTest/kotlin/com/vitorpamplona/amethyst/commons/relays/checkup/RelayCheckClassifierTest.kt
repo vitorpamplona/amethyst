@@ -83,6 +83,8 @@ class RelayCheckClassifierTest {
         assertEquals(RelayReach.TIMEOUT, RelayCheckClassifier.reachOf(null, null, 0))
         assertEquals(RelayReach.AUTH_REQUIRED, RelayCheckClassifier.reachOf(null, "auth-refused:restricted", 0))
         assertEquals(RelayReach.REFUSED, RelayCheckClassifier.reachOf(null, "closed:blocked", 0))
+        // purplepag.es serves the kinds it keeps, then closes a filter that names none: it is up.
+        assertEquals(RelayReach.CONNECTED, RelayCheckClassifier.reachOf(null, "closed:blocked: filters must specify at least one kind", 4))
         assertEquals(RelayReach.OFFLINE, RelayCheckClassifier.reachOf(null, "cannot:dns", 0))
         assertEquals(RelayReach.OFFLINE, RelayCheckClassifier.reachOf("refused", null, 0))
         assertEquals("blocked: go away", RelayCheckClassifier.messageOf("closed:blocked: go away"))

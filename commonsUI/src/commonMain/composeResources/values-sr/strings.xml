@@ -3234,7 +3234,7 @@
         <item quantity="other">provereno pre %1$d dana</item>
     </plurals>
     <string name="relay_checkup_findability_title">Vaš profil i liste</string>
-    <string name="relay_checkup_findability_sub">Indekseri i vaši outbox relay-i daju drugim aplikacijama vaš profil i liste relay-a. Svi bi trebalo da imaju najnoviju kopiju.</string>
+    <string name="relay_checkup_findability_sub">Vaši outbox relay-i, indekseri i relay-i za pretragu daju drugim aplikacijama vaš profil i liste relay-a. Svi bi trebalo da imaju najnoviju kopiju.</string>
     <string name="relay_checkup_kind_profile">Profil</string>
     <string name="relay_checkup_kind_follows">Lista praćenih</string>
     <string name="relay_checkup_kind_relay_list">Lista relay-a</string>
@@ -3262,6 +3262,21 @@
         <item quantity="other">Poslato na %1$d relay-a</item>
     </plurals>
     <string name="relay_checkup_nothing_to_send">Svaki relay već ima vaše najnovije liste.</string>
+    <string name="relay_checkup_send_nothing_known">Aplikacija nema kopiju ovih lista za slanje.</string>
+    <string name="relay_checkup_send_took_one">%1$s sada ima vaše najnovije liste.</string>
+    <string name="relay_checkup_send_not_kept_one">%1$s ih je prihvatio, ali ih i dalje ne pruža.</string>
+    <string name="relay_checkup_send_refused_one">%1$s ih je odbio: %2$s</string>
+    <string name="relay_checkup_send_refused_one_plain">%1$s ih je odbio.</string>
+    <plurals name="relay_checkup_send_not_kept_count">
+        <item quantity="one">%1$d relay ih je prihvatio, ali ih i dalje ne pruža</item>
+        <item quantity="few">%1$d relay-a su ih prihvatila, ali ih i dalje ne pružaju</item>
+        <item quantity="other">%1$d relay-a ih je prihvatilo, ali ih i dalje ne pruža</item>
+    </plurals>
+    <plurals name="relay_checkup_send_refused_count">
+        <item quantity="one">%1$d relay ih je odbio</item>
+        <item quantity="few">%1$d relay-a su ih odbila</item>
+        <item quantity="other">%1$d relay-a ih je odbilo</item>
+    </plurals>
     <string name="relay_checkup_role_outbox_sub">Druge aplikacije odavde čitaju vaše objave, profil i liste.</string>
     <string name="relay_checkup_role_inbox_sub">Odgovori, pominjanja, reakcije i Zap-ovi za vas stižu ovde. Svako mora moći da im šalje.</string>
     <string name="relay_checkup_role_dm_inbox_sub">DM-ovi za vas se isporučuju ovde. Trebalo bi da primaju svačiji DM i da ga pokazuju samo vama.</string>

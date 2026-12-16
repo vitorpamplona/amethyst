@@ -38,6 +38,7 @@ import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.relay.commands.toRelay.ReqCmd
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.OptionalAuthPolicy
+import com.vitorpamplona.quartz.nip01Core.relay.server.policies.PassThroughPolicy
 import com.vitorpamplona.quartz.nip01Core.relay.server.policies.PolicyResult
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip01Core.signers.eventTemplate
@@ -278,6 +279,27 @@ class RelayCheckupEnginePathsTest {
             assertEquals(RelayReach.OFFLINE, result.common.firstNotNullOf { it as? RelayCheck.Connects }.reach)
             assertNull(result.ownWrite(), "nothing is written to a relay that did not answer")
             assertNull(result.role(RelayRole.OUTBOX).holds)
+        }
+
+    /** Like purplepag.es: a filter has to name its kinds. */
+    private class KindsRequired : PassThroughPolicy() {
+        override fun accept(cmd: ReqCmd): PolicyResult<ReqCmd> = if (cmd.filters.any { it.kinds.isNullOrEmpty() }) PolicyResult.Rejected("blocked: filters must specify at least one kind") else PolicyResult.Accepted(cmd)
+    }
+
+    @Test
+    fun anIndexerThatWantsKindsInEveryFilterIsUp() =
+        runBlocking {
+            val indexer = relayUrl(8135)
+            rig.policy(indexer) { KindsRequired() }
+            val profile = subject.keys.sign(MetadataEvent.newUser(name = "alice", createdAt = now - 60))
+            rig.seed(indexer, listOf(profile))
+            subject.latest[MetadataEvent.KIND] = profile
+            subject.lists[RelayRole.INDEXER] = listOf(indexer)
+
+            val result = check(indexer, RelayRole.INDEXER)
+            assertEquals(RelayReach.CONNECTED, result.common.firstNotNullOf { it as? RelayCheck.Connects }.reach, result.evidence.toString())
+            assertTrue(result.evidence.none { "at least one kind" in it.received }, result.evidence.toString())
+            assertTrue(result.role(RelayRole.INDEXER).verdict != RelayVerdict.OFFLINE, result.toString())
         }
 
     @Test

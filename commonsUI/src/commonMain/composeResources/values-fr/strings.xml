@@ -10499,7 +10499,7 @@
         <item quantity="other">vérifié il y a %1$d jours</item>
     </plurals>
     <string name="relay_checkup_findability_title">Votre profil et vos listes</string>
-    <string name="relay_checkup_findability_sub">Les indexeurs et vos relais d'envoi donnent aux autres applications votre profil et vos listes de relais. Ils doivent tous avoir la dernière version.</string>
+    <string name="relay_checkup_findability_sub">Vos relais d'envoi, d'indexation et de recherche donnent aux autres applications votre profil et vos listes de relais. Ils doivent tous avoir la dernière version.</string>
     <string name="relay_checkup_kind_profile">Profil</string>
     <string name="relay_checkup_kind_follows">Liste d'abonnements</string>
     <string name="relay_checkup_kind_relay_list">Liste de relais</string>
@@ -10524,6 +10524,19 @@
         <item quantity="other">Envoyé à %1$d relais</item>
     </plurals>
     <string name="relay_checkup_nothing_to_send">Tous les relais ont déjà vos dernières listes.</string>
+    <string name="relay_checkup_send_nothing_known">L'application n'a aucune copie de ces listes à envoyer.</string>
+    <string name="relay_checkup_send_took_one">%1$s a maintenant vos dernières listes.</string>
+    <string name="relay_checkup_send_not_kept_one">%1$s les a acceptées, mais ne les sert toujours pas.</string>
+    <string name="relay_checkup_send_refused_one">%1$s les a refusées : %2$s</string>
+    <string name="relay_checkup_send_refused_one_plain">%1$s les a refusées.</string>
+    <plurals name="relay_checkup_send_not_kept_count">
+        <item quantity="one">%1$d relais les a acceptées, mais ne les sert toujours pas</item>
+        <item quantity="other">%1$d relais les ont acceptées, mais ne les servent toujours pas</item>
+    </plurals>
+    <plurals name="relay_checkup_send_refused_count">
+        <item quantity="one">%1$d relais les a refusées</item>
+        <item quantity="other">%1$d relais les ont refusées</item>
+    </plurals>
     <string name="relay_checkup_role_outbox_sub">Les autres applications y lisent vos publications, votre profil et vos listes.</string>
     <string name="relay_checkup_role_inbox_sub">Les réponses, mentions, réactions et zaps qui vous sont destinés arrivent ici. Tout le monde doit pouvoir y envoyer.</string>
     <string name="relay_checkup_role_dm_inbox_sub">Les MP qui vous sont adressés sont livrés ici. Ces relais doivent accepter les MP de tout le monde et ne les montrer qu'à vous.</string>

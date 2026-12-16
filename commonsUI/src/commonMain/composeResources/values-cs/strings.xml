@@ -12515,7 +12515,7 @@
         <item quantity="other">zkontrolováno před %1$d dny</item>
     </plurals>
     <string name="relay_checkup_findability_title">Váš profil a seznamy</string>
-    <string name="relay_checkup_findability_sub">Indexery a vaše odchozí relé dávají ostatním aplikacím váš profil a seznamy relé. Všechny by měly mít nejnovější kopii.</string>
+    <string name="relay_checkup_findability_sub">Vaše odchozí, indexační a vyhledávací relé dávají ostatním aplikacím váš profil a seznamy relé. Všechna by měla mít nejnovější kopii.</string>
     <string name="relay_checkup_kind_profile">Profil</string>
     <string name="relay_checkup_kind_follows">Seznam sledovaných</string>
     <string name="relay_checkup_kind_relay_list">Seznam relé</string>
@@ -12546,6 +12546,23 @@
         <item quantity="other">Odesláno na %1$d relé</item>
     </plurals>
     <string name="relay_checkup_nothing_to_send">Všechna relé už mají vaše nejnovější seznamy.</string>
+    <string name="relay_checkup_send_nothing_known">Aplikace nemá kopii těchto seznamů, kterou by mohla odeslat.</string>
+    <string name="relay_checkup_send_took_one">Relé %1$s už má vaše nejnovější seznamy.</string>
+    <string name="relay_checkup_send_not_kept_one">Relé %1$s je přijalo, ale stále je neposkytuje.</string>
+    <string name="relay_checkup_send_refused_one">Relé %1$s je odmítlo: %2$s</string>
+    <string name="relay_checkup_send_refused_one_plain">Relé %1$s je odmítlo.</string>
+    <plurals name="relay_checkup_send_not_kept_count">
+        <item quantity="one">%1$d relé je přijalo, ale stále je neposkytuje</item>
+        <item quantity="few">%1$d relé je přijala, ale stále je neposkytují</item>
+        <item quantity="many">%1$d relé je přijalo, ale stále je neposkytuje</item>
+        <item quantity="other">%1$d relé je přijalo, ale stále je neposkytuje</item>
+    </plurals>
+    <plurals name="relay_checkup_send_refused_count">
+        <item quantity="one">%1$d relé je odmítlo</item>
+        <item quantity="few">%1$d relé je odmítla</item>
+        <item quantity="many">%1$d relé je odmítlo</item>
+        <item quantity="other">%1$d relé je odmítlo</item>
+    </plurals>
     <string name="relay_checkup_role_outbox_sub">Ostatní aplikace odsud čtou vaše příspěvky, profil a seznamy.</string>
     <string name="relay_checkup_role_inbox_sub">Sem přicházejí odpovědi, zmínky, reakce a zapy pro vás. Musí sem moci posílat kdokoli.</string>
     <string name="relay_checkup_role_dm_inbox_sub">Sem se doručují DM pro vás. Měla by přijmout DM od kohokoli a ukázat ji jen vám.</string>

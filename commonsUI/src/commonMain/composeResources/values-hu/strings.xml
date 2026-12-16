@@ -10499,7 +10499,7 @@
         <item quantity="other">%1$d napja ellenőrizve</item>
     </plurals>
     <string name="relay_checkup_findability_title">Profilja és listái</string>
-    <string name="relay_checkup_findability_sub">Az indexelők és a kimenő átjátszói adják át más alkalmazásoknak a profilját és az átjátszólistáit. Mindegyiken a legfrissebb példánynak kell lennie.</string>
+    <string name="relay_checkup_findability_sub">A kimenő, indexelő és kereső átjátszói adják át más alkalmazásoknak a profilját és az átjátszólistáit. Mindegyiken a legfrissebb példánynak kell lennie.</string>
     <string name="relay_checkup_kind_profile">Profil</string>
     <string name="relay_checkup_kind_follows">Követési lista</string>
     <string name="relay_checkup_kind_relay_list">Átjátszólista</string>
@@ -10524,6 +10524,19 @@
         <item quantity="other">Elküldve %1$d átjátszóra</item>
     </plurals>
     <string name="relay_checkup_nothing_to_send">Minden átjátszón megvannak már a legfrissebb listái.</string>
+    <string name="relay_checkup_send_nothing_known">Az alkalmazásnak nincs elküldhető példánya ezekből a listákból.</string>
+    <string name="relay_checkup_send_took_one">%1$s már megkapta a legfrissebb listáit.</string>
+    <string name="relay_checkup_send_not_kept_one">%1$s elfogadta őket, de továbbra sem szolgálja ki őket.</string>
+    <string name="relay_checkup_send_refused_one">%1$s elutasította őket: %2$s</string>
+    <string name="relay_checkup_send_refused_one_plain">%1$s elutasította őket.</string>
+    <plurals name="relay_checkup_send_not_kept_count">
+        <item quantity="one">%1$d átjátszó elfogadta őket, de továbbra sem szolgálja ki őket</item>
+        <item quantity="other">%1$d átjátszó elfogadta őket, de továbbra sem szolgálja ki őket</item>
+    </plurals>
+    <plurals name="relay_checkup_send_refused_count">
+        <item quantity="one">%1$d átjátszó elutasította őket</item>
+        <item quantity="other">%1$d átjátszó elutasította őket</item>
+    </plurals>
     <string name="relay_checkup_role_outbox_sub">Más alkalmazások ezekről olvassák a bejegyzéseit, a profilját és a listáit.</string>
     <string name="relay_checkup_role_inbox_sub">Az Önnek szóló válaszok, említések, reakciók és zapek ide érkeznek. Bárkinek tudnia kell ide küldeni.</string>
     <string name="relay_checkup_role_dm_inbox_sub">Az Önnek küldött közvetlen üzenetek ide érkeznek. Bárkitől el kell fogadniuk közvetlen üzenetet, és csak Önnek szabad megmutatniuk.</string>

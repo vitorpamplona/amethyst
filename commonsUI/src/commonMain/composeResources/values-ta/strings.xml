@@ -3264,7 +3264,7 @@
         <item quantity="other">%1$d நாட்கள் முன் சோதிக்கப்பட்டது</item>
     </plurals>
     <string name="relay_checkup_findability_title">உங்கள் சுயவிவரமும் பட்டியல்களும்</string>
-    <string name="relay_checkup_findability_sub">குறியீட்டாளர்களும் உங்கள் அவுட்பாக்ஸ் ரிலேக்களும் உங்கள் சுயவிவரத்தையும் ரிலே பட்டியல்களையும் மற்ற செயலிகளுக்குத் தருகின்றன. அனைத்திலும் சமீபத்திய நகல் இருக்க வேண்டும்.</string>
+    <string name="relay_checkup_findability_sub">உங்கள் அவுட்பாக்ஸ், குறியீட்டாளர் மற்றும் தேடல் ரிலேக்கள் உங்கள் சுயவிவரத்தையும் ரிலே பட்டியல்களையும் மற்ற செயலிகளுக்குத் தருகின்றன. அனைத்திலும் சமீபத்திய நகல் இருக்க வேண்டும்.</string>
     <string name="relay_checkup_kind_profile">சுயவிவரம்</string>
     <string name="relay_checkup_kind_follows">பின்தொடர்வு பட்டியல்</string>
     <string name="relay_checkup_kind_relay_list">ரிலே பட்டியல்</string>
@@ -3289,6 +3289,19 @@
         <item quantity="other">%1$d ரிலேக்களுக்கு அனுப்பப்பட்டது</item>
     </plurals>
     <string name="relay_checkup_nothing_to_send">ஒவ்வொரு ரிலேயிலும் ஏற்கனவே உங்கள் சமீபத்திய பட்டியல்கள் உள்ளன.</string>
+    <string name="relay_checkup_send_nothing_known">அனுப்புவதற்கு இந்தப் பட்டியல்களின் நகல் எதுவும் செயலியிடம் இல்லை.</string>
+    <string name="relay_checkup_send_took_one">%1$s இல் இப்போது உங்கள் சமீபத்திய பட்டியல்கள் உள்ளன.</string>
+    <string name="relay_checkup_send_not_kept_one">%1$s அவற்றை ஏற்றுக்கொண்டது, ஆனால் இன்னும் வழங்கவில்லை.</string>
+    <string name="relay_checkup_send_refused_one">%1$s அவற்றை நிராகரித்தது: %2$s</string>
+    <string name="relay_checkup_send_refused_one_plain">%1$s அவற்றை நிராகரித்தது.</string>
+    <plurals name="relay_checkup_send_not_kept_count">
+        <item quantity="one">%1$d ரிலே அவற்றை ஏற்றுக்கொண்டது, ஆனால் இன்னும் வழங்கவில்லை</item>
+        <item quantity="other">%1$d ரிலேக்கள் அவற்றை ஏற்றுக்கொண்டன, ஆனால் இன்னும் வழங்கவில்லை</item>
+    </plurals>
+    <plurals name="relay_checkup_send_refused_count">
+        <item quantity="one">%1$d ரிலே அவற்றை நிராகரித்தது</item>
+        <item quantity="other">%1$d ரிலேக்கள் அவற்றை நிராகரித்தன</item>
+    </plurals>
     <string name="relay_checkup_role_outbox_sub">மற்ற செயலிகள் உங்கள் இடுகைகள், சுயவிவரம் மற்றும் பட்டியல்களை இவற்றிலிருந்து படிக்கின்றன.</string>
     <string name="relay_checkup_role_inbox_sub">உங்களுக்கான பதில்கள், குறிப்பிடல்கள், எதிர்வினைகள் மற்றும் ஜாப்கள் இங்கே வரும். யார் வேண்டுமானாலும் இவற்றுக்கு அனுப்ப முடிய வேண்டும்.</string>
     <string name="relay_checkup_role_dm_inbox_sub">உங்களுக்கான DM-கள் இங்கே வழங்கப்படும். இவை யாருடைய DM-ஐயும் ஏற்று, உங்களுக்கு மட்டுமே காட்ட வேண்டும்.</string>

@@ -3264,7 +3264,7 @@
         <item quantity="other">%1$d gün önce kontrol edildi</item>
     </plurals>
     <string name="relay_checkup_findability_title">Profiliniz ve listeleriniz</string>
-    <string name="relay_checkup_findability_sub">İndeksleyiciler ve giden kutusu relay'leriniz, profilinizi ve relay listelerinizi diğer uygulamalara verir. Hepsinde en son kopya olmalı.</string>
+    <string name="relay_checkup_findability_sub">Giden kutusu, indeksleyici ve arama relay'leriniz, profilinizi ve relay listelerinizi diğer uygulamalara verir. Hepsinde en son kopya olmalı.</string>
     <string name="relay_checkup_kind_profile">Profil</string>
     <string name="relay_checkup_kind_follows">Takip listesi</string>
     <string name="relay_checkup_kind_relay_list">Relay listesi</string>
@@ -3289,6 +3289,19 @@
         <item quantity="other">%1$d relay'e gönderildi</item>
     </plurals>
     <string name="relay_checkup_nothing_to_send">Her relay'de en son listeleriniz zaten var.</string>
+    <string name="relay_checkup_send_nothing_known">Uygulamada gönderilecek bu listelerin bir kopyası yok.</string>
+    <string name="relay_checkup_send_took_one">%1$s artık en son listelerinize sahip.</string>
+    <string name="relay_checkup_send_not_kept_one">%1$s bunları kabul etti ama hâlâ sunmuyor.</string>
+    <string name="relay_checkup_send_refused_one">%1$s bunları reddetti: %2$s</string>
+    <string name="relay_checkup_send_refused_one_plain">%1$s bunları reddetti.</string>
+    <plurals name="relay_checkup_send_not_kept_count">
+        <item quantity="one">%1$d relay bunları kabul etti ama hâlâ sunmuyor</item>
+        <item quantity="other">%1$d relay bunları kabul etti ama hâlâ sunmuyor</item>
+    </plurals>
+    <plurals name="relay_checkup_send_refused_count">
+        <item quantity="one">%1$d relay bunları reddetti</item>
+        <item quantity="other">%1$d relay bunları reddetti</item>
+    </plurals>
     <string name="relay_checkup_role_outbox_sub">Diğer uygulamalar gönderilerinizi, profilinizi ve listelerinizi buradan okur.</string>
     <string name="relay_checkup_role_inbox_sub">Size gelen yanıtlar, bahsetmeler, tepkiler ve zap'ler buraya düşer. Herkes bunlara gönderebilmelidir.</string>
     <string name="relay_checkup_role_dm_inbox_sub">Size gelen DM'ler buraya iletilir. Herkesin DM'ini kabul etmeli ve yalnızca size göstermelidir.</string>

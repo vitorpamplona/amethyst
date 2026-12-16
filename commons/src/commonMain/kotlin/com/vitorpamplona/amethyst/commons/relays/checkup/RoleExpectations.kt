@@ -49,8 +49,17 @@ object RoleExpectations {
             KeyPackageRelayListEvent.KIND,
         )
 
-    /** The roles whose relays "Can others find you?" looks at. */
-    val FINDABILITY_ROLES = setOf(RelayRole.INDEXER, RelayRole.OUTBOX)
+    /**
+     * What other apps ask an indexer for: a profile, and where someone posts. Follow, DM and key
+     * package relay lists are read from the user's outbox, so an indexer is not judged on them.
+     */
+    val INDEXER_KINDS = listOf(MetadataEvent.KIND, AdvertisedRelayListEvent.KIND)
+
+    /** What a search relay must hold to find the user: their profile. */
+    val SEARCH_KINDS = listOf(MetadataEvent.KIND)
+
+    /** The roles whose relays "Can others find you?" looks at, each for its [replaceableKinds]. */
+    val FINDABILITY_ROLES = setOf(RelayRole.INDEXER, RelayRole.OUTBOX, RelayRole.SEARCH)
 
     /** How far back the exact (by id) Holds comparison looks. Older history is only estimated (NIP-45). */
     const val HOLDS_WINDOW_SECONDS = 30L * 24 * 60 * 60
@@ -79,7 +88,9 @@ object RoleExpectations {
      */
     fun replaceableKinds(role: RelayRole): List<Int> =
         when (role) {
-            RelayRole.OUTBOX, RelayRole.INDEXER -> FINDABILITY_KINDS
+            RelayRole.OUTBOX -> FINDABILITY_KINDS
+            RelayRole.INDEXER -> INDEXER_KINDS
+            RelayRole.SEARCH -> SEARCH_KINDS
             RelayRole.KEY_PACKAGE -> listOf(KeyPackageEvent.KIND)
             else -> emptyList()
         }

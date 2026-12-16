@@ -10097,7 +10097,7 @@
         <item quantity="other">%1$d 日前にチェック</item>
     </plurals>
     <string name="relay_checkup_findability_title">プロフィールとリスト</string>
-    <string name="relay_checkup_findability_sub">インデクサーと Outbox relay は、ほかのアプリにあなたのプロフィールと relay リストを渡します。すべてが最新のコピーを持っている必要があります。</string>
+    <string name="relay_checkup_findability_sub">Outbox relay、インデクサー、検索 relay は、ほかのアプリにあなたのプロフィールと relay リストを渡します。すべてが最新のコピーを持っている必要があります。</string>
     <string name="relay_checkup_kind_profile">プロフィール</string>
     <string name="relay_checkup_kind_follows">フォローリスト</string>
     <string name="relay_checkup_kind_relay_list">relay リスト</string>
@@ -10119,6 +10119,17 @@
         <item quantity="other">%1$d 個の relay に送信しました</item>
     </plurals>
     <string name="relay_checkup_nothing_to_send">すべての relay に最新のリストがあります。</string>
+    <string name="relay_checkup_send_nothing_known">送信できるこれらのリストのコピーがアプリにありません。</string>
+    <string name="relay_checkup_send_took_one">%1$s に最新のリストが届きました。</string>
+    <string name="relay_checkup_send_not_kept_one">%1$s は受け付けましたが、まだ配信していません。</string>
+    <string name="relay_checkup_send_refused_one">%1$s に拒否されました: %2$s</string>
+    <string name="relay_checkup_send_refused_one_plain">%1$s に拒否されました。</string>
+    <plurals name="relay_checkup_send_not_kept_count">
+        <item quantity="other">%1$d 個の relay が受け付けましたが、まだ配信していません</item>
+    </plurals>
+    <plurals name="relay_checkup_send_refused_count">
+        <item quantity="other">%1$d 個の relay に拒否されました</item>
+    </plurals>
     <string name="relay_checkup_role_outbox_sub">ほかのアプリは、ここからあなたの投稿、プロフィール、リストを読み込みます。</string>
     <string name="relay_checkup_role_inbox_sub">あなたへの返信、メンション、リアクション、Zap はここに届きます。誰でも送信できる必要があります。</string>
     <string name="relay_checkup_role_dm_inbox_sub">あなた宛ての DM はここに届きます。誰からの DM も受け付け、あなたにだけ表示する必要があります。</string>

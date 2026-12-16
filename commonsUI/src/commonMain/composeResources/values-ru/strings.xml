@@ -11305,7 +11305,7 @@
         <item quantity="other">проверено %1$d дня назад</item>
     </plurals>
     <string name="relay_checkup_findability_title">Ваш профиль и списки</string>
-    <string name="relay_checkup_findability_sub">Индексаторы и ваши outbox relay отдают другим приложениям ваш профиль и списки relay. У всех них должна быть последняя версия.</string>
+    <string name="relay_checkup_findability_sub">Ваши outbox relay, индексаторы и поисковые relay отдают другим приложениям ваш профиль и списки relay. У всех них должна быть последняя версия.</string>
     <string name="relay_checkup_kind_profile">Профиль</string>
     <string name="relay_checkup_kind_follows">Список подписок</string>
     <string name="relay_checkup_kind_relay_list">Список relay</string>
@@ -11336,6 +11336,23 @@
         <item quantity="other">Отправлено на %1$d relay</item>
     </plurals>
     <string name="relay_checkup_nothing_to_send">У всех relay уже есть ваши последние списки.</string>
+    <string name="relay_checkup_send_nothing_known">У приложения нет копии этих списков для отправки.</string>
+    <string name="relay_checkup_send_took_one">У %1$s теперь есть ваши последние списки.</string>
+    <string name="relay_checkup_send_not_kept_one">%1$s принял их, но всё ещё не отдаёт.</string>
+    <string name="relay_checkup_send_refused_one">%1$s отклонил их: %2$s</string>
+    <string name="relay_checkup_send_refused_one_plain">%1$s отклонил их.</string>
+    <plurals name="relay_checkup_send_not_kept_count">
+        <item quantity="one">%1$d relay принял их, но всё ещё не отдаёт</item>
+        <item quantity="few">%1$d relay приняли их, но всё ещё не отдают</item>
+        <item quantity="many">%1$d relay приняли их, но всё ещё не отдают</item>
+        <item quantity="other">%1$d relay приняли их, но всё ещё не отдают</item>
+    </plurals>
+    <plurals name="relay_checkup_send_refused_count">
+        <item quantity="one">%1$d relay отклонил их</item>
+        <item quantity="few">%1$d relay отклонили их</item>
+        <item quantity="many">%1$d relay отклонили их</item>
+        <item quantity="other">%1$d relay отклонили их</item>
+    </plurals>
     <string name="relay_checkup_role_outbox_sub">Отсюда другие приложения читают ваши записи, профиль и списки.</string>
     <string name="relay_checkup_role_inbox_sub">Сюда приходят ответы, упоминания, реакции и запы для вас. Отправлять на них должен иметь возможность любой.</string>
     <string name="relay_checkup_role_dm_inbox_sub">Сюда доставляются DM для вас. Они должны принимать DM от кого угодно и показывать их только вам.</string>

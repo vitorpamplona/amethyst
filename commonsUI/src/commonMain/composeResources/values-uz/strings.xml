@@ -3175,7 +3175,7 @@
         <item quantity="other">%1$d kun oldin tekshirildi</item>
     </plurals>
     <string name="relay_checkup_findability_title">Profilingiz va ro'yxatlaringiz</string>
-    <string name="relay_checkup_findability_sub">Indeksatorlar va chiquvchi relaylaringiz boshqa ilovalarga profilingiz va relay ro'yxatlaringizni beradi. Ularning barchasida eng so'nggi nusxa bo'lishi kerak.</string>
+    <string name="relay_checkup_findability_sub">Chiquvchi, indeksator va qidiruv relaylaringiz boshqa ilovalarga profilingiz va relay ro'yxatlaringizni beradi. Ularning barchasida eng so'nggi nusxa bo'lishi kerak.</string>
     <string name="relay_checkup_kind_profile">Profil</string>
     <string name="relay_checkup_kind_follows">Kuzatish ro'yxati</string>
     <string name="relay_checkup_kind_relay_list">Relay ro'yxati</string>
@@ -3200,6 +3200,19 @@
         <item quantity="other">%1$d ta relayga yuborildi</item>
     </plurals>
     <string name="relay_checkup_nothing_to_send">Har bir relayda so'nggi ro'yxatlaringiz allaqachon bor.</string>
+    <string name="relay_checkup_send_nothing_known">Ilovada yuborish uchun bu ro'yxatlarning nusxasi yo'q.</string>
+    <string name="relay_checkup_send_took_one">%1$s endi so'nggi ro'yxatlaringizga ega.</string>
+    <string name="relay_checkup_send_not_kept_one">%1$s ularni qabul qildi, lekin hali ham ularni bermayapti.</string>
+    <string name="relay_checkup_send_refused_one">%1$s ularni rad etdi: %2$s</string>
+    <string name="relay_checkup_send_refused_one_plain">%1$s ularni rad etdi.</string>
+    <plurals name="relay_checkup_send_not_kept_count">
+        <item quantity="one">%1$d ta relay ularni qabul qildi, lekin hali ham ularni bermayapti</item>
+        <item quantity="other">%1$d ta relay ularni qabul qildi, lekin hali ham ularni bermayapti</item>
+    </plurals>
+    <plurals name="relay_checkup_send_refused_count">
+        <item quantity="one">%1$d ta relay ularni rad etdi</item>
+        <item quantity="other">%1$d ta relay ularni rad etdi</item>
+    </plurals>
     <string name="relay_checkup_role_outbox_sub">Boshqa ilovalar postlaringiz, profilingiz va ro'yxatlaringizni shulardan o'qiydi.</string>
     <string name="relay_checkup_role_inbox_sub">Sizga javoblar, eslatib o'tishlar, reaksiyalar va zaplar shu yerga tushadi. Har kim ularga yubora olishi kerak.</string>
     <string name="relay_checkup_role_dm_inbox_sub">Sizga DM lar shu yerga yetkaziladi. Ular har kimning DM ini qabul qilib, faqat sizga ko'rsatishi kerak.</string>

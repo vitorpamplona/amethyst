@@ -11623,7 +11623,7 @@
         <item quantity="other">verificado há %1$d dias</item>
     </plurals>
     <string name="relay_checkup_findability_title">Seu perfil e listas</string>
-    <string name="relay_checkup_findability_sub">Os relays de indexação e os seus relays de saída entregam aos outros apps seu perfil e suas listas de relays. Todos devem ter a cópia mais recente.</string>
+    <string name="relay_checkup_findability_sub">Os seus relays de saída, de indexação e de pesquisa entregam aos outros apps seu perfil e suas listas de relays. Todos devem ter a cópia mais recente.</string>
     <string name="relay_checkup_kind_profile">Perfil</string>
     <string name="relay_checkup_kind_follows">Lista de quem você segue</string>
     <string name="relay_checkup_kind_relay_list">Lista de relays</string>
@@ -11648,6 +11648,19 @@
         <item quantity="other">Enviado para %1$d relays</item>
     </plurals>
     <string name="relay_checkup_nothing_to_send">Todos os relays já têm suas listas mais recentes.</string>
+    <string name="relay_checkup_send_nothing_known">O app não tem uma cópia dessas listas para enviar.</string>
+    <string name="relay_checkup_send_took_one">%1$s agora tem suas listas mais recentes.</string>
+    <string name="relay_checkup_send_not_kept_one">%1$s as aceitou, mas ainda não as fornece.</string>
+    <string name="relay_checkup_send_refused_one">%1$s as recusou: %2$s</string>
+    <string name="relay_checkup_send_refused_one_plain">%1$s as recusou.</string>
+    <plurals name="relay_checkup_send_not_kept_count">
+        <item quantity="one">%1$d relay as aceitou, mas ainda não as fornece</item>
+        <item quantity="other">%1$d relays as aceitaram, mas ainda não as fornecem</item>
+    </plurals>
+    <plurals name="relay_checkup_send_refused_count">
+        <item quantity="one">%1$d relay as recusou</item>
+        <item quantity="other">%1$d relays as recusaram</item>
+    </plurals>
     <string name="relay_checkup_role_outbox_sub">Outros apps leem suas publicações, seu perfil e suas listas a partir destes.</string>
     <string name="relay_checkup_role_inbox_sub">Respostas, menções, reações e zaps para você chegam aqui. Qualquer pessoa precisa conseguir enviar para eles.</string>
     <string name="relay_checkup_role_dm_inbox_sub">As DMs para você são entregues aqui. Eles devem aceitar a DM de qualquer pessoa e mostrá-la só para você.</string>

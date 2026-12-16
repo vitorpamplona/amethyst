@@ -3264,7 +3264,7 @@
         <item quantity="other">%1$d روز پیش بررسی شد</item>
     </plurals>
     <string name="relay_checkup_findability_title">نمایه و فهرست\u200Cهای شما</string>
-    <string name="relay_checkup_findability_sub">ایندکسرها و رله\u200Cهای خروجی شما نمایه و فهرست\u200Cهای رله شما را به برنامه\u200Cهای دیگر می\u200Cدهند. همه باید جدیدترین نسخه را داشته باشند.</string>
+    <string name="relay_checkup_findability_sub">رله\u200Cهای خروجی، ایندکسر و جستجوی شما نمایه و فهرست\u200Cهای رله شما را به برنامه\u200Cهای دیگر می\u200Cدهند. همه باید جدیدترین نسخه را داشته باشند.</string>
     <string name="relay_checkup_kind_profile">نمایه</string>
     <string name="relay_checkup_kind_follows">فهرست دنبال\u200Cشوندگان</string>
     <string name="relay_checkup_kind_relay_list">فهرست رله</string>
@@ -3289,6 +3289,19 @@
         <item quantity="other">به %1$d رله ارسال شد</item>
     </plurals>
     <string name="relay_checkup_nothing_to_send">همه رله\u200Cها از قبل جدیدترین فهرست\u200Cهای شما را دارند.</string>
+    <string name="relay_checkup_send_nothing_known">برنامه نسخه\u200Cای از این فهرست\u200Cها برای ارسال ندارد.</string>
+    <string name="relay_checkup_send_took_one">%1$s اکنون جدیدترین فهرست\u200Cهای شما را دارد.</string>
+    <string name="relay_checkup_send_not_kept_one">%1$s آن\u200Cها را پذیرفت اما هنوز ارائه\u200Cشان نمی\u200Cدهد.</string>
+    <string name="relay_checkup_send_refused_one">%1$s آن\u200Cها را رد کرد: %2$s</string>
+    <string name="relay_checkup_send_refused_one_plain">%1$s آن\u200Cها را رد کرد.</string>
+    <plurals name="relay_checkup_send_not_kept_count">
+        <item quantity="one">%1$d رله آن\u200Cها را پذیرفت اما هنوز ارائه\u200Cشان نمی\u200Cدهد</item>
+        <item quantity="other">%1$d رله آن\u200Cها را پذیرفتند اما هنوز ارائه\u200Cشان نمی\u200Cدهند</item>
+    </plurals>
+    <plurals name="relay_checkup_send_refused_count">
+        <item quantity="one">%1$d رله آن\u200Cها را رد کرد</item>
+        <item quantity="other">%1$d رله آن\u200Cها را رد کردند</item>
+    </plurals>
     <string name="relay_checkup_role_outbox_sub">برنامه\u200Cهای دیگر پست\u200Cها، نمایه و فهرست\u200Cهای شما را از این\u200Cها می\u200Cخوانند.</string>
     <string name="relay_checkup_role_inbox_sub">پاسخ\u200Cها، اشاره\u200Cها، واکنش\u200Cها و زپ\u200Cهای شما اینجا می\u200Cرسند. همه باید بتوانند به آن\u200Cها بفرستند.</string>
     <string name="relay_checkup_role_dm_inbox_sub">پیام\u200Cهای خصوصی شما اینجا تحویل داده می\u200Cشوند. باید پیام خصوصی هر کسی را بپذیرند و فقط به شما نشان دهند.</string>

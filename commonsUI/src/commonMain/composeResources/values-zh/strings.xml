@@ -10134,7 +10134,7 @@
         <item quantity="other">%1$d 天前检查</item>
     </plurals>
     <string name="relay_checkup_findability_title">你的个人资料和列表</string>
-    <string name="relay_checkup_findability_sub">索引器和你的发件箱中继会向其他应用提供你的个人资料和中继列表。它们都应该有最新的副本。</string>
+    <string name="relay_checkup_findability_sub">你的发件箱、索引器和搜索中继会向其他应用提供你的个人资料和中继列表。它们都应该有最新的副本。</string>
     <string name="relay_checkup_kind_profile">个人资料</string>
     <string name="relay_checkup_kind_follows">关注列表</string>
     <string name="relay_checkup_kind_relay_list">中继列表</string>
@@ -10156,6 +10156,17 @@
         <item quantity="other">已发送到 %1$d 个中继</item>
     </plurals>
     <string name="relay_checkup_nothing_to_send">每个中继都已有你最新的列表。</string>
+    <string name="relay_checkup_send_nothing_known">应用没有这些列表的副本可供发送。</string>
+    <string name="relay_checkup_send_took_one">%1$s 现在已有你最新的列表。</string>
+    <string name="relay_checkup_send_not_kept_one">%1$s 接受了它们，但仍未提供。</string>
+    <string name="relay_checkup_send_refused_one">%1$s 拒绝了它们：%2$s</string>
+    <string name="relay_checkup_send_refused_one_plain">%1$s 拒绝了它们。</string>
+    <plurals name="relay_checkup_send_not_kept_count">
+        <item quantity="other">%1$d 个中继接受了它们，但仍未提供</item>
+    </plurals>
+    <plurals name="relay_checkup_send_refused_count">
+        <item quantity="other">%1$d 个中继拒绝了它们</item>
+    </plurals>
     <string name="relay_checkup_role_outbox_sub">其他应用从这里读取你的帖子、个人资料和列表。</string>
     <string name="relay_checkup_role_inbox_sub">给你的回复、提及、回应和打闪都会送到这里。任何人都必须能向它们发送。</string>
     <string name="relay_checkup_role_dm_inbox_sub">发给你的私信会送到这里。它们应接受任何人的私信，并只展示给你。</string>

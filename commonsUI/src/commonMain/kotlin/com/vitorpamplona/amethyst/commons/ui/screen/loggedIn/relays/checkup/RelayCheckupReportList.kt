@@ -69,8 +69,10 @@ import com.vitorpamplona.amethyst.commons.relays.checkup.RelayResult
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRoleResult
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayVerdict
+import com.vitorpamplona.amethyst.commons.relays.checkup.ReplaceableState
 import com.vitorpamplona.amethyst.commons.relays.checkup.RoleCountAdvice
 import com.vitorpamplona.amethyst.commons.relays.checkup.RoleSummary
+import com.vitorpamplona.amethyst.commons.relays.checkup.SendListsResult
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_advanced
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_again
@@ -104,6 +106,13 @@ import com.vitorpamplona.amethyst.commons.resources.relay_checkup_relays_working
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_replace_private
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_all_good
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_send_latest
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_send_not_kept_count
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_send_not_kept_one
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_send_nothing_known
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_send_refused_count
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_send_refused_one
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_send_refused_one_plain
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_send_took_one
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_sending
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_sent_to
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_start
@@ -300,12 +309,34 @@ internal fun CheckupFailureCard(
     }
 }
 
+/** A role's problem is lists the relay lacks or holds old copies of: old copies anywhere, or missing ones with nothing else to copy. */
+private fun RelayRoleResult.listsToSend(): Boolean = (verdict == RelayVerdict.STALE || holds == null) && checks.any { check -> check is RelayCheck.Replaceables && check.kinds.values.any { it != ReplaceableState.CURRENT } }
+
+/** How sending [relay] the latest lists went, read back from the relay afterwards. */
+@Composable
+internal fun SentLine(
+    sent: SendListsResult,
+    relay: NormalizedRelayUrl,
+) {
+    val name = relay.displayUrl()
+    val refusal = sent.refusal?.trim()?.ifBlank { null }
+    val (text, status) =
+        when {
+            sent.tried == 0 -> stringRes(Res.string.relay_checkup_send_nothing_known) to CheckStatus.NOT_TESTED
+            sent.took > 0 -> stringRes(Res.string.relay_checkup_send_took_one, name) to CheckStatus.GOOD
+            sent.notKept > 0 -> stringRes(Res.string.relay_checkup_send_not_kept_one, name) to CheckStatus.WARN
+            refusal != null -> stringRes(Res.string.relay_checkup_send_refused_one, name, refusal) to CheckStatus.BAD
+            else -> stringRes(Res.string.relay_checkup_send_refused_one_plain, name) to CheckStatus.BAD
+        }
+    Text(text, style = MaterialTheme.typography.bodySmall, color = status.color(), modifier = Modifier.padding(top = 6.dp))
+}
+
 /** The "Send latest lists" button, with what it did once it is done. */
 @Composable
 internal fun SendLatestListsButton(actions: RelayCheckupActions) {
     val scope = rememberCoroutineScope()
     var sending by remember { mutableStateOf(false) }
-    var sentTo by remember { mutableStateOf<Int?>(null) }
+    var sentTo by remember { mutableStateOf<SendListsResult?>(null) }
     FixButtons {
         PrimaryFix(
             text = if (sending) stringRes(Res.string.relay_checkup_sending) else stringRes(Res.string.relay_checkup_send_latest),
@@ -323,11 +354,17 @@ internal fun SendLatestListsButton(actions: RelayCheckupActions) {
             },
         )
     }
-    sentTo?.let { n ->
-        CardSubtitle(
-            if (n == 0) stringRes(Res.string.relay_checkup_nothing_to_send) else pluralStringRes(Res.plurals.relay_checkup_sent_to, n, n),
-            Modifier.padding(top = 4.dp),
-        )
+    sentTo?.let { sent ->
+        // What the relays hold now, read back after the send: who took them, who refused.
+        if (sent.tried == 0) {
+            CardSubtitle(stringRes(Res.string.relay_checkup_nothing_to_send), Modifier.padding(top = 4.dp))
+        } else {
+            Column(Modifier.padding(top = 4.dp)) {
+                if (sent.took > 0) Text(pluralStringRes(Res.plurals.relay_checkup_sent_to, sent.took, sent.took), style = MaterialTheme.typography.bodySmall, color = CheckStatus.GOOD.color())
+                if (sent.notKept > 0) Text(pluralStringRes(Res.plurals.relay_checkup_send_not_kept_count, sent.notKept, sent.notKept), style = MaterialTheme.typography.bodySmall, color = CheckStatus.WARN.color())
+                if (sent.refused > 0) Text(pluralStringRes(Res.plurals.relay_checkup_send_refused_count, sent.refused, sent.refused), style = MaterialTheme.typography.bodySmall, color = CheckStatus.BAD.color())
+            }
+        }
     }
 }
 
@@ -396,7 +433,10 @@ internal fun RoleSummary.tier(state: RelayCheckupState): RoleCardTier {
     // Relay counts are advice, gathered in one card (RelayCountCard); a role card is for relays with problems.
     return when {
         problems.any { it.verdict.status == CheckStatus.BAD } -> RoleCardTier.BAD
-        problems.isNotEmpty() -> RoleCardTier.WARN
+
+        // A fix the user just tried keeps the card in place, so they see whether it worked.
+        problems.isNotEmpty() || relays.any { it in state.sent } -> RoleCardTier.WARN
+
         else -> RoleCardTier.FINE
     }
 }
@@ -420,7 +460,8 @@ internal fun RoleCard(
 ) {
     val role = summary.role
     val problems = summary.problems(state)
-    val (quiet, loud) = summary.relays.partition { state.isQuiet(it, role) }
+    // A relay the user just sent lists to stays in full, with how the send went.
+    val (quiet, loud) = summary.relays.partition { state.isQuiet(it, role) && it !in state.sent }
     var showQuiet by remember(role) { mutableStateOf(false) }
 
     CheckupCard {
@@ -499,6 +540,7 @@ private fun RoleRelayRow(
     val result = state.relays[url]
     val roleResult = result?.perRole?.get(role)
     val snoozed = state.isSnoozed(url, role)
+    val sent = state.sent[url]
     val evidence = if (result != null && roleResult != null) evidenceLine(result, roleResult) else stringRes(Res.string.relay_checkup_verdict_not_tested)
     CheckupRelayRow(
         relay = url,
@@ -508,8 +550,11 @@ private fun RoleRelayRow(
         onClick = { actions.openReport(url) },
         trailing = { VerdictPill(roleResult?.verdict ?: RelayVerdict.NOT_TESTED, snoozed = snoozed) },
         below =
-            if (result != null && roleResult != null && roleResult.isProblem() && !snoozed) {
-                { RelayFixes(result, roleResult, actions) }
+            if (result != null && roleResult != null && ((roleResult.isProblem() && !snoozed) || sent != null)) {
+                {
+                    if (roleResult.isProblem() && !snoozed) RelayFixes(result, roleResult, actions)
+                    sent?.let { SentLine(it, url) }
+                }
             } else {
                 null
             },
@@ -657,40 +702,47 @@ internal fun RelayFixes(
     val keep = stringRes(Res.string.relay_checkup_keep)
     FixButtons {
         when (roleResult.verdict) {
-            RelayVerdict.MISSING_DATA -> {
-                if (roleResult.holds == null && roleResult.checks.any { it is RelayCheck.Sample }) {
-                    // A sample read that came back empty (a proxy or feed relay): nothing of the user's to copy.
-                    PrimaryFix(findReplacement) { actions.findReplacement(role, relay) }
-                    if (!snoozed) TertiaryFix(keep) { actions.keep(relay, role) }
-                } else {
-                    val missing = roleResult.holds?.missing ?: 0
-                    val copy =
-                        if (missing > 0) {
-                            pluralStringRes(Res.plurals.relay_checkup_copy_n_missing, missing, grouped(missing))
-                        } else {
-                            stringRes(Res.string.relay_checkup_copy_missing)
-                        }
-                    PrimaryFix(copy) { actions.copyMissing(relay, role) }
-                    SecondaryFix(findReplacement) { actions.findReplacement(role, relay) }
-                    if (!snoozed) TertiaryFix(keep) { actions.keep(relay, role) }
-                }
-            }
-
-            RelayVerdict.STALE -> {
-                PrimaryFix(if (sending) stringRes(Res.string.relay_checkup_sending) else stringRes(Res.string.relay_checkup_send_latest)) {
-                    // One send at a time: repeated taps would publish the same lists again.
-                    if (!sending) {
-                        sending = true
-                        scope.launch {
-                            try {
-                                val _ = actions.republish()
-                            } finally {
-                                sending = false
+            RelayVerdict.MISSING_DATA, RelayVerdict.STALE -> {
+                when {
+                    roleResult.listsToSend() -> {
+                        // An indexer or a search relay without the user's latest profile or relay list: send them.
+                        PrimaryFix(if (sending) stringRes(Res.string.relay_checkup_sending) else stringRes(Res.string.relay_checkup_send_latest)) {
+                            // One send at a time: repeated taps would publish the same lists again.
+                            if (!sending) {
+                                sending = true
+                                scope.launch {
+                                    try {
+                                        val _ = actions.sendLatestLists(relay, role)
+                                    } finally {
+                                        sending = false
+                                    }
+                                }
                             }
                         }
+                        SecondaryFix(findReplacement) { actions.findReplacement(role, relay) }
+                        if (!snoozed) TertiaryFix(keep) { actions.keep(relay, role) }
+                    }
+
+                    roleResult.holds == null -> {
+                        // Nothing of the user's to copy: an empty sample (a proxy or feed relay), or a
+                        // search relay that holds the profile and still cannot find the user.
+                        PrimaryFix(findReplacement) { actions.findReplacement(role, relay) }
+                        if (!snoozed) TertiaryFix(keep) { actions.keep(relay, role) }
+                    }
+
+                    else -> {
+                        val missing = roleResult.holds?.missing ?: 0
+                        val copy =
+                            if (missing > 0) {
+                                pluralStringRes(Res.plurals.relay_checkup_copy_n_missing, missing, grouped(missing))
+                            } else {
+                                stringRes(Res.string.relay_checkup_copy_missing)
+                            }
+                        PrimaryFix(copy) { actions.copyMissing(relay, role) }
+                        SecondaryFix(findReplacement) { actions.findReplacement(role, relay) }
+                        if (!snoozed) TertiaryFix(keep) { actions.keep(relay, role) }
                     }
                 }
-                if (!snoozed) TertiaryFix(keep) { actions.keep(relay, role) }
             }
 
             RelayVerdict.LEAKY -> {

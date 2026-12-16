@@ -3264,7 +3264,7 @@
         <item quantity="other">kontrolita antaŭ %1$d tagoj</item>
     </plurals>
     <string name="relay_checkup_findability_title">Via profilo kaj listoj</string>
-    <string name="relay_checkup_findability_sub">Indeksiloj kaj viaj eliraj relay-oj donas al aliaj apoj vian profilon kaj listojn de relay-oj. Ĉiuj havu la plej freŝan kopion.</string>
+    <string name="relay_checkup_findability_sub">Viaj eliraj, indeksaj kaj serĉaj relay-oj donas al aliaj apoj vian profilon kaj listojn de relay-oj. Ĉiuj havu la plej freŝan kopion.</string>
     <string name="relay_checkup_kind_profile">Profilo</string>
     <string name="relay_checkup_kind_follows">Listo de sekvatoj</string>
     <string name="relay_checkup_kind_relay_list">Listo de relay-oj</string>
@@ -3289,6 +3289,19 @@
         <item quantity="other">Sendita al %1$d relay-oj</item>
     </plurals>
     <string name="relay_checkup_nothing_to_send">Ĉiu relay-o jam havas viajn plej freŝajn listojn.</string>
+    <string name="relay_checkup_send_nothing_known">La apo ne havas kopion de ĉi tiuj listoj por sendi.</string>
+    <string name="relay_checkup_send_took_one">%1$s nun havas viajn plej freŝajn listojn.</string>
+    <string name="relay_checkup_send_not_kept_one">%1$s akceptis ilin, sed ankoraŭ ne liveras ilin.</string>
+    <string name="relay_checkup_send_refused_one">%1$s rifuzis ilin: %2$s</string>
+    <string name="relay_checkup_send_refused_one_plain">%1$s rifuzis ilin.</string>
+    <plurals name="relay_checkup_send_not_kept_count">
+        <item quantity="one">%1$d relay-o akceptis ilin, sed ankoraŭ ne liveras ilin</item>
+        <item quantity="other">%1$d relay-oj akceptis ilin, sed ankoraŭ ne liveras ilin</item>
+    </plurals>
+    <plurals name="relay_checkup_send_refused_count">
+        <item quantity="one">%1$d relay-o rifuzis ilin</item>
+        <item quantity="other">%1$d relay-oj rifuzis ilin</item>
+    </plurals>
     <string name="relay_checkup_role_outbox_sub">Aliaj apoj legas viajn afiŝojn, profilon kaj listojn el ĉi tiuj.</string>
     <string name="relay_checkup_role_inbox_sub">Respondoj, mencioj, reagoj kaj zapoj por vi alvenas ĉi tien. Ĉiu devas povi sendi al ili.</string>
     <string name="relay_checkup_role_dm_inbox_sub">DM-oj al vi estas liverataj ĉi tien. Ili akceptu ies ajn DM-on kaj montru ĝin nur al vi.</string>

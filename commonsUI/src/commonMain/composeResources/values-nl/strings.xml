@@ -10499,7 +10499,7 @@
         <item quantity="other">%1$d dagen geleden gecheckt</item>
     </plurals>
     <string name="relay_checkup_findability_title">Je profiel en lijsten</string>
-    <string name="relay_checkup_findability_sub">Indexers en je outbox-relays geven andere apps je profiel en relaylijsten. Ze moeten allemaal de nieuwste versie hebben.</string>
+    <string name="relay_checkup_findability_sub">Je outbox-, indexer- en zoekrelays geven andere apps je profiel en relaylijsten. Ze moeten allemaal de nieuwste versie hebben.</string>
     <string name="relay_checkup_kind_profile">Profiel</string>
     <string name="relay_checkup_kind_follows">Volglijst</string>
     <string name="relay_checkup_kind_relay_list">Relaylijst</string>
@@ -10524,6 +10524,19 @@
         <item quantity="other">Verstuurd naar %1$d relays</item>
     </plurals>
     <string name="relay_checkup_nothing_to_send">Elke relay heeft je nieuwste lijsten al.</string>
+    <string name="relay_checkup_send_nothing_known">De app heeft geen kopie van deze lijsten om te versturen.</string>
+    <string name="relay_checkup_send_took_one">%1$s heeft nu je nieuwste lijsten.</string>
+    <string name="relay_checkup_send_not_kept_one">%1$s heeft ze geaccepteerd, maar levert ze nog steeds niet.</string>
+    <string name="relay_checkup_send_refused_one">%1$s heeft ze geweigerd: %2$s</string>
+    <string name="relay_checkup_send_refused_one_plain">%1$s heeft ze geweigerd.</string>
+    <plurals name="relay_checkup_send_not_kept_count">
+        <item quantity="one">%1$d relay heeft ze geaccepteerd, maar levert ze nog steeds niet</item>
+        <item quantity="other">%1$d relays hebben ze geaccepteerd, maar leveren ze nog steeds niet</item>
+    </plurals>
+    <plurals name="relay_checkup_send_refused_count">
+        <item quantity="one">%1$d relay heeft ze geweigerd</item>
+        <item quantity="other">%1$d relays hebben ze geweigerd</item>
+    </plurals>
     <string name="relay_checkup_role_outbox_sub">Andere apps lezen hier je posts, profiel en lijsten.</string>
     <string name="relay_checkup_role_inbox_sub">Reacties, vermeldingen, emoji-reacties en zaps voor jou komen hier aan. Iedereen moet ernaar kunnen sturen.</string>
     <string name="relay_checkup_role_dm_inbox_sub">DM's aan jou worden hier afgeleverd. Ze moeten van iedereen DM's aannemen en die alleen aan jou tonen.</string>

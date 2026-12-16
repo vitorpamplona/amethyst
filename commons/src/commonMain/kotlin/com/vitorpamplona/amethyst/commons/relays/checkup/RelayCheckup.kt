@@ -200,37 +200,81 @@ class RelayCheckup(
     }
 
     /**
-     * Sends the user's latest 0, 3, 10002, 10050 and 10051 to every relay the findability check
-     * found stale or missing, then rechecks findability. Returns how many relays it sent to.
+     * Sends the user's latest lists to every relay the findability check found stale or missing,
+     * then reads those relays again: how many it sent to, how many took them, and how many took
+     * them yet still serve an old copy or none.
      */
-    suspend fun republishLatestLists(): Int = withContext(Dispatchers.IO) { republishLatestListsNow() }
+    suspend fun republishLatestLists(): SendListsResult = withContext(Dispatchers.IO) { republishLatestListsNow() }
 
-    private suspend fun republishLatestListsNow(): Int {
+    private suspend fun republishLatestListsNow(): SendListsResult {
         val kindsPerRelay = LinkedHashMap<NormalizedRelayUrl, MutableSet<Int>>()
         _state.value.findability.forEach { row ->
             (row.stale + row.missing).forEach { kindsPerRelay.getOrPut(it) { mutableSetOf() }.add(row.kind) }
         }
-        if (kindsPerRelay.isEmpty()) return 0
-        val sent =
-            coroutineScope {
-                kindsPerRelay
-                    .map { (relay, kinds) ->
-                        async {
-                            val events = kinds.mapNotNull { subject.latestOwn(it) }
-                            // Counts only a relay that took them: one that refused or never answered was not sent to.
-                            if (events.isEmpty()) null else relay.takeIf { it in subject.republish(events, setOf(relay)) }
-                        }
-                    }.awaitAll()
-                    .filterNotNull()
-            }
-        engine.newRun().use { run ->
-            coroutineScope {
-                sent.forEach { relay ->
-                    _state.value.relays[relay]?.let { previous -> launch { publish(engine.refreshReplaceables(run, previous)) } }
-                }
-            }
+        val outcomes = coroutineScope { kindsPerRelay.map { (relay, kinds) -> async { sendAndReread(relay, kinds) } }.awaitAll() }
+        return SendListsResult(
+            tried = outcomes.count { it != SendOutcome.NOTHING },
+            took = outcomes.count { it == SendOutcome.TOOK },
+            notKept = outcomes.count { it == SendOutcome.NOT_KEPT },
+        )
+    }
+
+    /**
+     * The fix of one relay missing the user's lists in [role] (an indexer without the profile, a
+     * search relay that cannot find the user): sends it the latest of the kinds it lacks, then
+     * reads it again, so the report shows whether the fix worked.
+     */
+    suspend fun sendLatestLists(
+        relay: NormalizedRelayUrl,
+        role: RelayRole,
+    ): SendListsResult =
+        withContext(Dispatchers.IO) {
+            val kinds =
+                _state.value.relays[relay]
+                    ?.perRole
+                    ?.get(role)
+                    ?.checks
+                    ?.firstNotNullOfOrNull { it as? RelayCheck.Replaceables }
+                    ?.kinds
+                    ?.filterValues { it != ReplaceableState.CURRENT }
+                    ?.keys
+                    .orEmpty()
+            var refusal: String? = null
+            val outcome = sendAndReread(relay, kinds) { refusal = it }
+            val result =
+                SendListsResult(
+                    tried = if (outcome == SendOutcome.NOTHING) 0 else 1,
+                    took = if (outcome == SendOutcome.TOOK) 1 else 0,
+                    notKept = if (outcome == SendOutcome.NOT_KEPT) 1 else 0,
+                    refusal = refusal,
+                )
+            // Kept in the report, so the relay's row says how the fix went even once it is good.
+            _state.update { it.copy(sent = (it.sent + (relay to result)).toImmutableMap()) }
+            result
         }
-        return sent.size
+
+    private enum class SendOutcome { NOTHING, TOOK, NOT_KEPT, REFUSED }
+
+    private suspend fun sendAndReread(
+        relay: NormalizedRelayUrl,
+        kinds: Collection<Int>,
+        onRefused: (String) -> Unit = {},
+    ): SendOutcome {
+        val events = kinds.mapNotNull { subject.latestOwn(it) }
+        if (events.isEmpty()) return SendOutcome.NOTHING
+        val refused = subject.republishTo(events, relay)
+        if (refused != null) {
+            onRefused(refused)
+            return SendOutcome.REFUSED
+        }
+        val previous = _state.value.relays[relay] ?: return SendOutcome.TOOK
+        val fresh = engine.newRun().use { run -> engine.refreshReplaceables(run, previous) }
+        publish(fresh)
+        val stillOld =
+            fresh.perRole.values.any { roleResult ->
+                roleResult.checks.any { check -> check is RelayCheck.Replaceables && events.any { check.kinds[it.kind]?.let { s -> s != ReplaceableState.CURRENT } == true } }
+            }
+        return if (stillOld) SendOutcome.NOT_KEPT else SendOutcome.TOOK
     }
 
     /** Hides [relay]'s problem in [role] until its verdict changes. In memory, per account. */

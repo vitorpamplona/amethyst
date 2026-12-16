@@ -336,7 +336,7 @@ class RelayCheckupEngineTest {
             assertEquals(listOf(stale), row.stale)
             assertEquals(CheckStatus.WARN, row.status)
 
-            assertEquals(1, checkup.republishLatestLists())
+            assertEquals(1, checkup.republishLatestLists().took)
             val fixed =
                 checkup.state.value.findability
                     .single { it.kind == AdvertisedRelayListEvent.KIND }

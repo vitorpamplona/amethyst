@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckup
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
+import com.vitorpamplona.amethyst.commons.relays.checkup.SendListsResult
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.utils.Log
@@ -42,8 +43,10 @@ class RelayCheckupActions(
     val start: (Set<RelayRole>) -> Unit,
     val stop: () -> Unit,
     val recheck: (NormalizedRelayUrl) -> Unit,
-    /** Sends the latest lists to every stale indexer and outbox; returns how many relays it sent to. */
-    val republish: suspend () -> Int,
+    /** Sends the latest lists to every stale indexer, search and outbox relay, then reads them again. */
+    val republish: suspend () -> SendListsResult,
+    /** Sends one relay the lists it lacks in a role, then reads it again. */
+    val sendLatestLists: suspend (NormalizedRelayUrl, RelayRole) -> SendListsResult,
     val copyMissing: (NormalizedRelayUrl, RelayRole) -> Unit,
     val findReplacement: (RelayRole, NormalizedRelayUrl) -> Unit,
     val findRelay: (RelayRole) -> Unit,
@@ -56,7 +59,7 @@ class RelayCheckupActions(
     val openRelaySettings: () -> Unit,
 ) {
     /** The same actions with [start] replaced, e.g. to ask about mobile data first. */
-    fun withStart(start: (Set<RelayRole>) -> Unit) = RelayCheckupActions(start, stop, recheck, republish, copyMissing, findReplacement, findRelay, keep, logIn, openReport, openInfo, openUrl, gatherAll, openRelaySettings)
+    fun withStart(start: (Set<RelayRole>) -> Unit) = RelayCheckupActions(start, stop, recheck, republish, sendLatestLists, copyMissing, findReplacement, findRelay, keep, logIn, openReport, openInfo, openUrl, gatherAll, openRelaySettings)
 
     /** Every list the Checkup knows. */
     fun startAll() = start(RelayRole.CHECKUP_ORDER.toSet())
@@ -67,7 +70,8 @@ class RelayCheckupActions(
                 start = { _ -> },
                 stop = {},
                 recheck = {},
-                republish = { 0 },
+                republish = { SendListsResult(0, 0, 0) },
+                sendLatestLists = { _, _ -> SendListsResult(0, 0, 0) },
                 copyMissing = { _, _ -> },
                 findReplacement = { _, _ -> },
                 findRelay = {},
@@ -94,6 +98,7 @@ fun rememberRelayCheckupActions(
             stop = { checkup.stop() },
             recheck = { checkup.recheck(it) },
             republish = { checkup.republishLatestLists() },
+            sendLatestLists = { relay, role -> checkup.sendLatestLists(relay, role) },
             copyMissing = { relay, role -> nav.nav(Route.RelayMove(to = relay.url, from = null, roles = listOf(role))) },
             findReplacement = { role, relay -> nav.nav(Route.RelayFinder(role, replacing = relay.url)) },
             findRelay = { role -> nav.nav(Route.RelayFinder(role)) },

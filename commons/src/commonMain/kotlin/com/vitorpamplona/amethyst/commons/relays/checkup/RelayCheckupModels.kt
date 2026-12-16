@@ -350,6 +350,8 @@ data class RelayCheckupState(
     val scope: ImmutableSet<RelayRole> = persistentSetOf(),
     /** When each list the report covers was last checked: lists checked on their own differ. */
     val roleCheckedAt: ImmutableMap<RelayRole, Long> = persistentMapOf(),
+    /** What the last "Send latest lists" of one relay did, per relay, until the next run. */
+    val sent: ImmutableMap<NormalizedRelayUrl, SendListsResult> = persistentMapOf(),
 ) {
     /** True when the running (or last) run checked only some of the lists. */
     val isPartialRun: Boolean get() = scope.isNotEmpty() && !scope.containsAll(RelayRole.CHECKUP_ORDER)
@@ -384,3 +386,18 @@ data class SnoozedProblem(
     val role: RelayRole,
     val verdict: RelayVerdict,
 )
+
+/**
+ * What "Send latest lists" did: the relays it [tried], those that [took] the lists and now serve
+ * them, and those that accepted them yet still serve an old copy or none ([notKept]). The rest
+ * refused; [refusal] holds a single relay's own words for it.
+ */
+@Immutable
+data class SendListsResult(
+    val tried: Int,
+    val took: Int,
+    val notKept: Int,
+    val refusal: String? = null,
+) {
+    val refused: Int get() = tried - took - notKept
+}

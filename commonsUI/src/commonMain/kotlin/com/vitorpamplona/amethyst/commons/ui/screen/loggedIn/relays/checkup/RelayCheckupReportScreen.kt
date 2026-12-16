@@ -60,6 +60,7 @@ import com.vitorpamplona.amethyst.commons.relays.checkup.RelayResult
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRoleResult
 import com.vitorpamplona.amethyst.commons.relays.checkup.ReplaceableState
+import com.vitorpamplona.amethyst.commons.relays.checkup.SendListsResult
 import com.vitorpamplona.amethyst.commons.relays.checkup.WriteOutcome
 import com.vitorpamplona.amethyst.commons.relays.health.RelayHealthStore
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -154,6 +155,7 @@ fun RelayCheckupReportScreen(
         relay = relay,
         result = state.relays[relay],
         isSnoozed = { state.isSnoozed(relay, it) },
+        sent = state.sent[relay],
         actions = actions,
         nav = nav,
         iconOf = {
@@ -174,6 +176,7 @@ internal fun RelayCheckupReportScaffold(
     iconOf: RelayIconUrl,
     latency: @Composable (NormalizedRelayUrl) -> Unit = {},
     isSnoozed: (RelayRole) -> Boolean = { false },
+    sent: SendListsResult? = null,
 ) {
     Scaffold(
         topBar = {
@@ -189,7 +192,7 @@ internal fun RelayCheckupReportScaffold(
             contentPadding = CheckupScreenPadding,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            relayReportItems(relay, result, actions, iconOf, latency, showHero = true, isSnoozed = isSnoozed)
+            relayReportItems(relay, result, actions, iconOf, latency, showHero = true, isSnoozed = isSnoozed, sent = sent)
         }
     }
 }
@@ -203,6 +206,7 @@ internal fun LazyListScope.relayReportItems(
     latency: @Composable (NormalizedRelayUrl) -> Unit,
     showHero: Boolean,
     isSnoozed: (RelayRole) -> Boolean = { false },
+    sent: SendListsResult? = null,
 ) {
     if (result == null) {
         item(key = "report-not-found") {
@@ -229,7 +233,7 @@ internal fun LazyListScope.relayReportItems(
 
     RelayRole.CHECKUP_ORDER.forEach { role ->
         val roleResult = result.perRole[role] ?: return@forEach
-        item(key = "report-role-" + role.name) { RoleReportCard(result, roleResult, actions, isSnoozed(role)) }
+        item(key = "report-role-" + role.name) { RoleReportCard(result, roleResult, actions, isSnoozed(role), sent) }
     }
 
     item(key = "report-latency") { latency(relay) }
@@ -283,6 +287,7 @@ internal fun RoleReportCard(
     roleResult: RelayRoleResult,
     actions: RelayCheckupActions,
     snoozed: Boolean = false,
+    sent: SendListsResult? = null,
 ) {
     val role = roleResult.role
     CheckupCard {
@@ -292,6 +297,7 @@ internal fun RoleReportCard(
         roleResult.checks.forEach { RenderCheck(it, role) }
         explanationRes(role, roleResult.verdict)?.let { CardSubtitle(stringRes(it), Modifier.padding(top = 8.dp)) }
         RelayFixes(result, roleResult, actions, snoozed)
+        sent?.let { SentLine(it, result.relay) }
     }
 }
 

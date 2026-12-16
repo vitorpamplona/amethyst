@@ -3189,7 +3189,7 @@
         <item quantity="other">diperiksa %1$d hari lalu</item>
     </plurals>
     <string name="relay_checkup_findability_title">Profil dan daftar Anda</string>
-    <string name="relay_checkup_findability_sub">Pengindeks dan relay outbox Anda memberi aplikasi lain profil dan daftar relay Anda. Semuanya harus punya salinan terbaru.</string>
+    <string name="relay_checkup_findability_sub">Relay outbox, pengindeks, dan pencarian Anda memberi aplikasi lain profil dan daftar relay Anda. Semuanya harus punya salinan terbaru.</string>
     <string name="relay_checkup_kind_profile">Profil</string>
     <string name="relay_checkup_kind_follows">Daftar ikuti</string>
     <string name="relay_checkup_kind_relay_list">Daftar relay</string>
@@ -3211,6 +3211,17 @@
         <item quantity="other">Terkirim ke %1$d relay</item>
     </plurals>
     <string name="relay_checkup_nothing_to_send">Semua relay sudah punya daftar terbaru Anda.</string>
+    <string name="relay_checkup_send_nothing_known">Aplikasi tidak punya salinan daftar ini untuk dikirim.</string>
+    <string name="relay_checkup_send_took_one">%1$s kini punya daftar terbaru Anda.</string>
+    <string name="relay_checkup_send_not_kept_one">%1$s menerimanya, tetapi masih belum menyajikannya.</string>
+    <string name="relay_checkup_send_refused_one">%1$s menolaknya: %2$s</string>
+    <string name="relay_checkup_send_refused_one_plain">%1$s menolaknya.</string>
+    <plurals name="relay_checkup_send_not_kept_count">
+        <item quantity="other">%1$d relay menerimanya, tetapi masih belum menyajikannya</item>
+    </plurals>
+    <plurals name="relay_checkup_send_refused_count">
+        <item quantity="other">%1$d relay menolaknya</item>
+    </plurals>
     <string name="relay_checkup_role_outbox_sub">Aplikasi lain membaca postingan, profil, dan daftar Anda dari relay ini.</string>
     <string name="relay_checkup_role_inbox_sub">Balasan, sebutan, reaksi, dan zap untuk Anda masuk ke sini. Siapa pun harus bisa mengirim ke relay ini.</string>
     <string name="relay_checkup_role_dm_inbox_sub">DM untuk Anda dikirim ke sini. Relay ini harus menerima DM dari siapa pun dan hanya menampilkannya kepada Anda.</string>

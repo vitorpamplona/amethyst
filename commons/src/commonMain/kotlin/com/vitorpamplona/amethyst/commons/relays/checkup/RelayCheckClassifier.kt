@@ -132,10 +132,16 @@ object RelayCheckClassifier {
     ): RelayReach =
         when {
             error != null -> RelayReach.OFFLINE
+
             doneReason == null -> if (served > 0) RelayReach.CONNECTED else RelayReach.TIMEOUT
+
             doneReason == DONE_REASON_EOSE -> RelayReach.CONNECTED
+
             doneReason.startsWith(DONE_REASON_AUTH_REFUSED) -> RelayReach.AUTH_REQUIRED
-            doneReason.startsWith("closed") -> RelayReach.REFUSED
+
+            // It served events first: connected, whatever it closed afterwards.
+            doneReason.startsWith("closed") -> if (served > 0) RelayReach.CONNECTED else RelayReach.REFUSED
+
             else -> RelayReach.OFFLINE
         }
 

@@ -3168,7 +3168,7 @@
         <item quantity="other">imekaguliwa siku %1$d zilizopita</item>
     </plurals>
     <string name="relay_checkup_findability_title">Wasifu na orodha zako</string>
-    <string name="relay_checkup_findability_sub">Vielezo na relay zako za Sanduku la Nje huwapa programu nyingine wasifu wako na orodha zako za relay. Zote zinapaswa kuwa na nakala ya hivi karibuni.</string>
+    <string name="relay_checkup_findability_sub">Relay zako za Sanduku la Nje, za vielezo na za utafutaji huwapa programu nyingine wasifu wako na orodha zako za relay. Zote zinapaswa kuwa na nakala ya hivi karibuni.</string>
     <string name="relay_checkup_kind_profile">Wasifu</string>
     <string name="relay_checkup_kind_follows">Orodha ya unaowafuata</string>
     <string name="relay_checkup_kind_relay_list">Orodha ya relay</string>
@@ -3193,6 +3193,19 @@
         <item quantity="other">Imetumwa kwa relay %1$d</item>
     </plurals>
     <string name="relay_checkup_nothing_to_send">Kila relay tayari ina orodha zako za hivi karibuni.</string>
+    <string name="relay_checkup_send_nothing_known">Programu haina nakala ya orodha hizi ya kutuma.</string>
+    <string name="relay_checkup_send_took_one">%1$s sasa ina orodha zako za hivi karibuni.</string>
+    <string name="relay_checkup_send_not_kept_one">%1$s ilizikubali lakini bado haizitoi.</string>
+    <string name="relay_checkup_send_refused_one">%1$s ilizikataa: %2$s</string>
+    <string name="relay_checkup_send_refused_one_plain">%1$s ilizikataa.</string>
+    <plurals name="relay_checkup_send_not_kept_count">
+        <item quantity="one">Relay %1$d ilizikubali lakini bado haizitoi</item>
+        <item quantity="other">Relay %1$d zilizikubali lakini bado hazizitoi</item>
+    </plurals>
+    <plurals name="relay_checkup_send_refused_count">
+        <item quantity="one">Relay %1$d ilizikataa</item>
+        <item quantity="other">Relay %1$d zilizikataa</item>
+    </plurals>
     <string name="relay_checkup_role_outbox_sub">Programu nyingine husoma machapisho, wasifu na orodha zako kutoka hapa.</string>
     <string name="relay_checkup_role_inbox_sub">Majibu, kutajwa, miitikio na zap kwako hufika hapa. Kila mtu lazima aweze kutuma kwazo.</string>
     <string name="relay_checkup_role_dm_inbox_sub">DM kwako huletwa hapa. Zinapaswa kukubali DM ya mtu yeyote na kuionyesha kwako tu.</string>
