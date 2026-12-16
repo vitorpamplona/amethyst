@@ -287,32 +287,34 @@ private fun AudienceActions(
 
     ActionRow(stringRes(Res.string.nest_participant_zap)) { onZapRequested() }
 
-    ActionRow(
-        text =
-            stringRes(
-                if (isFollowing) Res.string.nest_participant_unfollow else Res.string.nest_participant_follow,
-            ),
-    ) {
-        if (isFollowing) {
-            accountViewModel.unfollow(targetUser)
-        } else {
-            accountViewModel.follow(targetUser)
+    if (!isSelf) {
+        ActionRow(
+            text =
+                stringRes(
+                    if (isFollowing) Res.string.nest_participant_unfollow else Res.string.nest_participant_follow,
+                ),
+        ) {
+            if (isFollowing) {
+                accountViewModel.unfollow(targetUser)
+            } else {
+                accountViewModel.follow(targetUser)
+            }
+            onDismiss()
         }
-        onDismiss()
-    }
 
-    ActionRow(
-        text =
-            stringRes(
-                if (isHidden) Res.string.nest_participant_unmute else Res.string.nest_participant_mute,
-            ),
-    ) {
-        if (isHidden) {
-            accountViewModel.show(targetUser)
-        } else {
-            accountViewModel.hide(targetUser)
+        ActionRow(
+            text =
+                stringRes(
+                    if (isHidden) Res.string.nest_participant_unmute else Res.string.nest_participant_mute,
+                ),
+        ) {
+            if (isHidden) {
+                accountViewModel.show(targetUser)
+            } else {
+                accountViewModel.hide(targetUser)
+            }
+            onDismiss()
         }
-        onDismiss()
     }
 
     // Local hush — silences only this speaker in our own playback.

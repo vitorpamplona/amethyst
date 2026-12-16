@@ -522,6 +522,9 @@
     <string name="website">Website</string>
     <string name="lightning_address">Lightning Address</string>
     <string name="send_a_direct_message">Send a Direct Message</string>
+    <string name="edit_profile">Edit Profile</string>
+    <string name="show_my_posts_in_home">Show my posts in Home</string>
+    <string name="hide_my_posts_in_home">Hide my posts in Home</string>
     <string name="edits_the_user_s_metadata">Edits the User's Metadata</string>
     <string name="unblock">Unblock</string>
     <string name="copy_user_id">Copy User ID</string>
