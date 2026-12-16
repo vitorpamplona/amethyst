@@ -3428,6 +3428,7 @@
     </plurals>
     <string name="relay_checkup_scroll_more">Hiện thêm cột</string>
     <string name="relay_finder_title">Tìm relay</string>
+    <string name="relay_finder_best_match">Phù hợp nhất</string>
     <string name="relay_finder_role_outbox">Bài đăng</string>
     <string name="relay_finder_role_inbox">Liên lạc</string>
     <string name="relay_finder_role_dm">DM</string>

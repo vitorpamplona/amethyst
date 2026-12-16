@@ -69,6 +69,7 @@ import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.relays.finder.FinderFilter
 import com.vitorpamplona.amethyst.commons.relays.finder.RelayFinderState
 import com.vitorpamplona.amethyst.commons.relays.finder.RelayFinderViewModel
+import com.vitorpamplona.amethyst.commons.relays.finder.RoleFit
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_add_another
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_aim_for
@@ -89,6 +90,7 @@ import com.vitorpamplona.amethyst.commons.ui.layouts.LocalScreenLayout
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.icon
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.TabRowHeight
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
@@ -273,8 +275,11 @@ fun RelayFinderContent(
                     }
                 }
 
+                // The list is ranked: the first good fit is the one we would pick.
+                val best = fresh.firstOrNull { it.fit == RoleFit.GREAT || it.fit == RoleFit.GOOD }?.relay
                 items(fresh, key = { it.relay.url }) { candidate ->
                     RelayCandidateCard(
+                        bestMatch = candidate.relay == best,
                         candidate = candidate,
                         role = state.role,
                         replacing = state.replacing != null,
@@ -346,7 +351,13 @@ private fun RoleTabs(
             Tab(
                 selected = role == selected,
                 onClick = { if (role != selected) onRole(role) },
-                text = { Text(stringRes(role.finderLabel())) },
+                text = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(role.icon(), contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringRes(role.finderLabel()))
+                    }
+                },
             )
         }
     }

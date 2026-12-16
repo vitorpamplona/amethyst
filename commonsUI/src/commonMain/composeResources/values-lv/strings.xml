@@ -3623,6 +3623,7 @@
     </plurals>
     <string name="relay_checkup_scroll_more">Rādīt vairāk kolonnu</string>
     <string name="relay_finder_title">Atrast relay</string>
+    <string name="relay_finder_best_match">Labākā izvēle</string>
     <string name="relay_finder_role_outbox">Ieraksti</string>
     <string name="relay_finder_role_inbox">Sasniedz jūs</string>
     <string name="relay_finder_role_dm">DM</string>

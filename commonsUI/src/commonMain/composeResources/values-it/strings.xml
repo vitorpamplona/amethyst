@@ -3478,6 +3478,7 @@
     </plurals>
     <string name="relay_checkup_scroll_more">Mostra altre colonne</string>
     <string name="relay_finder_title">Trova un relay</string>
+    <string name="relay_finder_best_match">Scelta migliore</string>
     <string name="relay_finder_role_outbox">Post</string>
     <string name="relay_finder_role_inbox">Contatti</string>
     <string name="relay_finder_role_dm">DM</string>

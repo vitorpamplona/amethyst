@@ -3603,6 +3603,7 @@
     </plurals>
     <string name="relay_checkup_scroll_more">Prikaži još kolona</string>
     <string name="relay_finder_title">Pronađi relay</string>
+    <string name="relay_finder_best_match">Najbolji izbor</string>
     <string name="relay_finder_role_outbox">Objave</string>
     <string name="relay_finder_role_inbox">Dosežu vas</string>
     <string name="relay_finder_role_dm">DM</string>

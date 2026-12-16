@@ -12913,6 +12913,7 @@
     </plurals>
     <string name="relay_checkup_scroll_more">Zobrazit další sloupce</string>
     <string name="relay_finder_title">Najít relé</string>
+    <string name="relay_finder_best_match">Nejlepší shoda</string>
     <string name="relay_finder_role_outbox">Příspěvky</string>
     <string name="relay_finder_role_inbox">Kontakt</string>
     <string name="relay_finder_role_dm">DM</string>

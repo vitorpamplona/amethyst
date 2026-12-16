@@ -3408,6 +3408,7 @@
     </plurals>
     <string name="relay_checkup_scroll_more">열 더 보기</string>
     <string name="relay_finder_title">relay 찾기</string>
+    <string name="relay_finder_best_match">가장 잘 맞음</string>
     <string name="relay_finder_role_outbox">게시물</string>
     <string name="relay_finder_role_inbox">연락</string>
     <string name="relay_finder_role_dm">DM</string>

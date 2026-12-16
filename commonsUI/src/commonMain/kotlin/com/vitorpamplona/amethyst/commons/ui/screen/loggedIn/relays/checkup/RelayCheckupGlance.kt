@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
@@ -62,6 +63,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -118,11 +120,13 @@ import com.vitorpamplona.amethyst.commons.resources.relay_checkup_phase_waiting
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_pill_add
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_pill_empty
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_ring_fraction
+import com.vitorpamplona.amethyst.commons.ui.layouts.LocalScreenLayout
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.displayUrl
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 
 /*
@@ -224,7 +228,7 @@ internal fun CheckupHeadline(
     val good = remember(state.relays) { state.relays.values.count { it.worst == RelayVerdict.GOOD } }
     val problems = remember(state) { state.problemCount }
     val status = remember(state) { state.overallStatus() }
-    Surface(shape = CheckupCardShape, color = top.status.color().copy(alpha = 0.10f), modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = CheckupCardShape, color = Color.Transparent, modifier = Modifier.fillMaxWidth().clip(CheckupCardShape).background(heroBrush(top.status))) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 ProgressRing(good, total, status, stringRes(Res.string.relay_checkup_ring_fraction, good, total), size = 56.dp)
@@ -284,51 +288,107 @@ internal fun CheckupHeadline(
 internal fun AllHealthyHero(state: RelayCheckupState) {
     val notChecked = remember(state.relays) { state.relaysNotChecked() }
     val total = state.relays.size - notChecked
-    val color = CheckStatus.GOOD.color()
-    // Pops once per report, not each time the card scrolls back into view.
-    val pop = remember(state.finishedAt) { Animatable(0.6f) }
-    LaunchedEffect(state.finishedAt) { pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)) }
-    Surface(shape = CheckupCardShape, color = color.copy(alpha = 0.10f), modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 28.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(88.dp)
-                        .scale(pop.value)
-                        .clip(CircleShape)
-                        .background(color.copy(alpha = 0.18f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(Modifier.size(64.dp).clip(CircleShape).background(color), contentAlignment = Alignment.Center) {
-                    Icon(MaterialSymbols.Check, contentDescription = null, tint = MaterialTheme.colorScheme.surface, modifier = Modifier.size(40.dp))
+    val wide = LocalScreenLayout.current.isLargeScreen
+    val lists = remember(state.roles) { state.roles.filter { it.relays.isNotEmpty() }.map { it.role } }
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .clip(CheckupCardShape)
+            .background(heroBrush(CheckStatus.GOOD)),
+    ) {
+        val text: @Composable (Alignment.Horizontal, TextAlign) -> Unit = { align, textAlign ->
+            Column(horizontalAlignment = align) {
+                Text(
+                    text = pluralStringRes(Res.plurals.relay_checkup_all_healthy, total, total),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = textAlign,
+                )
+                if (notChecked > 0) {
+                    Text(
+                        text = pluralStringRes(Res.plurals.relay_checkup_not_checked, notChecked, notChecked),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = CheckStatus.WARN.color(),
+                        textAlign = textAlign,
+                    )
+                }
+                checkedAgo(state.finishedAt)?.let {
+                    Text(
+                        text = it.replaceFirstChar { c -> c.uppercaseChar() },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.grayText,
+                        textAlign = textAlign,
+                    )
+                }
+                if (lists.isNotEmpty()) {
+                    Spacer(Modifier.height(12.dp))
+                    // Every list that passed, as a row of green badges.
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        lists.forEach { RoleIconBadge(it, CheckStatus.GOOD, size = 28.dp) }
+                    }
                 }
             }
-            Spacer(Modifier.height(16.dp))
-            Text(
-                text = pluralStringRes(Res.plurals.relay_checkup_all_healthy, total, total),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center,
-            )
-            if (notChecked > 0) {
-                Text(
-                    text = pluralStringRes(Res.plurals.relay_checkup_not_checked, notChecked, notChecked),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = CheckStatus.WARN.color(),
-                    textAlign = TextAlign.Center,
-                )
+        }
+        if (wide) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(24.dp),
+            ) {
+                HealthyMedallion(state.finishedAt, size = 72.dp)
+                text(Alignment.Start, TextAlign.Start)
             }
-            checkedAgo(state.finishedAt)?.let {
-                Text(
-                    text = it.replaceFirstChar { c -> c.uppercaseChar() },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.grayText,
-                    textAlign = TextAlign.Center,
-                )
+        } else {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                HealthyMedallion(state.finishedAt, size = 88.dp)
+                Spacer(Modifier.height(16.dp))
+                text(Alignment.CenterHorizontally, TextAlign.Center)
             }
+        }
+    }
+}
+
+/**
+ * The check mark that springs in, with two rings rippling out from it once per report (not each
+ * time the card scrolls back into view).
+ */
+@Composable
+private fun HealthyMedallion(
+    finishedAt: Long?,
+    size: Dp,
+) {
+    val color = CheckStatus.GOOD.color()
+    val pop = remember(finishedAt) { Animatable(0.6f) }
+    val ripple = remember(finishedAt) { Animatable(0f) }
+    LaunchedEffect(finishedAt) {
+        launch { pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)) }
+        ripple.animateTo(1f, tween(1400, easing = LinearOutSlowInEasing))
+    }
+    Box(
+        modifier =
+            Modifier
+                .size(size)
+                .drawBehind {
+                    val base = this.size.minDimension / 2
+                    // Two waves, the second trailing the first.
+                    listOf(0f, 0.35f).forEach { lag ->
+                        val t = ((ripple.value - lag) / (1f - lag)).coerceIn(0f, 1f)
+                        if (t in 0.001f..0.999f) {
+                            drawCircle(color.copy(alpha = 0.35f * (1f - t)), radius = base * (1f + 0.6f * t), style = Stroke(2.dp.toPx()))
+                        }
+                    }
+                }.graphicsLayer {
+                    scaleX = pop.value
+                    scaleY = pop.value
+                }.clip(CircleShape)
+                .background(color.copy(alpha = 0.18f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.size(size * 0.73f).clip(CircleShape).background(color), contentAlignment = Alignment.Center) {
+            Icon(MaterialSymbols.Check, contentDescription = null, tint = MaterialTheme.colorScheme.surface, modifier = Modifier.size(size * 0.45f))
         }
     }
 }
@@ -434,7 +494,7 @@ internal fun RelayGlanceCard(
     }
 }
 
-private val GlanceLabelWidth = 96.dp
+private val GlanceLabelWidth = 124.dp
 private val DotSize = 16.dp
 private val DotTouch = 30.dp
 
@@ -445,14 +505,17 @@ private fun GlanceRoleRow(
     state: RelayCheckupState,
     onOpen: (NormalizedRelayUrl) -> Unit,
 ) {
+    val status = state.roles.firstOrNull { it.role == row.role }?.status ?: CheckStatus.NOT_TESTED
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = stringRes(row.role.shortRes()),
-            style = MaterialTheme.typography.bodyMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.width(GlanceLabelWidth),
-        )
+        Row(Modifier.width(GlanceLabelWidth), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            RoleIconBadge(row.role, status, size = 24.dp)
+            Text(
+                text = stringRes(row.role.shortRes()),
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         FlowRow(Modifier.weight(1f)) {
             row.relays.forEach { result ->
                 key(result.relay) {

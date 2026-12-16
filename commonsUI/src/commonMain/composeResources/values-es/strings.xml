@@ -11056,6 +11056,7 @@
     </plurals>
     <string name="relay_checkup_scroll_more">Mostrar más columnas</string>
     <string name="relay_finder_title">Buscar un relé</string>
+    <string name="relay_finder_best_match">Mejor opción</string>
     <string name="relay_finder_role_outbox">Publicaciones</string>
     <string name="relay_finder_role_inbox">Contacto</string>
     <string name="relay_finder_role_dm">DM</string>

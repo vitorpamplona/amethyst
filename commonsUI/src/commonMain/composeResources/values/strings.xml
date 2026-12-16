@@ -5122,6 +5122,7 @@
 
     <!-- Relay Finder (plan §5). Keep its keys in this block. -->
     <string name="relay_finder_title">Find a relay</string>
+    <string name="relay_finder_best_match">Best match</string>
     <string name="relay_finder_role_outbox">Posts</string>
     <string name="relay_finder_role_inbox">Reach you</string>
     <string name="relay_finder_role_dm">DMs</string>

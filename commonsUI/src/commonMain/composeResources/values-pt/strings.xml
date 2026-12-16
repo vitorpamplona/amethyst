@@ -11963,6 +11963,7 @@
     </plurals>
     <string name="relay_checkup_scroll_more">Mostrar mais colunas</string>
     <string name="relay_finder_title">Encontrar um relay</string>
+    <string name="relay_finder_best_match">Melhor opção</string>
     <string name="relay_finder_role_outbox">Publicações</string>
     <string name="relay_finder_role_inbox">Contato</string>
     <string name="relay_finder_role_dm">DMs</string>

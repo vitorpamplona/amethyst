@@ -3427,6 +3427,7 @@
     </plurals>
     <string name="relay_checkup_scroll_more">顯示更多欄</string>
     <string name="relay_finder_title">尋找中繼</string>
+    <string name="relay_finder_best_match">最佳選擇</string>
     <string name="relay_finder_role_outbox">貼文</string>
     <string name="relay_finder_role_inbox">聯絡你</string>
     <string name="relay_finder_role_dm">私信</string>

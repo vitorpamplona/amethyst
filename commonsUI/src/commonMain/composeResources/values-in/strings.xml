@@ -3500,6 +3500,7 @@
     </plurals>
     <string name="relay_checkup_scroll_more">Tampilkan kolom lainnya</string>
     <string name="relay_finder_title">Cari relay</string>
+    <string name="relay_finder_best_match">Paling cocok</string>
     <string name="relay_finder_role_outbox">Postingan</string>
     <string name="relay_finder_role_inbox">Kontak</string>
     <string name="relay_finder_role_dm">DM</string>

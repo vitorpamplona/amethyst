@@ -10839,6 +10839,7 @@
     </plurals>
     <string name="relay_checkup_scroll_more">További oszlopok</string>
     <string name="relay_finder_title">Átjátszó keresése</string>
+    <string name="relay_finder_best_match">Legjobb választás</string>
     <string name="relay_finder_role_outbox">Bejegyzések</string>
     <string name="relay_finder_role_inbox">Elérés</string>
     <string name="relay_finder_role_dm">Üzenetek</string>

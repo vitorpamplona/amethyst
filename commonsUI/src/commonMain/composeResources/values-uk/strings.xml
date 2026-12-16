@@ -3812,6 +3812,7 @@
     </plurals>
     <string name="relay_checkup_scroll_more">Показати більше стовпців</string>
     <string name="relay_finder_title">Знайти relay-сервер</string>
+    <string name="relay_finder_best_match">Найкращий варіант</string>
     <string name="relay_finder_role_outbox">Дописи</string>
     <string name="relay_finder_role_inbox">Зв'язок</string>
     <string name="relay_finder_role_dm">DM</string>

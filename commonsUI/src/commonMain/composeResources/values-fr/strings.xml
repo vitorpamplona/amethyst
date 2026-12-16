@@ -10839,6 +10839,7 @@
     </plurals>
     <string name="relay_checkup_scroll_more">Afficher plus de colonnes</string>
     <string name="relay_finder_title">Trouver un relais</string>
+    <string name="relay_finder_best_match">Meilleur choix</string>
     <string name="relay_finder_role_outbox">Posts</string>
     <string name="relay_finder_role_inbox">Réception</string>
     <string name="relay_finder_role_dm">MP</string>

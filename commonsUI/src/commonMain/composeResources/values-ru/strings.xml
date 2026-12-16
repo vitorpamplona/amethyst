@@ -11703,6 +11703,7 @@
     </plurals>
     <string name="relay_checkup_scroll_more">Показать больше столбцов</string>
     <string name="relay_finder_title">Найти relay</string>
+    <string name="relay_finder_best_match">Лучший вариант</string>
     <string name="relay_finder_role_outbox">Записи</string>
     <string name="relay_finder_role_inbox">Связь</string>
     <string name="relay_finder_role_dm">ЛС</string>

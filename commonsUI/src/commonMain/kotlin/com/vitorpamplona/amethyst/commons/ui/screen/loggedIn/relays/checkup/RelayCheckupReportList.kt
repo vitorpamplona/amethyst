@@ -20,7 +20,10 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -35,10 +38,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -52,6 +58,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
@@ -258,6 +265,7 @@ internal fun CheckupIntro(
                     selected = on,
                     onClick = { selected = if (on) selected - role.name else selected + role.name },
                     label = { Text(stringRes(role.shortRes())) },
+                    leadingIcon = { Icon(role.icon(), contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) },
                 )
             }
         }
@@ -419,7 +427,8 @@ internal fun RoleCard(
     var showQuiet by remember(role) { mutableStateOf(false) }
 
     CheckupCard {
-        CardTitle(stringRes(role.titleRes())) { RolePill(problems) }
+        val worst = problems.maxByOrNull { it.verdict.status.severity }?.verdict?.status ?: CheckStatus.GOOD
+        CardTitle(stringRes(role.titleRes()), leading = { RoleIconBadge(role, worst) }) { RolePill(problems) }
         CardSubtitle(stringRes(role.subtitleRes()))
         Spacer(Modifier.height(4.dp))
         loud.forEachIndexed { index, url ->
@@ -522,42 +531,99 @@ internal fun WorkingFineCard(
     actions: RelayCheckupActions,
     iconOf: RelayIconUrl,
 ) {
+    // One tile per list; tapping one opens its relays under the grid, one list at a time.
+    var open by rememberSaveable { mutableStateOf<String?>(null) }
+    val findabilityKey = "findability"
     CheckupCard {
         CardTitle(stringRes(Res.string.relay_checkup_working_fine))
-        Spacer(Modifier.height(4.dp))
-        roles.forEachIndexed { index, summary ->
-            if (index > 0) RoleRowDivider()
-            val role = summary.role
-            // Keyed by role: a role leaving this card must not hand its expanded state to the next one.
-            key(role) {
-                var expanded by remember { mutableStateOf(false) }
-                ExpandToggleRow(
-                    label = stringRes(role.titleRes()),
-                    supporting = workingLine(summary, state),
-                    expanded = expanded,
-                    onToggle = { expanded = !expanded },
-                )
-                if (expanded) {
-                    CardSubtitle(stringRes(role.subtitleRes()))
-                    summary.relays.forEach { url -> RoleRelayRow(url, role, state, actions, iconOf) }
-                    RoleCardFooter(role, state, actions)
+        Spacer(Modifier.height(10.dp))
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val columns = (maxWidth / TileMinWidth).toInt().coerceIn(2, 4)
+            // A tile's key is its role's name, or [findabilityKey] for "How others find you".
+            val keys = roles.map { it.role.name } + if (findability.isNotEmpty()) listOf(findabilityKey) else emptyList()
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                keys.chunked(columns).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        row.forEach { tileKey ->
+                            val summary = roles.firstOrNull { it.role.name == tileKey }
+                            if (summary != null) {
+                                val all = summary.relays.all { state.isQuiet(it, summary.role) }
+                                ListTile(
+                                    badge = { RoleIconBadge(summary.role, if (all) CheckStatus.GOOD else CheckStatus.NOT_TESTED, size = 32.dp) },
+                                    title = stringRes(summary.role.shortRes()),
+                                    line = workingLine(summary, state),
+                                    selected = open == tileKey,
+                                    onClick = { open = if (open == tileKey) null else tileKey },
+                                    modifier = Modifier.weight(1f),
+                                )
+                            } else {
+                                ListTile(
+                                    badge = { IconBadge(MaterialSymbols.AccountCircle, CheckStatus.GOOD, size = 32.dp) },
+                                    title = stringRes(Res.string.relay_checkup_findability_title),
+                                    line = stringRes(Res.string.relay_checkup_pill_up_to_date),
+                                    selected = open == tileKey,
+                                    onClick = { open = if (open == tileKey) null else tileKey },
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                        }
+                        repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
                 }
             }
         }
-        if (findability.isNotEmpty()) {
-            if (roles.isNotEmpty()) RoleRowDivider()
-            var expanded by remember { mutableStateOf(false) }
-            ExpandToggleRow(
-                label = stringRes(Res.string.relay_checkup_findability_title),
-                supporting = stringRes(Res.string.relay_checkup_pill_up_to_date),
-                expanded = expanded,
-                onToggle = { expanded = !expanded },
-            )
-            if (expanded) {
-                CardSubtitle(stringRes(Res.string.relay_checkup_findability_sub))
-                Spacer(Modifier.height(4.dp))
-                findability.forEach { row -> CheckLine(row.status, kindLabel(row.kind), findabilityValue(row)) }
-                Spacer(Modifier.height(6.dp))
+        val openRole = roles.firstOrNull { it.role.name == open }
+        AnimatedVisibility(visible = openRole != null || (open == findabilityKey && findability.isNotEmpty())) {
+            Column(Modifier.padding(top = 12.dp)) {
+                if (openRole != null) {
+                    val role = openRole.role
+                    // Keyed by role: switching tiles starts the next list fresh.
+                    key(role) {
+                        Text(stringRes(role.titleRes()), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        CardSubtitle(stringRes(role.subtitleRes()))
+                        openRole.relays.forEach { url -> RoleRelayRow(url, role, state, actions, iconOf) }
+                        RoleCardFooter(role, state, actions)
+                    }
+                } else {
+                    Text(stringRes(Res.string.relay_checkup_findability_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    CardSubtitle(stringRes(Res.string.relay_checkup_findability_sub))
+                    Spacer(Modifier.height(4.dp))
+                    findability.forEach { row -> CheckLine(row.status, kindLabel(row.kind), findabilityValue(row)) }
+                }
+            }
+        }
+    }
+}
+
+private val TileMinWidth = 168.dp
+
+/** One list in "Working fine": its badge, its name and how many relays work. */
+@Composable
+private fun ListTile(
+    badge: @Composable () -> Unit,
+    title: String,
+    line: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val container = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.04f)
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(12.dp),
+        color = container,
+        border = if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)) else null,
+        modifier = modifier,
+    ) {
+        Row(
+            modifier = Modifier.padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            badge()
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
     }

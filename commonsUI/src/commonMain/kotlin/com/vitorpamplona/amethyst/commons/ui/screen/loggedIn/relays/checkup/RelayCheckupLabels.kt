@@ -23,6 +23,8 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.relays.checkup.CheckStatus
 import com.vitorpamplona.amethyst.commons.relays.checkup.CheckupFailure
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheck
@@ -270,6 +272,23 @@ internal fun RelayRole.subtitleRes(): StringResource =
         RelayRole.FAVORITE -> Res.string.relay_checkup_role_favorite_sub
         RelayRole.TRUSTED -> Res.string.relay_checkup_role_trusted_sub
         RelayRole.LOCAL -> Res.string.relay_checkup_role_local_sub
+    }
+
+/** The list's icon: the same one on the map, its card, its tile and the Finder's tab. */
+internal fun RelayRole.icon(): MaterialSymbol =
+    when (this) {
+        RelayRole.OUTBOX -> MaterialSymbols.Public
+        RelayRole.INBOX -> MaterialSymbols.Notifications
+        RelayRole.DM_INBOX -> MaterialSymbols.Mail
+        RelayRole.KEY_PACKAGE -> MaterialSymbols.Key
+        RelayRole.PRIVATE_HOME -> MaterialSymbols.Lock
+        RelayRole.INDEXER -> MaterialSymbols.TravelExplore
+        RelayRole.SEARCH -> MaterialSymbols.Search
+        RelayRole.BROADCAST -> MaterialSymbols.CellTower
+        RelayRole.PROXY -> MaterialSymbols.AltRoute
+        RelayRole.FAVORITE -> MaterialSymbols.AutoMirrored.Feed
+        RelayRole.TRUSTED -> MaterialSymbols.Shield
+        RelayRole.LOCAL -> MaterialSymbols.Storage
     }
 
 /** The role's name in a matrix column or a "Posts · Reach you" line. */

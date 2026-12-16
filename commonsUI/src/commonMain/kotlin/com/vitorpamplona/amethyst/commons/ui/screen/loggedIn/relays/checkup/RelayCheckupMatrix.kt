@@ -104,7 +104,7 @@ import kotlinx.coroutines.launch
 
 // Sized so 8 role columns fit beside the relay and ping columns in about 900 dp.
 private val RelayColumnWidth = 160.dp
-private val RoleColumnWidth = 88.dp
+private val RoleColumnWidth = 104.dp
 private val PingColumnWidth = 64.dp
 private val ReportPaneWidth = 400.dp
 private val SideBySideMinWidth = 920.dp
@@ -363,14 +363,27 @@ private fun RoleHeaderCell(
 ) {
     var open by remember { mutableStateOf(false) }
     Box(Modifier.width(RoleColumnWidth)) {
-        Box(
+        // A drop-down caret says the header is a button, not just a label.
+        Row(
             Modifier
                 .fillMaxWidth()
                 .height(MatrixHeaderHeight)
-                .clickable(role = Role.Button) { open = true },
-            contentAlignment = Alignment.Center,
+                .padding(horizontal = 2.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(role = Role.Button) { open = true }
+                .padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
         ) {
-            HeaderCell(stringRes(role.shortRes()), RoleColumnWidth, Alignment.Center)
+            Text(
+                stringRes(role.shortRes()),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.grayText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false).padding(horizontal = 3.dp),
+            )
+            Icon(MaterialSymbols.ExpandMore, contentDescription = null, tint = MaterialTheme.colorScheme.grayText, modifier = Modifier.size(14.dp))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(

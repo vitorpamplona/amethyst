@@ -3500,6 +3500,7 @@
     </plurals>
     <string name="relay_checkup_scroll_more">แสดงคอลัมน์เพิ่ม</string>
     <string name="relay_finder_title">หารีเลย์</string>
+    <string name="relay_finder_best_match">เหมาะที่สุด</string>
     <string name="relay_finder_role_outbox">โพสต์</string>
     <string name="relay_finder_role_inbox">ติดต่อคุณ</string>
     <string name="relay_finder_role_dm">DM</string>

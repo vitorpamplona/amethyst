@@ -11703,6 +11703,7 @@
     </plurals>
     <string name="relay_checkup_scroll_more">Pokaži več stolpcev</string>
     <string name="relay_finder_title">Najdi rele</string>
+    <string name="relay_finder_best_match">Najboljša izbira</string>
     <string name="relay_finder_role_outbox">Objave</string>
     <string name="relay_finder_role_inbox">Dosegljivost</string>
     <string name="relay_finder_role_dm">Sporočila</string>

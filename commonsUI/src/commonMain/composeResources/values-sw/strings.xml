@@ -3508,6 +3508,7 @@
     </plurals>
     <string name="relay_checkup_scroll_more">Onyesha safu zaidi</string>
     <string name="relay_finder_title">Tafuta relay</string>
+    <string name="relay_finder_best_match">Inafaa zaidi</string>
     <string name="relay_finder_role_outbox">Machapisho</string>
     <string name="relay_finder_role_inbox">Kukufikia</string>
     <string name="relay_finder_role_dm">DM</string>

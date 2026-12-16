@@ -3526,6 +3526,7 @@
     </plurals>
     <string name="relay_checkup_scroll_more">আরও কলাম দেখান</string>
     <string name="relay_finder_title">একটি relay খুঁজুন</string>
+    <string name="relay_finder_best_match">সেরা মিল</string>
     <string name="relay_finder_role_outbox">পোস্ট</string>
     <string name="relay_finder_role_inbox">যোগাযোগ</string>
     <string name="relay_finder_role_dm">DM</string>

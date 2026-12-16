@@ -3508,6 +3508,7 @@
     </plurals>
     <string name="relay_checkup_scroll_more">Näytä lisää sarakkeita</string>
     <string name="relay_finder_title">Etsi relay</string>
+    <string name="relay_finder_best_match">Paras valinta</string>
     <string name="relay_finder_role_outbox">Julkaisut</string>
     <string name="relay_finder_role_inbox">Tavoitus</string>
     <string name="relay_finder_role_dm">DM:t</string>

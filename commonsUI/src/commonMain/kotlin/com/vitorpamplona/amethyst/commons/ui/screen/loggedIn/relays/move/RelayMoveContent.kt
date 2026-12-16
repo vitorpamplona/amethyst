@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.move
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -253,20 +254,64 @@ private fun StepIndicator(
             else -> 2
         }
     val labels = listOf(Res.string.relay_move_step_plan, Res.string.relay_move_step_copy, if (fillOnly) Res.string.relay_move_step_check else Res.string.relay_move_step_switch)
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    // Numbered steps on one track: a done step turns into a check, the current one is filled.
+    val primary = MaterialTheme.colorScheme.primary
+    val track = MaterialTheme.colorScheme.outlineVariant
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
         labels.forEachIndexed { index, label ->
-            Column(Modifier.weight(1f)) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(4.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(if (index <= current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
-                )
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.fillMaxWidth().height(28.dp), contentAlignment = Alignment.Center) {
+                    // The track runs behind the circles, to the neighbours on each side.
+                    Row(Modifier.fillMaxWidth()) {
+                        Box(
+                            Modifier.weight(1f).height(2.dp).background(
+                                if (index == 0) {
+                                    Color.Transparent
+                                } else if (index <= current) {
+                                    primary
+                                } else {
+                                    track
+                                },
+                            ),
+                        )
+                        Box(
+                            Modifier.weight(1f).height(2.dp).background(
+                                if (index == labels.lastIndex) {
+                                    Color.Transparent
+                                } else if (index < current) {
+                                    primary
+                                } else {
+                                    track
+                                },
+                            ),
+                        )
+                    }
+                    val done = index < current
+                    val here = index == current
+                    Box(
+                        Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(if (done || here) primary else MaterialTheme.colorScheme.surface)
+                            .border(2.dp, if (done || here) primary else track, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (done) {
+                            Icon(MaterialSymbols.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
+                        } else {
+                            Text(
+                                text = (index + 1).toString(),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (here) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
                 Text(
                     text = stringRes(label),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (index == current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (index == current) primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = if (index == current) FontWeight.SemiBold else null,
                     modifier = Modifier.padding(top = 4.dp),
                 )

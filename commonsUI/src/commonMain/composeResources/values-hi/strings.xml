@@ -10839,6 +10839,7 @@
     </plurals>
     <string name="relay_checkup_scroll_more">और कॉलम दिखाएँ</string>
     <string name="relay_finder_title">पुनःप्रसारक ढूँढें</string>
+    <string name="relay_finder_best_match">सबसे उपयुक्त</string>
     <string name="relay_finder_role_outbox">पत्र</string>
     <string name="relay_finder_role_inbox">आप तक</string>
     <string name="relay_finder_role_dm">सीधासन्देश</string>

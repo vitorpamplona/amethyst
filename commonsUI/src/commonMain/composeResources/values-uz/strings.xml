@@ -3515,6 +3515,7 @@
     </plurals>
     <string name="relay_checkup_scroll_more">Ko'proq ustunlarni ko'rsatish</string>
     <string name="relay_finder_title">Relay topish</string>
+    <string name="relay_finder_best_match">Eng mosi</string>
     <string name="relay_finder_role_outbox">Postlar</string>
     <string name="relay_finder_role_inbox">Aloqa</string>
     <string name="relay_finder_role_dm">DM</string>

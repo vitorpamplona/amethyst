@@ -11703,6 +11703,7 @@
     </plurals>
     <string name="relay_checkup_scroll_more">Pokaż więcej kolumn</string>
     <string name="relay_finder_title">Znajdź transmiter</string>
+    <string name="relay_finder_best_match">Najlepszy wybór</string>
     <string name="relay_finder_role_outbox">Posty</string>
     <string name="relay_finder_role_inbox">Kontakt</string>
     <string name="relay_finder_role_dm">DM</string>

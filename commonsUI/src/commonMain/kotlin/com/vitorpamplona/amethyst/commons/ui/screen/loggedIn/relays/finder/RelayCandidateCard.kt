@@ -48,6 +48,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.relays.checkup.CheckStatus
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheck
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayResult
@@ -59,6 +61,7 @@ import com.vitorpamplona.amethyst.commons.relays.finder.RelayCandidate
 import com.vitorpamplona.amethyst.commons.relays.finder.RoleFit
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_add
+import com.vitorpamplona.amethyst.commons.resources.relay_finder_best_match
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_check_connects
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_check_holds
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_check_login_to_read
@@ -101,6 +104,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.Prim
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.SecondaryFix
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.SectionLabel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.StatusDot
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.TonalFix
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.VerdictPill
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.color
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.labelRes
@@ -134,13 +138,22 @@ fun RelayCandidateCard(
     replacing: Boolean,
     saveFailed: Boolean,
     onUse: () -> Unit,
+    bestMatch: Boolean = false,
     onTest: () -> Unit,
     onDetails: () -> Unit,
     accountViewModel: AccountViewModel,
     nav: INav,
     modifier: Modifier = Modifier,
 ) {
-    CheckupCard(modifier, onClick = onDetails) {
+    CheckupCard(modifier, onClick = onDetails, highlight = bestMatch) {
+        if (bestMatch) {
+            // The one we would pick: said in words, not only by the border.
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 8.dp)) {
+                Icon(MaterialSymbols.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringRes(Res.string.relay_finder_best_match), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+            }
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             val display = LocalDisplaySettings.current
             RenderRelayIcon(
@@ -168,7 +181,12 @@ fun RelayCandidateCard(
                         Spacer(Modifier.width(8.dp))
                         val useLabel = stringRes(if (replacing) Res.string.relay_finder_replace else Res.string.relay_finder_add)
                         // A poor fit stays possible, but does not get the call to action a good one gets.
-                        if (candidate.fit == RoleFit.POOR) SecondaryFix(useLabel, onUse) else PrimaryFix(useLabel, onUse)
+                        // The best match gets the one filled button; other good fits a softer one.
+                        when {
+                            candidate.fit == RoleFit.POOR -> SecondaryFix(useLabel, onUse)
+                            bestMatch -> PrimaryFix(useLabel, onUse)
+                            else -> TonalFix(useLabel, onUse)
+                        }
                     }
                 }
                 // Testing is the quiet second action, a link at the evidence's end, so it adds no row.

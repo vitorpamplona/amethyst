@@ -20,6 +20,10 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -33,14 +37,17 @@ import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
@@ -48,9 +55,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -58,8 +70,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.relays.checkup.CheckStatus
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayVerdict
 import com.vitorpamplona.amethyst.commons.ui.note.RenderRelayIcon
 import com.vitorpamplona.amethyst.commons.ui.screen.LocalDisplaySettings
@@ -171,15 +185,27 @@ internal fun CheckLine(
 internal fun CheckupCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    highlight: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface)
+    val colors =
+        CardDefaults.outlinedCardColors(
+            containerColor =
+                if (highlight) {
+                    MaterialTheme.colorScheme.primary
+                        .copy(alpha = 0.05f)
+                        .compositeOver(MaterialTheme.colorScheme.surface)
+                } else {
+                    MaterialTheme.colorScheme.surface
+                },
+        )
+    val border = if (highlight) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else CardDefaults.outlinedCardBorder()
     if (onClick != null) {
-        OutlinedCard(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = CheckupCardShape, colors = colors) {
+        OutlinedCard(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = CheckupCardShape, colors = colors, border = border) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), content = content)
         }
     } else {
-        OutlinedCard(modifier = modifier.fillMaxWidth(), shape = CheckupCardShape, colors = colors) {
+        OutlinedCard(modifier = modifier.fillMaxWidth(), shape = CheckupCardShape, colors = colors, border = border) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), content = content)
         }
     }
@@ -190,9 +216,14 @@ internal fun CheckupCard(
 internal fun CardTitle(
     title: String,
     modifier: Modifier = Modifier,
+    leading: (@Composable () -> Unit)? = null,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        leading?.let {
+            it()
+            Spacer(Modifier.width(2.dp))
+        }
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,
@@ -330,6 +361,17 @@ internal fun PrimaryFix(
     }
 }
 
+/** A softer filled button: a good option that is not the one we recommend first. */
+@Composable
+internal fun TonalFix(
+    text: String,
+    onClick: () -> Unit,
+) {
+    FilledTonalButton(onClick = onClick, contentPadding = FixButtonPadding) {
+        Text(text, style = MaterialTheme.typography.labelMedium)
+    }
+}
+
 @Composable
 internal fun SecondaryFix(
     text: String,
@@ -431,16 +473,55 @@ internal fun ProgressRing(
     text: String,
     size: Dp = 64.dp,
 ) {
+    // Sweeps in from empty when the report opens, then follows the count.
+    val target = if (total == 0) 0f else good.toFloat() / total
+    val sweep = remember { Animatable(0f) }
+    LaunchedEffect(target) { sweep.animateTo(target, tween(900, easing = FastOutSlowInEasing)) }
     Box(contentAlignment = Alignment.Center, modifier = Modifier.size(size)) {
         CircularProgressIndicator(
-            progress = { if (total == 0) 0f else good.toFloat() / total },
+            progress = { sweep.value },
             modifier = Modifier.size(size),
             color = status.color(),
             trackColor = status.color().copy(alpha = 0.2f),
             strokeWidth = 6.dp,
+            strokeCap = StrokeCap.Round,
+            gapSize = 0.dp,
         )
         Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
     }
+}
+
+/** A list's icon in a circle tinted by [status]: the list's face on the map, its card and its tile. */
+@Composable
+internal fun RoleIconBadge(
+    role: RelayRole,
+    status: CheckStatus,
+    modifier: Modifier = Modifier,
+    size: Dp = 32.dp,
+) = IconBadge(role.icon(), status, modifier, size)
+
+/** [symbol] in a circle tinted by [status]. */
+@Composable
+internal fun IconBadge(
+    symbol: MaterialSymbol,
+    status: CheckStatus,
+    modifier: Modifier = Modifier,
+    size: Dp = 32.dp,
+) {
+    val color = if (status == CheckStatus.NOT_TESTED || status == CheckStatus.RUNNING) MaterialTheme.colorScheme.primary else status.color()
+    Box(
+        modifier = modifier.size(size).clip(CircleShape).background(color.copy(alpha = 0.14f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(symbol, contentDescription = null, tint = color, modifier = Modifier.size(size * 0.56f))
+    }
+}
+
+/** The hero's wash: the status colour fading down the card, so the top of the report reads at a glance. */
+@Composable
+internal fun heroBrush(status: CheckStatus): Brush {
+    val color = status.color()
+    return Brush.verticalGradient(listOf(color.copy(alpha = 0.20f), color.copy(alpha = 0.05f)))
 }
 
 /** A tinted banner at the top of a screen: a leading visual, a headline and a line under it. */

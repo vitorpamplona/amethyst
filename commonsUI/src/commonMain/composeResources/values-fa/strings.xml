@@ -3604,6 +3604,7 @@
     </plurals>
     <string name="relay_checkup_scroll_more">نمایش ستون\u200Cهای بیشتر</string>
     <string name="relay_finder_title">یافتن رله</string>
+    <string name="relay_finder_best_match">بهترین گزینه</string>
     <string name="relay_finder_role_outbox">پست\u200Cها</string>
     <string name="relay_finder_role_inbox">دسترسی</string>
     <string name="relay_finder_role_dm">پیام خصوصی</string>

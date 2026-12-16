@@ -11963,6 +11963,7 @@
     </plurals>
     <string name="relay_checkup_scroll_more">Visa fler kolumner</string>
     <string name="relay_finder_title">Hitta ett relä</string>
+    <string name="relay_finder_best_match">Bästa valet</string>
     <string name="relay_finder_role_outbox">Inlägg</string>
     <string name="relay_finder_role_inbox">Når dig</string>
     <string name="relay_finder_role_dm">DM</string>

@@ -26,10 +26,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -244,7 +248,11 @@ internal fun LazyListScope.relayReportItems(
     }
 
     item(key = "report-check-again") {
-        FixButtons { SecondaryFix(stringRes(Res.string.relay_checkup_check_again)) { actions.recheck(relay) } }
+        FilledTonalButton(onClick = { actions.recheck(relay) }, modifier = Modifier.fillMaxWidth()) {
+            Icon(MaterialSymbols.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringRes(Res.string.relay_checkup_check_again))
+        }
     }
 }
 

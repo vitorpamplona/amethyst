@@ -3604,6 +3604,7 @@
     </plurals>
     <string name="relay_checkup_scroll_more">Montri pliajn kolumnojn</string>
     <string name="relay_finder_title">Trovi relay-on</string>
+    <string name="relay_finder_best_match">Plej taŭga</string>
     <string name="relay_finder_role_outbox">Afiŝoj</string>
     <string name="relay_finder_role_inbox">Atingo</string>
     <string name="relay_finder_role_dm">DM-oj</string>

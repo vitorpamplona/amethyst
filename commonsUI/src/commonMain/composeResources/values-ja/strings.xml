@@ -10408,6 +10408,7 @@
     </plurals>
     <string name="relay_checkup_scroll_more">ほかの列を表示</string>
     <string name="relay_finder_title">relay を探す</string>
+    <string name="relay_finder_best_match">いちばんのおすすめ</string>
     <string name="relay_finder_role_outbox">投稿</string>
     <string name="relay_finder_role_inbox">受信</string>
     <string name="relay_finder_role_dm">DM</string>

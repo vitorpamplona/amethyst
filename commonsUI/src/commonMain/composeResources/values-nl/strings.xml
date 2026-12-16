@@ -10839,6 +10839,7 @@
     </plurals>
     <string name="relay_checkup_scroll_more">Meer kolommen tonen</string>
     <string name="relay_finder_title">Relay zoeken</string>
+    <string name="relay_finder_best_match">Beste keuze</string>
     <string name="relay_finder_role_outbox">Posts</string>
     <string name="relay_finder_role_inbox">Bereikbaar</string>
     <string name="relay_finder_role_dm">DM's</string>

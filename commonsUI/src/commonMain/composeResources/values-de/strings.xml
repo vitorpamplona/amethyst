@@ -12002,6 +12002,7 @@
     </plurals>
     <string name="relay_checkup_scroll_more">Weitere Spalten zeigen</string>
     <string name="relay_finder_title">Relay finden</string>
+    <string name="relay_finder_best_match">Beste Wahl</string>
     <string name="relay_finder_role_outbox">Beiträge</string>
     <string name="relay_finder_role_inbox">Erreichbar</string>
     <string name="relay_finder_role_dm">DMs</string>

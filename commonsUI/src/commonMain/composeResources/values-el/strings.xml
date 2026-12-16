@@ -3469,6 +3469,7 @@
     </plurals>
     <string name="relay_checkup_scroll_more">Εμφάνιση περισσότερων στηλών</string>
     <string name="relay_finder_title">Εύρεση relay</string>
+    <string name="relay_finder_best_match">Καλύτερη επιλογή</string>
     <string name="relay_finder_role_outbox">Αναρτήσεις</string>
     <string name="relay_finder_role_inbox">Επαφή</string>
     <string name="relay_finder_role_dm">DM</string>
