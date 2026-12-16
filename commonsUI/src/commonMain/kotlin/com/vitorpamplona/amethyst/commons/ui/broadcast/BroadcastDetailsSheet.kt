@@ -474,7 +474,7 @@ fun BroadcastBannerSingleEventSheetInProgressStartPreview() {
                 BroadcastEvent(
                     id = Uuid.random().toString(),
                     event = repost,
-                    targetRelays = listOf(Constants.antiprimal, Constants.mom, Constants.nos),
+                    targetRelays = listOf(Constants.wine, Constants.mom, Constants.nos),
                 ),
             ),
         )
@@ -500,7 +500,7 @@ fun BroadcastBannerSingleEventSheetInProgressOneSuccessPreview() {
                 BroadcastEvent(
                     id = Uuid.random().toString(),
                     event = repost,
-                    targetRelays = listOf(Constants.antiprimal, Constants.mom, Constants.nos),
+                    targetRelays = listOf(Constants.wine, Constants.mom, Constants.nos),
                     results = mapOf(Constants.mom to RelayResult.Success),
                 ),
             ),
@@ -527,10 +527,10 @@ fun BroadcastBannerSingleEventSheetSuccessPreview() {
                 BroadcastEvent(
                     id = Uuid.random().toString(),
                     event = repost,
-                    targetRelays = listOf(Constants.antiprimal, Constants.mom, Constants.nos),
+                    targetRelays = listOf(Constants.wine, Constants.mom, Constants.nos),
                     results =
                         mapOf(
-                            Constants.antiprimal to RelayResult.Success,
+                            Constants.wine to RelayResult.Success,
                             Constants.mom to RelayResult.Success,
                             Constants.nos to RelayResult.Success,
                         ),
@@ -559,10 +559,10 @@ fun BroadcastBannerSingleEventSheetPartialPreview() {
                 BroadcastEvent(
                     id = Uuid.random().toString(),
                     event = repost,
-                    targetRelays = listOf(Constants.antiprimal, Constants.mom, Constants.nos),
+                    targetRelays = listOf(Constants.wine, Constants.mom, Constants.nos),
                     results =
                         mapOf(
-                            Constants.antiprimal to RelayResult.Error("code"),
+                            Constants.wine to RelayResult.Error("code"),
                             Constants.mom to RelayResult.Success,
                             Constants.nos to RelayResult.Success,
                         ),
@@ -591,10 +591,10 @@ fun BroadcastBannerSingleEventSheetErrorsPreview() {
                 BroadcastEvent(
                     id = Uuid.random().toString(),
                     event = repost,
-                    targetRelays = listOf(Constants.antiprimal, Constants.mom, Constants.nos),
+                    targetRelays = listOf(Constants.wine, Constants.mom, Constants.nos),
                     results =
                         mapOf(
-                            Constants.antiprimal to RelayResult.Error("code"),
+                            Constants.wine to RelayResult.Error("code"),
                             Constants.mom to RelayResult.Error("code"),
                             Constants.nos to RelayResult.Error("code"),
                         ),
@@ -623,7 +623,7 @@ fun BroadcastBannerDoubleEventSheetInProgressStartPreview() {
                 BroadcastEvent(
                     id = Uuid.random().toString(),
                     event = repost,
-                    targetRelays = listOf(Constants.antiprimal, Constants.mom, Constants.nos),
+                    targetRelays = listOf(Constants.wine, Constants.mom, Constants.nos),
                 ),
                 BroadcastEvent(
                     id = Uuid.random().toString(),
@@ -654,7 +654,7 @@ fun BroadcastBannerDoubleEventSheetInProgressMiddlePreview() {
                 BroadcastEvent(
                     id = Uuid.random().toString(),
                     event = repost,
-                    targetRelays = listOf(Constants.antiprimal, Constants.mom, Constants.nos),
+                    targetRelays = listOf(Constants.wine, Constants.mom, Constants.nos),
                     results = mapOf(Constants.mom to RelayResult.Success),
                 ),
                 BroadcastEvent(
@@ -687,10 +687,10 @@ fun BroadcastBannerDoubleEventSheetInProgressEndPreview() {
                 BroadcastEvent(
                     id = Uuid.random().toString(),
                     event = repost,
-                    targetRelays = listOf(Constants.antiprimal, Constants.mom, Constants.nos),
+                    targetRelays = listOf(Constants.wine, Constants.mom, Constants.nos),
                     results =
                         mapOf(
-                            Constants.antiprimal to RelayResult.Success,
+                            Constants.wine to RelayResult.Success,
                             Constants.mom to RelayResult.Success,
                             Constants.nos to RelayResult.Success,
                         ),
@@ -729,10 +729,10 @@ fun BroadcastBannerDoubleEventSheetDoneAllGoodPreview() {
                 BroadcastEvent(
                     id = Uuid.random().toString(),
                     event = repost,
-                    targetRelays = listOf(Constants.antiprimal, Constants.mom, Constants.nos),
+                    targetRelays = listOf(Constants.wine, Constants.mom, Constants.nos),
                     results =
                         mapOf(
-                            Constants.antiprimal to RelayResult.Success,
+                            Constants.wine to RelayResult.Success,
                             Constants.mom to RelayResult.Success,
                             Constants.nos to RelayResult.Success,
                         ),
@@ -771,10 +771,10 @@ fun BroadcastBannerDoubleEventSheetDoneOneGoodPreview() {
                 BroadcastEvent(
                     id = Uuid.random().toString(),
                     event = repost,
-                    targetRelays = listOf(Constants.antiprimal, Constants.mom, Constants.nos),
+                    targetRelays = listOf(Constants.wine, Constants.mom, Constants.nos),
                     results =
                         mapOf(
-                            Constants.antiprimal to RelayResult.Success,
+                            Constants.wine to RelayResult.Success,
                             Constants.mom to RelayResult.Success,
                             Constants.nos to RelayResult.Success,
                         ),
@@ -813,10 +813,10 @@ fun BroadcastBannerDoubleEventSheetDonePreview() {
                 BroadcastEvent(
                     id = Uuid.random().toString(),
                     event = repost,
-                    targetRelays = listOf(Constants.antiprimal, Constants.mom, Constants.nos),
+                    targetRelays = listOf(Constants.wine, Constants.mom, Constants.nos),
                     results =
                         mapOf(
-                            Constants.antiprimal to RelayResult.Success,
+                            Constants.wine to RelayResult.Success,
                             Constants.mom to RelayResult.Error("code"),
                             Constants.nos to RelayResult.Success,
                         ),

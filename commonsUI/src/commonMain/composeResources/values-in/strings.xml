@@ -1289,7 +1289,7 @@
     <string name="show_nprofile_as_a_qr_code">Tampilkan nprofile sebagai kode QR</string>
     <string name="dm_relays_not_found">Siapkan relay Kotak Masuk Pribadi Anda</string>
     <string name="dm_relays_not_found_description">Pengaturan ini memberi tahu semua orang relay mana yang digunakan saat mengirim pesan kepada Anda. Tanpa pengaturan ini, Anda mungkin melewatkan beberapa pesan.</string>
-    <string name="dm_relays_not_found_examples2">Pilihan yang baik:\n - auth.nostr1.com (gratis)\n - inbox.nostr.wine (berbayar)\n - relay.0xchat.com (gratis)</string>
+    <string name="dm_relays_not_found_examples2">Pilihan yang baik:\n - auth.nostr1.com (gratis)\n - inbox.nostr.wine (berbayar)</string>
     <string name="dm_relays_not_found_editing">Masukkan 1–3 relay sebagai kotak masuk pribadi Anda. Relay Kotak Masuk DM harus menerima pesan dari siapa saja, tetapi hanya mengizinkan Anda untuk mengunduhnya.</string>
     <string name="dm_relays_not_found_create_now">Siapkan sekarang</string>
     <string name="recipient_missing_dm_relays">Relay kotak masuk DM tidak ditemukan. Pesan tidak dapat terkirim sampai mereka mengonfigurasi daftar relay mereka.</string>

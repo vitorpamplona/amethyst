@@ -1323,7 +1323,7 @@
     <string name="show_nprofile_as_a_qr_code">Montri nprofile kiel QR-kodon</string>
     <string name="dm_relays_not_found">Agordu viajn Privatajn Enskatolajn relay-ojn</string>
     <string name="dm_relays_not_found_description">Ĉi tiu agordo sciigas ĉiujn kiujn relay-ojn uzi kiam sendante mesaĝojn al vi. Sen ili vi eble perdos kelkajn mesaĝojn.</string>
-    <string name="dm_relays_not_found_examples2">Bonaj opcioj estas:\n - auth.nostr1.com (senpaga)\n - inbox.nostr.wine (pagenda)\n - relay.0xchat.com (senpaga)</string>
+    <string name="dm_relays_not_found_examples2">Bonaj opcioj estas:\n - auth.nostr1.com (senpaga)\n - inbox.nostr.wine (pagenda)</string>
     <string name="dm_relays_not_found_editing">Enigu inter 1–3 relay-ojn por funkci kiel via privata enkomunkilo. DM Enskatolaj relay-oj devus akcepti ajnan mesaĝon de iu ajn, sed nur permesi al vi elŝuti ilin.</string>
     <string name="dm_relays_not_found_create_now">Agordi nun</string>
     <string name="recipient_missing_dm_relays">DM-enskatolaj relay-oj ne trovitaj. Mesaĝoj ne povas esti liveritaj ĝis ili agordas sian relay-liston.</string>

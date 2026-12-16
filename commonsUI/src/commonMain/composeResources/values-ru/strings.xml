@@ -1336,7 +1336,7 @@
     <string name="show_nprofile_as_a_qr_code">Показать nprofile как QR-код</string>
     <string name="dm_relays_not_found">Настройте свои личные входящие relay</string>
     <string name="dm_relays_not_found_description">Этот параметр сообщает всем, какие relay использовать при отправке вам сообщений. Без них вы можете пропустить некоторые сообщения.</string>
-    <string name="dm_relays_not_found_examples2">Хорошие варианты:\n - auth.nostr1.com (бесплатно)\n - inbox.nostr.wine (платно)\n - relay.0xchat.com (бесплатно)</string>
+    <string name="dm_relays_not_found_examples2">Хорошие варианты:\n - auth.nostr1.com (бесплатно)\n - inbox.nostr.wine (платно)</string>
     <string name="dm_relays_not_found_editing">Укажите от 1 до 3 relay для использования в качестве личного почтового ящика. DM Inbox relay должны принимать любые сообщения от кого угодно, но разрешать скачивание только вам.</string>
     <string name="dm_relays_not_found_create_now">Настроить сейчас</string>
     <string name="recipient_missing_dm_relays">DM inbox relay не найдены. Сообщения не могут быть доставлены, пока получатель не настроит свой список relay.</string>

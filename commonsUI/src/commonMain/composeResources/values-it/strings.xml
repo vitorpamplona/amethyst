@@ -1295,7 +1295,7 @@
     <string name="show_nprofile_as_a_qr_code">Mostra nprofile come codice QR</string>
     <string name="dm_relays_not_found">Configura i tuoi relay casella DM privata</string>
     <string name="dm_relays_not_found_description">Questa impostazione permette a tutti di sapere quali relay usare per inviarti messaggi. Senza di essi potresti perdere alcuni messaggi.</string>
-    <string name="dm_relays_not_found_examples2">Buone opzioni sono:\n - auth.nostr1.com (gratuito)\n - inbox.nostr.wine (a pagamento)\n - relay.0xchat.com (gratuito)</string>
+    <string name="dm_relays_not_found_examples2">Buone opzioni sono:\n - auth.nostr1.com (gratuito)\n - inbox.nostr.wine (a pagamento)</string>
     <string name="dm_relays_not_found_editing">Inserisci tra 1 e 3 relay come casella di posta privata. I relay casella DM dovrebbero accettare qualsiasi messaggio da chiunque, ma permettere solo a te di scaricarli.</string>
     <string name="dm_relays_not_found_create_now">Configura ora</string>
     <string name="recipient_missing_dm_relays">Relay casella DM non trovati. I messaggi non possono essere recapitati finché non configurano la loro lista relay.</string>

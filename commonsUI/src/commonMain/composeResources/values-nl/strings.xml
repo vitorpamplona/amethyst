@@ -2551,7 +2551,7 @@
     <string name="show_nprofile_as_a_qr_code">nprofile als QR-code tonen</string>
     <string name="dm_relays_not_found">Stel je privé-inbox relays in</string>
     <string name="dm_relays_not_found_description">Deze instelling vertelt anderen via welke relays ze privéberichten naar je kunnen sturen. Zonder deze mis je mogelijk berichten.</string>
-    <string name="dm_relays_not_found_examples2">Goede opties zijn:\n - auth.nostr1.com (gratis)\n - inbox.nostr.wine (betaald)\n - relay.0xchat.com (gratis)</string>
+    <string name="dm_relays_not_found_examples2">Goede opties zijn:\n - auth.nostr1.com (gratis)\n - inbox.nostr.wine (betaald)</string>
     <string name="dm_relays_not_found_editing">Voeg 1 tot 3 relays toe als privé-inbox. Deze relays moeten berichten van iedereen accepteren, maar dienen alleen om berichten te downloaden.</string>
     <string name="dm_relays_not_found_create_now">Nu instellen</string>
     <string name="recipient_missing_dm_relays">DM-inbox relays niet gevonden. Berichten kunnen niet worden afgeleverd totdat de ontvanger dit instelt.</string>

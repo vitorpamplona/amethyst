@@ -2551,7 +2551,7 @@
     <string name="show_nprofile_as_a_qr_code">क्यूआर चित्र अक्षरराशि के रूप में एनप्रोफैल को दिखाएँ</string>
     <string name="dm_relays_not_found">आपके निजी आगतपेटिका पुनःप्रसारकों की स्थापना करें</string>
     <string name="dm_relays_not_found_description">यह स्थापना विकल्प सब को सूचित करता है आपको सन्देश भेजने के लिए कौनसे पुनःप्रसारकों का प्रयोग करना चाहिए। इनके बिना आप कुछ सन्देश प्राप्त नहीं कर पाएँगे।</string>
-    <string name="dm_relays_not_found_examples2">ये अच्छे विकल्प हैं :\n - auth.nostr1.com (शुल्करहित)\n - inbox.nostr.wine (सशुल्क)\n - relay.0xchat.com (शुल्करहित)</string>
+    <string name="dm_relays_not_found_examples2">ये अच्छे विकल्प हैं :\n - auth.nostr1.com (शुल्करहित)\n - inbox.nostr.wine (सशुल्क)</string>
     <string name="dm_relays_not_found_editing">निजी आगतपेटिका के रूप में एक से तीन पुनःप्रसारकों को जोडें। सीध्सन्देश आगतपेटिका पुनःप्रसारकों को सब से सन्देश स्वीकारना चाहिए पर उनका अवरोहण करने की अनुमति केवल आपको देना चाहिए।</string>
     <string name="dm_relays_not_found_create_now">अभी स्थापना करें</string>
     <string name="recipient_missing_dm_relays">सीधासन्देश आगतपेटिका पुनःप्रसारक अनुपलब्ध। सन्देश नहीं भेजे जा सकते जब तक वे अपने पुनःप्रसारक सूची की समाकृति नहीं करते।</string>

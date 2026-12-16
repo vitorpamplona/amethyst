@@ -1310,7 +1310,7 @@
     <string name="show_nprofile_as_a_qr_code">Mostrar nprofile como código QR</string>
     <string name="dm_relays_not_found">Configura tus relés de buzón de entrada privados</string>
     <string name="dm_relays_not_found_description">Esta configuración permite que todo el mundo sepa qué relés usar cuando te envíen mensajes. Sin ellos, es posible que no recibas algunos mensajes.</string>
-    <string name="dm_relays_not_found_examples2">Algunas buenas opciones son:\n - auth.nostr1.com (free)\n - inbox.nostr.wine (paid)\n - relay.0xchat.com (free)</string>
+    <string name="dm_relays_not_found_examples2">Algunas buenas opciones son:\n - auth.nostr1.com (free)\n - inbox.nostr.wine (paid)</string>
     <string name="dm_relays_not_found_editing">Inserta entre 1 y 3 relés para que te sirvan de buzón de entrada privado. Los relés del buzón de entrada para mensajes directos deberían aceptar cualquier mensaje de cualquier persona, pero solo te permiten descargarlos.</string>
     <string name="dm_relays_not_found_create_now">Configurar ahora</string>
     <string name="recipient_missing_dm_relays">No se encontraron relays de bandeja de entrada para mensajes directos. Los mensajes no se pueden entregar hasta que el destinatario configure su lista de relays.</string>

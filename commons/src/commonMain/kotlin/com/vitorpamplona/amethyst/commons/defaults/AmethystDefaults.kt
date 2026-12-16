@@ -54,10 +54,10 @@ val DefaultNIP65List =
 
 val DefaultGlobalRelays = listOf(Constants.wine, Constants.news)
 
-val DefaultDMRelayList = listOf(Constants.auth, Constants.oxchat, Constants.primal)
+val DefaultDMRelayList = listOf(Constants.auth, Constants.primal)
 
 val DefaultSearchRelayList =
-    setOf(Constants.wine, Constants.where, Constants.nostoday, Constants.antiprimal, Constants.ditto, Constants.brainstorm)
+    setOf(Constants.wine, Constants.where, Constants.nostoday, Constants.ditto, Constants.brainstorm)
 
 val DefaultIndexerRelayList =
     setOf(Constants.purplepages, Constants.coracle, Constants.userkinds, Constants.yabu, Constants.nostr1, Constants.brainstorm)

@@ -1312,7 +1312,7 @@
     <string name="show_nprofile_as_a_qr_code">Näytä nprofile QR-koodina</string>
     <string name="dm_relays_not_found">Määritä yksityisen postilaatikon relayit</string>
     <string name="dm_relays_not_found_description">Tämä asetus kertoo kaikille, mitä relayita käyttää viestien lähettämiseen sinulle. Ilman niitä saatat jäädä paitsi joistakin viesteistä.</string>
-    <string name="dm_relays_not_found_examples2">Hyviä vaihtoehtoja ovat:\n - auth.nostr1.com (ilmainen)\n - inbox.nostr.wine (maksullinen)\n - relay.0xchat.com (ilmainen)</string>
+    <string name="dm_relays_not_found_examples2">Hyviä vaihtoehtoja ovat:\n - auth.nostr1.com (ilmainen)\n - inbox.nostr.wine (maksullinen)</string>
     <string name="dm_relays_not_found_editing">Lisää 1–3 relayia yksityiseksi postilaatikoksesi. DM-saapuneiden relayiden tulisi hyväksyä viestejä keneltä tahansa, mutta sallia vain sinun ladata ne.</string>
     <string name="dm_relays_not_found_create_now">Määritä nyt</string>
     <string name="recipient_missing_dm_relays">DM-saapuneiden relayita ei löydy. Viestejä ei voida toimittaa, ennen kuin vastaanottaja määrittää relay-listansa.</string>

@@ -2548,7 +2548,7 @@
     <string name="show_nprofile_as_a_qr_code">Visa nprofile som QR-kod</string>
     <string name="dm_relays_not_found">Ställ in dina privata inkorgsreläer</string>
     <string name="dm_relays_not_found_description">Denna inställning låter alla veta vilka reläer som ska användas när de skickar meddelanden till dig. Utan dem kan du missa vissa meddelanden.</string>
-    <string name="dm_relays_not_found_examples2">Bra alternativ är:\n - auth.nostr1.com (gratis)\n - inbox.nostr.wine (betalad)\n - relay.0xchat.com (gratis)</string>
+    <string name="dm_relays_not_found_examples2">Bra alternativ är:\n - auth.nostr1.com (gratis)\n - inbox.nostr.wine (betalad)</string>
     <string name="dm_relays_not_found_editing">Sätt in mellan 1–3 reläer för att fungera som din privata inkorg. DM Inkorg reläer bör acceptera alla meddelanden från vem som helst, men endast tillåta dig att ladda ner dem.</string>
     <string name="dm_relays_not_found_create_now">Ställ in nu</string>
     <string name="recipient_missing_dm_relays">DM-inkorgsreläer hittades inte. Meddelanden kan inte levereras förrän de konfigurerar sin relälista.</string>

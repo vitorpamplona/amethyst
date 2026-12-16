@@ -1336,7 +1336,7 @@
     <string name="show_nprofile_as_a_qr_code">Показати nprofile як QR-код</string>
     <string name="dm_relays_not_found">Налаштуйте свої приватні relay-сервери для вхідних повідомлень</string>
     <string name="dm_relays_not_found_description">Це налаштування повідомляє всім, які relay-сервери використовувати при надсиланні вам повідомлень. Без них ви можете пропустити деякі повідомлення.</string>
-    <string name="dm_relays_not_found_examples2">Гарні варіанти:\n - auth.nostr1.com (безкоштовно)\n - inbox.nostr.wine (платно)\n - relay.0xchat.com (безкоштовно)</string>
+    <string name="dm_relays_not_found_examples2">Гарні варіанти:\n - auth.nostr1.com (безкоштовно)\n - inbox.nostr.wine (платно)</string>
     <string name="dm_relays_not_found_editing">Введіть від 1 до 3 relay-серверів для вашої приватної скриньки. Relay-сервери для вхідних DM мають приймати будь-які повідомлення від будь-кого, але дозволяти завантажувати їх лише вам.</string>
     <string name="dm_relays_not_found_create_now">Налаштувати зараз</string>
     <string name="recipient_missing_dm_relays">Relay-сервери для вхідних DM не знайдено. Повідомлення не можуть бути доставлені, поки одержувач не налаштує свій список relay-серверів.</string>

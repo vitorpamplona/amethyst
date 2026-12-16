@@ -1362,7 +1362,7 @@
     <string name="show_nprofile_as_a_qr_code">عرض nprofile كرمز QR</string>
     <string name="dm_relays_not_found">أعد مرحلات رسائلك الخاصة</string>
     <string name="dm_relays_not_found_description">هذا الإعداد يوضح للعملاء أين يرسلون الرسائل الخاصة لك، بدونه قد تفقد بعضهم.</string>
-    <string name="dm_relays_not_found_examples2">الخيارات الجيدة هي:\n - auth.nostr1.com (مجاني)\n - inbox.nostr.wine (مدفوع)\n - relay.0xchat.com (مجاني)</string>
+    <string name="dm_relays_not_found_examples2">الخيارات الجيدة هي:\n - auth.nostr1.com (مجاني)\n - inbox.nostr.wine (مدفوع)</string>
     <string name="dm_relays_not_found_editing">اختر من واحد إلى ثلاث مرحلات لاستقبال رسائلك الخاصة بهم. مرحلات الرسائل الخاصة يجب أن تستقبل الرسائل من أي شخص وتسمح لك فقط بقراءتهم.</string>
     <string name="dm_relays_not_found_create_now">الإعداد الآن</string>
     <string name="recipient_missing_dm_relays">لم يُعثر على relay صندوق وارد للرسائل المباشرة. لا يمكن تسليم الرسائل حتى يقوم المستلم بضبط قائمة relay الخاصة به.</string>
