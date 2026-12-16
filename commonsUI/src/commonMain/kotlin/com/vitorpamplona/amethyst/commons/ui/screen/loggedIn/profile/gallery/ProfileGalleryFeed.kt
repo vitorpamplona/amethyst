@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.feeds.FeedState
 import com.vitorpamplona.amethyst.commons.ui.components.CrossfadeIfEnabled
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.feeds.FeedEmpty
 import com.vitorpamplona.amethyst.commons.ui.feeds.FeedError
 import com.vitorpamplona.amethyst.commons.ui.feeds.LoadingFeed
@@ -104,6 +105,7 @@ private fun GalleryFeedLoaded(
     val itemAnimations = rememberFeedItemAnimations(listState)
 
     LazyVerticalGrid(
+        modifier = Modifier.keyboardScrollable(listState),
         columns = GridCells.Fixed(3),
         contentPadding = FeedPadding,
         state = listState,

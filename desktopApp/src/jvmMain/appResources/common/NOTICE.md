@@ -49,11 +49,22 @@ The distributed binary includes the following third-party components:
 - Users install via their distribution's package manager. We bundle no
   GStreamer binaries.
 
+## Arti (the built-in Tor, bundled per OS)
+
+- License: MIT OR Apache-2.0 (The Tor Project)
+- Version: see `tools/arti-build/ARTI_VERSION` in the source tree
+- Upstream: https://gitlab.torproject.org/tpo/core/arti
+- Built from source with our JNI wrapper (`tools/arti-build`) into one native library per OS
+  (`libarti_android.so`, `libarti_android.dylib`, `arti_android.dll`). Its Rust dependencies,
+  pinned in `tools/arti-build/Cargo.lock`, are under permissive licenses (MIT, Apache-2.0, BSD,
+  ISC, Zlib, Unicode-3.0, CC0, Unlicense, MPL-2.0), and it statically links SQLite (public
+  domain), ring (Apache-2.0 AND ISC) and zstd (BSD-3-Clause).
+
 ## Other Apache-2.0 / MIT transitive dependencies
 
 Compose Multiplatform (JetBrains, Apache-2.0), Kotlin stdlib (JetBrains,
 Apache-2.0), OkHttp (Square, Apache-2.0), Jackson (FasterXML, Apache-2.0),
-Coil (Apache-2.0), kmp-tor (MIT), and others, plus the bundled OpenJDK
+Coil (Apache-2.0), and others, plus the bundled OpenJDK
 runtime (GPLv2 + Classpath Exception). Their license texts are reproduced
 under `licenses/` alongside this NOTICE.
 

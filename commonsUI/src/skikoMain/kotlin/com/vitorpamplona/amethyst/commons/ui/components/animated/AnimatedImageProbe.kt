@@ -24,22 +24,26 @@ import androidx.collection.LruCache
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import com.vitorpamplona.amethyst.commons.richtext.isAnimatedGifUrl
+import com.vitorpamplona.amethyst.commons.service.image.ImageSignatures
+import com.vitorpamplona.amethyst.commons.service.image.PlatformAnimationDecoders
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 
-// Enough for the WebP header up to its VP8X flags (byte 20) and the GIF signature.
-private const val HEADER_BYTES = 32L
+// Enough for the WebP header up to its VP8X flags (byte 20), the GIF signature, and a JPEG XL
+// header behind its container's metadata boxes. One read of the cached file either way.
+private const val HEADER_BYTES = ImageSignatures.JXL_ANIMATION_HEADER_BYTES.toLong()
 
 // URLs probed this session, so a card scrolled back into view goes straight to the player.
 private const val MAX_REMEMBERED = 1024
 
 /**
- * Finds the images that animate although their URL doesn't end in `.gif`: an animated WebP, or a
- * GIF behind an extensionless Blossom URL. Coil on desktop and iOS draws only the first frame of those, so
- * once the image loader has the file, its header is read from the loader's disk cache and, when it
- * holds frames, the card hands the URL to [AnimatedGifImage], whose Skia codec plays WebP as well
- * as GIF. Android's decoder animates these by itself.
+ * Finds the images that animate although their URL doesn't end in `.gif`: an animated WebP or JPEG
+ * XL, or a GIF behind an extensionless Blossom URL. Coil on desktop and iOS draws only the first
+ * frame of those, so once the image loader has the file, its header is read from the loader's disk
+ * cache and, when it holds frames, the card hands the URL to [AnimatedGifImage], whose Skia codec
+ * plays WebP as well as GIF, and a platform decoder ([PlatformAnimationDecoders]) JPEG XL. Android's
+ * decoders animate these by themselves.
  */
 object AnimatedImageProbe {
     // LruCache locks itself: cards on the UI thread and probes on IO share it.
@@ -98,9 +102,13 @@ internal fun hasStillExtension(url: String): Boolean {
 
 /**
  * True for a file that may hold more than one frame: an animated WebP (its VP8X chunk sets the
- * animation flag), or any GIF, whose frames [AnimatedGifImage] counts itself.
+ * animation flag), an animated JPEG XL the platform can play (its header's flag), or any GIF, whose
+ * frames [AnimatedGifImage] counts itself.
  */
-internal fun isAnimatedImageHeader(header: ByteArray): Boolean = isGif(header) || isAnimatedWebp(header)
+internal fun isAnimatedImageHeader(header: ByteArray): Boolean =
+    isGif(header) ||
+        isAnimatedWebp(header) ||
+        (ImageSignatures.isAnimatedJxl(header) && PlatformAnimationDecoders.handles(header))
 
 private fun isGif(header: ByteArray) = header.size >= 6 && header.startsWith(0, "GIF8")
 

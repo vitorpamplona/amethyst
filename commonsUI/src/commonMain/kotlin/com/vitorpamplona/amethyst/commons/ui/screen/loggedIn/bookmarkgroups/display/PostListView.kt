@@ -33,6 +33,8 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.bookmarkgroups.display.BookmarkGroupViewModel
 import com.vitorpamplona.amethyst.commons.model.Note
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardTabs
 import com.vitorpamplona.amethyst.commons.ui.feeds.rememberFeedItemAnimations
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.NoteCompose
@@ -52,7 +54,7 @@ fun RenderPostList(
     val privatePosts by bookmarkGroupViewModel.privatePosts.collectAsStateWithLifecycle()
     val publicPosts by bookmarkGroupViewModel.publicPosts.collectAsStateWithLifecycle()
 
-    HorizontalPager(pagerState, modifier) { page ->
+    HorizontalPager(pagerState, modifier.keyboardTabs(pagerState)) { page ->
         when (page) {
             0 -> {
                 PostList(
@@ -105,7 +107,7 @@ private fun PostList(
     val itemAnimations = rememberFeedItemAnimations(listState)
 
     LazyColumn(
-        modifier = modifier,
+        modifier = modifier.keyboardScrollable(listState),
         contentPadding = FeedPadding,
         state = listState,
     ) {

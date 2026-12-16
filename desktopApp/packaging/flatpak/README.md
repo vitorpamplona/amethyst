@@ -194,9 +194,11 @@ Status against Flathub's
    Flathub app repo.
 
    Some Maven dependencies ship prebuilt Linux binaries inside their jars (JNA,
-   secp256k1, SQLite, the media player, notifications, Skiko, and a `tor`
-   executable in kmp-tor). FeedFlow's acceptance covers the Skiko kind; a
-   reviewer may still ask about the `tor` executable.
+   secp256k1, SQLite, the media player, notifications, Skiko). FeedFlow's
+   acceptance covers the Skiko kind. The built-in Tor is a prebuilt library too,
+   but ours: Arti, committed under `desktopApp/src/jvmMain/appResources/linux-*/`
+   and reproducible from `tools/arti-build` (`build-arti-desktop.sh --check`); a
+   reviewer may still ask for it to be built in the manifest.
 2. **Generative AI policy: not met.** Flathub manifests "must not contain
    AI-generated or AI-assisted content", AI tools "must not open or automate
    Flathub submission pull requests, or generate their commit messages,

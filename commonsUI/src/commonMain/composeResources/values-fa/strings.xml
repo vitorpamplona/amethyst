@@ -2845,8 +2845,6 @@
     <string name="security_section_filtering_preferences">تنظیمات فیلتر</string>
     <string name="security_spamming_users_empty">هیچ حسابی در این جلسه به عنوان اسپم علامت‌گذاری نشده است.</string>
     <string name="send">ارسال</string>
-    <string name="send_kind0_to_local_relay_description">ارسال همه رویدادهای پروفایل دریافت شده (kind 0) به relay محلی شما</string>
-    <string name="send_kind0_to_local_relay_title">ارسال پروفایل‌ها به relay محلی</string>
     <string name="send_payment_cashu_balance">قابل هزینه‌کرد برای این دریافت‌کننده: %1$s sats</string>
     <string name="send_payment_failed">پرداخت ناموفق بود</string>
     <string name="send_payment_onchain_txid">تراکنش: %1$s</string>
@@ -3252,4 +3250,109 @@
     <string name="wallet_onchain_address_type_silent_payment">آدرس پرداخت بی‌صدا</string>
     <string name="onchain_send_fee_rate">%1$s sat/vB</string>
     <string name="wallet_copied">کپی شد</string>
+    <string name="local_relay_everything_explainer">Amethyst در هر صفحه از relayهای محلی شما می‌خواند و هر چه می‌فرستد و دریافت می‌کند را در آن‌ها کپی می‌کند.</string>
+    <string name="local_relay_sync_title">همگام‌سازی با relayهای محلی</string>
+    <string name="local_relay_sync_description">پست‌ها، اشاره‌ها و پیام‌هایتان را از relayهایتان به relayهای محلی کپی کنید</string>
+    <string name="local_relay_sync_explainer">رویدادهای جدید به محض رسیدن به relayهای محلی شما می‌رسند. این کار موارد قبلی را کپی می‌کند: هر چه منتشر کرده‌اید، از relayهای خروجی؛ هر چه به شما اشاره می‌کند، از relayهای ورودی؛ و پیام‌هایتان، از relayهای صندوق پیام خصوصی. relayهایی که از NIP-77 پشتیبانی می‌کنند فقط موارد کم‌شده را می‌فرستند. Amethyst همچنین هر چند ساعت یک بار در پس‌زمینه همگام‌سازی می‌کند.</string>
+    <string name="local_relay_sync_now">همگام‌سازی اکنون</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">%1$d رویداد کپی شد</item>
+        <item quantity="other">%1$d رویداد کپی شد</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">رویداد کپی شد</item>
+        <item quantity="other">رویداد کپی شد</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">%1$d از %2$d رله انجام شد</item>
+        <item quantity="other">%1$d از %2$d رله انجام شد</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">آخرین همگام سازی: %1$s</string>
+    <string name="local_relay_sync_status_waiting">در انتظار</string>
+    <string name="local_relay_sync_status_syncing">در حال همگام‌سازی</string>
+    <string name="local_relay_sync_status_done">انجام شد</string>
+    <string name="local_relay_sync_status_paged">انجام شد، بدون NIP-77</string>
+    <string name="local_relay_sync_status_failed">ناموفق: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">ابتدا یک relay محلی اضافه کنید.</string>
+    <string name="local_relay_sync_no_sources">هیچ relay خروجی، ورودی یا صندوق پیام خصوصی برای کپی ندارید.</string>
+    <string name="local_relay_sync_unavailable">همگام‌سازی در این نسخه در دسترس نیست.</string>
+    <string name="local_relay_sync_unreachable">دسترسی به %1$s ممکن نشد.</string>
+    <string name="local_relay_sync_cancelled">همگام‌سازی لغو شد.</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">دنبال شوندگان ساکت</string>
+    <string name="quiet_follows_entry_description">افرادی را که دنبال می کنید و دیگر پست نمی گذارند پیدا کنید</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">%1$d نفر در %2$s گذشته پستی نگذاشته است</item>
+        <item quantity="other">%1$d نفر در %2$s گذشته پستی نگذاشته اند</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 ماه</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">6 تا 12 ماه</string>
+    <string name="quiet_follows_bucket_one_to_two_years">1 تا 2 سال</string>
+    <string name="quiet_follows_bucket_over_two_years">بیش از 2 سال</string>
+    <string name="quiet_follows_bucket_no_posts_found">پستی پیدا نشد</string>
+    <string name="quiet_follows_no_posts">بدون پست</string>
+    <string name="quiet_follows_unfollow_count">دنبال نکردن %1$d</string>
+    <string name="quiet_follows_move_count">انتقال %1$d به %2$s</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">دنبال کردن %1$d نفر لغو شد</item>
+        <item quantity="other">دنبال کردن %1$d نفر لغو شد</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">%1$d نفر به %2$s منتقل شد</item>
+        <item quantity="other">%1$d نفر به %2$s منتقل شدند</item>
+    </plurals>
+    <string name="quiet_follows_undo">واگرد</string>
+    <string name="quiet_follows_checking">بررسی %1$d از %2$d</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">امکان بررسی %1$d دنبال شده وجود نداشت</item>
+        <item quantity="other">امکان بررسی %1$d دنبال شده وجود نداشت</item>
+    </plurals>
+    <string name="quiet_follows_all_active">همه کسانی که دنبال می کنید اخیرا پست گذاشته اند</string>
+    <string name="quiet_follows_default_list_name">غیرفعال</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">انتقال %1$d نفر</item>
+        <item quantity="other">انتقال %1$d نفر</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">%1$d نفر</item>
+        <item quantity="other">%1$d نفر</item>
+    </plurals>
+    <string name="quiet_follows_new_list">فهرست جدید</string>
+    <string name="quiet_follows_new_list_name">نام فهرست</string>
+    <string name="quiet_follows_will_be_created">ساخته خواهد شد</string>
+    <string name="quiet_follows_keep_following">ادامه دنبال کردن</string>
+    <string name="quiet_follows_add_privately">افزودن به صورت خصوصی</string>
+    <string name="quiet_follows_select_group">انتخاب همه در %1$s</string>
+    <string name="quiet_follows_selected">انتخاب شده</string>
+    <string name="quiet_follows_not_selected">انتخاب نشده</string>
+    <string name="quiet_follows_choose_list">یک فهرست انتخاب کنید</string>
+    <string name="quiet_follows_show_all">نمایش همه (%1$d)</string>
+    <string name="quiet_follows_keep_following_description">افزودن به فهرست بدون لغو دنبال کردن</string>
+    <string name="quiet_follows_add_privately_description">فقط شما می بینید چه کسانی در فهرست هستند</string>
+    <string name="quiet_follows_move_short">انتقال %1$d</string>
+    <string name="quiet_follows_unfollow_confirm_title">دنبال کردن همه انتخاب شده ها لغو شود؟</string>
+    <string name="quiet_follows_unfollow_confirm_body">در هیچ فهرستی ذخیره نمی شوند. برای نگه داشتن آن ها، به جای آن به یک فهرست منتقلشان کنید.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">%1$d نفر به %2$s منتقل و لغو دنبال شد</item>
+        <item quantity="other">%1$d نفر به %2$s منتقل و لغو دنبال شدند</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">انتقال و لغو دنبال کردن %1$d</string>
+    <string name="quiet_follows_no_posts_note">رله ها هیچ چیز امضا شده ای از آنها نداشتند. ممکن است مشکل از رله باشد نه بسته شدن حساب، پس در ابتدا انتخاب نشده اند.</string>
+    <string name="quiet_follows_effect_unfollows">دنبال کردن آنها را لغو می کند</string>
+    <string name="quiet_follows_effect_keeps">به دنبال کردن آنها ادامه می دهد</string>
+    <string name="quiet_follows_private">خصوصی</string>
+    <string name="quiet_follows_public">عمومی</string>
+    <string name="quiet_follows_wait_for_check">پس از پایان بررسی آماده است</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">در %1$s گذشته پستی نگذاشته است</item>
+        <item quantity="other">در %1$s گذشته پستی نگذاشته اند</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">از %1$d دنبال شده</item>
+        <item quantity="other">از %1$d دنبال شده</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">اخیرا پست گذاشته اند</string>
+    <string name="lists_follow_sets_empty">هنوز هیچ فهرست دنبال‌کردنی نیست</string>
+    <string name="lists_follow_packs_empty">هنوز هیچ بسته دنبال‌کردنی نیست</string>
+    <string name="people_list_not_found_description">این فهرست روی این دستگاه نیست. شاید حذف شده باشد یا هنوز از رله‌های شما نرسیده باشد.</string>
 </resources>

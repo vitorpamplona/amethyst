@@ -69,6 +69,7 @@ import com.vitorpamplona.amethyst.commons.resources.read_only_user
 import com.vitorpamplona.amethyst.commons.resources.security_hidden_words_empty
 import com.vitorpamplona.amethyst.commons.settings.dal.HiddenWordsFeedViewModel
 import com.vitorpamplona.amethyst.commons.ui.components.AddButton
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.feeds.FeedError
 import com.vitorpamplona.amethyst.commons.ui.feeds.LoadingFeed
@@ -155,7 +156,7 @@ private fun HiddenWordsList(
                 } else {
                     val listState = rememberLazyListState()
                     LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize().keyboardScrollable(listState),
                         state = listState,
                     ) {
                         items(items, key = { it }) { word ->

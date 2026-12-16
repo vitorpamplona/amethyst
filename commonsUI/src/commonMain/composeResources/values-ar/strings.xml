@@ -3056,8 +3056,6 @@
     <string name="security_section_filtering_preferences">تفضيلات التصفية</string>
     <string name="security_spamming_users_empty">لم يُصنَّف أي حساب كرسائل مزعجة في هذه الجلسة.</string>
     <string name="send">إرسال</string>
-    <string name="send_kind0_to_local_relay_description">إرسال جميع أحداث الملف الشخصي المستلمة (kind 0) إلى الـ relay المحلي</string>
-    <string name="send_kind0_to_local_relay_title">إعادة توجيه الملفات الشخصية إلى الـ relay المحلي</string>
     <string name="send_payment_cashu_balance">القابل للإنفاق لهذا المستلم: %1$s sat</string>
     <string name="send_payment_failed">فشل الدفع</string>
     <string name="send_payment_onchain_txid">المعاملة: %1$s</string>
@@ -3437,4 +3435,157 @@
     <string name="wallet_onchain_address_type_silent_payment">عنوان دفع صامت</string>
     <string name="onchain_send_fee_rate">%1$s sat/vB</string>
     <string name="wallet_copied">تم النسخ</string>
+    <string name="local_relay_everything_explainer">يقرأ Amethyst من الـ relays المحلية في كل شاشة وينسخ إليها كل ما يرسله ويستقبله.</string>
+    <string name="local_relay_sync_title">المزامنة مع الـ relays المحلية</string>
+    <string name="local_relay_sync_description">انسخ منشوراتك والإشارات إليك ورسائلك من الـ relays الخاصة بك إلى الـ relays المحلية</string>
+    <string name="local_relay_sync_explainer">تصل الأحداث الجديدة إلى الـ relays المحلية فور وصولها. هذا ينسخ ما سبقها: كل ما نشرته، من relays الصادر؛ وكل ما يشير إليك، من relays الوارد؛ ورسائلك، من relays صندوق الرسائل الخاصة. الـ relays التي تدعم NIP-77 ترسل ما ينقص فقط. يزامن Amethyst أيضًا في الخلفية كل بضع ساعات.</string>
+    <string name="local_relay_sync_now">زامن الآن</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="zero">%1$d حدث منسوخ</item>
+        <item quantity="one">حدث واحد منسوخ</item>
+        <item quantity="two">حدثان منسوخان</item>
+        <item quantity="few">%1$d أحداث منسوخة</item>
+        <item quantity="many">%1$d حدثًا منسوخًا</item>
+        <item quantity="other">%1$d حدث منسوخ</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="zero">حدث منسوخ</item>
+        <item quantity="one">حدث منسوخ</item>
+        <item quantity="two">حدثان منسوخان</item>
+        <item quantity="few">أحداث منسوخة</item>
+        <item quantity="many">حدثًا منسوخًا</item>
+        <item quantity="other">حدث منسوخ</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="zero">اكتمل %1$d من %2$d مرحّل</item>
+        <item quantity="one">اكتمل %1$d من %2$d مرحّل</item>
+        <item quantity="two">اكتمل %1$d من %2$d مرحّل</item>
+        <item quantity="few">اكتمل %1$d من %2$d مرحّل</item>
+        <item quantity="many">اكتمل %1$d من %2$d مرحّل</item>
+        <item quantity="other">اكتمل %1$d من %2$d مرحّل</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">آخر مزامنة: %1$s</string>
+    <string name="local_relay_sync_status_waiting">في الانتظار</string>
+    <string name="local_relay_sync_status_syncing">جارٍ المزامنة</string>
+    <string name="local_relay_sync_status_done">تم</string>
+    <string name="local_relay_sync_status_paged">تم، دون NIP-77</string>
+    <string name="local_relay_sync_status_failed">فشل: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">أضف relay محليًا أولًا.</string>
+    <string name="local_relay_sync_no_sources">ليس لديك relays صادر أو وارد أو صندوق رسائل خاصة للنسخ منها.</string>
+    <string name="local_relay_sync_unavailable">المزامنة غير متاحة في هذا الإصدار.</string>
+    <string name="local_relay_sync_unreachable">تعذّر الوصول إلى %1$s.</string>
+    <string name="local_relay_sync_cancelled">أُلغيت المزامنة.</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">المتابَعون الصامتون</string>
+    <string name="quiet_follows_entry_description">اعثر على الأشخاص الذين تتابعهم وتوقفوا عن النشر</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="zero">%1$d شخص لم ينشروا منذ %2$s</item>
+        <item quantity="one">%1$d شخص لم ينشر منذ %2$s</item>
+        <item quantity="two">%1$d شخصان لم ينشرا منذ %2$s</item>
+        <item quantity="few">%1$d أشخاص لم ينشروا منذ %2$s</item>
+        <item quantity="many">%1$d شخصًا لم ينشروا منذ %2$s</item>
+        <item quantity="other">%1$d شخص لم ينشروا منذ %2$s</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 أشهر</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">من 6 إلى 12 شهرًا</string>
+    <string name="quiet_follows_bucket_one_to_two_years">من سنة إلى سنتين</string>
+    <string name="quiet_follows_bucket_over_two_years">أكثر من سنتين</string>
+    <string name="quiet_follows_bucket_no_posts_found">لم يُعثر على منشورات</string>
+    <string name="quiet_follows_no_posts">لا منشورات</string>
+    <string name="quiet_follows_unfollow_count">إلغاء متابعة %1$d</string>
+    <string name="quiet_follows_move_count">نقل %1$d إلى %2$s</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="zero">تم إلغاء متابعة %1$d</item>
+        <item quantity="one">تم إلغاء متابعة %1$d</item>
+        <item quantity="two">تم إلغاء متابعة %1$d</item>
+        <item quantity="few">تم إلغاء متابعة %1$d</item>
+        <item quantity="many">تم إلغاء متابعة %1$d</item>
+        <item quantity="other">تم إلغاء متابعة %1$d</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="zero">تم نقل %1$d إلى %2$s</item>
+        <item quantity="one">تم نقل %1$d إلى %2$s</item>
+        <item quantity="two">تم نقل %1$d إلى %2$s</item>
+        <item quantity="few">تم نقل %1$d إلى %2$s</item>
+        <item quantity="many">تم نقل %1$d إلى %2$s</item>
+        <item quantity="other">تم نقل %1$d إلى %2$s</item>
+    </plurals>
+    <string name="quiet_follows_undo">تراجع</string>
+    <string name="quiet_follows_checking">جارٍ التحقق من %1$d من %2$d</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="zero">تعذّر التحقق من %1$d متابَع</item>
+        <item quantity="one">تعذّر التحقق من %1$d متابَع</item>
+        <item quantity="two">تعذّر التحقق من %1$d متابَعَين</item>
+        <item quantity="few">تعذّر التحقق من %1$d متابَعين</item>
+        <item quantity="many">تعذّر التحقق من %1$d متابَعًا</item>
+        <item quantity="other">تعذّر التحقق من %1$d متابَع</item>
+    </plurals>
+    <string name="quiet_follows_all_active">كل من تتابعهم نشروا مؤخرًا</string>
+    <string name="quiet_follows_default_list_name">خاملون</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="zero">نقل %1$d شخص</item>
+        <item quantity="one">نقل %1$d شخص</item>
+        <item quantity="two">نقل %1$d شخصين</item>
+        <item quantity="few">نقل %1$d أشخاص</item>
+        <item quantity="many">نقل %1$d شخصًا</item>
+        <item quantity="other">نقل %1$d شخص</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="zero">%1$d شخص</item>
+        <item quantity="one">%1$d شخص</item>
+        <item quantity="two">%1$d شخصان</item>
+        <item quantity="few">%1$d أشخاص</item>
+        <item quantity="many">%1$d شخصًا</item>
+        <item quantity="other">%1$d شخص</item>
+    </plurals>
+    <string name="quiet_follows_new_list">قائمة جديدة</string>
+    <string name="quiet_follows_new_list_name">اسم القائمة</string>
+    <string name="quiet_follows_will_be_created">سيتم إنشاؤها</string>
+    <string name="quiet_follows_keep_following">الاستمرار في المتابعة</string>
+    <string name="quiet_follows_add_privately">إضافة بشكل خاص</string>
+    <string name="quiet_follows_select_group">تحديد الجميع في %1$s</string>
+    <string name="quiet_follows_selected">محدد</string>
+    <string name="quiet_follows_not_selected">غير محدد</string>
+    <string name="quiet_follows_choose_list">اختر قائمة</string>
+    <string name="quiet_follows_show_all">عرض الكل (%1$d)</string>
+    <string name="quiet_follows_keep_following_description">أضفهم إلى القائمة دون إلغاء متابعتهم</string>
+    <string name="quiet_follows_add_privately_description">أنت وحدك ترى من في القائمة</string>
+    <string name="quiet_follows_move_short">نقل %1$d</string>
+    <string name="quiet_follows_unfollow_confirm_title">إلغاء متابعة جميع المحددين؟</string>
+    <string name="quiet_follows_unfollow_confirm_body">لن يُحفظوا في أي قائمة. للاحتفاظ بهم، انقلهم إلى قائمة بدلًا من ذلك.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="zero">تم نقل %1$d إلى %2$s وإلغاء متابعتهم</item>
+        <item quantity="one">تم نقل %1$d إلى %2$s وإلغاء متابعته</item>
+        <item quantity="two">تم نقل %1$d إلى %2$s وإلغاء متابعتهما</item>
+        <item quantity="few">تم نقل %1$d إلى %2$s وإلغاء متابعتهم</item>
+        <item quantity="many">تم نقل %1$d إلى %2$s وإلغاء متابعتهم</item>
+        <item quantity="other">تم نقل %1$d إلى %2$s وإلغاء متابعتهم</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">نقل %1$d وإلغاء متابعتهم</string>
+    <string name="quiet_follows_no_posts_note">لم يكن لدى المرحلات أي شيء موقّع منهم. قد تكون هذه مشكلة في المرحلات وليس حسابًا مغلقًا، لذا يبدؤون غير محدَّدين.</string>
+    <string name="quiet_follows_effect_unfollows">يلغي متابعتهم</string>
+    <string name="quiet_follows_effect_keeps">يستمر في متابعتهم</string>
+    <string name="quiet_follows_private">خاص</string>
+    <string name="quiet_follows_public">عام</string>
+    <string name="quiet_follows_wait_for_check">جاهز بعد انتهاء التحقق</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="zero">لم ينشروا منذ %1$s</item>
+        <item quantity="one">لم ينشر منذ %1$s</item>
+        <item quantity="two">لم ينشرا منذ %1$s</item>
+        <item quantity="few">لم ينشروا منذ %1$s</item>
+        <item quantity="many">لم ينشروا منذ %1$s</item>
+        <item quantity="other">لم ينشروا منذ %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="zero">من أصل %1$d متابَع</item>
+        <item quantity="one">من أصل %1$d متابَع</item>
+        <item quantity="two">من أصل %1$d متابَعَين</item>
+        <item quantity="few">من أصل %1$d متابَعين</item>
+        <item quantity="many">من أصل %1$d متابَعًا</item>
+        <item quantity="other">من أصل %1$d متابَع</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">نشروا مؤخرًا</string>
+    <string name="lists_follow_sets_empty">لا توجد قوائم متابَعين بعد</string>
+    <string name="lists_follow_packs_empty">لا توجد حزم متابعة بعد</string>
+    <string name="people_list_not_found_description">هذه القائمة غير موجودة على هذا الجهاز. ربما حُذفت، أو لم تصل من المرحلات بعد.</string>
 </resources>

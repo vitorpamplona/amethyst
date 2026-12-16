@@ -2748,8 +2748,6 @@
     <string name="security_section_filtering_preferences">Tùy chọn lọc</string>
     <string name="security_spamming_users_empty">Không có tài khoản nào bị gắn cờ là thư rác trong phiên này.</string>
     <string name="send">Gửi</string>
-    <string name="send_kind0_to_local_relay_description">Gửi tất cả các sự kiện hồ sơ nhận được (kind 0) đến relay cục bộ của bạn</string>
-    <string name="send_kind0_to_local_relay_title">Chuyển tiếp hồ sơ đến relay cục bộ</string>
     <string name="send_payment_cashu_balance">Có thể chi tiêu cho người nhận này: %1$s sats</string>
     <string name="send_payment_failed">Thanh toán thất bại</string>
     <string name="send_payment_onchain_txid">Giao dịch: %1$s</string>
@@ -3077,4 +3075,106 @@
     <string name="wallet_onchain_address_type_silent_payment">Địa chỉ thanh toán im lặng</string>
     <string name="onchain_send_fee_rate">%1$s sat/vB</string>
     <string name="wallet_copied">Đã sao chép</string>
+    <string name="local_relay_everything_explainer">Amethyst đọc từ các relay cục bộ của bạn trên mọi màn hình và sao chép vào đó mọi thứ nó gửi và nhận.</string>
+    <string name="local_relay_sync_title">Đồng bộ vào Relay Cục bộ</string>
+    <string name="local_relay_sync_description">Sao chép bài đăng, lượt nhắc và tin nhắn của bạn từ các relay của bạn vào relay cục bộ</string>
+    <string name="local_relay_sync_explainer">Sự kiện mới đến relay cục bộ của bạn ngay khi xuất hiện. Tính năng này sao chép những gì có trước đó: mọi thứ bạn đã đăng, từ relay gửi đi; mọi thứ nhắc đến bạn, từ relay nhận về; và tin nhắn của bạn, từ relay hộp thư DM. Các relay hỗ trợ NIP-77 chỉ gửi phần còn thiếu. Amethyst cũng đồng bộ ở chế độ nền vài giờ một lần.</string>
+    <string name="local_relay_sync_now">Đồng bộ ngay</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="other">Đã sao chép %1$d sự kiện</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="other">sự kiện đã sao chép</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="other">Đã xong %1$d/%2$d relay</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Lần đồng bộ cuối: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Đang chờ</string>
+    <string name="local_relay_sync_status_syncing">Đang đồng bộ</string>
+    <string name="local_relay_sync_status_done">Xong</string>
+    <string name="local_relay_sync_status_paged">Xong, không có NIP-77</string>
+    <string name="local_relay_sync_status_failed">Thất bại: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Hãy thêm một relay cục bộ trước.</string>
+    <string name="local_relay_sync_no_sources">Bạn không có relay gửi đi, nhận về hoặc hộp thư DM nào để sao chép.</string>
+    <string name="local_relay_sync_unavailable">Tính năng đồng bộ không khả dụng trong phiên bản này.</string>
+    <string name="local_relay_sync_unreachable">Không thể kết nối tới %1$s.</string>
+    <string name="local_relay_sync_cancelled">Đã hủy đồng bộ.</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">Theo dõi im lặng</string>
+    <string name="quiet_follows_entry_description">Tìm những người bạn theo dõi đã ngừng đăng bài</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">%1$d người chưa đăng bài trong %2$s</item>
+        <item quantity="other">%1$d người chưa đăng bài trong %2$s</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 tháng</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">6 đến 12 tháng</string>
+    <string name="quiet_follows_bucket_one_to_two_years">1 đến 2 năm</string>
+    <string name="quiet_follows_bucket_over_two_years">Hơn 2 năm</string>
+    <string name="quiet_follows_bucket_no_posts_found">Không tìm thấy bài đăng</string>
+    <string name="quiet_follows_no_posts">Không có bài đăng</string>
+    <string name="quiet_follows_unfollow_count">Bỏ theo dõi %1$d</string>
+    <string name="quiet_follows_move_count">Chuyển %1$d sang %2$s</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">Đã bỏ theo dõi %1$d</item>
+        <item quantity="other">Đã bỏ theo dõi %1$d</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">Đã chuyển %1$d sang %2$s</item>
+        <item quantity="other">Đã chuyển %1$d sang %2$s</item>
+    </plurals>
+    <string name="quiet_follows_undo">Hoàn tác</string>
+    <string name="quiet_follows_checking">Đang kiểm tra %1$d trên %2$d</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">Không thể kiểm tra %1$d lượt theo dõi</item>
+        <item quantity="other">Không thể kiểm tra %1$d lượt theo dõi</item>
+    </plurals>
+    <string name="quiet_follows_all_active">Mọi người bạn theo dõi đều đã đăng bài gần đây</string>
+    <string name="quiet_follows_default_list_name">Ngủ đông</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">Chuyển %1$d người</item>
+        <item quantity="other">Chuyển %1$d người</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">%1$d người</item>
+        <item quantity="other">%1$d người</item>
+    </plurals>
+    <string name="quiet_follows_new_list">Danh sách mới</string>
+    <string name="quiet_follows_new_list_name">Tên danh sách</string>
+    <string name="quiet_follows_will_be_created">Sẽ được tạo</string>
+    <string name="quiet_follows_keep_following">Tiếp tục theo dõi</string>
+    <string name="quiet_follows_add_privately">Thêm riêng tư</string>
+    <string name="quiet_follows_select_group">Chọn tất cả trong %1$s</string>
+    <string name="quiet_follows_selected">Đã chọn</string>
+    <string name="quiet_follows_not_selected">Chưa chọn</string>
+    <string name="quiet_follows_choose_list">Chọn danh sách</string>
+    <string name="quiet_follows_show_all">Hiển thị tất cả (%1$d)</string>
+    <string name="quiet_follows_keep_following_description">Thêm vào danh sách mà không bỏ theo dõi</string>
+    <string name="quiet_follows_add_privately_description">Chỉ bạn mới thấy ai có trong danh sách</string>
+    <string name="quiet_follows_move_short">Chuyển %1$d</string>
+    <string name="quiet_follows_unfollow_confirm_title">Bỏ theo dõi tất cả người đã chọn?</string>
+    <string name="quiet_follows_unfollow_confirm_body">Họ sẽ không được lưu vào danh sách nào. Để giữ lại, hãy chuyển họ vào một danh sách.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">Đã chuyển %1$d sang %2$s và bỏ theo dõi</item>
+        <item quantity="other">Đã chuyển %1$d sang %2$s và bỏ theo dõi</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">Chuyển và bỏ theo dõi %1$d</string>
+    <string name="quiet_follows_no_posts_note">Các relay không có gì do họ ký. Đó có thể là sự cố của relay chứ không phải tài khoản đã đóng, nên ban đầu họ không được chọn.</string>
+    <string name="quiet_follows_effect_unfollows">Bỏ theo dõi họ</string>
+    <string name="quiet_follows_effect_keeps">Tiếp tục theo dõi họ</string>
+    <string name="quiet_follows_private">Riêng tư</string>
+    <string name="quiet_follows_public">Công khai</string>
+    <string name="quiet_follows_wait_for_check">Sẵn sàng khi kiểm tra xong</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">chưa đăng bài trong %1$s</item>
+        <item quantity="other">chưa đăng bài trong %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">trên tổng số %1$d lượt theo dõi</item>
+        <item quantity="other">trên tổng số %1$d lượt theo dõi</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Đã đăng gần đây</string>
+    <string name="lists_follow_sets_empty">Chưa có danh sách theo dõi nào</string>
+    <string name="lists_follow_packs_empty">Chưa có gói theo dõi nào</string>
+    <string name="people_list_not_found_description">Danh sách này không có trên thiết bị. Có thể nó đã bị xóa hoặc chưa đến từ các relay của bạn.</string>
 </resources>

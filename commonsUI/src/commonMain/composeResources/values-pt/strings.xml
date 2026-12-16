@@ -5661,8 +5661,6 @@
     <string name="security_section_filtering_preferences">Preferências de filtragem</string>
     <string name="security_spamming_users_empty">Nenhuma conta foi marcada como spam nesta sessão.</string>
     <string name="send">Enviar</string>
-    <string name="send_kind0_to_local_relay_description">Enviar todos os eventos de perfil recebidos (kind 0) para o seu relay local</string>
-    <string name="send_kind0_to_local_relay_title">Encaminhar perfis para relay local</string>
     <string name="send_payment_cashu_balance">Disponível para este destinatário: %1$s sats</string>
     <string name="send_payment_failed">Falha no pagamento</string>
     <string name="send_payment_onchain_txid">Transação: %1$s</string>
@@ -11107,6 +11105,34 @@
     <string name="concord_unblock_community">Desbloquear comunidade</string>
     <string name="failed_to_save_the_audio">Falha ao salvar o áudio</string>
     <string name="local_section_device_or_lan_explainer">Relays neste dispositivo ou na sua rede local. Esta lista fica neste dispositivo.</string>
+    <string name="local_relay_everything_explainer">O Amethyst lê dos seus relays locais em todas as telas e copia para eles tudo o que envia e recebe.</string>
+    <string name="local_relay_sync_title">Sincronizar com relays locais</string>
+    <string name="local_relay_sync_description">Copie suas publicações, menções e mensagens dos seus relays para os relays locais</string>
+    <string name="local_relay_sync_explainer">Novos eventos chegam aos seus relays locais assim que aparecem. Isto copia o que veio antes: tudo o que você publicou, dos seus relays de saída; tudo o que menciona você, dos seus relays de entrada; e suas mensagens, dos seus relays de caixa de DM. Relays com suporte a NIP-77 enviam apenas o que falta. O Amethyst também sincroniza em segundo plano a cada poucas horas.</string>
+    <string name="local_relay_sync_now">Sincronizar agora</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">%1$d evento copiado</item>
+        <item quantity="other">%1$d eventos copiados</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">evento copiado</item>
+        <item quantity="other">eventos copiados</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">%1$d de %2$d relay concluído</item>
+        <item quantity="other">%1$d de %2$d relays concluídos</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Última sincronização: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Aguardando</string>
+    <string name="local_relay_sync_status_syncing">Sincronizando</string>
+    <string name="local_relay_sync_status_done">Concluído</string>
+    <string name="local_relay_sync_status_paged">Concluído, sem NIP-77</string>
+    <string name="local_relay_sync_status_failed">Falhou: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Adicione um relay local primeiro.</string>
+    <string name="local_relay_sync_no_sources">Você não tem relays de saída, de entrada ou de DM para copiar.</string>
+    <string name="local_relay_sync_unavailable">A sincronização não está disponível nesta versão.</string>
+    <string name="local_relay_sync_unreachable">Não foi possível conectar a %1$s.</string>
+    <string name="local_relay_sync_cancelled">Sincronização cancelada.</string>
     <string name="login_with_local_signer">Entrar com um assinador local</string>
     <string name="login_with_named_local_signer">Entrar com %1$s</string>
     <string name="login_with_local_signer_waiting">Aguardando o assinador…</string>
@@ -11610,4 +11636,81 @@
     <string name="wallet_onchain_address_type_taproot">Endereço Taproot</string>
     <string name="wallet_onchain_address_type_silent_payment">Endereço de pagamento silencioso</string>
     <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">Seguidos inativos</string>
+    <string name="quiet_follows_entry_description">Encontre as pessoas que você segue que pararam de postar</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">%1$d pessoa não posta há %2$s</item>
+        <item quantity="other">%1$d pessoas não postam há %2$s</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 meses</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">De 6 a 12 meses</string>
+    <string name="quiet_follows_bucket_one_to_two_years">De 1 a 2 anos</string>
+    <string name="quiet_follows_bucket_over_two_years">Mais de 2 anos</string>
+    <string name="quiet_follows_bucket_no_posts_found">Nenhuma postagem encontrada</string>
+    <string name="quiet_follows_no_posts">Sem postagens</string>
+    <string name="quiet_follows_unfollow_count">Deixar de seguir %1$d</string>
+    <string name="quiet_follows_move_count">Mover %1$d para %2$s</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">%1$d deixado de seguir</item>
+        <item quantity="other">%1$d deixados de seguir</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">%1$d movido para %2$s</item>
+        <item quantity="other">%1$d movidos para %2$s</item>
+    </plurals>
+    <string name="quiet_follows_undo">Desfazer</string>
+    <string name="quiet_follows_checking">Verificando %1$d de %2$d</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">Não foi possível verificar %1$d seguido</item>
+        <item quantity="other">Não foi possível verificar %1$d seguidos</item>
+    </plurals>
+    <string name="quiet_follows_all_active">Todos que você segue postaram recentemente</string>
+    <string name="quiet_follows_default_list_name">Inativos</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">Mover %1$d pessoa</item>
+        <item quantity="other">Mover %1$d pessoas</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">%1$d pessoa</item>
+        <item quantity="other">%1$d pessoas</item>
+    </plurals>
+    <string name="quiet_follows_new_list">Nova lista</string>
+    <string name="quiet_follows_new_list_name">Nome da lista</string>
+    <string name="quiet_follows_will_be_created">Será criada</string>
+    <string name="quiet_follows_keep_following">Continuar seguindo</string>
+    <string name="quiet_follows_add_privately">Adicionar em privado</string>
+    <string name="quiet_follows_select_group">Selecionar todos em %1$s</string>
+    <string name="quiet_follows_selected">Selecionado</string>
+    <string name="quiet_follows_not_selected">Não selecionado</string>
+    <string name="quiet_follows_choose_list">Escolher uma lista</string>
+    <string name="quiet_follows_show_all">Mostrar todos (%1$d)</string>
+    <string name="quiet_follows_keep_following_description">Adicioná-los à lista sem deixar de seguir</string>
+    <string name="quiet_follows_add_privately_description">Só você vê quem está na lista</string>
+    <string name="quiet_follows_move_short">Mover %1$d</string>
+    <string name="quiet_follows_unfollow_confirm_title">Deixar de seguir todos os selecionados?</string>
+    <string name="quiet_follows_unfollow_confirm_body">Eles não serão guardados em nenhuma lista. Para não perdê-los, mova-os para uma lista.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">%1$d movido para %2$s e deixou de ser seguido</item>
+        <item quantity="other">%1$d movidos para %2$s e deixaram de ser seguidos</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">Mover e deixar de seguir %1$d</string>
+    <string name="quiet_follows_no_posts_note">Os relés não tinham nada assinado por eles. Isso pode ser um problema dos relés e não uma conta encerrada, então eles começam desmarcados.</string>
+    <string name="quiet_follows_effect_unfollows">Deixa de segui-los</string>
+    <string name="quiet_follows_effect_keeps">Continua seguindo-os</string>
+    <string name="quiet_follows_private">Privado</string>
+    <string name="quiet_follows_public">Público</string>
+    <string name="quiet_follows_wait_for_check">Disponível quando a verificação terminar</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">não posta há %1$s</item>
+        <item quantity="other">não postam há %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">de %1$d seguido</item>
+        <item quantity="other">de %1$d seguidos</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Postaram recentemente</string>
+    <string name="lists_follow_sets_empty">Ainda não há listas de seguidores</string>
+    <string name="lists_follow_packs_empty">Ainda não há pacotes Seguir</string>
+    <string name="people_list_not_found_description">Esta lista não está neste dispositivo. Pode ter sido excluída ou ainda não chegou dos seus relays.</string>
 </resources>

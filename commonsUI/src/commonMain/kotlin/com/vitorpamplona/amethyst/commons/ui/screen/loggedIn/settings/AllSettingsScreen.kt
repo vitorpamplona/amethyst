@@ -32,7 +32,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -70,6 +69,7 @@ import com.vitorpamplona.amethyst.commons.resources.reset_marmot_confirm_action
 import com.vitorpamplona.amethyst.commons.resources.reset_marmot_confirm_body
 import com.vitorpamplona.amethyst.commons.resources.reset_marmot_confirm_title
 import com.vitorpamplona.amethyst.commons.resources.settings_search_no_results
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.keystorage.LocalKeyStorage
 import com.vitorpamplona.amethyst.commons.ui.navigation.dock.LocalDockController
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.LocalNavDestinations
@@ -192,7 +192,7 @@ fun AllSettingsScreen(
                 Column(
                     modifier =
                         Modifier
-                            .verticalScroll(scrollState)
+                            .keyboardVerticalScroll(scrollState)
                             .padding(top = 12.dp)
                             .padding(horizontal = 16.dp)
                             .padding(bottom = 12.dp + barHeight),

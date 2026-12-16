@@ -5660,8 +5660,6 @@
     <string name="security_section_filtering_preferences">Filterinställningar</string>
     <string name="security_spamming_users_empty">Inga konton har flaggats som spam under denna session.</string>
     <string name="send">Skicka</string>
-    <string name="send_kind0_to_local_relay_description">Skicka alla mottagna profilhändelser (kind 0) till ditt lokala relä</string>
-    <string name="send_kind0_to_local_relay_title">Vidarebefordra profiler till lokalt relä</string>
     <string name="send_payment_cashu_balance">Tillgängligt för denna mottagare: %1$s sats</string>
     <string name="send_payment_failed">Betalning misslyckades</string>
     <string name="send_payment_onchain_txid">Transaktion: %1$s</string>
@@ -11107,6 +11105,34 @@
     <string name="concord_unblock_community">Sluta blockera gemenskap</string>
     <string name="failed_to_save_the_audio">Det gick inte att spara ljudet</string>
     <string name="local_section_device_or_lan_explainer">Reläer på den här enheten eller i ditt lokala nätverk. Den här listan stannar på den här enheten.</string>
+    <string name="local_relay_everything_explainer">Amethyst läser från dina lokala reläer på varje skärm och kopierar allt det skickar och tar emot till dem.</string>
+    <string name="local_relay_sync_title">Synka till lokala reläer</string>
+    <string name="local_relay_sync_description">Kopiera dina inlägg, omnämnanden och meddelanden från dina reläer till dina lokala reläer</string>
+    <string name="local_relay_sync_explainer">Nya händelser når dina lokala reläer så fort de kommer in. Det här kopierar det som kom före: allt du har publicerat, från dina utkorgsreläer; allt som nämner dig, från dina inkorgsreläer; och dina meddelanden, från dina DM-inkorgsreläer. Reläer som stöder NIP-77 skickar bara det som saknas. Amethyst synkar också i bakgrunden med några timmars mellanrum.</string>
+    <string name="local_relay_sync_now">Synka nu</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">%1$d händelse kopierad</item>
+        <item quantity="other">%1$d händelser kopierade</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">händelse kopierad</item>
+        <item quantity="other">händelser kopierade</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">%1$d av %2$d relä klart</item>
+        <item quantity="other">%1$d av %2$d reläer klara</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Senaste synk: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Väntar</string>
+    <string name="local_relay_sync_status_syncing">Synkar</string>
+    <string name="local_relay_sync_status_done">Klar</string>
+    <string name="local_relay_sync_status_paged">Klar, utan NIP-77</string>
+    <string name="local_relay_sync_status_failed">Misslyckades: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Lägg först till ett lokalt relä.</string>
+    <string name="local_relay_sync_no_sources">Du har inga utkorgs-, inkorgs- eller DM-inkorgsreläer att kopiera från.</string>
+    <string name="local_relay_sync_unavailable">Synkning är inte tillgänglig i den här versionen.</string>
+    <string name="local_relay_sync_unreachable">Kunde inte nå %1$s.</string>
+    <string name="local_relay_sync_cancelled">Synkningen avbröts.</string>
     <string name="login_with_local_signer">Logga in med en lokal signerare</string>
     <string name="login_with_named_local_signer">Logga in med %1$s</string>
     <string name="login_with_local_signer_waiting">Väntar på signeraren…</string>
@@ -11610,4 +11636,81 @@
     <string name="wallet_onchain_address_type_taproot">Taproot-adress</string>
     <string name="wallet_onchain_address_type_silent_payment">Adress för tyst betalning</string>
     <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">Tysta följda</string>
+    <string name="quiet_follows_entry_description">Hitta personer du följer som har slutat posta</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">%1$d person har inte postat på %2$s</item>
+        <item quantity="other">%1$d personer har inte postat på %2$s</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 månader</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">6 till 12 månader</string>
+    <string name="quiet_follows_bucket_one_to_two_years">1 till 2 år</string>
+    <string name="quiet_follows_bucket_over_two_years">Över 2 år</string>
+    <string name="quiet_follows_bucket_no_posts_found">Inga inlägg hittades</string>
+    <string name="quiet_follows_no_posts">Inga inlägg</string>
+    <string name="quiet_follows_unfollow_count">Sluta följa %1$d</string>
+    <string name="quiet_follows_move_count">Flytta %1$d till %2$s</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">Slutade följa %1$d</item>
+        <item quantity="other">Slutade följa %1$d</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">%1$d flyttad till %2$s</item>
+        <item quantity="other">%1$d flyttade till %2$s</item>
+    </plurals>
+    <string name="quiet_follows_undo">Ångra</string>
+    <string name="quiet_follows_checking">Kontrollerar %1$d av %2$d</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">%1$d följd kunde inte kontrolleras</item>
+        <item quantity="other">%1$d följda kunde inte kontrolleras</item>
+    </plurals>
+    <string name="quiet_follows_all_active">Alla du följer har postat nyligen</string>
+    <string name="quiet_follows_default_list_name">Vilande</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">Flytta %1$d person</item>
+        <item quantity="other">Flytta %1$d personer</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">%1$d person</item>
+        <item quantity="other">%1$d personer</item>
+    </plurals>
+    <string name="quiet_follows_new_list">Ny lista</string>
+    <string name="quiet_follows_new_list_name">Listnamn</string>
+    <string name="quiet_follows_will_be_created">Kommer att skapas</string>
+    <string name="quiet_follows_keep_following">Fortsätt följa</string>
+    <string name="quiet_follows_add_privately">Lägg till privat</string>
+    <string name="quiet_follows_select_group">Välj alla i %1$s</string>
+    <string name="quiet_follows_selected">Vald</string>
+    <string name="quiet_follows_not_selected">Inte vald</string>
+    <string name="quiet_follows_choose_list">Välj en lista</string>
+    <string name="quiet_follows_show_all">Visa alla %1$d</string>
+    <string name="quiet_follows_keep_following_description">Lägg till dem i listan utan att sluta följa</string>
+    <string name="quiet_follows_add_privately_description">Bara du ser vilka som finns på listan</string>
+    <string name="quiet_follows_move_short">Flytta %1$d</string>
+    <string name="quiet_follows_unfollow_confirm_title">Sluta följa alla markerade?</string>
+    <string name="quiet_follows_unfollow_confirm_body">De sparas inte i någon lista. Flytta dem till en lista i stället om du vill behålla dem.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">%1$d flyttad till %2$s och inte längre följd</item>
+        <item quantity="other">%1$d flyttade till %2$s och inte längre följda</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">Flytta och sluta följa %1$d</string>
+    <string name="quiet_follows_no_posts_note">Reläerna hade inget som de signerat. Det kan vara ett reläproblem snarare än ett stängt konto, så de är inte markerade från början.</string>
+    <string name="quiet_follows_effect_unfollows">Slutar följa dem</string>
+    <string name="quiet_follows_effect_keeps">Fortsätter följa dem</string>
+    <string name="quiet_follows_private">Privat</string>
+    <string name="quiet_follows_public">Offentlig</string>
+    <string name="quiet_follows_wait_for_check">Klar när kontrollen är färdig</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">har inte postat på %1$s</item>
+        <item quantity="other">har inte postat på %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">av %1$d följd</item>
+        <item quantity="other">av %1$d följda</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Postat nyligen</string>
+    <string name="lists_follow_sets_empty">Inga följelistor än</string>
+    <string name="lists_follow_packs_empty">Inga följpaket än</string>
+    <string name="people_list_not_found_description">Den här listan finns inte på enheten. Den kan ha raderats, eller så har den inte kommit från dina reläer än.</string>
 </resources>

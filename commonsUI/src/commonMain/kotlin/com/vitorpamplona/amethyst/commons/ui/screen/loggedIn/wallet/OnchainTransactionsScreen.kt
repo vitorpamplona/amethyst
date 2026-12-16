@@ -76,6 +76,7 @@ import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_transactions
 import com.vitorpamplona.amethyst.commons.resources.wallet_outgoing
 import com.vitorpamplona.amethyst.commons.resources.wallet_refresh
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.LoadUser
@@ -200,7 +201,7 @@ fun OnchainTransactionsScreen(
             else -> {
                 val uriHandler = LocalUriHandler.current
                 LazyColumn(
-                    modifier = Modifier.padding(padding),
+                    modifier = Modifier.padding(padding).keyboardScrollable(listState),
                     state = listState,
                 ) {
                     item {

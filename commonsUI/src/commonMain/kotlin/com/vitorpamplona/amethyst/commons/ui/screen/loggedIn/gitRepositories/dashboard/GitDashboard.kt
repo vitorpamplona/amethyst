@@ -42,7 +42,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -135,6 +134,7 @@ import com.vitorpamplona.amethyst.commons.resources.git_your_repositories
 import com.vitorpamplona.amethyst.commons.resources.git_your_repositories_empty
 import com.vitorpamplona.amethyst.commons.resources.loading_feed
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.layouts.LocalDisappearingScaffoldPadding
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.NoteUsernameDisplay
@@ -223,7 +223,7 @@ fun GitDashboard(
                 Modifier
                     .widthIn(max = DashboardMaxWidth)
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .keyboardVerticalScroll(rememberScrollState())
                     .padding(LocalDisappearingScaffoldPadding.current)
                     .padding(horizontal = DashboardHorizontalPadding, vertical = 16.dp),
         ) {

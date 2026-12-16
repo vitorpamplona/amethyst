@@ -49,7 +49,6 @@ import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.then
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -118,6 +117,7 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_poll_question
 import com.vitorpamplona.amethyst.commons.resources.marmot_poll_stays_open
 import com.vitorpamplona.amethyst.commons.ui.actions.rememberUrlUserTagOutputTransformation
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.note.DateTimeStyle
@@ -310,7 +310,7 @@ fun CreateMarmotPollSheet(
                     .fillMaxWidth()
                     .imePaddingSafe()
                     .navigationBarsPadding()
-                    .verticalScroll(rememberScrollState())
+                    .keyboardVerticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
                     .padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),

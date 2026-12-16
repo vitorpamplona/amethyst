@@ -34,8 +34,8 @@ import java.util.concurrent.ExecutorService
 
 class DualHttpClientManagerForRelays(
     userAgent: String,
-    proxyPortProvider: StateFlow<Int?>,
-    isMobileDataProvider: StateFlow<Boolean?>,
+    private val proxyPortProvider: StateFlow<Int?>,
+    private val isMobileDataProvider: StateFlow<Boolean?>,
     scope: CoroutineScope,
     dns: SurgeDns,
     onionCache: OnionLocationCache,
@@ -44,26 +44,37 @@ class DualHttpClientManagerForRelays(
 ) : IHttpClientManager {
     val factory = OkHttpClientFactoryForRelays(userAgent, dns, onionCache, dispatcherExecutor)
 
+    // Both flows and the getters below read through these, so a dial sees the client for the route
+    // as it is now even before a flow's collector has caught up (see [LatestClient]).
+    private val proxiedClients = LatestClient<Pair<Int?, Boolean?>> { (port, mobile) -> factory.buildHttpClient(port, mobile) }
+    private val directClients = LatestClient<Boolean?> { mobile -> factory.buildHttpClient(mobile) }
+
+    private fun currentProxiedClient() = proxiedClients.get(proxyPortProvider.value to isMobileDataProvider.value)
+
+    private fun currentDirectClient() = directClients.get(isMobileDataProvider.value)
+
+    /** Emits when the proxied route changes, for whatever must reconnect on it. */
     val defaultHttpClient: StateFlow<OkHttpClient> =
         combine(proxyPortProvider, isMobileDataProvider) { proxy, mobile ->
-            factory.buildHttpClient(proxy, mobile)
+            proxiedClients.get(proxy to mobile)
         }.stateIn(
             scope,
             SharingStarted.WhileSubscribed(1000),
-            factory.buildHttpClient(proxyPortProvider.value, isMobileDataProvider.value),
+            currentProxiedClient(),
         )
 
+    /** Emits when the direct route changes (the metered flag's timeouts). */
     val defaultHttpClientWithoutProxy: StateFlow<OkHttpClient> =
         isMobileDataProvider
             .map { mobile ->
-                factory.buildHttpClient(mobile)
+                directClients.get(mobile)
             }.stateIn(
                 scope,
                 SharingStarted.WhileSubscribed(1000),
-                factory.buildHttpClient(isMobileDataProvider.value),
+                currentDirectClient(),
             )
 
-    fun getCurrentProxy(): Proxy? = defaultHttpClient.value.proxy
+    fun getCurrentProxy(): Proxy? = currentProxiedClient().proxy
 
     override fun getCurrentProxyPort(useProxy: Boolean): Int? =
         if (useProxy) {
@@ -74,8 +85,8 @@ class DualHttpClientManagerForRelays(
 
     override fun getHttpClient(useProxy: Boolean): OkHttpClient =
         if (useProxy) {
-            defaultHttpClient.value
+            currentProxiedClient()
         } else {
-            defaultHttpClientWithoutProxy.value
+            currentDirectClient()
         }
 }

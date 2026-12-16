@@ -2627,8 +2627,6 @@
     <string name="security_section_filtering_preferences">การตั้งค่าการกรอง</string>
     <string name="security_spamming_users_empty">ไม่มีบัญชีที่ถูกระบุว่าเป็นสแปมในเซสชันนี้</string>
     <string name="send">ส่ง</string>
-    <string name="send_kind0_to_local_relay_description">ส่งเหตุการณ์โปรไฟล์ (kind 0) ที่ได้รับทั้งหมดไปยัง relay ในเครื่องของคุณ</string>
-    <string name="send_kind0_to_local_relay_title">ส่งต่อโปรไฟล์ไปยัง relay ในเครื่อง</string>
     <string name="send_payment_cashu_balance">ยอดที่ใช้ได้สำหรับผู้รับนี้: %1$s sats</string>
     <string name="send_payment_failed">การชำระเงินล้มเหลว</string>
     <string name="send_payment_onchain_txid">ธุรกรรม: %1$s</string>
@@ -3181,4 +3179,97 @@
     <string name="wallet_onchain_address_type_silent_payment">ที่อยู่การชำระเงินแบบเงียบ</string>
     <string name="onchain_send_fee_rate">%1$s sat/vB</string>
     <string name="wallet_copied">คัดลอกแล้ว</string>
+    <string name="local_relay_everything_explainer">Amethyst อ่านจากรีเลย์ในเครื่องของคุณในทุกหน้าจอ และคัดลอกทุกอย่างที่ส่งและได้รับไปไว้ที่นั่น</string>
+    <string name="local_relay_sync_title">ซิงค์ไปยังรีเลย์ในเครื่อง</string>
+    <string name="local_relay_sync_description">คัดลอกโพสต์ การกล่าวถึง และข้อความของคุณจากรีเลย์ของคุณไปยังรีเลย์ในเครื่อง</string>
+    <string name="local_relay_sync_explainer">อีเวนต์ใหม่จะไปถึงรีเลย์ในเครื่องของคุณทันทีที่มาถึง ฟีเจอร์นี้คัดลอกสิ่งที่มาก่อนหน้า: ทุกอย่างที่คุณโพสต์ จากรีเลย์ขาออก ทุกอย่างที่กล่าวถึงคุณ จากรีเลย์ขาเข้า และข้อความของคุณ จากรีเลย์กล่องข้อความ DM รีเลย์ที่รองรับ NIP-77 จะส่งเฉพาะส่วนที่ขาด Amethyst ยังซิงค์ในเบื้องหลังทุก ๆ สองสามชั่วโมงด้วย</string>
+    <string name="local_relay_sync_now">ซิงค์ตอนนี้</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="other">คัดลอกแล้ว %1$d อีเวนต์</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="other">อีเวนต์ที่คัดลอกแล้ว</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="other">เสร็จแล้ว %1$d จาก %2$d รีเลย์</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">ซิงค์ล่าสุด: %1$s</string>
+    <string name="local_relay_sync_status_waiting">รอ</string>
+    <string name="local_relay_sync_status_syncing">กำลังซิงค์</string>
+    <string name="local_relay_sync_status_done">เสร็จสิ้น</string>
+    <string name="local_relay_sync_status_paged">เสร็จสิ้น ไม่มี NIP-77</string>
+    <string name="local_relay_sync_status_failed">ล้มเหลว: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">เพิ่มรีเลย์ในเครื่องก่อน</string>
+    <string name="local_relay_sync_no_sources">คุณไม่มีรีเลย์ขาออก ขาเข้า หรือกล่องข้อความ DM ให้คัดลอก</string>
+    <string name="local_relay_sync_unavailable">การซิงค์ไม่พร้อมใช้งานในเวอร์ชันนี้</string>
+    <string name="local_relay_sync_unreachable">ไม่สามารถเชื่อมต่อ %1$s ได้</string>
+    <string name="local_relay_sync_cancelled">ยกเลิกการซิงค์แล้ว</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">คนที่คุณติดตามที่เงียบไป</string>
+    <string name="quiet_follows_entry_description">ค้นหาคนที่คุณติดตามซึ่งหยุดโพสต์แล้ว</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="other">%1$d คนไม่ได้โพสต์มา %2$s</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 เดือน</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">6 ถึง 12 เดือน</string>
+    <string name="quiet_follows_bucket_one_to_two_years">1 ถึง 2 ปี</string>
+    <string name="quiet_follows_bucket_over_two_years">มากกว่า 2 ปี</string>
+    <string name="quiet_follows_bucket_no_posts_found">ไม่พบโพสต์</string>
+    <string name="quiet_follows_no_posts">ไม่มีโพสต์</string>
+    <string name="quiet_follows_unfollow_count">เลิกติดตาม %1$d คน</string>
+    <string name="quiet_follows_move_count">ย้าย %1$d คนไปที่ %2$s</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="other">เลิกติดตาม %1$d คนแล้ว</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="other">ย้าย %1$d คนไปที่ %2$s แล้ว</item>
+    </plurals>
+    <string name="quiet_follows_undo">เลิกทำ</string>
+    <string name="quiet_follows_checking">กำลังตรวจสอบ %1$d จาก %2$d</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="other">ตรวจสอบผู้ที่ติดตาม %1$d คนไม่ได้</item>
+    </plurals>
+    <string name="quiet_follows_all_active">ทุกคนที่คุณติดตามโพสต์เมื่อเร็วๆ นี้</string>
+    <string name="quiet_follows_default_list_name">ไม่เคลื่อนไหว</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="other">ย้าย %1$d คน</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="other">%1$d คน</item>
+    </plurals>
+    <string name="quiet_follows_new_list">รายการใหม่</string>
+    <string name="quiet_follows_new_list_name">ชื่อรายการ</string>
+    <string name="quiet_follows_will_be_created">จะถูกสร้างขึ้น</string>
+    <string name="quiet_follows_keep_following">ติดตามต่อ</string>
+    <string name="quiet_follows_add_privately">เพิ่มแบบส่วนตัว</string>
+    <string name="quiet_follows_select_group">เลือกทุกคนใน %1$s</string>
+    <string name="quiet_follows_selected">เลือกแล้ว</string>
+    <string name="quiet_follows_not_selected">ไม่ได้เลือก</string>
+    <string name="quiet_follows_choose_list">เลือกรายการ</string>
+    <string name="quiet_follows_show_all">แสดงทั้งหมด (%1$d)</string>
+    <string name="quiet_follows_keep_following_description">เพิ่มลงในรายการโดยไม่เลิกติดตาม</string>
+    <string name="quiet_follows_add_privately_description">มีเพียงคุณที่เห็นว่าใครอยู่ในรายการ</string>
+    <string name="quiet_follows_move_short">ย้าย %1$d คน</string>
+    <string name="quiet_follows_unfollow_confirm_title">เลิกติดตามทุกคนที่เลือกไหม</string>
+    <string name="quiet_follows_unfollow_confirm_body">พวกเขาจะไม่ถูกบันทึกในรายการใด หากต้องการเก็บไว้ ให้ย้ายพวกเขาไปยังรายการแทน</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="other">ย้าย %1$d คนไปที่ %2$s และเลิกติดตามแล้ว</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">ย้ายและเลิกติดตาม %1$d คน</string>
+    <string name="quiet_follows_no_posts_note">รีเลย์ไม่มีสิ่งใดที่พวกเขาลงนามไว้ อาจเป็นปัญหาของรีเลย์มากกว่าบัญชีที่ปิดไปแล้ว จึงยังไม่ถูกเลือกไว้ตั้งแต่แรก</string>
+    <string name="quiet_follows_effect_unfollows">เลิกติดตามพวกเขา</string>
+    <string name="quiet_follows_effect_keeps">ติดตามพวกเขาต่อ</string>
+    <string name="quiet_follows_private">ส่วนตัว</string>
+    <string name="quiet_follows_public">สาธารณะ</string>
+    <string name="quiet_follows_wait_for_check">พร้อมใช้เมื่อการตรวจสอบเสร็จสิ้น</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="other">ไม่ได้โพสต์มา %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="other">จากที่ติดตามทั้งหมด %1$d คน</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">โพสต์เมื่อเร็วๆ นี้</string>
+    <string name="lists_follow_sets_empty">ยังไม่มีรายการติดตาม</string>
+    <string name="lists_follow_packs_empty">ยังไม่มี Follow Packs</string>
+    <string name="people_list_not_found_description">รายการนี้ไม่อยู่ในอุปกรณ์นี้ อาจถูกลบไปแล้ว หรือยังมาไม่ถึงจากรีเลย์ของคุณ</string>
 </resources>

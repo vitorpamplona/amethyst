@@ -2774,8 +2774,6 @@
     <string name="security_section_filtering_preferences">フィルタリング設定</string>
     <string name="security_spamming_users_empty">このセッションでスパムとして報告されたアカウントはありません。</string>
     <string name="send">送信</string>
-    <string name="send_kind0_to_local_relay_description">受信したすべてのプロフィール（kind 0）イベントをローカル relay に送信する</string>
-    <string name="send_kind0_to_local_relay_title">プロフィールをローカル relay に転送する</string>
     <string name="send_payment_cashu_balance">この受取人への支払い可能額: %1$s sats</string>
     <string name="send_payment_failed">支払いに失敗しました</string>
     <string name="send_payment_onchain_txid">トランザクション: %1$s</string>
@@ -10088,4 +10086,97 @@
     <string name="wallet_onchain_address_type_taproot">Taprootアドレス</string>
     <string name="wallet_onchain_address_type_silent_payment">サイレントペイメントアドレス</string>
     <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="local_relay_everything_explainer">Amethyst はすべての画面でローカル relay から読み込み、送受信するすべてをローカル relay にコピーします。</string>
+    <string name="local_relay_sync_title">ローカル Relay に同期</string>
+    <string name="local_relay_sync_description">投稿、メンション、メッセージを自分の relay からローカル relay にコピーします</string>
+    <string name="local_relay_sync_explainer">新しいイベントは届いた時点でローカル relay にも届きます。これはそれ以前のものをコピーします: 自分の投稿すべてを送信用 relay から、自分へのメンションすべてを受信用 relay から、メッセージを DM 受信用 relay から。NIP-77 に対応した relay は不足分だけを送ります。Amethyst は数時間ごとにバックグラウンドでも同期します。</string>
+    <string name="local_relay_sync_now">今すぐ同期</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="other">%1$d 件のイベントをコピーしました</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="other">件のイベントをコピー済み</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="other">%2$d 件中 %1$d 件のリレーが完了</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">前回の同期: %1$s</string>
+    <string name="local_relay_sync_status_waiting">待機中</string>
+    <string name="local_relay_sync_status_syncing">同期中</string>
+    <string name="local_relay_sync_status_done">完了</string>
+    <string name="local_relay_sync_status_paged">完了 (NIP-77 なし)</string>
+    <string name="local_relay_sync_status_failed">失敗: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">まずローカル relay を追加してください。</string>
+    <string name="local_relay_sync_no_sources">コピー元となる送信用、受信用、DM 受信用の relay がありません。</string>
+    <string name="local_relay_sync_unavailable">このバージョンでは同期を利用できません。</string>
+    <string name="local_relay_sync_unreachable">%1$s に接続できませんでした。</string>
+    <string name="local_relay_sync_cancelled">同期をキャンセルしました。</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">静かなフォロー</string>
+    <string name="quiet_follows_entry_description">投稿しなくなったフォロー中の人を見つける</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="other">%1$d 人が %2$s 投稿していません</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 か月</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">6〜12 か月</string>
+    <string name="quiet_follows_bucket_one_to_two_years">1〜2 年</string>
+    <string name="quiet_follows_bucket_over_two_years">2 年以上</string>
+    <string name="quiet_follows_bucket_no_posts_found">投稿が見つかりません</string>
+    <string name="quiet_follows_no_posts">投稿なし</string>
+    <string name="quiet_follows_unfollow_count">%1$d 人をフォロー解除</string>
+    <string name="quiet_follows_move_count">%1$d 人を %2$s に移動</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="other">%1$d 人をフォロー解除しました</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="other">%1$d 人を %2$s に移動しました</item>
+    </plurals>
+    <string name="quiet_follows_undo">元に戻す</string>
+    <string name="quiet_follows_checking">%2$d 人中 %1$d 人を確認中</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="other">%1$d 人のフォローを確認できませんでした</item>
+    </plurals>
+    <string name="quiet_follows_all_active">フォロー中の全員が最近投稿しています</string>
+    <string name="quiet_follows_default_list_name">休眠中</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="other">%1$d 人を移動</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="other">%1$d 人</item>
+    </plurals>
+    <string name="quiet_follows_new_list">新しいリスト</string>
+    <string name="quiet_follows_new_list_name">リスト名</string>
+    <string name="quiet_follows_will_be_created">作成されます</string>
+    <string name="quiet_follows_keep_following">フォローを続ける</string>
+    <string name="quiet_follows_add_privately">非公開で追加</string>
+    <string name="quiet_follows_select_group">%1$s の全員を選択</string>
+    <string name="quiet_follows_selected">選択済み</string>
+    <string name="quiet_follows_not_selected">未選択</string>
+    <string name="quiet_follows_choose_list">リストを選択</string>
+    <string name="quiet_follows_show_all">すべて表示（%1$d）</string>
+    <string name="quiet_follows_keep_following_description">フォローを解除せずにリストに追加</string>
+    <string name="quiet_follows_add_privately_description">リストのメンバーはあなただけに表示されます</string>
+    <string name="quiet_follows_move_short">%1$d人を移動</string>
+    <string name="quiet_follows_unfollow_confirm_title">選択したすべての人のフォローを解除しますか？</string>
+    <string name="quiet_follows_unfollow_confirm_body">どのリストにも保存されません。記録を残すには、代わりにリストへ移動してください。</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="other">%1$d 人を %2$s に移動してフォロー解除しました</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">%1$d 人を移動してフォロー解除</string>
+    <string name="quiet_follows_no_posts_note">リレーにはこの人たちが署名したものが何もありませんでした。アカウントの閉鎖ではなくリレーの問題の可能性もあるため、最初は選択されていません。</string>
+    <string name="quiet_follows_effect_unfollows">フォローを解除します</string>
+    <string name="quiet_follows_effect_keeps">フォローを続けます</string>
+    <string name="quiet_follows_private">非公開</string>
+    <string name="quiet_follows_public">公開</string>
+    <string name="quiet_follows_wait_for_check">確認が終わると使用できます</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="other">%1$s 投稿していません</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="other">フォロー %1$d 人中</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">最近投稿あり</string>
+    <string name="lists_follow_sets_empty">フォローリストはまだありません</string>
+    <string name="lists_follow_packs_empty">フォローパックはまだありません</string>
+    <string name="people_list_not_found_description">このリストはこの端末にありません。削除されたか、まだリレーから届いていない可能性があります。</string>
 </resources>

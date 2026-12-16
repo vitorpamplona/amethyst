@@ -48,6 +48,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.ui.components.SensitivityWarning
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.feeds.FeedItemAnimations
 import com.vitorpamplona.amethyst.commons.ui.feeds.rememberFeedItemAnimations
 import com.vitorpamplona.amethyst.commons.ui.layouts.rememberFeedContentPadding
@@ -91,6 +92,7 @@ fun PublicChatsFeedLoaded(
     val itemAnimations = rememberFeedItemAnimations(listState)
 
     LazyColumn(
+        modifier = Modifier.keyboardScrollable(listState),
         contentPadding = rememberFeedContentPadding(FeedPadding),
         state = listState,
     ) {

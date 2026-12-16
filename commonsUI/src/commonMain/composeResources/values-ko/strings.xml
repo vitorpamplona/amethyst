@@ -2761,8 +2761,6 @@
     <string name="security_section_filtering_preferences">필터링 환경 설정</string>
     <string name="security_spamming_users_empty">이 세션에서 스팸으로 신고된 계정이 없습니다.</string>
     <string name="send">전송</string>
-    <string name="send_kind0_to_local_relay_description">수신된 모든 프로필(kind 0) 이벤트를 로컬 relay로 전송</string>
-    <string name="send_kind0_to_local_relay_title">로컬 relay로 프로필 전달</string>
     <string name="send_payment_cashu_balance">이 수신자에게 사용 가능한 잔액: %1$s sats</string>
     <string name="send_payment_failed">결제 실패</string>
     <string name="send_payment_onchain_txid">트랜잭션: %1$s</string>
@@ -3090,4 +3088,97 @@
     <string name="wallet_onchain_address_type_silent_payment">사일런트 페이먼트 주소</string>
     <string name="onchain_send_fee_rate">%1$s sat/vB</string>
     <string name="wallet_copied">복사됨</string>
+    <string name="local_relay_everything_explainer">Amethyst는 모든 화면에서 로컬 relay를 읽고, 보내고 받는 모든 것을 로컬 relay에 복사합니다.</string>
+    <string name="local_relay_sync_title">로컬 Relay로 동기화</string>
+    <string name="local_relay_sync_description">내 relay에서 게시물, 멘션, 메시지를 로컬 relay로 복사합니다</string>
+    <string name="local_relay_sync_explainer">새 이벤트는 도착하는 즉시 로컬 relay에 저장됩니다. 이 기능은 그 이전의 것을 복사합니다: 내가 게시한 모든 것은 아웃박스 relay에서, 나를 언급한 모든 것은 인박스 relay에서, 메시지는 DM 인박스 relay에서 가져옵니다. NIP-77을 지원하는 relay는 빠진 것만 보냅니다. Amethyst는 몇 시간마다 백그라운드에서도 동기화합니다.</string>
+    <string name="local_relay_sync_now">지금 동기화</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="other">이벤트 %1$d개 복사됨</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="other">개 이벤트 복사됨</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="other">릴레이 %2$d개 중 %1$d개 완료</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">마지막 동기화: %1$s</string>
+    <string name="local_relay_sync_status_waiting">대기 중</string>
+    <string name="local_relay_sync_status_syncing">동기화 중</string>
+    <string name="local_relay_sync_status_done">완료</string>
+    <string name="local_relay_sync_status_paged">완료 (NIP-77 없음)</string>
+    <string name="local_relay_sync_status_failed">실패: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">먼저 로컬 relay를 추가하세요.</string>
+    <string name="local_relay_sync_no_sources">복사할 아웃박스, 인박스 또는 DM 인박스 relay가 없습니다.</string>
+    <string name="local_relay_sync_unavailable">이 버전에서는 동기화를 사용할 수 없습니다.</string>
+    <string name="local_relay_sync_unreachable">%1$s에 연결할 수 없습니다.</string>
+    <string name="local_relay_sync_cancelled">동기화가 취소되었습니다.</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">조용한 팔로우</string>
+    <string name="quiet_follows_entry_description">게시를 멈춘 팔로우 중인 사람 찾기</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="other">%1$d명이 %2$s 동안 게시하지 않았습니다</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6개월</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">6~12개월</string>
+    <string name="quiet_follows_bucket_one_to_two_years">1~2년</string>
+    <string name="quiet_follows_bucket_over_two_years">2년 이상</string>
+    <string name="quiet_follows_bucket_no_posts_found">게시물을 찾을 수 없음</string>
+    <string name="quiet_follows_no_posts">게시물 없음</string>
+    <string name="quiet_follows_unfollow_count">%1$d명 팔로우 취소</string>
+    <string name="quiet_follows_move_count">%1$d명을 %2$s(으)로 이동</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="other">%1$d명 팔로우 취소됨</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="other">%1$d명을 %2$s(으)로 이동함</item>
+    </plurals>
+    <string name="quiet_follows_undo">실행 취소</string>
+    <string name="quiet_follows_checking">%2$d명 중 %1$d명 확인 중</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="other">%1$d명의 팔로우를 확인할 수 없음</item>
+    </plurals>
+    <string name="quiet_follows_all_active">팔로우 중인 모든 사람이 최근에 게시했습니다</string>
+    <string name="quiet_follows_default_list_name">휴면</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="other">%1$d명 이동</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="other">%1$d명</item>
+    </plurals>
+    <string name="quiet_follows_new_list">새 목록</string>
+    <string name="quiet_follows_new_list_name">목록 이름</string>
+    <string name="quiet_follows_will_be_created">생성 예정</string>
+    <string name="quiet_follows_keep_following">계속 팔로우</string>
+    <string name="quiet_follows_add_privately">비공개로 추가</string>
+    <string name="quiet_follows_select_group">%1$s의 모든 사람 선택</string>
+    <string name="quiet_follows_selected">선택됨</string>
+    <string name="quiet_follows_not_selected">선택 안 됨</string>
+    <string name="quiet_follows_choose_list">목록 선택</string>
+    <string name="quiet_follows_show_all">모두 보기 (%1$d)</string>
+    <string name="quiet_follows_keep_following_description">팔로우를 취소하지 않고 목록에 추가</string>
+    <string name="quiet_follows_add_privately_description">목록에 누가 있는지는 나만 볼 수 있습니다</string>
+    <string name="quiet_follows_move_short">%1$d명 이동</string>
+    <string name="quiet_follows_unfollow_confirm_title">선택한 모든 사람을 언팔로우할까요?</string>
+    <string name="quiet_follows_unfollow_confirm_body">어떤 목록에도 저장되지 않습니다. 기록을 남기려면 대신 목록으로 이동하세요.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="other">%1$d명을 %2$s(으)로 이동하고 팔로우 취소함</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">%1$d명 이동 및 팔로우 취소</string>
+    <string name="quiet_follows_no_posts_note">릴레이에 이 사람들이 서명한 항목이 없었습니다. 계정이 닫힌 것이 아니라 릴레이 문제일 수 있으므로 처음에는 선택되지 않습니다.</string>
+    <string name="quiet_follows_effect_unfollows">팔로우를 취소합니다</string>
+    <string name="quiet_follows_effect_keeps">계속 팔로우합니다</string>
+    <string name="quiet_follows_private">비공개</string>
+    <string name="quiet_follows_public">공개</string>
+    <string name="quiet_follows_wait_for_check">확인이 끝나면 사용할 수 있음</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="other">%1$s 동안 게시하지 않음</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="other">팔로우 %1$d명 중</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">최근 게시함</string>
+    <string name="lists_follow_sets_empty">아직 팔로우 목록이 없습니다</string>
+    <string name="lists_follow_packs_empty">아직 팔로우 팩이 없습니다</string>
+    <string name="people_list_not_found_description">이 목록이 이 기기에 없습니다. 삭제되었거나 아직 릴레이에서 도착하지 않았을 수 있습니다.</string>
 </resources>

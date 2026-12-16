@@ -39,7 +39,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -98,6 +97,7 @@ import com.vitorpamplona.amethyst.commons.resources.cashu_wizard_single_title
 import com.vitorpamplona.amethyst.commons.resources.cashu_wizard_title
 import com.vitorpamplona.amethyst.commons.resources.cashu_wizard_use_wallet
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -185,7 +185,7 @@ fun CashuWalletWizardScreen(
                 modifier =
                     Modifier
                         .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
+                        .keyboardVerticalScroll(rememberScrollState())
                         .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {

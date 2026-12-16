@@ -135,7 +135,7 @@ class UserOutboxFinderSubAssembler(
             commonRelays.addAll(account.commonRelays())
         }
 
-        val perRelayKeysBoth =
+        val remoteKeys =
             pickRelaysToLoadUsers(
                 noOutboxList,
                 cache.relayHints,
@@ -147,6 +147,7 @@ class UserOutboxFinderSubAssembler(
                 cannotConnect,
                 hasTried,
             )
+        val perRelayKeysBoth = remoteKeys.plusLocalRelays(noOutboxList)
 
         // Chunked like the metadata watcher: a feed hands over whole lists, and a relay that clamps
         // `limit` answers only part of an oversized batch, silently.
@@ -172,8 +173,10 @@ class UserOutboxFinderSubAssembler(
         // every candidate relay tier (outbox/hints/index/search/connected/common)
         // is already in hasTried. Without a fallback they'd be silently dropped
         // and a late-published kind 10002 would never reach the UI.
+        // Placed on a remote tier: a local relay that is down or blocked never answers, and counting
+        // it would keep these users from the fallback forever.
         val placedPubkeys =
-            perRelayKeysBoth.values
+            remoteKeys.values
                 .asSequence()
                 .flatten()
                 .toSet()
@@ -211,5 +214,20 @@ class UserOutboxFinderSubAssembler(
         }
 
         return activeFilters
+    }
+
+    /**
+     * Also asks each local relay for every user it has not answered for yet. It is asked whether
+     * or not it is reachable, like the cache it is, and its EOSE lands in [hasTried] like any relay's.
+     */
+    private fun Map<NormalizedRelayUrl, Set<HexKey>>.plusLocalRelays(users: Set<User>): Map<NormalizedRelayUrl, Set<HexKey>> {
+        val local = localRelays()
+        if (local.isEmpty()) return this
+        val result = toMutableMap()
+        local.forEach { relay ->
+            val untried = users.mapNotNullTo(mutableSetOf()) { user -> user.pubkeyHex.takeIf { hasTried.since(user)?.containsKey(relay) != true } }
+            if (untried.isNotEmpty()) result[relay] = this[relay].orEmpty() + untried
+        }
+        return result
     }
 }

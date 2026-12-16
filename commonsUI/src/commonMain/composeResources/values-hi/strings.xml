@@ -5687,8 +5687,6 @@
     <string name="security_section_filtering_preferences">छलनी आद्यताएँ</string>
     <string name="security_spamming_users_empty">कोई लेखा चिह्नित नहीं कचरालेख के लिए इस सत्र में।</string>
     <string name="send">भेजें</string>
-    <string name="send_kind0_to_local_relay_description">सभी प्राप्त परिचय (प्रकार शून्य) घटनाओं को अपने स्थानीय पुनःप्रसारक तक भेजें</string>
-    <string name="send_kind0_to_local_relay_title">परिचयों को स्थानीय पुनःप्रसारक तक आगे भेजें</string>
     <string name="send_payment_cashu_balance">व्ययक्षमता इस प्राप्तकर्ता के लिए। %1$s साट्स</string>
     <string name="send_payment_failed">भुगतान असफल</string>
     <string name="send_payment_onchain_txid">व्यापार। %1$s</string>
@@ -10486,4 +10484,109 @@
     <string name="wallet_onchain_address_type_taproot">Taproot पता</string>
     <string name="wallet_onchain_address_type_silent_payment">साइलेंट पेमेंट पता</string>
     <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="local_relay_everything_explainer">Amethyst हर स्क्रीन पर आपके स्थानीय पुनःप्रसारकों से पढ़ता है और जो कुछ भेजता और पाता है, सब उनमें कॉपी करता है।</string>
+    <string name="local_relay_sync_title">स्थानीय पुनःप्रसारकों से सिंक करें</string>
+    <string name="local_relay_sync_description">अपनी पोस्ट, उल्लेख और संदेश अपने पुनःप्रसारकों से स्थानीय पुनःप्रसारकों में कॉपी करें</string>
+    <string name="local_relay_sync_explainer">नए इवेंट आते ही आपके स्थानीय पुनःप्रसारकों तक पहुँच जाते हैं। यह पहले का सब कॉपी करता है: आपने जो कुछ पोस्ट किया, आपके आउटबॉक्स पुनःप्रसारकों से; जो कुछ आपका उल्लेख करता है, आपके इनबॉक्स पुनःप्रसारकों से; और आपके संदेश, आपके DM इनबॉक्स पुनःप्रसारकों से। NIP-77 समर्थित पुनःप्रसारक केवल वही भेजते हैं जो छूटा है। Amethyst हर कुछ घंटों में पृष्ठभूमि में भी सिंक करता है।</string>
+    <string name="local_relay_sync_now">अभी सिंक करें</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">%1$d इवेंट कॉपी हुआ</item>
+        <item quantity="other">%1$d इवेंट कॉपी हुए</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">इवेंट कॉपी हुआ</item>
+        <item quantity="other">इवेंट कॉपी हुए</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">%2$d में से %1$d रिले पूरे</item>
+        <item quantity="other">%2$d में से %1$d रिले पूरे</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">अंतिम सिंक: %1$s</string>
+    <string name="local_relay_sync_status_waiting">प्रतीक्षा में</string>
+    <string name="local_relay_sync_status_syncing">सिंक हो रहा है</string>
+    <string name="local_relay_sync_status_done">पूर्ण</string>
+    <string name="local_relay_sync_status_paged">पूर्ण, NIP-77 के बिना</string>
+    <string name="local_relay_sync_status_failed">विफल: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">पहले एक स्थानीय पुनःप्रसारक जोड़ें।</string>
+    <string name="local_relay_sync_no_sources">आपके पास कॉपी करने के लिए कोई आउटबॉक्स, इनबॉक्स या DM इनबॉक्स पुनःप्रसारक नहीं है।</string>
+    <string name="local_relay_sync_unavailable">इस संस्करण में सिंक उपलब्ध नहीं है।</string>
+    <string name="local_relay_sync_unreachable">%1$s तक नहीं पहुँच सके।</string>
+    <string name="local_relay_sync_cancelled">सिंक रद्द किया गया।</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">निष्क्रिय फ़ॉलो</string>
+    <string name="quiet_follows_entry_description">उन लोगों को खोजें जिन्हें आप फ़ॉलो करते हैं और जिन्होंने पोस्ट करना बंद कर दिया है</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">%1$d व्यक्ति ने %2$s से पोस्ट नहीं किया है</item>
+        <item quantity="other">%1$d लोगों ने %2$s से पोस्ट नहीं किया है</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 महीने</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">6 से 12 महीने</string>
+    <string name="quiet_follows_bucket_one_to_two_years">1 से 2 साल</string>
+    <string name="quiet_follows_bucket_over_two_years">2 साल से अधिक</string>
+    <string name="quiet_follows_bucket_no_posts_found">कोई पोस्ट नहीं मिली</string>
+    <string name="quiet_follows_no_posts">कोई पोस्ट नहीं</string>
+    <string name="quiet_follows_unfollow_count">%1$d का अनुचरण ना करें</string>
+    <string name="quiet_follows_move_count">%1$d को %2$s में ले जाएँ</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">%1$d का अनुचरण बंद किया</item>
+        <item quantity="other">%1$d का अनुचरण बंद किया</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">%1$d को %2$s में ले जाया गया</item>
+        <item quantity="other">%1$d को %2$s में ले जाया गया</item>
+    </plurals>
+    <string name="quiet_follows_undo">पूर्ववत करें</string>
+    <string name="quiet_follows_checking">%2$d में से %1$d की जाँच हो रही है</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">%1$d फ़ॉलो की जाँच नहीं हो सकी</item>
+        <item quantity="other">%1$d फ़ॉलो की जाँच नहीं हो सकी</item>
+    </plurals>
+    <string name="quiet_follows_all_active">आप जिन्हें फ़ॉलो करते हैं, उन सभी ने हाल ही में पोस्ट किया है</string>
+    <string name="quiet_follows_default_list_name">निष्क्रिय</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">%1$d व्यक्ति को ले जाएँ</item>
+        <item quantity="other">%1$d लोगों को ले जाएँ</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">%1$d व्यक्ति</item>
+        <item quantity="other">%1$d लोग</item>
+    </plurals>
+    <string name="quiet_follows_new_list">नई सूची</string>
+    <string name="quiet_follows_new_list_name">सूची का नाम</string>
+    <string name="quiet_follows_will_be_created">बनाई जाएगी</string>
+    <string name="quiet_follows_keep_following">फ़ॉलो करते रहें</string>
+    <string name="quiet_follows_add_privately">निजी रूप से जोड़ें</string>
+    <string name="quiet_follows_select_group">%1$s में सभी को चुनें</string>
+    <string name="quiet_follows_selected">चुना गया</string>
+    <string name="quiet_follows_not_selected">नहीं चुना गया</string>
+    <string name="quiet_follows_choose_list">सूची चुनें</string>
+    <string name="quiet_follows_show_all">सभी %1$d दिखाएँ</string>
+    <string name="quiet_follows_keep_following_description">अनफ़ॉलो किए बिना सूची में जोड़ें</string>
+    <string name="quiet_follows_add_privately_description">सूची में कौन है, यह सिर्फ़ आप देख सकते हैं</string>
+    <string name="quiet_follows_move_short">%1$d को ले जाएँ</string>
+    <string name="quiet_follows_unfollow_confirm_title">सभी चुने गए लोगों को अनफ़ॉलो करें?</string>
+    <string name="quiet_follows_unfollow_confirm_body">उन्हें किसी सूची में नहीं रखा जाएगा। उन्हें याद रखने के लिए, उन्हें किसी सूची में ले जाएँ।</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">%1$d को %2$s में ले जाया गया और फ़ॉलो करना बंद किया गया</item>
+        <item quantity="other">%1$d को %2$s में ले जाया गया और फ़ॉलो करना बंद किया गया</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">%1$d को ले जाएँ और फ़ॉलो करना बंद करें</string>
+    <string name="quiet_follows_no_posts_note">पुनःप्रसारकों के पास उनका हस्ताक्षरित कुछ भी नहीं था। यह बंद खाते के बजाय पुनःप्रसारक की समस्या हो सकती है, इसलिए वे शुरू में चयनित नहीं होते।</string>
+    <string name="quiet_follows_effect_unfollows">उन्हें फ़ॉलो करना बंद करता है</string>
+    <string name="quiet_follows_effect_keeps">उन्हें फ़ॉलो करते रहता है</string>
+    <string name="quiet_follows_private">निजी</string>
+    <string name="quiet_follows_public">सार्वजनिक</string>
+    <string name="quiet_follows_wait_for_check">जाँच पूरी होने पर तैयार</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">ने %1$s से पोस्ट नहीं किया है</item>
+        <item quantity="other">ने %1$s से पोस्ट नहीं किया है</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">कुल %1$d फ़ॉलो में से</item>
+        <item quantity="other">कुल %1$d फ़ॉलो में से</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">हाल ही में पोस्ट किया</string>
+    <string name="lists_follow_sets_empty">अभी तक कोई अनुचरण सूची नहीं</string>
+    <string name="lists_follow_packs_empty">अभी तक कोई अनुचरण पोटली नहीं</string>
+    <string name="people_list_not_found_description">यह सूची इस डिवाइस पर नहीं है। शायद इसे हटा दिया गया है, या यह अभी तक आपके रिले से नहीं आई है।</string>
 </resources>

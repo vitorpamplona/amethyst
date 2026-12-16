@@ -50,7 +50,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -104,6 +103,7 @@ import com.vitorpamplona.amethyst.commons.resources.drawing_background_sticky_ye
 import com.vitorpamplona.amethyst.commons.resources.drawing_paper
 import com.vitorpamplona.amethyst.commons.resources.drawing_your_pictures
 import com.vitorpamplona.amethyst.commons.service.image.encodeArgbAsPng
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
@@ -278,7 +278,7 @@ fun PaperSheet(
             ) {
                 Column(
                     Modifier
-                        .verticalScroll(rememberScrollState())
+                        .keyboardVerticalScroll(rememberScrollState())
                         .navigationBarsPadding()
                         .padding(horizontal = 20.dp)
                         .padding(bottom = 24.dp),

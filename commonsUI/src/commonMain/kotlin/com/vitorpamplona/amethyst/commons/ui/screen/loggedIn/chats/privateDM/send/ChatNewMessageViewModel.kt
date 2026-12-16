@@ -280,6 +280,12 @@ class ChatNewMessageViewModel :
     fun user(): User = account.userProfile()
 
     fun init(accountVM: AccountViewModel) {
+        // ChatroomView calls this straight from its composable body, so on every recomposition.
+        // Re-running the setup would swap in a fresh ChatFileUploadState and drop the media the
+        // user just picked, closing the media studio before it shows (a chat opened for the first
+        // time recomposes while its relays and profiles load). Only an account change needs it.
+        if (::accountViewModel.isInitialized && this.accountViewModel === accountVM) return
+
         this.accountViewModel = accountVM
         this.account = accountVM.account
         this.canAddInvoice = hasLnAddress()

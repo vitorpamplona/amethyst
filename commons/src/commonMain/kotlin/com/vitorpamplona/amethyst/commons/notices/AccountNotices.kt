@@ -90,6 +90,12 @@ sealed interface EmojiListNotice : UserNotice {
     data object NotLoaded : EmojiListNotice
 }
 
+/** A people list (kind 30000) could not be changed. */
+sealed interface PeopleListNotice : UserNotice {
+    /** This device holds no copy of the list: it was deleted, or has not arrived from any relay. */
+    data object NotFound : PeopleListNotice
+}
+
 /** The subscriptions to Hidden Words Lists could not be changed. */
 sealed interface MuteSetSubscriptionNotice : UserNotice {
     /**

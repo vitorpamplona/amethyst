@@ -6023,8 +6023,6 @@
     <string name="security_section_filtering_preferences">Možnosti filtriranja</string>
     <string name="security_spamming_users_empty">V tej seji noben račun ni bil označen kot nezaželjen.</string>
     <string name="send">Pošlji</string>
-    <string name="send_kind0_to_local_relay_description">Pošiljanje vseh prejetih dogodkov profilov (kind 0) na lokalni rele</string>
-    <string name="send_kind0_to_local_relay_title">Preusmeri profile na lokalni rele</string>
     <string name="send_payment_cashu_balance">Za tega prejemnika je na voljo: %1$s satov</string>
     <string name="send_payment_failed">Plačilo ni uspelo</string>
     <string name="send_payment_onchain_txid">Transakcija: %1$s</string>
@@ -11284,4 +11282,133 @@
     <string name="wallet_onchain_address_type_taproot">Naslov Taproot</string>
     <string name="wallet_onchain_address_type_silent_payment">Naslov tihega plačila</string>
     <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="local_relay_everything_explainer">Amethyst na vsakem zaslonu bere iz vaših lokalnih relejev in vanje kopira vse, kar pošlje in prejme.</string>
+    <string name="local_relay_sync_title">Sinhronizacija z lokalnimi releji</string>
+    <string name="local_relay_sync_description">Kopirajte svoje objave, omembe in sporočila iz svojih relejev v lokalne releje</string>
+    <string name="local_relay_sync_explainer">Novi dogodki pridejo v vaše lokalne releje takoj, ko prispejo. To kopira prejšnje: vse, kar ste objavili, iz vaših odhodnih relejev; vse, kar vas omenja, iz vaših dohodnih relejev; in vaša sporočila iz vaših relejev za zasebna sporočila. Releji s podporo NIP-77 pošljejo le manjkajoče. Amethyst se vsakih nekaj ur sinhronizira tudi v ozadju.</string>
+    <string name="local_relay_sync_now">Sinhroniziraj zdaj</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">%1$d dogodek kopiran</item>
+        <item quantity="two">%1$d dogodka kopirana</item>
+        <item quantity="few">%1$d dogodki kopirani</item>
+        <item quantity="other">%1$d dogodkov kopiranih</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">dogodek kopiran</item>
+        <item quantity="two">dogodka kopirana</item>
+        <item quantity="few">dogodki kopirani</item>
+        <item quantity="other">dogodkov kopiranih</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">Končano: %1$d od %2$d releja</item>
+        <item quantity="two">Končano: %1$d od %2$d relejev</item>
+        <item quantity="few">Končano: %1$d od %2$d relejev</item>
+        <item quantity="other">Končano: %1$d od %2$d relejev</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Zadnja sinhronizacija: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Čaka</string>
+    <string name="local_relay_sync_status_syncing">Sinhronizacija</string>
+    <string name="local_relay_sync_status_done">Končano</string>
+    <string name="local_relay_sync_status_paged">Končano, brez NIP-77</string>
+    <string name="local_relay_sync_status_failed">Ni uspelo: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Najprej dodajte lokalni rele.</string>
+    <string name="local_relay_sync_no_sources">Nimate odhodnih, dohodnih ali relejev za zasebna sporočila, iz katerih bi kopirali.</string>
+    <string name="local_relay_sync_unavailable">Sinhronizacija v tej različici ni na voljo.</string>
+    <string name="local_relay_sync_unreachable">Povezava z %1$s ni uspela.</string>
+    <string name="local_relay_sync_cancelled">Sinhronizacija preklicana.</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">Tihi sledeni</string>
+    <string name="quiet_follows_entry_description">Poiščite ljudi, ki jim sledite in so prenehali objavljati</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">%1$d oseba ni ničesar objavila že %2$s</item>
+        <item quantity="two">%1$d osebi nista ničesar objavili že %2$s</item>
+        <item quantity="few">%1$d osebe niso ničesar objavile že %2$s</item>
+        <item quantity="other">%1$d oseb ni ničesar objavilo že %2$s</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 mesecev</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">Od 6 do 12 mesecev</string>
+    <string name="quiet_follows_bucket_one_to_two_years">Od 1 do 2 let</string>
+    <string name="quiet_follows_bucket_over_two_years">Več kot 2 leti</string>
+    <string name="quiet_follows_bucket_no_posts_found">Ni najdenih objav</string>
+    <string name="quiet_follows_no_posts">Ni objav</string>
+    <string name="quiet_follows_unfollow_count">Prenehaj slediti %1$d</string>
+    <string name="quiet_follows_move_count">Premakni %1$d na seznam %2$s</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">Ne sledite več %1$d osebi</item>
+        <item quantity="two">Ne sledite več %1$d osebama</item>
+        <item quantity="few">Ne sledite več %1$d osebam</item>
+        <item quantity="other">Ne sledite več %1$d osebam</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">%1$d oseba premaknjena na seznam %2$s</item>
+        <item quantity="two">%1$d osebi premaknjeni na seznam %2$s</item>
+        <item quantity="few">%1$d osebe premaknjene na seznam %2$s</item>
+        <item quantity="other">%1$d oseb premaknjenih na seznam %2$s</item>
+    </plurals>
+    <string name="quiet_follows_undo">Razveljavi</string>
+    <string name="quiet_follows_checking">Preverjanje %1$d od %2$d</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">Preverjanje ni uspelo za %1$d sledeni račun</item>
+        <item quantity="two">Preverjanje ni uspelo za %1$d sledena računa</item>
+        <item quantity="few">Preverjanje ni uspelo za %1$d sledene račune</item>
+        <item quantity="other">Preverjanje ni uspelo za %1$d sledenih računov</item>
+    </plurals>
+    <string name="quiet_follows_all_active">Vsi, ki jim sledite, so nedavno objavljali</string>
+    <string name="quiet_follows_default_list_name">Neaktivni</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">Premakni %1$d osebo</item>
+        <item quantity="two">Premakni %1$d osebi</item>
+        <item quantity="few">Premakni %1$d osebe</item>
+        <item quantity="other">Premakni %1$d oseb</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">%1$d oseba</item>
+        <item quantity="two">%1$d osebi</item>
+        <item quantity="few">%1$d osebe</item>
+        <item quantity="other">%1$d oseb</item>
+    </plurals>
+    <string name="quiet_follows_new_list">Nov seznam</string>
+    <string name="quiet_follows_new_list_name">Ime seznama</string>
+    <string name="quiet_follows_will_be_created">Bo ustvarjen</string>
+    <string name="quiet_follows_keep_following">Še naprej sledi</string>
+    <string name="quiet_follows_add_privately">Dodaj zasebno</string>
+    <string name="quiet_follows_select_group">Izberi vse v skupini %1$s</string>
+    <string name="quiet_follows_selected">Izbrano</string>
+    <string name="quiet_follows_not_selected">Ni izbrano</string>
+    <string name="quiet_follows_choose_list">Izberite seznam</string>
+    <string name="quiet_follows_show_all">Pokaži vse (%1$d)</string>
+    <string name="quiet_follows_keep_following_description">Dodaj jih na seznam brez prenehanja sledenja</string>
+    <string name="quiet_follows_add_privately_description">Samo vi vidite, kdo je na seznamu</string>
+    <string name="quiet_follows_move_short">Premakni %1$d</string>
+    <string name="quiet_follows_unfollow_confirm_title">Prenehati slediti vsem izbranim?</string>
+    <string name="quiet_follows_unfollow_confirm_body">Ne bodo shranjeni na noben seznam. Če jih želite obdržati, jih raje premaknite na seznam.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">%1$d oseba premaknjena na seznam %2$s, sledenje prekinjeno</item>
+        <item quantity="two">%1$d osebi premaknjeni na seznam %2$s, sledenje prekinjeno</item>
+        <item quantity="few">%1$d osebe premaknjene na seznam %2$s, sledenje prekinjeno</item>
+        <item quantity="other">%1$d oseb premaknjenih na seznam %2$s, sledenje prekinjeno</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">Premakni in prenehaj slediti %1$d</string>
+    <string name="quiet_follows_no_posts_note">Releji niso imeli ničesar, kar bi ti ljudje podpisali. To je lahko težava releja in ne zaprt račun, zato na začetku niso izbrani.</string>
+    <string name="quiet_follows_effect_unfollows">Prenehate jim slediti</string>
+    <string name="quiet_follows_effect_keeps">Še naprej jim sledite</string>
+    <string name="quiet_follows_private">Zasebno</string>
+    <string name="quiet_follows_public">Javno</string>
+    <string name="quiet_follows_wait_for_check">Na voljo, ko se preverjanje konča</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">ni ničesar objavila že %1$s</item>
+        <item quantity="two">nista ničesar objavili že %1$s</item>
+        <item quantity="few">niso ničesar objavile že %1$s</item>
+        <item quantity="other">ni ničesar objavilo že %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">od %1$d sledenega računa</item>
+        <item quantity="two">od %1$d sledenih računov</item>
+        <item quantity="few">od %1$d sledenih računov</item>
+        <item quantity="other">od %1$d sledenih računov</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Nedavno objavljali</string>
+    <string name="lists_follow_sets_empty">Še ni seznamov sledenih</string>
+    <string name="lists_follow_packs_empty">Še ni paketov sledenih</string>
+    <string name="people_list_not_found_description">Tega seznama ni v tej napravi. Morda je bil izbrisan ali pa še ni prispel z vaših relejev.</string>
 </resources>

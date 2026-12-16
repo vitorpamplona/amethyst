@@ -33,7 +33,9 @@ package com.vitorpamplona.amethyst.commons.tor
  * second. [TorService] serializes them under its lifecycle lock and runs them on its IO
  * dispatcher; nothing else should call them.
  *
- * Return codes are the wrapper's: 0 on success, negative on error.
+ * Return codes are the wrapper's: 0 on success, negative on error. The calls with a default body
+ * came with a later build of the wrapper: a bridge (or a library) without them answers
+ * [UNSUPPORTED], and [TorService] falls back to what it did before them.
  */
 interface ArtiBridge {
     /**
@@ -74,4 +76,34 @@ interface ArtiBridge {
      * file lock is released and the next [initialize] rebuilds the client from scratch. 0 on success.
      */
     fun destroy(): Int
+
+    /**
+     * Registers [callback] for every bootstrap status change, called on Arti's threads from the
+     * next [initialize] on, the current status first. [callback] must be cheap and must not call
+     * back into the bridge.
+     *
+     * @return true when the engine pushes status; false when it cannot, and the caller polls.
+     */
+    fun setStatusCallback(callback: (permille: Int, ready: Boolean) -> Unit): Boolean = false
+
+    /**
+     * New streams go out on fresh circuits through fresh exits, without dropping the client, its
+     * guards or its consensus. Streams already open keep their circuits.
+     *
+     * @return 0 on success, -1 when there is no client, [UNSUPPORTED] when the engine cannot.
+     */
+    fun rotateCircuits(): Int = UNSUPPORTED
+
+    /**
+     * True suspends Arti's periodic background work (directory refreshes, guard probes, channel
+     * padding) until the next stream wakes it; false resumes it.
+     *
+     * @return 0 on success, -1 when there is no client, [UNSUPPORTED] when the engine cannot.
+     */
+    fun setDormant(dormant: Boolean): Int = UNSUPPORTED
+
+    companion object {
+        /** What a call answers when this engine or library build does not have it. */
+        const val UNSUPPORTED = -1000
+    }
 }

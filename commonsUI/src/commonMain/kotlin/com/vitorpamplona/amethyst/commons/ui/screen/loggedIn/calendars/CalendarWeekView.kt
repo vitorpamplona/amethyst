@@ -61,6 +61,7 @@ import com.vitorpamplona.amethyst.commons.resources.calendar_nav_next_week
 import com.vitorpamplona.amethyst.commons.resources.calendar_nav_previous_week
 import com.vitorpamplona.amethyst.commons.search.calendar.LocalClock
 import com.vitorpamplona.amethyst.commons.search.calendar.SearchDate
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.layouts.rememberFeedContentPadding
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.calendars.formatLongDate
@@ -98,7 +99,7 @@ fun CalendarWeekView(
                     key = model.weekStartEpochDay,
                     onSwipeLeft = { model.shiftWeeks(1) },
                     onSwipeRight = { model.shiftWeeks(-1) },
-                ),
+                ).keyboardScrollable(model.weekListState),
     ) {
         item(key = "week-nav") {
             CalendarNavigationHeader(

@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -66,6 +65,7 @@ import com.vitorpamplona.amethyst.commons.resources.try_again
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.RichTextViewer
 import com.vitorpamplona.amethyst.commons.ui.components.TranslatableRichTextViewer
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.markdown.LocalMarkdownAnchors
 import com.vitorpamplona.amethyst.commons.ui.markdown.MarkdownAnchors
@@ -152,7 +152,7 @@ private fun NipReader(
             Modifier
                 .fillMaxSize()
                 .markdownAnchorViewport(anchors)
-                .verticalScroll(scroll)
+                .keyboardVerticalScroll(scroll)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         NipHeader(view, nav, anchors)

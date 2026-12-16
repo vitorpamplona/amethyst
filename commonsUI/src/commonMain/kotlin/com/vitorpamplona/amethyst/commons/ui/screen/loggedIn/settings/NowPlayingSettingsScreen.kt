@@ -36,7 +36,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -92,6 +91,7 @@ import com.vitorpamplona.amethyst.commons.resources.now_playing_share_in_app
 import com.vitorpamplona.amethyst.commons.resources.now_playing_share_in_app_description
 import com.vitorpamplona.amethyst.commons.resources.now_playing_share_other_apps
 import com.vitorpamplona.amethyst.commons.resources.now_playing_share_other_apps_description
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.note.ClickableUserPicture
@@ -125,7 +125,7 @@ fun NowPlayingSettingsScreen(
                 Modifier
                     .padding(padding)
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .keyboardVerticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
             NowPlayingSettingsContent(

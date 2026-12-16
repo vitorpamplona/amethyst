@@ -30,16 +30,20 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -63,6 +67,9 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
  * with in-memory fakes — see `TorManagerTest`. [ioDispatcher] is the dispatcher for
  * background I/O (DataStore reads/writes, [TorBackend] calls); tests pass a
  * `TestDispatcher` so virtual time controls scheduling.
+ *
+ * A platform tells it when the app is using Tor with [useTorDemand]; until it does, Tor never
+ * sleeps (see [watchDormancy]).
  */
 @OptIn(ExperimentalAtomicApi::class)
 class TorManager(
@@ -72,6 +79,21 @@ class TorManager(
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val nowMs: () -> Long = TimeUtils::nowMillis,
 ) {
+    /** See [useTorDemand]. */
+    private val torDemand = MutableStateFlow<Flow<Boolean>>(flowOf(true))
+
+    /**
+     * Whether the app is using Tor right now: true while a Tor-routed relay is connected or wanted
+     * by the running relay pool, or a background feature keeps the app working ([torRelayDemand]
+     * builds it). While it stays false for [DORMANT_AFTER_MS] with Tor bootstrapped, Arti's
+     * background work is put to sleep ([TorBackend.setDormant]); any connection still wakes it.
+     *
+     * Set after construction because the relay client it watches is built after this manager.
+     */
+    fun useTorDemand(demand: Flow<Boolean>) {
+        torDemand.value = demand
+    }
+
     /**
      * In-memory only — when true, the manager emits [TorServiceStatus.Off] regardless of
      * the persisted [TorType]. Cleared on process death, on network change, and on any
@@ -257,6 +279,7 @@ class TorManager(
                             launch { trackBootstrapProgress() }
                             launch { watchGuardsDown(sessionScope) }
                             launch { watchStuckConnecting(sessionScope) }
+                            launch { watchDormancy() }
                             emitAll(service.status)
                         }
                     }
@@ -531,6 +554,40 @@ class TorManager(
     }
 
     /**
+     * Sleeps Arti while the app does not need Tor, and wakes it the moment it does.
+     *
+     * Only a bootstrapped Tor sleeps: during the download no Tor-routed relay is connected yet
+     * (the pool holds them back until Tor is ready), so demand reads false exactly when the
+     * download must keep going. And only after [DORMANT_AFTER_MS] of no demand, so the relays a
+     * fresh Active dials, a reconnect, or a short gap between relay sessions never put it to sleep.
+     *
+     * Wakes as soon as demand returns. A dormant Arti still carries a connection that arrives
+     * first (it wakes itself), so this decides when the background work resumes, never whether
+     * traffic flows. Such a connection leaves Arti awake, so an idle period re-asks for sleep every
+     * [DORMANT_AFTER_MS]. Ending the session ([TorBackend.stop]) puts the client to sleep on its own.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private suspend fun watchDormancy() {
+        combine(service.status, torDemand.flatMapLatest { it }) { s, needed -> s.isFullyBootstrapped && !needed }
+            .distinctUntilChanged()
+            .collectLatest { idle ->
+                if (idle) {
+                    delay(DORMANT_AFTER_MS)
+                    Log.d("TorManager") { "No Tor-routed relay or background feature needs Tor for ${DORMANT_AFTER_MS}ms — letting it sleep" }
+                    // Any connection while asleep (a one-off fetch, a link preview) wakes Arti for
+                    // good, and demand never flips for it, so keep putting it back to sleep while
+                    // idle. Soft dormancy on a client already asleep is a cheap no-op in Arti.
+                    while (true) {
+                        service.setDormant(true)
+                        delay(DORMANT_AFTER_MS)
+                    }
+                } else {
+                    service.setDormant(false)
+                }
+            }
+    }
+
+    /**
      * How long to wait between self-heals.
      *
      * Once Tor has bootstrapped on this install, a reset is expensive and rarely the answer, so the
@@ -719,30 +776,65 @@ class TorManager(
      *
      * The failure is exit-side, not entry-side: the dead circuits' *exits* can't reach the
      * relays (`ExitTimeout` / `RESOLVEFAILED`), while the guards (entry) and the cached
-     * consensus are fine. So recovery is a **warm** [TorBackend.reset]: drop the in-process
-     * client so the next start rebuilds the circuit pool from scratch — a fresh exit draw —
-     * but keep `arti/state/` (the guards were never the problem) and the consensus cache, so
-     * the re-bootstrap is a ~5s warm restart, not a ~60s cold consensus re-download. We
-     * deliberately do NOT [TorBackend.resetWithCleanState] here: exits aren't persisted, so
-     * wiping guards + cache can't improve exit selection, and the 60s cold bootstrap it forces
-     * is exactly the blackout that strands users on the [connectionFailure] dialog. Then bump
-     * [resetEpoch] so the status combine re-enters the INTERNAL branch and re-inits.
+     * consensus are fine. So the first answer is [TorBackend.rotateCircuits]: new streams go out
+     * on fresh circuits through fresh exits on the same client, with no re-bootstrap, and
+     * [circuitRotations] tells the platform to re-dial the relays that failed. If circuits are
+     * reported dead again within [ROTATION_ESCALATE_MS] of that (checked after
+     * [ROTATION_RECHECK_MS] rather than the full cooldown), or the backend cannot rotate, the
+     * answer is a **warm** [TorBackend.reset]: drop the in-process client so the next start
+     * rebuilds everything, but keep `arti/state/` (the guards were never the problem) and the
+     * consensus cache, so the re-bootstrap is a ~5s warm restart, not a ~60s cold consensus
+     * re-download. We deliberately do NOT [TorBackend.resetWithCleanState] here: exits aren't
+     * persisted, so wiping guards + cache can't improve exit selection, and the 60s cold
+     * bootstrap it forces is exactly the blackout that strands users on the [connectionFailure]
+     * dialog. A reset bumps [resetEpoch] so the status combine re-enters the INTERNAL branch and
+     * re-inits.
      *
      * Shares [lastSelfHealAtMs]/[SELF_HEAL_COOLDOWN_MS] with the Connecting watchdog so the
      * two can't thrash — at most one self-heal per cooldown window. If the fresh circuits are
-     * still dead after the rotation, the cooldown suppresses further resets and the 60s
+     * still dead after the reset, the cooldown suppresses further resets and the 60s
      * [connectionFailure] dialog still offers the user the bypass.
      */
     fun onTorCircuitsDead() {
         if (sessionBypass.value) return
         if (!status.value.isFullyBootstrapped) return
-        if (!tryClaimSelfHealCooldown(SELF_HEAL_COOLDOWN_MS)) return
-        Log.w("TorManager") { "Tor Active but all circuits failing — self-healing (drop client to rotate exits, keep state)" }
+        // Right after a rotation the check-back comes sooner: if fresh exits did not help either,
+        // waiting out the full cooldown before the reset would leave Tor dead for five minutes.
+        val sinceRotation = nowMs() - lastRotationAtMs
+        val rotatedRecently = lastRotationAtMs > 0 && sinceRotation < ROTATION_ESCALATE_MS
+        if (!tryClaimSelfHealCooldown(if (rotatedRecently) ROTATION_RECHECK_MS else SELF_HEAL_COOLDOWN_MS)) return
         scope.launch(ioDispatcher) {
-            service.reset()
-            resetEpoch.update { it + 1 }
+            // First answer: new circuits through new exits, on the same client, guards and
+            // consensus. Nothing to re-bootstrap, so Tor never leaves Active. If the circuits are
+            // reported dead again soon after, the exits were not the problem: drop the client.
+            if (!rotatedRecently && service.rotateCircuits()) {
+                lastRotationAtMs = nowMs()
+                Log.w("TorManager") { "Tor Active but all circuits failing — rotating circuits (fresh exits, same client)" }
+                _circuitRotations.update { it + 1 }
+            } else {
+                lastRotationAtMs = 0L
+                Log.w("TorManager") {
+                    val why = if (rotatedRecently) "still failing ${sinceRotation}ms after a rotation" else "circuits cannot be rotated"
+                    "Tor Active but all circuits failing, $why — self-healing (drop client, keep state)"
+                }
+                service.reset()
+                resetEpoch.update { it + 1 }
+            }
         }
     }
+
+    /** Wall-clock of the last [TorBackend.rotateCircuits] from [onTorCircuitsDead]; 0 when none is pending. */
+    @Volatile private var lastRotationAtMs: Long = 0L
+
+    private val _circuitRotations = MutableStateFlow(0)
+
+    /**
+     * How many times [onTorCircuitsDead] rotated the circuits instead of resetting. The status does
+     * not move on a rotation (the port and the client are the same), so this is the cue a platform
+     * acts on: drop pooled connections that rode the dead circuits, and re-dial the Tor-routed relays
+     * that failed on them now rather than after their backoff.
+     */
+    val circuitRotations: StateFlow<Int> = _circuitRotations.asStateFlow()
 
     /**
      * Whether a Tor-routed dial has somewhere to go. Both callers
@@ -807,5 +899,18 @@ class TorManager(
          * drop-and-retry the client forever and never clear the thing actually blocking it.
          */
         const val GENTLE_RESETS_BEFORE_WIPE: Int = 3
+
+        /** How long Tor must go unneeded, while bootstrapped, before it is put to sleep. */
+        const val DORMANT_AFTER_MS: Long = 2L * 60L * 1000L
+
+        /**
+         * After a rotation, how soon the next "circuits dead" report may act (and reset the client).
+         * Longer than [TorCircuitHealthTracker][com.vitorpamplona.amethyst.commons.relays.health.TorCircuitHealthTracker]'s
+         * 30 s streak, so the fresh circuits get a fair try first.
+         */
+        const val ROTATION_RECHECK_MS: Long = 60_000L
+
+        /** A "circuits dead" report within this long of a rotation escalates to a reset. */
+        const val ROTATION_ESCALATE_MS: Long = 15L * 60L * 1000L
     }
 }

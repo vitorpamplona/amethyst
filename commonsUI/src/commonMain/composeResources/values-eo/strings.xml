@@ -2841,8 +2841,6 @@
     <string name="security_section_filtering_preferences">Filtraj preferoj</string>
     <string name="security_spamming_users_empty">Neniuj kontoj estis flagitaj kiel spamo en tiu ĉi sesio.</string>
     <string name="send">Sendi</string>
-    <string name="send_kind0_to_local_relay_description">Sendi ĉiujn ricevitajn profilajn (tipo 0) eventojn al via loka relay</string>
-    <string name="send_kind0_to_local_relay_title">Plusendi profilojn al loka relay</string>
     <string name="send_payment_cashu_balance">Elspendebla por tiu ĉi ricevanto: %1$s sats</string>
     <string name="send_payment_failed">Pago malsukcesis</string>
     <string name="send_payment_onchain_txid">Transakcio: %1$s</string>
@@ -3252,4 +3250,109 @@
     <string name="wallet_onchain_address_type_silent_payment">Adreso de silenta pago</string>
     <string name="onchain_send_fee_rate">%1$s sat/vB</string>
     <string name="wallet_copied">Kopiita</string>
+    <string name="local_relay_everything_explainer">Amethyst legas el viaj lokaj relay-oj en ĉiu ekrano kaj kopias al ili ĉion, kion ĝi sendas kaj ricevas.</string>
+    <string name="local_relay_sync_title">Sinkronigi al lokaj relay-oj</string>
+    <string name="local_relay_sync_description">Kopiu viajn afiŝojn, menciojn kaj mesaĝojn el viaj relay-oj al viaj lokaj relay-oj</string>
+    <string name="local_relay_sync_explainer">Novaj eventoj atingas viajn lokajn relay-ojn tuj kiam ili alvenas. Ĉi tio kopias tion, kio venis antaŭe: ĉion, kion vi afiŝis, el viaj elirkestaj relay-oj; ĉion, kio mencias vin, el viaj enirkestaj relay-oj; kaj viajn mesaĝojn, el viaj DM-enirkestaj relay-oj. Relay-oj, kiuj subtenas NIP-77, sendas nur tion, kio mankas. Amethyst ankaŭ sinkronigas fone ĉiujn kelkajn horojn.</string>
+    <string name="local_relay_sync_now">Sinkronigi nun</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">%1$d evento kopiita</item>
+        <item quantity="other">%1$d eventoj kopiitaj</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">evento kopiita</item>
+        <item quantity="other">eventoj kopiitaj</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">%1$d el %2$d relajso finita</item>
+        <item quantity="other">%1$d el %2$d relajsoj finitaj</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Lasta sinkronigo: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Atendante</string>
+    <string name="local_relay_sync_status_syncing">Sinkronigante</string>
+    <string name="local_relay_sync_status_done">Farite</string>
+    <string name="local_relay_sync_status_paged">Farite, sen NIP-77</string>
+    <string name="local_relay_sync_status_failed">Malsukcesis: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Unue aldonu lokan relay-on.</string>
+    <string name="local_relay_sync_no_sources">Vi ne havas elirkestajn, enirkestajn aŭ DM-enirkestajn relay-ojn por kopii.</string>
+    <string name="local_relay_sync_unavailable">Sinkronigo ne disponeblas en ĉi tiu versio.</string>
+    <string name="local_relay_sync_unreachable">Ne eblis atingi %1$s.</string>
+    <string name="local_relay_sync_cancelled">Sinkronigo nuligita.</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">Silentaj sekvatoj</string>
+    <string name="quiet_follows_entry_description">Trovu la homojn, kiujn vi sekvas kaj kiuj ĉesis afiŝi</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">%1$d persono ne afiŝis dum %2$s</item>
+        <item quantity="other">%1$d personoj ne afiŝis dum %2$s</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 monatoj</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">6 ĝis 12 monatoj</string>
+    <string name="quiet_follows_bucket_one_to_two_years">1 ĝis 2 jaroj</string>
+    <string name="quiet_follows_bucket_over_two_years">Pli ol 2 jaroj</string>
+    <string name="quiet_follows_bucket_no_posts_found">Neniuj afiŝoj trovitaj</string>
+    <string name="quiet_follows_no_posts">Neniuj afiŝoj</string>
+    <string name="quiet_follows_unfollow_count">Malsekvi %1$d</string>
+    <string name="quiet_follows_move_count">Movi %1$d al %2$s</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">%1$d malsekvita</item>
+        <item quantity="other">%1$d malsekvitaj</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">%1$d movita al %2$s</item>
+        <item quantity="other">%1$d movitaj al %2$s</item>
+    </plurals>
+    <string name="quiet_follows_undo">Malfari</string>
+    <string name="quiet_follows_checking">Kontrolante %1$d el %2$d</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">%1$d sekvato ne kontroleblis</item>
+        <item quantity="other">%1$d sekvatoj ne kontroleblis</item>
+    </plurals>
+    <string name="quiet_follows_all_active">Ĉiuj, kiujn vi sekvas, afiŝis lastatempe</string>
+    <string name="quiet_follows_default_list_name">Dormantaj</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">Movi %1$d personon</item>
+        <item quantity="other">Movi %1$d personojn</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">%1$d persono</item>
+        <item quantity="other">%1$d personoj</item>
+    </plurals>
+    <string name="quiet_follows_new_list">Nova listo</string>
+    <string name="quiet_follows_new_list_name">Nomo de listo</string>
+    <string name="quiet_follows_will_be_created">Estos kreita</string>
+    <string name="quiet_follows_keep_following">Daŭre sekvi</string>
+    <string name="quiet_follows_add_privately">Aldoni private</string>
+    <string name="quiet_follows_select_group">Elekti ĉiujn en %1$s</string>
+    <string name="quiet_follows_selected">Elektita</string>
+    <string name="quiet_follows_not_selected">Ne elektita</string>
+    <string name="quiet_follows_choose_list">Elektu liston</string>
+    <string name="quiet_follows_show_all">Montri ĉiujn %1$d</string>
+    <string name="quiet_follows_keep_following_description">Aldoni ilin al la listo sen malsekvi</string>
+    <string name="quiet_follows_add_privately_description">Nur vi povas vidi kiu estas en la listo</string>
+    <string name="quiet_follows_move_short">Movi %1$d</string>
+    <string name="quiet_follows_unfollow_confirm_title">Malsekvi ĉiujn elektitajn?</string>
+    <string name="quiet_follows_unfollow_confirm_body">Ili ne estos konservitaj en iu listo. Por ne perdi ilin, movu ilin al listo anstataŭe.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">%1$d movita al %2$s kaj malsekvita</item>
+        <item quantity="other">%1$d movitaj al %2$s kaj malsekvitaj</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">Movi kaj malsekvi %1$d</string>
+    <string name="quiet_follows_no_posts_note">La plusendiloj havis nenion subskribitan de ili. Tio povas esti problemo de plusendilo prefere ol fermita konto, do ili komence ne estas elektitaj.</string>
+    <string name="quiet_follows_effect_unfollows">Malsekvas ilin</string>
+    <string name="quiet_follows_effect_keeps">Daŭre sekvas ilin</string>
+    <string name="quiet_follows_private">Privata</string>
+    <string name="quiet_follows_public">Publika</string>
+    <string name="quiet_follows_wait_for_check">Preta post la fino de la kontrolo</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">ne afiŝis dum %1$s</item>
+        <item quantity="other">ne afiŝis dum %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">el %1$d sekvato</item>
+        <item quantity="other">el %1$d sekvatoj</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Afiŝis lastatempe</string>
+    <string name="lists_follow_sets_empty">Ankoraŭ neniuj sekvlistoj</string>
+    <string name="lists_follow_packs_empty">Ankoraŭ neniuj sekvi-pakaĵoj</string>
+    <string name="people_list_not_found_description">Ĉi tiu listo ne estas en ĉi tiu aparato. Eble ĝi estis forigita, aŭ ĝi ankoraŭ ne alvenis de viaj relajsoj.</string>
 </resources>

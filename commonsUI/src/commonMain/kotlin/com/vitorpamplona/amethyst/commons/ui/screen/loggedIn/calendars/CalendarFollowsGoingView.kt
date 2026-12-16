@@ -48,6 +48,7 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.calendar_follows_going_count
 import com.vitorpamplona.amethyst.commons.resources.calendar_follows_going_empty_subtitle
 import com.vitorpamplona.amethyst.commons.resources.calendar_follows_going_empty_title
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.layouts.rememberFeedContentPadding
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
@@ -102,7 +103,7 @@ fun CalendarFollowsGoingView(
     LazyColumn(
         state = model.followsGoingListState,
         contentPadding = rememberFeedContentPadding(FeedPadding),
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().keyboardScrollable(model.followsGoingListState),
     ) {
         items(going.upcoming, key = { it.appointment.idHex }) { entry ->
             CalendarEventListCard(

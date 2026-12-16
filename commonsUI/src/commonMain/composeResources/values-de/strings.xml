@@ -5662,8 +5662,6 @@
     <string name="security_section_filtering_preferences">Filtereinstellungen</string>
     <string name="security_spamming_users_empty">In dieser Sitzung wurden keine Konten als Spam markiert.</string>
     <string name="send">Senden</string>
-    <string name="send_kind0_to_local_relay_description">Alle empfangenen Profilereignisse (kind 0) an Ihren lokalen Relay senden</string>
-    <string name="send_kind0_to_local_relay_title">Profile an lokalen Relay weiterleiten</string>
     <string name="send_payment_cashu_balance">Verfügbar für diesen Empfänger: %1$s Sats</string>
     <string name="send_payment_failed">Zahlung fehlgeschlagen</string>
     <string name="send_payment_onchain_txid">Transaktion: %1$s</string>
@@ -11146,6 +11144,34 @@
     <string name="concord_unblock_community">Blockierung der Community aufheben</string>
     <string name="failed_to_save_the_audio">Audio konnte nicht gespeichert werden</string>
     <string name="local_section_device_or_lan_explainer">Relays auf diesem Gerät oder in deinem lokalen Netzwerk. Diese Liste bleibt auf diesem Gerät.</string>
+    <string name="local_relay_everything_explainer">Amethyst liest auf jedem Bildschirm aus deinen lokalen Relays und kopiert alles, was es sendet und empfängt, dorthin.</string>
+    <string name="local_relay_sync_title">Mit lokalen Relays synchronisieren</string>
+    <string name="local_relay_sync_description">Kopiere deine Beiträge, Erwähnungen und Nachrichten von deinen Relays auf deine lokalen Relays</string>
+    <string name="local_relay_sync_explainer">Neue Events erreichen deine lokalen Relays, sobald sie eintreffen. Dies kopiert alles Frühere: alles, was du gepostet hast, von deinen Outbox-Relays; alles, was dich erwähnt, von deinen Inbox-Relays; und deine Nachrichten von deinen DM-Inbox-Relays. Relays mit NIP-77-Unterstützung senden nur, was fehlt. Amethyst synchronisiert außerdem alle paar Stunden im Hintergrund.</string>
+    <string name="local_relay_sync_now">Jetzt synchronisieren</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">%1$d Event kopiert</item>
+        <item quantity="other">%1$d Events kopiert</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">Event kopiert</item>
+        <item quantity="other">Events kopiert</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">%1$d von %2$d Relay fertig</item>
+        <item quantity="other">%1$d von %2$d Relays fertig</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Letzte Synchronisierung: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Wartet</string>
+    <string name="local_relay_sync_status_syncing">Synchronisiert</string>
+    <string name="local_relay_sync_status_done">Fertig</string>
+    <string name="local_relay_sync_status_paged">Fertig, ohne NIP-77</string>
+    <string name="local_relay_sync_status_failed">Fehlgeschlagen: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Füge zuerst ein lokales Relay hinzu.</string>
+    <string name="local_relay_sync_no_sources">Du hast keine Outbox-, Inbox- oder DM-Inbox-Relays, von denen kopiert werden kann.</string>
+    <string name="local_relay_sync_unavailable">Die Synchronisierung ist in dieser Version nicht verfügbar.</string>
+    <string name="local_relay_sync_unreachable">%1$s war nicht erreichbar.</string>
+    <string name="local_relay_sync_cancelled">Synchronisierung abgebrochen.</string>
     <string name="login_with_local_signer">Mit einem lokalen Signer anmelden</string>
     <string name="login_with_named_local_signer">Mit %1$s anmelden</string>
     <string name="login_with_local_signer_waiting">Warte auf den Signer…</string>
@@ -11649,4 +11675,81 @@
     <string name="wallet_onchain_address_type_taproot">Taproot-Adresse</string>
     <string name="wallet_onchain_address_type_silent_payment">Silent-Payment-Adresse</string>
     <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">Stille Follows</string>
+    <string name="quiet_follows_entry_description">Finde Leute, denen du folgst, die nichts mehr posten</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">%1$d Person hat seit %2$s nichts gepostet</item>
+        <item quantity="other">%1$d Personen haben seit %2$s nichts gepostet</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 Monaten</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">6 bis 12 Monate</string>
+    <string name="quiet_follows_bucket_one_to_two_years">1 bis 2 Jahre</string>
+    <string name="quiet_follows_bucket_over_two_years">Über 2 Jahre</string>
+    <string name="quiet_follows_bucket_no_posts_found">Keine Beiträge gefunden</string>
+    <string name="quiet_follows_no_posts">Keine Beiträge</string>
+    <string name="quiet_follows_unfollow_count">%1$d entfolgen</string>
+    <string name="quiet_follows_move_count">%1$d nach %2$s verschieben</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">%1$d entfolgt</item>
+        <item quantity="other">%1$d entfolgt</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">%1$d nach %2$s verschoben</item>
+        <item quantity="other">%1$d nach %2$s verschoben</item>
+    </plurals>
+    <string name="quiet_follows_undo">Rückgängig</string>
+    <string name="quiet_follows_checking">Prüfe %1$d von %2$d</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">%1$d Follow konnte nicht geprüft werden</item>
+        <item quantity="other">%1$d Follows konnten nicht geprüft werden</item>
+    </plurals>
+    <string name="quiet_follows_all_active">Alle, denen du folgst, haben kürzlich gepostet</string>
+    <string name="quiet_follows_default_list_name">Inaktiv</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">%1$d Person verschieben</item>
+        <item quantity="other">%1$d Personen verschieben</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">%1$d Person</item>
+        <item quantity="other">%1$d Personen</item>
+    </plurals>
+    <string name="quiet_follows_new_list">Neue Liste</string>
+    <string name="quiet_follows_new_list_name">Listenname</string>
+    <string name="quiet_follows_will_be_created">Wird erstellt</string>
+    <string name="quiet_follows_keep_following">Weiter folgen</string>
+    <string name="quiet_follows_add_privately">Privat hinzufügen</string>
+    <string name="quiet_follows_select_group">Alle in %1$s auswählen</string>
+    <string name="quiet_follows_selected">Ausgewählt</string>
+    <string name="quiet_follows_not_selected">Nicht ausgewählt</string>
+    <string name="quiet_follows_choose_list">Liste auswählen</string>
+    <string name="quiet_follows_show_all">Alle %1$d anzeigen</string>
+    <string name="quiet_follows_keep_following_description">Zur Liste hinzufügen, ohne zu entfolgen</string>
+    <string name="quiet_follows_add_privately_description">Nur du siehst, wer auf der Liste steht</string>
+    <string name="quiet_follows_move_short">%1$d verschieben</string>
+    <string name="quiet_follows_unfollow_confirm_title">Allen Ausgewählten entfolgen?</string>
+    <string name="quiet_follows_unfollow_confirm_body">Sie werden in keiner Liste gespeichert. Um sie im Blick zu behalten, verschiebe sie stattdessen in eine Liste.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">%1$d nach %2$s verschoben und entfolgt</item>
+        <item quantity="other">%1$d nach %2$s verschoben und entfolgt</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">%1$d verschieben und entfolgen</string>
+    <string name="quiet_follows_no_posts_note">Die Relays hatten nichts von ihnen Signiertes. Das kann eher an einem Relay liegen als an einem geschlossenen Konto, deshalb sind sie anfangs nicht ausgewählt.</string>
+    <string name="quiet_follows_effect_unfollows">Entfolgt ihnen</string>
+    <string name="quiet_follows_effect_keeps">Folgt ihnen weiter</string>
+    <string name="quiet_follows_private">Privat</string>
+    <string name="quiet_follows_public">Öffentlich</string>
+    <string name="quiet_follows_wait_for_check">Bereit, sobald die Prüfung abgeschlossen ist</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">hat seit %1$s nichts gepostet</item>
+        <item quantity="other">haben seit %1$s nichts gepostet</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">von %1$d Follow</item>
+        <item quantity="other">von %1$d Follows</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Kürzlich gepostet</string>
+    <string name="lists_follow_sets_empty">Noch keine Follower-Listen</string>
+    <string name="lists_follow_packs_empty">Noch keine Folge-Pakete</string>
+    <string name="people_list_not_found_description">Diese Liste ist nicht auf diesem Gerät. Sie wurde vielleicht gelöscht oder ist noch nicht von deinen Relays angekommen.</string>
 </resources>

@@ -5978,8 +5978,6 @@
     <string name="security_section_filtering_preferences">Preferencje filtrowania</string>
     <string name="security_spamming_users_empty">W tej sesji żadne konta nie zostały oznaczone jako spam.</string>
     <string name="send">Wyślij</string>
-    <string name="send_kind0_to_local_relay_description">Przesyłaj wszystkie otrzymane wydarzenia profilu (typ 0) do lokalnego transmitera</string>
-    <string name="send_kind0_to_local_relay_title">Prześlij profile do lokalnego transmitera</string>
     <string name="send_payment_cashu_balance">Kwota dla tego odbiorcy: %1$s satoszy</string>
     <string name="send_payment_failed">Płatność nieudana</string>
     <string name="send_payment_onchain_txid">Transakcja: %1$s</string>
@@ -11284,4 +11282,133 @@
     <string name="wallet_onchain_address_type_taproot">Adres Taproot</string>
     <string name="wallet_onchain_address_type_silent_payment">Adres cichej płatności</string>
     <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="local_relay_everything_explainer">Amethyst na każdym ekranie czyta z Twoich lokalnych transmiterów i kopiuje do nich wszystko, co wysyła i odbiera.</string>
+    <string name="local_relay_sync_title">Synchronizuj z lokalnymi transmiterami</string>
+    <string name="local_relay_sync_description">Skopiuj swoje wpisy, wzmianki i wiadomości ze swoich transmiterów do lokalnych transmiterów</string>
+    <string name="local_relay_sync_explainer">Nowe zdarzenia trafiają do Twoich lokalnych transmiterów od razu po nadejściu. Ta funkcja kopiuje wcześniejsze: wszystko, co opublikowałeś, z Twoich transmiterów wychodzących; wszystko, co Cię wspomina, z Twoich transmiterów przychodzących; i Twoje wiadomości z Twoich transmiterów skrzynki DM. Transmitery obsługujące NIP-77 wysyłają tylko to, czego brakuje. Amethyst synchronizuje też w tle co kilka godzin.</string>
+    <string name="local_relay_sync_now">Synchronizuj teraz</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">Skopiowano %1$d zdarzenie</item>
+        <item quantity="few">Skopiowano %1$d zdarzenia</item>
+        <item quantity="many">Skopiowano %1$d zdarzeń</item>
+        <item quantity="other">Skopiowano %1$d zdarzenia</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">zdarzenie skopiowane</item>
+        <item quantity="few">zdarzenia skopiowane</item>
+        <item quantity="many">zdarzeń skopiowanych</item>
+        <item quantity="other">zdarzenia skopiowanego</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">Ukończono %1$d z %2$d przekaźnika</item>
+        <item quantity="few">Ukończono %1$d z %2$d przekaźników</item>
+        <item quantity="many">Ukończono %1$d z %2$d przekaźników</item>
+        <item quantity="other">Ukończono %1$d z %2$d przekaźników</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Ostatnia synchronizacja: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Oczekuje</string>
+    <string name="local_relay_sync_status_syncing">Synchronizacja</string>
+    <string name="local_relay_sync_status_done">Gotowe</string>
+    <string name="local_relay_sync_status_paged">Gotowe, bez NIP-77</string>
+    <string name="local_relay_sync_status_failed">Niepowodzenie: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Najpierw dodaj lokalny transmiter.</string>
+    <string name="local_relay_sync_no_sources">Nie masz transmiterów wychodzących, przychodzących ani skrzynki DM, z których można kopiować.</string>
+    <string name="local_relay_sync_unavailable">Synchronizacja nie jest dostępna w tej wersji.</string>
+    <string name="local_relay_sync_unreachable">Nie udało się połączyć z %1$s.</string>
+    <string name="local_relay_sync_cancelled">Synchronizacja anulowana.</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">Milczący obserwowani</string>
+    <string name="quiet_follows_entry_description">Znajdź obserwowane osoby, które przestały publikować</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">%1$d osoba nie publikowała nic przez %2$s</item>
+        <item quantity="few">%1$d osoby nie publikowały nic przez %2$s</item>
+        <item quantity="many">%1$d osób nie publikowało nic przez %2$s</item>
+        <item quantity="other">%1$d osoby nie publikowało nic przez %2$s</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 miesięcy</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">Od 6 do 12 miesięcy</string>
+    <string name="quiet_follows_bucket_one_to_two_years">Od 1 do 2 lat</string>
+    <string name="quiet_follows_bucket_over_two_years">Ponad 2 lata</string>
+    <string name="quiet_follows_bucket_no_posts_found">Nie znaleziono wpisów</string>
+    <string name="quiet_follows_no_posts">Brak wpisów</string>
+    <string name="quiet_follows_unfollow_count">Nie obserwuj %1$d</string>
+    <string name="quiet_follows_move_count">Przenieś %1$d na listę %2$s</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">Przestano obserwować %1$d osobę</item>
+        <item quantity="few">Przestano obserwować %1$d osoby</item>
+        <item quantity="many">Przestano obserwować %1$d osób</item>
+        <item quantity="other">Przestano obserwować %1$d osoby</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">%1$d osoba przeniesiona na listę %2$s</item>
+        <item quantity="few">%1$d osoby przeniesione na listę %2$s</item>
+        <item quantity="many">%1$d osób przeniesionych na listę %2$s</item>
+        <item quantity="other">%1$d osoby przeniesione na listę %2$s</item>
+    </plurals>
+    <string name="quiet_follows_undo">Cofnij</string>
+    <string name="quiet_follows_checking">Sprawdzanie %1$d z %2$d</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">Nie udało się sprawdzić %1$d obserwowanego konta</item>
+        <item quantity="few">Nie udało się sprawdzić %1$d obserwowanych kont</item>
+        <item quantity="many">Nie udało się sprawdzić %1$d obserwowanych kont</item>
+        <item quantity="other">Nie udało się sprawdzić %1$d obserwowanego konta</item>
+    </plurals>
+    <string name="quiet_follows_all_active">Wszyscy, których obserwujesz, publikowali niedawno</string>
+    <string name="quiet_follows_default_list_name">Uśpione</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">Przenieś %1$d osobę</item>
+        <item quantity="few">Przenieś %1$d osoby</item>
+        <item quantity="many">Przenieś %1$d osób</item>
+        <item quantity="other">Przenieś %1$d osoby</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">%1$d osoba</item>
+        <item quantity="few">%1$d osoby</item>
+        <item quantity="many">%1$d osób</item>
+        <item quantity="other">%1$d osoby</item>
+    </plurals>
+    <string name="quiet_follows_new_list">Nowa lista</string>
+    <string name="quiet_follows_new_list_name">Nazwa listy</string>
+    <string name="quiet_follows_will_be_created">Zostanie utworzona</string>
+    <string name="quiet_follows_keep_following">Obserwuj dalej</string>
+    <string name="quiet_follows_add_privately">Dodaj prywatnie</string>
+    <string name="quiet_follows_select_group">Zaznacz wszystkich w grupie %1$s</string>
+    <string name="quiet_follows_selected">Zaznaczone</string>
+    <string name="quiet_follows_not_selected">Niezaznaczone</string>
+    <string name="quiet_follows_choose_list">Wybierz listę</string>
+    <string name="quiet_follows_show_all">Pokaż wszystkie (%1$d)</string>
+    <string name="quiet_follows_keep_following_description">Dodaj do listy bez przestawania obserwować</string>
+    <string name="quiet_follows_add_privately_description">Tylko Ty widzisz, kto jest na liście</string>
+    <string name="quiet_follows_move_short">Przenieś %1$d</string>
+    <string name="quiet_follows_unfollow_confirm_title">Przestać obserwować wszystkich zaznaczonych?</string>
+    <string name="quiet_follows_unfollow_confirm_body">Nie zostaną zapisani na żadnej liście. Aby ich nie zgubić, przenieś ich raczej na listę.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">%1$d osoba przeniesiona na listę %2$s i już nieobserwowana</item>
+        <item quantity="few">%1$d osoby przeniesione na listę %2$s i już nieobserwowane</item>
+        <item quantity="many">%1$d osób przeniesionych na listę %2$s i już nieobserwowanych</item>
+        <item quantity="other">%1$d osoby przeniesione na listę %2$s i już nieobserwowane</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">Przenieś i przestań obserwować %1$d</string>
+    <string name="quiet_follows_no_posts_note">Transmitery nie miały niczego podpisanego przez te osoby. To może być problem transmitera, a nie zamknięte konto, więc początkowo nie są zaznaczone.</string>
+    <string name="quiet_follows_effect_unfollows">Przestajesz ich obserwować</string>
+    <string name="quiet_follows_effect_keeps">Nadal ich obserwujesz</string>
+    <string name="quiet_follows_private">Prywatne</string>
+    <string name="quiet_follows_public">Publiczne</string>
+    <string name="quiet_follows_wait_for_check">Dostępne po zakończeniu sprawdzania</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">nie publikowała nic przez %1$s</item>
+        <item quantity="few">nie publikowały nic przez %1$s</item>
+        <item quantity="many">nie publikowało nic przez %1$s</item>
+        <item quantity="other">nie publikowało nic przez %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">z %1$d obserwowanego konta</item>
+        <item quantity="few">z %1$d obserwowanych kont</item>
+        <item quantity="many">z %1$d obserwowanych kont</item>
+        <item quantity="other">z %1$d obserwowanego konta</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Niedawno publikowali</string>
+    <string name="lists_follow_sets_empty">Brak jeszcze list obserwowanych</string>
+    <string name="lists_follow_packs_empty">Brak jeszcze pakietów subskrybentów</string>
+    <string name="people_list_not_found_description">Tej listy nie ma na tym urządzeniu. Mogła zostać usunięta albo jeszcze nie dotarła z Twoich przekaźników.</string>
 </resources>

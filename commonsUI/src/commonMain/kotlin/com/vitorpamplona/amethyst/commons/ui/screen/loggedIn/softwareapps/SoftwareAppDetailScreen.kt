@@ -75,6 +75,7 @@ import com.vitorpamplona.amethyst.commons.resources.nip82_section_prereleases
 import com.vitorpamplona.amethyst.commons.resources.nip82_section_topics
 import com.vitorpamplona.amethyst.commons.softwareapps.SoftwareReleases
 import com.vitorpamplona.amethyst.commons.ui.components.TranslatableRichTextViewer
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.feeds.WatchLifecycleAndUpdateModel
 import com.vitorpamplona.amethyst.commons.ui.layouts.DisappearingScaffold
@@ -230,6 +231,7 @@ private fun SoftwareAppDetailBody(
     var showEarlierPreReleases by rememberSaveable(event.id) { mutableStateOf(false) }
 
     LazyColumn(
+        modifier = Modifier.keyboardScrollable(threadViewModel.llState),
         contentPadding = rememberFeedContentPadding(FeedPadding),
         state = threadViewModel.llState,
     ) {
