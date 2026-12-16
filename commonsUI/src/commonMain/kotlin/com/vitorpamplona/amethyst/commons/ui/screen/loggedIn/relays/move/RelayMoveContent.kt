@@ -98,8 +98,6 @@ import com.vitorpamplona.amethyst.commons.resources.relay_move_copying_title
 import com.vitorpamplona.amethyst.commons.resources.relay_move_done
 import com.vitorpamplona.amethyst.commons.resources.relay_move_done_filled
 import com.vitorpamplona.amethyst.commons.resources.relay_move_done_switched
-import com.vitorpamplona.amethyst.commons.resources.relay_move_events_already
-import com.vitorpamplona.amethyst.commons.resources.relay_move_events_estimate
 import com.vitorpamplona.amethyst.commons.resources.relay_move_fail_list
 import com.vitorpamplona.amethyst.commons.resources.relay_move_fail_no_sources
 import com.vitorpamplona.amethyst.commons.resources.relay_move_fail_offline
@@ -167,6 +165,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.Seco
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.StatusPill
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.color
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.grouped
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.phaseLine
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -396,7 +395,7 @@ private fun PreflightStep(
     CheckupCard {
         CardTitle(stringRes(Res.string.relay_move_roles_title))
         Spacer(Modifier.height(6.dp))
-        RoleChips(plan.roles, state.preflight, enabled = !state.checking, onToggle = actions.onToggleRole)
+        RoleChips(plan.roles, enabled = !state.checking, onToggle = actions.onToggleRole)
     }
 }
 
@@ -410,9 +409,6 @@ private fun PreflightChecks(state: RelayMoveState) {
     val write = result?.common?.firstNotNullOfOrNull { (it as? RelayCheck.Write)?.takeIf { w -> !w.asStranger } }
     val info = result?.common?.firstNotNullOfOrNull { it as? RelayCheck.Info }
 
-    if (state.checking && connects == null) {
-        CheckLine(CheckStatus.RUNNING, stringRes(Res.string.relay_move_check_running, name), null)
-    }
     connects?.let {
         val offline = it.reach == RelayReach.OFFLINE || it.reach == RelayReach.TIMEOUT || it.reach == RelayReach.BLOCKED
         if (offline) {
@@ -441,40 +437,20 @@ private fun PreflightChecks(state: RelayMoveState) {
             CheckLine(CheckStatus.WARN, stringRes(Res.string.relay_move_check_paid_unpaid), info.paymentsUrl)
         }
     }
+    // What the check is doing right now, below what it has learned, so a slow relay never looks stuck.
+    if (state.checking) {
+        CheckLine(CheckStatus.RUNNING, stringRes(Res.string.relay_move_check_running, name), result?.let { phaseLine(it) })
+    }
 }
 
-/**
- * Where the copy will read from and, once the preflight has compared the destination with the
- * user's other relays, about how much it will add. Information, not a check, so no dot.
- */
+/** Where the copy will read from. Information, not a check, so no dot. */
 @Composable
 private fun CopyEstimate(state: RelayMoveState) {
-    val plan = state.plan ?: return
     val sources = state.sources.size
     if (sources > 0) {
         Text(
             text = pluralStringRes(Res.plurals.relay_move_check_sources, sources, grouped(sources)),
             style = MaterialTheme.typography.bodyMedium,
-        )
-    }
-    val holds =
-        plan.roles.mapNotNull {
-            state.preflight
-                ?.perRole
-                ?.get(it)
-                ?.holds
-        }
-    if (holds.isNotEmpty()) {
-        val missing = holds.sumOf { it.missing }
-        Text(
-            text =
-                if (missing > 0) {
-                    pluralStringRes(Res.plurals.relay_move_events_estimate, missing, grouped(missing))
-                } else {
-                    stringRes(Res.string.relay_move_events_already, plan.to.displayUrl())
-                },
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.grayText,
         )
     }
 }
@@ -483,36 +459,17 @@ private fun CopyEstimate(state: RelayMoveState) {
 @Composable
 private fun RoleChips(
     selected: Set<RelayRole>,
-    preflight: RelayResult?,
     enabled: Boolean,
     onToggle: (RelayRole) -> Unit,
 ) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         RelayMove.MOVABLE_ROLES.forEach { role ->
             val isSelected = role in selected
-            // The user's events of this role on their other relays, once the preflight counted them.
-            val count =
-                preflight
-                    ?.perRole
-                    ?.get(role)
-                    ?.holds
-                    ?.expected
             FilterChip(
                 selected = isSelected,
                 enabled = enabled,
                 onClick = { onToggle(role) },
-                label = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringRes(roleLabel(role)))
-                        if (count != null) {
-                            Text(
-                                text = grouped(count),
-                                color = if (isSelected) MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.75f) else MaterialTheme.colorScheme.grayText,
-                                modifier = Modifier.padding(start = 6.dp),
-                            )
-                        }
-                    }
-                },
+                label = { Text(stringRes(roleLabel(role))) },
                 leadingIcon =
                     if (isSelected) {
                         { Icon(MaterialSymbols.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }

@@ -241,6 +241,16 @@ class RelayMoveRenderTest {
     fun preflightRunningRenders() = assertDraws("e1-preflight-running", preflight.copy(preflight = null, checking = true))
 
     @Test
+    fun preflightMidwayRenders() =
+        assertDraws(
+            "e1-preflight-midway",
+            preflight.copy(
+                preflight = goodPreflight.copy(phase = RelayCheckPhase.READING_ANONYMOUSLY, perRole = persistentMapOf()),
+                checking = true,
+            ),
+        )
+
+    @Test
     fun refusedPreflightRenders() = assertDraws("e1-preflight-refused", preflight.copy(preflight = refusedPreflight, failure = MoveFailure.DESTINATION_REFUSES_WRITES))
 
     @Test

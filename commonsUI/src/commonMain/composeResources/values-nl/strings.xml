@@ -11035,11 +11035,6 @@
     <string name="relay_move_done">Klaar</string>
     <string name="relay_move_done_switched">Je lijsten gebruiken nu %1$s.</string>
     <string name="relay_move_done_filled">%1$s bewaart nu je events.</string>
-    <plurals name="relay_move_events_estimate">
-        <item quantity="one">Ongeveer %1$s event te kopiëren</item>
-        <item quantity="other">Ongeveer %1$s events te kopiëren</item>
-    </plurals>
-    <string name="relay_move_events_already">%1$s lijkt ze al allemaal te hebben</string>
     <string name="relay_move_progress_detail">%1$s al aanwezig · %2$s geweigerd</string>
     <string name="relay_move_remove_old_hint">Je apps gebruiken %1$s niet meer. Je events blijven daar staan.</string>
     <string name="relay_move_keep_old_hint">Je apps gebruiken beide relays tot je %1$s verwijdert.</string>

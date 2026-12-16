@@ -11035,11 +11035,6 @@
     <string name="relay_move_done">Kész</string>
     <string name="relay_move_done_switched">A listái most már ezt használják: %1$s.</string>
     <string name="relay_move_done_filled">Az eseményei most már itt vannak: %1$s.</string>
-    <plurals name="relay_move_events_estimate">
-        <item quantity="one">Nagyjából %1$s eseményt kell másolni</item>
-        <item quantity="other">Nagyjából %1$s eseményt kell másolni</item>
-    </plurals>
-    <string name="relay_move_events_already">Úgy tűnik, %1$s már mindet tárolja</string>
     <string name="relay_move_progress_detail">%1$s már ott van · %2$s elutasítva</string>
     <string name="relay_move_remove_old_hint">Az alkalmazásai nem használják tovább ezt: %1$s. Az eseményei ott maradnak.</string>
     <string name="relay_move_keep_old_hint">Az alkalmazásai mindkét átjátszót használják, amíg el nem távolítja ezt: %1$s.</string>

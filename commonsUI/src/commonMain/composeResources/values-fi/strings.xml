@@ -3704,11 +3704,6 @@
     <string name="relay_move_done">Valmis</string>
     <string name="relay_move_done_switched">Listasi käyttävät nyt relayta %1$s.</string>
     <string name="relay_move_done_filled">%1$s sisältää nyt tapahtumasi.</string>
-    <plurals name="relay_move_events_estimate">
-        <item quantity="one">Noin %1$s tapahtuma kopioitavana</item>
-        <item quantity="other">Noin %1$s tapahtumaa kopioitavana</item>
-    </plurals>
-    <string name="relay_move_events_already">Relaylla %1$s näyttää jo olevan ne kaikki</string>
     <string name="relay_move_progress_detail">%1$s jo siellä · %2$s hylätty</string>
     <string name="relay_move_remove_old_hint">Sovelluksesi lopettavat relayn %1$s käytön. Tapahtumasi jäävät sinne.</string>
     <string name="relay_move_keep_old_hint">Sovelluksesi käyttävät molempia relayta, kunnes poistat relayn %1$s.</string>

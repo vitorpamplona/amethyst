@@ -4168,15 +4168,6 @@
     <string name="relay_move_done">تم</string>
     <string name="relay_move_done_switched">تستخدم قوائمك الآن %1$s.</string>
     <string name="relay_move_done_filled">يحتفظ %1$s الآن بأحداثك.</string>
-    <plurals name="relay_move_events_estimate">
-        <item quantity="zero">حوالي %1$s حدث للنسخ</item>
-        <item quantity="one">حوالي %1$s حدث للنسخ</item>
-        <item quantity="two">حوالي %1$s حدثان للنسخ</item>
-        <item quantity="few">حوالي %1$s أحداث للنسخ</item>
-        <item quantity="many">حوالي %1$s حدثًا للنسخ</item>
-        <item quantity="other">حوالي %1$s حدث للنسخ</item>
-    </plurals>
-    <string name="relay_move_events_already">يبدو أن لدى %1$s كل هذه الأحداث مسبقًا</string>
     <string name="relay_move_progress_detail">%1$s موجودة مسبقًا · %2$s مرفوضة</string>
     <string name="relay_move_remove_old_hint">ستتوقف تطبيقاتك عن استخدام %1$s. تبقى أحداثك عليه.</string>
     <string name="relay_move_keep_old_hint">تستخدم تطبيقاتك المرحّلين معًا حتى تزيل %1$s.</string>

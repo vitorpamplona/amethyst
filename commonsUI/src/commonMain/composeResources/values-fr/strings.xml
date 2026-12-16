@@ -11035,11 +11035,6 @@
     <string name="relay_move_done">Terminé</string>
     <string name="relay_move_done_switched">Vos listes utilisent maintenant %1$s.</string>
     <string name="relay_move_done_filled">%1$s contient maintenant vos événements.</string>
-    <plurals name="relay_move_events_estimate">
-        <item quantity="one">Environ %1$s événement à copier</item>
-        <item quantity="other">Environ %1$s événements à copier</item>
-    </plurals>
-    <string name="relay_move_events_already">%1$s semble déjà tous les avoir</string>
     <string name="relay_move_progress_detail">%1$s déjà présents · %2$s refusés</string>
     <string name="relay_move_remove_old_hint">Vos applis n'utilisent plus %1$s. Vos événements y restent.</string>
     <string name="relay_move_keep_old_hint">Vos applis utilisent les deux relais jusqu'à ce que vous retiriez %1$s.</string>

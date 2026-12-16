@@ -61,6 +61,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.TimeSource
 
@@ -154,13 +155,12 @@ class RelayMoveLiveTest {
             move.plan(from = a, to = c, roles = setOf(RelayRole.OUTBOX, RelayRole.INBOX))
             val planned = move.await { !it.checking }
             assertTrue(planned.canStartCopy, planned.toString())
-            assertEquals(
-                RelayVerdict.MISSING_DATA,
+            assertNull(
                 planned.preflight
                     ?.perRole
                     ?.get(RelayRole.OUTBOX)
-                    ?.verdict,
-                "c holds nothing yet",
+                    ?.holds,
+                "the preflight leaves counting what c lacks to the copy",
             )
             assertEquals(listOf(a, b), planned.sources.map { it.relay })
 

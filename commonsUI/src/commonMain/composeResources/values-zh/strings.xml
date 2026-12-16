@@ -10631,10 +10631,6 @@
     <string name="relay_move_done">完成</string>
     <string name="relay_move_done_switched">你的列表现在使用 %1$s。</string>
     <string name="relay_move_done_filled">%1$s 现在保存着你的事件。</string>
-    <plurals name="relay_move_events_estimate">
-        <item quantity="other">约 %1$s 个事件待复制</item>
-    </plurals>
-    <string name="relay_move_events_already">%1$s 似乎已经全部都有了</string>
     <string name="relay_move_progress_detail">%1$s 已存在 · %2$s 被拒绝</string>
     <string name="relay_move_remove_old_hint">你的应用将不再使用 %1$s。你的事件仍保留在那里。</string>
     <string name="relay_move_keep_old_hint">在你移除 %1$s 之前，你的应用会同时使用这两个中继。</string>

@@ -3800,11 +3800,6 @@
     <string name="relay_move_done">انجام شد</string>
     <string name="relay_move_done_switched">فهرست\u200Cهای شما اکنون از %1$s استفاده می\u200Cکنند.</string>
     <string name="relay_move_done_filled">%1$s اکنون رویدادهای شما را نگه می\u200Cدارد.</string>
-    <plurals name="relay_move_events_estimate">
-        <item quantity="one">حدود %1$s رویداد برای کپی</item>
-        <item quantity="other">حدود %1$s رویداد برای کپی</item>
-    </plurals>
-    <string name="relay_move_events_already">به نظر می‌رسد %1$s از قبل همه را دارد</string>
     <string name="relay_move_progress_detail">%1$s از قبل موجود · %2$s رد شده</string>
     <string name="relay_move_remove_old_hint">برنامه‌های شما دیگر از %1$s استفاده نمی‌کنند. رویدادهای شما روی آن می‌مانند.</string>
     <string name="relay_move_keep_old_hint">تا وقتی %1$s را حذف نکنید، برنامه‌های شما از هر دو رله استفاده می‌کنند.</string>

@@ -11252,11 +11252,6 @@
     <string name="relay_move_done">Listo</string>
     <string name="relay_move_done_switched">Tus listas ahora usan %1$s.</string>
     <string name="relay_move_done_filled">%1$s ahora guarda tus eventos.</string>
-    <plurals name="relay_move_events_estimate">
-        <item quantity="one">Aproximadamente %1$s evento por copiar</item>
-        <item quantity="other">Aproximadamente %1$s eventos por copiar</item>
-    </plurals>
-    <string name="relay_move_events_already">Parece que %1$s ya los tiene todos</string>
     <string name="relay_move_progress_detail">%1$s ya estaban · %2$s rechazados</string>
     <string name="relay_move_remove_old_hint">Tus apps dejan de usar %1$s. Tus eventos se quedan allí.</string>
     <string name="relay_move_keep_old_hint">Tus apps usan ambos relés hasta que quites %1$s.</string>

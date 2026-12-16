@@ -11035,11 +11035,6 @@
     <string name="relay_move_done">पूर्ण</string>
     <string name="relay_move_done_switched">आपकी सूचियाँ अब %1$s का उपयोग करती हैं।</string>
     <string name="relay_move_done_filled">%1$s के पास अब आपकी घटनाएँ हैं।</string>
-    <plurals name="relay_move_events_estimate">
-        <item quantity="one">लगभग %1$s घटना की प्रतिलिपि बनानी है</item>
-        <item quantity="other">लगभग %1$s घटनाओं की प्रतिलिपि बनानी है</item>
-    </plurals>
-    <string name="relay_move_events_already">लगता है %1$s के पास ये सब पहले से हैं</string>
     <string name="relay_move_progress_detail">%1$s पहले से वहाँ · %2$s अस्वीकृत</string>
     <string name="relay_move_remove_old_hint">आपके ऐप %1$s का उपयोग बंद कर देंगे। आपकी घटनाएँ उस पर बनी रहेंगी।</string>
     <string name="relay_move_keep_old_hint">जब तक आप %1$s नहीं हटाते, आपके ऐप दोनों पुनःप्रसारकों का उपयोग करेंगे।</string>

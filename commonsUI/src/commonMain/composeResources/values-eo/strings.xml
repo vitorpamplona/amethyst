@@ -3800,11 +3800,6 @@
     <string name="relay_move_done">Finite</string>
     <string name="relay_move_done_switched">Viaj listoj nun uzas %1$s.</string>
     <string name="relay_move_done_filled">%1$s nun tenas viajn eventojn.</string>
-    <plurals name="relay_move_events_estimate">
-        <item quantity="one">Ĉirkaŭ %1$s evento kopiota</item>
-        <item quantity="other">Ĉirkaŭ %1$s eventoj kopiotaj</item>
-    </plurals>
-    <string name="relay_move_events_already">%1$s ŝajne jam havas ĉiujn</string>
     <string name="relay_move_progress_detail">%1$s jam tie · %2$s rifuzitaj</string>
     <string name="relay_move_remove_old_hint">Viaj aplikaĵoj ĉesos uzi %1$s. Viaj eventoj restos tie.</string>
     <string name="relay_move_keep_old_hint">Viaj aplikaĵoj uzos ambaŭ relay-ojn ĝis vi forigos %1$s.</string>

@@ -133,6 +133,7 @@ class RelayMoveTest : RelayClientTest() {
         override fun check(
             relay: NormalizedRelayUrl,
             roles: Set<RelayRole>,
+            compareEvents: Boolean,
         ): Flow<RelayResult> {
             calls.add(relay)
             return flowOf(result(relay, roles))

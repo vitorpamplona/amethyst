@@ -3711,11 +3711,6 @@
     <string name="relay_move_done">Tayyor</string>
     <string name="relay_move_done_switched">Ro'yxatlaringiz endi %1$s dan foydalanadi.</string>
     <string name="relay_move_done_filled">%1$s endi hodisalaringizni saqlaydi.</string>
-    <plurals name="relay_move_events_estimate">
-        <item quantity="one">Nusxalash uchun taxminan %1$s ta hodisa</item>
-        <item quantity="other">Nusxalash uchun taxminan %1$s ta hodisa</item>
-    </plurals>
-    <string name="relay_move_events_already">%1$s da hammasi allaqachon bor shekilli</string>
     <string name="relay_move_progress_detail">%1$s tasi allaqachon bor · %2$s tasi rad etildi</string>
     <string name="relay_move_remove_old_hint">Ilovalaringiz %1$s dan foydalanishni to'xtatadi. Hodisalaringiz u yerda qoladi.</string>
     <string name="relay_move_keep_old_hint">%1$s ni olib tashlamaguningizcha ilovalaringiz ikkala relaydan foydalanadi.</string>

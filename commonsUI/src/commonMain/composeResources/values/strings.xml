@@ -6702,11 +6702,6 @@
     <string name="relay_move_done">Done</string>
     <string name="relay_move_done_switched">Your lists now use %1$s.</string>
     <string name="relay_move_done_filled">%1$s now holds your events.</string>
-    <plurals name="relay_move_events_estimate">
-        <item quantity="one">About %1$s event to copy</item>
-        <item quantity="other">About %1$s events to copy</item>
-    </plurals>
-    <string name="relay_move_events_already">%1$s seems to have them all already</string>
     <string name="relay_move_progress_detail">%1$s already there · %2$s refused</string>
     <string name="relay_move_remove_old_hint">Your apps stop using %1$s. Your events stay on it.</string>
     <string name="relay_move_keep_old_hint">Your apps use both relays until you remove %1$s.</string>

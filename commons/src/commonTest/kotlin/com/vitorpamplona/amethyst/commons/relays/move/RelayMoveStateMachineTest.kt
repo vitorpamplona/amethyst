@@ -87,12 +87,17 @@ class RelayMoveStateMachineTest {
     ) : RelayChecker {
         var calls = 0
 
+        /** Each call's `compareEvents`, in order. */
+        val compared = mutableListOf<Boolean>()
+
         override fun check(
             relay: NormalizedRelayUrl,
             roles: Set<RelayRole>,
+            compareEvents: Boolean,
         ): Flow<RelayResult> =
             flow {
                 calls++
+                compared += compareEvents
                 // Null: a check that never ends.
                 val r = result(relay, roles) ?: awaitCancellation()
                 emit(r)
@@ -379,6 +384,20 @@ class RelayMoveStateMachineTest {
             assertEquals(2, checker.calls)
             assertFalse(move.switch(removeOld = true))
             assertTrue(host.replaced.isEmpty())
+        }
+
+    @Test
+    fun thePreflightSkipsTheEventComparisonAndTheVerifyRunsIt() =
+        runTest {
+            val host = FakeHost(backgroundScope, lists = mutableMapOf(RelayRole.OUTBOX to listOf(a, c)))
+            val (move, checker) = move(host)
+            move.plan(from = null, to = c, roles = setOf(RelayRole.OUTBOX))
+            runCurrent()
+            assertEquals(listOf(false), checker.compared, "the copy finds what is missing; the preflight does not wait to count it")
+            move.startCopy()
+            advanceTimeBy(1_000)
+            assertEquals(MoveStep.DONE, move.state.value.step)
+            assertEquals(listOf(false, true), checker.compared, "the verify compares")
         }
 
     @Test

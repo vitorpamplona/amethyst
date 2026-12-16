@@ -3686,10 +3686,6 @@
     <string name="relay_move_done">เสร็จสิ้น</string>
     <string name="relay_move_done_switched">ตอนนี้รายการของคุณใช้ %1$s แล้ว</string>
     <string name="relay_move_done_filled">ตอนนี้ %1$s เก็บอีเวนต์ของคุณแล้ว</string>
-    <plurals name="relay_move_events_estimate">
-        <item quantity="other">อีเวนต์ที่จะคัดลอกประมาณ %1$s รายการ</item>
-    </plurals>
-    <string name="relay_move_events_already">ดูเหมือน %1$s จะมีครบทั้งหมดแล้ว</string>
     <string name="relay_move_progress_detail">มีอยู่แล้ว %1$s · ถูกปฏิเสธ %2$s</string>
     <string name="relay_move_remove_old_hint">แอปของคุณจะเลิกใช้ %1$s อีเวนต์ของคุณยังอยู่ที่นั่น</string>
     <string name="relay_move_keep_old_hint">แอปของคุณจะใช้ทั้งสองรีเลย์จนกว่าคุณจะลบ %1$s</string>

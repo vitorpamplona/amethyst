@@ -12159,11 +12159,6 @@
     <string name="relay_move_done">Klar</string>
     <string name="relay_move_done_switched">Dina listor använder nu %1$s.</string>
     <string name="relay_move_done_filled">%1$s har nu dina händelser.</string>
-    <plurals name="relay_move_events_estimate">
-        <item quantity="one">Ungefär %1$s händelse att kopiera</item>
-        <item quantity="other">Ungefär %1$s händelser att kopiera</item>
-    </plurals>
-    <string name="relay_move_events_already">%1$s verkar redan ha alla</string>
     <string name="relay_move_progress_detail">%1$s fanns redan · %2$s nekades</string>
     <string name="relay_move_remove_old_hint">Dina appar slutar använda %1$s. Dina händelser ligger kvar där.</string>
     <string name="relay_move_keep_old_hint">Dina appar använder båda reläerna tills du tar bort %1$s.</string>

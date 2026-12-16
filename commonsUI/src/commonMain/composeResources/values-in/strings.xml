@@ -3686,10 +3686,6 @@
     <string name="relay_move_done">Selesai</string>
     <string name="relay_move_done_switched">Daftar Anda sekarang memakai %1$s.</string>
     <string name="relay_move_done_filled">%1$s sekarang menyimpan acara Anda.</string>
-    <plurals name="relay_move_events_estimate">
-        <item quantity="other">Sekitar %1$s acara untuk disalin</item>
-    </plurals>
-    <string name="relay_move_events_already">%1$s tampaknya sudah punya semuanya</string>
     <string name="relay_move_progress_detail">%1$s sudah ada · %2$s ditolak</string>
     <string name="relay_move_remove_old_hint">Aplikasi Anda berhenti memakai %1$s. Acara Anda tetap ada di sana.</string>
     <string name="relay_move_keep_old_hint">Aplikasi Anda memakai kedua relay sampai Anda menghapus %1$s.</string>

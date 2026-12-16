@@ -11919,13 +11919,6 @@
     <string name="relay_move_done">Končano</string>
     <string name="relay_move_done_switched">Tvoji seznami zdaj uporabljajo %1$s.</string>
     <string name="relay_move_done_filled">%1$s zdaj hrani tvoje dogodke.</string>
-    <plurals name="relay_move_events_estimate">
-        <item quantity="one">Približno %1$s dogodek za kopiranje</item>
-        <item quantity="two">Približno %1$s dogodka za kopiranje</item>
-        <item quantity="few">Približno %1$s dogodki za kopiranje</item>
-        <item quantity="other">Približno %1$s dogodkov za kopiranje</item>
-    </plurals>
-    <string name="relay_move_events_already">Videti je, da jih %1$s že ima vse</string>
     <string name="relay_move_progress_detail">%1$s že tam · %2$s zavrnjenih</string>
     <string name="relay_move_remove_old_hint">Tvoje aplikacije nehajo uporabljati %1$s. Tvoji dogodki ostanejo tam.</string>
     <string name="relay_move_keep_old_hint">Tvoje aplikacije uporabljajo oba releja, dokler ne odstraniš %1$s.</string>

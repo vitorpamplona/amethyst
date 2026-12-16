@@ -10594,10 +10594,6 @@
     <string name="relay_move_done">完了</string>
     <string name="relay_move_done_switched">リストは %1$s を使うようになりました。</string>
     <string name="relay_move_done_filled">%1$s にあなたのイベントが保存されました。</string>
-    <plurals name="relay_move_events_estimate">
-        <item quantity="other">コピーするイベントは約 %1$s 件</item>
-    </plurals>
-    <string name="relay_move_events_already">%1$s にはすでにすべてあるようです</string>
     <string name="relay_move_progress_detail">%1$s 件は既存 · %2$s 件は拒否</string>
     <string name="relay_move_remove_old_hint">アプリは %1$s を使わなくなります。イベントはそこに残ります。</string>
     <string name="relay_move_keep_old_hint">%1$s を削除するまで、アプリは両方の relay を使います。</string>

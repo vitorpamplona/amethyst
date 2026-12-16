@@ -155,7 +155,7 @@ interface RelayMoveHost {
  * Relay Move (plan §6): copy a role's events to a new relay, verify, then switch the list.
  * Account-scoped so a copy keeps going when the user leaves the screen.
  *
- * PLAN → PREFLIGHT ([plan] runs [RelayChecker.check] on the destination) → COPYING ([startCopy]:
+ * PLAN → PREFLIGHT ([plan] runs [RelayChecker.check] on the destination, without the event comparison) → COPYING ([startCopy]:
  * [com.vitorpamplona.amethyst.commons.relays.eventsync.EventCopier] from `from` + the roles'
  * other relays + every known relay, to `to` only, over NIP-77 where both ends speak it) →
  * VERIFYING (the checks again) → SWITCH ([switch]) → DONE. A plan without `from` ("Copy missing")
@@ -246,7 +246,9 @@ class RelayMove(
             )
         job =
             host.scope.launch(dispatcher) {
-                val result = runChecks(plan) { r -> _state.update { if (it.plan == plan) it.copy(preflight = r) else it } }
+                // Not the event comparison: the copy itself finds what is missing, and waiting up to
+                // a minute to count it held the Start button with nothing to show for it.
+                val result = runChecks(plan, compareEvents = false) { r -> _state.update { if (it.plan == plan) it.copy(preflight = r) else it } }
                 val failure =
                     preflightFailure(result)
                         ?: if (sources.isEmpty() && !targetsFor(plan).isEmpty()) MoveFailure.NO_SOURCES else null
@@ -325,11 +327,12 @@ class RelayMove(
     /** Collects [RelayChecker.check] on the destination, reporting each step; null when it fails. */
     private suspend fun runChecks(
         plan: MovePlan,
+        compareEvents: Boolean = true,
         onResult: (RelayResult) -> Unit,
     ): RelayResult? {
         var last: RelayResult? = null
         try {
-            checker.check(plan.to, plan.roles).collect {
+            checker.check(plan.to, plan.roles, compareEvents).collect {
                 last = it
                 onResult(it)
             }

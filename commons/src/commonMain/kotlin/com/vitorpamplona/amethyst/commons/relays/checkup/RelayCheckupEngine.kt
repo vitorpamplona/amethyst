@@ -499,6 +499,7 @@ class RelayCheckupEngine(
         run: Run,
         relay: NormalizedRelayUrl,
         roles: Set<RelayRole>,
+        compareEvents: Boolean = true,
         emit: suspend (RelayResult) -> Unit = {},
     ): RelayResult {
         var result = RelayResult(relay, roles.toImmutableSet(), RelayCheckPhase.WAITING)
@@ -664,7 +665,7 @@ class RelayCheckupEngine(
         }
 
         // Holds: last, so the role's other relays have had the most time to answer their share.
-        val holdsRoles = roles.filter { RoleExpectations.holdsFilter(it, me, null) != null }
+        val holdsRoles = if (compareEvents) roles.filter { RoleExpectations.holdsFilter(it, me, null) != null } else emptyList()
         holdsRoles.forEachIndexed { index, role ->
             phase(RelayCheckPhase.COMPARING_EVENTS, Progress(index, holdsRoles.size))
             val checks = holds(run, relay, role, evidence)

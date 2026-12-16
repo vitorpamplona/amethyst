@@ -3594,10 +3594,6 @@
     <string name="relay_move_done">완료</string>
     <string name="relay_move_done_switched">이제 내 목록이 %1$s을(를) 사용합니다.</string>
     <string name="relay_move_done_filled">이제 %1$s에 내 이벤트가 보관됩니다.</string>
-    <plurals name="relay_move_events_estimate">
-        <item quantity="other">복사할 이벤트 약 %1$s개</item>
-    </plurals>
-    <string name="relay_move_events_already">%1$s에 이미 모두 있는 것 같습니다</string>
     <string name="relay_move_progress_detail">%1$s개 이미 있음 · %2$s개 거부됨</string>
     <string name="relay_move_remove_old_hint">앱이 더 이상 %1$s을(를) 사용하지 않습니다. 이벤트는 그곳에 남습니다.</string>
     <string name="relay_move_keep_old_hint">%1$s을(를) 제거할 때까지 앱이 두 relay를 모두 사용합니다.</string>

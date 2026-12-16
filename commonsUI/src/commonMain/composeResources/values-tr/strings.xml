@@ -3800,11 +3800,6 @@
     <string name="relay_move_done">Bitti</string>
     <string name="relay_move_done_switched">Listeleriniz artık %1$s kullanıyor.</string>
     <string name="relay_move_done_filled">%1$s artık etkinliklerinizi tutuyor.</string>
-    <plurals name="relay_move_events_estimate">
-        <item quantity="one">Kopyalanacak yaklaşık %1$s etkinlik</item>
-        <item quantity="other">Kopyalanacak yaklaşık %1$s etkinlik</item>
-    </plurals>
-    <string name="relay_move_events_already">%1$s zaten hepsine sahip görünüyor</string>
     <string name="relay_move_progress_detail">%1$s zaten orada · %2$s reddedildi</string>
     <string name="relay_move_remove_old_hint">Uygulamalarınız %1$s adresini kullanmayı bırakır. Etkinlikleriniz orada kalır.</string>
     <string name="relay_move_keep_old_hint">Siz %1$s adresini kaldırana kadar uygulamalarınız iki relay'i de kullanır.</string>

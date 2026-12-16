@@ -11919,13 +11919,6 @@
     <string name="relay_move_done">Gotowe</string>
     <string name="relay_move_done_switched">Twoje listy używają teraz %1$s.</string>
     <string name="relay_move_done_filled">%1$s przechowuje teraz twoje zdarzenia.</string>
-    <plurals name="relay_move_events_estimate">
-        <item quantity="one">Około %1$s zdarzenie do skopiowania</item>
-        <item quantity="few">Około %1$s zdarzenia do skopiowania</item>
-        <item quantity="many">Około %1$s zdarzeń do skopiowania</item>
-        <item quantity="other">Około %1$s zdarzenia do skopiowania</item>
-    </plurals>
-    <string name="relay_move_events_already">%1$s chyba ma już je wszystkie</string>
     <string name="relay_move_progress_detail">już były: %1$s · odrzucone: %2$s</string>
     <string name="relay_move_remove_old_hint">Twoje aplikacje przestaną używać %1$s. Twoje zdarzenia tam zostaną.</string>
     <string name="relay_move_keep_old_hint">Twoje aplikacje używają obu transmiterów, dopóki nie usuniesz %1$s.</string>

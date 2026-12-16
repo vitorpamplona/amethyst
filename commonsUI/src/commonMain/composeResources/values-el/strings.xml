@@ -3665,11 +3665,6 @@
     <string name="relay_move_done">Τέλος</string>
     <string name="relay_move_done_switched">Οι λίστες σας χρησιμοποιούν τώρα το %1$s.</string>
     <string name="relay_move_done_filled">Το %1$s κρατά τώρα τα γεγονότα σας.</string>
-    <plurals name="relay_move_events_estimate">
-        <item quantity="one">Περίπου %1$s γεγονός για αντιγραφή</item>
-        <item quantity="other">Περίπου %1$s γεγονότα για αντιγραφή</item>
-    </plurals>
-    <string name="relay_move_events_already">Το %1$s μάλλον τα έχει ήδη όλα</string>
     <string name="relay_move_progress_detail">%1$s υπήρχαν ήδη · %2$s απορρίφθηκαν</string>
     <string name="relay_move_remove_old_hint">Οι εφαρμογές σας σταματούν να χρησιμοποιούν το %1$s. Τα γεγονότα σας μένουν εκεί.</string>
     <string name="relay_move_keep_old_hint">Οι εφαρμογές σας χρησιμοποιούν και τα δύο relay μέχρι να αφαιρέσετε το %1$s.</string>

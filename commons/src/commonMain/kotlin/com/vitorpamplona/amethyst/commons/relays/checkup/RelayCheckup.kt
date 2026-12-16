@@ -55,10 +55,15 @@ interface RelayChecker {
     /**
      * Streams [RelayResult]s as the checks progress; the last one has phase [RelayCheckPhase.DONE].
      * Cancelling the collection stops the checks and closes their connections.
+     *
+     * [compareEvents] false skips the last and slowest step, comparing what the relay holds with
+     * the user's other relays (up to 45 s per list), so the
+     * results carry no holds check.
      */
     fun check(
         relay: NormalizedRelayUrl,
         roles: Set<RelayRole>,
+        compareEvents: Boolean = true,
     ): Flow<RelayResult>
 }
 
@@ -246,9 +251,10 @@ class RelayCheckup(
     override fun check(
         relay: NormalizedRelayUrl,
         roles: Set<RelayRole>,
+        compareEvents: Boolean,
     ): Flow<RelayResult> =
         channelFlow {
-            engine.newRun(reuseRecent = true).use { run -> engine.checkRelay(run, relay, roles) { send(it) } }
+            engine.newRun(reuseRecent = true).use { run -> engine.checkRelay(run, relay, roles, compareEvents) { send(it) } }
         }
 
     /**

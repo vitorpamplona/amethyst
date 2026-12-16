@@ -4028,13 +4028,6 @@
     <string name="relay_move_done">Готово</string>
     <string name="relay_move_done_switched">Ваші списки тепер використовують %1$s.</string>
     <string name="relay_move_done_filled">%1$s тепер зберігає ваші події.</string>
-    <plurals name="relay_move_events_estimate">
-        <item quantity="one">Приблизно %1$s подія для копіювання</item>
-        <item quantity="few">Приблизно %1$s події для копіювання</item>
-        <item quantity="many">Приблизно %1$s подій для копіювання</item>
-        <item quantity="other">Приблизно %1$s події для копіювання</item>
-    </plurals>
-    <string name="relay_move_events_already">Схоже, на %1$s вони вже всі є</string>
     <string name="relay_move_progress_detail">уже є: %1$s · відхилено: %2$s</string>
     <string name="relay_move_remove_old_hint">Ваші застосунки перестануть використовувати %1$s. Ваші події залишаться там.</string>
     <string name="relay_move_keep_old_hint">Ваші застосунки використовують обидва relay-сервери, доки ви не видалите %1$s.</string>

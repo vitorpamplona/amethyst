@@ -13129,13 +13129,6 @@
     <string name="relay_move_done">Hotovo</string>
     <string name="relay_move_done_switched">Vaše seznamy teď používají %1$s.</string>
     <string name="relay_move_done_filled">%1$s teď uchovává vaše události.</string>
-    <plurals name="relay_move_events_estimate">
-        <item quantity="one">Zkopíruje se asi %1$s událost</item>
-        <item quantity="few">Zkopírují se asi %1$s události</item>
-        <item quantity="many">Zkopíruje se asi %1$s události</item>
-        <item quantity="other">Zkopíruje se asi %1$s událostí</item>
-    </plurals>
-    <string name="relay_move_events_already">%1$s je nejspíš už má všechny</string>
     <string name="relay_move_progress_detail">už tam: %1$s · odmítnuto: %2$s</string>
     <string name="relay_move_remove_old_hint">Vaše aplikace přestanou %1$s používat. Vaše události na něm zůstanou.</string>
     <string name="relay_move_keep_old_hint">Vaše aplikace budou používat obě relé, dokud %1$s neodeberete.</string>

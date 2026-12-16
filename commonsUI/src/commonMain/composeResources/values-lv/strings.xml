@@ -3829,12 +3829,6 @@
     <string name="relay_move_done">Gatavs</string>
     <string name="relay_move_done_switched">Jūsu saraksti tagad izmanto %1$s.</string>
     <string name="relay_move_done_filled">%1$s tagad glabā jūsu notikumus.</string>
-    <plurals name="relay_move_events_estimate">
-        <item quantity="zero">Aptuveni %1$s notikumi kopēšanai</item>
-        <item quantity="one">Aptuveni %1$s notikums kopēšanai</item>
-        <item quantity="other">Aptuveni %1$s notikumi kopēšanai</item>
-    </plurals>
-    <string name="relay_move_events_already">Šķiet, ka %1$s jau ir tie visi</string>
     <string name="relay_move_progress_detail">jau tur: %1$s · noraidīti: %2$s</string>
     <string name="relay_move_remove_old_hint">Jūsu lietotnes vairs neizmantos %1$s. Jūsu notikumi tur paliks.</string>
     <string name="relay_move_keep_old_hint">Jūsu lietotnes izmanto abus relay, līdz noņemsiet %1$s.</string>

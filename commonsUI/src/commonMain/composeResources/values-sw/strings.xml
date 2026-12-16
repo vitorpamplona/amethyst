@@ -3704,11 +3704,6 @@
     <string name="relay_move_done">Imekamilika</string>
     <string name="relay_move_done_switched">Orodha zako sasa zinatumia %1$s.</string>
     <string name="relay_move_done_filled">%1$s sasa inahifadhi matukio yako.</string>
-    <plurals name="relay_move_events_estimate">
-        <item quantity="one">Takriban tukio %1$s la kunakili</item>
-        <item quantity="other">Takriban matukio %1$s ya kunakili</item>
-    </plurals>
-    <string name="relay_move_events_already">%1$s inaonekana tayari ina yote</string>
     <string name="relay_move_progress_detail">%1$s tayari zipo · %2$s zimekataliwa</string>
     <string name="relay_move_remove_old_hint">Programu zako zitaacha kutumia %1$s. Matukio yako yatabaki humo.</string>
     <string name="relay_move_keep_old_hint">Programu zako zinatumia relay zote mbili hadi uondoe %1$s.</string>
