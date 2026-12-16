@@ -493,9 +493,11 @@ private fun EmojiCard(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Box(modifier = Modifier.fillMaxWidth().height(EmojiImageSize), contentAlignment = Alignment.Center) {
+                // The clickable card merges its children for screen readers: the name under the
+                // image and the lock badge already say what this is, so the image says nothing.
                 EmojiImage(
                     url = item.emoji.url,
-                    contentDescription = if (item.isPrivate) "$shortcode ($privateLabel)" else shortcode,
+                    contentDescription = null,
                     modifier = Modifier.size(EmojiImageSize),
                 )
                 if (item.isPrivate) {
@@ -519,7 +521,7 @@ private fun EmojiCard(
 @Composable
 private fun EmojiImage(
     url: String,
-    contentDescription: String,
+    contentDescription: String?,
     modifier: Modifier,
 ) {
     var failed by remember(url) { mutableStateOf(false) }
