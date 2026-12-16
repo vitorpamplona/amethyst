@@ -320,7 +320,7 @@
     <string name="qr_scanner_kind_cashu">To jest token Cashu.</string>
     <string name="qr_scanner_kind_web">To jest link do strony internetowej.</string>
     <string name="qr_scanner_kind_text">To jest zwykły tekst, a nie kod Nostra.</string>
-    <string name="qr_scanner_kind_hex_key">Jest to surowy klucz składający się z 64 znaków. Może to być klucz publiczny lub prywatny, a otwarcie klucza prywatnego jako profilu spowodowałoby wysłanie go do twoich serwerów przekaźnikowych. Otwórz go tylko wtedy, gdy masz pewność, że jest to klucz publiczny.</string>
+    <string name="qr_scanner_kind_hex_key">Jest to surowy klucz składający się z 64 znaków. Może to być klucz publiczny lub prywatny, a otwarcie klucza prywatnego jako profilu spowodowałoby wysłanie go do twoich transmiterów. Otwórz go tylko wtedy, gdy masz pewność, że jest to klucz publiczny.</string>
     <string name="qr_scanner_open_as_profile">Jest to klucz publiczny – profil otwarty</string>
     <string name="qr_scanner_kind_nostr_unsupported">To jest kod Nostr, ale nie może on zostać otwarty.</string>
     <string name="qr_scanner_label_profile">Profil</string>
@@ -1902,7 +1902,7 @@
     <string name="relay_group_pinned_label">Przypięta</string>
     <string name="relay_group_pinned_content_description">Przypięte wiadomości</string>
     <string name="relay_group_open">Grupa otwarta</string>
-    <string name="relay_group_channels_empty">Brak grup na tym przekaźniku transmiterze.</string>
+    <string name="relay_group_channels_empty">Brak grup na tym transmiterze.</string>
     <string name="relay_group_channels_not_nip29">Ten transmiter nie informuje o obsłudze grup (NIP-29), więc może ich nie obsługiwać.</string>
     <string name="relay_group_relay_not_nip29">Może nie obsługiwać grup (NIP-29)</string>
     <string name="relay_group_invite_preparing">Przygotowywanie zaproszenia…</string>
@@ -3164,7 +3164,7 @@
     <string name="request_to_vanish_description">Poproś transmitery o całkowite usunięcie wszystkich Twoich danych z okresu do wybranej daty. Działanie to opiera się na standardzie NIP-62 i w niektórych jurysdykcjach ma moc prawną.</string>
     <string name="vanish_target_relay">Transmitery docelowe</string>
     <string name="vanish_all_relays">WSZYSTKIE TRANSMITERY</string>
-    <string name="vanish_all_relays_warning">Spowoduje to wysłanie żądania do WSZYSTKICH przekaźników o usunięcie wszystkich danych powiązanych z Twoim kluczem do wybranej daty. Informacja ta zostanie rozpowszechniona tak szeroko, jak to tylko możliwe. Czynności tej nie można cofnąć.</string>
+    <string name="vanish_all_relays_warning">Spowoduje to wysłanie żądania do WSZYSTKICH transmiterów o usunięcie wszystkich danych powiązanych z Twoim kluczem do wybranej daty. Informacja ta zostanie rozpowszechniona tak szeroko, jak to tylko możliwe. Czynności tej nie można cofnąć.</string>
     <string name="vanish_date_label">Usuń dane aż do</string>
     <string name="vanish_date_explainer">Wszystkie wydarzenia utworzone przed tą datą zostaną zgłoszone do usunięcia z wybranego transmitera.</string>
     <string name="vanish_reason_label">Powód (Opcjonalne)</string>
@@ -3592,7 +3592,7 @@
         <item quantity="many">%1$d/ transmiterów</item>
         <item quantity="other">%1$d transmitery</item>
     </plurals>
-    <string name="active_subs_search_keywords">subskrypcje filtry przekaźniki, żądania (reqs) połączenia dlaczego diagnostyka</string>
+    <string name="active_subs_search_keywords">subskrypcje filtry transmitery, żądania (reqs) połączenia dlaczego diagnostyka</string>
     <string name="active_subs_share">%1$d% z wszystkich</string>
     <string name="active_subs_title">Aktywne subskrypcje transmitera</string>
     <plurals name="active_subs_untagged">
@@ -6856,7 +6856,7 @@
     <string name="backup_review_words_and_hashtags">Wyrazy &amp; hasztagi</string>
     <string name="backup_type_app_settings">zsynchronizowane ustawienia aplikacji</string>
     <string name="backup_type_app_settings_explainer">Ustawienia Amethyst są synchronizowane na wszystkich Twoich urządzeniach. Są one zaszyfrowane, więc można porównać jedynie sam fakt ich obecności.</string>
-    <string name="backup_type_blocked_relays">lista zablokowanych przekaźników</string>
+    <string name="backup_type_blocked_relays">lista zablokowanych transmiterów</string>
     <string name="backup_type_blocked_relays_explainer">Transmitery, z którymi ta aplikacja nigdy się nie łączy.</string>
     <string name="backup_type_bolt12_offers">Oferta BOLT12</string>
     <string name="backup_type_bolt12_offers_explainer">Ta możliwość pozwala innym płacić Ci za pomocą Lightning.</string>
@@ -7464,8 +7464,8 @@
     <string name="relay_latency_first_result">Pierwszy rezultat</string>
     <string name="relay_latency_ping">Ping</string>
     <string name="relay_latency_median_of">mediana %1$d</string>
-    <string name="relay_latency_slow">Zwolnij %1$s×</string>
-    <string name="relay_latency_slow_detail">%1$s trwa %2$s× razy dłużej niż w przypadku pozostałych przekaźników (%3$d ms w porównaniu z %4$d ms).</string>
+    <string name="relay_latency_slow">Wolniejszy %1$s×</string>
+    <string name="relay_latency_slow_detail">%1$s trwa %2$s× razy dłużej niż w przypadku pozostałych transmiterów (%3$d ms w porównaniu z %4$d ms).</string>
     <string name="privacy_lock_title">Blokada prywatności</string>
     <string name="privacy_lock_search_keywords">blokada, prywatność, kod PIN, hasło, dane biometryczne, odcisk palca, blokada aplikacji, blokada wiadomości, blokada portfela</string>
     <string name="privacy_lock_explanation">Ukryj wybrane elementy aplikacji Amethyst za odciskiem palca, rozpoznawaniem twarzy lub kodem PIN urządzenia. Blokada zostanie ponownie aktywowana po opuszczeniu chronionego obszaru oraz po upływie podanego poniżej czasu bezczynności aplikacji.</string>
@@ -10632,12 +10632,12 @@
     <string name="routstr_no_nodes">Nie znaleziono węzłów Routstr.</string>
     <string name="routstr_nodes_failed">Nie udało się odczytać węzłów Routstr.</string>
     <plurals name="routstr_show_stale">
-        <item quantity="one">Pokaż niewidziane w tym tygodniu: %1$d</item>
-        <item quantity="few">Pokaż niewidziane w tym tygodniu: %1$d</item>
-        <item quantity="many">Pokaż niewidziane w tym tygodniu: %1$d</item>
-        <item quantity="other">Pokaż niewidziane w tym tygodniu: %1$d</item>
+        <item quantity="one">Pokaż nieprzeglądane w tym tygodniu: %1$d</item>
+        <item quantity="few">Pokaż nieprzeglądane w tym tygodniu: %1$d</item>
+        <item quantity="many">Pokaż nieprzeglądane w tym tygodniu: %1$d</item>
+        <item quantity="other">Pokaż nieprzeglądane w tym tygodniu: %1$d</item>
     </plurals>
-    <string name="routstr_hide_stale">Ukryj węzły niewidziane w tym tygodniu</string>
+    <string name="routstr_hide_stale">Ukryj węzły nieprzeglądane w tym tygodniu</string>
     <string name="routstr_enter_url">Wpisz adres URL węzła</string>
     <string name="routstr_url_placeholder">https://node.example</string>
     <string name="routstr_url_open">Otwórz</string>
@@ -10673,20 +10673,20 @@
         <item quantity="one">≈ %1$s sat za wydanie</item>
         <item quantity="few">≈ %1$s satoszy za wydanie</item>
         <item quantity="many">≈ %1$s satoszy za wydanie</item>
-        <item quantity="other">≈ %1$s satoszy za wydanie</item>
+        <item quantity="other">≈ %1$s satosze za wydanie</item>
     </plurals>
     <plurals name="routstr_reserve_sats">
         <item quantity="one">rezerwuje %1$s sat</item>
         <item quantity="few">rezerwuje %1$s satoszy</item>
         <item quantity="many">rezerwuje %1$s satoszy</item>
-        <item quantity="other">rezerwuje %1$s satoszy</item>
+        <item quantity="other">rezerwuje %1$s satosze</item>
     </plurals>
     <string name="routstr_model_disabled">Wyłączony w tym węźle</string>
     <plurals name="routstr_sats">
         <item quantity="one">%1$s sat</item>
         <item quantity="few">%1$s satoszy</item>
         <item quantity="many">%1$s satoszy</item>
-        <item quantity="other">%1$s satoszy</item>
+        <item quantity="other">%1$s satosze</item>
     </plurals>
     <string name="routstr_get_key">Zdobądź klucz</string>
     <string name="routstr_have_key">Mam klucz</string>
@@ -10698,7 +10698,7 @@
         <item quantity="one">%1$s wymaga rezerwy %2$s sat na każde zapytanie: ta kwota nie wystarczy.</item>
         <item quantity="few">%1$s wymaga rezerwy %2$s satoszy na każde zapytanie: ta kwota nie wystarczy.</item>
         <item quantity="many">%1$s wymaga rezerwy %2$s satoszy na każde zapytanie: ta kwota nie wystarczy.</item>
-        <item quantity="other">%1$s wymaga rezerwy %2$s satoszy na każde zapytanie: ta kwota nie wystarczy.</item>
+        <item quantity="other">%1$s wymaga rezerwy %2$s satosze na każde zapytanie: ta kwota nie wystarczy.</item>
     </plurals>
     <string name="routstr_make_invoice">Utwórz fakturę Lightning</string>
     <string name="routstr_pay_with_wallet">Zapłać portfelem</string>
@@ -10730,7 +10730,7 @@
         <item quantity="one">Węzeł zwrócił %1$s sat reszty, której Twój portfel nie mógł przyjąć. Skopiuj ją do portfela Cashu.</item>
         <item quantity="few">Węzeł zwrócił %1$s satoszy reszty, której Twój portfel nie mógł przyjąć. Skopiuj ją do portfela Cashu.</item>
         <item quantity="many">Węzeł zwrócił %1$s satoszy reszty, której Twój portfel nie mógł przyjąć. Skopiuj ją do portfela Cashu.</item>
-        <item quantity="other">Węzeł zwrócił %1$s satoszy reszty, której Twój portfel nie mógł przyjąć. Skopiuj ją do portfela Cashu.</item>
+        <item quantity="other">Węzeł zwrócił %1$s satosze reszty, której Twój portfel nie mógł przyjąć. Skopiuj ją do portfela Cashu.</item>
     </plurals>
     <string name="routstr_forget_change">Skopiowałem</string>
     <string name="routstr_key_placeholder">sk-…</string>
@@ -10740,7 +10740,7 @@
         <item quantity="one">Działa · pozostało %1$s sat</item>
         <item quantity="few">Działa · pozostało %1$s satoszy</item>
         <item quantity="many">Działa · pozostało %1$s satoszy</item>
-        <item quantity="other">Działa · pozostało %1$s satoszy</item>
+        <item quantity="other">Działa · pozostało %1$s satosze</item>
     </plurals>
     <string name="routstr_checking_key">Sprawdzanie klucza…</string>
     <string name="routstr_top_up">Doładuj</string>
@@ -10752,7 +10752,7 @@
         <item quantity="one">Faktura na %1$s sat w %2$s, jeszcze nieopłacona</item>
         <item quantity="few">Faktura na %1$s satoszy w %2$s, jeszcze nieopłacona</item>
         <item quantity="many">Faktura na %1$s satoszy w %2$s, jeszcze nieopłacona</item>
-        <item quantity="other">Faktura na %1$s satoszy w %2$s, jeszcze nieopłacona</item>
+        <item quantity="other">Faktura na %1$s satosze w %2$s, jeszcze nieopłacona</item>
     </plurals>
     <string name="routstr_pending_paid">Zapłacono w %1$s: czekanie na klucz</string>
     <string name="routstr_pending_key">Klucz z %1$s został kupiony, ale jeszcze nie zapisany</string>
@@ -10780,14 +10780,14 @@
         <item quantity="one">Twoje saldo Routstr jest za niskie dla tego modelu: doładuj %1$s sat.</item>
         <item quantity="few">Twoje saldo Routstr jest za niskie dla tego modelu: doładuj %1$s satoszy.</item>
         <item quantity="many">Twoje saldo Routstr jest za niskie dla tego modelu: doładuj %1$s satoszy.</item>
-        <item quantity="other">Twoje saldo Routstr jest za niskie dla tego modelu: doładuj %1$s satoszy.</item>
+        <item quantity="other">Twoje saldo Routstr jest za niskie dla tego modelu: doładuj %1$s satosze.</item>
     </plurals>
     <string name="front_page_fail_low_balance">Twoje saldo Routstr jest za niskie dla tego modelu: doładuj je.</string>
     <plurals name="front_page_fail_low_balance_sats">
         <item quantity="one">Twoje saldo Routstr jest za niskie dla tego modelu: doładuj %1$s sat.</item>
         <item quantity="few">Twoje saldo Routstr jest za niskie dla tego modelu: doładuj %1$s satoszy.</item>
         <item quantity="many">Twoje saldo Routstr jest za niskie dla tego modelu: doładuj %1$s satoszy.</item>
-        <item quantity="other">Twoje saldo Routstr jest za niskie dla tego modelu: doładuj %1$s satoszy.</item>
+        <item quantity="other">Twoje saldo Routstr jest za niskie dla tego modelu: doładuj %1$s satosze.</item>
     </plurals>
     <string name="front_page_fail_key_not_on_node">Twojego klucza Routstr nie ma w tym węźle: klucz działa tylko tam, gdzie został kupiony.</string>
     <string name="front_page_fail_upstream_down">Dostawca AI węzła Routstr nie działa. Nic nie zostało wydane: spróbuj później lub w innym węźle.</string>
@@ -10800,9 +10800,9 @@
     <string name="nip_contents">Spis treści</string>
     <plurals name="nip_contents_sections">
         <item quantity="one">%1$d sekcja</item>
-        <item quantity="few">%1$d sekcje</item>
+        <item quantity="few">%1$d sekcji</item>
         <item quantity="many">%1$d sekcji</item>
-        <item quantity="other">%1$d sekcji</item>
+        <item quantity="other">%1$d sekcje</item>
     </plurals>
     <string name="nip_open_on_github">Otwórz w GitHub</string>
     <string name="nip_load_failed">Nie udało się wczytać NIP-%1$s. Sprawdź połączenie i spróbuj ponownie.</string>
@@ -10813,7 +10813,7 @@
     <string name="event_kind_no_definitions">Żaden NIP na Twoich transmiterach nie definiuje jeszcze tego rodzaju.</string>
     <string name="event_kind_recent">Ostatnie zdarzenia</string>
     <string name="event_kind_no_recent">Brak zdarzeń tego rodzaju do pokazania.</string>
-    <string name="event_kind_inspect">Zobacz, jak kodują go klienty</string>
+    <string name="event_kind_inspect">Zobacz, jak kodują go klienci</string>
     <string name="unknown_kind_defined_by">Zdefiniowany przez %1$s</string>
     <string name="unknown_kind_about">O rodzaju %1$d</string>
     <string name="nip_catalog_title">NIP-y</string>
@@ -10865,23 +10865,23 @@
     <string name="claude_code_new_workstream">Nowy strumień pracy</string>
     <string name="claude_code_where_folder">Folder na tym komputerze</string>
     <plurals name="claude_code_workstream_cloning">
-        <item quantity="one">Klonowanie %1$d repozytorium. Wiadomość wysłana teraz wyjdzie, gdy się sklonuje.</item>
-        <item quantity="few">Klonowanie repozytoriów (%1$d). Wiadomość wysłana teraz wyjdzie, gdy się sklonują.</item>
-        <item quantity="many">Klonowanie repozytoriów (%1$d). Wiadomość wysłana teraz wyjdzie, gdy się sklonują.</item>
-        <item quantity="other">Klonowanie repozytoriów (%1$d). Wiadomość wysłana teraz wyjdzie, gdy się sklonują.</item>
+        <item quantity="one">Klonowanie %1$d repozytorium. Wysłana wiadomość wyjdzie, gdy się sklonuje.</item>
+        <item quantity="few">Klonowanie (%1$d) repozytoriów. Wysłana wiadomość wyjdzie, gdy się sklonują.</item>
+        <item quantity="many">Klonowanie (%1$d) repozytoriów. Wysłana wiadomość wyjdzie, gdy się sklonują.</item>
+        <item quantity="other">Klonowanie (%1$d) repozytoriów. Wysłana wiadomość wyjdzie, gdy się sklonują.</item>
     </plurals>
     <string name="claude_code_storage">Pamięć</string>
     <plurals name="claude_code_storage_workspaces">
         <item quantity="one">%1$d strumień pracy · %2$s</item>
-        <item quantity="few">%1$d strumienie pracy · %2$s</item>
+        <item quantity="few">%1$d strumieni pracy · %2$s</item>
         <item quantity="many">%1$d strumieni pracy · %2$s</item>
-        <item quantity="other">%1$d strumienia pracy · %2$s</item>
+        <item quantity="other">%1$d strumienie pracy · %2$s</item>
     </plurals>
     <plurals name="claude_code_storage_mirrors">
         <item quantity="one">%1$d kopia lustrzana · %2$s</item>
         <item quantity="few">%1$d kopie lustrzane · %2$s</item>
         <item quantity="many">%1$d kopii lustrzanych · %2$s</item>
-        <item quantity="other">%1$d kopii lustrzanej · %2$s</item>
+        <item quantity="other">%1$d kopie lustrzane · %2$s</item>
     </plurals>
     <plurals name="claude_code_storage_unused_mirrors">
         <item quantity="one">Nieużywane od %2$d dni: %1$d</item>
@@ -10902,15 +10902,15 @@
     </plurals>
     <plurals name="claude_code_storage_cleaned">
         <item quantity="one">Usunięto %1$d strumień pracy, zwolniono %2$s</item>
-        <item quantity="few">Usunięto %1$d strumienie pracy, zwolniono %2$s</item>
+        <item quantity="few">Usunięto %1$d strumieni pracy, zwolniono %2$s</item>
         <item quantity="many">Usunięto %1$d strumieni pracy, zwolniono %2$s</item>
-        <item quantity="other">Usunięto %1$d strumienia pracy, zwolniono %2$s</item>
+        <item quantity="other">Usunięto %1$d strumienie pracy, zwolniono %2$s</item>
     </plurals>
     <plurals name="claude_code_storage_tidied">
         <item quantity="one">Uporządkowano kopie lustrzane i usunięto %1$d nieużywaną, zwolniono %2$s</item>
         <item quantity="few">Uporządkowano kopie lustrzane i usunięto %1$d nieużywane, zwolniono %2$s</item>
         <item quantity="many">Uporządkowano kopie lustrzane i usunięto %1$d nieużywanych, zwolniono %2$s</item>
-        <item quantity="other">Uporządkowano kopie lustrzane i usunięto %1$d nieużywanej, zwolniono %2$s</item>
+        <item quantity="other">Uporządkowano kopie lustrzane i usunięto %1$d nieużywane, zwolniono %2$s</item>
     </plurals>
     <string name="claude_code_storage_tidied_none">Uporządkowano kopie lustrzane, zwolniono %1$s</string>
     <string name="claude_code_storage_mirrors_title">Kopie lustrzane</string>
@@ -10950,9 +10950,9 @@
     <string name="kc_maven_setup_hint">Gradle pobiera tę bibliotekę z Nostr przez wtyczkę Magpie, która ufa kluczowi wydań grupy.</string>
     <plurals name="kc_maven_artifacts">
         <item quantity="one">%1$d artefakt</item>
-        <item quantity="few">%1$d artefakty</item>
+        <item quantity="few">%1$d artefaktów</item>
         <item quantity="many">%1$d artefaktów</item>
-        <item quantity="other">%1$d artefaktu</item>
+        <item quantity="other">%1$d artefakty</item>
     </plurals>
     <string name="kc_maven_manifest_size">Manifest: %1$s</string>
     <string name="kc_maven_platform_jvm">JVM</string>
@@ -11058,9 +11058,9 @@
     <string name="llama_garden_all_models">Wszystkie torrenty modeli</string>
     <plurals name="audience_count_with_private">
         <item quantity="one">%1$d · %2$d prywatny</item>
-        <item quantity="few">%1$d · %2$d prywatne</item>
+        <item quantity="few">%1$d · %2$d prywatnych</item>
         <item quantity="many">%1$d · %2$d prywatnych</item>
-        <item quantity="other">%1$d · %2$d prywatnego</item>
+        <item quantity="other">%1$d · %2$d prywatne</item>
     </plurals>
     <string name="event_sync_events_sent">Wydarzenia rozdystrybuowane · Nowe: %1$d · Wysłane: %2$d · Otrzymane: %3$d</string>
     <plurals name="poll_results_loaded">
@@ -11079,13 +11079,13 @@
         <item quantity="one">Z %1$d transmitera.</item>
         <item quantity="few">Z %1$d transmiterów.</item>
         <item quantity="many">Z %1$d transmiterów.</item>
-        <item quantity="other">Z %1$d transmitera.</item>
+        <item quantity="other">Z %1$d transmiterów.</item>
     </plurals>
     <plurals name="sno_object_vertices">
         <item quantity="one">%1$d wierzchołek</item>
         <item quantity="few">%1$d wierzchołki</item>
         <item quantity="many">%1$d wierzchołków</item>
-        <item quantity="other">%1$d wierzchołka</item>
+        <item quantity="other">%1$d wierzchołki</item>
     </plurals>
     <plurals name="sno_object_faces">
         <item quantity="one">%1$d ściana</item>
@@ -11144,7 +11144,7 @@
         <item quantity="one">za %1$d dzień</item>
         <item quantity="few">za %1$d dni</item>
         <item quantity="many">za %1$d dni</item>
-        <item quantity="other">za %1$d dnia</item>
+        <item quantity="other">za %1$d dni</item>
     </plurals>
     <plurals name="plan_usage_in_hours">
         <item quantity="one">za %1$d godzinę</item>
@@ -11162,7 +11162,7 @@
         <item quantity="one">%1$d dzień temu</item>
         <item quantity="few">%1$d dni temu</item>
         <item quantity="many">%1$d dni temu</item>
-        <item quantity="other">%1$d dnia temu</item>
+        <item quantity="other">%1$d dni temu</item>
     </plurals>
     <plurals name="plan_usage_ago_hours">
         <item quantity="one">%1$d godzinę temu</item>
@@ -11274,10 +11274,10 @@
         <item quantity="other">zdarzenia skopiowanego</item>
     </plurals>
     <plurals name="local_relay_sync_relays_progress">
-        <item quantity="one">Ukończono %1$d z %2$d przekaźnika</item>
-        <item quantity="few">Ukończono %1$d z %2$d przekaźników</item>
-        <item quantity="many">Ukończono %1$d z %2$d przekaźników</item>
-        <item quantity="other">Ukończono %1$d z %2$d przekaźników</item>
+        <item quantity="one">Ukończono %1$d z %2$d transmitera</item>
+        <item quantity="few">Ukończono %1$d z %2$d transmiterów</item>
+        <item quantity="many">Ukończono %1$d z %2$d transmiterów</item>
+        <item quantity="other">Ukończono %1$d z %2$d transmiterów</item>
     </plurals>
     <string name="local_relay_sync_last_sync">Ostatnia synchronizacja: %1$s</string>
     <string name="local_relay_sync_status_waiting">Oczekuje</string>
@@ -11297,7 +11297,7 @@
         <item quantity="one">%1$d osoba nie publikowała nic przez %2$s</item>
         <item quantity="few">%1$d osoby nie publikowały nic przez %2$s</item>
         <item quantity="many">%1$d osób nie publikowało nic przez %2$s</item>
-        <item quantity="other">%1$d osoby nie publikowało nic przez %2$s</item>
+        <item quantity="other">%1$d osoby nie publikowały nic przez %2$s</item>
     </plurals>
     <string name="quiet_follows_threshold_six_months">6 miesięcy</string>
     <string name="quiet_follows_bucket_six_to_twelve_months">Od 6 do 12 miesięcy</string>
@@ -11325,7 +11325,7 @@
         <item quantity="one">Nie udało się sprawdzić %1$d obserwowanego konta</item>
         <item quantity="few">Nie udało się sprawdzić %1$d obserwowanych kont</item>
         <item quantity="many">Nie udało się sprawdzić %1$d obserwowanych kont</item>
-        <item quantity="other">Nie udało się sprawdzić %1$d obserwowanego konta</item>
+        <item quantity="other">Nie udało się sprawdzić %1$d obserwowanych kont</item>
     </plurals>
     <string name="quiet_follows_all_active">Wszyscy, których obserwujesz, publikowali niedawno</string>
     <string name="quiet_follows_default_list_name">Uśpione</string>
@@ -11373,16 +11373,16 @@
         <item quantity="one">nie publikowała nic przez %1$s</item>
         <item quantity="few">nie publikowały nic przez %1$s</item>
         <item quantity="many">nie publikowało nic przez %1$s</item>
-        <item quantity="other">nie publikowało nic przez %1$s</item>
+        <item quantity="other">nie publikowały nic przez %1$s</item>
     </plurals>
     <plurals name="quiet_follows_hero_total">
         <item quantity="one">z %1$d obserwowanego konta</item>
         <item quantity="few">z %1$d obserwowanych kont</item>
         <item quantity="many">z %1$d obserwowanych kont</item>
-        <item quantity="other">z %1$d obserwowanego konta</item>
+        <item quantity="other">z %1$d obserwowanych kont</item>
     </plurals>
     <string name="quiet_follows_legend_active">Niedawno publikowali</string>
     <string name="lists_follow_sets_empty">Brak jeszcze list obserwowanych</string>
     <string name="lists_follow_packs_empty">Brak jeszcze pakietów subskrybentów</string>
-    <string name="people_list_not_found_description">Tej listy nie ma na tym urządzeniu. Mogła zostać usunięta albo jeszcze nie dotarła z Twoich przekaźników.</string>
+    <string name="people_list_not_found_description">Tej listy nie ma na tym urządzeniu. Mogła zostać usunięta albo jeszcze nie dotarła z Twoich transmiterów.</string>
 </resources>
