@@ -263,3 +263,21 @@ fun applyFilters(
         true
     }
 }
+
+/**
+ * [sorted] with each relay in [held] put back at the position it had when the user started its
+ * check, so a result never moves the card the user is looking at. A held relay the filters removed
+ * stays out; a position past the end lands at the end.
+ */
+fun holdPositions(
+    sorted: List<RelayCandidate>,
+    held: Map<NormalizedRelayUrl, Int>,
+): List<RelayCandidate> {
+    if (held.isEmpty()) return sorted
+    val byRelay = sorted.associateBy { it.relay }
+    val pinned = held.entries.filter { it.key in byRelay }.sortedBy { it.value }
+    if (pinned.isEmpty()) return sorted
+    val result = sorted.filter { it.relay !in held }.toMutableList()
+    pinned.forEach { (relay, at) -> result.add(at.coerceAtMost(result.size), byRelay.getValue(relay)) }
+    return result
+}

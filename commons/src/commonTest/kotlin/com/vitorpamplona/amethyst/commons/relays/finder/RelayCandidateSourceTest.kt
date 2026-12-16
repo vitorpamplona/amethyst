@@ -471,4 +471,17 @@ class RelayCandidateSourceTest {
         // And it is exactly what the indexer list wants.
         assertTrue(indexer in buildCandidates(FinderInputs(RelayRole.INDEXER, known = listOf(indexer))).map { it.relay })
     }
+
+    @Test
+    fun aRelayTheUserCheckedStaysWhereItWas() {
+        fun c(relay: NormalizedRelayUrl) = RelayCandidate(relay = relay, sources = persistentSetOf(), followsUsing = 0, followSample = persistentListOf(), inMyList = false, paid = null, fit = RoleFit.UNKNOWN, result = null, testing = false)
+        val sorted = listOf(c(damus), c(chat), c(auth), c(spam), c(wine))
+        // wine was first when its check started; its result sorted it last.
+        assertEquals(listOf(wine, damus, chat, auth, spam), holdPositions(sorted, mapOf(wine to 0)).map { it.relay })
+        // A held spot past the end lands at the end; nothing held, nothing moves.
+        assertEquals(listOf(damus, chat, auth, spam, wine), holdPositions(sorted, mapOf(wine to 9)).map { it.relay })
+        assertEquals(sorted, holdPositions(sorted, emptyMap()))
+        // A held relay the filters removed is not brought back.
+        assertEquals(listOf(damus, chat), holdPositions(listOf(c(damus), c(chat)), mapOf(wine to 0)).map { it.relay })
+    }
 }

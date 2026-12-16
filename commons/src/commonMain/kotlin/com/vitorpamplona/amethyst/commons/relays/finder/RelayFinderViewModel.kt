@@ -124,15 +124,18 @@ class RelayFinderViewModel(
     private val loading = MutableStateFlow(true)
     private val discovering = MutableStateFlow(false)
 
+    /** Where each relay the user checked sat when they tapped Check: its card stays there. */
+    private val held = MutableStateFlow<Map<NormalizedRelayUrl, Int>>(emptyMap())
+
     private val tests = mutableMapOf<NormalizedRelayUrl, Job>()
 
     val state: StateFlow<RelayFinderState> =
-        combine(inputs, filters, loading, discovering) { inputs, filters, loading, discovering ->
+        combine(inputs, filters, loading, discovering, held) { inputs, filters, loading, discovering, held ->
             val all = buildCandidates(inputs)
             RelayFinderState(
                 role = role,
                 replacing = replacing,
-                candidates = applyFilters(all, filters).toImmutableList(),
+                candidates = holdPositions(applyFilters(all, filters), held).toImmutableList(),
                 filters = filters.toImmutableSet(),
                 loading = loading,
                 discovering = discovering,
@@ -257,6 +260,8 @@ class RelayFinderViewModel(
     fun test(relay: NormalizedRelayUrl) {
         if (tests[relay]?.isActive == true) return
         if (!deps.canDial(relay)) return
+        val at = state.value.candidates.indexOfFirst { it.relay == relay }
+        if (at >= 0) held.update { if (relay in it) it else it + (relay to at) }
         tests[relay] =
             viewModelScope.launch(Dispatchers.IO) {
                 inputs.update { it.copy(testing = it.testing + relay) }
