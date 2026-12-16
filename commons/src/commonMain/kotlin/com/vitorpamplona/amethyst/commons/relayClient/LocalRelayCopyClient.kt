@@ -26,6 +26,8 @@ import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 /**
  * Where the EOSE managers find the local relays (a relay on this device or network, like Citrine)
@@ -52,13 +54,30 @@ interface LocalRelaySource {
  * Install it outside [BlockedRelayFilteringClient], so a blocked local relay stays blocked.
  *
  * [provider] is read on every call, so the currently active account's list always applies.
+ *
+ * With a [scope], the user info a local relay missed while it was not connected
+ * ([LocalRelayUserInfoKinds]) is sent to it as soon as it connects. Without one it is only held.
  */
 class LocalRelayCopyClient(
     private val delegate: INostrClient,
     private val provider: () -> Set<NormalizedRelayUrl>,
+    scope: CoroutineScope? = null,
 ) : INostrClient by delegate,
     LocalRelaySource {
     override fun localRelays(): Set<NormalizedRelayUrl> = provider()
+
+    private val pendingUserInfo = PendingUserInfo()
+
+    /** How many user-info events wait for a local relay to connect. */
+    val pendingUserInfoCount: Int get() = pendingUserInfo.size
+
+    init {
+        scope?.launch {
+            delegate.connectedRelaysFlow().collect { connected ->
+                if (!pendingUserInfo.isEmpty()) sendPendingUserInfo(connected)
+            }
+        }
+    }
 
     override fun publish(
         event: Event,
@@ -78,9 +97,12 @@ class LocalRelayCopyClient(
 
     /**
      * Copies [event], just received from [from] and new to the cache, to the connected local
-     * relays. Skips events that came from a local relay and ephemeral ones. A local relay that is
-     * not connected is skipped too: the outbox would keep every received event waiting for it,
-     * and the local relay sync catches the account's own data up later.
+     * relays. Skips events that came from a local relay and ephemeral ones.
+     *
+     * A local relay that is not connected is skipped too: the outbox would keep every received
+     * event waiting for it, and the local relay sync catches the account's own data up later.
+     * User info ([LocalRelayUserInfoKinds]) is the exception: bounded, and what the app needs
+     * first, it waits for that relay to connect.
      */
     fun forwardReceived(
         event: Event,
@@ -91,9 +113,55 @@ class LocalRelayCopyClient(
         if (local.isEmpty() || from in local) return
         val connected = delegate.connectedRelaysFlow().value
         // Runs for every new event: no allocation when every local relay is connected, the usual case.
-        val targets = if (connected.containsAll(local)) local else local.filterTo(HashSet()) { it in connected }
-        // The delegate, not this client: publish() here would add the disconnected ones back.
+        if (connected.containsAll(local)) {
+            // The delegate, not this client: publish() here would add the disconnected ones back.
+            delegate.publish(event, local)
+            return
+        }
+        val targets = local.filterTo(HashSet()) { it in connected }
         if (targets.isNotEmpty()) delegate.publish(event, targets)
+        if (event.kind in LocalRelayUserInfoKinds) holdUserInfo(event, local - targets)
+    }
+
+    /**
+     * Copies [events], user info the app already holds ([LocalRelayUserInfoKinds]), to [relays]:
+     * now to those connected, as soon as they connect to the others. For a local relay just added,
+     * which starts without the users the app already knows.
+     */
+    fun copyUserInfo(
+        events: Iterable<Event>,
+        relays: Set<NormalizedRelayUrl>,
+    ) {
+        val local = relays.filterTo(HashSet()) { it in localRelays() }
+        if (local.isEmpty()) return
+        val connected = delegate.connectedRelaysFlow().value
+        val now = local.filterTo(HashSet()) { it in connected }
+        val later = local - now
+        events.forEach { event ->
+            if (event.kind !in LocalRelayUserInfoKinds) return@forEach
+            if (now.isNotEmpty()) delegate.publish(event, now)
+            if (later.isNotEmpty()) pendingUserInfo.hold(event, later)
+        }
+        if (later.isNotEmpty()) sendPendingUserInfo(delegate.connectedRelaysFlow().value)
+    }
+
+    private fun holdUserInfo(
+        event: Event,
+        relays: Set<NormalizedRelayUrl>,
+    ) {
+        pendingUserInfo.hold(event, relays)
+        // A relay that connected between the check and the hold emits nothing more: send now.
+        val connected = delegate.connectedRelaysFlow().value
+        if (relays.any { it in connected }) sendPendingUserInfo(connected)
+    }
+
+    private fun sendPendingUserInfo(connected: Set<NormalizedRelayUrl>) {
+        val local = localRelays()
+        pendingUserInfo.retainOnly(local)
+        local.forEach { relay ->
+            if (relay !in connected) return@forEach
+            pendingUserInfo.takeFor(relay).forEach { delegate.publish(it, setOf(relay)) }
+        }
     }
 
     companion object {

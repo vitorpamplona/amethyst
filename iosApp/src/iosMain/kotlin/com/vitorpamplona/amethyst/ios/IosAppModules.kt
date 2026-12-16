@@ -552,6 +552,7 @@ class IosAppModules(
                     ?.flow
                     ?.value ?: emptySet()
             },
+            scope = applicationIOScope,
         )
 
     // Feeds every event the relays send into the cache, as on Android and the desktop.

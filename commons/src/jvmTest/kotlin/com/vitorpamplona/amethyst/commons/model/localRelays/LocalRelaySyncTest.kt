@@ -291,4 +291,44 @@ class LocalRelaySyncTest {
             assertTrue(fromLocal.id !in idsOn(local))
             client.close()
         }
+
+    @Test
+    fun userInfoReceivedWhileTheLocalRelayIsDownReachesItWhenItConnects() =
+        runBlocking {
+            val client = LocalRelayCopyClient(newClient(), provider = { setOf(local) }, scope = scope)
+            val profile = someoneElse.sign(eventTemplate<Event>(0, "{\"name\":\"someone\"}"))
+            val relayList = someoneElse.sign(eventTemplate<Event>(10002, "") { add(arrayOf("r", outbox.url)) })
+            val post = note(someoneElse, "a post")
+
+            // Not connected: the post is dropped as before, the user info waits.
+            client.forwardReceived(profile, outbox)
+            client.forwardReceived(relayList, outbox)
+            client.forwardReceived(post, outbox)
+            assertEquals(2, client.pendingUserInfoCount)
+
+            client.subscribe("probe", mapOf(local to listOf(Filter(kinds = listOf(1), limit = 1))), null)
+            withTimeout(10_000) {
+                while (profile.id !in idsOn(local) || relayList.id !in idsOn(local)) delay(20)
+            }
+            assertEquals(0, client.pendingUserInfoCount)
+            delay(300)
+            assertTrue(post.id !in idsOn(local), "everything else still needs the relay connected")
+            client.close()
+        }
+
+    @Test
+    fun aNewLocalRelayGetsTheUserInfoTheAppAlreadyHolds() =
+        runBlocking {
+            val client = LocalRelayCopyClient(newClient(), provider = { setOf(local) }, scope = scope)
+            val profile = someoneElse.sign(eventTemplate<Event>(0, "{\"name\":\"someone\"}"))
+            val post = note(someoneElse, "not user info")
+
+            client.copyUserInfo(listOf(profile, post), setOf(local))
+
+            client.subscribe("probe", mapOf(local to listOf(Filter(kinds = listOf(1), limit = 1))), null)
+            withTimeout(10_000) { while (profile.id !in idsOn(local)) delay(20) }
+            delay(300)
+            assertTrue(post.id !in idsOn(local))
+            client.close()
+        }
 }

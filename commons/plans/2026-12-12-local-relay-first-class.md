@@ -72,6 +72,13 @@ account's local relays per call.
   absent local relay would keep every received event in the outbox), never back to the local relay
   it came from, and never when ephemeral. It publishes through the inner client so it does not loop
   back into `publish`.
+- **User info waits for the local relay** (`LocalRelayUserInfoKinds`: kinds 0, 10002, 10050,
+  10133, 10058, 10019, 10051, what the app needs to load a user and build a follow list's relays).
+  Replaceable, so bounded, these are held for a local relay that is not connected
+  (`PendingUserInfo`: the newest version per user and kind, at most 10,000) and sent when it
+  connects. At app start that is everything the cache fills with before the local relay is up.
+- **A new local relay gets the users the app already knows**: `saveLocalRelayList` copies the
+  cache's current version of those kinds (`cachedUserInfo`) along with starting the sync.
 
 The kind-0 forwarder and its switch are gone; `sendKind0EventsToLocalRelay` stays in the synced
 settings only so older versions keep reading the value.

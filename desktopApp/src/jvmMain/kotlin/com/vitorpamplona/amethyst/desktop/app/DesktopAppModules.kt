@@ -450,6 +450,7 @@ class DesktopAppModules(
                     ?.flow
                     ?.value ?: emptySet()
             },
+            scope = applicationIOScope,
         )
 
     // Counts every connection attempt from the first one, as on Android: created on first use, it

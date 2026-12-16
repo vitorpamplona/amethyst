@@ -66,6 +66,7 @@ import com.vitorpamplona.amethyst.commons.model.emphChat.EphemeralChatListDecryp
 import com.vitorpamplona.amethyst.commons.model.emphChat.EphemeralChatListState
 import com.vitorpamplona.amethyst.commons.model.localRelays.LocalRelayListState
 import com.vitorpamplona.amethyst.commons.model.localRelays.LocalRelaySync
+import com.vitorpamplona.amethyst.commons.model.localRelays.cachedUserInfo
 import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.marmot.KeyPackageRelayListState
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
@@ -210,6 +211,7 @@ import com.vitorpamplona.amethyst.commons.model.trustedAssertions.publicRows
 import com.vitorpamplona.amethyst.commons.moderation.TooFastReplies
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallManager
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallState
+import com.vitorpamplona.amethyst.commons.relayClient.LocalRelayCopyClient
 import com.vitorpamplona.amethyst.commons.relayClient.auth.InMemoryRelayAuthPermissionStore
 import com.vitorpamplona.amethyst.commons.relayClient.auth.RelayAuthPermissionCache
 import com.vitorpamplona.amethyst.commons.relayClient.auth.RelayAuthPermissionLedger
@@ -4902,11 +4904,15 @@ class Account(
         val addedRelays = newRelays - oldRelays
         if (addedRelays.isNotEmpty()) {
             republishEventsTo(accountSettingsEvents(), addedRelays)
-            // A new local relay starts empty: copy the account's history once the list includes it.
+            // A new local relay starts empty: copy the account's history once the list includes it,
+            // and the profiles and relay lists of every user the app already knows.
             // Bounded: removed again before the list caught up, it would wait forever.
             scope.launch {
                 val listed = withTimeoutOrNull(10_000) { localRelayList.flow.first { it.containsAll(addedRelays) } }
-                if (listed != null) localRelaySync.syncNow()
+                if (listed != null) {
+                    localRelaySync.syncNow()
+                    (client as? LocalRelayCopyClient)?.copyUserInfo(cachedUserInfo(cache), addedRelays)
+                }
             }
         }
     }

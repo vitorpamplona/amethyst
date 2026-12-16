@@ -888,6 +888,7 @@ class AppModules(
                     ?.flow
                     ?.value ?: emptySet()
             },
+            scope = applicationIOScope,
         )
 
     // Self-heals the "Tor Active but every circuit dead" state the lifecycle watchdogs can't
