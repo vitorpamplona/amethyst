@@ -162,6 +162,9 @@ private fun PreloadFor(
         // The browser is a "new tab" launcher with no feed to preload.
         NavBarItem.BROWSER -> {}
 
+        // Search starts empty and only queries relays once the user types.
+        NavBarItem.SEARCH -> {}
+
         // Favorite apps is a device-local launcher grid — nothing to preload from relays.
         NavBarItem.FAVORITE_APPS -> {}
 

@@ -63,6 +63,7 @@ import com.vitorpamplona.amethyst.commons.resources.drss_listen_title
 import com.vitorpamplona.amethyst.commons.resources.drss_now_playing
 import com.vitorpamplona.amethyst.commons.resources.drss_untitled
 import com.vitorpamplona.amethyst.commons.resources.drss_up_next
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.types.DrssCover
 import com.vitorpamplona.amethyst.commons.ui.note.types.DrssEpisodeAudio
@@ -147,7 +148,7 @@ fun DrssListenScreen(
     LaunchedEffect(playing) { if (playing != null) listState.animateScrollToItem(0) }
 
     DrssScreenFrame(stringRes(Res.string.drss_listen_title), nav) {
-        LazyColumn(Modifier.fillMaxWidth(), state = listState) {
+        LazyColumn(Modifier.fillMaxWidth().keyboardScrollable(listState), state = listState) {
             current?.let { note ->
                 item(key = "player") {
                     DrssSectionTitle(stringRes(Res.string.drss_now_playing))

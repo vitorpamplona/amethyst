@@ -62,6 +62,7 @@ import com.vitorpamplona.amethyst.commons.resources.geocache_sorted_by_recent
 import com.vitorpamplona.amethyst.commons.resources.geocache_use_my_location
 import com.vitorpamplona.amethyst.commons.service.georelay.GeoRelayDirectory
 import com.vitorpamplona.amethyst.commons.ui.components.CrossfadeIfEnabled
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.feeds.FeedError
 import com.vitorpamplona.amethyst.commons.ui.feeds.LoadingFeed
 import com.vitorpamplona.amethyst.commons.ui.feeds.rememberFeedItemAnimations
@@ -159,6 +160,7 @@ private fun GeocacheFeedColumn(
     val itemAnimations = rememberFeedItemAnimations(listState)
 
     LazyColumn(
+        modifier = Modifier.keyboardScrollable(listState),
         contentPadding = rememberFeedContentPadding(FeedPadding),
         state = listState,
     ) {

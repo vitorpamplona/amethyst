@@ -92,6 +92,7 @@ import com.vitorpamplona.amethyst.commons.resources.route_notifications
 import com.vitorpamplona.amethyst.commons.resources.route_podcast_episodes
 import com.vitorpamplona.amethyst.commons.resources.route_podcasts
 import com.vitorpamplona.amethyst.commons.resources.scheduled_posts
+import com.vitorpamplona.amethyst.commons.resources.screen_search_title
 import com.vitorpamplona.amethyst.commons.resources.settings
 import com.vitorpamplona.amethyst.commons.resources.shorts
 import com.vitorpamplona.amethyst.commons.resources.software_apps
@@ -176,6 +177,13 @@ val NavBarCatalog: Map<NavBarItem, NavBarItemDef> =
                 label = { Res.string.route_discover },
                 icon = MaterialSymbols.Sensors,
                 resolveRoute = { Route.Discover() },
+            ),
+        NavBarItem.SEARCH to
+            NavBarItemDef(
+                id = NavBarItem.SEARCH,
+                label = { Res.string.screen_search_title },
+                icon = MaterialSymbols.Search,
+                resolveRoute = { Route.Search() },
             ),
         NavBarItem.NOTIFICATIONS to
             NavBarItemDef(
@@ -600,6 +608,7 @@ val BottomBarCategories: List<NavBarCategory> by lazy {
                 NavBarItem.MESSAGES,
                 NavBarItem.VIDEO,
                 NavBarItem.DISCOVER,
+                NavBarItem.SEARCH,
                 NavBarItem.NOTIFICATIONS,
             ),
         ),

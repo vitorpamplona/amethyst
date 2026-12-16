@@ -131,9 +131,19 @@
 # tools/arti-build/src/lib.rs does GetMethodID("onLogLine") on it. Renaming the
 # method silently kills all Tor log output.
 -keep class com.vitorpamplona.amethyst.ui.tor.ArtiLogCallback { *; }
+# Same for the bootstrap status: lib.rs calls onBootstrapStatus(II)V by name.
+# Renaming it leaves TorService on its 5 s backup read instead of the push.
+-keep class com.vitorpamplona.amethyst.ui.tor.ArtiStatusCallback { *; }
 
 # secp256k1's JNI layer resolves these from native code.
 -keep class fr.acinq.secp256k1.** { *; }
+
+# jxl-coder (JPEG XL) ships no consumer rules, and its libjxlcoder.so finds its
+# exception classes by name (FindClass("com/awxkee/jxlcoder/InvalidJXLException"),
+# LockPixelsException, InvalidImageSizeException, ...) and constructs them to
+# throw. Renamed or stripped, a broken .jxl aborts the process in JNI instead of
+# failing the one image.
+-keep class com.awxkee.jxlcoder.** { *; }
 
 # zxing-cpp's JNI boundary. The native library exports name-mangled symbols
 # (Java_zxingcpp_BarcodeReader_readYBuffer), so R8 renaming the class or its

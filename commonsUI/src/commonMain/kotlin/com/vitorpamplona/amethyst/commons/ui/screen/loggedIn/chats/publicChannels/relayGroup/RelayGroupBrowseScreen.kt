@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults.cardElevation
@@ -57,6 +56,7 @@ import com.vitorpamplona.amethyst.commons.resources.relay_group_browse_popular
 import com.vitorpamplona.amethyst.commons.resources.relay_group_browse_relay_label
 import com.vitorpamplona.amethyst.commons.resources.relay_group_browse_title
 import com.vitorpamplona.amethyst.commons.resources.relay_group_browse_your_relays
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarExtensibleWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelaySuggestionState
@@ -128,7 +128,7 @@ fun RelayGroupBrowseScreen(
             modifier =
                 Modifier
                     .padding(padding)
-                    .verticalScroll(rememberScrollState()),
+                    .keyboardVerticalScroll(rememberScrollState()),
         ) {
             Text(
                 text = stringRes(Res.string.relay_group_browse_description),

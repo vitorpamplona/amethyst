@@ -78,6 +78,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarExtensibleWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
@@ -266,7 +267,7 @@ private fun RelayGroupThreads(
                 )
             }
         } else {
-            LazyColumn(state = listState, modifier = Modifier.padding(padding)) {
+            LazyColumn(state = listState, modifier = Modifier.padding(padding).keyboardScrollable(listState)) {
                 itemsIndexed(threads, key = { _, thread -> thread.idHex }) { index, thread ->
                     if (index > 0) {
                         HorizontalDivider(thickness = 0.25.dp, color = MaterialTheme.colorScheme.outlineVariant)

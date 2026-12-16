@@ -33,7 +33,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
@@ -83,6 +82,7 @@ import com.vitorpamplona.amethyst.commons.resources.new_geohash_chat_input_hint
 import com.vitorpamplona.amethyst.commons.resources.new_geohash_chat_locating
 import com.vitorpamplona.amethyst.commons.resources.new_geohash_chat_location_unavailable
 import com.vitorpamplona.amethyst.commons.resources.new_geohash_chat_title
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberCoarseLocationPermission
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -133,7 +133,7 @@ fun NewGeohashChatScreen(
                 // consume the scaffold insets so the trailing imePadding() only adds the part of
                 // the IME the nav-bar padding above doesn't already cover (union, not a sum).
                 .consumeWindowInsets(pad)
-                .verticalScroll(rememberScrollState())
+                .keyboardVerticalScroll(rememberScrollState())
                 .imePaddingSafe(),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {

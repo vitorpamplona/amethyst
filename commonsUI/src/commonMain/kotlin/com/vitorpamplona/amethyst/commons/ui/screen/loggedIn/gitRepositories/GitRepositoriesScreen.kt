@@ -49,6 +49,7 @@ import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.git_dashboard_tab
 import com.vitorpamplona.amethyst.commons.resources.git_explore_tab
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardTabs
 import com.vitorpamplona.amethyst.commons.ui.feeds.RefresheableBox
 import com.vitorpamplona.amethyst.commons.ui.feeds.RenderFeedContentState
 import com.vitorpamplona.amethyst.commons.ui.feeds.SaveableFeedContentState
@@ -165,7 +166,7 @@ private fun GitRepositoriesTabs(
     tab: Int,
     onSelect: (Int) -> Unit,
 ) {
-    BoxWithConstraints(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.TopCenter) {
+    BoxWithConstraints(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).keyboardTabs(tab, 2, onSelect), contentAlignment = Alignment.TopCenter) {
         val wide = maxWidth >= TwoColumnWidth
         Column(
             if (wide) {

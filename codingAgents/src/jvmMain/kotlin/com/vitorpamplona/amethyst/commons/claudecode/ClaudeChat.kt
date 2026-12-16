@@ -298,14 +298,23 @@ class ClaudeChat internal constructor(
 ) {
     private val workDir = cwd
 
-    /** The newest row when the last screen stopped showing the chat, and when: where the user left it. */
+    /**
+     * The newest row when the last screen stopped showing the chat, and when: where the user left it.
+     * [markSeen]: the chat showed its [ClaudeChatState.newSince] for [SEEN_MS] or more before, so
+     * what that mark points at has been read.
+     */
     private class Departure(
         val lastSeenId: Long,
         val at: Long,
+        val markSeen: Boolean,
     )
 
     @Volatile
     private var departure: Departure? = null
+
+    /** When the screens showing the chat started to, while one does. */
+    @Volatile
+    private var viewingSince = 0L
 
     /** Whether the agent may run in [workDir]: a folder the session named, and still there. */
     private fun canRunHere() = folderKnown && workDir.isDirectory
@@ -450,29 +459,40 @@ class ClaudeChat internal constructor(
      * the agent finished before is seen now; what it finishes meanwhile is seen as it happens.
      *
      * Coming back after [AWAY_MS] or more to rows that arrived meanwhile marks where the user left
-     * ([ClaudeChatState.newSince]), for the screen to show what is new; a shorter absence (a file
-     * dialog, a glance at another app) keeps the mark already there.
+     * ([ClaudeChatState.newSince]), for the screen to show what is new. Otherwise a mark the user
+     * already had on screen for [SEEN_MS] goes away: they read what was new before they left. A mark
+     * they left right after it appeared (a file dialog, a glance at another app) stays.
      */
     fun viewing(): () -> Unit {
-        val left = if (viewers.getAndIncrement() == 0) departure.also { departure = null } else null
         val now = clock()
+        val left =
+            if (viewers.getAndIncrement() == 0) {
+                viewingSince = now
+                departure.also { departure = null }
+            } else {
+                null
+            }
         _state.update { state ->
             val newest = state.items.lastOrNull()?.id
             val newSince =
-                left
-                    ?.takeIf { now - it.at >= AWAY_MS && newest != null && newest > it.lastSeenId }
-                    ?.let { NewSince(it.lastSeenId, it.at) }
-            if (newSince == null && !state.unseenFinish) state else state.copy(unseenFinish = false, newSince = newSince ?: state.newSince)
+                when {
+                    left == null -> state.newSince
+                    now - left.at >= AWAY_MS && newest != null && newest > left.lastSeenId -> NewSince(left.lastSeenId, left.at)
+                    left.markSeen -> null
+                    else -> state.newSince
+                }
+            if (newSince == state.newSince && !state.unseenFinish) state else state.copy(unseenFinish = false, newSince = newSince)
         }
         val released = AtomicBoolean(false)
         return {
             if (released.compareAndSet(false, true) && viewers.decrementAndGet() == 0) {
+                val at = clock()
+                val current = _state.value
                 departure =
                     Departure(
-                        _state.value.items
-                            .lastOrNull()
-                            ?.id ?: -1,
-                        clock(),
+                        lastSeenId = current.items.lastOrNull()?.id ?: -1,
+                        at = at,
+                        markSeen = current.newSince != null && at - viewingSince >= SEEN_MS,
                     )
             }
         }
@@ -1167,6 +1187,9 @@ class ClaudeChat internal constructor(
 
         /** How long away counts as having left: shorter (a file dialog, a glance elsewhere) doesn't mark what's new. */
         const val AWAY_MS = 30_000L
+
+        /** How long a chat shows its "new since" mark before what it points at counts as read. */
+        const val SEEN_MS = 3_000L
 
         /** What the CLI offered in each folder: commands and models change rarely, and asking starts a process. */
         private val cliInfoCache = ConcurrentHashMap<String, AgentInfo>()

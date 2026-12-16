@@ -79,6 +79,7 @@ import com.vitorpamplona.amethyst.commons.resources.relay_group_message_count_sh
 import com.vitorpamplona.amethyst.commons.resources.relay_group_relay_group_count
 import com.vitorpamplona.amethyst.commons.resources.select_list_to_filter
 import com.vitorpamplona.amethyst.commons.ui.components.RobohashFallbackAsyncImage
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.feeds.RefresheableBox
 import com.vitorpamplona.amethyst.commons.ui.feeds.RenderFeedContentState
 import com.vitorpamplona.amethyst.commons.ui.feeds.SaveableFeedContentState
@@ -190,7 +191,7 @@ fun RelayGroupDiscoveryScreen(
 
                         LazyColumn(
                             contentPadding = rememberFeedContentPadding(FeedPadding),
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().keyboardScrollable(listState),
                             state = listState,
                         ) {
                             itemsIndexed(

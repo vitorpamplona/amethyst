@@ -29,6 +29,12 @@ pub type ArtiLogCallback = extern "C" fn(*const c_char);
 
 static C_LOG_CALLBACK: Mutex<Option<ArtiLogCallback>> = Mutex::new(None);
 
+/// `void (*)(int32_t permille, int32_t ready)`: every distinct bootstrap status, the current one
+/// first, on Arti's threads. Same rules as [ArtiLogCallback].
+pub type ArtiStatusCallback = extern "C" fn(i32, i32);
+
+static C_STATUS_CALLBACK: Mutex<Option<ArtiStatusCallback>> = Mutex::new(None);
+
 // A panic in one export must not poison the statics for every later call (that would turn one
 // caught panic into a library that fails forever), so the C face takes the lock either way.
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -44,6 +50,14 @@ pub(crate) fn forward_log(message: &str) {
         if let Ok(line) = CString::new(message.replace('\0', "\u{FFFD}")) {
             callback(line.as_ptr());
         }
+    }
+}
+
+/// lib.rs's `send_status_to_java` calls this, so the status reaches Kotlin on iOS too.
+pub(crate) fn forward_status(permille: i32, ready: bool) {
+    let callback = *lock(&C_STATUS_CALLBACK);
+    if let Some(callback) = callback {
+        callback(permille, ready as i32);
     }
 }
 
@@ -74,9 +88,33 @@ pub extern "C" fn arti_set_log_callback(callback: Option<ArtiLogCallback>) -> i3
         if callback.is_some() {
             std::panic::set_hook(Box::new(|info| forward_log(&format!("ERROR: panic: {}", info))));
             log_info!("Log callback registered");
+            install_tracing_forwarder();
         }
         0
     })
+}
+
+/// Registers (or, with NULL, removes) the bootstrap status callback. Takes effect from the next
+/// arti_initialize().
+#[no_mangle]
+pub extern "C" fn arti_set_status_callback(callback: Option<ArtiStatusCallback>) -> i32 {
+    guard("arti_set_status_callback", || {
+        *lock(&C_STATUS_CALLBACK) = callback;
+        0
+    })
+}
+
+/// New streams go out on fresh circuits and exits; the client, guards and consensus stay.
+/// 0 = ok, -1 = no client, -100 = panicked.
+#[no_mangle]
+pub extern "C" fn arti_rotate_circuits() -> i32 {
+    guard("arti_rotate_circuits", rotate_circuits)
+}
+
+/// 1 = soft dormant, 0 = normal. 0 = ok, -1 = no client, -100 = panicked.
+#[no_mangle]
+pub extern "C" fn arti_set_dormant(dormant: i32) -> i32 {
+    guard("arti_set_dormant", || set_dormant(dormant != 0))
 }
 
 /// Creates the process-lifetime TorClient (OnDemand bootstrap) and starts the directory download
@@ -176,6 +214,8 @@ fn initialize(data_dir_str: String) -> i32 {
         };
 
         *lock(&ARTI_CLIENT) = Some(Arc::clone(&client));
+        *lock(&STREAM_CLIENT) = None;
+        spawn_status_watcher(&client);
 
         let handle = tokio::spawn(async move {
             let started = std::time::Instant::now();
@@ -285,10 +325,10 @@ fn start_socks_proxy(port: i32) -> i32 {
             match listener.accept().await {
                 Ok((stream, _peer_addr)) => {
                     SOCKS_ACCEPTED.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                    let client_clone = Arc::clone(&client);
+                    let client_clone = stream_client(&client);
                     let h = tokio::spawn(async move {
                         if let Err(e) = handle_socks_connection(stream, client_clone).await {
-                            log_error!("SOCKS connection error: {:?}", e);
+                            log_socks_error(&e);
                         }
                     });
                     let mut handlers = lock(&HANDLER_TASKS);
@@ -355,6 +395,9 @@ pub extern "C" fn arti_destroy() -> i32 {
         if let Some(h) = lock(&BOOTSTRAP_TASK).take() {
             h.abort();
         }
+        if let Some(h) = lock(&STATUS_TASK).take() {
+            h.abort();
+        }
 
         let handlers = std::mem::take(&mut *lock(&HANDLER_TASKS));
         for h in &handlers {
@@ -368,6 +411,7 @@ pub extern "C" fn arti_destroy() -> i32 {
             });
         }
 
+        let _ = lock(&STREAM_CLIENT).take();
         let _ = lock(&ARTI_CLIENT).take();
 
         log_info!("Arti client destroyed");

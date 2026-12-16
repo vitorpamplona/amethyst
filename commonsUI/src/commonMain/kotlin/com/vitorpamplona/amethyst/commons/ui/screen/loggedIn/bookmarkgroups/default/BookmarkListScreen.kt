@@ -52,6 +52,7 @@ import com.vitorpamplona.amethyst.commons.resources.bookmarks_title
 import com.vitorpamplona.amethyst.commons.resources.private_bookmarks
 import com.vitorpamplona.amethyst.commons.resources.public_bookmarks
 import com.vitorpamplona.amethyst.commons.ui.components.DeletedItemsBanner
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardTabs
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.layouts.DisappearingScaffold
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -155,7 +156,7 @@ private fun RenderBookmarkScreen(
         accountViewModel = accountViewModel,
     ) { paddingValues ->
         Box(modifier = Modifier.fillMaxSize()) {
-            HorizontalPager(state = pagerState, modifier = Modifier.fillMaxHeight()) { page ->
+            HorizontalPager(state = pagerState, modifier = Modifier.fillMaxHeight().keyboardTabs(pagerState)) { page ->
                 when (page) {
                     0 -> {
                         RefresheableFeedView(

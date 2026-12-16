@@ -25,7 +25,13 @@ import com.vitorpamplona.amethyst.ui.tor.ArtiNative.startSocksProxy
 import com.vitorpamplona.amethyst.ui.tor.ArtiNative.stopSocksProxy
 
 /**
- * JNI bridge to the custom-built Arti native library (libarti_android.so).
+ * JNI bridge to the custom-built Arti native library (`tools/arti-build`): `libarti_android.so`
+ * in the APK, and the same crate built for the desktop host (`libarti_android.so`, `.dylib` or
+ * `arti_android.dll` in the desktop app's resources).
+ *
+ * The package is `com.vitorpamplona.amethyst.ui.tor`, not `…commons.*`, because the native side
+ * exports its functions as `Java_com_vitorpamplona_amethyst_ui_tor_ArtiNative_*`: renaming this
+ * class means rebuilding every committed library (Android's reproducible ones included).
  *
  * The native TorClient is created once via [initialize] and persists for the
  * app's lifetime — its state file lock is never released until the process exits.
@@ -35,12 +41,32 @@ import com.vitorpamplona.amethyst.ui.tor.ArtiNative.stopSocksProxy
  */
 object ArtiNative {
     init {
-        System.loadLibrary("arti_android")
+        loadArtiLibrary()
     }
 
     external fun getVersion(): String
 
     external fun setLogCallback(callback: ArtiLogCallback)
+
+    /**
+     * Registers the receiver of every bootstrap status change (progress and readiness), called on
+     * Arti's threads from the next [initialize] on, the current status first.
+     */
+    external fun setStatusCallback(callback: ArtiStatusCallback)
+
+    /**
+     * New SOCKS streams go out on fresh circuits through fresh exits; the client, its guards and
+     * its consensus stay, and streams already open keep their circuits.
+     * @return 0 on success, -1 when there is no client.
+     */
+    external fun rotateCircuits(): Int
+
+    /**
+     * 1 suspends Arti's periodic background work (directory refreshes, guard probes, channel
+     * padding) until the next stream wakes it; 0 resumes it.
+     * @return 0 on success, -1 when there is no client.
+     */
+    external fun setDormant(dormant: Int): Int
 
     /**
      * Initialize the Arti runtime and bootstrap the Tor client.
@@ -54,8 +80,7 @@ object ArtiNative {
      *
      * [initialize] returns as soon as the client exists (the proxy is routable immediately and each
      * stream waits for its own circuit), so this is the separate signal for "circuits can be built
-     * now". Polled rather than pushed: driving state off Arti's log strings is what caused the
-     * Connecting->Active race this wrapper already had to fix once.
+     * now". [setStatusCallback] pushes its changes; this is the read the lifecycle trusts.
      *
      * Reports Arti's *live* readiness rather than the outcome of the initial download, so a
      * bootstrap that failed once and then succeeded on a later stream is picked up.
@@ -102,4 +127,16 @@ object ArtiNative {
  */
 fun interface ArtiLogCallback {
     fun onLogLine(line: String)
+}
+
+/**
+ * Callback interface for Arti's bootstrap status. The native side looks the method up by name and
+ * signature (`onBootstrapStatus`, `(II)V`), so R8 keeps it (`amethyst/proguard-rules.pro`).
+ */
+fun interface ArtiStatusCallback {
+    /** [permille] is the directory progress (0..1000); [ready] is 1 when Tor can carry traffic. */
+    fun onBootstrapStatus(
+        permille: Int,
+        ready: Int,
+    )
 }

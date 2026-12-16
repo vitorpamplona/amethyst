@@ -49,7 +49,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -160,6 +159,8 @@ import com.vitorpamplona.amethyst.commons.resources.wallet_send
 import com.vitorpamplona.amethyst.commons.resources.wallet_set_default
 import com.vitorpamplona.amethyst.commons.resources.wallet_settings
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.components.rememberLongNotice
 import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
 import com.vitorpamplona.amethyst.commons.ui.components.rememberShortNotice
@@ -511,7 +512,8 @@ private fun MultiWalletHomeContent(
         modifier =
             modifier
                 .fillMaxSize()
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = 16.dp)
+                .keyboardScrollable(listState),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (showOnchainWallet) {
@@ -1169,7 +1171,7 @@ private fun WalletSettingsSheet(
                 Column(
                     modifier =
                         Modifier
-                            .verticalScroll(rememberScrollState())
+                            .keyboardVerticalScroll(rememberScrollState())
                             .heightIn(max = 320.dp),
                 ) {
                     confirmedBackupRelays.forEach { relay ->
@@ -1199,7 +1201,7 @@ private fun WalletSettingsSheet(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
+                    .keyboardVerticalScroll(rememberScrollState())
                     .padding(horizontal = 24.dp)
                     .padding(bottom = 32.dp),
         ) {
@@ -1456,7 +1458,7 @@ internal fun RestoreFoundDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringRes(Res.string.wallet_backup_restore_title)) },
         text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+            Column(modifier = Modifier.keyboardVerticalScroll(rememberScrollState())) {
                 Text(pluralStringRes(Res.plurals.wallet_backup_restore_found, backup.wallets.size, backup.wallets.size))
                 Spacer(modifier = Modifier.height(8.dp))
                 backup.wallets.forEach { candidate ->

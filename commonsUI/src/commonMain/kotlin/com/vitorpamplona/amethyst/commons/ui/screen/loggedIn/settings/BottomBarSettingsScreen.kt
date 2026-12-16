@@ -41,7 +41,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -92,6 +91,7 @@ import com.vitorpamplona.amethyst.commons.resources.bottom_bar_settings_pinned_e
 import com.vitorpamplona.amethyst.commons.resources.bottom_bar_settings_remove
 import com.vitorpamplona.amethyst.commons.resources.bottom_bar_settings_reorder_hint
 import com.vitorpamplona.amethyst.commons.resources.bottom_bar_settings_style
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.BottomBarCategories
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.GroupEntryAvatar
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.GroupEntryDisplay
@@ -187,7 +187,7 @@ fun BottomBarSettingsContent(accountViewModel: AccountViewModel) {
         modifier =
             Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
+                .keyboardVerticalScroll(rememberScrollState()),
     ) {
         Spacer(Modifier.height(12.dp))
 

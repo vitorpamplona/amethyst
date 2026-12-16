@@ -95,7 +95,7 @@ object ImageCropper {
     ): BufferedImage? {
         val decoded =
             runCatching {
-                ImageIO.createImageInputStream(source)?.use { iis ->
+                openImageInput(source)?.use { iis ->
                     val reader = ImageIO.getImageReaders(iis).asSequence().firstOrNull() ?: return@use null
                     try {
                         reader.input = iis

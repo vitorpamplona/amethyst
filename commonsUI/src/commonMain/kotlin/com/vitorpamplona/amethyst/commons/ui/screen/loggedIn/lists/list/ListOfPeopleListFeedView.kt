@@ -49,6 +49,7 @@ import com.vitorpamplona.amethyst.commons.resources.discover_follows_explainer
 import com.vitorpamplona.amethyst.commons.resources.feed_is_empty
 import com.vitorpamplona.amethyst.commons.resources.follow_sets
 import com.vitorpamplona.amethyst.commons.resources.follow_sets_explainer
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DividerThickness
@@ -69,6 +70,7 @@ fun AllPeopleListFeedView(
     val followPackFeedState by followPackModel.listFlow().collectAsStateWithLifecycle()
 
     LazyColumn(
+        modifier = Modifier.keyboardScrollable(listState),
         state = listState,
         contentPadding = FeedPadding,
     ) {

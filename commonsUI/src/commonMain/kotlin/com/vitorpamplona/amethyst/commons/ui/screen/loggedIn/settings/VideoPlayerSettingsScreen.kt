@@ -33,7 +33,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -85,6 +84,7 @@ import com.vitorpamplona.amethyst.commons.resources.video_player_settings_descri
 import com.vitorpamplona.amethyst.commons.resources.video_player_settings_location_overflow
 import com.vitorpamplona.amethyst.commons.resources.video_player_settings_location_top_bar
 import com.vitorpamplona.amethyst.commons.resources.video_player_settings_reorder
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
@@ -149,7 +149,7 @@ fun VideoPlayerSettingsContent(accountViewModel: AccountViewModel) {
         modifier =
             Modifier
                 .fillMaxSize()
-                .verticalScroll(scrollState, enabled = !isDragging),
+                .keyboardVerticalScroll(scrollState, enabled = !isDragging),
     ) {
         Spacer(modifier = Modifier.height(16.dp))
 

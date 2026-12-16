@@ -51,6 +51,7 @@ import com.vitorpamplona.amethyst.commons.resources.settings_muted_threads_empty
 import com.vitorpamplona.amethyst.commons.resources.settings_muted_threads_title
 import com.vitorpamplona.amethyst.commons.resources.settings_muted_threads_unknown
 import com.vitorpamplona.amethyst.commons.settings.dal.MutedThreadsFeedViewModel
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.feeds.FeedError
 import com.vitorpamplona.amethyst.commons.ui.feeds.LoadingFeed
@@ -101,7 +102,7 @@ private fun MutedThreadsList(
                 val items by state.feed.collectAsStateWithLifecycle()
                 val listState = rememberLazyListState()
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().keyboardScrollable(listState),
                     contentPadding = rememberFeedContentPadding(FeedPadding),
                     state = listState,
                 ) {
