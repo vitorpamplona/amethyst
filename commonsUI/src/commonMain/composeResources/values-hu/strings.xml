@@ -10486,4 +10486,81 @@
     <string name="local_relay_sync_unavailable">A szinkronizálás ebben a verzióban nem érhető el.</string>
     <string name="local_relay_sync_unreachable">%1$s nem érhető el.</string>
     <string name="local_relay_sync_cancelled">Szinkronizálás megszakítva.</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">Csendes követettek</string>
+    <string name="quiet_follows_entry_description">Keresd meg azokat a követetteket, akik már nem posztolnak</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">%1$d személy nem posztolt %2$s óta</item>
+        <item quantity="other">%1$d személy nem posztolt %2$s óta</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 hónap</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">6–12 hónap</string>
+    <string name="quiet_follows_bucket_one_to_two_years">1–2 év</string>
+    <string name="quiet_follows_bucket_over_two_years">Több mint 2 év</string>
+    <string name="quiet_follows_bucket_no_posts_found">Nem található bejegyzés</string>
+    <string name="quiet_follows_no_posts">Nincs bejegyzés</string>
+    <string name="quiet_follows_unfollow_count">%1$d követésének megszüntetése</string>
+    <string name="quiet_follows_move_count">%1$d áthelyezése ide: %2$s</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">%1$d követése megszüntetve</item>
+        <item quantity="other">%1$d követése megszüntetve</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">%1$d áthelyezve ide: %2$s</item>
+        <item quantity="other">%1$d áthelyezve ide: %2$s</item>
+    </plurals>
+    <string name="quiet_follows_undo">Visszavonás</string>
+    <string name="quiet_follows_checking">Ellenőrzés: %1$d / %2$d</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">%1$d követettet nem sikerült ellenőrizni</item>
+        <item quantity="other">%1$d követettet nem sikerült ellenőrizni</item>
+    </plurals>
+    <string name="quiet_follows_all_active">Mindenki, akit követsz, posztolt mostanában</string>
+    <string name="quiet_follows_default_list_name">Alvó fiókok</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">%1$d személy áthelyezése</item>
+        <item quantity="other">%1$d személy áthelyezése</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">%1$d személy</item>
+        <item quantity="other">%1$d személy</item>
+    </plurals>
+    <string name="quiet_follows_new_list">Új lista</string>
+    <string name="quiet_follows_new_list_name">Lista neve</string>
+    <string name="quiet_follows_will_be_created">Létre lesz hozva</string>
+    <string name="quiet_follows_keep_following">Követés folytatása</string>
+    <string name="quiet_follows_add_privately">Hozzáadás privátként</string>
+    <string name="quiet_follows_select_group">Mindenki kijelölése itt: %1$s</string>
+    <string name="quiet_follows_selected">Kijelölve</string>
+    <string name="quiet_follows_not_selected">Nincs kijelölve</string>
+    <string name="quiet_follows_choose_list">Válassz listát</string>
+    <string name="quiet_follows_show_all">Mind a %1$d megjelenítése</string>
+    <string name="quiet_follows_keep_following_description">Hozzáadás a listához követés megszüntetése nélkül</string>
+    <string name="quiet_follows_add_privately_description">Csak te látod, kik vannak a listán</string>
+    <string name="quiet_follows_move_short">%1$d áthelyezése</string>
+    <string name="quiet_follows_unfollow_confirm_title">Az összes kijelölt követésének megszüntetése?</string>
+    <string name="quiet_follows_unfollow_confirm_body">Nem kerülnek egyik listára sem. Ha szem előtt akarod tartani őket, inkább helyezd át őket egy listára.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">%1$d áthelyezve ide: %2$s, követés megszüntetve</item>
+        <item quantity="other">%1$d áthelyezve ide: %2$s, követés megszüntetve</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">%1$d áthelyezése és követés megszüntetése</string>
+    <string name="quiet_follows_no_posts_note">Az átjátszókon nem volt semmi, amit ők írtak alá. Ez inkább átjátszóhiba lehet, mint megszűnt fiók, ezért alapból nincsenek kijelölve.</string>
+    <string name="quiet_follows_effect_unfollows">Megszünteti a követésüket</string>
+    <string name="quiet_follows_effect_keeps">Továbbra is követi őket</string>
+    <string name="quiet_follows_private">Privát</string>
+    <string name="quiet_follows_public">Nyilvános</string>
+    <string name="quiet_follows_wait_for_check">Az ellenőrzés végeztével elérhető</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">nem posztolt %1$s óta</item>
+        <item quantity="other">nem posztolt %1$s óta</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">%1$d követettből</item>
+        <item quantity="other">%1$d követettből</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Nemrég posztolt</string>
+    <string name="lists_follow_sets_empty">Még nincsenek követési listák</string>
+    <string name="lists_follow_packs_empty">Még nincsenek követett csomagok</string>
+    <string name="people_list_not_found_description">Ez a lista nincs ezen az eszközön. Lehet, hogy törölték, vagy még nem érkezett meg a csomópontjaidról.</string>
 </resources>

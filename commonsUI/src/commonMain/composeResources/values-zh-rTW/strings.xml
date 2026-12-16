@@ -3104,4 +3104,72 @@
     <string name="local_relay_sync_unavailable">此版本不支援同步。</string>
     <string name="local_relay_sync_unreachable">無法連線到 %1$s。</string>
     <string name="local_relay_sync_cancelled">同步已取消。</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">沉寂的追蹤</string>
+    <string name="quiet_follows_entry_description">找出你追蹤的人中已停止發文的人</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="other">%1$d 人已有 %2$s 未發文</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 個月</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">6 至 12 個月</string>
+    <string name="quiet_follows_bucket_one_to_two_years">1 至 2 年</string>
+    <string name="quiet_follows_bucket_over_two_years">超過 2 年</string>
+    <string name="quiet_follows_bucket_no_posts_found">找不到貼文</string>
+    <string name="quiet_follows_no_posts">沒有貼文</string>
+    <string name="quiet_follows_unfollow_count">取消追蹤 %1$d 人</string>
+    <string name="quiet_follows_move_count">將 %1$d 人移至 %2$s</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="other">已取消追蹤 %1$d 人</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="other">已將 %1$d 人移至 %2$s</item>
+    </plurals>
+    <string name="quiet_follows_undo">復原</string>
+    <string name="quiet_follows_checking">正在檢查第 %1$d 個，共 %2$d 個</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="other">有 %1$d 個追蹤無法檢查</item>
+    </plurals>
+    <string name="quiet_follows_all_active">你追蹤的每個人最近都有發文</string>
+    <string name="quiet_follows_default_list_name">休眠</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="other">移動 %1$d 人</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="other">%1$d 人</item>
+    </plurals>
+    <string name="quiet_follows_new_list">新清單</string>
+    <string name="quiet_follows_new_list_name">清單名稱</string>
+    <string name="quiet_follows_will_be_created">將會建立</string>
+    <string name="quiet_follows_keep_following">繼續追蹤</string>
+    <string name="quiet_follows_add_privately">私密加入</string>
+    <string name="quiet_follows_select_group">選取 %1$s 中的所有人</string>
+    <string name="quiet_follows_selected">已選取</string>
+    <string name="quiet_follows_not_selected">未選取</string>
+    <string name="quiet_follows_choose_list">選擇清單</string>
+    <string name="quiet_follows_show_all">顯示全部（%1$d）</string>
+    <string name="quiet_follows_keep_following_description">加入清單但不取消追蹤</string>
+    <string name="quiet_follows_add_privately_description">只有你能看到清單中的成員</string>
+    <string name="quiet_follows_move_short">移動 %1$d 人</string>
+    <string name="quiet_follows_unfollow_confirm_title">取消追蹤所有已選的人？</string>
+    <string name="quiet_follows_unfollow_confirm_body">他們不會被儲存到任何清單。若想保留紀錄，請改為將他們移到清單中。</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="other">已將 %1$d 人移至 %2$s 並取消追蹤</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">移動並取消追蹤 %1$d 人</string>
+    <string name="quiet_follows_no_posts_note">中繼上沒有他們簽署的任何內容。這可能是中繼的問題，而不是帳號已關閉，所以預設不勾選。</string>
+    <string name="quiet_follows_effect_unfollows">將取消追蹤他們</string>
+    <string name="quiet_follows_effect_keeps">繼續追蹤他們</string>
+    <string name="quiet_follows_private">私密</string>
+    <string name="quiet_follows_public">公開</string>
+    <string name="quiet_follows_wait_for_check">檢查完成後即可使用</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="other">已有 %1$s 未發文</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="other">共 %1$d 個追蹤</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">最近有發文</string>
+    <string name="lists_follow_sets_empty">尚無關注清單</string>
+    <string name="lists_follow_packs_empty">尚無追蹤包</string>
+    <string name="people_list_not_found_description">此裝置上沒有這個清單。它可能已被刪除，或尚未從你的中繼站送達。</string>
 </resources>

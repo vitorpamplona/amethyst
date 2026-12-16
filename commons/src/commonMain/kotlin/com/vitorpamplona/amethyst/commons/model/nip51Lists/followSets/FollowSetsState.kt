@@ -34,15 +34,21 @@ import com.vitorpamplona.amethyst.commons.model.events
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.followSets.FollowSetDecryptionCache
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.followSets.PeopleList
 import com.vitorpamplona.amethyst.commons.model.updateFlow
+import com.vitorpamplona.amethyst.commons.notices.PeopleListNotice
+import com.vitorpamplona.amethyst.commons.notices.UserNoticeException
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.core.TagArray
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.update
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
+import com.vitorpamplona.quartz.nip51Lists.carryPrivateTags
 import com.vitorpamplona.quartz.nip51Lists.followSet.FollowSetEvent
 import com.vitorpamplona.quartz.nip51Lists.followSet.description
 import com.vitorpamplona.quartz.nip51Lists.followSet.image
 import com.vitorpamplona.quartz.nip51Lists.followSet.title
 import com.vitorpamplona.quartz.nip51Lists.muteList.tags.UserTag
+import com.vitorpamplona.quartz.nip51Lists.privateTagsForEdit
+import com.vitorpamplona.quartz.utils.TimeUtils
 import com.vitorpamplona.quartz.utils.flattenToSet
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -197,6 +203,9 @@ class FollowSetsState(
 
     fun getPeopleList(noteIdentifier: String): FollowSetEvent = getPeopleListNote(noteIdentifier)?.event as FollowSetEvent
 
+    /** The list [identifierTag], or a notice for the user when this device has no copy of it. */
+    private fun requirePeopleList(identifierTag: String): FollowSetEvent = getPeopleListNote(identifierTag)?.event as? FollowSetEvent ?: throw UserNoticeException(PeopleListNotice.NotFound)
+
     fun User.toUserTag() = UserTag(this.pubkeyHex, this.bestRelayHint())
 
     fun Set<User>.toUserTags() = map { it.toUserTag() }
@@ -296,6 +305,80 @@ class FollowSetsState(
                 signer = account.signer,
             )
         account.sendMyPublicAndPrivateOutbox(newList)
+    }
+
+    /** The lock key [Account] edits the people list [dTag] under. */
+    fun listKey(dTag: String) = "${FollowSetEvent.KIND}:${signer.pubKey}:$dTag"
+
+    private fun TagArray.peopleKeys() = mapNotNullTo(mutableSetOf()) { if (it.size > 1 && it[0] == "p") it[1] else null }
+
+    /**
+     * The next version of the people list [identifierTag] with [users] added as public or private
+     * members, or null when every one of them is already in it. [onAdding] hears who is new to it.
+     */
+    suspend fun buildAddUsers(
+        users: Collection<User>,
+        identifierTag: String,
+        isPrivate: Boolean,
+        onAdding: (List<User>) -> Unit = {},
+    ): FollowSetEvent? {
+        val earlier = requirePeopleList(identifierTag)
+        val privateCache = decryptionCache.cachedPrivateLists
+        val privateTags = privateCache.privateTagsForEdit(earlier)
+        val present = earlier.tags.peopleKeys() + privateTags.peopleKeys()
+
+        val adding = users.filter { it.pubkeyHex !in present }
+        onAdding(adding)
+        val newTags = adding.map { it.toUserTag().toTagArray() }
+        if (newTags.isEmpty()) return null
+
+        val createdAt = TimeUtils.nextCreatedAt(earlier.createdAt)
+        return if (isPrivate) {
+            val newPrivate = privateTags + newTags
+            FollowSetEvent.resign(publicTags = earlier.tags, privateTags = newPrivate, signer = signer, createdAt = createdAt).also { privateCache.put(it, newPrivate) }
+        } else {
+            privateCache.carryPrivateTags(earlier, FollowSetEvent.resign(content = earlier.content, tags = earlier.tags + newTags, signer = signer, createdAt = createdAt))
+        }
+    }
+
+    /** The next version of the people list [identifierTag] without [users], or null if none is in it. */
+    suspend fun buildRemoveUsers(
+        users: Collection<User>,
+        identifierTag: String,
+    ): FollowSetEvent? {
+        val earlier = requirePeopleList(identifierTag)
+        val privateCache = decryptionCache.cachedPrivateLists
+        val keys = users.mapTo(mutableSetOf()) { it.pubkeyHex }
+        val present = earlier.tags.peopleKeys() + privateCache.privateTagsForEdit(earlier).peopleKeys()
+        if (present.none { it in keys }) return null
+
+        return FollowSetEvent.removeAll(
+            earlierVersion = earlier,
+            persons = users.map { UserTag(it.pubkeyHex) },
+            signer = signer,
+            cache = privateCache,
+        )
+    }
+
+    /** A new people list called [title] with [users], and its d-tag. */
+    suspend fun buildNewListWith(
+        title: String,
+        users: Collection<User>,
+        isPrivate: Boolean,
+    ): Pair<String, FollowSetEvent> {
+        val dTag = Uuid.random().toString()
+        val members = users.map { it.toUserTag() }
+        val event =
+            FollowSetEvent.create(
+                title = title,
+                publicMembers = if (isPrivate) emptyList() else members,
+                privateMembers = if (isPrivate) members else emptyList(),
+                signer = signer,
+                dTag = dTag,
+            )
+        // Known already, so the next edit or an undo need not ask the signer to decrypt it.
+        if (isPrivate) decryptionCache.cachedPrivateLists.put(event, members.map { it.toTagArray() }.toTypedArray())
+        return dTag to event
     }
 
     suspend fun addUserFirstToSet(

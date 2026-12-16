@@ -11290,4 +11290,99 @@
     <string name="local_relay_sync_unavailable">Синхронизация недоступна в этой версии.</string>
     <string name="local_relay_sync_unreachable">Не удалось подключиться к %1$s.</string>
     <string name="local_relay_sync_cancelled">Синхронизация отменена.</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">Затихшие подписки</string>
+    <string name="quiet_follows_entry_description">Найдите тех, на кого вы подписаны, но кто перестал публиковать</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">%1$d человек ничего не публикует уже %2$s</item>
+        <item quantity="few">%1$d человека ничего не публикуют уже %2$s</item>
+        <item quantity="many">%1$d человек ничего не публикуют уже %2$s</item>
+        <item quantity="other">%1$d человека ничего не публикуют уже %2$s</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 месяцев</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">От 6 до 12 месяцев</string>
+    <string name="quiet_follows_bucket_one_to_two_years">От 1 до 2 лет</string>
+    <string name="quiet_follows_bucket_over_two_years">Более 2 лет</string>
+    <string name="quiet_follows_bucket_no_posts_found">Публикации не найдены</string>
+    <string name="quiet_follows_no_posts">Нет публикаций</string>
+    <string name="quiet_follows_unfollow_count">Отписаться от %1$d</string>
+    <string name="quiet_follows_move_count">Переместить %1$d в список %2$s</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">Вы отписались от %1$d человека</item>
+        <item quantity="few">Вы отписались от %1$d человек</item>
+        <item quantity="many">Вы отписались от %1$d человек</item>
+        <item quantity="other">Вы отписались от %1$d человека</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">%1$d человек перемещён в список %2$s</item>
+        <item quantity="few">%1$d человека перемещены в список %2$s</item>
+        <item quantity="many">%1$d человек перемещены в список %2$s</item>
+        <item quantity="other">%1$d человека перемещены в список %2$s</item>
+    </plurals>
+    <string name="quiet_follows_undo">Отменить</string>
+    <string name="quiet_follows_checking">Проверка %1$d из %2$d</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">Не удалось проверить %1$d подписку</item>
+        <item quantity="few">Не удалось проверить %1$d подписки</item>
+        <item quantity="many">Не удалось проверить %1$d подписок</item>
+        <item quantity="other">Не удалось проверить %1$d подписки</item>
+    </plurals>
+    <string name="quiet_follows_all_active">Все, на кого вы подписаны, недавно публиковали</string>
+    <string name="quiet_follows_default_list_name">Неактивные</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">Переместить %1$d человека</item>
+        <item quantity="few">Переместить %1$d человек</item>
+        <item quantity="many">Переместить %1$d человек</item>
+        <item quantity="other">Переместить %1$d человека</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">%1$d человек</item>
+        <item quantity="few">%1$d человека</item>
+        <item quantity="many">%1$d человек</item>
+        <item quantity="other">%1$d человека</item>
+    </plurals>
+    <string name="quiet_follows_new_list">Новый список</string>
+    <string name="quiet_follows_new_list_name">Название списка</string>
+    <string name="quiet_follows_will_be_created">Будет создан</string>
+    <string name="quiet_follows_keep_following">Оставить подписку</string>
+    <string name="quiet_follows_add_privately">Добавить приватно</string>
+    <string name="quiet_follows_select_group">Выбрать всех в группе %1$s</string>
+    <string name="quiet_follows_selected">Выбрано</string>
+    <string name="quiet_follows_not_selected">Не выбрано</string>
+    <string name="quiet_follows_choose_list">Выберите список</string>
+    <string name="quiet_follows_show_all">Показать все (%1$d)</string>
+    <string name="quiet_follows_keep_following_description">Добавить в список, не отписываясь</string>
+    <string name="quiet_follows_add_privately_description">Только вы видите, кто в списке</string>
+    <string name="quiet_follows_move_short">Переместить %1$d</string>
+    <string name="quiet_follows_unfollow_confirm_title">Отписаться от всех выбранных?</string>
+    <string name="quiet_follows_unfollow_confirm_body">Они не сохранятся ни в одном списке. Чтобы не потерять их, лучше переместите их в список.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">%1$d человек перемещён в список %2$s, подписка отменена</item>
+        <item quantity="few">%1$d человека перемещены в список %2$s, подписки отменены</item>
+        <item quantity="many">%1$d человек перемещены в список %2$s, подписки отменены</item>
+        <item quantity="other">%1$d человека перемещены в список %2$s, подписки отменены</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">Переместить и отписаться от %1$d</string>
+    <string name="quiet_follows_no_posts_note">На релеях не нашлось ничего, подписанного ими. Возможно, дело в релеях, а не в закрытом аккаунте, поэтому изначально они не выбраны.</string>
+    <string name="quiet_follows_effect_unfollows">Вы отпишетесь от них</string>
+    <string name="quiet_follows_effect_keeps">Подписка сохранится</string>
+    <string name="quiet_follows_private">Приватно</string>
+    <string name="quiet_follows_public">Публично</string>
+    <string name="quiet_follows_wait_for_check">Станет доступно после проверки</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">ничего не публикует уже %1$s</item>
+        <item quantity="few">ничего не публикуют уже %1$s</item>
+        <item quantity="many">ничего не публикуют уже %1$s</item>
+        <item quantity="other">ничего не публикуют уже %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">из %1$d подписки</item>
+        <item quantity="few">из %1$d подписок</item>
+        <item quantity="many">из %1$d подписок</item>
+        <item quantity="other">из %1$d подписки</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Недавно публиковали</string>
+    <string name="lists_follow_sets_empty">Пока нет списков подписок</string>
+    <string name="lists_follow_packs_empty">Пока нет пакетов подписок</string>
+    <string name="people_list_not_found_description">Этого списка нет на устройстве. Возможно, он удалён или ещё не пришёл с ваших ретрансляторов.</string>
 </resources>

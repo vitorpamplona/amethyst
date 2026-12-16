@@ -40,6 +40,7 @@ import com.vitorpamplona.amethyst.commons.notices.NoWalletFound
 import com.vitorpamplona.amethyst.commons.notices.NoteActionNotice
 import com.vitorpamplona.amethyst.commons.notices.NutzapNotice
 import com.vitorpamplona.amethyst.commons.notices.NwcFailure
+import com.vitorpamplona.amethyst.commons.notices.PeopleListNotice
 import com.vitorpamplona.amethyst.commons.notices.PostNotSent
 import com.vitorpamplona.amethyst.commons.notices.PowPublishFailed
 import com.vitorpamplona.amethyst.commons.notices.RelayGroupCreateNotice
@@ -123,6 +124,7 @@ import com.vitorpamplona.amethyst.commons.resources.error_parsing_error_message
 import com.vitorpamplona.amethyst.commons.resources.error_parsing_json_from_lightning_address_check_the_user_s_lightning_setup_with_user
 import com.vitorpamplona.amethyst.commons.resources.error_parsing_json_from_lightning_address_s_invoice_fetch_check_the_user_s_lightning_setup_with_user
 import com.vitorpamplona.amethyst.commons.resources.error_unable_to_fetch_invoice
+import com.vitorpamplona.amethyst.commons.resources.follow_sets
 import com.vitorpamplona.amethyst.commons.resources.hidden_words_lists_title
 import com.vitorpamplona.amethyst.commons.resources.incorrect_invoice_amount_sats_from_it_should_have_been
 import com.vitorpamplona.amethyst.commons.resources.it_s_not_possible_to_quote_to_a_draft_note
@@ -145,6 +147,7 @@ import com.vitorpamplona.amethyst.commons.resources.nutzap_not_sent_denied
 import com.vitorpamplona.amethyst.commons.resources.nutzap_sent_unrecorded
 import com.vitorpamplona.amethyst.commons.resources.payment_not_confirmed
 import com.vitorpamplona.amethyst.commons.resources.payment_paid_but_not_recorded
+import com.vitorpamplona.amethyst.commons.resources.people_list_not_found_description
 import com.vitorpamplona.amethyst.commons.resources.podcast_value_error_title
 import com.vitorpamplona.amethyst.commons.resources.podcast_value_keysend_not_supported
 import com.vitorpamplona.amethyst.commons.resources.podcast_value_keysend_requires_nwc
@@ -325,6 +328,10 @@ fun UserNotice.text(): NoticeText =
 
         MuteSetSubscriptionNotice.ListNotLoaded -> {
             text(Res.string.hidden_words_lists_title, Res.string.mute_set_subscriptions_not_loaded_description)
+        }
+
+        PeopleListNotice.NotFound -> {
+            text(Res.string.follow_sets, Res.string.people_list_not_found_description)
         }
 
         NoteActionNotice.CannotQuoteDraft -> {

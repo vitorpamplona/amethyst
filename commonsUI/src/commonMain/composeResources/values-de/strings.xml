@@ -11649,4 +11649,81 @@
     <string name="search_help_direct_title">Direktsuche</string>
     <string name="search_help_direct_description">Füge eine vollständige öffentliche Kennung ein, optional mit dem Präfix nostr:. Eine 64-stellige hex-ID, eine vollständige NIP-05-Adresse (alice@example.com) oder ein Namecoin-Name (name.bit, user@name.bit, d/name, id/name) funktioniert ebenfalls.</string>
     <string name="search_help_relays_note">Strukturierte Filter schalten die Ergebnisse auf Beiträge um. Relay-Ergebnisse und die Unterstützung von Sprach-/Domain-Erweiterungen hängen von deinen Such-Relays ab.</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">Stille Follows</string>
+    <string name="quiet_follows_entry_description">Finde Leute, denen du folgst, die nichts mehr posten</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">%1$d Person hat seit %2$s nichts gepostet</item>
+        <item quantity="other">%1$d Personen haben seit %2$s nichts gepostet</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 Monaten</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">6 bis 12 Monate</string>
+    <string name="quiet_follows_bucket_one_to_two_years">1 bis 2 Jahre</string>
+    <string name="quiet_follows_bucket_over_two_years">Über 2 Jahre</string>
+    <string name="quiet_follows_bucket_no_posts_found">Keine Beiträge gefunden</string>
+    <string name="quiet_follows_no_posts">Keine Beiträge</string>
+    <string name="quiet_follows_unfollow_count">%1$d entfolgen</string>
+    <string name="quiet_follows_move_count">%1$d nach %2$s verschieben</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">%1$d entfolgt</item>
+        <item quantity="other">%1$d entfolgt</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">%1$d nach %2$s verschoben</item>
+        <item quantity="other">%1$d nach %2$s verschoben</item>
+    </plurals>
+    <string name="quiet_follows_undo">Rückgängig</string>
+    <string name="quiet_follows_checking">Prüfe %1$d von %2$d</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">%1$d Follow konnte nicht geprüft werden</item>
+        <item quantity="other">%1$d Follows konnten nicht geprüft werden</item>
+    </plurals>
+    <string name="quiet_follows_all_active">Alle, denen du folgst, haben kürzlich gepostet</string>
+    <string name="quiet_follows_default_list_name">Inaktiv</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">%1$d Person verschieben</item>
+        <item quantity="other">%1$d Personen verschieben</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">%1$d Person</item>
+        <item quantity="other">%1$d Personen</item>
+    </plurals>
+    <string name="quiet_follows_new_list">Neue Liste</string>
+    <string name="quiet_follows_new_list_name">Listenname</string>
+    <string name="quiet_follows_will_be_created">Wird erstellt</string>
+    <string name="quiet_follows_keep_following">Weiter folgen</string>
+    <string name="quiet_follows_add_privately">Privat hinzufügen</string>
+    <string name="quiet_follows_select_group">Alle in %1$s auswählen</string>
+    <string name="quiet_follows_selected">Ausgewählt</string>
+    <string name="quiet_follows_not_selected">Nicht ausgewählt</string>
+    <string name="quiet_follows_choose_list">Liste auswählen</string>
+    <string name="quiet_follows_show_all">Alle %1$d anzeigen</string>
+    <string name="quiet_follows_keep_following_description">Zur Liste hinzufügen, ohne zu entfolgen</string>
+    <string name="quiet_follows_add_privately_description">Nur du siehst, wer auf der Liste steht</string>
+    <string name="quiet_follows_move_short">%1$d verschieben</string>
+    <string name="quiet_follows_unfollow_confirm_title">Allen Ausgewählten entfolgen?</string>
+    <string name="quiet_follows_unfollow_confirm_body">Sie werden in keiner Liste gespeichert. Um sie im Blick zu behalten, verschiebe sie stattdessen in eine Liste.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">%1$d nach %2$s verschoben und entfolgt</item>
+        <item quantity="other">%1$d nach %2$s verschoben und entfolgt</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">%1$d verschieben und entfolgen</string>
+    <string name="quiet_follows_no_posts_note">Die Relays hatten nichts von ihnen Signiertes. Das kann eher an einem Relay liegen als an einem geschlossenen Konto, deshalb sind sie anfangs nicht ausgewählt.</string>
+    <string name="quiet_follows_effect_unfollows">Entfolgt ihnen</string>
+    <string name="quiet_follows_effect_keeps">Folgt ihnen weiter</string>
+    <string name="quiet_follows_private">Privat</string>
+    <string name="quiet_follows_public">Öffentlich</string>
+    <string name="quiet_follows_wait_for_check">Bereit, sobald die Prüfung abgeschlossen ist</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">hat seit %1$s nichts gepostet</item>
+        <item quantity="other">haben seit %1$s nichts gepostet</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">von %1$d Follow</item>
+        <item quantity="other">von %1$d Follows</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Kürzlich gepostet</string>
+    <string name="lists_follow_sets_empty">Noch keine Follower-Listen</string>
+    <string name="lists_follow_packs_empty">Noch keine Folge-Pakete</string>
+    <string name="people_list_not_found_description">Diese Liste ist nicht auf diesem Gerät. Sie wurde vielleicht gelöscht oder ist noch nicht von deinen Relays angekommen.</string>
 </resources>

@@ -3155,4 +3155,81 @@
     <string name="local_relay_sync_unavailable">Usawazishaji haupatikani katika toleo hili.</string>
     <string name="local_relay_sync_unreachable">Imeshindwa kufikia %1$s.</string>
     <string name="local_relay_sync_cancelled">Usawazishaji umeghairiwa.</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">Wanaofuatwa walio kimya</string>
+    <string name="quiet_follows_entry_description">Tafuta watu unaowafuata walioacha kuchapisha</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">Mtu %1$d hajachapisha kwa %2$s</item>
+        <item quantity="other">Watu %1$d hawajachapisha kwa %2$s</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">Miezi 6</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">Miezi 6 hadi 12</string>
+    <string name="quiet_follows_bucket_one_to_two_years">Mwaka 1 hadi 2</string>
+    <string name="quiet_follows_bucket_over_two_years">Zaidi ya miaka 2</string>
+    <string name="quiet_follows_bucket_no_posts_found">Hakuna machapisho yaliyopatikana</string>
+    <string name="quiet_follows_no_posts">Hakuna machapisho</string>
+    <string name="quiet_follows_unfollow_count">Acha kufuata %1$d</string>
+    <string name="quiet_follows_move_count">Hamisha %1$d kwenda %2$s</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">Umeacha kumfuata %1$d</item>
+        <item quantity="other">Umeacha kuwafuata %1$d</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">%1$d amehamishwa kwenda %2$s</item>
+        <item quantity="other">%1$d wamehamishwa kwenda %2$s</item>
+    </plurals>
+    <string name="quiet_follows_undo">Tendua</string>
+    <string name="quiet_follows_checking">Inakagua %1$d kati ya %2$d</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">Imeshindwa kumkagua anayefuatwa %1$d</item>
+        <item quantity="other">Imeshindwa kuwakagua wanaofuatwa %1$d</item>
+    </plurals>
+    <string name="quiet_follows_all_active">Kila unayemfuata amechapisha hivi karibuni</string>
+    <string name="quiet_follows_default_list_name">Waliolala</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">Hamisha mtu %1$d</item>
+        <item quantity="other">Hamisha watu %1$d</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">Mtu %1$d</item>
+        <item quantity="other">Watu %1$d</item>
+    </plurals>
+    <string name="quiet_follows_new_list">Orodha mpya</string>
+    <string name="quiet_follows_new_list_name">Jina la orodha</string>
+    <string name="quiet_follows_will_be_created">Itaundwa</string>
+    <string name="quiet_follows_keep_following">Endelea kufuata</string>
+    <string name="quiet_follows_add_privately">Ongeza kwa siri</string>
+    <string name="quiet_follows_select_group">Chagua wote katika %1$s</string>
+    <string name="quiet_follows_selected">Imechaguliwa</string>
+    <string name="quiet_follows_not_selected">Haijachaguliwa</string>
+    <string name="quiet_follows_choose_list">Chagua orodha</string>
+    <string name="quiet_follows_show_all">Onyesha zote (%1$d)</string>
+    <string name="quiet_follows_keep_following_description">Waongeze kwenye orodha bila kuacha kuwafuata</string>
+    <string name="quiet_follows_add_privately_description">Ni wewe tu unayeweza kuona walio kwenye orodha</string>
+    <string name="quiet_follows_move_short">Hamisha %1$d</string>
+    <string name="quiet_follows_unfollow_confirm_title">Acha kuwafuata wote waliochaguliwa?</string>
+    <string name="quiet_follows_unfollow_confirm_body">Hawatahifadhiwa kwenye orodha yoyote. Ili usiwapoteze, wahamishe kwenye orodha badala yake.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">%1$d amehamishwa kwenda %2$s na kuachwa kufuatwa</item>
+        <item quantity="other">%1$d wamehamishwa kwenda %2$s na kuachwa kufuatwa</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">Hamisha na acha kufuata %1$d</string>
+    <string name="quiet_follows_no_posts_note">Relay hazikuwa na chochote kilichotiwa sahihi nao. Hilo linaweza kuwa tatizo la relay badala ya akaunti iliyofungwa, kwa hiyo mwanzoni hawajachaguliwa.</string>
+    <string name="quiet_follows_effect_unfollows">Huacha kuwafuata</string>
+    <string name="quiet_follows_effect_keeps">Huendelea kuwafuata</string>
+    <string name="quiet_follows_private">Faragha</string>
+    <string name="quiet_follows_public">Umma</string>
+    <string name="quiet_follows_wait_for_check">Itakuwa tayari ukaguzi ukikamilika</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">hajachapisha kwa %1$s</item>
+        <item quantity="other">hawajachapisha kwa %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">kati ya anayefuatwa %1$d</item>
+        <item quantity="other">kati ya wanaofuatwa %1$d</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Wamechapisha hivi karibuni</string>
+    <string name="lists_follow_sets_empty">Bado hakuna orodha za ufuatiliaji</string>
+    <string name="lists_follow_packs_empty">Bado hakuna vifurushi vya kufuata</string>
+    <string name="people_list_not_found_description">Orodha hii haipo kwenye kifaa hiki. Huenda imefutwa, au bado haijafika kutoka kwa relay zako.</string>
 </resources>

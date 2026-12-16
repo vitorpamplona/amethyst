@@ -3220,4 +3220,90 @@
     <string name="local_relay_sync_unavailable">Sinhronizacija nije dostupna u ovoj verziji.</string>
     <string name="local_relay_sync_unreachable">Nije moguće povezati se sa %1$s.</string>
     <string name="local_relay_sync_cancelled">Sinhronizacija otkazana.</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">Utihli praćeni</string>
+    <string name="quiet_follows_entry_description">Pronađite ljude koje pratite, a koji su prestali da objavljuju</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">%1$d osoba nije ništa objavila već %2$s</item>
+        <item quantity="few">%1$d osobe nisu ništa objavile već %2$s</item>
+        <item quantity="other">%1$d osoba nije ništa objavilo već %2$s</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 meseci</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">Od 6 do 12 meseci</string>
+    <string name="quiet_follows_bucket_one_to_two_years">Od 1 do 2 godine</string>
+    <string name="quiet_follows_bucket_over_two_years">Više od 2 godine</string>
+    <string name="quiet_follows_bucket_no_posts_found">Nisu pronađene objave</string>
+    <string name="quiet_follows_no_posts">Nema objava</string>
+    <string name="quiet_follows_unfollow_count">Prestani pratiti %1$d</string>
+    <string name="quiet_follows_move_count">Premesti %1$d na listu %2$s</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">Prestali ste da pratite %1$d osobu</item>
+        <item quantity="few">Prestali ste da pratite %1$d osobe</item>
+        <item quantity="other">Prestali ste da pratite %1$d osoba</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">%1$d osoba premeštena na listu %2$s</item>
+        <item quantity="few">%1$d osobe premeštene na listu %2$s</item>
+        <item quantity="other">%1$d osoba premešteno na listu %2$s</item>
+    </plurals>
+    <string name="quiet_follows_undo">Opozovi</string>
+    <string name="quiet_follows_checking">Proveravanje %1$d od %2$d</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">Nije moguće proveriti %1$d praćeni nalog</item>
+        <item quantity="few">Nije moguće proveriti %1$d praćena naloga</item>
+        <item quantity="other">Nije moguće proveriti %1$d praćenih naloga</item>
+    </plurals>
+    <string name="quiet_follows_all_active">Svi koje pratite su nedavno objavljivali</string>
+    <string name="quiet_follows_default_list_name">Neaktivni</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">Premesti %1$d osobu</item>
+        <item quantity="few">Premesti %1$d osobe</item>
+        <item quantity="other">Premesti %1$d osoba</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">%1$d osoba</item>
+        <item quantity="few">%1$d osobe</item>
+        <item quantity="other">%1$d osoba</item>
+    </plurals>
+    <string name="quiet_follows_new_list">Nova lista</string>
+    <string name="quiet_follows_new_list_name">Naziv liste</string>
+    <string name="quiet_follows_will_be_created">Biće kreirana</string>
+    <string name="quiet_follows_keep_following">Nastavi praćenje</string>
+    <string name="quiet_follows_add_privately">Dodaj privatno</string>
+    <string name="quiet_follows_select_group">Izaberi sve u grupi %1$s</string>
+    <string name="quiet_follows_selected">Izabrano</string>
+    <string name="quiet_follows_not_selected">Nije izabrano</string>
+    <string name="quiet_follows_choose_list">Izaberite listu</string>
+    <string name="quiet_follows_show_all">Prikaži sve (%1$d)</string>
+    <string name="quiet_follows_keep_following_description">Dodaj ih na listu bez prestanka praćenja</string>
+    <string name="quiet_follows_add_privately_description">Samo vi vidite ko je na listi</string>
+    <string name="quiet_follows_move_short">Premesti %1$d</string>
+    <string name="quiet_follows_unfollow_confirm_title">Prestati da pratite sve izabrane?</string>
+    <string name="quiet_follows_unfollow_confirm_body">Neće biti sačuvani ni na jednoj listi. Da ih ne biste izgubili, radije ih premestite na listu.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">%1$d osoba premeštena na listu %2$s, praćenje prekinuto</item>
+        <item quantity="few">%1$d osobe premeštene na listu %2$s, praćenje prekinuto</item>
+        <item quantity="other">%1$d osoba premešteno na listu %2$s, praćenje prekinuto</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">Premesti i prestani pratiti %1$d</string>
+    <string name="quiet_follows_no_posts_note">Releji nisu imali ništa što su oni potpisali. To može biti problem sa relejom, a ne zatvoren nalog, pa na početku nisu izabrani.</string>
+    <string name="quiet_follows_effect_unfollows">Prestaješ da ih pratiš</string>
+    <string name="quiet_follows_effect_keeps">Nastavljaš da ih pratiš</string>
+    <string name="quiet_follows_private">Privatno</string>
+    <string name="quiet_follows_public">Javno</string>
+    <string name="quiet_follows_wait_for_check">Spremno kada se provera završi</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">nije ništa objavila već %1$s</item>
+        <item quantity="few">nisu ništa objavile već %1$s</item>
+        <item quantity="other">nije ništa objavilo već %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">od %1$d praćenog naloga</item>
+        <item quantity="few">od %1$d praćena naloga</item>
+        <item quantity="other">od %1$d praćenih naloga</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Nedavno objavljivali</string>
+    <string name="lists_follow_sets_empty">Još nema lista praćenja</string>
+    <string name="lists_follow_packs_empty">Još nema paketa praćenja</string>
+    <string name="people_list_not_found_description">Ова листа није на овом уређају. Можда је обрисана или још није стигла са ваших релеја.</string>
 </resources>

@@ -312,6 +312,7 @@ import com.vitorpamplona.quartz.nip01Core.tags.people.pTag
 import com.vitorpamplona.quartz.nip01Core.tags.people.pTags
 import com.vitorpamplona.quartz.nip01Core.tags.people.taggedUserIds
 import com.vitorpamplona.quartz.nip01Core.tags.references.references
+import com.vitorpamplona.quartz.nip02FollowList.tags.ContactTag
 import com.vitorpamplona.quartz.nip03Timestamp.OtsResolver
 import com.vitorpamplona.quartz.nip04Dm.PrivateDMCache
 import com.vitorpamplona.quartz.nip04Dm.messages.EncryptedDmEvent
@@ -2651,6 +2652,42 @@ class Account(
     suspend fun follow(user: User) = editList(kind3FollowList) { kind3FollowList.follow(user) }
 
     suspend fun unfollow(user: User) = editList(kind3FollowList) { kind3FollowList.unfollow(user) }
+
+    suspend fun unfollow(users: Collection<User>) = editList(kind3FollowList) { kind3FollowList.unfollow(users) }
+
+    /** Follows [contacts] again with their original relay hints and petnames. */
+    suspend fun followContacts(contacts: List<ContactTag>) = editList(kind3FollowList) { kind3FollowList.followContacts(contacts) }
+
+    /**
+     * Adds [users] to the people list [dTag] in one edit and returns the ones it added; those
+     * already in it are skipped.
+     */
+    suspend fun addUsersToPeopleList(
+        users: Collection<User>,
+        dTag: String,
+        isPrivate: Boolean,
+    ): List<User> {
+        var added = emptyList<User>()
+        editList(followSets.listKey(dTag)) { followSets.buildAddUsers(users, dTag, isPrivate) { added = it } }
+        return added
+    }
+
+    /** Removes [users] from the people list [dTag], public and private, in one edit. */
+    suspend fun removeUsersFromPeopleList(
+        users: Collection<User>,
+        dTag: String,
+    ) = editList(followSets.listKey(dTag)) { followSets.buildRemoveUsers(users, dTag) }
+
+    /** Creates a people list called [title] holding [users] and returns its d-tag. */
+    suspend fun createPeopleListWith(
+        title: String,
+        users: Collection<User>,
+        isPrivate: Boolean,
+    ): String {
+        val (dTag, event) = followSets.buildNewListWith(title, users, isPrivate)
+        editList(followSets.listKey(dTag)) { event }
+        return dTag
+    }
 
     suspend fun follow(channel: PublicChatChannel) = editList(publicChatList) { publicChatList.follow(channel) }
 

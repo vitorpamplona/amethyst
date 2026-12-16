@@ -3240,4 +3240,90 @@
     <string name="local_relay_sync_unavailable">Sinhronizācija šajā versijā nav pieejama.</string>
     <string name="local_relay_sync_unreachable">Neizdevās sasniegt %1$s.</string>
     <string name="local_relay_sync_cancelled">Sinhronizācija atcelta.</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">Apklusušie sekojumi</string>
+    <string name="quiet_follows_entry_description">Atrodiet cilvēkus, kuriem sekojat un kuri vairs nepublicē</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="zero">%1$d cilvēki nav neko publicējuši jau %2$s</item>
+        <item quantity="one">%1$d cilvēks nav neko publicējis jau %2$s</item>
+        <item quantity="other">%1$d cilvēki nav neko publicējuši jau %2$s</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 mēnešus</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">No 6 līdz 12 mēnešiem</string>
+    <string name="quiet_follows_bucket_one_to_two_years">No 1 līdz 2 gadiem</string>
+    <string name="quiet_follows_bucket_over_two_years">Vairāk nekā 2 gadi</string>
+    <string name="quiet_follows_bucket_no_posts_found">Ieraksti nav atrasti</string>
+    <string name="quiet_follows_no_posts">Nav ierakstu</string>
+    <string name="quiet_follows_unfollow_count">Pārtraukt sekot %1$d</string>
+    <string name="quiet_follows_move_count">Pārvietot %1$d uz sarakstu %2$s</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="zero">Pārtraukta sekošana %1$d cilvēkiem</item>
+        <item quantity="one">Pārtraukta sekošana %1$d cilvēkam</item>
+        <item quantity="other">Pārtraukta sekošana %1$d cilvēkiem</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="zero">%1$d cilvēki pārvietoti uz sarakstu %2$s</item>
+        <item quantity="one">%1$d cilvēks pārvietots uz sarakstu %2$s</item>
+        <item quantity="other">%1$d cilvēki pārvietoti uz sarakstu %2$s</item>
+    </plurals>
+    <string name="quiet_follows_undo">Atsaukt</string>
+    <string name="quiet_follows_checking">Pārbauda %1$d no %2$d</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="zero">%1$d kontus, kuriem sekojat, neizdevās pārbaudīt</item>
+        <item quantity="one">%1$d kontu, kuram sekojat, neizdevās pārbaudīt</item>
+        <item quantity="other">%1$d kontus, kuriem sekojat, neizdevās pārbaudīt</item>
+    </plurals>
+    <string name="quiet_follows_all_active">Visi, kuriem sekojat, nesen ir publicējuši</string>
+    <string name="quiet_follows_default_list_name">Neaktīvie</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="zero">Pārvietot %1$d cilvēkus</item>
+        <item quantity="one">Pārvietot %1$d cilvēku</item>
+        <item quantity="other">Pārvietot %1$d cilvēkus</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="zero">%1$d cilvēki</item>
+        <item quantity="one">%1$d cilvēks</item>
+        <item quantity="other">%1$d cilvēki</item>
+    </plurals>
+    <string name="quiet_follows_new_list">Jauns saraksts</string>
+    <string name="quiet_follows_new_list_name">Saraksta nosaukums</string>
+    <string name="quiet_follows_will_be_created">Tiks izveidots</string>
+    <string name="quiet_follows_keep_following">Turpināt sekot</string>
+    <string name="quiet_follows_add_privately">Pievienot privāti</string>
+    <string name="quiet_follows_select_group">Atlasīt visus grupā %1$s</string>
+    <string name="quiet_follows_selected">Atlasīts</string>
+    <string name="quiet_follows_not_selected">Nav atlasīts</string>
+    <string name="quiet_follows_choose_list">Izvēlieties sarakstu</string>
+    <string name="quiet_follows_show_all">Rādīt visus (%1$d)</string>
+    <string name="quiet_follows_keep_following_description">Pievienot sarakstam, nepārtraucot sekot</string>
+    <string name="quiet_follows_add_privately_description">Tikai jūs redzat, kas ir sarakstā</string>
+    <string name="quiet_follows_move_short">Pārvietot %1$d</string>
+    <string name="quiet_follows_unfollow_confirm_title">Pārtraukt sekot visiem atlasītajiem?</string>
+    <string name="quiet_follows_unfollow_confirm_body">Viņi netiks saglabāti nevienā sarakstā. Lai viņus nepazaudētu, pārvietojiet viņus uz sarakstu.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="zero">%1$d cilvēki pārvietoti uz sarakstu %2$s, sekošana pārtraukta</item>
+        <item quantity="one">%1$d cilvēks pārvietots uz sarakstu %2$s, sekošana pārtraukta</item>
+        <item quantity="other">%1$d cilvēki pārvietoti uz sarakstu %2$s, sekošana pārtraukta</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">Pārvietot un pārtraukt sekot %1$d</string>
+    <string name="quiet_follows_no_posts_note">Relejiem nebija nekā, ko viņi būtu parakstījuši. Tā var būt releja problēma, nevis slēgts konts, tāpēc sākumā viņi nav atlasīti.</string>
+    <string name="quiet_follows_effect_unfollows">Pārtrauc sekot viņiem</string>
+    <string name="quiet_follows_effect_keeps">Turpina sekot viņiem</string>
+    <string name="quiet_follows_private">Privāts</string>
+    <string name="quiet_follows_public">Publisks</string>
+    <string name="quiet_follows_wait_for_check">Būs pieejams, kad pārbaude beigsies</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="zero">nav neko publicējuši jau %1$s</item>
+        <item quantity="one">nav neko publicējis jau %1$s</item>
+        <item quantity="other">nav neko publicējuši jau %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="zero">no %1$d kontiem, kuriem sekojat</item>
+        <item quantity="one">no %1$d konta, kuram sekojat</item>
+        <item quantity="other">no %1$d kontiem, kuriem sekojat</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Nesen publicējuši</string>
+    <string name="lists_follow_sets_empty">Vēl nav sekošanas sarakstu</string>
+    <string name="lists_follow_packs_empty">Vēl nav sekošanas paku</string>
+    <string name="people_list_not_found_description">Šī saraksta nav šajā ierīcē. Iespējams, tas ir izdzēsts vai vēl nav pienācis no jūsu relejiem.</string>
 </resources>

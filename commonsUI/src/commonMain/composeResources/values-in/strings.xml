@@ -3177,4 +3177,72 @@
     <string name="local_relay_sync_unavailable">Sinkronisasi tidak tersedia di versi ini.</string>
     <string name="local_relay_sync_unreachable">Tidak dapat menjangkau %1$s.</string>
     <string name="local_relay_sync_cancelled">Sinkronisasi dibatalkan.</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">Ikutan yang sepi</string>
+    <string name="quiet_follows_entry_description">Temukan orang yang Anda ikuti yang berhenti memposting</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="other">%1$d orang belum memposting dalam %2$s</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 bulan</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">6 hingga 12 bulan</string>
+    <string name="quiet_follows_bucket_one_to_two_years">1 hingga 2 tahun</string>
+    <string name="quiet_follows_bucket_over_two_years">Lebih dari 2 tahun</string>
+    <string name="quiet_follows_bucket_no_posts_found">Tidak ada postingan ditemukan</string>
+    <string name="quiet_follows_no_posts">Tidak ada postingan</string>
+    <string name="quiet_follows_unfollow_count">Berhenti mengikuti %1$d</string>
+    <string name="quiet_follows_move_count">Pindahkan %1$d ke %2$s</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="other">%1$d berhenti diikuti</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="other">%1$d dipindahkan ke %2$s</item>
+    </plurals>
+    <string name="quiet_follows_undo">Urungkan</string>
+    <string name="quiet_follows_checking">Memeriksa %1$d dari %2$d</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="other">%1$d ikutan tidak dapat diperiksa</item>
+    </plurals>
+    <string name="quiet_follows_all_active">Semua orang yang Anda ikuti baru-baru ini memposting</string>
+    <string name="quiet_follows_default_list_name">Tidak Aktif</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="other">Pindahkan %1$d orang</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="other">%1$d orang</item>
+    </plurals>
+    <string name="quiet_follows_new_list">Daftar baru</string>
+    <string name="quiet_follows_new_list_name">Nama daftar</string>
+    <string name="quiet_follows_will_be_created">Akan dibuat</string>
+    <string name="quiet_follows_keep_following">Tetap ikuti</string>
+    <string name="quiet_follows_add_privately">Tambahkan secara privat</string>
+    <string name="quiet_follows_select_group">Pilih semua orang di %1$s</string>
+    <string name="quiet_follows_selected">Dipilih</string>
+    <string name="quiet_follows_not_selected">Tidak dipilih</string>
+    <string name="quiet_follows_choose_list">Pilih daftar</string>
+    <string name="quiet_follows_show_all">Tampilkan semua %1$d</string>
+    <string name="quiet_follows_keep_following_description">Tambahkan ke daftar tanpa berhenti mengikuti</string>
+    <string name="quiet_follows_add_privately_description">Hanya Anda yang bisa melihat siapa saja di daftar</string>
+    <string name="quiet_follows_move_short">Pindahkan %1$d</string>
+    <string name="quiet_follows_unfollow_confirm_title">Berhenti mengikuti semua yang dipilih?</string>
+    <string name="quiet_follows_unfollow_confirm_body">Mereka tidak akan disimpan ke daftar mana pun. Agar tetap tercatat, pindahkan mereka ke daftar saja.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="other">%1$d dipindahkan ke %2$s dan berhenti diikuti</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">Pindahkan dan berhenti mengikuti %1$d</string>
+    <string name="quiet_follows_no_posts_note">Relai tidak memiliki apa pun yang ditandatangani oleh mereka. Itu bisa jadi masalah relai, bukan akun yang ditutup, jadi awalnya mereka tidak dipilih.</string>
+    <string name="quiet_follows_effect_unfollows">Berhenti mengikuti mereka</string>
+    <string name="quiet_follows_effect_keeps">Tetap mengikuti mereka</string>
+    <string name="quiet_follows_private">Privat</string>
+    <string name="quiet_follows_public">Publik</string>
+    <string name="quiet_follows_wait_for_check">Siap setelah pemeriksaan selesai</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="other">belum memposting dalam %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="other">dari %1$d ikutan</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Baru-baru ini memposting</string>
+    <string name="lists_follow_sets_empty">Belum ada daftar ikut</string>
+    <string name="lists_follow_packs_empty">Belum ada paket ikuti</string>
+    <string name="people_list_not_found_description">Daftar ini tidak ada di perangkat ini. Mungkin sudah dihapus, atau belum tiba dari relay Anda.</string>
 </resources>

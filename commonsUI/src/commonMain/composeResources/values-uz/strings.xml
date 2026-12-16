@@ -3162,4 +3162,81 @@
     <string name="local_relay_sync_unavailable">Bu versiyada sinxronlash mavjud emas.</string>
     <string name="local_relay_sync_unreachable">%1$s ga ulanib bo'lmadi.</string>
     <string name="local_relay_sync_cancelled">Sinxronlash bekor qilindi.</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">Jim kuzatuvlar</string>
+    <string name="quiet_follows_entry_description">Siz kuzatayotgan, lekin post joylashni to'xtatgan odamlarni toping</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">%1$d kishi %2$s davomida post joylamadi</item>
+        <item quantity="other">%1$d kishi %2$s davomida post joylamadi</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 oy</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">6 oydan 12 oygacha</string>
+    <string name="quiet_follows_bucket_one_to_two_years">1 yildan 2 yilgacha</string>
+    <string name="quiet_follows_bucket_over_two_years">2 yildan ortiq</string>
+    <string name="quiet_follows_bucket_no_posts_found">Postlar topilmadi</string>
+    <string name="quiet_follows_no_posts">Postlar yo'q</string>
+    <string name="quiet_follows_unfollow_count">%1$d tasini kuzatishni bekor qilish</string>
+    <string name="quiet_follows_move_count">%1$d tasini %2$s ro'yxatiga ko'chirish</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">%1$d ta kuzatish bekor qilindi</item>
+        <item quantity="other">%1$d ta kuzatish bekor qilindi</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">%1$d ta %2$s ro'yxatiga ko'chirildi</item>
+        <item quantity="other">%1$d ta %2$s ro'yxatiga ko'chirildi</item>
+    </plurals>
+    <string name="quiet_follows_undo">Qaytarish</string>
+    <string name="quiet_follows_checking">%2$d tadan %1$d tasi tekshirilmoqda</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">%1$d ta kuzatuvni tekshirib bo'lmadi</item>
+        <item quantity="other">%1$d ta kuzatuvni tekshirib bo'lmadi</item>
+    </plurals>
+    <string name="quiet_follows_all_active">Siz kuzatayotganlarning hammasi yaqinda post joyladi</string>
+    <string name="quiet_follows_default_list_name">Nofaol</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">%1$d kishini ko'chirish</item>
+        <item quantity="other">%1$d kishini ko'chirish</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">%1$d kishi</item>
+        <item quantity="other">%1$d kishi</item>
+    </plurals>
+    <string name="quiet_follows_new_list">Yangi ro'yxat</string>
+    <string name="quiet_follows_new_list_name">Ro'yxat nomi</string>
+    <string name="quiet_follows_will_be_created">Yaratiladi</string>
+    <string name="quiet_follows_keep_following">Kuzatishda davom etish</string>
+    <string name="quiet_follows_add_privately">Shaxsiy qo'shish</string>
+    <string name="quiet_follows_select_group">%1$s dagi hammani tanlash</string>
+    <string name="quiet_follows_selected">Tanlangan</string>
+    <string name="quiet_follows_not_selected">Tanlanmagan</string>
+    <string name="quiet_follows_choose_list">Ro'yxatni tanlang</string>
+    <string name="quiet_follows_show_all">Hammasini ko'rsatish (%1$d)</string>
+    <string name="quiet_follows_keep_following_description">Kuzatishni to'xtatmasdan ro'yxatga qo'shish</string>
+    <string name="quiet_follows_add_privately_description">Ro'yxatda kimlar borligini faqat siz ko'rasiz</string>
+    <string name="quiet_follows_move_short">%1$d tasini ko'chirish</string>
+    <string name="quiet_follows_unfollow_confirm_title">Tanlanganlarning barchasini kuzatishni to'xtatasizmi?</string>
+    <string name="quiet_follows_unfollow_confirm_body">Ular hech qaysi ro'yxatga saqlanmaydi. Ularni yo'qotmaslik uchun o'rniga ro'yxatga ko'chiring.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">%1$d ta %2$s ro'yxatiga ko'chirildi va kuzatish bekor qilindi</item>
+        <item quantity="other">%1$d ta %2$s ro'yxatiga ko'chirildi va kuzatish bekor qilindi</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">%1$d tasini ko'chirish va kuzatishni bekor qilish</string>
+    <string name="quiet_follows_no_posts_note">Relaylarda ular imzolagan hech narsa yo'q edi. Bu yopilgan hisob emas, balki relay muammosi bo'lishi mumkin, shuning uchun ular dastlab tanlanmagan.</string>
+    <string name="quiet_follows_effect_unfollows">Ularni kuzatish bekor qilinadi</string>
+    <string name="quiet_follows_effect_keeps">Ularni kuzatish davom etadi</string>
+    <string name="quiet_follows_private">Shaxsiy</string>
+    <string name="quiet_follows_public">Ommaviy</string>
+    <string name="quiet_follows_wait_for_check">Tekshiruv tugagach tayyor bo'ladi</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">%1$s davomida post joylamadi</item>
+        <item quantity="other">%1$s davomida post joylamadi</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">%1$d ta kuzatuvdan</item>
+        <item quantity="other">%1$d ta kuzatuvdan</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Yaqinda post joyladi</string>
+    <string name="lists_follow_sets_empty">Hali kuzatuv ro'yxatlari yo'q</string>
+    <string name="lists_follow_packs_empty">Hali kuzatuv to'plamlari yo'q</string>
+    <string name="people_list_not_found_description">Bu roʻyxat ushbu qurilmada yoʻq. U oʻchirilgan boʻlishi yoki relaylaringizdan hali kelmagan boʻlishi mumkin.</string>
 </resources>
