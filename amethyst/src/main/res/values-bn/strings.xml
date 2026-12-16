@@ -154,4 +154,9 @@
     <string name="mute_button">শব্দ চালু আছে। মৌন করতে ক্লিক করুন</string>
     <string name="play">চালান</string>
     <string name="pause">বিরতি</string>
+    <string name="relay_move_channel_name">relay সরান</string>
+    <string name="relay_move_channel_description">আপনি এই স্ক্রিন ছেড়ে যেতে পারেন। কপি চলতে থাকবে।</string>
+    <string name="relay_move_notification_copying">%1$s-এ কপি করা হচ্ছে</string>
+    <string name="relay_move_notification_checking">%1$s পরীক্ষা করা হচ্ছে…</string>
+    <string name="relay_move_notification_pause">বিরতি দিন</string>
 </resources>

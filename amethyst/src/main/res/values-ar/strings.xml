@@ -157,4 +157,9 @@
     <string name="mute_button">الصوت مفعل. انقر لكتم الصوت</string>
     <string name="play">تشغيل</string>
     <string name="pause">إيقاف مؤقت</string>
+    <string name="relay_move_channel_name">نقل المرحّل</string>
+    <string name="relay_move_channel_description">يمكنك مغادرة هذه الشاشة. يستمر النسخ.</string>
+    <string name="relay_move_notification_copying">جارٍ النسخ إلى %1$s</string>
+    <string name="relay_move_notification_checking">جارٍ فحص %1$s…</string>
+    <string name="relay_move_notification_pause">إيقاف مؤقت</string>
 </resources>
