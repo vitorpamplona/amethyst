@@ -37,6 +37,7 @@ import com.vitorpamplona.marmot.features.accountSync.SmallStateItem
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
+import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -390,6 +391,8 @@ object MarmotDevicesCommands {
             devices.start(announce = true)
             if (move && !devices.state.value.linked) return@withDevices Output.error("not_linked", "this device is in no device group: link it with `link --new`")
             val deadline = System.currentTimeMillis() + timeoutMs
+            // Requests made before this run (a slack for clock skew) are earlier tests' or people's.
+            val runStartedAt = TimeUtils.now() - RUN_START_SLACK_SECS
             // Read on a daemon thread, outside the coroutine scope: a blocking read is not
             // cancellable, so a reader inside the scope kept the run alive after the link ended.
             val lines = if (confirm == "stdin") stdinLines() else null
@@ -456,12 +459,14 @@ object MarmotDevicesCommands {
                         }
                     } else {
                         // Refused before any code (mdk#4237, marmot-spec #565): the suites forbid it. Any
-                        // prompt of this run, not only the last: an earlier request of a linked device
-                        // (its echo) can sit after it, never ended.
+                        // prompt requested during this run, not only the last: an earlier request of a
+                        // linked device (its echo) can sit after it, never ended. One made before the run
+                        // (a stale request this device refuses as it reads it) is not the one it waits for.
                         if (!decided) {
                             s.prompts
-                                .firstNotNullOfOrNull { (it.state as? DeviceLinkPrompt.State.Ended)?.reason?.takeIf { r -> r in REFUSED_BEFORE_CODE } }
-                                ?.let { return@coroutineScope linkEnded(it) }
+                                .firstNotNullOfOrNull { p ->
+                                    (p.state as? DeviceLinkPrompt.State.Ended)?.reason?.takeIf { r -> r in REFUSED_BEFORE_CODE && p.requestedAt >= runStartedAt }
+                                }?.let { return@coroutineScope linkEnded(it) }
                         }
                         val prompt = s.prompts.lastOrNull { it.state !is DeviceLinkPrompt.State.Ended } ?: s.prompts.lastOrNull()
                         when (val st = prompt?.state) {
@@ -564,6 +569,17 @@ object MarmotDevicesCommands {
             ctx.replaceStaleKeyPackages()
             ctx.marmot.refreshStaleLeaves()
             devices.tick()
+        } else {
+            // A leaf refresh this device committed earlier can lose its epoch to another member's
+            // Commit (protocol-core/convergence.md: the losing branch's effects are withdrawn), which
+            // leaves this device's leaf on a key it no longer holds. The app's periodic
+            // refreshStaleLeaves commits it again; a run per command keeps no timer, so each pass
+            // does. Only a leaf whose post-quantum key differs is due at once here (amy's window is 0).
+            val again = ctx.marmot.refreshStaleLeaves()
+            if (again.isNotEmpty()) {
+                Log.w(TAG) { "re-committed this device's leaf in ${again.size} group(s): its post-quantum key was not the one this device holds" }
+                devices.tick()
+            }
         }
     }
 
@@ -692,4 +708,6 @@ object MarmotDevicesCommands {
     /** Lets `link --existing --confirm yes` approve without comparing, for interop tests only. */
     const val AUTO_CONFIRM_ENV = "AMY_TEST_AUTO_CONFIRM"
     private const val PAIRING_LOOKBACK_SECS = 2 * 24 * 60 * 60L + 15 * 60L
+    private const val RUN_START_SLACK_SECS = 30L
+    private const val TAG = "MarmotDevicesCommands"
 }
