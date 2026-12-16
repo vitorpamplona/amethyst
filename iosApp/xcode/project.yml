@@ -32,7 +32,8 @@ targets:
     info:
       path: Amethyst/Info.plist
       properties:
-        CFBundleDisplayName: Amethyst
+        # Amethyst in Release, Amy Debug in Debug (APP_DISPLAY_NAME below), as Android names its debug build.
+        CFBundleDisplayName: $(APP_DISPLAY_NAME)
         UILaunchScreen: {}
         # Lets Compose draw at 120 Hz on ProMotion screens.
         CADisableMinimumFrameDurationOnPhone: true
@@ -97,6 +98,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.vitorpamplona.amethyst.ios
+        APP_DISPLAY_NAME: Amethyst
         # Assets.xcassets/AppIcon: the Amethyst logo, rendered from docs/design/3rd Logo - Zitron.
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1,2"
@@ -114,6 +116,13 @@ targets:
         "ARCHS[sdk=iphonesimulator*]": arm64
         # The Gradle build below writes outside the sandbox Xcode gives build scripts.
         ENABLE_USER_SCRIPT_SANDBOXING: NO
+      configs:
+        # A Debug build (Xcode's Run, the simulator) installs next to the TestFlight/App Store app
+        # instead of replacing it, as Android's `.debug` applicationIdSuffix does. Its own bundle ID
+        # also gives it its own keychain and data, so a debug session never touches the real accounts.
+        Debug:
+          PRODUCT_BUNDLE_IDENTIFIER: com.vitorpamplona.amethyst.ios.debug
+          APP_DISPLAY_NAME: Amy Debug
     preBuildScripts:
       # Also checks the committed Arti archives the link below takes (:iosApp:verifyArtiIosArchives).
       - name: Build AmethystKit (Kotlin)
