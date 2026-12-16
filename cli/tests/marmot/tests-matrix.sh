@@ -154,6 +154,9 @@ mx_amy_existing_attempt() {
   [[ "$(cat "$rcf" 2>/dev/null)" == 0 ]]
 }
 
+# mx_tail TEXT: the end of amy's output on one line, without the relay and JVM noise.
+mx_tail() { printf '%s\n' "$1" | grep -v '^\[cli\]\|^Picked up\|^WARNING\|^$' | tr '\n' ' ' | tail -c 240; }
+
 mx_device_group_suite() { amy_x "$1" marmot pq-suite show 2>/dev/null | jq -r '.device_group_ciphersuite // empty'; }
 mx_wn_device_count() { mx_wn "$1" --json devices list 2>/dev/null | wn_result | jq '.devices | length' 2>/dev/null; }
 
@@ -168,12 +171,12 @@ test_142_mx_link_amy_new() {
   if mx_amy_new_attempt MX1 MXW1; then mx_wn_stop MXW1; record_result "$id" fail "amy (post-quantum $amy) linked into wn's device group; marmot#565 forbids it"; return; fi
   local code expl; IFS=$'\t' read -r code expl <<<"$(mx_refusal_of "$MX_OUT")"
   if [[ "$code" != "$want" || -z "$expl" || "$MX_OUT" != *post_quantum_setting_helps* ]]; then
-    mx_wn_stop MXW1; record_result "$id" fail "amy ended '${code:-no error}', not $want with an explanation and the setting: $(printf '%s' "$MX_OUT" | tail -c 240)"; return
+    mx_wn_stop MXW1; record_result "$id" fail "amy ended '${code:-no error}', not $want with an explanation and the setting: $(mx_tail "$MX_OUT")"; return
   fi
   # The way out the refusal names: this account's setting to wn's side, then link again.
   local flip; flip=$(mx_flip "$amy")
   amy_x MX1 marmot pq-suite "$flip" >>"$LOG_FILE" 2>&1 || { mx_wn_stop MXW1; record_result "$id" fail "expected refusal $code, but pq-suite $flip failed"; return; }
-  if ! mx_amy_new_attempt MX1 MXW1; then mx_wn_stop MXW1; record_result "$id" fail "expected refusal $code; after pq-suite $flip the link failed: $(printf '%s' "$MX_OUT" | tail -c 240)"; return; fi
+  if ! mx_amy_new_attempt MX1 MXW1; then mx_wn_stop MXW1; record_result "$id" fail "expected refusal $code; after pq-suite $flip the link failed: $(mx_tail "$MX_OUT")"; return; fi
   local n; n=$(mx_wn_device_count MXW1)
   mx_wn_stop MXW1
   [[ "$n" == 2 ]] || { record_result "$id" fail "expected refusal $code; after pq-suite $flip wn lists ${n:-no} devices"; return; }
@@ -191,7 +194,7 @@ test_143_mx_link_wn_new() {
   if mx_amy_existing_attempt MX3 MXW3; then mx_wn_stop MXW3; record_result "$id" fail "amy (post-quantum $amy) linked wn; marmot#565 forbids it"; return; fi
   local code expl; IFS=$'\t' read -r code expl <<<"$(mx_refusal_of "$MX_OUT")"
   if [[ "$code" != "$want" || -z "$expl" || "$MX_OUT" != *post_quantum_setting_helps* ]]; then
-    mx_wn_stop MXW3; record_result "$id" fail "amy ended '${code:-no error}', not $want with an explanation and the setting: $(printf '%s' "$MX_OUT" | tail -c 240)"; return
+    mx_wn_stop MXW3; record_result "$id" fail "amy ended '${code:-no error}', not $want with an explanation and the setting: $(mx_tail "$MX_OUT")"; return
   fi
   local wn_end="$MX_WN_END"
   if [[ "$amy" == off && "$wn_end" != *update_other_device* ]]; then
@@ -200,7 +203,7 @@ test_143_mx_link_wn_new() {
   mx_wn MXW3 devices link cancel >>"$LOG_FILE" 2>&1 || true
   local flip; flip=$(mx_flip "$amy")
   amy_x MX3 marmot pq-suite "$flip" >>"$LOG_FILE" 2>&1 || { mx_wn_stop MXW3; record_result "$id" fail "expected refusal $code, but pq-suite $flip failed"; return; }
-  if ! mx_amy_existing_attempt MX3 MXW3; then mx_wn_stop MXW3; record_result "$id" fail "expected refusal $code; after pq-suite $flip the link failed: $(printf '%s' "$MX_OUT" | tail -c 240)"; return; fi
+  if ! mx_amy_existing_attempt MX3 MXW3; then mx_wn_stop MXW3; record_result "$id" fail "expected refusal $code; after pq-suite $flip the link failed: $(mx_tail "$MX_OUT")"; return; fi
   local deadline=$(( $(date +%s) + 90 )) n=""
   while [[ $(date +%s) -lt $deadline ]]; do
     n=$(mx_wn_device_count MXW3); [[ "$n" == 2 ]] && break
@@ -220,14 +223,14 @@ test_144_mx_pq_device_group_refuses_classical() {
   local suite; suite=$(mx_device_group_suite MX4)
   [[ "$suite" == 32 || "$suite" == 0x0020 ]] || { record_result "$id" fail "the amy device group is '${suite:-none}', not 0x0020"; return; }
   local off; off=$(amy_x MX4 marmot pq-suite off 2>&1)
-  [[ "$off" == *post_quantum_device_group* ]] || { record_result "$id" fail "pq-suite off in a 0x0020 device group was not refused: $(printf '%s' "$off" | tail -c 200)"; return; }
+  [[ "$off" == *post_quantum_device_group* ]] || { record_result "$id" fail "pq-suite off in a 0x0020 device group was not refused: $(mx_tail "$off")"; return; }
   [[ "$(amy_x MX4 marmot pq-suite show 2>/dev/null | jq -r '.post_quantum')" == true ]] || { record_result "$id" fail "the refused pq-suite off still turned the setting off"; return; }
   local classical=""; [[ "$(devices_pq)" == on ]] && classical=0x0001
   mx_wn_start MXW4 "$classical" || { record_result "$id" fail "wn MXW4 did not start"; return; }
   if mx_amy_existing_attempt MX4 MXW4; then mx_wn_stop MXW4; record_result "$id" fail "the 0x0020 device group linked a classical wn"; return; fi
   mx_wn_stop MXW4
   local code expl; IFS=$'\t' read -r code expl <<<"$(mx_refusal_of "$MX_OUT")"
-  [[ "$code" == update_new_device && -n "$expl" ]] || { record_result "$id" fail "amy ended '${code:-no error}', not update_new_device: $(printf '%s' "$MX_OUT" | tail -c 240)"; return; }
+  [[ "$code" == update_new_device && -n "$expl" ]] || { record_result "$id" fail "amy ended '${code:-no error}', not update_new_device: $(mx_tail "$MX_OUT")"; return; }
   record_result "$id" pass "expected refusals: pq-suite off -> post_quantum_device_group; classical wn -> $code (\"$expl\")"
 }
 
@@ -242,7 +245,7 @@ test_145_mx_classical_device_group_refuses_pq() {
   mx_wn_start MXW5 || { record_result "$id" fail "wn MXW5 did not start"; return; }
   if mx_amy_existing_attempt MX6 MXW5; then mx_wn_stop MXW5; record_result "$id" fail "the 0x0001 device group linked a post-quantum wn"; return; fi
   local code expl; IFS=$'\t' read -r code expl <<<"$(mx_refusal_of "$MX_OUT")"
-  [[ "$code" == classical_device_group && -n "$expl" && "$MX_OUT" != *post_quantum_setting_helps* ]] || { mx_wn_stop MXW5; record_result "$id" fail "amy (off) ended '${code:-no error}', not classical_device_group without the setting as a way out: $(printf '%s' "$MX_OUT" | tail -c 240)"; return; }
+  [[ "$code" == classical_device_group && -n "$expl" && "$MX_OUT" != *post_quantum_setting_helps* ]] || { mx_wn_stop MXW5; record_result "$id" fail "amy (off) ended '${code:-no error}', not classical_device_group without the setting as a way out: $(mx_tail "$MX_OUT")"; return; }
   # Turning it on is allowed; the device group stays classical and still cannot take the PQ wn.
   mx_wn MXW5 devices link cancel >>"$LOG_FILE" 2>&1 || true
   amy_x MX6 marmot pq-suite on >>"$LOG_FILE" 2>&1 || { mx_wn_stop MXW5; record_result "$id" fail "pq-suite on was refused in a classical device group"; return; }
@@ -250,7 +253,7 @@ test_145_mx_classical_device_group_refuses_pq() {
   mx_wn_stop MXW5
   local code2 expl2; IFS=$'\t' read -r code2 expl2 <<<"$(mx_refusal_of "$MX_OUT")"
   suite=$(mx_device_group_suite MX6)
-  [[ "$code2" == classical_device_group && -n "$expl2" ]] || { record_result "$id" fail "after pq-suite on amy ended '${code2:-no error}', not classical_device_group: $(printf '%s' "$MX_OUT" | tail -c 240)"; return; }
+  [[ "$code2" == classical_device_group && -n "$expl2" ]] || { record_result "$id" fail "after pq-suite on amy ended '${code2:-no error}', not classical_device_group: $(mx_tail "$MX_OUT")"; return; }
   [[ "$suite" == 1 || "$suite" == 0x0001 ]] || { record_result "$id" fail "pq-suite on changed the device group to '$suite'"; return; }
   record_result "$id" pass "expected refusals: off -> $code; on -> $code2 (\"$expl2\"); device group stays 0x0001"
 }
@@ -268,7 +271,7 @@ test_146_mx_pq_chat_lacks_classical_invitee() {
   printf 'test 146 add: %s\n' "$out" >>"$LOG_FILE"
   local invites; invites=$(mx_wn MXW6 --json groups invites 2>/dev/null | jq_list invites | jq_group_id | wc -l)
   mx_wn_stop MXW6
-  [[ "$out" == *lacks_chat_suite* ]] || { record_result "$id" fail "adding a classical wn to a 0x0020 chat did not report lacks_chat_suite: $(printf '%s' "$out" | tail -c 240)"; return; }
+  [[ "$out" == *lacks_chat_suite* ]] || { record_result "$id" fail "adding a classical wn to a 0x0020 chat did not report lacks_chat_suite: $(mx_tail "$out")"; return; }
   [[ "${invites:-0}" -eq 0 ]] || { record_result "$id" fail "wn received an invite to a chat it cannot join"; return; }
   record_result "$id" pass "expected refusal: lacks_chat_suite, no invite sent"
 }

@@ -455,6 +455,14 @@ object MarmotDevicesCommands {
                             else -> {}
                         }
                     } else {
+                        // Refused before any code (mdk#4237, marmot-spec #565): the suites forbid it. Any
+                        // prompt of this run, not only the last: an earlier request of a linked device
+                        // (its echo) can sit after it, never ended.
+                        if (!decided) {
+                            s.prompts
+                                .firstNotNullOfOrNull { (it.state as? DeviceLinkPrompt.State.Ended)?.reason?.takeIf { r -> r in REFUSED_BEFORE_CODE } }
+                                ?.let { return@coroutineScope linkEnded(it) }
+                        }
                         val prompt = s.prompts.lastOrNull { it.state !is DeviceLinkPrompt.State.Ended } ?: s.prompts.lastOrNull()
                         when (val st = prompt?.state) {
                             is DeviceLinkPrompt.State.Comparing -> {
@@ -469,8 +477,6 @@ object MarmotDevicesCommands {
 
                             is DeviceLinkPrompt.State.Ended -> {
                                 if (decided || prompt.sessionId == shownSession) return@coroutineScope linkEnded(st.reason)
-                                // Refused before any code (mdk#4237, marmot-spec #565): the suites forbid it.
-                                if (st.reason in REFUSED_BEFORE_CODE) return@coroutineScope linkEnded(st.reason)
                             }
 
                             DeviceLinkPrompt.State.Linked -> {
