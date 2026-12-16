@@ -549,6 +549,9 @@ dependencies {
     debugImplementation(libs.androidx.tracing.perfetto.binary)
 
     implementation(libs.quartz)
+    // The secp256k1 JNI binding this app ships, declared here rather than taken from quartz so a
+    // fix in its native libraries ships without a quartz release (gradle/libs.versions.toml).
+    runtimeOnly(libs.secp256k1.kmp.jni.android)
     implementation(libs.marmot)
     implementation(libs.cordn)
     implementation(project(":commons"))

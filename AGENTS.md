@@ -237,7 +237,8 @@ replaced with an in-house pitch shifter for exactly this reason.)
 ## Quartz
 
 App modules declare the secp256k1 JNI variant they ship (`-jni-android`, `-jni-jvm`), at quartz's
-version. Quartz client tests needing a socket relay (`KtorRelay`) live in `geode/src/test`.
+version or ahead of it when a native-library fix can't wait for a quartz release. Quartz client
+tests needing a socket relay (`KtorRelay`) live in `geode/src/test`.
 
 ## Strings
 
