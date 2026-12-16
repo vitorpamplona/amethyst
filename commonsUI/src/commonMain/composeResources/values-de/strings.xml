@@ -10855,7 +10855,7 @@
     <string name="marmot_link_request_compare">Emoji vergleichen</string>
     <string name="marmot_link_request_ignore">Ignorieren</string>
     <string name="marmot_sign_in_title">Neue Anmeldung bei deinem Konto</string>
-    <string name="marmot_sign_in_body">Ein Gerät, das nicht zu deinen verknüpften Geräten gehört, hat sich bei diesem Konto angemeldet (%1$s). Warst du das?</string>
+    <string name="marmot_sign_in_body">Ein Gerät, das nicht zu deinen verknüpften Geräten gehört, hat sich am %2$s (vor %3$s) bei %1$s angemeldet. Warst du das?</string>
     <string name="marmot_sign_in_mine">Das war ich</string>
     <string name="marmot_sign_in_not_me">Nicht ich</string>
     <string name="sas_emoji_0">Hund</string>

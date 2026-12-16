@@ -10449,7 +10449,7 @@
     <string name="marmot_link_request_compare">Comparar emojis</string>
     <string name="marmot_link_request_ignore">Ignorar</string>
     <string name="marmot_sign_in_title">Nuevo inicio de sesión en tu cuenta</string>
-    <string name="marmot_sign_in_body">Un dispositivo que no es uno de tus dispositivos vinculados inició sesión en esta cuenta (%1$s). ¿Fuiste tú?</string>
+    <string name="marmot_sign_in_body">Un dispositivo que no es uno de tus dispositivos vinculados inició sesión en %1$s el %2$s (hace %3$s). ¿Fuiste tú?</string>
     <string name="marmot_sign_in_mine">Fui yo</string>
     <string name="marmot_sign_in_not_me">No fui yo</string>
     <string name="sas_emoji_0">Perro</string>

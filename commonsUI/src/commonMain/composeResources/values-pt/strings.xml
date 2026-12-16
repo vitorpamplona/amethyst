@@ -10816,7 +10816,7 @@
     <string name="marmot_link_request_compare">Comparar emojis</string>
     <string name="marmot_link_request_ignore">Ignorar</string>
     <string name="marmot_sign_in_title">Novo login na sua conta</string>
-    <string name="marmot_sign_in_body">Um dispositivo que não é um dos seus dispositivos vinculados fez login nesta conta (%1$s). Foi você?</string>
+    <string name="marmot_sign_in_body">Um dispositivo que não é um dos seus dispositivos vinculados fez login em %1$s em %2$s (há %3$s). Foi você?</string>
     <string name="marmot_sign_in_mine">Fui eu</string>
     <string name="marmot_sign_in_not_me">Não fui eu</string>
     <string name="sas_emoji_0">Cachorro</string>

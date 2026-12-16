@@ -10816,7 +10816,7 @@
     <string name="marmot_link_request_compare">Jämför emoji</string>
     <string name="marmot_link_request_ignore">Ignorera</string>
     <string name="marmot_sign_in_title">Ny inloggning på ditt konto</string>
-    <string name="marmot_sign_in_body">En enhet som inte är en av dina länkade enheter loggade in på det här kontot (%1$s). Var det du?</string>
+    <string name="marmot_sign_in_body">En enhet som inte är en av dina länkade enheter loggade in på %1$s %2$s (för %3$s sedan). Var det du?</string>
     <string name="marmot_sign_in_mine">Det var jag</string>
     <string name="marmot_sign_in_not_me">Inte jag</string>
     <string name="sas_emoji_0">Hund</string>

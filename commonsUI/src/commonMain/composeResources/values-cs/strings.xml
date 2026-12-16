@@ -11634,7 +11634,7 @@
     <string name="marmot_link_request_compare">Porovnat emoji</string>
     <string name="marmot_link_request_ignore">Ignorovat</string>
     <string name="marmot_sign_in_title">Nové přihlášení k vašemu účtu</string>
-    <string name="marmot_sign_in_body">K tomuto účtu se přihlásilo zařízení, které nepatří mezi vaše propojená zařízení (%1$s). Byl jste to vy?</string>
+    <string name="marmot_sign_in_body">K účtu %1$s se %2$s (před %3$s) přihlásilo zařízení, které nepatří mezi vaše propojená zařízení. Byl jste to vy?</string>
     <string name="marmot_sign_in_mine">To jsem byl já</string>
     <string name="marmot_sign_in_not_me">Nebyl jsem to já</string>
     <string name="sas_emoji_0">Pes</string>

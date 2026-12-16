@@ -11152,7 +11152,7 @@
     <string name="marmot_link_request_compare">Compare emoji</string>
     <string name="marmot_link_request_ignore">Ignore</string>
     <string name="marmot_sign_in_title">New sign-in to your account</string>
-    <string name="marmot_sign_in_body">A device that is not one of your linked devices signed in to this account (%1$s). Was it you?</string>
+    <string name="marmot_sign_in_body">A device that is not one of your linked devices signed in to %1$s on %2$s (%3$s ago). Was it you?</string>
     <string name="marmot_sign_in_mine">That was me</string>
     <string name="marmot_sign_in_not_me">Not me</string>
     <string name="sas_emoji_0">Dog</string>
