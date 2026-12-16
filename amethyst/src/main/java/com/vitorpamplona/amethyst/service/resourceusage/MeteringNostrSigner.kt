@@ -104,6 +104,13 @@ class MeteringNostrSigner(
         return inner.signPsbt(psbtHex)
     }
 
+    override fun supportsSilentPayments(): Boolean = inner.supportsSilentPayments()
+
+    override suspend fun silentPaymentEcdhShare(scanKey: ByteArray): ByteArray {
+        accountant.add(signKey, 1)
+        return inner.silentPaymentEcdhShare(scanKey)
+    }
+
     override fun hasForegroundSupport(): Boolean = inner.hasForegroundSupport()
 
     private inline fun <T> metered(

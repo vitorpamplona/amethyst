@@ -24,6 +24,7 @@ import androidx.compose.runtime.Immutable
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nipBCOnchainZaps.builder.OnchainZapBuilder
 import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.OnchainBackend
+import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.Utxo
 import com.vitorpamplona.quartz.nipBCOnchainZaps.taproot.TaprootAddress
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -53,6 +54,9 @@ import kotlin.concurrent.Volatile
  *           pay from these UTXOs at [feeRateSatPerVByte]. Fee-inclusive, so it
  *           is never the whole of [confirmedSats].
  * @property feeRateSatPerVByte The rate [maxSpendableSats] was computed at.
+ * @property utxos The outputs the snapshot was computed from, confirmed or not, so a
+ *           withdrawal can preview its fee and maximum at another fee rate without a
+ *           second explorer round trip (see `OnchainWithdrawPlanner`).
  */
 @Immutable
 data class OnchainFunds(
@@ -60,6 +64,7 @@ data class OnchainFunds(
     val unconfirmedSats: Long,
     val maxSpendableSats: Long,
     val feeRateSatPerVByte: Double,
+    val utxos: List<Utxo> = emptyList(),
 ) {
     /**
      * Everything sitting on the address, settled or not — the figure the wallet
@@ -234,6 +239,7 @@ class OnchainWalletState(
                     // path is still the authority.
                     maxSpendableSats = OnchainZapBuilder.maxSpendableSats(utxos, feeRate),
                     feeRateSatPerVByte = feeRate,
+                    utxos = utxos,
                 )
             _status.value = OnchainBalanceStatus.READY
         }

@@ -269,6 +269,10 @@ internal class GiftWrapPrefetch(
 
         override suspend fun signPsbt(psbtHex: String) = inner.signPsbt(psbtHex)
 
+        override fun supportsSilentPayments() = inner.supportsSilentPayments()
+
+        override suspend fun silentPaymentEcdhShare(scanKey: ByteArray) = inner.silentPaymentEcdhShare(scanKey)
+
         override fun hasForegroundSupport() = inner.hasForegroundSupport()
     }
 

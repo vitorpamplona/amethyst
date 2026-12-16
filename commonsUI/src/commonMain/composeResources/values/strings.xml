@@ -2409,7 +2409,6 @@
     <string name="onchain_send_min_warning">Minimum on-chain zap is %1$s sats — smaller amounts are eaten by miner fees. Use a Lightning zap instead.</string>
     <string name="onchain_send_comment_label">Comment (optional)</string>
     <string name="onchain_send_priority">Priority</string>
-    <string name="onchain_send_fee_rate_eta">%1$s sat/vB · %2$s</string>
     <string name="onchain_send_loading_fees">Loading fee estimates…</string>
     <string name="onchain_send_button_amount">Send %1$s sats</string>
     <string name="onchain_send_dont_split">Don't split — pay one recipient instead</string>
@@ -5810,6 +5809,7 @@
     <string name="onchain_send_error_backend_not_configured">Bitcoin chain backend is not configured</string>
     <string name="onchain_send_error_broadcast">Could not broadcast the transaction</string>
     <string name="onchain_send_error_build">Could not build the transaction</string>
+    <string name="onchain_send_error_fee_changed">Your balance changed since the preview and the fee went up. Nothing was sent. Review the new fee and try again.</string>
     <string name="onchain_send_error_load_utxos">Could not load your Bitcoin balance</string>
     <string name="onchain_send_error_publish_receipt">Payment sent, but the zap receipt could not be published</string>
     <plurals name="onchain_send_error_publish_receipt_partial">
@@ -11713,6 +11713,33 @@
     <string name="nsite_event_failure_timeout">The nSite manifest event request timed out.</string>
     <string name="nsite_event_failure_wrong_event">The retrieved event does not match the requested root or named nSite manifest.</string>
     <string name="nsite_event_failure_invalid_site">The manifest event failed signature or nSite content validation.</string>
+    <string name="wallet_onchain_withdraw">Withdraw</string>
+    <string name="wallet_onchain_receive_title">Receive bitcoin</string>
+    <string name="wallet_onchain_receive_network_note">Send only bitcoin (BTC), on the Bitcoin network, to this address. A deposit shows as pending until its first confirmation.</string>
+    <string name="wallet_onchain_receive_amount_label">Amount to request (optional)</string>
+    <string name="wallet_onchain_copy_payment_link">Copy payment link</string>
+    <string name="wallet_onchain_withdraw_title">Withdraw bitcoin</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">bc1…, 1… or 3… address, or bitcoin: link</string>
+    <string name="wallet_onchain_withdraw_invalid_address">Not a Bitcoin mainnet address</string>
+    <string name="wallet_onchain_withdraw_own_address">This is your own wallet's address</string>
+    <string name="wallet_onchain_withdraw_request_from">Payment request: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Silent payment: the recipient gets a new address that no one else can link to them</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Your signer can't pay silent payment addresses. Use a regular Bitcoin address.</string>
+    <string name="wallet_onchain_withdraw_max">Max</string>
+    <string name="wallet_onchain_withdraw_available">Available: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats are still confirming and can't be sent yet</string>
+    <string name="wallet_onchain_withdraw_below_dust">The minimum for this address is %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">At this fee you can send at most %1$s sats</string>
+    <string name="wallet_onchain_withdraw_total">Total</string>
+    <string name="wallet_onchain_withdraw_button">Withdraw %1$s sats</string>
+    <string name="wallet_onchain_withdraw_success">Withdrawal sent</string>
+    <string name="wallet_onchain_withdraw_irreversible">Bitcoin payments can't be undone. Check the address before you send.</string>
+    <string name="wallet_onchain_address_type_legacy">Legacy address</string>
+    <string name="wallet_onchain_address_type_script">Script address</string>
+    <string name="wallet_onchain_address_type_segwit">SegWit address</string>
+    <string name="wallet_onchain_address_type_taproot">Taproot address</string>
+    <string name="wallet_onchain_address_type_silent_payment">Silent payment address</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
 
     <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
     <string name="quiet_follows_title">Quiet follows</string>
