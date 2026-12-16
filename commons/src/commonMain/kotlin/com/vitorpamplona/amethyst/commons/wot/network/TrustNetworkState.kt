@@ -40,6 +40,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
@@ -77,7 +78,9 @@ import kotlinx.coroutines.withTimeoutOrNull
  *  - **Syncs** through [source] when [syncIfStale] finds one due (see [dueSync]): a download
  *    when there is no index, an update every [UPDATE_EVERY_SECS], a full check every
  *    [FULL_CHECK_EVERY_SECS]. Nothing syncs on its own: the platform calls [syncIfStale] (on
- *    foreground, from a periodic job).
+ *    foreground, from a periodic job; see [checkPeriodically]). The one exception: with
+ *    [autoSync], a run that failed or stopped short is retried by itself, sooner than the next
+ *    periodic look (see [TrustNetworkRecheck]), whoever started it.
  *  - **Decides** through [verdicts] snapshots (see [TrustVerdicts]).
  *
  * Sync scheduling (the running sync, the metered-network allowance) is confined to one
@@ -140,6 +143,10 @@ class TrustNetworkState(
     private var running: Deferred<TrustNetworkRun>? = null
     private var runningFor: ServiceProviderTag? = null
     private var forceDownloadUntil = 0L
+
+    // Failed runs in a row, and the retry they scheduled (see [afterRun]). Only touched on [control].
+    private var failuresInARow = 0
+    private var retry: Job? = null
 
     /**
      * Held while the provider changes and while a sync publishes its result, so a sync for a
@@ -294,6 +301,8 @@ class TrustNetworkState(
         // after downloading tens of MB, and the new provider's sync waits for it to end.
         withContext(control) {
             if (running?.isActive == true && runningFor != choice.provider) running?.cancel()
+            // The old provider's failures say nothing about the new one.
+            if (currentProvider != choice.provider) clearRetry()
         }
         commitLock.withLock { applyProvider(choice) }
         // Started here rather than queued (syncIfStale): a caller woken by [handled] must find it
@@ -440,6 +449,7 @@ class TrustNetworkState(
                     running = null
                     runningFor = null
                 }
+                afterRun(run, provider)
                 // The provider changed while it ran: its result was dropped, and the new
                 // provider's trigger found it running. Start the new one now. A cancelled run too:
                 // switching away and back (P, Q, P) leaves the provider equal, but P's files are gone.
@@ -447,6 +457,48 @@ class TrustNetworkState(
             }
         }
         return run
+    }
+
+    /**
+     * On [control], after [run] for [provider] ended. A failed or incomplete run schedules the next
+     * try, a minute after the first failure and doubling after each one; any other ending clears the
+     * count. Once the wait would reach [TrustNetworkRecheck.INTERVAL_MS] the retries stop and the
+     * periodic look ([checkPeriodically], Android's foreground and worker) takes over, so a provider
+     * that stays down is not tried twice an hour forever. Without this a failure waited for the next
+     * periodic look, an hour away on the desktop, and for the next manual sync on iOS.
+     */
+    private fun afterRun(
+        run: Deferred<TrustNetworkRun>,
+        provider: ServiceProviderTag,
+    ) {
+        if (!autoSync || run.isCancelled || provider != currentProvider) return
+        @OptIn(ExperimentalCoroutinesApi::class)
+        val result = runCatching { run.getCompleted() }.getOrNull()
+        if (!TrustNetworkRecheck.failed(result)) {
+            clearRetry()
+            return
+        }
+        failuresInARow++
+        val wait = TrustNetworkRecheck.delayMs(failuresInARow)
+        retry?.cancel()
+        retry = null
+        if (wait >= TrustNetworkRecheck.INTERVAL_MS) {
+            Log.d(TAG) { "Trust network ${result?.kind} failed $failuresInARow times in a row: leaving it to the periodic look" }
+            return
+        }
+        Log.d(TAG) { "Trust network ${result?.kind} failed ($failuresInARow in a row): trying again in ${wait / 1000}s" }
+        retry =
+            scope.launch(ioDispatcher) {
+                delay(wait)
+                withContext(control) { start(requested = null, force = false) }
+            }
+    }
+
+    /** On [control]: forgets the failures and drops a pending retry. */
+    private fun clearRetry() {
+        failuresInARow = 0
+        retry?.cancel()
+        retry = null
     }
 
     private suspend fun runSync(

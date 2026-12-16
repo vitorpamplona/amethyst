@@ -111,6 +111,7 @@ import com.vitorpamplona.amethyst.commons.tor.torRelayDemand
 import com.vitorpamplona.amethyst.commons.ui.components.animated.AnimatedImageFetcher
 import com.vitorpamplona.amethyst.commons.util.isDebug
 import com.vitorpamplona.amethyst.commons.viewmodels.NestNetworkChangeBus
+import com.vitorpamplona.amethyst.commons.wot.network.checkPeriodically
 import com.vitorpamplona.amethyst.ios.calendar.IosCalendarReminders
 import com.vitorpamplona.amethyst.ios.call.IosCallCoordinator
 import com.vitorpamplona.amethyst.ios.call.IosWebRtc
@@ -153,6 +154,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -769,6 +772,19 @@ class IosAppModules(
             remoteSignerAuthPrompts = remoteSignerAuthPrompts,
             hooks = SessionHooks(),
         )
+
+    // Web of Trust: as on Android, bring the active account's network index up to date when the app
+    // comes to the screen, and, since iOS runs no periodic job for it, every hour while it stays
+    // there; a no-op unless a sync is due. Before this, iOS synced only when the provider list
+    // loaded and from the settings screen. A failed run retries by itself (TrustNetworkState).
+    init {
+        applicationIOScope.launch {
+            combine(appLifecycle.isForeground, sessionManager.accountContent) { foreground, state ->
+                if (foreground) (state as? AccountState.LoggedIn)?.account else null
+            }.distinctUntilChanged()
+                .collectLatest { account -> account?.trustNetwork?.checkPeriodically() }
+        }
+    }
 
     // Catches the active account's local relays up on login and every few hours while the app is
     // open, as on the desktop (Android runs a periodic worker instead).
