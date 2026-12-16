@@ -22,13 +22,14 @@ package com.vitorpamplona.amethyst.desktop.app
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class MarmotCiphersuitesFromEnvTest {
     @Test
-    fun unsetRunsThePostQuantumSuiteBesideTheClassicalOne() {
-        assertEquals(listOf(0x0001, 0x0020), marmotCiphersuitesFromEnv(null))
-        assertEquals(listOf(0x0001, 0x0020), marmotCiphersuitesFromEnv(""))
-        assertEquals(listOf(0x0001, 0x0020), marmotCiphersuitesFromEnv(" , "))
+    fun unsetLeavesEachAccountItsOwnSetting() {
+        assertNull(marmotCiphersuitesFromEnv(null))
+        assertNull(marmotCiphersuitesFromEnv(""))
+        assertNull(marmotCiphersuitesFromEnv(" , "))
     }
 
     @Test
@@ -45,7 +46,7 @@ class MarmotCiphersuitesFromEnvTest {
     }
 
     @Test
-    fun anUnreadableListFallsBackToTheDefault() {
-        assertEquals(listOf(0x0001, 0x0020), marmotCiphersuitesFromEnv("0x0020,pq"))
+    fun anUnreadableListLeavesEachAccountItsOwnSetting() {
+        assertNull(marmotCiphersuitesFromEnv("0x0020,pq"))
     }
 }

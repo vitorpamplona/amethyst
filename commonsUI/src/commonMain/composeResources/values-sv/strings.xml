@@ -11618,6 +11618,10 @@
     <string name="marmot_pq_entry_desc">Din postkvantnyckel för Marmot-grupper och nyckeländringar hos personerna i dem</string>
     <string name="marmot_pq_search_keywords">postkvant, kvant, ML-DSA, nyckel, fingeravtryck, identitet, Marmot, säkerhet</string>
     <string name="marmot_pq_explainer">Marmot-grupper kan bevisa varje medlems konto med en postkvantnyckel utöver Nostr-nyckeln, så att en framtida kvantdator inte kan utge sig för att vara någon. Den här enheten förvarar din nyckel. Den finns aldrig i en säkerhetskopia.</string>
+    <string name="marmot_pq_suite_section">Postkvantchattar och enheter</string>
+    <string name="marmot_pq_suite_switch">Postkvantskydd</string>
+    <string name="marmot_pq_suite_switch_desc">När det är på går den här enheten med i postkvantchattar och länkar bara enheter som också använder postkvantskydd. Stäng av det för att länka med en app som inte stöder det än, till exempel en äldre White Noise. Chattar du redan är med i fortsätter att fungera i båda fallen.</string>
+    <string name="marmot_pq_suite_refused_device_group">Dina enheter är länkade med postkvantskydd, så det förblir på här. För att stänga av det tar du först bort den här enheten från dina länkade enheter.</string>
     <string name="marmot_pq_section_mine">Din nyckel</string>
     <string name="marmot_pq_fingerprint">Fingeravtryck</string>
     <string name="marmot_pq_status_active">Aktiv på den här enheten</string>
@@ -11680,9 +11684,13 @@
     <string name="marmot_devices_pq_waiting">Väntar på att dela din postkvantnyckel</string>
     <string name="marmot_devices_pq_other_key">Använder en annan postkvantnyckel</string>
     <string name="marmot_link_end_update_new_device">Dina enheter använder postkvantskydd och den nya enheten stöder det inte än. Uppdatera appen där och länka sedan igen.</string>
-    <string name="marmot_link_end_update_this_device">Den nya enheten använder postkvantskydd, som den här enheten inte stöder än. Uppdatera appen här och länka sedan igen.</string>
-    <string name="marmot_link_end_update_other_device">Din andra enhet stöder inte postkvantskydd än. Uppdatera appen där och länka sedan igen.</string>
+    <string name="marmot_link_end_update_this_device">Den nya enheten använder postkvantskydd, som är avstängt för det här kontot här. Slå på det och länka sedan igen.</string>
+    <string name="marmot_link_end_update_other_device">Din andra enhet kunde inte länka den här med postkvantskydd. Uppdatera appen där eller stäng av postkvantskyddet här, och länka sedan igen.</string>
+    <string name="marmot_link_end_new_device_classical">Den nya enheten stöder inte postkvantskydd, och den här enheten länkar bara med det. Uppdatera appen på den nya enheten eller stäng av postkvantskyddet här, och länka sedan igen.</string>
+    <string name="marmot_link_end_classical_device_group">Dina enheter är länkade utan postkvantskydd, så en enhet som använder det kan inte ansluta till dem. Stäng av postkvantskyddet på den nya enheten och länka sedan igen.</string>
+    <string name="marmot_link_end_other_device_needs_pq">Din andra enhet kunde inte länka den här. Om den använder postkvantskydd länkar den bara enheter som också använder det: slå på det här och länka sedan igen.</string>
+    <string name="marmot_link_pq_settings">Inställningar för postkvantskydd</string>
     <string name="marmot_group_composer_reinitialized">Den här gruppen startades om med nya inställningar som den här appen inte kan följa än. Du kan fortfarande läsa den, men inte skicka till den.</string>
     <string name="kc_proto_keypackage_post_quantum">Postkvant</string>
-    <string name="marmot_invitee_lacks_pq_suite">Den här chatten använder postkvantskydd, som personens app inte stöder än.</string>
+    <string name="marmot_invitee_lacks_pq_suite">Den här chatten använder postkvantskydd, som personens app inte stöder än. Be personen att uppdatera den.</string>
 </resources>

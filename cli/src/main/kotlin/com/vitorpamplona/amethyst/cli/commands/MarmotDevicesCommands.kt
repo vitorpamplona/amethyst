@@ -444,7 +444,7 @@ object MarmotDevicesCommands {
                             }
 
                             is NewDeviceLinkState.Ended -> {
-                                return@coroutineScope Output.error("link_ended", st.reason.name.lowercase())
+                                return@coroutineScope linkEnded(st.reason)
                             }
 
                             // A move is done once it is made: the destination's roster holds this device's first Commit.
@@ -468,11 +468,9 @@ object MarmotDevicesCommands {
                             }
 
                             is DeviceLinkPrompt.State.Ended -> {
-                                if (decided || prompt.sessionId == shownSession) return@coroutineScope Output.error("link_ended", st.reason.name.lowercase())
-                                // Refused before any code (mdk#4237): one device must be updated first.
-                                if (st.reason == DeviceLinkEndReason.UPDATE_NEW_DEVICE || st.reason == DeviceLinkEndReason.UPDATE_THIS_DEVICE) {
-                                    return@coroutineScope Output.error("link_ended", st.reason.name.lowercase())
-                                }
+                                if (decided || prompt.sessionId == shownSession) return@coroutineScope linkEnded(st.reason)
+                                // Refused before any code (mdk#4237, marmot-spec #565): the suites forbid it.
+                                if (st.reason in REFUSED_BEFORE_CODE) return@coroutineScope linkEnded(st.reason)
                             }
 
                             DeviceLinkPrompt.State.Linked -> {
@@ -627,6 +625,60 @@ object MarmotDevicesCommands {
             NewDeviceLinkState.Joining -> "joining"
             NewDeviceLinkState.Linked -> "linked"
             is NewDeviceLinkState.Ended -> "ended:" + s.reason.name.lowercase()
+        }
+
+    /** Reasons an existing device ends a link with before any code is shown: the suites forbid it. */
+    private val REFUSED_BEFORE_CODE =
+        setOf(
+            DeviceLinkEndReason.UPDATE_NEW_DEVICE,
+            DeviceLinkEndReason.NEW_DEVICE_CLASSICAL,
+            DeviceLinkEndReason.UPDATE_THIS_DEVICE,
+            DeviceLinkEndReason.CLASSICAL_DEVICE_GROUP,
+        )
+
+    /**
+     * `link_ended` with the reason as `detail` and, for a suite refusal, what the user can do: the
+     * same advice as the app's link screen, with `amy marmot pq-suite` for its post-quantum setting.
+     */
+    private fun linkEnded(reason: DeviceLinkEndReason): Int =
+        Output.error(
+            "link_ended",
+            reason.name.lowercase(),
+            mapOf(
+                "explanation" to linkEndExplanation(reason),
+                "post_quantum_setting_helps" to reason.postQuantumSettingHelps.takeIf { it },
+            ),
+        )
+
+    fun linkEndExplanation(reason: DeviceLinkEndReason): String? =
+        when (reason) {
+            DeviceLinkEndReason.UPDATE_NEW_DEVICE -> {
+                "this account's devices are linked with post-quantum protection and the new device does not support it: update the app on the new device"
+            }
+
+            DeviceLinkEndReason.NEW_DEVICE_CLASSICAL -> {
+                "the new device does not support post-quantum protection and this device links only with it: update the app on the new device, or run `amy marmot pq-suite off` here and link again"
+            }
+
+            DeviceLinkEndReason.UPDATE_THIS_DEVICE -> {
+                "the new device uses post-quantum protection, which is off for this account here: run `amy marmot pq-suite on` and link again"
+            }
+
+            DeviceLinkEndReason.CLASSICAL_DEVICE_GROUP -> {
+                "this account's devices are linked without post-quantum protection, so a device that uses it cannot join them: turn post-quantum protection off on the new device and link again"
+            }
+
+            DeviceLinkEndReason.UPDATE_OTHER_DEVICE -> {
+                "the other device could not link this one with post-quantum protection: update the app there, or run `amy marmot pq-suite off` here and link again"
+            }
+
+            DeviceLinkEndReason.OTHER_DEVICE_NEEDS_POST_QUANTUM -> {
+                "the other device could not link this one; if it uses post-quantum protection it links only devices that do: run `amy marmot pq-suite on` here and link again"
+            }
+
+            else -> {
+                null
+            }
         }
 
     private const val POLL_MS = 1_500L

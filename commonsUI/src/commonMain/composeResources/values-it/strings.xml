@@ -3133,6 +3133,10 @@
     <string name="marmot_pq_entry_desc">La tua chiave post-quantistica per i gruppi Marmot e i cambi di chiave delle persone che ne fanno parte</string>
     <string name="marmot_pq_search_keywords">post-quantistica, quantistica, ML-DSA, chiave, impronta, identità, Marmot, sicurezza</string>
     <string name="marmot_pq_explainer">I gruppi Marmot possono dimostrare l'account di ogni membro con una chiave post-quantistica oltre alla chiave Nostr, così un futuro computer quantistico non può spacciarsi per nessuno. Questo dispositivo custodisce la tua chiave. Non finisce mai in un backup.</string>
+    <string name="marmot_pq_suite_section">Chat e dispositivi post-quantistici</string>
+    <string name="marmot_pq_suite_switch">Protezione post-quantistica</string>
+    <string name="marmot_pq_suite_switch_desc">Attiva, questo dispositivo entra nelle chat post-quantistiche e collega solo dispositivi che usano anch'essi la protezione post-quantistica. Disattivala per collegarti a un'app che non la supporta ancora, come una versione precedente di White Noise. Le chat in cui sei già continuano a funzionare in entrambi i casi.</string>
+    <string name="marmot_pq_suite_refused_device_group">I tuoi dispositivi sono collegati con la protezione post-quantistica, quindi qui resta attiva. Per disattivarla, rimuovi prima questo dispositivo dai tuoi dispositivi collegati.</string>
     <string name="marmot_pq_section_mine">La tua chiave</string>
     <string name="marmot_pq_fingerprint">Impronta</string>
     <string name="marmot_pq_status_active">Attiva su questo dispositivo</string>
@@ -3195,9 +3199,13 @@
     <string name="marmot_devices_pq_waiting">In attesa di condividere la tua chiave post-quantistica</string>
     <string name="marmot_devices_pq_other_key">Usa un'altra chiave post-quantistica</string>
     <string name="marmot_link_end_update_new_device">I tuoi dispositivi usano la protezione post-quantistica e il nuovo dispositivo non la supporta ancora. Aggiorna l'app lì, poi collega di nuovo.</string>
-    <string name="marmot_link_end_update_this_device">Il nuovo dispositivo usa la protezione post-quantistica, che questo dispositivo non supporta ancora. Aggiorna l'app qui, poi collega di nuovo.</string>
-    <string name="marmot_link_end_update_other_device">L'altro tuo dispositivo non supporta ancora la protezione post-quantistica. Aggiorna l'app lì, poi collega di nuovo.</string>
+    <string name="marmot_link_end_update_this_device">Il nuovo dispositivo usa la protezione post-quantistica, che qui è disattivata per questo account. Attivala, poi collega di nuovo.</string>
+    <string name="marmot_link_end_update_other_device">L'altro tuo dispositivo non è riuscito a collegare questo con la protezione post-quantistica. Aggiorna l'app lì o disattiva qui la protezione post-quantistica, poi collega di nuovo.</string>
+    <string name="marmot_link_end_new_device_classical">Il nuovo dispositivo non supporta la protezione post-quantistica e questo dispositivo collega solo con essa. Aggiorna l'app sul nuovo dispositivo o disattiva qui la protezione post-quantistica, poi collega di nuovo.</string>
+    <string name="marmot_link_end_classical_device_group">I tuoi dispositivi sono collegati senza protezione post-quantistica, quindi un dispositivo che la usa non può unirsi. Disattiva la protezione post-quantistica sul nuovo dispositivo, poi collega di nuovo.</string>
+    <string name="marmot_link_end_other_device_needs_pq">L'altro tuo dispositivo non è riuscito a collegare questo. Se usa la protezione post-quantistica, collega solo dispositivi che la usano anch'essi: attivala qui, poi collega di nuovo.</string>
+    <string name="marmot_link_pq_settings">Impostazioni post-quantistiche</string>
     <string name="marmot_group_composer_reinitialized">Questo gruppo è stato riavviato con nuove impostazioni che questa app non può ancora seguire. Puoi ancora leggerlo, ma non inviarvi messaggi.</string>
     <string name="kc_proto_keypackage_post_quantum">Post-quantistico</string>
-    <string name="marmot_invitee_lacks_pq_suite">Questa chat usa la protezione post-quantistica, che la sua app non supporta ancora.</string>
+    <string name="marmot_invitee_lacks_pq_suite">Questa chat usa la protezione post-quantistica, che la sua app non supporta ancora. Chiedigli di aggiornarla.</string>
 </resources>

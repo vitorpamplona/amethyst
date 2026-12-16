@@ -3188,6 +3188,10 @@
     <string name="marmot_pq_entry_desc">กุญแจหลังควอนตัมของคุณสำหรับกลุ่ม Marmot และการเปลี่ยนกุญแจของคนในกลุ่ม</string>
     <string name="marmot_pq_search_keywords">หลังควอนตัม, ควอนตัม, ML-DSA, กุญแจ, ลายนิ้วมือ, ตัวตน, Marmot, ความปลอดภัย</string>
     <string name="marmot_pq_explainer">กลุ่ม Marmot สามารถพิสูจน์บัญชีของสมาชิกแต่ละคนด้วยกุญแจหลังควอนตัมนอกเหนือจากกุญแจ Nostr เพื่อไม่ให้คอมพิวเตอร์ควอนตัมในอนาคตปลอมตัวเป็นใครได้ อุปกรณ์นี้เก็บกุญแจของคุณไว้ และจะไม่อยู่ในข้อมูลสำรองใดๆ</string>
+    <string name="marmot_pq_suite_section">แชทและอุปกรณ์หลังควอนตัม</string>
+    <string name="marmot_pq_suite_switch">การป้องกันหลังควอนตัม</string>
+    <string name="marmot_pq_suite_switch_desc">เมื่อเปิด อุปกรณ์นี้จะเข้าร่วมแชทหลังควอนตัมและลิงก์เฉพาะอุปกรณ์ที่ใช้การป้องกันหลังควอนตัมด้วย ปิดไว้เพื่อลิงก์กับแอปที่ยังไม่รองรับ เช่น White Noise รุ่นเก่า แชทที่คุณอยู่แล้วยังใช้งานได้ทั้งสองกรณี</string>
+    <string name="marmot_pq_suite_refused_device_group">อุปกรณ์ของคุณลิงก์ด้วยการป้องกันหลังควอนตัม จึงต้องเปิดไว้ที่นี่ หากต้องการปิด ให้นำอุปกรณ์นี้ออกจากอุปกรณ์ที่ลิงก์ไว้ก่อน</string>
     <string name="marmot_pq_section_mine">กุญแจของคุณ</string>
     <string name="marmot_pq_fingerprint">ลายนิ้วมือ</string>
     <string name="marmot_pq_status_active">ใช้งานอยู่บนอุปกรณ์นี้</string>
@@ -3246,9 +3250,13 @@
     <string name="marmot_devices_pq_waiting">กำลังรอแชร์คีย์หลังควอนตัมของคุณ</string>
     <string name="marmot_devices_pq_other_key">ใช้คีย์หลังควอนตัมอื่น</string>
     <string name="marmot_link_end_update_new_device">อุปกรณ์ของคุณใช้การป้องกันหลังควอนตัม แต่อุปกรณ์ใหม่ยังไม่รองรับ อัปเดตแอปบนอุปกรณ์นั้น แล้วลิงก์อีกครั้ง</string>
-    <string name="marmot_link_end_update_this_device">อุปกรณ์ใหม่ใช้การป้องกันหลังควอนตัม ซึ่งอุปกรณ์นี้ยังไม่รองรับ อัปเดตแอปที่นี่ แล้วลิงก์อีกครั้ง</string>
-    <string name="marmot_link_end_update_other_device">อุปกรณ์อีกเครื่องของคุณยังไม่รองรับการป้องกันหลังควอนตัม อัปเดตแอปบนอุปกรณ์นั้น แล้วลิงก์อีกครั้ง</string>
+    <string name="marmot_link_end_update_this_device">อุปกรณ์ใหม่ใช้การป้องกันหลังควอนตัม ซึ่งปิดอยู่สำหรับบัญชีนี้ที่นี่ เปิดการป้องกันนี้ แล้วลิงก์อีกครั้ง</string>
+    <string name="marmot_link_end_update_other_device">อุปกรณ์อีกเครื่องของคุณลิงก์อุปกรณ์นี้ด้วยการป้องกันหลังควอนตัมไม่ได้ อัปเดตแอปบนอุปกรณ์นั้น หรือปิดการป้องกันหลังควอนตัมที่นี่ แล้วลิงก์อีกครั้ง</string>
+    <string name="marmot_link_end_new_device_classical">อุปกรณ์ใหม่ไม่รองรับการป้องกันหลังควอนตัม และอุปกรณ์นี้ลิงก์ได้เฉพาะเมื่อใช้การป้องกันนี้ อัปเดตแอปบนอุปกรณ์ใหม่ หรือปิดการป้องกันหลังควอนตัมที่นี่ แล้วลิงก์อีกครั้ง</string>
+    <string name="marmot_link_end_classical_device_group">อุปกรณ์ของคุณลิงก์โดยไม่มีการป้องกันหลังควอนตัม อุปกรณ์ที่ใช้การป้องกันนี้จึงเข้าร่วมไม่ได้ ปิดการป้องกันหลังควอนตัมบนอุปกรณ์ใหม่ แล้วลิงก์อีกครั้ง</string>
+    <string name="marmot_link_end_other_device_needs_pq">อุปกรณ์อีกเครื่องของคุณลิงก์อุปกรณ์นี้ไม่ได้ หากเครื่องนั้นใช้การป้องกันหลังควอนตัม จะลิงก์เฉพาะอุปกรณ์ที่ใช้ด้วยเท่านั้น: เปิดการป้องกันนี้ที่นี่ แล้วลิงก์อีกครั้ง</string>
+    <string name="marmot_link_pq_settings">การตั้งค่าหลังควอนตัม</string>
     <string name="marmot_group_composer_reinitialized">กลุ่มนี้เริ่มใหม่ด้วยการตั้งค่าใหม่ที่แอปนี้ยังติดตามไม่ได้ คุณยังอ่านได้ แต่ส่งข้อความในกลุ่มนี้ไม่ได้</string>
     <string name="kc_proto_keypackage_post_quantum">หลังควอนตัม</string>
-    <string name="marmot_invitee_lacks_pq_suite">แชทนี้ใช้การป้องกันหลังควอนตัม และแอปของเขายังไม่รองรับ</string>
+    <string name="marmot_invitee_lacks_pq_suite">แชทนี้ใช้การป้องกันหลังควอนตัม และแอปของเขายังไม่รองรับ ขอให้เขาอัปเดตแอป</string>
 </resources>

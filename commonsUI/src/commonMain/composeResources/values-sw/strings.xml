@@ -3163,6 +3163,10 @@
     <string name="marmot_pq_entry_desc">Ufunguo wako wa baada ya kwanta kwa vikundi vya Marmot, na mabadiliko ya funguo za watu walio ndani yake</string>
     <string name="marmot_pq_search_keywords">baada ya kwanta, kwanta, ML-DSA, ufunguo, alama ya kidole, utambulisho, Marmot, usalama</string>
     <string name="marmot_pq_explainer">Vikundi vya Marmot vinaweza kuthibitisha akaunti ya kila mwanachama kwa ufunguo wa baada ya kwanta pamoja na ufunguo wa Nostr, ili kompyuta ya kwanta ya baadaye isiweze kujifanya mtu yeyote. Kifaa hiki kinahifadhi ufunguo wako. Haumo kamwe kwenye nakala rudufu.</string>
+    <string name="marmot_pq_suite_section">Gumzo na vifaa vya baada ya kwantamu</string>
+    <string name="marmot_pq_suite_switch">Ulinzi wa baada ya kwantamu</string>
+    <string name="marmot_pq_suite_switch_desc">Ukiwashwa, kifaa hiki hujiunga na gumzo za baada ya kwantamu na huunganisha tu vifaa vinavyotumia pia ulinzi wa baada ya kwantamu. Uzime ili kuunganisha na programu ambayo bado haiutumii, kama White Noise ya zamani. Gumzo ambazo tayari uko ndani yake zinaendelea kufanya kazi kwa vyovyote vile.</string>
+    <string name="marmot_pq_suite_refused_device_group">Vifaa vyako vimeunganishwa kwa ulinzi wa baada ya kwantamu, kwa hivyo unabaki umewashwa hapa. Ili kuuzima, kwanza ondoa kifaa hiki kwenye vifaa vyako vilivyounganishwa.</string>
     <string name="marmot_pq_section_mine">Ufunguo wako</string>
     <string name="marmot_pq_fingerprint">Alama ya kidole</string>
     <string name="marmot_pq_status_active">Unatumika kwenye kifaa hiki</string>
@@ -3225,9 +3229,13 @@
     <string name="marmot_devices_pq_waiting">Inasubiri kushiriki ufunguo wako wa baada ya kwantamu</string>
     <string name="marmot_devices_pq_other_key">Kinatumia ufunguo mwingine wa baada ya kwantamu</string>
     <string name="marmot_link_end_update_new_device">Vifaa vyako vinatumia ulinzi wa baada ya kwantamu, na kifaa kipya bado hakiutumii. Sasisha programu huko, kisha unganisha tena.</string>
-    <string name="marmot_link_end_update_this_device">Kifaa kipya kinatumia ulinzi wa baada ya kwantamu, ambao kifaa hiki bado hakiutumii. Sasisha programu hapa, kisha unganisha tena.</string>
-    <string name="marmot_link_end_update_other_device">Kifaa chako kingine bado hakitumii ulinzi wa baada ya kwantamu. Sasisha programu huko, kisha unganisha tena.</string>
+    <string name="marmot_link_end_update_this_device">Kifaa kipya kinatumia ulinzi wa baada ya kwantamu, ambao umezimwa kwa akaunti hii hapa. Uwashe, kisha unganisha tena.</string>
+    <string name="marmot_link_end_update_other_device">Kifaa chako kingine hakikuweza kuunganisha hiki kwa ulinzi wa baada ya kwantamu. Sasisha programu huko, au zima ulinzi wa baada ya kwantamu hapa, kisha unganisha tena.</string>
+    <string name="marmot_link_end_new_device_classical">Kifaa kipya hakiutumii ulinzi wa baada ya kwantamu, na kifaa hiki huunganisha tu kwa ulinzi huo. Sasisha programu kwenye kifaa kipya, au zima ulinzi wa baada ya kwantamu hapa, kisha unganisha tena.</string>
+    <string name="marmot_link_end_classical_device_group">Vifaa vyako vimeunganishwa bila ulinzi wa baada ya kwantamu, kwa hivyo kifaa kinachoutumia hakiwezi kujiunga navyo. Zima ulinzi wa baada ya kwantamu kwenye kifaa kipya, kisha unganisha tena.</string>
+    <string name="marmot_link_end_other_device_needs_pq">Kifaa chako kingine hakikuweza kuunganisha hiki. Ikiwa kinatumia ulinzi wa baada ya kwantamu, huunganisha tu vifaa vinavyoutumia pia: uwashe hapa, kisha unganisha tena.</string>
+    <string name="marmot_link_pq_settings">Mipangilio ya baada ya kwantamu</string>
     <string name="marmot_group_composer_reinitialized">Kikundi hiki kilianzishwa upya kwa mipangilio mipya ambayo programu hii bado haiwezi kuifuata. Bado unaweza kukisoma, lakini huwezi kutuma ndani yake.</string>
     <string name="kc_proto_keypackage_post_quantum">Baada ya kwantamu</string>
-    <string name="marmot_invitee_lacks_pq_suite">Gumzo hili linatumia ulinzi wa baada ya kwantamu, na programu yao bado haiutumii.</string>
+    <string name="marmot_invitee_lacks_pq_suite">Gumzo hili linatumia ulinzi wa baada ya kwantamu, na programu yao bado haiutumii. Waombe waisasishe.</string>
 </resources>

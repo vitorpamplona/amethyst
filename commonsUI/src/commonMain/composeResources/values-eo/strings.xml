@@ -3259,6 +3259,10 @@
     <string name="marmot_pq_entry_desc">Via postkvantuma ŝlosilo por Marmot-grupoj kaj ŝlosilŝanĝoj de la homoj en ili</string>
     <string name="marmot_pq_search_keywords">postkvantuma, kvantuma, ML-DSA, ŝlosilo, fingrospuro, identeco, Marmot, sekureco</string>
     <string name="marmot_pq_explainer">Marmot-grupoj povas pruvi la konton de ĉiu ano per postkvantuma ŝlosilo krom la Nostr-ŝlosilo, por ke estonta kvantuma komputilo ne povu ŝajnigi sin iu ajn. Ĉi tiu aparato konservas vian ŝlosilon. Ĝi neniam estas en sekurkopio.</string>
+    <string name="marmot_pq_suite_section">Postkvantumaj babilejoj kaj aparatoj</string>
+    <string name="marmot_pq_suite_switch">Postkvantuma protekto</string>
+    <string name="marmot_pq_suite_switch_desc">Ŝaltite, ĉi tiu aparato aliĝas al postkvantumaj babilejoj kaj ligas nur aparatojn, kiuj ankaŭ uzas postkvantuman protekton. Malŝaltu ĝin por ligiĝi kun apo, kiu ankoraŭ ne subtenas ĝin, ekzemple pli malnova White Noise. Babilejoj, en kiuj vi jam estas, plu funkcias ĉiuokaze.</string>
+    <string name="marmot_pq_suite_refused_device_group">Viaj aparatoj estas ligitaj kun postkvantuma protekto, do ĝi restas ŝaltita ĉi tie. Por malŝalti ĝin, unue forigu ĉi tiun aparaton el viaj ligitaj aparatoj.</string>
     <string name="marmot_pq_section_mine">Via ŝlosilo</string>
     <string name="marmot_pq_fingerprint">Fingrospuro</string>
     <string name="marmot_pq_status_active">Aktiva en ĉi tiu aparato</string>
@@ -3321,9 +3325,13 @@
     <string name="marmot_devices_pq_waiting">Atendante kundividi vian postkvantuman ŝlosilon</string>
     <string name="marmot_devices_pq_other_key">Uzas alian postkvantuman ŝlosilon</string>
     <string name="marmot_link_end_update_new_device">Viaj aparatoj uzas postkvantuman protekton, kaj la nova aparato ankoraŭ ne subtenas ĝin. Ĝisdatigu la apon tie, poste ligu denove.</string>
-    <string name="marmot_link_end_update_this_device">La nova aparato uzas postkvantuman protekton, kiun ĉi tiu aparato ankoraŭ ne subtenas. Ĝisdatigu la apon ĉi tie, poste ligu denove.</string>
-    <string name="marmot_link_end_update_other_device">Via alia aparato ankoraŭ ne subtenas postkvantuman protekton. Ĝisdatigu la apon tie, poste ligu denove.</string>
+    <string name="marmot_link_end_update_this_device">La nova aparato uzas postkvantuman protekton, kiu estas malŝaltita por ĉi tiu konto ĉi tie. Ŝaltu ĝin, poste ligu denove.</string>
+    <string name="marmot_link_end_update_other_device">Via alia aparato ne povis ligi ĉi tiun kun postkvantuma protekto. Ĝisdatigu la apon tie aŭ malŝaltu la postkvantuman protekton ĉi tie, poste ligu denove.</string>
+    <string name="marmot_link_end_new_device_classical">La nova aparato ne subtenas postkvantuman protekton, kaj ĉi tiu aparato ligas nur kun ĝi. Ĝisdatigu la apon en la nova aparato aŭ malŝaltu la postkvantuman protekton ĉi tie, poste ligu denove.</string>
+    <string name="marmot_link_end_classical_device_group">Viaj aparatoj estas ligitaj sen postkvantuma protekto, do aparato, kiu uzas ĝin, ne povas aliĝi al ili. Malŝaltu la postkvantuman protekton en la nova aparato, poste ligu denove.</string>
+    <string name="marmot_link_end_other_device_needs_pq">Via alia aparato ne povis ligi ĉi tiun. Se ĝi uzas postkvantuman protekton, ĝi ligas nur aparatojn, kiuj ankaŭ uzas ĝin: ŝaltu ĝin ĉi tie, poste ligu denove.</string>
+    <string name="marmot_link_pq_settings">Agordoj de postkvantuma protekto</string>
     <string name="marmot_group_composer_reinitialized">Ĉi tiu grupo estis rekomencita kun novaj agordoj, kiujn ĉi tiu apo ankoraŭ ne povas sekvi. Vi ankoraŭ povas legi ĝin, sed ne sendi al ĝi.</string>
     <string name="kc_proto_keypackage_post_quantum">Postkvantuma</string>
-    <string name="marmot_invitee_lacks_pq_suite">Ĉi tiu babilejo uzas postkvantuman protekton, kaj ties apo ankoraŭ ne subtenas ĝin.</string>
+    <string name="marmot_invitee_lacks_pq_suite">Ĉi tiu babilejo uzas postkvantuman protekton, kaj ties apo ankoraŭ ne subtenas ĝin. Petu, ke oni ĝisdatigu ĝin.</string>
 </resources>

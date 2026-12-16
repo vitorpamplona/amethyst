@@ -3083,6 +3083,10 @@
     <string name="marmot_pq_entry_desc">Khóa hậu lượng tử của bạn cho các nhóm Marmot và các thay đổi khóa của người trong nhóm</string>
     <string name="marmot_pq_search_keywords">hậu lượng tử, lượng tử, ML-DSA, khóa, dấu vân tay, danh tính, Marmot, bảo mật</string>
     <string name="marmot_pq_explainer">Các nhóm Marmot có thể chứng minh tài khoản của từng thành viên bằng một khóa hậu lượng tử ngoài khóa Nostr, để máy tính lượng tử trong tương lai không thể mạo danh bất kỳ ai. Thiết bị này giữ khóa của bạn. Khóa không bao giờ nằm trong bản sao lưu.</string>
+    <string name="marmot_pq_suite_section">Trò chuyện và thiết bị hậu lượng tử</string>
+    <string name="marmot_pq_suite_switch">Bảo vệ hậu lượng tử</string>
+    <string name="marmot_pq_suite_switch_desc">Khi bật, thiết bị này tham gia các cuộc trò chuyện hậu lượng tử và chỉ liên kết các thiết bị cũng dùng bảo vệ hậu lượng tử. Tắt để liên kết với ứng dụng chưa hỗ trợ, như White Noise phiên bản cũ. Các cuộc trò chuyện bạn đã tham gia vẫn hoạt động trong cả hai trường hợp.</string>
+    <string name="marmot_pq_suite_refused_device_group">Các thiết bị của bạn được liên kết bằng bảo vệ hậu lượng tử, nên ở đây nó vẫn bật. Để tắt, trước tiên hãy xóa thiết bị này khỏi các thiết bị đã liên kết.</string>
     <string name="marmot_pq_section_mine">Khóa của bạn</string>
     <string name="marmot_pq_fingerprint">Dấu vân tay</string>
     <string name="marmot_pq_status_active">Đang hoạt động trên thiết bị này</string>
@@ -3145,9 +3149,13 @@
     <string name="marmot_devices_pq_waiting">Đang chờ chia sẻ khóa hậu lượng tử của bạn</string>
     <string name="marmot_devices_pq_other_key">Dùng một khóa hậu lượng tử khác</string>
     <string name="marmot_link_end_update_new_device">Các thiết bị của bạn dùng bảo vệ hậu lượng tử, còn thiết bị mới chưa hỗ trợ. Hãy cập nhật ứng dụng trên thiết bị đó rồi liên kết lại.</string>
-    <string name="marmot_link_end_update_this_device">Thiết bị mới dùng bảo vệ hậu lượng tử mà thiết bị này chưa hỗ trợ. Hãy cập nhật ứng dụng ở đây rồi liên kết lại.</string>
-    <string name="marmot_link_end_update_other_device">Thiết bị kia của bạn chưa hỗ trợ bảo vệ hậu lượng tử. Hãy cập nhật ứng dụng trên thiết bị đó rồi liên kết lại.</string>
+    <string name="marmot_link_end_update_this_device">Thiết bị mới dùng bảo vệ hậu lượng tử, vốn đang tắt cho tài khoản này ở đây. Hãy bật lên, rồi liên kết lại.</string>
+    <string name="marmot_link_end_update_other_device">Thiết bị kia của bạn không thể liên kết thiết bị này bằng bảo vệ hậu lượng tử. Hãy cập nhật ứng dụng trên thiết bị đó, hoặc tắt bảo vệ hậu lượng tử ở đây, rồi liên kết lại.</string>
+    <string name="marmot_link_end_new_device_classical">Thiết bị mới không hỗ trợ bảo vệ hậu lượng tử, còn thiết bị này chỉ liên kết khi có nó. Hãy cập nhật ứng dụng trên thiết bị mới, hoặc tắt bảo vệ hậu lượng tử ở đây, rồi liên kết lại.</string>
+    <string name="marmot_link_end_classical_device_group">Các thiết bị của bạn được liên kết không có bảo vệ hậu lượng tử, nên thiết bị dùng nó không thể tham gia. Hãy tắt bảo vệ hậu lượng tử trên thiết bị mới, rồi liên kết lại.</string>
+    <string name="marmot_link_end_other_device_needs_pq">Thiết bị kia của bạn không thể liên kết thiết bị này. Nếu nó dùng bảo vệ hậu lượng tử, nó chỉ liên kết các thiết bị cũng dùng: hãy bật ở đây, rồi liên kết lại.</string>
+    <string name="marmot_link_pq_settings">Cài đặt hậu lượng tử</string>
     <string name="marmot_group_composer_reinitialized">Nhóm này đã được khởi động lại với cài đặt mới mà ứng dụng này chưa theo được. Bạn vẫn có thể đọc, nhưng không thể gửi vào nhóm.</string>
     <string name="kc_proto_keypackage_post_quantum">Hậu lượng tử</string>
-    <string name="marmot_invitee_lacks_pq_suite">Cuộc trò chuyện này dùng bảo vệ hậu lượng tử, và ứng dụng của họ chưa hỗ trợ.</string>
+    <string name="marmot_invitee_lacks_pq_suite">Cuộc trò chuyện này dùng bảo vệ hậu lượng tử, và ứng dụng của họ chưa hỗ trợ. Hãy nhờ họ cập nhật.</string>
 </resources>

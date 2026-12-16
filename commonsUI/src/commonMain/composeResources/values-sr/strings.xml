@@ -3225,6 +3225,10 @@
     <string name="marmot_pq_entry_desc">Tvoj postkvantni ključ za Marmot grupe i promene ključeva ljudi u njima</string>
     <string name="marmot_pq_search_keywords">postkvantni, kvantni, ML-DSA, ključ, otisak, identitet, Marmot, bezbednost</string>
     <string name="marmot_pq_explainer">Marmot grupe mogu da dokažu nalog svakog člana postkvantnim ključem pored Nostr ključa, tako da budući kvantni računar ne može da se predstavi kao bilo ko. Ovaj uređaj čuva tvoj ključ. On nikada nije u rezervnoj kopiji.</string>
+    <string name="marmot_pq_suite_section">Пост-квантна ћаскања и уређаји</string>
+    <string name="marmot_pq_suite_switch">Пост-квантна заштита</string>
+    <string name="marmot_pq_suite_switch_desc">Када је укључена, овај уређај се придружује пост-квантним ћаскањима и повезује само уређаје који такође користе пост-квантну заштиту. Искључите је да бисте се повезали са апликацијом која је још не подржава, на пример са старијим White Noise. Ћаскања у којима сте већ настављају да раде у оба случаја.</string>
+    <string name="marmot_pq_suite_refused_device_group">Ваши уређаји су повезани са пост-квантном заштитом, па овде остаје укључена. Да бисте је искључили, прво уклоните овај уређај из повезаних уређаја.</string>
     <string name="marmot_pq_section_mine">Tvoj ključ</string>
     <string name="marmot_pq_fingerprint">Otisak</string>
     <string name="marmot_pq_status_active">Aktivan na ovom uređaju</string>
@@ -3291,9 +3295,13 @@
     <string name="marmot_devices_pq_waiting">Чека дељење вашег пост-квантног кључа</string>
     <string name="marmot_devices_pq_other_key">Користи други пост-квантни кључ</string>
     <string name="marmot_link_end_update_new_device">Ваши уређаји користе пост-квантну заштиту, а нови уређај је још не подржава. Ажурирајте апликацију тамо, па поново повежите.</string>
-    <string name="marmot_link_end_update_this_device">Нови уређај користи пост-квантну заштиту, коју овај уређај још не подржава. Ажурирајте апликацију овде, па поново повежите.</string>
-    <string name="marmot_link_end_update_other_device">Ваш други уређај још не подржава пост-квантну заштиту. Ажурирајте апликацију тамо, па поново повежите.</string>
+    <string name="marmot_link_end_update_this_device">Нови уређај користи пост-квантну заштиту, која је овде искључена за овај налог. Укључите је, па поново повежите.</string>
+    <string name="marmot_link_end_update_other_device">Ваш други уређај није могао да повеже овај са пост-квантном заштитом. Ажурирајте апликацију тамо или овде искључите пост-квантну заштиту, па поново повежите.</string>
+    <string name="marmot_link_end_new_device_classical">Нови уређај не подржава пост-квантну заштиту, а овај уређај повезује само са њом. Ажурирајте апликацију на новом уређају или овде искључите пост-квантну заштиту, па поново повежите.</string>
+    <string name="marmot_link_end_classical_device_group">Ваши уређаји су повезани без пост-квантне заштите, па уређај који је користи не може да им се придружи. Искључите пост-квантну заштиту на новом уређају, па поново повежите.</string>
+    <string name="marmot_link_end_other_device_needs_pq">Ваш други уређај није могао да повеже овај. Ако користи пост-квантну заштиту, повезује само уређаје који је такође користе: укључите је овде, па поново повежите.</string>
+    <string name="marmot_link_pq_settings">Подешавања пост-квантне заштите</string>
     <string name="marmot_group_composer_reinitialized">Ова група је поново покренута са новим подешавањима која ова апликација још не може да прати. И даље можете да је читате, али не и да шаљете у њу.</string>
     <string name="kc_proto_keypackage_post_quantum">Пост-квантно</string>
-    <string name="marmot_invitee_lacks_pq_suite">Ово ћаскање користи пост-квантну заштиту, коју његова апликација још не подржава.</string>
+    <string name="marmot_invitee_lacks_pq_suite">Ово ћаскање користи пост-квантну заштиту, коју његова апликација још не подржава. Замолите га да је ажурира.</string>
 </resources>

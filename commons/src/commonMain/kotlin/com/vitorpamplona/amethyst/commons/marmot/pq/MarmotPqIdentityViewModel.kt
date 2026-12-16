@@ -25,6 +25,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotPostQuantumSuite
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.AccountPqKeyShare
 import com.vitorpamplona.amethyst.commons.model.onMarmotHeldWelcomesRetried
 import com.vitorpamplona.marmot.appComponents.accountIdentityProof.AccountPqIdentity
@@ -50,6 +51,9 @@ enum class PqActionFailure {
     LOAD,
     CONFIRM,
     DISMISS,
+
+    /** The post-quantum suite setting could not be saved or applied. */
+    SUITE,
 }
 
 /**
@@ -131,6 +135,50 @@ class MarmotPqIdentityViewModel(
 
     private val _failure = MutableStateFlow<PqActionFailure?>(null)
     val failure: StateFlow<PqActionFailure?> = _failure.asStateFlow()
+
+    /**
+     * Whether the screen offers the post-quantum suite setting ([MarmotPostQuantumSuite]): an account
+     * that can sign, with Marmot and a setting to change (none under a test's override).
+     */
+    val suiteSwitchAvailable: Boolean = account?.marmotPostQuantumSwitch != null && manager != null && account.isWriteable()
+
+    private val _suiteOn = MutableStateFlow(manager?.let { MarmotPostQuantumSuite.isOn(it) } ?: false)
+
+    /** Whether this account runs the post-quantum suite now. */
+    val suiteOn: StateFlow<Boolean> = _suiteOn.asStateFlow()
+
+    private val _suiteRefusal = MutableStateFlow<MarmotPostQuantumSuite.Refusal?>(null)
+
+    /** Why the last change of the setting was refused, until the user dismisses it. */
+    val suiteRefusal: StateFlow<MarmotPostQuantumSuite.Refusal?> = _suiteRefusal.asStateFlow()
+
+    private val _suiteBusy = MutableStateFlow(false)
+
+    /** A change is being saved and its KeyPackages published. */
+    val suiteBusy: StateFlow<Boolean> = _suiteBusy.asStateFlow()
+
+    /** The user turns the post-quantum suite [on] or off; refused or failed, the switch stays. */
+    fun setPostQuantumSuite(on: Boolean) {
+        val a = account ?: return
+        if (!suiteSwitchAvailable || _suiteBusy.value) return
+        _suiteBusy.value = true
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                _suiteRefusal.value = a.marmot.setMarmotPostQuantumSuite(on)
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Log.w(TAG, "could not change the post-quantum suite", e)
+                _failure.value = PqActionFailure.SUITE
+            } finally {
+                _suiteOn.value = a.marmot.isMarmotPostQuantumSuiteOn()
+                _suiteBusy.value = false
+            }
+        }
+    }
+
+    fun clearSuiteRefusal() {
+        _suiteRefusal.value = null
+    }
 
     init {
         if (identity?.status?.value is AccountPqIdentity.Status.Unknown) load()

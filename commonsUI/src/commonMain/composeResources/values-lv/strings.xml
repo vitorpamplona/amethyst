@@ -3245,6 +3245,10 @@
     <string name="marmot_pq_entry_desc">Tava pēckvantu atslēga Marmot grupām un tajās esošo cilvēku atslēgu maiņas</string>
     <string name="marmot_pq_search_keywords">pēckvantu, kvantu, ML-DSA, atslēga, pirkstu nospiedums, identitāte, Marmot, drošība</string>
     <string name="marmot_pq_explainer">Marmot grupas var apliecināt katra dalībnieka kontu ne tikai ar Nostr atslēgu, bet arī ar pēckvantu atslēgu, lai nākotnes kvantu dators nevarētu uzdoties ne par vienu. Šī ierīce glabā tavu atslēgu. Tā nekad nenonāk rezerves kopijā.</string>
+    <string name="marmot_pq_suite_section">Pēckvantu tērzēšanas un ierīces</string>
+    <string name="marmot_pq_suite_switch">Pēckvantu aizsardzība</string>
+    <string name="marmot_pq_suite_switch_desc">Ieslēgta šī ierīce pievienojas pēckvantu tērzēšanām un sasaista tikai ierīces, kas arī izmanto pēckvantu aizsardzību. Izslēdz to, lai sasaistītos ar lietotni, kas to vēl neatbalsta, piemēram, ar vecāku White Noise. Tērzēšanas, kurās jau esi, abos gadījumos turpina darboties.</string>
+    <string name="marmot_pq_suite_refused_device_group">Tavas ierīces ir sasaistītas ar pēckvantu aizsardzību, tāpēc šeit tā paliek ieslēgta. Lai to izslēgtu, vispirms noņem šo ierīci no savām sasaistītajām ierīcēm.</string>
     <string name="marmot_pq_section_mine">Tava atslēga</string>
     <string name="marmot_pq_fingerprint">Pirkstu nospiedums</string>
     <string name="marmot_pq_status_active">Aktīva šajā ierīcē</string>
@@ -3311,9 +3315,13 @@
     <string name="marmot_devices_pq_waiting">Gaida tavas pēckvantu atslēgas kopīgošanu</string>
     <string name="marmot_devices_pq_other_key">Izmanto citu pēckvantu atslēgu</string>
     <string name="marmot_link_end_update_new_device">Tavas ierīces izmanto pēckvantu aizsardzību, bet jaunā ierīce to vēl neatbalsta. Atjaunini tur lietotni un sasaisti vēlreiz.</string>
-    <string name="marmot_link_end_update_this_device">Jaunā ierīce izmanto pēckvantu aizsardzību, ko šī ierīce vēl neatbalsta. Atjaunini šeit lietotni un sasaisti vēlreiz.</string>
-    <string name="marmot_link_end_update_other_device">Tava otra ierīce vēl neatbalsta pēckvantu aizsardzību. Atjaunini tur lietotni un sasaisti vēlreiz.</string>
+    <string name="marmot_link_end_update_this_device">Jaunā ierīce izmanto pēckvantu aizsardzību, kas šeit šim kontam ir izslēgta. Ieslēdz to, tad sasaisti vēlreiz.</string>
+    <string name="marmot_link_end_update_other_device">Tava otra ierīce nevarēja sasaistīt šo ar pēckvantu aizsardzību. Atjaunini tur lietotni vai izslēdz pēckvantu aizsardzību šeit, tad sasaisti vēlreiz.</string>
+    <string name="marmot_link_end_new_device_classical">Jaunā ierīce neatbalsta pēckvantu aizsardzību, bet šī ierīce sasaista tikai ar to. Atjaunini lietotni jaunajā ierīcē vai izslēdz pēckvantu aizsardzību šeit, tad sasaisti vēlreiz.</string>
+    <string name="marmot_link_end_classical_device_group">Tavas ierīces ir sasaistītas bez pēckvantu aizsardzības, tāpēc ierīce, kas to izmanto, nevar tām pievienoties. Izslēdz pēckvantu aizsardzību jaunajā ierīcē, tad sasaisti vēlreiz.</string>
+    <string name="marmot_link_end_other_device_needs_pq">Tava otra ierīce nevarēja sasaistīt šo. Ja tā izmanto pēckvantu aizsardzību, tā sasaista tikai ierīces, kas arī to izmanto: ieslēdz to šeit, tad sasaisti vēlreiz.</string>
+    <string name="marmot_link_pq_settings">Pēckvantu iestatījumi</string>
     <string name="marmot_group_composer_reinitialized">Šī grupa tika restartēta ar jauniem iestatījumiem, kuriem šī lietotne vēl nespēj sekot. Tu joprojām vari to lasīt, bet nevari tajā sūtīt.</string>
     <string name="kc_proto_keypackage_post_quantum">Pēckvantu</string>
-    <string name="marmot_invitee_lacks_pq_suite">Šī tērzēšana izmanto pēckvantu aizsardzību, ko viņa lietotne vēl neatbalsta.</string>
+    <string name="marmot_invitee_lacks_pq_suite">Šī tērzēšana izmanto pēckvantu aizsardzību, ko viņa lietotne vēl neatbalsta. Palūdz viņam to atjaunināt.</string>
 </resources>

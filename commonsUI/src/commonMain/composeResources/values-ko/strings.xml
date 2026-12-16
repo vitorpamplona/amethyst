@@ -3096,6 +3096,10 @@
     <string name="marmot_pq_entry_desc">Marmot 그룹용 양자 내성 키와 그룹 참여자들의 키 변경</string>
     <string name="marmot_pq_search_keywords">양자 내성, 양자, ML-DSA, 키, 지문, 신원, Marmot, 보안</string>
     <string name="marmot_pq_explainer">Marmot 그룹은 각 멤버의 계정을 Nostr 키와 함께 양자 내성 키로도 증명할 수 있어, 미래의 양자 컴퓨터가 누구도 사칭할 수 없습니다. 키는 이 기기에 보관되며 백업에는 절대 포함되지 않습니다.</string>
+    <string name="marmot_pq_suite_section">양자 내성 채팅과 기기</string>
+    <string name="marmot_pq_suite_switch">양자 내성 보호</string>
+    <string name="marmot_pq_suite_switch_desc">켜져 있으면 이 기기는 양자 내성 채팅에 참여하고, 양자 내성 보호를 사용하는 기기만 연결합니다. 아직 지원하지 않는 앱(예: 이전 버전의 White Noise)과 연결하려면 끄세요. 이미 참여한 채팅은 어느 쪽이든 계속 작동합니다.</string>
+    <string name="marmot_pq_suite_refused_device_group">기기들이 양자 내성 보호로 연결되어 있어 여기서는 켜진 상태로 유지됩니다. 끄려면 먼저 연결된 기기에서 이 기기를 제거하세요.</string>
     <string name="marmot_pq_section_mine">내 키</string>
     <string name="marmot_pq_fingerprint">지문</string>
     <string name="marmot_pq_status_active">이 기기에서 활성화됨</string>
@@ -3154,9 +3158,13 @@
     <string name="marmot_devices_pq_waiting">양자 내성 키 공유 대기 중</string>
     <string name="marmot_devices_pq_other_key">다른 양자 내성 키 사용 중</string>
     <string name="marmot_link_end_update_new_device">기기들이 양자 내성 보호를 사용하지만 새 기기는 아직 지원하지 않습니다. 그 기기에서 앱을 업데이트한 후 다시 연결하세요.</string>
-    <string name="marmot_link_end_update_this_device">새 기기는 양자 내성 보호를 사용하지만 이 기기는 아직 지원하지 않습니다. 이 기기에서 앱을 업데이트한 후 다시 연결하세요.</string>
-    <string name="marmot_link_end_update_other_device">다른 기기가 아직 양자 내성 보호를 지원하지 않습니다. 그 기기에서 앱을 업데이트한 후 다시 연결하세요.</string>
+    <string name="marmot_link_end_update_this_device">새 기기는 양자 내성 보호를 사용하지만, 여기서는 이 계정에 대해 꺼져 있습니다. 켠 후 다시 연결하세요.</string>
+    <string name="marmot_link_end_update_other_device">다른 기기가 이 기기를 양자 내성 보호로 연결하지 못했습니다. 그 기기에서 앱을 업데이트하거나 여기서 양자 내성 보호를 끈 후 다시 연결하세요.</string>
+    <string name="marmot_link_end_new_device_classical">새 기기는 양자 내성 보호를 지원하지 않고, 이 기기는 양자 내성 보호로만 연결합니다. 새 기기에서 앱을 업데이트하거나 여기서 양자 내성 보호를 끈 후 다시 연결하세요.</string>
+    <string name="marmot_link_end_classical_device_group">기기들이 양자 내성 보호 없이 연결되어 있어, 이를 사용하는 기기는 참여할 수 없습니다. 새 기기에서 양자 내성 보호를 끈 후 다시 연결하세요.</string>
+    <string name="marmot_link_end_other_device_needs_pq">다른 기기가 이 기기를 연결하지 못했습니다. 그 기기가 양자 내성 보호를 사용한다면 이를 사용하는 기기만 연결합니다: 여기서 켠 후 다시 연결하세요.</string>
+    <string name="marmot_link_pq_settings">양자 내성 설정</string>
     <string name="marmot_group_composer_reinitialized">이 그룹은 새 설정으로 다시 시작되었지만 이 앱은 아직 따라갈 수 없습니다. 계속 읽을 수는 있지만 보낼 수는 없습니다.</string>
     <string name="kc_proto_keypackage_post_quantum">양자 내성</string>
-    <string name="marmot_invitee_lacks_pq_suite">이 채팅은 양자 내성 보호를 사용하지만, 상대방의 앱은 아직 이를 지원하지 않습니다.</string>
+    <string name="marmot_invitee_lacks_pq_suite">이 채팅은 양자 내성 보호를 사용하지만, 상대방의 앱은 아직 이를 지원하지 않습니다. 앱을 업데이트해 달라고 요청하세요.</string>
 </resources>

@@ -11618,6 +11618,10 @@
     <string name="marmot_pq_entry_desc">Sua chave pós-quântica para grupos Marmot e as mudanças de chave das pessoas neles</string>
     <string name="marmot_pq_search_keywords">pós-quântica, quântica, ML-DSA, chave, impressão digital, identidade, Marmot, segurança</string>
     <string name="marmot_pq_explainer">Os grupos Marmot podem comprovar a conta de cada membro com uma chave pós-quântica além da chave Nostr, para que um futuro computador quântico não possa se passar por ninguém. Este dispositivo guarda sua chave. Ela nunca vai para um backup.</string>
+    <string name="marmot_pq_suite_section">Chats e dispositivos pós-quânticos</string>
+    <string name="marmot_pq_suite_switch">Proteção pós-quântica</string>
+    <string name="marmot_pq_suite_switch_desc">Ligada, este dispositivo entra em chats pós-quânticos e vincula apenas dispositivos que também usam proteção pós-quântica. Desligue para vincular com um app que ainda não a suporta, como um White Noise mais antigo. Os chats em que você já está continuam funcionando de qualquer forma.</string>
+    <string name="marmot_pq_suite_refused_device_group">Seus dispositivos estão vinculados com proteção pós-quântica, então ela continua ligada aqui. Para desligá-la, remova primeiro este dispositivo dos seus dispositivos vinculados.</string>
     <string name="marmot_pq_section_mine">Sua chave</string>
     <string name="marmot_pq_fingerprint">Impressão digital</string>
     <string name="marmot_pq_status_active">Ativa neste dispositivo</string>
@@ -11680,9 +11684,13 @@
     <string name="marmot_devices_pq_waiting">Aguardando compartilhar sua chave pós-quântica</string>
     <string name="marmot_devices_pq_other_key">Usa outra chave pós-quântica</string>
     <string name="marmot_link_end_update_new_device">Seus dispositivos usam proteção pós-quântica e o novo dispositivo ainda não a suporta. Atualize o app nele e vincule novamente.</string>
-    <string name="marmot_link_end_update_this_device">O novo dispositivo usa proteção pós-quântica, que este dispositivo ainda não suporta. Atualize o app aqui e vincule novamente.</string>
-    <string name="marmot_link_end_update_other_device">Seu outro dispositivo ainda não suporta proteção pós-quântica. Atualize o app nele e vincule novamente.</string>
+    <string name="marmot_link_end_update_this_device">O novo dispositivo usa proteção pós-quântica, que está desligada para esta conta aqui. Ligue-a e vincule novamente.</string>
+    <string name="marmot_link_end_update_other_device">Seu outro dispositivo não conseguiu vincular este com proteção pós-quântica. Atualize o app nele ou desligue a proteção pós-quântica aqui e vincule novamente.</string>
+    <string name="marmot_link_end_new_device_classical">O novo dispositivo não suporta proteção pós-quântica, e este dispositivo vincula apenas com ela. Atualize o app no novo dispositivo ou desligue a proteção pós-quântica aqui e vincule novamente.</string>
+    <string name="marmot_link_end_classical_device_group">Seus dispositivos estão vinculados sem proteção pós-quântica, então um dispositivo que a usa não pode entrar. Desligue a proteção pós-quântica no novo dispositivo e vincule novamente.</string>
+    <string name="marmot_link_end_other_device_needs_pq">Seu outro dispositivo não conseguiu vincular este. Se ele usa proteção pós-quântica, vincula apenas dispositivos que também a usam: ligue-a aqui e vincule novamente.</string>
+    <string name="marmot_link_pq_settings">Configurações pós-quânticas</string>
     <string name="marmot_group_composer_reinitialized">Este grupo foi reiniciado com novas configurações que este app ainda não consegue acompanhar. Você ainda pode lê-lo, mas não enviar mensagens.</string>
     <string name="kc_proto_keypackage_post_quantum">Pós-quântico</string>
-    <string name="marmot_invitee_lacks_pq_suite">Este chat usa proteção pós-quântica, e o app da pessoa ainda não a suporta.</string>
+    <string name="marmot_invitee_lacks_pq_suite">Este chat usa proteção pós-quântica, e o app da pessoa ainda não a suporta. Peça que ela atualize o app.</string>
 </resources>

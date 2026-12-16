@@ -3259,6 +3259,10 @@
     <string name="marmot_pq_entry_desc">Marmot grupları için kuantum sonrası anahtarın ve gruplardaki kişilerin anahtar değişiklikleri</string>
     <string name="marmot_pq_search_keywords">kuantum sonrası, kuantum, ML-DSA, anahtar, parmak izi, kimlik, Marmot, güvenlik</string>
     <string name="marmot_pq_explainer">Marmot grupları her üyenin hesabını Nostr anahtarının yanında kuantum sonrası bir anahtarla da kanıtlayabilir; böylece gelecekteki bir kuantum bilgisayarı kimsenin yerine geçemez. Anahtarın bu cihazda saklanır. Hiçbir yedeğe girmez.</string>
+    <string name="marmot_pq_suite_section">Kuantum sonrası sohbetler ve cihazlar</string>
+    <string name="marmot_pq_suite_switch">Kuantum sonrası koruma</string>
+    <string name="marmot_pq_suite_switch_desc">Açıkken bu cihaz kuantum sonrası sohbetlere katılır ve yalnızca kuantum sonrası koruma kullanan cihazları bağlar. Bunu henüz desteklemeyen bir uygulamayla, örneğin eski bir White Noise ile bağlanmak için kapat. Zaten içinde olduğun sohbetler her iki durumda da çalışmaya devam eder.</string>
+    <string name="marmot_pq_suite_refused_device_group">Cihazların kuantum sonrası korumayla bağlı, bu yüzden burada açık kalıyor. Kapatmak için önce bu cihazı bağlı cihazlarından kaldır.</string>
     <string name="marmot_pq_section_mine">Anahtarın</string>
     <string name="marmot_pq_fingerprint">Parmak izi</string>
     <string name="marmot_pq_status_active">Bu cihazda etkin</string>
@@ -3321,9 +3325,13 @@
     <string name="marmot_devices_pq_waiting">Kuantum sonrası anahtarının paylaşılması bekleniyor</string>
     <string name="marmot_devices_pq_other_key">Farklı bir kuantum sonrası anahtar kullanıyor</string>
     <string name="marmot_link_end_update_new_device">Cihazların kuantum sonrası koruma kullanıyor ve yeni cihaz bunu henüz desteklemiyor. Oradaki uygulamayı güncelle, sonra yeniden bağla.</string>
-    <string name="marmot_link_end_update_this_device">Yeni cihaz, bu cihazın henüz desteklemediği kuantum sonrası koruma kullanıyor. Buradaki uygulamayı güncelle, sonra yeniden bağla.</string>
-    <string name="marmot_link_end_update_other_device">Diğer cihazın henüz kuantum sonrası korumayı desteklemiyor. Oradaki uygulamayı güncelle, sonra yeniden bağla.</string>
+    <string name="marmot_link_end_update_this_device">Yeni cihaz kuantum sonrası koruma kullanıyor ve bu koruma burada bu hesap için kapalı. Aç, sonra yeniden bağla.</string>
+    <string name="marmot_link_end_update_other_device">Diğer cihazın bu cihazı kuantum sonrası korumayla bağlayamadı. Oradaki uygulamayı güncelle ya da burada kuantum sonrası korumayı kapat, sonra yeniden bağla.</string>
+    <string name="marmot_link_end_new_device_classical">Yeni cihaz kuantum sonrası korumayı desteklemiyor ve bu cihaz yalnızca onunla bağlıyor. Yeni cihazdaki uygulamayı güncelle ya da burada kuantum sonrası korumayı kapat, sonra yeniden bağla.</string>
+    <string name="marmot_link_end_classical_device_group">Cihazların kuantum sonrası koruma olmadan bağlı, bu yüzden onu kullanan bir cihaz onlara katılamaz. Yeni cihazda kuantum sonrası korumayı kapat, sonra yeniden bağla.</string>
+    <string name="marmot_link_end_other_device_needs_pq">Diğer cihazın bu cihazı bağlayamadı. Kuantum sonrası koruma kullanıyorsa yalnızca onu da kullanan cihazları bağlar: burada aç, sonra yeniden bağla.</string>
+    <string name="marmot_link_pq_settings">Kuantum sonrası ayarlar</string>
     <string name="marmot_group_composer_reinitialized">Bu grup, bu uygulamanın henüz izleyemediği yeni ayarlarla yeniden başlatıldı. Okumaya devam edebilirsin ama gruba gönderemezsin.</string>
     <string name="kc_proto_keypackage_post_quantum">Kuantum sonrası</string>
-    <string name="marmot_invitee_lacks_pq_suite">Bu sohbet kuantum sonrası koruma kullanıyor ve onun uygulaması bunu henüz desteklemiyor.</string>
+    <string name="marmot_invitee_lacks_pq_suite">Bu sohbet kuantum sonrası koruma kullanıyor ve onun uygulaması bunu henüz desteklemiyor. Uygulamasını güncellemesini iste.</string>
 </resources>

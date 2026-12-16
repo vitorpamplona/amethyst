@@ -35,6 +35,7 @@ import com.vitorpamplona.amethyst.commons.cashu.ops.RestoreOutcome
 import com.vitorpamplona.amethyst.commons.defaults.DefaultDMRelayList
 import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65RelaySet
 import com.vitorpamplona.amethyst.commons.marmot.MarmotDevicePlatform
+import com.vitorpamplona.amethyst.commons.marmot.MarmotPostQuantumSuiteSwitch
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotCiphersuites
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotHeldWelcomeBlobStore
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotPqPinBlobStore
@@ -107,6 +108,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.Dispatcher
 import okhttp3.Request
 import okhttp3.coroutines.executeAsync
+import okio.Path.Companion.toOkioPath
 import java.io.File
 import java.lang.management.ManagementFactory
 import java.util.concurrent.Executors
@@ -425,10 +427,10 @@ class Context(
                     null
                 },
         ).also { manager ->
-            // `AMY_MARMOT_CIPHERSUITES`: the MLS ciphersuites this run supports. Unset or empty: the
-            // app's default, the post-quantum `0x0020` beside the classical `0x0001`
-            // ([MarmotCiphersuites.DEFAULT]); `0x0001` plays a client without the post-quantum suite.
-            manager.supportedCiphersuites = ciphersuitesFor(System.getenv(CIPHERSUITES_ENV))
+            // The MLS ciphersuites this run supports: the account's post-quantum setting, as the
+            // app's (`amy marmot pq-suite on|off`, on by default: [MarmotCiphersuites.DEFAULT]).
+            // `AMY_MARMOT_CIPHERSUITES` overrides it for a run; `0x0001` plays a client without it.
+            manager.supportedCiphersuites = ciphersuitesFor(System.getenv(CIPHERSUITES_ENV), postQuantumSwitch.isEnabled())
             // A run per command keeps no timer: a leaf whose post-quantum key changed (kind 478, a lost
             // seed) is refreshed in the run that sees it, not after the app's random 0 to 15 minutes.
             manager.pqKeyChangeRefreshWindowSecs = 0
@@ -484,6 +486,9 @@ class Context(
 
     /** Whether this account's device-group switch is on (`amy marmot devices enable`). */
     val deviceGroupsEnabled: Boolean get() = !anonymous && dataDir.deviceGroupSwitchFile.exists()
+
+    /** The account's post-quantum suite setting: the app's own marker file, in amy's Marmot directory. */
+    val postQuantumSwitch: MarmotPostQuantumSuiteSwitch get() = MarmotPostQuantumSuiteSwitch(dataDir.marmotDir.toOkioPath())
 
     /** Where a device group this device creates lives; resolved in [prepare], before [marmot] is built. */
     private var deviceGroupRelays: Set<NormalizedRelayUrl> = emptySet()
@@ -1289,8 +1294,14 @@ class Context(
         /** The MLS ciphersuites this run supports, comma-separated ([parseCiphersuites]). */
         const val CIPHERSUITES_ENV = "AMY_MARMOT_CIPHERSUITES"
 
-        /** The suites a run supports for [CIPHERSUITES_ENV]'s [value]: [MarmotCiphersuites.DEFAULT] when unset. */
-        fun ciphersuitesFor(value: String?): List<Int> = parseCiphersuites(value) ?: MarmotCiphersuites.DEFAULT
+        /**
+         * The suites a run supports: [CIPHERSUITES_ENV]'s [value] when set, else the account's
+         * post-quantum setting ([postQuantum], [MarmotCiphersuites.of]).
+         */
+        fun ciphersuitesFor(
+            value: String?,
+            postQuantum: Boolean = true,
+        ): List<Int> = parseCiphersuites(value) ?: MarmotCiphersuites.of(postQuantum)
 
         /**
          * The ciphersuite ids of a comma-separated list (`0x0020` or `32`), or null when [value] is

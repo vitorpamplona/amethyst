@@ -10096,6 +10096,10 @@
     <string name="marmot_pq_entry_desc">Marmotグループ用の耐量子鍵と、グループ参加者の鍵の変更</string>
     <string name="marmot_pq_search_keywords">耐量子, 量子, ML-DSA, 鍵, フィンガープリント, アイデンティティ, Marmot, セキュリティ</string>
     <string name="marmot_pq_explainer">Marmotグループでは、各メンバーのアカウントをNostrの鍵に加えて耐量子鍵でも証明できるため、将来の量子コンピューターが誰かになりすますことはできません。鍵はこのデバイスに保管され、バックアップには含まれません。</string>
+    <string name="marmot_pq_suite_section">ポスト量子のチャットとデバイス</string>
+    <string name="marmot_pq_suite_switch">ポスト量子保護</string>
+    <string name="marmot_pq_suite_switch_desc">オンにすると、このデバイスはポスト量子のチャットに参加し、ポスト量子保護を使うデバイスだけをリンクします。まだ対応していないアプリ（以前の White Noise など）とリンクするにはオフにしてください。参加済みのチャットはどちらの場合も使えます。</string>
+    <string name="marmot_pq_suite_refused_device_group">お使いのデバイスはポスト量子保護でリンクされているため、ここではオンのままです。オフにするには、まずこのデバイスをリンク済みデバイスから外してください。</string>
     <string name="marmot_pq_section_mine">あなたの鍵</string>
     <string name="marmot_pq_fingerprint">フィンガープリント</string>
     <string name="marmot_pq_status_active">このデバイスで有効</string>
@@ -10154,9 +10158,13 @@
     <string name="marmot_devices_pq_waiting">ポスト量子鍵の共有を待っています</string>
     <string name="marmot_devices_pq_other_key">別のポスト量子鍵を使用中</string>
     <string name="marmot_link_end_update_new_device">お使いのデバイスはポスト量子保護を使っていますが、新しいデバイスはまだ対応していません。そちらでアプリを更新してから、もう一度リンクしてください。</string>
-    <string name="marmot_link_end_update_this_device">新しいデバイスはポスト量子保護を使っていますが、このデバイスはまだ対応していません。ここでアプリを更新してから、もう一度リンクしてください。</string>
-    <string name="marmot_link_end_update_other_device">もう一方のデバイスはまだポスト量子保護に対応していません。そちらでアプリを更新してから、もう一度リンクしてください。</string>
+    <string name="marmot_link_end_update_this_device">新しいデバイスはポスト量子保護を使っていますが、ここではこのアカウントでオフになっています。オンにしてから、もう一度リンクしてください。</string>
+    <string name="marmot_link_end_update_other_device">もう一方のデバイスはこのデバイスをポスト量子保護でリンクできませんでした。そちらでアプリを更新するか、ここでポスト量子保護をオフにしてから、もう一度リンクしてください。</string>
+    <string name="marmot_link_end_new_device_classical">新しいデバイスはポスト量子保護に対応しておらず、このデバイスはポスト量子保護でのみリンクします。新しいデバイスでアプリを更新するか、ここでポスト量子保護をオフにしてから、もう一度リンクしてください。</string>
+    <string name="marmot_link_end_classical_device_group">お使いのデバイスはポスト量子保護なしでリンクされているため、ポスト量子保護を使うデバイスは参加できません。新しいデバイスでポスト量子保護をオフにしてから、もう一度リンクしてください。</string>
+    <string name="marmot_link_end_other_device_needs_pq">もう一方のデバイスはこのデバイスをリンクできませんでした。そちらがポスト量子保護を使っている場合、同じく使うデバイスだけをリンクします。ここでオンにしてから、もう一度リンクしてください。</string>
+    <string name="marmot_link_pq_settings">ポスト量子の設定</string>
     <string name="marmot_group_composer_reinitialized">このグループは新しい設定で再開されましたが、このアプリはまだそれに追従できません。引き続き読むことはできますが、送信はできません。</string>
     <string name="kc_proto_keypackage_post_quantum">ポスト量子</string>
-    <string name="marmot_invitee_lacks_pq_suite">このチャットはポスト量子保護を使っていますが、相手のアプリはまだ対応していません。</string>
+    <string name="marmot_invitee_lacks_pq_suite">このチャットはポスト量子保護を使っていますが、相手のアプリはまだ対応していません。アプリの更新を頼んでください。</string>
 </resources>

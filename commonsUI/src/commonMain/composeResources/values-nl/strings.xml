@@ -10494,6 +10494,10 @@
     <string name="marmot_pq_entry_desc">Je post-kwantumsleutel voor Marmot-groepen en sleutelwijzigingen van de mensen erin</string>
     <string name="marmot_pq_search_keywords">post-kwantum, kwantum, ML-DSA, sleutel, vingerafdruk, identiteit, Marmot, beveiliging</string>
     <string name="marmot_pq_explainer">Marmot-groepen kunnen het account van elk lid naast de Nostr-sleutel ook met een post-kwantumsleutel bewijzen, zodat een toekomstige kwantumcomputer zich niet als iemand kan voordoen. Dit apparaat bewaart je sleutel. Die zit nooit in een back-up.</string>
+    <string name="marmot_pq_suite_section">Post-kwantumchats en -apparaten</string>
+    <string name="marmot_pq_suite_switch">Post-kwantumbescherming</string>
+    <string name="marmot_pq_suite_switch_desc">Aan neemt dit apparaat deel aan post-kwantumchats en koppelt het alleen apparaten die ook post-kwantumbescherming gebruiken. Zet het uit om te koppelen met een app die het nog niet ondersteunt, zoals een oudere White Noise. Chats waar je al in zit blijven in beide gevallen werken.</string>
+    <string name="marmot_pq_suite_refused_device_group">Je apparaten zijn gekoppeld met post-kwantumbescherming, dus die blijft hier aan. Om die uit te zetten, verwijder je dit apparaat eerst uit je gekoppelde apparaten.</string>
     <string name="marmot_pq_section_mine">Je sleutel</string>
     <string name="marmot_pq_fingerprint">Vingerafdruk</string>
     <string name="marmot_pq_status_active">Actief op dit apparaat</string>
@@ -10556,9 +10560,13 @@
     <string name="marmot_devices_pq_waiting">Wacht op het delen van je post-kwantumsleutel</string>
     <string name="marmot_devices_pq_other_key">Gebruikt een andere post-kwantumsleutel</string>
     <string name="marmot_link_end_update_new_device">Je apparaten gebruiken post-kwantumbescherming en het nieuwe apparaat ondersteunt die nog niet. Werk de app daar bij en koppel opnieuw.</string>
-    <string name="marmot_link_end_update_this_device">Het nieuwe apparaat gebruikt post-kwantumbescherming, die dit apparaat nog niet ondersteunt. Werk de app hier bij en koppel opnieuw.</string>
-    <string name="marmot_link_end_update_other_device">Je andere apparaat ondersteunt nog geen post-kwantumbescherming. Werk de app daar bij en koppel opnieuw.</string>
+    <string name="marmot_link_end_update_this_device">Het nieuwe apparaat gebruikt post-kwantumbescherming, die hier voor dit account uit staat. Zet die aan en koppel daarna opnieuw.</string>
+    <string name="marmot_link_end_update_other_device">Je andere apparaat kon dit apparaat niet met post-kwantumbescherming koppelen. Werk de app daar bij of zet hier de post-kwantumbescherming uit, en koppel daarna opnieuw.</string>
+    <string name="marmot_link_end_new_device_classical">Het nieuwe apparaat ondersteunt geen post-kwantumbescherming en dit apparaat koppelt alleen daarmee. Werk de app op het nieuwe apparaat bij of zet hier de post-kwantumbescherming uit, en koppel daarna opnieuw.</string>
+    <string name="marmot_link_end_classical_device_group">Je apparaten zijn gekoppeld zonder post-kwantumbescherming, dus een apparaat dat die gebruikt kan er niet bij. Zet de post-kwantumbescherming op het nieuwe apparaat uit en koppel daarna opnieuw.</string>
+    <string name="marmot_link_end_other_device_needs_pq">Je andere apparaat kon dit apparaat niet koppelen. Als het post-kwantumbescherming gebruikt, koppelt het alleen apparaten die die ook gebruiken: zet die hier aan en koppel daarna opnieuw.</string>
+    <string name="marmot_link_pq_settings">Post-kwantuminstellingen</string>
     <string name="marmot_group_composer_reinitialized">Deze groep is opnieuw gestart met nieuwe instellingen die deze app nog niet kan volgen. Je kunt hem nog lezen, maar er niets meer naartoe sturen.</string>
     <string name="kc_proto_keypackage_post_quantum">Post-kwantum</string>
-    <string name="marmot_invitee_lacks_pq_suite">Deze chat gebruikt post-kwantumbescherming, die hun app nog niet ondersteunt.</string>
+    <string name="marmot_invitee_lacks_pq_suite">Deze chat gebruikt post-kwantumbescherming, die hun app nog niet ondersteunt. Vraag hen de app bij te werken.</string>
 </resources>

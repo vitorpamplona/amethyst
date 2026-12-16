@@ -11657,6 +11657,10 @@
     <string name="marmot_pq_entry_desc">Dein Post-Quanten-Schlüssel für Marmot-Gruppen und Schlüsseländerungen der Personen darin</string>
     <string name="marmot_pq_search_keywords">Post-Quanten, Quanten, ML-DSA, Schlüssel, Fingerabdruck, Identität, Marmot, Sicherheit</string>
     <string name="marmot_pq_explainer">Marmot-Gruppen können das Konto jedes Mitglieds zusätzlich zum Nostr-Schlüssel mit einem Post-Quanten-Schlüssel nachweisen, damit sich ein künftiger Quantencomputer nicht als jemand anderes ausgeben kann. Dieses Gerät verwahrt deinen Schlüssel. Er ist nie in einem Backup.</string>
+    <string name="marmot_pq_suite_section">Post-Quanten-Chats und -Geräte</string>
+    <string name="marmot_pq_suite_switch">Post-Quanten-Schutz</string>
+    <string name="marmot_pq_suite_switch_desc">Eingeschaltet tritt dieses Gerät Post-Quanten-Chats bei und verknüpft nur Geräte, die ebenfalls Post-Quanten-Schutz nutzen. Schalte ihn aus, um dich mit einer App zu verknüpfen, die ihn noch nicht unterstützt, etwa einem älteren White Noise. Chats, in denen du schon bist, funktionieren in beiden Fällen weiter.</string>
+    <string name="marmot_pq_suite_refused_device_group">Deine Geräte sind mit Post-Quanten-Schutz verknüpft, daher bleibt er hier eingeschaltet. Um ihn auszuschalten, entferne dieses Gerät zuerst aus deinen verknüpften Geräten.</string>
     <string name="marmot_pq_section_mine">Dein Schlüssel</string>
     <string name="marmot_pq_fingerprint">Fingerabdruck</string>
     <string name="marmot_pq_status_active">Auf diesem Gerät aktiv</string>
@@ -11719,9 +11723,13 @@
     <string name="marmot_devices_pq_waiting">Wartet auf deinen Post-Quanten-Schlüssel</string>
     <string name="marmot_devices_pq_other_key">Nutzt einen anderen Post-Quanten-Schlüssel</string>
     <string name="marmot_link_end_update_new_device">Deine Geräte nutzen Post-Quanten-Schutz, und das neue Gerät unterstützt ihn noch nicht. Aktualisiere dort die App und verknüpfe erneut.</string>
-    <string name="marmot_link_end_update_this_device">Das neue Gerät nutzt Post-Quanten-Schutz, den dieses Gerät noch nicht unterstützt. Aktualisiere hier die App und verknüpfe erneut.</string>
-    <string name="marmot_link_end_update_other_device">Dein anderes Gerät unterstützt noch keinen Post-Quanten-Schutz. Aktualisiere dort die App und verknüpfe erneut.</string>
+    <string name="marmot_link_end_update_this_device">Das neue Gerät nutzt Post-Quanten-Schutz, der für dieses Konto hier ausgeschaltet ist. Schalte ihn ein und verknüpfe dann erneut.</string>
+    <string name="marmot_link_end_update_other_device">Dein anderes Gerät konnte dieses nicht mit Post-Quanten-Schutz verknüpfen. Aktualisiere dort die App oder schalte den Post-Quanten-Schutz hier aus und verknüpfe dann erneut.</string>
+    <string name="marmot_link_end_new_device_classical">Das neue Gerät unterstützt keinen Post-Quanten-Schutz, und dieses Gerät verknüpft nur mit ihm. Aktualisiere die App auf dem neuen Gerät oder schalte den Post-Quanten-Schutz hier aus und verknüpfe dann erneut.</string>
+    <string name="marmot_link_end_classical_device_group">Deine Geräte sind ohne Post-Quanten-Schutz verknüpft, daher kann ein Gerät, das ihn nutzt, nicht dazukommen. Schalte den Post-Quanten-Schutz auf dem neuen Gerät aus und verknüpfe dann erneut.</string>
+    <string name="marmot_link_end_other_device_needs_pq">Dein anderes Gerät konnte dieses nicht verknüpfen. Wenn es Post-Quanten-Schutz nutzt, verknüpft es nur Geräte, die ihn auch nutzen: Schalte ihn hier ein und verknüpfe dann erneut.</string>
+    <string name="marmot_link_pq_settings">Post-Quanten-Einstellungen</string>
     <string name="marmot_group_composer_reinitialized">Diese Gruppe wurde mit neuen Einstellungen neu gestartet, denen diese App noch nicht folgen kann. Du kannst sie weiter lesen, aber nichts mehr senden.</string>
     <string name="kc_proto_keypackage_post_quantum">Post-Quanten</string>
-    <string name="marmot_invitee_lacks_pq_suite">Dieser Chat nutzt Post-Quanten-Schutz, den die App dieser Person noch nicht unterstützt.</string>
+    <string name="marmot_invitee_lacks_pq_suite">Dieser Chat nutzt Post-Quanten-Schutz, den die App dieser Person noch nicht unterstützt. Bitte sie, die App zu aktualisieren.</string>
 </resources>

@@ -10494,6 +10494,10 @@
     <string name="marmot_pq_entry_desc">Votre clé post-quantique pour les groupes Marmot, et les changements de clé de leurs membres</string>
     <string name="marmot_pq_search_keywords">post-quantique, quantique, ML-DSA, clé, empreinte, identité, Marmot, sécurité</string>
     <string name="marmot_pq_explainer">Les groupes Marmot peuvent prouver le compte de chaque membre avec une clé post-quantique en plus de la clé Nostr, pour qu'un futur ordinateur quantique ne puisse se faire passer pour personne. Cet appareil conserve votre clé. Elle n'est jamais dans une sauvegarde.</string>
+    <string name="marmot_pq_suite_section">Discussions et appareils post-quantiques</string>
+    <string name="marmot_pq_suite_switch">Protection post-quantique</string>
+    <string name="marmot_pq_suite_switch_desc">Activée, cet appareil rejoint les discussions post-quantiques et n'associe que des appareils qui utilisent aussi la protection post-quantique. Désactivez-la pour vous associer à une application qui ne la prend pas encore en charge, comme une ancienne version de White Noise. Les discussions dont vous faites déjà partie continuent de fonctionner dans les deux cas.</string>
+    <string name="marmot_pq_suite_refused_device_group">Vos appareils sont associés avec la protection post-quantique, elle reste donc activée ici. Pour la désactiver, retirez d'abord cet appareil de vos appareils associés.</string>
     <string name="marmot_pq_section_mine">Votre clé</string>
     <string name="marmot_pq_fingerprint">Empreinte</string>
     <string name="marmot_pq_status_active">Active sur cet appareil</string>
@@ -10556,9 +10560,13 @@
     <string name="marmot_devices_pq_waiting">En attente du partage de votre clé post-quantique</string>
     <string name="marmot_devices_pq_other_key">Utilise une autre clé post-quantique</string>
     <string name="marmot_link_end_update_new_device">Vos appareils utilisent la protection post-quantique et le nouvel appareil ne la prend pas encore en charge. Mettez l'application à jour sur celui-ci, puis associez-le à nouveau.</string>
-    <string name="marmot_link_end_update_this_device">Le nouvel appareil utilise la protection post-quantique, que cet appareil ne prend pas encore en charge. Mettez l'application à jour ici, puis associez-le à nouveau.</string>
-    <string name="marmot_link_end_update_other_device">Votre autre appareil ne prend pas encore en charge la protection post-quantique. Mettez l'application à jour sur celui-ci, puis associez à nouveau.</string>
+    <string name="marmot_link_end_update_this_device">Le nouvel appareil utilise la protection post-quantique, désactivée pour ce compte ici. Activez-la, puis associez à nouveau.</string>
+    <string name="marmot_link_end_update_other_device">Votre autre appareil n'a pas pu associer celui-ci avec la protection post-quantique. Mettez l'application à jour sur celui-ci, ou désactivez ici la protection post-quantique, puis associez à nouveau.</string>
+    <string name="marmot_link_end_new_device_classical">Le nouvel appareil ne prend pas en charge la protection post-quantique, et cet appareil n'associe qu'avec elle. Mettez l'application à jour sur le nouvel appareil, ou désactivez ici la protection post-quantique, puis associez à nouveau.</string>
+    <string name="marmot_link_end_classical_device_group">Vos appareils sont associés sans protection post-quantique, un appareil qui l'utilise ne peut donc pas les rejoindre. Désactivez la protection post-quantique sur le nouvel appareil, puis associez à nouveau.</string>
+    <string name="marmot_link_end_other_device_needs_pq">Votre autre appareil n'a pas pu associer celui-ci. S'il utilise la protection post-quantique, il n'associe que des appareils qui l'utilisent aussi : activez-la ici, puis associez à nouveau.</string>
+    <string name="marmot_link_pq_settings">Réglages post-quantiques</string>
     <string name="marmot_group_composer_reinitialized">Ce groupe a été redémarré avec de nouveaux paramètres que cette application ne peut pas encore suivre. Vous pouvez toujours le lire, mais plus y envoyer de messages.</string>
     <string name="kc_proto_keypackage_post_quantum">Post-quantique</string>
-    <string name="marmot_invitee_lacks_pq_suite">Cette discussion utilise la protection post-quantique, que son application ne prend pas encore en charge.</string>
+    <string name="marmot_invitee_lacks_pq_suite">Cette discussion utilise la protection post-quantique, que son application ne prend pas encore en charge. Demandez-lui de la mettre à jour.</string>
 </resources>

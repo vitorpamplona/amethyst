@@ -12502,6 +12502,10 @@
     <string name="marmot_pq_entry_desc">Váš postkvantový klíč pro skupiny Marmot a změny klíčů lidí v nich</string>
     <string name="marmot_pq_search_keywords">postkvantový, kvantový, ML-DSA, klíč, otisk, identita, Marmot, zabezpečení</string>
     <string name="marmot_pq_explainer">Skupiny Marmot mohou účet každého člena prokázat kromě klíče Nostr také postkvantovým klíčem, aby se budoucí kvantový počítač nemohl vydávat za kohokoli. Toto zařízení uchovává váš klíč. Nikdy není součástí zálohy.</string>
+    <string name="marmot_pq_suite_section">Postkvantové chaty a zařízení</string>
+    <string name="marmot_pq_suite_switch">Postkvantová ochrana</string>
+    <string name="marmot_pq_suite_switch_desc">Když je zapnutá, toto zařízení se připojuje k postkvantovým chatům a propojuje jen zařízení, která postkvantovou ochranu také používají. Vypněte ji, chcete-li se propojit s aplikací, která ji zatím nepodporuje, například se starším White Noise. Chaty, ve kterých už jste, fungují v obou případech dál.</string>
+    <string name="marmot_pq_suite_refused_device_group">Vaše zařízení jsou propojena s postkvantovou ochranou, proto zde zůstává zapnutá. Chcete-li ji vypnout, nejprve odeberte toto zařízení z propojených zařízení.</string>
     <string name="marmot_pq_section_mine">Váš klíč</string>
     <string name="marmot_pq_fingerprint">Otisk</string>
     <string name="marmot_pq_status_active">Aktivní na tomto zařízení</string>
@@ -12572,9 +12576,13 @@
     <string name="marmot_devices_pq_waiting">Čeká na sdílení vašeho postkvantového klíče</string>
     <string name="marmot_devices_pq_other_key">Používá jiný postkvantový klíč</string>
     <string name="marmot_link_end_update_new_device">Vaše zařízení používají postkvantovou ochranu a nové zařízení ji zatím nepodporuje. Aktualizujte tam aplikaci a propojte znovu.</string>
-    <string name="marmot_link_end_update_this_device">Nové zařízení používá postkvantovou ochranu, kterou toto zařízení zatím nepodporuje. Aktualizujte zde aplikaci a propojte znovu.</string>
-    <string name="marmot_link_end_update_other_device">Vaše druhé zařízení zatím nepodporuje postkvantovou ochranu. Aktualizujte tam aplikaci a propojte znovu.</string>
+    <string name="marmot_link_end_update_this_device">Nové zařízení používá postkvantovou ochranu, která je pro tento účet zde vypnutá. Zapněte ji a pak propojte znovu.</string>
+    <string name="marmot_link_end_update_other_device">Vaše druhé zařízení toto zařízení nepropojilo s postkvantovou ochranou. Aktualizujte tam aplikaci, nebo zde postkvantovou ochranu vypněte, a pak propojte znovu.</string>
+    <string name="marmot_link_end_new_device_classical">Nové zařízení nepodporuje postkvantovou ochranu a toto zařízení propojuje jen s ní. Aktualizujte aplikaci na novém zařízení, nebo zde postkvantovou ochranu vypněte, a pak propojte znovu.</string>
+    <string name="marmot_link_end_classical_device_group">Vaše zařízení jsou propojena bez postkvantové ochrany, takže zařízení, které ji používá, se k nim nemůže připojit. Vypněte postkvantovou ochranu na novém zařízení a pak propojte znovu.</string>
+    <string name="marmot_link_end_other_device_needs_pq">Vaše druhé zařízení toto zařízení nepropojilo. Pokud používá postkvantovou ochranu, propojuje jen zařízení, která ji také používají: zapněte ji zde a pak propojte znovu.</string>
+    <string name="marmot_link_pq_settings">Nastavení postkvantové ochrany</string>
     <string name="marmot_group_composer_reinitialized">Tato skupina byla restartována s novým nastavením, které tato aplikace zatím neumí sledovat. Můžete ji dál číst, ale nemůžete do ní posílat.</string>
     <string name="kc_proto_keypackage_post_quantum">Postkvantový</string>
-    <string name="marmot_invitee_lacks_pq_suite">Tento chat používá postkvantovou ochranu a jeho aplikace ji zatím nepodporuje.</string>
+    <string name="marmot_invitee_lacks_pq_suite">Tento chat používá postkvantovou ochranu a jeho aplikace ji zatím nepodporuje. Požádejte ho, ať ji aktualizuje.</string>
 </resources>

@@ -3188,6 +3188,10 @@
     <string name="marmot_pq_entry_desc">Kunci pascakuantum Anda untuk grup Marmot, dan perubahan kunci orang-orang di dalamnya</string>
     <string name="marmot_pq_search_keywords">pascakuantum, kuantum, ML-DSA, kunci, sidik jari, identitas, Marmot, keamanan</string>
     <string name="marmot_pq_explainer">Grup Marmot dapat membuktikan akun setiap anggota dengan kunci pascakuantum selain kunci Nostr, sehingga komputer kuantum di masa depan tidak bisa menyamar sebagai siapa pun. Perangkat ini menyimpan kunci Anda. Kunci itu tidak pernah masuk cadangan.</string>
+    <string name="marmot_pq_suite_section">Obrolan dan perangkat pasca-kuantum</string>
+    <string name="marmot_pq_suite_switch">Perlindungan pasca-kuantum</string>
+    <string name="marmot_pq_suite_switch_desc">Saat aktif, perangkat ini bergabung ke obrolan pasca-kuantum dan hanya menautkan perangkat yang juga memakai perlindungan pasca-kuantum. Matikan untuk menautkan dengan aplikasi yang belum mendukungnya, seperti White Noise versi lama. Obrolan yang sudah Anda ikuti tetap berjalan dalam kedua kasus.</string>
+    <string name="marmot_pq_suite_refused_device_group">Perangkat Anda ditautkan dengan perlindungan pasca-kuantum, jadi di sini tetap aktif. Untuk mematikannya, hapus dulu perangkat ini dari perangkat tertaut Anda.</string>
     <string name="marmot_pq_section_mine">Kunci Anda</string>
     <string name="marmot_pq_fingerprint">Sidik jari</string>
     <string name="marmot_pq_status_active">Aktif di perangkat ini</string>
@@ -3246,9 +3250,13 @@
     <string name="marmot_devices_pq_waiting">Menunggu untuk membagikan kunci pasca-kuantum Anda</string>
     <string name="marmot_devices_pq_other_key">Menggunakan kunci pasca-kuantum yang berbeda</string>
     <string name="marmot_link_end_update_new_device">Perangkat Anda menggunakan perlindungan pasca-kuantum, dan perangkat baru belum mendukungnya. Perbarui aplikasi di sana, lalu tautkan lagi.</string>
-    <string name="marmot_link_end_update_this_device">Perangkat baru menggunakan perlindungan pasca-kuantum, yang belum didukung perangkat ini. Perbarui aplikasi di sini, lalu tautkan lagi.</string>
-    <string name="marmot_link_end_update_other_device">Perangkat Anda yang lain belum mendukung perlindungan pasca-kuantum. Perbarui aplikasi di sana, lalu tautkan lagi.</string>
+    <string name="marmot_link_end_update_this_device">Perangkat baru memakai perlindungan pasca-kuantum, yang dimatikan untuk akun ini di sini. Aktifkan, lalu tautkan lagi.</string>
+    <string name="marmot_link_end_update_other_device">Perangkat Anda yang lain tidak dapat menautkan perangkat ini dengan perlindungan pasca-kuantum. Perbarui aplikasi di sana, atau matikan perlindungan pasca-kuantum di sini, lalu tautkan lagi.</string>
+    <string name="marmot_link_end_new_device_classical">Perangkat baru tidak mendukung perlindungan pasca-kuantum, dan perangkat ini hanya menautkan dengannya. Perbarui aplikasi di perangkat baru, atau matikan perlindungan pasca-kuantum di sini, lalu tautkan lagi.</string>
+    <string name="marmot_link_end_classical_device_group">Perangkat Anda ditautkan tanpa perlindungan pasca-kuantum, jadi perangkat yang memakainya tidak dapat bergabung. Matikan perlindungan pasca-kuantum di perangkat baru, lalu tautkan lagi.</string>
+    <string name="marmot_link_end_other_device_needs_pq">Perangkat Anda yang lain tidak dapat menautkan perangkat ini. Jika perangkat itu memakai perlindungan pasca-kuantum, ia hanya menautkan perangkat yang juga memakainya: aktifkan di sini, lalu tautkan lagi.</string>
+    <string name="marmot_link_pq_settings">Pengaturan pasca-kuantum</string>
     <string name="marmot_group_composer_reinitialized">Grup ini dimulai ulang dengan pengaturan baru yang belum dapat diikuti aplikasi ini. Anda masih dapat membacanya, tetapi tidak dapat mengirim ke sana.</string>
     <string name="kc_proto_keypackage_post_quantum">Pasca-kuantum</string>
-    <string name="marmot_invitee_lacks_pq_suite">Obrolan ini memakai perlindungan pasca-kuantum, dan aplikasinya belum mendukungnya.</string>
+    <string name="marmot_invitee_lacks_pq_suite">Obrolan ini memakai perlindungan pasca-kuantum, dan aplikasinya belum mendukungnya. Minta dia memperbaruinya.</string>
 </resources>

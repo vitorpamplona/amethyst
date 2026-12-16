@@ -27,6 +27,7 @@ import com.vitorpamplona.amethyst.commons.defaults.DefaultDMRelayList
 import com.vitorpamplona.marmot.RecipientRelayFetcher
 import com.vitorpamplona.marmot.appComponents.accountIdentityProof.PeerPqKeyUnconfirmedException
 import com.vitorpamplona.marmot.mip00KeyPackages.KeyPackageFetcher
+import com.vitorpamplona.marmot.mip01Groups.MlsCiphersuite
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 
 /**
@@ -104,6 +105,37 @@ object GroupAddMemberCommand {
                 val kpRelays = lookup.relays
                 val kpEvents = lookup.keyPackages
                 if (kpEvents.isEmpty()) {
+                    // A post-quantum chat takes only KeyPackages of its suite: say so when the invitee
+                    // has others, as the app does (`MarmotInviteeLacksChatSuiteException`).
+                    val suite =
+                        ctx.marmot.groupManager
+                            .getGroup(gid)
+                            ?.cipherSuite
+                            ?.id
+                            ?.let { MlsCiphersuite.fromId(it) }
+                    if (suite != null && suite.isPostQuantum) {
+                        val any =
+                            KeyPackageFetcher.fetchForInvite(
+                                client = ctx.client,
+                                targetPubKey = pub,
+                                targetOutbox = recipient.nip65Write(),
+                                myOutbox = seed,
+                                targetKeyPackageRelays = recipient.keyPackage,
+                                idleTimeoutMs = 10_000,
+                                compatible = { true },
+                            )
+                        if (any.keyPackages.isNotEmpty()) {
+                            report.add(
+                                mapOf(
+                                    "pubkey" to pub,
+                                    "status" to "lacks_chat_suite",
+                                    "ciphersuite" to suite.code,
+                                    "explanation" to "this chat uses post-quantum protection (${suite.code}) and their app does not support it yet: ask them to update, or invite them to a chat on 0x0001",
+                                ),
+                            )
+                            continue
+                        }
+                    }
                     report.add(mapOf("pubkey" to pub, "status" to "no_key_package"))
                     continue
                 }

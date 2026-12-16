@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.commons.model.marmot.MarmotCiphersuites
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotKeyPackageReach
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotKeyPackageRelays
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotPostQuantumSuite
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.importedHistoryReadUpTo
 import com.vitorpamplona.amethyst.commons.model.marmot.isReadMarmotMessage
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotChatSetting
@@ -1093,11 +1094,14 @@ class AccountMarmotActions(
                 "ensureMarmotKeyPackagePublished: hasActiveKeyPackages=$hasBundle for ${account.signer.pubKey.take(8)}…"
             }
             if (hasBundle) {
+                val relays = keyPackagePublishRelays()
+                // A suite the user turned off (the post-quantum setting): its slot is deleted first,
+                // so no inviter picks that KeyPackage while the primary is replaced without it.
+                publishDroppedCiphersuiteSlotDeletion(manager, relays)
                 // A KeyPackage minted by an older release advertises fewer app
                 // components than this one supports. Replace it, so an inviter
                 // can add us to a group that requires a newly supported one
                 // (`foundation/key-packages.md`).
-                val relays = keyPackagePublishRelays()
                 manager.replaceStaleKeyPackages(relays.toList()).forEach { event ->
                     Log.d("MarmotDbg") { "ensureMarmotKeyPackagePublished: replacing stale KeyPackage → ${event.id.take(8)}…" }
                     account.cache.justConsumeMyOwnEvent(event)
@@ -1113,6 +1117,51 @@ class AccountMarmotActions(
             if (e is CancellationException) throw e
             Log.w("MarmotDbg", "ensureMarmotKeyPackagePublished failed: ${e.message}", e)
         }
+    }
+
+    /**
+     * The NIP-09 deletion of the KeyPackage slot of a ciphersuite this device turned off, to the
+     * relays its KeyPackages went to; once one takes it, the slot is retired. Nothing when no suite
+     * was turned off.
+     */
+    private suspend fun publishDroppedCiphersuiteSlotDeletion(
+        manager: MarmotManager,
+        relays: Set<NormalizedRelayUrl>,
+    ) {
+        val deletion = manager.droppedCiphersuiteSlotDeletion() ?: return
+        val targets = relays + keyPackageReach.held().flatMap { it.second }
+        account.cache.justConsumeMyOwnEvent(deletion)
+        val accepted =
+            account.client
+                .publishAndCollectResults(deletion, targets)
+                .values
+                .any { it.accepted }
+        if (accepted) {
+            manager.confirmDroppedCiphersuiteSlotsDeleted(deletion)
+        } else {
+            Log.w("MarmotDbg") { "no relay took the deletion of a turned-off ciphersuite's KeyPackage slot; retried on the next pass" }
+        }
+    }
+
+    /** Whether this account runs the post-quantum suite now; false without Marmot. */
+    fun isMarmotPostQuantumSuiteOn(): Boolean = account.marmotManager?.let { MarmotPostQuantumSuite.isOn(it) } ?: false
+
+    /**
+     * Turns this account's post-quantum suite [on] or off ([MarmotPostQuantumSuite] says what that
+     * does), saves it ([Account.marmotPostQuantumSwitch]) and applies it now: the next KeyPackage
+     * pass deletes or fills the post-quantum slot. Returns why it cannot change, without changing
+     * anything; null once changed. Throws when the setting could not be saved.
+     */
+    suspend fun setMarmotPostQuantumSuite(on: Boolean): MarmotPostQuantumSuite.Refusal? {
+        val switch = checkNotNull(account.marmotPostQuantumSwitch) { "this account has no post-quantum setting" }
+        val manager = account.marmotManager
+        if (manager != null) MarmotPostQuantumSuite.refusal(manager, on)?.let { return it }
+        switch.setEnabled(on)
+        if (manager != null) {
+            MarmotPostQuantumSuite.apply(manager, on)
+            ensureMarmotKeyPackagePublished()
+        }
+        return null
     }
 
     /**

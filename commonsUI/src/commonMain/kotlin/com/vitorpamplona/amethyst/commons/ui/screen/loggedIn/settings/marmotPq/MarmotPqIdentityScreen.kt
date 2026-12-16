@@ -53,6 +53,7 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.marmot.pq.MarmotPqIdentityViewModel
 import com.vitorpamplona.amethyst.commons.marmot.pq.PqFingerprint
 import com.vitorpamplona.amethyst.commons.marmot.pq.PqKeyShareState
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotPostQuantumSuite
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.marmot_devices_unnamed
@@ -87,6 +88,10 @@ import com.vitorpamplona.amethyst.commons.resources.marmot_pq_status_shared
 import com.vitorpamplona.amethyst.commons.resources.marmot_pq_status_unavailable
 import com.vitorpamplona.amethyst.commons.resources.marmot_pq_status_unavailable_keypackages
 import com.vitorpamplona.amethyst.commons.resources.marmot_pq_status_waiting
+import com.vitorpamplona.amethyst.commons.resources.marmot_pq_suite_refused_device_group
+import com.vitorpamplona.amethyst.commons.resources.marmot_pq_suite_section
+import com.vitorpamplona.amethyst.commons.resources.marmot_pq_suite_switch
+import com.vitorpamplona.amethyst.commons.resources.marmot_pq_suite_switch_desc
 import com.vitorpamplona.amethyst.commons.resources.marmot_pq_title
 import com.vitorpamplona.amethyst.commons.resources.marmot_user_fallback_name
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -95,6 +100,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.LoadUser
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsDivider
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsSection
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.SettingsSwitchTile
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.settings.marmotDevices.Banner
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
@@ -111,6 +117,16 @@ data class MarmotPqIdentityScreenModel(
     val heldInvites: Int,
     /** Where this device's key came from in its device group (kind 478). */
     val keyShare: PqKeyShareState = PqKeyShareState.NoDeviceGroup,
+    /** The post-quantum suite setting, or null where the screen offers none. */
+    val suite: PqSuiteModel? = null,
+)
+
+/** The per-account post-quantum suite setting as the screen draws it ([MarmotPostQuantumSuite]). */
+data class PqSuiteModel(
+    val on: Boolean,
+    val busy: Boolean = false,
+    /** Why the last change was refused, until dismissed. */
+    val refusal: MarmotPostQuantumSuite.Refusal? = null,
 )
 
 /**
@@ -133,13 +149,25 @@ fun MarmotPqIdentityScreen(
     val held by viewModel.heldInvites.collectAsStateWithLifecycle()
     val failure by viewModel.failure.collectAsStateWithLifecycle()
     val keyShare by viewModel.keyShare.collectAsStateWithLifecycle()
+    val suiteOn by viewModel.suiteOn.collectAsStateWithLifecycle()
+    val suiteBusy by viewModel.suiteBusy.collectAsStateWithLifecycle()
+    val suiteRefusal by viewModel.suiteRefusal.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = { TopBarWithBackButton(stringRes(Res.string.marmot_pq_title), nav) },
     ) { padding ->
         MarmotPqIdentityContent(
-            model = MarmotPqIdentityScreenModel(status, alerts, pins.size, held.size, keyShare),
+            model =
+                MarmotPqIdentityScreenModel(
+                    status,
+                    alerts,
+                    pins.size,
+                    held.size,
+                    keyShare,
+                    if (viewModel.suiteSwitchAvailable) PqSuiteModel(suiteOn, suiteBusy, suiteRefusal) else null,
+                ),
             onRetry = viewModel::load,
+            onSuite = viewModel::setPostQuantumSuite,
             onConfirm = viewModel::confirm,
             onDismiss = viewModel::dismiss,
             modifier = Modifier.padding(padding),
@@ -162,6 +190,7 @@ fun MarmotPqIdentityContent(
     onConfirm: (PeerPqKeyPins.Alert) -> Unit,
     onDismiss: (PeerPqKeyPins.Alert) -> Unit,
     modifier: Modifier = Modifier,
+    onSuite: (Boolean) -> Unit = {},
 ) {
     var confirming by remember { mutableStateOf<PeerPqKeyPins.Alert?>(null) }
 
@@ -178,6 +207,30 @@ fun MarmotPqIdentityContent(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 4.dp),
         )
+
+        model.suite?.let { suite ->
+            SettingsSection(Res.string.marmot_pq_suite_section) {
+                SettingsSwitchTile(
+                    icon = MaterialSymbols.Lock,
+                    title = Res.string.marmot_pq_suite_switch,
+                    description = Res.string.marmot_pq_suite_switch_desc,
+                    checked = suite.on,
+                    onCheckedChange = { if (!suite.busy) onSuite(it) },
+                )
+                if (suite.refusal == MarmotPostQuantumSuite.Refusal.POST_QUANTUM_DEVICE_GROUP) {
+                    SettingsDivider()
+                    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(symbol = MaterialSymbols.Warning, contentDescription = null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.error)
+                        Text(
+                            text = stringRes(Res.string.marmot_pq_suite_refused_device_group),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(start = 12.dp),
+                        )
+                    }
+                }
+            }
+        }
 
         SettingsSection(Res.string.marmot_pq_section_mine) {
             OwnKey(model.status, model.keyShare, onRetry)

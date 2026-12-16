@@ -11292,6 +11292,10 @@
     <string name="marmot_pq_entry_desc">Vaš postkvantni ključ za skupine Marmot in spremembe ključev ljudi v njih</string>
     <string name="marmot_pq_search_keywords">postkvantni, kvantni, ML-DSA, ključ, prstni odtis, identiteta, Marmot, varnost</string>
     <string name="marmot_pq_explainer">Skupine Marmot lahko račun vsakega člana poleg ključa Nostr dokažejo tudi s postkvantnim ključem, da se prihodnji kvantni računalnik ne more izdajati za nikogar. Ta naprava hrani vaš ključ. Nikoli ni v varnostni kopiji.</string>
+    <string name="marmot_pq_suite_section">Postkvantni klepeti in naprave</string>
+    <string name="marmot_pq_suite_switch">Postkvantna zaščita</string>
+    <string name="marmot_pq_suite_switch_desc">Ko je vklopljena, se ta naprava pridruži postkvantnim klepetom in poveže le naprave, ki prav tako uporabljajo postkvantno zaščito. Izklopite jo, če se želite povezati z aplikacijo, ki je še ne podpira, na primer s starejšim White Noise. Klepeti, v katerih ste že, delujejo naprej v obeh primerih.</string>
+    <string name="marmot_pq_suite_refused_device_group">Vaše naprave so povezane s postkvantno zaščito, zato tu ostane vklopljena. Če jo želite izklopiti, najprej odstranite to napravo iz povezanih naprav.</string>
     <string name="marmot_pq_section_mine">Vaš ključ</string>
     <string name="marmot_pq_fingerprint">Prstni odtis</string>
     <string name="marmot_pq_status_active">Aktiven na tej napravi</string>
@@ -11362,9 +11366,13 @@
     <string name="marmot_devices_pq_waiting">Čaka na deljenje vašega postkvantnega ključa</string>
     <string name="marmot_devices_pq_other_key">Uporablja drug postkvantni ključ</string>
     <string name="marmot_link_end_update_new_device">Vaše naprave uporabljajo postkvantno zaščito, nova naprava pa je še ne podpira. Tam posodobite aplikacijo in znova povežite.</string>
-    <string name="marmot_link_end_update_this_device">Nova naprava uporablja postkvantno zaščito, ki je ta naprava še ne podpira. Tu posodobite aplikacijo in znova povežite.</string>
-    <string name="marmot_link_end_update_other_device">Vaša druga naprava še ne podpira postkvantne zaščite. Tam posodobite aplikacijo in znova povežite.</string>
+    <string name="marmot_link_end_update_this_device">Nova naprava uporablja postkvantno zaščito, ki je tu za ta račun izklopljena. Vklopite jo, nato znova povežite.</string>
+    <string name="marmot_link_end_update_other_device">Vaša druga naprava te ni mogla povezati s postkvantno zaščito. Tam posodobite aplikacijo ali tu izklopite postkvantno zaščito, nato znova povežite.</string>
+    <string name="marmot_link_end_new_device_classical">Nova naprava ne podpira postkvantne zaščite, ta naprava pa povezuje le z njo. Posodobite aplikacijo na novi napravi ali tu izklopite postkvantno zaščito, nato znova povežite.</string>
+    <string name="marmot_link_end_classical_device_group">Vaše naprave so povezane brez postkvantne zaščite, zato se jim naprava, ki jo uporablja, ne more pridružiti. Na novi napravi izklopite postkvantno zaščito, nato znova povežite.</string>
+    <string name="marmot_link_end_other_device_needs_pq">Vaša druga naprava te ni mogla povezati. Če uporablja postkvantno zaščito, povezuje le naprave, ki jo prav tako uporabljajo: tu jo vklopite, nato znova povežite.</string>
+    <string name="marmot_link_pq_settings">Nastavitve postkvantne zaščite</string>
     <string name="marmot_group_composer_reinitialized">Ta skupina je bila znova zagnana z novimi nastavitvami, ki jim ta aplikacija še ne more slediti. Še vedno jo lahko berete, ne morete pa ji pošiljati.</string>
     <string name="kc_proto_keypackage_post_quantum">Postkvantno</string>
-    <string name="marmot_invitee_lacks_pq_suite">Ta klepet uporablja postkvantno zaščito, ki je njegova aplikacija še ne podpira.</string>
+    <string name="marmot_invitee_lacks_pq_suite">Ta klepet uporablja postkvantno zaščito, ki je njegova aplikacija še ne podpira. Prosite ga, naj jo posodobi.</string>
 </resources>

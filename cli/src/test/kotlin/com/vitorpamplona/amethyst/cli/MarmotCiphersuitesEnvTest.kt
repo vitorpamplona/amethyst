@@ -29,6 +29,9 @@ class MarmotCiphersuitesEnvTest {
     fun unsetRunsThePostQuantumSuiteBesideTheClassicalOne() {
         assertEquals(listOf(0x0001, 0x0020), Context.ciphersuitesFor(null))
         assertEquals(listOf(0x0001, 0x0020), Context.ciphersuitesFor(""))
+        // Unset, the account's post-quantum setting decides; set, the variable wins over it.
+        assertEquals(listOf(0x0001), Context.ciphersuitesFor(null, postQuantum = false))
+        assertEquals(listOf(0x0001, 0x0020), Context.ciphersuitesFor("0x0001,0x0020", postQuantum = false))
     }
 
     @Test

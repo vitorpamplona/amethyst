@@ -73,23 +73,49 @@ enum class DeviceLinkEndReason {
 
     /**
      * This device's device group is post-quantum and the new device asked with a classical
-     * KeyPackage (or this device would found a post-quantum one): the new device must be updated
-     * and its post-quantum setting turned on (MDK `UpdateNewDevice`, mdk#4237).
+     * KeyPackage: the group admits only post-quantum devices (marmot-spec #565), so the new device
+     * must be updated (MDK `UpdateNewDevice`, mdk#4237). This device's setting cannot help.
      */
     UPDATE_NEW_DEVICE,
 
     /**
-     * The new device asked with a post-quantum KeyPackage this device cannot run: this device must be
-     * updated, or have post-quantum turned on (MDK `UpdateThisDevice`).
+     * The new device asked with a classical KeyPackage and this device, in no device group yet, would
+     * found a post-quantum one: update the new device, or turn this account's post-quantum setting
+     * off here and link again (MDK `UpdateNewDevice`).
+     */
+    NEW_DEVICE_CLASSICAL,
+
+    /**
+     * The new device asked with a post-quantum KeyPackage and this device's post-quantum setting is
+     * off: turn it on here and link again (MDK `UpdateThisDevice`).
      */
     UPDATE_THIS_DEVICE,
 
     /**
+     * The new device asked with a post-quantum KeyPackage and this device's device group is
+     * classical: a classical device group stays classical and takes no post-quantum device
+     * (marmot-spec #565). The new device's setting must go off, whatever this one's says.
+     */
+    CLASSICAL_DEVICE_GROUP,
+
+    /**
      * This new device asked with a post-quantum KeyPackage and the other device could not link it:
-     * the other device must be updated (MDK `UpdateOtherDevice`).
+     * the other device must be updated, or this account's post-quantum setting turned off here
+     * (MDK `UpdateOtherDevice`).
      */
     UPDATE_OTHER_DEVICE,
+
+    /**
+     * This new device, its post-quantum setting off, asked with a classical KeyPackage and the other
+     * device could not link it: a post-quantum device links only post-quantum devices, so turning the
+     * setting on here is the likely way out (MDK has no reason of its own for it: `cannot_link`).
+     */
+    OTHER_DEVICE_NEEDS_POST_QUANTUM,
     ;
+
+    /** The user can resolve it with this account's post-quantum setting on this device. */
+    val postQuantumSettingHelps: Boolean
+        get() = this == NEW_DEVICE_CLASSICAL || this == UPDATE_THIS_DEVICE || this == UPDATE_OTHER_DEVICE || this == OTHER_DEVICE_NEEDS_POST_QUANTUM
 
     companion object {
         fun of(reason: PairingEndReason): DeviceLinkEndReason =

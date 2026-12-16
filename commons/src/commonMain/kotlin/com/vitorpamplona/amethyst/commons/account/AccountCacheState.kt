@@ -165,12 +165,13 @@ class AccountCacheState(
     /** Where the pages NIP-46 signers send with `auth_url` challenges wait for the user. */
     val remoteSignerAuthPrompts: RemoteSignerAuthPrompts? = null,
     /**
-     * The MLS ciphersuites Marmot runs for every account (`MarmotManager.supportedCiphersuites`):
-     * `0x0001` and the post-quantum `0x0020` by default ([MarmotCiphersuites.DEFAULT]) on Android,
-     * iOS and the desktop. There is no user setting; the desktop reads a developer variable
-     * (`AMETHYST_MARMOT_CIPHERSUITES`, `0x0001` to opt out) for tests.
+     * The MLS ciphersuites Marmot runs for every account (`MarmotManager.supportedCiphersuites`),
+     * overriding each account's own setting; null (Android, iOS, the desktop) lets each account's
+     * post-quantum setting choose ([AccountStores.marmotPostQuantumSwitch]): `0x0001` and the
+     * post-quantum `0x0020` ([MarmotCiphersuites.DEFAULT]) unless the user turned it off. The desktop
+     * sets it from a developer variable (`AMETHYST_MARMOT_CIPHERSUITES`) for tests.
      */
-    val marmotCiphersuites: List<Int> = MarmotCiphersuites.DEFAULT,
+    val marmotCiphersuites: List<Int>? = null,
     /** The computer's NIP-5F socket, for accounts that log in with a local signer; null where there is none. */
     val localSignerPort: LocalSignerPort? = null,
     private val fileSystem: FileSystem = platformFileSystem,
@@ -520,7 +521,9 @@ class AccountCacheState(
             marmotDevicePlatform = stores.marmotDevicePlatform,
             marmotHistoryBlobs = marmotHistoryBlobs,
             marmotPqSeedStore = marmotPqSeedStore,
-            marmotCiphersuites = marmotCiphersuites,
+            // An override (a test's) leaves no setting to change; otherwise the account's own choice.
+            marmotCiphersuites = marmotCiphersuites ?: MarmotCiphersuites.of(stores.marmotPostQuantumSwitch?.isEnabled() ?: true),
+            marmotPostQuantumSwitch = stores.marmotPostQuantumSwitch.takeIf { marmotCiphersuites == null },
             powQueue = powQueue,
             relayAuthPermissionStore = relayAuthPermissionStore,
             signerPermissionStore = signerPermissionStore,

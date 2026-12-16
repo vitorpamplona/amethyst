@@ -11292,6 +11292,10 @@
     <string name="marmot_pq_entry_desc">Twój klucz postkwantowy dla grup Marmot i zmiany kluczy osób w tych grupach</string>
     <string name="marmot_pq_search_keywords">postkwantowy, kwantowy, ML-DSA, klucz, odcisk, tożsamość, Marmot, bezpieczeństwo</string>
     <string name="marmot_pq_explainer">Grupy Marmot mogą potwierdzać konto każdego członka kluczem postkwantowym oprócz klucza Nostr, aby przyszły komputer kwantowy nie mógł się pod nikogo podszyć. To urządzenie przechowuje Twój klucz. Nigdy nie trafia do kopii zapasowej.</string>
+    <string name="marmot_pq_suite_section">Postkwantowe czaty i urządzenia</string>
+    <string name="marmot_pq_suite_switch">Ochrona postkwantowa</string>
+    <string name="marmot_pq_suite_switch_desc">Gdy jest włączona, to urządzenie dołącza do czatów postkwantowych i łączy tylko urządzenia, które także używają ochrony postkwantowej. Wyłącz ją, aby połączyć się z aplikacją, która jej jeszcze nie obsługuje, na przykład ze starszym White Noise. Czaty, w których już jesteś, działają dalej w obu przypadkach.</string>
+    <string name="marmot_pq_suite_refused_device_group">Twoje urządzenia są połączone z ochroną postkwantową, więc tutaj pozostaje włączona. Aby ją wyłączyć, najpierw usuń to urządzenie z połączonych urządzeń.</string>
     <string name="marmot_pq_section_mine">Twój klucz</string>
     <string name="marmot_pq_fingerprint">Odcisk</string>
     <string name="marmot_pq_status_active">Aktywny na tym urządzeniu</string>
@@ -11362,9 +11366,13 @@
     <string name="marmot_devices_pq_waiting">Czeka na udostępnienie Twojego klucza postkwantowego</string>
     <string name="marmot_devices_pq_other_key">Używa innego klucza postkwantowego</string>
     <string name="marmot_link_end_update_new_device">Twoje urządzenia używają ochrony postkwantowej, a nowe urządzenie jeszcze jej nie obsługuje. Zaktualizuj tam aplikację i połącz ponownie.</string>
-    <string name="marmot_link_end_update_this_device">Nowe urządzenie używa ochrony postkwantowej, której to urządzenie jeszcze nie obsługuje. Zaktualizuj tu aplikację i połącz ponownie.</string>
-    <string name="marmot_link_end_update_other_device">Twoje drugie urządzenie nie obsługuje jeszcze ochrony postkwantowej. Zaktualizuj tam aplikację i połącz ponownie.</string>
+    <string name="marmot_link_end_update_this_device">Nowe urządzenie używa ochrony postkwantowej, która jest tutaj wyłączona dla tego konta. Włącz ją, a potem połącz ponownie.</string>
+    <string name="marmot_link_end_update_other_device">Twoje drugie urządzenie nie mogło połączyć tego z ochroną postkwantową. Zaktualizuj tam aplikację albo wyłącz tutaj ochronę postkwantową, a potem połącz ponownie.</string>
+    <string name="marmot_link_end_new_device_classical">Nowe urządzenie nie obsługuje ochrony postkwantowej, a to urządzenie łączy tylko z nią. Zaktualizuj aplikację na nowym urządzeniu albo wyłącz tutaj ochronę postkwantową, a potem połącz ponownie.</string>
+    <string name="marmot_link_end_classical_device_group">Twoje urządzenia są połączone bez ochrony postkwantowej, więc urządzenie, które jej używa, nie może do nich dołączyć. Wyłącz ochronę postkwantową na nowym urządzeniu, a potem połącz ponownie.</string>
+    <string name="marmot_link_end_other_device_needs_pq">Twoje drugie urządzenie nie mogło połączyć tego. Jeśli używa ochrony postkwantowej, łączy tylko urządzenia, które także jej używają: włącz ją tutaj, a potem połącz ponownie.</string>
+    <string name="marmot_link_pq_settings">Ustawienia postkwantowe</string>
     <string name="marmot_group_composer_reinitialized">Ta grupa została uruchomiona ponownie z nowymi ustawieniami, których ta aplikacja nie potrafi jeszcze śledzić. Nadal możesz ją czytać, ale nie możesz do niej wysyłać.</string>
     <string name="kc_proto_keypackage_post_quantum">Postkwantowy</string>
-    <string name="marmot_invitee_lacks_pq_suite">Ten czat używa ochrony postkwantowej, której jego aplikacja jeszcze nie obsługuje.</string>
+    <string name="marmot_invitee_lacks_pq_suite">Ten czat używa ochrony postkwantowej, której jego aplikacja jeszcze nie obsługuje. Poproś go o jej aktualizację.</string>
 </resources>

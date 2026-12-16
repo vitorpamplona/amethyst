@@ -30,13 +30,19 @@ import com.vitorpamplona.marmot.mip01Groups.MlsCiphersuite
  * one, lists both in its leaves, links its device group on `0x0020` (and shares the account's
  * post-quantum key there, kind 478), and joins `0x0020` chats. An account that ran `0x0001` alone
  * fills its `0x0020` slot on the next KeyPackage pass (`MarmotManager.replaceStaleKeyPackages`).
- * [CLASSICAL_ONLY] is the opt-out.
+ * [CLASSICAL_ONLY] is the opt-out, chosen per account ([PostQuantumSuiteSwitch], [MarmotPostQuantumSuite]).
  */
 object MarmotCiphersuites {
     val DEFAULT: List<Int> = listOf(MlsCiphersuite.DEFAULT.id, MlsCiphersuite.PQ.id)
 
     /** `0x0001` only: a device that does not run the post-quantum suite. */
     val CLASSICAL_ONLY: List<Int> = listOf(MlsCiphersuite.DEFAULT.id)
+
+    /** The suites of an account whose post-quantum setting ([PostQuantumSuiteSwitch]) is [postQuantum]. */
+    fun of(postQuantum: Boolean): List<Int> = if (postQuantum) DEFAULT else CLASSICAL_ONLY
+
+    /** Whether [suites] include a post-quantum one. */
+    fun isPostQuantum(suites: Collection<Int>): Boolean = suites.any { MlsCiphersuite.fromId(it)?.isPostQuantum == true }
 
     /**
      * The suite a new chat starts on, fixed for its lifetime. MDK founds on the strongest suite every

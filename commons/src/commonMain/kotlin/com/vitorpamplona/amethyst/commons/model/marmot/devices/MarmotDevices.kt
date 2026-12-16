@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.model.marmot.devices
 
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotCiphersuites
+import com.vitorpamplona.amethyst.commons.model.marmot.MarmotPostQuantumSuite
 import com.vitorpamplona.amethyst.commons.model.marmotGroups.MarmotChatSetting
 import com.vitorpamplona.marmot.OutboundGroupEvent
 import com.vitorpamplona.marmot.appComponents.GroupProfileV1
@@ -418,10 +420,16 @@ class MarmotDevices(
                 // A post-quantum Request the other device cannot link: that device needs the update
                 // (MDK `UpdateOtherDevice`, mdk#4237).
                 val reason = event.reason
+                // A classical Request refused the same way, while this device could run the suite
+                // but has it turned off: the other device is likely post-quantum (marmot-spec #565).
                 val cannotLink = reason is PairingEndReason.Cancelled && reason.reason == CancelReason.CANNOT_LINK
                 newDeviceState =
                     NewDeviceLinkState.Ended(
-                        if (cannotLink && newDeviceAskedPostQuantum) DeviceLinkEndReason.UPDATE_OTHER_DEVICE else DeviceLinkEndReason.of(reason),
+                        when {
+                            cannotLink && newDeviceAskedPostQuantum -> DeviceLinkEndReason.UPDATE_OTHER_DEVICE
+                            cannotLink && !MarmotCiphersuites.isPostQuantum(manager.supportedCiphersuites) -> DeviceLinkEndReason.OTHER_DEVICE_NEEDS_POST_QUANTUM
+                            else -> DeviceLinkEndReason.of(reason)
+                        },
                     )
                 newDevice = null
             }
@@ -612,14 +620,7 @@ class MarmotDevices(
             }
         if (refusal != null) {
             Log.w(TAG) { "link request ${request.sessionId.take(8)} names a ${keyPackage.mlsCiphersuite()} KeyPackage this device cannot link: $refusal" }
-            prompt.state =
-                DeviceLinkPrompt.State.Ended(
-                    when (refusal) {
-                        MarmotDeviceGroupManager.LinkRefusal.UPDATE_NEW_DEVICE -> DeviceLinkEndReason.UPDATE_NEW_DEVICE
-                        MarmotDeviceGroupManager.LinkRefusal.UPDATE_THIS_DEVICE -> DeviceLinkEndReason.UPDATE_THIS_DEVICE
-                        MarmotDeviceGroupManager.LinkRefusal.CANNOT_LINK -> DeviceLinkEndReason.CANNOT_LINK
-                    },
-                )
+            prompt.state = DeviceLinkPrompt.State.Ended(endReasonOf(refusal, suite))
             pairing.refuse(request.sessionId)?.let { publishPairing(it) }
             return
         }
@@ -639,6 +640,37 @@ class MarmotDevices(
                     PairingError.EXPIRED -> DeviceLinkPrompt.State.Ended(DeviceLinkEndReason.TIMED_OUT)
                     else -> DeviceLinkPrompt.State.Ended(DeviceLinkEndReason.CANNOT_LINK)
                 }
+        }
+    }
+
+    /**
+     * The reason the user reads for a [refusal] of a Request at [requested]: which device to change,
+     * and whether this account's post-quantum setting here can do it (marmot-spec #565: a device
+     * group keeps its suite; a new one is founded on this device's strongest).
+     */
+    private suspend fun endReasonOf(
+        refusal: MarmotDeviceGroupManager.LinkRefusal,
+        requested: MlsCiphersuite?,
+    ): DeviceLinkEndReason {
+        val groupSuite = MarmotPostQuantumSuite.deviceGroupCiphersuite(manager)
+        return when (refusal) {
+            // Only without a device group: this device would found a post-quantum one.
+            MarmotDeviceGroupManager.LinkRefusal.UPDATE_NEW_DEVICE -> {
+                DeviceLinkEndReason.NEW_DEVICE_CLASSICAL
+            }
+
+            MarmotDeviceGroupManager.LinkRefusal.UPDATE_THIS_DEVICE -> {
+                DeviceLinkEndReason.UPDATE_THIS_DEVICE
+            }
+
+            MarmotDeviceGroupManager.LinkRefusal.CANNOT_LINK -> {
+                when {
+                    requested == null || groupSuite == null -> DeviceLinkEndReason.CANNOT_LINK
+                    groupSuite.isPostQuantum && !requested.isPostQuantum -> DeviceLinkEndReason.UPDATE_NEW_DEVICE
+                    !groupSuite.isPostQuantum && requested.isPostQuantum -> DeviceLinkEndReason.CLASSICAL_DEVICE_GROUP
+                    else -> DeviceLinkEndReason.CANNOT_LINK
+                }
+            }
         }
     }
 

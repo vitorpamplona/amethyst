@@ -10711,6 +10711,10 @@
     <string name="marmot_pq_entry_desc">Tu clave poscuántica para los grupos de Marmot y los cambios de clave de sus integrantes</string>
     <string name="marmot_pq_search_keywords">poscuántica, cuántica, ML-DSA, clave, huella, identidad, Marmot, seguridad</string>
     <string name="marmot_pq_explainer">Los grupos de Marmot pueden demostrar la cuenta de cada integrante con una clave poscuántica además de la clave de Nostr, para que una futura computadora cuántica no pueda hacerse pasar por nadie. Este dispositivo guarda tu clave. Nunca va en una copia de seguridad.</string>
+    <string name="marmot_pq_suite_section">Chats y dispositivos poscuánticos</string>
+    <string name="marmot_pq_suite_switch">Protección poscuántica</string>
+    <string name="marmot_pq_suite_switch_desc">Activada, este dispositivo se une a chats poscuánticos y solo vincula dispositivos que también usan protección poscuántica. Desactívala para vincularte con una app que aún no la admite, como un White Noise anterior. Los chats en los que ya estás siguen funcionando en ambos casos.</string>
+    <string name="marmot_pq_suite_refused_device_group">Tus dispositivos están vinculados con protección poscuántica, así que sigue activada aquí. Para desactivarla, primero quita este dispositivo de tus dispositivos vinculados.</string>
     <string name="marmot_pq_section_mine">Tu clave</string>
     <string name="marmot_pq_fingerprint">Huella</string>
     <string name="marmot_pq_status_active">Activa en este dispositivo</string>
@@ -10773,9 +10777,13 @@
     <string name="marmot_devices_pq_waiting">Esperando a compartir tu clave poscuántica</string>
     <string name="marmot_devices_pq_other_key">Usa otra clave poscuántica</string>
     <string name="marmot_link_end_update_new_device">Tus dispositivos usan protección poscuántica y el nuevo dispositivo aún no la admite. Actualiza la app allí y vuelve a vincular.</string>
-    <string name="marmot_link_end_update_this_device">El nuevo dispositivo usa protección poscuántica, que este dispositivo aún no admite. Actualiza la app aquí y vuelve a vincular.</string>
-    <string name="marmot_link_end_update_other_device">Tu otro dispositivo aún no admite protección poscuántica. Actualiza la app allí y vuelve a vincular.</string>
+    <string name="marmot_link_end_update_this_device">El nuevo dispositivo usa protección poscuántica, que está desactivada para esta cuenta aquí. Actívala y vuelve a vincular.</string>
+    <string name="marmot_link_end_update_other_device">Tu otro dispositivo no pudo vincular este con protección poscuántica. Actualiza la app allí o desactiva aquí la protección poscuántica, y vuelve a vincular.</string>
+    <string name="marmot_link_end_new_device_classical">El nuevo dispositivo no admite protección poscuántica, y este dispositivo solo vincula con ella. Actualiza la app en el nuevo dispositivo o desactiva aquí la protección poscuántica, y vuelve a vincular.</string>
+    <string name="marmot_link_end_classical_device_group">Tus dispositivos están vinculados sin protección poscuántica, así que un dispositivo que la usa no puede unirse. Desactiva la protección poscuántica en el nuevo dispositivo y vuelve a vincular.</string>
+    <string name="marmot_link_end_other_device_needs_pq">Tu otro dispositivo no pudo vincular este. Si usa protección poscuántica, solo vincula dispositivos que también la usan: actívala aquí y vuelve a vincular.</string>
+    <string name="marmot_link_pq_settings">Ajustes poscuánticos</string>
     <string name="marmot_group_composer_reinitialized">Este grupo se reinició con una configuración nueva que esta app aún no puede seguir. Puedes seguir leyéndolo, pero no enviar mensajes.</string>
     <string name="kc_proto_keypackage_post_quantum">Poscuántico</string>
-    <string name="marmot_invitee_lacks_pq_suite">Este chat usa protección poscuántica, y su app aún no la admite.</string>
+    <string name="marmot_invitee_lacks_pq_suite">Este chat usa protección poscuántica, y su app aún no la admite. Pídele que la actualice.</string>
 </resources>

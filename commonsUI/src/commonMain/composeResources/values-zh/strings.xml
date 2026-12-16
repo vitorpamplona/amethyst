@@ -10133,6 +10133,10 @@
     <string name="marmot_pq_entry_desc">你在 Marmot 群组中的抗量子密钥,以及群组成员的密钥变更</string>
     <string name="marmot_pq_search_keywords">抗量子, 量子, ML-DSA, 密钥, 指纹, 身份, Marmot, 安全</string>
     <string name="marmot_pq_explainer">Marmot 群组可以在 Nostr 密钥之外再用抗量子密钥证明每位成员的账户,这样未来的量子计算机也无法冒充任何人。你的密钥保存在这台设备上,不会出现在任何备份中。</string>
+    <string name="marmot_pq_suite_section">后量子聊天与设备</string>
+    <string name="marmot_pq_suite_switch">后量子保护</string>
+    <string name="marmot_pq_suite_switch_desc">开启后，此设备会加入后量子聊天，并且只关联同样使用后量子保护的设备。若要与尚不支持它的应用（例如旧版 White Noise）关联，请将其关闭。你已加入的聊天在两种情况下都能继续使用。</string>
+    <string name="marmot_pq_suite_refused_device_group">你的设备以后量子保护关联，因此这里保持开启。要关闭它，请先将此设备从已关联的设备中移除。</string>
     <string name="marmot_pq_section_mine">你的密钥</string>
     <string name="marmot_pq_fingerprint">指纹</string>
     <string name="marmot_pq_status_active">已在此设备上启用</string>
@@ -10191,9 +10195,13 @@
     <string name="marmot_devices_pq_waiting">正在等待共享你的后量子密钥</string>
     <string name="marmot_devices_pq_other_key">使用不同的后量子密钥</string>
     <string name="marmot_link_end_update_new_device">你的设备使用后量子保护，而新设备尚不支持。请在那台设备上更新应用，然后重新关联。</string>
-    <string name="marmot_link_end_update_this_device">新设备使用后量子保护，而此设备尚不支持。请在此更新应用，然后重新关联。</string>
-    <string name="marmot_link_end_update_other_device">你的另一台设备尚不支持后量子保护。请在那台设备上更新应用，然后重新关联。</string>
+    <string name="marmot_link_end_update_this_device">新设备使用后量子保护，而此账户在这里已将其关闭。请开启它，然后重新关联。</string>
+    <string name="marmot_link_end_update_other_device">你的另一台设备无法以后量子保护关联此设备。请在那台设备上更新应用，或在这里关闭后量子保护，然后重新关联。</string>
+    <string name="marmot_link_end_new_device_classical">新设备不支持后量子保护，而此设备只用后量子保护关联。请在新设备上更新应用，或在这里关闭后量子保护，然后重新关联。</string>
+    <string name="marmot_link_end_classical_device_group">你的设备在没有后量子保护的情况下关联，因此使用它的设备无法加入。请在新设备上关闭后量子保护，然后重新关联。</string>
+    <string name="marmot_link_end_other_device_needs_pq">你的另一台设备无法关联此设备。如果它使用后量子保护，就只关联同样使用它的设备：请在这里开启，然后重新关联。</string>
+    <string name="marmot_link_pq_settings">后量子设置</string>
     <string name="marmot_group_composer_reinitialized">此群组已使用新设置重新启动，本应用暂时无法跟随。你仍可阅读，但无法在其中发送消息。</string>
     <string name="kc_proto_keypackage_post_quantum">后量子</string>
-    <string name="marmot_invitee_lacks_pq_suite">此聊天使用后量子保护，而对方的应用尚不支持。</string>
+    <string name="marmot_invitee_lacks_pq_suite">此聊天使用后量子保护，而对方的应用尚不支持。请让对方更新应用。</string>
 </resources>

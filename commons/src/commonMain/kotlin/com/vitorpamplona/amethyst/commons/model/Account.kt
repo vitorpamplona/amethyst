@@ -74,6 +74,7 @@ import com.vitorpamplona.amethyst.commons.model.marmot.MarmotHeldWelcomeBlobStor
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotPqPinBlobStore
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotReceiveFlusher
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotTreeBlobLedgerStore
+import com.vitorpamplona.amethyst.commons.model.marmot.PostQuantumSuiteSwitch
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.AccountMarmotDevicesTransport
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceGroupBlobStores
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.DeviceGroupBlobs
@@ -591,9 +592,15 @@ class Account(
      * KeyPackage: `0x0001` and the post-quantum `0x0020` by default ([MarmotCiphersuites]), which
      * publishes a `0x0020` KeyPackage too, founds the device group (and chats started with linked
      * devices) on it, and turns on the account key transfer (kind 478).
-     * [MarmotCiphersuites.CLASSICAL_ONLY] opts out.
+     * [MarmotCiphersuites.CLASSICAL_ONLY] opts out. This is what the account starts on; the user's
+     * setting ([marmotPostQuantumSwitch]) can change what the manager runs later.
      */
     val marmotCiphersuites: List<Int> = MarmotCiphersuites.DEFAULT,
+    /**
+     * The account's post-quantum suite setting, or null where there is none to change (a test's
+     * override). `AccountMarmotActions.setMarmotPostQuantumSuite` changes it and the running manager.
+     */
+    val marmotPostQuantumSwitch: PostQuantumSuiteSwitch? = null,
     /** This device's platform for its device-group roster entry (`Android`, `Linux`, …); empty when unknown. */
     val marmotDevicePlatform: String = "",
     /**
