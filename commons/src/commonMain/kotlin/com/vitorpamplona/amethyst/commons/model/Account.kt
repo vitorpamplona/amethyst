@@ -4846,12 +4846,6 @@ class Account(
         val addedRelays = newRelays - oldRelays
         if (addedRelays.isNotEmpty()) {
             republishEventsTo(accountSettingsEvents(), addedRelays)
-            // A new local relay starts empty: copy the account's history once the list includes it.
-            // Bounded: removed again before the list caught up, it would wait forever.
-            scope.launch {
-                val listed = withTimeoutOrNull(10_000) { localRelayList.flow.first { it.containsAll(addedRelays) } }
-                if (listed != null) localRelaySync.syncNow()
-            }
         }
     }
 
@@ -4908,6 +4902,12 @@ class Account(
         val addedRelays = newRelays - oldRelays
         if (addedRelays.isNotEmpty()) {
             republishEventsTo(accountSettingsEvents(), addedRelays)
+            // A new local relay starts empty: copy the account's history once the list includes it.
+            // Bounded: removed again before the list caught up, it would wait forever.
+            scope.launch {
+                val listed = withTimeoutOrNull(10_000) { localRelayList.flow.first { it.containsAll(addedRelays) } }
+                if (listed != null) localRelaySync.syncNow()
+            }
         }
     }
 

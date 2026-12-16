@@ -22,6 +22,7 @@ package com.vitorpamplona.amethyst.commons.model.localRelays
 
 import androidx.compose.runtime.Immutable
 import com.vitorpamplona.amethyst.commons.relayClient.LocalRelayCopyClient
+import com.vitorpamplona.amethyst.commons.util.ConcurrentSet
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.client.INostrClient
@@ -36,7 +37,6 @@ import com.vitorpamplona.quartz.nip04Dm.messages.EncryptedDmEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
-import com.vitorpamplona.quartz.utils.concurrent.ConcurrentSet
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -54,6 +54,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.concurrent.Volatile
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
@@ -167,7 +168,11 @@ class LocalRelaySync(
     // can all ask at once, and only one of them may start a run.
     private val job = AtomicReference<Job?>(null)
 
-    /** When the last run that reached its end finished, epoch seconds; 0 if none did. */
+    /**
+     * When the last run that reached its end finished, epoch seconds; 0 if none did. Written by the
+     * run (IO), read by the worker, the periodic check and the screens.
+     */
+    @Volatile
     var lastFinishedAt: Long = 0
         private set
 
@@ -275,7 +280,7 @@ class LocalRelaySync(
             for (target in targets) {
                 if (syncInto(client, target, plan)) reachedAnyTarget = true
             }
-            awaitPublishes(client)
+            awaitPublishes(client, targets)
             ticker.cancel()
             publishCounts()
 
@@ -328,9 +333,9 @@ class LocalRelaySync(
         // them anyway, so they are dropped on arrival instead of rewritten and counted.
         val onTarget = HashSet<HexKey>()
         haves.values.forEach { list -> list.forEach { onTarget.add(it.id) } }
-        // Ids on the local relay or already asked of a source: NIP-77 sources skip downloading them.
-        val known = ConcurrentSet<HexKey>()
-        onTarget.forEach { known.add(it) }
+        // Ids a source is downloading in this run: the other NIP-77 sources skip them. Held only
+        // while that source runs; what it did not deliver is released for the others when it ends.
+        val claimed = ConcurrentSet<HexKey>()
         // Ids copied in this run, by any source: each is written once.
         val copied = ConcurrentSet<HexKey>()
 
@@ -341,7 +346,7 @@ class LocalRelaySync(
                 .map { (source, relay) ->
                     async {
                         permits.withPermit {
-                            syncOne(client, relay, target, source, haves[source].orEmpty(), onTarget, known, copied)
+                            syncOne(client, relay, target, source, haves[source].orEmpty(), onTarget, claimed, copied)
                         }
                     }
                 }.awaitAll()
@@ -356,9 +361,12 @@ class LocalRelaySync(
         source: Source,
         localEntries: List<IdAndTime>,
         onTarget: Set<HexKey>,
-        known: ConcurrentSet<HexKey>,
+        claimed: ConcurrentSet<HexKey>,
         copied: ConcurrentSet<HexKey>,
     ) {
+        // What this source claimed: released at the end unless it arrived, so a source that
+        // failed or idled out does not keep the others from fetching those ids.
+        val mine = ConcurrentSet<HexKey>()
         val counter = counters[RowKey(relay, target, source)]
         update(relay, target, source) { it.copy(status = RelayStatus.Syncing) }
         try {
@@ -368,7 +376,7 @@ class LocalRelaySync(
                     filter = filterFor(source),
                     idleTimeoutMs = SOURCE_TIMEOUT_MS,
                     localEntries = localEntries,
-                    wantId = { known.add(it) },
+                    wantId = { id -> id !in onTarget && claimed.add(id) && mine.add(id) },
                 ) { event ->
                     if (event.id !in onTarget && copied.add(event.id) && copy(client, event, target)) {
                         val n = counter?.fetchAndIncrement() ?: 0
@@ -381,6 +389,8 @@ class LocalRelaySync(
         } catch (e: Exception) {
             Log.w(TAG, "Sync of ${relay.url} into ${target.url} failed", e)
             update(relay, target, source) { it.copy(status = RelayStatus.Failed(e.message ?: e::class.simpleName ?: "error")) }
+        } finally {
+            mine.snapshot().forEach { if (it !in copied) claimed.remove(it) }
         }
     }
 
@@ -428,9 +438,11 @@ class LocalRelaySync(
     }
 
     /** Waits, bounded, for the local relays to acknowledge what was sent to them. */
-    private suspend fun awaitPublishes(client: INostrClient) {
+    private suspend fun awaitPublishes(
+        client: INostrClient,
+        targets: Set<NormalizedRelayUrl>,
+    ) {
         withTimeoutOrNull(SOURCE_TIMEOUT_MS) {
-            val targets = localRelays()
             while (targets.any { client.activeOutboxCache(it).isNotEmpty() }) {
                 delay(DRAIN_POLL_MS)
             }

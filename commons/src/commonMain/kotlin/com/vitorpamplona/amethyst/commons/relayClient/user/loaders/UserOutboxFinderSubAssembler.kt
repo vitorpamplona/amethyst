@@ -135,7 +135,7 @@ class UserOutboxFinderSubAssembler(
             commonRelays.addAll(account.commonRelays())
         }
 
-        val perRelayKeysBoth =
+        val remoteKeys =
             pickRelaysToLoadUsers(
                 noOutboxList,
                 cache.relayHints,
@@ -146,7 +146,8 @@ class UserOutboxFinderSubAssembler(
                 commonRelays - cannotConnect,
                 cannotConnect,
                 hasTried,
-            ).plusLocalRelays(noOutboxList)
+            )
+        val perRelayKeysBoth = remoteKeys.plusLocalRelays(noOutboxList)
 
         // Chunked like the metadata watcher: a feed hands over whole lists, and a relay that clamps
         // `limit` answers only part of an oversized batch, silently.
@@ -172,8 +173,10 @@ class UserOutboxFinderSubAssembler(
         // every candidate relay tier (outbox/hints/index/search/connected/common)
         // is already in hasTried. Without a fallback they'd be silently dropped
         // and a late-published kind 10002 would never reach the UI.
+        // Placed on a remote tier: a local relay that is down or blocked never answers, and counting
+        // it would keep these users from the fallback forever.
         val placedPubkeys =
-            perRelayKeysBoth.values
+            remoteKeys.values
                 .asSequence()
                 .flatten()
                 .toSet()

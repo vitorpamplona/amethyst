@@ -129,12 +129,15 @@ abstract class SingleSubEoseManager<T>(
 
         // Relays split the same way share their builder calls: one per window, for all of them.
         val relaysPerSplit = windowsPerRelay.entries.groupBy({ it.value }, { it.key })
+        val local = localRelays()
         val filters =
             relaysPerSplit.flatMap { (split, relays) ->
                 val onTheseRelays = relays.toSet()
+                // Copies only for the local relays split this way: the rest would be dropped below.
+                val localHere = if (local.isEmpty()) local else local.filterTo(HashSet()) { it in onTheseRelays }
                 split.flatMap { (since, members) ->
                     val sinceMap: SincePerRelayMap? = since?.let { time -> relays.associateWithTo(mutableMapOf()) { MutableTime(time) } }
-                    val built = buildFilters(members.map { entities[it] }, sinceMap).orEmpty().filter { it.relay in onTheseRelays }
+                    val built = withLocalRelays(updateFilter(members.map { entities[it] }, sinceMap), localHere, sinceMap).orEmpty().filter { it.relay in onTheseRelays }
                     // Each holder accepts answers to the windows sent for it (see [RelayCursors.accepts]).
                     val windows = built.filter { it.filter.until == null }.groupBy({ it.relay }, { it.filter.since })
                     members.flatMap { holders[it] }.distinct().forEach { holder ->

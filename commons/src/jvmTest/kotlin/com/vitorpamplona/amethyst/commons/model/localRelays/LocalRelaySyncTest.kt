@@ -47,6 +47,8 @@ import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -203,6 +205,9 @@ class LocalRelaySyncTest {
         runBlocking {
             stores.getValue(outbox).insert(note(me, "mine"))
             var built = 0
+            // Held until every caller has asked: a run that finished first would rightly let a
+            // late caller start a second one.
+            val allAsked = CountDownLatch(16)
             val sync =
                 LocalRelaySync(
                     pubKey = me.pubKey,
@@ -213,6 +218,7 @@ class LocalRelaySyncTest {
                     blockedRelays = { emptySet() },
                     clientBuilder = {
                         synchronized(this@LocalRelaySyncTest) { built++ }
+                        allAsked.await(10, TimeUnit.SECONDS)
                         newClient()
                     },
                     authenticate = null,
@@ -225,6 +231,7 @@ class LocalRelaySyncTest {
                     scope.launch {
                         start.await()
                         sync.syncNow()
+                        allAsked.countDown()
                     }
                 }
             start.complete(Unit)

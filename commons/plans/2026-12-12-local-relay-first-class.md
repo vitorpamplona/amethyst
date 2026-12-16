@@ -45,9 +45,10 @@ local relay moves only the local relay's cursor.
 - **Managers that pick relays per member** add the local relays to their relay set instead, so the
   local relay is windowed per member like the others: profiles (`filterUserMetadataForKey`, every
   user also on the local relays, reachable or not: this is what loads profiles offline), relay-list
-  finding (`UserOutboxFinderSubAssembler`, users the local relay has not answered for), account
-  metadata (`AccountMetadataEoseManager.relaysToQuery`) and notifications
-  (`AccountNotificationsEoseFromInboxRelaysManager`).
+  finding (`UserOutboxFinderSubAssembler`, users the local relay has not answered for; only remote
+  relays count toward its fallback, so a local relay that is down never holds a user back) and
+  account metadata (`AccountMetadataEoseManager.relaysToQuery`, each account's own local relays).
+  Notifications already ask each account's local relays through `notificationRelays`.
 - **NIP-50 searches go too**, one merged filter per term: the local relay holds everything the app
   has seen. A local relay without NIP-50 ignores the term and answers the rest of the filter; the
   search screens filter what arrives, but the download is the relay's whole match for the kinds.

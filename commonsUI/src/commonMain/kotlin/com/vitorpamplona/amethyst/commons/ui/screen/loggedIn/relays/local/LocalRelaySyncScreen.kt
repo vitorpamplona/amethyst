@@ -138,6 +138,8 @@ fun LocalRelaySyncScreen(
 
     // Before a run, the rows show the relays the next run will read: what Sync now is about to do.
     val plan = remember(state is LocalRelaySync.State.Running, localRelays) { sync.plan() }
+    // Remembered, so the body can skip recomposing while the list is the same.
+    val localRelayItems = remember(localRelays) { localRelays.toImmutableList() }
 
     Scaffold(
         topBar = {
@@ -150,7 +152,7 @@ fun LocalRelaySyncScreen(
         LocalRelaySyncBody(
             state = state,
             plan = plan,
-            localRelays = localRelays.toImmutableList(),
+            localRelays = localRelayItems,
             lastFinishedAt = sync.lastFinishedAt,
             onStart = sync::syncNow,
             onCancel = sync::cancel,
