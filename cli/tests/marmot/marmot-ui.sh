@@ -48,6 +48,9 @@
 #                          only when wn runs 0x0020 (an MDK with #4310, see setup.sh)
 #   ui_48_app_founds_pq_chat with wn AW linked, the app founds a chat and adds wn B: the app, AW and
 #                          B all hold it on 0x0020 (same file)
+#   ui_49_link_refused_offers_setting  a post-quantum app and a classical wn (marmot-matrix.sh cell
+#                          A): the link is refused, explained, and the setting offered; off, it
+#                          links (marmot-ui-matrix.sh)
 #
 # Every scenario records pass/fail from the wn side (what B/C actually got)
 # and saves a screenshot of what the app showed; read them. For what wn sends,
@@ -141,6 +144,8 @@ source "$TESTS_DIR/headless/helpers.sh"
 source "$SCRIPT_DIR/marmot-ui-pqid.sh"
 # shellcheck source=marmot-ui-pqseed.sh
 source "$SCRIPT_DIR/marmot-ui-pqseed.sh"
+# shellcheck source=marmot-ui-matrix.sh
+source "$SCRIPT_DIR/marmot-ui-matrix.sh"
 B_SOCKET="$(short_socket_path "$B_SOCKET")"
 C_SOCKET="$(short_socket_path "$C_SOCKET")"
 
@@ -148,6 +153,7 @@ stop_all() {
   "$HEADLESS" stop >/dev/null 2>&1 || true
   stop_daemons
   stop_pqseed_daemons
+  stop_ui_matrix_daemons
   # A store a kept run (`start`, `--keep`) left up: its pid is in the state dir.
   [[ -z "${BLOSSOM_PID:-}" && -s "$STATE_DIR/blossom/pid" ]] && BLOSSOM_PID=$(cat "$STATE_DIR/blossom/pid")
   stop_blossom
@@ -901,6 +907,8 @@ banner "Marmot UI interop: Amethyst desktop <-> wn ($RUN_TS)"
 preflight
 # preflight exports WN_SUPPORTED_CIPHERSUITES when wn runs 0x0020.
 pqs_enabled && ALL_SCENARIOS+=("${PQSEED_SCENARIOS[@]}")
+# marmot-matrix.sh cell A (a post-quantum app, a classical wn): the link refusal and its way out.
+ui_mx_enabled && ALL_SCENARIOS+=("${UI_MATRIX_SCENARIOS[@]}")
 start_local_relay
 start_blossom && printf '%s\n' "$BLOSSOM_PID" >"$STATE_DIR/blossom/pid" || warn "no Blossom store: ui_16 and ui_17 will skip"
 setup_wn

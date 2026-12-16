@@ -324,12 +324,22 @@ ALL_TESTS=(
   test_119_require_pq_not_admin
 )
 # 120-141 need the post-quantum suite on both sides (tests-pq-suite.sh, tests-pq-seed.sh); a default run leaves them out.
+# 120-123 run before 102: wn B pins amy's post-quantum key, and 114 changes it, which B then
+# holds (115) with no CLI verb to confirm it, so a later wn->amy chat (122) never gets a Welcome.
 if pq_enabled; then
-  ALL_TESTS+=(
+  _PQ_CHAT_TESTS=(
     test_120_pq_keypackage_slots
     test_121_pq_group_amy_to_wn
     test_122_pq_group_wn_to_amy
     test_123_classical_group_with_pq_wn
+  )
+  _WITH_PQ_CHATS=()
+  for _t in "${ALL_TESTS[@]}"; do
+    [[ "$_t" == test_102_keypackages_carry_pq_proofs ]] && _WITH_PQ_CHATS+=("${_PQ_CHAT_TESTS[@]}")
+    _WITH_PQ_CHATS+=("$_t")
+  done
+  ALL_TESTS=("${_WITH_PQ_CHATS[@]}")
+  ALL_TESTS+=(
     test_124_pq_link_wn_existing_amy_new
     test_125_pq_link_amy_existing_wn_new
     test_126_pq_link_amy_to_amy_and_chat
