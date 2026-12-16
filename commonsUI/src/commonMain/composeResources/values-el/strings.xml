@@ -3199,4 +3199,16 @@
     <string name="marmot_group_composer_reinitialized">Αυτή η ομάδα ξεκίνησε ξανά με νέες ρυθμίσεις, τις οποίες αυτή η εφαρμογή δεν μπορεί ακόμη να ακολουθήσει. Μπορείς ακόμη να τη διαβάζεις, αλλά όχι να στέλνεις σε αυτήν.</string>
     <string name="kc_proto_keypackage_post_quantum">Μετακβαντικό</string>
     <string name="marmot_invitee_lacks_pq_suite">Αυτή η συνομιλία χρησιμοποιεί μετακβαντική προστασία, την οποία η εφαρμογή του δεν υποστηρίζει ακόμη. Ζήτησέ του να την ενημερώσει.</string>
+    <string name="relay_members_maintainer">Συντηρητής</string>
+    <string name="relay_members_make_maintainer">Ορισμός ως συντηρητή</string>
+    <string name="relay_members_remove_maintainer">Αφαίρεση συντηρητή</string>
+    <string name="kc_agent_grant_title">Ανάθεση ρόλου πράκτορα</string>
+    <string name="kc_agent_grant_role">Ρόλος</string>
+    <string name="kc_agent_grant_role_admin">Διαχειριστής: η ομάδα μπορεί να τον προσθέτει σε κανάλια</string>
+    <string name="kc_agent_grant_role_use">Χρήση: η ομάδα μπορεί να συνεργάζεται μαζί του</string>
+    <string name="kc_agent_grant_group">Ομάδα</string>
+    <string name="kc_agent_grant_active">Ενεργή</string>
+    <string name="kc_agent_grant_retired">Αποσύρθηκε</string>
+    <string name="kc_buzz_relay_grant_given">Δόθηκε δικαίωμα κοινότητας</string>
+    <string name="kc_buzz_relay_grant_removed">Αφαιρέθηκε δικαίωμα κοινότητας</string>
 </resources>

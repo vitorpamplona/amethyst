@@ -3176,6 +3176,9 @@
     <string name="relay_members_invite_code">Meghívókód</string>
     <string name="relay_members_invite_code_hint">Ez az átjátszó az üzemeltetőjétől származó meghívókóddal vesz fel tagokat</string>
     <string name="relay_members_unverifiable">Ez az átjátszó nem teszi közzé az azonosítókulcsát (NIP-11 self), így a taglistája nem ellenőrizhető</string>
+    <string name="relay_members_maintainer">Karbantartó</string>
+    <string name="relay_members_make_maintainer">Karbantartóvá tétel</string>
+    <string name="relay_members_remove_maintainer">Karbantartó eltávolítása</string>
     <string name="relay_membership_list">Átjátszó tagsági listája</string>
     <string name="relay_member_added">A tag hozzá lett adva az átjátszóhoz</string>
     <plurals name="relay_members_added">
@@ -7572,6 +7575,15 @@
     <string name="kc_agent_policy_owner_only">Csak a tulajdonosa</string>
     <string name="kc_agent_policy_nobody">Senki</string>
     <string name="kc_agent_managed_title">Kezelt ügynök</string>
+    <string name="kc_agent_grant_title">Ügynökszerep kiosztása</string>
+    <string name="kc_agent_grant_role">Szerep</string>
+    <string name="kc_agent_grant_role_admin">Admin: a csoport csatornákhoz adhatja</string>
+    <string name="kc_agent_grant_role_use">Használat: a csoport dolgozhat vele</string>
+    <string name="kc_agent_grant_group">Csoport</string>
+    <string name="kc_agent_grant_active">Aktív</string>
+    <string name="kc_agent_grant_retired">Visszavonva</string>
+    <string name="kc_buzz_relay_grant_given">Közösségi jogosultság megadva</string>
+    <string name="kc_buzz_relay_grant_removed">Közösségi jogosultság visszavonva</string>
     <string name="kc_agent_persona_title">Ügynök személyisége</string>
     <string name="kc_agent_team_title">Ügynökcsapat</string>
     <string name="kc_agent_team_catalog_title">Ügynökcsapat-sablon</string>

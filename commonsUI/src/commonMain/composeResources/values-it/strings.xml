@@ -3208,4 +3208,16 @@
     <string name="marmot_group_composer_reinitialized">Questo gruppo è stato riavviato con nuove impostazioni che questa app non può ancora seguire. Puoi ancora leggerlo, ma non inviarvi messaggi.</string>
     <string name="kc_proto_keypackage_post_quantum">Post-quantistico</string>
     <string name="marmot_invitee_lacks_pq_suite">Questa chat usa la protezione post-quantistica, che la sua app non supporta ancora. Chiedigli di aggiornarla.</string>
+    <string name="relay_members_maintainer">Manutentore</string>
+    <string name="relay_members_make_maintainer">Rendi manutentore</string>
+    <string name="relay_members_remove_maintainer">Rimuovi manutentore</string>
+    <string name="kc_agent_grant_title">Concessione di ruolo dell'agente</string>
+    <string name="kc_agent_grant_role">Ruolo</string>
+    <string name="kc_agent_grant_role_admin">Admin: il gruppo può aggiungerlo ai canali</string>
+    <string name="kc_agent_grant_role_use">Uso: il gruppo può lavorarci</string>
+    <string name="kc_agent_grant_group">Gruppo</string>
+    <string name="kc_agent_grant_active">Attiva</string>
+    <string name="kc_agent_grant_retired">Ritirata</string>
+    <string name="kc_buzz_relay_grant_given">Permesso della community concesso</string>
+    <string name="kc_buzz_relay_grant_removed">Permesso della community revocato</string>
 </resources>

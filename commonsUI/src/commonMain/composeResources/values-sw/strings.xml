@@ -3238,4 +3238,16 @@
     <string name="marmot_group_composer_reinitialized">Kikundi hiki kilianzishwa upya kwa mipangilio mipya ambayo programu hii bado haiwezi kuifuata. Bado unaweza kukisoma, lakini huwezi kutuma ndani yake.</string>
     <string name="kc_proto_keypackage_post_quantum">Baada ya kwantamu</string>
     <string name="marmot_invitee_lacks_pq_suite">Gumzo hili linatumia ulinzi wa baada ya kwantamu, na programu yao bado haiutumii. Waombe waisasishe.</string>
+    <string name="relay_members_maintainer">Mtunzaji</string>
+    <string name="relay_members_make_maintainer">Fanya mtunzaji</string>
+    <string name="relay_members_remove_maintainer">Ondoa mtunzaji</string>
+    <string name="kc_agent_grant_title">Utoaji wa jukumu la wakala</string>
+    <string name="kc_agent_grant_role">Jukumu</string>
+    <string name="kc_agent_grant_role_admin">Msimamizi: kikundi kinaweza kukiongeza kwenye chaneli</string>
+    <string name="kc_agent_grant_role_use">Matumizi: kikundi kinaweza kufanya kazi nacho</string>
+    <string name="kc_agent_grant_group">Kikundi</string>
+    <string name="kc_agent_grant_active">Hai</string>
+    <string name="kc_agent_grant_retired">Imestaafu</string>
+    <string name="kc_buzz_relay_grant_given">Ruhusa ya jumuiya imetolewa</string>
+    <string name="kc_buzz_relay_grant_removed">Ruhusa ya jumuiya imeondolewa</string>
 </resources>

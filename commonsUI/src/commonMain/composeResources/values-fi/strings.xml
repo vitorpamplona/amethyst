@@ -3238,4 +3238,16 @@
     <string name="marmot_group_composer_reinitialized">Tämä ryhmä käynnistettiin uudelleen uusilla asetuksilla, joita tämä sovellus ei vielä pysty seuraamaan. Voit yhä lukea sitä, mutta et lähettää siihen.</string>
     <string name="kc_proto_keypackage_post_quantum">Kvanttiturvallinen</string>
     <string name="marmot_invitee_lacks_pq_suite">Tämä keskustelu käyttää kvanttiturvallista suojausta, jota hänen sovelluksensa ei vielä tue. Pyydä häntä päivittämään se.</string>
+    <string name="relay_members_maintainer">Ylläpitäjä</string>
+    <string name="relay_members_make_maintainer">Tee ylläpitäjäksi</string>
+    <string name="relay_members_remove_maintainer">Poista ylläpitäjä</string>
+    <string name="kc_agent_grant_title">Agentin roolin myöntäminen</string>
+    <string name="kc_agent_grant_role">Rooli</string>
+    <string name="kc_agent_grant_role_admin">Ylläpito: ryhmä voi lisätä sen kanaville</string>
+    <string name="kc_agent_grant_role_use">Käyttö: ryhmä voi työskennellä sen kanssa</string>
+    <string name="kc_agent_grant_group">Ryhmä</string>
+    <string name="kc_agent_grant_active">Voimassa</string>
+    <string name="kc_agent_grant_retired">Peruttu</string>
+    <string name="kc_buzz_relay_grant_given">Yhteisöoikeus myönnetty</string>
+    <string name="kc_buzz_relay_grant_removed">Yhteisöoikeus poistettu</string>
 </resources>

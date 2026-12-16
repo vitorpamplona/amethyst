@@ -4960,6 +4960,9 @@
     <string name="relay_members_invite_code">Код приглашения</string>
     <string name="relay_members_invite_code_hint">Этот relay принимает участников по коду приглашения от своего оператора</string>
     <string name="relay_members_unverifiable">Этот relay не публикует свой ключ идентичности (NIP-11 self), поэтому его список участников нельзя проверить</string>
+    <string name="relay_members_maintainer">Мейнтейнер</string>
+    <string name="relay_members_make_maintainer">Сделать мейнтейнером</string>
+    <string name="relay_members_remove_maintainer">Снять мейнтейнера</string>
     <string name="compose_signature_setting_title">Подпись</string>
     <string name="compose_signature_setting_description">Добавляется в конец сообщения при создании нового поста, ответа, цитаты или статьи. Оставьте пустым, чтобы отключить.</string>
     <string name="compose_signature_setting_hint">Ваша подпись</string>
@@ -8572,6 +8575,15 @@
     <string name="kc_agent_policy_owner_only">Только владелец</string>
     <string name="kc_agent_policy_nobody">Никто</string>
     <string name="kc_agent_managed_title">Управляемый агент</string>
+    <string name="kc_agent_grant_title">Выдача роли агента</string>
+    <string name="kc_agent_grant_role">Роль</string>
+    <string name="kc_agent_grant_role_admin">Админ: группа может добавлять его в каналы</string>
+    <string name="kc_agent_grant_role_use">Использование: группа может с ним работать</string>
+    <string name="kc_agent_grant_group">Группа</string>
+    <string name="kc_agent_grant_active">Активна</string>
+    <string name="kc_agent_grant_retired">Отозвана</string>
+    <string name="kc_buzz_relay_grant_given">Выдано право сообщества</string>
+    <string name="kc_buzz_relay_grant_removed">Снято право сообщества</string>
     <string name="kc_agent_persona_title">Персона агента</string>
     <string name="kc_agent_team_title">Команда агентов</string>
     <string name="kc_agent_team_catalog_title">Шаблон команды агентов</string>

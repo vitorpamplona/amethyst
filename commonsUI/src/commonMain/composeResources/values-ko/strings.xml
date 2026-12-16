@@ -3167,4 +3167,16 @@
     <string name="marmot_group_composer_reinitialized">이 그룹은 새 설정으로 다시 시작되었지만 이 앱은 아직 따라갈 수 없습니다. 계속 읽을 수는 있지만 보낼 수는 없습니다.</string>
     <string name="kc_proto_keypackage_post_quantum">양자 내성</string>
     <string name="marmot_invitee_lacks_pq_suite">이 채팅은 양자 내성 보호를 사용하지만, 상대방의 앱은 아직 이를 지원하지 않습니다. 앱을 업데이트해 달라고 요청하세요.</string>
+    <string name="relay_members_maintainer">관리자</string>
+    <string name="relay_members_make_maintainer">관리자로 지정</string>
+    <string name="relay_members_remove_maintainer">관리자 해제</string>
+    <string name="kc_agent_grant_title">에이전트 역할 부여</string>
+    <string name="kc_agent_grant_role">역할</string>
+    <string name="kc_agent_grant_role_admin">관리: 그룹이 채널에 추가할 수 있음</string>
+    <string name="kc_agent_grant_role_use">사용: 그룹이 함께 작업할 수 있음</string>
+    <string name="kc_agent_grant_group">그룹</string>
+    <string name="kc_agent_grant_active">활성</string>
+    <string name="kc_agent_grant_retired">철회됨</string>
+    <string name="kc_buzz_relay_grant_given">커뮤니티 권한 부여</string>
+    <string name="kc_buzz_relay_grant_removed">커뮤니티 권한 해제</string>
 </resources>

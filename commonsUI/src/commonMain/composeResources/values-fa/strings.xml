@@ -3334,4 +3334,16 @@
     <string name="marmot_group_composer_reinitialized">این گروه با تنظیمات جدیدی از نو آغاز شد که این برنامه هنوز نمی‌تواند دنبال کند. همچنان می‌توانید آن را بخوانید، اما نمی‌توانید در آن پیام بفرستید.</string>
     <string name="kc_proto_keypackage_post_quantum">پساکوانتومی</string>
     <string name="marmot_invitee_lacks_pq_suite">این گفتگو از محافظت پساکوانتومی استفاده می‌کند و برنامهٔ او هنوز از آن پشتیبانی نمی‌کند. از او بخواهید آن را به‌روز کند.</string>
+    <string name="relay_members_maintainer">نگهدارنده</string>
+    <string name="relay_members_make_maintainer">تبدیل به نگهدارنده</string>
+    <string name="relay_members_remove_maintainer">حذف نگهدارنده</string>
+    <string name="kc_agent_grant_title">اعطای نقش عامل</string>
+    <string name="kc_agent_grant_role">نقش</string>
+    <string name="kc_agent_grant_role_admin">مدیر: گروه می‌تواند آن را به کانال‌ها اضافه کند</string>
+    <string name="kc_agent_grant_role_use">استفاده: گروه می‌تواند با آن کار کند</string>
+    <string name="kc_agent_grant_group">گروه</string>
+    <string name="kc_agent_grant_active">فعال</string>
+    <string name="kc_agent_grant_retired">بازنشسته</string>
+    <string name="kc_buzz_relay_grant_given">مجوز انجمن داده شد</string>
+    <string name="kc_buzz_relay_grant_removed">مجوز انجمن برداشته شد</string>
 </resources>

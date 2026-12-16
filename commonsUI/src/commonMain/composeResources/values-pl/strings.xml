@@ -3246,6 +3246,9 @@
     <string name="relay_members_invite_code">Kod zaproszenia</string>
     <string name="relay_members_invite_code_hint">Ten transmiter przyjmuje członków posiadających kod zaproszenia od jego operatora</string>
     <string name="relay_members_unverifiable">Ten transmiter nie publikuje swojego klucza tożsamości (NIP-11 self), więc nie można zweryfikować listy jego członków</string>
+    <string name="relay_members_maintainer">Opiekun</string>
+    <string name="relay_members_make_maintainer">Ustaw jako opiekuna</string>
+    <string name="relay_members_remove_maintainer">Usuń opiekuna</string>
     <string name="relay_membership_list">Lista użytkowników transmitera</string>
     <string name="relay_member_added">Użytkownik dodany do transmitera</string>
     <plurals name="relay_members_added">
@@ -8053,6 +8056,15 @@
     <string name="kc_agent_policy_owner_only">Tylko właściciel</string>
     <string name="kc_agent_policy_nobody">Nikt</string>
     <string name="kc_agent_managed_title">Zarządzany agent</string>
+    <string name="kc_agent_grant_title">Nadanie roli agenta</string>
+    <string name="kc_agent_grant_role">Rola</string>
+    <string name="kc_agent_grant_role_admin">Admin: grupa może dodawać go do kanałów</string>
+    <string name="kc_agent_grant_role_use">Użycie: grupa może z nim pracować</string>
+    <string name="kc_agent_grant_group">Grupa</string>
+    <string name="kc_agent_grant_active">Aktywne</string>
+    <string name="kc_agent_grant_retired">Wycofane</string>
+    <string name="kc_buzz_relay_grant_given">Nadano uprawnienie społeczności</string>
+    <string name="kc_buzz_relay_grant_removed">Odebrano uprawnienie społeczności</string>
     <string name="kc_agent_persona_title">Agent persona</string>
     <string name="kc_agent_team_title">Zespół agenta</string>
     <string name="kc_agent_team_catalog_title">Szablon zespołu agenta</string>

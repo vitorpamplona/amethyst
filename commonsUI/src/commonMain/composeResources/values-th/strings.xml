@@ -3259,4 +3259,16 @@
     <string name="marmot_group_composer_reinitialized">กลุ่มนี้เริ่มใหม่ด้วยการตั้งค่าใหม่ที่แอปนี้ยังติดตามไม่ได้ คุณยังอ่านได้ แต่ส่งข้อความในกลุ่มนี้ไม่ได้</string>
     <string name="kc_proto_keypackage_post_quantum">หลังควอนตัม</string>
     <string name="marmot_invitee_lacks_pq_suite">แชทนี้ใช้การป้องกันหลังควอนตัม และแอปของเขายังไม่รองรับ ขอให้เขาอัปเดตแอป</string>
+    <string name="relay_members_maintainer">ผู้ดูแล</string>
+    <string name="relay_members_make_maintainer">ตั้งเป็นผู้ดูแล</string>
+    <string name="relay_members_remove_maintainer">นำผู้ดูแลออก</string>
+    <string name="kc_agent_grant_title">การมอบบทบาทเอเจนต์</string>
+    <string name="kc_agent_grant_role">บทบาท</string>
+    <string name="kc_agent_grant_role_admin">ผู้ดูแลระบบ: กลุ่มเพิ่มเข้าช่องได้</string>
+    <string name="kc_agent_grant_role_use">ใช้งาน: กลุ่มทำงานร่วมได้</string>
+    <string name="kc_agent_grant_group">กลุ่ม</string>
+    <string name="kc_agent_grant_active">ใช้งานอยู่</string>
+    <string name="kc_agent_grant_retired">เพิกถอนแล้ว</string>
+    <string name="kc_buzz_relay_grant_given">ให้สิทธิ์ชุมชนแล้ว</string>
+    <string name="kc_buzz_relay_grant_removed">นำสิทธิ์ชุมชนออกแล้ว</string>
 </resources>

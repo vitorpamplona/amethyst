@@ -449,6 +449,7 @@ fun RelayGroupChannelListScreen(
                             onAddPeople = { showAddPeople = true },
                             onOpenAgentConsole = { nav.nav(Route.AgentConsole(relay.url)) },
                             onOpenReports = { nav.nav(Route.BuzzReports(relay.url)) },
+                            onOpenMembers = { nav.nav(Route.RelayMembers(relay.url)) },
                             // Only offer "Add all" when some discovered channel isn't in the user's
                             // list yet — hidden once everything is already added.
                             onAddAll = if (buzzChatChannels.any { it.id !in buzzAdded }) ({ buzzVm.addAll() }) else null,

@@ -3158,4 +3158,16 @@
     <string name="marmot_group_composer_reinitialized">Nhóm này đã được khởi động lại với cài đặt mới mà ứng dụng này chưa theo được. Bạn vẫn có thể đọc, nhưng không thể gửi vào nhóm.</string>
     <string name="kc_proto_keypackage_post_quantum">Hậu lượng tử</string>
     <string name="marmot_invitee_lacks_pq_suite">Cuộc trò chuyện này dùng bảo vệ hậu lượng tử, và ứng dụng của họ chưa hỗ trợ. Hãy nhờ họ cập nhật.</string>
+    <string name="relay_members_maintainer">Người bảo trì</string>
+    <string name="relay_members_make_maintainer">Đặt làm người bảo trì</string>
+    <string name="relay_members_remove_maintainer">Gỡ người bảo trì</string>
+    <string name="kc_agent_grant_title">Cấp vai trò tác tử</string>
+    <string name="kc_agent_grant_role">Vai trò</string>
+    <string name="kc_agent_grant_role_admin">Quản trị: nhóm có thể thêm nó vào kênh</string>
+    <string name="kc_agent_grant_role_use">Sử dụng: nhóm có thể làm việc với nó</string>
+    <string name="kc_agent_grant_group">Nhóm</string>
+    <string name="kc_agent_grant_active">Đang hiệu lực</string>
+    <string name="kc_agent_grant_retired">Đã thu hồi</string>
+    <string name="kc_buzz_relay_grant_given">Đã cấp quyền cộng đồng</string>
+    <string name="kc_buzz_relay_grant_removed">Đã gỡ quyền cộng đồng</string>
 </resources>

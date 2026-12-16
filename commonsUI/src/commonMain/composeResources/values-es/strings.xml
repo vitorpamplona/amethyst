@@ -4770,6 +4770,9 @@
     <string name="relay_members_invite_code">Código de invitación</string>
     <string name="relay_members_invite_code_hint">Este relé admite miembros con un código de invitación de su operador</string>
     <string name="relay_members_unverifiable">Este relé no publica su clave de identidad (NIP-11 self), así que su lista de miembros no se puede verificar</string>
+    <string name="relay_members_maintainer">Mantenedor</string>
+    <string name="relay_members_make_maintainer">Hacer mantenedor</string>
+    <string name="relay_members_remove_maintainer">Quitar mantenedor</string>
     <string name="compose_signature_setting_title">Firma</string>
     <string name="compose_signature_setting_description">Se agrega al final del mensaje al abrir una nueva publicación, respuesta, cita o artículo. Déjalo vacío para desactivarlo.</string>
     <string name="compose_signature_setting_hint">Tu firma</string>
@@ -8035,6 +8038,15 @@
     <string name="kc_agent_policy_owner_only">Solo su propietario</string>
     <string name="kc_agent_policy_nobody">Nadie</string>
     <string name="kc_agent_managed_title">Agente gestionado</string>
+    <string name="kc_agent_grant_title">Concesión de rol de agente</string>
+    <string name="kc_agent_grant_role">Rol</string>
+    <string name="kc_agent_grant_role_admin">Admin: el grupo puede añadirlo a canales</string>
+    <string name="kc_agent_grant_role_use">Uso: el grupo puede trabajar con él</string>
+    <string name="kc_agent_grant_group">Grupo</string>
+    <string name="kc_agent_grant_active">Activa</string>
+    <string name="kc_agent_grant_retired">Retirada</string>
+    <string name="kc_buzz_relay_grant_given">Permiso de comunidad concedido</string>
+    <string name="kc_buzz_relay_grant_removed">Permiso de comunidad retirado</string>
     <string name="kc_agent_persona_title">Persona del agente</string>
     <string name="kc_agent_team_title">Equipo de agentes</string>
     <string name="kc_agent_team_catalog_title">Plantilla de equipo de agentes</string>

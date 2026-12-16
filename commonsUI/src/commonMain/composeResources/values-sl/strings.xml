@@ -3272,6 +3272,9 @@
     <string name="relay_members_invite_code">Koda povabila</string>
     <string name="relay_members_invite_code_hint">Ta rele sprejema člane s kodo povabila, ki jo izda njegov upravljavec</string>
     <string name="relay_members_unverifiable">Ta rele ne objavlja svojega identitetnega ključa (NIP-11 self), zato seznama članov ni mogoče preveriti</string>
+    <string name="relay_members_maintainer">Vzdrževalec</string>
+    <string name="relay_members_make_maintainer">Določi za vzdrževalca</string>
+    <string name="relay_members_remove_maintainer">Odstrani vzdrževalca</string>
     <string name="relay_membership_list">Članski seznam releja</string>
     <string name="relay_member_added">Član je dodan v rele</string>
     <plurals name="relay_members_added">
@@ -8098,6 +8101,15 @@
     <string name="kc_agent_policy_owner_only">Samo njegov lastnik</string>
     <string name="kc_agent_policy_nobody">Nihče</string>
     <string name="kc_agent_managed_title">Upravljani agent</string>
+    <string name="kc_agent_grant_title">Dodelitev vloge agenta</string>
+    <string name="kc_agent_grant_role">Vloga</string>
+    <string name="kc_agent_grant_role_admin">Skrbnik: skupina ga lahko dodaja v kanale</string>
+    <string name="kc_agent_grant_role_use">Uporaba: skupina lahko dela z njim</string>
+    <string name="kc_agent_grant_group">Skupina</string>
+    <string name="kc_agent_grant_active">Aktivna</string>
+    <string name="kc_agent_grant_retired">Preklicana</string>
+    <string name="kc_buzz_relay_grant_given">Podeljena pravica skupnosti</string>
+    <string name="kc_buzz_relay_grant_removed">Odvzeta pravica skupnosti</string>
     <string name="kc_agent_persona_title">Osebnost agenta</string>
     <string name="kc_agent_team_title">Ekipa agentov</string>
     <string name="kc_agent_team_catalog_title">Predloga ekipe agentov</string>

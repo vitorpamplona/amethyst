@@ -3334,4 +3334,16 @@
     <string name="marmot_group_composer_reinitialized">இந்தக் குழு புதிய அமைப்புகளுடன் மீண்டும் தொடங்கப்பட்டது, அவற்றை இந்தப் பயன்பாடு இன்னும் பின்தொடர இயலாது. நீங்கள் இதை இன்னும் படிக்கலாம், ஆனால் இதில் அனுப்ப இயலாது.</string>
     <string name="kc_proto_keypackage_post_quantum">போஸ்ட்-குவாண்டம்</string>
     <string name="marmot_invitee_lacks_pq_suite">இந்த அரட்டை போஸ்ட்-குவாண்டம் பாதுகாப்பைப் பயன்படுத்துகிறது, அவர்களின் பயன்பாடு இன்னும் அதை ஆதரிக்கவில்லை. அதைப் புதுப்பிக்கும்படி அவர்களிடம் கேளுங்கள்.</string>
+    <string name="relay_members_maintainer">பராமரிப்பாளர்</string>
+    <string name="relay_members_make_maintainer">பராமரிப்பாளராக்கு</string>
+    <string name="relay_members_remove_maintainer">பராமரிப்பாளரை நீக்கு</string>
+    <string name="kc_agent_grant_title">முகவர் பங்கு வழங்கல்</string>
+    <string name="kc_agent_grant_role">பங்கு</string>
+    <string name="kc_agent_grant_role_admin">நிர்வாகம்: குழு இதைச் சேனல்களில் சேர்க்கலாம்</string>
+    <string name="kc_agent_grant_role_use">பயன்பாடு: குழு இதனுடன் வேலை செய்யலாம்</string>
+    <string name="kc_agent_grant_group">குழு</string>
+    <string name="kc_agent_grant_active">செயலில்</string>
+    <string name="kc_agent_grant_retired">திரும்பப் பெறப்பட்டது</string>
+    <string name="kc_buzz_relay_grant_given">சமூக அனுமதி வழங்கப்பட்டது</string>
+    <string name="kc_buzz_relay_grant_removed">சமூக அனுமதி நீக்கப்பட்டது</string>
 </resources>

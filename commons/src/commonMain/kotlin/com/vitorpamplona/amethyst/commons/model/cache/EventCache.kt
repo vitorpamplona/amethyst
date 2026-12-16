@@ -35,6 +35,7 @@ import com.vitorpamplona.amethyst.commons.model.RelayGroupTargetCandidate
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.model.UserContext
 import com.vitorpamplona.amethyst.commons.model.backups.LocallySignedEvents
+import com.vitorpamplona.amethyst.commons.model.buzz.BuzzCommunityGrants
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzCommunityMembership
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzDmRegistry
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzHuddleLivenessState
@@ -119,6 +120,7 @@ import com.vitorpamplona.quartz.buzz.moderation.ProductFeedbackEvent
 import com.vitorpamplona.quartz.buzz.mpProjects.ProjectEvent
 import com.vitorpamplona.quartz.buzz.notifications.MemberAddedNotificationEvent
 import com.vitorpamplona.quartz.buzz.notifications.MemberRemovedNotificationEvent
+import com.vitorpamplona.quartz.buzz.oaAgentRoleGrants.AgentRoleGrantEvent
 import com.vitorpamplona.quartz.buzz.pairing.PairingEvent
 import com.vitorpamplona.quartz.buzz.plPushLease.PushLeaseEvent
 import com.vitorpamplona.quartz.buzz.pmPinnedMessages.ChannelPinsEvent
@@ -129,6 +131,7 @@ import com.vitorpamplona.quartz.buzz.presence.TypingIndicatorEvent
 import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminAddMemberEvent
 import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminChangeRoleEvent
 import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminRemoveMemberEvent
+import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminSetGrantEvent
 import com.vitorpamplona.quartz.buzz.stream.CanvasEvent
 import com.vitorpamplona.quartz.buzz.stream.StreamMessageBookmarkedEvent
 import com.vitorpamplona.quartz.buzz.stream.StreamMessageDiffEvent
@@ -2767,7 +2770,8 @@ open class EventCache :
     ): Boolean {
         val new = consumeBaseReplaceable(event, relay, wasVerified)
         if (relay != null && BuzzRelayDialect.isBuzz(relay)) {
-            if (BuzzCommunityMembership.updateSnapshot(relay, event.members().toSet(), event.createdAt)) {
+            val standing = BuzzCommunityGrants.standingsOf(event)
+            if (BuzzCommunityMembership.updateSnapshot(relay, standing.keys, event.createdAt, standing)) {
                 refreshRelayGroupMembership(relay)
             }
         }
@@ -4466,6 +4470,7 @@ open class EventCache :
                 is RelayAdminAddMemberEvent,
                 is RelayAdminRemoveMemberEvent,
                 is RelayAdminChangeRoleEvent,
+                is RelayAdminSetGrantEvent,
                 is SetWorkspaceProfileEvent,
                 is ArchiveRequestEvent,
                 is UnarchiveRequestEvent,
@@ -4718,6 +4723,7 @@ open class EventCache :
                 is TeamCatalogEvent,
                 is ProjectEvent,
                 is ManagedAgentEvent,
+                is AgentRoleGrantEvent,
                 is EngramEvent,
                 is WorkflowDefEvent,
                 is EventReminderEvent,

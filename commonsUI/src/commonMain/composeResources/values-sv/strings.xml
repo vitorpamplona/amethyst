@@ -3160,6 +3160,9 @@
     <string name="relay_members_invite_code">Inbjudningskod</string>
     <string name="relay_members_invite_code_hint">Det här reläet släpper in medlemmar med en inbjudningskod från operatören</string>
     <string name="relay_members_unverifiable">Det här reläet publicerar inte sin identitetsnyckel (NIP-11 self), så dess medlemslista kan inte verifieras</string>
+    <string name="relay_members_maintainer">Underhållare</string>
+    <string name="relay_members_make_maintainer">Gör till underhållare</string>
+    <string name="relay_members_remove_maintainer">Ta bort underhållare</string>
     <string name="relay_membership_list">Relämedlemslista</string>
     <string name="relay_member_added">Medlem tillagd i relä</string>
     <plurals name="relay_members_added">
@@ -7543,6 +7546,15 @@
     <string name="kc_agent_policy_owner_only">Endast ägaren</string>
     <string name="kc_agent_policy_nobody">Ingen</string>
     <string name="kc_agent_managed_title">Hanterad agent</string>
+    <string name="kc_agent_grant_title">Tilldelning av agentroll</string>
+    <string name="kc_agent_grant_role">Roll</string>
+    <string name="kc_agent_grant_role_admin">Admin: gruppen får lägga till den i kanaler</string>
+    <string name="kc_agent_grant_role_use">Användning: gruppen får arbeta med den</string>
+    <string name="kc_agent_grant_group">Grupp</string>
+    <string name="kc_agent_grant_active">Aktiv</string>
+    <string name="kc_agent_grant_retired">Återkallad</string>
+    <string name="kc_buzz_relay_grant_given">Gemenskapsbehörighet tilldelad</string>
+    <string name="kc_buzz_relay_grant_removed">Gemenskapsbehörighet borttagen</string>
     <string name="kc_agent_persona_title">Agentpersona</string>
     <string name="kc_agent_team_title">Agentteam</string>
     <string name="kc_agent_team_catalog_title">Mall för agentteam</string>

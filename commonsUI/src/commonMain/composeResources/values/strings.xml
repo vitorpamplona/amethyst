@@ -3587,6 +3587,9 @@
     <string name="relay_members_invite_code">Invite code</string>
     <string name="relay_members_invite_code_hint">This relay admits members with an invite code from its operator</string>
     <string name="relay_members_unverifiable">This relay does not publish its identity key (NIP-11 self), so its member list cannot be verified</string>
+    <string name="relay_members_maintainer">Maintainer</string>
+    <string name="relay_members_make_maintainer">Make maintainer</string>
+    <string name="relay_members_remove_maintainer">Remove maintainer</string>
     <string name="relay_membership_list">Relay membership list</string>
     <string name="relay_member_added">Member added to relay</string>
     <plurals name="relay_members_added">
@@ -8442,6 +8445,15 @@
     <string name="kc_agent_policy_owner_only">Only its owner</string>
     <string name="kc_agent_policy_nobody">Nobody</string>
     <string name="kc_agent_managed_title">Managed agent</string>
+    <string name="kc_agent_grant_title">Agent role grant</string>
+    <string name="kc_agent_grant_role">Role</string>
+    <string name="kc_agent_grant_role_admin">Admin: the group may add it to channels</string>
+    <string name="kc_agent_grant_role_use">Use: the group may work with it</string>
+    <string name="kc_agent_grant_group">Group</string>
+    <string name="kc_agent_grant_active">Active</string>
+    <string name="kc_agent_grant_retired">Retired</string>
+    <string name="kc_buzz_relay_grant_given">Community grant given</string>
+    <string name="kc_buzz_relay_grant_removed">Community grant removed</string>
     <string name="kc_agent_persona_title">Agent persona</string>
     <string name="kc_agent_team_title">Agent team</string>
     <string name="kc_agent_team_catalog_title">Agent team template</string>

@@ -3484,4 +3484,16 @@
     <string name="marmot_group_composer_reinitialized">Цю групу перезапущено з новими налаштуваннями, за якими цей застосунок поки не може стежити. Ви й далі можете її читати, але не можете в неї надсилати.</string>
     <string name="kc_proto_keypackage_post_quantum">Постквантовий</string>
     <string name="marmot_invitee_lacks_pq_suite">Цей чат використовує постквантовий захист, а його застосунок ще не підтримує його. Попросіть його оновити застосунок.</string>
+    <string name="relay_members_maintainer">Мейнтейнер</string>
+    <string name="relay_members_make_maintainer">Зробити мейнтейнером</string>
+    <string name="relay_members_remove_maintainer">Зняти мейнтейнера</string>
+    <string name="kc_agent_grant_title">Надання ролі агента</string>
+    <string name="kc_agent_grant_role">Роль</string>
+    <string name="kc_agent_grant_role_admin">Адмін: група може додавати його до каналів</string>
+    <string name="kc_agent_grant_role_use">Використання: група може з ним працювати</string>
+    <string name="kc_agent_grant_group">Група</string>
+    <string name="kc_agent_grant_active">Активне</string>
+    <string name="kc_agent_grant_retired">Відкликане</string>
+    <string name="kc_buzz_relay_grant_given">Надано право спільноти</string>
+    <string name="kc_buzz_relay_grant_removed">Знято право спільноти</string>
 </resources>

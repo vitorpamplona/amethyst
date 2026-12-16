@@ -2234,6 +2234,14 @@ open class BaseAccountViewModel(
         pubkey: HexKey,
     ) = launchSigner { account.relayGroups.removeCommunityMember(relay, pubkey) }
 
+    /** Appoint ([enabled]) or revoke a Buzz community grant such as maintainer (kind 9034). Owner/admin only. */
+    fun setCommunityGrant(
+        relay: NormalizedRelayUrl,
+        pubkey: HexKey,
+        grant: String,
+        enabled: Boolean,
+    ) = launchSigner { account.relayGroups.setCommunityGrant(relay, pubkey, grant, enabled) }
+
     fun follow(users: List<User>) = launchSigner { account.follow(users) }
 
     fun follow(user: User) = launchPending(PendingActions.Key.Follow(user.pubkeyHex), true) { account.follow(user) }

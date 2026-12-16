@@ -112,6 +112,8 @@ import com.vitorpamplona.amethyst.commons.resources.kc_buzz_purpose
 import com.vitorpamplona.amethyst.commons.resources.kc_buzz_reason
 import com.vitorpamplona.amethyst.commons.resources.kc_buzz_relay_add_member
 import com.vitorpamplona.amethyst.commons.resources.kc_buzz_relay_change_role
+import com.vitorpamplona.amethyst.commons.resources.kc_buzz_relay_grant_given
+import com.vitorpamplona.amethyst.commons.resources.kc_buzz_relay_grant_removed
 import com.vitorpamplona.amethyst.commons.resources.kc_buzz_relay_remove_member
 import com.vitorpamplona.amethyst.commons.resources.kc_buzz_reminder
 import com.vitorpamplona.amethyst.commons.resources.kc_buzz_reminder_for
@@ -141,6 +143,7 @@ import com.vitorpamplona.amethyst.commons.resources.owner
 import com.vitorpamplona.amethyst.commons.resources.relay_group_member_count
 import com.vitorpamplona.amethyst.commons.resources.relay_group_role_admin
 import com.vitorpamplona.amethyst.commons.resources.relay_group_role_member
+import com.vitorpamplona.amethyst.commons.resources.relay_members_maintainer
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.timeAbsoluteNoDot
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
@@ -195,6 +198,8 @@ import com.vitorpamplona.quartz.buzz.presence.TypingIndicatorEvent
 import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminAddMemberEvent
 import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminChangeRoleEvent
 import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminRemoveMemberEvent
+import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminSetGrantEvent
+import com.vitorpamplona.quartz.buzz.relayAdmin.tags.CommunityGrant
 import com.vitorpamplona.quartz.buzz.relayAdmin.tags.RoleTag
 import com.vitorpamplona.quartz.buzz.stream.CanvasEvent
 import com.vitorpamplona.quartz.buzz.stream.StreamMessageBookmarkedEvent
@@ -1348,6 +1353,32 @@ fun RenderBuzzRelayAdminChangeRole(
         icon = MaterialSymbols.Shield,
         title = stringRes(Res.string.kc_buzz_relay_change_role),
         status = buzzRoleLabel(role),
+    ) {
+        KindCardUsers(target, accountViewModel, nav)
+    }
+}
+
+/** kind 9034: an owner or admin gives a community member a grant (today `maintainer`) or takes it away. */
+@Composable
+fun RenderBuzzRelayAdminSetGrant(
+    baseNote: Note,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+) {
+    val event = baseNote.event as? RelayAdminSetGrantEvent ?: return
+    val target = remember(event) { listOfNotNull(event.target()) }
+    val change = remember(event) { event.grantChange() }
+    val enabled = change?.enabled != false
+    KindCard(
+        icon = MaterialSymbols.Shield,
+        title = stringRes(if (enabled) Res.string.kc_buzz_relay_grant_given else Res.string.kc_buzz_relay_grant_removed),
+        tone = if (enabled) KindTone.Primary else KindTone.Neutral,
+        status =
+            when (val grant = change?.grant) {
+                null -> null
+                CommunityGrant.MAINTAINER -> stringRes(Res.string.relay_members_maintainer)
+                else -> readableToken(grant)
+            },
     ) {
         KindCardUsers(target, accountViewModel, nav)
     }

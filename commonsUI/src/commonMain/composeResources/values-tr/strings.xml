@@ -3334,4 +3334,16 @@
     <string name="marmot_group_composer_reinitialized">Bu grup, bu uygulamanın henüz izleyemediği yeni ayarlarla yeniden başlatıldı. Okumaya devam edebilirsin ama gruba gönderemezsin.</string>
     <string name="kc_proto_keypackage_post_quantum">Kuantum sonrası</string>
     <string name="marmot_invitee_lacks_pq_suite">Bu sohbet kuantum sonrası koruma kullanıyor ve onun uygulaması bunu henüz desteklemiyor. Uygulamasını güncellemesini iste.</string>
+    <string name="relay_members_maintainer">Bakımcı</string>
+    <string name="relay_members_make_maintainer">Bakımcı yap</string>
+    <string name="relay_members_remove_maintainer">Bakımcılığı kaldır</string>
+    <string name="kc_agent_grant_title">Ajan rolü verme</string>
+    <string name="kc_agent_grant_role">Rol</string>
+    <string name="kc_agent_grant_role_admin">Yönetici: grup onu kanallara ekleyebilir</string>
+    <string name="kc_agent_grant_role_use">Kullanım: grup onunla çalışabilir</string>
+    <string name="kc_agent_grant_group">Grup</string>
+    <string name="kc_agent_grant_active">Etkin</string>
+    <string name="kc_agent_grant_retired">Geri çekildi</string>
+    <string name="kc_buzz_relay_grant_given">Topluluk yetkisi verildi</string>
+    <string name="kc_buzz_relay_grant_removed">Topluluk yetkisi kaldırıldı</string>
 </resources>

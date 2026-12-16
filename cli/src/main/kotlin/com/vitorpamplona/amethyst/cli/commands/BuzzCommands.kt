@@ -110,6 +110,8 @@ object BuzzCommands {
         |amy buzz job …                             file/list/show/cancel agent jobs (43001-43006)
         |amy buzz workflow …                        trigger/run/approve Buzz workflows (30620/46020/46030)
         |amy buzz agent serve RELAY --exec CMD       run a parallel backlog scheduler (worktree-isolated)
+        |amy buzz agent grant|retire|grants …       my agents' role grants to groups (kind 30181)
+        |amy buzz community members|add|remove|role|grant RELAY …  the community roster, roles and grants (13534, 9030-9032, 9034)
         """.trimMargin()
 
     suspend fun dispatch(
@@ -141,6 +143,7 @@ object BuzzCommands {
                 "canvas" to { rest -> BuzzForumCommands.canvas(dataDir, rest) },
                 "workflow" to { rest -> BuzzWorkflowCommands.dispatch(dataDir, rest) },
                 "agent" to { rest -> BuzzAgentCommands.dispatch(dataDir, rest) },
+                "community" to { rest -> BuzzCommunityCommands.dispatch(dataDir, rest) },
             ),
         )
 

@@ -3534,4 +3534,16 @@
     <string name="marmot_group_composer_reinitialized">أُعيد تشغيل هذه المجموعة بإعدادات جديدة لا يستطيع هذا التطبيق متابعتها بعد. لا يزال بإمكانك قراءتها، لكن لا يمكنك الإرسال إليها.</string>
     <string name="kc_proto_keypackage_post_quantum">ما بعد الكم</string>
     <string name="marmot_invitee_lacks_pq_suite">تستخدم هذه المحادثة حماية ما بعد الكم، وتطبيقه لا يدعمها بعد. اطلب منه تحديثه.</string>
+    <string name="relay_members_maintainer">مشرف صيانة</string>
+    <string name="relay_members_make_maintainer">تعيين كمشرف صيانة</string>
+    <string name="relay_members_remove_maintainer">إزالة إشراف الصيانة</string>
+    <string name="kc_agent_grant_title">منح دور الوكيل</string>
+    <string name="kc_agent_grant_role">الدور</string>
+    <string name="kc_agent_grant_role_admin">مسؤول: يمكن للمجموعة إضافته إلى القنوات</string>
+    <string name="kc_agent_grant_role_use">استخدام: يمكن للمجموعة العمل معه</string>
+    <string name="kc_agent_grant_group">المجموعة</string>
+    <string name="kc_agent_grant_active">نشط</string>
+    <string name="kc_agent_grant_retired">متقاعد</string>
+    <string name="kc_buzz_relay_grant_given">منح صلاحية في المجتمع</string>
+    <string name="kc_buzz_relay_grant_removed">إزالة صلاحية في المجتمع</string>
 </resources>

@@ -3259,4 +3259,16 @@
     <string name="marmot_group_composer_reinitialized">Grup ini dimulai ulang dengan pengaturan baru yang belum dapat diikuti aplikasi ini. Anda masih dapat membacanya, tetapi tidak dapat mengirim ke sana.</string>
     <string name="kc_proto_keypackage_post_quantum">Pasca-kuantum</string>
     <string name="marmot_invitee_lacks_pq_suite">Obrolan ini memakai perlindungan pasca-kuantum, dan aplikasinya belum mendukungnya. Minta dia memperbaruinya.</string>
+    <string name="relay_members_maintainer">Pemelihara</string>
+    <string name="relay_members_make_maintainer">Jadikan pemelihara</string>
+    <string name="relay_members_remove_maintainer">Hapus pemelihara</string>
+    <string name="kc_agent_grant_title">Pemberian peran agen</string>
+    <string name="kc_agent_grant_role">Peran</string>
+    <string name="kc_agent_grant_role_admin">Admin: grup dapat menambahkannya ke saluran</string>
+    <string name="kc_agent_grant_role_use">Pakai: grup dapat bekerja dengannya</string>
+    <string name="kc_agent_grant_group">Grup</string>
+    <string name="kc_agent_grant_active">Aktif</string>
+    <string name="kc_agent_grant_retired">Dicabut</string>
+    <string name="kc_buzz_relay_grant_given">Izin komunitas diberikan</string>
+    <string name="kc_buzz_relay_grant_removed">Izin komunitas dicabut</string>
 </resources>

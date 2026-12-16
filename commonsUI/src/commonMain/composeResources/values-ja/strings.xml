@@ -4671,6 +4671,9 @@
     <string name="relay_members_invite_code">招待コード</string>
     <string name="relay_members_invite_code_hint">この relay は運営者の招待コードを持つメンバーを受け入れます</string>
     <string name="relay_members_unverifiable">この relay は識別鍵 (NIP-11 self) を公開していないため、メンバーリストを検証できません</string>
+    <string name="relay_members_maintainer">メンテナー</string>
+    <string name="relay_members_make_maintainer">メンテナーにする</string>
+    <string name="relay_members_remove_maintainer">メンテナーを外す</string>
     <string name="compose_signature_setting_title">署名</string>
     <string name="compose_signature_setting_description">新しい投稿、返信、引用、記事を開いたときにメッセージの末尾に追加されます。無効にするには空欄のままにしてください。</string>
     <string name="compose_signature_setting_hint">あなたの署名</string>
@@ -7741,6 +7744,15 @@
     <string name="kc_agent_policy_owner_only">オーナーのみ</string>
     <string name="kc_agent_policy_nobody">誰も不可</string>
     <string name="kc_agent_managed_title">管理対象のエージェント</string>
+    <string name="kc_agent_grant_title">エージェントの役割付与</string>
+    <string name="kc_agent_grant_role">役割</string>
+    <string name="kc_agent_grant_role_admin">管理: グループがチャンネルに追加できます</string>
+    <string name="kc_agent_grant_role_use">利用: グループが一緒に作業できます</string>
+    <string name="kc_agent_grant_group">グループ</string>
+    <string name="kc_agent_grant_active">有効</string>
+    <string name="kc_agent_grant_retired">撤回済み</string>
+    <string name="kc_buzz_relay_grant_given">コミュニティ権限を付与</string>
+    <string name="kc_buzz_relay_grant_removed">コミュニティ権限を解除</string>
     <string name="kc_agent_persona_title">エージェントのペルソナ</string>
     <string name="kc_agent_team_title">エージェントチーム</string>
     <string name="kc_agent_team_catalog_title">エージェントチームのテンプレート</string>

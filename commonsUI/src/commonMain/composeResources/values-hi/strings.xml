@@ -3176,6 +3176,9 @@
     <string name="relay_members_invite_code">आमन्त्रण अक्षरराशि</string>
     <string name="relay_members_invite_code_hint">यह पुनःप्रसारक इसके परिचालक से आमन्त्रण अक्षरराशि प्राप्त सदस्यों को स्वीकारता है</string>
     <string name="relay_members_unverifiable">यह पुनःप्रसारक अपनी परिचायक कुंचिका का प्रकाशन नहीं करता। निप॰ग्यारह स्वयम। इसलिए इसकी सदस्यसूची का सत्यापन असाध्य</string>
+    <string name="relay_members_maintainer">अनुरक्षक</string>
+    <string name="relay_members_make_maintainer">अनुरक्षक बनाएँ</string>
+    <string name="relay_members_remove_maintainer">अनुरक्षक हटाएँ</string>
     <string name="relay_membership_list">पुनःप्रसारक सदस्यता सूची</string>
     <string name="relay_member_added">सदस्य जोडा गया पुनःप्रसारक के साथ</string>
     <plurals name="relay_members_added">
@@ -7570,6 +7573,15 @@
     <string name="kc_agent_policy_owner_only">केवल इसके स्वत्वधारी</string>
     <string name="kc_agent_policy_nobody">कोई नहीं</string>
     <string name="kc_agent_managed_title">प्रबन्धित घटक</string>
+    <string name="kc_agent_grant_title">एजेंट भूमिका अनुदान</string>
+    <string name="kc_agent_grant_role">भूमिका</string>
+    <string name="kc_agent_grant_role_admin">एडमिन: समूह इसे चैनलों में जोड़ सकता है</string>
+    <string name="kc_agent_grant_role_use">उपयोग: समूह इसके साथ काम कर सकता है</string>
+    <string name="kc_agent_grant_group">समूह</string>
+    <string name="kc_agent_grant_active">सक्रिय</string>
+    <string name="kc_agent_grant_retired">रद्द</string>
+    <string name="kc_buzz_relay_grant_given">समुदाय अनुमति दी गई</string>
+    <string name="kc_buzz_relay_grant_removed">समुदाय अनुमति हटाई गई</string>
     <string name="kc_agent_persona_title">घटक व्यक्तिशैली</string>
     <string name="kc_agent_team_title">घटक दल</string>
     <string name="kc_agent_team_catalog_title">घटक दल प्रारूप</string>

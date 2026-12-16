@@ -3304,4 +3304,16 @@
     <string name="marmot_group_composer_reinitialized">Ова група је поново покренута са новим подешавањима која ова апликација још не може да прати. И даље можете да је читате, али не и да шаљете у њу.</string>
     <string name="kc_proto_keypackage_post_quantum">Пост-квантно</string>
     <string name="marmot_invitee_lacks_pq_suite">Ово ћаскање користи пост-квантну заштиту, коју његова апликација још не подржава. Замолите га да је ажурира.</string>
+    <string name="relay_members_maintainer">Одржавалац</string>
+    <string name="relay_members_make_maintainer">Постави за одржаваоца</string>
+    <string name="relay_members_remove_maintainer">Уклони одржаваоца</string>
+    <string name="kc_agent_grant_title">Додела улоге агента</string>
+    <string name="kc_agent_grant_role">Улога</string>
+    <string name="kc_agent_grant_role_admin">Админ: група може да га додаје у канале</string>
+    <string name="kc_agent_grant_role_use">Употреба: група може да ради са њим</string>
+    <string name="kc_agent_grant_group">Група</string>
+    <string name="kc_agent_grant_active">Активна</string>
+    <string name="kc_agent_grant_retired">Повучена</string>
+    <string name="kc_buzz_relay_grant_given">Додељено право заједнице</string>
+    <string name="kc_buzz_relay_grant_removed">Уклоњено право заједнице</string>
 </resources>

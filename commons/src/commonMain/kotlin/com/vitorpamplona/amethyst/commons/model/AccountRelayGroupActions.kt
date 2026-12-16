@@ -47,7 +47,9 @@ import com.vitorpamplona.quartz.buzz.pmPinnedMessages.PinMessageEvent
 import com.vitorpamplona.quartz.buzz.pmPinnedMessages.UnpinMessageEvent
 import com.vitorpamplona.quartz.buzz.presence.TypingIndicatorEvent
 import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminAddMemberEvent
+import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminChangeRoleEvent
 import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminRemoveMemberEvent
+import com.vitorpamplona.quartz.buzz.relayAdmin.RelayAdminSetGrantEvent
 import com.vitorpamplona.quartz.buzz.slSendLater.ScheduledSendEvent
 import com.vitorpamplona.quartz.buzz.workflow.ApprovalDenyEvent
 import com.vitorpamplona.quartz.buzz.workflow.ApprovalGrantEvent
@@ -766,6 +768,33 @@ class AccountRelayGroupActions(
         pubkey: HexKey,
     ) {
         account.broadcaster.signAndSendPrivatelyOrBroadcast(RelayAdminRemoveMemberEvent.build(pubkey)) { listOf(relay) }
+    }
+
+    /**
+     * Change a Buzz community member's role (`admin` / `member`) via the relay-admin change-role
+     * command (kind 9032). Owner only; the relay republishes its kind 13534 roster.
+     */
+    suspend fun changeCommunityRole(
+        relay: NormalizedRelayUrl,
+        pubkey: HexKey,
+        role: String,
+    ) {
+        account.broadcaster.signAndSendPrivatelyOrBroadcast(RelayAdminChangeRoleEvent.build(pubkey, role)) { listOf(relay) }
+    }
+
+    /**
+     * Appoint ([enabled]) or revoke a Buzz community [grant] (e.g. maintainer) for the member
+     * [pubkey] via kind 9034. Owners change the grants of admins and members, admins only of members
+     * ([com.vitorpamplona.amethyst.commons.model.buzz.BuzzCommunityGrants.mayChangeGrants]); the relay
+     * republishes its kind 13534 roster with the member's `grant` tags.
+     */
+    suspend fun setCommunityGrant(
+        relay: NormalizedRelayUrl,
+        pubkey: HexKey,
+        grant: String,
+        enabled: Boolean,
+    ) {
+        account.broadcaster.signAndSendPrivatelyOrBroadcast(RelayAdminSetGrantEvent.build(pubkey, grant, enabled)) { listOf(relay) }
     }
 
     /**

@@ -3245,4 +3245,16 @@
     <string name="marmot_group_composer_reinitialized">Bu guruh yangi sozlamalar bilan qayta ishga tushirildi, bu ilova ularga hali amal qila olmaydi. Uni o'qishingiz mumkin, lekin unga yubora olmaysiz.</string>
     <string name="kc_proto_keypackage_post_quantum">Kvantdan keyingi</string>
     <string name="marmot_invitee_lacks_pq_suite">Bu suhbat kvantdan keyingi himoyadan foydalanadi, uning ilovasi esa uni hali qo'llab-quvvatlamaydi. Undan ilovani yangilashni so'rang.</string>
+    <string name="relay_members_maintainer">Qo'llab-quvvatlovchi</string>
+    <string name="relay_members_make_maintainer">Qo'llab-quvvatlovchi qilish</string>
+    <string name="relay_members_remove_maintainer">Qo'llab-quvvatlovchini olib tashlash</string>
+    <string name="kc_agent_grant_title">Agent rolini berish</string>
+    <string name="kc_agent_grant_role">Rol</string>
+    <string name="kc_agent_grant_role_admin">Admin: guruh uni kanallarga qo'sha oladi</string>
+    <string name="kc_agent_grant_role_use">Foydalanish: guruh u bilan ishlay oladi</string>
+    <string name="kc_agent_grant_group">Guruh</string>
+    <string name="kc_agent_grant_active">Faol</string>
+    <string name="kc_agent_grant_retired">Bekor qilingan</string>
+    <string name="kc_buzz_relay_grant_given">Hamjamiyat huquqi berildi</string>
+    <string name="kc_buzz_relay_grant_removed">Hamjamiyat huquqi olib tashlandi</string>
 </resources>

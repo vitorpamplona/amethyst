@@ -52,6 +52,7 @@ import com.vitorpamplona.amethyst.commons.resources.buzz_invite_dismiss
 import com.vitorpamplona.amethyst.commons.resources.buzz_invite_error_title
 import com.vitorpamplona.amethyst.commons.resources.buzz_invite_link_title
 import com.vitorpamplona.amethyst.commons.resources.buzz_invite_share
+import com.vitorpamplona.amethyst.commons.resources.members
 import com.vitorpamplona.amethyst.commons.resources.more_options
 import com.vitorpamplona.amethyst.commons.resources.reports
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
@@ -72,6 +73,8 @@ import kotlinx.coroutines.launch
  * - "Add all channels" ([onAddAll], shown only when some channels aren't in the user's list yet) —
  *   appends every discovered channel to the kind-10009 list at once;
  * - "Agent Console" ([onOpenAgentConsole]) — the owner's per-community fleet console;
+ * - "Members" ([onOpenMembers]) — the relay-signed roster with each member's role and grants, where
+ *   an owner or admin appoints maintainers (kind-9034);
  * - "Add people to this workspace" (kind-9030, delegated to the screen's [onAddPeople] dialog);
  * - "Reports" ([onOpenReports]) — the moderation queue, for owners and admins;
  * - "Create invite link" (mints via the relay's `/api/invites` endpoint — see [mintBuzzInviteUrl]).
@@ -87,6 +90,7 @@ fun BuzzWorkspaceOverflowMenu(
     onOpenAgentConsole: () -> Unit,
     onAddAll: (() -> Unit)? = null,
     onOpenReports: (() -> Unit)? = null,
+    onOpenMembers: (() -> Unit)? = null,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     var minting by remember { mutableStateOf(false) }
@@ -140,6 +144,19 @@ fun BuzzWorkspaceOverflowMenu(
                     onClick = {
                         menuOpen = false
                         onOpenReports()
+                    },
+                    modifier = RoundedMenuItemModifier,
+                )
+            }
+            if (onOpenMembers != null) {
+                DropdownMenuItem(
+                    leadingIcon = {
+                        Icon(symbol = MaterialSymbols.People, contentDescription = null, modifier = Modifier.size(20.dp))
+                    },
+                    text = { Text(stringRes(Res.string.members)) },
+                    onClick = {
+                        menuOpen = false
+                        onOpenMembers()
                     },
                     modifier = RoundedMenuItemModifier,
                 )

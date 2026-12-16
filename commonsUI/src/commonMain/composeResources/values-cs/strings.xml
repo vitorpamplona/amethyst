@@ -3252,6 +3252,9 @@
     <string name="relay_members_invite_code">Kód pozvánky</string>
     <string name="relay_members_invite_code_hint">Tento relay přijímá členy s kódem pozvánky od svého provozovatele</string>
     <string name="relay_members_unverifiable">Tento relay nezveřejňuje svůj identifikační klíč (NIP-11 self), takže jeho seznam členů nelze ověřit</string>
+    <string name="relay_members_maintainer">Správce</string>
+    <string name="relay_members_make_maintainer">Udělat správcem</string>
+    <string name="relay_members_remove_maintainer">Odebrat správce</string>
     <string name="relay_membership_list">Seznam členů relé</string>
     <string name="relay_member_added">Člen přidán do relé</string>
     <plurals name="relay_members_added">
@@ -8065,6 +8068,15 @@
     <string name="kc_agent_policy_owner_only">Pouze jeho vlastník</string>
     <string name="kc_agent_policy_nobody">Nikdo</string>
     <string name="kc_agent_managed_title">Spravovaný agent</string>
+    <string name="kc_agent_grant_title">Udělení role agenta</string>
+    <string name="kc_agent_grant_role">Role</string>
+    <string name="kc_agent_grant_role_admin">Admin: skupina ho může přidávat do kanálů</string>
+    <string name="kc_agent_grant_role_use">Použití: skupina s ním může pracovat</string>
+    <string name="kc_agent_grant_group">Skupina</string>
+    <string name="kc_agent_grant_active">Aktivní</string>
+    <string name="kc_agent_grant_retired">Zrušeno</string>
+    <string name="kc_buzz_relay_grant_given">Udělené oprávnění komunity</string>
+    <string name="kc_buzz_relay_grant_removed">Odebrané oprávnění komunity</string>
     <string name="kc_agent_persona_title">Persona agenta</string>
     <string name="kc_agent_team_title">Tým agentů</string>
     <string name="kc_agent_team_catalog_title">Šablona týmu agentů</string>

@@ -3334,4 +3334,16 @@
     <string name="marmot_group_composer_reinitialized">Ĉi tiu grupo estis rekomencita kun novaj agordoj, kiujn ĉi tiu apo ankoraŭ ne povas sekvi. Vi ankoraŭ povas legi ĝin, sed ne sendi al ĝi.</string>
     <string name="kc_proto_keypackage_post_quantum">Postkvantuma</string>
     <string name="marmot_invitee_lacks_pq_suite">Ĉi tiu babilejo uzas postkvantuman protekton, kaj ties apo ankoraŭ ne subtenas ĝin. Petu, ke oni ĝisdatigu ĝin.</string>
+    <string name="relay_members_maintainer">Prizorganto</string>
+    <string name="relay_members_make_maintainer">Fari prizorganto</string>
+    <string name="relay_members_remove_maintainer">Forigi prizorganton</string>
+    <string name="kc_agent_grant_title">Donado de agenta rolo</string>
+    <string name="kc_agent_grant_role">Rolo</string>
+    <string name="kc_agent_grant_role_admin">Administranto: la grupo povas aldoni ĝin al kanaloj</string>
+    <string name="kc_agent_grant_role_use">Uzo: la grupo povas labori kun ĝi</string>
+    <string name="kc_agent_grant_group">Grupo</string>
+    <string name="kc_agent_grant_active">Aktiva</string>
+    <string name="kc_agent_grant_retired">Retirita</string>
+    <string name="kc_buzz_relay_grant_given">Komunuma rajto donita</string>
+    <string name="kc_buzz_relay_grant_removed">Komunuma rajto forigita</string>
 </resources>

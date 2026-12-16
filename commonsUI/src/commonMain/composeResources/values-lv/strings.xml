@@ -3324,4 +3324,16 @@
     <string name="marmot_group_composer_reinitialized">Šī grupa tika restartēta ar jauniem iestatījumiem, kuriem šī lietotne vēl nespēj sekot. Tu joprojām vari to lasīt, bet nevari tajā sūtīt.</string>
     <string name="kc_proto_keypackage_post_quantum">Pēckvantu</string>
     <string name="marmot_invitee_lacks_pq_suite">Šī tērzēšana izmanto pēckvantu aizsardzību, ko viņa lietotne vēl neatbalsta. Palūdz viņam to atjaunināt.</string>
+    <string name="relay_members_maintainer">Uzturētājs</string>
+    <string name="relay_members_make_maintainer">Padarīt par uzturētāju</string>
+    <string name="relay_members_remove_maintainer">Noņemt uzturētāju</string>
+    <string name="kc_agent_grant_title">Aģenta lomas piešķiršana</string>
+    <string name="kc_agent_grant_role">Loma</string>
+    <string name="kc_agent_grant_role_admin">Administrators: grupa var to pievienot kanāliem</string>
+    <string name="kc_agent_grant_role_use">Lietošana: grupa var ar to strādāt</string>
+    <string name="kc_agent_grant_group">Grupa</string>
+    <string name="kc_agent_grant_active">Aktīva</string>
+    <string name="kc_agent_grant_retired">Atsaukta</string>
+    <string name="kc_buzz_relay_grant_given">Kopienas tiesības piešķirtas</string>
+    <string name="kc_buzz_relay_grant_removed">Kopienas tiesības noņemtas</string>
 </resources>

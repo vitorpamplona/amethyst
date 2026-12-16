@@ -3176,6 +3176,9 @@
     <string name="relay_members_invite_code">Uitnodigingscode</string>
     <string name="relay_members_invite_code_hint">Deze relay laat leden toe met een uitnodigingscode van de beheerder</string>
     <string name="relay_members_unverifiable">Deze relay publiceert zijn identiteitssleutel niet (NIP-11 self), dus de ledenlijst kan niet worden geverifieerd</string>
+    <string name="relay_members_maintainer">Beheerder</string>
+    <string name="relay_members_make_maintainer">Beheerder maken</string>
+    <string name="relay_members_remove_maintainer">Beheerder verwijderen</string>
     <string name="relay_membership_list">Relay-lidmaatschapslijst</string>
     <string name="relay_member_added">Lid toegevoegd aan relay</string>
     <plurals name="relay_members_added">
@@ -7572,6 +7575,15 @@
     <string name="kc_agent_policy_owner_only">Alleen de eigenaar</string>
     <string name="kc_agent_policy_nobody">Niemand</string>
     <string name="kc_agent_managed_title">Beheerde agent</string>
+    <string name="kc_agent_grant_title">Agentrol toekennen</string>
+    <string name="kc_agent_grant_role">Rol</string>
+    <string name="kc_agent_grant_role_admin">Admin: de groep mag hem aan kanalen toevoegen</string>
+    <string name="kc_agent_grant_role_use">Gebruik: de groep mag met hem werken</string>
+    <string name="kc_agent_grant_group">Groep</string>
+    <string name="kc_agent_grant_active">Actief</string>
+    <string name="kc_agent_grant_retired">Ingetrokken</string>
+    <string name="kc_buzz_relay_grant_given">Communityrecht toegekend</string>
+    <string name="kc_buzz_relay_grant_removed">Communityrecht ingetrokken</string>
     <string name="kc_agent_persona_title">Agentpersona</string>
     <string name="kc_agent_team_title">Agentteam</string>
     <string name="kc_agent_team_catalog_title">Sjabloon voor agentteam</string>

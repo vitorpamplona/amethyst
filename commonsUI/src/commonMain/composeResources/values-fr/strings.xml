@@ -4828,6 +4828,9 @@
     <string name="relay_members_invite_code">Code d'invitation</string>
     <string name="relay_members_invite_code_hint">Ce relais admet des membres avec un code d'invitation de son opérateur</string>
     <string name="relay_members_unverifiable">Ce relais ne publie pas sa clé d'identité (NIP-11 self), sa liste de membres ne peut donc pas être vérifiée</string>
+    <string name="relay_members_maintainer">Mainteneur</string>
+    <string name="relay_members_make_maintainer">Nommer mainteneur</string>
+    <string name="relay_members_remove_maintainer">Retirer le rôle de mainteneur</string>
     <string name="compose_signature_setting_title">Signature</string>
     <string name="compose_signature_setting_description">Ajoutée à la fin du message à l'ouverture d'une nouvelle publication, réponse, citation ou article. Laissez vide pour désactiver.</string>
     <string name="pow_difficulty_title">Difficulté</string>
@@ -8018,6 +8021,15 @@
     <string name="kc_agent_policy_owner_only">Seulement son propriétaire</string>
     <string name="kc_agent_policy_nobody">Personne</string>
     <string name="kc_agent_managed_title">Agent géré</string>
+    <string name="kc_agent_grant_title">Attribution de rôle d'agent</string>
+    <string name="kc_agent_grant_role">Rôle</string>
+    <string name="kc_agent_grant_role_admin">Admin : le groupe peut l'ajouter aux canaux</string>
+    <string name="kc_agent_grant_role_use">Utilisation : le groupe peut travailler avec lui</string>
+    <string name="kc_agent_grant_group">Groupe</string>
+    <string name="kc_agent_grant_active">Active</string>
+    <string name="kc_agent_grant_retired">Retirée</string>
+    <string name="kc_buzz_relay_grant_given">Droit de communauté accordé</string>
+    <string name="kc_buzz_relay_grant_removed">Droit de communauté retiré</string>
     <string name="kc_agent_persona_title">Persona d'agent</string>
     <string name="kc_agent_team_title">Équipe d'agents</string>
     <string name="kc_agent_team_catalog_title">Modèle d'équipe d'agents</string>

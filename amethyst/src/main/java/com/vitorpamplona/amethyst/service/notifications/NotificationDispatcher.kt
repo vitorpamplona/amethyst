@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
 import com.vitorpamplona.amethyst.commons.notifications.dal.NotificationFeedFilter
 import com.vitorpamplona.amethyst.service.notifications.renderers.BuzzDmNotification
 import com.vitorpamplona.amethyst.service.notifications.renderers.GroupMessageNotification
+import com.vitorpamplona.quartz.buzz.audience.earnsAttention
 import com.vitorpamplona.quartz.buzz.stream.StreamMessageV2Event
 import com.vitorpamplona.quartz.experimental.notifications.wake.WakeUpEvent
 import com.vitorpamplona.quartz.marmot.mip02Welcome.WelcomeEvent
@@ -203,6 +204,8 @@ class NotificationDispatcher(
             if (event.createdAt < dispatcherSince) return false
             if (event.createdAt < TimeUtils.fifteenMinutesAgo()) return false
             if (event is WakeUpEvent) return true
+            // Buzz's ["audience","agents"]: for agents only, so no person is notified (Buzz DMs included).
+            if (!event.earnsAttention()) return false
 
             // getNoteIfExists(event), not (event.id), so AddressableEvent kinds (LongFormContent,
             // WikiArticle, LiveChess*, AddressableNormalVideo/AddressableShortVideo) resolve to

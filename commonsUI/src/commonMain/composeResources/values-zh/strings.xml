@@ -5149,6 +5149,9 @@
     <string name="relay_members_invite_code">邀请码</string>
     <string name="relay_members_invite_code_hint">此中继凭运营者提供的邀请码接纳成员</string>
     <string name="relay_members_unverifiable">此中继未发布其身份密钥（NIP-11 self），因此无法验证其成员列表</string>
+    <string name="relay_members_maintainer">维护者</string>
+    <string name="relay_members_make_maintainer">设为维护者</string>
+    <string name="relay_members_remove_maintainer">移除维护者</string>
     <string name="pow_cancel_dialog_title">停止挖矿？</string>
     <string name="pow_cancel_dialog_message">此帖子仍在计算工作量证明。您可以现在不带工作量证明直接发送，或者丢弃它。</string>
     <string name="pow_cancel_dialog_send_without_pow">不带 PoW 发送</string>
@@ -7778,6 +7781,15 @@
     <string name="kc_agent_policy_owner_only">仅限其所有者</string>
     <string name="kc_agent_policy_nobody">没有人</string>
     <string name="kc_agent_managed_title">托管代理</string>
+    <string name="kc_agent_grant_title">智能体角色授权</string>
+    <string name="kc_agent_grant_role">角色</string>
+    <string name="kc_agent_grant_role_admin">管理：群组可将其添加到频道</string>
+    <string name="kc_agent_grant_role_use">使用：群组可与其协作</string>
+    <string name="kc_agent_grant_group">群组</string>
+    <string name="kc_agent_grant_active">有效</string>
+    <string name="kc_agent_grant_retired">已撤销</string>
+    <string name="kc_buzz_relay_grant_given">已授予社区权限</string>
+    <string name="kc_buzz_relay_grant_removed">已移除社区权限</string>
     <string name="kc_agent_persona_title">代理角色设定</string>
     <string name="kc_agent_team_title">代理团队</string>
     <string name="kc_agent_team_catalog_title">代理团队模板</string>
