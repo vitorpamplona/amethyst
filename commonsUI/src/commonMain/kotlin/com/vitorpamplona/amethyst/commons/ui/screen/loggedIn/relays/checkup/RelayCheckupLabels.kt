@@ -37,6 +37,16 @@ import com.vitorpamplona.amethyst.commons.relays.checkup.RelayVerdict
 import com.vitorpamplona.amethyst.commons.relays.checkup.ReplaceableState
 import com.vitorpamplona.amethyst.commons.relays.checkup.WriteOutcome
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.broadcast_section
+import com.vitorpamplona.amethyst.commons.resources.favorite_section
+import com.vitorpamplona.amethyst.commons.resources.indexer_section
+import com.vitorpamplona.amethyst.commons.resources.keypackage_section
+import com.vitorpamplona.amethyst.commons.resources.local_section
+import com.vitorpamplona.amethyst.commons.resources.private_inbox_section
+import com.vitorpamplona.amethyst.commons.resources.private_outbox_section
+import com.vitorpamplona.amethyst.commons.resources.proxy_section
+import com.vitorpamplona.amethyst.commons.resources.public_home_section
+import com.vitorpamplona.amethyst.commons.resources.public_notif_section
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_about
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_has_dms
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_has_events
@@ -160,27 +170,16 @@ import com.vitorpamplona.amethyst.commons.resources.relay_checkup_report_slow
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_report_stale
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_report_strangers_pay
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_report_trusted_only
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_broadcast
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_broadcast_sub
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_dm_inbox
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_dm_inbox_sub
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_favorite
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_favorite_sub
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_inbox
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_inbox_sub
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_indexer
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_indexer_sub
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_key_package
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_key_package_sub
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_local
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_local_sub
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_outbox
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_outbox_sub
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_private_home
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_private_home_sub
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_proxy
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_proxy_sub
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_search
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_search_sub
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_short_broadcast
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_short_dm_inbox
@@ -194,7 +193,6 @@ import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_short_pri
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_short_proxy
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_short_search
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_short_trusted
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_trusted
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_trusted_sub
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_verdict_good
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_verdict_leaky
@@ -224,6 +222,8 @@ import com.vitorpamplona.amethyst.commons.resources.relay_checkup_write_rejected
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_write_restricted
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_write_unreachable
 import com.vitorpamplona.amethyst.commons.resources.relay_monitor_ms
+import com.vitorpamplona.amethyst.commons.resources.search_section
+import com.vitorpamplona.amethyst.commons.resources.trusted_section
 import com.vitorpamplona.amethyst.commons.ui.note.DateTimeStyle
 import com.vitorpamplona.amethyst.commons.ui.note.formatDateTime
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
@@ -242,20 +242,21 @@ import org.jetbrains.compose.resources.StringResource
  * user-facing text (plan §4), so this file is the only place the Checkup's wording lives.
  */
 
+/** A list's name, the same one Relay Settings heads its section with. */
 internal fun RelayRole.titleRes(): StringResource =
     when (this) {
-        RelayRole.OUTBOX -> Res.string.relay_checkup_role_outbox
-        RelayRole.INBOX -> Res.string.relay_checkup_role_inbox
-        RelayRole.DM_INBOX -> Res.string.relay_checkup_role_dm_inbox
-        RelayRole.KEY_PACKAGE -> Res.string.relay_checkup_role_key_package
-        RelayRole.PRIVATE_HOME -> Res.string.relay_checkup_role_private_home
-        RelayRole.INDEXER -> Res.string.relay_checkup_role_indexer
-        RelayRole.SEARCH -> Res.string.relay_checkup_role_search
-        RelayRole.BROADCAST -> Res.string.relay_checkup_role_broadcast
-        RelayRole.PROXY -> Res.string.relay_checkup_role_proxy
-        RelayRole.FAVORITE -> Res.string.relay_checkup_role_favorite
-        RelayRole.TRUSTED -> Res.string.relay_checkup_role_trusted
-        RelayRole.LOCAL -> Res.string.relay_checkup_role_local
+        RelayRole.OUTBOX -> Res.string.public_home_section
+        RelayRole.INBOX -> Res.string.public_notif_section
+        RelayRole.DM_INBOX -> Res.string.private_inbox_section
+        RelayRole.KEY_PACKAGE -> Res.string.keypackage_section
+        RelayRole.PRIVATE_HOME -> Res.string.private_outbox_section
+        RelayRole.INDEXER -> Res.string.indexer_section
+        RelayRole.SEARCH -> Res.string.search_section
+        RelayRole.BROADCAST -> Res.string.broadcast_section
+        RelayRole.PROXY -> Res.string.proxy_section
+        RelayRole.FAVORITE -> Res.string.favorite_section
+        RelayRole.TRUSTED -> Res.string.trusted_section
+        RelayRole.LOCAL -> Res.string.local_section
     }
 
 internal fun RelayRole.subtitleRes(): StringResource =

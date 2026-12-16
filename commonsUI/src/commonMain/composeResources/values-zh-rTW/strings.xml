@@ -3092,14 +3092,14 @@
     <string name="relay_checkup_metered_warning">你似乎正在使用行動數據。體檢會從你的中繼下載幾 MB 資料。</string>
     <string name="relay_checkup_metered_confirm">仍然檢查</string>
     <string name="relay_checkup_row_all_healthy">所有中繼均正常</string>
-    <string name="relay_checkup_row_never_run">檢查你的中繼</string>
+    <string name="relay_checkup_row_never_run">檢查我的中繼</string>
     <string name="relay_checkup_mark_description">上次體檢：%1$s</string>
     <string name="relay_checkup_failure_title">體檢無法執行</string>
     <string name="relay_checkup_failure_no_relays">你的清單中還沒有中繼。請先在中繼設定中新增，再執行體檢。</string>
     <string name="relay_checkup_failure_offline">你似乎處於離線狀態。請連線網路後重試。</string>
     <string name="relay_checkup_failure_signer">你的簽署器無法簽署測試事件。請解鎖後重試。</string>
     <string name="relay_checkup_try_again">重試</string>
-    <string name="relay_checkup_open_relay_settings">開啟中繼設定</string>
+    <string name="relay_checkup_open_relay_settings">開啟中繼器設置</string>
     <plurals name="relay_checkup_needs_attention">
         <item quantity="other">%1$d 項需要注意</item>
     </plurals>
@@ -3121,7 +3121,7 @@
     <string name="relay_checkup_kind_follows">追蹤清單</string>
     <string name="relay_checkup_kind_relay_list">中繼清單</string>
     <string name="relay_checkup_kind_dm_relays">私信中繼</string>
-    <string name="relay_checkup_kind_key_package_relays">群組邀請中繼</string>
+    <string name="relay_checkup_kind_key_package_relays">KeyPackage Relay</string>
     <string name="relay_checkup_kind_other">Kind %1$d</string>
     <string name="relay_checkup_up_to_date">%2$d 個中有 %1$d 個是最新的</string>
     <string name="relay_checkup_old_copy_on">%1$s 的副本已過時</string>
@@ -3138,54 +3138,42 @@
         <item quantity="other">已傳送到 %1$d 個中繼</item>
     </plurals>
     <string name="relay_checkup_nothing_to_send">每個中繼都已有你最新的清單。</string>
-    <string name="relay_checkup_role_outbox">你的貼文存放處</string>
-    <string name="relay_checkup_role_inbox">別人聯絡你的地方</string>
-    <string name="relay_checkup_role_dm_inbox">你的私信送達處</string>
-    <string name="relay_checkup_role_key_package">群組聊天邀請</string>
-    <string name="relay_checkup_role_private_home">私密儲存</string>
-    <string name="relay_checkup_role_indexer">應用程式如何找到別人</string>
-    <string name="relay_checkup_role_search">搜尋</string>
-    <string name="relay_checkup_role_broadcast">廣播</string>
-    <string name="relay_checkup_role_proxy">動態代理</string>
-    <string name="relay_checkup_role_favorite">中繼動態</string>
-    <string name="relay_checkup_role_trusted">受信任的中繼</string>
-    <string name="relay_checkup_role_local">本裝置</string>
     <string name="relay_checkup_role_outbox_sub">其他應用程式從這裡讀取你的貼文、個人資料和清單。</string>
     <string name="relay_checkup_role_inbox_sub">給你的回覆、提及、回應和打閃都會送到這裡。任何人都必須能向它們傳送。</string>
-    <string name="relay_checkup_role_dm_inbox_sub">發給你的訊息會送到這裡。它們應接受任何人的訊息，並只顯示給你。</string>
-    <string name="relay_checkup_role_key_package_sub">別人在這裡讀取你的邀請金鑰，以便把你加入群組聊天。</string>
+    <string name="relay_checkup_role_dm_inbox_sub">發給你的私信會送到這裡。它們應接受任何人的私信，並只顯示給你。</string>
+    <string name="relay_checkup_role_key_package_sub">別人在這裡讀取你的 KeyPackage，以便把你加入群組聊天。</string>
     <string name="relay_checkup_role_private_home_sub">你的草稿和私密應用程式資料。其他人不應能讀取它們。</string>
     <string name="relay_checkup_role_indexer_sub">應用程式向它們詢問別人在哪裡發文，它們也告訴其他應用程式你在哪裡發文。</string>
     <string name="relay_checkup_role_search_sub">用於搜尋使用者和貼文。它們應該能找到你的個人資料。</string>
     <string name="relay_checkup_role_broadcast_sub">你的貼文也會傳送到這裡。它們只需接受即可。</string>
     <string name="relay_checkup_role_proxy_sub">載入動態時，用這些中繼代替你追蹤的人的中繼。</string>
     <string name="relay_checkup_role_favorite_sub">你當作動態瀏覽的中繼。</string>
-    <string name="relay_checkup_role_trusted_sub">應用程式會登入且不經 Tor 直接連線的中繼。</string>
+    <string name="relay_checkup_role_trusted_sub">你信任的、不需 Tor 即可連線的中繼。</string>
     <string name="relay_checkup_role_local_sub">本裝置或你的網路上的中繼，儲存你的事件副本。</string>
-    <string name="relay_checkup_role_short_outbox">貼文</string>
-    <string name="relay_checkup_role_short_inbox">聯絡你</string>
-    <string name="relay_checkup_role_short_dm_inbox">私信</string>
-    <string name="relay_checkup_role_short_key_package">邀請</string>
-    <string name="relay_checkup_role_short_private_home">私密</string>
+    <string name="relay_checkup_role_short_outbox">公開主頁</string>
+    <string name="relay_checkup_role_short_inbox">公開收件匣</string>
+    <string name="relay_checkup_role_short_dm_inbox">私信收件匣</string>
+    <string name="relay_checkup_role_short_key_package">KeyPackage</string>
+    <string name="relay_checkup_role_short_private_home">私人</string>
     <string name="relay_checkup_role_short_indexer">索引</string>
-    <string name="relay_checkup_role_short_search">搜尋</string>
+    <string name="relay_checkup_role_short_search">搜索</string>
     <string name="relay_checkup_role_short_broadcast">廣播</string>
     <string name="relay_checkup_role_short_proxy">代理</string>
-    <string name="relay_checkup_role_short_favorite">動態</string>
+    <string name="relay_checkup_role_short_favorite">我的最愛</string>
     <string name="relay_checkup_role_short_trusted">受信任</string>
     <string name="relay_checkup_role_short_local">本地</string>
     <string name="relay_checkup_verdict_good">良好</string>
     <string name="relay_checkup_verdict_slow">緩慢</string>
     <string name="relay_checkup_verdict_missing_data">有缺失</string>
-    <string name="relay_checkup_verdict_stale">過時</string>
-    <string name="relay_checkup_verdict_leaky">外洩</string>
-    <string name="relay_checkup_verdict_read_only">唯讀</string>
+    <string name="relay_checkup_verdict_stale">已過時</string>
+    <string name="relay_checkup_verdict_leaky">不私密</string>
+    <string name="relay_checkup_verdict_read_only">拒絕貼文</string>
     <string name="relay_checkup_verdict_paid">付費</string>
-    <string name="relay_checkup_verdict_needs_login">需登入</string>
+    <string name="relay_checkup_verdict_needs_login">需要登入</string>
     <string name="relay_checkup_verdict_offline">離線</string>
-    <string name="relay_checkup_verdict_not_tested">未測試</string>
+    <string name="relay_checkup_verdict_not_tested">尚未檢查</string>
     <string name="relay_checkup_cell_private">私密</string>
-    <string name="relay_checkup_cell_current">最新</string>
+    <string name="relay_checkup_cell_current">已是最新</string>
     <string name="relay_checkup_cell_finds_you">能找到你</string>
     <string name="relay_checkup_cell_count">%1$s/%2$s</string>
     <string name="relay_checkup_pill_up_to_date">已是最新</string>
@@ -3202,7 +3190,7 @@
         <item quantity="other">%1$d 個中繼，全部正常</item>
     </plurals>
     <plurals name="relay_checkup_holds_notes">
-        <item quantity="other">%2$s 條筆記中的 %1$s 條</item>
+        <item quantity="other">%2$s 則貼文中的 %1$s 則</item>
     </plurals>
     <plurals name="relay_checkup_holds_notifications">
         <item quantity="other">%2$s 條通知中的 %1$s 條</item>
@@ -3211,7 +3199,7 @@
         <item quantity="other">%2$s 條私信中的 %1$s 條</item>
     </plurals>
     <plurals name="relay_checkup_holds_invite_keys">
-        <item quantity="other">%2$s 個邀請金鑰中的 %1$s 個</item>
+        <item quantity="other">%2$s 個 KeyPackage 中的 %1$s 個</item>
     </plurals>
     <plurals name="relay_checkup_holds_private_items">
         <item quantity="other">%2$s 個私密項目中的 %1$s 個</item>
@@ -3223,7 +3211,7 @@
         <item quantity="other">%2$s 個事件中的 %1$s 個</item>
     </plurals>
     <plurals name="relay_checkup_missing_notes">
-        <item quantity="other">缺少 %1$s 條筆記</item>
+        <item quantity="other">缺少 %1$s 則貼文</item>
     </plurals>
     <plurals name="relay_checkup_missing_notifications">
         <item quantity="other">缺少 %1$s 條通知</item>
@@ -3232,7 +3220,7 @@
         <item quantity="other">缺少 %1$s 條私信</item>
     </plurals>
     <plurals name="relay_checkup_missing_invite_keys">
-        <item quantity="other">缺少 %1$s 個邀請金鑰</item>
+        <item quantity="other">缺少 %1$s 個 KeyPackage</item>
     </plurals>
     <plurals name="relay_checkup_missing_private_items">
         <item quantity="other">缺少 %1$s 個私密項目</item>
@@ -3244,11 +3232,11 @@
         <item quantity="other">缺少 %1$s 個事件</item>
     </plurals>
     <string name="relay_checkup_keeps_since">只保留 %1$s 以來的內容</string>
-    <string name="relay_checkup_line_private">需登入才能讀取</string>
+    <string name="relay_checkup_line_private">登入後才能讀取</string>
     <string name="relay_checkup_line_slow">回應緩慢</string>
     <string name="relay_checkup_line_old_copy">舊副本：%1$s</string>
     <string name="relay_checkup_line_missing_lists">缺少：%1$s</string>
-    <string name="relay_checkup_line_leaky_dms">任何人都能列出誰給你發了訊息</string>
+    <string name="relay_checkup_line_leaky_dms">任何人都能列出誰給你發了私信</string>
     <string name="relay_checkup_line_leaky_private">任何人都能讀取你的私密資料</string>
     <string name="relay_checkup_line_leaky">無需登入就向任何人提供你的事件</string>
     <string name="relay_checkup_line_refuses_strangers">拒絕陌生人的回覆</string>
@@ -3293,8 +3281,8 @@
     <string name="relay_checkup_open_payment">開啟付費頁面</string>
     <string name="relay_checkup_check_again">再次檢查</string>
     <string name="relay_checkup_advanced">進階</string>
-    <string name="relay_checkup_gather_all">收集我的所有事件…</string>
-    <string name="relay_checkup_gather_all_sub">在應用程式知道的每個中繼上找到你的事件，並複製到你的中繼。</string>
+    <string name="relay_checkup_gather_all">Relay 同步…</string>
+    <string name="relay_checkup_gather_all_sub">在應用程式見過的每個中繼上找到你的事件，並傳送到正確的中繼。</string>
     <plurals name="relay_checkup_checking">
         <item quantity="other">正在檢查 %1$d 個中繼</item>
     </plurals>
@@ -3303,8 +3291,8 @@
     <string name="relay_checkup_phase_waiting">等待中…</string>
     <string name="relay_checkup_phase_connecting">正在連線…</string>
     <string name="relay_checkup_phase_logging_in">正在登入…</string>
-    <string name="relay_checkup_phase_reading_info">正在讀取中繼的自我介紹…</string>
-    <string name="relay_checkup_phase_comparing_notes">正在比對你的筆記…</string>
+    <string name="relay_checkup_phase_reading_info">正在讀取中繼資訊…</string>
+    <string name="relay_checkup_phase_comparing_notes">正在比對你的貼文…</string>
     <string name="relay_checkup_phase_comparing_dms">正在比對你的私信…</string>
     <string name="relay_checkup_phase_comparing_events">正在比對你的事件…</string>
     <string name="relay_checkup_phase_writing">正在傳送測試貼文…</string>
@@ -3335,7 +3323,7 @@
     <string name="relay_checkup_connection">連線</string>
     <string name="relay_checkup_evidence">依據</string>
     <string name="relay_checkup_measured_by_app">在你使用應用程式時測得</string>
-    <string name="relay_checkup_relay_rules">中繼的自我介紹</string>
+    <string name="relay_checkup_relay_rules">中繼資訊</string>
     <string name="relay_checkup_check_connects">能連線</string>
     <string name="relay_checkup_check_relay_info">中繼資訊</string>
     <string name="relay_checkup_check_relay_info_missing">無</string>
@@ -3351,12 +3339,12 @@
     <string name="relay_checkup_check_accepts_stranger_dm">接受陌生人的私信</string>
     <string name="relay_checkup_check_accepts_others">接受別人的貼文</string>
     <string name="relay_checkup_check_has_lists">有你的個人資料和清單</string>
-    <string name="relay_checkup_all_current">全部最新</string>
-    <string name="relay_checkup_check_has_notes">有你的筆記</string>
+    <string name="relay_checkup_all_current">全部已是最新</string>
+    <string name="relay_checkup_check_has_notes">有你的貼文</string>
     <string name="relay_checkup_check_has_notifications">有你的通知</string>
     <string name="relay_checkup_check_has_dms">有你的私信</string>
-    <string name="relay_checkup_check_has_invite_keys">有你的邀請金鑰</string>
-    <string name="relay_checkup_check_has_private_items">有你的私密項目</string>
+    <string name="relay_checkup_check_has_invite_keys">有你的 KeyPackage</string>
+    <string name="relay_checkup_check_has_private_items">有你的草稿和私密資料</string>
     <string name="relay_checkup_check_has_events">有你的事件</string>
     <string name="relay_checkup_count_of">%2$s 中的 %1$s</string>
     <string name="relay_checkup_count_of_estimate">%2$s 中約 %1$s</string>
@@ -3371,14 +3359,14 @@
     <string name="relay_checkup_check_supports_search">支援搜尋</string>
     <string name="relay_checkup_check_finds_you">能找到你的個人資料</string>
     <string name="relay_checkup_check_sample">提供近期事件</string>
-    <string name="relay_checkup_explain_leaky_dms">訊息是加密的，但任何人都能看到你何時、多頻繁地收到私信。私信中繼應在交出你的訊息前要求你登入。</string>
+    <string name="relay_checkup_explain_leaky_dms">你的私信是加密的，但任何人都能看到你何時、多頻繁地收到它們。私信收件匣中繼應在交出你的私信前要求你登入。</string>
     <string name="relay_checkup_explain_leaky_private">你的草稿和私密資料是加密的，但任何人都能看到它們存在以及何時變化。此中繼應在交出它們前要求你登入。</string>
     <string name="relay_checkup_explain_missing">此中繼沒有你的全部事件。複製可以補齊，但如果它會自行刪除舊事件，之後還會再次丟失。可以考慮換一個保留歷史的中繼。</string>
     <string name="relay_checkup_explain_stale">此中繼儲存的是你清單的舊副本，因此其他應用程式可能會把回覆和私信發到你已不再使用的中繼。</string>
     <string name="relay_checkup_explain_read_only_inbox">此中繼拒絕陌生人的事件，因此他們的回覆和私信可能永遠到不了你這裡。</string>
     <string name="relay_checkup_explain_read_only">此中繼拒絕你的事件，因此發到那裡的內容都會丟失。</string>
     <string name="relay_checkup_explain_paid">此中繼發文需要付費。請在它的頁面付費，或選擇一個免費中繼。</string>
-    <string name="relay_checkup_explain_needs_login">此中繼要求你先登入才會做這項工作。請允許應用程式登入它。</string>
+    <string name="relay_checkup_explain_needs_login">此中繼要求你先登入才會做這項工作。請允許 Amethyst 登入它。</string>
     <string name="relay_checkup_explain_offline">應用程式無法連線到此中繼。如果它一直故障，請替換它。</string>
     <string name="relay_checkup_explain_slow">此中繼回應緩慢，會拖慢你的動態和發文。</string>
     <string name="relay_checkup_line_login_to_read">只向登入的人顯示你的事件</string>
@@ -3428,31 +3416,21 @@
     <string name="relay_checkup_scroll_more">顯示更多欄</string>
     <string name="relay_finder_title">尋找中繼</string>
     <string name="relay_finder_best_match">最佳選擇</string>
-    <string name="relay_finder_role_outbox">貼文</string>
-    <string name="relay_finder_role_inbox">聯絡你</string>
-    <string name="relay_finder_role_dm">私信</string>
-    <string name="relay_finder_role_key_package">邀請</string>
-    <string name="relay_finder_role_private">私密</string>
-    <string name="relay_finder_role_search">搜尋</string>
-    <string name="relay_finder_role_indexer">索引器</string>
-    <string name="relay_finder_role_broadcast">廣播</string>
-    <string name="relay_finder_role_proxy">代理</string>
-    <string name="relay_finder_role_favorite">動態</string>
     <string name="relay_finder_title_outbox">尋找發件箱中繼</string>
     <string name="relay_finder_title_inbox">尋找收件箱中繼</string>
-    <string name="relay_finder_title_dm">尋找私信中繼</string>
-    <string name="relay_finder_title_key_package">尋找金鑰包中繼</string>
-    <string name="relay_finder_title_private">尋找私密中繼</string>
+    <string name="relay_finder_title_dm">尋找私信收件匣中繼</string>
+    <string name="relay_finder_title_key_package">尋找 KeyPackage Relay</string>
+    <string name="relay_finder_title_private">尋找私人中繼</string>
     <string name="relay_finder_title_search">尋找搜尋中繼</string>
-    <string name="relay_finder_title_indexer">尋找索引器</string>
+    <string name="relay_finder_title_indexer">尋找索引 Relay</string>
     <string name="relay_finder_title_broadcast">尋找廣播中繼</string>
     <string name="relay_finder_title_proxy">尋找代理中繼</string>
-    <string name="relay_finder_title_favorite">尋找中繼動態</string>
+    <string name="relay_finder_title_favorite">尋找我的最愛 Relay 動態</string>
     <string name="relay_finder_good_outbox">好的發件箱中繼會接受並儲存你的貼文，並允許任何人無需登入即可讀取。其他應用程式會在這裡尋找你寫的內容。</string>
     <string name="relay_finder_good_inbox">好的收件箱中繼會接受任何人的回覆、提及和打閃，讓別人能聯絡到你。</string>
-    <string name="relay_finder_good_dm">好的私信中繼會接受任何人的訊息，但只在你登入後才交給你。</string>
-    <string name="relay_finder_good_key_package">好的金鑰包中繼會儲存你的群組邀請金鑰並允許任何人讀取，讓別人能把你加入私密群組。</string>
-    <string name="relay_finder_good_private">好的私密中繼會儲存你的草稿和私密資料，並只在你登入後才交給你。</string>
+    <string name="relay_finder_good_dm">好的私信收件匣中繼會接受任何人的私信，但只在你登入後才交給你。</string>
+    <string name="relay_finder_good_key_package">好的 KeyPackage 中繼會儲存你的 KeyPackage 並允許任何人讀取，讓別人能把你加入私密群組。</string>
+    <string name="relay_finder_good_private">好的私人中繼會儲存你的草稿和私密資料，並只在你登入後才交給你。</string>
     <string name="relay_finder_good_search">好的搜尋中繼能回應對使用者和貼文的搜尋。</string>
     <string name="relay_finder_good_indexer">好的索引器儲存著許多人的個人資料和中繼清單，讓應用程式能找到每個人在哪裡發文。</string>
     <string name="relay_finder_good_broadcast">好的廣播中繼會接受你的貼文，並傳遞給更多人。</string>
@@ -3476,11 +3454,11 @@
     <string name="relay_finder_fit_great">非常合適</string>
     <string name="relay_finder_fit_good">合適</string>
     <string name="relay_finder_fit_poor">不太合適</string>
-    <string name="relay_finder_fit_unknown">未測試</string>
-    <string name="relay_finder_fails_reachable">沒有回應</string>
+    <string name="relay_finder_fit_unknown">尚未檢查</string>
+    <string name="relay_finder_fails_reachable">無法連線</string>
     <string name="relay_finder_fails_own_write">拒絕你的貼文</string>
-    <string name="relay_finder_fails_stranger_write">拒絕陌生人的訊息</string>
-    <string name="relay_finder_fails_free_or_payable">付費，但無法付款</string>
+    <string name="relay_finder_fails_stranger_write">拒絕陌生人的回覆</string>
+    <string name="relay_finder_fails_free_or_payable">沒有付款頁面的付費中繼</string>
     <string name="relay_finder_fails_open_read">必須登入才能讀取</string>
     <string name="relay_finder_fails_auth_to_read">任何人都能讀取它儲存的內容</string>
     <string name="relay_finder_fails_auth_to_read_dm">任何人都能在這裡讀取私信</string>
@@ -3489,15 +3467,15 @@
     <string name="relay_finder_fails_indexes">儲存的中繼清單很少</string>
     <string name="relay_finder_check_connects">能連線</string>
     <string name="relay_finder_check_own_write">接受你的貼文</string>
-    <string name="relay_finder_check_stranger_write">接受陌生人的貼文</string>
+    <string name="relay_finder_check_stranger_write">接受陌生人的回覆</string>
     <string name="relay_finder_check_stranger_dm">接受陌生人的私信</string>
-    <string name="relay_finder_check_login_to_read">需登入才能讀取</string>
+    <string name="relay_finder_check_login_to_read">要求你登入才能讀取</string>
     <string name="relay_finder_check_open_read">任何人都能讀取</string>
-    <string name="relay_finder_check_search">回應搜尋</string>
+    <string name="relay_finder_check_search">支援搜尋</string>
     <string name="relay_finder_check_holds">有你的事件</string>
-    <string name="relay_finder_check_replaceables">你的個人資料和清單</string>
-    <string name="relay_finder_check_sample">提供事件</string>
-    <string name="relay_finder_check_paid">付費</string>
+    <string name="relay_finder_check_replaceables">有你的個人資料和清單</string>
+    <string name="relay_finder_check_sample">提供最近的事件</string>
+    <string name="relay_finder_check_paid">付費中繼</string>
     <string name="relay_finder_value_ms">%1$d ms</string>
     <string name="relay_finder_value_ok_in">正常，耗時 %1$d ms</string>
     <string name="relay_finder_value_ok">正常</string>
@@ -3509,17 +3487,17 @@
     </plurals>
     <string name="relay_finder_value_of">%2$d 中的 %1$d</string>
     <string name="relay_finder_reach_connected">已連線</string>
-    <string name="relay_finder_reach_auth">要求登入</string>
+    <string name="relay_finder_reach_auth">要求你登入</string>
     <string name="relay_finder_reach_refused">已拒絕</string>
     <string name="relay_finder_reach_offline">離線</string>
-    <string name="relay_finder_reach_timeout">逾時</string>
-    <string name="relay_finder_reach_blocked">已封鎖</string>
+    <string name="relay_finder_reach_timeout">未及時回應</string>
+    <string name="relay_finder_reach_blocked">你已封鎖它</string>
     <string name="relay_finder_reach_tor">正在等待 Tor</string>
-    <string name="relay_finder_write_auth">需要登入</string>
-    <string name="relay_finder_write_rate_limited">請求受限</string>
+    <string name="relay_finder_write_auth">要求你登入</string>
+    <string name="relay_finder_write_rate_limited">請求過多</string>
     <string name="relay_finder_write_payment">需要付費</string>
-    <string name="relay_finder_write_restricted">受限</string>
-    <string name="relay_finder_write_pow">需要工作量證明</string>
+    <string name="relay_finder_write_restricted">僅限其成員</string>
+    <string name="relay_finder_write_pow">要求工作量證明</string>
     <string name="relay_finder_write_rejected">被拒絕</string>
     <string name="relay_finder_write_no_answer">無回應</string>
     <string name="relay_finder_write_unreachable">無法連線</string>
@@ -3533,8 +3511,8 @@
     <string name="relay_finder_add">新增</string>
     <string name="relay_finder_replace">替換</string>
     <string name="relay_finder_evidence_holds">有你 %1$d% 的事件</string>
-    <string name="relay_finder_test">測試</string>
-    <string name="relay_finder_testing">正在測試…</string>
+    <string name="relay_finder_test">檢查</string>
+    <string name="relay_finder_testing">正在檢查…</string>
     <string name="relay_finder_discovering">正在尋找更多中繼…</string>
     <string name="relay_finder_empty_title">尚未找到中繼</string>
     <string name="relay_finder_empty_body">你追蹤的人都沒有為此列出中繼，中繼監測器也沒有回應。請稍後再試，或在中繼設定中手動新增中繼。</string>
@@ -3582,8 +3560,8 @@
     <string name="relay_move_role_outbox">貼文和清單</string>
     <string name="relay_move_role_inbox">給我的回覆</string>
     <string name="relay_move_role_dm">私信</string>
-    <string name="relay_move_role_private">草稿</string>
-    <string name="relay_move_role_key_package">群組邀請</string>
+    <string name="relay_move_role_private">草稿和私密資料</string>
+    <string name="relay_move_role_key_package">KeyPackage</string>
     <string name="relay_move_start">開始複製</string>
     <string name="relay_move_fail_refuses">%1$s 拒絕你的貼文，所以無法儲存它們。請先在那裡付費或登入，或選擇其他中繼。</string>
     <string name="relay_move_fail_offline">目前無法連線 %1$s。請稍後再試，或選擇其他中繼。</string>
@@ -3655,7 +3633,7 @@
     <string name="relay_checkup_line_trusted_only">只有此中繼信任的人才能聯絡你</string>
     <string name="relay_checkup_line_restricted_read">限制誰能在這裡讀取，包括你</string>
     <string name="relay_checkup_line_strangers_pay">陌生人必須付費才能聯絡你</string>
-    <string name="relay_checkup_line_no_delete">不讓你刪除發給你的訊息</string>
+    <string name="relay_checkup_line_no_delete">不讓你刪除發給你的私信</string>
     <string name="relay_checkup_line_public">這裡有別人的貼文：這是公開中繼，不是私密儲存</string>
     <plurals name="relay_checkup_line_follows_lists">
         <item quantity="other">有你追蹤的人的中繼清單 %1$d/%2$d 份</item>
@@ -3674,13 +3652,13 @@
     <string name="relay_checkup_report_not_delivered">接受的內容不送達</string>
     <string name="relay_checkup_report_trusted_only">這裡只有它信任的人能聯絡到你</string>
     <string name="relay_checkup_report_strangers_pay">陌生人要付費才能在這裡聯絡你</string>
-    <string name="relay_checkup_report_no_delete">不讓你刪除訊息</string>
+    <string name="relay_checkup_report_no_delete">不讓你刪除私信</string>
     <string name="relay_checkup_report_public">公開中繼，不是私密儲存</string>
     <string name="relay_checkup_report_index">缺少你追蹤的人的中繼清單</string>
     <string name="relay_checkup_explain_not_delivered">中繼說它收下了事件，卻從未轉交出去，所以別人在這裡傳給你的內容可能永遠到不了你這裡。</string>
     <string name="relay_checkup_explain_trusted_only">此中繼只接受它信任的人的事件，例如你的信任網路或它的會員。這能擋住垃圾訊息，但你在這裡收不到其他人的回覆、提及或私信。</string>
     <string name="relay_checkup_explain_strangers_pay">此中繼向發文的人收費。沒有付費的人傳來的回覆、提及或私信，你在這裡都收不到。</string>
-    <string name="relay_checkup_explain_no_delete">中繼應該讓你刪除發給你的訊息。此中繼在你要求刪除後仍保留了訊息。</string>
+    <string name="relay_checkup_explain_no_delete">中繼應該讓你刪除發給你的私信。此中繼在你要求刪除後仍保留了私信。</string>
     <string name="relay_checkup_explain_public">私密儲存應只保存你自己的資料，並只顯示給你。此中繼提供別人的貼文，所以它是公開中繼。</string>
     <string name="relay_checkup_explain_index">應用程式會向此中繼詢問你追蹤的人在哪裡發文。它缺少很多他們的中繼清單，所以他們的部分貼文可能無法載入。</string>
     <string name="relay_checkup_check_delivers_mentions">把提及送達給你</string>
@@ -3698,9 +3676,9 @@
     </plurals>
     <string name="relay_checkup_check_follows_lists">有你追蹤的人的中繼清單</string>
     <string name="relay_checkup_check_follows_posts">提供你追蹤的人的貼文</string>
-    <string name="relay_finder_fails_delivers">接受訊息但從不送達</string>
+    <string name="relay_finder_fails_delivers">不送達它接受的內容</string>
     <string name="relay_finder_fails_keeps_others_out">公開中繼：這裡有別人的貼文</string>
-    <string name="relay_finder_fails_lets_you_delete">不讓你刪除發給你的訊息</string>
+    <string name="relay_finder_fails_lets_you_delete">不讓你刪除發給你的私信</string>
     <string name="relay_checkup_line_leaky_logged_in_dms">任何登入的人都能下載你的私訊</string>
     <string name="relay_checkup_line_leaky_logged_in_private">任何登入的人都能讀取你的私密資料</string>
 </resources>

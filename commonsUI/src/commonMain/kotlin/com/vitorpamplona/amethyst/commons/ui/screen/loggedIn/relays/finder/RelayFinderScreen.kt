@@ -91,6 +91,7 @@ import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.icon
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.shortRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.TabRowHeight
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
@@ -355,7 +356,7 @@ private fun RoleTabs(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(role.icon(), contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(stringRes(role.finderLabel()))
+                        Text(stringRes(role.shortRes()))
                     }
                 },
             )

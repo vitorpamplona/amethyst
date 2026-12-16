@@ -156,6 +156,14 @@ relay's verdicts in the lists the run does not check, as the last run left them
 each card says when its list was. "Run again" still checks everything. A relay in several lists
 is connected once per run, so checking the lists together stays cheaper than one at a time.
 
+**Names (decided 2026-12-16):** the tools use the app's own words, not their own. A list's card
+title is the Relay Settings section string itself (`public_home_section`, `public_notif_section`,
+`private_inbox_section`, …, through `RelayRole.titleRes()`), and its short label (map, chips, matrix
+columns, Finder tabs) is that name without "Relays" ("Outbox", "Inbox", "DM Inbox", "KeyPackage",
+…); the plain-language explanation lives in the subtitle. Other terms follow the app too:
+"strangers" (Web of Trust), "log in" (relay login), "posts", "DMs", "key packages", "Relay Sync"
+for the gather-all entry, "Check" rather than "Test", "Outdated" / "Up to date".
+
 **Layout** (mockup screens A1, A2):
 - A verdict header on top: "All good" / "3 things need attention".
 - Then a "Can others find you?" card: the indexers' and outbox's copies of 0/10002/10050/10051

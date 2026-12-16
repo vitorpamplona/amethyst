@@ -72,16 +72,6 @@ import com.vitorpamplona.amethyst.commons.resources.relay_finder_reach_offline
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_reach_refused
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_reach_timeout
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_reach_tor
-import com.vitorpamplona.amethyst.commons.resources.relay_finder_role_broadcast
-import com.vitorpamplona.amethyst.commons.resources.relay_finder_role_dm
-import com.vitorpamplona.amethyst.commons.resources.relay_finder_role_favorite
-import com.vitorpamplona.amethyst.commons.resources.relay_finder_role_inbox
-import com.vitorpamplona.amethyst.commons.resources.relay_finder_role_indexer
-import com.vitorpamplona.amethyst.commons.resources.relay_finder_role_key_package
-import com.vitorpamplona.amethyst.commons.resources.relay_finder_role_outbox
-import com.vitorpamplona.amethyst.commons.resources.relay_finder_role_private
-import com.vitorpamplona.amethyst.commons.resources.relay_finder_role_proxy
-import com.vitorpamplona.amethyst.commons.resources.relay_finder_role_search
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_title
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_title_broadcast
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_title_dm
@@ -112,21 +102,6 @@ import org.jetbrains.compose.resources.StringResource
 
 /** The roles the switcher offers, in the order the mockup shows them. */
 val FinderRoleOrder = listOf(RelayRole.OUTBOX, RelayRole.INBOX, RelayRole.DM_INBOX, RelayRole.KEY_PACKAGE, RelayRole.SEARCH, RelayRole.INDEXER)
-
-fun RelayRole.finderLabel(): StringResource =
-    when (this) {
-        RelayRole.OUTBOX -> Res.string.relay_finder_role_outbox
-        RelayRole.INBOX -> Res.string.relay_finder_role_inbox
-        RelayRole.DM_INBOX -> Res.string.relay_finder_role_dm
-        RelayRole.KEY_PACKAGE -> Res.string.relay_finder_role_key_package
-        RelayRole.PRIVATE_HOME -> Res.string.relay_finder_role_private
-        RelayRole.SEARCH -> Res.string.relay_finder_role_search
-        RelayRole.INDEXER -> Res.string.relay_finder_role_indexer
-        RelayRole.BROADCAST -> Res.string.relay_finder_role_broadcast
-        RelayRole.PROXY -> Res.string.relay_finder_role_proxy
-        RelayRole.FAVORITE -> Res.string.relay_finder_role_favorite
-        RelayRole.TRUSTED, RelayRole.LOCAL -> Res.string.relay_finder_title
-    }
 
 fun RelayRole.finderTitle(): StringResource =
     when (this) {
