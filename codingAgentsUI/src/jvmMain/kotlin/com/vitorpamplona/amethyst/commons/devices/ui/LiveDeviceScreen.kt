@@ -236,6 +236,7 @@ fun LiveDeviceScreen(
     // adb, a screenshot) later, and without this a click feels like nothing happened.
     var touch by remember { mutableStateOf<Offset?>(null) }
     val moves = remember { AtomicLong() }
+    val wheel = remember(current) { WheelDrag() }
     var touching by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     val interaction = remember { MutableInteractionSource() }
@@ -336,18 +337,10 @@ fun LiveDeviceScreen(
 
                             PointerEventType.Scroll -> {
                                 if (change.position.x >= bezel && change.position.y >= bezel) {
-                                    // A short drag the wheel's way: what scrolling is on a touch screen.
-                                    val dy = change.scrollDelta.y
-                                    if (dy != 0f) {
-                                        val to = (fy - dy * WHEEL_STEP).coerceIn(0.02f, 0.98f)
-                                        input.trySend {
-                                            s.pointer(PointerAction.DOWN, fx, fy, f)
-                                            s.pointer(PointerAction.MOVE, fx, (fy + to) / 2, f)
-                                            delay(WHEEL_MOVE_MS)
-                                            s.pointer(PointerAction.MOVE, fx, to, f)
-                                            delay(WHEEL_MOVE_MS)
-                                            s.pointer(PointerAction.UP, fx, to, f)
-                                        }
+                                    // A finger dragged the wheel's way: what scrolling is on a touch screen.
+                                    // One drag for all the wheel events of a turn, not a swipe for each.
+                                    wheel.scroll(fx, fy, change.scrollDelta.y)?.let { drag ->
+                                        input.trySend { drag { action, x, y -> s.pointer(action, x, y, f) } }
                                     }
                                 }
                             }
@@ -523,8 +516,6 @@ internal fun settledRatio(
 private val lastFrames = ConcurrentHashMap<String, DrawnFrame>()
 private const val TOUCH_FADE_MS = 1_400
 private const val FINGER_FADE_MS = 250
-private const val WHEEL_STEP = 0.12f
-private const val WHEEL_MOVE_MS = 30L
 
 /** The far edge as a fraction of the screen, a hair inside it: the last pixel, not one past it. */
 private const val EDGE_MAX = 0.999f
