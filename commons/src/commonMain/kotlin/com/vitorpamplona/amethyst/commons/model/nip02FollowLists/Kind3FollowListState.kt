@@ -161,6 +161,35 @@ class Kind3FollowListState(
         }
     }
 
+    /**
+     * Drops every follow in [users] in one new version of the follow list, or returns null when
+     * none of them is followed (so nothing is signed or sent).
+     */
+    suspend fun unfollow(users: Collection<User>): ContactListEvent? {
+        val contactList = getFollowListEvent() ?: return null
+        if (contactList.tags.isEmpty()) return null
+
+        val updated = ContactListEvent.unfollowUsers(contactList, users.mapTo(mutableSetOf()) { it.pubkeyHex }, signer)
+        return if (updated === contactList) null else updated
+    }
+
+    /** The follow entries of [users] as they stand now, relay hint and petname included. */
+    fun contactsOf(users: Collection<User>): List<ContactTag> {
+        val keys = users.mapTo(HashSet()) { it.pubkeyHex }
+        return getFollowListEvent()?.follows()?.filter { it.pubKey in keys }.orEmpty()
+    }
+
+    /** Follows [contacts] again exactly as they were written, for an undo of [unfollow]. */
+    suspend fun followContacts(contacts: List<ContactTag>): ContactListEvent? {
+        if (contacts.isEmpty()) return null
+        val contactList = getFollowListEvent()
+        return if (contactList != null) {
+            ContactListEvent.followUsers(contactList, contacts, signer)
+        } else {
+            ContactListEvent.createFromScratch(followUsers = contacts, relayUse = emptyMap(), signer = signer)
+        }
+    }
+
     init {
         settings.backupContactList?.let {
             Log.d("AccountRegisterObservers") { "Loading saved ${it.tags.size} contacts" }

@@ -12500,4 +12500,84 @@
     <string name="search_help_direct_title">Přímé vyhledání</string>
     <string name="search_help_direct_description">Vložte jeden úplný veřejný identifikátor, volitelně s předponou nostr:. Funguje i 64znakové hex ID, úplná adresa NIP-05 (alice@example.com) nebo jméno Namecoin (name.bit, user@name.bit, d/name, id/name).</string>
     <string name="search_help_relays_note">Strukturované filtry přepnou výsledky na Poznámky. Výsledky z relé a podpora rozšíření jazyka/domény závisí na vašich vyhledávacích relé.</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">Utichlí sledovaní</string>
+    <string name="quiet_follows_entry_description">Najděte lidi, které sledujete a kteří přestali přispívat</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">%1$d člověk nic nezveřejnil už %2$s</item>
+        <item quantity="few">%1$d lidé nic nezveřejnili už %2$s</item>
+        <item quantity="many">%1$d člověka nic nezveřejnilo už %2$s</item>
+        <item quantity="other">%1$d lidí nic nezveřejnilo už %2$s</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 měsíců</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">6 až 12 měsíců</string>
+    <string name="quiet_follows_bucket_one_to_two_years">1 až 2 roky</string>
+    <string name="quiet_follows_bucket_over_two_years">Více než 2 roky</string>
+    <string name="quiet_follows_bucket_no_posts_found">Nenalezeny žádné příspěvky</string>
+    <string name="quiet_follows_no_posts">Žádné příspěvky</string>
+    <string name="quiet_follows_unfollow_count">Přestat sledovat %1$d</string>
+    <string name="quiet_follows_move_count">Přesunout %1$d do seznamu %2$s</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">Přestali jste sledovat %1$d člověka</item>
+        <item quantity="few">Přestali jste sledovat %1$d lidi</item>
+        <item quantity="many">Přestali jste sledovat %1$d člověka</item>
+        <item quantity="other">Přestali jste sledovat %1$d lidí</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">%1$d člověk přesunut do seznamu %2$s</item>
+        <item quantity="few">%1$d lidé přesunuti do seznamu %2$s</item>
+        <item quantity="many">%1$d člověka přesunuto do seznamu %2$s</item>
+        <item quantity="other">%1$d lidí přesunuto do seznamu %2$s</item>
+    </plurals>
+    <string name="quiet_follows_undo">Zpět</string>
+    <string name="quiet_follows_checking">Kontroluji %1$d z %2$d</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">%1$d sledovaný účet se nepodařilo ověřit</item>
+        <item quantity="few">%1$d sledované účty se nepodařilo ověřit</item>
+        <item quantity="many">%1$d sledovaného účtu se nepodařilo ověřit</item>
+        <item quantity="other">%1$d sledovaných účtů se nepodařilo ověřit</item>
+    </plurals>
+    <string name="quiet_follows_all_active">Všichni, které sledujete, nedávno něco zveřejnili</string>
+    <string name="quiet_follows_default_list_name">Neaktivní</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">Přesunout %1$d člověka</item>
+        <item quantity="few">Přesunout %1$d lidi</item>
+        <item quantity="many">Přesunout %1$d člověka</item>
+        <item quantity="other">Přesunout %1$d lidí</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">%1$d člověk</item>
+        <item quantity="few">%1$d lidé</item>
+        <item quantity="many">%1$d člověka</item>
+        <item quantity="other">%1$d lidí</item>
+    </plurals>
+    <string name="quiet_follows_new_list">Nový seznam</string>
+    <string name="quiet_follows_new_list_name">Název seznamu</string>
+    <string name="quiet_follows_will_be_created">Bude vytvořen</string>
+    <string name="quiet_follows_keep_following">Dál sledovat</string>
+    <string name="quiet_follows_add_privately">Přidat soukromě</string>
+    <string name="quiet_follows_select_group">Vybrat všechny ve skupině %1$s</string>
+    <string name="quiet_follows_selected">Vybráno</string>
+    <string name="quiet_follows_not_selected">Nevybráno</string>
+    <string name="quiet_follows_choose_list">Vyberte seznam</string>
+    <string name="quiet_follows_show_all">Zobrazit vše (%1$d)</string>
+    <string name="quiet_follows_keep_following_description">Přidat je do seznamu bez zrušení sledování</string>
+    <string name="quiet_follows_add_privately_description">Kdo je v seznamu, uvidíte jen vy</string>
+    <string name="quiet_follows_move_short">Přesunout %1$d</string>
+    <string name="quiet_follows_unfollow_confirm_title">Přestat sledovat všechny vybrané?</string>
+    <string name="quiet_follows_unfollow_confirm_body">Nebudou uloženi do žádného seznamu. Chcete-li o nich mít přehled, přesuňte je raději do seznamu.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">%1$d člověk přesunut do seznamu %2$s a už ho nesledujete</item>
+        <item quantity="few">%1$d lidé přesunuti do seznamu %2$s a už je nesledujete</item>
+        <item quantity="many">%1$d člověka přesunuto do seznamu %2$s a už je nesledujete</item>
+        <item quantity="other">%1$d lidí přesunuto do seznamu %2$s a už je nesledujete</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">Přesunout a přestat sledovat %1$d</string>
+    <string name="quiet_follows_no_posts_note">Relaye od nich neměly nic podepsaného. Může jít spíš o problém relaye než o zrušený účet, proto nejsou předem vybraní.</string>
+    <string name="quiet_follows_effect_unfollows">Přestanete je sledovat</string>
+    <string name="quiet_follows_effect_keeps">Budete je dál sledovat</string>
+    <string name="quiet_follows_private">Soukromé</string>
+    <string name="quiet_follows_public">Veřejné</string>
+    <string name="quiet_follows_wait_for_check">Dostupné po dokončení kontroly</string>
+    <string name="people_list_not_found_description">Tento seznam v zařízení není. Mohl být smazán, nebo ještě nedorazil z vašich relayů.</string>
 </resources>

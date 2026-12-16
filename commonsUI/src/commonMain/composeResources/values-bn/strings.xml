@@ -3173,4 +3173,70 @@
     <string name="local_relay_sync_unavailable">এই সংস্করণে সিঙ্ক উপলব্ধ নয়।</string>
     <string name="local_relay_sync_unreachable">%1$s-এ পৌঁছানো যায়নি।</string>
     <string name="local_relay_sync_cancelled">সিঙ্ক বাতিল হয়েছে।</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">নীরব ফলো</string>
+    <string name="quiet_follows_entry_description">আপনি যাদের ফলো করেন তাদের মধ্যে যারা পোস্ট করা বন্ধ করেছেন তাদের খুঁজুন</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">%1$d জন %2$s ধরে পোস্ট করেননি</item>
+        <item quantity="other">%1$d জন %2$s ধরে পোস্ট করেননি</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 মাস</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">6 থেকে 12 মাস</string>
+    <string name="quiet_follows_bucket_one_to_two_years">1 থেকে 2 বছর</string>
+    <string name="quiet_follows_bucket_over_two_years">2 বছরের বেশি</string>
+    <string name="quiet_follows_bucket_no_posts_found">কোনো পোস্ট পাওয়া যায়নি</string>
+    <string name="quiet_follows_no_posts">কোনো পোস্ট নেই</string>
+    <string name="quiet_follows_unfollow_count">%1$d জনকে আনফলো করুন</string>
+    <string name="quiet_follows_move_count">%1$d জনকে %2$s-এ সরান</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">%1$d জনকে আনফলো করা হয়েছে</item>
+        <item quantity="other">%1$d জনকে আনফলো করা হয়েছে</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">%1$d জনকে %2$s-এ সরানো হয়েছে</item>
+        <item quantity="other">%1$d জনকে %2$s-এ সরানো হয়েছে</item>
+    </plurals>
+    <string name="quiet_follows_undo">পূর্বাবস্থায় ফেরান</string>
+    <string name="quiet_follows_checking">%2$d এর মধ্যে %1$d যাচাই করা হচ্ছে</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">%1$d টি ফলো যাচাই করা যায়নি</item>
+        <item quantity="other">%1$d টি ফলো যাচাই করা যায়নি</item>
+    </plurals>
+    <string name="quiet_follows_all_active">আপনি যাদের ফলো করেন তারা সবাই সম্প্রতি পোস্ট করেছেন</string>
+    <string name="quiet_follows_default_list_name">নিষ্ক্রিয়</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">%1$d জনকে সরান</item>
+        <item quantity="other">%1$d জনকে সরান</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">%1$d জন</item>
+        <item quantity="other">%1$d জন</item>
+    </plurals>
+    <string name="quiet_follows_new_list">নতুন তালিকা</string>
+    <string name="quiet_follows_new_list_name">তালিকার নাম</string>
+    <string name="quiet_follows_will_be_created">তৈরি করা হবে</string>
+    <string name="quiet_follows_keep_following">ফলো করা চালিয়ে যান</string>
+    <string name="quiet_follows_add_privately">ব্যক্তিগতভাবে যোগ করুন</string>
+    <string name="quiet_follows_select_group">%1$s-এর সবাইকে নির্বাচন করুন</string>
+    <string name="quiet_follows_selected">নির্বাচিত</string>
+    <string name="quiet_follows_not_selected">নির্বাচিত নয়</string>
+    <string name="quiet_follows_choose_list">একটি তালিকা বেছে নিন</string>
+    <string name="quiet_follows_show_all">সব দেখান (%1$d)</string>
+    <string name="quiet_follows_keep_following_description">আনফলো না করে তালিকায় যোগ করুন</string>
+    <string name="quiet_follows_add_privately_description">তালিকায় কে আছে তা শুধু আপনি দেখতে পাবেন</string>
+    <string name="quiet_follows_move_short">%1$d জনকে সরান</string>
+    <string name="quiet_follows_unfollow_confirm_title">নির্বাচিত সবাইকে আনফলো করবেন?</string>
+    <string name="quiet_follows_unfollow_confirm_body">তাদের কোনো তালিকায় রাখা হবে না। মনে রাখতে চাইলে বরং তাদের একটি তালিকায় সরান।</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">%1$d জনকে %2$s-এ সরানো ও আনফলো করা হয়েছে</item>
+        <item quantity="other">%1$d জনকে %2$s-এ সরানো ও আনফলো করা হয়েছে</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">%1$d জনকে সরান ও আনফলো করুন</string>
+    <string name="quiet_follows_no_posts_note">রিলেগুলিতে তাদের স্বাক্ষর করা কিছুই ছিল না। এটি বন্ধ অ্যাকাউন্ট না হয়ে রিলের সমস্যাও হতে পারে, তাই শুরুতে তারা নির্বাচিত থাকে না।</string>
+    <string name="quiet_follows_effect_unfollows">তাদের আনফলো করে</string>
+    <string name="quiet_follows_effect_keeps">তাদের ফলো করা চালিয়ে যায়</string>
+    <string name="quiet_follows_private">ব্যক্তিগত</string>
+    <string name="quiet_follows_public">সর্বজনীন</string>
+    <string name="quiet_follows_wait_for_check">যাচাই শেষ হলে প্রস্তুত</string>
+    <string name="people_list_not_found_description">এই তালিকাটি এই ডিভাইসে নেই। এটি মুছে ফেলা হয়ে থাকতে পারে, অথবা আপনার রিলে থেকে এখনও আসেনি।</string>
 </resources>

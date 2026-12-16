@@ -10486,4 +10486,70 @@
     <string name="local_relay_sync_unavailable">Synchroniseren is niet beschikbaar in deze versie.</string>
     <string name="local_relay_sync_unreachable">Kan %1$s niet bereiken.</string>
     <string name="local_relay_sync_cancelled">Synchronisatie geannuleerd.</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">Stille gevolgden</string>
+    <string name="quiet_follows_entry_description">Vind de mensen die je volgt die gestopt zijn met posten</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">%1$d persoon heeft al %2$s niet gepost</item>
+        <item quantity="other">%1$d mensen hebben al %2$s niet gepost</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 maanden</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">6 tot 12 maanden</string>
+    <string name="quiet_follows_bucket_one_to_two_years">1 tot 2 jaar</string>
+    <string name="quiet_follows_bucket_over_two_years">Meer dan 2 jaar</string>
+    <string name="quiet_follows_bucket_no_posts_found">Geen berichten gevonden</string>
+    <string name="quiet_follows_no_posts">Geen berichten</string>
+    <string name="quiet_follows_unfollow_count">%1$d ontvolgen</string>
+    <string name="quiet_follows_move_count">%1$d naar %2$s verplaatsen</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">%1$d ontvolgd</item>
+        <item quantity="other">%1$d ontvolgd</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">%1$d verplaatst naar %2$s</item>
+        <item quantity="other">%1$d verplaatst naar %2$s</item>
+    </plurals>
+    <string name="quiet_follows_undo">Ongedaan maken</string>
+    <string name="quiet_follows_checking">%1$d van %2$d controleren</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">%1$d gevolgd account kon niet worden gecontroleerd</item>
+        <item quantity="other">%1$d gevolgde accounts konden niet worden gecontroleerd</item>
+    </plurals>
+    <string name="quiet_follows_all_active">Iedereen die je volgt heeft onlangs gepost</string>
+    <string name="quiet_follows_default_list_name">Slapend</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">%1$d persoon verplaatsen</item>
+        <item quantity="other">%1$d mensen verplaatsen</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">%1$d persoon</item>
+        <item quantity="other">%1$d mensen</item>
+    </plurals>
+    <string name="quiet_follows_new_list">Nieuwe lijst</string>
+    <string name="quiet_follows_new_list_name">Lijstnaam</string>
+    <string name="quiet_follows_will_be_created">Wordt aangemaakt</string>
+    <string name="quiet_follows_keep_following">Blijven volgen</string>
+    <string name="quiet_follows_add_privately">Privé toevoegen</string>
+    <string name="quiet_follows_select_group">Selecteer iedereen in %1$s</string>
+    <string name="quiet_follows_selected">Geselecteerd</string>
+    <string name="quiet_follows_not_selected">Niet geselecteerd</string>
+    <string name="quiet_follows_choose_list">Kies een lijst</string>
+    <string name="quiet_follows_show_all">Alle %1$d tonen</string>
+    <string name="quiet_follows_keep_following_description">Aan de lijst toevoegen zonder te ontvolgen</string>
+    <string name="quiet_follows_add_privately_description">Alleen jij ziet wie er op de lijst staat</string>
+    <string name="quiet_follows_move_short">%1$d verplaatsen</string>
+    <string name="quiet_follows_unfollow_confirm_title">Alle geselecteerden ontvolgen?</string>
+    <string name="quiet_follows_unfollow_confirm_body">Ze worden in geen enkele lijst bewaard. Verplaats ze liever naar een lijst om ze niet kwijt te raken.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">%1$d verplaatst naar %2$s en ontvolgd</item>
+        <item quantity="other">%1$d verplaatst naar %2$s en ontvolgd</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">%1$d verplaatsen en ontvolgen</string>
+    <string name="quiet_follows_no_posts_note">Relays hadden niets dat door hen ondertekend was. Dat kan eerder een relayprobleem zijn dan een opgeheven account, dus ze staan eerst niet geselecteerd.</string>
+    <string name="quiet_follows_effect_unfollows">Ontvolgt ze</string>
+    <string name="quiet_follows_effect_keeps">Blijft ze volgen</string>
+    <string name="quiet_follows_private">Privé</string>
+    <string name="quiet_follows_public">Openbaar</string>
+    <string name="quiet_follows_wait_for_check">Beschikbaar zodra de controle klaar is</string>
+    <string name="people_list_not_found_description">Deze lijst staat niet op dit apparaat. Misschien is hij verwijderd, of is hij nog niet van je relays binnengekomen.</string>
 </resources>

@@ -3155,4 +3155,70 @@
     <string name="local_relay_sync_unavailable">Synkronointi ei ole saatavilla tässä versiossa.</string>
     <string name="local_relay_sync_unreachable">Kohteeseen %1$s ei saatu yhteyttä.</string>
     <string name="local_relay_sync_cancelled">Synkronointi peruutettu.</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">Hiljaiset seurattavat</string>
+    <string name="quiet_follows_entry_description">Löydä seuraamasi ihmiset, jotka ovat lopettaneet julkaisemisen</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">%1$d henkilö ei ole julkaissut mitään %2$s</item>
+        <item quantity="other">%1$d henkilöä ei ole julkaissut mitään %2$s</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 kuukauteen</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">6–12 kuukautta</string>
+    <string name="quiet_follows_bucket_one_to_two_years">1–2 vuotta</string>
+    <string name="quiet_follows_bucket_over_two_years">Yli 2 vuotta</string>
+    <string name="quiet_follows_bucket_no_posts_found">Julkaisuja ei löytynyt</string>
+    <string name="quiet_follows_no_posts">Ei julkaisuja</string>
+    <string name="quiet_follows_unfollow_count">Lopeta %1$d seuraaminen</string>
+    <string name="quiet_follows_move_count">Siirrä %1$d listaan %2$s</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">%1$d seuraaminen lopetettu</item>
+        <item quantity="other">%1$d seuraamista lopetettu</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">%1$d siirretty listaan %2$s</item>
+        <item quantity="other">%1$d siirretty listaan %2$s</item>
+    </plurals>
+    <string name="quiet_follows_undo">Kumoa</string>
+    <string name="quiet_follows_checking">Tarkistetaan %1$d/%2$d</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">%1$d seurattavaa ei voitu tarkistaa</item>
+        <item quantity="other">%1$d seurattavaa ei voitu tarkistaa</item>
+    </plurals>
+    <string name="quiet_follows_all_active">Kaikki seuraamasi ovat julkaisseet äskettäin</string>
+    <string name="quiet_follows_default_list_name">Lepäävät</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">Siirrä %1$d henkilö</item>
+        <item quantity="other">Siirrä %1$d henkilöä</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">%1$d henkilö</item>
+        <item quantity="other">%1$d henkilöä</item>
+    </plurals>
+    <string name="quiet_follows_new_list">Uusi lista</string>
+    <string name="quiet_follows_new_list_name">Listan nimi</string>
+    <string name="quiet_follows_will_be_created">Luodaan</string>
+    <string name="quiet_follows_keep_following">Jatka seuraamista</string>
+    <string name="quiet_follows_add_privately">Lisää yksityisesti</string>
+    <string name="quiet_follows_select_group">Valitse kaikki ryhmästä %1$s</string>
+    <string name="quiet_follows_selected">Valittu</string>
+    <string name="quiet_follows_not_selected">Ei valittu</string>
+    <string name="quiet_follows_choose_list">Valitse lista</string>
+    <string name="quiet_follows_show_all">Näytä kaikki %1$d</string>
+    <string name="quiet_follows_keep_following_description">Lisää listalle lopettamatta seuraamista</string>
+    <string name="quiet_follows_add_privately_description">Vain sinä näet, keitä listalla on</string>
+    <string name="quiet_follows_move_short">Siirrä %1$d</string>
+    <string name="quiet_follows_unfollow_confirm_title">Lopetetaanko kaikkien valittujen seuraaminen?</string>
+    <string name="quiet_follows_unfollow_confirm_body">Heitä ei tallenneta mihinkään listaan. Jos haluat pitää heidät tallessa, siirrä heidät listalle.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">%1$d siirretty listaan %2$s ja seuraaminen lopetettu</item>
+        <item quantity="other">%1$d siirretty listaan %2$s ja seuraaminen lopetettu</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">Siirrä ja lopeta %1$d seuraaminen</string>
+    <string name="quiet_follows_no_posts_note">Releillä ei ollut mitään heidän allekirjoittamaansa. Syy voi olla releessä eikä suljetussa tilissä, joten heitä ei ole valittu valmiiksi.</string>
+    <string name="quiet_follows_effect_unfollows">Lopettaa heidän seuraamisensa</string>
+    <string name="quiet_follows_effect_keeps">Jatkaa heidän seuraamistaan</string>
+    <string name="quiet_follows_private">Yksityinen</string>
+    <string name="quiet_follows_public">Julkinen</string>
+    <string name="quiet_follows_wait_for_check">Valmis, kun tarkistus päättyy</string>
+    <string name="people_list_not_found_description">Tätä listaa ei ole tällä laitteella. Se on ehkä poistettu, tai se ei ole vielä saapunut välittimiltäsi.</string>
 </resources>

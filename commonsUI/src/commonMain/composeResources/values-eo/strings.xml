@@ -3251,4 +3251,70 @@
     <string name="local_relay_sync_unavailable">Sinkronigo ne disponeblas en ĉi tiu versio.</string>
     <string name="local_relay_sync_unreachable">Ne eblis atingi %1$s.</string>
     <string name="local_relay_sync_cancelled">Sinkronigo nuligita.</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">Silentaj sekvatoj</string>
+    <string name="quiet_follows_entry_description">Trovu la homojn, kiujn vi sekvas kaj kiuj ĉesis afiŝi</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">%1$d persono ne afiŝis dum %2$s</item>
+        <item quantity="other">%1$d personoj ne afiŝis dum %2$s</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 monatoj</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">6 ĝis 12 monatoj</string>
+    <string name="quiet_follows_bucket_one_to_two_years">1 ĝis 2 jaroj</string>
+    <string name="quiet_follows_bucket_over_two_years">Pli ol 2 jaroj</string>
+    <string name="quiet_follows_bucket_no_posts_found">Neniuj afiŝoj trovitaj</string>
+    <string name="quiet_follows_no_posts">Neniuj afiŝoj</string>
+    <string name="quiet_follows_unfollow_count">Malsekvi %1$d</string>
+    <string name="quiet_follows_move_count">Movi %1$d al %2$s</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">%1$d malsekvita</item>
+        <item quantity="other">%1$d malsekvitaj</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">%1$d movita al %2$s</item>
+        <item quantity="other">%1$d movitaj al %2$s</item>
+    </plurals>
+    <string name="quiet_follows_undo">Malfari</string>
+    <string name="quiet_follows_checking">Kontrolante %1$d el %2$d</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">%1$d sekvato ne kontroleblis</item>
+        <item quantity="other">%1$d sekvatoj ne kontroleblis</item>
+    </plurals>
+    <string name="quiet_follows_all_active">Ĉiuj, kiujn vi sekvas, afiŝis lastatempe</string>
+    <string name="quiet_follows_default_list_name">Dormantaj</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">Movi %1$d personon</item>
+        <item quantity="other">Movi %1$d personojn</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">%1$d persono</item>
+        <item quantity="other">%1$d personoj</item>
+    </plurals>
+    <string name="quiet_follows_new_list">Nova listo</string>
+    <string name="quiet_follows_new_list_name">Nomo de listo</string>
+    <string name="quiet_follows_will_be_created">Estos kreita</string>
+    <string name="quiet_follows_keep_following">Daŭre sekvi</string>
+    <string name="quiet_follows_add_privately">Aldoni private</string>
+    <string name="quiet_follows_select_group">Elekti ĉiujn en %1$s</string>
+    <string name="quiet_follows_selected">Elektita</string>
+    <string name="quiet_follows_not_selected">Ne elektita</string>
+    <string name="quiet_follows_choose_list">Elektu liston</string>
+    <string name="quiet_follows_show_all">Montri ĉiujn %1$d</string>
+    <string name="quiet_follows_keep_following_description">Aldoni ilin al la listo sen malsekvi</string>
+    <string name="quiet_follows_add_privately_description">Nur vi povas vidi kiu estas en la listo</string>
+    <string name="quiet_follows_move_short">Movi %1$d</string>
+    <string name="quiet_follows_unfollow_confirm_title">Malsekvi ĉiujn elektitajn?</string>
+    <string name="quiet_follows_unfollow_confirm_body">Ili ne estos konservitaj en iu listo. Por ne perdi ilin, movu ilin al listo anstataŭe.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">%1$d movita al %2$s kaj malsekvita</item>
+        <item quantity="other">%1$d movitaj al %2$s kaj malsekvitaj</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">Movi kaj malsekvi %1$d</string>
+    <string name="quiet_follows_no_posts_note">La plusendiloj havis nenion subskribitan de ili. Tio povas esti problemo de plusendilo prefere ol fermita konto, do ili komence ne estas elektitaj.</string>
+    <string name="quiet_follows_effect_unfollows">Malsekvas ilin</string>
+    <string name="quiet_follows_effect_keeps">Daŭre sekvas ilin</string>
+    <string name="quiet_follows_private">Privata</string>
+    <string name="quiet_follows_public">Publika</string>
+    <string name="quiet_follows_wait_for_check">Preta post la fino de la kontrolo</string>
+    <string name="people_list_not_found_description">Ĉi tiu listo ne estas en ĉi tiu aparato. Eble ĝi estis forigita, aŭ ĝi ankoraŭ ne alvenis de viaj relajsoj.</string>
 </resources>

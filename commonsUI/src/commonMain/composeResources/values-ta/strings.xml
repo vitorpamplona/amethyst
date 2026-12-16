@@ -3251,4 +3251,70 @@
     <string name="local_relay_sync_unavailable">இந்தப் பதிப்பில் ஒத்திசைவு கிடைக்கவில்லை.</string>
     <string name="local_relay_sync_unreachable">%1$s-ஐ அணுக முடியவில்லை.</string>
     <string name="local_relay_sync_cancelled">ஒத்திசைவு ரத்துசெய்யப்பட்டது.</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">அமைதியான பின்தொடர்வுகள்</string>
+    <string name="quiet_follows_entry_description">நீங்கள் பின்தொடர்பவர்களில் பதிவிடுவதை நிறுத்தியவர்களைக் கண்டறியுங்கள்</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">%1$d நபர் %2$s ஆகப் பதிவிடவில்லை</item>
+        <item quantity="other">%1$d நபர்கள் %2$s ஆகப் பதிவிடவில்லை</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 மாதங்கள்</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">6 முதல் 12 மாதங்கள்</string>
+    <string name="quiet_follows_bucket_one_to_two_years">1 முதல் 2 ஆண்டுகள்</string>
+    <string name="quiet_follows_bucket_over_two_years">2 ஆண்டுகளுக்கு மேல்</string>
+    <string name="quiet_follows_bucket_no_posts_found">பதிவுகள் எதுவும் கிடைக்கவில்லை</string>
+    <string name="quiet_follows_no_posts">பதிவுகள் இல்லை</string>
+    <string name="quiet_follows_unfollow_count">%1$d பேரைப் பின்தொடர்வதை நிறுத்து</string>
+    <string name="quiet_follows_move_count">%1$d பேரை %2$s-க்கு நகர்த்து</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">%1$d நபரைப் பின்தொடர்வது நிறுத்தப்பட்டது</item>
+        <item quantity="other">%1$d பேரைப் பின்தொடர்வது நிறுத்தப்பட்டது</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">%1$d நபர் %2$s-க்கு நகர்த்தப்பட்டார்</item>
+        <item quantity="other">%1$d பேர் %2$s-க்கு நகர்த்தப்பட்டனர்</item>
+    </plurals>
+    <string name="quiet_follows_undo">செயல்தவிர்</string>
+    <string name="quiet_follows_checking">%2$d இல் %1$d சரிபார்க்கப்படுகிறது</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">%1$d பின்தொடர்வைச் சரிபார்க்க முடியவில்லை</item>
+        <item quantity="other">%1$d பின்தொடர்வுகளைச் சரிபார்க்க முடியவில்லை</item>
+    </plurals>
+    <string name="quiet_follows_all_active">நீங்கள் பின்தொடரும் அனைவரும் சமீபத்தில் பதிவிட்டுள்ளனர்</string>
+    <string name="quiet_follows_default_list_name">செயலற்றவர்கள்</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">%1$d நபரை நகர்த்து</item>
+        <item quantity="other">%1$d பேரை நகர்த்து</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">%1$d நபர்</item>
+        <item quantity="other">%1$d நபர்கள்</item>
+    </plurals>
+    <string name="quiet_follows_new_list">புதிய பட்டியல்</string>
+    <string name="quiet_follows_new_list_name">பட்டியல் பெயர்</string>
+    <string name="quiet_follows_will_be_created">உருவாக்கப்படும்</string>
+    <string name="quiet_follows_keep_following">தொடர்ந்து பின்தொடர்</string>
+    <string name="quiet_follows_add_privately">தனிப்பட்ட முறையில் சேர்</string>
+    <string name="quiet_follows_select_group">%1$s இல் உள்ள அனைவரையும் தேர்ந்தெடு</string>
+    <string name="quiet_follows_selected">தேர்ந்தெடுக்கப்பட்டது</string>
+    <string name="quiet_follows_not_selected">தேர்ந்தெடுக்கப்படவில்லை</string>
+    <string name="quiet_follows_choose_list">ஒரு பட்டியலைத் தேர்ந்தெடுக்கவும்</string>
+    <string name="quiet_follows_show_all">அனைத்தையும் காட்டு (%1$d)</string>
+    <string name="quiet_follows_keep_following_description">பின்தொடர்வதை நிறுத்தாமல் பட்டியலில் சேர்க்கவும்</string>
+    <string name="quiet_follows_add_privately_description">பட்டியலில் யார் உள்ளனர் என்பதை நீங்கள் மட்டுமே பார்க்க முடியும்</string>
+    <string name="quiet_follows_move_short">%1$d பேரை நகர்த்து</string>
+    <string name="quiet_follows_unfollow_confirm_title">தேர்ந்தெடுத்த அனைவரையும் பின்தொடர்வதை நிறுத்தவா?</string>
+    <string name="quiet_follows_unfollow_confirm_body">அவர்கள் எந்தப் பட்டியலிலும் சேமிக்கப்பட மாட்டார்கள். அவர்களை வைத்திருக்க, பதிலாக ஒரு பட்டியலுக்கு நகர்த்தவும்.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">%1$d நபர் %2$s-க்கு நகர்த்தப்பட்டு பின்தொடர்வு நிறுத்தப்பட்டது</item>
+        <item quantity="other">%1$d பேர் %2$s-க்கு நகர்த்தப்பட்டு பின்தொடர்வு நிறுத்தப்பட்டது</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">%1$d பேரை நகர்த்திப் பின்தொடர்வதை நிறுத்து</string>
+    <string name="quiet_follows_no_posts_note">ரிலேகளில் அவர்கள் கையொப்பமிட்ட எதுவும் இல்லை. இது மூடப்பட்ட கணக்கு அல்ல, ரிலே சிக்கலாகவும் இருக்கலாம், எனவே முதலில் அவர்கள் தேர்ந்தெடுக்கப்படவில்லை.</string>
+    <string name="quiet_follows_effect_unfollows">அவர்களைப் பின்தொடர்வதை நிறுத்தும்</string>
+    <string name="quiet_follows_effect_keeps">அவர்களைத் தொடர்ந்து பின்தொடரும்</string>
+    <string name="quiet_follows_private">தனிப்பட்டது</string>
+    <string name="quiet_follows_public">பொது</string>
+    <string name="quiet_follows_wait_for_check">சரிபார்ப்பு முடிந்ததும் தயாராகும்</string>
+    <string name="people_list_not_found_description">இந்தப் பட்டியல் இந்தச் சாதனத்தில் இல்லை. இது நீக்கப்பட்டிருக்கலாம், அல்லது உங்கள் ரிலேக்களிலிருந்து இன்னும் வரவில்லை.</string>
 </resources>

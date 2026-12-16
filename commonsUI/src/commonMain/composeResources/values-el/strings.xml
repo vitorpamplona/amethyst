@@ -3116,4 +3116,70 @@
     <string name="local_relay_sync_unavailable">Ο συγχρονισμός δεν είναι διαθέσιμος σε αυτήν την έκδοση.</string>
     <string name="local_relay_sync_unreachable">Δεν ήταν δυνατή η σύνδεση με το %1$s.</string>
     <string name="local_relay_sync_cancelled">Ο συγχρονισμός ακυρώθηκε.</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">Σιωπηλοί ακολουθούμενοι</string>
+    <string name="quiet_follows_entry_description">Βρείτε όσους ακολουθείτε που σταμάτησαν να δημοσιεύουν</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">%1$d άτομο δεν έχει δημοσιεύσει εδώ και %2$s</item>
+        <item quantity="other">%1$d άτομα δεν έχουν δημοσιεύσει εδώ και %2$s</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 μήνες</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">6 έως 12 μήνες</string>
+    <string name="quiet_follows_bucket_one_to_two_years">1 έως 2 χρόνια</string>
+    <string name="quiet_follows_bucket_over_two_years">Πάνω από 2 χρόνια</string>
+    <string name="quiet_follows_bucket_no_posts_found">Δεν βρέθηκαν δημοσιεύσεις</string>
+    <string name="quiet_follows_no_posts">Καμία δημοσίευση</string>
+    <string name="quiet_follows_unfollow_count">Διακοπή ακολούθησης %1$d</string>
+    <string name="quiet_follows_move_count">Μετακίνηση %1$d στο %2$s</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">Διακόπηκε η ακολούθηση %1$d ατόμου</item>
+        <item quantity="other">Διακόπηκε η ακολούθηση %1$d ατόμων</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">%1$d μετακινήθηκε στο %2$s</item>
+        <item quantity="other">%1$d μετακινήθηκαν στο %2$s</item>
+    </plurals>
+    <string name="quiet_follows_undo">Αναίρεση</string>
+    <string name="quiet_follows_checking">Έλεγχος %1$d από %2$d</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">%1$d ακολουθούμενος δεν ήταν δυνατό να ελεγχθεί</item>
+        <item quantity="other">%1$d ακολουθούμενοι δεν ήταν δυνατό να ελεγχθούν</item>
+    </plurals>
+    <string name="quiet_follows_all_active">Όλοι όσοι ακολουθείτε δημοσίευσαν πρόσφατα</string>
+    <string name="quiet_follows_default_list_name">Ανενεργοί</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">Μετακίνηση %1$d ατόμου</item>
+        <item quantity="other">Μετακίνηση %1$d ατόμων</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">%1$d άτομο</item>
+        <item quantity="other">%1$d άτομα</item>
+    </plurals>
+    <string name="quiet_follows_new_list">Νέα λίστα</string>
+    <string name="quiet_follows_new_list_name">Όνομα λίστας</string>
+    <string name="quiet_follows_will_be_created">Θα δημιουργηθεί</string>
+    <string name="quiet_follows_keep_following">Συνέχεια ακολούθησης</string>
+    <string name="quiet_follows_add_privately">Ιδιωτική προσθήκη</string>
+    <string name="quiet_follows_select_group">Επιλογή όλων στο %1$s</string>
+    <string name="quiet_follows_selected">Επιλεγμένο</string>
+    <string name="quiet_follows_not_selected">Μη επιλεγμένο</string>
+    <string name="quiet_follows_choose_list">Επιλέξτε λίστα</string>
+    <string name="quiet_follows_show_all">Εμφάνιση όλων (%1$d)</string>
+    <string name="quiet_follows_keep_following_description">Προσθήκη στη λίστα χωρίς διακοπή ακολούθησης</string>
+    <string name="quiet_follows_add_privately_description">Μόνο εσείς βλέπετε ποιοι είναι στη λίστα</string>
+    <string name="quiet_follows_move_short">Μετακίνηση %1$d</string>
+    <string name="quiet_follows_unfollow_confirm_title">Διακοπή ακολούθησης όλων των επιλεγμένων;</string>
+    <string name="quiet_follows_unfollow_confirm_body">Δεν θα αποθηκευτούν σε καμία λίστα. Για να τους κρατήσετε, μετακινήστε τους σε μια λίστα.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">%1$d μετακινήθηκε στο %2$s και διακόπηκε η ακολούθηση</item>
+        <item quantity="other">%1$d μετακινήθηκαν στο %2$s και διακόπηκε η ακολούθηση</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">Μετακίνηση και διακοπή ακολούθησης %1$d</string>
+    <string name="quiet_follows_no_posts_note">Οι διαμοιραστές δεν είχαν τίποτα υπογεγραμμένο από αυτούς. Μπορεί να φταίει ο διαμοιραστής και όχι κάποιος κλειστός λογαριασμός, γι' αυτό ξεκινούν μη επιλεγμένοι.</string>
+    <string name="quiet_follows_effect_unfollows">Διακόπτει την ακολούθησή τους</string>
+    <string name="quiet_follows_effect_keeps">Συνεχίζει να τους ακολουθεί</string>
+    <string name="quiet_follows_private">Ιδιωτική</string>
+    <string name="quiet_follows_public">Δημόσια</string>
+    <string name="quiet_follows_wait_for_check">Έτοιμο μόλις ολοκληρωθεί ο έλεγχος</string>
+    <string name="people_list_not_found_description">Αυτή η λίστα δεν υπάρχει σε αυτή τη συσκευή. Ίσως διαγράφηκε ή δεν έχει φτάσει ακόμα από τα relay σας.</string>
 </resources>

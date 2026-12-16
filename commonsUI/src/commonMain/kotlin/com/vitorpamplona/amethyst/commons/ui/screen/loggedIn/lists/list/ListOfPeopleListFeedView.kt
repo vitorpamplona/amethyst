@@ -20,16 +20,24 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.lists.list
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -37,8 +45,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.lists.list.FollowPackViewModel
 import com.vitorpamplona.amethyst.commons.lists.list.PeopleListViewModel
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
@@ -49,6 +60,8 @@ import com.vitorpamplona.amethyst.commons.resources.discover_follows_explainer
 import com.vitorpamplona.amethyst.commons.resources.feed_is_empty
 import com.vitorpamplona.amethyst.commons.resources.follow_sets
 import com.vitorpamplona.amethyst.commons.resources.follow_sets_explainer
+import com.vitorpamplona.amethyst.commons.resources.quiet_follows_entry_description
+import com.vitorpamplona.amethyst.commons.resources.quiet_follows_title
 import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -74,6 +87,9 @@ fun AllPeopleListFeedView(
         state = listState,
         contentPadding = FeedPadding,
     ) {
+        item(key = "quiet-follows") {
+            QuietFollowsEntry(onClick = { nav.nav(Route.QuietFollows) })
+        }
         stickyHeader {
             Row(
                 modifier = MaxWidthWithHorzPadding,
@@ -110,7 +126,7 @@ fun AllPeopleListFeedView(
                 }
             }
         } else {
-            itemsIndexed(peopleListFeedState, key = { _, item -> item.identifierTag }) { _, followSet ->
+            itemsIndexed(peopleListFeedState, key = { _, item -> "list:${item.identifierTag}" }) { _, followSet ->
                 PeopleListItem(
                     modifier =
                         Modifier
@@ -164,7 +180,7 @@ fun AllPeopleListFeedView(
                 }
             }
         } else {
-            itemsIndexed(followPackFeedState, key = { _, item -> item.identifierTag }) { _, followSet ->
+            itemsIndexed(followPackFeedState, key = { _, item -> "pack:${item.identifierTag}" }) { _, followSet ->
                 PeopleListItem(
                     modifier =
                         Modifier
@@ -179,5 +195,37 @@ fun AllPeopleListFeedView(
                 HorizontalDivider(thickness = DividerThickness)
             }
         }
+    }
+}
+
+/** The way into Quiet follows: a card above the lists, since it feeds them. */
+@Composable
+private fun QuietFollowsEntry(onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 10.dp, end = 10.dp, bottom = 12.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(MaterialSymbols.HourglassBottom, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(stringRes(Res.string.quiet_follows_title), style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringRes(Res.string.quiet_follows_entry_description),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Icon(MaterialSymbols.ChevronRight, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

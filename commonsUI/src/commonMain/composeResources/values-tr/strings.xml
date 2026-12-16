@@ -3251,4 +3251,70 @@
     <string name="local_relay_sync_unavailable">Eşitleme bu sürümde kullanılamıyor.</string>
     <string name="local_relay_sync_unreachable">%1$s adresine ulaşılamadı.</string>
     <string name="local_relay_sync_cancelled">Eşitleme iptal edildi.</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">Sessiz takipler</string>
+    <string name="quiet_follows_entry_description">Takip ettiğiniz ve paylaşım yapmayı bırakan kişileri bulun</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">%1$d kişi %2$s boyunca gönderi paylaşmadı</item>
+        <item quantity="other">%1$d kişi %2$s boyunca gönderi paylaşmadı</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 ay</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">6 ila 12 ay</string>
+    <string name="quiet_follows_bucket_one_to_two_years">1 ila 2 yıl</string>
+    <string name="quiet_follows_bucket_over_two_years">2 yıldan fazla</string>
+    <string name="quiet_follows_bucket_no_posts_found">Gönderi bulunamadı</string>
+    <string name="quiet_follows_no_posts">Gönderi yok</string>
+    <string name="quiet_follows_unfollow_count">%1$d kişiyi takipten çıkar</string>
+    <string name="quiet_follows_move_count">%1$d kişiyi %2$s listesine taşı</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">%1$d kişi takipten çıkarıldı</item>
+        <item quantity="other">%1$d kişi takipten çıkarıldı</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">%1$d kişi %2$s listesine taşındı</item>
+        <item quantity="other">%1$d kişi %2$s listesine taşındı</item>
+    </plurals>
+    <string name="quiet_follows_undo">Geri al</string>
+    <string name="quiet_follows_checking">%2$d kişiden %1$d kontrol ediliyor</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">%1$d takip kontrol edilemedi</item>
+        <item quantity="other">%1$d takip kontrol edilemedi</item>
+    </plurals>
+    <string name="quiet_follows_all_active">Takip ettiğiniz herkes yakın zamanda paylaşım yaptı</string>
+    <string name="quiet_follows_default_list_name">Uykuda</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">%1$d kişiyi taşı</item>
+        <item quantity="other">%1$d kişiyi taşı</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">%1$d kişi</item>
+        <item quantity="other">%1$d kişi</item>
+    </plurals>
+    <string name="quiet_follows_new_list">Yeni liste</string>
+    <string name="quiet_follows_new_list_name">Liste adı</string>
+    <string name="quiet_follows_will_be_created">Oluşturulacak</string>
+    <string name="quiet_follows_keep_following">Takip etmeye devam et</string>
+    <string name="quiet_follows_add_privately">Gizli olarak ekle</string>
+    <string name="quiet_follows_select_group">%1$s içindeki herkesi seç</string>
+    <string name="quiet_follows_selected">Seçili</string>
+    <string name="quiet_follows_not_selected">Seçili değil</string>
+    <string name="quiet_follows_choose_list">Bir liste seçin</string>
+    <string name="quiet_follows_show_all">Tümünü göster (%1$d)</string>
+    <string name="quiet_follows_keep_following_description">Takipten çıkmadan listeye ekle</string>
+    <string name="quiet_follows_add_privately_description">Listede kimlerin olduğunu yalnızca sen görebilirsin</string>
+    <string name="quiet_follows_move_short">%1$d kişiyi taşı</string>
+    <string name="quiet_follows_unfollow_confirm_title">Seçilen herkesi takipten çıkar?</string>
+    <string name="quiet_follows_unfollow_confirm_body">Hiçbir listeye kaydedilmeyecekler. Onları kaybetmemek için bunun yerine bir listeye taşı.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">%1$d kişi %2$s listesine taşındı ve takipten çıkarıldı</item>
+        <item quantity="other">%1$d kişi %2$s listesine taşındı ve takipten çıkarıldı</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">%1$d kişiyi taşı ve takipten çıkar</string>
+    <string name="quiet_follows_no_posts_note">Relaylarda onların imzaladığı hiçbir şey yoktu. Bu, kapatılmış bir hesaptan çok bir relay sorunu olabilir, bu yüzden başta seçili değiller.</string>
+    <string name="quiet_follows_effect_unfollows">Onları takipten çıkarır</string>
+    <string name="quiet_follows_effect_keeps">Onları takip etmeye devam eder</string>
+    <string name="quiet_follows_private">Gizli</string>
+    <string name="quiet_follows_public">Herkese açık</string>
+    <string name="quiet_follows_wait_for_check">Kontrol bitince hazır</string>
+    <string name="people_list_not_found_description">Bu liste bu cihazda yok. Silinmiş olabilir ya da henüz aktarıcılarınızdan gelmemiş olabilir.</string>
 </resources>

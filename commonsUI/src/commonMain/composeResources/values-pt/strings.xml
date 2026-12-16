@@ -11610,4 +11610,70 @@
     <string name="search_help_direct_title">Busca direta</string>
     <string name="search_help_direct_description">Cole um identificador público completo, opcionalmente com o prefixo nostr:. Um ID hex de 64 caracteres, um endereço NIP-05 completo (alice@example.com) ou um nome Namecoin (name.bit, user@name.bit, d/name, id/name) também funcionam.</string>
     <string name="search_help_relays_note">Filtros estruturados mudam os resultados para Notas. Os resultados dos relés e o suporte a extensões de idioma/domínio dependem dos seus relés de pesquisa.</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">Seguidos inativos</string>
+    <string name="quiet_follows_entry_description">Encontre as pessoas que você segue que pararam de postar</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">%1$d pessoa não posta há %2$s</item>
+        <item quantity="other">%1$d pessoas não postam há %2$s</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 meses</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">De 6 a 12 meses</string>
+    <string name="quiet_follows_bucket_one_to_two_years">De 1 a 2 anos</string>
+    <string name="quiet_follows_bucket_over_two_years">Mais de 2 anos</string>
+    <string name="quiet_follows_bucket_no_posts_found">Nenhuma postagem encontrada</string>
+    <string name="quiet_follows_no_posts">Sem postagens</string>
+    <string name="quiet_follows_unfollow_count">Deixar de seguir %1$d</string>
+    <string name="quiet_follows_move_count">Mover %1$d para %2$s</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">%1$d deixado de seguir</item>
+        <item quantity="other">%1$d deixados de seguir</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">%1$d movido para %2$s</item>
+        <item quantity="other">%1$d movidos para %2$s</item>
+    </plurals>
+    <string name="quiet_follows_undo">Desfazer</string>
+    <string name="quiet_follows_checking">Verificando %1$d de %2$d</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">Não foi possível verificar %1$d seguido</item>
+        <item quantity="other">Não foi possível verificar %1$d seguidos</item>
+    </plurals>
+    <string name="quiet_follows_all_active">Todos que você segue postaram recentemente</string>
+    <string name="quiet_follows_default_list_name">Inativos</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">Mover %1$d pessoa</item>
+        <item quantity="other">Mover %1$d pessoas</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">%1$d pessoa</item>
+        <item quantity="other">%1$d pessoas</item>
+    </plurals>
+    <string name="quiet_follows_new_list">Nova lista</string>
+    <string name="quiet_follows_new_list_name">Nome da lista</string>
+    <string name="quiet_follows_will_be_created">Será criada</string>
+    <string name="quiet_follows_keep_following">Continuar seguindo</string>
+    <string name="quiet_follows_add_privately">Adicionar em privado</string>
+    <string name="quiet_follows_select_group">Selecionar todos em %1$s</string>
+    <string name="quiet_follows_selected">Selecionado</string>
+    <string name="quiet_follows_not_selected">Não selecionado</string>
+    <string name="quiet_follows_choose_list">Escolher uma lista</string>
+    <string name="quiet_follows_show_all">Mostrar todos (%1$d)</string>
+    <string name="quiet_follows_keep_following_description">Adicioná-los à lista sem deixar de seguir</string>
+    <string name="quiet_follows_add_privately_description">Só você vê quem está na lista</string>
+    <string name="quiet_follows_move_short">Mover %1$d</string>
+    <string name="quiet_follows_unfollow_confirm_title">Deixar de seguir todos os selecionados?</string>
+    <string name="quiet_follows_unfollow_confirm_body">Eles não serão guardados em nenhuma lista. Para não perdê-los, mova-os para uma lista.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">%1$d movido para %2$s e deixou de ser seguido</item>
+        <item quantity="other">%1$d movidos para %2$s e deixaram de ser seguidos</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">Mover e deixar de seguir %1$d</string>
+    <string name="quiet_follows_no_posts_note">Os relés não tinham nada assinado por eles. Isso pode ser um problema dos relés e não uma conta encerrada, então eles começam desmarcados.</string>
+    <string name="quiet_follows_effect_unfollows">Deixa de segui-los</string>
+    <string name="quiet_follows_effect_keeps">Continua seguindo-os</string>
+    <string name="quiet_follows_private">Privado</string>
+    <string name="quiet_follows_public">Público</string>
+    <string name="quiet_follows_wait_for_check">Disponível quando a verificação terminar</string>
+    <string name="people_list_not_found_description">Esta lista não está neste dispositivo. Pode ter sido excluída ou ainda não chegou dos seus relays.</string>
 </resources>

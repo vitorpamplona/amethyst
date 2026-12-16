@@ -3447,4 +3447,98 @@
     <string name="local_relay_sync_unavailable">المزامنة غير متاحة في هذا الإصدار.</string>
     <string name="local_relay_sync_unreachable">تعذّر الوصول إلى %1$s.</string>
     <string name="local_relay_sync_cancelled">أُلغيت المزامنة.</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">المتابَعون الصامتون</string>
+    <string name="quiet_follows_entry_description">اعثر على الأشخاص الذين تتابعهم وتوقفوا عن النشر</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="zero">%1$d شخص لم ينشروا منذ %2$s</item>
+        <item quantity="one">%1$d شخص لم ينشر منذ %2$s</item>
+        <item quantity="two">%1$d شخصان لم ينشرا منذ %2$s</item>
+        <item quantity="few">%1$d أشخاص لم ينشروا منذ %2$s</item>
+        <item quantity="many">%1$d شخصًا لم ينشروا منذ %2$s</item>
+        <item quantity="other">%1$d شخص لم ينشروا منذ %2$s</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 أشهر</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">من 6 إلى 12 شهرًا</string>
+    <string name="quiet_follows_bucket_one_to_two_years">من سنة إلى سنتين</string>
+    <string name="quiet_follows_bucket_over_two_years">أكثر من سنتين</string>
+    <string name="quiet_follows_bucket_no_posts_found">لم يُعثر على منشورات</string>
+    <string name="quiet_follows_no_posts">لا منشورات</string>
+    <string name="quiet_follows_unfollow_count">إلغاء متابعة %1$d</string>
+    <string name="quiet_follows_move_count">نقل %1$d إلى %2$s</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="zero">تم إلغاء متابعة %1$d</item>
+        <item quantity="one">تم إلغاء متابعة %1$d</item>
+        <item quantity="two">تم إلغاء متابعة %1$d</item>
+        <item quantity="few">تم إلغاء متابعة %1$d</item>
+        <item quantity="many">تم إلغاء متابعة %1$d</item>
+        <item quantity="other">تم إلغاء متابعة %1$d</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="zero">تم نقل %1$d إلى %2$s</item>
+        <item quantity="one">تم نقل %1$d إلى %2$s</item>
+        <item quantity="two">تم نقل %1$d إلى %2$s</item>
+        <item quantity="few">تم نقل %1$d إلى %2$s</item>
+        <item quantity="many">تم نقل %1$d إلى %2$s</item>
+        <item quantity="other">تم نقل %1$d إلى %2$s</item>
+    </plurals>
+    <string name="quiet_follows_undo">تراجع</string>
+    <string name="quiet_follows_checking">جارٍ التحقق من %1$d من %2$d</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="zero">تعذّر التحقق من %1$d متابَع</item>
+        <item quantity="one">تعذّر التحقق من %1$d متابَع</item>
+        <item quantity="two">تعذّر التحقق من %1$d متابَعَين</item>
+        <item quantity="few">تعذّر التحقق من %1$d متابَعين</item>
+        <item quantity="many">تعذّر التحقق من %1$d متابَعًا</item>
+        <item quantity="other">تعذّر التحقق من %1$d متابَع</item>
+    </plurals>
+    <string name="quiet_follows_all_active">كل من تتابعهم نشروا مؤخرًا</string>
+    <string name="quiet_follows_default_list_name">خاملون</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="zero">نقل %1$d شخص</item>
+        <item quantity="one">نقل %1$d شخص</item>
+        <item quantity="two">نقل %1$d شخصين</item>
+        <item quantity="few">نقل %1$d أشخاص</item>
+        <item quantity="many">نقل %1$d شخصًا</item>
+        <item quantity="other">نقل %1$d شخص</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="zero">%1$d شخص</item>
+        <item quantity="one">%1$d شخص</item>
+        <item quantity="two">%1$d شخصان</item>
+        <item quantity="few">%1$d أشخاص</item>
+        <item quantity="many">%1$d شخصًا</item>
+        <item quantity="other">%1$d شخص</item>
+    </plurals>
+    <string name="quiet_follows_new_list">قائمة جديدة</string>
+    <string name="quiet_follows_new_list_name">اسم القائمة</string>
+    <string name="quiet_follows_will_be_created">سيتم إنشاؤها</string>
+    <string name="quiet_follows_keep_following">الاستمرار في المتابعة</string>
+    <string name="quiet_follows_add_privately">إضافة بشكل خاص</string>
+    <string name="quiet_follows_select_group">تحديد الجميع في %1$s</string>
+    <string name="quiet_follows_selected">محدد</string>
+    <string name="quiet_follows_not_selected">غير محدد</string>
+    <string name="quiet_follows_choose_list">اختر قائمة</string>
+    <string name="quiet_follows_show_all">عرض الكل (%1$d)</string>
+    <string name="quiet_follows_keep_following_description">أضفهم إلى القائمة دون إلغاء متابعتهم</string>
+    <string name="quiet_follows_add_privately_description">أنت وحدك ترى من في القائمة</string>
+    <string name="quiet_follows_move_short">نقل %1$d</string>
+    <string name="quiet_follows_unfollow_confirm_title">إلغاء متابعة جميع المحددين؟</string>
+    <string name="quiet_follows_unfollow_confirm_body">لن يُحفظوا في أي قائمة. للاحتفاظ بهم، انقلهم إلى قائمة بدلًا من ذلك.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="zero">تم نقل %1$d إلى %2$s وإلغاء متابعتهم</item>
+        <item quantity="one">تم نقل %1$d إلى %2$s وإلغاء متابعته</item>
+        <item quantity="two">تم نقل %1$d إلى %2$s وإلغاء متابعتهما</item>
+        <item quantity="few">تم نقل %1$d إلى %2$s وإلغاء متابعتهم</item>
+        <item quantity="many">تم نقل %1$d إلى %2$s وإلغاء متابعتهم</item>
+        <item quantity="other">تم نقل %1$d إلى %2$s وإلغاء متابعتهم</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">نقل %1$d وإلغاء متابعتهم</string>
+    <string name="quiet_follows_no_posts_note">لم يكن لدى المرحلات أي شيء موقّع منهم. قد تكون هذه مشكلة في المرحلات وليس حسابًا مغلقًا، لذا يبدؤون غير محدَّدين.</string>
+    <string name="quiet_follows_effect_unfollows">يلغي متابعتهم</string>
+    <string name="quiet_follows_effect_keeps">يستمر في متابعتهم</string>
+    <string name="quiet_follows_private">خاص</string>
+    <string name="quiet_follows_public">عام</string>
+    <string name="quiet_follows_wait_for_check">جاهز بعد انتهاء التحقق</string>
+    <string name="people_list_not_found_description">هذه القائمة غير موجودة على هذا الجهاز. ربما حُذفت، أو لم تصل من المرحلات بعد.</string>
 </resources>
