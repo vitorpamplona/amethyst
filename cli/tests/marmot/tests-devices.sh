@@ -48,12 +48,19 @@ K_NSEC=""
 
 wn_w() { "$WN_BIN" --socket "$W_SOCKET" "$@"; }
 wn_w2() { "$WN_BIN" --socket "$W2_SOCKET" "$@"; }
-# A device that runs 0x0020 links only into a 0x0020 device group (marmot#565, mdk#4237): amy
-# runs it by default and refuses a classical wn's device group ("update_other_device"). Against a
-# wn without 0x0020 the device-group amy accounts opt out (AMY_MARMOT_CIPHERSUITES=0x0001), as an
-# amy user linking to such a White Noise must, so 40-54 still check the classical device group.
-DEVICES_AMY_SUITES=""
-amy_d() { HOME="$STATE_DIR" AMY_MARMOT_CIPHERSUITES="${DEVICES_AMY_SUITES:-${AMY_MARMOT_CIPHERSUITES:-}}" "$AMY_BIN" --account D --secret-backend plaintext --json "$@"; }
+# A device that runs 0x0020 links only into a 0x0020 device group (marmot#565, mdk#4237). The
+# device-group amy accounts take no AMY_MARMOT_CIPHERSUITES: each one's post-quantum setting is
+# turned to match wn's suites with `amy marmot pq-suite`, the path the link screen offers a user
+# after a refusal (tests-matrix.sh checks the refusals themselves), so 40-54 run on the suite wn
+# runs. DEVICES_PQ is "on" when wn runs 0x0020, else "off".
+DEVICES_PQ=""
+devices_pq() { if [[ ",${WN_SUPPORTED_CIPHERSUITES:-}," == *",0x0020,"* ]]; then echo on; else echo off; fi; }
+amy_d() { HOME="$STATE_DIR" AMY_MARMOT_CIPHERSUITES="" "$AMY_BIN" --account D --secret-backend plaintext --json "$@"; }
+# devices_match_suite ACCOUNT-RUNNER…: turns that amy account's setting to DEVICES_PQ.
+devices_match_suite() {
+  local out; out=$("$@" marmot pq-suite "${DEVICES_PQ:-$(devices_pq)}" 2>>"$LOG_FILE") || { warn "pq-suite ${DEVICES_PQ:-$(devices_pq)} failed: $out"; return 1; }
+  return 0
+}
 
 # fifo_say WORD: answers a confirmation over fd 7. A reader that already exited (the link ended
 # before its prompt) must not take the harness down with SIGPIPE: the write runs in a subshell.
@@ -65,10 +72,8 @@ wn_result() { jq -c '.result // .'; }
 devices_setup() {
   [[ -n "$K_HEX" ]] && return 0
   banner "Device groups — one account on W (wn), D (amy) and later W2 (wn)"
-  if [[ -z "${WN_SUPPORTED_CIPHERSUITES:-}" ]]; then
-    DEVICES_AMY_SUITES=0x0001
-    info "wn runs no 0x0020: amy's device-group accounts run 0x0001 only (a 0x0020 amy refuses a classical device group)"
-  fi
+  DEVICES_PQ=$(devices_pq)
+  info "wn ${WN_SUPPORTED_CIPHERSUITES:+runs $WN_SUPPORTED_CIPHERSUITES}${WN_SUPPORTED_CIPHERSUITES:-runs no 0x0020}: amy's device-group accounts turn post-quantum $DEVICES_PQ (amy marmot pq-suite $DEVICES_PQ)"
   local key nsec
   key=$("$AMY_BIN" --json key generate) || { fail_msg "amy key generate failed"; return 1; }
   nsec=$(printf '%s' "$key" | jq -r '.nsec')
@@ -89,6 +94,7 @@ devices_setup() {
   amy_d init --nsec "$nsec" >>"$LOG_FILE" 2>&1 || { fail_msg "amy init D failed"; return 1; }
   nsec=""
   amy_d relay add "$RELAY_URL" >>"$LOG_FILE" 2>&1
+  devices_match_suite amy_d || { fail_msg "amy pq-suite $DEVICES_PQ on D failed"; return 1; }
   amy_d marmot devices enable >>"$LOG_FILE" 2>&1 || { fail_msg "amy marmot devices enable failed"; return 1; }
   sleep 2
 }
@@ -499,7 +505,7 @@ test_51_archive_unpins() {
 }
 
 # amy_k <account> ARGS…: another amy device of K (M2, M3).
-amy_k() { local acct="$1"; shift; HOME="$STATE_DIR" AMY_MARMOT_CIPHERSUITES="${DEVICES_AMY_SUITES:-${AMY_MARMOT_CIPHERSUITES:-}}" "$AMY_BIN" --account "$acct" --secret-backend plaintext --json "$@"; }
+amy_k() { local acct="$1"; shift; HOME="$STATE_DIR" AMY_MARMOT_CIPHERSUITES="" "$AMY_BIN" --account "$acct" --secret-backend plaintext --json "$@"; }
 M_READY=0
 
 # amy_link_pair <existing-acct> <new-acct> [move]: link two amy devices of K, codes compared after.
@@ -531,6 +537,7 @@ test_52_move_amy_device() {
   for a in M2 M3; do
     amy_k "$a" init --nsec "$nsec" >>"$LOG_FILE" 2>&1 || { record_result "$id" fail "amy init $a failed"; return; }
     amy_k "$a" relay add "$RELAY_URL" >>"$LOG_FILE" 2>&1
+    devices_match_suite amy_k "$a" || true
     amy_k "$a" marmot devices enable >>"$LOG_FILE" 2>&1
   done
   nsec=""
@@ -647,6 +654,7 @@ test_54_history_blossom_restart_attachment() {
   amy_k M4 init --nsec "$nsec" >>"$LOG_FILE" 2>&1 || { record_result "$id" fail "amy init M4 failed"; return; }
   nsec=""
   amy_k M4 relay add "$RELAY_URL" >>"$LOG_FILE" 2>&1
+  devices_match_suite amy_k M4 || true
   amy_k M4 marmot devices enable >>"$LOG_FILE" 2>&1
   # K's Blossom server list (kind 10063): where a sibling uploads history.
   amy_k M2 event --kind 10063 --tags "[[\"server\",\"$BLOSSOM_URL\"]]" --relay "$RELAY_URL" >>"$LOG_FILE" 2>&1 || { record_result "$id" fail "could not publish K's Blossom list"; return; }

@@ -17,7 +17,8 @@ set -uo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd -- "$SCRIPT_DIR/../../.." && pwd)"
 TESTS_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
-STATE_DIR="$SCRIPT_DIR/state-headless"
+# MARMOT_STATE_DIR gives a run its own state (marmot-matrix.sh: one per cell).
+STATE_DIR="${MARMOT_STATE_DIR:-$SCRIPT_DIR/state-headless}"
 LOG_DIR="$STATE_DIR/logs"
 # A is the amy account inside the fake $HOME=$STATE_DIR layout. B and
 # C are wnd (whitenoise) state dirs — different binary, separate
@@ -174,6 +175,8 @@ source "$SCRIPT_DIR/tests-pq-suite.sh"
 source "$SCRIPT_DIR/tests-pqid.sh"
 # shellcheck source=tests-pq-seed.sh
 source "$SCRIPT_DIR/tests-pq-seed.sh"
+# shellcheck source=tests-matrix.sh
+source "$SCRIPT_DIR/tests-matrix.sh"
 
 # Make sure Ctrl+C / SIGTERM / SIGHUP all run the full cleanup path —
 # otherwise wnd is nohup'd and keeps running after the script dies,
@@ -347,6 +350,11 @@ if pq_enabled; then
     test_141_seed_wn_signins_gap
   )
 fi
+
+# 142-146: the links and chats the spec forbids between the two sides, where this run's sides
+# differ (tests-matrix.sh); a cell with both sides alike runs none.
+read -r -a _MX_TESTS <<<"$(matrix_tests | tr '\n' ' ')"
+ALL_TESTS+=("${_MX_TESTS[@]}")
 
 # --tests runs a subset in the order given. Most tests read state a previous
 # one saved (GROUP_02, GROUP_05, …), so a subset that skips a producer will

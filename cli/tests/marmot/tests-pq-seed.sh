@@ -407,7 +407,7 @@ test_136_seed_founder_lost_seed() {
 }
 
 test_137_seed_link_refusals() {
-  banner "Test 137 — #4237 link refusals: update the new device / update the other device"
+  banner "Test 137 — #4237 link refusals: a classical new device / update the other device"
   local id="137 #4237 update refusals"
   pq_enabled || { record_result "$id" skip "post-quantum not turned on"; return; }
   local key r_nsec
@@ -433,7 +433,7 @@ test_137_seed_link_refusals() {
   # RW is out of the next half: a classical device of the same account would refuse SW too.
   local rw_pid; rw_pid=$(cat "$rdir/pid" 2>/dev/null)
   [[ -n "$rw_pid" ]] && { kill "$rw_pid" 2>/dev/null; sleep 1; kill -9 "$rw_pid" 2>/dev/null || true; }
-  [[ "$err1" == *update_new_device* ]] || { record_result "$id" fail "a post-quantum amy did not refuse a classical sign-in with update_new_device: $(printf '%s' "$err1" | tail -c 200)"; return; }
+  [[ "$err1" == *new_device_classical* && "$err1" == *post_quantum_setting_helps* ]] || { record_result "$id" fail "a post-quantum amy with no device group did not refuse a classical sign-in with new_device_classical (and the setting as the way out): $(printf '%s' "$err1" | tail -c 200)"; return; }
   # A post-quantum wn new device, a fresh daemon of the same account, against a classical amy.
   local sdir="$STATE_DIR/SW" ssock; ssock="$(short_socket_path "$STATE_DIR/SW/wnd.sock")"
   mkdir -p "$sdir/logs"
@@ -459,7 +459,7 @@ test_137_seed_link_refusals() {
   printf 'test 137b amy: %s; wn new device ends: %s\n' "$err2" "$state" >>"$LOG_FILE"
   [[ "$err2" == *update_this_device* ]] || { record_result "$id" fail "a classical amy did not refuse a post-quantum sign-in with update_this_device: $(printf '%s' "$err2" | tail -c 200)"; return; }
   [[ "$state" == *update_other_device* ]] || { record_result "$id" fail "wn's post-quantum sign-in ended '${state:-no state}', not update_other_device"; return; }
-  record_result "$id" pass "amy: update_new_device and update_this_device; wn: update_other_device"
+  record_result "$id" pass "amy: new_device_classical and update_this_device; wn: update_other_device"
 }
 
 test_138_seed_crafted_gap() {

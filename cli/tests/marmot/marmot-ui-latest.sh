@@ -34,7 +34,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd -- "$SCRIPT_DIR/../../.." && pwd)"
 TESTS_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
-STATE_DIR="$SCRIPT_DIR/state-ui-latest"
+STATE_DIR="${MARMOT_UI_STATE_DIR:-$SCRIPT_DIR/state-ui-latest}"
 LOG_DIR="$STATE_DIR/logs"
 RUN_TS="$(date +%Y%m%d-%H%M%S)"
 LOG_FILE="$LOG_DIR/run-$RUN_TS.log"

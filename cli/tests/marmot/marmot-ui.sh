@@ -60,7 +60,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd -- "$SCRIPT_DIR/../../.." && pwd)"
 TESTS_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
-STATE_DIR="$SCRIPT_DIR/state-ui"
+STATE_DIR="${MARMOT_UI_STATE_DIR:-$SCRIPT_DIR/state-ui}"  # marmot-matrix.sh: one per cell
 LOG_DIR="$STATE_DIR/logs"
 SHOTS="$STATE_DIR/shots"
 RUN_TS="$(date +%Y%m%d-%H%M%S)"

@@ -238,8 +238,10 @@ ui_48_app_founds_pq_chat() {
   if ! mls=$(wait_for_invite B 90 "$b_ignore"); then
     local blobs_after; blobs_after=$(find "$STATE_DIR/blossom/blobs" -type f 2>/dev/null | wc -l)
     if [[ "$blobs_after" -gt "$blobs_before" ]]; then
-      # A 0x0020 tree passes the binding's 64 KiB inline threshold at a few members, so the app sends
-      # it by reference; MDK since #4301 fetches an invite's tree only from its deployment's Blossom.
+      # The binding sends a tree inline below 1 MiB of the wrapped event (MDK's
+      # RATCHET_TREE_INLINE_THRESHOLD_BYTES; it was 64 KiB, which sent 0x0020 chats of a few members
+      # by reference), so a blob here means a tree past that or AMY_MARMOT_TREE_REFERENCE=always:
+      # MDK since #4301 fetches an invite's tree only from its deployment's Blossom.
       record_result "$id" fail "B got no invite: the app sent the tree by reference ($blobs_before -> $blobs_after blobs on the loopback Blossom, never fetched); wn fetches trees only from its deployment's servers (mdk#4301) and holds the invite for consent (mdk#4325), which its CLI cannot give"
     else
       record_result "$id" fail "B got no invite (shot ui48-members-added)"
