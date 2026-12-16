@@ -37,6 +37,7 @@ import com.vitorpamplona.quartz.utils.Hex
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
@@ -45,6 +46,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -328,6 +331,79 @@ class TrustNetworkSchedulingTest {
             assertIs<TrustNetworkOutcome.Applied>(assertNotNull(wot.syncNow()).outcome)
             assertNull(wot.status.value.problem)
             assertTrue(wot.network.value != null)
+        }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aFailedSyncRetriesByItselfSoonerAndBacksOff() =
+        runTest(dispatcher) {
+            // The sync a provider list starts on its own (no periodic caller is watching it) fails
+            // on the first dial, as the desktop's did when Tor's port was not wired in yet: it must
+            // try again in a minute, then two, not wait for the next hourly look.
+            val source = FakeSource().apply { downloadError = RuntimeException("req 0 (CANNOT_CONNECT)") }
+            val wot = state(MutableStateFlow(ResolvedProvider(providerA)), source)
+            wot.awaitReady()
+            wot.awaitIdle()
+            assertEquals(1, source.calls.size)
+
+            advanceTimeBy(TrustNetworkRecheck.FIRST_RETRY_MS - 1_000)
+            runCurrent()
+            assertEquals(1, source.calls.size, "not before a minute")
+            advanceTimeBy(2_000)
+            runCurrent()
+            assertEquals(2, source.calls.size, "a minute after the first failure")
+
+            advanceTimeBy(2 * TrustNetworkRecheck.FIRST_RETRY_MS - 2_000)
+            runCurrent()
+            assertEquals(2, source.calls.size, "the second wait is twice as long")
+            source.downloadError = null
+            advanceTimeBy(3_000)
+            runCurrent()
+            wot.awaitIdle()
+            assertEquals(3, source.calls.size)
+            assertTrue(wot.network.value != null, "the retry applied")
+            assertNull(wot.status.value.problem)
+
+            advanceTimeBy(3 * TrustNetworkRecheck.INTERVAL_MS)
+            runCurrent()
+            assertEquals(3, source.calls.size, "a success schedules nothing: the periodic look takes over")
+        }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun retriesStopOnceTheBackoffReachesTheHourlyLook() =
+        runTest(dispatcher) {
+            // 1, 2, 4, 8, 16 and 32 minutes: six retries, then the periodic look takes over instead
+            // of a second attempt every hour for a provider that stays down.
+            val source = FakeSource().apply { downloadError = RuntimeException("req 0 (CANNOT_CONNECT)") }
+            val wot = state(MutableStateFlow(ResolvedProvider(providerA)), source)
+            wot.awaitReady()
+            wot.awaitIdle()
+
+            advanceTimeBy(10 * TrustNetworkRecheck.INTERVAL_MS)
+            runCurrent()
+            assertEquals(7, source.calls.size, "the first try and six retries")
+        }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aProviderChangeDropsTheOldProvidersRetry() =
+        runTest(dispatcher) {
+            val source = FakeSource().apply { downloadError = RuntimeException("req 0 (CANNOT_CONNECT)") }
+            val list = MutableStateFlow<ResolvedProvider?>(ResolvedProvider(providerA))
+            val wot = state(list, source)
+            wot.awaitReady()
+            wot.awaitIdle()
+
+            source.downloadError = null
+            list.value = ResolvedProvider(providerB)
+            wot.awaitReady()
+            wot.awaitIdle()
+            assertEquals(listOf("download:${providerA.pubkey}", "download:${providerB.pubkey}"), source.calls.toList())
+
+            advanceTimeBy(3 * TrustNetworkRecheck.INTERVAL_MS)
+            runCurrent()
+            assertEquals(2, source.calls.size, "A's retry must not run once B is the provider")
         }
 
     @Test

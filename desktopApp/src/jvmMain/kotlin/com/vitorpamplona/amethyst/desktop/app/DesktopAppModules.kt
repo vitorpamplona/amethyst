@@ -122,6 +122,7 @@ import com.vitorpamplona.amethyst.commons.tor.redialTorRelays
 import com.vitorpamplona.amethyst.commons.tor.supportedOn
 import com.vitorpamplona.amethyst.commons.tor.torRelayDemand
 import com.vitorpamplona.amethyst.commons.util.restrictToOwner
+import com.vitorpamplona.amethyst.commons.wot.network.checkPeriodically
 import com.vitorpamplona.amethyst.desktop.napplet.DesktopNip46Consent
 import com.vitorpamplona.amethyst.desktop.network.runSleepResumeMonitor
 import com.vitorpamplona.amethyst.desktop.service.calendar.DesktopCalendarReminders
@@ -1028,17 +1029,13 @@ class DesktopAppModules(
 
         // Web of Trust: Android brings the active account's network index up to date each time
         // the app comes to the foreground, and once a day from a worker. A desktop window stays
-        // open for days, so check on login and then every hour; a no-op unless a sync is due.
+        // open for days, so check on login and then every hour; a no-op unless a sync is due. A
+        // failed run retries by itself, sooner (TrustNetworkState, TrustNetworkRecheck).
         applicationIOScope.launch {
             sessionManager.accountContent
                 .map { (it as? AccountState.LoggedIn)?.account }
                 .distinctUntilChanged()
-                .collectLatest { account ->
-                    while (account != null) {
-                        account.trustNetwork.syncIfStale()
-                        delay(TRUST_NETWORK_CHECK_INTERVAL_MS)
-                    }
-                }
+                .collectLatest { account -> account?.trustNetwork?.checkPeriodically() }
         }
 
         applicationIOScope.launch {
@@ -1066,7 +1063,6 @@ class DesktopAppModules(
         private const val HEAP_CHECK_INTERVAL_MS = 60_000L
         private const val MIN_RECLAIM_INTERVAL_MS = 120_000L
         private const val FLUSH_TIMEOUT_MS = 3_000L
-        private const val TRUST_NETWORK_CHECK_INTERVAL_MS = 60 * 60 * 1000L
 
         /** Where [startupSignUp] leaves the new account's nsec, in the profile folder. */
         const val SIGNUP_KEY_FILE = "signup.nsec"
