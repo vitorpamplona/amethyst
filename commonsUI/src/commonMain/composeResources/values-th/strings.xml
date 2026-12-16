@@ -3483,6 +3483,9 @@
     <plurals name="relay_checkup_all_healthy">
         <item quantity="other">รีเลย์ %1$d รายการของคุณทำงานปกติ</item>
     </plurals>
+    <plurals name="relay_checkup_not_checked">
+        <item quantity="other">รีเลย์ %1$d รายการยังไม่ได้ตรวจ</item>
+    </plurals>
     <string name="relay_checkup_glance_title">ภาพรวมรีเลย์ของคุณ</string>
     <string name="relay_checkup_glance_legend">แต่ละจุดคือรีเลย์หนึ่งตัว: แตะเพื่อดูรายงาน วงกลมเส้นประคือช่องว่างสำหรับอีกหนึ่งตัว แต่ละรายการควรมี 3 รีเลย์</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>

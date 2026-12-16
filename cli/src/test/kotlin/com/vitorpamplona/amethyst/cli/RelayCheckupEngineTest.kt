@@ -521,6 +521,9 @@ class RelayCheckupEngineTest {
         runBlocking {
             val dm = url(7855)
             gatedRelay(dm, anyLogin = true)
+            // Someone's real DM to the user: the stranger's own probe wrap would not prove a leak.
+            val sender = NostrSignerInternal(KeyPair())
+            seed(dm, sender.sign(eventTemplate<Event>(GiftWrapEvent.KIND, "sealed", TimeUtils.now() - 600) { add(PTag.assemble(signer.pubKey, null)) }))
             val (_, state) = runCheckup(Subject(mapOf(RelayRole.DM_INBOX to listOf(dm))), setOf(RelayRole.DM_INBOX))
 
             val role = state.role(dm, RelayRole.DM_INBOX)

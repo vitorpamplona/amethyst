@@ -176,8 +176,8 @@ fun BasicRelaySetupInfoClickableRow(
                     relay = item.relay,
                     store = accountViewModel.host.relayHealth,
                     modifier = Modifier.fillMaxWidth(),
-                    // The Checkup's verdict already says whether the relay is slow: no second, live opinion beside it.
-                    showSlowChip = healthMark == null,
+                    // A Checkup problem already shows its own chip; a good verdict leaves room for the live "Slow" one.
+                    showSlowChip = healthMark?.isProblem != true,
                 )
             }
         }

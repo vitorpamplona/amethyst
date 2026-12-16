@@ -3450,6 +3450,10 @@
         <item quantity="one">Το %1$d relay σας είναι εντάξει</item>
         <item quantity="other">Τα %1$d relay σας είναι εντάξει</item>
     </plurals>
+    <plurals name="relay_checkup_not_checked">
+        <item quantity="one">%1$d relay δεν ελέγχθηκε</item>
+        <item quantity="other">%1$d relay δεν ελέγχθηκαν</item>
+    </plurals>
     <string name="relay_checkup_glance_title">Τα relay σας με μια ματιά</string>
     <string name="relay_checkup_glance_legend">Κάθε κουκκίδα είναι ένα relay: πατήστε μία για την αναφορά του. Ένας διακεκομμένος κύκλος είναι θέση για ένα ακόμη. Το ιδανικό είναι 3 ανά λίστα.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>

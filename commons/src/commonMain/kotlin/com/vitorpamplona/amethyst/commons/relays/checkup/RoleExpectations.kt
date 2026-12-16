@@ -212,6 +212,9 @@ object RoleExpectations {
     /** How many follows the indexer and proxy checks sample. */
     const val FOLLOWS_SAMPLE = 20
 
+    /** Fewer follows known to have a relay list than this and the indexer check rates nothing. */
+    const val FOLLOWS_MIN_RATED = 5
+
     /**
      * An indexer with at least this share of the sampled follows' current relay lists is good. The
      * app falls back to other indexers and to the follows' own outboxes for the rest, so a few gaps

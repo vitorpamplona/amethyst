@@ -44,7 +44,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.relays.checkup.CheckStatus
-import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckPhase
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckup
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckupState
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
@@ -77,14 +76,14 @@ data class RelayHealthMark(
 
 /**
  * [relay]'s mark in [role] from the last finished check of that relay; null when it was never
- * checked in that role, is being checked right now, or was not tested.
+ * checked in that role, is in its first check, or was not tested.
  */
 fun RelayCheckupState.healthMarkOf(
     relay: NormalizedRelayUrl,
     role: RelayRole,
 ): RelayHealthMark? {
+    // A relay being checked again keeps its last verdicts until the new ones are in.
     val result = relays[relay] ?: return null
-    if (result.phase != RelayCheckPhase.DONE) return null
     val verdict = result.perRole[role]?.verdict ?: return null
     if (verdict == RelayVerdict.NOT_TESTED) return null
     return RelayHealthMark(verdict, isSnoozed(relay, role))

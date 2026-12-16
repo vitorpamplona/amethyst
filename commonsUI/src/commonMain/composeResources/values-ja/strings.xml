@@ -10391,6 +10391,9 @@
     <plurals name="relay_checkup_all_healthy">
         <item quantity="other">%1$d 個の relay はすべて正常です</item>
     </plurals>
+    <plurals name="relay_checkup_not_checked">
+        <item quantity="other">%1$d 件のリレーは未チェック</item>
+    </plurals>
     <string name="relay_checkup_glance_title">relay の概要</string>
     <string name="relay_checkup_glance_legend">各ドットが 1 つの relay です。タップするとレポートを表示します。破線の円はもう 1 つ追加できる枠です。1 リストにつき 3 つが理想です。</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>

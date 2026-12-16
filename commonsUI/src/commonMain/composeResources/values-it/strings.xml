@@ -3459,6 +3459,10 @@
         <item quantity="one">Il tuo %1$d relay è in salute</item>
         <item quantity="other">I tuoi %1$d relay sono in salute</item>
     </plurals>
+    <plurals name="relay_checkup_not_checked">
+        <item quantity="one">%1$d relay non controllato</item>
+        <item quantity="other">%1$d relay non controllati</item>
+    </plurals>
     <string name="relay_checkup_glance_title">I tuoi relay a colpo d'occhio</string>
     <string name="relay_checkup_glance_legend">Ogni punto è un relay: toccane uno per il suo rapporto. Un cerchio tratteggiato è spazio per uno in più; 3 per lista è l'ideale.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>

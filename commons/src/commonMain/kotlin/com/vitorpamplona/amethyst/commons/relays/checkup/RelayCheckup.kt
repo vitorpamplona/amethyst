@@ -27,6 +27,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.collections.immutable.toImmutableSet
@@ -141,10 +142,18 @@ class RelayCheckup(
             if (previous?.isActive == true && _state.value.relays[relay]?.phase != RelayCheckPhase.DONE) return
             previous?.cancel()
             val rs = subject.rolesOf(relay, roles).ifEmpty { _state.value.relays[relay]?.roles ?: return }
-            publish(RelayResult(relay, rs.toImmutableSet()))
+            // The last verdicts stay while the relay is checked again, so the report does not flip to
+            // healthy (and back) mid-recheck; the dot shows it running.
+            val before =
+                _state.value.relays[relay]
+                    ?.takeIf { it.phase == RelayCheckPhase.DONE }
+                    ?.perRole ?: persistentMapOf()
+            publish(RelayResult(relay, rs.toImmutableSet(), perRole = before))
             rechecks[relay] =
                 scope.launch(Dispatchers.IO) {
-                    engine.newRun(reuseRecent = true).use { run -> engine.checkRelay(run, relay, rs) { publish(it) } }
+                    engine.newRun(reuseRecent = true).use { run ->
+                        engine.checkRelay(run, relay, rs) { publish(if (it.phase == RelayCheckPhase.DONE) it else it.copy(perRole = before)) }
+                    }
                 }
         }
     }
@@ -245,12 +254,14 @@ class RelayCheckup(
         _state.update { s ->
             // Every relay the run reached answered nothing: the device is offline, not the relays.
             // A stopped run (some relays unfinished) never claims that.
+            // Only a socket that never answered counts: a relay refusing the read is alive. One or two
+            // dead relays can be just those relays, so it takes a few.
             val unfinished = s.relays.values.any { it.phase != RelayCheckPhase.DONE }
-            val verdicts =
+            val reaches =
                 s.relays.values
-                    .flatMap { result -> result.perRole.values.map { it.verdict } }
-                    .filter { it != RelayVerdict.NOT_TESTED }
-            val offline = !unfinished && verdicts.isNotEmpty() && verdicts.all { it == RelayVerdict.OFFLINE }
+                    .mapNotNull { result -> result.common.firstNotNullOfOrNull { (it as? RelayCheck.Connects)?.reach } }
+                    .filter { it != RelayReach.BLOCKED && it != RelayReach.WAITING_FOR_TOR }
+            val offline = !unfinished && reaches.size >= OFFLINE_MIN_RELAYS && reaches.all { it == RelayReach.OFFLINE || it == RelayReach.TIMEOUT }
             // Relays the run did not get to keep their roles, with no verdict.
             val relays =
                 s.relays.mapValues { (relay, result) ->
@@ -273,7 +284,8 @@ class RelayCheckup(
             .map { role ->
                 RelayCheckClassifier.roleSummaryOf(role, subject.relaysIn(role)) { relay ->
                     val result = relays[relay] ?: return@roleSummaryOf RelayVerdict.NOT_TESTED
-                    if (result.phase == RelayCheckPhase.DONE) result.perRole[role]?.verdict ?: RelayVerdict.NOT_TESTED else null
+                    // A relay checked again keeps its last verdict until the new one is in.
+                    result.perRole[role]?.verdict ?: if (result.phase == RelayCheckPhase.DONE) RelayVerdict.NOT_TESTED else null
                 }
             }.toImmutableList()
 
@@ -299,5 +311,10 @@ class RelayCheckup(
                         }.toMap()
                 RelayCheckClassifier.findabilityRowOf(kind, states)
             }.toImmutableList()
+    }
+
+    companion object {
+        /** A run claims the device is offline only when at least this many relays never answered. */
+        const val OFFLINE_MIN_RELAYS = 2
     }
 }

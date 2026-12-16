@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
@@ -50,6 +51,7 @@ import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_checking
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_find_a_relay
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_not_checked
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_pill_issues
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_row_all_healthy
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_row_never_run
@@ -109,7 +111,7 @@ internal fun RelayCheckupStatusRow(
                     }
                 }
             }
-            val problems = state.problemCount
+            val problems = remember(state) { state.problemCount }
             val grey = MaterialTheme.colorScheme.grayText
             val line =
                 when {
@@ -118,8 +120,12 @@ internal fun RelayCheckupStatusRow(
                     }
 
                     hasReport -> {
+                        val notChecked = state.relaysNotChecked()
                         val verdict =
-                            if (problems == 0) {
+                            if (problems == 0 && notChecked > 0) {
+                                // A stopped run: healthy so far, not "all".
+                                pluralStringRes(Res.plurals.relay_checkup_not_checked, notChecked, notChecked)
+                            } else if (problems == 0) {
                                 stringRes(Res.string.relay_checkup_row_all_healthy)
                             } else {
                                 pluralStringRes(Res.plurals.relay_checkup_pill_issues, problems, problems)

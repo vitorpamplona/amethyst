@@ -1593,6 +1593,10 @@
         <item quantity="one">Your %1$d relay is healthy</item>
         <item quantity="other">Your %1$d relays are healthy</item>
     </plurals>
+    <plurals name="relay_checkup_not_checked">
+        <item quantity="one">%1$d relay not checked</item>
+        <item quantity="other">%1$d relays not checked</item>
+    </plurals>
     <string name="relay_checkup_glance_title">Your relays at a glance</string>
     <string name="relay_checkup_glance_legend">Each dot is a relay: tap one for its report. A dashed circle is room for one more; 3 per list is ideal.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>

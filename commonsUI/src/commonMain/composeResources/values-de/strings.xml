@@ -11983,6 +11983,10 @@
         <item quantity="one">Dein %1$d Relay ist in Ordnung</item>
         <item quantity="other">Deine %1$d Relays sind in Ordnung</item>
     </plurals>
+    <plurals name="relay_checkup_not_checked">
+        <item quantity="one">%1$d Relay nicht geprüft</item>
+        <item quantity="other">%1$d Relays nicht geprüft</item>
+    </plurals>
     <string name="relay_checkup_glance_title">Deine Relays auf einen Blick</string>
     <string name="relay_checkup_glance_legend">Jeder Punkt ist ein Relay: Tippe auf einen für seinen Bericht. Ein gestrichelter Kreis ist Platz für ein weiteres; 3 pro Liste sind ideal.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>

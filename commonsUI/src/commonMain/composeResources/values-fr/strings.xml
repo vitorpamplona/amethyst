@@ -10820,6 +10820,10 @@
         <item quantity="one">Votre %1$d relais est en bon état</item>
         <item quantity="other">Vos %1$d relais sont en bon état</item>
     </plurals>
+    <plurals name="relay_checkup_not_checked">
+        <item quantity="one">%1$d relais non vérifié</item>
+        <item quantity="other">%1$d relais non vérifiés</item>
+    </plurals>
     <string name="relay_checkup_glance_title">Vos relais en un coup d'œil</string>
     <string name="relay_checkup_glance_legend">Chaque point est un relais : touchez-en un pour voir son rapport. Un cercle en pointillés est une place pour un de plus ; 3 par liste, c'est l'idéal.</string>
     <string name="relay_checkup_dot_description">%1$s : %2$s</string>

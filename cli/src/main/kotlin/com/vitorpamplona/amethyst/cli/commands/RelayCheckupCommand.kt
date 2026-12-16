@@ -56,6 +56,9 @@ import kotlinx.coroutines.withTimeoutOrNull
  * [RelayCheckup]; this file only reads the lists and shapes the report.
  */
 object RelayCheckupCommand {
+    /** How long a stopped run gets to settle before amy reports what it has. */
+    private const val STOP_GRACE_MS = 5_000L
+
     private val ROLE_NAMES =
         mapOf(
             "outbox" to RelayRole.OUTBOX,
@@ -131,13 +134,19 @@ object RelayCheckupCommand {
                     checkup.stop()
                     System.err.println("[relay-checkup] stopped after ${timeoutMs / 1000} s; reporting what finished")
                 }
-                val state = done ?: checkup.state.first { it.phase == CheckupPhase.DONE }
+                // The stopped run settles at once; a check stuck in a blocking call must not hold amy past --timeout.
+                val state = done ?: withTimeoutOrNull(STOP_GRACE_MS) { checkup.state.first { it.phase == CheckupPhase.DONE } } ?: checkup.state.value
                 Output.emit(report(state))
+                // 124: the run timed out (partial report); 1: it could not check (no relays, offline, signer).
+                return when {
+                    done == null -> 124
+                    state.failure != null -> 1
+                    else -> 0
+                }
             } finally {
                 scope.cancel()
             }
         }
-        return 0
     }
 
     /** The account as `amy` holds it: lists and latest events precomputed from the local store. */
@@ -247,7 +256,7 @@ object RelayCheckupCommand {
             is RelayCheck.Info -> linkedMapOf("check" to "info", "name" to check.info?.name, "paid" to check.paid, "auth_required" to check.authRequired, "payments_url" to check.paymentsUrl, "error" to check.error)
             is RelayCheck.Write -> linkedMapOf("check" to if (check.asStranger) "stranger_write" else "write", "outcome" to check.outcome.name.lowercase(), "message" to check.message, "elapsed_ms" to check.elapsedMs, "after_login" to check.afterLogin)
             is RelayCheck.Replaceables -> linkedMapOf("check" to "replaceables", "kinds" to check.kinds.mapKeys { it.key.toString() }.mapValues { it.value.name.lowercase() })
-            is RelayCheck.Holds -> linkedMapOf("check" to "holds", "found" to check.found, "expected" to check.expected, "missing" to check.missing, "exact" to check.exact, "oldest_found" to check.oldestFound)
+            is RelayCheck.Holds -> linkedMapOf("check" to "holds", "found" to check.found, "expected" to check.expected, "missing" to check.missing, "exact" to check.exact, "older_history" to check.olderHistory, "oldest_found" to check.oldestFound)
             is RelayCheck.Anonymous -> linkedMapOf("check" to "anonymous", "should_refuse" to check.shouldRefuse, "served" to check.served, "refused" to check.refusedMessage)
             is RelayCheck.Search -> linkedMapOf("check" to "search", "supports_nip50" to check.supportsNip50, "found_user" to check.foundUser)
             is RelayCheck.Sample -> linkedMapOf("check" to "sample", "events" to check.events, "authors" to check.authors, "from_follows" to check.fromFollows)

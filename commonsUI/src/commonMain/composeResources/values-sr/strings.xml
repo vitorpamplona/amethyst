@@ -3582,6 +3582,11 @@
         <item quantity="few">Vaša %1$d relay-a su ispravna</item>
         <item quantity="other">Vaših %1$d relay-a je ispravno</item>
     </plurals>
+    <plurals name="relay_checkup_not_checked">
+        <item quantity="one">%1$d relay nije proveren</item>
+        <item quantity="few">%1$d relay-a nisu proverena</item>
+        <item quantity="other">%1$d relay-a nije provereno</item>
+    </plurals>
     <string name="relay_checkup_glance_title">Vaši relay-i na prvi pogled</string>
     <string name="relay_checkup_glance_legend">Svaka tačka je relay: dodirnite je za izveštaj. Isprekidani krug je mesto za još jedan; 3 po listi je idealno.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>

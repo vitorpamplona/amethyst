@@ -61,6 +61,12 @@ object RelayProbes {
         /** True when the relay turned the read away (CLOSED, or a login it would not take). */
         val refused: Boolean get() = error == null && doneReason != null && doneReason != DONE_REASON_EOSE && !doneReason.startsWith("cannot")
 
+        /** True when the relay said it sent everything it has (EOSE): only then does a missing event prove anything. */
+        val eose: Boolean get() = error == null && doneReason == DONE_REASON_EOSE
+
+        /** True when the relay closed the read asking for a login (NIP-42). */
+        val authRequired: Boolean get() = doneReason?.contains("auth-required") == true
+
         /** True when the relay ended the read itself (EOSE or CLOSED), not an error or the deadline. */
         val finished: Boolean get() = error == null && doneReason != null
 

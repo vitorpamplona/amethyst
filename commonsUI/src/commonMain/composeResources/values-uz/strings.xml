@@ -3496,6 +3496,10 @@
         <item quantity="one">%1$d ta relayingiz soz</item>
         <item quantity="other">%1$d ta relayingiz soz</item>
     </plurals>
+    <plurals name="relay_checkup_not_checked">
+        <item quantity="one">%1$d ta relay tekshirilmadi</item>
+        <item quantity="other">%1$d ta relay tekshirilmadi</item>
+    </plurals>
     <string name="relay_checkup_glance_title">Relaylaringiz bir qarashda</string>
     <string name="relay_checkup_glance_legend">Har bir nuqta — relay: hisobotini ko'rish uchun bosing. Uzuq chiziqli doira yana bittasi uchun joy; har bir ro'yxatda 3 ta ideal.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>

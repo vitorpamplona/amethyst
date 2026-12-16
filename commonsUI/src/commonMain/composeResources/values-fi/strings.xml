@@ -3489,6 +3489,10 @@
         <item quantity="one">%1$d relaysi on kunnossa</item>
         <item quantity="other">Kaikki %1$d relaytasi ovat kunnossa</item>
     </plurals>
+    <plurals name="relay_checkup_not_checked">
+        <item quantity="one">%1$d relay tarkistamatta</item>
+        <item quantity="other">%1$d relaytä tarkistamatta</item>
+    </plurals>
     <string name="relay_checkup_glance_title">Relaysi yhdellä silmäyksellä</string>
     <string name="relay_checkup_glance_legend">Jokainen piste on relay: napauta sitä nähdäksesi sen raportin. Katkoviivaympyrä on tilaa yhdelle lisää; 3 listaa kohden on ihanteellinen.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>

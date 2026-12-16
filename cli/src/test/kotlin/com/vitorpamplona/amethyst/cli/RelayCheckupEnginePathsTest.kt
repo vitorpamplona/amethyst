@@ -261,7 +261,8 @@ class RelayCheckupEnginePathsTest {
 
             val result = check(readOnly, RelayRole.OUTBOX)
             assertEquals(RelayVerdict.READ_ONLY, result.role(RelayRole.OUTBOX).verdict, result.toString())
-            assertEquals(WriteOutcome.RESTRICTED, result.ownWrite()?.outcome)
+            // `blocked:` alone says nothing about who may post: a plain refusal, still read-only.
+            assertEquals(WriteOutcome.REJECTED, result.ownWrite()?.outcome)
             assertEquals("blocked: this relay is read-only", result.ownWrite()?.message)
         }
 
@@ -405,8 +406,10 @@ class RelayCheckupEnginePathsTest {
             subject.kinds[leftover.id] = GiftWrapEvent.KIND
             subject.lists[RelayRole.DM_INBOX] = listOf(neg)
 
+            // Every DM-inbox id is of a kind a probe could have, so NIP-77 would only hand back ids to
+            // download again: the DM inbox pages, and the leftover still does not count.
             val result = check(neg, RelayRole.DM_INBOX)
-            assertTrue(result.usedNegentropy(), result.evidence.toString())
+            assertFalse(result.usedNegentropy(), result.evidence.toString())
             assertEquals(1, result.role(RelayRole.DM_INBOX).holds?.found, result.toString())
         }
 

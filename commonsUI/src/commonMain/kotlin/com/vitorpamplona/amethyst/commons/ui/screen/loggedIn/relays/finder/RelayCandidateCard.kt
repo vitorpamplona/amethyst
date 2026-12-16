@@ -265,7 +265,7 @@ private fun EvidenceLine(
             rest.forEach {
                 append(" · ")
                 // A piece ("260 ms", "6,000 sats / year") wraps only at its separators.
-                append(it.replace(' ', ' '))
+                append(it.replace(' ', '\u00A0'))
             }
         }
 

@@ -11680,6 +11680,12 @@
         <item quantity="many">Ваши %1$d relay в порядке</item>
         <item quantity="other">Ваши %1$d relay в порядке</item>
     </plurals>
+    <plurals name="relay_checkup_not_checked">
+        <item quantity="one">%1$d реле не проверено</item>
+        <item quantity="few">%1$d реле не проверены</item>
+        <item quantity="many">%1$d реле не проверено</item>
+        <item quantity="other">%1$d реле не проверено</item>
+    </plurals>
     <string name="relay_checkup_glance_title">Ваши relay с первого взгляда</string>
     <string name="relay_checkup_glance_legend">Каждая точка — это relay: нажмите на неё, чтобы увидеть отчёт. Пунктирный круг — место ещё для одного; 3 на список — идеально.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>

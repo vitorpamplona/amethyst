@@ -12890,6 +12890,12 @@
         <item quantity="many">Vašich %1$d relé je v pořádku</item>
         <item quantity="other">Vašich %1$d relé je v pořádku</item>
     </plurals>
+    <plurals name="relay_checkup_not_checked">
+        <item quantity="one">%1$d relé nezkontrolováno</item>
+        <item quantity="few">%1$d relé nezkontrolována</item>
+        <item quantity="many">%1$d relé nezkontrolováno</item>
+        <item quantity="other">%1$d relé nezkontrolováno</item>
+    </plurals>
     <string name="relay_checkup_glance_title">Vaše relé v kostce</string>
     <string name="relay_checkup_glance_legend">Každá tečka je jedno relé: klepnutím zobrazíte jeho zprávu. Přerušovaný kruh je místo pro další; ideální jsou 3 na seznam.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>

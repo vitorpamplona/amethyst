@@ -37,7 +37,6 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -335,8 +334,9 @@ class RelayCheckupHolderTest {
             checkup.start(setOf(RelayRole.OUTBOX))
             val done = checkup.await { it.phase == CheckupPhase.DONE }
             assertEquals(RelayVerdict.MISSING_DATA, done.verdict(partial))
+            // Two outboxes is too few, but that is advice: the one problem is the partial copy.
             val problems = done.problemCount
-            assertTrue(problems >= 1)
+            assertEquals(1, problems)
 
             checkup.snooze(partial, RelayRole.OUTBOX)
             assertTrue(checkup.state.value.isSnoozed(partial, RelayRole.OUTBOX))
@@ -352,8 +352,7 @@ class RelayCheckupHolderTest {
             assertTrue(checkup.state.value.isSnoozed(partial, RelayRole.OUTBOX))
             assertEquals(problems - 1, checkup.state.value.problemCount)
 
-            // A different problem brings it back. (The last recheck's job ends a moment after its DONE.)
-            delay(1_000)
+            // A different problem brings it back. A recheck replaces one whose result already shows.
             rig.modes[partial] = RelayMode.DEAD
             checkup.recheck(partial)
             val offline = checkup.await { it.isDone(partial) && it.verdict(partial) == RelayVerdict.OFFLINE }

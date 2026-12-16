@@ -3789,6 +3789,12 @@
         <item quantity="many">Ваші %1$d relay-серверів справні</item>
         <item quantity="other">Ваші %1$d relay-сервера справні</item>
     </plurals>
+    <plurals name="relay_checkup_not_checked">
+        <item quantity="one">%1$d реле не перевірено</item>
+        <item quantity="few">%1$d реле не перевірено</item>
+        <item quantity="many">%1$d реле не перевірено</item>
+        <item quantity="other">%1$d реле не перевірено</item>
+    </plurals>
     <string name="relay_checkup_glance_title">Ваші relay-сервери з першого погляду</string>
     <string name="relay_checkup_glance_legend">Кожна точка — це relay-сервер: торкніться її, щоб побачити звіт. Пунктирне коло — місце ще для одного; 3 на список — ідеально.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>

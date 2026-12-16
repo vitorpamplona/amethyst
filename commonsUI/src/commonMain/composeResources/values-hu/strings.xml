@@ -10820,6 +10820,10 @@
         <item quantity="one">%1$d átjátszója rendben van</item>
         <item quantity="other">%1$d átjátszója rendben van</item>
     </plurals>
+    <plurals name="relay_checkup_not_checked">
+        <item quantity="one">%1$d átjátszó nincs ellenőrizve</item>
+        <item quantity="other">%1$d átjátszó nincs ellenőrizve</item>
+    </plurals>
     <string name="relay_checkup_glance_title">Átjátszói egy pillantással</string>
     <string name="relay_checkup_glance_legend">Minden pont egy átjátszó: koppintson rá a jelentéséért. A szaggatott kör egy további átjátszó helye; listánként 3 az ideális.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>

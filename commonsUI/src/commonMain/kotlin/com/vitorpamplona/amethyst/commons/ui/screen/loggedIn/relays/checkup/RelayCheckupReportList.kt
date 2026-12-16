@@ -39,6 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -53,6 +54,7 @@ import com.vitorpamplona.amethyst.commons.relays.checkup.CheckStatus
 import com.vitorpamplona.amethyst.commons.relays.checkup.CheckupFailure
 import com.vitorpamplona.amethyst.commons.relays.checkup.FindabilityRow
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheck
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckPhase
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckupState
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayResult
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
@@ -115,8 +117,12 @@ typealias RelayIconUrl = (NormalizedRelayUrl) -> String?
 
 internal fun RelayCheckupState.isBad(): Boolean =
     relays.values.any { r -> r.perRole.values.any { it.verdict.status == CheckStatus.BAD && !isSnoozed(r.relay, it.role) } } ||
-        roles.any { it.advice == RoleCountAdvice.EMPTY } ||
+        // An empty search or indexer list falls back to the app's defaults: the role's status says so.
+        roles.any { it.advice == RoleCountAdvice.EMPTY && it.status == CheckStatus.BAD } ||
         findability.any { it.status == CheckStatus.BAD }
+
+/** Relays the last run never got to (stopped, or past the per-run cap): finished with no verdict in any role. */
+internal fun RelayCheckupState.relaysNotChecked(): Int = relays.values.count { r -> r.phase == RelayCheckPhase.DONE && r.perRole.values.all { it.verdict == RelayVerdict.NOT_TESTED } }
 
 internal fun RelayCheckupState.overallStatus(): CheckStatus =
     when {
@@ -467,16 +473,19 @@ internal fun WorkingFineCard(
         roles.forEachIndexed { index, summary ->
             if (index > 0) RoleRowDivider()
             val role = summary.role
-            var expanded by remember(role) { mutableStateOf(false) }
-            ExpandToggleRow(
-                label = stringRes(role.titleRes()),
-                supporting = workingLine(summary, state),
-                expanded = expanded,
-                onToggle = { expanded = !expanded },
-            )
-            if (expanded) {
-                CardSubtitle(stringRes(role.subtitleRes()))
-                summary.relays.forEach { url -> RoleRelayRow(url, role, state, actions, iconOf) }
+            // Keyed by role: a role leaving this card must not hand its expanded state to the next one.
+            key(role) {
+                var expanded by remember { mutableStateOf(false) }
+                ExpandToggleRow(
+                    label = stringRes(role.titleRes()),
+                    supporting = workingLine(summary, state),
+                    expanded = expanded,
+                    onToggle = { expanded = !expanded },
+                )
+                if (expanded) {
+                    CardSubtitle(stringRes(role.subtitleRes()))
+                    summary.relays.forEach { url -> RoleRelayRow(url, role, state, actions, iconOf) }
+                }
             }
         }
         if (findability.isNotEmpty()) {
@@ -543,6 +552,7 @@ internal fun RelayFixes(
     val relay = result.relay
     val role = roleResult.role
     val scope = rememberCoroutineScope()
+    var sending by remember { mutableStateOf(false) }
     val findReplacement = stringRes(Res.string.relay_checkup_find_replacement)
     val keep = stringRes(Res.string.relay_checkup_keep)
     FixButtons {
@@ -562,11 +572,24 @@ internal fun RelayFixes(
                         }
                     PrimaryFix(copy) { actions.copyMissing(relay, role) }
                     SecondaryFix(findReplacement) { actions.findReplacement(role, relay) }
+                    if (!snoozed) TertiaryFix(keep) { actions.keep(relay, role) }
                 }
             }
 
             RelayVerdict.STALE -> {
-                PrimaryFix(stringRes(Res.string.relay_checkup_send_latest)) { scope.launch { val _ = actions.republish() } }
+                PrimaryFix(if (sending) stringRes(Res.string.relay_checkup_sending) else stringRes(Res.string.relay_checkup_send_latest)) {
+                    // One send at a time: repeated taps would publish the same lists again.
+                    if (!sending) {
+                        sending = true
+                        scope.launch {
+                            try {
+                                val _ = actions.republish()
+                            } finally {
+                                sending = false
+                            }
+                        }
+                    }
+                }
                 if (!snoozed) TertiaryFix(keep) { actions.keep(relay, role) }
             }
 
@@ -596,6 +619,8 @@ internal fun RelayFixes(
                 } else {
                     PrimaryFix(findReplacement) { actions.findReplacement(role, relay) }
                 }
+                // Someone who pays for the relay keeps it: no reason to nag forever.
+                if (!snoozed) TertiaryFix(keep) { actions.keep(relay, role) }
             }
 
             RelayVerdict.NEEDS_LOGIN -> {

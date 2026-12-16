@@ -11944,6 +11944,10 @@
         <item quantity="one">Ditt %1$d relä fungerar bra</item>
         <item quantity="other">Dina %1$d reläer fungerar bra</item>
     </plurals>
+    <plurals name="relay_checkup_not_checked">
+        <item quantity="one">%1$d relä inte kontrollerat</item>
+        <item quantity="other">%1$d reläer inte kontrollerade</item>
+    </plurals>
     <string name="relay_checkup_glance_title">Dina reläer i överblick</string>
     <string name="relay_checkup_glance_legend">Varje prick är ett relä: tryck på ett för dess rapport. En streckad cirkel är plats för ett till; 3 per lista är idealiskt.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>

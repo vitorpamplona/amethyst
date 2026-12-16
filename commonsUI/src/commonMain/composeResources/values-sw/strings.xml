@@ -3489,6 +3489,10 @@
         <item quantity="one">Relay yako %1$d iko sawa</item>
         <item quantity="other">Relay zako %1$d ziko sawa</item>
     </plurals>
+    <plurals name="relay_checkup_not_checked">
+        <item quantity="one">Relay %1$d haijakaguliwa</item>
+        <item quantity="other">Relay %1$d hazijakaguliwa</item>
+    </plurals>
     <string name="relay_checkup_glance_title">Relay zako kwa muhtasari</string>
     <string name="relay_checkup_glance_legend">Kila nukta ni relay: gusa moja kuona ripoti yake. Duara la vistari ni nafasi ya moja zaidi; 3 kwa kila orodha ni bora.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>

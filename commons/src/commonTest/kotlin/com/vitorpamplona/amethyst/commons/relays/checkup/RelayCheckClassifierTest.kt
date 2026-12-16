@@ -289,4 +289,35 @@ class RelayCheckClassifierTest {
         assertEquals(CheckStatus.GOOD, RelayCheckClassifier.findabilityRowOf(0, mapOf(a to ReplaceableState.CURRENT)).status)
         assertEquals(CheckStatus.NOT_TESTED, RelayCheckClassifier.findabilityRowOf(0, emptyMap()).status)
     }
+
+    @Test
+    fun refusalsAboutKindsOrFormatAreNotAboutWhoPosts() {
+        val of = RelayCheckClassifier::writeOutcomeOf
+        assertEquals(WriteOutcome.REJECTED, of(PublishResult(false, "invalid: kind 20166 not allowed"), null))
+        assertEquals(WriteOutcome.REJECTED, of(PublishResult(false, "blocked: ephemeral events not accepted"), false))
+        assertEquals(WriteOutcome.REJECTED, of(PublishResult(false, "invalid: event does not follow NIP-01"), null))
+        assertEquals(WriteOutcome.RESTRICTED, of(PublishResult(false, "blocked: not in web of trust"), false))
+        assertEquals(WriteOutcome.RESTRICTED, of(PublishResult(false, "restricted: you are not allowed to post here"), null))
+    }
+
+    @Test
+    fun relaysARunNeverReachedTakeNoSlotFromTheCountAdvice() {
+        // A stopped run: one good relay, two never checked. Not "add 2".
+        RelayCheckClassifier.roleSummaryOf(RelayRole.OUTBOX, listOf(a, b, c)) { if (it == a) RelayVerdict.GOOD else RelayVerdict.NOT_TESTED }.let {
+            assertEquals(RoleCountAdvice.OK, it.advice)
+            assertEquals(0, it.toAdd)
+        }
+        // One good, one offline, one never checked: one slot to fill.
+        RelayCheckClassifier
+            .roleSummaryOf(RelayRole.OUTBOX, listOf(a, b, c)) {
+                when (it) {
+                    a -> RelayVerdict.GOOD
+                    b -> RelayVerdict.OFFLINE
+                    else -> RelayVerdict.NOT_TESTED
+                }
+            }.let {
+                assertEquals(RoleCountAdvice.TOO_FEW, it.advice)
+                assertEquals(1, it.toAdd)
+            }
+    }
 }

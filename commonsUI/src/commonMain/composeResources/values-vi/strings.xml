@@ -3409,6 +3409,10 @@
         <item quantity="one">%1$d relay của bạn đều ổn</item>
         <item quantity="other">%1$d relay của bạn đều ổn</item>
     </plurals>
+    <plurals name="relay_checkup_not_checked">
+        <item quantity="one">%1$d relay chưa được kiểm tra</item>
+        <item quantity="other">%1$d relay chưa được kiểm tra</item>
+    </plurals>
     <string name="relay_checkup_glance_title">Tổng quan relay của bạn</string>
     <string name="relay_checkup_glance_legend">Mỗi chấm là một relay: chạm vào để xem báo cáo. Vòng tròn nét đứt là chỗ cho thêm một relay; 3 relay mỗi danh sách là lý tưởng.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>

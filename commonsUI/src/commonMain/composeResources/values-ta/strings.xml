@@ -3585,6 +3585,10 @@
         <item quantity="one">உங்கள் %1$d ரிலே நன்றாக உள்ளது</item>
         <item quantity="other">உங்கள் %1$d ரிலேக்களும் நன்றாக உள்ளன</item>
     </plurals>
+    <plurals name="relay_checkup_not_checked">
+        <item quantity="one">%1$d ரிலே சரிபார்க்கப்படவில்லை</item>
+        <item quantity="other">%1$d ரிலேக்கள் சரிபார்க்கப்படவில்லை</item>
+    </plurals>
     <string name="relay_checkup_glance_title">உங்கள் ரிலேக்கள் ஒரே பார்வையில்</string>
     <string name="relay_checkup_glance_legend">ஒவ்வொரு புள்ளியும் ஒரு ரிலே: அதன் அறிக்கைக்கு ஒன்றைத் தட்டவும். கோடிட்ட வட்டம் இன்னும் ஒன்றுக்கான இடம்; ஒரு பட்டியலுக்கு 3 சிறந்தது.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>

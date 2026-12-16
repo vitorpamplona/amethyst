@@ -46,7 +46,29 @@ object RelayCheckClassifier {
         return PAYMENT_WORDS.any { it in text }
     }
 
-    private val RESTRICTION_WORDS = listOf("web of trust", "web-of-trust", "follow", "whitelist", "allowlist", "allow list", "not allowed", "members only", "member", "invite", "trusted")
+    // Phrases, not bare words: "not allowed" or "follow" alone also say "kind 20166 not allowed" or
+    // "does not follow NIP-01", which are not about who may post.
+    private val RESTRICTION_WORDS =
+        listOf(
+            "web of trust",
+            "web-of-trust",
+            "followed by",
+            "not followed",
+            "follows of",
+            "follow list",
+            "whitelist",
+            "allowlist",
+            "allow list",
+            "not allowed to post",
+            "not allowed to write",
+            "not allowed to publish",
+            "members only",
+            "member only",
+            "only members",
+            "not a member",
+            "invite",
+            "trusted",
+        )
     private val WOT = Regex("\\bwot\\b")
 
     /**
@@ -81,12 +103,20 @@ object RelayCheckClassifier {
         val prefix = message.substringBefore(':').trim()
         return when {
             prefix == "auth-required" -> WriteOutcome.AUTH_REQUIRED
+
             prefix == "rate-limited" || result.retryAfterMs != null -> WriteOutcome.RATE_LIMITED
+
             prefix == "pow" -> WriteOutcome.POW
+
             mentionsPayment(message) -> WriteOutcome.PAYMENT_REQUIRED
+
             (prefix == "restricted" || prefix == "blocked") && paidRelay == true -> WriteOutcome.PAYMENT_REQUIRED
-            prefix == "restricted" || prefix == "blocked" -> WriteOutcome.RESTRICTED
+
+            // NIP-01's `restricted:` is about who writes; `blocked:` may be a kind as well, so only its words decide.
+            prefix == "restricted" -> WriteOutcome.RESTRICTED
+
             mentionsRestriction(message) -> WriteOutcome.RESTRICTED
+
             else -> WriteOutcome.REJECTED
         }
     }
@@ -439,6 +469,8 @@ object RelayCheckClassifier {
     ): RoleSummary {
         val verdicts = relays.map(verdictOf)
         val healthy = verdicts.count { it != null && isHealthy(it) }
+        // A relay the run never got to (stopped, capped) is not known to fail: it takes no slot from the advice.
+        val untested = verdicts.count { it == RelayVerdict.NOT_TESTED }
         val running = verdicts.any { it == null }
         val ideal = role.idealCount
         val advice =
@@ -446,14 +478,14 @@ object RelayCheckClassifier {
                 ideal == null -> RoleCountAdvice.OK
                 relays.isEmpty() -> RoleCountAdvice.EMPTY
                 running -> RoleCountAdvice.OK
-                healthy < ideal -> RoleCountAdvice.TOO_FEW
+                healthy + untested < ideal -> RoleCountAdvice.TOO_FEW
                 relays.size > ideal && role.warnAboveIdeal -> RoleCountAdvice.MORE_THAN_IDEAL
                 else -> RoleCountAdvice.OK
             }
         val toAdd =
             when (advice) {
                 RoleCountAdvice.EMPTY -> ideal ?: 0
-                RoleCountAdvice.TOO_FEW -> (ideal ?: 0) - healthy
+                RoleCountAdvice.TOO_FEW -> (ideal ?: 0) - healthy - untested
                 else -> 0
             }
         val adviceStatus =

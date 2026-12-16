@@ -11680,6 +11680,12 @@
         <item quantity="many">Twoich %1$d transmiterów jest sprawnych</item>
         <item quantity="other">Twoje %1$d transmitera są sprawne</item>
     </plurals>
+    <plurals name="relay_checkup_not_checked">
+        <item quantity="one">%1$d transmiter niesprawdzony</item>
+        <item quantity="few">%1$d transmitery niesprawdzone</item>
+        <item quantity="many">%1$d transmiterów niesprawdzonych</item>
+        <item quantity="other">%1$d transmitera niesprawdzonego</item>
+    </plurals>
     <string name="relay_checkup_glance_title">Twoje transmitery w skrócie</string>
     <string name="relay_checkup_glance_legend">Każda kropka to transmiter: dotknij jej, aby zobaczyć raport. Przerywane kółko to miejsce na jeszcze jeden; 3 na listę to ideał.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>

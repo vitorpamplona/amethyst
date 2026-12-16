@@ -53,7 +53,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +64,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -108,6 +112,9 @@ import com.vitorpamplona.amethyst.commons.resources.relay_checkup_headline_priva
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_headline_proxy
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_headline_search
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_headline_trusted
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_kept
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_not_checked
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_phase_waiting
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_pill_add
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_pill_empty
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_ring_fraction
@@ -139,11 +146,11 @@ internal sealed interface TopProblem {
         override val status get() = roleResult.verdict.status
     }
 
+    /** [status] is the role's own: BAD for a list that reaches nobody empty, WARN for one with app defaults to fall back on. */
     data class EmptyRole(
         val role: RelayRole,
-    ) : TopProblem {
-        override val status get() = CheckStatus.BAD
-    }
+        override val status: CheckStatus,
+    ) : TopProblem
 
     data class StaleCopies(
         val row: FindabilityRow,
@@ -170,7 +177,7 @@ internal fun RelayCheckupState.topProblem(): TopProblem? {
     }
     roles.forEach { summary ->
         if (summary.advice == RoleCountAdvice.EMPTY) {
-            candidates += RelayRole.CHECKUP_ORDER.indexOf(summary.role).toDouble() to TopProblem.EmptyRole(summary.role)
+            candidates += RelayRole.CHECKUP_ORDER.indexOf(summary.role).toDouble() to TopProblem.EmptyRole(summary.role, summary.status)
         }
     }
     findability.forEach { row ->
@@ -208,14 +215,15 @@ internal fun CheckupHeadline(
     state: RelayCheckupState,
     actions: RelayCheckupActions,
 ) {
-    val top = state.topProblem()
+    val top = remember(state) { state.topProblem() }
     if (top == null) {
         AllHealthyHero(state)
         return
     }
     val total = state.relays.size
-    val good = state.relays.values.count { it.worst == RelayVerdict.GOOD }
-    val status = state.overallStatus()
+    val good = remember(state.relays) { state.relays.values.count { it.worst == RelayVerdict.GOOD } }
+    val problems = remember(state) { state.problemCount }
+    val status = remember(state) { state.overallStatus() }
     Surface(shape = CheckupCardShape, color = top.status.color().copy(alpha = 0.10f), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -257,7 +265,7 @@ internal fun CheckupHeadline(
                 }
             }
             Spacer(Modifier.height(10.dp))
-            val more = state.problemCount - 1
+            val more = problems - 1
             val line =
                 listOfNotNull(
                     summaryLine(good, total, state.finishedAt),
@@ -268,13 +276,18 @@ internal fun CheckupHeadline(
     }
 }
 
-/** Every relay passed: a check that springs in, and how many relays that is. */
+/**
+ * Every relay checked passed: a check that springs in, and how many relays that is. A stopped or
+ * capped run says how many it never got to instead of calling them healthy.
+ */
 @Composable
 internal fun AllHealthyHero(state: RelayCheckupState) {
-    val total = state.relays.size
+    val notChecked = remember(state.relays) { state.relaysNotChecked() }
+    val total = state.relays.size - notChecked
     val color = CheckStatus.GOOD.color()
-    val pop = remember { Animatable(0.6f) }
-    LaunchedEffect(Unit) { pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)) }
+    // Pops once per report, not each time the card scrolls back into view.
+    val pop = remember(state.finishedAt) { Animatable(0.6f) }
+    LaunchedEffect(state.finishedAt) { pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)) }
     Surface(shape = CheckupCardShape, color = color.copy(alpha = 0.10f), modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 28.dp),
@@ -300,6 +313,14 @@ internal fun AllHealthyHero(state: RelayCheckupState) {
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
             )
+            if (notChecked > 0) {
+                Text(
+                    text = pluralStringRes(Res.plurals.relay_checkup_not_checked, notChecked, notChecked),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = CheckStatus.WARN.color(),
+                    textAlign = TextAlign.Center,
+                )
+            }
             checkedAgo(state.finishedAt)?.let {
                 Text(
                     text = it.replaceFirstChar { c -> c.uppercaseChar() },
@@ -331,7 +352,14 @@ internal fun RelayCheckupState.glanceRows(): List<GlanceRow> {
         val summary = byRole[role]
         if (members.isEmpty() && summary?.advice != RoleCountAdvice.EMPTY) return@mapNotNull null
         val ideal = role.idealCount ?: 0
-        GlanceRow(role, members, (ideal - members.size).coerceAtLeast(0))
+        // The same gap the count card asks to fill: relays that don't work leave their slot open.
+        val slots =
+            if (summary != null && (summary.advice == RoleCountAdvice.TOO_FEW || summary.advice == RoleCountAdvice.EMPTY)) {
+                summary.toAdd
+            } else {
+                (ideal - members.size).coerceAtLeast(0)
+            }
+        GlanceRow(role, members, slots)
     }
 }
 
@@ -339,11 +367,17 @@ internal fun RelayCheckupState.glanceRows(): List<GlanceRow> {
 internal fun RelayCheckupState.dotStatus(
     result: RelayResult,
     role: RelayRole,
+): CheckStatus = dotStatus(result, role, isSnoozed(result.relay, role))
+
+internal fun dotStatus(
+    result: RelayResult,
+    role: RelayRole,
+    snoozed: Boolean,
 ): CheckStatus =
     when {
         result.phase == RelayCheckPhase.WAITING -> CheckStatus.NOT_TESTED
         result.phase != RelayCheckPhase.DONE -> CheckStatus.RUNNING
-        isSnoozed(result.relay, role) -> CheckStatus.NOT_TESTED
+        snoozed -> CheckStatus.NOT_TESTED
         else -> result.perRole[role]?.verdict?.status ?: CheckStatus.NOT_TESTED
     }
 
@@ -395,24 +429,38 @@ private fun GlanceRoleRow(
         )
         FlowRow(Modifier.weight(1f)) {
             row.relays.forEach { result ->
-                val status = state.dotStatus(result, row.role)
-                val verdict = result.perRole[row.role]?.verdict
-                val label =
-                    if (status == CheckStatus.RUNNING || result.phase == RelayCheckPhase.WAITING || verdict == null) {
-                        stringRes(Res.string.relay_checkup_dot_checking)
-                    } else {
-                        stringRes(verdict.labelRes())
-                    }
-                GlanceDot(
-                    status = status,
-                    pending = result.phase == RelayCheckPhase.WAITING,
-                    description = stringRes(Res.string.relay_checkup_dot_description, result.relay.displayUrl(), label),
-                    onClick = { onOpen(result.relay) },
-                )
+                key(result.relay) {
+                    GlanceRelayDot(result, row.role, state.isSnoozed(result.relay, row.role), onOpen)
+                }
             }
             repeat(row.emptySlots) { EmptySlotDot() }
         }
     }
+}
+
+/** One relay's dot in one list. Takes only that relay's result, so a publish recomposes only the dots that changed. */
+@Composable
+private fun GlanceRelayDot(
+    result: RelayResult,
+    role: RelayRole,
+    snoozed: Boolean,
+    onOpen: (NormalizedRelayUrl) -> Unit,
+) {
+    val status = dotStatus(result, role, snoozed)
+    val verdict = result.perRole[role]?.verdict
+    val label =
+        when {
+            result.phase == RelayCheckPhase.WAITING -> stringRes(Res.string.relay_checkup_phase_waiting)
+            status == CheckStatus.RUNNING || verdict == null -> stringRes(Res.string.relay_checkup_dot_checking)
+            snoozed -> stringRes(verdict.labelRes()) + " · " + stringRes(Res.string.relay_checkup_kept)
+            else -> stringRes(verdict.labelRes())
+        }
+    GlanceDot(
+        status = status,
+        pending = result.phase == RelayCheckPhase.WAITING,
+        description = stringRes(Res.string.relay_checkup_dot_description, result.relay.displayUrl(), label),
+        onClick = { onOpen(result.relay) },
+    )
 }
 
 /**
@@ -431,30 +479,34 @@ internal fun GlanceDot(
     val color by animateColorAsState(target, tween(400), label = "dot-color")
     val running = status == CheckStatus.RUNNING
     val settled = !running && !pending
-    val scale by animateFloatAsState(if (settled) 1f else 0.8f, spring(dampingRatio = Spring.DampingRatioMediumBouncy), label = "dot-pop")
-    val breath =
+    // The animated values are read in the layer and draw phases only, so a breathing dot redraws
+    // each frame without recomposing.
+    val scale = animateFloatAsState(if (settled) 1f else 0.8f, spring(dampingRatio = Spring.DampingRatioMediumBouncy), label = "dot-pop")
+    val breath: State<Float>? =
         if (running) {
             rememberInfiniteTransition(label = "dot-breath")
                 .animateFloat(0.35f, 1f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "dot-alpha")
-                .value
         } else {
-            1f
+            null
         }
     val outline = MaterialTheme.colorScheme.outline
-    val touch = Modifier.size(DotTouch).clip(CircleShape).semantics { contentDescription = description }
+    val touch =
+        Modifier.size(DotTouch).clip(CircleShape).semantics { contentDescription = description }
     Box(
-        modifier = if (onClick != null) touch.clickable(onClick = onClick) else touch,
+        modifier = if (onClick != null) touch.clickable(role = Role.Button, onClick = onClick) else touch,
         contentAlignment = Alignment.Center,
     ) {
         Box(
             Modifier
                 .size(size)
-                .scale(scale)
-                .drawBehind {
+                .graphicsLayer {
+                    scaleX = scale.value
+                    scaleY = scale.value
+                }.drawBehind {
                     if (pending) {
                         drawCircle(outline, radius = this.size.minDimension / 2 - 1.dp.toPx(), style = Stroke(1.5.dp.toPx()))
                     } else {
-                        drawCircle(color.copy(alpha = color.alpha * breath))
+                        drawCircle(color.copy(alpha = color.alpha * (breath?.value ?: 1f)))
                     }
                 },
         )
@@ -516,7 +568,7 @@ internal fun RelayCountCard(
                         )
                         when (summary.advice) {
                             RoleCountAdvice.EMPTY -> {
-                                StatusPill(stringRes(Res.string.relay_checkup_pill_empty), CheckStatus.BAD)
+                                StatusPill(stringRes(Res.string.relay_checkup_pill_empty), summary.status)
                             }
 
                             RoleCountAdvice.TOO_FEW -> {
