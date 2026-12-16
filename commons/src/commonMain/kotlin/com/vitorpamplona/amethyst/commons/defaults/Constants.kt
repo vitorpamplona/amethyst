@@ -55,6 +55,6 @@ object Constants {
     val yabu = RelayUrlNormalizer.normalize("wss://directory.yabu.me")
     val nostr1 = RelayUrlNormalizer.normalize("wss://profiles.nostr1.com")
 
-    val bootstrapInbox = setOf(primal, mom, nos, bitcoiner, oxtr, yabu)
-    val eventFinderRelays = setOf(wine, primal, mom, nos, bitcoiner, oxtr)
+    val bootstrapInbox = setOf(primal, ditto, bitcoiner, oxtr, yabu)
+    val eventFinderRelays = setOf(wine, primal, ditto, bitcoiner, oxtr)
 }
