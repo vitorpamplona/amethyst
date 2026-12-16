@@ -1838,7 +1838,6 @@
     <string name="add_emoji_fab">Додати емодзі</string>
     <string name="emoji_add_dialog_title">Додати власний емодзі</string>
     <string name="emoji_remove_dialog_title">Видалити :%1$s:?</string>
-    <string name="emoji_long_press_hint">Довге натискання на емодзі для видалення</string>
     <string name="emoji_pack_is_in_list">"%1$s" є у вашому списку емодзі</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" відсутній у вашому списку емодзі</string>
     <string name="emoji_pack_actions_dialog_title">Дії з пакетом емодзі</string>
@@ -3522,4 +3521,5 @@
     <string name="lists_follow_sets_empty">Ще немає списків підписок</string>
     <string name="lists_follow_packs_empty">Ще немає пакетів підписок</string>
     <string name="people_list_not_found_description">Цього списку немає на пристрої. Можливо, його видалено або він ще не надійшов із ваших ретрансляторів.</string>
+    <string name="emoji_copy_url">Копіювати URL</string>
 </resources>

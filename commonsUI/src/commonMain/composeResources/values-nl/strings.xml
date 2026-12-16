@@ -3238,7 +3238,6 @@
     <string name="add_emoji_fab">Emoji toevoegen</string>
     <string name="emoji_add_dialog_title">Eigen emoji toevoegen</string>
     <string name="emoji_remove_dialog_title">:%1$s: verwijderen?</string>
-    <string name="emoji_long_press_hint">Lang indrukken om emoji te verwijderen</string>
     <string name="emoji_pack_is_in_list">“%1$s” staat in je emoji-lijst</string>
     <string name="emoji_pack_is_not_in_list">“%1$s” staat niet in je emoji-lijst</string>
     <string name="emoji_pack_actions_dialog_title">Emoji-pakket-acties</string>
@@ -10590,4 +10589,5 @@
     <string name="lists_follow_sets_empty">Nog geen volglijsten</string>
     <string name="lists_follow_packs_empty">Nog geen volgpakketten</string>
     <string name="people_list_not_found_description">Deze lijst staat niet op dit apparaat. Misschien is hij verwijderd, of is hij nog niet van je relays binnengekomen.</string>
+    <string name="emoji_copy_url">URL kopiëren</string>
 </resources>

@@ -3320,7 +3320,6 @@
     <string name="add_emoji_fab">Přidat emoji</string>
     <string name="emoji_add_dialog_title">Přidat vlastní emoji</string>
     <string name="emoji_remove_dialog_title">Odstranit :%1$s:?</string>
-    <string name="emoji_long_press_hint">Dlouze stiskněte emoji pro odstranění</string>
     <string name="emoji_pack_is_in_list">"%1$s" je ve vašem seznamu emoji</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" není ve vašem seznamu emoji</string>
     <string name="emoji_pack_actions_dialog_title">Akce emoji balíčku</string>
@@ -12622,4 +12621,5 @@
     <string name="lists_follow_sets_empty">Zatím žádné seznamy sledování</string>
     <string name="lists_follow_packs_empty">Zatím žádné balíčky sledování</string>
     <string name="people_list_not_found_description">Tento seznam v zařízení není. Mohl být smazán, nebo ještě nedorazil z vašich relayů.</string>
+    <string name="emoji_copy_url">Kopírovat URL</string>
 </resources>

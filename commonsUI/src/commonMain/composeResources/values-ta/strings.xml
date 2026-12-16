@@ -1776,7 +1776,6 @@
     <string name="add_emoji_fab">Emoji சேர்</string>
     <string name="emoji_add_dialog_title">தனிப்பயன் emoji சேர்</string>
     <string name="emoji_remove_dialog_title">:%1$s: நீக்கவா?</string>
-    <string name="emoji_long_press_hint">ஒரு emoji-ஐ நீக்க நீண்டுகு அழுத்தவும்</string>
     <string name="emoji_pack_is_in_list">"%1$s" உங்கள் emoji பட்டியலில் உள்ளது</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" உங்கள் emoji பட்டியலில் இல்லை</string>
     <string name="emoji_pack_actions_dialog_title">Emoji தொகுப்பு செயல்கள்</string>
@@ -3356,4 +3355,5 @@
     <string name="lists_follow_sets_empty">இன்னும் தொடர் பட்டியல்கள் இல்லை</string>
     <string name="lists_follow_packs_empty">இன்னும் பின்தொடர் தொகுப்புகள் இல்லை</string>
     <string name="people_list_not_found_description">இந்தப் பட்டியல் இந்தச் சாதனத்தில் இல்லை. இது நீக்கப்பட்டிருக்கலாம், அல்லது உங்கள் ரிலேக்களிலிருந்து இன்னும் வரவில்லை.</string>
+    <string name="emoji_copy_url">URL-ஐ நகலெடு</string>
 </resources>

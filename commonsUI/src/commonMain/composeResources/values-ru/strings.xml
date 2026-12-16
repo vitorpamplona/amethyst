@@ -1843,7 +1843,6 @@
     <string name="add_emoji_fab">Добавить эмодзи</string>
     <string name="emoji_add_dialog_title">Добавить пользовательский эмодзи</string>
     <string name="emoji_remove_dialog_title">Удалить :%1$s:?</string>
-    <string name="emoji_long_press_hint">Удерживайте эмодзи, чтобы удалить его</string>
     <string name="emoji_pack_is_in_list">"%1$s" есть в вашем списке эмодзи</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" отсутствует в вашем списке эмодзи</string>
     <string name="emoji_pack_actions_dialog_title">Действия с набором эмодзи</string>
@@ -11412,4 +11411,5 @@
     <string name="lists_follow_sets_empty">Пока нет списков подписок</string>
     <string name="lists_follow_packs_empty">Пока нет пакетов подписок</string>
     <string name="people_list_not_found_description">Этого списка нет на устройстве. Возможно, он удалён или ещё не пришёл с ваших ретрансляторов.</string>
+    <string name="emoji_copy_url">Копировать URL</string>
 </resources>

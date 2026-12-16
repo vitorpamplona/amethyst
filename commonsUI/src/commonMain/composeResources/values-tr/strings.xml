@@ -1788,7 +1788,6 @@
     <string name="add_emoji_fab">Emoji ekle</string>
     <string name="emoji_add_dialog_title">Özel emoji ekle</string>
     <string name="emoji_remove_dialog_title">:%1$s: kaldırılsın mı?</string>
-    <string name="emoji_long_press_hint">Bir emojiyi kaldırmak için uzun basın</string>
     <string name="emoji_pack_is_in_list">"%1$s" emoji listenizde</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" emoji listenizde değil</string>
     <string name="emoji_pack_actions_dialog_title">Emoji paketi işlemleri</string>
@@ -3356,4 +3355,5 @@
     <string name="lists_follow_sets_empty">Henüz takip listesi yok</string>
     <string name="lists_follow_packs_empty">Henüz takip paketi yok</string>
     <string name="people_list_not_found_description">Bu liste bu cihazda yok. Silinmiş olabilir ya da henüz aktarıcılarınızdan gelmemiş olabilir.</string>
+    <string name="emoji_copy_url">URL'yi kopyala</string>
 </resources>

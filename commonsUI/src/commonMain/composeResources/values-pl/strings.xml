@@ -3314,7 +3314,6 @@
     <string name="add_emoji_fab">Dodaj emotikonę</string>
     <string name="emoji_add_dialog_title">Dodaj własne emotikony</string>
     <string name="emoji_remove_dialog_title">Usunąć: %1$s:?</string>
-    <string name="emoji_long_press_hint">Naciśnij i przytrzymaj emotikonę, aby usunąć</string>
     <string name="emoji_pack_is_in_list">"%1$s" jest na liście emotikon</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" nie jest na liście emotikon</string>
     <string name="emoji_pack_actions_dialog_title">Opcje pakietu emotikon</string>
@@ -11412,4 +11411,5 @@
     <string name="lists_follow_sets_empty">Brak jeszcze list obserwowanych</string>
     <string name="lists_follow_packs_empty">Brak jeszcze pakietów subskrybentów</string>
     <string name="people_list_not_found_description">Tej listy nie ma na tym urządzeniu. Mogła zostać usunięta albo jeszcze nie dotarła z Twoich transmiterów.</string>
+    <string name="emoji_copy_url">Kopiuj URL</string>
 </resources>

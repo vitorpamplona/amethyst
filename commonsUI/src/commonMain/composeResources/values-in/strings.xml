@@ -1734,7 +1734,6 @@
     <string name="add_emoji_fab">Tambah emoji</string>
     <string name="emoji_add_dialog_title">Tambah emoji kustom</string>
     <string name="emoji_remove_dialog_title">Hapus :%1$s:?</string>
-    <string name="emoji_long_press_hint">Tekan lama emoji untuk menghapusnya</string>
     <string name="emoji_pack_is_in_list">"%1$s" ada di daftar emoji Anda</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" tidak ada di daftar emoji Anda</string>
     <string name="emoji_pack_actions_dialog_title">Tindakan paket emoji</string>
@@ -3273,4 +3272,5 @@
     <string name="lists_follow_sets_empty">Belum ada daftar ikut</string>
     <string name="lists_follow_packs_empty">Belum ada paket ikuti</string>
     <string name="people_list_not_found_description">Daftar ini tidak ada di perangkat ini. Mungkin sudah dihapus, atau belum tiba dari relay Anda.</string>
+    <string name="emoji_copy_url">Salin URL</string>
 </resources>

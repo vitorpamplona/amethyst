@@ -1777,7 +1777,6 @@
     <string name="add_emoji_fab">Añadir emoji</string>
     <string name="emoji_add_dialog_title">Añadir emoji personalizado</string>
     <string name="emoji_remove_dialog_title">¿Eliminar :%1$s:?</string>
-    <string name="emoji_long_press_hint">Mantén pulsado un emoji para eliminarlo</string>
     <string name="emoji_pack_is_in_list">"%1$s" está en tu lista de emojis</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" no está en tu lista de emojis</string>
     <string name="emoji_pack_actions_dialog_title">Acciones del paquete de emojis</string>
@@ -10807,4 +10806,5 @@
     <string name="lists_follow_sets_empty">Aún no hay conjuntos de seguimiento</string>
     <string name="lists_follow_packs_empty">Aún no hay paquetes de seguimiento</string>
     <string name="people_list_not_found_description">Esta lista no está en este dispositivo. Puede que se haya eliminado o que aún no haya llegado de tus relés.</string>
+    <string name="emoji_copy_url">Copiar URL</string>
 </resources>

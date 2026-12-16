@@ -1760,7 +1760,6 @@
     <string name="add_emoji_fab">新增 emoji</string>
     <string name="emoji_add_dialog_title">新增自訂 emoji</string>
     <string name="emoji_remove_dialog_title">移除 :%1$s:？</string>
-    <string name="emoji_long_press_hint">長按 emoji 以移除</string>
     <string name="emoji_pack_is_in_list">「%1$s」已在您的 emoji 清單中</string>
     <string name="emoji_pack_is_not_in_list">「%1$s」不在您的 emoji 清單中</string>
     <string name="emoji_pack_actions_dialog_title">Emoji 包操作</string>
@@ -3201,4 +3200,5 @@
     <string name="lists_follow_sets_empty">尚無關注清單</string>
     <string name="lists_follow_packs_empty">尚無追蹤包</string>
     <string name="people_list_not_found_description">此裝置上沒有這個清單。它可能已被刪除，或尚未從你的中繼站送達。</string>
+    <string name="emoji_copy_url">複製網址</string>
 </resources>

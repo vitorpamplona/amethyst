@@ -3238,7 +3238,6 @@
     <string name="add_emoji_fab">Emodzsi hozzáadása</string>
     <string name="emoji_add_dialog_title">Egyéni emodzsi hozzáadása</string>
     <string name="emoji_remove_dialog_title">%1$s eltávolítása:?</string>
-    <string name="emoji_long_press_hint">Koppintson hosszan egy emodzsira annak eltávolításhoz</string>
     <string name="emoji_pack_is_in_list">A(z) „%1$s” már az emodzsilistában van</string>
     <string name="emoji_pack_is_not_in_list">A(z) „%1$s” még nincs az emodzsilistában</string>
     <string name="emoji_pack_actions_dialog_title">Emodzsicsomag-műveletek</string>
@@ -10590,4 +10589,5 @@
     <string name="lists_follow_sets_empty">Még nincsenek követési listák</string>
     <string name="lists_follow_packs_empty">Még nincsenek követett csomagok</string>
     <string name="people_list_not_found_description">Ez a lista nincs ezen az eszközön. Lehet, hogy törölték, vagy még nem érkezett meg a csomópontjaidról.</string>
+    <string name="emoji_copy_url">URL másolása</string>
 </resources>

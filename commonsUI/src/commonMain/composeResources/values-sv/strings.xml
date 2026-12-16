@@ -3222,7 +3222,6 @@
     <string name="add_emoji_fab">Lägg till emoji</string>
     <string name="emoji_add_dialog_title">Lägg till anpassad emoji</string>
     <string name="emoji_remove_dialog_title">Ta bort :%1$s:?</string>
-    <string name="emoji_long_press_hint">Tryck och håll på en emoji för att ta bort den</string>
     <string name="emoji_pack_is_in_list">"%1$s" finns i din emoji-lista</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" finns inte i din emoji-lista</string>
     <string name="emoji_pack_actions_dialog_title">Åtgärder för emoji-paket</string>
@@ -11714,4 +11713,5 @@
     <string name="lists_follow_sets_empty">Inga följelistor än</string>
     <string name="lists_follow_packs_empty">Inga följpaket än</string>
     <string name="people_list_not_found_description">Den här listan finns inte på enheten. Den kan ha raderats, eller så har den inte kommit från dina reläer än.</string>
+    <string name="emoji_copy_url">Kopiera URL</string>
 </resources>

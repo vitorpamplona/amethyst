@@ -1733,7 +1733,6 @@
     <string name="add_emoji_fab">เพิ่ม emoji</string>
     <string name="emoji_add_dialog_title">เพิ่ม emoji กำหนดเอง</string>
     <string name="emoji_remove_dialog_title">ลบ :%1$s: ออก?</string>
-    <string name="emoji_long_press_hint">กดค้างที่ emoji เพื่อลบออก</string>
     <string name="emoji_pack_is_in_list">"%1$s" อยู่ในรายการ emoji ของคุณ</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" ไม่อยู่ในรายการ emoji ของคุณ</string>
     <string name="emoji_pack_actions_dialog_title">การดำเนินการแพ็ค Emoji</string>
@@ -3273,4 +3272,5 @@
     <string name="lists_follow_sets_empty">ยังไม่มีรายการติดตาม</string>
     <string name="lists_follow_packs_empty">ยังไม่มี Follow Packs</string>
     <string name="people_list_not_found_description">รายการนี้ไม่อยู่ในอุปกรณ์นี้ อาจถูกลบไปแล้ว หรือยังมาไม่ถึงจากรีเลย์ของคุณ</string>
+    <string name="emoji_copy_url">คัดลอก URL</string>
 </resources>

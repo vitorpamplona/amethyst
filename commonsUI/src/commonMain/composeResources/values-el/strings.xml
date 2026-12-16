@@ -1767,7 +1767,6 @@
     <string name="add_emoji_fab">Προσθήκη emoji</string>
     <string name="emoji_add_dialog_title">Προσθήκη προσαρμοσμένου emoji</string>
     <string name="emoji_remove_dialog_title">Αφαίρεση :%1$s:;</string>
-    <string name="emoji_long_press_hint">Πατήστε παρατεταμένα σε ένα emoji για να το αφαιρέσετε</string>
     <string name="emoji_pack_is_in_list">"%1$s" είναι στη λίστα emoji σας</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" δεν είναι στη λίστα emoji σας</string>
     <string name="emoji_pack_actions_dialog_title">Ενέργειες πακέτου emoji</string>
@@ -3222,4 +3221,5 @@
     <string name="lists_follow_sets_empty">Δεν υπάρχουν ακόμη λίστες παρακολούθησης</string>
     <string name="lists_follow_packs_empty">Δεν υπάρχουν ακόμη πακέτα ακολούθων</string>
     <string name="people_list_not_found_description">Αυτή η λίστα δεν υπάρχει σε αυτή τη συσκευή. Ίσως διαγράφηκε ή δεν έχει φτάσει ακόμα από τα relay σας.</string>
+    <string name="emoji_copy_url">Αντιγραφή URL</string>
 </resources>

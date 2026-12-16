@@ -3340,7 +3340,6 @@
     <string name="add_emoji_fab">Dodaj emoji</string>
     <string name="emoji_add_dialog_title">Dodaj emoji po meri</string>
     <string name="emoji_remove_dialog_title">Odstrani:%1$s:?</string>
-    <string name="emoji_long_press_hint">Z dolgim pritiskom na emoji ga odstraniš.</string>
     <string name="emoji_pack_is_in_list">"%1$s" je na vašem seznamu emojijev</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" ni na vašem seznamu emojijev</string>
     <string name="emoji_pack_actions_dialog_title">Možnosti paketa emojijev</string>
@@ -11412,4 +11411,5 @@
     <string name="lists_follow_sets_empty">Še ni seznamov sledenih</string>
     <string name="lists_follow_packs_empty">Še ni paketov sledenih</string>
     <string name="people_list_not_found_description">Tega seznama ni v tej napravi. Morda je bil izbrisan ali pa še ni prispel z vaših relejev.</string>
+    <string name="emoji_copy_url">Kopiraj URL</string>
 </resources>

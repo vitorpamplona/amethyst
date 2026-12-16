@@ -1774,7 +1774,6 @@
     <string name="add_emoji_fab">Ongeza emoji</string>
     <string name="emoji_add_dialog_title">Ongeza emoji maalum</string>
     <string name="emoji_remove_dialog_title">Ondoa :%1$s:?</string>
-    <string name="emoji_long_press_hint">Bonyeza kwa muda mrefu emoji kuiondoa</string>
     <string name="emoji_pack_is_in_list">"%1$s" ipo kwenye orodha yako ya emoji</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" haipo kwenye orodha yako ya emoji</string>
     <string name="emoji_pack_actions_dialog_title">Vitendo vya pakiti ya emoji</string>
@@ -3261,4 +3260,5 @@
     <string name="lists_follow_sets_empty">Bado hakuna orodha za ufuatiliaji</string>
     <string name="lists_follow_packs_empty">Bado hakuna vifurushi vya kufuata</string>
     <string name="people_list_not_found_description">Orodha hii haipo kwenye kifaa hiki. Huenda imefutwa, au bado haijafika kutoka kwa relay zako.</string>
+    <string name="emoji_copy_url">Nakili URL</string>
 </resources>

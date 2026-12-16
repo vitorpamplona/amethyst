@@ -1899,7 +1899,6 @@
     <string name="add_emoji_fab">إضافة إيموجي</string>
     <string name="emoji_add_dialog_title">إضافة إيموجي مخصص</string>
     <string name="emoji_remove_dialog_title">إزالة :%1$s:؟</string>
-    <string name="emoji_long_press_hint">اضغط مطولاً على الإيموجي لإزالته</string>
     <string name="emoji_pack_is_in_list">"%1$s" موجود في قائمة الإيموجي الخاصة بك</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" غير موجود في قائمة الإيموجي الخاصة بك</string>
     <string name="emoji_pack_actions_dialog_title">إجراءات حزمة الإيموجي</string>
@@ -3589,4 +3588,5 @@
     <string name="lists_follow_sets_empty">لا توجد قوائم متابَعين بعد</string>
     <string name="lists_follow_packs_empty">لا توجد حزم متابعة بعد</string>
     <string name="people_list_not_found_description">هذه القائمة غير موجودة على هذا الجهاز. ربما حُذفت، أو لم تصل من المرحلات بعد.</string>
+    <string name="emoji_copy_url">نسخ الرابط</string>
 </resources>

@@ -2250,7 +2250,6 @@
     <string name="add_emoji_fab">添加表情</string>
     <string name="emoji_add_dialog_title">添加自定义表情</string>
     <string name="emoji_remove_dialog_title">移除 %1$s：？</string>
-    <string name="emoji_long_press_hint">长按表情以移除它</string>
     <string name="emoji_pack_is_in_list">"%1$s" 在您的表情列表中</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" 不在您的表情列表中</string>
     <string name="emoji_pack_actions_dialog_title">表情包操作</string>
@@ -10217,4 +10216,5 @@
     <string name="lists_follow_sets_empty">还没有关注集</string>
     <string name="lists_follow_packs_empty">还没有关注包</string>
     <string name="people_list_not_found_description">此设备上没有这个列表。它可能已被删除，或尚未从你的中继送达。</string>
+    <string name="emoji_copy_url">复制链接</string>
 </resources>
