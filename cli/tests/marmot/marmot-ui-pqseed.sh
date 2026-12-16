@@ -79,10 +79,11 @@ ui_40_link_app_new_takes_key() {
   step "ui_40: the app links to wn AW and takes the account's key"
   pqs_enabled || { record_result "$id" skip "wn does not run 0x0020"; record_result ui_41_waiting_for_key skip "wn does not run 0x0020"; return; }
   pq_reader_init || { record_result "$id" fail "could not set up the amy reader"; return; }
-  pqs_start_wn AW "$PQS_AW_DIR" "$PQS_AW_SOCKET" || { record_result "$id" fail "AW did not start or log in"; return; }
-  # No profile update on AW: it is the app's own account, so a name set there renames the app's user.
+  # The app's own key, read before AW publishes a KeyPackage of the same account with its own.
   local before mark p prompt
   before=$(pqs_app_kp_hashes | head -1)
+  pqs_start_wn AW "$PQS_AW_DIR" "$PQS_AW_SOCKET" || { record_result "$id" fail "AW did not start or log in"; return; }
+  # No profile update on AW: it is the app's own account, so a name set there renames the app's user.
   mark=$(app_log_lines)
   ui_pqs_open_devices
   shot ui40-devices-before
