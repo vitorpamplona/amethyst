@@ -32,6 +32,8 @@ import android.webkit.MimeTypeMap
 import androidx.annotation.RequiresApi
 import androidx.core.net.toFile
 import androidx.core.net.toUri
+import com.vitorpamplona.amethyst.commons.service.http.EncryptedBlobInterceptor
+import com.vitorpamplona.amethyst.commons.service.http.MediaFileTypes
 import com.vitorpamplona.amethyst.ui.actions.MediaSaverToDisk.AMETHYST_SUBDIRECTORY
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
@@ -56,6 +58,7 @@ object MediaSaverToDisk {
         mimeType: String?,
         localContext: Context,
         resolveBlossom: suspend (String) -> String? = { null },
+        encrypted: Boolean = false,
         onSuccess: () -> Any?,
         onError: (Throwable) -> Any?,
     ) {
@@ -82,6 +85,7 @@ object MediaSaverToDisk {
                     okHttpClient = okHttpClient,
                     context = localContext,
                     resolveBlossom = resolveBlossom,
+                    encrypted = encrypted,
                     onSuccess = onSuccess,
                     onError = onError,
                 )
@@ -97,6 +101,12 @@ object MediaSaverToDisk {
      * http/https. When resolution fails the save reports an error instead of
      * crashing with "expected scheme http or https but was blossom".
      *
+     * An [encrypted] file (a NIP-17 DM attachment, Marmot or Cordn media) is decrypted on the
+     * way by the client's [EncryptedBlobInterceptor], and saved as what it decrypted to: the
+     * type the event declared, or the one its first bytes announce, with that type's extension
+     * and in that type's collection. It is never saved still encrypted: the interceptor hands
+     * the ciphertext on when the key doesn't open it, and that is reported as an error.
+     *
      * @see AMETHYST_SUBDIRECTORY
      */
     suspend fun downloadAndSave(
@@ -105,6 +115,7 @@ object MediaSaverToDisk {
         okHttpClient: (String) -> OkHttpClient,
         context: Context,
         resolveBlossom: suspend (String) -> String? = { null },
+        encrypted: Boolean = false,
         onSuccess: () -> Any?,
         onError: (Throwable) -> Any?,
     ) {
@@ -132,20 +143,34 @@ object MediaSaverToDisk {
                         "Failed to download $downloadUrl: HTTP ${response.code} ${response.message}"
                     }
 
+                    val decrypted = EncryptedBlobInterceptor.wasDecrypted(response)
+                    check(!encrypted || decrypted) { "Could not decrypt $downloadUrl" }
+
                     val trimmedUrl = trimInlineMetaData(downloadUrl)
                     val headerType =
                         response
                             .header("Content-Type")
                             ?.substringBefore(";")
                             ?.trim()
+                    val source = response.body.source()
 
                     // Resolved for both paths: the API level decides how the file is
                     // written, never which directory it belongs in.
                     val realType =
-                        headerType?.takeIf(::isSaveableMimeType)
-                            ?: mimeType?.takeIf(::isSaveableMimeType)
-                            ?: getMimeTypeFromExtension(trimmedUrl).takeIf(::isSaveableMimeType)
-                            ?: ""
+                        if (decrypted) {
+                            // The URL names the ciphertext, and the server typed the ciphertext:
+                            // only the event (the interceptor's header) and the bytes know.
+                            // Downloads takes any file, so any type it decrypted to is saved.
+                            MediaFileTypes.resolve(headerType, source.peekHead())
+                                ?: MediaFileTypes.clean(mimeType)
+                                ?: OCTET_STREAM
+                        } else {
+                            headerType?.takeIf(::isSaveableMimeType)
+                                ?: mimeType?.takeIf(::isSaveableMimeType)
+                                ?: getMimeTypeFromExtension(trimmedUrl).takeIf(::isSaveableMimeType)
+                                ?: MediaFileTypes.sniff(source.peekHead())?.takeIf(::isSaveableMimeType)
+                                ?: ""
+                        }
 
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                         // Deliberately Q-only: MediaStore refuses an insert without a usable
@@ -155,16 +180,28 @@ object MediaSaverToDisk {
                         check(realType.isNotBlank()) { "Can't find out the content type" }
 
                         saveContentQ(
-                            displayName = File(trimmedUrl).nameWithoutExtension,
+                            // A decrypted file carries its type's extension: MediaStore only
+                            // adds one it knows, and the URL's is the ciphertext's.
+                            displayName =
+                                if (decrypted) {
+                                    MediaFileTypes.fileNameFor(trimmedUrl, realType)
+                                } else {
+                                    File(trimmedUrl).nameWithoutExtension
+                                },
                             contentType = realType,
-                            contentSource = response.body.source(),
+                            contentSource = source,
                             contentResolver = context.contentResolver,
                         )
                     } else {
                         saveContentDefault(
-                            fileName = File(trimmedUrl).name,
+                            fileName =
+                                if (decrypted) {
+                                    MediaFileTypes.fileNameFor(trimmedUrl, realType)
+                                } else {
+                                    File(trimmedUrl).name
+                                },
                             contentType = realType,
-                            contentSource = response.body.source(),
+                            contentSource = source,
                             context = context,
                         )
                     }
@@ -176,6 +213,12 @@ object MediaSaverToDisk {
             Log.e("MediaSaverToDisk", "Error parsing response", e)
             val _ = onError(e)
         }
+    }
+
+    /** The first bytes of the body, left in place for the copy that follows. */
+    private fun BufferedSource.peekHead(): ByteArray {
+        request(MediaFileTypes.SNIFF_BYTES.toLong())
+        return peek().readByteArray(minOf(MediaFileTypes.SNIFF_BYTES.toLong(), buffer.size))
     }
 
     private fun getMimeTypeFromExtension(fileName: String): String =
@@ -363,5 +406,6 @@ object MediaSaverToDisk {
 
     private const val AMETHYST_SUBDIRECTORY = "Amethyst"
     private const val PDF_MIME_TYPE = "application/pdf"
+    private const val OCTET_STREAM = "application/octet-stream"
     private const val BLOSSOM_SCHEME = "blossom:"
 }

@@ -3328,4 +3328,6 @@
     <string name="lists_follow_sets_empty">Ankoraŭ neniuj sekvlistoj</string>
     <string name="lists_follow_packs_empty">Ankoraŭ neniuj sekvi-pakaĵoj</string>
     <string name="people_list_not_found_description">Ĉi tiu listo ne estas en ĉi tiu aparato. Eble ĝi estis forigita, aŭ ĝi ankoraŭ ne alvenis de viaj relajsoj.</string>
+    <string name="file_saved_to_files">Dosiero konservita en Dosieroj</string>
+    <string name="failed_to_save_the_file">Malsukcesis konservi la dosieron</string>
 </resources>

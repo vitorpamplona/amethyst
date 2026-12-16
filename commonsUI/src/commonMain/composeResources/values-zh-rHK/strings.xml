@@ -3133,4 +3133,6 @@
     <string name="lists_follow_sets_empty">暫時未有關注清單</string>
     <string name="lists_follow_packs_empty">暫時未有追蹤包</string>
     <string name="people_list_not_found_description">此裝置上沒有這個列表。它可能已被刪除，或尚未從你的中繼送達。</string>
+    <string name="file_saved_to_files">檔案已儲存到「檔案」</string>
+    <string name="failed_to_save_the_file">無法儲存檔案</string>
 </resources>

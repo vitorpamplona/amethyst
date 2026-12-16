@@ -10563,4 +10563,6 @@
     <string name="lists_follow_sets_empty">Még nincsenek követési listák</string>
     <string name="lists_follow_packs_empty">Még nincsenek követett csomagok</string>
     <string name="people_list_not_found_description">Ez a lista nincs ezen az eszközön. Lehet, hogy törölték, vagy még nem érkezett meg a csomópontjaidról.</string>
+    <string name="file_saved_to_files">A fájl mentve a Fájlok alkalmazásba</string>
+    <string name="failed_to_save_the_file">Nem sikerült menteni a fájlt</string>
 </resources>

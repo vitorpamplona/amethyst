@@ -3494,4 +3494,6 @@
     <string name="lists_follow_sets_empty">Ще немає списків підписок</string>
     <string name="lists_follow_packs_empty">Ще немає пакетів підписок</string>
     <string name="people_list_not_found_description">Цього списку немає на пристрої. Можливо, його видалено або він ще не надійшов із ваших ретрансляторів.</string>
+    <string name="file_saved_to_files">Файл збережено у «Файли»</string>
+    <string name="failed_to_save_the_file">Не вдалося зберегти файл</string>
 </resources>

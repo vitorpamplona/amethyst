@@ -11385,4 +11385,6 @@
     <string name="lists_follow_sets_empty">Še ni seznamov sledenih</string>
     <string name="lists_follow_packs_empty">Še ni paketov sledenih</string>
     <string name="people_list_not_found_description">Tega seznama ni v tej napravi. Morda je bil izbrisan ali pa še ni prispel z vaših relejev.</string>
+    <string name="file_saved_to_files">Datoteka shranjena v Datoteke</string>
+    <string name="failed_to_save_the_file">Datoteke ni bilo mogoče shraniti</string>
 </resources>

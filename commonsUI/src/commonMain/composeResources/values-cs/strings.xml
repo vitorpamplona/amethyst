@@ -11951,6 +11951,8 @@
     <string name="concord_leave_named">Opustit %1$s</string>
     <string name="concord_unblock_community">Odblokovat komunitu</string>
     <string name="failed_to_save_the_audio">Zvuk se nepodařilo uložit</string>
+    <string name="file_saved_to_files">Soubor uložen do aplikace Soubory</string>
+    <string name="failed_to_save_the_file">Soubor se nepodařilo uložit</string>
     <string name="local_section_device_or_lan_explainer">Relaye v tomto zařízení nebo ve vaší místní síti. Tento seznam zůstává v tomto zařízení.</string>
     <string name="local_relay_everything_explainer">Amethyst čte z vašich lokálních relé na každé obrazovce a kopíruje do nich vše, co odešle i přijme.</string>
     <string name="local_relay_sync_title">Synchronizace do lokálních relé</string>

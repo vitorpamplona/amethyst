@@ -11105,6 +11105,8 @@
     <string name="concord_leave_named">Lämna %1$s</string>
     <string name="concord_unblock_community">Sluta blockera gemenskap</string>
     <string name="failed_to_save_the_audio">Det gick inte att spara ljudet</string>
+    <string name="file_saved_to_files">Filen sparades i Filer</string>
+    <string name="failed_to_save_the_file">Det gick inte att spara filen</string>
     <string name="local_section_device_or_lan_explainer">Reläer på den här enheten eller i ditt lokala nätverk. Den här listan stannar på den här enheten.</string>
     <string name="local_relay_everything_explainer">Amethyst läser från dina lokala reläer på varje skärm och kopierar allt det skickar och tar emot till dem.</string>
     <string name="local_relay_sync_title">Synka till lokala reläer</string>

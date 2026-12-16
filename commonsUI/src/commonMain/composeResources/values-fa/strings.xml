@@ -3328,4 +3328,6 @@
     <string name="lists_follow_sets_empty">هنوز هیچ فهرست دنبال‌کردنی نیست</string>
     <string name="lists_follow_packs_empty">هنوز هیچ بسته دنبال‌کردنی نیست</string>
     <string name="people_list_not_found_description">این فهرست روی این دستگاه نیست. شاید حذف شده باشد یا هنوز از رله‌های شما نرسیده باشد.</string>
+    <string name="file_saved_to_files">فایل در Files ذخیره شد</string>
+    <string name="failed_to_save_the_file">ذخیرهٔ فایل ناموفق بود</string>
 </resources>

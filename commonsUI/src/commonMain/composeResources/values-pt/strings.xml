@@ -11105,6 +11105,8 @@
     <string name="concord_leave_named">Sair de %1$s</string>
     <string name="concord_unblock_community">Desbloquear comunidade</string>
     <string name="failed_to_save_the_audio">Falha ao salvar o áudio</string>
+    <string name="file_saved_to_files">Arquivo salvo em Arquivos</string>
+    <string name="failed_to_save_the_file">Falha ao salvar o arquivo</string>
     <string name="local_section_device_or_lan_explainer">Relays neste dispositivo ou na sua rede local. Esta lista fica neste dispositivo.</string>
     <string name="local_relay_everything_explainer">O Amethyst lê dos seus relays locais em todas as telas e copia para eles tudo o que envia e recebe.</string>
     <string name="local_relay_sync_title">Sincronizar com relays locais</string>

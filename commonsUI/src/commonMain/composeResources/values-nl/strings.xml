@@ -10563,4 +10563,6 @@
     <string name="lists_follow_sets_empty">Nog geen volglijsten</string>
     <string name="lists_follow_packs_empty">Nog geen volgpakketten</string>
     <string name="people_list_not_found_description">Deze lijst staat niet op dit apparaat. Misschien is hij verwijderd, of is hij nog niet van je relays binnengekomen.</string>
+    <string name="file_saved_to_files">Bestand opgeslagen in Bestanden</string>
+    <string name="failed_to_save_the_file">Bestand opslaan mislukt</string>
 </resources>

@@ -20,12 +20,16 @@
  */
 package com.vitorpamplona.amethyst.desktop.ui.media
 
+import com.vitorpamplona.amethyst.commons.service.http.EncryptedBlobInterceptor
+import com.vitorpamplona.amethyst.commons.service.http.MediaFileTypes
 import com.vitorpamplona.amethyst.commons.ui.platform.DesktopFileChooser
 import com.vitorpamplona.amethyst.desktop.service.images.DesktopImageLoaderSetup
 import com.vitorpamplona.amethyst.desktop.service.media.MediaHttp
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import okhttp3.Request
@@ -42,12 +46,17 @@ object SaveMediaAction {
     /**
      * Opens a save dialog and downloads the media URL to the chosen file.
      * Returns the saved file path or null if cancelled/failed.
+     *
+     * An encrypted blob (a NIP-17 DM file, Marmot or Cordn media) is saved decrypted, under the
+     * type it decrypts to: see [saveDecrypted].
      */
     suspend fun saveMedia(
         url: String,
         suggestedFilename: String? = null,
         onProgress: ((downloaded: Long, total: Long) -> Unit)? = null,
     ): File? {
+        if (!url.startsWith("file:") && MediaHttp.isEncrypted(url)) return saveDecrypted(url, onProgress)
+
         val filename = suggestedFilename ?: url.substringAfterLast('/').substringBefore('?').ifBlank { "media" }
 
         // Through the XDG portal inside a Flatpak, where the target is all the sandbox may write.
@@ -78,38 +87,11 @@ object SaveMediaAction {
         return withContext(Dispatchers.IO) {
             val partial = stagingFile(file)
             try {
-                val request = Request.Builder().url(url).build()
-                // The app's media client: follows the Tor choice and decrypts an encrypted blob.
-                MediaHttp.client(url).newCall(request).executeAsync().use { resp ->
-                    if (!resp.isSuccessful) return@withContext null
-                    val total = resp.body.contentLength()
-                    resp.body.byteStream().use { input ->
-                        partial.outputStream().use { output ->
-                            val buffer = ByteArray(64 * 1024)
-                            var downloaded = 0L
-                            var reported = 0L
-                            var bytesRead: Int
-                            while (input.read(buffer).also { bytesRead = it } != -1) {
-                                ensureActive()
-                                output.write(buffer, 0, bytesRead)
-                                downloaded += bytesRead
-                                // Every 256 KiB is plenty for a progress bar.
-                                if (downloaded - reported >= 256 * 1024) {
-                                    reported = downloaded
-                                    onProgress?.invoke(downloaded, total)
-                                }
-                            }
-                            onProgress?.invoke(downloaded, total)
-                        }
-                    }
-                }
-                if (partial.parentFile == file.parentFile) {
-                    Files.move(partial.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
-                } else {
-                    // Staged elsewhere: written over the target in place, the one file we may touch.
-                    partial.inputStream().use { input -> file.outputStream().use { input.copyTo(it) } }
+                if (download(url, partial, mustDecrypt = false, onProgress) == null) {
                     deleteStaging(partial)
+                    return@withContext null
                 }
+                moveInto(partial, file)
                 file
             } catch (e: CancellationException) {
                 deleteStaging(partial)
@@ -119,6 +101,104 @@ object SaveMediaAction {
                 deleteStaging(partial)
                 null
             }
+        }
+    }
+
+    /**
+     * Saves the encrypted blob at [url] decrypted. Downloaded and decrypted before the dialog
+     * opens, since the name it offers carries the extension of what the blob decrypts to: the
+     * type the event declared, or the one its first bytes announce when it declared none. The
+     * URL's own name is the ciphertext's (a Blossom hash, a `.bin`). Nothing is saved when the
+     * key doesn't open the blob.
+     */
+    internal suspend fun saveDecrypted(
+        url: String,
+        onProgress: ((downloaded: Long, total: Long) -> Unit)?,
+        chooseFile: suspend (suggestedName: String) -> File? = { DesktopFileChooser.saveFile("Save Media", it) },
+    ): File? {
+        val staged = withContext(Dispatchers.IO) { cacheStagingFile() }
+        try {
+            val headerType =
+                try {
+                    withContext(Dispatchers.IO) { download(url, staged, mustDecrypt = true, onProgress) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "Could not download $url", e)
+                    null
+                } ?: return null
+
+            val head = withContext(Dispatchers.IO) { staged.inputStream().use { it.readNBytes(MediaFileTypes.SNIFF_BYTES) } }
+            val type = MediaFileTypes.resolve(MediaHttp.encryptedMimeType(url) ?: headerType, head)
+            val name = MediaFileTypes.fileNameFor(url, type, fallbackBase = "media")
+            Log.d(TAG) { "Decrypted $url as ${type ?: "an unknown type"}; offering $name" }
+
+            val file = chooseFile(name) ?: return null
+            return withContext(Dispatchers.IO) {
+                try {
+                    moveInto(staged, file)
+                    file
+                } catch (e: IOException) {
+                    Log.w(TAG, "Could not save $url to $file", e)
+                    null
+                }
+            }
+        } finally {
+            withContext(NonCancellable + Dispatchers.IO) { if (staged.exists()) deleteStaging(staged) }
+        }
+    }
+
+    /**
+     * Downloads [url] into [into] over the app's media client, which follows the Tor choice and
+     * decrypts an encrypted blob. Returns the response's content type ("" when it has none), or
+     * null when the server refused. With [mustDecrypt], a body the client did not decrypt (the
+     * key didn't open it) fails rather than being written out as ciphertext.
+     */
+    private suspend fun download(
+        url: String,
+        into: File,
+        mustDecrypt: Boolean,
+        onProgress: ((downloaded: Long, total: Long) -> Unit)?,
+    ): String? {
+        val request = Request.Builder().url(url).build()
+        return MediaHttp.client(url).newCall(request).executeAsync().use { resp ->
+            if (!resp.isSuccessful) return null
+            if (mustDecrypt && !EncryptedBlobInterceptor.wasDecrypted(resp)) throw IOException("Could not decrypt $url")
+            val total = resp.body.contentLength()
+            resp.body.byteStream().use { input ->
+                into.outputStream().use { output ->
+                    val buffer = ByteArray(64 * 1024)
+                    var downloaded = 0L
+                    var reported = 0L
+                    var bytesRead: Int
+                    while (input.read(buffer).also { bytesRead = it } != -1) {
+                        currentCoroutineContext().ensureActive()
+                        output.write(buffer, 0, bytesRead)
+                        downloaded += bytesRead
+                        // Every 256 KiB is plenty for a progress bar.
+                        if (downloaded - reported >= 256 * 1024) {
+                            reported = downloaded
+                            onProgress?.invoke(downloaded, total)
+                        }
+                    }
+                    onProgress?.invoke(downloaded, total)
+                }
+            }
+            resp.header("Content-Type").orEmpty()
+        }
+    }
+
+    /** Puts the finished [staged] file at [target], replacing what was there. */
+    private fun moveInto(
+        staged: File,
+        target: File,
+    ) {
+        if (staged.parentFile == target.parentFile) {
+            Files.move(staged.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        } else {
+            // Staged elsewhere: written over the target in place, the one file we may touch.
+            staged.inputStream().use { input -> target.outputStream().use { input.copyTo(it) } }
+            deleteStaging(staged)
         }
     }
 
@@ -134,13 +214,17 @@ object SaveMediaAction {
             sibling
         } catch (e: IOException) {
             Log.d(TAG) { "Staging ${target.name} in the cache: ${e.message}" }
-            val folder = DesktopImageLoaderSetup.cacheDir().resolve("AmethystDesktop/saving")
-            if (folder.isDirectory || folder.mkdirs()) {
-                File.createTempFile("save-", ".part", folder)
-            } else {
-                Log.w(TAG) { "Cannot create $folder; staging in the temp folder" }
-                File.createTempFile("amethyst-save-", ".part")
-            }
+            cacheStagingFile()
+        }
+    }
+
+    private fun cacheStagingFile(): File {
+        val folder = DesktopImageLoaderSetup.cacheDir().resolve("AmethystDesktop/saving")
+        return if (folder.isDirectory || folder.mkdirs()) {
+            File.createTempFile("save-", ".part", folder)
+        } else {
+            Log.w(TAG) { "Cannot create $folder; staging in the temp folder" }
+            File.createTempFile("amethyst-save-", ".part")
         }
     }
 

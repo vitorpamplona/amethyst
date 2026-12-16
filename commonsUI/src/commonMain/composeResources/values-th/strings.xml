@@ -3245,4 +3245,6 @@
     <string name="lists_follow_sets_empty">ยังไม่มีรายการติดตาม</string>
     <string name="lists_follow_packs_empty">ยังไม่มี Follow Packs</string>
     <string name="people_list_not_found_description">รายการนี้ไม่อยู่ในอุปกรณ์นี้ อาจถูกลบไปแล้ว หรือยังมาไม่ถึงจากรีเลย์ของคุณ</string>
+    <string name="file_saved_to_files">บันทึกไฟล์ลงในแอปไฟล์แล้ว</string>
+    <string name="failed_to_save_the_file">บันทึกไฟล์ไม่สำเร็จ</string>
 </resources>

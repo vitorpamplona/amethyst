@@ -3328,4 +3328,6 @@
     <string name="lists_follow_sets_empty">இன்னும் தொடர் பட்டியல்கள் இல்லை</string>
     <string name="lists_follow_packs_empty">இன்னும் பின்தொடர் தொகுப்புகள் இல்லை</string>
     <string name="people_list_not_found_description">இந்தப் பட்டியல் இந்தச் சாதனத்தில் இல்லை. இது நீக்கப்பட்டிருக்கலாம், அல்லது உங்கள் ரிலேக்களிலிருந்து இன்னும் வரவில்லை.</string>
+    <string name="file_saved_to_files">கோப்பு Files-இல் சேமிக்கப்பட்டது</string>
+    <string name="failed_to_save_the_file">கோப்பைச் சேமிக்க முடியவில்லை</string>
 </resources>

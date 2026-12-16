@@ -3328,4 +3328,6 @@
     <string name="lists_follow_sets_empty">Henüz takip listesi yok</string>
     <string name="lists_follow_packs_empty">Henüz takip paketi yok</string>
     <string name="people_list_not_found_description">Bu liste bu cihazda yok. Silinmiş olabilir ya da henüz aktarıcılarınızdan gelmemiş olabilir.</string>
+    <string name="file_saved_to_files">Dosya Dosyalar'a kaydedildi</string>
+    <string name="failed_to_save_the_file">Dosya kaydedilemedi</string>
 </resources>

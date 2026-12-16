@@ -3245,4 +3245,6 @@
     <string name="lists_follow_sets_empty">Belum ada daftar ikut</string>
     <string name="lists_follow_packs_empty">Belum ada paket ikuti</string>
     <string name="people_list_not_found_description">Daftar ini tidak ada di perangkat ini. Mungkin sudah dihapus, atau belum tiba dari relay Anda.</string>
+    <string name="file_saved_to_files">File disimpan ke File</string>
+    <string name="failed_to_save_the_file">Gagal menyimpan file</string>
 </resources>

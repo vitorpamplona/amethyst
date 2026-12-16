@@ -4682,6 +4682,8 @@
     <string name="failed_to_save_the_pdf">Failed to save the PDF</string>
     <string name="failed_to_save_the_video">Failed to save the video</string>
     <string name="failed_to_save_the_audio">Failed to save the audio</string>
+    <string name="file_saved_to_files">File saved to Files</string>
+    <string name="failed_to_save_the_file">Failed to save the file</string>
     <string name="failed_to_upload_encrypted_media_message">Many servers do not accept encrypted files on free accounts. You can retry without encryption.</string>
     <string name="failed_to_upload_encrypted_media_title">Encrypted upload failed</string>
     <string name="failed_to_upload_media">Uploading error: %1$s</string>

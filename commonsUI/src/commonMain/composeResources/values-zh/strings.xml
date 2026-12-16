@@ -10190,4 +10190,6 @@
     <string name="lists_follow_sets_empty">还没有关注集</string>
     <string name="lists_follow_packs_empty">还没有关注包</string>
     <string name="people_list_not_found_description">此设备上没有这个列表。它可能已被删除，或尚未从你的中继送达。</string>
+    <string name="file_saved_to_files">文件已保存到“文件”</string>
+    <string name="failed_to_save_the_file">保存文件失败</string>
 </resources>

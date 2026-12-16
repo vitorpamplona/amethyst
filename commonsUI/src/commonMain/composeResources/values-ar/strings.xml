@@ -3560,4 +3560,6 @@
     <string name="lists_follow_sets_empty">لا توجد قوائم متابَعين بعد</string>
     <string name="lists_follow_packs_empty">لا توجد حزم متابعة بعد</string>
     <string name="people_list_not_found_description">هذه القائمة غير موجودة على هذا الجهاز. ربما حُذفت، أو لم تصل من المرحلات بعد.</string>
+    <string name="file_saved_to_files">تم حفظ الملف في الملفات</string>
+    <string name="failed_to_save_the_file">فشل حفظ الملف</string>
 </resources>
