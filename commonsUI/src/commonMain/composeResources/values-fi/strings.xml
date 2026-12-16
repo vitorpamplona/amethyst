@@ -2611,6 +2611,7 @@
     <string name="onchain_send_error_backend_not_configured">Bitcoin-ketjun taustapalvelua ei ole määritetty</string>
     <string name="onchain_send_error_broadcast">Transaktiota ei voitu lähettää</string>
     <string name="onchain_send_error_build">Transaktiota ei voitu rakentaa</string>
+    <string name="onchain_send_error_fee_changed">Saldosi muuttui esikatselun jälkeen ja maksu nousi. Mitään ei lähetetty. Tarkista uusi maksu ja yritä uudelleen.</string>
     <string name="onchain_send_error_load_utxos">Bitcoin-saldoa ei voitu ladata</string>
     <string name="onchain_send_error_publish_receipt">Maksu lähetetty, mutta zap-kuittia ei voitu julkaista</string>
     <plurals name="onchain_send_error_publish_receipt_partial">

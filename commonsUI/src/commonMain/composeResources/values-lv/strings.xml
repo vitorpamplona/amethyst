@@ -2672,6 +2672,7 @@
     <string name="onchain_send_error_backend_not_configured">Bitcoin ķēdes aizmugures pakalpojums nav konfigurēts</string>
     <string name="onchain_send_error_broadcast">Nevarēja pārraidīt darījumu</string>
     <string name="onchain_send_error_build">Nevarēja izveidot darījumu</string>
+    <string name="onchain_send_error_fee_changed">Kopš priekšskatījuma jūsu atlikums ir mainījies un maksa ir pieaugusi. Nekas netika nosūtīts. Pārskatiet jauno maksu un mēģiniet vēlreiz.</string>
     <string name="onchain_send_error_load_utxos">Nevarēja ielādēt jūsu Bitcoin bilanci</string>
     <string name="onchain_send_error_publish_receipt">Maksājums nosūtīts, bet zap kvīts nevarēja tikt publicēta</string>
     <plurals name="onchain_send_error_publish_receipt_partial">

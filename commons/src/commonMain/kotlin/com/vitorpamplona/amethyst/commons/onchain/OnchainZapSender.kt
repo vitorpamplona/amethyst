@@ -93,6 +93,12 @@ enum class OnchainZapSendError(
 
     /** The payment broadcast, but a kind:8333 receipt could not be published. */
     RECEIPT_PUBLISH_FAILED(causeIsUserFacing = false),
+
+    /**
+     * The transaction built at send time would pay a higher fee than the one the user was shown,
+     * because the wallet's coins changed since the preview. Nothing was signed or broadcast.
+     */
+    FEE_ABOVE_PREVIEW(causeIsUserFacing = false),
 }
 
 /** Outcome of an [OnchainZapSender.send] attempt. */
@@ -384,8 +390,9 @@ object OnchainZapSender {
         recipientAddress: String,
         amountSats: Long,
         feeRateSatPerVByte: Double,
+        maxFeeSats: Long? = null,
     ): OnchainZapSendResult =
-        sendWalletPayment(backend, signer, senderPubKey) { utxos ->
+        sendWalletPayment(backend, signer, senderPubKey, maxFeeSats) { utxos ->
             OnchainZapBuilder.buildToScripts(
                 senderPubKey = senderPubKey,
                 recipients = listOf(BitcoinAddress.scriptPubKeyFor(recipientAddress) to amountSats),
@@ -409,8 +416,9 @@ object OnchainZapSender {
         recipient: SilentPaymentAddress,
         amountSats: Long,
         feeRateSatPerVByte: Double,
+        maxFeeSats: Long? = null,
     ): OnchainZapSendResult =
-        sendWalletPayment(backend, signer, senderPubKey) { utxos ->
+        sendWalletPayment(backend, signer, senderPubKey, maxFeeSats) { utxos ->
             SilentPaymentBuilder.build(
                 senderPubKey = senderPubKey,
                 recipients = listOf(recipient to amountSats),
@@ -420,11 +428,19 @@ object OnchainZapSender {
             )
         }
 
-    /** Load, build with [build], sign, verify and broadcast a payment that has no receipt. */
+    /**
+     * Load, build with [build], sign, verify and broadcast a payment that has no receipt.
+     *
+     * The UTXOs are fetched again here rather than taken from the preview, so a coin spent since
+     * then isn't spent twice. That can change the coins chosen and so the fee: with [maxFeeSats],
+     * the fee the user was shown, a transaction that would pay more stops at
+     * [OnchainZapSendError.FEE_ABOVE_PREVIEW] before anything is signed.
+     */
     private suspend fun sendWalletPayment(
         backend: OnchainBackend,
         signer: NostrSigner,
         senderPubKey: HexKey,
+        maxFeeSats: Long?,
         build: suspend (utxos: List<Utxo>) -> OnchainZapBuilder.Result,
     ): OnchainZapSendResult {
         // 1. Load the sender's UTXOs.
@@ -447,6 +463,13 @@ object OnchainZapSender {
             } catch (e: Throwable) {
                 return fail(OnchainZapSendStage.BUILDING, OnchainZapSendError.BUILD_FAILED, e.message ?: "Could not build the transaction", e)
             }
+        if (maxFeeSats != null && built.feeSats > maxFeeSats) {
+            return fail(
+                OnchainZapSendStage.BUILDING,
+                OnchainZapSendError.FEE_ABOVE_PREVIEW,
+                "The fee rose from $maxFeeSats to ${built.feeSats} sats since the preview",
+            )
+        }
 
         // 3. Sign, verify, and finalize. Same fund-safety contract as [send].
         val rawTxHex =

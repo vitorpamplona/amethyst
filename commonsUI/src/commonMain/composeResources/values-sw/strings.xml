@@ -2613,6 +2613,7 @@
     <string name="onchain_send_error_backend_not_configured">Mfumo wa msururu wa Bitcoin haujasanidiwa</string>
     <string name="onchain_send_error_broadcast">Haikuweza kutangaza muamala</string>
     <string name="onchain_send_error_build">Haikuweza kujenga muamala</string>
+    <string name="onchain_send_error_fee_changed">Salio lako limebadilika tangu onyesho la awali na ada imepanda. Hakuna kilichotumwa. Kagua ada mpya kisha ujaribu tena.</string>
     <string name="onchain_send_error_load_utxos">Haikuweza kupakia salio lako la Bitcoin</string>
     <string name="onchain_send_error_publish_receipt">Malipo yametumwa, lakini risiti ya zap haikuweza kuchapishwa</string>
     <plurals name="onchain_send_error_publish_receipt_partial">

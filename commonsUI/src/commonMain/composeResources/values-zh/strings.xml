@@ -3323,6 +3323,7 @@
     <string name="onchain_send_error_backend_not_configured">未配置比特币链后端</string>
     <string name="onchain_send_error_broadcast">无法广播交易</string>
     <string name="onchain_send_error_build">无法构建交易</string>
+    <string name="onchain_send_error_fee_changed">自预览以来您的余额发生了变化，手续费上涨了。未发送任何内容。请查看新的手续费后重试。</string>
     <string name="onchain_send_error_load_utxos">无法加载您的比特币余额</string>
     <string name="onchain_send_error_publish_receipt">付款已发送，但打闪收据无法发布</string>
     <plurals name="onchain_send_error_publish_receipt_partial">

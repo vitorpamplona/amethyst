@@ -2628,6 +2628,7 @@
     <string name="onchain_send_error_backend_not_configured">Bitcoin চেইন ব্যাকএন্ড কনফিগার করা নেই</string>
     <string name="onchain_send_error_broadcast">লেনদেন সম্প্রচার করা যায়নি</string>
     <string name="onchain_send_error_build">লেনদেন তৈরি করা যায়নি</string>
+    <string name="onchain_send_error_fee_changed">প্রিভিউর পর আপনার ব্যালেন্স বদলেছে এবং ফি বেড়েছে। কিছুই পাঠানো হয়নি। নতুন ফি দেখে আবার চেষ্টা করুন।</string>
     <string name="onchain_send_error_load_utxos">আপনার Bitcoin ব্যালেন্স লোড করা যায়নি</string>
     <string name="onchain_send_error_publish_receipt">পেমেন্ট পাঠানো হয়েছে, কিন্তু zap রসিদ প্রকাশিত হয়নি</string>
     <plurals name="onchain_send_error_publish_receipt_partial">

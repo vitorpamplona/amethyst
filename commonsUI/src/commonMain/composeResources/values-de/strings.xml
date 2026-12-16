@@ -5099,6 +5099,7 @@
     <string name="onchain_send_error_backend_not_configured">Bitcoin-Chain-Backend ist nicht konfiguriert</string>
     <string name="onchain_send_error_broadcast">Transaktion konnte nicht gesendet werden</string>
     <string name="onchain_send_error_build">Transaktion konnte nicht erstellt werden</string>
+    <string name="onchain_send_error_fee_changed">Dein Guthaben hat sich seit der Vorschau geändert und die Gebühr ist gestiegen. Es wurde nichts gesendet. Prüfe die neue Gebühr und versuche es erneut.</string>
     <string name="onchain_send_error_load_utxos">Dein Bitcoin-Guthaben konnte nicht geladen werden</string>
     <string name="onchain_send_error_publish_receipt">Zahlung gesendet, aber die Zap-Quittung konnte nicht veröffentlicht werden</string>
     <plurals name="onchain_send_error_publish_receipt_partial">

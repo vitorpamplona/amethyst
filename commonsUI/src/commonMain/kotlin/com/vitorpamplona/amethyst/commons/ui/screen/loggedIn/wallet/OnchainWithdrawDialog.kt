@@ -263,12 +263,8 @@ fun OnchainWithdrawDialog(
                             )
 
                             (check as? OnchainWithdrawCheck.Ready)?.let { ready ->
-                                val fee = ready.feeSats
-                                val total = ready.totalSats
-                                if (fee != null && total != null) {
-                                    SectionSpacer()
-                                    WithdrawSummary(feeSats = fee, totalSats = total)
-                                }
+                                SectionSpacer()
+                                WithdrawSummary(feeSats = ready.feeSats, totalSats = ready.totalSats)
                             }
 
                             Spacer(Modifier.height(16.dp))
@@ -310,11 +306,11 @@ fun OnchainWithdrawDialog(
                                     result =
                                         when (val payTo = toSend.destination) {
                                             is WithdrawDestination.Address -> {
-                                                zaps.sendOnchainToAddress(payTo.address.address, toSend.amountSats, rate)
+                                                zaps.sendOnchainToAddress(payTo.address.address, toSend.amountSats, rate, maxFeeSats = toSend.feeSats)
                                             }
 
                                             is WithdrawDestination.SilentPayment -> {
-                                                zaps.sendOnchainToSilentPayment(payTo.address, toSend.amountSats, rate)
+                                                zaps.sendOnchainToSilentPayment(payTo.address, toSend.amountSats, rate, maxFeeSats = toSend.feeSats)
                                             }
                                         }
                                     sending = false

@@ -2558,6 +2558,7 @@
     <string name="onchain_send_error_backend_not_configured">比特幣鏈後端未設定</string>
     <string name="onchain_send_error_broadcast">無法廣播交易</string>
     <string name="onchain_send_error_build">無法建立交易</string>
+    <string name="onchain_send_error_fee_changed">自預覽以來您的餘額有變，手續費上漲了。未有傳送任何內容。請查看新的手續費後再試。</string>
     <string name="onchain_send_error_load_utxos">無法載入您的比特幣餘額</string>
     <string name="onchain_send_error_publish_receipt">付款已傳送，但 zap 收據無法發布</string>
     <plurals name="onchain_send_error_publish_receipt_partial">

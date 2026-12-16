@@ -5126,6 +5126,7 @@
     <string name="onchain_send_error_backend_not_configured">द्व्यंकरूप्य खण्डश्रृंखला पृष्ठभाग समाकृत नहीं</string>
     <string name="onchain_send_error_broadcast">व्यापार प्रसारण असफल</string>
     <string name="onchain_send_error_build">व्यापार निर्माण असफल</string>
+    <string name="onchain_send_error_fee_changed">प्रीव्यू के बाद आपका बैलेंस बदल गया और शुल्क बढ़ गया। कुछ भी नहीं भेजा गया। नया शुल्क देखें और फिर से कोशिश करें।</string>
     <string name="onchain_send_error_load_utxos">आपका द्व्यंकरूप्य शेष का आवहन असफल</string>
     <string name="onchain_send_error_publish_receipt">भुगतान भेजा गया पर ज्साप प्राप्तिप्रमाण का प्रकाशन असफल</string>
     <plurals name="onchain_send_error_publish_receipt_partial">

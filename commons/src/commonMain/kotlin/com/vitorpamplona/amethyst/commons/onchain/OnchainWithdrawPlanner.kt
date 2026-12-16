@@ -93,17 +93,23 @@ sealed interface OnchainWithdrawCheck {
     data object WaitingForFees : OnchainWithdrawCheck
 
     /**
+     * Everything is filled in, but the wallet's coins have not loaded, so the fee can't be
+     * previewed. An irreversible payment waits for its fee to be shown.
+     */
+    data object WaitingForBalance : OnchainWithdrawCheck
+
+    /**
      * The withdrawal can be sent. [feeSats] and [changeSats] are the builder's own figures for the
-     * balance snapshot, or null when no snapshot has loaded (the send path still checks for real).
+     * balance snapshot; the send path refuses to pay a higher fee than [feeSats].
      */
     data class Ready(
         val destination: WithdrawDestination,
         val amountSats: Long,
-        val feeSats: Long?,
-        val changeSats: Long?,
+        val feeSats: Long,
+        val changeSats: Long,
     ) : OnchainWithdrawCheck {
-        /** What leaves the wallet: the amount plus the miner fee, when the fee is known. */
-        val totalSats: Long? get() = feeSats?.let { amountSats + it }
+        /** What leaves the wallet: the amount plus the miner fee. */
+        val totalSats: Long get() = amountSats + feeSats
     }
 }
 
@@ -113,9 +119,10 @@ sealed interface OnchainWithdrawCheck {
  * Withdraw screen.
  *
  * The preview runs [OnchainZapBuilder.buildToScripts] on the cached UTXOs, the same coin
- * selection [OnchainZapSender.sendToAddress] runs, so a [OnchainWithdrawCheck.Ready] with a fee
- * is a transaction the send path will build with that same fee. A silent payment previews with
- * a P2TR output of the same size, as `SilentPaymentBuilder` selects coins.
+ * selection [OnchainZapSender.sendToAddress] runs, so a [OnchainWithdrawCheck.Ready] is the
+ * transaction the send path builds while the coins stay the same. If they change before the send,
+ * the send path stops rather than pay more than [OnchainWithdrawCheck.Ready.feeSats]. A silent
+ * payment previews with a P2TR output of the same size, as `SilentPaymentBuilder` selects coins.
  */
 object OnchainWithdrawPlanner {
     // Same size as any P2TR output, which is what a silent payment pays.
@@ -199,7 +206,7 @@ object OnchainWithdrawPlanner {
             return OnchainWithdrawCheck.InsufficientFunds(utxos?.let { maxSendableSats(it, feeRateSatPerVByte) } ?: 0L)
         }
 
-        if (utxos == null) return OnchainWithdrawCheck.Ready(payTo, amountSats, feeSats = null, changeSats = null)
+        if (utxos == null) return OnchainWithdrawCheck.WaitingForBalance
 
         return try {
             val built =

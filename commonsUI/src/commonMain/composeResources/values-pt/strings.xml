@@ -5100,6 +5100,7 @@
     <string name="onchain_send_error_backend_not_configured">O backend da cadeia Bitcoin não está configurado</string>
     <string name="onchain_send_error_broadcast">Não foi possível transmitir a transação</string>
     <string name="onchain_send_error_build">Não foi possível montar a transação</string>
+    <string name="onchain_send_error_fee_changed">Seu saldo mudou desde a pré-visualização e a taxa aumentou. Nada foi enviado. Revise a nova taxa e tente novamente.</string>
     <string name="onchain_send_error_load_utxos">Não foi possível carregar seu saldo Bitcoin</string>
     <string name="onchain_send_error_publish_receipt">Pagamento enviado, mas o recibo do zap não pôde ser publicado</string>
     <plurals name="onchain_send_error_publish_receipt_partial">

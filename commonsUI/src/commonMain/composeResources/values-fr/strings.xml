@@ -2777,6 +2777,7 @@
     <string name="onchain_send_error_backend_not_configured">Le backend de la chaîne Bitcoin n'est pas configuré</string>
     <string name="onchain_send_error_broadcast">Impossible de diffuser la transaction</string>
     <string name="onchain_send_error_build">Impossible de construire la transaction</string>
+    <string name="onchain_send_error_fee_changed">Votre solde a changé depuis l'aperçu et les frais ont augmenté. Rien n'a été envoyé. Vérifiez les nouveaux frais et réessayez.</string>
     <string name="onchain_send_error_load_utxos">Impossible de charger votre solde Bitcoin</string>
     <string name="onchain_send_error_publish_receipt">Paiement envoyé, mais le reçu de zap n'a pas pu être publié</string>
     <plurals name="onchain_send_error_publish_receipt_partial">

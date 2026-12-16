@@ -5386,6 +5386,7 @@
     <string name="onchain_send_error_backend_not_configured">Povezava z Bitcoin omrežjem ni nastavljena</string>
     <string name="onchain_send_error_broadcast">Oddajanje transakcije je spodletelo</string>
     <string name="onchain_send_error_build">Sestavljanje transakcije je spodletelo</string>
+    <string name="onchain_send_error_fee_changed">Vaše stanje se je od predogleda spremenilo in provizija se je zvišala. Nič ni bilo poslano. Preverite novo provizijo in poskusite znova.</string>
     <string name="onchain_send_error_load_utxos">Nalaganje Bitcoin stanja je spodletelo</string>
     <string name="onchain_send_error_publish_receipt">Plačilo je poslano, vendar potrdila o zapu ni bilo mogoče objaviti.</string>
     <plurals name="onchain_send_error_publish_receipt_partial">

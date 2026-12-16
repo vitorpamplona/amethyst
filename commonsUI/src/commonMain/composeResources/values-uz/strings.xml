@@ -2618,6 +2618,7 @@
     <string name="onchain_send_error_backend_not_configured">Bitcoin zanjir backend sozlanmagan</string>
     <string name="onchain_send_error_broadcast">Tranzaksiyani tarqatib bo'lmadi</string>
     <string name="onchain_send_error_build">Tranzaksiyani tuzib bo'lmadi</string>
+    <string name="onchain_send_error_fee_changed">Oldindan ko'rishdan keyin balansingiz o'zgardi va komissiya oshdi. Hech narsa yuborilmadi. Yangi komissiyani ko'rib chiqing va qayta urinib ko'ring.</string>
     <string name="onchain_send_error_load_utxos">Bitcoin balansingizni yuklab bo'lmadi</string>
     <string name="onchain_send_error_publish_receipt">To'lov yuborildi, lekin zap cheki nashr etilmadi</string>
     <plurals name="onchain_send_error_publish_receipt_partial">

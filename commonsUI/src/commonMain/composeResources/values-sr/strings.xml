@@ -2655,6 +2655,7 @@
     <string name="onchain_send_error_backend_not_configured">Bitcoin chain backend nije konfigurisan</string>
     <string name="onchain_send_error_broadcast">Transakcija se ne može emitovati</string>
     <string name="onchain_send_error_build">Transakcija se ne može izgraditi</string>
+    <string name="onchain_send_error_fee_changed">Vaše stanje se promenilo od pregleda i naknada je porasla. Ništa nije poslato. Proverite novu naknadu i pokušajte ponovo.</string>
     <string name="onchain_send_error_load_utxos">Vaše Bitcoin stanje se ne može učitati</string>
     <string name="onchain_send_error_publish_receipt">Uplata poslata, ali potvrda zap-a nije mogla biti objavljena</string>
     <plurals name="onchain_send_error_publish_receipt_partial">

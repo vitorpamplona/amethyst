@@ -2637,6 +2637,7 @@
     <string name="onchain_send_error_backend_not_configured">پشتوانه زنجیره بیتکوین پیکربندی نشده است</string>
     <string name="onchain_send_error_broadcast">نمی‌توان تراکنش را منتشر کرد</string>
     <string name="onchain_send_error_build">نمی‌توان تراکنش را ساخت</string>
+    <string name="onchain_send_error_fee_changed">موجودی شما پس از پیش‌نمایش تغییر کرد و کارمزد بالا رفت. چیزی ارسال نشد. کارمزد جدید را بررسی کنید و دوباره تلاش کنید.</string>
     <string name="onchain_send_error_load_utxos">نمی‌توان موجودی بیتکوین شما را بارگذاری کرد</string>
     <string name="onchain_send_error_publish_receipt">پرداخت ارسال شد، اما رسید zap قابل انتشار نبود</string>
     <plurals name="onchain_send_error_publish_receipt_partial">

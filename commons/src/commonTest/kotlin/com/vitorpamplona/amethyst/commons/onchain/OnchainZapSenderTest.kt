@@ -47,6 +47,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class OnchainZapSenderTest {
@@ -188,6 +189,7 @@ class OnchainZapSenderTest {
                         recipientAddress = ready.destination.display,
                         amountSats = ready.amountSats,
                         feeRateSatPerVByte = 4.0,
+                        maxFeeSats = ready.feeSats,
                     )
 
                 val sent = assertIs<OnchainZapSendResult.Success>(result, destination)
@@ -204,6 +206,39 @@ class OnchainZapSenderTest {
                 )
                 assertEquals(40_000L, tx.outputs.first().valueSats, destination)
             }
+        }
+
+    @Test
+    fun coinsThatChangedSinceThePreviewDoNotPayAHigherFee() =
+        runTest {
+            val destination = "bc1q88mz2ndj3gwcvt8mnrkpp5jrrmg2trje5j2etm"
+            val previewed = listOf(Utxo("3".repeat(64), 0, 30_000L, 6), Utxo("4".repeat(64), 1, 25_000L, 2))
+            val ready = assertIs<OnchainWithdrawCheck.Ready>(OnchainWithdrawPlanner.check(destination, 40_000L, 4.0, senderPubKey, previewed))
+
+            // Both previewed coins were spent elsewhere; five smaller ones arrived. Paying the same
+            // amount now takes more inputs, so a bigger transaction and a higher fee.
+            val now = (0 until 5).map { Utxo("5".repeat(63) + it, 0, 10_000L, 1) }
+            val backend = FakeBackend(now)
+            val result =
+                OnchainZapSender.sendToAddress(
+                    backend = backend,
+                    signer = senderSigner,
+                    senderPubKey = senderPubKey,
+                    recipientAddress = destination,
+                    amountSats = ready.amountSats,
+                    feeRateSatPerVByte = 4.0,
+                    maxFeeSats = ready.feeSats,
+                )
+
+            val failed = assertIs<OnchainZapSendResult.Failure>(result)
+            assertEquals(OnchainZapSendError.FEE_ABOVE_PREVIEW, failed.error)
+            assertEquals(OnchainZapSendStage.BUILDING, failed.stage)
+            assertNull(backend.broadcastedHex, "nothing may be broadcast")
+
+            // Without the cap (a caller that showed no fee) the same send goes out.
+            assertIs<OnchainZapSendResult.Success>(
+                OnchainZapSender.sendToAddress(FakeBackend(now), senderSigner, senderPubKey, destination, ready.amountSats, 4.0),
+            )
         }
 
     // BIP-352's first test vector address.

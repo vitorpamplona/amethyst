@@ -2434,6 +2434,7 @@
     <string name="onchain_send_error_backend_not_configured">ไม่ได้ตั้งค่า Bitcoin chain backend ไว้</string>
     <string name="onchain_send_error_broadcast">ไม่สามารถกระจายธุรกรรมได้</string>
     <string name="onchain_send_error_build">ไม่สามารถสร้างธุรกรรมได้</string>
+    <string name="onchain_send_error_fee_changed">ยอดคงเหลือของคุณเปลี่ยนไปหลังจากการแสดงตัวอย่าง และค่าธรรมเนียมเพิ่มขึ้น ยังไม่มีการส่งใดๆ ตรวจสอบค่าธรรมเนียมใหม่แล้วลองอีกครั้ง</string>
     <string name="onchain_send_error_load_utxos">ไม่สามารถโหลดยอด Bitcoin ของคุณได้</string>
     <string name="onchain_send_error_publish_receipt">ส่งการชำระเงินแล้ว แต่ไม่สามารถเผยแพร่ใบเสร็จ zap ได้</string>
     <plurals name="onchain_send_error_publish_receipt_partial">

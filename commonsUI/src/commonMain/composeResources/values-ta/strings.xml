@@ -2601,6 +2601,7 @@
     <string name="onchain_send_error_backend_not_configured">Bitcoin சேயின் பின்தள அமைவு இல்லை</string>
     <string name="onchain_send_error_broadcast">பரிவர்த்தனையை ஒளிபரப்ப முடியவில்லை</string>
     <string name="onchain_send_error_build">பரிவர்த்தனையை உருவாக்க முடியவில்லை</string>
+    <string name="onchain_send_error_fee_changed">முன்னோட்டத்திற்குப் பிறகு உங்கள் இருப்பு மாறியதால் கட்டணம் உயர்ந்தது. எதுவும் அனுப்பப்படவில்லை. புதிய கட்டணத்தைச் சரிபார்த்து மீண்டும் முயலவும்.</string>
     <string name="onchain_send_error_load_utxos">உங்கள் Bitcoin இருப்பை ஏற்ற முடியவில்லை</string>
     <string name="onchain_send_error_publish_receipt">கட்டணம் அனுப்பப்பட்டது, ஆனால் zap ரசீதை வெளியிட முடியவில்லை</string>
     <plurals name="onchain_send_error_publish_receipt_partial">

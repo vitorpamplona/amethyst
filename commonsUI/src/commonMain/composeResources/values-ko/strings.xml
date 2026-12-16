@@ -2565,6 +2565,7 @@
     <string name="onchain_send_error_backend_not_configured">Bitcoin 체인 백엔드가 구성되지 않았습니다</string>
     <string name="onchain_send_error_broadcast">거래를 브로드캐스트할 수 없습니다</string>
     <string name="onchain_send_error_build">거래를 빌드할 수 없습니다</string>
+    <string name="onchain_send_error_fee_changed">미리보기 이후 잔액이 바뀌어 수수료가 올랐습니다. 아무것도 보내지 않았습니다. 새 수수료를 확인하고 다시 시도하세요.</string>
     <string name="onchain_send_error_load_utxos">Bitcoin 잔액을 로드할 수 없습니다</string>
     <string name="onchain_send_error_publish_receipt">결제는 전송되었지만 zap 영수증을 게시할 수 없습니다</string>
     <plurals name="onchain_send_error_publish_receipt_partial">

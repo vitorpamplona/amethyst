@@ -28,7 +28,6 @@ import com.vitorpamplona.quartz.utils.Secp256k1Instance
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class OnchainWithdrawPlannerTest {
@@ -72,7 +71,7 @@ class OnchainWithdrawPlannerTest {
     fun previewsTheFeeAndChangeTheSendPathWillUse() {
         val ready = assertIs<OnchainWithdrawCheck.Ready>(check(segwit, 50_000L))
         assertEquals(segwit, ready.destination.display)
-        val fee = ready.feeSats!!
+        val fee = ready.feeSats
         assertTrue(fee > 0)
         // Only the confirmed 100k output is spent: the 0-conf one is not.
         assertEquals(100_000L - 50_000L - fee, ready.changeSats)
@@ -111,10 +110,8 @@ class OnchainWithdrawPlannerTest {
     }
 
     @Test
-    fun anUnloadedBalanceStillLetsTheSendPathDecide() {
-        val ready = assertIs<OnchainWithdrawCheck.Ready>(check(segwit, 50_000L, cached = null))
-        assertNull(ready.feeSats)
-        assertNull(ready.totalSats)
+    fun anUnloadedBalanceWaitsForTheFeePreview() {
+        assertEquals(OnchainWithdrawCheck.WaitingForBalance, check(segwit, 50_000L, cached = null))
     }
 
     @Test

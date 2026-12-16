@@ -2812,6 +2812,7 @@
     <string name="onchain_send_error_backend_not_configured">لم يتم تكوين واجهة خلفية لسلسلة Bitcoin</string>
     <string name="onchain_send_error_broadcast">تعذّر بث المعاملة</string>
     <string name="onchain_send_error_build">تعذّر بناء المعاملة</string>
+    <string name="onchain_send_error_fee_changed">تغيّر رصيدك منذ المعاينة وارتفعت الرسوم. لم يُرسَل شيء. راجع الرسوم الجديدة وحاول مرة أخرى.</string>
     <string name="onchain_send_error_load_utxos">تعذّر تحميل رصيد Bitcoin الخاص بك</string>
     <string name="onchain_send_error_publish_receipt">تم إرسال الدفع، ولكن تعذّر نشر إيصال zap</string>
     <plurals name="onchain_send_error_publish_receipt_partial">

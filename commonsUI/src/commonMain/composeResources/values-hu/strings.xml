@@ -5128,6 +5128,7 @@
     <string name="onchain_send_error_backend_not_configured">A Bitcoin lánc háttérprogram nincs beállítva</string>
     <string name="onchain_send_error_broadcast">Nem sikerült közvetíteni a tranzakciót</string>
     <string name="onchain_send_error_build">Nem sikerült összeállítani a tranzakciót</string>
+    <string name="onchain_send_error_fee_changed">Az egyenleged megváltozott az előnézet óta, és a díj megnőtt. Semmi sem lett elküldve. Nézd meg az új díjat, és próbáld újra.</string>
     <string name="onchain_send_error_load_utxos">Nem sikerült betölteni a Bitcoin egyenleget</string>
     <string name="onchain_send_error_publish_receipt">Kifizetés elküldve, de a zapnyugtát nem sikerült közzétenni</string>
     <plurals name="onchain_send_error_publish_receipt_partial">
