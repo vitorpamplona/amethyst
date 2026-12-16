@@ -1148,19 +1148,18 @@ class AccountMarmotActions(
 
     /**
      * Turns this account's post-quantum suite [on] or off ([MarmotPostQuantumSuite] says what that
-     * does), saves it ([Account.marmotPostQuantumSwitch]) and applies it now: the next KeyPackage
-     * pass deletes or fills the post-quantum slot. Returns why it cannot change, without changing
-     * anything; null once changed. Throws when the setting could not be saved.
+     * does), saves it ([Account.marmotPostQuantumSwitch]) and applies it to the manager now. The
+     * KeyPackages follow on the next pass, [ensureMarmotKeyPackagePublished], which deletes or fills
+     * the post-quantum slot; the caller runs it after, since it waits on the relays. Returns why it
+     * cannot change, without changing anything; null once changed. Throws when the setting could
+     * not be saved.
      */
     suspend fun setMarmotPostQuantumSuite(on: Boolean): MarmotPostQuantumSuite.Refusal? {
         val switch = checkNotNull(account.marmotPostQuantumSwitch) { "this account has no post-quantum setting" }
         val manager = account.marmotManager
         if (manager != null) MarmotPostQuantumSuite.refusal(manager, on)?.let { return it }
         switch.setEnabled(on)
-        if (manager != null) {
-            MarmotPostQuantumSuite.apply(manager, on)
-            ensureMarmotKeyPackagePublished()
-        }
+        if (manager != null) MarmotPostQuantumSuite.apply(manager, on)
         return null
     }
 

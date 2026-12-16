@@ -163,8 +163,11 @@ class MarmotPqIdentityViewModel(
         if (!suiteSwitchAvailable || _suiteBusy.value) return
         _suiteBusy.value = true
         viewModelScope.launch(Dispatchers.IO) {
+            var changed = false
             try {
-                _suiteRefusal.value = a.marmot.setMarmotPostQuantumSuite(on)
+                val refusal = a.marmot.setMarmotPostQuantumSuite(on)
+                _suiteRefusal.value = refusal
+                changed = refusal == null
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 Log.w(TAG, "could not change the post-quantum suite", e)
@@ -173,6 +176,9 @@ class MarmotPqIdentityViewModel(
                 _suiteOn.value = a.marmot.isMarmotPostQuantumSuiteOn()
                 _suiteBusy.value = false
             }
+            // The KeyPackages follow (the slot deleted or filled); it waits on the relays, so the
+            // switch shows the new value first. A failure here is retried on the next pass.
+            if (changed) a.marmot.ensureMarmotKeyPackagePublished()
         }
     }
 
