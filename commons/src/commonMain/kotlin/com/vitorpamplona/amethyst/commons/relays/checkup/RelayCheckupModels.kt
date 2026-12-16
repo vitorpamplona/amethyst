@@ -375,6 +375,13 @@ data class RelayCheckupState(
             } +
                 roles.count { it.advice == RoleCountAdvice.EMPTY } +
                 findability.count { it.status == CheckStatus.WARN || it.status == CheckStatus.BAD }
+
+    /** Relays with at least one problem not snoozed, in any list: the unit of the ring's "6 of 16". */
+    val problemRelayCount: Int
+        get() =
+            relays.values.count { r ->
+                r.perRole.values.any { (it.verdict.status == CheckStatus.WARN || it.verdict.status == CheckStatus.BAD) && !isSnoozed(r.relay, it.role) }
+            }
 }
 
 enum class CheckupFailure { NO_RELAYS, OFFLINE, SIGNER_CANNOT_SIGN }

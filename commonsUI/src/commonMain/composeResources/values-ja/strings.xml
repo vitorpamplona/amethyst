@@ -10105,11 +10105,15 @@
     <string name="relay_checkup_kind_key_package_relays">KeyPackage Relay</string>
     <string name="relay_checkup_kind_other">Kind %1$d</string>
     <string name="relay_checkup_up_to_date">%2$d 件中 %1$d 件が最新</string>
-    <string name="relay_checkup_old_copy_on">%1$s のコピーが古いです</string>
+    <plurals name="relay_checkup_old_copy_on_list">
+        <item quantity="other">%1$s のコピーが古いです</item>
+    </plurals>
     <plurals name="relay_checkup_old_copy_on_more">
         <item quantity="other">%1$s とほか %2$d 件のコピーが古いです</item>
     </plurals>
-    <string name="relay_checkup_missing_on">%1$s にありません</string>
+    <plurals name="relay_checkup_missing_on_list">
+        <item quantity="other">%1$s にありません</item>
+    </plurals>
     <plurals name="relay_checkup_missing_on_more">
         <item quantity="other">%1$s とほか %2$d 件にありません</item>
     </plurals>
@@ -10265,7 +10269,7 @@
         <item quantity="other">欠落分 %1$s 件をコピー</item>
     </plurals>
     <string name="relay_checkup_copy_missing">欠落分をコピー</string>
-    <string name="relay_checkup_find_replacement">代わりを探す</string>
+    <string name="relay_checkup_replace_relay">%1$s を置き換える</string>
     <string name="relay_checkup_replace_private">プライベート relay に置き換える</string>
     <string name="relay_checkup_find_a_relay">relay を探す</string>
     <string name="relay_checkup_keep">このまま使う</string>

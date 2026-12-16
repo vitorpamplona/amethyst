@@ -11313,14 +11313,24 @@
     <string name="relay_checkup_kind_key_package_relays">KeyPackage Releji</string>
     <string name="relay_checkup_kind_other">Vrsta %1$d</string>
     <string name="relay_checkup_up_to_date">%1$d od %2$d posodobljenih</string>
-    <string name="relay_checkup_old_copy_on">%1$s ima staro kopijo</string>
+    <plurals name="relay_checkup_old_copy_on_list">
+        <item quantity="one">%1$s ima staro kopijo</item>
+        <item quantity="two">%1$s imata staro kopijo</item>
+        <item quantity="few">%1$s imajo staro kopijo</item>
+        <item quantity="other">%1$s imajo staro kopijo</item>
+    </plurals>
     <plurals name="relay_checkup_old_copy_on_more">
         <item quantity="one">%1$s in še %2$d imata staro kopijo</item>
         <item quantity="two">%1$s in še %2$d imajo staro kopijo</item>
         <item quantity="few">%1$s in še %2$d imajo staro kopijo</item>
         <item quantity="other">%1$s in še %2$d imajo staro kopijo</item>
     </plurals>
-    <string name="relay_checkup_missing_on">%1$s tega nima</string>
+    <plurals name="relay_checkup_missing_on_list">
+        <item quantity="one">%1$s tega nima</item>
+        <item quantity="two">%1$s tega nimata</item>
+        <item quantity="few">%1$s tega nimajo</item>
+        <item quantity="other">%1$s tega nimajo</item>
+    </plurals>
     <plurals name="relay_checkup_missing_on_more">
         <item quantity="one">%1$s in še %2$d tega nimata</item>
         <item quantity="two">%1$s in še %2$d tega nimajo</item>
@@ -11545,7 +11555,7 @@
         <item quantity="other">Kopiraj manjkajoče (%1$s)</item>
     </plurals>
     <string name="relay_checkup_copy_missing">Kopiraj manjkajoče</string>
-    <string name="relay_checkup_find_replacement">Najdi zamenjavo</string>
+    <string name="relay_checkup_replace_relay">Zamenjaj %1$s</string>
     <string name="relay_checkup_replace_private">Zamenjaj z zasebnim relejem</string>
     <string name="relay_checkup_find_a_relay">Najdi rele</string>
     <string name="relay_checkup_keep">Vseeno obdrži</string>

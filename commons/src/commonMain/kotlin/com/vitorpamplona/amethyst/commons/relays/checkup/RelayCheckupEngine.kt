@@ -566,14 +566,23 @@ class RelayCheckupEngine(
                 if (isEmpty()) add(Filter(kinds = listOf(MetadataEvent.KIND), authors = listOf(me), limit = 1))
             }
         var mine = 0
-        val read =
-            RelayProbes.read(run.crawl, relay, connectFilters) { event ->
-                if (event.pubKey == me) {
-                    mine++
-                    if (event.kind in replaceableKinds) newest[event.kind] = maxOf(newest[event.kind] ?: 0, event.createdAt)
-                }
+        val onEvent: (Event) -> Unit = { event ->
+            if (event.pubKey == me) {
+                mine++
+                if (event.kind in replaceableKinds) newest[event.kind] = maxOf(newest[event.kind] ?: 0, event.createdAt)
             }
+        }
+        var read = RelayProbes.read(run.crawl, relay, connectFilters, onEvent = onEvent)
         evidence += Evidence(RelayProbes.reqText(connectFilters), read.summary())
+        // A search-only relay (search.nos.today) closes every REQ without a search: ask it the way
+        // the app does, a NIP-50 search for the user's profile. Its answer is the connect read.
+        val searchName = if (read.refused && RelayRole.SEARCH in roles) subject.searchName() else null
+        if (searchName != null) {
+            val searchFilters = listOf(RoleExpectations.ownProfileSearchFilter(me, searchName))
+            val searched = RelayProbes.read(run.crawl, relay, searchFilters, onEvent = onEvent)
+            evidence += Evidence(RelayProbes.reqText(searchFilters), searched.summary())
+            if (searched.reach == RelayReach.CONNECTED) read = searched
+        }
         val reach = read.reach
         val connectMs = run.pingOf(relay)
         common += RelayCheck.Connects(reach, connectMs, read.elapsedMs.takeIf { reach == RelayReach.CONNECTED }, RelayCheckClassifier.connectsStatus(reach, connectMs, read.elapsedMs), message = if (read.refused) read.message else null)

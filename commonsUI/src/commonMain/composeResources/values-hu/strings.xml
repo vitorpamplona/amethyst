@@ -10507,12 +10507,18 @@
     <string name="relay_checkup_kind_key_package_relays">Kulcscsomag-átjátszók</string>
     <string name="relay_checkup_kind_other">%1$d. típus</string>
     <string name="relay_checkup_up_to_date">%2$d közül %1$d naprakész</string>
-    <string name="relay_checkup_old_copy_on">%1$s régi példányt tárol</string>
+    <plurals name="relay_checkup_old_copy_on_list">
+        <item quantity="one">%1$s régi példányt tárol</item>
+        <item quantity="other">%1$s régi példányt tárolnak</item>
+    </plurals>
     <plurals name="relay_checkup_old_copy_on_more">
         <item quantity="one">%1$s és még %2$d régi példányt tárol</item>
         <item quantity="other">%1$s és még %2$d régi példányt tárol</item>
     </plurals>
-    <string name="relay_checkup_missing_on">%1$s nem tárolja</string>
+    <plurals name="relay_checkup_missing_on_list">
+        <item quantity="one">%1$s nem tárolja</item>
+        <item quantity="other">%1$s nem tárolják</item>
+    </plurals>
     <plurals name="relay_checkup_missing_on_more">
         <item quantity="one">%1$s és még %2$d nem tárolja</item>
         <item quantity="other">%1$s és még %2$d nem tárolja</item>
@@ -10691,7 +10697,7 @@
         <item quantity="other">%1$s hiányzó másolása</item>
     </plurals>
     <string name="relay_checkup_copy_missing">Hiányzók másolása</string>
-    <string name="relay_checkup_find_replacement">Csere keresése</string>
+    <string name="relay_checkup_replace_relay">%1$s cseréje</string>
     <string name="relay_checkup_replace_private">Csere privát átjátszóra</string>
     <string name="relay_checkup_find_a_relay">Átjátszó keresése</string>
     <string name="relay_checkup_keep">Megtartás mégis</string>

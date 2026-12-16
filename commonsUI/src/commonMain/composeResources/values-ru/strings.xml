@@ -11313,14 +11313,24 @@
     <string name="relay_checkup_kind_key_package_relays">KeyPackage Relays</string>
     <string name="relay_checkup_kind_other">Kind %1$d</string>
     <string name="relay_checkup_up_to_date">Актуально: %1$d из %2$d</string>
-    <string name="relay_checkup_old_copy_on">У %1$s старая копия</string>
+    <plurals name="relay_checkup_old_copy_on_list">
+        <item quantity="one">У %1$s старая копия</item>
+        <item quantity="few">У %1$s старая копия</item>
+        <item quantity="many">У %1$s старая копия</item>
+        <item quantity="other">У %1$s старая копия</item>
+    </plurals>
     <plurals name="relay_checkup_old_copy_on_more">
         <item quantity="one">У %1$s и ещё %2$d старая копия</item>
         <item quantity="few">У %1$s и ещё %2$d старая копия</item>
         <item quantity="many">У %1$s и ещё %2$d старая копия</item>
         <item quantity="other">У %1$s и ещё %2$d старая копия</item>
     </plurals>
-    <string name="relay_checkup_missing_on">У %1$s этого нет</string>
+    <plurals name="relay_checkup_missing_on_list">
+        <item quantity="one">У %1$s этого нет</item>
+        <item quantity="few">У %1$s этого нет</item>
+        <item quantity="many">У %1$s этого нет</item>
+        <item quantity="other">У %1$s этого нет</item>
+    </plurals>
     <plurals name="relay_checkup_missing_on_more">
         <item quantity="one">У %1$s и ещё %2$d этого нет</item>
         <item quantity="few">У %1$s и ещё %2$d этого нет</item>
@@ -11545,7 +11555,7 @@
         <item quantity="other">Скопировать недостающие (%1$s)</item>
     </plurals>
     <string name="relay_checkup_copy_missing">Скопировать недостающее</string>
-    <string name="relay_checkup_find_replacement">Найти замену</string>
+    <string name="relay_checkup_replace_relay">Заменить %1$s</string>
     <string name="relay_checkup_replace_private">Заменить приватным relay</string>
     <string name="relay_checkup_find_a_relay">Найти relay</string>
     <string name="relay_checkup_keep">Всё равно оставить</string>

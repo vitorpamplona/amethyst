@@ -3272,12 +3272,18 @@
     <string name="relay_checkup_kind_key_package_relays">relay های KeyPackage</string>
     <string name="relay_checkup_kind_other">نوع %1$d</string>
     <string name="relay_checkup_up_to_date">%1$d از %2$d به\u200Cروز</string>
-    <string name="relay_checkup_old_copy_on">%1$s نسخه قدیمی دارد</string>
+    <plurals name="relay_checkup_old_copy_on_list">
+        <item quantity="one">%1$s نسخه قدیمی دارد</item>
+        <item quantity="other">%1$s نسخه قدیمی دارند</item>
+    </plurals>
     <plurals name="relay_checkup_old_copy_on_more">
         <item quantity="one">%1$s و %2$d مورد دیگر نسخه قدیمی دارند</item>
         <item quantity="other">%1$s و %2$d مورد دیگر نسخه قدیمی دارند</item>
     </plurals>
-    <string name="relay_checkup_missing_on">%1$s آن را ندارد</string>
+    <plurals name="relay_checkup_missing_on_list">
+        <item quantity="one">%1$s آن را ندارد</item>
+        <item quantity="other">%1$s آن را ندارند</item>
+    </plurals>
     <plurals name="relay_checkup_missing_on_more">
         <item quantity="one">%1$s و %2$d مورد دیگر آن را ندارند</item>
         <item quantity="other">%1$s و %2$d مورد دیگر آن را ندارند</item>
@@ -3456,7 +3462,7 @@
         <item quantity="other">کپی %1$s مورد گمشده</item>
     </plurals>
     <string name="relay_checkup_copy_missing">کپی موارد گمشده</string>
-    <string name="relay_checkup_find_replacement">یافتن جایگزین</string>
+    <string name="relay_checkup_replace_relay">جایگزینی %1$s</string>
     <string name="relay_checkup_replace_private">جایگزینی با یک رله خصوصی</string>
     <string name="relay_checkup_find_a_relay">یافتن رله</string>
     <string name="relay_checkup_keep">در هر حال نگه داشتن</string>

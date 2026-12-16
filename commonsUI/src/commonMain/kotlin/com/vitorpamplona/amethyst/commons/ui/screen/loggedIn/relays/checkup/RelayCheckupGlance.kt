@@ -226,7 +226,6 @@ internal fun CheckupHeadline(
     }
     val total = state.relays.size
     val good = remember(state.relays) { state.relays.values.count { it.worst == RelayVerdict.GOOD } }
-    val problems = remember(state) { state.problemCount }
     val status = remember(state) { state.overallStatus() }
     Surface(shape = CheckupCardShape, color = Color.Transparent, modifier = Modifier.fillMaxWidth().clip(CheckupCardShape).background(heroBrush(top.status))) {
         Column(Modifier.padding(16.dp)) {
@@ -269,7 +268,9 @@ internal fun CheckupHeadline(
                 }
             }
             Spacer(Modifier.height(10.dp))
-            val more = problems - 1
+            // Counted in relays, like the ring and "6 of 16 relays working" beside it: one relay
+            // offline in three lists is one more to look at, not three.
+            val more = remember(state) { state.problemRelayCount } - (if (top is TopProblem.RelayProblem) 1 else 0)
             val line =
                 listOfNotNull(
                     summaryLine(good, total, state.finishedAt),

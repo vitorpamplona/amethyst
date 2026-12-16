@@ -3422,14 +3422,24 @@
     <string name="relay_checkup_kind_key_package_relays">Relay-сервери для KeyPackage</string>
     <string name="relay_checkup_kind_other">Kind %1$d</string>
     <string name="relay_checkup_up_to_date">%1$d з %2$d актуальні</string>
-    <string name="relay_checkup_old_copy_on">У %1$s стара копія</string>
+    <plurals name="relay_checkup_old_copy_on_list">
+        <item quantity="one">У %1$s стара копія</item>
+        <item quantity="few">У %1$s стара копія</item>
+        <item quantity="many">У %1$s стара копія</item>
+        <item quantity="other">У %1$s стара копія</item>
+    </plurals>
     <plurals name="relay_checkup_old_copy_on_more">
         <item quantity="one">У %1$s і ще %2$d стара копія</item>
         <item quantity="few">У %1$s і ще %2$d стара копія</item>
         <item quantity="many">У %1$s і ще %2$d стара копія</item>
         <item quantity="other">У %1$s і ще %2$d стара копія</item>
     </plurals>
-    <string name="relay_checkup_missing_on">У %1$s цього немає</string>
+    <plurals name="relay_checkup_missing_on_list">
+        <item quantity="one">У %1$s цього немає</item>
+        <item quantity="few">У %1$s цього немає</item>
+        <item quantity="many">У %1$s цього немає</item>
+        <item quantity="other">У %1$s цього немає</item>
+    </plurals>
     <plurals name="relay_checkup_missing_on_more">
         <item quantity="one">У %1$s і ще %2$d цього немає</item>
         <item quantity="few">У %1$s і ще %2$d цього немає</item>
@@ -3654,7 +3664,7 @@
         <item quantity="other">Скопіювати відсутнє: %1$s</item>
     </plurals>
     <string name="relay_checkup_copy_missing">Скопіювати відсутнє</string>
-    <string name="relay_checkup_find_replacement">Знайти заміну</string>
+    <string name="relay_checkup_replace_relay">Замінити %1$s</string>
     <string name="relay_checkup_replace_private">Замінити приватним relay-сервером</string>
     <string name="relay_checkup_find_a_relay">Знайти relay-сервер</string>
     <string name="relay_checkup_keep">Усе одно залишити</string>

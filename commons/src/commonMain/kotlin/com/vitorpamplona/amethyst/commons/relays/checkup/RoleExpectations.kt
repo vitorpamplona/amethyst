@@ -259,5 +259,11 @@ object RoleExpectations {
     /** The sample read of [samples] roles: a few recent events of anyone. */
     fun sampleFilter() = Filter(limit = 10)
 
+    /** The user's own profile, found the way a search relay serves: by a NIP-50 search for their name. */
+    fun ownProfileSearchFilter(
+        me: HexKey,
+        name: String,
+    ) = Filter(kinds = listOf(MetadataEvent.KIND), authors = listOf(me), search = name, limit = 1)
+
     fun searchFilter(name: String) = Filter(kinds = listOf(MetadataEvent.KIND), search = name, limit = 50)
 }

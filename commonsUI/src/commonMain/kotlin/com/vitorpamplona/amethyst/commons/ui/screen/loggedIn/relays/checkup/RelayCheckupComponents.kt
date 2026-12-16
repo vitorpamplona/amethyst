@@ -464,7 +464,10 @@ internal fun ExpandToggleRow(
     }
 }
 
-/** The hero's ring: how many relays are fine, out of all of them. */
+/**
+ * The hero's ring: how many relays are fine, out of all of them. The filled arc is those relays,
+ * so it is always green; the rest of the ring takes the report's [status] (red, amber).
+ */
 @Composable
 internal fun ProgressRing(
     good: Int,
@@ -481,8 +484,8 @@ internal fun ProgressRing(
         CircularProgressIndicator(
             progress = { sweep.value },
             modifier = Modifier.size(size),
-            color = status.color(),
-            trackColor = status.color().copy(alpha = 0.2f),
+            color = CheckStatus.GOOD.color(),
+            trackColor = status.color().copy(alpha = 0.35f),
             strokeWidth = 6.dp,
             strokeCap = StrokeCap.Round,
             gapSize = 0.dp,

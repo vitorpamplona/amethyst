@@ -3272,12 +3272,18 @@
     <string name="relay_checkup_kind_key_package_relays">KeyPackage Relay'leri</string>
     <string name="relay_checkup_kind_other">Kind %1$d</string>
     <string name="relay_checkup_up_to_date">%2$d relay'den %1$d tanesi güncel</string>
-    <string name="relay_checkup_old_copy_on">%1$s eski bir kopyaya sahip</string>
+    <plurals name="relay_checkup_old_copy_on_list">
+        <item quantity="one">%1$s eski bir kopyaya sahip</item>
+        <item quantity="other">%1$s eski bir kopyaya sahip</item>
+    </plurals>
     <plurals name="relay_checkup_old_copy_on_more">
         <item quantity="one">%1$s ve %2$d relay daha eski bir kopyaya sahip</item>
         <item quantity="other">%1$s ve %2$d relay daha eski bir kopyaya sahip</item>
     </plurals>
-    <string name="relay_checkup_missing_on">%1$s bunu içermiyor</string>
+    <plurals name="relay_checkup_missing_on_list">
+        <item quantity="one">%1$s bunu içermiyor</item>
+        <item quantity="other">%1$s bunu içermiyor</item>
+    </plurals>
     <plurals name="relay_checkup_missing_on_more">
         <item quantity="one">%1$s ve %2$d relay daha bunu içermiyor</item>
         <item quantity="other">%1$s ve %2$d relay daha bunu içermiyor</item>
@@ -3456,7 +3462,7 @@
         <item quantity="other">Eksik %1$s öğeyi kopyala</item>
     </plurals>
     <string name="relay_checkup_copy_missing">Eksikleri kopyala</string>
-    <string name="relay_checkup_find_replacement">Yerine birini bul</string>
+    <string name="relay_checkup_replace_relay">%1$s relay'ini değiştir</string>
     <string name="relay_checkup_replace_private">Özel bir relay ile değiştir</string>
     <string name="relay_checkup_find_a_relay">Relay bul</string>
     <string name="relay_checkup_keep">Yine de koru</string>

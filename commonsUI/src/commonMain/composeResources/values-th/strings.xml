@@ -3197,11 +3197,15 @@
     <string name="relay_checkup_kind_key_package_relays">รีเลย์ KeyPackage</string>
     <string name="relay_checkup_kind_other">Kind %1$d</string>
     <string name="relay_checkup_up_to_date">เป็นปัจจุบัน %1$d จาก %2$d</string>
-    <string name="relay_checkup_old_copy_on">%1$s มีฉบับเก่า</string>
+    <plurals name="relay_checkup_old_copy_on_list">
+        <item quantity="other">%1$s มีฉบับเก่า</item>
+    </plurals>
     <plurals name="relay_checkup_old_copy_on_more">
         <item quantity="other">%1$s และอีก %2$d ตัวมีฉบับเก่า</item>
     </plurals>
-    <string name="relay_checkup_missing_on">%1$s ไม่มีข้อมูลนี้</string>
+    <plurals name="relay_checkup_missing_on_list">
+        <item quantity="other">%1$s ไม่มีข้อมูลนี้</item>
+    </plurals>
     <plurals name="relay_checkup_missing_on_more">
         <item quantity="other">%1$s และอีก %2$d ตัวไม่มีข้อมูลนี้</item>
     </plurals>
@@ -3357,7 +3361,7 @@
         <item quantity="other">คัดลอก %1$s ที่ขาด</item>
     </plurals>
     <string name="relay_checkup_copy_missing">คัดลอกส่วนที่ขาด</string>
-    <string name="relay_checkup_find_replacement">หาตัวแทน</string>
+    <string name="relay_checkup_replace_relay">แทน %1$s</string>
     <string name="relay_checkup_replace_private">แทนด้วยรีเลย์ส่วนตัว</string>
     <string name="relay_checkup_find_a_relay">หารีเลย์</string>
     <string name="relay_checkup_keep">เก็บไว้ต่อ</string>

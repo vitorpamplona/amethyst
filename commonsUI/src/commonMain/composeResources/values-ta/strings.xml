@@ -3272,12 +3272,18 @@
     <string name="relay_checkup_kind_key_package_relays">KeyPackage Relays</string>
     <string name="relay_checkup_kind_other">Kind %1$d</string>
     <string name="relay_checkup_up_to_date">%2$d இல் %1$d புதுப்பித்த நிலையில்</string>
-    <string name="relay_checkup_old_copy_on">%1$s இல் பழைய நகல் உள்ளது</string>
+    <plurals name="relay_checkup_old_copy_on_list">
+        <item quantity="one">%1$s இல் பழைய நகல் உள்ளது</item>
+        <item quantity="other">%1$s இல் பழைய நகல் உள்ளது</item>
+    </plurals>
     <plurals name="relay_checkup_old_copy_on_more">
         <item quantity="one">%1$s மற்றும் இன்னும் %2$d இல் பழைய நகல் உள்ளது</item>
         <item quantity="other">%1$s மற்றும் இன்னும் %2$d இல் பழைய நகல் உள்ளது</item>
     </plurals>
-    <string name="relay_checkup_missing_on">%1$s இல் இது இல்லை</string>
+    <plurals name="relay_checkup_missing_on_list">
+        <item quantity="one">%1$s இல் இது இல்லை</item>
+        <item quantity="other">%1$s இல் இது இல்லை</item>
+    </plurals>
     <plurals name="relay_checkup_missing_on_more">
         <item quantity="one">%1$s மற்றும் இன்னும் %2$d இல் இது இல்லை</item>
         <item quantity="other">%1$s மற்றும் இன்னும் %2$d இல் இது இல்லை</item>
@@ -3456,7 +3462,7 @@
         <item quantity="other">இல்லாத %1$s-ஐ நகலெடு</item>
     </plurals>
     <string name="relay_checkup_copy_missing">இல்லாதவற்றை நகலெடு</string>
-    <string name="relay_checkup_find_replacement">மாற்றைக் கண்டுபிடி</string>
+    <string name="relay_checkup_replace_relay">%1$s ஐ மாற்று</string>
     <string name="relay_checkup_replace_private">தனிப்பட்ட ரிலேயால் மாற்று</string>
     <string name="relay_checkup_find_a_relay">ரிலேயைக் கண்டுபிடி</string>
     <string name="relay_checkup_keep">இருந்தாலும் வைத்திரு</string>

@@ -3183,12 +3183,18 @@
     <string name="relay_checkup_kind_key_package_relays">KeyPackage Relay lari</string>
     <string name="relay_checkup_kind_other">Kind %1$d</string>
     <string name="relay_checkup_up_to_date">%2$d tadan %1$d tasi yangilangan</string>
-    <string name="relay_checkup_old_copy_on">%1$s da eski nusxa bor</string>
+    <plurals name="relay_checkup_old_copy_on_list">
+        <item quantity="one">%1$s relayda eski nusxa bor</item>
+        <item quantity="other">%1$s relaylarda eski nusxa bor</item>
+    </plurals>
     <plurals name="relay_checkup_old_copy_on_more">
         <item quantity="one">%1$s va yana %2$d tasida eski nusxa bor</item>
         <item quantity="other">%1$s va yana %2$d tasida eski nusxa bor</item>
     </plurals>
-    <string name="relay_checkup_missing_on">%1$s da bu yo'q</string>
+    <plurals name="relay_checkup_missing_on_list">
+        <item quantity="one">%1$s relayda bu yo'q</item>
+        <item quantity="other">%1$s relaylarda bu yo'q</item>
+    </plurals>
     <plurals name="relay_checkup_missing_on_more">
         <item quantity="one">%1$s va yana %2$d tasida bu yo'q</item>
         <item quantity="other">%1$s va yana %2$d tasida bu yo'q</item>
@@ -3367,7 +3373,7 @@
         <item quantity="other">Yetishmayotgan %1$s tasini nusxalash</item>
     </plurals>
     <string name="relay_checkup_copy_missing">Yetishmayotganlarni nusxalash</string>
-    <string name="relay_checkup_find_replacement">O'rnini bosuvchini topish</string>
+    <string name="relay_checkup_replace_relay">%1$s ni almashtirish</string>
     <string name="relay_checkup_replace_private">Shaxsiy relay bilan almashtirish</string>
     <string name="relay_checkup_find_a_relay">Relay topish</string>
     <string name="relay_checkup_keep">Baribir qoldirish</string>

@@ -11631,12 +11631,18 @@
     <string name="relay_checkup_kind_key_package_relays">KeyPackage-relays</string>
     <string name="relay_checkup_kind_other">Kind %1$d</string>
     <string name="relay_checkup_up_to_date">%1$d av %2$d aktuella</string>
-    <string name="relay_checkup_old_copy_on">%1$s har en gammal version</string>
+    <plurals name="relay_checkup_old_copy_on_list">
+        <item quantity="one">%1$s har en gammal version</item>
+        <item quantity="other">%1$s har en gammal version</item>
+    </plurals>
     <plurals name="relay_checkup_old_copy_on_more">
         <item quantity="one">%1$s och %2$d till har en gammal version</item>
         <item quantity="other">%1$s och %2$d till har en gammal version</item>
     </plurals>
-    <string name="relay_checkup_missing_on">%1$s saknar den</string>
+    <plurals name="relay_checkup_missing_on_list">
+        <item quantity="one">%1$s saknar den</item>
+        <item quantity="other">%1$s saknar den</item>
+    </plurals>
     <plurals name="relay_checkup_missing_on_more">
         <item quantity="one">%1$s och %2$d till saknar den</item>
         <item quantity="other">%1$s och %2$d till saknar den</item>
@@ -11815,7 +11821,7 @@
         <item quantity="other">Kopiera %1$s som saknas</item>
     </plurals>
     <string name="relay_checkup_copy_missing">Kopiera det som saknas</string>
-    <string name="relay_checkup_find_replacement">Hitta en ersättare</string>
+    <string name="relay_checkup_replace_relay">Ersätt %1$s</string>
     <string name="relay_checkup_replace_private">Ersätt med ett privat relä</string>
     <string name="relay_checkup_find_a_relay">Hitta ett relä</string>
     <string name="relay_checkup_keep">Behåll ändå</string>

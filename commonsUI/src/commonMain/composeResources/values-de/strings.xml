@@ -11670,12 +11670,18 @@
     <string name="relay_checkup_kind_key_package_relays">KeyPackage-Relays</string>
     <string name="relay_checkup_kind_other">Kind %1$d</string>
     <string name="relay_checkup_up_to_date">%1$d von %2$d aktuell</string>
-    <string name="relay_checkup_old_copy_on">%1$s hat eine alte Version</string>
+    <plurals name="relay_checkup_old_copy_on_list">
+        <item quantity="one">%1$s hat eine alte Version</item>
+        <item quantity="other">%1$s haben eine alte Version</item>
+    </plurals>
     <plurals name="relay_checkup_old_copy_on_more">
         <item quantity="one">%1$s und %2$d weiteres haben eine alte Version</item>
         <item quantity="other">%1$s und %2$d weitere haben eine alte Version</item>
     </plurals>
-    <string name="relay_checkup_missing_on">%1$s hat sie nicht</string>
+    <plurals name="relay_checkup_missing_on_list">
+        <item quantity="one">%1$s hat sie nicht</item>
+        <item quantity="other">%1$s haben sie nicht</item>
+    </plurals>
     <plurals name="relay_checkup_missing_on_more">
         <item quantity="one">%1$s und %2$d weiteres haben sie nicht</item>
         <item quantity="other">%1$s und %2$d weitere haben sie nicht</item>
@@ -11854,7 +11860,7 @@
         <item quantity="other">%1$s fehlende kopieren</item>
     </plurals>
     <string name="relay_checkup_copy_missing">Fehlende kopieren</string>
-    <string name="relay_checkup_find_replacement">Ersatz finden</string>
+    <string name="relay_checkup_replace_relay">%1$s ersetzen</string>
     <string name="relay_checkup_replace_private">Durch ein privates Relay ersetzen</string>
     <string name="relay_checkup_find_a_relay">Relay finden</string>
     <string name="relay_checkup_keep">Trotzdem behalten</string>

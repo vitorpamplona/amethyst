@@ -10507,12 +10507,18 @@
     <string name="relay_checkup_kind_key_package_relays">कुंचिकापोटली पुनःप्रसारक</string>
     <string name="relay_checkup_kind_other">प्रकार %1$d</string>
     <string name="relay_checkup_up_to_date">%2$d में से %1$d नवीनतम</string>
-    <string name="relay_checkup_old_copy_on">%1$s के पास पुरानी प्रति है</string>
+    <plurals name="relay_checkup_old_copy_on_list">
+        <item quantity="one">%1$s के पास पुरानी प्रति है</item>
+        <item quantity="other">%1$s के पास पुरानी प्रति है</item>
+    </plurals>
     <plurals name="relay_checkup_old_copy_on_more">
         <item quantity="one">%1$s तथा %2$d अन्य के पास पुरानी प्रति है</item>
         <item quantity="other">%1$s तथा %2$d अन्य के पास पुरानी प्रति है</item>
     </plurals>
-    <string name="relay_checkup_missing_on">%1$s के पास यह नहीं</string>
+    <plurals name="relay_checkup_missing_on_list">
+        <item quantity="one">%1$s के पास यह नहीं</item>
+        <item quantity="other">%1$s के पास यह नहीं</item>
+    </plurals>
     <plurals name="relay_checkup_missing_on_more">
         <item quantity="one">%1$s तथा %2$d अन्य के पास यह नहीं</item>
         <item quantity="other">%1$s तथा %2$d अन्य के पास यह नहीं</item>
@@ -10691,7 +10697,7 @@
         <item quantity="other">%1$s अनुपस्थित की प्रतिलिपि बनाएँ</item>
     </plurals>
     <string name="relay_checkup_copy_missing">अनुपस्थित की प्रतिलिपि बनाएँ</string>
-    <string name="relay_checkup_find_replacement">विकल्प ढूँढें</string>
+    <string name="relay_checkup_replace_relay">%1$s बदलें</string>
     <string name="relay_checkup_replace_private">निजी पुनःप्रसारक से बदलें</string>
     <string name="relay_checkup_find_a_relay">पुनःप्रसारक ढूँढें</string>
     <string name="relay_checkup_keep">फिर भी रखें</string>

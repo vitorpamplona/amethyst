@@ -10507,12 +10507,18 @@
     <string name="relay_checkup_kind_key_package_relays">KeyPackage-relays</string>
     <string name="relay_checkup_kind_other">Kind %1$d</string>
     <string name="relay_checkup_up_to_date">%1$d van %2$d actueel</string>
-    <string name="relay_checkup_old_copy_on">%1$s heeft een oude versie</string>
+    <plurals name="relay_checkup_old_copy_on_list">
+        <item quantity="one">%1$s heeft een oude versie</item>
+        <item quantity="other">%1$s hebben een oude versie</item>
+    </plurals>
     <plurals name="relay_checkup_old_copy_on_more">
         <item quantity="one">%1$s en %2$d andere hebben een oude versie</item>
         <item quantity="other">%1$s en %2$d andere hebben een oude versie</item>
     </plurals>
-    <string name="relay_checkup_missing_on">%1$s heeft hem niet</string>
+    <plurals name="relay_checkup_missing_on_list">
+        <item quantity="one">%1$s heeft hem niet</item>
+        <item quantity="other">%1$s hebben hem niet</item>
+    </plurals>
     <plurals name="relay_checkup_missing_on_more">
         <item quantity="one">%1$s en %2$d andere hebben hem niet</item>
         <item quantity="other">%1$s en %2$d andere hebben hem niet</item>
@@ -10691,7 +10697,7 @@
         <item quantity="other">%1$s ontbrekende kopiëren</item>
     </plurals>
     <string name="relay_checkup_copy_missing">Ontbrekende kopiëren</string>
-    <string name="relay_checkup_find_replacement">Vervanger zoeken</string>
+    <string name="relay_checkup_replace_relay">%1$s vervangen</string>
     <string name="relay_checkup_replace_private">Vervangen door een privé-relay</string>
     <string name="relay_checkup_find_a_relay">Relay zoeken</string>
     <string name="relay_checkup_keep">Toch houden</string>

@@ -123,6 +123,24 @@ class RelayCheckupHolderTest {
         }
 
     @Test
+    fun oneRelayDownInThreeListsIsThreeProblemsButOneRelay() =
+        runBlocking {
+            val fine = relayUrl(8281)
+            val dead = relayUrl(8282)
+            rig.modes[dead] = RelayMode.DEAD
+            val subject = TestSubject(rig)
+            subject.lists[RelayRole.OUTBOX] = listOf(fine, dead)
+            subject.lists[RelayRole.INBOX] = listOf(fine, dead)
+            subject.lists[RelayRole.KEY_PACKAGE] = listOf(fine, dead)
+            val checkup = RelayCheckup(subject, rig.scope)
+            checkup.start(setOf(RelayRole.OUTBOX, RelayRole.INBOX, RelayRole.KEY_PACKAGE))
+
+            val done = checkup.await { it.phase == CheckupPhase.DONE }
+            assertEquals(3, done.problemCount, "one per list the dead relay is in")
+            assertEquals(1, done.problemRelayCount, "the hero counts relays, like its ring")
+        }
+
+    @Test
     fun stopEndsTheRunAndKeepsWhatFinished() =
         runBlocking {
             val fast = relayUrl(8211)

@@ -10142,11 +10142,15 @@
     <string name="relay_checkup_kind_key_package_relays">密钥包中继</string>
     <string name="relay_checkup_kind_other">Kind %1$d</string>
     <string name="relay_checkup_up_to_date">%2$d 个中有 %1$d 个是最新的</string>
-    <string name="relay_checkup_old_copy_on">%1$s 的副本已过时</string>
+    <plurals name="relay_checkup_old_copy_on_list">
+        <item quantity="other">%1$s 的副本已过时</item>
+    </plurals>
     <plurals name="relay_checkup_old_copy_on_more">
         <item quantity="other">%1$s 和另外 %2$d 个的副本已过时</item>
     </plurals>
-    <string name="relay_checkup_missing_on">%1$s 上没有</string>
+    <plurals name="relay_checkup_missing_on_list">
+        <item quantity="other">%1$s 上没有</item>
+    </plurals>
     <plurals name="relay_checkup_missing_on_more">
         <item quantity="other">%1$s 和另外 %2$d 个上没有</item>
     </plurals>
@@ -10302,7 +10306,7 @@
         <item quantity="other">复制缺少的 %1$s 个</item>
     </plurals>
     <string name="relay_checkup_copy_missing">复制缺少的内容</string>
-    <string name="relay_checkup_find_replacement">寻找替代</string>
+    <string name="relay_checkup_replace_relay">更换 %1$s</string>
     <string name="relay_checkup_replace_private">换成私密中继</string>
     <string name="relay_checkup_find_a_relay">寻找中继</string>
     <string name="relay_checkup_keep">仍然保留</string>

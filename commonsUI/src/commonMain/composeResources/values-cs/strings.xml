@@ -12523,14 +12523,24 @@
     <string name="relay_checkup_kind_key_package_relays">KeyPackage relé</string>
     <string name="relay_checkup_kind_other">Druh %1$d</string>
     <string name="relay_checkup_up_to_date">%1$d z %2$d aktuální</string>
-    <string name="relay_checkup_old_copy_on">%1$s má starou kopii</string>
+    <plurals name="relay_checkup_old_copy_on_list">
+        <item quantity="one">%1$s má starou kopii</item>
+        <item quantity="few">%1$s mají starou kopii</item>
+        <item quantity="many">%1$s mají starou kopii</item>
+        <item quantity="other">%1$s mají starou kopii</item>
+    </plurals>
     <plurals name="relay_checkup_old_copy_on_more">
         <item quantity="one">%1$s a %2$d další mají starou kopii</item>
         <item quantity="few">%1$s a %2$d další mají starou kopii</item>
         <item quantity="many">%1$s a %2$d dalšího mají starou kopii</item>
         <item quantity="other">%1$s a %2$d dalších mají starou kopii</item>
     </plurals>
-    <string name="relay_checkup_missing_on">%1$s ho nemá</string>
+    <plurals name="relay_checkup_missing_on_list">
+        <item quantity="one">%1$s ho nemá</item>
+        <item quantity="few">%1$s ho nemají</item>
+        <item quantity="many">%1$s ho nemají</item>
+        <item quantity="other">%1$s ho nemají</item>
+    </plurals>
     <plurals name="relay_checkup_missing_on_more">
         <item quantity="one">%1$s a %2$d další ho nemají</item>
         <item quantity="few">%1$s a %2$d další ho nemají</item>
@@ -12755,7 +12765,7 @@
         <item quantity="other">Zkopírovat %1$s chybějících</item>
     </plurals>
     <string name="relay_checkup_copy_missing">Zkopírovat chybějící</string>
-    <string name="relay_checkup_find_replacement">Najít náhradu</string>
+    <string name="relay_checkup_replace_relay">Nahradit %1$s</string>
     <string name="relay_checkup_replace_private">Nahradit soukromým relé</string>
     <string name="relay_checkup_find_a_relay">Najít relé</string>
     <string name="relay_checkup_keep">Přesto ponechat</string>

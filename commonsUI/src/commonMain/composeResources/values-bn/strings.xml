@@ -3194,12 +3194,18 @@
     <string name="relay_checkup_kind_key_package_relays">KeyPackage Relay</string>
     <string name="relay_checkup_kind_other">Kind %1$d</string>
     <string name="relay_checkup_up_to_date">%2$d টির মধ্যে %1$d টি হালনাগাদ</string>
-    <string name="relay_checkup_old_copy_on">%1$s-এ পুরোনো কপি আছে</string>
+    <plurals name="relay_checkup_old_copy_on_list">
+        <item quantity="one">%1$s-এ পুরোনো কপি আছে</item>
+        <item quantity="other">%1$s-এ পুরোনো কপি আছে</item>
+    </plurals>
     <plurals name="relay_checkup_old_copy_on_more">
         <item quantity="one">%1$s এবং আরও %2$d টিতে পুরোনো কপি আছে</item>
         <item quantity="other">%1$s এবং আরও %2$d টিতে পুরোনো কপি আছে</item>
     </plurals>
-    <string name="relay_checkup_missing_on">%1$s-এ এটি নেই</string>
+    <plurals name="relay_checkup_missing_on_list">
+        <item quantity="one">%1$s-এ এটি নেই</item>
+        <item quantity="other">%1$s-এ এটি নেই</item>
+    </plurals>
     <plurals name="relay_checkup_missing_on_more">
         <item quantity="one">%1$s এবং আরও %2$d টিতে এটি নেই</item>
         <item quantity="other">%1$s এবং আরও %2$d টিতে এটি নেই</item>
@@ -3378,7 +3384,7 @@
         <item quantity="other">অনুপস্থিত %1$s টি কপি করুন</item>
     </plurals>
     <string name="relay_checkup_copy_missing">অনুপস্থিতগুলো কপি করুন</string>
-    <string name="relay_checkup_find_replacement">বিকল্প খুঁজুন</string>
+    <string name="relay_checkup_replace_relay">%1$s বদলান</string>
     <string name="relay_checkup_replace_private">একটি প্রাইভেট relay দিয়ে বদলান</string>
     <string name="relay_checkup_find_a_relay">একটি relay খুঁজুন</string>
     <string name="relay_checkup_keep">তবুও রাখুন</string>

@@ -11313,14 +11313,24 @@
     <string name="relay_checkup_kind_key_package_relays">Transmitery pakietu kluczy</string>
     <string name="relay_checkup_kind_other">Rodzaj %1$d</string>
     <string name="relay_checkup_up_to_date">Aktualne: %1$d z %2$d</string>
-    <string name="relay_checkup_old_copy_on">%1$s ma starą kopię</string>
+    <plurals name="relay_checkup_old_copy_on_list">
+        <item quantity="one">%1$s ma starą kopię</item>
+        <item quantity="few">%1$s mają starą kopię</item>
+        <item quantity="many">%1$s mają starą kopię</item>
+        <item quantity="other">%1$s mają starą kopię</item>
+    </plurals>
     <plurals name="relay_checkup_old_copy_on_more">
         <item quantity="one">%1$s i %2$d inny mają starą kopię</item>
         <item quantity="few">%1$s i %2$d inne mają starą kopię</item>
         <item quantity="many">%1$s i %2$d innych ma starą kopię</item>
         <item quantity="other">%1$s i %2$d innego mają starą kopię</item>
     </plurals>
-    <string name="relay_checkup_missing_on">%1$s tego nie ma</string>
+    <plurals name="relay_checkup_missing_on_list">
+        <item quantity="one">%1$s tego nie ma</item>
+        <item quantity="few">%1$s tego nie mają</item>
+        <item quantity="many">%1$s tego nie mają</item>
+        <item quantity="other">%1$s tego nie mają</item>
+    </plurals>
     <plurals name="relay_checkup_missing_on_more">
         <item quantity="one">%1$s i %2$d inny tego nie mają</item>
         <item quantity="few">%1$s i %2$d inne tego nie mają</item>
@@ -11545,7 +11555,7 @@
         <item quantity="other">Skopiuj brakujące (%1$s)</item>
     </plurals>
     <string name="relay_checkup_copy_missing">Skopiuj brakujące</string>
-    <string name="relay_checkup_find_replacement">Znajdź zamiennik</string>
+    <string name="relay_checkup_replace_relay">Zastąp %1$s</string>
     <string name="relay_checkup_replace_private">Zastąp prywatnym transmiterem</string>
     <string name="relay_checkup_find_a_relay">Znajdź transmiter</string>
     <string name="relay_checkup_keep">Zostaw mimo to</string>

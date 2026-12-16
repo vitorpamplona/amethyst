@@ -3137,12 +3137,18 @@
     <string name="relay_checkup_kind_key_package_relays">Relay KeyPackage</string>
     <string name="relay_checkup_kind_other">Τύπος %1$d</string>
     <string name="relay_checkup_up_to_date">%1$d από %2$d ενημερωμένα</string>
-    <string name="relay_checkup_old_copy_on">Το %1$s έχει παλιό αντίγραφο</string>
+    <plurals name="relay_checkup_old_copy_on_list">
+        <item quantity="one">Το %1$s έχει παλιό αντίγραφο</item>
+        <item quantity="other">Τα %1$s έχουν παλιό αντίγραφο</item>
+    </plurals>
     <plurals name="relay_checkup_old_copy_on_more">
         <item quantity="one">Το %1$s και %2$d ακόμα έχουν παλιό αντίγραφο</item>
         <item quantity="other">Το %1$s και %2$d ακόμα έχουν παλιό αντίγραφο</item>
     </plurals>
-    <string name="relay_checkup_missing_on">Το %1$s δεν το έχει</string>
+    <plurals name="relay_checkup_missing_on_list">
+        <item quantity="one">Το %1$s δεν το έχει</item>
+        <item quantity="other">Τα %1$s δεν το έχουν</item>
+    </plurals>
     <plurals name="relay_checkup_missing_on_more">
         <item quantity="one">Το %1$s και %2$d ακόμα δεν το έχουν</item>
         <item quantity="other">Το %1$s και %2$d ακόμα δεν το έχουν</item>
@@ -3321,7 +3327,7 @@
         <item quantity="other">Αντιγραφή %1$s που λείπουν</item>
     </plurals>
     <string name="relay_checkup_copy_missing">Αντιγραφή όσων λείπουν</string>
-    <string name="relay_checkup_find_replacement">Εύρεση αντικαταστάτη</string>
+    <string name="relay_checkup_replace_relay">Αντικατάσταση %1$s</string>
     <string name="relay_checkup_replace_private">Αντικατάσταση με ιδιωτικό relay</string>
     <string name="relay_checkup_find_a_relay">Εύρεση relay</string>
     <string name="relay_checkup_keep">Διατήρηση ούτως ή άλλως</string>

@@ -3176,12 +3176,18 @@
     <string name="relay_checkup_kind_key_package_relays">KeyPackage-relayit</string>
     <string name="relay_checkup_kind_other">Tyyppi %1$d</string>
     <string name="relay_checkup_up_to_date">%1$d/%2$d ajan tasalla</string>
-    <string name="relay_checkup_old_copy_on">Relaylla %1$s on vanha versio</string>
+    <plurals name="relay_checkup_old_copy_on_list">
+        <item quantity="one">Relaylla %1$s on vanha versio</item>
+        <item quantity="other">Relayilla %1$s on vanha versio</item>
+    </plurals>
     <plurals name="relay_checkup_old_copy_on_more">
         <item quantity="one">Relaylla %1$s ja %2$d muulla on vanha versio</item>
         <item quantity="other">Relaylla %1$s ja %2$d muulla on vanha versio</item>
     </plurals>
-    <string name="relay_checkup_missing_on">Relaylta %1$s se puuttuu</string>
+    <plurals name="relay_checkup_missing_on_list">
+        <item quantity="one">Relaylta %1$s se puuttuu</item>
+        <item quantity="other">Relayilta %1$s se puuttuu</item>
+    </plurals>
     <plurals name="relay_checkup_missing_on_more">
         <item quantity="one">Relaylta %1$s ja %2$d muulta se puuttuu</item>
         <item quantity="other">Relaylta %1$s ja %2$d muulta se puuttuu</item>
@@ -3360,7 +3366,7 @@
         <item quantity="other">Kopioi %1$s puuttuvaa</item>
     </plurals>
     <string name="relay_checkup_copy_missing">Kopioi puuttuvat</string>
-    <string name="relay_checkup_find_replacement">Etsi korvaaja</string>
+    <string name="relay_checkup_replace_relay">Korvaa %1$s</string>
     <string name="relay_checkup_replace_private">Korvaa yksityisellä relaylla</string>
     <string name="relay_checkup_find_a_relay">Etsi relay</string>
     <string name="relay_checkup_keep">Pidä silti</string>

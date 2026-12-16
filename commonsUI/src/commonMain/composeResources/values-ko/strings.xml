@@ -3105,11 +3105,15 @@
     <string name="relay_checkup_kind_key_package_relays">KeyPackage Relay</string>
     <string name="relay_checkup_kind_other">Kind %1$d</string>
     <string name="relay_checkup_up_to_date">%2$d개 중 %1$d개 최신</string>
-    <string name="relay_checkup_old_copy_on">%1$s에 오래된 사본이 있습니다</string>
+    <plurals name="relay_checkup_old_copy_on_list">
+        <item quantity="other">%1$s에 오래된 사본이 있습니다</item>
+    </plurals>
     <plurals name="relay_checkup_old_copy_on_more">
         <item quantity="other">%1$s 외 %2$d개에 오래된 사본이 있습니다</item>
     </plurals>
-    <string name="relay_checkup_missing_on">%1$s에 없습니다</string>
+    <plurals name="relay_checkup_missing_on_list">
+        <item quantity="other">%1$s에 없습니다</item>
+    </plurals>
     <plurals name="relay_checkup_missing_on_more">
         <item quantity="other">%1$s 외 %2$d개에 없습니다</item>
     </plurals>
@@ -3265,7 +3269,7 @@
         <item quantity="other">누락된 %1$s개 복사</item>
     </plurals>
     <string name="relay_checkup_copy_missing">누락분 복사</string>
-    <string name="relay_checkup_find_replacement">대체 relay 찾기</string>
+    <string name="relay_checkup_replace_relay">%1$s 교체</string>
     <string name="relay_checkup_replace_private">비공개 relay로 교체</string>
     <string name="relay_checkup_find_a_relay">relay 찾기</string>
     <string name="relay_checkup_keep">그래도 유지</string>

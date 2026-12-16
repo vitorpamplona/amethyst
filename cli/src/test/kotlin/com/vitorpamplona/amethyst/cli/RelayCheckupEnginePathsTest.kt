@@ -302,6 +302,26 @@ class RelayCheckupEnginePathsTest {
             assertTrue(result.role(RelayRole.INDEXER).verdict != RelayVerdict.OFFLINE, result.toString())
         }
 
+    /** search.nos.today: "error: search filter is required" for any REQ without a NIP-50 search. */
+    private class SearchOnly : PassThroughPolicy() {
+        override fun accept(cmd: ReqCmd): PolicyResult<ReqCmd> = if (cmd.filters.any { it.search.isNullOrBlank() }) PolicyResult.Rejected("error: search filter is required") else PolicyResult.Accepted(cmd)
+    }
+
+    @Test
+    fun aSearchOnlyRelayIsUp() =
+        runBlocking {
+            val search = relayUrl(8136)
+            rig.policy(search) { SearchOnly() }
+            val profile = subject.keys.sign(MetadataEvent.newUser(name = "alice", createdAt = now - 60))
+            rig.seed(search, listOf(profile))
+            subject.latest[MetadataEvent.KIND] = profile
+            subject.lists[RelayRole.SEARCH] = listOf(search)
+
+            val result = check(search, RelayRole.SEARCH)
+            assertEquals(RelayReach.CONNECTED, result.common.firstNotNullOf { it as? RelayCheck.Connects }.reach, result.evidence.toString())
+            assertTrue(result.role(RelayRole.SEARCH).verdict != RelayVerdict.OFFLINE, result.toString())
+        }
+
     @Test
     fun aRelayThatNeverAnswersTimesOutAsOffline() =
         runBlocking {

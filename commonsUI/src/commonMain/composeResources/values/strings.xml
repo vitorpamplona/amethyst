@@ -1202,12 +1202,18 @@
     <string name="relay_checkup_kind_key_package_relays">KeyPackage relays</string>
     <string name="relay_checkup_kind_other">Kind %1$d</string>
     <string name="relay_checkup_up_to_date">%1$d of %2$d up to date</string>
-    <string name="relay_checkup_old_copy_on">%1$s has an old copy</string>
+    <plurals name="relay_checkup_old_copy_on_list">
+        <item quantity="one">%1$s has an old copy</item>
+        <item quantity="other">%1$s have an old copy</item>
+    </plurals>
     <plurals name="relay_checkup_old_copy_on_more">
         <item quantity="one">%1$s and %2$d more have an old copy</item>
         <item quantity="other">%1$s and %2$d more have an old copy</item>
     </plurals>
-    <string name="relay_checkup_missing_on">%1$s doesn't have it</string>
+    <plurals name="relay_checkup_missing_on_list">
+        <item quantity="one">%1$s doesn't have it</item>
+        <item quantity="other">%1$s don't have it</item>
+    </plurals>
     <plurals name="relay_checkup_missing_on_more">
         <item quantity="one">%1$s and %2$d more don't have it</item>
         <item quantity="other">%1$s and %2$d more don't have it</item>
@@ -1393,7 +1399,7 @@
         <item quantity="other">Copy %1$s missing</item>
     </plurals>
     <string name="relay_checkup_copy_missing">Copy missing</string>
-    <string name="relay_checkup_find_replacement">Find a replacement</string>
+    <string name="relay_checkup_replace_relay">Replace %1$s</string>
     <string name="relay_checkup_replace_private">Replace with a private relay</string>
     <string name="relay_checkup_find_a_relay">Find a relay</string>
     <string name="relay_checkup_keep">Keep anyway</string>

@@ -3242,13 +3242,21 @@
     <string name="relay_checkup_kind_key_package_relays">KeyPackage Relay-i</string>
     <string name="relay_checkup_kind_other">Kind %1$d</string>
     <string name="relay_checkup_up_to_date">%1$d od %2$d ažurno</string>
-    <string name="relay_checkup_old_copy_on">%1$s ima staru kopiju</string>
+    <plurals name="relay_checkup_old_copy_on_list">
+        <item quantity="one">%1$s ima staru kopiju</item>
+        <item quantity="few">%1$s imaju staru kopiju</item>
+        <item quantity="other">%1$s imaju staru kopiju</item>
+    </plurals>
     <plurals name="relay_checkup_old_copy_on_more">
         <item quantity="one">%1$s i još %2$d imaju staru kopiju</item>
         <item quantity="few">%1$s i još %2$d imaju staru kopiju</item>
         <item quantity="other">%1$s i još %2$d imaju staru kopiju</item>
     </plurals>
-    <string name="relay_checkup_missing_on">%1$s je nema</string>
+    <plurals name="relay_checkup_missing_on_list">
+        <item quantity="one">%1$s je nema</item>
+        <item quantity="few">%1$s je nemaju</item>
+        <item quantity="other">%1$s je nemaju</item>
+    </plurals>
     <plurals name="relay_checkup_missing_on_more">
         <item quantity="one">%1$s i još %2$d je nemaju</item>
         <item quantity="few">%1$s i još %2$d je nemaju</item>
@@ -3450,7 +3458,7 @@
         <item quantity="other">Kopiraj %1$s koji nedostaju</item>
     </plurals>
     <string name="relay_checkup_copy_missing">Kopiraj ono što nedostaje</string>
-    <string name="relay_checkup_find_replacement">Pronađi zamenu</string>
+    <string name="relay_checkup_replace_relay">Zameni %1$s</string>
     <string name="relay_checkup_replace_private">Zameni privatnim relay-em</string>
     <string name="relay_checkup_find_a_relay">Pronađi relay</string>
     <string name="relay_checkup_keep">Ipak zadrži</string>

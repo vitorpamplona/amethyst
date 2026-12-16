@@ -3096,12 +3096,18 @@
     <string name="relay_checkup_kind_key_package_relays">Relay KeyPackage</string>
     <string name="relay_checkup_kind_other">Kind %1$d</string>
     <string name="relay_checkup_up_to_date">%1$d trên %2$d đã cập nhật</string>
-    <string name="relay_checkup_old_copy_on">%1$s có bản cũ</string>
+    <plurals name="relay_checkup_old_copy_on_list">
+        <item quantity="one">%1$s có bản cũ</item>
+        <item quantity="other">%1$s có bản cũ</item>
+    </plurals>
     <plurals name="relay_checkup_old_copy_on_more">
         <item quantity="one">%1$s và %2$d relay khác có bản cũ</item>
         <item quantity="other">%1$s và %2$d relay khác có bản cũ</item>
     </plurals>
-    <string name="relay_checkup_missing_on">%1$s không có</string>
+    <plurals name="relay_checkup_missing_on_list">
+        <item quantity="one">%1$s không có</item>
+        <item quantity="other">%1$s không có</item>
+    </plurals>
     <plurals name="relay_checkup_missing_on_more">
         <item quantity="one">%1$s và %2$d relay khác không có</item>
         <item quantity="other">%1$s và %2$d relay khác không có</item>
@@ -3280,7 +3286,7 @@
         <item quantity="other">Sao chép %1$s mục thiếu</item>
     </plurals>
     <string name="relay_checkup_copy_missing">Sao chép phần thiếu</string>
-    <string name="relay_checkup_find_replacement">Tìm relay thay thế</string>
+    <string name="relay_checkup_replace_relay">Thay %1$s</string>
     <string name="relay_checkup_replace_private">Thay bằng relay riêng tư</string>
     <string name="relay_checkup_find_a_relay">Tìm relay</string>
     <string name="relay_checkup_keep">Vẫn giữ</string>

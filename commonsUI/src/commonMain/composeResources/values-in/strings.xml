@@ -3197,11 +3197,15 @@
     <string name="relay_checkup_kind_key_package_relays">Relay KeyPackage</string>
     <string name="relay_checkup_kind_other">Kind %1$d</string>
     <string name="relay_checkup_up_to_date">%1$d dari %2$d terbaru</string>
-    <string name="relay_checkup_old_copy_on">%1$s punya salinan lama</string>
+    <plurals name="relay_checkup_old_copy_on_list">
+        <item quantity="other">%1$s punya salinan lama</item>
+    </plurals>
     <plurals name="relay_checkup_old_copy_on_more">
         <item quantity="other">%1$s dan %2$d lainnya punya salinan lama</item>
     </plurals>
-    <string name="relay_checkup_missing_on">%1$s tidak memilikinya</string>
+    <plurals name="relay_checkup_missing_on_list">
+        <item quantity="other">%1$s tidak memilikinya</item>
+    </plurals>
     <plurals name="relay_checkup_missing_on_more">
         <item quantity="other">%1$s dan %2$d lainnya tidak memilikinya</item>
     </plurals>
@@ -3357,7 +3361,7 @@
         <item quantity="other">Salin %1$s yang kurang</item>
     </plurals>
     <string name="relay_checkup_copy_missing">Salin yang kurang</string>
-    <string name="relay_checkup_find_replacement">Cari pengganti</string>
+    <string name="relay_checkup_replace_relay">Ganti %1$s</string>
     <string name="relay_checkup_replace_private">Ganti dengan relay privat</string>
     <string name="relay_checkup_find_a_relay">Cari relay</string>
     <string name="relay_checkup_keep">Tetap pertahankan</string>

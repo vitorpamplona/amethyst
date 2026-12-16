@@ -3176,12 +3176,18 @@
     <string name="relay_checkup_kind_key_package_relays">Relay za KeyPackage</string>
     <string name="relay_checkup_kind_other">Kind %1$d</string>
     <string name="relay_checkup_up_to_date">%1$d kati ya %2$d ziko za kisasa</string>
-    <string name="relay_checkup_old_copy_on">%1$s ina nakala ya zamani</string>
+    <plurals name="relay_checkup_old_copy_on_list">
+        <item quantity="one">%1$s ina nakala ya zamani</item>
+        <item quantity="other">%1$s zina nakala ya zamani</item>
+    </plurals>
     <plurals name="relay_checkup_old_copy_on_more">
         <item quantity="one">%1$s na nyingine %2$d zina nakala ya zamani</item>
         <item quantity="other">%1$s na nyingine %2$d zina nakala ya zamani</item>
     </plurals>
-    <string name="relay_checkup_missing_on">%1$s haina hii</string>
+    <plurals name="relay_checkup_missing_on_list">
+        <item quantity="one">%1$s haina hii</item>
+        <item quantity="other">%1$s hazina hii</item>
+    </plurals>
     <plurals name="relay_checkup_missing_on_more">
         <item quantity="one">%1$s na nyingine %2$d hazina hii</item>
         <item quantity="other">%1$s na nyingine %2$d hazina hii</item>
@@ -3360,7 +3366,7 @@
         <item quantity="other">Nakili vinavyokosekana %1$s</item>
     </plurals>
     <string name="relay_checkup_copy_missing">Nakili vinavyokosekana</string>
-    <string name="relay_checkup_find_replacement">Tafuta mbadala</string>
+    <string name="relay_checkup_replace_relay">Badilisha %1$s</string>
     <string name="relay_checkup_replace_private">Badilisha kwa relay ya faragha</string>
     <string name="relay_checkup_find_a_relay">Tafuta relay</string>
     <string name="relay_checkup_keep">Baki nayo hata hivyo</string>

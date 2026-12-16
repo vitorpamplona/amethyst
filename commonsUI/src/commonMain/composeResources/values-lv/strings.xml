@@ -3262,13 +3262,21 @@
     <string name="relay_checkup_kind_key_package_relays">KeyPackage Relay</string>
     <string name="relay_checkup_kind_other">Veids %1$d</string>
     <string name="relay_checkup_up_to_date">%1$d no %2$d ir aktuāli</string>
-    <string name="relay_checkup_old_copy_on">%1$s ir veca kopija</string>
+    <plurals name="relay_checkup_old_copy_on_list">
+        <item quantity="zero">%1$s ir veca kopija</item>
+        <item quantity="one">%1$s ir veca kopija</item>
+        <item quantity="other">%1$s ir veca kopija</item>
+    </plurals>
     <plurals name="relay_checkup_old_copy_on_more">
         <item quantity="zero">%1$s un vēl %2$d relay ir veca kopija</item>
         <item quantity="one">%1$s un vēl %2$d relay ir veca kopija</item>
         <item quantity="other">%1$s un vēl %2$d relay ir veca kopija</item>
     </plurals>
-    <string name="relay_checkup_missing_on">%1$s tā trūkst</string>
+    <plurals name="relay_checkup_missing_on_list">
+        <item quantity="zero">%1$s tā trūkst</item>
+        <item quantity="one">%1$s tā trūkst</item>
+        <item quantity="other">%1$s tā trūkst</item>
+    </plurals>
     <plurals name="relay_checkup_missing_on_more">
         <item quantity="zero">%1$s un vēl %2$d relay tā trūkst</item>
         <item quantity="one">%1$s un vēl %2$d relay tā trūkst</item>
@@ -3470,7 +3478,7 @@
         <item quantity="other">Kopēt %1$s trūkstošos</item>
     </plurals>
     <string name="relay_checkup_copy_missing">Kopēt trūkstošos</string>
-    <string name="relay_checkup_find_replacement">Atrast aizstājēju</string>
+    <string name="relay_checkup_replace_relay">Aizstāt %1$s</string>
     <string name="relay_checkup_replace_private">Aizstāt ar privātu relay</string>
     <string name="relay_checkup_find_a_relay">Atrast relay</string>
     <string name="relay_checkup_keep">Tomēr paturēt</string>

@@ -80,7 +80,6 @@ import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_list_aga
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_copy_missing
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_copy_n_missing
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_failure_title
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_find_replacement
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_findability_sub
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_findability_title
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_gather_all
@@ -92,11 +91,11 @@ import com.vitorpamplona.amethyst.commons.resources.relay_checkup_keep
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_kept
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_lists_to_check
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_log_in
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_missing_on
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_missing_on_list
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_missing_on_more
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_more_working
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_nothing_to_send
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_old_copy_on
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_old_copy_on_list
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_old_copy_on_more
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_open_payment
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_open_relay_settings
@@ -104,6 +103,7 @@ import com.vitorpamplona.amethyst.commons.resources.relay_checkup_pill_issues
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_pill_up_to_date
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_relays_working
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_replace_private
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_replace_relay
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_role_all_good
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_send_latest
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_send_not_kept_count
@@ -127,6 +127,7 @@ import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.displayUrl
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.PluralStringResource
 
 /*
  * Screen A1: the last report, grouped by role, for phone-width windows.
@@ -368,28 +369,33 @@ internal fun SendLatestListsButton(actions: RelayCheckupActions) {
     }
 }
 
+/** How many relays a findability line names before "and N more"; a list holds about 3. */
+private const val NAMED_RELAYS = 3
+
+/**
+ * "purplepag.es has an old copy · indexer.coracle.social, nostr.wine don't have it": every relay
+ * that needs the list, named, so the line matches the relays the cards below flag.
+ */
 @Composable
-internal fun findabilityValue(row: FindabilityRow): String =
+internal fun findabilityValue(row: FindabilityRow): String {
+    val parts =
+        listOfNotNull(
+            relaysLine(row.stale, Res.plurals.relay_checkup_old_copy_on_list, Res.plurals.relay_checkup_old_copy_on_more),
+            relaysLine(row.missing, Res.plurals.relay_checkup_missing_on_list, Res.plurals.relay_checkup_missing_on_more),
+        )
+    return if (parts.isEmpty()) stringRes(Res.string.relay_checkup_up_to_date, row.upToDate, row.total) else parts.joinToString(" · ")
+}
+
+@Composable
+private fun relaysLine(
+    relays: List<NormalizedRelayUrl>,
+    named: PluralStringResource,
+    more: PluralStringResource,
+): String? =
     when {
-        row.stale.size == 1 -> {
-            stringRes(Res.string.relay_checkup_old_copy_on, row.stale.first().displayUrl())
-        }
-
-        row.stale.size > 1 -> {
-            pluralStringRes(Res.plurals.relay_checkup_old_copy_on_more, row.stale.size - 1, row.stale.first().displayUrl(), row.stale.size - 1)
-        }
-
-        row.missing.size == 1 -> {
-            stringRes(Res.string.relay_checkup_missing_on, row.missing.first().displayUrl())
-        }
-
-        row.missing.size > 1 -> {
-            pluralStringRes(Res.plurals.relay_checkup_missing_on_more, row.missing.size - 1, row.missing.first().displayUrl(), row.missing.size - 1)
-        }
-
-        else -> {
-            stringRes(Res.string.relay_checkup_up_to_date, row.upToDate, row.total)
-        }
+        relays.isEmpty() -> null
+        relays.size <= NAMED_RELAYS -> pluralStringRes(named, relays.size, relays.joinToString(", ") { it.displayUrl() })
+        else -> pluralStringRes(more, relays.size - 1, relays.first().displayUrl(), relays.size - 1)
     }
 
 @Composable
@@ -698,7 +704,8 @@ internal fun RelayFixes(
     val role = roleResult.role
     val scope = rememberCoroutineScope()
     var sending by remember { mutableStateOf(false) }
-    val findReplacement = stringRes(Res.string.relay_checkup_find_replacement)
+    // Names the relay: in the hero, the button is far from the line that says which relay failed.
+    val findReplacement = stringRes(Res.string.relay_checkup_replace_relay, relay.displayUrl())
     val keep = stringRes(Res.string.relay_checkup_keep)
     FixButtons {
         when (roleResult.verdict) {

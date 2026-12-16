@@ -3472,7 +3472,14 @@
     <string name="relay_checkup_kind_key_package_relays">مرحّلات KeyPackage</string>
     <string name="relay_checkup_kind_other">النوع %1$d</string>
     <string name="relay_checkup_up_to_date">%1$d من %2$d محدّثة</string>
-    <string name="relay_checkup_old_copy_on">لدى %1$s نسخة قديمة</string>
+    <plurals name="relay_checkup_old_copy_on_list">
+        <item quantity="zero">لدى %1$s نسخة قديمة</item>
+        <item quantity="one">لدى %1$s نسخة قديمة</item>
+        <item quantity="two">لدى %1$s نسخة قديمة</item>
+        <item quantity="few">لدى %1$s نسخة قديمة</item>
+        <item quantity="many">لدى %1$s نسخة قديمة</item>
+        <item quantity="other">لدى %1$s نسخة قديمة</item>
+    </plurals>
     <plurals name="relay_checkup_old_copy_on_more">
         <item quantity="zero">لدى %1$s و%2$d آخرين نسخة قديمة</item>
         <item quantity="one">لدى %1$s و%2$d آخر نسخة قديمة</item>
@@ -3481,7 +3488,14 @@
         <item quantity="many">لدى %1$s و%2$d آخرين نسخة قديمة</item>
         <item quantity="other">لدى %1$s و%2$d آخرين نسخة قديمة</item>
     </plurals>
-    <string name="relay_checkup_missing_on">لا يملكها %1$s</string>
+    <plurals name="relay_checkup_missing_on_list">
+        <item quantity="zero">لا يملكها %1$s</item>
+        <item quantity="one">لا يملكها %1$s</item>
+        <item quantity="two">لا يملكها %1$s</item>
+        <item quantity="few">لا يملكها %1$s</item>
+        <item quantity="many">لا يملكها %1$s</item>
+        <item quantity="other">لا يملكها %1$s</item>
+    </plurals>
     <plurals name="relay_checkup_missing_on_more">
         <item quantity="zero">لا يملكها %1$s و%2$d آخرون</item>
         <item quantity="one">لا يملكها %1$s و%2$d آخر</item>
@@ -3764,7 +3778,7 @@
         <item quantity="other">انسخ %1$s ناقصًا</item>
     </plurals>
     <string name="relay_checkup_copy_missing">انسخ الناقص</string>
-    <string name="relay_checkup_find_replacement">ابحث عن بديل</string>
+    <string name="relay_checkup_replace_relay">استبدل %1$s</string>
     <string name="relay_checkup_replace_private">استبدله بمرحّل خاص</string>
     <string name="relay_checkup_find_a_relay">ابحث عن مرحّل</string>
     <string name="relay_checkup_keep">أبقِه على أي حال</string>
