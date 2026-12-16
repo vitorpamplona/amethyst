@@ -117,6 +117,11 @@ test_93_pq_welcome_wn_adds_amy_existing() {
   [[ "$(pq_wrap_key_state "$B_NPUB")" == absent ]] && want=444
   out=$(wn_b --json groups create "Interop-93" "$C_NPUB" 2>>"$LOG_FILE") || { record_result "$id" fail "wn groups create failed"; return; }
   mls_gid=$(printf '%s' "$out" | jq_group_id)
+  # Cell D: wn founded this chat on 0x0020, which the classical amy cannot join (tests-matrix.sh).
+  if mx_wn_chat_excludes_amy; then
+    if mx_wn_add_refused wn_b amy_json "$A_NPUB" "$mls_gid" "Interop-93"; then record_result "$id" pass "$MX_NOTE"; else record_result "$id" fail "$MX_NOTE"; fi
+    return
+  fi
   before=$(mktemp); pq_wraps_to_a >"$before"
   wn_b groups add-members "$mls_gid" "$A_NPUB" >>"$LOG_FILE" 2>&1 || { rm -f "$before"; record_result "$id" fail "wn add-members failed"; return; }
   a_out=$(amy_json marmot await group --name "Interop-93" --timeout 90) || { rm -f "$before"; record_result "$id" fail "amy never joined"; return; }

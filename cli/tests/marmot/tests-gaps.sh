@@ -571,6 +571,18 @@ test_100_invite_split_by_relay_limit() {
   out=$(wn_l --json groups add-members "$mls_gid" $(_large_npubs) 2>>"$LOG_FILE")
   local rc=$? code
   code=$(printf '%s' "$out" | jq -r '.error.code // empty' 2>/dev/null)
+  # Cell D: wn founded this chat on 0x0020, which the classical amy accounts cannot join
+  # (tests-matrix.sh): every outcome reads incompatible_key_package and nothing is sent. The split
+  # itself runs in the cells where both sides share a suite.
+  if mx_wn_chat_excludes_amy; then
+    local refused
+    _stop_large
+    refused=$(printf '%s' "$out" | jq -r '[(.result // .).member_outcomes[]? | select(.status == "incompatible_key_package")] | length' 2>/dev/null)
+    printf 'L add-members: %s\n' "$out" >>"$LOG_FILE"
+    if [[ "$refused" == "$LARGE_N" ]]; then record_result "$id" pass "expected refusal: wn's add-members reads incompatible_key_package for all $LARGE_N amy accounts (wn founded the chat on 0x0020 without them, they run 0x0001), nothing sent"
+    else record_result "$id" fail "wn refused ${refused:-0} of the $LARGE_N amy accounts as incompatible_key_package (rc $rc)"; fi
+    return
+  fi
   if [[ $rc -ne 0 && "$code" == event_too_large ]]; then
     _stop_large
     record_result "$id" gap "wn add-members of $LARGE_N on a $LARGE_LIMIT-byte relay: event_too_large ($(printf '%s' "$out" | jq -r '.error.message')). wn's CLI never runs MDK's durable invite plan (invite_members_with_plan is reached only from the app bindings); amy has no size split either"

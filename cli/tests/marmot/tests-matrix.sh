@@ -22,6 +22,11 @@
 #        ends classical_device_group, which the setting cannot change: `pq-suite on` is allowed,
 #        the device group stays 0x0001 and the sign-in ends the same way.
 #   146  amy founds a 0x0020 chat and adds a classical wn (A): lacks_chat_suite, nothing sent.
+#
+# The mirror of 146, cell D: a chat wn founds without amy runs 0x0020, so wn cannot add the
+# classical amy to it. Tests 05, 71, 73, 93 and 100 (wn adds amy to its chat) expect that refusal
+# there (mx_wn_add_refused); 14 and 15, and 73 for 74-76, found the chat with amy in it instead,
+# which wn founds on 0x0001.
 
 mx_amy_pq() { if [[ ",${AMY_MARMOT_CIPHERSUITES:-0x0001,0x0020}," == *",0x0020,"* ]]; then echo on; else echo off; fi; }
 mx_flip() { if [[ "$1" == on ]]; then echo off; else echo on; fi; }
@@ -34,6 +39,27 @@ matrix_tests() {
   if [[ "$amy" == on ]] && { [[ "$wn" == off ]] || mx_wn_patched; }; then echo test_144_mx_pq_device_group_refuses_classical; fi
   if [[ "$amy" == off && "$wn" == on ]]; then echo test_145_mx_classical_device_group_refuses_pq; fi
   if [[ "$amy" == on && "$wn" == off ]]; then echo test_146_mx_pq_chat_lacks_classical_invitee; fi
+}
+
+# Cell D: a chat wn founds without amy is 0x0020, and amy runs 0x0001 alone.
+mx_wn_chat_excludes_amy() { [[ "$(mx_amy_pq)" == off && "$(devices_pq)" == on ]]; }
+
+# mx_wn_add_refused WN AMY NPUB GID NAME [FLAGS…]: wn (the function WN) adds the amy account NPUB
+# (run by the function AMY) to its 0x0020 chat GID, named NAME. wn must report that member's
+# outcome as incompatible_key_package, and amy must get no Welcome. Returns 0 with MX_NOTE set to
+# the pass note, else 1 with MX_NOTE the failure.
+MX_NOTE=""
+mx_wn_add_refused() {
+  local wn="$1" amy="$2" npub="$3" gid="$4" name="$5"; shift 5
+  local out status
+  out=$("$wn" --json groups add-members "$gid" "$npub" "$@" 2>>"$LOG_FILE")
+  printf 'add-members %s to %s: %s\n' "$npub" "$name" "$out" >>"$LOG_FILE"
+  status=$(jq -r '(.result // .) | [.member_outcomes[]? | .status][0] // empty' <<<"$out" 2>/dev/null)
+  if "$amy" marmot await group --name "$name" --timeout 20 >/dev/null 2>&1; then
+    MX_NOTE="amy joined $name although wn's chat runs 0x0020 and amy runs 0x0001 (wn said '${status:-nothing}')"; return 1
+  fi
+  [[ "$status" == incompatible_key_package ]] || { MX_NOTE="wn's outcome for amy reads '${status:-none}', not incompatible_key_package"; return 1; }
+  MX_NOTE="expected refusal: wn's add-members reads incompatible_key_package for amy (wn founded the chat on 0x0020 without amy, amy runs 0x0001), nothing sent"
 }
 
 amy_x() { local acct="$1"; shift; HOME="$STATE_DIR" AMY_MARMOT_CIPHERSUITES="" "$AMY_BIN" --account "$acct" --secret-backend plaintext --json "$@"; }

@@ -26,6 +26,10 @@ wn_mw() { "$WN_BIN" --socket "$UI_MX_MW_SOCKET" "$@"; }
 UI_MX_PQ_SETTINGS_X=750; UI_MX_PQ_SETTINGS_Y=357
 UI_MX_SWITCH_X=991; UI_MX_SWITCH_Y=260
 UI_MX_TRY_AGAIN_X=702; UI_MX_TRY_AGAIN_Y=425
+# Right after sign-up, the close button of the identity screen's tab (read off pq-setting-off),
+# then of the Settings tab left active.
+UI_MX_IDENTITY_TAB_CLOSE_X=883; UI_MX_IDENTITY_TAB_CLOSE_Y=69
+UI_MX_SETTINGS_TAB_CLOSE_X=661; UI_MX_SETTINGS_TAB_CLOSE_Y=69
 
 # The suites the app runs: 0x0001 alone once its setting is off (cells C and D), else
 # AMETHYST_MARMOT_CIPHERSUITES or both.
@@ -50,6 +54,11 @@ ui_mx_app_setting_off() {
   shot pq-setting-off
   [[ -n "$(ui_mx_marker)" ]] || { fail_msg "the switch did not turn the setting off (no marker file); read pq-setting-off"; return 1; }
   info "post-quantum off: the app links and founds on 0x0001 only"
+  # Close the identity screen's tab, then Settings': the later scenarios' clicks assume the tab
+  # bar a fresh sign-up has (Home alone).
+  drive click "$UI_MX_IDENTITY_TAB_CLOSE_X" "$UI_MX_IDENTITY_TAB_CLOSE_Y" ";" sleep 1000 ";" \
+    click "$UI_MX_SETTINGS_TAB_CLOSE_X" "$UI_MX_SETTINGS_TAB_CLOSE_Y" ";" sleep 1000
+  shot pq-setting-tab-closed
   # The slot deletion and the republished primary KeyPackage reach the relay.
   drive sleep 5000
 }
@@ -81,11 +90,13 @@ ui_mx_confirm_link() {
   [[ "$n" == 2 ]] || UI_MX_WHY="MW lists ${n:-no} devices after the link"
 }
 
-# Asks MW for its latest prompt until it reads cannot_link (or a comparison starts); prints the state.
+# Asks MW for its latest prompt until it reads a refusal (or a comparison starts); prints the state.
+# A device group that exists and differs reads cannot_link; with none yet, a post-quantum wn reads
+# a classical request as update_new_device (mdk#4237).
 ui_mx_wait_refusal() {
   local deadline=$(( $(date +%s) + 150 )) st=""
   while [[ $(date +%s) -lt $deadline ]]; do
-    st=$(ui_mx_mw_prompt_state); [[ "$st" == cannot_link || "$st" == comparing ]] && break
+    st=$(ui_mx_mw_prompt_state); [[ "$st" == cannot_link || "$st" == update_new_device || "$st" == comparing ]] && break
     sleep 3
   done
   printf '%s' "$st"
@@ -139,7 +150,7 @@ ui_50_classical_app_links() {
     # marmot-spec #565: a post-quantum device links only post-quantum devices.
     local st; st=$(ui_mx_wait_refusal)
     printf 'ui50: MW prompt %s\n' "$st" >>"$LOG_FILE"
-    [[ "$st" == cannot_link ]] || { shot ui50-no-refusal; record_result "$id" fail "MW's prompt reads '${st:-none}', not cannot_link"; return; }
+    [[ "$st" == cannot_link || "$st" == update_new_device ]] || { shot ui50-no-refusal; record_result "$id" fail "MW's prompt reads '${st:-none}', not a refusal"; return; }
     drive sleep 8000
     shot ui50-refused
     drive click "$UI_MX_PQ_SETTINGS_X" "$UI_MX_PQ_SETTINGS_Y" ";" sleep 3000
@@ -151,7 +162,7 @@ ui_50_classical_app_links() {
     drive click "$UI_PQS_LINK_THIS_X" "$UI_PQS_LINK_THIS_Y" ";" sleep 2000
     shot ui50-back-on-link
     drive click "$UI_MX_TRY_AGAIN_X" "$UI_MX_TRY_AGAIN_Y" ";" sleep 4000
-    note="expected refusal: MW cannot_link; the link screen offered the setting (read ui50-refused), on, then linked on 0x0020 (2 devices on MW)"
+    note="expected refusal: MW $st; the link screen offered the setting (read ui50-refused), on, then linked on 0x0020 (2 devices on MW)"
   else
     note="classical app and classical wn: linked (2 devices on MW)"
   fi

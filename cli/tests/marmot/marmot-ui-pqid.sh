@@ -61,11 +61,12 @@ UI_PQ_REQUIRE_CONFIRM_X=936; UI_PQ_REQUIRE_CONFIRM_Y=553
 UI_PQ_REVIEW_X=1041; UI_PQ_REVIEW_Y=857
 # An alert's "Confirm new key" and "Dismiss" on the identity screen. The rows move with
 # what sits above them: the key card is taller in the run that created the key (ui_24),
-# and the held-invite banner pushes the alert down (ui_27, after the restart).
+# and the held-invite banner pushes the alert down (ui_27, after the restart). All sit below
+# the "Post-quantum chats and devices" switch section (151 px).
 UI_PQ_ALERT_CONFIRM_X=550; UI_PQ_ALERT_DISMISS_X=665
-UI_PQ_ALERT_Y_FRESH=606      # ui_24: new key card, no held invite
-UI_PQ_ALERT_Y_HELD=679       # ui_27: restarted key card, the held-invite banner above
-UI_PQ_ALERT_Y_RESTARTED=566  # ui_28: restarted key card, no held invite
+UI_PQ_ALERT_Y_FRESH=757      # ui_24: new key card, no held invite
+UI_PQ_ALERT_Y_HELD=830       # ui_27: restarted key card, the held-invite banner above
+UI_PQ_ALERT_Y_RESTARTED=717  # ui_28: restarted key card, no held invite
 # The confirm-key dialog's confirm: its y is 597 or 611 as the title takes one line or
 # two (a long name), so click between them.
 UI_PQ_KEY_CONFIRM_X=986; UI_PQ_KEY_CONFIRM_Y=604

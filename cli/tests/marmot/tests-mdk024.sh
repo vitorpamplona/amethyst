@@ -48,9 +48,22 @@ test_73_wn_adds_amy_as_admin() {
   out=$(wn_b --json groups create "Interop-73" "$C_NPUB" 2>>"$LOG_FILE") || { record_result "$id" fail "wn groups create failed"; return; }
   mls_gid=$(printf '%s' "$out" | jq_group_id)
   [[ -n "$mls_gid" ]] || { record_result "$id" fail "could not parse wn's group id"; return; }
-  save_state GROUP_73_MLS "$mls_gid"
-  if ! wn_b groups add-members "$mls_gid" "$A_NPUB" --admin "$A_NPUB" >>"$LOG_FILE" 2>&1; then
-    record_result "$id" fail "wn groups add-members --admin failed"; return
+  local refused=""
+  if mx_wn_chat_excludes_amy; then
+    # Cell D: wn founded the chat on 0x0020, which the classical amy cannot join (tests-matrix.sh).
+    # 74-76 still need a chat with amy as an admin: wn founds one with amy in it (0x0001) and
+    # promotes her.
+    mx_wn_add_refused wn_b amy_json "$A_NPUB" "$mls_gid" "Interop-73" --admin "$A_NPUB" || { record_result "$id" fail "$MX_NOTE"; return; }
+    refused="$MX_NOTE"
+    out=$(wn_b --json groups create "Interop-73" "$C_NPUB" "$A_NPUB" 2>>"$LOG_FILE") || { record_result "$id" fail "wn groups create with amy failed"; return; }
+    mls_gid=$(printf '%s' "$out" | jq_group_id)
+    save_state GROUP_73_MLS "$mls_gid"
+    wn_b groups promote "$mls_gid" "$A_NPUB" >>"$LOG_FILE" 2>&1 || { record_result "$id" fail "wn could not promote amy in the chat founded with her"; return; }
+  else
+    save_state GROUP_73_MLS "$mls_gid"
+    if ! wn_b groups add-members "$mls_gid" "$A_NPUB" --admin "$A_NPUB" >>"$LOG_FILE" 2>&1; then
+      record_result "$id" fail "wn groups add-members --admin failed"; return
+    fi
   fi
   local a_out a_gid
   a_out=$(amy_json marmot await group --name "Interop-73" --timeout 60) || { record_result "$id" fail "amy never joined"; return; }
@@ -72,7 +85,7 @@ test_73_wn_adds_amy_as_admin() {
     sleep 3
   done
   [[ "$name" == "Interop-73 renamed by amy" ]] || { record_result "$id" fail "wn never applied amy's rename (has '$name')"; return; }
-  record_result "$id" pass
+  record_result "$id" pass "${refused:+$refused; the chat founded with amy (0x0001) made her an admin and took her rename}"
 }
 
 test_74_description_both_ways() {

@@ -166,6 +166,11 @@ test_71_body() {
   [[ -n "$mls_gid" ]] || { record_result "$id" fail "could not parse wn's group id"; return; }
   wn_b media set-endpoints "$mls_gid" "$BLOSSOM_URL" >>"$LOG_FILE" 2>&1 || { record_result "$id" fail "wn media set-endpoints failed"; return; }
   wn_b --json keys check "$t_npub" >>"$LOG_FILE" 2>&1 || true
+  # Cell D: wn founded this chat on 0x0020, which the classical amy cannot join (tests-matrix.sh).
+  if mx_wn_chat_excludes_amy; then
+    if mx_wn_add_refused wn_b amy_t "$t_npub" "$mls_gid" "Interop-71"; then record_result "$id" pass "$MX_NOTE"; else record_result "$id" fail "$MX_NOTE"; fi
+    return
+  fi
   if ! wn_b groups add-members "$mls_gid" "$t_npub" >>"$LOG_FILE" 2>&1; then
     record_result "$id" fail "wn groups add-members T failed (see $LOG_FILE and B's wnd log)"; return
   fi
