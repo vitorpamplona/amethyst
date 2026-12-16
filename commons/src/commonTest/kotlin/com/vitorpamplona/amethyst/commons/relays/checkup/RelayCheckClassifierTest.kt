@@ -260,9 +260,16 @@ class RelayCheckClassifierTest {
             assertEquals(CheckStatus.BAD, it.status)
         }
         RelayCheckClassifier.roleSummaryOf(RelayRole.INDEXER, emptyList(), good).let { assertEquals(CheckStatus.WARN, it.status) }
+        // Three relays, one offline: replace that one, don't add a fourth.
         RelayCheckClassifier.roleSummaryOf(RelayRole.OUTBOX, listOf(a, b, c)) { if (it == c) RelayVerdict.OFFLINE else RelayVerdict.SLOW }.let {
-            assertEquals(RoleCountAdvice.TOO_FEW, it.advice)
+            assertEquals(RoleCountAdvice.OK, it.advice)
             assertEquals(2, it.healthy)
+            assertEquals(0, it.toAdd)
+            assertEquals(CheckStatus.BAD, it.status)
+        }
+        // Two relays: room for one more.
+        RelayCheckClassifier.roleSummaryOf(RelayRole.OUTBOX, listOf(a, b), good).let {
+            assertEquals(RoleCountAdvice.TOO_FEW, it.advice)
             assertEquals(1, it.toAdd)
         }
         RelayCheckClassifier.roleSummaryOf(RelayRole.OUTBOX, listOf(a, b, c), good).let { assertEquals(RoleCountAdvice.OK, it.advice) }
@@ -301,13 +308,13 @@ class RelayCheckClassifierTest {
     }
 
     @Test
-    fun relaysARunNeverReachedTakeNoSlotFromTheCountAdvice() {
+    fun brokenOrUncheckedRelaysNeverAskToGrowTheListPastIdeal() {
         // A stopped run: one good relay, two never checked. Not "add 2".
         RelayCheckClassifier.roleSummaryOf(RelayRole.OUTBOX, listOf(a, b, c)) { if (it == a) RelayVerdict.GOOD else RelayVerdict.NOT_TESTED }.let {
             assertEquals(RoleCountAdvice.OK, it.advice)
             assertEquals(0, it.toAdd)
         }
-        // One good, one offline, one never checked: one slot to fill.
+        // One good, one offline, one never checked: the offline one needs replacing, the list is full.
         RelayCheckClassifier
             .roleSummaryOf(RelayRole.OUTBOX, listOf(a, b, c)) {
                 when (it) {
@@ -316,8 +323,14 @@ class RelayCheckClassifierTest {
                     else -> RelayVerdict.NOT_TESTED
                 }
             }.let {
-                assertEquals(RoleCountAdvice.TOO_FEW, it.advice)
-                assertEquals(1, it.toAdd)
+                assertEquals(RoleCountAdvice.OK, it.advice)
+                assertEquals(0, it.toAdd)
             }
+        // Three relays that all fail: three to replace, still no empty slot.
+        RelayCheckClassifier.roleSummaryOf(RelayRole.DM_INBOX, listOf(a, b, c)) { RelayVerdict.OFFLINE }.let {
+            assertEquals(RoleCountAdvice.OK, it.advice)
+            assertEquals(0, it.toAdd)
+            assertEquals(CheckStatus.BAD, it.status)
+        }
     }
 }

@@ -148,11 +148,11 @@ object RelayCheckupSamples {
                 when {
                     ideal == null -> RoleCountAdvice.OK
                     urls.isEmpty() -> RoleCountAdvice.EMPTY
-                    healthy < ideal -> RoleCountAdvice.TOO_FEW
+                    urls.size < ideal -> RoleCountAdvice.TOO_FEW
                     role.warnAboveIdeal && urls.size > ideal -> RoleCountAdvice.MORE_THAN_IDEAL
                     else -> RoleCountAdvice.OK
                 }
-            val toAdd = if (ideal != null && (advice == RoleCountAdvice.TOO_FEW || advice == RoleCountAdvice.EMPTY)) ideal - healthy else 0
+            val toAdd = if (ideal != null && (advice == RoleCountAdvice.TOO_FEW || advice == RoleCountAdvice.EMPTY)) ideal - urls.size else 0
             val adviceStatus =
                 when (advice) {
                     RoleCountAdvice.EMPTY -> CheckStatus.BAD

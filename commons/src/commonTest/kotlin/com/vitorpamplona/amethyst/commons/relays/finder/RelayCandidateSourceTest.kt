@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.relays.finder
 
+import com.vitorpamplona.amethyst.commons.defaults.DefaultIndexerRelayList
 import com.vitorpamplona.amethyst.commons.defaults.DefaultSearchRelayList
 import com.vitorpamplona.amethyst.commons.relays.checkup.CheckStatus
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheck
@@ -439,4 +440,35 @@ class RelayCandidateSourceTest {
         phase = RelayCheckPhase.DONE,
         perRole = persistentMapOf(role to RelayRoleResult(role, RelayVerdict.GOOD, persistentListOf(*checks))),
     )
+
+    @Test
+    fun theFollowsFilterStartsOffWhenItWouldLeaveTooFewCandidates() {
+        // Two follows who only use the user's own relays: "used by follows" would hide every candidate.
+        val few =
+            buildCandidates(
+                FinderInputs(RelayRole.OUTBOX, myRelays = listOf(damus), follows = mapOf(damus to listOf(alice, bob)), known = listOf(wine, chat, auth)),
+            )
+        assertEquals(emptySet<FinderFilter>(), defaultFilters(RelayRole.OUTBOX, few))
+
+        val three = listOf(wine, chat, auth)
+        val many = buildCandidates(FinderInputs(RelayRole.OUTBOX, follows = three.associateWith { listOf(alice) }, known = listOf(spam)))
+        assertEquals(setOf(FinderFilter.USED_BY_FOLLOWS), defaultFilters(RelayRole.OUTBOX, many))
+        // Roles the follows publish nothing for never start filtered.
+        assertEquals(emptySet<FinderFilter>(), defaultFilters(RelayRole.SEARCH, many))
+    }
+
+    @Test
+    fun indexersAreNeverOfferedForTheListsThatHoldTheUsersData() {
+        val indexer = DefaultIndexerRelayList.first()
+        for (role in listOf(RelayRole.OUTBOX, RelayRole.INBOX, RelayRole.DM_INBOX, RelayRole.KEY_PACKAGE, RelayRole.PRIVATE_HOME)) {
+            val offered = buildCandidates(FinderInputs(role, known = listOf(indexer, damus), follows = mapOf(indexer to listOf(alice)))).map { it.relay }
+            assertFalse(indexer in offered, "$role offered the indexer $indexer")
+            assertTrue(damus in offered, "$role dropped a general relay")
+        }
+        // An indexer already in the user's list still shows, as context.
+        val mine = buildCandidates(FinderInputs(RelayRole.OUTBOX, myRelays = listOf(indexer)))
+        assertEquals(listOf(indexer), mine.map { it.relay })
+        // And it is exactly what the indexer list wants.
+        assertTrue(indexer in buildCandidates(FinderInputs(RelayRole.INDEXER, known = listOf(indexer))).map { it.relay })
+    }
 }

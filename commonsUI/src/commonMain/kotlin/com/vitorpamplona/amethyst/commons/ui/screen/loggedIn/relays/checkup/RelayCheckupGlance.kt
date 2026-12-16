@@ -411,14 +411,9 @@ internal fun RelayCheckupState.glanceRows(): List<GlanceRow> {
         val members = relays.values.filter { role in it.roles || role in it.perRole.keys }
         val summary = byRole[role]
         if (members.isEmpty() && summary?.advice != RoleCountAdvice.EMPTY) return@mapNotNull null
-        val ideal = role.idealCount ?: 0
-        // The same gap the count card asks to fill: relays that don't work leave their slot open.
-        val slots =
-            if (summary != null && (summary.advice == RoleCountAdvice.TOO_FEW || summary.advice == RoleCountAdvice.EMPTY)) {
-                summary.toAdd
-            } else {
-                (ideal - members.size).coerceAtLeast(0)
-            }
+        // Room left in the list, up to its ideal: a relay that fails shows in its own colour and
+        // asks to be replaced, it does not open another slot.
+        val slots = ((role.idealCount ?: 0) - members.size).coerceAtLeast(0)
         GlanceRow(role, members, slots)
     }
 }

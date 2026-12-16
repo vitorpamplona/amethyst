@@ -163,8 +163,9 @@ class RelayFinderViewModel(
                 info = (known + follows.keys).mapNotNull { relay -> nip11.peek(relay)?.let { relay to it } }.toMap(),
             )
         }
-        // Nobody to count yet: "used by follows" would hide every candidate.
-        if (follows.isEmpty()) filters.update { it - FinderFilter.USED_BY_FOLLOWS }
+        // Few follows, or follows who only use the user's own relays: "used by follows" would hide
+        // almost every candidate, so it starts off and stays one tap away.
+        filters.value = defaultFilters(role, buildCandidates(inputs.value))
         loading.value = false
 
         coroutineScope {

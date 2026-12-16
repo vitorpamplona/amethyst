@@ -41,6 +41,25 @@ import kotlinx.collections.immutable.toImmutableSet
 /** Whether the follows publish a list for [role] the Finder can count. */
 fun RelayRole.hasFollowSource(): Boolean = this == RelayRole.OUTBOX || this == RelayRole.INBOX || this == RelayRole.DM_INBOX || this == RelayRole.KEY_PACKAGE
 
+/** The lists that keep the user's own events, where a profile-and-lists indexer has no place. */
+fun RelayRole.holdsUserData(): Boolean = this == RelayRole.OUTBOX || this == RelayRole.INBOX || this == RelayRole.DM_INBOX || this == RelayRole.KEY_PACKAGE || this == RelayRole.PRIVATE_HOME
+
+/** Fewer candidates than this used by follows, and "used by follows" starts off: it would hide too much. */
+const val MIN_FOLLOW_CANDIDATES = 3
+
+/**
+ * The filters the Finder opens with: "used by follows" when the follows use at least
+ * [MIN_FOLLOW_CANDIDATES] relays the user doesn't already have, nothing otherwise.
+ */
+fun defaultFilters(
+    role: RelayRole,
+    candidates: List<RelayCandidate>,
+): Set<FinderFilter> {
+    if (!role.hasFollowSource()) return emptySet()
+    val byFollows = candidates.count { !it.inMyList && it.followsUsing > 0 }
+    return if (byFollows >= MIN_FOLLOW_CANDIDATES) setOf(FinderFilter.USED_BY_FOLLOWS) else emptySet()
+}
+
 /** The relays the app ships as defaults for [role], used where the follows' lists are private. */
 fun RelayRole.defaultRelays(): Set<NormalizedRelayUrl> =
     when (this) {
@@ -129,6 +148,9 @@ fun buildCandidates(inputs: FinderInputs): List<RelayCandidate> {
 
     fun allowed(relay: NormalizedRelayUrl) = relay != inputs.replacing && relay !in inputs.blocked && role.list?.accepts(relay) != false
 
+    // An indexer only keeps profiles and lists: never a place for the user's posts, notifications or DMs.
+    val skipIndexers = role.holdsUserData()
+
     val sources = LinkedHashMap<NormalizedRelayUrl, MutableSet<CandidateSource>>()
 
     fun add(
@@ -136,6 +158,8 @@ fun buildCandidates(inputs: FinderInputs): List<RelayCandidate> {
         source: CandidateSource?,
     ) {
         if (!allowed(relay)) return
+        // The user's own relays (source null) always show, as context.
+        if (source != null && skipIndexers && relay in DefaultIndexerRelayList && relay !in inputs.myRelays) return
         val set = sources.getOrPut(relay) { mutableSetOf() }
         if (source != null) set.add(source)
     }

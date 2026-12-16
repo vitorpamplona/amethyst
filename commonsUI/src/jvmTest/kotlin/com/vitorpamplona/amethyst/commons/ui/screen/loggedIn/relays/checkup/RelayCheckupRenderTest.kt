@@ -165,9 +165,9 @@ class RelayCheckupRenderTest {
         val roles = RelayCheckupSamples.doneWithProblems().roles.associateBy { it.role }
         // 4 relays, 3 healthy: a soft note only.
         assertEquals(RoleCountAdvice.MORE_THAN_IDEAL, roles.getValue(RelayRole.OUTBOX).advice)
-        // 3 relays, one leaky: add one more.
-        assertEquals(RoleCountAdvice.TOO_FEW, roles.getValue(RelayRole.DM_INBOX).advice)
-        assertEquals(1, roles.getValue(RelayRole.DM_INBOX).toAdd)
+        // 3 relays, one leaky: replace it, the list is already at 3.
+        assertEquals(RoleCountAdvice.OK, roles.getValue(RelayRole.DM_INBOX).advice)
+        assertEquals(0, roles.getValue(RelayRole.DM_INBOX).toAdd)
         // No count advice for broadcast, and no relays there.
         assertEquals(RoleCountAdvice.OK, roles.getValue(RelayRole.BROADCAST).advice)
 

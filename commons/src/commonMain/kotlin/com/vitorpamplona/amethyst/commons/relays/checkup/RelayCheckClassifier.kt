@@ -459,8 +459,9 @@ object RelayCheckClassifier {
 
     /**
      * The role-level advice (plan §4, "Relay count per role"). [verdictOf] is each relay's verdict in
-     * this role, null while it is still being checked. A role with relays but fewer healthy ones than
-     * its [RelayRole.idealCount] is TOO_FEW, even with none healthy at all.
+     * this role, null while it is still being checked. A role with fewer relays than its
+     * [RelayRole.idealCount] is TOO_FEW and asks for the missing ones; a relay that fails is not a
+     * missing one, its own verdict asks to replace it, so it never asks to grow the list past ideal.
      */
     fun roleSummaryOf(
         role: RelayRole,
@@ -469,8 +470,6 @@ object RelayCheckClassifier {
     ): RoleSummary {
         val verdicts = relays.map(verdictOf)
         val healthy = verdicts.count { it != null && isHealthy(it) }
-        // A relay the run never got to (stopped, capped) is not known to fail: it takes no slot from the advice.
-        val untested = verdicts.count { it == RelayVerdict.NOT_TESTED }
         val running = verdicts.any { it == null }
         val ideal = role.idealCount
         val advice =
@@ -478,14 +477,14 @@ object RelayCheckClassifier {
                 ideal == null -> RoleCountAdvice.OK
                 relays.isEmpty() -> RoleCountAdvice.EMPTY
                 running -> RoleCountAdvice.OK
-                healthy + untested < ideal -> RoleCountAdvice.TOO_FEW
+                relays.size < ideal -> RoleCountAdvice.TOO_FEW
                 relays.size > ideal && role.warnAboveIdeal -> RoleCountAdvice.MORE_THAN_IDEAL
                 else -> RoleCountAdvice.OK
             }
         val toAdd =
             when (advice) {
                 RoleCountAdvice.EMPTY -> ideal ?: 0
-                RoleCountAdvice.TOO_FEW -> (ideal ?: 0) - healthy - untested
+                RoleCountAdvice.TOO_FEW -> (ideal ?: 0) - relays.size
                 else -> 0
             }
         val adviceStatus =

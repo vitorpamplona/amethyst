@@ -292,10 +292,11 @@ class RelayCheckupEngineTest {
                     .isNotEmpty(),
             )
 
-            // Two outboxes of the three the role wants: more are advised, but only the missing data is a problem.
+            // Two outboxes of the three the role wants: room for one more is advised, the one missing data
+            // needs replacing on its own, and only that missing data is a problem.
             val summary = state.roles.single { it.role == RelayRole.OUTBOX }
             assertEquals(1, summary.healthy)
-            assertEquals(2, summary.toAdd)
+            assertEquals(1, summary.toAdd)
             assertEquals(1, state.problemCount)
         }
 
