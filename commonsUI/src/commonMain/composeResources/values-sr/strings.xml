@@ -3197,7 +3197,6 @@
     <string name="wallet_onchain_receive_amount_label">Traženi iznos (opciono)</string>
     <string name="wallet_onchain_copy_payment_link">Kopiraj link za plaćanje</string>
     <string name="wallet_onchain_withdraw_title">Povuci bitkoin</string>
-    <string name="wallet_onchain_withdraw_address_label">Bitcoin adresa</string>
     <string name="wallet_onchain_withdraw_address_placeholder">Adresa bc1…, 1… ili 3…, ili bitcoin: link</string>
     <string name="wallet_onchain_withdraw_invalid_address">Nije adresa glavne Bitcoin mreže</string>
     <string name="wallet_onchain_withdraw_own_address">Ovo je adresa tvog sopstvenog novčanika</string>
@@ -3213,4 +3212,11 @@
     <string name="wallet_onchain_withdraw_button">Povuci %1$s sats</string>
     <string name="wallet_onchain_withdraw_success">Povlačenje poslato</string>
     <string name="wallet_onchain_withdraw_irreversible">Bitcoin plaćanja ne mogu da se ponište. Proveri adresu pre slanja.</string>
+    <string name="wallet_onchain_address_type_legacy">Stara adresa</string>
+    <string name="wallet_onchain_address_type_script">Adresa skripte</string>
+    <string name="wallet_onchain_address_type_segwit">SegWit adresa</string>
+    <string name="wallet_onchain_address_type_taproot">Taproot adresa</string>
+    <string name="wallet_onchain_address_type_silent_payment">Adresa tihog plaćanja</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="wallet_copied">Kopirano</string>
 </resources>

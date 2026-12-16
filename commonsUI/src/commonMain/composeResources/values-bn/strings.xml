@@ -3153,7 +3153,6 @@
     <string name="wallet_onchain_receive_amount_label">অনুরোধের পরিমাণ (ঐচ্ছিক)</string>
     <string name="wallet_onchain_copy_payment_link">পেমেন্ট লিংক কপি করুন</string>
     <string name="wallet_onchain_withdraw_title">বিটকয়েন উত্তোলন</string>
-    <string name="wallet_onchain_withdraw_address_label">বিটকয়েন ঠিকানা</string>
     <string name="wallet_onchain_withdraw_address_placeholder">bc1…, 1… বা 3… ঠিকানা, অথবা bitcoin: লিংক</string>
     <string name="wallet_onchain_withdraw_invalid_address">এটি বিটকয়েন মেইননেট ঠিকানা নয়</string>
     <string name="wallet_onchain_withdraw_own_address">এটি আপনার নিজের ওয়ালেটের ঠিকানা</string>
@@ -3169,4 +3168,11 @@
     <string name="wallet_onchain_withdraw_button">%1$s sats উত্তোলন করুন</string>
     <string name="wallet_onchain_withdraw_success">উত্তোলন পাঠানো হয়েছে</string>
     <string name="wallet_onchain_withdraw_irreversible">বিটকয়েন পেমেন্ট ফেরানো যায় না। পাঠানোর আগে ঠিকানাটি যাচাই করুন।</string>
+    <string name="wallet_onchain_address_type_legacy">লিগ্যাসি ঠিকানা</string>
+    <string name="wallet_onchain_address_type_script">স্ক্রিপ্ট ঠিকানা</string>
+    <string name="wallet_onchain_address_type_segwit">SegWit ঠিকানা</string>
+    <string name="wallet_onchain_address_type_taproot">Taproot ঠিকানা</string>
+    <string name="wallet_onchain_address_type_silent_payment">সাইলেন্ট পেমেন্ট ঠিকানা</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="wallet_copied">কপি হয়েছে</string>
 </resources>

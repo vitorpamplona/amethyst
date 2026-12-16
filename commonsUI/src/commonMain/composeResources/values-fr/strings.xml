@@ -3249,7 +3249,6 @@
     <string name="nutzap">Nutzap</string>
     <string name="wallet_onchain_public_chip">Public</string>
     <string name="onchain_send_sats_suffix">sats</string>
-    <string name="onchain_send_fee_rate_eta">%1$s sat/vB · %2$s</string>
     <string name="onchain_send_result_transaction">Transaction</string>
     <string name="onchain_send_sats_amount">%1$s sats</string>
     <string name="calendar_collection_description">Description</string>
@@ -10466,7 +10465,6 @@
     <string name="wallet_onchain_receive_amount_label">Montant à demander (facultatif)</string>
     <string name="wallet_onchain_copy_payment_link">Copier le lien de paiement</string>
     <string name="wallet_onchain_withdraw_title">Retirer des bitcoins</string>
-    <string name="wallet_onchain_withdraw_address_label">Adresse Bitcoin</string>
     <string name="wallet_onchain_withdraw_address_placeholder">Adresse bc1…, 1… ou 3…, ou lien bitcoin:</string>
     <string name="wallet_onchain_withdraw_invalid_address">Ce n'est pas une adresse du réseau principal Bitcoin</string>
     <string name="wallet_onchain_withdraw_own_address">C'est l'adresse de votre propre portefeuille</string>
@@ -10482,4 +10480,10 @@
     <string name="wallet_onchain_withdraw_button">Retirer %1$s sats</string>
     <string name="wallet_onchain_withdraw_success">Retrait envoyé</string>
     <string name="wallet_onchain_withdraw_irreversible">Les paiements en bitcoin sont irréversibles. Vérifiez l'adresse avant d'envoyer.</string>
+    <string name="wallet_onchain_address_type_legacy">Adresse legacy</string>
+    <string name="wallet_onchain_address_type_script">Adresse de script</string>
+    <string name="wallet_onchain_address_type_segwit">Adresse SegWit</string>
+    <string name="wallet_onchain_address_type_taproot">Adresse Taproot</string>
+    <string name="wallet_onchain_address_type_silent_payment">Adresse de paiement silencieux</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
 </resources>

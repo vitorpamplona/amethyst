@@ -3135,7 +3135,6 @@
     <string name="wallet_onchain_receive_amount_label">Pyydettävä summa (valinnainen)</string>
     <string name="wallet_onchain_copy_payment_link">Kopioi maksulinkki</string>
     <string name="wallet_onchain_withdraw_title">Nosta bitcoinia</string>
-    <string name="wallet_onchain_withdraw_address_label">Bitcoin-osoite</string>
     <string name="wallet_onchain_withdraw_address_placeholder">bc1…-, 1…- tai 3…-osoite tai bitcoin:-linkki</string>
     <string name="wallet_onchain_withdraw_invalid_address">Ei Bitcoinin pääverkon osoite</string>
     <string name="wallet_onchain_withdraw_own_address">Tämä on oman lompakkosi osoite</string>
@@ -3151,4 +3150,11 @@
     <string name="wallet_onchain_withdraw_button">Nosta %1$s sats</string>
     <string name="wallet_onchain_withdraw_success">Nosto lähetetty</string>
     <string name="wallet_onchain_withdraw_irreversible">Bitcoin-maksuja ei voi perua. Tarkista osoite ennen lähettämistä.</string>
+    <string name="wallet_onchain_address_type_legacy">Vanha osoite</string>
+    <string name="wallet_onchain_address_type_script">Skriptiosoite</string>
+    <string name="wallet_onchain_address_type_segwit">SegWit-osoite</string>
+    <string name="wallet_onchain_address_type_taproot">Taproot-osoite</string>
+    <string name="wallet_onchain_address_type_silent_payment">Hiljaisen maksun osoite</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="wallet_copied">Kopioitu</string>
 </resources>

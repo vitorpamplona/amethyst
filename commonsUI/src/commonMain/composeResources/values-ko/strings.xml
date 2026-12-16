@@ -3068,7 +3068,6 @@
     <string name="wallet_onchain_receive_amount_label">요청 금액(선택)</string>
     <string name="wallet_onchain_copy_payment_link">결제 링크 복사</string>
     <string name="wallet_onchain_withdraw_title">비트코인 출금</string>
-    <string name="wallet_onchain_withdraw_address_label">비트코인 주소</string>
     <string name="wallet_onchain_withdraw_address_placeholder">bc1…, 1… 또는 3… 주소, 또는 bitcoin: 링크</string>
     <string name="wallet_onchain_withdraw_invalid_address">비트코인 메인넷 주소가 아닙니다</string>
     <string name="wallet_onchain_withdraw_own_address">내 지갑의 주소입니다</string>
@@ -3084,4 +3083,11 @@
     <string name="wallet_onchain_withdraw_button">%1$s sats 출금</string>
     <string name="wallet_onchain_withdraw_success">출금을 보냈습니다</string>
     <string name="wallet_onchain_withdraw_irreversible">비트코인 결제는 취소할 수 없습니다. 보내기 전에 주소를 확인하세요.</string>
+    <string name="wallet_onchain_address_type_legacy">레거시 주소</string>
+    <string name="wallet_onchain_address_type_script">스크립트 주소</string>
+    <string name="wallet_onchain_address_type_segwit">SegWit 주소</string>
+    <string name="wallet_onchain_address_type_taproot">Taproot 주소</string>
+    <string name="wallet_onchain_address_type_silent_payment">사일런트 페이먼트 주소</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="wallet_copied">복사됨</string>
 </resources>

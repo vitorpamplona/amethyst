@@ -2921,7 +2921,6 @@
     <string name="cashu_mint_reachable_named">✓ %1$s</string>
     <string name="nutzap">Nutzap</string>
     <string name="onchain_send_sats_suffix">sats</string>
-    <string name="onchain_send_fee_rate_eta">%1$s sat/vB · %2$s</string>
     <string name="onchain_send_sats_amount">%1$s sats</string>
     <string name="markdown_edit">Edit</string>
     <string name="reactions_settings_boost">Boost</string>
@@ -3160,7 +3159,6 @@
     <string name="wallet_onchain_receive_amount_label">Jumlah yang diminta (opsional)</string>
     <string name="wallet_onchain_copy_payment_link">Salin tautan pembayaran</string>
     <string name="wallet_onchain_withdraw_title">Tarik bitcoin</string>
-    <string name="wallet_onchain_withdraw_address_label">Alamat Bitcoin</string>
     <string name="wallet_onchain_withdraw_address_placeholder">Alamat bc1…, 1… atau 3…, atau tautan bitcoin:</string>
     <string name="wallet_onchain_withdraw_invalid_address">Bukan alamat mainnet Bitcoin</string>
     <string name="wallet_onchain_withdraw_own_address">Ini alamat dompet Anda sendiri</string>
@@ -3176,4 +3174,11 @@
     <string name="wallet_onchain_withdraw_button">Tarik %1$s sats</string>
     <string name="wallet_onchain_withdraw_success">Penarikan terkirim</string>
     <string name="wallet_onchain_withdraw_irreversible">Pembayaran bitcoin tidak bisa dibatalkan. Periksa alamat sebelum mengirim.</string>
+    <string name="wallet_onchain_address_type_legacy">Alamat lama</string>
+    <string name="wallet_onchain_address_type_script">Alamat skrip</string>
+    <string name="wallet_onchain_address_type_segwit">Alamat SegWit</string>
+    <string name="wallet_onchain_address_type_taproot">Alamat Taproot</string>
+    <string name="wallet_onchain_address_type_silent_payment">Alamat pembayaran senyap</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="wallet_copied">Disalin</string>
 </resources>

@@ -3415,7 +3415,6 @@
     <string name="wallet_onchain_receive_amount_label">المبلغ المطلوب (اختياري)</string>
     <string name="wallet_onchain_copy_payment_link">نسخ رابط الدفع</string>
     <string name="wallet_onchain_withdraw_title">سحب بيتكوين</string>
-    <string name="wallet_onchain_withdraw_address_label">عنوان بيتكوين</string>
     <string name="wallet_onchain_withdraw_address_placeholder">عنوان bc1… أو 1… أو 3…، أو رابط bitcoin:</string>
     <string name="wallet_onchain_withdraw_invalid_address">ليس عنوانًا على الشبكة الرئيسية لبيتكوين</string>
     <string name="wallet_onchain_withdraw_own_address">هذا عنوان محفظتك نفسها</string>
@@ -3431,4 +3430,11 @@
     <string name="wallet_onchain_withdraw_button">سحب %1$s sats</string>
     <string name="wallet_onchain_withdraw_success">تم إرسال السحب</string>
     <string name="wallet_onchain_withdraw_irreversible">لا يمكن التراجع عن مدفوعات بيتكوين. تحقّق من العنوان قبل الإرسال.</string>
+    <string name="wallet_onchain_address_type_legacy">عنوان قديم</string>
+    <string name="wallet_onchain_address_type_script">عنوان سكربت</string>
+    <string name="wallet_onchain_address_type_segwit">عنوان SegWit</string>
+    <string name="wallet_onchain_address_type_taproot">عنوان Taproot</string>
+    <string name="wallet_onchain_address_type_silent_payment">عنوان دفع صامت</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="wallet_copied">تم النسخ</string>
 </resources>

@@ -3124,7 +3124,6 @@
     <string name="cashu_mint_reachable_named">✓ %1$s</string>
     <string name="nutzap">Nutzap</string>
     <string name="onchain_send_sats_suffix">sats</string>
-    <string name="onchain_send_fee_rate_eta">%1$s sat/vB · %2$s</string>
     <string name="onchain_send_sats_amount">%1$s sats</string>
     <string name="url_slug_placeholder">article-url-slug</string>
     <string name="onchain_zap_description">On-chain Bitcoin zap</string>
@@ -11264,7 +11263,6 @@
     <string name="wallet_onchain_receive_amount_label">Запрашиваемая сумма (необязательно)</string>
     <string name="wallet_onchain_copy_payment_link">Скопировать ссылку на оплату</string>
     <string name="wallet_onchain_withdraw_title">Вывести биткоин</string>
-    <string name="wallet_onchain_withdraw_address_label">Биткоин-адрес</string>
     <string name="wallet_onchain_withdraw_address_placeholder">Адрес bc1…, 1… или 3… либо ссылка bitcoin:</string>
     <string name="wallet_onchain_withdraw_invalid_address">Это не адрес основной сети Bitcoin</string>
     <string name="wallet_onchain_withdraw_own_address">Это адрес вашего собственного кошелька</string>
@@ -11280,4 +11278,10 @@
     <string name="wallet_onchain_withdraw_button">Вывести %1$s sats</string>
     <string name="wallet_onchain_withdraw_success">Вывод отправлен</string>
     <string name="wallet_onchain_withdraw_irreversible">Платежи в биткоинах нельзя отменить. Проверьте адрес перед отправкой.</string>
+    <string name="wallet_onchain_address_type_legacy">Устаревший адрес</string>
+    <string name="wallet_onchain_address_type_script">Адрес скрипта</string>
+    <string name="wallet_onchain_address_type_segwit">Адрес SegWit</string>
+    <string name="wallet_onchain_address_type_taproot">Адрес Taproot</string>
+    <string name="wallet_onchain_address_type_silent_payment">Адрес тихого платежа</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
 </resources>

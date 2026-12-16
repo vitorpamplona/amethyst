@@ -3142,7 +3142,6 @@
     <string name="wallet_onchain_receive_amount_label">So'raladigan miqdor (ixtiyoriy)</string>
     <string name="wallet_onchain_copy_payment_link">To'lov havolasini nusxalash</string>
     <string name="wallet_onchain_withdraw_title">Bitkoin yechish</string>
-    <string name="wallet_onchain_withdraw_address_label">Bitcoin manzili</string>
     <string name="wallet_onchain_withdraw_address_placeholder">bc1…, 1… yoki 3… manzil yoki bitcoin: havola</string>
     <string name="wallet_onchain_withdraw_invalid_address">Bu Bitcoin asosiy tarmog'i manzili emas</string>
     <string name="wallet_onchain_withdraw_own_address">Bu o'z hamyoningiz manzili</string>
@@ -3158,4 +3157,11 @@
     <string name="wallet_onchain_withdraw_button">%1$s sats yechish</string>
     <string name="wallet_onchain_withdraw_success">Yechish yuborildi</string>
     <string name="wallet_onchain_withdraw_irreversible">Bitkoin to'lovlarini bekor qilib bo'lmaydi. Yuborishdan oldin manzilni tekshiring.</string>
+    <string name="wallet_onchain_address_type_legacy">Eski turdagi manzil</string>
+    <string name="wallet_onchain_address_type_script">Skript manzili</string>
+    <string name="wallet_onchain_address_type_segwit">SegWit manzili</string>
+    <string name="wallet_onchain_address_type_taproot">Taproot manzili</string>
+    <string name="wallet_onchain_address_type_silent_payment">Jim to'lov manzili</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="wallet_copied">Nusxalandi</string>
 </resources>

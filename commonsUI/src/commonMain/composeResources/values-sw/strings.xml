@@ -3135,7 +3135,6 @@
     <string name="wallet_onchain_receive_amount_label">Kiasi cha kuomba (si lazima)</string>
     <string name="wallet_onchain_copy_payment_link">Nakili kiungo cha malipo</string>
     <string name="wallet_onchain_withdraw_title">Toa bitcoin</string>
-    <string name="wallet_onchain_withdraw_address_label">Anwani ya Bitcoin</string>
     <string name="wallet_onchain_withdraw_address_placeholder">Anwani ya bc1…, 1… au 3…, au kiungo cha bitcoin:</string>
     <string name="wallet_onchain_withdraw_invalid_address">Si anwani ya mtandao mkuu wa Bitcoin</string>
     <string name="wallet_onchain_withdraw_own_address">Hii ni anwani ya mkoba wako mwenyewe</string>
@@ -3151,4 +3150,11 @@
     <string name="wallet_onchain_withdraw_button">Toa %1$s sats</string>
     <string name="wallet_onchain_withdraw_success">Utoaji umetumwa</string>
     <string name="wallet_onchain_withdraw_irreversible">Malipo ya bitcoin hayawezi kutenduliwa. Hakiki anwani kabla ya kutuma.</string>
+    <string name="wallet_onchain_address_type_legacy">Anwani ya zamani</string>
+    <string name="wallet_onchain_address_type_script">Anwani ya skripti</string>
+    <string name="wallet_onchain_address_type_segwit">Anwani ya SegWit</string>
+    <string name="wallet_onchain_address_type_taproot">Anwani ya Taproot</string>
+    <string name="wallet_onchain_address_type_silent_payment">Anwani ya malipo ya kimya</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="wallet_copied">Imenakiliwa</string>
 </resources>

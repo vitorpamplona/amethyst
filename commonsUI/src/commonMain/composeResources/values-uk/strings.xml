@@ -3113,7 +3113,6 @@
     <string name="cashu_mint_reachable_named">✓ %1$s</string>
     <string name="nutzap">Nutzap</string>
     <string name="onchain_send_sats_suffix">sats</string>
-    <string name="onchain_send_fee_rate_eta">%1$s sat/vB · %2$s</string>
     <string name="onchain_send_sats_amount">%1$s sats</string>
     <string name="reactions_settings_zap">Zap</string>
     <string name="relay_info">Relay %1$s</string>
@@ -3373,7 +3372,6 @@
     <string name="wallet_onchain_receive_amount_label">Запитувана сума (необов'язково)</string>
     <string name="wallet_onchain_copy_payment_link">Копіювати посилання на оплату</string>
     <string name="wallet_onchain_withdraw_title">Вивести біткоїн</string>
-    <string name="wallet_onchain_withdraw_address_label">Біткоїн-адреса</string>
     <string name="wallet_onchain_withdraw_address_placeholder">Адреса bc1…, 1… або 3… чи посилання bitcoin:</string>
     <string name="wallet_onchain_withdraw_invalid_address">Це не адреса основної мережі Bitcoin</string>
     <string name="wallet_onchain_withdraw_own_address">Це адреса вашого власного гаманця</string>
@@ -3389,4 +3387,11 @@
     <string name="wallet_onchain_withdraw_button">Вивести %1$s sats</string>
     <string name="wallet_onchain_withdraw_success">Виведення надіслано</string>
     <string name="wallet_onchain_withdraw_irreversible">Платежі в біткоїнах не можна скасувати. Перевірте адресу перед надсиланням.</string>
+    <string name="wallet_onchain_address_type_legacy">Застаріла адреса</string>
+    <string name="wallet_onchain_address_type_script">Адреса скрипту</string>
+    <string name="wallet_onchain_address_type_segwit">Адреса SegWit</string>
+    <string name="wallet_onchain_address_type_taproot">Адреса Taproot</string>
+    <string name="wallet_onchain_address_type_silent_payment">Адреса тихого платежу</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="wallet_copied">Скопійовано</string>
 </resources>

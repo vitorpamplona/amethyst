@@ -2248,7 +2248,6 @@
     <string name="onchain_send_min_warning">A minimális láncon belüli zap %1$s satoshi - a kisebb összegeket felemésztik a bányászati díjak. Használjon helyette Lightning zappet.</string>
     <string name="onchain_send_comment_label">Megjegyzés (nem kötelező)</string>
     <string name="onchain_send_priority">Prioritás</string>
-    <string name="onchain_send_fee_rate_eta">%1$s sat/vB · %2$s</string>
     <string name="onchain_send_loading_fees">Díjbecslések betöltése…</string>
     <string name="onchain_send_button_amount">%1$s satoshi küldése</string>
     <string name="onchain_send_dont_split">Ne ossza fel — fizetés inkább egyetlen címzettnek</string>
@@ -10466,7 +10465,6 @@
     <string name="wallet_onchain_receive_amount_label">Kért összeg (nem kötelező)</string>
     <string name="wallet_onchain_copy_payment_link">Fizetési link másolása</string>
     <string name="wallet_onchain_withdraw_title">Bitcoin kivétele</string>
-    <string name="wallet_onchain_withdraw_address_label">Bitcoin-cím</string>
     <string name="wallet_onchain_withdraw_address_placeholder">bc1…, 1… vagy 3… kezdetű cím, vagy bitcoin: link</string>
     <string name="wallet_onchain_withdraw_invalid_address">Nem a Bitcoin fő hálózatának címe</string>
     <string name="wallet_onchain_withdraw_own_address">Ez a saját pénztárcád címe</string>
@@ -10482,4 +10480,10 @@
     <string name="wallet_onchain_withdraw_button">%1$s satoshi kivétele</string>
     <string name="wallet_onchain_withdraw_success">Kivétel elküldve</string>
     <string name="wallet_onchain_withdraw_irreversible">A bitcoin-fizetések nem vonhatók vissza. Küldés előtt ellenőrizd a címet.</string>
+    <string name="wallet_onchain_address_type_legacy">Régi típusú cím</string>
+    <string name="wallet_onchain_address_type_script">Szkriptcím</string>
+    <string name="wallet_onchain_address_type_segwit">SegWit-cím</string>
+    <string name="wallet_onchain_address_type_taproot">Taproot-cím</string>
+    <string name="wallet_onchain_address_type_silent_payment">Csendes fizetési cím</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
 </resources>

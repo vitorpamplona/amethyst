@@ -3087,7 +3087,6 @@
     <string name="wallet_onchain_receive_amount_label">請求金額(選填)</string>
     <string name="wallet_onchain_copy_payment_link">複製付款連結</string>
     <string name="wallet_onchain_withdraw_title">提領比特幣</string>
-    <string name="wallet_onchain_withdraw_address_label">比特幣地址</string>
     <string name="wallet_onchain_withdraw_address_placeholder">bc1…、1… 或 3… 地址,或 bitcoin: 連結</string>
     <string name="wallet_onchain_withdraw_invalid_address">不是比特幣主網地址</string>
     <string name="wallet_onchain_withdraw_own_address">這是你自己錢包的地址</string>
@@ -3103,4 +3102,11 @@
     <string name="wallet_onchain_withdraw_button">提領 %1$s sats</string>
     <string name="wallet_onchain_withdraw_success">已送出提領</string>
     <string name="wallet_onchain_withdraw_irreversible">比特幣付款無法撤銷。傳送前請核對地址。</string>
+    <string name="wallet_onchain_address_type_legacy">傳統地址</string>
+    <string name="wallet_onchain_address_type_script">腳本地址</string>
+    <string name="wallet_onchain_address_type_segwit">SegWit 地址</string>
+    <string name="wallet_onchain_address_type_taproot">Taproot 地址</string>
+    <string name="wallet_onchain_address_type_silent_payment">靜默支付地址</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="wallet_copied">已複製</string>
 </resources>

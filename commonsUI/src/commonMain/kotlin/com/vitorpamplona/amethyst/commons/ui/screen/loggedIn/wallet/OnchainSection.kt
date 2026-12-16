@@ -373,8 +373,8 @@ private fun ActionRow(
         )
         Button(
             onClick = { showSendDialog = true },
-            modifier = Modifier.weight(1f).height(36.dp),
-            shape = RoundedCornerShape(8.dp),
+            modifier = Modifier.weight(1f).height(40.dp),
+            shape = RoundedCornerShape(12.dp),
             contentPadding = PaddingValues(horizontal = 8.dp),
             colors =
                 ButtonDefaults.buttonColors(
@@ -385,12 +385,12 @@ private fun ActionRow(
             Icon(
                 symbol = MaterialSymbols.ArrowUpward,
                 contentDescription = null,
-                modifier = Modifier.size(14.dp),
+                modifier = Modifier.size(16.dp),
             )
-            Spacer(modifier = Modifier.width(4.dp))
+            Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = stringRes(Res.string.send),
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -442,21 +442,25 @@ private fun CardActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val orange = MaterialTheme.colorScheme.bitcoinColor
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.height(36.dp),
-        shape = RoundedCornerShape(8.dp),
+        modifier = modifier.height(40.dp),
+        shape = RoundedCornerShape(12.dp),
         contentPadding = PaddingValues(horizontal = 8.dp),
+        border = BorderStroke(1.dp, orange.copy(alpha = 0.5f)),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = orange),
     ) {
         Icon(
             symbol = symbol,
             contentDescription = null,
-            modifier = Modifier.size(14.dp),
+            modifier = Modifier.size(16.dp),
         )
-        Spacer(modifier = Modifier.width(4.dp))
+        Spacer(modifier = Modifier.width(6.dp))
         Text(
             text = label,
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -469,29 +473,33 @@ private fun PublicAddressWarningDialog(
     onDontShowAgain: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val orange = MaterialTheme.colorScheme.bitcoinColor
     AlertDialog(
         onDismissRequest = onDismiss,
-        icon = {
-            Icon(
-                symbol = MaterialSymbols.Info,
-                contentDescription = null,
-                modifier = Modifier.size(24.dp),
+        icon = { OnchainBadge(symbol = MaterialSymbols.Info) },
+        title = { Text(stringRes(Res.string.wallet_onchain_public_dialog_title)) },
+        text = {
+            Text(
+                text = stringRes(Res.string.wallet_onchain_public_dialog_body),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         },
-        title = { Text(stringRes(Res.string.wallet_onchain_public_dialog_title)) },
-        text = { Text(stringRes(Res.string.wallet_onchain_public_dialog_body)) },
         confirmButton = {
             Row(
                 modifier = Modifier.padding(all = 8.dp).fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(onClick = onDontShowAgain) {
+                TextButton(
+                    onClick = onDontShowAgain,
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+                ) {
                     Text(stringRes(Res.string.quick_action_dont_show_again_button))
                 }
                 Button(
                     onClick = onConfirm,
-                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = orange, contentColor = Color.White),
                 ) {
                     Text(stringRes(Res.string.wallet_onchain_public_dialog_confirm))
                 }

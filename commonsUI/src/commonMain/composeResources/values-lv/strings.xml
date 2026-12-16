@@ -3217,7 +3217,6 @@
     <string name="wallet_onchain_receive_amount_label">Pieprasītā summa (neobligāti)</string>
     <string name="wallet_onchain_copy_payment_link">Kopēt maksājuma saiti</string>
     <string name="wallet_onchain_withdraw_title">Izņemt bitkoinu</string>
-    <string name="wallet_onchain_withdraw_address_label">Bitcoin adrese</string>
     <string name="wallet_onchain_withdraw_address_placeholder">bc1…, 1… vai 3… adrese vai bitcoin: saite</string>
     <string name="wallet_onchain_withdraw_invalid_address">Šī nav Bitcoin galvenā tīkla adrese</string>
     <string name="wallet_onchain_withdraw_own_address">Šī ir tava paša maka adrese</string>
@@ -3233,4 +3232,11 @@
     <string name="wallet_onchain_withdraw_button">Izņemt %1$s sats</string>
     <string name="wallet_onchain_withdraw_success">Izņemšana nosūtīta</string>
     <string name="wallet_onchain_withdraw_irreversible">Bitcoin maksājumus nevar atsaukt. Pirms sūtīšanas pārbaudi adresi.</string>
+    <string name="wallet_onchain_address_type_legacy">Mantotā adrese</string>
+    <string name="wallet_onchain_address_type_script">Skripta adrese</string>
+    <string name="wallet_onchain_address_type_segwit">SegWit adrese</string>
+    <string name="wallet_onchain_address_type_taproot">Taproot adrese</string>
+    <string name="wallet_onchain_address_type_silent_payment">Klusā maksājuma adrese</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="wallet_copied">Nokopēts</string>
 </resources>

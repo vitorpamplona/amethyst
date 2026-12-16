@@ -3898,7 +3898,6 @@
     <string name="cashu_mint_reachable_named">✓ %1$s</string>
     <string name="nutzap">Nutzap</string>
     <string name="onchain_send_sats_suffix">sats</string>
-    <string name="onchain_send_fee_rate_eta">%1$s sat/vB · %2$s</string>
     <string name="onchain_send_sats_amount">%1$s sats</string>
     <string name="url_slug_placeholder">article-url-slug</string>
     <string name="and_more"> +%1$s</string>
@@ -10105,7 +10104,6 @@
     <string name="wallet_onchain_receive_amount_label">请求金额(可选)</string>
     <string name="wallet_onchain_copy_payment_link">复制付款链接</string>
     <string name="wallet_onchain_withdraw_title">提取比特币</string>
-    <string name="wallet_onchain_withdraw_address_label">比特币地址</string>
     <string name="wallet_onchain_withdraw_address_placeholder">bc1…、1… 或 3… 地址,或 bitcoin: 链接</string>
     <string name="wallet_onchain_withdraw_invalid_address">不是比特币主网地址</string>
     <string name="wallet_onchain_withdraw_own_address">这是你自己钱包的地址</string>
@@ -10121,4 +10119,10 @@
     <string name="wallet_onchain_withdraw_button">提取 %1$s sats</string>
     <string name="wallet_onchain_withdraw_success">提现已发送</string>
     <string name="wallet_onchain_withdraw_irreversible">比特币付款无法撤销。发送前请核对地址。</string>
+    <string name="wallet_onchain_address_type_legacy">传统地址</string>
+    <string name="wallet_onchain_address_type_script">脚本地址</string>
+    <string name="wallet_onchain_address_type_segwit">SegWit 地址</string>
+    <string name="wallet_onchain_address_type_taproot">Taproot 地址</string>
+    <string name="wallet_onchain_address_type_silent_payment">静默支付地址</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
 </resources>

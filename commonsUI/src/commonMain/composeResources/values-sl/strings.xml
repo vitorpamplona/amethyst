@@ -2306,7 +2306,6 @@
     <string name="onchain_send_min_warning">Minimalni on-chain zap je %1$s satov, saj bi manjše zneske pojedle provizije rudarjev. Uporabi raje Lightning zap.</string>
     <string name="onchain_send_comment_label">Komentar (neobvezno)</string>
     <string name="onchain_send_priority">Prioriteta</string>
-    <string name="onchain_send_fee_rate_eta">%1$s sat/vB · %2$s</string>
     <string name="onchain_send_loading_fees">Izračunavanje provizij…</string>
     <string name="onchain_send_button_amount">Pošlji %1$s satov</string>
     <string name="onchain_send_dont_split">Ne razdeli — plačaj samo enemu prejemniku</string>
@@ -11264,7 +11263,6 @@
     <string name="wallet_onchain_receive_amount_label">Zahtevani znesek (neobvezno)</string>
     <string name="wallet_onchain_copy_payment_link">Kopiraj povezavo za plačilo</string>
     <string name="wallet_onchain_withdraw_title">Dvigni bitcoin</string>
-    <string name="wallet_onchain_withdraw_address_label">Naslov Bitcoin</string>
     <string name="wallet_onchain_withdraw_address_placeholder">Naslov bc1…, 1… ali 3… ali povezava bitcoin:</string>
     <string name="wallet_onchain_withdraw_invalid_address">To ni naslov glavnega omrežja Bitcoin</string>
     <string name="wallet_onchain_withdraw_own_address">To je naslov tvoje lastne denarnice</string>
@@ -11280,4 +11278,10 @@
     <string name="wallet_onchain_withdraw_button">Dvigni %1$s satov</string>
     <string name="wallet_onchain_withdraw_success">Dvig poslan</string>
     <string name="wallet_onchain_withdraw_irreversible">Plačil v bitcoinu ni mogoče razveljaviti. Pred pošiljanjem preveri naslov.</string>
+    <string name="wallet_onchain_address_type_legacy">Starejši naslov</string>
+    <string name="wallet_onchain_address_type_script">Naslov skripte</string>
+    <string name="wallet_onchain_address_type_segwit">Naslov SegWit</string>
+    <string name="wallet_onchain_address_type_taproot">Naslov Taproot</string>
+    <string name="wallet_onchain_address_type_silent_payment">Naslov tihega plačila</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
 </resources>

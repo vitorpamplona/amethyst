@@ -2297,7 +2297,6 @@
     <string name="onchain_send_min_warning">Minimalny zap on-chain to %1$s satoszy — mniejsze ilości pochłaniają opłaty górnika. Zamiast tego dokonaj transakcji Lightning.</string>
     <string name="onchain_send_comment_label">Komentarz (opcjonalnie)</string>
     <string name="onchain_send_priority">Priorytet</string>
-    <string name="onchain_send_fee_rate_eta">%1$s sat/vB · %2$s</string>
     <string name="onchain_send_loading_fees">Ładowanie szacowanych opłat…</string>
     <string name="onchain_send_button_amount">Wyślij %1$s satoszy</string>
     <string name="onchain_send_dont_split">Nie dziel płatności — zapłać jednemu odbiorcy</string>
@@ -11264,7 +11263,6 @@
     <string name="wallet_onchain_receive_amount_label">Żądana kwota (opcjonalnie)</string>
     <string name="wallet_onchain_copy_payment_link">Skopiuj link płatności</string>
     <string name="wallet_onchain_withdraw_title">Wypłać bitcoiny</string>
-    <string name="wallet_onchain_withdraw_address_label">Adres Bitcoin</string>
     <string name="wallet_onchain_withdraw_address_placeholder">Adres bc1…, 1… lub 3… albo link bitcoin:</string>
     <string name="wallet_onchain_withdraw_invalid_address">To nie jest adres sieci głównej Bitcoina</string>
     <string name="wallet_onchain_withdraw_own_address">To adres Twojego własnego portfela</string>
@@ -11280,4 +11278,10 @@
     <string name="wallet_onchain_withdraw_button">Wypłać %1$s satoszy</string>
     <string name="wallet_onchain_withdraw_success">Wypłata wysłana</string>
     <string name="wallet_onchain_withdraw_irreversible">Płatności w bitcoinie nie da się cofnąć. Sprawdź adres przed wysłaniem.</string>
+    <string name="wallet_onchain_address_type_legacy">Adres starszego typu</string>
+    <string name="wallet_onchain_address_type_script">Adres skryptu</string>
+    <string name="wallet_onchain_address_type_segwit">Adres SegWit</string>
+    <string name="wallet_onchain_address_type_taproot">Adres Taproot</string>
+    <string name="wallet_onchain_address_type_silent_payment">Adres cichej płatności</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
 </resources>

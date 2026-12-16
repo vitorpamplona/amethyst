@@ -2303,7 +2303,6 @@
     <string name="onchain_send_min_warning">Minimální on-chain zap je %1$s sats — menší částky pohltí poplatky těžařům. Použij raději Lightning zap.</string>
     <string name="onchain_send_comment_label">Komentář (nepovinné)</string>
     <string name="onchain_send_priority">Priorita</string>
-    <string name="onchain_send_fee_rate_eta">%1$s sat/vB · %2$s</string>
     <string name="onchain_send_loading_fees">Načítání odhadů poplatků…</string>
     <string name="onchain_send_button_amount">Odeslat %1$s sats</string>
     <string name="onchain_send_dont_split">Nerozdělovat — zaplatit jednomu příjemci</string>
@@ -12474,7 +12473,6 @@
     <string name="wallet_onchain_receive_amount_label">Požadovaná částka (nepovinné)</string>
     <string name="wallet_onchain_copy_payment_link">Zkopírovat platební odkaz</string>
     <string name="wallet_onchain_withdraw_title">Vybrat bitcoin</string>
-    <string name="wallet_onchain_withdraw_address_label">Bitcoinová adresa</string>
     <string name="wallet_onchain_withdraw_address_placeholder">Adresa bc1…, 1… nebo 3…, nebo odkaz bitcoin:</string>
     <string name="wallet_onchain_withdraw_invalid_address">Toto není adresa hlavní sítě Bitcoinu</string>
     <string name="wallet_onchain_withdraw_own_address">Toto je adresa vaší vlastní peněženky</string>
@@ -12490,4 +12488,10 @@
     <string name="wallet_onchain_withdraw_button">Vybrat %1$s sats</string>
     <string name="wallet_onchain_withdraw_success">Výběr odeslán</string>
     <string name="wallet_onchain_withdraw_irreversible">Platby v bitcoinu nelze vrátit. Před odesláním zkontrolujte adresu.</string>
+    <string name="wallet_onchain_address_type_legacy">Starší adresa</string>
+    <string name="wallet_onchain_address_type_script">Skriptová adresa</string>
+    <string name="wallet_onchain_address_type_segwit">Adresa SegWit</string>
+    <string name="wallet_onchain_address_type_taproot">Adresa Taproot</string>
+    <string name="wallet_onchain_address_type_silent_payment">Adresa tiché platby</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
 </resources>

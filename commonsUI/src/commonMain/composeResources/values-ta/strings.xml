@@ -2996,7 +2996,6 @@
     <string name="cashu_mint_reachable_named">✓ %1$s</string>
     <string name="nutzap">Nutzap</string>
     <string name="onchain_send_sats_suffix">sats</string>
-    <string name="onchain_send_fee_rate_eta">%1$s sat/vB · %2$s</string>
     <string name="onchain_send_sats_amount">%1$s sats</string>
     <string name="url_slug_placeholder">article-url-slug</string>
     <string name="reactions_settings_zap">Zap</string>
@@ -3231,7 +3230,6 @@
     <string name="wallet_onchain_receive_amount_label">கோரும் தொகை (விருப்பத்தேர்வு)</string>
     <string name="wallet_onchain_copy_payment_link">கட்டண இணைப்பை நகலெடுக்கவும்</string>
     <string name="wallet_onchain_withdraw_title">பிட்காயினைத் திரும்பப் பெறு</string>
-    <string name="wallet_onchain_withdraw_address_label">பிட்காயின் முகவரி</string>
     <string name="wallet_onchain_withdraw_address_placeholder">bc1…, 1… அல்லது 3… முகவரி, அல்லது bitcoin: இணைப்பு</string>
     <string name="wallet_onchain_withdraw_invalid_address">இது பிட்காயின் மெயின்நெட் முகவரி அல்ல</string>
     <string name="wallet_onchain_withdraw_own_address">இது உங்கள் சொந்த பணப்பையின் முகவரி</string>
@@ -3247,4 +3245,11 @@
     <string name="wallet_onchain_withdraw_button">%1$s sats திரும்பப் பெறு</string>
     <string name="wallet_onchain_withdraw_success">திரும்பப் பெறுதல் அனுப்பப்பட்டது</string>
     <string name="wallet_onchain_withdraw_irreversible">பிட்காயின் கட்டணங்களைத் திரும்பப் பெற முடியாது. அனுப்பும் முன் முகவரியைச் சரிபார்க்கவும்.</string>
+    <string name="wallet_onchain_address_type_legacy">பழைய வகை முகவரி</string>
+    <string name="wallet_onchain_address_type_script">ஸ்கிரிப்ட் முகவரி</string>
+    <string name="wallet_onchain_address_type_segwit">SegWit முகவரி</string>
+    <string name="wallet_onchain_address_type_taproot">Taproot முகவரி</string>
+    <string name="wallet_onchain_address_type_silent_payment">சைலண்ட் பேமெண்ட் முகவரி</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="wallet_copied">நகலெடுக்கப்பட்டது</string>
 </resources>

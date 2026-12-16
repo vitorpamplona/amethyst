@@ -3096,7 +3096,6 @@
     <string name="wallet_onchain_receive_amount_label">Ποσό αιτήματος (προαιρετικό)</string>
     <string name="wallet_onchain_copy_payment_link">Αντιγραφή συνδέσμου πληρωμής</string>
     <string name="wallet_onchain_withdraw_title">Ανάληψη bitcoin</string>
-    <string name="wallet_onchain_withdraw_address_label">Διεύθυνση Bitcoin</string>
     <string name="wallet_onchain_withdraw_address_placeholder">Διεύθυνση bc1…, 1… ή 3…, ή σύνδεσμος bitcoin:</string>
     <string name="wallet_onchain_withdraw_invalid_address">Δεν είναι διεύθυνση του κύριου δικτύου Bitcoin</string>
     <string name="wallet_onchain_withdraw_own_address">Αυτή είναι η διεύθυνση του δικού σας πορτοφολιού</string>
@@ -3112,4 +3111,11 @@
     <string name="wallet_onchain_withdraw_button">Ανάληψη %1$s sats</string>
     <string name="wallet_onchain_withdraw_success">Η ανάληψη στάλθηκε</string>
     <string name="wallet_onchain_withdraw_irreversible">Οι πληρωμές bitcoin δεν αναιρούνται. Ελέγξτε τη διεύθυνση πριν από την αποστολή.</string>
+    <string name="wallet_onchain_address_type_legacy">Παλαιού τύπου διεύθυνση</string>
+    <string name="wallet_onchain_address_type_script">Διεύθυνση σεναρίου</string>
+    <string name="wallet_onchain_address_type_segwit">Διεύθυνση SegWit</string>
+    <string name="wallet_onchain_address_type_taproot">Διεύθυνση Taproot</string>
+    <string name="wallet_onchain_address_type_silent_payment">Διεύθυνση σιωπηλής πληρωμής</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="wallet_copied">Αντιγράφηκε</string>
 </resources>

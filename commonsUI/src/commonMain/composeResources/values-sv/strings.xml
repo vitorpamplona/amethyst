@@ -2245,7 +2245,6 @@
     <string name="onchain_send_min_warning">Minsta on-chain-zap är %1$s sats — mindre belopp äts upp av brytaravgifter. Använd en Lightning-zap istället.</string>
     <string name="onchain_send_comment_label">Kommentar (valfritt)</string>
     <string name="onchain_send_priority">Prioritet</string>
-    <string name="onchain_send_fee_rate_eta">%1$s sat/vB · %2$s</string>
     <string name="onchain_send_loading_fees">Laddar avgiftsuppskattningar…</string>
     <string name="onchain_send_button_amount">Skicka %1$s sats</string>
     <string name="onchain_send_dont_split">Dela inte upp — betala en mottagare istället</string>
@@ -11590,7 +11589,6 @@
     <string name="wallet_onchain_receive_amount_label">Begärt belopp (valfritt)</string>
     <string name="wallet_onchain_copy_payment_link">Kopiera betalningslänk</string>
     <string name="wallet_onchain_withdraw_title">Ta ut bitcoin</string>
-    <string name="wallet_onchain_withdraw_address_label">Bitcoin-adress</string>
     <string name="wallet_onchain_withdraw_address_placeholder">bc1…-, 1…- eller 3…-adress, eller bitcoin:-länk</string>
     <string name="wallet_onchain_withdraw_invalid_address">Inte en adress på Bitcoins huvudnät</string>
     <string name="wallet_onchain_withdraw_own_address">Det här är din egen plånboks adress</string>
@@ -11606,4 +11604,10 @@
     <string name="wallet_onchain_withdraw_button">Ta ut %1$s sats</string>
     <string name="wallet_onchain_withdraw_success">Uttaget skickat</string>
     <string name="wallet_onchain_withdraw_irreversible">Bitcoin-betalningar går inte att ångra. Kontrollera adressen innan du skickar.</string>
+    <string name="wallet_onchain_address_type_legacy">Äldre adress</string>
+    <string name="wallet_onchain_address_type_script">Skriptadress</string>
+    <string name="wallet_onchain_address_type_segwit">SegWit-adress</string>
+    <string name="wallet_onchain_address_type_taproot">Taproot-adress</string>
+    <string name="wallet_onchain_address_type_silent_payment">Adress för tyst betalning</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
 </resources>

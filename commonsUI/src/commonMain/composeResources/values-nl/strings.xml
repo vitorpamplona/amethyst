@@ -2248,7 +2248,6 @@
     <string name="onchain_send_min_warning">Minimum on-chain zap is %1$s sats — kleinere bedragen gaan verloren aan miner-kosten. Gebruik een Lightning-zap in plaats daarvan.</string>
     <string name="onchain_send_comment_label">Opmerking (optioneel)</string>
     <string name="onchain_send_priority">Prioriteit</string>
-    <string name="onchain_send_fee_rate_eta">%1$s sat/vB · %2$s</string>
     <string name="onchain_send_loading_fees">Kostenramingen laden…</string>
     <string name="onchain_send_button_amount">Verstuur %1$s sats</string>
     <string name="onchain_send_dont_split">Niet splitsen — betaal één ontvanger in plaats daarvan</string>
@@ -10466,7 +10465,6 @@
     <string name="wallet_onchain_receive_amount_label">Gevraagd bedrag (optioneel)</string>
     <string name="wallet_onchain_copy_payment_link">Betaallink kopiëren</string>
     <string name="wallet_onchain_withdraw_title">Bitcoin opnemen</string>
-    <string name="wallet_onchain_withdraw_address_label">Bitcoin-adres</string>
     <string name="wallet_onchain_withdraw_address_placeholder">bc1…-, 1…- of 3…-adres, of bitcoin:-link</string>
     <string name="wallet_onchain_withdraw_invalid_address">Geen adres op het Bitcoin-mainnet</string>
     <string name="wallet_onchain_withdraw_own_address">Dit is het adres van je eigen wallet</string>
@@ -10482,4 +10480,10 @@
     <string name="wallet_onchain_withdraw_button">%1$s sats opnemen</string>
     <string name="wallet_onchain_withdraw_success">Opname verstuurd</string>
     <string name="wallet_onchain_withdraw_irreversible">Bitcoin-betalingen zijn niet terug te draaien. Controleer het adres voor je verstuurt.</string>
+    <string name="wallet_onchain_address_type_legacy">Legacy-adres</string>
+    <string name="wallet_onchain_address_type_script">Scriptadres</string>
+    <string name="wallet_onchain_address_type_segwit">SegWit-adres</string>
+    <string name="wallet_onchain_address_type_taproot">Taproot-adres</string>
+    <string name="wallet_onchain_address_type_silent_payment">Stille-betalingsadres</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
 </resources>

@@ -30,7 +30,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -52,11 +54,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
@@ -78,7 +82,6 @@ import com.vitorpamplona.amethyst.commons.resources.onchain_send_sats_suffix
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_to
 import com.vitorpamplona.amethyst.commons.resources.paste_from_clipboard
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw
-import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_address_label
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_address_placeholder
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_available
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_below_dust
@@ -89,7 +92,6 @@ import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_irre
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_max
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_own_address
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_pending
-import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_request_from
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_silent_payment
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_silent_payment_unsupported
 import com.vitorpamplona.amethyst.commons.resources.wallet_onchain_withdraw_success
@@ -225,7 +227,7 @@ fun OnchainWithdrawDialog(
                         Column(
                             modifier =
                                 Modifier
-                                    .weight(1f, fill = false)
+                                    .weight(1f)
                                     .verticalScroll(rememberScrollState())
                                     .padding(horizontal = 20.dp),
                         ) {
@@ -234,8 +236,7 @@ fun OnchainWithdrawDialog(
                                 onAddressChange = onDestinationChange,
                                 check = check,
                                 requestLabel = request?.label?.takeIf { it.isNotBlank() },
-                                paysSilentPayment =
-                                    request?.let { OnchainWithdrawPlanner.destinationOf(it, canPaySilentPayments) } is WithdrawDestination.SilentPayment,
+                                destination = request?.let { OnchainWithdrawPlanner.destinationOf(it, canPaySilentPayments) },
                             )
 
                             SectionSpacer()
@@ -270,15 +271,30 @@ fun OnchainWithdrawDialog(
                                 }
                             }
 
-                            SectionSpacer()
+                            Spacer(Modifier.height(16.dp))
+                        }
 
+                        // Next to the button it guards, where it is read just before the tap.
+                        Row(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 24.dp, end = 24.dp, top = 8.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                symbol = MaterialSymbols.Info,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(14.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
                             Text(
                                 text = stringRes(Res.string.wallet_onchain_withdraw_irreversible),
-                                style = MaterialTheme.typography.bodySmall,
+                                style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-
-                            Spacer(Modifier.height(20.dp))
                         }
 
                         val ready = check as? OnchainWithdrawCheck.Ready
@@ -313,7 +329,8 @@ fun OnchainWithdrawDialog(
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                                    .padding(horizontal = 20.dp, vertical = 12.dp)
+                                    .height(52.dp),
                         ) {
                             Icon(
                                 symbol = MaterialSymbols.Upload,
@@ -339,16 +356,23 @@ fun OnchainWithdrawDialog(
 }
 
 @Composable
-private fun DestinationSection(
+internal fun DestinationSection(
     addressInput: String,
     onAddressChange: (String) -> Unit,
     check: OnchainWithdrawCheck,
     requestLabel: String?,
-    paysSilentPayment: Boolean,
+    destination: WithdrawDestination?,
 ) {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     var qrScanning by remember { mutableStateOf(false) }
+    val orange = MaterialTheme.colorScheme.bitcoinColor
+    // The card stands in for the field only while nobody edits it: a focused field taken out of
+    // composition reports its stale text as it goes, which threw a pasted or just-completed
+    // address away.
+    var fieldFocused by remember { mutableStateOf(false) }
+    var focusFieldNext by remember { mutableStateOf(false) }
+    val focusRequester = remember { FocusRequester() }
 
     SectionLabel(stringRes(Res.string.onchain_send_to))
 
@@ -360,63 +384,67 @@ private fun DestinationSection(
             else -> null
         }
 
-    val supportingText: (@Composable () -> Unit)? =
-        when {
-            error != null -> {
-                { Text(error) }
-            }
-
-            paysSilentPayment -> {
-                { Text(stringRes(Res.string.wallet_onchain_withdraw_silent_payment)) }
-            }
-
-            requestLabel != null -> {
-                {
-                    Text(
-                        text = stringRes(Res.string.wallet_onchain_withdraw_request_from, requestLabel),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-
-            else -> {
-                null
+    if (destination != null && !fieldFocused) {
+        WithdrawDestinationCard(
+            destination = destination,
+            requestLabel = requestLabel,
+            note =
+                error ?: if (destination is WithdrawDestination.SilentPayment) {
+                    stringRes(Res.string.wallet_onchain_withdraw_silent_payment)
+                } else {
+                    null
+                },
+            isError = error != null,
+            onClear = {
+                onAddressChange("")
+                focusFieldNext = true
+            },
+        )
+    } else {
+        if (focusFieldNext) {
+            LaunchedEffect(Unit) {
+                focusRequester.requestFocus()
+                focusFieldNext = false
             }
         }
-
-    OutlinedTextField(
-        value = addressInput,
-        onValueChange = { onAddressChange(it.trim()) },
-        label = { Text(stringRes(Res.string.wallet_onchain_withdraw_address_label)) },
-        placeholder = { Text(stringRes(Res.string.wallet_onchain_withdraw_address_placeholder)) },
-        singleLine = true,
-        isError = error != null,
-        supportingText = supportingText,
-        trailingIcon = {
-            Row {
-                IconButton(
-                    onClick = {
-                        scope.launch { clipboard.getText()?.let { onAddressChange(it.trim()) } }
-                    },
-                ) {
-                    Icon(
-                        symbol = MaterialSymbols.ContentPaste,
-                        contentDescription = stringRes(Res.string.paste_from_clipboard),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
+        OutlinedTextField(
+            value = addressInput,
+            onValueChange = { onAddressChange(it.trim()) },
+            placeholder = { Text(stringRes(Res.string.wallet_onchain_withdraw_address_placeholder)) },
+            singleLine = true,
+            isError = error != null,
+            supportingText = error?.let { message -> { Text(message) } },
+            colors = onchainTextFieldColors(),
+            shape = RoundedCornerShape(12.dp),
+            trailingIcon = {
+                Row {
+                    IconButton(
+                        onClick = {
+                            scope.launch { clipboard.getText()?.let { onAddressChange(it.trim()) } }
+                        },
+                    ) {
+                        Icon(
+                            symbol = MaterialSymbols.ContentPaste,
+                            contentDescription = stringRes(Res.string.paste_from_clipboard),
+                            tint = orange,
+                        )
+                    }
+                    IconButton(onClick = { qrScanning = true }) {
+                        Icon(
+                            painter = painterRes(Res.drawable.ic_qrcode, 3),
+                            contentDescription = stringRes(Res.string.accessibility_scan_qr_code),
+                            tint = orange,
+                        )
+                    }
                 }
-                IconButton(onClick = { qrScanning = true }) {
-                    Icon(
-                        painter = painterRes(Res.drawable.ic_qrcode, 3),
-                        contentDescription = stringRes(Res.string.accessibility_scan_qr_code),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                }
-            }
-        },
-        modifier = Modifier.fillMaxWidth(),
-    )
+            },
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .focusRequester(focusRequester)
+                    .onFocusChanged { fieldFocused = it.isFocused },
+        )
+    }
 
     if (qrScanning) {
         SimpleQrCodeScanner {
@@ -481,12 +509,19 @@ private fun WithdrawAmountSection(
         placeholder = { Text("0") },
         suffix = { Text(stringRes(Res.string.onchain_send_sats_suffix), color = MaterialTheme.colorScheme.onSurfaceVariant) },
         trailingIcon = {
-            TextButton(onClick = onMax, enabled = !sendMax && maxSats != null && maxSats > 0) {
+            TextButton(
+                onClick = onMax,
+                enabled = !sendMax && maxSats != null && maxSats > 0,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.bitcoinColor),
+            ) {
                 Text(stringRes(Res.string.wallet_onchain_withdraw_max), fontWeight = FontWeight.SemiBold)
             }
         },
         isError = error != null,
         supportingText = amountSupportingText,
+        colors = onchainTextFieldColors(),
+        shape = RoundedCornerShape(12.dp),
+        textStyle = MaterialTheme.typography.titleMedium,
         modifier = Modifier.fillMaxWidth(),
     )
 
@@ -506,13 +541,13 @@ private fun WithdrawSummary(
     totalSats: Long,
 ) {
     Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             SummaryRow(stringRes(Res.string.onchain_send_result_fee), stringRes(Res.string.onchain_send_sats_amount, formatGrouped(feeSats)))
             SummaryRow(

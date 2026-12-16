@@ -2248,7 +2248,6 @@
     <string name="onchain_send_min_warning">न्यूनतम खण्डश्रृंखलाबद्ध ज्साप %1$s साट्स है। न्यूनतर मात्राएँ खनिक शुल्क द्वारा खाए जाते हैं। इसके स्थान पर Lightning ज्साप का प्रयोग करें।</string>
     <string name="onchain_send_comment_label">टिप्पणी (विकल्पात्मक)</string>
     <string name="onchain_send_priority">प्राथमिकता</string>
-    <string name="onchain_send_fee_rate_eta">%1$s साट्स प्रति अष्टकाभास। %2$s</string>
     <string name="onchain_send_loading_fees">शुल्क अनुमानों का आवहन…</string>
     <string name="onchain_send_button_amount">%1$s साट्स भेजें</string>
     <string name="onchain_send_dont_split">विभाजन ना करें। एक प्राप्तकर्ता को भुगतान करें इसके स्थान पर</string>
@@ -10466,7 +10465,6 @@
     <string name="wallet_onchain_receive_amount_label">अनुरोध की राशि (वैकल्पिक)</string>
     <string name="wallet_onchain_copy_payment_link">भुगतान लिंक कॉपी करें</string>
     <string name="wallet_onchain_withdraw_title">बिटकॉइन निकालें</string>
-    <string name="wallet_onchain_withdraw_address_label">बिटकॉइन पता</string>
     <string name="wallet_onchain_withdraw_address_placeholder">bc1…, 1… या 3… पता, या bitcoin: लिंक</string>
     <string name="wallet_onchain_withdraw_invalid_address">यह बिटकॉइन मेननेट का पता नहीं है</string>
     <string name="wallet_onchain_withdraw_own_address">यह आपके अपने धनकोष का पता है</string>
@@ -10482,4 +10480,10 @@
     <string name="wallet_onchain_withdraw_button">%1$s साट्स निकालें</string>
     <string name="wallet_onchain_withdraw_success">निकासी भेजी गई</string>
     <string name="wallet_onchain_withdraw_irreversible">बिटकॉइन भुगतान वापस नहीं हो सकते। भेजने से पहले पता जाँच लें।</string>
+    <string name="wallet_onchain_address_type_legacy">लेगेसी पता</string>
+    <string name="wallet_onchain_address_type_script">स्क्रिप्ट पता</string>
+    <string name="wallet_onchain_address_type_segwit">SegWit पता</string>
+    <string name="wallet_onchain_address_type_taproot">Taproot पता</string>
+    <string name="wallet_onchain_address_type_silent_payment">साइलेंट पेमेंट पता</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
 </resources>

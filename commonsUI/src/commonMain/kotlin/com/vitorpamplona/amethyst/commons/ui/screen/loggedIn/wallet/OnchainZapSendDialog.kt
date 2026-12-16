@@ -20,10 +20,12 @@
  */
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.wallet
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -34,13 +36,14 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -58,8 +61,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -96,7 +103,7 @@ import com.vitorpamplona.amethyst.commons.resources.onchain_send_fee_eta_normal
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_fee_eta_slow
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_fee_fast
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_fee_normal
-import com.vitorpamplona.amethyst.commons.resources.onchain_send_fee_rate_eta
+import com.vitorpamplona.amethyst.commons.resources.onchain_send_fee_rate
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_fee_slow
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_loading_fees
 import com.vitorpamplona.amethyst.commons.resources.onchain_send_min_warning
@@ -180,7 +187,7 @@ fun FeeEstimates.rateFor(tier: FeeTier): Double =
  *   - Amount section — quick-pick chips (reuses [AccountViewModel.zapAmountChoices])
  *     and a big sats text field
  *   - Optional comment
- *   - Fee priority — three chips with rate + ETA, in a FlowRow that wraps
+ *   - Fee priority — three equal segments with name, ETA and rate
  *   - Sticky bottom send button
  *
  * When [recipientPubKey] is null the user picks a recipient. When provided
@@ -758,55 +765,84 @@ internal fun FeeSection(
 ) {
     SectionLabel(stringRes(Res.string.onchain_send_priority))
 
-    FlowRow(
+    // Three equal segments on one row, at every width: a wrapping row of chips left "Fast" alone
+    // on a second line on a phone. Name, time and rate each get their own line so they fit a third.
+    Row(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .padding(vertical = 4.dp),
+                .height(IntrinsicSize.Min)
+                .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         FeeTier.entries.forEach { tier ->
-            val rate = fees?.rateFor(tier)
-            FilterChip(
+            FeeTierSegment(
+                tier = tier,
+                rate = fees?.rateFor(tier),
                 selected = feeTier == tier,
                 onClick = { onFeeTierChange(tier) },
-                colors =
-                    FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.bitcoinColor,
-                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                    ),
-                label = {
-                    Column(
-                        modifier = Modifier.padding(vertical = 4.dp),
-                    ) {
-                        Text(
-                            text = stringRes(tier.labelRes),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Text(
-                            text =
-                                if (rate != null) {
-                                    stringRes(Res.string.onchain_send_fee_rate_eta, formatRate(rate), stringRes(tier.etaLabelRes))
-                                } else {
-                                    stringRes(tier.etaLabelRes)
-                                },
-                            style = MaterialTheme.typography.labelSmall,
-                        )
-                    }
-                },
+                modifier = Modifier.weight(1f).fillMaxHeight(),
             )
         }
     }
 
     if (fees == null) {
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(6.dp))
         Text(
             text = stringRes(Res.string.onchain_send_loading_fees),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+@Composable
+private fun FeeTierSegment(
+    tier: FeeTier,
+    rate: Double?,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val orange = MaterialTheme.colorScheme.bitcoinColor
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = if (selected) orange.copy(alpha = 0.14f) else Color.Transparent,
+        border =
+            BorderStroke(
+                width = if (selected) 1.5.dp else 1.dp,
+                color = if (selected) orange else MaterialTheme.colorScheme.outlineVariant,
+            ),
+        modifier =
+            modifier
+                .clip(RoundedCornerShape(12.dp))
+                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = stringRes(tier.labelRes),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = if (selected) orange else MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+            )
+            Text(
+                text = stringRes(tier.etaLabelRes),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = if (rate != null) stringRes(Res.string.onchain_send_fee_rate, formatRate(rate)) else "",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
     }
 }
 

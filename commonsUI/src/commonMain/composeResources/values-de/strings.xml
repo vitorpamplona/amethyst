@@ -2245,7 +2245,6 @@
     <string name="onchain_send_min_warning">Der minimale On-Chain-Zap beträgt %1$s sats — kleinere Beträge werden von den Miner-Gebühren aufgezehrt. Nutze stattdessen einen Lightning-Zap.</string>
     <string name="onchain_send_comment_label">Kommentar (optional)</string>
     <string name="onchain_send_priority">Priorität</string>
-    <string name="onchain_send_fee_rate_eta">%1$s sat/vB · %2$s</string>
     <string name="onchain_send_loading_fees">Gebührenschätzungen werden geladen…</string>
     <string name="onchain_send_button_amount">%1$s sats senden</string>
     <string name="onchain_send_dont_split">Nicht aufteilen — stattdessen einen Empfänger bezahlen</string>
@@ -11629,7 +11628,6 @@
     <string name="wallet_onchain_receive_amount_label">Angeforderter Betrag (optional)</string>
     <string name="wallet_onchain_copy_payment_link">Zahlungslink kopieren</string>
     <string name="wallet_onchain_withdraw_title">Bitcoin auszahlen</string>
-    <string name="wallet_onchain_withdraw_address_label">Bitcoin-Adresse</string>
     <string name="wallet_onchain_withdraw_address_placeholder">bc1…-, 1…- oder 3…-Adresse oder bitcoin:-Link</string>
     <string name="wallet_onchain_withdraw_invalid_address">Keine Bitcoin-Mainnet-Adresse</string>
     <string name="wallet_onchain_withdraw_own_address">Das ist die Adresse deiner eigenen Wallet</string>
@@ -11645,4 +11643,10 @@
     <string name="wallet_onchain_withdraw_button">%1$s sats auszahlen</string>
     <string name="wallet_onchain_withdraw_success">Auszahlung gesendet</string>
     <string name="wallet_onchain_withdraw_irreversible">Bitcoin-Zahlungen lassen sich nicht rückgängig machen. Prüfe die Adresse vor dem Senden.</string>
+    <string name="wallet_onchain_address_type_legacy">Legacy-Adresse</string>
+    <string name="wallet_onchain_address_type_script">Skript-Adresse</string>
+    <string name="wallet_onchain_address_type_segwit">SegWit-Adresse</string>
+    <string name="wallet_onchain_address_type_taproot">Taproot-Adresse</string>
+    <string name="wallet_onchain_address_type_silent_payment">Silent-Payment-Adresse</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
 </resources>

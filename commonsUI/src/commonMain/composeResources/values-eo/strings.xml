@@ -3024,7 +3024,6 @@
     <string name="cashu_mint_reachable_named">✓ %1$s</string>
     <string name="nutzap">Nutzap</string>
     <string name="onchain_send_sats_suffix">sats</string>
-    <string name="onchain_send_fee_rate_eta">%1$s sat/vB · %2$s</string>
     <string name="onchain_send_sats_amount">%1$s sats</string>
     <string name="reactions_settings_zap">Zap</string>
     <string name="relay_info">Relay %1$s</string>
@@ -3231,7 +3230,6 @@
     <string name="wallet_onchain_receive_amount_label">Petata sumo (nedeviga)</string>
     <string name="wallet_onchain_copy_payment_link">Kopii pagan ligilon</string>
     <string name="wallet_onchain_withdraw_title">Elpreni bitcoin</string>
-    <string name="wallet_onchain_withdraw_address_label">Bitcoin-adreso</string>
     <string name="wallet_onchain_withdraw_address_placeholder">Adreso bc1…, 1… aŭ 3…, aŭ ligilo bitcoin:</string>
     <string name="wallet_onchain_withdraw_invalid_address">Ne estas adreso de la ĉefa reto de Bitcoin</string>
     <string name="wallet_onchain_withdraw_own_address">Ĉi tio estas la adreso de via propra monujo</string>
@@ -3247,4 +3245,11 @@
     <string name="wallet_onchain_withdraw_button">Elpreni %1$s sats</string>
     <string name="wallet_onchain_withdraw_success">Elpreno sendita</string>
     <string name="wallet_onchain_withdraw_irreversible">Bitcoin-pagoj ne estas malfareblaj. Kontrolu la adreson antaŭ ol sendi.</string>
+    <string name="wallet_onchain_address_type_legacy">Malnova adreso</string>
+    <string name="wallet_onchain_address_type_script">Skripta adreso</string>
+    <string name="wallet_onchain_address_type_segwit">SegWit-adreso</string>
+    <string name="wallet_onchain_address_type_taproot">Taproot-adreso</string>
+    <string name="wallet_onchain_address_type_silent_payment">Adreso de silenta pago</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="wallet_copied">Kopiita</string>
 </resources>

@@ -3055,7 +3055,6 @@
     <string name="wallet_onchain_receive_amount_label">Số tiền yêu cầu (không bắt buộc)</string>
     <string name="wallet_onchain_copy_payment_link">Sao chép liên kết thanh toán</string>
     <string name="wallet_onchain_withdraw_title">Rút bitcoin</string>
-    <string name="wallet_onchain_withdraw_address_label">Địa chỉ Bitcoin</string>
     <string name="wallet_onchain_withdraw_address_placeholder">Địa chỉ bc1…, 1… hoặc 3…, hoặc liên kết bitcoin:</string>
     <string name="wallet_onchain_withdraw_invalid_address">Không phải địa chỉ mạng chính Bitcoin</string>
     <string name="wallet_onchain_withdraw_own_address">Đây là địa chỉ ví của chính bạn</string>
@@ -3071,4 +3070,11 @@
     <string name="wallet_onchain_withdraw_button">Rút %1$s sats</string>
     <string name="wallet_onchain_withdraw_success">Đã gửi lệnh rút</string>
     <string name="wallet_onchain_withdraw_irreversible">Thanh toán bitcoin không thể hoàn tác. Hãy kiểm tra địa chỉ trước khi gửi.</string>
+    <string name="wallet_onchain_address_type_legacy">Địa chỉ cũ</string>
+    <string name="wallet_onchain_address_type_script">Địa chỉ script</string>
+    <string name="wallet_onchain_address_type_segwit">Địa chỉ SegWit</string>
+    <string name="wallet_onchain_address_type_taproot">Địa chỉ Taproot</string>
+    <string name="wallet_onchain_address_type_silent_payment">Địa chỉ thanh toán im lặng</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="wallet_copied">Đã sao chép</string>
 </resources>

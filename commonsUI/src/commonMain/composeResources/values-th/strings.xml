@@ -2822,7 +2822,6 @@
     <string name="cashu_mint_reachable_named">✓ %1$s</string>
     <string name="nutzap">Nutzap</string>
     <string name="onchain_send_sats_suffix">sats</string>
-    <string name="onchain_send_fee_rate_eta">%1$s sat/vB · %2$s</string>
     <string name="onchain_send_sats_amount">%1$s sats</string>
     <string name="url_slug">URL Slug</string>
     <string name="url_slug_placeholder">article-url-slug</string>
@@ -3160,7 +3159,6 @@
     <string name="wallet_onchain_receive_amount_label">จำนวนที่ขอ (ไม่บังคับ)</string>
     <string name="wallet_onchain_copy_payment_link">คัดลอกลิงก์ชำระเงิน</string>
     <string name="wallet_onchain_withdraw_title">ถอนบิตคอยน์</string>
-    <string name="wallet_onchain_withdraw_address_label">ที่อยู่ Bitcoin</string>
     <string name="wallet_onchain_withdraw_address_placeholder">ที่อยู่ bc1…, 1… หรือ 3… หรือลิงก์ bitcoin:</string>
     <string name="wallet_onchain_withdraw_invalid_address">ไม่ใช่ที่อยู่บนเมนเน็ตของ Bitcoin</string>
     <string name="wallet_onchain_withdraw_own_address">นี่คือที่อยู่ของกระเป๋าของคุณเอง</string>
@@ -3176,4 +3174,11 @@
     <string name="wallet_onchain_withdraw_button">ถอน %1$s sats</string>
     <string name="wallet_onchain_withdraw_success">ส่งการถอนแล้ว</string>
     <string name="wallet_onchain_withdraw_irreversible">การชำระเงินด้วยบิตคอยน์ยกเลิกไม่ได้ ตรวจสอบที่อยู่ก่อนส่ง</string>
+    <string name="wallet_onchain_address_type_legacy">ที่อยู่แบบเดิม</string>
+    <string name="wallet_onchain_address_type_script">ที่อยู่สคริปต์</string>
+    <string name="wallet_onchain_address_type_segwit">ที่อยู่ SegWit</string>
+    <string name="wallet_onchain_address_type_taproot">ที่อยู่ Taproot</string>
+    <string name="wallet_onchain_address_type_silent_payment">ที่อยู่การชำระเงินแบบเงียบ</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="wallet_copied">คัดลอกแล้ว</string>
 </resources>

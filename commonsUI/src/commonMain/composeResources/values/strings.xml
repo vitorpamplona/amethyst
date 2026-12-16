@@ -2406,7 +2406,6 @@
     <string name="onchain_send_min_warning">Minimum on-chain zap is %1$s sats — smaller amounts are eaten by miner fees. Use a Lightning zap instead.</string>
     <string name="onchain_send_comment_label">Comment (optional)</string>
     <string name="onchain_send_priority">Priority</string>
-    <string name="onchain_send_fee_rate_eta">%1$s sat/vB · %2$s</string>
     <string name="onchain_send_loading_fees">Loading fee estimates…</string>
     <string name="onchain_send_button_amount">Send %1$s sats</string>
     <string name="onchain_send_dont_split">Don't split — pay one recipient instead</string>
@@ -11690,7 +11689,6 @@
     <string name="wallet_onchain_receive_amount_label">Amount to request (optional)</string>
     <string name="wallet_onchain_copy_payment_link">Copy payment link</string>
     <string name="wallet_onchain_withdraw_title">Withdraw bitcoin</string>
-    <string name="wallet_onchain_withdraw_address_label">Bitcoin address</string>
     <string name="wallet_onchain_withdraw_address_placeholder">bc1…, 1… or 3… address, or bitcoin: link</string>
     <string name="wallet_onchain_withdraw_invalid_address">Not a Bitcoin mainnet address</string>
     <string name="wallet_onchain_withdraw_own_address">This is your own wallet's address</string>
@@ -11706,4 +11704,10 @@
     <string name="wallet_onchain_withdraw_button">Withdraw %1$s sats</string>
     <string name="wallet_onchain_withdraw_success">Withdrawal sent</string>
     <string name="wallet_onchain_withdraw_irreversible">Bitcoin payments can't be undone. Check the address before you send.</string>
+    <string name="wallet_onchain_address_type_legacy">Legacy address</string>
+    <string name="wallet_onchain_address_type_script">Script address</string>
+    <string name="wallet_onchain_address_type_segwit">SegWit address</string>
+    <string name="wallet_onchain_address_type_taproot">Taproot address</string>
+    <string name="wallet_onchain_address_type_silent_payment">Silent payment address</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
 </resources>

@@ -3105,7 +3105,6 @@
     <string name="wallet_onchain_receive_amount_label">Importo da richiedere (facoltativo)</string>
     <string name="wallet_onchain_copy_payment_link">Copia link di pagamento</string>
     <string name="wallet_onchain_withdraw_title">Preleva bitcoin</string>
-    <string name="wallet_onchain_withdraw_address_label">Indirizzo Bitcoin</string>
     <string name="wallet_onchain_withdraw_address_placeholder">Indirizzo bc1…, 1… o 3…, o link bitcoin:</string>
     <string name="wallet_onchain_withdraw_invalid_address">Non è un indirizzo della rete principale Bitcoin</string>
     <string name="wallet_onchain_withdraw_own_address">È l'indirizzo del tuo stesso portafoglio</string>
@@ -3121,4 +3120,11 @@
     <string name="wallet_onchain_withdraw_button">Preleva %1$s sats</string>
     <string name="wallet_onchain_withdraw_success">Prelievo inviato</string>
     <string name="wallet_onchain_withdraw_irreversible">I pagamenti in bitcoin non si possono annullare. Controlla l'indirizzo prima di inviare.</string>
+    <string name="wallet_onchain_address_type_legacy">Indirizzo legacy</string>
+    <string name="wallet_onchain_address_type_script">Indirizzo script</string>
+    <string name="wallet_onchain_address_type_segwit">Indirizzo SegWit</string>
+    <string name="wallet_onchain_address_type_taproot">Indirizzo Taproot</string>
+    <string name="wallet_onchain_address_type_silent_payment">Indirizzo di pagamento silenzioso</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="wallet_copied">Copiato</string>
 </resources>
