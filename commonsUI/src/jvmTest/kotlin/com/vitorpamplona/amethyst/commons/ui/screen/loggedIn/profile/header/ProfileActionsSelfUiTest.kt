@@ -27,6 +27,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.UserActionOptions
+import com.vitorpamplona.amethyst.commons.ui.note.WatchUserFollows
 import com.vitorpamplona.amethyst.commons.ui.theme.AmethystPreviewTheme
 import com.vitorpamplona.amethyst.commons.viewmodels.mockAccountViewModel
 import io.mockk.mockk
@@ -39,6 +40,7 @@ import org.junit.AfterClass
 import org.junit.BeforeClass
 import org.junit.Rule
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -117,6 +119,65 @@ class ProfileActionsSelfUiTest {
 
         assertFalse(hasText("Follow"))
         assertFalse(hasText("Unfollow"))
+    }
+
+    @Test
+    fun ownAvatarKeepsFollowingBadgeWithoutSelfInKind3() {
+        var ownBadge: Boolean? = null
+        var otherBadge: Boolean? = null
+        compose.setContent {
+            val accountViewModel = mockAccountViewModel()
+            // The mock account has no self entry in its kind 3.
+            assertFalse(
+                accountViewModel.account.kind3FollowList.flow.value.authors
+                    .contains(accountViewModel.userProfile().pubkeyHex),
+            )
+            WatchUserFollows(accountViewModel.userProfile().pubkeyHex, accountViewModel) { ownBadge = it }
+            WatchUserFollows(otherUser.pubkeyHex, accountViewModel) { otherBadge = it }
+        }
+        compose.waitForIdle()
+
+        assertEquals(true, ownBadge)
+        assertEquals(false, otherBadge)
+    }
+
+    @Test
+    fun ownProfileMenuOffersShowMyPostsToggleAndNoModeration() {
+        compose.setContent {
+            val accountViewModel = mockAccountViewModel()
+            AmethystPreviewTheme(dark = false) {
+                UserProfileDropDownMenu(
+                    user = accountViewModel.userProfile(),
+                    popupExpanded = true,
+                    onDismiss = {},
+                    accountViewModel = accountViewModel,
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        assertTrue(hasText("Show my posts in Home"))
+        assertFalse(hasText("Hide my posts in Home"))
+        assertFalse(hasText("Edit nickname"))
+    }
+
+    @Test
+    fun otherProfileMenuHasNoShowMyPostsToggle() {
+        compose.setContent {
+            val accountViewModel = mockAccountViewModel()
+            AmethystPreviewTheme(dark = false) {
+                UserProfileDropDownMenu(
+                    user = otherUser,
+                    popupExpanded = true,
+                    onDismiss = {},
+                    accountViewModel = accountViewModel,
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        assertFalse(hasText("Show my posts in Home"))
+        assertFalse(hasText("Hide my posts in Home"))
     }
 
     companion object {

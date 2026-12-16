@@ -43,13 +43,13 @@ class Kind3UserFollowsFeedFlow(
         if (allFollows != null) {
             if (proxyRelays.isEmpty()) {
                 AllUserFollowsByOutboxTopNavFilter(
-                    authors = allFollows.authorsPlusMe,
+                    authors = allFollows.authors,
                     defaultRelays = followsRelays,
                     blockedRelays = blockedRelays,
                 )
             } else {
                 AllUserFollowsByProxyTopNavFilter(
-                    authors = allFollows.authorsPlusMe,
+                    authors = allFollows.authors,
                     proxyRelays = proxyRelays,
                 )
             }

@@ -61,7 +61,6 @@ class MergedFollowListsState(
         val hashtags: Set<String> = emptySet(),
         val geotags: Set<String> = emptySet(),
         val communities: Set<String> = emptySet(),
-        val authorsPlusMe: Set<String> = authors,
     ) {
         val geotagScopes: Set<String> = geotags.mapTo(mutableSetOf()) { GeohashId.toScope(it) }
         val hashtagScopes: Set<String> = hashtags.mapTo(mutableSetOf()) { HashtagId.toScope(it) }
@@ -77,7 +76,6 @@ class MergedFollowListsState(
     ): AllFollows =
         AllFollows(
             authors = kind3.authors + peopleListProfiles + followListProfiles,
-            authorsPlusMe = kind3.authorsPlusMe + peopleListProfiles + followListProfiles,
             hashtags = hashtags,
             geotags = geohashes,
             communities = community.mapTo(mutableSetOf()) { it.address.toValue() },
