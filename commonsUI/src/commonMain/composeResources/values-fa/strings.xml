@@ -1795,7 +1795,6 @@
     <string name="add_emoji_fab">افزودن ایموجی</string>
     <string name="emoji_add_dialog_title">افزودن ایموجی سفارشی</string>
     <string name="emoji_remove_dialog_title">حذف :%1$s:؟</string>
-    <string name="emoji_long_press_hint">برای حذف ایموجی، روی آن ضربه بلند بزنید</string>
     <string name="emoji_pack_is_in_list">"%1$s" در فهرست ایموجی شما است</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" در فهرست ایموجی شما نیست</string>
     <string name="emoji_pack_actions_dialog_title">اقدامات بسته ایموجی</string>
@@ -3328,4 +3327,5 @@
     <string name="lists_follow_sets_empty">هنوز هیچ فهرست دنبال‌کردنی نیست</string>
     <string name="lists_follow_packs_empty">هنوز هیچ بسته دنبال‌کردنی نیست</string>
     <string name="people_list_not_found_description">این فهرست روی این دستگاه نیست. شاید حذف شده باشد یا هنوز از رله‌های شما نرسیده باشد.</string>
+    <string name="emoji_copy_url">کپی URL</string>
 </resources>

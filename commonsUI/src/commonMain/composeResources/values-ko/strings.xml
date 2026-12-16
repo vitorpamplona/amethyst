@@ -1747,7 +1747,6 @@
     <string name="add_emoji_fab">Emoji 추가</string>
     <string name="emoji_add_dialog_title">커스텀 emoji 추가</string>
     <string name="emoji_remove_dialog_title">:%1$s:을(를) 제거할까요?</string>
-    <string name="emoji_long_press_hint">Emoji를 길게 눌러 제거하세요</string>
     <string name="emoji_pack_is_in_list">"%1$s"이(가) emoji 목록에 있습니다</string>
     <string name="emoji_pack_is_not_in_list">"%1$s"이(가) emoji 목록에 없습니다</string>
     <string name="emoji_pack_actions_dialog_title">Emoji 팩 작업</string>
@@ -3153,4 +3152,5 @@
     <string name="lists_follow_sets_empty">아직 팔로우 목록이 없습니다</string>
     <string name="lists_follow_packs_empty">아직 팔로우 팩이 없습니다</string>
     <string name="people_list_not_found_description">이 목록이 이 기기에 없습니다. 삭제되었거나 아직 릴레이에서 도착하지 않았을 수 있습니다.</string>
+    <string name="emoji_copy_url">URL 복사</string>
 </resources>

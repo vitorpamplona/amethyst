@@ -1816,7 +1816,6 @@
     <string name="add_emoji_fab">Pievienot emoji</string>
     <string name="emoji_add_dialog_title">Pievienot pielāgotu emoji</string>
     <string name="emoji_remove_dialog_title">Noņemt :%1$s:?</string>
-    <string name="emoji_long_press_hint">Ilgi nospiediet uz emoji, lai to noņemtu</string>
     <string name="emoji_pack_is_in_list">"%1$s" ir jūsu emoji sarakstā</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" nav jūsu emoji sarakstā</string>
     <string name="emoji_pack_actions_dialog_title">Emoji pakotnes darbības</string>
@@ -3326,4 +3325,5 @@
     <string name="lists_follow_sets_empty">Vēl nav sekošanas sarakstu</string>
     <string name="lists_follow_packs_empty">Vēl nav sekošanas paku</string>
     <string name="people_list_not_found_description">Šī saraksta nav šajā ierīcē. Iespējams, tas ir izdzēsts vai vēl nav pienācis no jūsu relejiem.</string>
+    <string name="emoji_copy_url">Kopēt URL</string>
 </resources>

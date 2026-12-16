@@ -1743,7 +1743,6 @@
     <string name="add_emoji_fab">Thêm emoji</string>
     <string name="emoji_add_dialog_title">Thêm emoji tùy chỉnh</string>
     <string name="emoji_remove_dialog_title">Xóa :%1$s:?</string>
-    <string name="emoji_long_press_hint">Nhấn giữ emoji để xóa</string>
     <string name="emoji_pack_is_in_list">"%1$s" có trong danh sách emoji của bạn</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" không có trong danh sách emoji của bạn</string>
     <string name="emoji_pack_actions_dialog_title">Tùy chọn gói emoji</string>
@@ -3149,4 +3148,5 @@
     <string name="lists_follow_sets_empty">Chưa có danh sách theo dõi nào</string>
     <string name="lists_follow_packs_empty">Chưa có gói theo dõi nào</string>
     <string name="people_list_not_found_description">Danh sách này không có trên thiết bị. Có thể nó đã bị xóa hoặc chưa đến từ các relay của bạn.</string>
+    <string name="emoji_copy_url">Sao chép URL</string>
 </resources>

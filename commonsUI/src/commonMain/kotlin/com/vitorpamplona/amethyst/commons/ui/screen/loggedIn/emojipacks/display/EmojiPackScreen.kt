@@ -26,67 +26,104 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.ListItem
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.nip30CustomEmojis.OwnedEmojiPack
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.add_emoji_fab
+import com.vitorpamplona.amethyst.commons.resources.copied_to_clipboard
+import com.vitorpamplona.amethyst.commons.resources.edit_emoji_pack
+import com.vitorpamplona.amethyst.commons.resources.emoji_copy_shortcode
+import com.vitorpamplona.amethyst.commons.resources.emoji_copy_url
 import com.vitorpamplona.amethyst.commons.resources.emoji_import_cta
 import com.vitorpamplona.amethyst.commons.resources.emoji_import_title
-import com.vitorpamplona.amethyst.commons.resources.emoji_long_press_hint
+import com.vitorpamplona.amethyst.commons.resources.emoji_pack_emoji_count
 import com.vitorpamplona.amethyst.commons.resources.emoji_pack_empty_body
 import com.vitorpamplona.amethyst.commons.resources.emoji_pack_empty_title
 import com.vitorpamplona.amethyst.commons.resources.emoji_private_badge
 import com.vitorpamplona.amethyst.commons.resources.emoji_remove_dialog_title
+import com.vitorpamplona.amethyst.commons.resources.kind_emoji_packs
 import com.vitorpamplona.amethyst.commons.resources.quick_action_delete
+import com.vitorpamplona.amethyst.commons.resources.remove
 import com.vitorpamplona.amethyst.commons.ui.components.HoverTooltip
-import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionDialog
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionRow
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionSection
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
+import com.vitorpamplona.amethyst.commons.ui.components.rememberShortNotice
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
+import com.vitorpamplona.amethyst.commons.ui.components.util.setText
+import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.ui.navigation.bottombars.FabBottomBarPadded
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
-import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.ShorterTopAppBar
-import com.vitorpamplona.amethyst.commons.ui.note.ArrowBackIcon
+import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
+import com.vitorpamplona.amethyst.commons.ui.note.types.lists.listTitle
+import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
-import com.vitorpamplona.amethyst.commons.ui.theme.Size35Modifier
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip30CustomEmoji.EmojiUrlTag
+import kotlinx.coroutines.launch
+
+/** Wide windows keep the pack readable instead of stretching its header across the screen. */
+private val MaxPackWidth = 960.dp
+
+/** The narrowest an emoji card gets: room for a 64dp image and a short name under it. */
+private val EmojiCardMinWidth = 112.dp
+private val EmojiCardShape = RoundedCornerShape(16.dp)
+private val EmojiImageSize = 64.dp
+
+private val CoverSize = 88.dp
+private val CoverShape = RoundedCornerShape(20.dp)
 
 @Composable
 fun EmojiPackScreen(
@@ -101,7 +138,12 @@ fun EmojiPackScreen(
     EmojiPackScreenView(viewModel, accountViewModel, nav)
 }
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+/** One emoji on screen, with the bucket it lives in: a pack may hold the same shortcode in both. */
+private data class PackEmoji(
+    val emoji: EmojiUrlTag,
+    val isPrivate: Boolean,
+)
+
 @Composable
 private fun EmojiPackScreenView(
     viewModel: EmojiPackViewModel,
@@ -111,56 +153,14 @@ private fun EmojiPackScreenView(
     val pack by viewModel.selectedPackFlow.collectAsStateWithLifecycle()
     var showAddDialog by remember { mutableStateOf(false) }
     var showImportDialog by remember { mutableStateOf(false) }
-    var pendingDelete by remember { mutableStateOf<EmojiDeleteTarget?>(null) }
+    var selected by remember { mutableStateOf<PackEmoji?>(null) }
+    var pendingDelete by remember { mutableStateOf<PackEmoji?>(null) }
 
     Scaffold(
         topBar = {
-            ShorterTopAppBar(
-                title = {
-                    pack?.let {
-                        // Deprecated: the replacement overload takes ListItemShapes and ListItemElevation: not a drop-in.
-                        @Suppress("DEPRECATION")
-                        ListItem(
-                            headlineContent = {
-                                Text(
-                                    text = it.title,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            },
-                            supportingContent = {
-                                it.description?.let { description ->
-                                    Text(
-                                        text = description,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            },
-                        )
-                    }
-                },
-                navigationIcon = {
-                    if (nav.canPop()) {
-                        IconButton(nav::popBack) {
-                            ArrowBackIcon()
-                        }
-                    }
-                },
-                actions = {
-                    HoverTooltip(stringRes(Res.string.emoji_import_title)) {
-                        IconButton(onClick = { showImportDialog = true }) {
-                            Icon(
-                                symbol = MaterialSymbols.Upload,
-                                contentDescription = stringRes(Res.string.emoji_import_title),
-                            )
-                        }
-                    }
-                },
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                    ),
+            TopBarWithBackButton(
+                caption = pack?.let { listTitle(it.title, it.identifier, Res.string.kind_emoji_packs) } ?: "",
+                nav = nav,
             )
         },
         floatingActionButton = {
@@ -180,7 +180,7 @@ private fun EmojiPackScreenView(
             }
         },
     ) { padding ->
-        Column(
+        Box(
             modifier =
                 Modifier
                     .fillMaxSize()
@@ -188,20 +188,25 @@ private fun EmojiPackScreenView(
                         top = padding.calculateTopPadding(),
                         bottom = padding.calculateBottomPadding(),
                     ).consumeWindowInsets(padding),
+            contentAlignment = Alignment.TopCenter,
         ) {
             pack?.let { currentPack ->
                 if (currentPack.publicEmojis.isEmpty() && currentPack.privateEmojis.isEmpty()) {
-                    EmptyEmojiPack(onImport = { showImportDialog = true })
+                    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        EmojiPackHeader(
+                            pack = currentPack,
+                            onEdit = { nav.nav(Route.EmojiPackMetadataEdit(currentPack.identifier)) },
+                            onImport = null,
+                            modifier = Modifier.widthIn(max = MaxPackWidth).padding(16.dp),
+                        )
+                        EmptyEmojiPack(onImport = { showImportDialog = true })
+                    }
                 } else {
-                    Text(
-                        text = stringRes(Res.string.emoji_long_press_hint),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    )
                     EmojiGrid(
                         pack = currentPack,
-                        onLongPress = { emoji, isPrivate -> pendingDelete = EmojiDeleteTarget(emoji, isPrivate) },
+                        onEdit = { nav.nav(Route.EmojiPackMetadataEdit(currentPack.identifier)) },
+                        onImport = { showImportDialog = true },
+                        onOpen = { selected = it },
                     )
                 }
             }
@@ -230,6 +235,17 @@ private fun EmojiPackScreenView(
         )
     }
 
+    selected?.let { target ->
+        EmojiDetailDialog(
+            target = target,
+            onRemove = {
+                selected = null
+                pendingDelete = target
+            },
+            onDismiss = { selected = null },
+        )
+    }
+
     pendingDelete?.let { target ->
         M3ActionDialog(
             title = stringRes(Res.string.emoji_remove_dialog_title, target.emoji.code),
@@ -248,6 +264,90 @@ private fun EmojiPackScreenView(
                         viewModel.removeEmoji(target.emoji.code, target.isPrivate)
                     }
                     pendingDelete = null
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The top of the pack: its cover, title, size and description, with the buttons that change the
+ * pack itself. [onImport] is left out on an empty pack, whose body already offers it.
+ */
+@Composable
+private fun EmojiPackHeader(
+    pack: OwnedEmojiPack,
+    onEdit: () -> Unit,
+    onImport: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val title = listTitle(pack.title, pack.identifier, Res.string.kind_emoji_packs)
+    val cover = remember(pack.image) { pack.image?.takeIf { it.isNotBlank() } }
+    val description = remember(pack.description) { pack.description?.takeIf { it.isNotBlank() } }
+
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Box(
+                modifier = Modifier.size(CoverSize).clip(CoverShape).background(colors.surfaceContainerHigh),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (cover != null) {
+                    AsyncImage(
+                        model = cover,
+                        contentDescription = title,
+                        modifier = Modifier.size(CoverSize),
+                        contentScale = ContentScale.Crop,
+                    )
+                } else {
+                    Icon(
+                        symbol = MaterialSymbols.EmojiEmotions,
+                        contentDescription = null,
+                        modifier = Modifier.size(44.dp),
+                        tint = colors.onSurfaceVariant,
+                    )
+                }
+            }
+
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = pluralStringRes(Res.plurals.emoji_pack_emoji_count, pack.totalEmojis, pack.totalEmojis),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+        }
+
+        description?.let {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodyLarge,
+                color = colors.onSurfaceVariant,
+            )
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = onEdit) {
+                Icon(symbol = MaterialSymbols.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringRes(Res.string.edit_emoji_pack))
+            }
+            if (onImport != null) {
+                FilledTonalButton(onClick = onImport) {
+                    Icon(symbol = MaterialSymbols.Upload, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringRes(Res.string.emoji_import_title))
                 }
             }
         }
@@ -316,16 +416,17 @@ fun EmptyEmojiPack(onImport: () -> Unit) {
     }
 }
 
-private data class EmojiDeleteTarget(
-    val emoji: EmojiUrlTag,
-    val isPrivate: Boolean,
-)
-
-@OptIn(ExperimentalFoundationApi::class)
+/**
+ * The pack's header, then every emoji as a card holding its image and its `:shortcode:`, so the
+ * owner can see at a glance what each one is called. Tapping a card (or long-pressing it, as
+ * before) opens [EmojiDetailDialog].
+ */
 @Composable
 private fun EmojiGrid(
     pack: OwnedEmojiPack,
-    onLongPress: (EmojiUrlTag, Boolean) -> Unit,
+    onEdit: () -> Unit,
+    onImport: () -> Unit,
+    onOpen: (PackEmoji) -> Unit,
 ) {
     // Collapse to one cell per (shortcode, visibility). A pack can carry
     // duplicate shortcodes: NIP-30 puts no uniqueness constraint on emoji
@@ -338,23 +439,32 @@ private fun EmojiGrid(
     // shortcode (told apart by the lock badge, deleted separately) survives.
     val allEmojis =
         remember(pack) {
-            (pack.publicEmojis.map { it to false } + pack.privateEmojis.map { it to true })
-                .distinctBy { (emoji, isPrivate) -> emoji.code to isPrivate }
+            (pack.publicEmojis.map { PackEmoji(it, false) } + pack.privateEmojis.map { PackEmoji(it, true) })
+                .distinctBy { it.emoji.code to it.isPrivate }
         }
+    val gridState = rememberLazyGridState()
 
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 56.dp),
-        contentPadding =
-            androidx.compose.foundation.layout
-                .PaddingValues(8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        columns = GridCells.Adaptive(minSize = EmojiCardMinWidth),
+        state = gridState,
+        modifier = Modifier.widthIn(max = MaxPackWidth).fillMaxSize().keyboardScrollable(gridState),
+        // The bottom clears the "Add emoji" FAB, so the last row is never under it.
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        items(allEmojis, key = { (emoji, isPrivate) -> "${emoji.code}-${if (isPrivate) "priv" else "pub"}" }) { (emoji, isPrivate) ->
-            EmojiCell(
-                emoji = emoji,
-                isPrivate = isPrivate,
-                onLongClick = { onLongPress(emoji, isPrivate) },
+        item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
+            EmojiPackHeader(
+                pack = pack,
+                onEdit = onEdit,
+                onImport = onImport,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+        }
+        items(allEmojis, key = { "${it.emoji.code}-${if (it.isPrivate) "priv" else "pub"}" }) { item ->
+            EmojiCard(
+                item = item,
+                onClick = { onOpen(item) },
             )
         }
     }
@@ -362,43 +472,200 @@ private fun EmojiGrid(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun EmojiCell(
-    emoji: EmojiUrlTag,
-    isPrivate: Boolean,
-    onLongClick: () -> Unit,
+private fun EmojiCard(
+    item: PackEmoji,
+    onClick: () -> Unit,
 ) {
+    val shortcode = remember(item.emoji.code) { ":${item.emoji.code}:" }
     val privateLabel = stringRes(Res.string.emoji_private_badge)
+    val colors = MaterialTheme.colorScheme
+
+    HoverTooltip(shortcode) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clip(EmojiCardShape)
+                    .background(colors.surfaceContainer)
+                    .combinedClickable(onClick = onClick, onLongClick = onClick)
+                    .padding(horizontal = 8.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box(modifier = Modifier.fillMaxWidth().height(EmojiImageSize), contentAlignment = Alignment.Center) {
+                EmojiImage(
+                    url = item.emoji.url,
+                    contentDescription = if (item.isPrivate) "$shortcode ($privateLabel)" else shortcode,
+                    modifier = Modifier.size(EmojiImageSize),
+                )
+                if (item.isPrivate) {
+                    PrivateBadge(privateLabel, Modifier.align(Alignment.TopEnd))
+                }
+            }
+            Text(
+                text = shortcode,
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+/** The emoji, or a broken-image mark where its URL does not load, so no card is ever blank. */
+@Composable
+private fun EmojiImage(
+    url: String,
+    contentDescription: String,
+    modifier: Modifier,
+) {
+    var failed by remember(url) { mutableStateOf(false) }
+    if (failed) {
+        Box(modifier, contentAlignment = Alignment.Center) {
+            Icon(
+                symbol = MaterialSymbols.BrokenImage,
+                contentDescription = contentDescription,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(32.dp),
+            )
+        }
+    } else {
+        AsyncImage(
+            model = url,
+            contentDescription = contentDescription,
+            modifier = modifier,
+            // Fit, not Crop: a wide meme or a tall sticker keeps its whole shape.
+            contentScale = ContentScale.Fit,
+            onError = { failed = true },
+        )
+    }
+}
+
+@Composable
+private fun PrivateBadge(
+    label: String,
+    modifier: Modifier = Modifier,
+) {
     Box(
         modifier =
-            Modifier
-                .combinedClickable(
-                    onClick = {},
-                    onLongClick = onLongClick,
-                ),
+            modifier
+                .size(22.dp)
+                .clip(CircleShape)
+                .background(Color.Black.copy(alpha = 0.6f)),
         contentAlignment = Alignment.Center,
     ) {
-        AsyncImage(
-            model = emoji.url,
-            contentDescription = if (isPrivate) "${emoji.code} ($privateLabel)" else emoji.code,
-            modifier = Size35Modifier,
-            contentScale = ContentScale.Fit,
+        Icon(
+            symbol = MaterialSymbols.Lock,
+            contentDescription = label,
+            tint = Color.White,
+            modifier = Modifier.size(14.dp),
         )
-        if (isPrivate) {
-            Box(
-                modifier =
-                    Modifier
-                        .align(Alignment.TopEnd)
-                        .size(14.dp)
-                        .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.55f)),
-                contentAlignment = Alignment.Center,
+    }
+}
+
+/** One emoji large: its shortcode, its full URL, and copying or removing it. */
+@Composable
+private fun EmojiDetailDialog(
+    target: PackEmoji,
+    onRemove: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val shortcode = remember(target.emoji.code) { ":${target.emoji.code}:" }
+    val clipboard = LocalClipboard.current
+    val notice = rememberShortNotice()
+    val scope = rememberCoroutineScope()
+    val colors = MaterialTheme.colorScheme
+
+    fun copy(text: String) {
+        scope.launch {
+            clipboard.setText(text)
+            notice.show(loadStringRes(Res.string.copied_to_clipboard))
+        }
+    }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = colors.surfaceContainerHigh,
+            modifier = Modifier.widthIn(max = 420.dp),
+        ) {
+            Column(
+                modifier = Modifier.padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Icon(
-                    symbol = MaterialSymbols.Lock,
-                    contentDescription = privateLabel,
-                    tint = Color.White,
-                    modifier = Modifier.size(10.dp),
-                )
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(1.6f)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(colors.surfaceContainerHighest),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    EmojiImage(
+                        url = target.emoji.url,
+                        contentDescription = shortcode,
+                        modifier = Modifier.fillMaxSize().padding(16.dp),
+                    )
+                }
+
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = shortcode,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        if (target.isPrivate) {
+                            Icon(
+                                symbol = MaterialSymbols.Lock,
+                                contentDescription = stringRes(Res.string.emoji_private_badge),
+                                tint = colors.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                    SelectionContainer {
+                        Text(
+                            text = target.emoji.url,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { copy(shortcode) }) {
+                        Icon(MaterialSymbols.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringRes(Res.string.emoji_copy_shortcode))
+                    }
+                    OutlinedButton(onClick = { copy(target.emoji.url) }) {
+                        Icon(MaterialSymbols.Link, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringRes(Res.string.emoji_copy_url))
+                    }
+                }
+
+                TextButton(
+                    onClick = onRemove,
+                    colors = ButtonDefaults.textButtonColors(contentColor = colors.error),
+                ) {
+                    Icon(MaterialSymbols.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringRes(Res.string.remove))
+                }
             }
         }
     }

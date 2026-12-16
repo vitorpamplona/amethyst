@@ -3239,7 +3239,6 @@
     <string name="add_emoji_fab">भावचिह्न जोडें</string>
     <string name="emoji_add_dialog_title">विशिष्ट भावचिह्न जोडें</string>
     <string name="emoji_remove_dialog_title">क्या इसे हटाएँ :%1$s:।</string>
-    <string name="emoji_long_press_hint">भावचिह्न हटाने के लिए उसे दीर्घतः दबाएँ</string>
     <string name="emoji_pack_is_in_list">"%1$s" आपकी भावचिह्न सूची में है</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" आपकी भावचिह्न सूची में नहीं है</string>
     <string name="emoji_pack_actions_dialog_title">भावचिह्न पोटली क्रियाएँ</string>
@@ -10563,4 +10562,5 @@
     <string name="lists_follow_sets_empty">अभी तक कोई अनुचरण सूची नहीं</string>
     <string name="lists_follow_packs_empty">अभी तक कोई अनुचरण पोटली नहीं</string>
     <string name="people_list_not_found_description">यह सूची इस डिवाइस पर नहीं है। शायद इसे हटा दिया गया है, या यह अभी तक आपके रिले से नहीं आई है।</string>
+    <string name="emoji_copy_url">URL कॉपी करें</string>
 </resources>

@@ -3224,7 +3224,6 @@
     <string name="add_emoji_fab">Adicionar emoji</string>
     <string name="emoji_add_dialog_title">Adicionar emoji personalizado</string>
     <string name="emoji_remove_dialog_title">Remover :%1$s:?</string>
-    <string name="emoji_long_press_hint">Pressione e segure um emoji para removê-lo</string>
     <string name="emoji_pack_is_in_list">"%1$s" está na sua lista de emojis</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" não está na sua lista de emojis</string>
     <string name="emoji_pack_actions_dialog_title">Ações do pacote de emoji</string>
@@ -11687,4 +11686,5 @@
     <string name="lists_follow_sets_empty">Ainda não há listas de seguidores</string>
     <string name="lists_follow_packs_empty">Ainda não há pacotes Seguir</string>
     <string name="people_list_not_found_description">Esta lista não está neste dispositivo. Pode ter sido excluída ou ainda não chegou dos seus relays.</string>
+    <string name="emoji_copy_url">Copiar URL</string>
 </resources>

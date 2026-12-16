@@ -1758,7 +1758,6 @@
     <string name="add_emoji_fab">絵文字を追加する</string>
     <string name="emoji_add_dialog_title">カスタム絵文字を追加する</string>
     <string name="emoji_remove_dialog_title">:%1$s: を削除しますか？</string>
-    <string name="emoji_long_press_hint">絵文字を長押しすると削除できます</string>
     <string name="emoji_pack_is_in_list">"%1$s" はあなたの絵文字リストに含まれています</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" はあなたの絵文字リストに含まれていません</string>
     <string name="emoji_pack_actions_dialog_title">絵文字パックの操作</string>
@@ -10153,4 +10152,5 @@
     <string name="lists_follow_sets_empty">フォローリストはまだありません</string>
     <string name="lists_follow_packs_empty">フォローパックはまだありません</string>
     <string name="people_list_not_found_description">このリストはこの端末にありません。削除されたか、まだリレーから届いていない可能性があります。</string>
+    <string name="emoji_copy_url">URLをコピー</string>
 </resources>

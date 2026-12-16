@@ -1795,7 +1795,6 @@
     <string name="add_emoji_fab">Aldoni emodžion</string>
     <string name="emoji_add_dialog_title">Aldoni propran emodžion</string>
     <string name="emoji_remove_dialog_title">Forigi :%1$s:?</string>
-    <string name="emoji_long_press_hint">Longe premu emodžion por forigi ĝin</string>
     <string name="emoji_pack_is_in_list">„%1$s" estas en via emodžio-listo</string>
     <string name="emoji_pack_is_not_in_list">„%1$s" ne estas en via emodžio-listo</string>
     <string name="emoji_pack_actions_dialog_title">Agoj de emodžio-pako</string>
@@ -3328,4 +3327,5 @@
     <string name="lists_follow_sets_empty">Ankoraŭ neniuj sekvlistoj</string>
     <string name="lists_follow_packs_empty">Ankoraŭ neniuj sekvi-pakaĵoj</string>
     <string name="people_list_not_found_description">Ĉi tiu listo ne estas en ĉi tiu aparato. Eble ĝi estis forigita, aŭ ĝi ankoraŭ ne alvenis de viaj relajsoj.</string>
+    <string name="emoji_copy_url">Kopii URL</string>
 </resources>

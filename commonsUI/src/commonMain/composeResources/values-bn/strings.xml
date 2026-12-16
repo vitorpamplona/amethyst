@@ -1781,7 +1781,6 @@
     <string name="add_emoji_fab">ইমোজি যোগ করুন</string>
     <string name="emoji_add_dialog_title">কাস্টম ইমোজি যোগ করুন</string>
     <string name="emoji_remove_dialog_title">:%1$s: সরাবেন?</string>
-    <string name="emoji_long_press_hint">ইমোজি সরাতে দীর্ঘ চাপ দিন</string>
     <string name="emoji_pack_is_in_list">"%1$s" আপনার ইমোজি তালিকায় আছে</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" আপনার ইমোজি তালিকায় নেই</string>
     <string name="emoji_pack_actions_dialog_title">ইমোজি প্যাকের ক্রিয়া</string>
@@ -3250,4 +3249,5 @@
     <string name="lists_follow_sets_empty">এখনো কোনো ফলো তালিকা নেই</string>
     <string name="lists_follow_packs_empty">এখনো কোনো ফলো প্যাক নেই</string>
     <string name="people_list_not_found_description">এই তালিকাটি এই ডিভাইসে নেই। এটি মুছে ফেলা হয়ে থাকতে পারে, অথবা আপনার রিলে থেকে এখনও আসেনি।</string>
+    <string name="emoji_copy_url">URL কপি করুন</string>
 </resources>

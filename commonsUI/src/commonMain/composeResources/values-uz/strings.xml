@@ -1779,7 +1779,6 @@
     <string name="add_emoji_fab">Emoji qo'shish</string>
     <string name="emoji_add_dialog_title">Maxsus emoji qo'shish</string>
     <string name="emoji_remove_dialog_title">:%1$s: ni o'chirish?</string>
-    <string name="emoji_long_press_hint">Emojini o'chirish uchun unga uzoq bosing</string>
     <string name="emoji_pack_is_in_list">"%1$s" emoji ro'yxatingizda mavjud</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" emoji ro'yxatingizda mavjud emas</string>
     <string name="emoji_pack_actions_dialog_title">Emoji to'plami amallari</string>
@@ -3239,4 +3238,5 @@
     <string name="lists_follow_sets_empty">Hali kuzatuv ro'yxatlari yo'q</string>
     <string name="lists_follow_packs_empty">Hali kuzatuv to'plamlari yo'q</string>
     <string name="people_list_not_found_description">Bu roʻyxat ushbu qurilmada yoʻq. U oʻchirilgan boʻlishi yoki relaylaringizdan hali kelmagan boʻlishi mumkin.</string>
+    <string name="emoji_copy_url">URL nusxalash</string>
 </resources>

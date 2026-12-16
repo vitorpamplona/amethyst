@@ -1780,7 +1780,6 @@
     <string name="add_emoji_fab">Lisää emoji</string>
     <string name="emoji_add_dialog_title">Lisää mukautettu emoji</string>
     <string name="emoji_remove_dialog_title">Poistetaanko :%1$s:?</string>
-    <string name="emoji_long_press_hint">Poista emoji painamalla pitkään</string>
     <string name="emoji_pack_is_in_list">"%1$s" on emoji-listassasi</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" ei ole emoji-listassasi</string>
     <string name="emoji_pack_actions_dialog_title">Emoji-paketin toiminnot</string>
@@ -3232,4 +3231,5 @@
     <string name="lists_follow_sets_empty">Ei vielä seurauslistoja</string>
     <string name="lists_follow_packs_empty">Ei vielä seuraajapaketteja</string>
     <string name="people_list_not_found_description">Tätä listaa ei ole tällä laitteella. Se on ehkä poistettu, tai se ei ole vielä saapunut välittimiltäsi.</string>
+    <string name="emoji_copy_url">Kopioi URL</string>
 </resources>
