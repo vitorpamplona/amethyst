@@ -11305,7 +11305,7 @@
         <item quantity="other">sprawdzono %1$d dnia temu</item>
     </plurals>
     <string name="relay_checkup_findability_title">Twój profil i listy</string>
-    <string name="relay_checkup_findability_sub">Twoje transmitery wychodzące, indeksujące i wyszukiwania podają innym aplikacjom twój profil i listy transmiterów. Wszystkie powinny mieć najnowszą kopię.</string>
+    <string name="relay_checkup_findability_sub">Twoje transmitery wychodzące podają innym aplikacjom twój profil i listy, a transmitery indeksujące mówią, gdzie publikujesz. Wszystkie powinny mieć najnowszą kopię.</string>
     <string name="relay_checkup_kind_profile">Profil</string>
     <string name="relay_checkup_kind_follows">Lista obserwowanych</string>
     <string name="relay_checkup_kind_relay_list">Lista transmiterów</string>
@@ -11522,7 +11522,6 @@
     <string name="relay_checkup_line_needs_login">Najpierw prosi o zalogowanie</string>
     <string name="relay_checkup_line_finds_you">Znajduje twój profil</string>
     <string name="relay_checkup_line_no_search">Nie obsługuje wyszukiwania</string>
-    <string name="relay_checkup_line_does_not_find_you">Nie znalazł twojego profilu</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d najnowsze zdarzenie</item>
         <item quantity="few">%1$d najnowsze zdarzenia</item>
@@ -11625,6 +11624,9 @@
     <string name="relay_checkup_check_accepts_others">Przyjmuje posty od innych</string>
     <string name="relay_checkup_check_has_lists">Ma twój profil i listy</string>
     <string name="relay_checkup_all_current">wszystkie aktualne</string>
+    <string name="relay_checkup_optional_current">Też go ma, bonus</string>
+    <string name="relay_checkup_optional_stale">Ma starą kopię, nie jest wymagane</string>
+    <string name="relay_checkup_optional_missing">Nie przechowuje go, nie jest wymagane</string>
     <string name="relay_checkup_check_has_notes">Ma twoje posty</string>
     <string name="relay_checkup_check_has_notifications">Ma twoje powiadomienia</string>
     <string name="relay_checkup_check_has_dms">Ma twoje DM</string>

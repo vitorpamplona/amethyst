@@ -1194,7 +1194,7 @@
     </plurals>
 
     <string name="relay_checkup_findability_title">Your profile and lists</string>
-    <string name="relay_checkup_findability_sub">Your outbox, indexer and search relays give other apps your profile and relay lists. They should all have the latest copy.</string>
+    <string name="relay_checkup_findability_sub">Your outbox relays give other apps your profile and lists, and your indexers say where you post. They should all have the latest copy.</string>
     <string name="relay_checkup_kind_profile">Profile</string>
     <string name="relay_checkup_kind_follows">Follow list</string>
     <string name="relay_checkup_kind_relay_list">Relay list</string>
@@ -1367,7 +1367,6 @@
     <string name="relay_checkup_line_needs_login">Asks you to log in first</string>
     <string name="relay_checkup_line_finds_you">Finds your profile</string>
     <string name="relay_checkup_line_no_search">Does not support search</string>
-    <string name="relay_checkup_line_does_not_find_you">Could not find your profile</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d recent event</item>
         <item quantity="other">%1$d recent events</item>
@@ -1472,6 +1471,9 @@
     <string name="relay_checkup_check_accepts_others">Accepts posts from others</string>
     <string name="relay_checkup_check_has_lists">Has your profile and lists</string>
     <string name="relay_checkup_all_current">all up to date</string>
+    <string name="relay_checkup_optional_current">Also has it, a bonus</string>
+    <string name="relay_checkup_optional_stale">Has an old copy, not required</string>
+    <string name="relay_checkup_optional_missing">Doesn't keep it, not required</string>
     <string name="relay_checkup_check_has_notes">Has your posts</string>
     <string name="relay_checkup_check_has_notifications">Has your notifications</string>
     <string name="relay_checkup_check_has_dms">Has your DMs</string>

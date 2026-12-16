@@ -11305,7 +11305,7 @@
         <item quantity="other">проверено %1$d дня назад</item>
     </plurals>
     <string name="relay_checkup_findability_title">Ваш профиль и списки</string>
-    <string name="relay_checkup_findability_sub">Ваши outbox relay, индексаторы и поисковые relay отдают другим приложениям ваш профиль и списки relay. У всех них должна быть последняя версия.</string>
+    <string name="relay_checkup_findability_sub">Ваши outbox relay отдают другим приложениям ваш профиль и списки, а индексаторы сообщают, где вы публикуете. У всех них должна быть последняя версия.</string>
     <string name="relay_checkup_kind_profile">Профиль</string>
     <string name="relay_checkup_kind_follows">Список подписок</string>
     <string name="relay_checkup_kind_relay_list">Список relay</string>
@@ -11522,7 +11522,6 @@
     <string name="relay_checkup_line_needs_login">Сначала просит войти</string>
     <string name="relay_checkup_line_finds_you">Находит ваш профиль</string>
     <string name="relay_checkup_line_no_search">Не поддерживает поиск</string>
-    <string name="relay_checkup_line_does_not_find_you">Не удалось найти ваш профиль</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d недавнее событие</item>
         <item quantity="few">%1$d недавних события</item>
@@ -11625,6 +11624,9 @@
     <string name="relay_checkup_check_accepts_others">Принимает записи от других</string>
     <string name="relay_checkup_check_has_lists">Есть ваш профиль и списки</string>
     <string name="relay_checkup_all_current">всё актуально</string>
+    <string name="relay_checkup_optional_current">Тоже есть, бонус</string>
+    <string name="relay_checkup_optional_stale">Есть старая копия, не обязательно</string>
+    <string name="relay_checkup_optional_missing">Не хранит, не обязательно</string>
     <string name="relay_checkup_check_has_notes">Есть ваши посты</string>
     <string name="relay_checkup_check_has_notifications">Есть ваши уведомления</string>
     <string name="relay_checkup_check_has_dms">Есть ваши ЛС</string>

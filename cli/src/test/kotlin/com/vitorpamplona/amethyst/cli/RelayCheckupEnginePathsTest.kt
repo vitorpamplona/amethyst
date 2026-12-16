@@ -193,7 +193,7 @@ class RelayCheckupEnginePathsTest {
         }
 
     @Test
-    fun searchFindsTheUserOnlyWhereTheRelayHoldsTheProfile() =
+    fun aSearchRelayIsJudgedOnSearchingNotOnFindingTheUser() =
         runBlocking {
             val finds = relayUrl(8121)
             val empty = relayUrl(8122)
@@ -216,8 +216,11 @@ class RelayCheckupEnginePathsTest {
             val notFound = check(empty, RelayRole.SEARCH).role(RelayRole.SEARCH)
             val miss = notFound.checks.firstNotNullOf { it as? RelayCheck.Search }
             assertFalse(miss.foundUser, "another user of the same name is not the user")
-            assertEquals(CheckStatus.WARN, miss.status)
-            assertEquals(RelayVerdict.MISSING_DATA, notFound.verdict)
+            assertEquals(CheckStatus.GOOD, miss.status, "it searched: finding the user is a bonus")
+            assertEquals(RelayVerdict.GOOD, notFound.verdict)
+            val bonus = notFound.checks.firstNotNullOf { it as? RelayCheck.Replaceables }
+            assertTrue(bonus.kinds.isEmpty(), "nothing required")
+            assertEquals(ReplaceableState.MISSING, bonus.optional[MetadataEvent.KIND])
 
             val unsupported = check(noNip50, RelayRole.SEARCH).role(RelayRole.SEARCH)
             val none = unsupported.checks.firstNotNullOf { it as? RelayCheck.Search }
@@ -227,14 +230,16 @@ class RelayCheckupEnginePathsTest {
         }
 
     @Test
-    fun searchIsNotTestedWhenTheAppKnowsNoName() =
+    fun searchIsStillTestedWhenTheAppKnowsNoName() =
         runBlocking {
             val relay = relayUrl(8124)
             subject.nips[relay] = listOf("50")
             subject.lists[RelayRole.SEARCH] = listOf(relay)
-            val role = check(relay, RelayRole.SEARCH).role(RelayRole.SEARCH)
-            assertEquals(CheckStatus.NOT_TESTED, role.checks.firstNotNullOf { it as? RelayCheck.Search }.status)
-            assertEquals(RelayVerdict.GOOD, role.verdict, "an untested search is not missing data")
+            val result = check(relay, RelayRole.SEARCH)
+            val role = result.role(RelayRole.SEARCH)
+            assertEquals(CheckStatus.GOOD, role.checks.firstNotNullOf { it as? RelayCheck.Search }.status, result.evidence.toString())
+            assertTrue(result.evidence.any { "\"search\":\"${RoleExpectations.FALLBACK_SEARCH_TERM}\"" in it.sent }, result.evidence.toString())
+            assertEquals(RelayVerdict.GOOD, role.verdict)
         }
 
     @Test
@@ -324,7 +329,7 @@ class RelayCheckupEnginePathsTest {
             val reqs = result.evidence.filter { "\"REQ\"" in it.sent }
             assertTrue(reqs.isNotEmpty() && reqs.all { "\"search\"" in it.sent }, result.evidence.toString())
             val profileState = result.role(RelayRole.SEARCH).checks.firstNotNullOf { it as? RelayCheck.Replaceables }
-            assertEquals(ReplaceableState.CURRENT, profileState.kinds[MetadataEvent.KIND], result.toString())
+            assertEquals(ReplaceableState.CURRENT, profileState.optional[MetadataEvent.KIND], result.toString())
         }
 
     @Test

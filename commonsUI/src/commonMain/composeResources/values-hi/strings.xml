@@ -10499,7 +10499,7 @@
         <item quantity="other">%1$d दिन पहले जाँचा गया</item>
     </plurals>
     <string name="relay_checkup_findability_title">आपका परिचय तथा सूचियाँ</string>
-    <string name="relay_checkup_findability_sub">आपके निर्गतपेटिका, अनुक्रमणीकार तथा खोज पुनःप्रसारक अन्य क्रमकों को आपका परिचय तथा पुनःप्रसारक सूचियाँ देते हैं। सभी के पास नवीनतम प्रति होनी चाहिए।</string>
+    <string name="relay_checkup_findability_sub">आपके निर्गतपेटिका पुनःप्रसारक अन्य क्रमकों को आपका परिचय तथा सूचियाँ देते हैं, और आपके अनुक्रमणीकार बताते हैं कि आप कहाँ प्रकाशित करते हैं। सभी के पास नवीनतम प्रति होनी चाहिए।</string>
     <string name="relay_checkup_kind_profile">परिचय</string>
     <string name="relay_checkup_kind_follows">अनुगमन सूची</string>
     <string name="relay_checkup_kind_relay_list">पुनःप्रसारक सूची</string>
@@ -10668,7 +10668,6 @@
     <string name="relay_checkup_line_needs_login">पहले प्रवेशांकन करने को कहता है</string>
     <string name="relay_checkup_line_finds_you">आपका परिचय ढूँढ लेता है</string>
     <string name="relay_checkup_line_no_search">खोज का आलम्बन नहीं करता</string>
-    <string name="relay_checkup_line_does_not_find_you">आपका परिचय नहीं ढूँढ सका</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d नवीन घटना</item>
         <item quantity="other">%1$d नवीन घटनाएँ</item>
@@ -10765,6 +10764,9 @@
     <string name="relay_checkup_check_accepts_others">अन्यों के पत्र स्वीकार करता है</string>
     <string name="relay_checkup_check_has_lists">आपका परिचय तथा सूचियाँ हैं</string>
     <string name="relay_checkup_all_current">सभी नवीनतम</string>
+    <string name="relay_checkup_optional_current">यह भी है, एक बोनस</string>
+    <string name="relay_checkup_optional_stale">पुरानी कॉपी है, ज़रूरी नहीं</string>
+    <string name="relay_checkup_optional_missing">इसे नहीं रखता, ज़रूरी नहीं</string>
     <string name="relay_checkup_check_has_notes">आपके पत्र हैं</string>
     <string name="relay_checkup_check_has_notifications">आपकी सूचनाएँ हैं</string>
     <string name="relay_checkup_check_has_dms">आपके सीधासन्देश हैं</string>

@@ -11623,7 +11623,7 @@
         <item quantity="other">kontrollerat för %1$d dagar sedan</item>
     </plurals>
     <string name="relay_checkup_findability_title">Din profil och dina listor</string>
-    <string name="relay_checkup_findability_sub">Dina utkorgs-, indexerings- och sökreläer ger andra appar din profil och dina relälistor. Alla bör ha den senaste versionen.</string>
+    <string name="relay_checkup_findability_sub">Dina utkorgsreläer ger andra appar din profil och dina listor, och dina indexeringsreläer berättar var du publicerar. Alla bör ha den senaste versionen.</string>
     <string name="relay_checkup_kind_profile">Profil</string>
     <string name="relay_checkup_kind_follows">Följlista</string>
     <string name="relay_checkup_kind_relay_list">Relälista</string>
@@ -11792,7 +11792,6 @@
     <string name="relay_checkup_line_needs_login">Ber dig logga in först</string>
     <string name="relay_checkup_line_finds_you">Hittar din profil</string>
     <string name="relay_checkup_line_no_search">Stöder inte sökning</string>
-    <string name="relay_checkup_line_does_not_find_you">Kunde inte hitta din profil</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d ny händelse</item>
         <item quantity="other">%1$d nya händelser</item>
@@ -11889,6 +11888,9 @@
     <string name="relay_checkup_check_accepts_others">Tar emot inlägg från andra</string>
     <string name="relay_checkup_check_has_lists">Har din profil och dina listor</string>
     <string name="relay_checkup_all_current">alla aktuella</string>
+    <string name="relay_checkup_optional_current">Har den också, en bonus</string>
+    <string name="relay_checkup_optional_stale">Har en gammal kopia, inget krav</string>
+    <string name="relay_checkup_optional_missing">Sparar den inte, inget krav</string>
     <string name="relay_checkup_check_has_notes">Har dina inlägg</string>
     <string name="relay_checkup_check_has_notifications">Har dina aviseringar</string>
     <string name="relay_checkup_check_has_dms">Har dina DM</string>

@@ -3129,7 +3129,7 @@
         <item quantity="other">ελέγχθηκε πριν από %1$d ημέρες</item>
     </plurals>
     <string name="relay_checkup_findability_title">Το προφίλ και οι λίστες σας</string>
-    <string name="relay_checkup_findability_sub">Τα εξερχόμενα relay σας, τα relay ευρετηρίου και τα relay αναζήτησης δίνουν σε άλλες εφαρμογές το προφίλ και τις λίστες relay σας. Όλα πρέπει να έχουν το πιο πρόσφατο αντίγραφο.</string>
+    <string name="relay_checkup_findability_sub">Τα εξερχόμενα relay σας δίνουν σε άλλες εφαρμογές το προφίλ και τις λίστες σας, και τα relay ευρετηρίου λένε πού δημοσιεύετε. Όλα πρέπει να έχουν το πιο πρόσφατο αντίγραφο.</string>
     <string name="relay_checkup_kind_profile">Προφίλ</string>
     <string name="relay_checkup_kind_follows">Λίστα ακολούθησης</string>
     <string name="relay_checkup_kind_relay_list">Λίστα relay</string>
@@ -3298,7 +3298,6 @@
     <string name="relay_checkup_line_needs_login">Ζητά πρώτα να συνδεθείτε</string>
     <string name="relay_checkup_line_finds_you">Βρίσκει το προφίλ σας</string>
     <string name="relay_checkup_line_no_search">Δεν υποστηρίζει αναζήτηση</string>
-    <string name="relay_checkup_line_does_not_find_you">Δεν βρήκε το προφίλ σας</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d πρόσφατο γεγονός</item>
         <item quantity="other">%1$d πρόσφατα γεγονότα</item>
@@ -3395,6 +3394,9 @@
     <string name="relay_checkup_check_accepts_others">Δέχεται αναρτήσεις από άλλους</string>
     <string name="relay_checkup_check_has_lists">Έχει το προφίλ και τις λίστες σας</string>
     <string name="relay_checkup_all_current">όλα ενημερωμένα</string>
+    <string name="relay_checkup_optional_current">Το έχει κι αυτό, μπόνους</string>
+    <string name="relay_checkup_optional_stale">Έχει παλιό αντίγραφο, δεν απαιτείται</string>
+    <string name="relay_checkup_optional_missing">Δεν το κρατά, δεν απαιτείται</string>
     <string name="relay_checkup_check_has_notes">Έχει τις αναρτήσεις σας</string>
     <string name="relay_checkup_check_has_notifications">Έχει τις ειδοποιήσεις σας</string>
     <string name="relay_checkup_check_has_dms">Έχει τα DM σας</string>

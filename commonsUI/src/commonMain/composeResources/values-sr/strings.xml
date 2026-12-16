@@ -3234,7 +3234,7 @@
         <item quantity="other">provereno pre %1$d dana</item>
     </plurals>
     <string name="relay_checkup_findability_title">Vaš profil i liste</string>
-    <string name="relay_checkup_findability_sub">Vaši outbox relay-i, indekseri i relay-i za pretragu daju drugim aplikacijama vaš profil i liste relay-a. Svi bi trebalo da imaju najnoviju kopiju.</string>
+    <string name="relay_checkup_findability_sub">Vaši outbox relay-i daju drugim aplikacijama vaš profil i liste, a vaši indekseri govore gde objavljujete. Svi bi trebalo da imaju najnoviju kopiju.</string>
     <string name="relay_checkup_kind_profile">Profil</string>
     <string name="relay_checkup_kind_follows">Lista praćenih</string>
     <string name="relay_checkup_kind_relay_list">Lista relay-a</string>
@@ -3427,7 +3427,6 @@
     <string name="relay_checkup_line_needs_login">Prvo traži da se prijavite</string>
     <string name="relay_checkup_line_finds_you">Pronalazi vaš profil</string>
     <string name="relay_checkup_line_no_search">Ne podržava pretragu</string>
-    <string name="relay_checkup_line_does_not_find_you">Nije pronašao vaš profil</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d nedavni događaj</item>
         <item quantity="few">%1$d nedavna događaja</item>
@@ -3527,6 +3526,9 @@
     <string name="relay_checkup_check_accepts_others">Prihvata objave drugih</string>
     <string name="relay_checkup_check_has_lists">Ima vaš profil i liste</string>
     <string name="relay_checkup_all_current">sve ažurno</string>
+    <string name="relay_checkup_optional_current">Ima i to, bonus</string>
+    <string name="relay_checkup_optional_stale">Ima staru kopiju, nije obavezno</string>
+    <string name="relay_checkup_optional_missing">Ne čuva ga, nije obavezno</string>
     <string name="relay_checkup_check_has_notes">Ima vaše objave</string>
     <string name="relay_checkup_check_has_notifications">Ima vaša obaveštenja</string>
     <string name="relay_checkup_check_has_dms">Ima vaše DM poruke</string>

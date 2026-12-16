@@ -3168,7 +3168,7 @@
         <item quantity="other">tarkistettu %1$d päivää sitten</item>
     </plurals>
     <string name="relay_checkup_findability_title">Profiilisi ja listasi</string>
-    <string name="relay_checkup_findability_sub">Lähtevien relaysi, hakemistorelayt ja hakurelayt antavat muille sovelluksille profiilisi ja relay-listasi. Kaikilla niillä pitäisi olla uusin versio.</string>
+    <string name="relay_checkup_findability_sub">Lähtevät relaysi antavat muille sovelluksille profiilisi ja listasi, ja hakemistorelaysi kertovat, minne julkaiset. Kaikilla niillä pitäisi olla uusin versio.</string>
     <string name="relay_checkup_kind_profile">Profiili</string>
     <string name="relay_checkup_kind_follows">Seurauslista</string>
     <string name="relay_checkup_kind_relay_list">Relay-lista</string>
@@ -3337,7 +3337,6 @@
     <string name="relay_checkup_line_needs_login">Pyytää sinua kirjautumaan ensin</string>
     <string name="relay_checkup_line_finds_you">Löytää profiilisi</string>
     <string name="relay_checkup_line_no_search">Ei tue hakua</string>
-    <string name="relay_checkup_line_does_not_find_you">Ei löytänyt profiiliasi</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d tuore tapahtuma</item>
         <item quantity="other">%1$d tuoretta tapahtumaa</item>
@@ -3434,6 +3433,9 @@
     <string name="relay_checkup_check_accepts_others">Hyväksyy muiden julkaisuja</string>
     <string name="relay_checkup_check_has_lists">Sisältää profiilisi ja listasi</string>
     <string name="relay_checkup_all_current">kaikki ajan tasalla</string>
+    <string name="relay_checkup_optional_current">Sekin löytyy, plussaa</string>
+    <string name="relay_checkup_optional_stale">Vanha kopio, ei pakollinen</string>
+    <string name="relay_checkup_optional_missing">Ei säilytä sitä, ei pakollinen</string>
     <string name="relay_checkup_check_has_notes">Sisältää julkaisusi</string>
     <string name="relay_checkup_check_has_notifications">Sisältää ilmoituksesi</string>
     <string name="relay_checkup_check_has_dms">Sisältää DM-viestisi</string>

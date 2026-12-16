@@ -10716,7 +10716,7 @@
         <item quantity="other">revisado hace %1$d días</item>
     </plurals>
     <string name="relay_checkup_findability_title">Tu perfil y tus listas</string>
-    <string name="relay_checkup_findability_sub">Tus relés de salida, de indexación y de búsqueda dan a otras apps tu perfil y tus listas de relés. Todos deberían tener la copia más reciente.</string>
+    <string name="relay_checkup_findability_sub">Tus relés de salida dan a otras apps tu perfil y tus listas, y tus relés de indexación dicen dónde publicas. Todos deberían tener la copia más reciente.</string>
     <string name="relay_checkup_kind_profile">Perfil</string>
     <string name="relay_checkup_kind_follows">Lista de seguidos</string>
     <string name="relay_checkup_kind_relay_list">Lista de relés</string>
@@ -10885,7 +10885,6 @@
     <string name="relay_checkup_line_needs_login">Te pide iniciar sesión primero</string>
     <string name="relay_checkup_line_finds_you">Encuentra tu perfil</string>
     <string name="relay_checkup_line_no_search">No admite búsqueda</string>
-    <string name="relay_checkup_line_does_not_find_you">No encontró tu perfil</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d evento reciente</item>
         <item quantity="other">%1$d eventos recientes</item>
@@ -10982,6 +10981,9 @@
     <string name="relay_checkup_check_accepts_others">Acepta publicaciones de otros</string>
     <string name="relay_checkup_check_has_lists">Tiene tu perfil y tus listas</string>
     <string name="relay_checkup_all_current">todo al día</string>
+    <string name="relay_checkup_optional_current">También lo tiene, un extra</string>
+    <string name="relay_checkup_optional_stale">Tiene una copia antigua, no es necesario</string>
+    <string name="relay_checkup_optional_missing">No lo guarda, no es necesario</string>
     <string name="relay_checkup_check_has_notes">Tiene tus publicaciones</string>
     <string name="relay_checkup_check_has_notifications">Tiene tus notificaciones</string>
     <string name="relay_checkup_check_has_dms">Tiene tus DM</string>

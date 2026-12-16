@@ -12515,7 +12515,7 @@
         <item quantity="other">zkontrolováno před %1$d dny</item>
     </plurals>
     <string name="relay_checkup_findability_title">Váš profil a seznamy</string>
-    <string name="relay_checkup_findability_sub">Vaše odchozí, indexační a vyhledávací relé dávají ostatním aplikacím váš profil a seznamy relé. Všechna by měla mít nejnovější kopii.</string>
+    <string name="relay_checkup_findability_sub">Vaše odchozí relé dávají ostatním aplikacím váš profil a seznamy a vaše indexační relé říkají, kam publikujete. Všechna by měla mít nejnovější kopii.</string>
     <string name="relay_checkup_kind_profile">Profil</string>
     <string name="relay_checkup_kind_follows">Seznam sledovaných</string>
     <string name="relay_checkup_kind_relay_list">Seznam relé</string>
@@ -12732,7 +12732,6 @@
     <string name="relay_checkup_line_needs_login">Nejdřív chce, abyste se přihlásili</string>
     <string name="relay_checkup_line_finds_you">Najde váš profil</string>
     <string name="relay_checkup_line_no_search">Nepodporuje vyhledávání</string>
-    <string name="relay_checkup_line_does_not_find_you">Nenašlo váš profil</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d nedávná událost</item>
         <item quantity="few">%1$d nedávné události</item>
@@ -12835,6 +12834,9 @@
     <string name="relay_checkup_check_accepts_others">Přijímá příspěvky od ostatních</string>
     <string name="relay_checkup_check_has_lists">Má váš profil a seznamy</string>
     <string name="relay_checkup_all_current">vše aktuální</string>
+    <string name="relay_checkup_optional_current">Má ho taky, bonus</string>
+    <string name="relay_checkup_optional_stale">Má starou kopii, není nutné</string>
+    <string name="relay_checkup_optional_missing">Neuchovává ho, není nutné</string>
     <string name="relay_checkup_check_has_notes">Má vaše příspěvky</string>
     <string name="relay_checkup_check_has_notifications">Má vaše oznámení</string>
     <string name="relay_checkup_check_has_dms">Má vaše DM</string>

@@ -3264,7 +3264,7 @@
         <item quantity="other">%1$d gün önce kontrol edildi</item>
     </plurals>
     <string name="relay_checkup_findability_title">Profiliniz ve listeleriniz</string>
-    <string name="relay_checkup_findability_sub">Giden kutusu, indeksleyici ve arama relay'leriniz, profilinizi ve relay listelerinizi diğer uygulamalara verir. Hepsinde en son kopya olmalı.</string>
+    <string name="relay_checkup_findability_sub">Giden kutusu relay'leriniz profilinizi ve listelerinizi diğer uygulamalara verir, indeksleyicileriniz de nerede paylaşım yaptığınızı söyler. Hepsinde en son kopya olmalı.</string>
     <string name="relay_checkup_kind_profile">Profil</string>
     <string name="relay_checkup_kind_follows">Takip listesi</string>
     <string name="relay_checkup_kind_relay_list">Relay listesi</string>
@@ -3433,7 +3433,6 @@
     <string name="relay_checkup_line_needs_login">Önce giriş yapmanızı istiyor</string>
     <string name="relay_checkup_line_finds_you">Profilinizi buluyor</string>
     <string name="relay_checkup_line_no_search">Aramayı desteklemiyor</string>
-    <string name="relay_checkup_line_does_not_find_you">Profilinizi bulamadı</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d yeni etkinlik</item>
         <item quantity="other">%1$d yeni etkinlik</item>
@@ -3530,6 +3529,9 @@
     <string name="relay_checkup_check_accepts_others">Başkalarının gönderilerini kabul ediyor</string>
     <string name="relay_checkup_check_has_lists">Profiliniz ve listeleriniz var</string>
     <string name="relay_checkup_all_current">hepsi güncel</string>
+    <string name="relay_checkup_optional_current">Bunu da tutuyor, bonus</string>
+    <string name="relay_checkup_optional_stale">Eski bir kopyası var, zorunlu değil</string>
+    <string name="relay_checkup_optional_missing">Tutmuyor, zorunlu değil</string>
     <string name="relay_checkup_check_has_notes">Gönderileriniz var</string>
     <string name="relay_checkup_check_has_notifications">Bildirimleriniz var</string>
     <string name="relay_checkup_check_has_dms">DM'leriniz var</string>

@@ -107,6 +107,9 @@ import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_sample
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_measured_by_app
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_never
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_no
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_optional_current
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_optional_missing
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_optional_stale
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_others_authors
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_refused_anonymous
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_refused_stranger
@@ -368,7 +371,18 @@ internal fun RenderCheck(
                     if (missing.isNotEmpty()) add(stringRes(Res.string.relay_checkup_line_missing_lists, missing.map { kindLabel(it) }.joinToString(", ")))
                 }.ifEmpty { listOf(stringRes(Res.string.relay_checkup_all_current)) }
                     .joinToString(" · ")
-            CheckLine(check.status, stringRes(Res.string.relay_checkup_check_has_lists), value)
+            // A list with only bonus kinds (search) has no required line.
+            if (check.kinds.isNotEmpty()) CheckLine(check.status, stringRes(Res.string.relay_checkup_check_has_lists), value)
+            // A bonus, never a warning: green when the relay also keeps it, grey otherwise.
+            check.optional.forEach { (kind, state) ->
+                val extra =
+                    when (state) {
+                        ReplaceableState.CURRENT -> Res.string.relay_checkup_optional_current
+                        ReplaceableState.STALE -> Res.string.relay_checkup_optional_stale
+                        ReplaceableState.MISSING -> Res.string.relay_checkup_optional_missing
+                    }
+                CheckLine(if (state == ReplaceableState.CURRENT) CheckStatus.GOOD else CheckStatus.NOT_TESTED, kindLabel(kind), stringRes(extra))
+            }
         }
 
         is RelayCheck.Holds -> {

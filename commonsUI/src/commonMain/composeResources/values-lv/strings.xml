@@ -3254,7 +3254,7 @@
         <item quantity="other">pārbaudīts pirms %1$d dienām</item>
     </plurals>
     <string name="relay_checkup_findability_title">Jūsu profils un saraksti</string>
-    <string name="relay_checkup_findability_sub">Jūsu izsūtnes, indeksētāju un meklēšanas relay sniedz citām lietotnēm jūsu profilu un relay sarakstus. Visiem tiem jābūt jaunākajai kopijai.</string>
+    <string name="relay_checkup_findability_sub">Jūsu izsūtnes relay sniedz citām lietotnēm jūsu profilu un sarakstus, un jūsu indeksētāji norāda, kur jūs publicējat. Visiem tiem jābūt jaunākajai kopijai.</string>
     <string name="relay_checkup_kind_profile">Profils</string>
     <string name="relay_checkup_kind_follows">Sekošanas saraksts</string>
     <string name="relay_checkup_kind_relay_list">Relay saraksts</string>
@@ -3447,7 +3447,6 @@
     <string name="relay_checkup_line_needs_login">Vispirms lūdz jūs pieteikties</string>
     <string name="relay_checkup_line_finds_you">Atrod jūsu profilu</string>
     <string name="relay_checkup_line_no_search">Neatbalsta meklēšanu</string>
-    <string name="relay_checkup_line_does_not_find_you">Nevarēja atrast jūsu profilu</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="zero">%1$d neseni notikumi</item>
         <item quantity="one">%1$d nesens notikums</item>
@@ -3547,6 +3546,9 @@
     <string name="relay_checkup_check_accepts_others">Pieņem citu ierakstus</string>
     <string name="relay_checkup_check_has_lists">Ir jūsu profils un saraksti</string>
     <string name="relay_checkup_all_current">visi aktuāli</string>
+    <string name="relay_checkup_optional_current">Ir arī šis, bonuss</string>
+    <string name="relay_checkup_optional_stale">Ir veca kopija, nav obligāti</string>
+    <string name="relay_checkup_optional_missing">Neglabā to, nav obligāti</string>
     <string name="relay_checkup_check_has_notes">Ir jūsu ieraksti</string>
     <string name="relay_checkup_check_has_notifications">Ir jūsu paziņojumi</string>
     <string name="relay_checkup_check_has_dms">Ir jūsu DM</string>

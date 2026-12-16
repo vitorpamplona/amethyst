@@ -11623,7 +11623,7 @@
         <item quantity="other">verificado há %1$d dias</item>
     </plurals>
     <string name="relay_checkup_findability_title">Seu perfil e listas</string>
-    <string name="relay_checkup_findability_sub">Os seus relays de saída, de indexação e de pesquisa entregam aos outros apps seu perfil e suas listas de relays. Todos devem ter a cópia mais recente.</string>
+    <string name="relay_checkup_findability_sub">Os seus relays de saída entregam aos outros apps seu perfil e suas listas, e os seus relays de indexação dizem onde você publica. Todos devem ter a cópia mais recente.</string>
     <string name="relay_checkup_kind_profile">Perfil</string>
     <string name="relay_checkup_kind_follows">Lista de quem você segue</string>
     <string name="relay_checkup_kind_relay_list">Lista de relays</string>
@@ -11792,7 +11792,6 @@
     <string name="relay_checkup_line_needs_login">Pede que você faça login primeiro</string>
     <string name="relay_checkup_line_finds_you">Encontra seu perfil</string>
     <string name="relay_checkup_line_no_search">Não tem suporte a pesquisa</string>
-    <string name="relay_checkup_line_does_not_find_you">Não encontrou seu perfil</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d evento recente</item>
         <item quantity="other">%1$d eventos recentes</item>
@@ -11889,6 +11888,9 @@
     <string name="relay_checkup_check_accepts_others">Aceita publicações de outras pessoas</string>
     <string name="relay_checkup_check_has_lists">Tem seu perfil e suas listas</string>
     <string name="relay_checkup_all_current">todos atualizados</string>
+    <string name="relay_checkup_optional_current">Também tem, um extra</string>
+    <string name="relay_checkup_optional_stale">Tem uma cópia antiga, não é obrigatório</string>
+    <string name="relay_checkup_optional_missing">Não guarda, não é obrigatório</string>
     <string name="relay_checkup_check_has_notes">Tem suas publicações</string>
     <string name="relay_checkup_check_has_notifications">Tem suas notificações</string>
     <string name="relay_checkup_check_has_dms">Tem suas DMs</string>

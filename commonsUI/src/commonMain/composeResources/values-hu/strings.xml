@@ -10499,7 +10499,7 @@
         <item quantity="other">%1$d napja ellenőrizve</item>
     </plurals>
     <string name="relay_checkup_findability_title">Profilja és listái</string>
-    <string name="relay_checkup_findability_sub">A kimenő, indexelő és kereső átjátszói adják át más alkalmazásoknak a profilját és az átjátszólistáit. Mindegyiken a legfrissebb példánynak kell lennie.</string>
+    <string name="relay_checkup_findability_sub">A kimenő átjátszói adják át más alkalmazásoknak a profilját és a listáit, az indexelő átjátszói pedig megmondják, hová posztol. Mindegyiken a legfrissebb példánynak kell lennie.</string>
     <string name="relay_checkup_kind_profile">Profil</string>
     <string name="relay_checkup_kind_follows">Követési lista</string>
     <string name="relay_checkup_kind_relay_list">Átjátszólista</string>
@@ -10668,7 +10668,6 @@
     <string name="relay_checkup_line_needs_login">Előbb bejelentkezést kér</string>
     <string name="relay_checkup_line_finds_you">Megtalálja a profilját</string>
     <string name="relay_checkup_line_no_search">Nem támogatja a keresést</string>
-    <string name="relay_checkup_line_does_not_find_you">Nem találta meg a profilját</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d friss esemény</item>
         <item quantity="other">%1$d friss esemény</item>
@@ -10765,6 +10764,9 @@
     <string name="relay_checkup_check_accepts_others">Elfogadja mások bejegyzéseit</string>
     <string name="relay_checkup_check_has_lists">Megvan rajta a profilja és a listái</string>
     <string name="relay_checkup_all_current">mind naprakész</string>
+    <string name="relay_checkup_optional_current">Ez is megvan neki, bónusz</string>
+    <string name="relay_checkup_optional_stale">Régi másolata van, nem kötelező</string>
+    <string name="relay_checkup_optional_missing">Nem tárolja, nem kötelező</string>
     <string name="relay_checkup_check_has_notes">Megvannak rajta a bejegyzései</string>
     <string name="relay_checkup_check_has_notifications">Megvannak rajta az értesítései</string>
     <string name="relay_checkup_check_has_dms">Megvannak rajta a közvetlen üzenetei</string>

@@ -3189,7 +3189,7 @@
         <item quantity="other">diperiksa %1$d hari lalu</item>
     </plurals>
     <string name="relay_checkup_findability_title">Profil dan daftar Anda</string>
-    <string name="relay_checkup_findability_sub">Relay outbox, pengindeks, dan pencarian Anda memberi aplikasi lain profil dan daftar relay Anda. Semuanya harus punya salinan terbaru.</string>
+    <string name="relay_checkup_findability_sub">Relay outbox Anda memberi aplikasi lain profil dan daftar Anda, dan pengindeks Anda memberi tahu di mana Anda memposting. Semuanya harus punya salinan terbaru.</string>
     <string name="relay_checkup_kind_profile">Profil</string>
     <string name="relay_checkup_kind_follows">Daftar ikuti</string>
     <string name="relay_checkup_kind_relay_list">Daftar relay</string>
@@ -3334,7 +3334,6 @@
     <string name="relay_checkup_line_needs_login">Meminta Anda masuk terlebih dahulu</string>
     <string name="relay_checkup_line_finds_you">Menemukan profil Anda</string>
     <string name="relay_checkup_line_no_search">Tidak mendukung pencarian</string>
-    <string name="relay_checkup_line_does_not_find_you">Tidak dapat menemukan profil Anda</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="other">%1$d acara terbaru</item>
     </plurals>
@@ -3428,6 +3427,9 @@
     <string name="relay_checkup_check_accepts_others">Menerima postingan dari orang lain</string>
     <string name="relay_checkup_check_has_lists">Punya profil dan daftar Anda</string>
     <string name="relay_checkup_all_current">semua terbaru</string>
+    <string name="relay_checkup_optional_current">Juga menyimpannya, bonus</string>
+    <string name="relay_checkup_optional_stale">Punya salinan lama, tidak wajib</string>
+    <string name="relay_checkup_optional_missing">Tidak menyimpannya, tidak wajib</string>
     <string name="relay_checkup_check_has_notes">Punya postingan Anda</string>
     <string name="relay_checkup_check_has_notifications">Punya notifikasi Anda</string>
     <string name="relay_checkup_check_has_dms">Punya DM Anda</string>

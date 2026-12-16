@@ -50,7 +50,9 @@ import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.nip78AppData.AppSpecificDataEvent
 import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.collections.immutable.toImmutableSet
@@ -571,18 +573,24 @@ class RelayCheckupEngine(
             }
         val connectIsTheSearch = profileSearch != null && connectFilters.singleOrNull() === profileSearch
         var mine = 0
-        val read =
-            RelayProbes.read(run.crawl, relay, connectFilters) { event ->
-                if (event.pubKey == me) {
-                    mine++
-                    if (connectIsTheSearch) {
-                        searched.keepNewest(event)
-                    } else if (event.kind in replaceableKinds) {
-                        newest.keepNewest(event)
-                    }
+        val onEvent: (Event) -> Unit = { event ->
+            if (event.pubKey == me) {
+                mine++
+                if (connectIsTheSearch) {
+                    searched.keepNewest(event)
+                } else if (event.kind in replaceableKinds) {
+                    newest.keepNewest(event)
                 }
             }
+        }
+        var read = RelayProbes.read(run.crawl, relay, connectFilters, onEvent = onEvent)
         evidence += Evidence(RelayProbes.reqText(connectFilters), read.summary())
+        // One silent read is not a dead relay (a blip, a slow handshake): ask once more before calling it offline.
+        if (read.reach == RelayReach.TIMEOUT) {
+            mine = 0
+            read = RelayProbes.read(run.crawl, relay, connectFilters, onEvent = onEvent)
+            evidence += Evidence(RelayProbes.reqText(connectFilters), read.summary())
+        }
         val reach = read.reach
         val connectMs = run.pingOf(relay)
         common += RelayCheck.Connects(reach, connectMs, read.elapsedMs.takeIf { reach == RelayReach.CONNECTED }, RelayCheckClassifier.connectsStatus(reach, connectMs, read.elapsedMs), message = if (read.refused) read.message else null)
@@ -673,17 +681,24 @@ class RelayCheckupEngine(
             perRole.getValue(role) += sample(run, relay, role, evidence)
         }
 
+        // Bonus kinds in their own REQ: a relay that closes it is still a relay that answered.
+        val optional = readOptional(run, relay, roles, evidence)
+
         // The replaceables, by created_at against the newest the app knows.
         roles.forEach { role ->
-            // The search list's copies are what its search returns; none without a name to search by.
-            if (role == RelayRole.SEARCH && profileSearch == null) return@forEach
-            val seen = if (role == RelayRole.SEARCH) searched else newest
             val kinds =
                 RoleExpectations
                     .replaceableKinds(role)
-                    .mapNotNull { kind -> subject.latestOwn(kind)?.let { kind to RelayCheckClassifier.replaceableStateOf(seen[kind], it.createdAt) } }
+                    .mapNotNull { kind -> subject.latestOwn(kind)?.let { kind to RelayCheckClassifier.replaceableStateOf(newest[kind], it.createdAt) } }
                     .toMap()
-            if (kinds.isNotEmpty()) perRole.getValue(role).add(0, RelayCheck.Replaceables(kinds.toImmutableMap(), RelayCheckClassifier.replaceablesStatus(kinds)))
+            // The search list's copies are what its search returns; none without a name to search by.
+            val extra =
+                when {
+                    role != RelayRole.SEARCH -> optionalStates(role, optional)
+                    profileSearch != null -> optionalStates(role, searched)
+                    else -> persistentMapOf()
+                }
+            if (kinds.isNotEmpty() || extra.isNotEmpty()) perRole.getValue(role).add(0, RelayCheck.Replaceables(kinds.toImmutableMap(), RelayCheckClassifier.replaceablesStatus(kinds), extra))
         }
 
         // Holds: last, so the role's other relays have had the most time to answer their share.
@@ -731,20 +746,17 @@ class RelayCheckupEngine(
         }
         val perRole =
             previous.perRole.mapValues { (role, roleResult) ->
-                val seen = if (role == RelayRole.SEARCH) searched else newest
                 val states =
-                    if (role == RelayRole.SEARCH && profileSearch == null) {
-                        emptyMap()
-                    } else {
-                        RoleExpectations
-                            .replaceableKinds(role)
-                            .mapNotNull { kind -> subject.latestOwn(kind)?.let { kind to RelayCheckClassifier.replaceableStateOf(seen[kind], it.createdAt) } }
-                            .toMap()
-                    }
-                if (states.isEmpty()) {
+                    RoleExpectations
+                        .replaceableKinds(role)
+                        .mapNotNull { kind -> subject.latestOwn(kind)?.let { kind to RelayCheckClassifier.replaceableStateOf(newest[kind], it.createdAt) } }
+                        .toMap()
+                val before = roleResult.checks.firstNotNullOfOrNull { it as? RelayCheck.Replaceables }
+                val extra = if (role == RelayRole.SEARCH && profileSearch != null) optionalStates(role, searched) else before?.optional ?: persistentMapOf()
+                if (states.isEmpty() && extra == (before?.optional ?: persistentMapOf<Int, ReplaceableState>())) {
                     roleResult
                 } else {
-                    val replaced = RelayCheck.Replaceables(states.toImmutableMap(), RelayCheckClassifier.replaceablesStatus(states))
+                    val replaced = RelayCheck.Replaceables(states.toImmutableMap(), RelayCheckClassifier.replaceablesStatus(states), extra)
                     val checks = roleResult.checks.map { if (it is RelayCheck.Replaceables) replaced else it }
                     val withNew = if (checks.any { it is RelayCheck.Replaceables }) checks else listOf(replaced) + checks
                     RelayRoleResult(role, RelayCheckClassifier.verdictOf(role, previous.common, withNew), withNew.toImmutableList())
@@ -1114,6 +1126,39 @@ class RelayCheckupEngine(
         )
     }
 
+    /** The newest copy [relay] holds of each of [roles]' optional kinds, by kind. */
+    private suspend fun readOptional(
+        run: Run,
+        relay: NormalizedRelayUrl,
+        roles: Collection<RelayRole>,
+        evidence: MutableList<Evidence>,
+    ): Map<Int, Long> {
+        // The search list's bonus is read by search, with the profile search.
+        val kinds =
+            roles
+                .filter { it != RelayRole.SEARCH }
+                .flatMap { RoleExpectations.optionalKinds(it) }
+                .distinct()
+                .filter { subject.latestOwn(it) != null }
+        if (kinds.isEmpty()) return emptyMap()
+        val me = subject.pubKey
+        val found = HashMap<Int, Long>()
+        val filters = listOf(Filter(kinds = kinds, authors = listOf(me), limit = kinds.size * 4))
+        val answer = RelayProbes.read(run.crawl, relay, filters) { if (it.pubKey == me && it.kind in kinds) found.keepNewest(it) }
+        evidence += Evidence(RelayProbes.reqText(filters), answer.summary())
+        return found
+    }
+
+    private fun optionalStates(
+        role: RelayRole,
+        optional: Map<Int, Long>,
+    ): ImmutableMap<Int, ReplaceableState> =
+        RoleExpectations
+            .optionalKinds(role)
+            .mapNotNull { kind -> subject.latestOwn(kind)?.let { kind to RelayCheckClassifier.replaceableStateOf(optional[kind], it.createdAt) } }
+            .toMap()
+            .toImmutableMap()
+
     /** The user's own profile, asked the way a search relay is used: a NIP-50 search for their name. */
     private fun ownProfileSearch(): Filter? =
         subject
@@ -1133,16 +1178,14 @@ class RelayCheckupEngine(
         evidence: MutableList<Evidence>,
     ): RelayCheck.Search {
         val supports = nip11.info?.supported_nips?.contains("50") == true
-        val name = subject.searchName()?.trim()?.takeIf { it.isNotEmpty() }
-        if (name == null) {
-            evidence += Evidence("search", "the app knows no name to search the user by")
-            return RelayCheck.Search(supports, foundUser = false, status = CheckStatus.NOT_TESTED)
-        }
-        val filter = RoleExpectations.searchFilter(name)
+        // Any search shows whether the relay searches; the user's name also shows whether it finds them.
+        val term = subject.searchName()?.trim()?.takeIf { it.isNotEmpty() } ?: RoleExpectations.FALLBACK_SEARCH_TERM
+        val filter = RoleExpectations.searchFilter(term)
         var found = false
         val answer = RelayProbes.read(run.crawl, relay, listOf(filter)) { if (it.pubKey == subject.pubKey) found = true }
         evidence += Evidence(RelayProbes.reqText(listOf(filter)), answer.summary())
-        return RelayCheck.Search(supports, found, RelayCheckClassifier.searchStatus(supports, found))
+        val answered = answer.reach == RelayReach.CONNECTED
+        return RelayCheck.Search(supports, found, RelayCheckClassifier.searchStatus(supports, answered), answered)
     }
 
     /**

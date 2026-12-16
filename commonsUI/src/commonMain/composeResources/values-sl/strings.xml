@@ -11305,7 +11305,7 @@
         <item quantity="other">preverjeno pred %1$d dnevi</item>
     </plurals>
     <string name="relay_checkup_findability_title">Tvoj profil in seznami</string>
-    <string name="relay_checkup_findability_sub">Tvoji releji outbox ter indeksni in iskalni releji drugim aplikacijam dajejo tvoj profil in sezname relejev. Vsi bi morali imeti najnovejšo kopijo.</string>
+    <string name="relay_checkup_findability_sub">Tvoji releji outbox drugim aplikacijam dajejo tvoj profil in sezname, tvoji indeksni releji pa povedo, kje objavljaš. Vsi bi morali imeti najnovejšo kopijo.</string>
     <string name="relay_checkup_kind_profile">Profil</string>
     <string name="relay_checkup_kind_follows">Seznam sledenih</string>
     <string name="relay_checkup_kind_relay_list">Seznam relejev</string>
@@ -11522,7 +11522,6 @@
     <string name="relay_checkup_line_needs_login">Najprej zahteva prijavo</string>
     <string name="relay_checkup_line_finds_you">Najde tvoj profil</string>
     <string name="relay_checkup_line_no_search">Ne podpira iskanja</string>
-    <string name="relay_checkup_line_does_not_find_you">Ni našel tvojega profila</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d nedavni dogodek</item>
         <item quantity="two">%1$d nedavna dogodka</item>
@@ -11625,6 +11624,9 @@
     <string name="relay_checkup_check_accepts_others">Sprejema objave drugih</string>
     <string name="relay_checkup_check_has_lists">Ima tvoj profil in sezname</string>
     <string name="relay_checkup_all_current">vse posodobljeno</string>
+    <string name="relay_checkup_optional_current">Ima ga tudi, bonus</string>
+    <string name="relay_checkup_optional_stale">Ima staro kopijo, ni obvezno</string>
+    <string name="relay_checkup_optional_missing">Ne hrani ga, ni obvezno</string>
     <string name="relay_checkup_check_has_notes">Ima tvoje objave</string>
     <string name="relay_checkup_check_has_notifications">Ima tvoja obvestila</string>
     <string name="relay_checkup_check_has_dms">Ima tvoja zasebna sporočila</string>

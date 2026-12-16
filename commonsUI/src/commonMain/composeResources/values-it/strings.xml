@@ -3138,7 +3138,7 @@
         <item quantity="other">controllato %1$d giorni fa</item>
     </plurals>
     <string name="relay_checkup_findability_title">Il tuo profilo e le tue liste</string>
-    <string name="relay_checkup_findability_sub">I tuoi relay outbox, di indicizzazione e di ricerca forniscono alle altre app il tuo profilo e le tue liste relay. Dovrebbero avere tutti la copia più recente.</string>
+    <string name="relay_checkup_findability_sub">I tuoi relay outbox forniscono alle altre app il tuo profilo e le tue liste, e i tuoi relay di indicizzazione dicono dove pubblichi. Dovrebbero avere tutti la copia più recente.</string>
     <string name="relay_checkup_kind_profile">Profilo</string>
     <string name="relay_checkup_kind_follows">Lista dei seguiti</string>
     <string name="relay_checkup_kind_relay_list">Lista relay</string>
@@ -3307,7 +3307,6 @@
     <string name="relay_checkup_line_needs_login">Ti chiede prima di accedere</string>
     <string name="relay_checkup_line_finds_you">Trova il tuo profilo</string>
     <string name="relay_checkup_line_no_search">Non supporta la ricerca</string>
-    <string name="relay_checkup_line_does_not_find_you">Non ha trovato il tuo profilo</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d evento recente</item>
         <item quantity="other">%1$d eventi recenti</item>
@@ -3404,6 +3403,9 @@
     <string name="relay_checkup_check_accepts_others">Accetta post da altri</string>
     <string name="relay_checkup_check_has_lists">Ha il tuo profilo e le tue liste</string>
     <string name="relay_checkup_all_current">tutti aggiornati</string>
+    <string name="relay_checkup_optional_current">Ce l'ha anche, un extra</string>
+    <string name="relay_checkup_optional_stale">Ha una copia vecchia, non obbligatorio</string>
+    <string name="relay_checkup_optional_missing">Non lo conserva, non obbligatorio</string>
     <string name="relay_checkup_check_has_notes">Ha i tuoi post</string>
     <string name="relay_checkup_check_has_notifications">Ha le tue notifiche</string>
     <string name="relay_checkup_check_has_dms">Ha i tuoi DM</string>

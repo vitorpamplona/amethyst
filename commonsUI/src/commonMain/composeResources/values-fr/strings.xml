@@ -10499,7 +10499,7 @@
         <item quantity="other">vérifié il y a %1$d jours</item>
     </plurals>
     <string name="relay_checkup_findability_title">Votre profil et vos listes</string>
-    <string name="relay_checkup_findability_sub">Vos relais d'envoi, d'indexation et de recherche donnent aux autres applications votre profil et vos listes de relais. Ils doivent tous avoir la dernière version.</string>
+    <string name="relay_checkup_findability_sub">Vos relais d'envoi donnent aux autres applications votre profil et vos listes, et vos relais d'indexation indiquent où vous publiez. Ils doivent tous avoir la dernière version.</string>
     <string name="relay_checkup_kind_profile">Profil</string>
     <string name="relay_checkup_kind_follows">Liste d'abonnements</string>
     <string name="relay_checkup_kind_relay_list">Liste de relais</string>
@@ -10668,7 +10668,6 @@
     <string name="relay_checkup_line_needs_login">Vous demande d'abord de vous connecter</string>
     <string name="relay_checkup_line_finds_you">Trouve votre profil</string>
     <string name="relay_checkup_line_no_search">Ne prend pas en charge la recherche</string>
-    <string name="relay_checkup_line_does_not_find_you">N'a pas trouvé votre profil</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d événement récent</item>
         <item quantity="other">%1$d événements récents</item>
@@ -10765,6 +10764,9 @@
     <string name="relay_checkup_check_accepts_others">Accepte les publications des autres</string>
     <string name="relay_checkup_check_has_lists">A votre profil et vos listes</string>
     <string name="relay_checkup_all_current">tout est à jour</string>
+    <string name="relay_checkup_optional_current">L'a aussi, un bonus</string>
+    <string name="relay_checkup_optional_stale">A une ancienne copie, pas obligatoire</string>
+    <string name="relay_checkup_optional_missing">Ne le garde pas, pas obligatoire</string>
     <string name="relay_checkup_check_has_notes">A vos publications</string>
     <string name="relay_checkup_check_has_notifications">A vos notifications</string>
     <string name="relay_checkup_check_has_dms">A vos MP</string>

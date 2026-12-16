@@ -160,8 +160,10 @@ class RelayCheckClassifierTest {
         assertEquals(RelayVerdict.STALE, v(RelayRole.INDEXER, base, listOf(stale)))
         val missing = RelayCheck.Replaceables(persistentMapOf(0 to ReplaceableState.MISSING, 10002 to ReplaceableState.STALE), CheckStatus.WARN)
         assertEquals(RelayVerdict.MISSING_DATA, v(RelayRole.INDEXER, base, listOf(missing)))
-        assertEquals(RelayVerdict.MISSING_DATA, v(RelayRole.SEARCH, base, listOf(RelayCheck.Search(true, false, CheckStatus.WARN))))
-        assertEquals(RelayVerdict.GOOD, v(RelayRole.SEARCH, base, listOf(RelayCheck.Search(true, false, CheckStatus.NOT_TESTED))))
+        // A search relay is judged on searching: not finding the user is fine, not searching is not.
+        assertEquals(RelayVerdict.GOOD, v(RelayRole.SEARCH, base, listOf(RelayCheck.Search(true, false, RelayCheckClassifier.searchStatus(true, answered = true)))))
+        assertEquals(RelayVerdict.MISSING_DATA, v(RelayRole.SEARCH, base, listOf(RelayCheck.Search(true, false, RelayCheckClassifier.searchStatus(true, answered = false), answered = false))))
+        assertEquals(RelayVerdict.MISSING_DATA, v(RelayRole.SEARCH, base, listOf(RelayCheck.Search(false, false, RelayCheckClassifier.searchStatus(false, answered = true)))))
         assertEquals(RelayVerdict.MISSING_DATA, v(RelayRole.PROXY, base, listOf(RelayCheck.Sample(0, CheckStatus.WARN))))
     }
 

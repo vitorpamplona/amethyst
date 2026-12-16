@@ -3264,7 +3264,7 @@
         <item quantity="other">%1$d روز پیش بررسی شد</item>
     </plurals>
     <string name="relay_checkup_findability_title">نمایه و فهرست\u200Cهای شما</string>
-    <string name="relay_checkup_findability_sub">رله\u200Cهای خروجی، ایندکسر و جستجوی شما نمایه و فهرست\u200Cهای رله شما را به برنامه\u200Cهای دیگر می\u200Cدهند. همه باید جدیدترین نسخه را داشته باشند.</string>
+    <string name="relay_checkup_findability_sub">رله\u200Cهای خروجی شما نمایه و فهرست\u200Cهای شما را به برنامه\u200Cهای دیگر می\u200Cدهند و ایندکسرهای شما می\u200Cگویند کجا پست می\u200Cکنید. همه باید جدیدترین نسخه را داشته باشند.</string>
     <string name="relay_checkup_kind_profile">نمایه</string>
     <string name="relay_checkup_kind_follows">فهرست دنبال\u200Cشوندگان</string>
     <string name="relay_checkup_kind_relay_list">فهرست رله</string>
@@ -3433,7 +3433,6 @@
     <string name="relay_checkup_line_needs_login">اول از شما می\u200Cخواهد وارد شوید</string>
     <string name="relay_checkup_line_finds_you">نمایه شما را پیدا می\u200Cکند</string>
     <string name="relay_checkup_line_no_search">از جستجو پشتیبانی نمی\u200Cکند</string>
-    <string name="relay_checkup_line_does_not_find_you">نمایه شما را پیدا نکرد</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d رویداد اخیر</item>
         <item quantity="other">%1$d رویداد اخیر</item>
@@ -3530,6 +3529,9 @@
     <string name="relay_checkup_check_accepts_others">پست\u200Cهای دیگران را می\u200Cپذیرد</string>
     <string name="relay_checkup_check_has_lists">نمایه و فهرست\u200Cهای شما را دارد</string>
     <string name="relay_checkup_all_current">همه به\u200Cروز</string>
+    <string name="relay_checkup_optional_current">این را هم دارد، یک امتیاز اضافه</string>
+    <string name="relay_checkup_optional_stale">نسخه‌ای قدیمی دارد، الزامی نیست</string>
+    <string name="relay_checkup_optional_missing">آن را نگه نمی‌دارد، الزامی نیست</string>
     <string name="relay_checkup_check_has_notes">پست\u200Cهای شما را دارد</string>
     <string name="relay_checkup_check_has_notifications">اعلان\u200Cهای شما را دارد</string>
     <string name="relay_checkup_check_has_dms">پیام\u200Cهای خصوصی شما را دارد</string>

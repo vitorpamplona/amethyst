@@ -3097,7 +3097,7 @@
         <item quantity="other">%1$d일 전 점검함</item>
     </plurals>
     <string name="relay_checkup_findability_title">내 프로필과 목록</string>
-    <string name="relay_checkup_findability_sub">아웃박스, 인덱서, 검색 relay는 다른 앱에 내 프로필과 relay 목록을 제공합니다. 모두 최신 사본을 갖고 있어야 합니다.</string>
+    <string name="relay_checkup_findability_sub">아웃박스 relay는 다른 앱에 내 프로필과 목록을 제공하고, 인덱서는 내가 어디에 게시하는지 알려 줍니다. 모두 최신 사본을 갖고 있어야 합니다.</string>
     <string name="relay_checkup_kind_profile">프로필</string>
     <string name="relay_checkup_kind_follows">팔로우 목록</string>
     <string name="relay_checkup_kind_relay_list">Relay 목록</string>
@@ -3242,7 +3242,6 @@
     <string name="relay_checkup_line_needs_login">먼저 로그인을 요청함</string>
     <string name="relay_checkup_line_finds_you">내 프로필을 찾음</string>
     <string name="relay_checkup_line_no_search">검색을 지원하지 않음</string>
-    <string name="relay_checkup_line_does_not_find_you">내 프로필을 찾지 못함</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="other">최근 이벤트 %1$d개</item>
     </plurals>
@@ -3336,6 +3335,9 @@
     <string name="relay_checkup_check_accepts_others">다른 사람의 게시물 수락</string>
     <string name="relay_checkup_check_has_lists">내 프로필과 목록 보유</string>
     <string name="relay_checkup_all_current">모두 최신</string>
+    <string name="relay_checkup_optional_current">이것도 있음, 보너스</string>
+    <string name="relay_checkup_optional_stale">오래된 사본 있음, 필수 아님</string>
+    <string name="relay_checkup_optional_missing">보관 안 함, 필수 아님</string>
     <string name="relay_checkup_check_has_notes">내 게시물 보유</string>
     <string name="relay_checkup_check_has_notifications">내 알림 보유</string>
     <string name="relay_checkup_check_has_dms">내 DM 보유</string>

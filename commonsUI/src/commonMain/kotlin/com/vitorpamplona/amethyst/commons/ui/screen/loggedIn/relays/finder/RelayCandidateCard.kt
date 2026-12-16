@@ -469,8 +469,13 @@ private fun checkLine(
         }
 
         is RelayCheck.Replaceables -> {
-            val current = check.kinds.values.count { it == ReplaceableState.CURRENT }
-            FinderCheckLine(check.status, stringRes(Res.string.relay_finder_check_replaceables), stringRes(Res.string.relay_finder_value_of, current, check.kinds.size))
+            // Only bonus kinds (a search relay's profile): nothing required to show.
+            if (check.kinds.isEmpty()) {
+                null
+            } else {
+                val current = check.kinds.values.count { it == ReplaceableState.CURRENT }
+                FinderCheckLine(check.status, stringRes(Res.string.relay_finder_check_replaceables), stringRes(Res.string.relay_finder_value_of, current, check.kinds.size))
+            }
         }
 
         is RelayCheck.Sample -> {

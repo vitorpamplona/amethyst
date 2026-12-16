@@ -10134,7 +10134,7 @@
         <item quantity="other">%1$d 天前检查</item>
     </plurals>
     <string name="relay_checkup_findability_title">你的个人资料和列表</string>
-    <string name="relay_checkup_findability_sub">你的发件箱、索引器和搜索中继会向其他应用提供你的个人资料和中继列表。它们都应该有最新的副本。</string>
+    <string name="relay_checkup_findability_sub">你的发件箱中继会向其他应用提供你的个人资料和列表，而索引器会说明你在哪里发帖。它们都应该有最新的副本。</string>
     <string name="relay_checkup_kind_profile">个人资料</string>
     <string name="relay_checkup_kind_follows">关注列表</string>
     <string name="relay_checkup_kind_relay_list">中继列表</string>
@@ -10279,7 +10279,6 @@
     <string name="relay_checkup_line_needs_login">要求你先登录</string>
     <string name="relay_checkup_line_finds_you">能找到你的个人资料</string>
     <string name="relay_checkup_line_no_search">不支持搜索</string>
-    <string name="relay_checkup_line_does_not_find_you">找不到你的个人资料</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="other">%1$d 个近期事件</item>
     </plurals>
@@ -10373,6 +10372,9 @@
     <string name="relay_checkup_check_accepts_others">接受别人的帖子</string>
     <string name="relay_checkup_check_has_lists">有你的个人资料和列表</string>
     <string name="relay_checkup_all_current">全部已是最新</string>
+    <string name="relay_checkup_optional_current">也有，额外加分</string>
+    <string name="relay_checkup_optional_stale">有旧副本，非必需</string>
+    <string name="relay_checkup_optional_missing">未保存，非必需</string>
     <string name="relay_checkup_check_has_notes">有你的帖子</string>
     <string name="relay_checkup_check_has_notifications">有你的通知</string>
     <string name="relay_checkup_check_has_dms">有你的私信</string>

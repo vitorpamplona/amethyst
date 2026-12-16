@@ -3168,7 +3168,7 @@
         <item quantity="other">imekaguliwa siku %1$d zilizopita</item>
     </plurals>
     <string name="relay_checkup_findability_title">Wasifu na orodha zako</string>
-    <string name="relay_checkup_findability_sub">Relay zako za Sanduku la Nje, za vielezo na za utafutaji huwapa programu nyingine wasifu wako na orodha zako za relay. Zote zinapaswa kuwa na nakala ya hivi karibuni.</string>
+    <string name="relay_checkup_findability_sub">Relay zako za Sanduku la Nje huwapa programu nyingine wasifu wako na orodha zako, na relay zako za vielezo huonyesha mahali unapochapisha. Zote zinapaswa kuwa na nakala ya hivi karibuni.</string>
     <string name="relay_checkup_kind_profile">Wasifu</string>
     <string name="relay_checkup_kind_follows">Orodha ya unaowafuata</string>
     <string name="relay_checkup_kind_relay_list">Orodha ya relay</string>
@@ -3337,7 +3337,6 @@
     <string name="relay_checkup_line_needs_login">Inakuomba uingie kwanza</string>
     <string name="relay_checkup_line_finds_you">Inapata wasifu wako</string>
     <string name="relay_checkup_line_no_search">Haiungi mkono utafutaji</string>
-    <string name="relay_checkup_line_does_not_find_you">Haikuweza kupata wasifu wako</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">Tukio %1$d la hivi karibuni</item>
         <item quantity="other">Matukio %1$d ya hivi karibuni</item>
@@ -3434,6 +3433,9 @@
     <string name="relay_checkup_check_accepts_others">Inakubali machapisho ya wengine</string>
     <string name="relay_checkup_check_has_lists">Ina wasifu na orodha zako</string>
     <string name="relay_checkup_all_current">zote ni za kisasa</string>
+    <string name="relay_checkup_optional_current">Inayo pia, ziada</string>
+    <string name="relay_checkup_optional_stale">Ina nakala ya zamani, si lazima</string>
+    <string name="relay_checkup_optional_missing">Haiihifadhi, si lazima</string>
     <string name="relay_checkup_check_has_notes">Ina machapisho yako</string>
     <string name="relay_checkup_check_has_notifications">Ina arifa zako</string>
     <string name="relay_checkup_check_has_dms">Ina DM zako</string>

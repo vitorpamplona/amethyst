@@ -3414,7 +3414,7 @@
         <item quantity="other">перевірено %1$d дня тому</item>
     </plurals>
     <string name="relay_checkup_findability_title">Ваш профіль і списки</string>
-    <string name="relay_checkup_findability_sub">Ваші outbox, індексаторні та пошукові relay-сервери віддають іншим застосункам ваш профіль і списки relay-серверів. У всіх має бути найновіша копія.</string>
+    <string name="relay_checkup_findability_sub">Ваші outbox relay-сервери віддають іншим застосункам ваш профіль і списки, а індексаторні relay-сервери кажуть, де ви публікуєте. У всіх має бути найновіша копія.</string>
     <string name="relay_checkup_kind_profile">Профіль</string>
     <string name="relay_checkup_kind_follows">Список підписок</string>
     <string name="relay_checkup_kind_relay_list">Список relay-серверів</string>
@@ -3631,7 +3631,6 @@
     <string name="relay_checkup_line_needs_login">Спершу просить вас увійти</string>
     <string name="relay_checkup_line_finds_you">Знаходить ваш профіль</string>
     <string name="relay_checkup_line_no_search">Не підтримує пошук</string>
-    <string name="relay_checkup_line_does_not_find_you">Не вдалося знайти ваш профіль</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d нещодавня подія</item>
         <item quantity="few">%1$d нещодавні події</item>
@@ -3734,6 +3733,9 @@
     <string name="relay_checkup_check_accepts_others">Приймає дописи інших</string>
     <string name="relay_checkup_check_has_lists">Має ваш профіль і списки</string>
     <string name="relay_checkup_all_current">усі актуальні</string>
+    <string name="relay_checkup_optional_current">Теж є, бонус</string>
+    <string name="relay_checkup_optional_stale">Є стара копія, не обов'язково</string>
+    <string name="relay_checkup_optional_missing">Не зберігає, не обов'язково</string>
     <string name="relay_checkup_check_has_notes">Має ваші дописи</string>
     <string name="relay_checkup_check_has_notifications">Має ваші сповіщення</string>
     <string name="relay_checkup_check_has_dms">Має ваші DM</string>

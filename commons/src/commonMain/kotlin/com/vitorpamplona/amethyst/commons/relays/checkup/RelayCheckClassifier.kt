@@ -234,15 +234,11 @@ object RelayCheckClassifier {
             }
         }
 
+    /** A search relay is judged on searching: it says it supports NIP-50 and answers a search. */
     fun searchStatus(
         supportsNip50: Boolean,
-        foundUser: Boolean,
-    ): CheckStatus =
-        when {
-            foundUser -> CheckStatus.GOOD
-            supportsNip50 -> CheckStatus.WARN
-            else -> CheckStatus.BAD
-        }
+        answered: Boolean,
+    ): CheckStatus = if (supportsNip50 && answered) CheckStatus.GOOD else CheckStatus.BAD
 
     fun sampleStatus(events: Int): CheckStatus = if (events > 0) CheckStatus.GOOD else CheckStatus.WARN
 
@@ -450,7 +446,7 @@ object RelayCheckClassifier {
         val sample = checks.firstNotNullOfOrNull { it as? RelayCheck.Sample }
         if (replaceables != null && replaceables.kinds.values.any { it == ReplaceableState.MISSING }) return RelayVerdict.MISSING_DATA
         if (holds != null && holds.missing > 0) return RelayVerdict.MISSING_DATA
-        if (search != null && search.status != CheckStatus.NOT_TESTED && !search.foundUser) return RelayVerdict.MISSING_DATA
+        if (search != null && search.status == CheckStatus.BAD) return RelayVerdict.MISSING_DATA
         if (sample != null && sample.events == 0) return RelayVerdict.MISSING_DATA
 
         val deletion = checks.firstNotNullOfOrNull { it as? RelayCheck.Deletion }

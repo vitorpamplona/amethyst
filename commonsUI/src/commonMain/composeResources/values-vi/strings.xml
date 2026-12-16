@@ -3088,7 +3088,7 @@
         <item quantity="other">kiểm tra %1$d ngày trước</item>
     </plurals>
     <string name="relay_checkup_findability_title">Hồ sơ và danh sách của bạn</string>
-    <string name="relay_checkup_findability_sub">Các relay outbox, relay chỉ mục và relay tìm kiếm của bạn cung cấp hồ sơ và danh sách relay của bạn cho các ứng dụng khác. Tất cả nên có bản mới nhất.</string>
+    <string name="relay_checkup_findability_sub">Các relay outbox của bạn cung cấp hồ sơ và danh sách của bạn cho các ứng dụng khác, còn relay chỉ mục cho biết bạn đăng ở đâu. Tất cả nên có bản mới nhất.</string>
     <string name="relay_checkup_kind_profile">Hồ sơ</string>
     <string name="relay_checkup_kind_follows">Danh sách theo dõi</string>
     <string name="relay_checkup_kind_relay_list">Danh sách relay</string>
@@ -3257,7 +3257,6 @@
     <string name="relay_checkup_line_needs_login">Yêu cầu bạn đăng nhập trước</string>
     <string name="relay_checkup_line_finds_you">Tìm thấy hồ sơ của bạn</string>
     <string name="relay_checkup_line_no_search">Không hỗ trợ tìm kiếm</string>
-    <string name="relay_checkup_line_does_not_find_you">Không tìm thấy hồ sơ của bạn</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d sự kiện gần đây</item>
         <item quantity="other">%1$d sự kiện gần đây</item>
@@ -3354,6 +3353,9 @@
     <string name="relay_checkup_check_accepts_others">Nhận bài đăng từ người khác</string>
     <string name="relay_checkup_check_has_lists">Có hồ sơ và danh sách của bạn</string>
     <string name="relay_checkup_all_current">tất cả đã cập nhật</string>
+    <string name="relay_checkup_optional_current">Cũng có, một điểm cộng</string>
+    <string name="relay_checkup_optional_stale">Có bản cũ, không bắt buộc</string>
+    <string name="relay_checkup_optional_missing">Không lưu, không bắt buộc</string>
     <string name="relay_checkup_check_has_notes">Có bài đăng của bạn</string>
     <string name="relay_checkup_check_has_notifications">Có thông báo của bạn</string>
     <string name="relay_checkup_check_has_dms">Có DM của bạn</string>

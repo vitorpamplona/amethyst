@@ -10097,7 +10097,7 @@
         <item quantity="other">%1$d 日前にチェック</item>
     </plurals>
     <string name="relay_checkup_findability_title">プロフィールとリスト</string>
-    <string name="relay_checkup_findability_sub">Outbox relay、インデクサー、検索 relay は、ほかのアプリにあなたのプロフィールと relay リストを渡します。すべてが最新のコピーを持っている必要があります。</string>
+    <string name="relay_checkup_findability_sub">Outbox relay はほかのアプリにあなたのプロフィールとリストを渡し、インデクサーはあなたがどこに投稿しているかを伝えます。すべてが最新のコピーを持っている必要があります。</string>
     <string name="relay_checkup_kind_profile">プロフィール</string>
     <string name="relay_checkup_kind_follows">フォローリスト</string>
     <string name="relay_checkup_kind_relay_list">relay リスト</string>
@@ -10242,7 +10242,6 @@
     <string name="relay_checkup_line_needs_login">先にログインを求めます</string>
     <string name="relay_checkup_line_finds_you">あなたのプロフィールが見つかります</string>
     <string name="relay_checkup_line_no_search">検索に対応していません</string>
-    <string name="relay_checkup_line_does_not_find_you">あなたのプロフィールが見つかりませんでした</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="other">最近のイベント %1$d 件</item>
     </plurals>
@@ -10336,6 +10335,9 @@
     <string name="relay_checkup_check_accepts_others">ほかの人の投稿を受け付ける</string>
     <string name="relay_checkup_check_has_lists">プロフィールとリストがある</string>
     <string name="relay_checkup_all_current">すべて最新</string>
+    <string name="relay_checkup_optional_current">これもあり、おまけ</string>
+    <string name="relay_checkup_optional_stale">古いコピーあり、必須ではありません</string>
+    <string name="relay_checkup_optional_missing">保存なし、必須ではありません</string>
     <string name="relay_checkup_check_has_notes">あなたの投稿がある</string>
     <string name="relay_checkup_check_has_notifications">通知がある</string>
     <string name="relay_checkup_check_has_dms">DM がある</string>

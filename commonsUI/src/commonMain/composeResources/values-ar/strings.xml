@@ -3464,7 +3464,7 @@
         <item quantity="other">فُحص قبل %1$d يوم</item>
     </plurals>
     <string name="relay_checkup_findability_title">ملفك الشخصي وقوائمك</string>
-    <string name="relay_checkup_findability_sub">تعطي مرحّلاتك الصادرة ومرحّلات الفهرسة والبحث التطبيقات الأخرى ملفك الشخصي وقوائم مرحّلاتك. يجب أن تملك جميعها أحدث نسخة.</string>
+    <string name="relay_checkup_findability_sub">تعطي مرحّلاتك الصادرة التطبيقات الأخرى ملفك الشخصي وقوائمك، وتخبر مرحّلات الفهرسة أين تنشر. يجب أن تملك جميعها أحدث نسخة.</string>
     <string name="relay_checkup_kind_profile">الملف الشخصي</string>
     <string name="relay_checkup_kind_follows">قائمة المتابَعين</string>
     <string name="relay_checkup_kind_relay_list">قائمة المرحّلات</string>
@@ -3741,7 +3741,6 @@
     <string name="relay_checkup_line_needs_login">يطلب منك تسجيل الدخول أولًا</string>
     <string name="relay_checkup_line_finds_you">يجد ملفك الشخصي</string>
     <string name="relay_checkup_line_no_search">لا يدعم البحث</string>
-    <string name="relay_checkup_line_does_not_find_you">لم يجد ملفك الشخصي</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="zero">%1$d أحداث حديثة</item>
         <item quantity="one">%1$d حدث حديث</item>
@@ -3850,6 +3849,9 @@
     <string name="relay_checkup_check_accepts_others">يقبل منشورات الآخرين</string>
     <string name="relay_checkup_check_has_lists">لديه ملفك الشخصي وقوائمك</string>
     <string name="relay_checkup_all_current">كلها محدّثة</string>
+    <string name="relay_checkup_optional_current">لديه هذا أيضًا، ميزة إضافية</string>
+    <string name="relay_checkup_optional_stale">لديه نسخة قديمة، غير مطلوب</string>
+    <string name="relay_checkup_optional_missing">لا يحتفظ به، غير مطلوب</string>
     <string name="relay_checkup_check_has_notes">لديه منشوراتك</string>
     <string name="relay_checkup_check_has_notifications">لديه إشعاراتك</string>
     <string name="relay_checkup_check_has_dms">لديه رسائلك الخاصة</string>

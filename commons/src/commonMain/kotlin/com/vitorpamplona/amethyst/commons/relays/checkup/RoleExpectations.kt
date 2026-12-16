@@ -50,16 +50,14 @@ object RoleExpectations {
         )
 
     /**
-     * What other apps ask an indexer for: a profile, and where someone posts. Follow, DM and key
-     * package relay lists are read from the user's outbox, so an indexer is not judged on them.
+     * What an indexer must hold: where the user posts (NIP-65). Many indexers refuse or drop
+     * profiles, so an indexer is not judged on kind 0; follow, DM and key package lists are read
+     * from the user's outbox.
      */
-    val INDEXER_KINDS = listOf(MetadataEvent.KIND, AdvertisedRelayListEvent.KIND)
-
-    /** What a search relay must hold to find the user: their profile. */
-    val SEARCH_KINDS = listOf(MetadataEvent.KIND)
+    val INDEXER_KINDS = listOf(AdvertisedRelayListEvent.KIND)
 
     /** The roles whose relays "Can others find you?" looks at, each for its [replaceableKinds]. */
-    val FINDABILITY_ROLES = setOf(RelayRole.INDEXER, RelayRole.OUTBOX, RelayRole.SEARCH)
+    val FINDABILITY_ROLES = setOf(RelayRole.INDEXER, RelayRole.OUTBOX)
 
     /** How far back the exact (by id) Holds comparison looks. Older history is only estimated (NIP-45). */
     const val HOLDS_WINDOW_SECONDS = 30L * 24 * 60 * 60
@@ -90,8 +88,18 @@ object RoleExpectations {
         when (role) {
             RelayRole.OUTBOX -> FINDABILITY_KINDS
             RelayRole.INDEXER -> INDEXER_KINDS
-            RelayRole.SEARCH -> SEARCH_KINDS
             RelayRole.KEY_PACKAGE -> listOf(KeyPackageEvent.KIND)
+            else -> emptyList()
+        }
+
+    /**
+     * Kinds read from the role's relays as a bonus, never a warning: an indexer or a search relay
+     * that also has the user's profile helps other apps, but many indexers don't accept profiles
+     * and a search relay's job is to search, not to hold the user.
+     */
+    fun optionalKinds(role: RelayRole): List<Int> =
+        when (role) {
+            RelayRole.INDEXER, RelayRole.SEARCH -> listOf(MetadataEvent.KIND)
             else -> emptyList()
         }
 
@@ -264,6 +272,9 @@ object RoleExpectations {
         me: HexKey,
         name: String,
     ) = Filter(kinds = listOf(MetadataEvent.KIND), authors = listOf(me), search = name, limit = 1)
+
+    /** What to search for when the app knows no name for the user: any word a search relay answers. */
+    const val FALLBACK_SEARCH_TERM = "nostr"
 
     fun searchFilter(name: String) = Filter(kinds = listOf(MetadataEvent.KIND), search = name, limit = 50)
 }

@@ -10499,7 +10499,7 @@
         <item quantity="other">%1$d dagen geleden gecheckt</item>
     </plurals>
     <string name="relay_checkup_findability_title">Je profiel en lijsten</string>
-    <string name="relay_checkup_findability_sub">Je outbox-, indexer- en zoekrelays geven andere apps je profiel en relaylijsten. Ze moeten allemaal de nieuwste versie hebben.</string>
+    <string name="relay_checkup_findability_sub">Je outbox-relays geven andere apps je profiel en lijsten, en je indexers vertellen waar je post. Ze moeten allemaal de nieuwste versie hebben.</string>
     <string name="relay_checkup_kind_profile">Profiel</string>
     <string name="relay_checkup_kind_follows">Volglijst</string>
     <string name="relay_checkup_kind_relay_list">Relaylijst</string>
@@ -10668,7 +10668,6 @@
     <string name="relay_checkup_line_needs_login">Vraagt je eerst in te loggen</string>
     <string name="relay_checkup_line_finds_you">Vindt je profiel</string>
     <string name="relay_checkup_line_no_search">Ondersteunt geen zoeken</string>
-    <string name="relay_checkup_line_does_not_find_you">Kon je profiel niet vinden</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d recent event</item>
         <item quantity="other">%1$d recente events</item>
@@ -10765,6 +10764,9 @@
     <string name="relay_checkup_check_accepts_others">Accepteert posts van anderen</string>
     <string name="relay_checkup_check_has_lists">Heeft je profiel en lijsten</string>
     <string name="relay_checkup_all_current">alles actueel</string>
+    <string name="relay_checkup_optional_current">Heeft het ook, een bonus</string>
+    <string name="relay_checkup_optional_stale">Heeft een oude kopie, niet verplicht</string>
+    <string name="relay_checkup_optional_missing">Bewaart het niet, niet verplicht</string>
     <string name="relay_checkup_check_has_notes">Heeft je posts</string>
     <string name="relay_checkup_check_has_notifications">Heeft je meldingen</string>
     <string name="relay_checkup_check_has_dms">Heeft je DM's</string>

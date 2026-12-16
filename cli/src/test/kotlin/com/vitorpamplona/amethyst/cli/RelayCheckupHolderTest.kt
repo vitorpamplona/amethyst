@@ -29,6 +29,7 @@ import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckup
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckupState
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayVerdict
+import com.vitorpamplona.amethyst.commons.relays.checkup.ReplaceableState
 import com.vitorpamplona.amethyst.commons.relays.checkup.RoleCountAdvice
 import com.vitorpamplona.amethyst.commons.relays.checkup.SendListsResult
 import com.vitorpamplona.amethyst.commons.relays.checkup.WriteOutcome
@@ -360,19 +361,20 @@ class RelayCheckupHolderTest {
         }
 
     @Test
-    fun sendingOneIndexerItsMissingProfileReportsWhetherItWorked() =
+    fun sendingOneIndexerItsMissingRelayListReportsWhetherItWorked() =
         runBlocking {
             val takes = relayUrl(8271)
             val refuses = relayUrl(8272)
-            rig.policy(refuses) { RefuseWrites("blocked: profiles not welcome", kinds = setOf(MetadataEvent.KIND)) }
+            val noProfiles = relayUrl(8291)
+            rig.policy(refuses) { RefuseWrites("blocked: relay lists not welcome", kinds = setOf(AdvertisedRelayListEvent.KIND)) }
+            rig.policy(noProfiles) { RefuseWrites("blocked: profiles not welcome", kinds = setOf(MetadataEvent.KIND)) }
             val subject = TestSubject(rig)
             val profile = subject.keys.sign(MetadataEvent.newUser(name = "alice", createdAt = now - 60))
             val relayList = subject.keys.sign(AdvertisedRelayListEvent.build(listOf(), createdAt = now - 60))
-            rig.seed(takes, listOf(relayList))
-            rig.seed(refuses, listOf(relayList))
+            rig.seed(noProfiles, listOf(relayList))
             subject.latest[MetadataEvent.KIND] = profile
             subject.latest[AdvertisedRelayListEvent.KIND] = relayList
-            subject.lists[RelayRole.INDEXER] = listOf(takes, refuses)
+            subject.lists[RelayRole.INDEXER] = listOf(takes, refuses, noProfiles)
             val checkup = RelayCheckup(subject, rig.scope)
             checkup.start(setOf(RelayRole.INDEXER))
             val done = checkup.await { it.phase == CheckupPhase.DONE }
@@ -385,7 +387,17 @@ class RelayCheckupHolderTest {
                     .checks
                     .firstNotNullOf { it as? RelayCheck.Replaceables }
                     .kinds.keys
-            assertEquals(setOf(MetadataEvent.KIND, AdvertisedRelayListEvent.KIND), kinds, "an indexer is judged on the profile and the relay list only")
+            assertEquals(setOf(AdvertisedRelayListEvent.KIND), kinds, "an indexer is judged on the relay list only")
+            assertEquals(RelayVerdict.GOOD, done.verdict(noProfiles, RelayRole.INDEXER), "an indexer without the user's profile is fine")
+            val bonus =
+                done.relays
+                    .getValue(noProfiles)
+                    .perRole
+                    .getValue(RelayRole.INDEXER)
+                    .checks
+                    .firstNotNullOf { it as? RelayCheck.Replaceables }
+                    .optional
+            assertEquals(mapOf(MetadataEvent.KIND to ReplaceableState.MISSING), bonus, "the profile is read as a bonus, not graded")
 
             val took = checkup.sendLatestLists(takes, RelayRole.INDEXER)
             assertEquals(SendListsResult(tried = 1, took = 1, notKept = 0), took)
@@ -394,7 +406,7 @@ class RelayCheckupHolderTest {
 
             val refused = checkup.sendLatestLists(refuses, RelayRole.INDEXER)
             assertEquals(1, refused.refused)
-            assertTrue(refused.refusal?.contains("profiles not welcome") == true, refused.toString())
+            assertTrue(refused.refusal?.contains("relay lists not welcome") == true, refused.toString())
             assertEquals(RelayVerdict.MISSING_DATA, checkup.state.value.verdict(refuses, RelayRole.INDEXER))
         }
 

@@ -93,7 +93,6 @@ import com.vitorpamplona.amethyst.commons.resources.relay_checkup_kind_key_packa
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_kind_other
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_kind_profile
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_kind_relay_list
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_does_not_find_you
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_finds_you
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_follows_lists
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_follows_posts
@@ -512,7 +511,7 @@ internal fun evidenceLine(
                             add(followsListsLine(follows))
                         }
 
-                        replaceables != null -> {
+                        replaceables != null && replaceables.kinds.isNotEmpty() -> {
                             add(stringRes(Res.string.relay_checkup_check_has_lists))
                         }
                     }
@@ -625,8 +624,7 @@ internal fun evidenceLine(
     val searchProblem =
         if (search != null && roleResult.verdict.status != CheckStatus.GOOD) {
             when {
-                !search.supportsNip50 -> stringRes(Res.string.relay_checkup_line_no_search)
-                !search.foundUser -> stringRes(Res.string.relay_checkup_line_does_not_find_you)
+                !search.supportsNip50 || !search.answered -> stringRes(Res.string.relay_checkup_line_no_search)
                 else -> null
             }
         } else {

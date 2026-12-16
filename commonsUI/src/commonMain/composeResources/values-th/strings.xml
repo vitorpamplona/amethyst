@@ -3189,7 +3189,7 @@
         <item quantity="other">ตรวจเมื่อ %1$d วันที่แล้ว</item>
     </plurals>
     <string name="relay_checkup_findability_title">โปรไฟล์และรายการของคุณ</string>
-    <string name="relay_checkup_findability_sub">รีเลย์ขาออก Indexer และรีเลย์ค้นหาของคุณส่งโปรไฟล์และรายการรีเลย์ของคุณให้แอปอื่น ทุกตัวควรมีฉบับล่าสุด</string>
+    <string name="relay_checkup_findability_sub">รีเลย์ขาออกของคุณส่งโปรไฟล์และรายการของคุณให้แอปอื่น และ Indexer ของคุณบอกว่าคุณโพสต์ที่ไหน ทุกตัวควรมีฉบับล่าสุด</string>
     <string name="relay_checkup_kind_profile">โปรไฟล์</string>
     <string name="relay_checkup_kind_follows">รายการที่ติดตาม</string>
     <string name="relay_checkup_kind_relay_list">รายการรีเลย์</string>
@@ -3334,7 +3334,6 @@
     <string name="relay_checkup_line_needs_login">ขอให้คุณเข้าสู่ระบบก่อน</string>
     <string name="relay_checkup_line_finds_you">หาโปรไฟล์ของคุณเจอ</string>
     <string name="relay_checkup_line_no_search">ไม่รองรับการค้นหา</string>
-    <string name="relay_checkup_line_does_not_find_you">หาโปรไฟล์ของคุณไม่เจอ</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="other">%1$d อีเวนต์ล่าสุด</item>
     </plurals>
@@ -3428,6 +3427,9 @@
     <string name="relay_checkup_check_accepts_others">รับโพสต์จากคนอื่น</string>
     <string name="relay_checkup_check_has_lists">มีโปรไฟล์และรายการของคุณ</string>
     <string name="relay_checkup_all_current">เป็นปัจจุบันทั้งหมด</string>
+    <string name="relay_checkup_optional_current">มีด้วย เป็นโบนัส</string>
+    <string name="relay_checkup_optional_stale">มีสำเนาเก่า ไม่จำเป็น</string>
+    <string name="relay_checkup_optional_missing">ไม่ได้เก็บไว้ ไม่จำเป็น</string>
     <string name="relay_checkup_check_has_notes">มีโพสต์ของคุณ</string>
     <string name="relay_checkup_check_has_notifications">มีการแจ้งเตือนของคุณ</string>
     <string name="relay_checkup_check_has_dms">มี DM ของคุณ</string>

@@ -3186,7 +3186,7 @@
         <item quantity="other">%1$d দিন আগে পরীক্ষা করা হয়েছে</item>
     </plurals>
     <string name="relay_checkup_findability_title">আপনার প্রোফাইল ও তালিকা</string>
-    <string name="relay_checkup_findability_sub">আপনার আউটবক্স, ইন্ডেক্সার ও সার্চ relay অন্য অ্যাপকে আপনার প্রোফাইল ও relay তালিকা দেয়। সবগুলোর কাছে সর্বশেষ কপি থাকা উচিত।</string>
+    <string name="relay_checkup_findability_sub">আপনার আউটবক্স relay অন্য অ্যাপকে আপনার প্রোফাইল ও তালিকা দেয়, আর আপনার ইন্ডেক্সার জানায় আপনি কোথায় পোস্ট করেন। সবগুলোর কাছে সর্বশেষ কপি থাকা উচিত।</string>
     <string name="relay_checkup_kind_profile">প্রোফাইল</string>
     <string name="relay_checkup_kind_follows">ফলো তালিকা</string>
     <string name="relay_checkup_kind_relay_list">relay তালিকা</string>
@@ -3355,7 +3355,6 @@
     <string name="relay_checkup_line_needs_login">আগে লগ ইন করতে বলে</string>
     <string name="relay_checkup_line_finds_you">আপনার প্রোফাইল খুঁজে পায়</string>
     <string name="relay_checkup_line_no_search">সার্চ সমর্থন করে না</string>
-    <string name="relay_checkup_line_does_not_find_you">আপনার প্রোফাইল খুঁজে পায়নি</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d টি সাম্প্রতিক ইভেন্ট</item>
         <item quantity="other">%1$d টি সাম্প্রতিক ইভেন্ট</item>
@@ -3452,6 +3451,9 @@
     <string name="relay_checkup_check_accepts_others">অন্যদের পোস্ট গ্রহণ করে</string>
     <string name="relay_checkup_check_has_lists">আপনার প্রোফাইল ও তালিকা আছে</string>
     <string name="relay_checkup_all_current">সব হালনাগাদ</string>
+    <string name="relay_checkup_optional_current">এটিও আছে, বাড়তি সুবিধা</string>
+    <string name="relay_checkup_optional_stale">পুরোনো কপি আছে, বাধ্যতামূলক নয়</string>
+    <string name="relay_checkup_optional_missing">এটি রাখে না, বাধ্যতামূলক নয়</string>
     <string name="relay_checkup_check_has_notes">আপনার পোস্ট আছে</string>
     <string name="relay_checkup_check_has_notifications">আপনার নোটিফিকেশন আছে</string>
     <string name="relay_checkup_check_has_dms">আপনার DM আছে</string>

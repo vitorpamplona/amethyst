@@ -11662,7 +11662,7 @@
         <item quantity="other">vor %1$d Tagen geprüft</item>
     </plurals>
     <string name="relay_checkup_findability_title">Dein Profil und deine Listen</string>
-    <string name="relay_checkup_findability_sub">Deine Outbox-, Indexer- und Such-Relays geben anderen Apps dein Profil und deine Relay-Listen. Alle sollten die neueste Version haben.</string>
+    <string name="relay_checkup_findability_sub">Deine Outbox-Relays geben anderen Apps dein Profil und deine Listen, und deine Indexer sagen, wo du postest. Alle sollten die neueste Version haben.</string>
     <string name="relay_checkup_kind_profile">Profil</string>
     <string name="relay_checkup_kind_follows">Folgeliste</string>
     <string name="relay_checkup_kind_relay_list">Relay-Liste</string>
@@ -11831,7 +11831,6 @@
     <string name="relay_checkup_line_needs_login">Verlangt zuerst eine Anmeldung</string>
     <string name="relay_checkup_line_finds_you">Findet dein Profil</string>
     <string name="relay_checkup_line_no_search">Unterstützt keine Suche</string>
-    <string name="relay_checkup_line_does_not_find_you">Konnte dein Profil nicht finden</string>
     <plurals name="relay_checkup_line_sample">
         <item quantity="one">%1$d aktuelles Event</item>
         <item quantity="other">%1$d aktuelle Events</item>
@@ -11928,6 +11927,9 @@
     <string name="relay_checkup_check_accepts_others">Nimmt Beiträge von anderen an</string>
     <string name="relay_checkup_check_has_lists">Hat dein Profil und deine Listen</string>
     <string name="relay_checkup_all_current">alle aktuell</string>
+    <string name="relay_checkup_optional_current">Hat es auch, ein Bonus</string>
+    <string name="relay_checkup_optional_stale">Hat eine alte Kopie, nicht nötig</string>
+    <string name="relay_checkup_optional_missing">Speichert es nicht, nicht nötig</string>
     <string name="relay_checkup_check_has_notes">Hat deine Beiträge</string>
     <string name="relay_checkup_check_has_notifications">Hat deine Benachrichtigungen</string>
     <string name="relay_checkup_check_has_dms">Hat deine DMs</string>

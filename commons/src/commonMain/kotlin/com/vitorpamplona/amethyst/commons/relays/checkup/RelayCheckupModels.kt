@@ -152,6 +152,8 @@ sealed interface RelayCheck {
     data class Replaceables(
         val kinds: ImmutableMap<Int, ReplaceableState>,
         override val status: CheckStatus,
+        /** Kinds read as a bonus ([RoleExpectations.optionalKinds]): shown, never graded or sent. */
+        val optional: ImmutableMap<Int, ReplaceableState> = persistentMapOf(),
     ) : RelayCheck
 
     /**
@@ -187,12 +189,16 @@ sealed interface RelayCheck {
         override val status: CheckStatus,
     ) : RelayCheck
 
-    /** A NIP-50 search for the user's name. */
+    /**
+     * A NIP-50 search for the user's name (or [RoleExpectations.FALLBACK_SEARCH_TERM]). Graded on
+     * whether the relay searches ([answered]); [foundUser] is a bonus.
+     */
     @Immutable
     data class Search(
         val supportsNip50: Boolean,
         val foundUser: Boolean,
         override val status: CheckStatus,
+        val answered: Boolean = true,
     ) : RelayCheck
 
     /**
