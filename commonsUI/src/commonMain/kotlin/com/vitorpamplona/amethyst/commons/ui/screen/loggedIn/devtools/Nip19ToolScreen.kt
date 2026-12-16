@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -62,6 +61,7 @@ import com.vitorpamplona.amethyst.commons.resources.devtools_nip19_invalid
 import com.vitorpamplona.amethyst.commons.resources.devtools_nip19_secret_warning
 import com.vitorpamplona.amethyst.commons.resources.devtools_nip19_title
 import com.vitorpamplona.amethyst.commons.resources.devtools_open_in_app
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.kindName
@@ -88,7 +88,7 @@ fun Nip19ToolScreen(
         Column(
             Modifier
                 .padding(padding)
-                .verticalScroll(rememberScrollState())
+                .keyboardVerticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 12.dp)
                 .fillMaxWidth(),
         ) {

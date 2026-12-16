@@ -302,7 +302,6 @@ fun main(args: Array<String>) {
             val _ = runCatching { modules.flushMarmotReceivedState() }
             // Releases the native video and audio engines before the JVM goes.
             GlobalMediaPlayer.shutdown()
-            modules.torManager.stopSync()
             val _ = runCatching { nappletHost.shutdown() }
         },
     )

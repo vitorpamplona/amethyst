@@ -22,7 +22,7 @@ package com.vitorpamplona.amethyst.desktop.app
 
 import com.vitorpamplona.amethyst.desktop.service.images.DesktopImageLoaderSetup
 import com.vitorpamplona.amethyst.desktop.service.media.VideoDiskCache
-import com.vitorpamplona.amethyst.desktop.tor.DesktopTorManager
+import com.vitorpamplona.amethyst.desktop.tor.DesktopTor
 import com.vitorpamplona.quartz.utils.Log
 import java.io.File
 import java.io.IOException
@@ -37,7 +37,7 @@ import java.nio.file.StandardOpenOption
  * file the OS releases when the process exits, crash included.
  *
  * Copies share the user's folders, and some of what lives there allows one process only:
- * - Tor locks its data directory, so a second daemon on it never starts (the second copy sat at
+ * - Tor (Arti) locks its data directory, so a second client on it never starts (the second copy sat at
  *   "connecting" forever).
  * - Coil's image cache and [com.vitorpamplona.amethyst.desktop.service.media.VideoDiskCache] keep
  *   their index in memory and trim on their own, so two writers corrupt or delete each other's
@@ -75,7 +75,7 @@ object DesktopInstance {
         val isCache: Boolean,
         val primaryFolder: () -> File,
     ) {
-        TOR(false, { DesktopTorManager.torDataDirectory() }),
+        TOR(false, { DesktopTor.torDataDirectory() }),
         VIDEOS(true, { File(System.getProperty("user.home"), ".cache/amethyst-desktop/videos") }),
         VIDEO_THUMBS(true, { File(System.getProperty("user.home"), ".cache/amethyst-desktop/video-thumbs") }),
         IMAGES(true, { DesktopImageLoaderSetup.cacheDir().resolve("AmethystDesktop/image_cache") }),

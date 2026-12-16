@@ -76,6 +76,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
 import com.vitorpamplona.amethyst.commons.ui.components.TextSharer
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardTabs
 import com.vitorpamplona.amethyst.commons.ui.components.rememberTextSharer
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.ShorterTopAppBar
@@ -309,7 +310,7 @@ internal fun NestFullScreen(
                 audienceCount = participantGrid.audience.size,
                 handsCount = handsCount,
                 onSelect = { tab -> selectedTabIndex = tabs.indexOf(tab).coerceAtLeast(0) },
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier.padding(top = 8.dp).keyboardTabs(tabs.indexOf(effectiveTab).coerceAtLeast(0), tabs.size) { selectedTabIndex = it },
             )
             when (effectiveTab) {
                 NestTab.Chat -> {

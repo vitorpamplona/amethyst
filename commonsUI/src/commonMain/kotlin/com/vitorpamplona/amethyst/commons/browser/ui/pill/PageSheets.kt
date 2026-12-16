@@ -39,7 +39,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -116,6 +115,7 @@ import com.vitorpamplona.amethyst.commons.resources.browser_pill_tor_forced
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_tor_off
 import com.vitorpamplona.amethyst.commons.resources.browser_pill_tor_on
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 
 /** A compact, read-only origin badge for card headers: the page can't fake it, so every card starts with it. */
@@ -265,7 +265,7 @@ fun PageDialogCard(
             style = MaterialTheme.typography.headlineSmall,
         )
         Spacer(Modifier.height(12.dp))
-        Column(Modifier.heightIn(max = 240.dp).verticalScroll(rememberScrollState())) {
+        Column(Modifier.heightIn(max = 240.dp).keyboardVerticalScroll(rememberScrollState())) {
             Text(
                 if (leave) stringRes(Res.string.browser_pill_dialog_leave_message) else message,
                 style = MaterialTheme.typography.bodyLarge,
@@ -354,7 +354,7 @@ fun PageInfoSheet(
         // Scrolls: connection, three permissions and the data card outgrow a phone, and the clear
         // confirmations grow the sheet further, so its end would be cut off below the screen.
         Column(
-            Modifier.verticalScroll(rememberScrollState()).padding(PillDefaults.SheetPadding),
+            Modifier.keyboardVerticalScroll(rememberScrollState()).padding(PillDefaults.SheetPadding),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {

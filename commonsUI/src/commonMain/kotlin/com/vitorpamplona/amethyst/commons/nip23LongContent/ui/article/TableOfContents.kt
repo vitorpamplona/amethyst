@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 
 private val HEADING_REGEX = Regex("^(#{1,6})\\s+(.+)")
 private val TRAILING_HASHES_REGEX = Regex("#+$")
@@ -93,7 +93,7 @@ fun TableOfContents(
         modifier =
             modifier
                 .width(240.dp)
-                .verticalScroll(scrollState)
+                .keyboardVerticalScroll(scrollState)
                 .padding(vertical = 16.dp),
     ) {
         entries.forEach { entry ->

@@ -550,7 +550,7 @@ class RichTextParser {
                 "(([a-zA-Z0-9_-]+@)?([a-zA-Z0-9_-]+\\.)*[a-zA-Z0-9_-]+[\\.\\:][a-zA-Z0-9_]+([\\/ \\?\\=\\&\\#\\.][a-zA-Z0-9_-]+)*\\/?)(.*)",
             )
 
-        val imageExt = listOf("png", "jpg", "gif", "bmp", "jpeg", "webp", "svg", "avif")
+        val imageExt = listOf("png", "jpg", "gif", "bmp", "jpeg", "webp", "svg", "avif", "jxl")
 
         // Audio is folded into [videoExt] because both play through the same video pipeline — but
         // audio has no picture, so anything that reasons about the shape of the media (aspect
@@ -826,6 +826,7 @@ val mimeTypeMap: Map<String, String> =
         "webp" to "image/webp",
         "svg" to "image/svg+xml",
         "avif" to "image/avif",
+        "jxl" to "image/jxl",
         "tiff" to "image/tiff",
         // Video
         "mp4" to "video/mp4",

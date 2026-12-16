@@ -18,23 +18,31 @@
  * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-package com.vitorpamplona.amethyst.commons.tor
+package com.vitorpamplona.amethyst.commons.service.image
 
-import kotlinx.coroutines.flow.StateFlow
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
-/**
- * Platform-agnostic interface for Tor daemon management.
- *
- * Implementations are reactive: status is derived from settings changes.
- * Android uses tor-android + jtorctl. Desktop uses kmp-tor.
- */
-interface ITorManager {
-    val status: StateFlow<TorServiceStatus>
-    val activePortOrNull: StateFlow<Int?>
+class FrameCacheBudgetTest {
+    @Test
+    fun animationsShareTheTotal() {
+        val budget = FrameCacheBudget(total = 100, perAnimation = 60)
+        assertTrue(budget.reserve(60))
+        assertFalse(budget.reserve(60), "past the total")
+        assertTrue(budget.reserve(40))
+        assertEquals(100, budget.inUse)
+        budget.release(60)
+        assertTrue(budget.reserve(50))
+        assertEquals(90, budget.inUse)
+    }
 
-    suspend fun dormant()
-
-    suspend fun active()
-
-    suspend fun newIdentity()
+    @Test
+    fun oneAnimationNeverTakesMoreThanItsShare() {
+        val budget = FrameCacheBudget(total = 100, perAnimation = 60)
+        assertFalse(budget.reserve(61))
+        assertFalse(budget.reserve(0))
+        assertEquals(0, budget.inUse)
+    }
 }

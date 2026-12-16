@@ -36,7 +36,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -83,6 +82,7 @@ import com.vitorpamplona.amethyst.commons.ui.actions.uploads.SelectFromGallery
 import com.vitorpamplona.amethyst.commons.ui.components.BechLink
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.OutlinedThinPaddingTextField
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardVerticalScroll
 import com.vitorpamplona.amethyst.commons.ui.insets.imePaddingSafe
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.ComposerDialog
 import com.vitorpamplona.amethyst.commons.ui.navigation.host.ComposerSize
@@ -194,7 +194,7 @@ fun EditPostView(
                                 modifier =
                                     Modifier
                                         .fillMaxWidth()
-                                        .verticalScroll(scrollState, reverseScrolling = true),
+                                        .keyboardVerticalScroll(scrollState, reverseScrolling = true),
                             ) {
                                 postViewModel.editedFromNote?.let {
                                     Row(Modifier.heightIn(max = 200.dp)) {

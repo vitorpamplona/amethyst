@@ -130,6 +130,8 @@ import com.vitorpamplona.amethyst.commons.resources.relay_management_title
 import com.vitorpamplona.amethyst.commons.resources.search_and_add_a_user
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedOutlinedTextField
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardTabs
 import com.vitorpamplona.amethyst.commons.ui.layouts.listItem.SlimListItem
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.AboutDisplay
@@ -325,7 +327,8 @@ private fun RelayManagementContent(
             Modifier
                 .padding(pad)
                 .consumeWindowInsets(pad)
-                .fillMaxSize(),
+                .fillMaxSize()
+                .keyboardTabs(selectedTab.coerceAtMost(tabs.size - 1), tabs.size) { selectedTab = it },
     ) {
         if (error != null) {
             Snackbar(
@@ -1257,7 +1260,7 @@ private fun ShowUserSuggestions(
     if (suggestions.isNotEmpty()) {
         LazyColumn(
             contentPadding = PaddingValues(top = 10.dp),
-            modifier = Modifier.heightIn(0.dp, 200.dp),
+            modifier = Modifier.heightIn(0.dp, 200.dp).keyboardScrollable(listState),
             state = listState,
         ) {
             itemsIndexed(suggestions, key = { _, item -> item.pubkeyHex }) { _, baseUser ->

@@ -104,8 +104,10 @@ import com.vitorpamplona.amethyst.commons.tor.TorManager
 import com.vitorpamplona.amethyst.commons.tor.TorRelayState
 import com.vitorpamplona.amethyst.commons.tor.TorService
 import com.vitorpamplona.amethyst.commons.tor.TorSettings
+import com.vitorpamplona.amethyst.commons.tor.redialTorRelays
 import com.vitorpamplona.amethyst.commons.tor.socksReplyMessage
 import com.vitorpamplona.amethyst.commons.tor.supportedOn
+import com.vitorpamplona.amethyst.commons.tor.torRelayDemand
 import com.vitorpamplona.amethyst.commons.ui.components.animated.AnimatedImageFetcher
 import com.vitorpamplona.amethyst.commons.util.isDebug
 import com.vitorpamplona.amethyst.commons.viewmodels.NestNetworkChangeBus
@@ -563,8 +565,23 @@ class IosAppModules(
             isTorRouted = { torRelayState.shouldUseTorForRelay(it) },
             isTorActive = { torManager.isTorReady() },
             isConnectivityActive = { connectivity.status.value is ConnectivityStatus.Active },
+            // iOS suspends a backgrounded app, and its sockets with it.
+            isNetworkAllowed = { appLifecycle.isForeground.value },
             onCircuitsDead = { torManager.onTorCircuitsDead() },
         ).also { it.register() }
+
+    // Sleeps Arti while no Tor-routed relay needs it, and after a circuit rotation dials at once the
+    // Tor-routed relays that went down on the dead circuits, as on Android and the desktop. There
+    // is no keep-alive signal: iOS suspends a backgrounded app instead of running it in a service.
+    // NSURLSession keeps no pool for us to evict.
+    init {
+        torManager.useTorDemand(torRelayDemand(client, torRelayState.flow))
+        applicationIOScope.launch {
+            torManager.circuitRotations.drop(1).collect {
+                client.redialTorRelays(torRelayState.flow.value)
+            }
+        }
+    }
 
     // Re-dials the relays whose route changed (Tor's port, a Tor setting, a relay moving between
     // classifications) and connects the pool while the app is on screen. Collected by

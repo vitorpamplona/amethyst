@@ -89,6 +89,7 @@ import com.vitorpamplona.amethyst.commons.resources.agent_console_tab_observer
 import com.vitorpamplona.amethyst.commons.resources.agent_console_tab_personas
 import com.vitorpamplona.amethyst.commons.resources.agent_console_title
 import com.vitorpamplona.amethyst.commons.resources.buzz_persona_new_title
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardTabs
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.TopBarWithBackButton
@@ -154,7 +155,7 @@ fun AgentConsoleScreen(
             }
         },
     ) { padding ->
-        Column(modifier = Modifier.padding(padding).fillMaxSize()) {
+        Column(modifier = Modifier.padding(padding).fillMaxSize().keyboardTabs(selectedTab, tabs.size) { selectedTab = it }) {
             SecondaryTabRow(selectedTabIndex = selectedTab) {
                 tabs.forEachIndexed { index, title ->
                     Tab(

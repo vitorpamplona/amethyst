@@ -144,7 +144,7 @@ object ImageReencoder {
             coroutineContext.ensureActive()
             // The output carries no EXIF, so a camera's orientation tag is applied to the pixels;
             // without it a phone photo would upload on its side.
-            val orientation = if (format is ImageFormat.Jpeg) ExifOrientation.read(source) else ExifOrientation.NORMAL
+            val orientation = if (format is ImageFormat.Jpeg || format is ImageFormat.WebP) ExifOrientation.read(source) else ExifOrientation.NORMAL
             val img = ExifOrientation.apply(decodeWithGuard(source, quality.maxDim), orientation)
             // 3) Resize only when source exceeds the target box —
             //    Thumbnailator otherwise upscales by default.
@@ -182,8 +182,7 @@ object ImageReencoder {
         source: File,
         targetMaxDim: Int,
     ): BufferedImage {
-        ImageIO.createImageInputStream(source).use { iis ->
-            requireNotNull(iis) { "Could not open image input stream" }
+        requireNotNull(openImageInput(source)) { "Could not open image input stream" }.use { iis ->
             val reader =
                 ImageIO.getImageReaders(iis).let {
                     if (!it.hasNext()) throw UnsupportedFormat("no ImageIO reader for this input")

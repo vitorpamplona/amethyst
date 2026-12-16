@@ -55,6 +55,7 @@ import com.vitorpamplona.amethyst.commons.resources.dismiss
 import com.vitorpamplona.amethyst.commons.scheduledposts.ScheduledPostStatus
 import com.vitorpamplona.amethyst.commons.ui.app.AppRoot
 import com.vitorpamplona.amethyst.commons.ui.app.RedialRelaysOnReturn
+import com.vitorpamplona.amethyst.commons.ui.components.KeyboardNavigationHost
 import com.vitorpamplona.amethyst.commons.ui.keystorage.LocalKeyStorage
 import com.vitorpamplona.amethyst.commons.ui.navigation.dock.DockPanelSpec
 import com.vitorpamplona.amethyst.commons.ui.navigation.dock.LocalDockController
@@ -199,7 +200,8 @@ class DesktopAppRoot(
 
             val snackbars = (LocalAppPlatform.current as? DesktopAppPlatform)?.snackbarHostState
             Box(Modifier.fillMaxSize()) {
-                content()
+                // Its own keyboard navigation: the keys go to the window that has them.
+                KeyboardNavigationHost { content() }
                 // Toasts show in the window the user is in.
                 if (focused && snackbars != null) SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter))
             }
@@ -239,7 +241,7 @@ class DesktopAppRoot(
             val dock = LocalDockController.current
             val frame = this.window
             val drag = remember(frame, dock, window.id) { if (dock != null) Modifier.panelWindowDrag(frame, window.id, windows, dock) else Modifier }
-            content(drag)
+            KeyboardNavigationHost { content(drag) }
         }
     }
 

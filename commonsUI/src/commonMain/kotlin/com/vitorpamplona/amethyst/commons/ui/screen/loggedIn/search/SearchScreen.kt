@@ -122,6 +122,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuSection
+import com.vitorpamplona.amethyst.commons.ui.components.keyboardScrollable
 import com.vitorpamplona.amethyst.commons.ui.components.namecoin.NamecoinResolutionRow
 import com.vitorpamplona.amethyst.commons.ui.components.rememberModalSheetState
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
@@ -785,7 +786,7 @@ private fun DisplaySearchResults(
             SearchSyntaxHelpDialog(onDismiss = { syntaxHelpOpen = false })
         }
         LazyColumn(
-            modifier = Modifier.fillMaxHeight(),
+            modifier = Modifier.fillMaxHeight().keyboardScrollable(searchBarViewModel.listState),
             contentPadding = rememberFeedContentPadding(FeedPadding),
             state = searchBarViewModel.listState,
         ) {

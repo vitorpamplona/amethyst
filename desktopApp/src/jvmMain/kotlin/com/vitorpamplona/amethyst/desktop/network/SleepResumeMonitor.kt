@@ -47,7 +47,7 @@ suspend fun runSleepResumeMonitor(
     intervalMs: Long = DEFAULT_INTERVAL_MS,
     wakeThresholdMs: Long = DEFAULT_WAKE_THRESHOLD_MS,
     nowMs: () -> Long = { System.currentTimeMillis() },
-    onWake: () -> Unit,
+    onWake: (asleepMs: Long) -> Unit,
 ) {
     var lastTickMs = nowMs()
     while (coroutineContext.isActive) {
@@ -55,7 +55,7 @@ suspend fun runSleepResumeMonitor(
         val now = nowMs()
         val elapsed = now - lastTickMs
         lastTickMs = now
-        if (elapsed > wakeThresholdMs) onWake()
+        if (elapsed > wakeThresholdMs) onWake(elapsed - intervalMs)
     }
 }
 

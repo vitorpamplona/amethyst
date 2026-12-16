@@ -428,6 +428,63 @@ class ClaudeChatTest {
         }
 
     @Test
+    fun aMarkReadBeforeLeavingClearsOnComingBack() =
+        runTest {
+            val cli = ScriptedCli()
+            var now = 1_000_000L
+            val chat = newChat(cli, clock = { now })
+            val release = chat.viewing()
+            chat.send("Create hello.txt")
+            advanceUntilIdle()
+            release()
+            chat.approve(
+                chat.state.value.pendingPermissions
+                    .single(),
+                always = false,
+            )
+            advanceUntilIdle()
+            now += ClaudeChat.AWAY_MS + 1_000
+            val back = chat.viewing()
+            assertNotNull(chat.state.value.newSince)
+
+            // The user reads what was new, then goes to another screen and comes back, briefly.
+            now += ClaudeChat.SEEN_MS
+            back()
+            now += 2_000
+            val again = chat.viewing()
+            assertNull(chat.state.value.newSince, "the mark stayed on rows already read")
+            again()
+            chatScope.cancel()
+        }
+
+    @Test
+    fun aMarkReadBeforeALongAbsenceWithNothingNewClears() =
+        runTest {
+            val cli = ScriptedCli()
+            var now = 1_000_000L
+            val chat = newChat(cli, clock = { now })
+            val release = chat.viewing()
+            chat.send("Create hello.txt")
+            advanceUntilIdle()
+            release()
+            chat.approve(
+                chat.state.value.pendingPermissions
+                    .single(),
+                always = false,
+            )
+            advanceUntilIdle()
+            now += ClaudeChat.AWAY_MS + 1_000
+            val back = chat.viewing()
+            assertNotNull(chat.state.value.newSince)
+            now += ClaudeChat.SEEN_MS
+            back()
+            now += ClaudeChat.AWAY_MS * 10
+            chat.viewing()
+            assertNull(chat.state.value.newSince, "nothing came in, and what was new had been read")
+            chatScope.cancel()
+        }
+
+    @Test
     fun aShortAbsenceOrNothingNewMarksNothing() =
         runTest {
             val cli = ScriptedCli()

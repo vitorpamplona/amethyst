@@ -74,6 +74,7 @@ import com.vitorpamplona.amethyst.commons.service.crashreports.DisplayCrashMessa
 import com.vitorpamplona.amethyst.commons.ui.CachingStringsReader
 import com.vitorpamplona.amethyst.commons.ui.actions.mediaServers.DisplayBlossomSyncProgress
 import com.vitorpamplona.amethyst.commons.ui.broadcast.DisplayBroadcastProgress
+import com.vitorpamplona.amethyst.commons.ui.components.KeyboardNavigationHost
 import com.vitorpamplona.amethyst.commons.ui.components.rememberCoarseLocationPermission
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.components.toasts.DisplayErrorMessages
@@ -146,7 +147,10 @@ fun AmethystApp(
 ) {
     // Strings are read from their packed files once, not once per string (CachingStringsReader).
     CompositionLocalProvider(LocalResourceReader provides CachingStringsReader.over(LocalResourceReader.current)) {
-        AmethystAppContent(sessionManager, root)
+        // Arrows and Page Up/Down scroll the feed in view, Ctrl+Tab moves between a screen's tabs.
+        KeyboardNavigationHost {
+            AmethystAppContent(sessionManager, root)
+        }
     }
 }
 
