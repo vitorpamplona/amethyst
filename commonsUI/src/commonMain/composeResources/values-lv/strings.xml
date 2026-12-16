@@ -3326,4 +3326,11 @@
     <string name="lists_follow_sets_empty">Vēl nav sekošanas sarakstu</string>
     <string name="lists_follow_packs_empty">Vēl nav sekošanas paku</string>
     <string name="people_list_not_found_description">Šī saraksta nav šajā ierīcē. Iespējams, tas ir izdzēsts vai vēl nav pienācis no jūsu relejiem.</string>
+    <string name="blossom_zoom_in">Tuvināt</string>
+    <string name="blossom_zoom_out">Tālināt</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="zero">%1$d neizdevās</item>
+        <item quantity="one">%1$d neizdevās</item>
+        <item quantity="other">%1$d neizdevās</item>
+    </plurals>
 </resources>

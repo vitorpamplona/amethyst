@@ -3245,4 +3245,9 @@
     <string name="lists_follow_sets_empty">ยังไม่มีรายการติดตาม</string>
     <string name="lists_follow_packs_empty">ยังไม่มี Follow Packs</string>
     <string name="people_list_not_found_description">รายการนี้ไม่อยู่ในอุปกรณ์นี้ อาจถูกลบไปแล้ว หรือยังมาไม่ถึงจากรีเลย์ของคุณ</string>
+    <string name="blossom_zoom_in">ขยาย</string>
+    <string name="blossom_zoom_out">ย่อ</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="other">ล้มเหลว %1$d รายการ</item>
+    </plurals>
 </resources>

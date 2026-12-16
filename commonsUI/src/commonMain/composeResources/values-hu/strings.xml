@@ -10563,4 +10563,10 @@
     <string name="lists_follow_sets_empty">Még nincsenek követési listák</string>
     <string name="lists_follow_packs_empty">Még nincsenek követett csomagok</string>
     <string name="people_list_not_found_description">Ez a lista nincs ezen az eszközön. Lehet, hogy törölték, vagy még nem érkezett meg a csomópontjaidról.</string>
+    <string name="blossom_zoom_in">Nagyítás</string>
+    <string name="blossom_zoom_out">Kicsinyítés</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d sikertelen</item>
+        <item quantity="other">%1$d sikertelen</item>
+    </plurals>
 </resources>

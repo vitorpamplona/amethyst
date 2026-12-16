@@ -3193,4 +3193,10 @@
     <string name="lists_follow_sets_empty">Δεν υπάρχουν ακόμη λίστες παρακολούθησης</string>
     <string name="lists_follow_packs_empty">Δεν υπάρχουν ακόμη πακέτα ακολούθων</string>
     <string name="people_list_not_found_description">Αυτή η λίστα δεν υπάρχει σε αυτή τη συσκευή. Ίσως διαγράφηκε ή δεν έχει φτάσει ακόμα από τα relay σας.</string>
+    <string name="blossom_zoom_in">Μεγέθυνση</string>
+    <string name="blossom_zoom_out">Σμίκρυνση</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d απέτυχε</item>
+        <item quantity="other">%1$d απέτυχαν</item>
+    </plurals>
 </resources>

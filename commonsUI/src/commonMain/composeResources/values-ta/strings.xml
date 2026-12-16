@@ -3328,4 +3328,10 @@
     <string name="lists_follow_sets_empty">இன்னும் தொடர் பட்டியல்கள் இல்லை</string>
     <string name="lists_follow_packs_empty">இன்னும் பின்தொடர் தொகுப்புகள் இல்லை</string>
     <string name="people_list_not_found_description">இந்தப் பட்டியல் இந்தச் சாதனத்தில் இல்லை. இது நீக்கப்பட்டிருக்கலாம், அல்லது உங்கள் ரிலேக்களிலிருந்து இன்னும் வரவில்லை.</string>
+    <string name="blossom_zoom_in">பெரிதாக்கு</string>
+    <string name="blossom_zoom_out">சிறிதாக்கு</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d தோல்வி</item>
+        <item quantity="other">%1$d தோல்வி</item>
+    </plurals>
 </resources>

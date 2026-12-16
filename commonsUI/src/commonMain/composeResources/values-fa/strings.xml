@@ -3328,4 +3328,10 @@
     <string name="lists_follow_sets_empty">هنوز هیچ فهرست دنبال‌کردنی نیست</string>
     <string name="lists_follow_packs_empty">هنوز هیچ بسته دنبال‌کردنی نیست</string>
     <string name="people_list_not_found_description">این فهرست روی این دستگاه نیست. شاید حذف شده باشد یا هنوز از رله‌های شما نرسیده باشد.</string>
+    <string name="blossom_zoom_in">بزرگ‌نمایی</string>
+    <string name="blossom_zoom_out">کوچک‌نمایی</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d ناموفق</item>
+        <item quantity="other">%1$d ناموفق</item>
+    </plurals>
 </resources>

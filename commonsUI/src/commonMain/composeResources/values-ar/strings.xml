@@ -3560,4 +3560,14 @@
     <string name="lists_follow_sets_empty">لا توجد قوائم متابَعين بعد</string>
     <string name="lists_follow_packs_empty">لا توجد حزم متابعة بعد</string>
     <string name="people_list_not_found_description">هذه القائمة غير موجودة على هذا الجهاز. ربما حُذفت، أو لم تصل من المرحلات بعد.</string>
+    <string name="blossom_zoom_in">تكبير</string>
+    <string name="blossom_zoom_out">تصغير</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="zero">%1$d فشل</item>
+        <item quantity="one">%1$d فشل</item>
+        <item quantity="two">%1$d فشل</item>
+        <item quantity="few">%1$d فشل</item>
+        <item quantity="many">%1$d فشل</item>
+        <item quantity="other">%1$d فشل</item>
+    </plurals>
 </resources>

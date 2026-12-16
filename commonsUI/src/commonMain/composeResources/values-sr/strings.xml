@@ -3306,4 +3306,11 @@
     <string name="lists_follow_sets_empty">Još nema lista praćenja</string>
     <string name="lists_follow_packs_empty">Još nema paketa praćenja</string>
     <string name="people_list_not_found_description">Ова листа није на овом уређају. Можда је обрисана или још није стигла са ваших релеја.</string>
+    <string name="blossom_zoom_in">Увећај</string>
+    <string name="blossom_zoom_out">Умањи</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d неуспешно</item>
+        <item quantity="few">%1$d неуспешна</item>
+        <item quantity="other">%1$d неуспешних</item>
+    </plurals>
 </resources>

@@ -12595,4 +12595,12 @@
     <string name="lists_follow_sets_empty">Zatím žádné seznamy sledování</string>
     <string name="lists_follow_packs_empty">Zatím žádné balíčky sledování</string>
     <string name="people_list_not_found_description">Tento seznam v zařízení není. Mohl být smazán, nebo ještě nedorazil z vašich relayů.</string>
+    <string name="blossom_zoom_in">Přiblížit</string>
+    <string name="blossom_zoom_out">Oddálit</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d selhal</item>
+        <item quantity="few">%1$d selhaly</item>
+        <item quantity="many">%1$d selhalo</item>
+        <item quantity="other">%1$d selhalo</item>
+    </plurals>
 </resources>

@@ -10780,4 +10780,11 @@
     <string name="lists_follow_sets_empty">Aún no hay conjuntos de seguimiento</string>
     <string name="lists_follow_packs_empty">Aún no hay paquetes de seguimiento</string>
     <string name="people_list_not_found_description">Esta lista no está en este dispositivo. Puede que se haya eliminado o que aún no haya llegado de tus relés.</string>
+    <string name="blossom_zoom_in">Acercar</string>
+    <string name="blossom_zoom_out">Alejar</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d con error</item>
+        <item quantity="many">%1$d con error</item>
+        <item quantity="other">%1$d con error</item>
+    </plurals>
 </resources>

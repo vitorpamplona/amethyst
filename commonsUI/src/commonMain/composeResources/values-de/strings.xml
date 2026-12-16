@@ -11726,4 +11726,10 @@
     <string name="lists_follow_sets_empty">Noch keine Follower-Listen</string>
     <string name="lists_follow_packs_empty">Noch keine Folge-Pakete</string>
     <string name="people_list_not_found_description">Diese Liste ist nicht auf diesem Gerät. Sie wurde vielleicht gelöscht oder ist noch nicht von deinen Relays angekommen.</string>
+    <string name="blossom_zoom_in">Vergrößern</string>
+    <string name="blossom_zoom_out">Verkleinern</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d fehlgeschlagen</item>
+        <item quantity="other">%1$d fehlgeschlagen</item>
+    </plurals>
 </resources>

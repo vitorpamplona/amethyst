@@ -3232,4 +3232,10 @@
     <string name="lists_follow_sets_empty">Ei vielä seurauslistoja</string>
     <string name="lists_follow_packs_empty">Ei vielä seuraajapaketteja</string>
     <string name="people_list_not_found_description">Tätä listaa ei ole tällä laitteella. Se on ehkä poistettu, tai se ei ole vielä saapunut välittimiltäsi.</string>
+    <string name="blossom_zoom_in">Lähennä</string>
+    <string name="blossom_zoom_out">Loitonna</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d epäonnistui</item>
+        <item quantity="other">%1$d epäonnistui</item>
+    </plurals>
 </resources>

@@ -10153,4 +10153,9 @@
     <string name="lists_follow_sets_empty">フォローリストはまだありません</string>
     <string name="lists_follow_packs_empty">フォローパックはまだありません</string>
     <string name="people_list_not_found_description">このリストはこの端末にありません。削除されたか、まだリレーから届いていない可能性があります。</string>
+    <string name="blossom_zoom_in">拡大</string>
+    <string name="blossom_zoom_out">縮小</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="other">%1$d 件失敗</item>
+    </plurals>
 </resources>

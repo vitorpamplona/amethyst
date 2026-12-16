@@ -3202,4 +3202,10 @@
     <string name="lists_follow_sets_empty">Ancora nessuna lista di seguiti</string>
     <string name="lists_follow_packs_empty">Ancora nessun pacchetto di follow</string>
     <string name="people_list_not_found_description">Questa lista non è su questo dispositivo. Potrebbe essere stata eliminata o non è ancora arrivata dai tuoi relay.</string>
+    <string name="blossom_zoom_in">Ingrandisci</string>
+    <string name="blossom_zoom_out">Riduci</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d non riuscito</item>
+        <item quantity="other">%1$d non riusciti</item>
+    </plurals>
 </resources>

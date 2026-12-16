@@ -11385,4 +11385,12 @@
     <string name="lists_follow_sets_empty">Brak jeszcze list obserwowanych</string>
     <string name="lists_follow_packs_empty">Brak jeszcze pakietów subskrybentów</string>
     <string name="people_list_not_found_description">Tej listy nie ma na tym urządzeniu. Mogła zostać usunięta albo jeszcze nie dotarła z Twoich transmiterów.</string>
+    <string name="blossom_zoom_in">Powiększ</string>
+    <string name="blossom_zoom_out">Pomniejsz</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d z błędem</item>
+        <item quantity="few">%1$d z błędem</item>
+        <item quantity="many">%1$d z błędem</item>
+        <item quantity="other">%1$d z błędem</item>
+    </plurals>
 </resources>

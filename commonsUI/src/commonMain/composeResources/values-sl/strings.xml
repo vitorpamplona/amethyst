@@ -11385,4 +11385,12 @@
     <string name="lists_follow_sets_empty">Še ni seznamov sledenih</string>
     <string name="lists_follow_packs_empty">Še ni paketov sledenih</string>
     <string name="people_list_not_found_description">Tega seznama ni v tej napravi. Morda je bil izbrisan ali pa še ni prispel z vaših relejev.</string>
+    <string name="blossom_zoom_in">Povečaj</string>
+    <string name="blossom_zoom_out">Pomanjšaj</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d neuspešna</item>
+        <item quantity="two">%1$d neuspešni</item>
+        <item quantity="few">%1$d neuspešne</item>
+        <item quantity="other">%1$d neuspešnih</item>
+    </plurals>
 </resources>

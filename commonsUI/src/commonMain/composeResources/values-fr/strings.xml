@@ -10563,4 +10563,10 @@
     <string name="lists_follow_sets_empty">Aucune liste de suivi pour l'instant</string>
     <string name="lists_follow_packs_empty">Aucun pack à suivre pour l'instant</string>
     <string name="people_list_not_found_description">Cette liste n'est pas sur cet appareil. Elle a peut-être été supprimée, ou elle n'est pas encore arrivée de vos relais.</string>
+    <string name="blossom_zoom_in">Agrandir</string>
+    <string name="blossom_zoom_out">Réduire</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d en échec</item>
+        <item quantity="other">%1$d en échec</item>
+    </plurals>
 </resources>

@@ -11385,4 +11385,12 @@
     <string name="lists_follow_sets_empty">Пока нет списков подписок</string>
     <string name="lists_follow_packs_empty">Пока нет пакетов подписок</string>
     <string name="people_list_not_found_description">Этого списка нет на устройстве. Возможно, он удалён или ещё не пришёл с ваших ретрансляторов.</string>
+    <string name="blossom_zoom_in">Увеличить</string>
+    <string name="blossom_zoom_out">Уменьшить</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d с ошибкой</item>
+        <item quantity="few">%1$d с ошибкой</item>
+        <item quantity="many">%1$d с ошибкой</item>
+        <item quantity="other">%1$d с ошибкой</item>
+    </plurals>
 </resources>

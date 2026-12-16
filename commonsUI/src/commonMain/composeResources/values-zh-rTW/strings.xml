@@ -3172,4 +3172,9 @@
     <string name="lists_follow_sets_empty">尚無關注清單</string>
     <string name="lists_follow_packs_empty">尚無追蹤包</string>
     <string name="people_list_not_found_description">此裝置上沒有這個清單。它可能已被刪除，或尚未從你的中繼站送達。</string>
+    <string name="blossom_zoom_in">放大</string>
+    <string name="blossom_zoom_out">縮小</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="other">%1$d 個失敗</item>
+    </plurals>
 </resources>

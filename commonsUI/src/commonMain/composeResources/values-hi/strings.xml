@@ -10563,4 +10563,10 @@
     <string name="lists_follow_sets_empty">अभी तक कोई अनुचरण सूची नहीं</string>
     <string name="lists_follow_packs_empty">अभी तक कोई अनुचरण पोटली नहीं</string>
     <string name="people_list_not_found_description">यह सूची इस डिवाइस पर नहीं है। शायद इसे हटा दिया गया है, या यह अभी तक आपके रिले से नहीं आई है।</string>
+    <string name="blossom_zoom_in">ज़ूम इन</string>
+    <string name="blossom_zoom_out">ज़ूम आउट</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d विफल</item>
+        <item quantity="other">%1$d विफल</item>
+    </plurals>
 </resources>

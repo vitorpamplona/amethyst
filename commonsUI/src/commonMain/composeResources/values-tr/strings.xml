@@ -3328,4 +3328,10 @@
     <string name="lists_follow_sets_empty">Henüz takip listesi yok</string>
     <string name="lists_follow_packs_empty">Henüz takip paketi yok</string>
     <string name="people_list_not_found_description">Bu liste bu cihazda yok. Silinmiş olabilir ya da henüz aktarıcılarınızdan gelmemiş olabilir.</string>
+    <string name="blossom_zoom_in">Yakınlaştır</string>
+    <string name="blossom_zoom_out">Uzaklaştır</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d başarısız</item>
+        <item quantity="other">%1$d başarısız</item>
+    </plurals>
 </resources>

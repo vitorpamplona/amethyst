@@ -3494,4 +3494,12 @@
     <string name="lists_follow_sets_empty">Ще немає списків підписок</string>
     <string name="lists_follow_packs_empty">Ще немає пакетів підписок</string>
     <string name="people_list_not_found_description">Цього списку немає на пристрої. Можливо, його видалено або він ще не надійшов із ваших ретрансляторів.</string>
+    <string name="blossom_zoom_in">Збільшити</string>
+    <string name="blossom_zoom_out">Зменшити</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d з помилкою</item>
+        <item quantity="few">%1$d з помилкою</item>
+        <item quantity="many">%1$d з помилкою</item>
+        <item quantity="other">%1$d з помилкою</item>
+    </plurals>
 </resources>

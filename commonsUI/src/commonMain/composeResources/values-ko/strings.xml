@@ -3153,4 +3153,9 @@
     <string name="lists_follow_sets_empty">아직 팔로우 목록이 없습니다</string>
     <string name="lists_follow_packs_empty">아직 팔로우 팩이 없습니다</string>
     <string name="people_list_not_found_description">이 목록이 이 기기에 없습니다. 삭제되었거나 아직 릴레이에서 도착하지 않았을 수 있습니다.</string>
+    <string name="blossom_zoom_in">확대</string>
+    <string name="blossom_zoom_out">축소</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="other">%1$d개 실패</item>
+    </plurals>
 </resources>

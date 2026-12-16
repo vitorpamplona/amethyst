@@ -3250,4 +3250,10 @@
     <string name="lists_follow_sets_empty">এখনো কোনো ফলো তালিকা নেই</string>
     <string name="lists_follow_packs_empty">এখনো কোনো ফলো প্যাক নেই</string>
     <string name="people_list_not_found_description">এই তালিকাটি এই ডিভাইসে নেই। এটি মুছে ফেলা হয়ে থাকতে পারে, অথবা আপনার রিলে থেকে এখনও আসেনি।</string>
+    <string name="blossom_zoom_in">বড় করুন</string>
+    <string name="blossom_zoom_out">ছোট করুন</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$dটি ব্যর্থ</item>
+        <item quantity="other">%1$dটি ব্যর্থ</item>
+    </plurals>
 </resources>
