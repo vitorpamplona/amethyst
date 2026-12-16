@@ -66,8 +66,9 @@ Each line holds for every change it applies to; the section it names has the det
 
 1. **Built and tested on Android, iOS and Desktop**, or your report says which platform you
    could not run and why ("One experience on Android, iOS and Desktop").
-2. **A visible change was looked at** in the running app, at least the desktop run ("Desktop:
-   run it headless").
+2. **Every change was run in the Desktop JVM app**, whatever it is: you launched it, used the
+   feature or fix as a user would, and looked at the result. Unit tests and a clean compile do
+   not count as this run ("Desktop: run it on every change").
 3. **New or reworded strings** are in `commonsUI` and translated into every locale ("Strings").
 4. **A new or changed icon** has its font regenerated (`compose-expert`,
    `references/icon-fonts.md`).
@@ -116,21 +117,26 @@ would:
 - Android: an emulator or device (`./gradlew :amethyst:installPlayDebug`, `adb`; instrumented
   tests: `:amethyst:connectedPlayDebugAndroidTest`).
 - iOS: the simulator or a device, on a Mac with Xcode (`iosApp/README.md`).
-- Desktop: the headless run below (`./gradlew :desktopApp:run` with a display).
+- Desktop: every change, the run below (headless, or `./gradlew :desktopApp:run` with a display).
 
 Lower a platform's bar only for what the machine lacks (no Android SDK or emulator; no Mac for
-the iOS link, simulator or Xcode). Report, per platform, what you built, what you ran on what,
+the iOS link, simulator or Xcode). The desktop run is never lowered: every machine has a JVM.
+Report, per platform, what you built, what you ran on what,
 and what you could not and why. Never call a change working on a platform you did not run it on.
 
 **Exception:** a feature that has no place on a platform (Android's NIP-55 signer apps, the
 desktop's coding agents) skips that platform; every platform compiling a shared module it
 touched is still built and tested. Say in your report which platforms it leaves out and why.
 
-#### Desktop: run it headless
+#### Desktop: run it on every change
 
-The desktop renders the **same shared UI** (`AmethystApp` from `commonsUI`), so it checks the
-shared code path without a phone. Any visible change under `commonsUI`, `commons` or `desktopApp`
-gets this run:
+**MANDATORY: before you call any work done, run it in the Desktop JVM app and use it.** The
+desktop renders the **same shared UI** (`AmethystApp` from `commonsUI`) on the same `commons`
+code, and it runs on every machine, so it is the floor no change skips: a fix, a feature, a
+refactor, visible or not. Reproduce the bug or reach the feature there, the way a user would,
+and check the result on screen and in the logs. Your report says what you did in the desktop run
+and what you saw. The only exception is a change no desktop code path reaches (Android-only shim
+code such as NIP-55 signers or the `:napplet` process); say so in your report. Headless:
 
 ```bash
 tools/desktop-run/run-headless.sh start   # Xvfb + :desktopApp:run, waits for paint, screenshots

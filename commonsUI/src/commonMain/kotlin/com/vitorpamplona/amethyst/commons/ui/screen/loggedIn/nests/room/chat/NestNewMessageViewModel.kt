@@ -194,6 +194,11 @@ open class NestNewMessageViewModel :
     fun user(): User = account.userProfile()
 
     open fun init(accountVM: AccountViewModel) {
+        // NestChatPanel calls this from its composable body, which recomposes on every chat
+        // message. Re-running the setup would swap in a fresh ChatFileUploadState and drop the
+        // media the user just picked; only an account change needs it.
+        if (::accountViewModel.isInitialized && this.accountViewModel === accountVM) return
+
         this.accountViewModel = accountVM
         this.account = accountVM.account
         this.canAddInvoice = hasLnAddress()
