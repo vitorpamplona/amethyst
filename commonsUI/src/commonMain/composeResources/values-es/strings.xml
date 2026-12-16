@@ -11041,6 +11041,9 @@
         <item quantity="one">%1$d relé sin comprobar</item>
         <item quantity="other">%1$d relés sin comprobar</item>
     </plurals>
+    <string name="relay_checkup_check_list">Comprobar</string>
+    <string name="relay_checkup_check_list_again">Comprobar esta lista de nuevo</string>
+    <string name="relay_checkup_lists_to_check">Listas que comprobar</string>
     <string name="relay_checkup_glance_title">Tus relés de un vistazo</string>
     <string name="relay_checkup_glance_legend">Cada punto es un relé: toca uno para ver su informe. Un círculo discontinuo es espacio para uno más; lo ideal son 3 por lista.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>

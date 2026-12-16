@@ -22,6 +22,8 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -34,15 +36,18 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,6 +70,7 @@ import com.vitorpamplona.amethyst.commons.relays.checkup.RoleSummary
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_advanced
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_again
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_list_again
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_copy_missing
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_copy_n_missing
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_failure_title
@@ -78,6 +84,7 @@ import com.vitorpamplona.amethyst.commons.resources.relay_checkup_intro_note
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_intro_title
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_keep
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_kept
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_lists_to_check
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_log_in
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_missing_on
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_missing_on_more
@@ -217,11 +224,14 @@ internal fun summaryLine(
     return listOfNotNull(working, checkedAgo(finishedAt)).joinToString(" · ")
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CheckupIntro(
-    onStart: () -> Unit,
+    onStart: (Set<RelayRole>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Every list by default; tap a chip to leave a list out of this run.
+    var selected by rememberSaveable { mutableStateOf(RelayRole.CHECKUP_ORDER.map { it.name }.toSet()) }
     CheckupCard(modifier) {
         Icon(
             MaterialSymbols.Checklist,
@@ -239,8 +249,24 @@ internal fun CheckupIntro(
         Text(stringRes(Res.string.relay_checkup_intro_body), style = MaterialTheme.typography.bodyMedium)
         Spacer(Modifier.height(8.dp))
         CardSubtitle(stringRes(Res.string.relay_checkup_intro_note))
-        Spacer(Modifier.height(16.dp))
-        Button(onClick = onStart, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+        Spacer(Modifier.height(12.dp))
+        Text(stringRes(Res.string.relay_checkup_lists_to_check), style = MaterialTheme.typography.titleSmall)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            RelayRole.CHECKUP_ORDER.forEach { role ->
+                val on = role.name in selected
+                FilterChip(
+                    selected = on,
+                    onClick = { selected = if (on) selected - role.name else selected + role.name },
+                    label = { Text(stringRes(role.shortRes())) },
+                )
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Button(
+            onClick = { onStart(RelayRole.CHECKUP_ORDER.filterTo(LinkedHashSet()) { it.name in selected }) },
+            enabled = selected.isNotEmpty(),
+            modifier = Modifier.fillMaxWidth().height(48.dp),
+        ) {
             Text(stringRes(Res.string.relay_checkup_start), style = MaterialTheme.typography.titleSmall)
         }
     }
@@ -420,6 +446,35 @@ internal fun RoleCard(
                 }
             }
         }
+        RoleCardFooter(role, state, actions)
+    }
+}
+
+/**
+ * Under a list's relays: check just this list again, and, when the lists were checked at
+ * different times, when this one was.
+ */
+@Composable
+private fun RoleCardFooter(
+    role: RelayRole,
+    state: RelayCheckupState,
+    actions: RelayCheckupActions,
+) {
+    val at = state.roleCheckedAt[role]
+    val mixed =
+        state.roleCheckedAt.values
+            .distinct()
+            .size > 1
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = if (mixed) checkedAgo(at).orEmpty() else "",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.grayText,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = { actions.start(setOf(role)) }) {
+            Text(stringRes(Res.string.relay_checkup_check_list_again), style = MaterialTheme.typography.labelMedium)
+        }
     }
 }
 
@@ -485,6 +540,7 @@ internal fun WorkingFineCard(
                 if (expanded) {
                     CardSubtitle(stringRes(role.subtitleRes()))
                     summary.relays.forEach { url -> RoleRelayRow(url, role, state, actions, iconOf) }
+                    RoleCardFooter(role, state, actions)
                 }
             }
         }

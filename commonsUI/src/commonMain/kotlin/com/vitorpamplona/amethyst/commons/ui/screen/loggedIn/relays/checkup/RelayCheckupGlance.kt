@@ -367,18 +367,44 @@ internal fun RelayCheckupState.glanceRows(): List<GlanceRow> {
 internal fun RelayCheckupState.dotStatus(
     result: RelayResult,
     role: RelayRole,
-): CheckStatus = dotStatus(result, role, isSnoozed(result.relay, role))
+): CheckStatus = dotStatus(result, role, isSnoozed(result.relay, role), checking = isChecking(role))
+
+/** True when the running (or last) run checks [role]; a list outside it keeps its last verdicts. */
+internal fun RelayCheckupState.isChecking(role: RelayRole) = scope.isEmpty() || role in scope
 
 internal fun dotStatus(
     result: RelayResult,
     role: RelayRole,
     snoozed: Boolean,
+    checking: Boolean = true,
 ): CheckStatus =
     when {
-        result.phase == RelayCheckPhase.WAITING -> CheckStatus.NOT_TESTED
-        result.phase != RelayCheckPhase.DONE -> CheckStatus.RUNNING
-        snoozed -> CheckStatus.NOT_TESTED
-        else -> result.perRole[role]?.verdict?.status ?: CheckStatus.NOT_TESTED
+        // A relay checked for another list still shows this list's last verdict.
+        !checking && result.perRole[role] != null && snoozed -> {
+            CheckStatus.NOT_TESTED
+        }
+
+        !checking && result.perRole[role] != null -> {
+            result.perRole
+                .getValue(role)
+                .verdict.status
+        }
+
+        result.phase == RelayCheckPhase.WAITING -> {
+            CheckStatus.NOT_TESTED
+        }
+
+        result.phase != RelayCheckPhase.DONE -> {
+            CheckStatus.RUNNING
+        }
+
+        snoozed -> {
+            CheckStatus.NOT_TESTED
+        }
+
+        else -> {
+            result.perRole[role]?.verdict?.status ?: CheckStatus.NOT_TESTED
+        }
     }
 
 /** The map's rows, without a card around them, so the running view can put them under its progress bar. */
@@ -430,7 +456,7 @@ private fun GlanceRoleRow(
         FlowRow(Modifier.weight(1f)) {
             row.relays.forEach { result ->
                 key(result.relay) {
-                    GlanceRelayDot(result, row.role, state.isSnoozed(result.relay, row.role), onOpen)
+                    GlanceRelayDot(result, row.role, state.isSnoozed(result.relay, row.role), state.isChecking(row.role), onOpen)
                 }
             }
             repeat(row.emptySlots) { EmptySlotDot() }
@@ -444,20 +470,22 @@ private fun GlanceRelayDot(
     result: RelayResult,
     role: RelayRole,
     snoozed: Boolean,
+    checking: Boolean,
     onOpen: (NormalizedRelayUrl) -> Unit,
 ) {
-    val status = dotStatus(result, role, snoozed)
+    val status = dotStatus(result, role, snoozed, checking)
     val verdict = result.perRole[role]?.verdict
+    val kept = !checking && verdict != null
     val label =
         when {
-            result.phase == RelayCheckPhase.WAITING -> stringRes(Res.string.relay_checkup_phase_waiting)
-            status == CheckStatus.RUNNING || verdict == null -> stringRes(Res.string.relay_checkup_dot_checking)
+            !kept && result.phase == RelayCheckPhase.WAITING -> stringRes(Res.string.relay_checkup_phase_waiting)
+            verdict == null || (!kept && status == CheckStatus.RUNNING) -> stringRes(Res.string.relay_checkup_dot_checking)
             snoozed -> stringRes(verdict.labelRes()) + " · " + stringRes(Res.string.relay_checkup_kept)
             else -> stringRes(verdict.labelRes())
         }
     GlanceDot(
         status = status,
-        pending = result.phase == RelayCheckPhase.WAITING,
+        pending = !kept && result.phase == RelayCheckPhase.WAITING,
         description = stringRes(Res.string.relay_checkup_dot_description, result.relay.displayUrl(), label),
         onClick = { onOpen(result.relay) },
     )
@@ -613,6 +641,8 @@ internal fun RunningGlanceCard(
                 color = MaterialTheme.colorScheme.grayText,
             )
         }
+        // A run of some lists says which; the others keep their last verdicts on the map.
+        if (state.isPartialRun) CardSubtitle(rolesLine(state.scope))
         Spacer(Modifier.height(10.dp))
         LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(12.dp))

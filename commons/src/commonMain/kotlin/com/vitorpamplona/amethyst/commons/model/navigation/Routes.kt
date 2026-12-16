@@ -745,8 +745,13 @@ sealed class Route {
 
     @Serializable object EventSync : Route()
 
-    /** Relay Checkup: every relay in every list, tested for its job. */
-    @Serializable object RelayCheckup : Route()
+    /**
+     * Relay Checkup: every relay in every list, tested for its job. With [roles], the screen opens
+     * checking only those lists (a list's "Check" in Relay Settings); empty opens the whole report.
+     */
+    @Serializable data class RelayCheckup(
+        val roles: List<RelayRole> = emptyList(),
+    ) : Route()
 
     /** The Checkup's report for one relay, across every role it holds. */
     @Serializable data class RelayCheckupReport(

@@ -3589,6 +3589,9 @@
         <item quantity="one">%1$d ரிலே சரிபார்க்கப்படவில்லை</item>
         <item quantity="other">%1$d ரிலேக்கள் சரிபார்க்கப்படவில்லை</item>
     </plurals>
+    <string name="relay_checkup_check_list">சரிபார்</string>
+    <string name="relay_checkup_check_list_again">இந்தப் பட்டியலை மீண்டும் சரிபார்</string>
+    <string name="relay_checkup_lists_to_check">சரிபார்க்க வேண்டிய பட்டியல்கள்</string>
     <string name="relay_checkup_glance_title">உங்கள் ரிலேக்கள் ஒரே பார்வையில்</string>
     <string name="relay_checkup_glance_legend">ஒவ்வொரு புள்ளியும் ஒரு ரிலே: அதன் அறிக்கைக்கு ஒன்றைத் தட்டவும். கோடிட்ட வட்டம் இன்னும் ஒன்றுக்கான இடம்; ஒரு பட்டியலுக்கு 3 சிறந்தது.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>

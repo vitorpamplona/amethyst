@@ -10824,6 +10824,9 @@
         <item quantity="one">%1$d relay niet gecontroleerd</item>
         <item quantity="other">%1$d relays niet gecontroleerd</item>
     </plurals>
+    <string name="relay_checkup_check_list">Controleren</string>
+    <string name="relay_checkup_check_list_again">Deze lijst opnieuw controleren</string>
+    <string name="relay_checkup_lists_to_check">Te controleren lijsten</string>
     <string name="relay_checkup_glance_title">Je relays in één oogopslag</string>
     <string name="relay_checkup_glance_legend">Elke stip is een relay: tik erop voor het rapport. Een gestippelde cirkel is ruimte voor nog één; 3 per lijst is ideaal.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>

@@ -11686,6 +11686,9 @@
         <item quantity="many">%1$d реле не проверено</item>
         <item quantity="other">%1$d реле не проверено</item>
     </plurals>
+    <string name="relay_checkup_check_list">Проверить</string>
+    <string name="relay_checkup_check_list_again">Проверить этот список снова</string>
+    <string name="relay_checkup_lists_to_check">Списки для проверки</string>
     <string name="relay_checkup_glance_title">Ваши relay с первого взгляда</string>
     <string name="relay_checkup_glance_legend">Каждая точка — это relay: нажмите на неё, чтобы увидеть отчёт. Пунктирный круг — место ещё для одного; 3 на список — идеально.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>

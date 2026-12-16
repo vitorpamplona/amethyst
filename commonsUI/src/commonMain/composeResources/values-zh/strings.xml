@@ -10431,6 +10431,9 @@
     <plurals name="relay_checkup_not_checked">
         <item quantity="other">%1$d 个中继未检查</item>
     </plurals>
+    <string name="relay_checkup_check_list">检查</string>
+    <string name="relay_checkup_check_list_again">重新检查此列表</string>
+    <string name="relay_checkup_lists_to_check">要检查的列表</string>
     <string name="relay_checkup_glance_title">你的中继概览</string>
     <string name="relay_checkup_glance_legend">每个圆点代表一个中继：点按可查看其报告。虚线圆圈表示还可以再添加一个；每个列表 3 个最理想。</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>

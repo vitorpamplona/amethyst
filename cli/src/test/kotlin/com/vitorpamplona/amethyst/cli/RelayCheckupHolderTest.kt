@@ -359,4 +359,71 @@ class RelayCheckupHolderTest {
             assertFalse(offline.isSnoozed(partial, RelayRole.OUTBOX))
             assertEquals(problems, offline.problemCount)
         }
+
+    @Test
+    fun aRunOfOneListKeepsTheOtherListsAsTheyWere() =
+        runBlocking {
+            val outbox = relayUrl(8271)
+            val both = relayUrl(8272)
+            val indexer = relayUrl(8273)
+            val subject = TestSubject(rig)
+            rig.seed(outbox, subject.notes(2))
+            rig.seed(both, subject.notes(2))
+            subject.lists[RelayRole.OUTBOX] = listOf(outbox, both)
+            subject.lists[RelayRole.INDEXER] = listOf(both, indexer)
+            val checkup = RelayCheckup(subject, rig.scope)
+            checkup.start(setOf(RelayRole.OUTBOX, RelayRole.INDEXER))
+            val full = checkup.await { it.phase == CheckupPhase.DONE }
+            assertEquals(RelayVerdict.GOOD, full.verdict(outbox))
+            assertEquals(RelayVerdict.GOOD, full.verdict(both))
+
+            // The outbox relay dies, but only the indexers are checked again: its verdict stays.
+            rig.modes[outbox] = RelayMode.DEAD
+            rig.modes[indexer] = RelayMode.DEAD
+            checkup.start(setOf(RelayRole.INDEXER))
+            val running = checkup.state.value
+            assertEquals(CheckupPhase.RUNNING, running.phase)
+            assertTrue(running.isPartialRun)
+            assertEquals(RelayVerdict.GOOD, running.verdict(outbox), "a list the run does not check keeps its verdicts while it runs")
+            assertEquals(RelayVerdict.GOOD, running.verdict(both), "and so does a relay in both lists, for the other list")
+
+            val after = checkup.await { it.phase == CheckupPhase.DONE }
+            assertEquals(setOf(outbox, both, indexer), after.relays.keys)
+            assertEquals(RelayVerdict.GOOD, after.verdict(outbox))
+            assertEquals(RelayVerdict.GOOD, after.verdict(both))
+            assertEquals(RelayVerdict.OFFLINE, after.verdict(indexer, RelayRole.INDEXER))
+            assertEquals(
+                setOf(RelayRole.OUTBOX, RelayRole.INDEXER),
+                after.relays
+                    .getValue(both)
+                    .roles
+                    .toSet(),
+            )
+            assertEquals(setOf(RelayRole.INDEXER), after.scope.toSet())
+            // The summaries cover both lists; the indexer was checked after the outbox.
+            assertEquals(setOf(RelayRole.OUTBOX, RelayRole.INDEXER), after.roles.map { it.role }.toSet())
+            assertTrue(after.roleCheckedAt.getValue(RelayRole.INDEXER) >= after.roleCheckedAt.getValue(RelayRole.OUTBOX))
+            // One offline relay out of the two it checked is not "your device is offline".
+            assertEquals(null, after.failure)
+
+            // A full run again replaces everything.
+            checkup.start()
+            val again = checkup.await { it.phase == CheckupPhase.DONE }
+            assertEquals(RelayVerdict.OFFLINE, again.verdict(outbox))
+        }
+
+    @Test
+    fun aFirstRunOfOneListCoversOnlyThatList() =
+        runBlocking {
+            val outbox = relayUrl(8274)
+            val indexer = relayUrl(8275)
+            val subject = TestSubject(rig)
+            subject.lists[RelayRole.OUTBOX] = listOf(outbox)
+            subject.lists[RelayRole.INDEXER] = listOf(indexer)
+            val checkup = RelayCheckup(subject, rig.scope)
+            checkup.start(setOf(RelayRole.INDEXER))
+            val done = checkup.await { it.phase == CheckupPhase.DONE }
+            assertEquals(setOf(indexer), done.relays.keys)
+            assertEquals(listOf(RelayRole.INDEXER), done.roles.map { it.role })
+        }
 }

@@ -3413,6 +3413,9 @@
         <item quantity="one">%1$d relay chưa được kiểm tra</item>
         <item quantity="other">%1$d relay chưa được kiểm tra</item>
     </plurals>
+    <string name="relay_checkup_check_list">Kiểm tra</string>
+    <string name="relay_checkup_check_list_again">Kiểm tra lại danh sách này</string>
+    <string name="relay_checkup_lists_to_check">Danh sách cần kiểm tra</string>
     <string name="relay_checkup_glance_title">Tổng quan relay của bạn</string>
     <string name="relay_checkup_glance_legend">Mỗi chấm là một relay: chạm vào để xem báo cáo. Vòng tròn nét đứt là chỗ cho thêm một relay; 3 relay mỗi danh sách là lý tưởng.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>

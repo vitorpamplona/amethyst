@@ -31,9 +31,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.relays.checkup.CheckupPhase
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckupState
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_metered_confirm
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_metered_warning
@@ -68,6 +71,7 @@ private val SingleColumnMaxWidth = 640.dp
 fun RelayCheckupScreen(
     accountViewModel: AccountViewModel,
     nav: INav,
+    checkOnly: Set<RelayRole> = emptySet(),
 ) {
     val checkup = accountViewModel.relayCheckup
     val state by checkup.state.collectAsStateWithLifecycle()
@@ -83,6 +87,7 @@ fun RelayCheckupScreen(
         nav = nav,
         iconOf = { nip11Cache.getFromCache(it).icon },
         latency = { RelayLatencySection(it, healthStore) },
+        checkOnly = checkOnly,
     )
 }
 
@@ -94,9 +99,20 @@ internal fun RelayCheckupScaffold(
     nav: INav,
     iconOf: RelayIconUrl,
     latency: @Composable (NormalizedRelayUrl) -> Unit = {},
+    checkOnly: Set<RelayRole> = emptySet(),
 ) {
-    var askMobileData by remember { mutableStateOf(false) }
-    val start = { if (isMetered) askMobileData = true else actions.start() }
+    // The lists waiting on the mobile-data question, when it is up.
+    var askMobileData by remember { mutableStateOf<Set<RelayRole>?>(null) }
+    val gated = remember(actions, isMetered) { actions.withStart { roles -> if (isMetered) askMobileData = roles else actions.start(roles) } }
+    val start = { gated.startAll() }
+    // Opened from one list's "Check": that list starts checking once, not again on every return.
+    var startedOnly by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(checkOnly) {
+        if (checkOnly.isNotEmpty() && !startedOnly && state.phase != CheckupPhase.RUNNING) {
+            startedOnly = true
+            gated.start(checkOnly)
+        }
+    }
     val isLargeScreen = LocalScreenLayout.current.isLargeScreen
     val running = state.phase == CheckupPhase.RUNNING
     val hasReport = state.relays.isNotEmpty()
@@ -119,39 +135,39 @@ internal fun RelayCheckupScaffold(
             when {
                 running -> {
                     Box(Modifier.widthIn(max = SingleColumnMaxWidth)) {
-                        CheckupRunningList(state, actions, iconOf, CheckupScreenPadding)
+                        CheckupRunningList(state, gated, iconOf, CheckupScreenPadding)
                     }
                 }
 
                 !hasReport && state.failure == null -> {
                     Box(Modifier.widthIn(max = SingleColumnMaxWidth)) {
                         LazyColumn(contentPadding = CheckupScreenPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            item(key = "intro") { CheckupIntro(start) }
-                            advancedItems(actions)
+                            item(key = "intro") { CheckupIntro(gated.start) }
+                            advancedItems(gated)
                         }
                     }
                 }
 
                 isLargeScreen && hasReport -> {
-                    CheckupWide(state, actions, iconOf, latency, start, CheckupScreenPadding)
+                    CheckupWide(state, gated, iconOf, latency, start, CheckupScreenPadding)
                 }
 
                 else -> {
                     Box(Modifier.widthIn(max = SingleColumnMaxWidth)) {
-                        CheckupReportList(state, actions, iconOf, start, CheckupScreenPadding)
+                        CheckupReportList(state, gated, iconOf, start, CheckupScreenPadding)
                     }
                 }
             }
         }
     }
 
-    if (askMobileData) {
+    askMobileData?.let { roles ->
         MobileDataConfirmDialog(
             onConfirm = {
-                askMobileData = false
-                actions.start()
+                askMobileData = null
+                actions.start(roles)
             },
-            onDismiss = { askMobileData = false },
+            onDismiss = { askMobileData = null },
             message = Res.string.relay_checkup_metered_warning,
             confirmLabel = Res.string.relay_checkup_metered_confirm,
         )

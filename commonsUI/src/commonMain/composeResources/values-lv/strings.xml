@@ -3607,6 +3607,9 @@
         <item quantity="one">%1$d relejs nav pārbaudīts</item>
         <item quantity="other">%1$d releji nav pārbaudīti</item>
     </plurals>
+    <string name="relay_checkup_check_list">Pārbaudīt</string>
+    <string name="relay_checkup_check_list_again">Pārbaudīt šo sarakstu vēlreiz</string>
+    <string name="relay_checkup_lists_to_check">Pārbaudāmie saraksti</string>
     <string name="relay_checkup_glance_title">Jūsu relay īsumā</string>
     <string name="relay_checkup_glance_legend">Katrs punkts ir relay: pieskarieties vienam, lai redzētu tā pārskatu. Raustīts aplis ir vieta vēl vienam; ideāli ir 3 katrā sarakstā.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>

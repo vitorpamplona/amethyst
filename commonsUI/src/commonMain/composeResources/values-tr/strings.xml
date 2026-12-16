@@ -3589,6 +3589,9 @@
         <item quantity="one">%1$d relay denetlenmedi</item>
         <item quantity="other">%1$d relay denetlenmedi</item>
     </plurals>
+    <string name="relay_checkup_check_list">Denetle</string>
+    <string name="relay_checkup_check_list_again">Bu listeyi yeniden denetle</string>
+    <string name="relay_checkup_lists_to_check">Denetlenecek listeler</string>
     <string name="relay_checkup_glance_title">Relay'lerinize genel bakış</string>
     <string name="relay_checkup_glance_legend">Her nokta bir relay'dir: raporunu görmek için birine dokunun. Kesikli daire bir tane daha için yerdir; liste başına 3 idealdir.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>

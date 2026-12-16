@@ -11948,6 +11948,9 @@
         <item quantity="one">%1$d relay não verificado</item>
         <item quantity="other">%1$d relays não verificados</item>
     </plurals>
+    <string name="relay_checkup_check_list">Verificar</string>
+    <string name="relay_checkup_check_list_again">Verificar esta lista novamente</string>
+    <string name="relay_checkup_lists_to_check">Listas a verificar</string>
     <string name="relay_checkup_glance_title">Seus relays num relance</string>
     <string name="relay_checkup_glance_legend">Cada ponto é um relay: toque em um para ver o relatório. Um círculo tracejado é espaço para mais um; 3 por lista é o ideal.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>

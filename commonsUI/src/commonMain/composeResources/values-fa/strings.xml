@@ -3589,6 +3589,9 @@
         <item quantity="one">%1$d رله بررسی نشد</item>
         <item quantity="other">%1$d رله بررسی نشد</item>
     </plurals>
+    <string name="relay_checkup_check_list">بررسی</string>
+    <string name="relay_checkup_check_list_again">بررسی دوبارهٔ این فهرست</string>
+    <string name="relay_checkup_lists_to_check">فهرست‌هایی که بررسی شوند</string>
     <string name="relay_checkup_glance_title">نگاهی کلی به رله\u200Cهایتان</string>
     <string name="relay_checkup_glance_legend">هر نقطه یک رله است: روی یکی بزنید تا گزارشش را ببینید. دایره خط\u200Cچین جا برای یکی دیگر است؛ 3 رله در هر فهرست ایده\u200Cآل است.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>

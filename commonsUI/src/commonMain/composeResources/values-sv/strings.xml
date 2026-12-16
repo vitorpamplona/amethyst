@@ -11948,6 +11948,9 @@
         <item quantity="one">%1$d relä inte kontrollerat</item>
         <item quantity="other">%1$d reläer inte kontrollerade</item>
     </plurals>
+    <string name="relay_checkup_check_list">Kontrollera</string>
+    <string name="relay_checkup_check_list_again">Kontrollera listan igen</string>
+    <string name="relay_checkup_lists_to_check">Listor att kontrollera</string>
     <string name="relay_checkup_glance_title">Dina reläer i överblick</string>
     <string name="relay_checkup_glance_legend">Varje prick är ett relä: tryck på ett för dess rapport. En streckad cirkel är plats för ett till; 3 per lista är idealiskt.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>

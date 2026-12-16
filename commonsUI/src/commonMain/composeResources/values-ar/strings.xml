@@ -3901,6 +3901,9 @@
         <item quantity="many">%1$d مرحّلًا لم يُفحص</item>
         <item quantity="other">%1$d مرحّل لم يُفحص</item>
     </plurals>
+    <string name="relay_checkup_check_list">افحص</string>
+    <string name="relay_checkup_check_list_again">افحص هذه القائمة مجددًا</string>
+    <string name="relay_checkup_lists_to_check">القوائم المراد فحصها</string>
     <string name="relay_checkup_glance_title">مرحّلاتك في لمحة</string>
     <string name="relay_checkup_glance_legend">كل نقطة مرحّل: انقر على واحدة لعرض تقريرها. الدائرة المتقطعة مكان لمرحّل إضافي، و3 في كل قائمة هو العدد المثالي.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>

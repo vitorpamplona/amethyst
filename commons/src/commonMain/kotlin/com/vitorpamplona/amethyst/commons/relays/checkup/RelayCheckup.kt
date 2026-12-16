@@ -84,29 +84,65 @@ class RelayCheckup(
     private val lock = KmpLock()
     private var job: Job? = null
     private val rechecks = HashMap<NormalizedRelayUrl, Job>()
+
+    // The lists the report covers: every list a run checked since the last full one.
     private var roles: Set<RelayRole> = RelayRole.CHECKUP_ORDER.toSet()
+
+    // What the running check carries over from the report for lists it does not check, per relay.
+    private var carried: Map<NormalizedRelayUrl, RelayResult> = emptyMap()
 
     private val _state = MutableStateFlow(RelayCheckupState())
     val state: StateFlow<RelayCheckupState> = _state.asStateFlow()
 
-    /** Runs the checks on every relay of [roles]. Ignored while a run is going. */
+    /**
+     * Runs the checks on every relay of [roles]. Ignored while a run is going. A run of some lists
+     * only replaces those lists' results: the report keeps every other list as the last run left
+     * it, so checking the DM relays alone does not wipe the outbox's verdicts.
+     */
     fun start(roles: Set<RelayRole> = RelayRole.CHECKUP_ORDER.toSet()) {
         lock.withLock {
             if (job?.isActive == true) return
-            this.roles = roles
+            val previous = _state.value
+            val hasReport = previous.phase == CheckupPhase.DONE && previous.relays.isNotEmpty()
+            this.roles = if (hasReport) this.roles + roles else roles
+            carried = if (hasReport) carryOver(previous.relays, roles) else emptyMap()
+            val checkedAt = if (hasReport) previous.roleCheckedAt.filterKeys { it !in roles } else emptyMap()
             val targets = targetsOf(roles)
             val now = TimeUtils.now()
-            val snoozed = _state.value.snoozed
+            val snoozed = previous.snoozed
             if (targets.isEmpty()) {
-                _state.value = RelayCheckupState(CheckupPhase.DONE, now, now, failure = CheckupFailure.NO_RELAYS, snoozed = snoozed).let { it.copy(roles = summaries(it.relays)) }
+                val kept = carried
+                carried = emptyMap()
+                _state.value =
+                    RelayCheckupState(
+                        CheckupPhase.DONE,
+                        now,
+                        now,
+                        relays = kept.toImmutableMap(),
+                        failure = if (kept.isEmpty()) CheckupFailure.NO_RELAYS else null,
+                        snoozed = snoozed,
+                        scope = roles.toImmutableSet(),
+                        roleCheckedAt = (checkedAt + roles.associateWith { now }).toImmutableMap(),
+                    ).let { it.copy(roles = summaries(it.relays), findability = findability(it.relays)) }
                 return
             }
             val tested = targets.entries.take(RelayCheckupEngine.MAX_RELAYS)
-            val relays =
+            val fresh =
                 targets.entries.associate { (relay, rs) ->
-                    relay to if (tested.any { it.key == relay }) RelayResult(relay, rs.toImmutableSet()) else RelayCheckupEngine.notTested(relay, rs)
+                    relay to merged(relay, if (tested.any { it.key == relay }) RelayResult(relay, rs.toImmutableSet()) else RelayCheckupEngine.notTested(relay, rs))
                 }
-            _state.value = RelayCheckupState(CheckupPhase.RUNNING, startedAt = now, relays = relays.toImmutableMap(), roles = summaries(relays), snoozed = snoozed)
+            val relays = carried + fresh
+            _state.value =
+                RelayCheckupState(
+                    CheckupPhase.RUNNING,
+                    startedAt = now,
+                    relays = relays.toImmutableMap(),
+                    roles = summaries(relays),
+                    findability = findability(relays),
+                    snoozed = snoozed,
+                    scope = roles.toImmutableSet(),
+                    roleCheckedAt = checkedAt.toImmutableMap(),
+                )
             // Off the main thread: the checks scan LocalCache and rebuild the report on every update.
             job =
                 scope.launch(Dispatchers.IO) {
@@ -116,7 +152,7 @@ class RelayCheckup(
                             val permits = Semaphore(RelayCheckupEngine.PARALLEL_RELAYS)
                             coroutineScope {
                                 tested.forEach { (relay, rs) ->
-                                    launch { permits.withPermit { engine.checkRelay(run, relay, rs) { publish(it) } } }
+                                    launch { permits.withPermit { engine.checkRelay(run, relay, rs) { publish(merged(relay, it)) } } }
                                 }
                             }
                             signFailed = run.signFailed
@@ -215,6 +251,43 @@ class RelayCheckup(
             engine.newRun(reuseRecent = true).use { run -> engine.checkRelay(run, relay, roles) { send(it) } }
         }
 
+    /**
+     * What the report keeps of [relays] when a run checks [checking] again: each relay's verdicts in
+     * the other lists. A relay that is only in the checked lists is left out; the run brings it back.
+     */
+    private fun carryOver(
+        relays: Map<NormalizedRelayUrl, RelayResult>,
+        checking: Set<RelayRole>,
+    ): Map<NormalizedRelayUrl, RelayResult> =
+        relays
+            .mapNotNull { (relay, result) ->
+                val others = result.roles.filterTo(LinkedHashSet()) { it !in checking }
+                if (others.isEmpty()) {
+                    null
+                } else {
+                    relay to
+                        result.copy(
+                            roles = others.toImmutableSet(),
+                            phase = RelayCheckPhase.DONE,
+                            progress = null,
+                            perRole = result.perRole.filterKeys { it in others }.toImmutableMap(),
+                        )
+                }
+            }.toMap()
+
+    /** [fresh], what the run found so far, over what the report carries for [relay]'s other lists. */
+    private fun merged(
+        relay: NormalizedRelayUrl,
+        fresh: RelayResult,
+    ): RelayResult {
+        val base = carried[relay] ?: return fresh
+        return fresh.copy(
+            roles = (base.roles + fresh.roles).toImmutableSet(),
+            perRole = (base.perRole.filterKeys { it !in fresh.roles } + fresh.perRole).toImmutableMap(),
+            evidence = if (fresh.phase == RelayCheckPhase.DONE) fresh.evidence else base.evidence,
+        )
+    }
+
     private fun targetsOf(roles: Set<RelayRole>): Map<NormalizedRelayUrl, Set<RelayRole>> {
         val map = LinkedHashMap<NormalizedRelayUrl, MutableSet<RelayRole>>()
         RelayRole.CHECKUP_ORDER.filter { it in roles }.forEach { role ->
@@ -257,19 +330,29 @@ class RelayCheckup(
             // Only a socket that never answered counts: a relay refusing the read is alive. One or two
             // dead relays can be just those relays, so it takes a few.
             val unfinished = s.relays.values.any { it.phase != RelayCheckPhase.DONE }
+            val checked = targetsOf(s.scope).keys
             val reaches =
                 s.relays.values
+                    .filter { it.relay in checked }
                     .mapNotNull { result -> result.common.firstNotNullOfOrNull { (it as? RelayCheck.Connects)?.reach } }
                     .filter { it != RelayReach.BLOCKED && it != RelayReach.WAITING_FOR_TOR }
             val offline = !unfinished && reaches.size >= OFFLINE_MIN_RELAYS && reaches.all { it == RelayReach.OFFLINE || it == RelayReach.TIMEOUT }
-            // Relays the run did not get to keep their roles, with no verdict.
+            // Relays the run did not get to keep their roles, with no verdict in the lists it was
+            // checking, and what the report already had for the others.
             val relays =
                 s.relays.mapValues { (relay, result) ->
-                    if (result.phase == RelayCheckPhase.DONE) result else RelayCheckupEngine.notTested(relay, result.roles)
+                    if (result.phase == RelayCheckPhase.DONE) {
+                        result
+                    } else {
+                        val untested = RelayCheckupEngine.notTested(relay, result.roles)
+                        untested.copy(perRole = (untested.perRole + result.perRole).toImmutableMap(), common = result.common)
+                    }
                 }
+            val now = TimeUtils.now()
             s.copy(
                 phase = CheckupPhase.DONE,
-                finishedAt = TimeUtils.now(),
+                finishedAt = now,
+                roleCheckedAt = (s.roleCheckedAt + s.scope.associateWith { now }).toImmutableMap(),
                 relays = relays.toImmutableMap(),
                 roles = summaries(relays),
                 findability = findability(relays),

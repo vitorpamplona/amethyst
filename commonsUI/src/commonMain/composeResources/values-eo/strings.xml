@@ -3589,6 +3589,9 @@
         <item quantity="one">%1$d relay-o ne kontrolita</item>
         <item quantity="other">%1$d relay-oj ne kontrolitaj</item>
     </plurals>
+    <string name="relay_checkup_check_list">Kontroli</string>
+    <string name="relay_checkup_check_list_again">Kontroli ĉi tiun liston denove</string>
+    <string name="relay_checkup_lists_to_check">Listoj kontrolotaj</string>
     <string name="relay_checkup_glance_title">Viaj relay-oj unuavide</string>
     <string name="relay_checkup_glance_legend">Ĉiu punkto estas relay-o: tuŝetu unu por ĝia raporto. Streketa cirklo estas loko por unu plia; 3 po listo estas ideale.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>

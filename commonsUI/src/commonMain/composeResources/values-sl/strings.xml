@@ -11686,6 +11686,9 @@
         <item quantity="few">%1$d releji niso preverjeni</item>
         <item quantity="other">%1$d relejev ni preverjenih</item>
     </plurals>
+    <string name="relay_checkup_check_list">Preveri</string>
+    <string name="relay_checkup_check_list_again">Ponovno preveri ta seznam</string>
+    <string name="relay_checkup_lists_to_check">Seznami za preverjanje</string>
     <string name="relay_checkup_glance_title">Tvoji releji na hitro</string>
     <string name="relay_checkup_glance_legend">Vsaka pika je rele: tapni jo za poročilo. Črtkan krog je prostor za še enega; 3 na seznam je idealno.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>

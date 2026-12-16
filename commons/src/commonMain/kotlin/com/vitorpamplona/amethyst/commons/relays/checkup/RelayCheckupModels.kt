@@ -346,7 +346,14 @@ data class RelayCheckupState(
     val failure: CheckupFailure? = null,
     /** Problems the user snoozed: they keep their verdict but leave [problemCount] until the verdict changes. */
     val snoozed: ImmutableSet<SnoozedProblem> = persistentSetOf(),
+    /** The lists the running (or last) run checks; the report may cover more, from earlier runs. */
+    val scope: ImmutableSet<RelayRole> = persistentSetOf(),
+    /** When each list the report covers was last checked: lists checked on their own differ. */
+    val roleCheckedAt: ImmutableMap<RelayRole, Long> = persistentMapOf(),
 ) {
+    /** True when the running (or last) run checked only some of the lists. */
+    val isPartialRun: Boolean get() = scope.isNotEmpty() && !scope.containsAll(RelayRole.CHECKUP_ORDER)
+
     val relaysDone: Int get() = relays.values.count { it.phase == RelayCheckPhase.DONE }
 
     fun isSnoozed(

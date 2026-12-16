@@ -11987,6 +11987,9 @@
         <item quantity="one">%1$d Relay nicht geprüft</item>
         <item quantity="other">%1$d Relays nicht geprüft</item>
     </plurals>
+    <string name="relay_checkup_check_list">Prüfen</string>
+    <string name="relay_checkup_check_list_again">Diese Liste erneut prüfen</string>
+    <string name="relay_checkup_lists_to_check">Zu prüfende Listen</string>
     <string name="relay_checkup_glance_title">Deine Relays auf einen Blick</string>
     <string name="relay_checkup_glance_legend">Jeder Punkt ist ein Relay: Tippe auf einen für seinen Bericht. Ein gestrichelter Kreis ist Platz für ein weiteres; 3 pro Liste sind ideal.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>

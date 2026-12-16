@@ -536,7 +536,7 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEndArgs<Route.EditRelays> { AllRelayListScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.ActiveSubscriptions> { ActiveSubscriptionsScreen(accountViewModel, nav) }
     composableFromEnd<Route.EventSync> { EventSyncScreen(accountViewModel, nav) }
-    composableFromEnd<Route.RelayCheckup>(capWidth = false) { RelayCheckupScreen(accountViewModel, nav) }
+    composableFromEndArgs<Route.RelayCheckup>(capWidth = false) { RelayCheckupScreen(accountViewModel, nav, it.roles.toSet()) }
     composableFromEndArgs<Route.RelayCheckupReport> { RelayCheckupReportScreen(it.url, accountViewModel, nav) }
     composableFromEndArgs<Route.RelayFinder> { RelayFinderScreen(it.role, it.replacing, accountViewModel, nav) }
     composableFromEndArgs<Route.RelayMove> { RelayMoveScreen(it.to, it.from, it.roles, accountViewModel, nav) }

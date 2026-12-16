@@ -10824,6 +10824,9 @@
         <item quantity="one">%1$d रिले की जाँच नहीं हुई</item>
         <item quantity="other">%1$d रिले की जाँच नहीं हुई</item>
     </plurals>
+    <string name="relay_checkup_check_list">जाँचें</string>
+    <string name="relay_checkup_check_list_again">इस सूची को फिर से जाँचें</string>
+    <string name="relay_checkup_lists_to_check">जाँचने के लिए सूचियाँ</string>
     <string name="relay_checkup_glance_title">आपके पुनःप्रसारक एक दृष्टि में</string>
     <string name="relay_checkup_glance_legend">प्रत्येक बिन्दु एक पुनःप्रसारक है: उसका विवरण देखने के लिए किसी एक पर दबाएँ। खण्डित वृत्त एक और के लिए स्थान है; प्रति सूची ३ आदर्श हैं।</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>

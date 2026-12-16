@@ -172,7 +172,7 @@ fun buildSettingsCatalog(
                         icon = SettingsIcon.Painter(Res.drawable.relays, 4),
                         keywordsRes = Res.string.relay_setup_search_keywords,
                     ) { nav.nav(Route.EditRelays) },
-                    symEntry(Res.string.relay_checkup_title, MaterialSymbols.Checklist, Res.string.relay_checkup_search_keywords, Route.RelayCheckup),
+                    symEntry(Res.string.relay_checkup_title, MaterialSymbols.Checklist, Res.string.relay_checkup_search_keywords, Route.RelayCheckup()),
                     symEntry(Res.string.route_import_follows, MaterialSymbols.GroupAdd, Res.string.import_follows_search_keywords, Route.ImportFollowsSelectUser),
                     symEntry(Res.string.media_servers, MaterialSymbols.CloudUpload, Res.string.media_servers_search_keywords, Route.EditMediaServers),
                     symEntry(Res.string.nests_servers_title, MaterialSymbols.CloudUpload, Res.string.nests_servers_search_keywords, Route.EditNestsServers),

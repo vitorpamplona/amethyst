@@ -3486,6 +3486,9 @@
     <plurals name="relay_checkup_not_checked">
         <item quantity="other">%1$d relay belum diperiksa</item>
     </plurals>
+    <string name="relay_checkup_check_list">Periksa</string>
+    <string name="relay_checkup_check_list_again">Periksa daftar ini lagi</string>
+    <string name="relay_checkup_lists_to_check">Daftar yang diperiksa</string>
     <string name="relay_checkup_glance_title">Sekilas relay Anda</string>
     <string name="relay_checkup_glance_legend">Setiap titik adalah relay: ketuk salah satunya untuk melihat laporannya. Lingkaran putus-putus adalah tempat untuk satu lagi; 3 per daftar adalah ideal.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>

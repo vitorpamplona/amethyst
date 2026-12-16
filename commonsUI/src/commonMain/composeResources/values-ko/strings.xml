@@ -3394,6 +3394,9 @@
     <plurals name="relay_checkup_not_checked">
         <item quantity="other">확인하지 않은 릴레이 %1$d개</item>
     </plurals>
+    <string name="relay_checkup_check_list">확인</string>
+    <string name="relay_checkup_check_list_again">이 목록 다시 확인</string>
+    <string name="relay_checkup_lists_to_check">확인할 목록</string>
     <string name="relay_checkup_glance_title">내 relay 한눈에 보기</string>
     <string name="relay_checkup_glance_legend">각 점은 relay입니다. 하나를 탭하면 보고서를 볼 수 있습니다. 점선 원은 하나 더 추가할 수 있는 자리이며, 목록당 3개가 이상적입니다.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>

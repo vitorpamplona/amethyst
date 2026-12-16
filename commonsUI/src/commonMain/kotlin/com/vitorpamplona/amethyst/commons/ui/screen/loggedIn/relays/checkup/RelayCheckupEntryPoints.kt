@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -49,6 +50,7 @@ import com.vitorpamplona.amethyst.commons.relays.checkup.CheckupPhase
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckupState
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_list
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_checking
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_find_a_relay
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_not_checked
@@ -76,7 +78,7 @@ fun RelayCheckupStatusRow(
     modifier: Modifier = Modifier,
 ) {
     val state by accountViewModel.relayCheckup.state.collectAsStateWithLifecycle()
-    RelayCheckupStatusRow(state, modifier) { nav.nav(Route.RelayCheckup) }
+    RelayCheckupStatusRow(state, modifier) { nav.nav(Route.RelayCheckup()) }
 }
 
 @Composable
@@ -152,6 +154,29 @@ internal fun RelayCheckupStatusRow(
             )
             Icon(MaterialSymbols.ChevronRight, contentDescription = null, tint = grey)
         }
+    }
+}
+
+/** A list's header buttons in Relay Settings: check just this list, and find a relay for it. */
+@Composable
+fun RelayListButtons(
+    role: RelayRole,
+    nav: INav,
+) {
+    Column(horizontalAlignment = Alignment.End) {
+        CheckListButton(role, nav)
+        FindRelayButton(role, nav)
+    }
+}
+
+/** Opens the Checkup checking only [role]'s relays; the rest of the report stays as it was. */
+@Composable
+fun CheckListButton(
+    role: RelayRole,
+    nav: INav,
+) {
+    TextButton(onClick = { nav.nav(Route.RelayCheckup(listOf(role))) }) {
+        Text(stringRes(Res.string.relay_checkup_check_list))
     }
 }
 

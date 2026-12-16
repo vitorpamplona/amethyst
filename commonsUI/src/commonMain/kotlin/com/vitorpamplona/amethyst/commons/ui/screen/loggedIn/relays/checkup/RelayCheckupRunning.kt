@@ -56,7 +56,8 @@ internal fun CheckupRunningList(
 ) {
     // Every publish replaces one relay's result and keeps the others' instances, so the rows below
     // (one composable per relay) skip unless their own relay changed.
-    val all = remember(state.relays) { state.relays.values.toList() }
+    // Only the relays of the lists this run checks: the report's other lists keep their verdicts.
+    val all = remember(state.relays, state.scope) { state.relays.values.filter { r -> state.scope.isEmpty() || r.roles.any { it in state.scope } } }
     val now = remember(all) { all.filter { it.phase != RelayCheckPhase.DONE && it.phase != RelayCheckPhase.WAITING } }
     val done = remember(all) { all.count { it.phase == RelayCheckPhase.DONE } }
 

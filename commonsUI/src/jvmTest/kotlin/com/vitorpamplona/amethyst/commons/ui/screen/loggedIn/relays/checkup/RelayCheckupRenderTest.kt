@@ -39,6 +39,9 @@ import com.vitorpamplona.amethyst.commons.ui.layouts.ScreenLayoutSpec
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.EmptyNav
 import com.vitorpamplona.amethyst.commons.ui.theme.AmethystPreviewTheme
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableMap
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 import kotlin.test.Test
@@ -106,6 +109,21 @@ class RelayCheckupRenderTest {
         checkup("a1-phone-failure", RelayCheckupSamples.failure(), 412, 900, ScreenLayoutSpec.Phone)
         checkup("b-phone-running", RelayCheckupSamples.running(), 412, 1500, ScreenLayoutSpec.Phone)
         checkup("a1-phone-delivery", RelayCheckupSamples.doneWithDeliveryProblems(), 412, 3400, ScreenLayoutSpec.Phone)
+    }
+
+    @Test
+    fun oneListScreens() {
+        // The DM list checked on its own an hour after the rest: each card says when.
+        val done = RelayCheckupSamples.doneWithProblems()
+        val at = done.finishedAt ?: TimeUtils.now()
+        val mixed =
+            done.copy(
+                scope = persistentSetOf(RelayRole.DM_INBOX),
+                roleCheckedAt = RelayRole.CHECKUP_ORDER.associateWith { if (it == RelayRole.DM_INBOX) at else at - 3_600 }.toImmutableMap(),
+            )
+        checkup("a1-phone-one-list", mixed, 412, 3000, ScreenLayoutSpec.Phone)
+        checkup("b-phone-running-one-list", RelayCheckupSamples.running().copy(scope = persistentSetOf(RelayRole.DM_INBOX)), 412, 1200, ScreenLayoutSpec.Phone)
+        checkup("a2-wide-one-list", mixed, 1280, 1400, wide)
     }
 
     @Test

@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -42,6 +43,8 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -50,6 +53,7 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -58,6 +62,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -78,6 +83,7 @@ import com.vitorpamplona.amethyst.commons.resources.relay_checkup_cell_count
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_cell_current
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_cell_finds_you
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_cell_private
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_list_again
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_column_ping
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_column_relay
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_not_available
@@ -176,7 +182,7 @@ private fun LazyListScope.matrixItems(
     state.failure?.let { failure -> item(key = "failure") { CheckupFailureCard(failure, actions, onStart) } }
     if (state.relays.isNotEmpty()) {
         item(key = "hero") { CheckupHeadline(state, actions) }
-        item(key = "matrix") { RelayRoleMatrix(state, selected, onSelect) }
+        item(key = "matrix") { RelayRoleMatrix(state, selected, onSelect, onCheckList = { actions.start(setOf(it)) }) }
         if (state.findability.any { it.status == CheckStatus.WARN || it.status == CheckStatus.BAD }) {
             item(key = "findability") { FindabilityCard(state.findability, actions) }
         }
@@ -203,6 +209,7 @@ internal fun RelayRoleMatrix(
     state: RelayCheckupState,
     selected: NormalizedRelayUrl?,
     onSelect: (NormalizedRelayUrl) -> Unit,
+    onCheckList: ((RelayRole) -> Unit)? = null,
 ) {
     val roles = state.matrixRoles()
     val relays = state.relays.values.toList()
@@ -229,7 +236,13 @@ internal fun RelayRoleMatrix(
             Box(Modifier.weight(1f)) {
                 Column(Modifier.horizontalScroll(scroll)) {
                     Row(Modifier.height(MatrixHeaderHeight), verticalAlignment = Alignment.CenterVertically) {
-                        roles.forEach { HeaderCell(stringRes(it.shortRes()), RoleColumnWidth, Alignment.Center) }
+                        roles.forEach { role ->
+                            if (onCheckList != null) {
+                                RoleHeaderCell(role) { onCheckList(role) }
+                            } else {
+                                HeaderCell(stringRes(role.shortRes()), RoleColumnWidth, Alignment.Center)
+                            }
+                        }
                     }
                     relays.forEach { result ->
                         HorizontalDivider(Modifier.width(rolesWidth), color = divider)
@@ -339,6 +352,35 @@ private fun HeaderCell(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+    }
+}
+
+/** A list's column header: tap it to check that list again. */
+@Composable
+private fun RoleHeaderCell(
+    role: RelayRole,
+    onCheck: () -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    Box(Modifier.width(RoleColumnWidth)) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(MatrixHeaderHeight)
+                .clickable(role = Role.Button) { open = true },
+            contentAlignment = Alignment.Center,
+        ) {
+            HeaderCell(stringRes(role.shortRes()), RoleColumnWidth, Alignment.Center)
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(stringRes(Res.string.relay_checkup_check_list_again)) },
+                onClick = {
+                    open = false
+                    onCheck()
+                },
+            )
+        }
     }
 }
 

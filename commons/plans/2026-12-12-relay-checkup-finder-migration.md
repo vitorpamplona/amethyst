@@ -144,6 +144,17 @@ Three things the app gets wrong silently today, which a Checkup would surface:
 - Settings → Account (where Relay Sync is today);
 - a chip on each `RelayListRow` that opens the report;
 - the existing unhealthy-relay signal from `RelayHealthStore` as a badge on the card.
+- a "Check" button on each list's section in Relay Settings, which opens the Checkup checking only
+  that list (`Route.RelayCheckup(roles)`).
+
+**One list or several (decided 2026-12-16):** one screen, not one per list. The intro has a chip
+per list (all on by default), each role card ends with "Check this list again", and on wide
+screens a list's column header offers the same. A run of some lists merges into the report:
+`RelayCheckup.start(roles)` replaces only those lists' verdicts and keeps every other list, and a
+relay's verdicts in the lists the run does not check, as the last run left them
+(`RelayCheckupState.scope`, `roleCheckedAt`). When the lists were checked at different times,
+each card says when its list was. "Run again" still checks everything. A relay in several lists
+is connected once per run, so checking the lists together stays cheaper than one at a time.
 
 **Layout** (mockup screens A1, A2):
 - A verdict header on top: "All good" / "3 things need attention".

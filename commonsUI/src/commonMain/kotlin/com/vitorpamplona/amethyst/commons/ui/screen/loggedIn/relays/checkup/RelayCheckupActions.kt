@@ -38,7 +38,8 @@ import com.vitorpamplona.quartz.utils.Log
  */
 @Immutable
 class RelayCheckupActions(
-    val start: () -> Unit,
+    /** Runs the checks on the relays of these lists; every list for a full run. */
+    val start: (Set<RelayRole>) -> Unit,
     val stop: () -> Unit,
     val recheck: (NormalizedRelayUrl) -> Unit,
     /** Sends the latest lists to every stale indexer and outbox; returns how many relays it sent to. */
@@ -54,10 +55,16 @@ class RelayCheckupActions(
     val gatherAll: () -> Unit,
     val openRelaySettings: () -> Unit,
 ) {
+    /** The same actions with [start] replaced, e.g. to ask about mobile data first. */
+    fun withStart(start: (Set<RelayRole>) -> Unit) = RelayCheckupActions(start, stop, recheck, republish, copyMissing, findReplacement, findRelay, keep, logIn, openReport, openInfo, openUrl, gatherAll, openRelaySettings)
+
+    /** Every list the Checkup knows. */
+    fun startAll() = start(RelayRole.CHECKUP_ORDER.toSet())
+
     companion object {
         val None =
             RelayCheckupActions(
-                start = {},
+                start = { _ -> },
                 stop = {},
                 recheck = {},
                 republish = { 0 },
@@ -83,7 +90,7 @@ fun rememberRelayCheckupActions(
     val uriHandler = LocalUriHandler.current
     return remember(checkup, nav, uriHandler) {
         RelayCheckupActions(
-            start = { checkup.start() },
+            start = { roles -> checkup.start(roles) },
             stop = { checkup.stop() },
             recheck = { checkup.recheck(it) },
             republish = { checkup.republishLatestLists() },
