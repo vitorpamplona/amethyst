@@ -254,8 +254,37 @@ class RelayCheckup(
         compareEvents: Boolean,
     ): Flow<RelayResult> =
         channelFlow {
-            engine.newRun(reuseRecent = true).use { run -> engine.checkRelay(run, relay, roles, compareEvents) { send(it) } }
+            engine.newRun(reuseRecent = true).use { run ->
+                engine.checkRelay(run, relay, roles, compareEvents) {
+                    send(it)
+                    if (compareEvents && it.phase == RelayCheckPhase.DONE) adopt(it)
+                }
+            }
         }
+
+    /**
+     * Puts a full check another tool ran ([check]: the Move's verify, a Finder test) into the
+     * report, for the lists the report already covers that relay in, so the report does not keep
+     * showing what the Move just copied as missing. Ignored for a relay the report does not cover
+     * or while a run or a recheck is checking it.
+     */
+    private fun adopt(fresh: RelayResult) {
+        lock.withLock {
+            val current = _state.value
+            if (current.phase != CheckupPhase.DONE) return
+            val existing = current.relays[fresh.relay]?.takeIf { it.phase == RelayCheckPhase.DONE } ?: return
+            val shared = fresh.perRole.filterKeys { it in existing.roles }
+            if (shared.isEmpty()) return
+            publish(
+                existing.copy(
+                    common = fresh.common,
+                    perRole = (existing.perRole + shared).toImmutableMap(),
+                    evidence = if (shared.keys.containsAll(existing.roles)) fresh.evidence else existing.evidence,
+                    checkedAt = fresh.checkedAt,
+                ),
+            )
+        }
+    }
 
     /**
      * What the report keeps of [relays] when a run checks [checking] again: each relay's verdicts in

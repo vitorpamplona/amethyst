@@ -38,6 +38,7 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlin.test.AfterTest
@@ -243,6 +244,36 @@ class RelayCheckupHolderTest {
                     .holds
                     ?.missing,
             )
+        }
+
+    @Test
+    fun aMovesCheckOfAReportedRelayUpdatesTheReport() =
+        runBlocking {
+            val a = relayUrl(8261)
+            val b = relayUrl(8262)
+            val stranger = relayUrl(8263)
+            val subject = TestSubject(rig)
+            val notes = subject.notes(3)
+            rig.seed(a, notes)
+            rig.seed(b, notes.take(2))
+            subject.lists[RelayRole.OUTBOX] = listOf(a, b)
+            val checkup = RelayCheckup(subject, rig.scope)
+            checkup.start(setOf(RelayRole.OUTBOX))
+            val before = checkup.await { it.phase == CheckupPhase.DONE }
+            assertEquals(RelayVerdict.MISSING_DATA, before.verdict(b))
+
+            // "Copy missing" fills b, then its verify checks b through the same holder.
+            rig.seed(b, notes.drop(2))
+            val quick = checkup.check(b, setOf(RelayRole.OUTBOX), compareEvents = false).toList().last()
+            assertEquals(RelayCheckPhase.DONE, quick.phase)
+            assertEquals(RelayVerdict.MISSING_DATA, checkup.state.value.verdict(b), "a check without the comparison cannot clear it")
+
+            checkup.check(b, setOf(RelayRole.OUTBOX)).toList()
+            assertEquals(RelayVerdict.GOOD, checkup.state.value.verdict(b), "the report shows what the verify found")
+            assertEquals(CheckupPhase.DONE, checkup.state.value.phase)
+
+            checkup.check(stranger, setOf(RelayRole.OUTBOX)).toList()
+            assertFalse(stranger in checkup.state.value.relays, "a relay the report does not cover stays out of it")
         }
 
     @Test
