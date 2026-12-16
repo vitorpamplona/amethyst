@@ -320,7 +320,7 @@
     <string name="qr_scanner_kind_cashu">To jest token Cashu.</string>
     <string name="qr_scanner_kind_web">To jest link do strony internetowej.</string>
     <string name="qr_scanner_kind_text">To jest zwykły tekst, a nie kod Nostra.</string>
-    <string name="qr_scanner_kind_hex_key">Jest to surowy klucz składający się z 64 znaków. Może to być klucz publiczny lub prywatny, a otwarcie klucza prywatnego jako profilu spowodowałoby wysłanie go do twoich serwerów przekaźnikowych. Otwórz go tylko wtedy, gdy masz pewność, że jest to klucz publiczny.</string>
+    <string name="qr_scanner_kind_hex_key">Jest to surowy klucz składający się z 64 znaków. Może to być klucz publiczny lub prywatny, a otwarcie klucza prywatnego jako profilu spowodowałoby wysłanie go do twoich transmiterów. Otwórz go tylko wtedy, gdy masz pewność, że jest to klucz publiczny.</string>
     <string name="qr_scanner_open_as_profile">Jest to klucz publiczny – profil otwarty</string>
     <string name="qr_scanner_kind_nostr_unsupported">To jest kod Nostr, ale nie może on zostać otwarty.</string>
     <string name="qr_scanner_label_profile">Profil</string>
@@ -1902,7 +1902,7 @@
     <string name="relay_group_pinned_label">Przypięta</string>
     <string name="relay_group_pinned_content_description">Przypięte wiadomości</string>
     <string name="relay_group_open">Grupa otwarta</string>
-    <string name="relay_group_channels_empty">Brak grup na tym przekaźniku transmiterze.</string>
+    <string name="relay_group_channels_empty">Brak grup na tym transmiterze.</string>
     <string name="relay_group_channels_not_nip29">Ten transmiter nie informuje o obsłudze grup (NIP-29), więc może ich nie obsługiwać.</string>
     <string name="relay_group_relay_not_nip29">Może nie obsługiwać grup (NIP-29)</string>
     <string name="relay_group_invite_preparing">Przygotowywanie zaproszenia…</string>
@@ -3164,7 +3164,7 @@
     <string name="request_to_vanish_description">Poproś transmitery o całkowite usunięcie wszystkich Twoich danych z okresu do wybranej daty. Działanie to opiera się na standardzie NIP-62 i w niektórych jurysdykcjach ma moc prawną.</string>
     <string name="vanish_target_relay">Transmitery docelowe</string>
     <string name="vanish_all_relays">WSZYSTKIE TRANSMITERY</string>
-    <string name="vanish_all_relays_warning">Spowoduje to wysłanie żądania do WSZYSTKICH przekaźników o usunięcie wszystkich danych powiązanych z Twoim kluczem do wybranej daty. Informacja ta zostanie rozpowszechniona tak szeroko, jak to tylko możliwe. Czynności tej nie można cofnąć.</string>
+    <string name="vanish_all_relays_warning">Spowoduje to wysłanie żądania do WSZYSTKICH transmiterów o usunięcie wszystkich danych powiązanych z Twoim kluczem do wybranej daty. Informacja ta zostanie rozpowszechniona tak szeroko, jak to tylko możliwe. Czynności tej nie można cofnąć.</string>
     <string name="vanish_date_label">Usuń dane aż do</string>
     <string name="vanish_date_explainer">Wszystkie wydarzenia utworzone przed tą datą zostaną zgłoszone do usunięcia z wybranego transmitera.</string>
     <string name="vanish_reason_label">Powód (Opcjonalne)</string>
@@ -3592,7 +3592,7 @@
         <item quantity="many">%1$d/ transmiterów</item>
         <item quantity="other">%1$d transmitery</item>
     </plurals>
-    <string name="active_subs_search_keywords">subskrypcje filtry przekaźniki, żądania (reqs) połączenia dlaczego diagnostyka</string>
+    <string name="active_subs_search_keywords">subskrypcje filtry transmitery, żądania (reqs) połączenia dlaczego diagnostyka</string>
     <string name="active_subs_share">%1$d% z wszystkich</string>
     <string name="active_subs_title">Aktywne subskrypcje transmitera</string>
     <plurals name="active_subs_untagged">
@@ -6856,7 +6856,7 @@
     <string name="backup_review_words_and_hashtags">Wyrazy &amp; hasztagi</string>
     <string name="backup_type_app_settings">zsynchronizowane ustawienia aplikacji</string>
     <string name="backup_type_app_settings_explainer">Ustawienia Amethyst są synchronizowane na wszystkich Twoich urządzeniach. Są one zaszyfrowane, więc można porównać jedynie sam fakt ich obecności.</string>
-    <string name="backup_type_blocked_relays">lista zablokowanych przekaźników</string>
+    <string name="backup_type_blocked_relays">lista zablokowanych transmiterów</string>
     <string name="backup_type_blocked_relays_explainer">Transmitery, z którymi ta aplikacja nigdy się nie łączy.</string>
     <string name="backup_type_bolt12_offers">Oferta BOLT12</string>
     <string name="backup_type_bolt12_offers_explainer">Ta możliwość pozwala innym płacić Ci za pomocą Lightning.</string>
@@ -7465,7 +7465,7 @@
     <string name="relay_latency_ping">Ping</string>
     <string name="relay_latency_median_of">mediana %1$d</string>
     <string name="relay_latency_slow">Wolniejszy %1$s×</string>
-    <string name="relay_latency_slow_detail">%1$s trwa %2$s× razy dłużej niż w przypadku pozostałych przekaźników (%3$d ms w porównaniu z %4$d ms).</string>
+    <string name="relay_latency_slow_detail">%1$s trwa %2$s× razy dłużej niż w przypadku pozostałych transmiterów (%3$d ms w porównaniu z %4$d ms).</string>
     <string name="privacy_lock_title">Blokada prywatności</string>
     <string name="privacy_lock_search_keywords">blokada, prywatność, kod PIN, hasło, dane biometryczne, odcisk palca, blokada aplikacji, blokada wiadomości, blokada portfela</string>
     <string name="privacy_lock_explanation">Ukryj wybrane elementy aplikacji Amethyst za odciskiem palca, rozpoznawaniem twarzy lub kodem PIN urządzenia. Blokada zostanie ponownie aktywowana po opuszczeniu chronionego obszaru oraz po upływie podanego poniżej czasu bezczynności aplikacji.</string>
