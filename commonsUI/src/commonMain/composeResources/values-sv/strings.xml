@@ -11675,5 +11675,16 @@
     <string name="quiet_follows_private">Privat</string>
     <string name="quiet_follows_public">Offentlig</string>
     <string name="quiet_follows_wait_for_check">Klar när kontrollen är färdig</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">har inte postat på %1$s</item>
+        <item quantity="other">har inte postat på %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">av %1$d följd</item>
+        <item quantity="other">av %1$d följda</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Postat nyligen</string>
+    <string name="lists_follow_sets_empty">Inga följelistor än</string>
+    <string name="lists_follow_packs_empty">Inga följpaket än</string>
     <string name="people_list_not_found_description">Den här listan finns inte på enheten. Den kan ha raderats, eller så har den inte kommit från dina reläer än.</string>
 </resources>

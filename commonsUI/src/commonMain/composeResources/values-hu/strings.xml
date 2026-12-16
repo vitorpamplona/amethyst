@@ -10551,5 +10551,16 @@
     <string name="quiet_follows_private">Privát</string>
     <string name="quiet_follows_public">Nyilvános</string>
     <string name="quiet_follows_wait_for_check">Az ellenőrzés végeztével elérhető</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">nem posztolt %1$s óta</item>
+        <item quantity="other">nem posztolt %1$s óta</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">%1$d követettből</item>
+        <item quantity="other">%1$d követettből</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Nemrég posztolt</string>
+    <string name="lists_follow_sets_empty">Még nincsenek követési listák</string>
+    <string name="lists_follow_packs_empty">Még nincsenek követett csomagok</string>
     <string name="people_list_not_found_description">Ez a lista nincs ezen az eszközön. Lehet, hogy törölték, vagy még nem érkezett meg a csomópontjaidról.</string>
 </resources>

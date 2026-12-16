@@ -3540,5 +3540,24 @@
     <string name="quiet_follows_private">خاص</string>
     <string name="quiet_follows_public">عام</string>
     <string name="quiet_follows_wait_for_check">جاهز بعد انتهاء التحقق</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="zero">لم ينشروا منذ %1$s</item>
+        <item quantity="one">لم ينشر منذ %1$s</item>
+        <item quantity="two">لم ينشرا منذ %1$s</item>
+        <item quantity="few">لم ينشروا منذ %1$s</item>
+        <item quantity="many">لم ينشروا منذ %1$s</item>
+        <item quantity="other">لم ينشروا منذ %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="zero">من أصل %1$d متابَع</item>
+        <item quantity="one">من أصل %1$d متابَع</item>
+        <item quantity="two">من أصل %1$d متابَعَين</item>
+        <item quantity="few">من أصل %1$d متابَعين</item>
+        <item quantity="many">من أصل %1$d متابَعًا</item>
+        <item quantity="other">من أصل %1$d متابَع</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">نشروا مؤخرًا</string>
+    <string name="lists_follow_sets_empty">لا توجد قوائم متابَعين بعد</string>
+    <string name="lists_follow_packs_empty">لا توجد حزم متابعة بعد</string>
     <string name="people_list_not_found_description">هذه القائمة غير موجودة على هذا الجهاز. ربما حُذفت، أو لم تصل من المرحلات بعد.</string>
 </resources>

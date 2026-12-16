@@ -3137,5 +3137,16 @@
     <string name="quiet_follows_private">Riêng tư</string>
     <string name="quiet_follows_public">Công khai</string>
     <string name="quiet_follows_wait_for_check">Sẵn sàng khi kiểm tra xong</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">chưa đăng bài trong %1$s</item>
+        <item quantity="other">chưa đăng bài trong %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">trên tổng số %1$d lượt theo dõi</item>
+        <item quantity="other">trên tổng số %1$d lượt theo dõi</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Đã đăng gần đây</string>
+    <string name="lists_follow_sets_empty">Chưa có danh sách theo dõi nào</string>
+    <string name="lists_follow_packs_empty">Chưa có gói theo dõi nào</string>
     <string name="people_list_not_found_description">Danh sách này không có trên thiết bị. Có thể nó đã bị xóa hoặc chưa đến từ các relay của bạn.</string>
 </resources>

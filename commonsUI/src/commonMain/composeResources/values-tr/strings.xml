@@ -3316,5 +3316,16 @@
     <string name="quiet_follows_private">Gizli</string>
     <string name="quiet_follows_public">Herkese açık</string>
     <string name="quiet_follows_wait_for_check">Kontrol bitince hazır</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">%1$s boyunca gönderi paylaşmadı</item>
+        <item quantity="other">%1$s boyunca gönderi paylaşmadı</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">%1$d takip arasından</item>
+        <item quantity="other">%1$d takip arasından</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Yakın zamanda paylaştı</string>
+    <string name="lists_follow_sets_empty">Henüz takip listesi yok</string>
+    <string name="lists_follow_packs_empty">Henüz takip paketi yok</string>
     <string name="people_list_not_found_description">Bu liste bu cihazda yok. Silinmiş olabilir ya da henüz aktarıcılarınızdan gelmemiş olabilir.</string>
 </resources>

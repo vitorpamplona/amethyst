@@ -3220,5 +3220,16 @@
     <string name="quiet_follows_private">Faragha</string>
     <string name="quiet_follows_public">Umma</string>
     <string name="quiet_follows_wait_for_check">Itakuwa tayari ukaguzi ukikamilika</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">hajachapisha kwa %1$s</item>
+        <item quantity="other">hawajachapisha kwa %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">kati ya anayefuatwa %1$d</item>
+        <item quantity="other">kati ya wanaofuatwa %1$d</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Wamechapisha hivi karibuni</string>
+    <string name="lists_follow_sets_empty">Bado hakuna orodha za ufuatiliaji</string>
+    <string name="lists_follow_packs_empty">Bado hakuna vifurushi vya kufuata</string>
     <string name="people_list_not_found_description">Orodha hii haipo kwenye kifaa hiki. Huenda imefutwa, au bado haijafika kutoka kwa relay zako.</string>
 </resources>

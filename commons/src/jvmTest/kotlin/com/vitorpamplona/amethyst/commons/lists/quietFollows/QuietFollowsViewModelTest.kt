@@ -107,6 +107,8 @@ class QuietFollowsViewModelTest {
             val state = viewModel.uiState.value
             assertEquals(setOf(QuietBucket.SIX_TO_TWELVE_MONTHS, QuietBucket.ONE_TO_TWO_YEARS), state.groups.map { it.bucket }.toSet())
             assertEquals(setOf(quiet.hex, alsoQuiet.hex), state.selected.map { it.pubkeyHex }.toSet())
+            // The one who posted two weeks ago is counted in the header's bar, not listed.
+            assertEquals(1, state.active)
 
             viewModel.move(state.selected)
 

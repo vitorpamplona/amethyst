@@ -11675,5 +11675,16 @@
     <string name="quiet_follows_private">Privado</string>
     <string name="quiet_follows_public">Público</string>
     <string name="quiet_follows_wait_for_check">Disponível quando a verificação terminar</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">não posta há %1$s</item>
+        <item quantity="other">não postam há %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">de %1$d seguido</item>
+        <item quantity="other">de %1$d seguidos</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Postaram recentemente</string>
+    <string name="lists_follow_sets_empty">Ainda não há listas de seguidores</string>
+    <string name="lists_follow_packs_empty">Ainda não há pacotes Seguir</string>
     <string name="people_list_not_found_description">Esta lista não está neste dispositivo. Pode ter sido excluída ou ainda não chegou dos seus relays.</string>
 </resources>

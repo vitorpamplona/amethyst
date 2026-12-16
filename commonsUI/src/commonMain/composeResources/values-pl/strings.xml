@@ -11369,5 +11369,20 @@
     <string name="quiet_follows_private">Prywatne</string>
     <string name="quiet_follows_public">Publiczne</string>
     <string name="quiet_follows_wait_for_check">Dostępne po zakończeniu sprawdzania</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">nie publikowała nic przez %1$s</item>
+        <item quantity="few">nie publikowały nic przez %1$s</item>
+        <item quantity="many">nie publikowało nic przez %1$s</item>
+        <item quantity="other">nie publikowało nic przez %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">z %1$d obserwowanego konta</item>
+        <item quantity="few">z %1$d obserwowanych kont</item>
+        <item quantity="many">z %1$d obserwowanych kont</item>
+        <item quantity="other">z %1$d obserwowanego konta</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Niedawno publikowali</string>
+    <string name="lists_follow_sets_empty">Brak jeszcze list obserwowanych</string>
+    <string name="lists_follow_packs_empty">Brak jeszcze pakietów subskrybentów</string>
     <string name="people_list_not_found_description">Tej listy nie ma na tym urządzeniu. Mogła zostać usunięta albo jeszcze nie dotarła z Twoich przekaźników.</string>
 </resources>

@@ -3220,5 +3220,16 @@
     <string name="quiet_follows_private">Yksityinen</string>
     <string name="quiet_follows_public">Julkinen</string>
     <string name="quiet_follows_wait_for_check">Valmis, kun tarkistus päättyy</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">ei ole julkaissut mitään %1$s</item>
+        <item quantity="other">ei ole julkaissut mitään %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">yhteensä %1$d seurattavasta</item>
+        <item quantity="other">yhteensä %1$d seurattavasta</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Julkaissut äskettäin</string>
+    <string name="lists_follow_sets_empty">Ei vielä seurauslistoja</string>
+    <string name="lists_follow_packs_empty">Ei vielä seuraajapaketteja</string>
     <string name="people_list_not_found_description">Tätä listaa ei ole tällä laitteella. Se on ehkä poistettu, tai se ei ole vielä saapunut välittimiltäsi.</string>
 </resources>

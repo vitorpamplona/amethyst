@@ -11369,5 +11369,20 @@
     <string name="quiet_follows_private">Zasebno</string>
     <string name="quiet_follows_public">Javno</string>
     <string name="quiet_follows_wait_for_check">Na voljo, ko se preverjanje konča</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">ni ničesar objavila že %1$s</item>
+        <item quantity="two">nista ničesar objavili že %1$s</item>
+        <item quantity="few">niso ničesar objavile že %1$s</item>
+        <item quantity="other">ni ničesar objavilo že %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">od %1$d sledenega računa</item>
+        <item quantity="two">od %1$d sledenih računov</item>
+        <item quantity="few">od %1$d sledenih računov</item>
+        <item quantity="other">od %1$d sledenih računov</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Nedavno objavljali</string>
+    <string name="lists_follow_sets_empty">Še ni seznamov sledenih</string>
+    <string name="lists_follow_packs_empty">Še ni paketov sledenih</string>
     <string name="people_list_not_found_description">Tega seznama ni v tej napravi. Morda je bil izbrisan ali pa še ni prispel z vaših relejev.</string>
 </resources>

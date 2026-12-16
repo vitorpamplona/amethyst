@@ -3312,5 +3312,18 @@
     <string name="quiet_follows_private">Privāts</string>
     <string name="quiet_follows_public">Publisks</string>
     <string name="quiet_follows_wait_for_check">Būs pieejams, kad pārbaude beigsies</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="zero">nav neko publicējuši jau %1$s</item>
+        <item quantity="one">nav neko publicējis jau %1$s</item>
+        <item quantity="other">nav neko publicējuši jau %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="zero">no %1$d kontiem, kuriem sekojat</item>
+        <item quantity="one">no %1$d konta, kuram sekojat</item>
+        <item quantity="other">no %1$d kontiem, kuriem sekojat</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Nesen publicējuši</string>
+    <string name="lists_follow_sets_empty">Vēl nav sekošanas sarakstu</string>
+    <string name="lists_follow_packs_empty">Vēl nav sekošanas paku</string>
     <string name="people_list_not_found_description">Šī saraksta nav šajā ierīcē. Iespējams, tas ir izdzēsts vai vēl nav pienācis no jūsu relejiem.</string>
 </resources>

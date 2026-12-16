@@ -3123,5 +3123,14 @@
     <string name="quiet_follows_private">私密</string>
     <string name="quiet_follows_public">公開</string>
     <string name="quiet_follows_wait_for_check">檢查完成後即可使用</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="other">已有 %1$s 未發帖</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="other">共 %1$d 個追蹤</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">最近有發帖</string>
+    <string name="lists_follow_sets_empty">暫時未有關注清單</string>
+    <string name="lists_follow_packs_empty">暫時未有追蹤包</string>
     <string name="people_list_not_found_description">此裝置上沒有這個列表。它可能已被刪除，或尚未從你的中繼送達。</string>
 </resources>

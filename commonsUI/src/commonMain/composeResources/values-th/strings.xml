@@ -3235,5 +3235,14 @@
     <string name="quiet_follows_private">ส่วนตัว</string>
     <string name="quiet_follows_public">สาธารณะ</string>
     <string name="quiet_follows_wait_for_check">พร้อมใช้เมื่อการตรวจสอบเสร็จสิ้น</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="other">ไม่ได้โพสต์มา %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="other">จากที่ติดตามทั้งหมด %1$d คน</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">โพสต์เมื่อเร็วๆ นี้</string>
+    <string name="lists_follow_sets_empty">ยังไม่มีรายการติดตาม</string>
+    <string name="lists_follow_packs_empty">ยังไม่มี Follow Packs</string>
     <string name="people_list_not_found_description">รายการนี้ไม่อยู่ในอุปกรณ์นี้ อาจถูกลบไปแล้ว หรือยังมาไม่ถึงจากรีเลย์ของคุณ</string>
 </resources>

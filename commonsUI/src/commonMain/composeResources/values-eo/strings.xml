@@ -3316,5 +3316,16 @@
     <string name="quiet_follows_private">Privata</string>
     <string name="quiet_follows_public">Publika</string>
     <string name="quiet_follows_wait_for_check">Preta post la fino de la kontrolo</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">ne afiŝis dum %1$s</item>
+        <item quantity="other">ne afiŝis dum %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">el %1$d sekvato</item>
+        <item quantity="other">el %1$d sekvatoj</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Afiŝis lastatempe</string>
+    <string name="lists_follow_sets_empty">Ankoraŭ neniuj sekvlistoj</string>
+    <string name="lists_follow_packs_empty">Ankoraŭ neniuj sekvi-pakaĵoj</string>
     <string name="people_list_not_found_description">Ĉi tiu listo ne estas en ĉi tiu aparato. Eble ĝi estis forigita, aŭ ĝi ankoraŭ ne alvenis de viaj relajsoj.</string>
 </resources>

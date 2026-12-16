@@ -3190,5 +3190,16 @@
     <string name="quiet_follows_private">Privato</string>
     <string name="quiet_follows_public">Pubblico</string>
     <string name="quiet_follows_wait_for_check">Disponibile al termine del controllo</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">non pubblica da %1$s</item>
+        <item quantity="other">non pubblicano da %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">su %1$d seguito</item>
+        <item quantity="other">su %1$d seguiti</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Pubblicato di recente</string>
+    <string name="lists_follow_sets_empty">Ancora nessuna lista di seguiti</string>
+    <string name="lists_follow_packs_empty">Ancora nessun pacchetto di follow</string>
     <string name="people_list_not_found_description">Questa lista non è su questo dispositivo. Potrebbe essere stata eliminata o non è ancora arrivata dai tuoi relay.</string>
 </resources>

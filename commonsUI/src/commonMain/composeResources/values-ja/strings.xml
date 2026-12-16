@@ -10143,5 +10143,14 @@
     <string name="quiet_follows_private">非公開</string>
     <string name="quiet_follows_public">公開</string>
     <string name="quiet_follows_wait_for_check">確認が終わると使用できます</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="other">%1$s 投稿していません</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="other">フォロー %1$d 人中</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">最近投稿あり</string>
+    <string name="lists_follow_sets_empty">フォローリストはまだありません</string>
+    <string name="lists_follow_packs_empty">フォローパックはまだありません</string>
     <string name="people_list_not_found_description">このリストはこの端末にありません。削除されたか、まだリレーから届いていない可能性があります。</string>
 </resources>

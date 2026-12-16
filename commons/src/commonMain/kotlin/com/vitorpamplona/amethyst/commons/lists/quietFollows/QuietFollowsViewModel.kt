@@ -139,6 +139,8 @@ data class QuietFollowsUiState(
     val busy: Boolean = false,
     /** Follows no relay answered for: never listed as quiet, offered a retry instead. */
     val unreachable: Int = 0,
+    /** Follows seen posting within the last [QUIET_AFTER_MONTHS] months. */
+    val active: Int = 0,
     val keepFollowing: Boolean = false,
     val addPrivately: Boolean = true,
 ) {
@@ -465,15 +467,29 @@ class QuietFollowsViewModel : ViewModel() {
         val handled = HashSet<HexKey>()
         outcomes.forEach { o -> o.users.forEach { handled.add(it.pubkeyHex) } }
         val people = HashMap<QuietBucket, MutableList<QuietPerson>>()
+        var active = 0
 
         for (author in follows) {
             if (author in handled) continue
             val a = activity[author]
             val bucket =
                 when (a) {
-                    is FollowActivity.Seen -> quietBucketFor(a.lastEventAt, now) ?: continue
-                    FollowActivity.NothingFound -> QuietBucket.NO_POSTS_FOUND
-                    else -> continue
+                    is FollowActivity.Seen -> {
+                        val quiet = quietBucketFor(a.lastEventAt, now)
+                        if (quiet == null) {
+                            active++
+                            continue
+                        }
+                        quiet
+                    }
+
+                    FollowActivity.NothingFound -> {
+                        QuietBucket.NO_POSTS_FOUND
+                    }
+
+                    else -> {
+                        continue
+                    }
                 }
             val user = account.cache.getOrCreateUser(author)
             val selected = bucket.selectedByDefault != (author in toggled)
@@ -496,6 +512,7 @@ class QuietFollowsViewModel : ViewModel() {
             outcomes = outcomes,
             busy = busy,
             unreachable = activity.count { it.value is FollowActivity.Unreachable },
+            active = active,
             keepFollowing = keepFollowing,
             addPrivately = addPrivately,
         )

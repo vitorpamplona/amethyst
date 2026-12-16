@@ -10551,5 +10551,16 @@
     <string name="quiet_follows_private">निजी</string>
     <string name="quiet_follows_public">सार्वजनिक</string>
     <string name="quiet_follows_wait_for_check">जाँच पूरी होने पर तैयार</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">ने %1$s से पोस्ट नहीं किया है</item>
+        <item quantity="other">ने %1$s से पोस्ट नहीं किया है</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">कुल %1$d फ़ॉलो में से</item>
+        <item quantity="other">कुल %1$d फ़ॉलो में से</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">हाल ही में पोस्ट किया</string>
+    <string name="lists_follow_sets_empty">अभी तक कोई अनुचरण सूची नहीं</string>
+    <string name="lists_follow_packs_empty">अभी तक कोई अनुचरण पोटली नहीं</string>
     <string name="people_list_not_found_description">यह सूची इस डिवाइस पर नहीं है। शायद इसे हटा दिया गया है, या यह अभी तक आपके रिले से नहीं आई है।</string>
 </resources>

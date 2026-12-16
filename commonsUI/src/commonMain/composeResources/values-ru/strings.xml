@@ -11369,5 +11369,20 @@
     <string name="quiet_follows_private">Приватно</string>
     <string name="quiet_follows_public">Публично</string>
     <string name="quiet_follows_wait_for_check">Станет доступно после проверки</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">ничего не публикует уже %1$s</item>
+        <item quantity="few">ничего не публикуют уже %1$s</item>
+        <item quantity="many">ничего не публикуют уже %1$s</item>
+        <item quantity="other">ничего не публикуют уже %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">из %1$d подписки</item>
+        <item quantity="few">из %1$d подписок</item>
+        <item quantity="many">из %1$d подписок</item>
+        <item quantity="other">из %1$d подписки</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Недавно публиковали</string>
+    <string name="lists_follow_sets_empty">Пока нет списков подписок</string>
+    <string name="lists_follow_packs_empty">Пока нет пакетов подписок</string>
     <string name="people_list_not_found_description">Этого списка нет на устройстве. Возможно, он удалён или ещё не пришёл с ваших ретрансляторов.</string>
 </resources>

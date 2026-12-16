@@ -12579,5 +12579,20 @@
     <string name="quiet_follows_private">Soukromé</string>
     <string name="quiet_follows_public">Veřejné</string>
     <string name="quiet_follows_wait_for_check">Dostupné po dokončení kontroly</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">nic nezveřejnil už %1$s</item>
+        <item quantity="few">nic nezveřejnili už %1$s</item>
+        <item quantity="many">nic nezveřejnilo už %1$s</item>
+        <item quantity="other">nic nezveřejnilo už %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">z %1$d sledovaného účtu</item>
+        <item quantity="few">z %1$d sledovaných účtů</item>
+        <item quantity="many">z %1$d sledovaného účtu</item>
+        <item quantity="other">z %1$d sledovaných účtů</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Nedávno něco zveřejnili</string>
+    <string name="lists_follow_sets_empty">Zatím žádné seznamy sledování</string>
+    <string name="lists_follow_packs_empty">Zatím žádné balíčky sledování</string>
     <string name="people_list_not_found_description">Tento seznam v zařízení není. Mohl být smazán, nebo ještě nedorazil z vašich relayů.</string>
 </resources>

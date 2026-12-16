@@ -10551,5 +10551,16 @@
     <string name="quiet_follows_private">Privé</string>
     <string name="quiet_follows_public">Public</string>
     <string name="quiet_follows_wait_for_check">Disponible une fois la vérification terminée</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">n'a rien publié depuis %1$s</item>
+        <item quantity="other">n'ont rien publié depuis %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">sur %1$d abonnement</item>
+        <item quantity="other">sur %1$d abonnements</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Publié récemment</string>
+    <string name="lists_follow_sets_empty">Aucune liste de suivi pour l'instant</string>
+    <string name="lists_follow_packs_empty">Aucun pack à suivre pour l'instant</string>
     <string name="people_list_not_found_description">Cette liste n'est pas sur cet appareil. Elle a peut-être été supprimée, ou elle n'est pas encore arrivée de vos relais.</string>
 </resources>

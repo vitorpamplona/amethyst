@@ -3316,5 +3316,16 @@
     <string name="quiet_follows_private">தனிப்பட்டது</string>
     <string name="quiet_follows_public">பொது</string>
     <string name="quiet_follows_wait_for_check">சரிபார்ப்பு முடிந்ததும் தயாராகும்</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">%1$s ஆகப் பதிவிடவில்லை</item>
+        <item quantity="other">%1$s ஆகப் பதிவிடவில்லை</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">மொத்தம் %1$d பின்தொடர்வில்</item>
+        <item quantity="other">மொத்தம் %1$d பின்தொடர்வுகளில்</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">சமீபத்தில் பதிவிட்டவர்கள்</string>
+    <string name="lists_follow_sets_empty">இன்னும் தொடர் பட்டியல்கள் இல்லை</string>
+    <string name="lists_follow_packs_empty">இன்னும் பின்தொடர் தொகுப்புகள் இல்லை</string>
     <string name="people_list_not_found_description">இந்தப் பட்டியல் இந்தச் சாதனத்தில் இல்லை. இது நீக்கப்பட்டிருக்கலாம், அல்லது உங்கள் ரிலேக்களிலிருந்து இன்னும் வரவில்லை.</string>
 </resources>

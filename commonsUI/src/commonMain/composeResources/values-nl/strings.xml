@@ -10551,5 +10551,16 @@
     <string name="quiet_follows_private">Privé</string>
     <string name="quiet_follows_public">Openbaar</string>
     <string name="quiet_follows_wait_for_check">Beschikbaar zodra de controle klaar is</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">heeft al %1$s niet gepost</item>
+        <item quantity="other">hebben al %1$s niet gepost</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">van %1$d gevolgd account</item>
+        <item quantity="other">van %1$d gevolgde accounts</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Onlangs gepost</string>
+    <string name="lists_follow_sets_empty">Nog geen volglijsten</string>
+    <string name="lists_follow_packs_empty">Nog geen volgpakketten</string>
     <string name="people_list_not_found_description">Deze lijst staat niet op dit apparaat. Misschien is hij verwijderd, of is hij nog niet van je relays binnengekomen.</string>
 </resources>

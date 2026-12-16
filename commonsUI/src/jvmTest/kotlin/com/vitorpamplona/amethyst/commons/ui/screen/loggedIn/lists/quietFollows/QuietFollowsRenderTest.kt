@@ -41,6 +41,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.AdaptiveModal
 import com.vitorpamplona.amethyst.commons.ui.layouts.LocalScreenLayout
 import com.vitorpamplona.amethyst.commons.ui.layouts.NavigationStyle
 import com.vitorpamplona.amethyst.commons.ui.layouts.ScreenLayoutSpec
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.lists.list.PeopleListsContent
 import com.vitorpamplona.amethyst.commons.ui.theme.AmethystPreviewTheme
 import com.vitorpamplona.amethyst.commons.viewmodels.mockAccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -143,6 +144,7 @@ class QuietFollowsRenderTest {
             outcomes = if (movedFirst) listOf(QuietOutcome.Moved(0, moved, "dormant", "Dormant", moved, emptyList(), unfollowed = true)) else emptyList(),
             busy = busy,
             unreachable = if (checking) 0 else 7,
+            active = if (checking) 395 else 695 - 7 - groups.sumOf { it.people.size } - (if (movedFirst) moved.size else 0),
             keepFollowing = keepFollowing,
         )
     }
@@ -187,6 +189,14 @@ class QuietFollowsRenderTest {
     @Test
     fun phone() {
         render("01-checking") { Screen(results(checking = true)) }
+        render("14-small-account", heightDp = 900) {
+            val quiet = listOf(QuietGroup(QuietBucket.SIX_TO_TWELVE_MONTHS, listOf(person(0, 8.0), person(1, 7.0))), QuietGroup(QuietBucket.OVER_TWO_YEARS, (2..7).map { person(it, 30.0 + it) }))
+            Screen(QuietFollowsUiState(isChecking = false, checked = 10, total = 10, groups = quiet, selected = quiet.flatMap { g -> g.people.map { it.user } }, destination = dormant, active = 2))
+        }
+        render("14-small-account-checking", heightDp = 500) {
+            val quiet = listOf(QuietGroup(QuietBucket.OVER_TWO_YEARS, (2..3).map { person(it, 30.0 + it) }))
+            Screen(QuietFollowsUiState(isChecking = true, checked = 3, total = 10, groups = quiet, destination = dormant, active = 1))
+        }
         render("02-results") { Screen(results()) }
         render("02-results", dark = true) { Screen(results()) }
         render("03-after-move") { Screen(results(movedFirst = true)) }
@@ -196,6 +206,25 @@ class QuietFollowsRenderTest {
         render("07-narrow", widthDp = 340) { Screen(results()) }
         render("11-viewport", heightDp = 860) { Screen(results()) }
         render("12-keep-following", heightDp = 860) { Screen(results(keepFollowing = true, destination = QuietDestination.Existing("old", "Old friends from the 2023 conference"))) }
+    }
+
+    private fun sampleLists() =
+        listOf(
+            PeopleList("dormant", "Dormant", null, null, privateMembers = (0..7).map { user(it) }.toSet()),
+            PeopleList("devs", "Nostr developers", "People building clients, relays and libraries", null, publicMembers = (2..13).map { user(it) }.toSet(), privateMembers = setOf(user(14))),
+            PeopleList("friends", "Close friends", null, null, privateMembers = setOf(user(15), user(16))),
+            PeopleList("one", "Just Léa", "Testing a list with a single person in it and a long description that should end in an ellipsis", null, publicMembers = setOf(user(17))),
+            PeopleList("empty", "Someday", null, null),
+        )
+
+    private fun samplePacks() = listOf(PeopleList("pack", "Bitcoin artists", "A starter pack of people making art on nostr", null, publicMembers = (4..9).map { user(it) }.toSet()))
+
+    @Test
+    fun lists() {
+        render("15-lists", heightDp = 1000) { PeopleListsContent(sampleLists(), samplePacks(), mockAccountViewModel()) }
+        render("15-lists", dark = true, heightDp = 1000) { PeopleListsContent(sampleLists(), samplePacks(), mockAccountViewModel()) }
+        render("15-lists-empty", heightDp = 600) { PeopleListsContent(emptyList(), emptyList(), mockAccountViewModel()) }
+        render("15-lists-desktop", widthDp = 1100, heightDp = 900) { PeopleListsContent(sampleLists(), emptyList(), mockAccountViewModel()) }
     }
 
     @Test

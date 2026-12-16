@@ -22,6 +22,8 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.lists.quietFollows
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
@@ -30,9 +32,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -46,6 +50,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -55,7 +60,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -66,6 +70,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,6 +79,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -111,6 +118,9 @@ import com.vitorpamplona.amethyst.commons.resources.quiet_follows_choose_list
 import com.vitorpamplona.amethyst.commons.resources.quiet_follows_default_list_name
 import com.vitorpamplona.amethyst.commons.resources.quiet_follows_effect_keeps
 import com.vitorpamplona.amethyst.commons.resources.quiet_follows_effect_unfollows
+import com.vitorpamplona.amethyst.commons.resources.quiet_follows_hero_label
+import com.vitorpamplona.amethyst.commons.resources.quiet_follows_hero_total
+import com.vitorpamplona.amethyst.commons.resources.quiet_follows_legend_active
 import com.vitorpamplona.amethyst.commons.resources.quiet_follows_move_count
 import com.vitorpamplona.amethyst.commons.resources.quiet_follows_move_short
 import com.vitorpamplona.amethyst.commons.resources.quiet_follows_move_unfollow_count
@@ -146,12 +156,16 @@ import com.vitorpamplona.amethyst.commons.ui.note.ObserveAndDrawInnerUserPicture
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 
 /** The widest the blocks get on a laptop or desktop window, so rows stay readable. */
 private val MaxContentWidth = 640.dp
-private val CardShape = 20.dp
+internal val CardShape = 20.dp
 private const val PREVIEW_SIZE = 5
+
+/** The smallest share of the header's bar a non-empty part takes. */
+private const val MIN_PART_SHARE = 0.05f
 
 /** "Mar 2025", in the order and words of the reader's locale. */
 private val lastPostFormatter = DateSkeletonFormatter("yMMM")
@@ -232,14 +246,32 @@ fun QuietFollowsContent(
     modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(emptySet<QuietBucket>()) }
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val colors = rememberQuietColors()
+
+    // The lazy index of a block's label: the header, the done cards, then each earlier block.
+    fun labelIndex(bucket: QuietBucket): Int {
+        var index = 1 + state.outcomes.size
+        for (group in state.groups) {
+            if (group.bucket == bucket) return index
+            val collapsible = group.people.size > PREVIEW_SIZE + 1
+            val shown = if (group.bucket in expanded || !collapsible) group.people.size else PREVIEW_SIZE
+            index += 1 + shown + if (collapsible) 1 else 0
+        }
+        return 0
+    }
 
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = MaxContentWidth).fillMaxSize()) {
             LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
+                state = listState,
                 contentPadding = PaddingValues(bottom = 24.dp),
             ) {
-                item(key = "header") { Header(state) }
+                item(key = "header") {
+                    Header(state, { bucket -> scope.launch { listState.animateScrollToItem(labelIndex(bucket)) } }, accountViewModel)
+                }
 
                 items(state.outcomes, key = { "done-${it.id}" }) { outcome ->
                     DoneCard(outcome, state.busy, { actions.onUndo(outcome) }, accountViewModel, Modifier.animateItem().padding(top = 8.dp))
@@ -248,6 +280,7 @@ fun QuietFollowsContent(
                 state.groups.forEach { group ->
                     groupItems(
                         group = group,
+                        dot = colors.of(group.bucket),
                         expanded = group.bucket in expanded,
                         onExpand = { expanded = if (group.bucket in expanded) expanded - group.bucket else expanded + group.bucket },
                         actions = actions,
@@ -283,28 +316,211 @@ fun QuietFollowsContent(
 // ---------------------------------------------------------------------------------------------
 
 @Composable
-private fun Header(state: QuietFollowsUiState) {
-    Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 4.dp)) {
-        // "0 people haven't posted" says nothing: the empty state or the done cards say it better.
-        if (state.quietCount > 0) {
+private fun Header(
+    state: QuietFollowsUiState,
+    onJump: (QuietBucket) -> Unit,
+    accountViewModel: AccountViewModel,
+) {
+    val colors = rememberQuietColors()
+    // "6 months" never breaks between the number and its unit.
+    val sixMonths = stringRes(Res.string.quiet_follows_threshold_six_months).replace(' ', '\u00A0')
+    val summary = pluralStringRes(Res.plurals.quiet_follows_summary, state.quietCount, state.quietCount, sixMonths)
+    val card = MaterialTheme.colorScheme.surfaceContainerLow
+
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .clip(RoundedCornerShape(CardShape))
+            .background(card)
+            .padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 16.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            // Counts up as relays answer: the one number this screen is about.
+            val shown by animateIntAsState(state.quietCount, tween(durationMillis = 450))
             Text(
-                pluralStringRes(Res.plurals.quiet_follows_summary, state.quietCount, state.quietCount, stringRes(Res.string.quiet_follows_threshold_six_months)),
-                style = MaterialTheme.typography.titleMedium,
+                shown.toString(),
+                style = MaterialTheme.typography.displayMedium,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.semantics { contentDescription = summary },
             )
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    pluralStringRes(Res.plurals.quiet_follows_hero_label, state.quietCount, sixMonths),
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (state.total > 0) {
+                    Text(
+                        pluralStringRes(Res.plurals.quiet_follows_hero_total, state.total, state.total),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
+            }
+            // The longest silent first: the faces most likely to be gone for good.
+            val faces = remember(state.groups) { state.groups.sortedByDescending { it.bucket.ordinal }.flatMap { g -> g.people.map { it.user } } }
+            if (faces.isNotEmpty()) {
+                Spacer(Modifier.width(8.dp))
+                // The big number already says how many: no "+N" beside the faces.
+                AvatarStack(faces.take(3), 34.dp, accountViewModel, ring = card, max = 3)
+            }
         }
 
+        Spacer(Modifier.height(16.dp))
+        val parts = barParts(state)
+        SegmentedBar(parts, state.total, colors)
+        Spacer(Modifier.height(12.dp))
+        Legend(parts, colors, onJump)
+
         if (state.isChecking) {
-            Spacer(Modifier.height(if (state.quietCount > 0) 14.dp else 8.dp))
-            LinearProgressIndicator(
-                progress = { if (state.total == 0) 0f else state.checked.toFloat() / state.total },
-                modifier = Modifier.fillMaxWidth().clip(CircleShape),
+            Spacer(Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(Modifier.size(12.dp), strokeWidth = 1.5.dp)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    stringRes(Res.string.quiet_follows_checking, state.checked, state.total),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+/** One part of the follow list in the bar: who posted recently, or a block. */
+@Immutable
+private data class BarPart(
+    val bucket: QuietBucket?,
+    val count: Int,
+)
+
+/** The bar's parts in reading order: recent first, then the longer silences, then no posts. */
+private fun barParts(state: QuietFollowsUiState): List<BarPart> {
+    val sizes = state.groups.associate { it.bucket to it.people.size }
+    return listOf(BarPart(null, state.active)) + QuietBucket.entries.map { BarPart(it, sizes[it] ?: 0) }
+}
+
+/**
+ * The bar's colors. The blocks are one ramp of the accent, darker (light theme) or brighter (dark
+ * theme) the longer the silence; posting recently is a quiet neutral and no posts found is gray.
+ * Steps checked for color-vision separation against the card surface in both themes.
+ */
+@Immutable
+private class QuietColors(
+    val active: Color,
+    val ramp: List<Color>,
+    val noPosts: Color,
+    val track: Color,
+) {
+    fun of(bucket: QuietBucket?): Color =
+        when (bucket) {
+            null -> active
+            QuietBucket.SIX_TO_TWELVE_MONTHS -> ramp[0]
+            QuietBucket.ONE_TO_TWO_YEARS -> ramp[1]
+            QuietBucket.OVER_TWO_YEARS -> ramp[2]
+            QuietBucket.NO_POSTS_FOUND -> noPosts
+        }
+}
+
+@Composable
+private fun rememberQuietColors(): QuietColors {
+    val scheme = MaterialTheme.colorScheme
+    val card = scheme.surfaceContainerLow
+    return remember(scheme) {
+        val dark = card.luminance() < 0.5f
+        val ramp =
+            if (dark) {
+                listOf(lerp(card, scheme.primary, 0.45f), lerp(card, scheme.primary, 0.78f), lerp(scheme.primary, Color.White, 0.3f))
+            } else {
+                listOf(lerp(card, scheme.primary, 0.32f), lerp(card, scheme.primary, 0.6f), scheme.primary)
+            }
+        QuietColors(
+            active = lerp(card, scheme.onSurface, if (dark) 0.12f else 0.08f),
+            ramp = ramp,
+            noPosts = scheme.outline,
+            track = scheme.outlineVariant,
+        )
+    }
+}
+
+/**
+ * The follow list as one bar, a part per block in proportion to its size. The part not answered
+ * yet is a thin line, so the bar fills in as the check runs.
+ */
+@Composable
+private fun SegmentedBar(
+    parts: List<BarPart>,
+    total: Int,
+    colors: QuietColors,
+) {
+    val known = parts.sumOf { it.count }
+    // A few quiet people among hundreds would be a sliver nobody sees: every part that has someone
+    // gets at least a small share of the bar. The legend carries the exact counts.
+    val floor = total.coerceAtLeast(1) * MIN_PART_SHARE
+    val weights = parts.map { animateFloatAsState(if (it.count == 0) 0f else maxOf(it.count.toFloat(), floor), tween(durationMillis = 450)).value }
+    val rest by animateFloatAsState((total - known).coerceAtLeast(0).toFloat(), tween(durationMillis = 450))
+
+    Row(
+        Modifier.fillMaxWidth().height(8.dp).clip(CircleShape),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        var first = true
+        parts.forEachIndexed { index, part ->
+            val weight = weights[index]
+            if (weight < 0.01f) return@forEachIndexed
+            if (!first) Spacer(Modifier.width(2.dp))
+            first = false
+            Box(Modifier.weight(weight).fillMaxHeight().background(colors.of(part.bucket)))
+        }
+        if (rest >= 0.01f || first) {
+            if (!first) Spacer(Modifier.width(2.dp))
+            Box(
+                Modifier
+                    .weight(rest.coerceAtLeast(0.01f))
+                    .height(2.dp)
+                    .clip(CircleShape)
+                    .background(colors.track),
             )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                stringRes(Res.string.quiet_follows_checking, state.checked, state.total),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        }
+    }
+}
+
+/** The bar's parts by name and count; a block's entry scrolls to it. */
+@Composable
+private fun Legend(
+    parts: List<BarPart>,
+    colors: QuietColors,
+    onJump: (QuietBucket) -> Unit,
+) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        parts.forEach { part ->
+            if (part.count == 0) return@forEach
+            val bucket = part.bucket
+            Row(
+                Modifier
+                    .clip(CircleShape)
+                    .then(if (bucket != null) Modifier.clickable { onJump(bucket) } else Modifier)
+                    .padding(horizontal = 6.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(colors.of(bucket)))
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    stringRes(bucket?.label() ?: Res.string.quiet_follows_legend_active),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    part.count.toString(),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
         }
     }
 }
@@ -324,13 +540,14 @@ internal fun QuietBucket.label(): StringResource =
 
 private fun LazyListScope.groupItems(
     group: QuietGroup,
+    dot: Color,
     expanded: Boolean,
     onExpand: () -> Unit,
     actions: QuietFollowsActions,
     accountViewModel: AccountViewModel,
 ) {
     item(key = "label-${group.bucket}") {
-        GroupLabel(group, { actions.onToggleGroup(group) }, Modifier.animateItem())
+        GroupLabel(group, dot, { actions.onToggleGroup(group) }, Modifier.animateItem())
     }
 
     // A long block shows its oldest few, so the rest of the screen stays within reach.
@@ -367,8 +584,8 @@ private fun LazyListScope.groupItems(
     }
 }
 
-/** The part of a block's card one lazy item draws: rounded on top for the first, below for the last. */
-private fun cardSlice(
+/** The part of a card one lazy item draws: rounded on top for the first, below for the last. */
+internal fun cardSlice(
     first: Boolean,
     last: Boolean,
 ): Shape =
@@ -385,6 +602,7 @@ private fun RowDivider() = HorizontalDivider(Modifier.padding(start = 68.dp), co
 @Composable
 private fun GroupLabel(
     group: QuietGroup,
+    dot: Color,
     onToggleGroup: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -392,6 +610,9 @@ private fun GroupLabel(
     val selectAllDescription = stringRes(Res.string.quiet_follows_select_group, label)
     Column(modifier.fillMaxWidth().padding(start = 32.dp, end = 22.dp, top = 22.dp, bottom = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            // The block's color in the header's bar.
+            Box(Modifier.size(8.dp).clip(CircleShape).background(dot))
+            Spacer(Modifier.width(10.dp))
             Text(
                 "${label.uppercase()}  ·  ${group.people.size}",
                 style = MaterialTheme.typography.labelMedium,
