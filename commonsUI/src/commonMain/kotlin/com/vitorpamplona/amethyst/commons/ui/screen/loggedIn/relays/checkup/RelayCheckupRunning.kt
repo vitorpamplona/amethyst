@@ -41,6 +41,7 @@ import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_section_now
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 
 /*
  * Screen B: a check in progress. Results stream in relay by relay; every relay mid-check says in
@@ -58,7 +59,9 @@ internal fun CheckupRunningList(
     // (one composable per relay) skip unless their own relay changed.
     // Only the relays of the lists this run checks: the report's other lists keep their verdicts.
     val all = remember(state.relays, state.scope) { state.relays.values.filter { r -> state.scope.isEmpty() || r.roles.any { it in state.scope } } }
-    val now = remember(all) { all.filter { it.phase != RelayCheckPhase.DONE && it.phase != RelayCheckPhase.WAITING } }
+    // Every relay the run has started, in the report's order: a finished one stays in its place,
+    // marked done, so the list grows instead of emptying out while the user reads it.
+    val now = remember(all) { all.filter { it.phase != RelayCheckPhase.WAITING } }
     val done = remember(all) { all.count { it.phase == RelayCheckPhase.DONE } }
 
     // The map fills in dot by dot as relays finish (tap a finished one for its report); the relays
@@ -75,7 +78,7 @@ internal fun CheckupRunningList(
                 CheckupCard {
                     now.forEachIndexed { index, relay ->
                         if (index > 0) RowDivider()
-                        key(relay.relay) { NowRow(relay, iconOf) }
+                        key(relay.relay) { NowRow(relay, iconOf, actions.openReport) }
                     }
                 }
             }
@@ -87,7 +90,20 @@ internal fun CheckupRunningList(
 private fun NowRow(
     relay: RelayResult,
     iconOf: RelayIconUrl,
+    openReport: (NormalizedRelayUrl) -> Unit,
 ) {
+    if (relay.phase == RelayCheckPhase.DONE) {
+        val worst = relay.worst
+        CheckupRelayRow(
+            relay = relay.relay,
+            iconUrl = relay.iconUrl(relay.relay, iconOf),
+            line = phaseLine(relay),
+            lineStatus = worst.status,
+            onClick = { openReport(relay.relay) },
+            trailing = { VerdictPill(worst) },
+        )
+        return
+    }
     CheckupRelayRow(
         relay = relay.relay,
         iconUrl = relay.iconUrl(relay.relay, iconOf),
