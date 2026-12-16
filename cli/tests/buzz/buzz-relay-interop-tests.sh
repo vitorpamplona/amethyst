@@ -859,7 +859,7 @@ amy_as A buzz workflow trigger "$RELAY" "agent-build" --task "not a uuid" --chan
 refused wf-trigger-bad-id A "bad workflow_id format" "a workflow id that is not a UUID"
 amy_as A buzz workflow def "$RELAY" --channel "$STREAM" --yaml "$WF_YAML" --id "agent-build"
 refused wf-def-bad-id A 'bad workflow_id format' "a 30620 whose d is not a UUID"
-# Approval: the grant's d is sha256(token). Buzz (still at 173681929) issues no token (a run that reaches
+# Approval: the grant's d is sha256(token). Buzz (still at bc6f615a3) issues no token (a run that reaches
 # request_approval fails with approval_not_supported, WF-08), so only the lookup is checkable.
 amy_as A buzz workflow approve "$RELAY" --token "$(new_uuid)"
 refused wf-approve-unknown-token A "approval not found" "a grant for a token the relay never issued"
@@ -1432,3 +1432,140 @@ P0_NONE=$(j '.count // ([.events[]?]|length)')
 # refused for every event, not only migration writes.
 amy_as B event --kind 9 --content "into the home id" --relay "$RELAY" --tags '[["h","00000000-0000-0000-0000-000000000000"]]'
 refused home-channel-id-refused B 'channel ID is reserved' "a kind 9 whose h names the all-zero channel id"
+
+# ---------------------------------------------------------------------------
+banner "30. Community maintainers (kind 9034, buzz-community-maintainers; buzz #10048)"
+# ---------------------------------------------------------------------------
+# A grant is community-wide and independent of roles. Owners change the grants of admins and
+# members, admins only of members, nobody an owner's; the target must be a member. The relay
+# republishes its 13534 roster with a ["grant", <pubkey>, "maintainer"] after each member tag,
+# which `amy buzz community members` (BuzzCommunityGrants.standingsOf, also behind the members
+# screen) reads back.
+if ! has_ext buzz-community-maintainers; then
+  post_pin_missing maintainers "the relay does not advertise buzz-community-maintainers"
+else
+  grants_of() { # reader pubkey → the member's grants, comma-joined (empty when none), or "absent"
+    amy_as "$1" buzz community members "$RELAY" --timeout 6
+    j --arg p "$2" '[.members[]? | select(.pubkey == $p)] | if length == 0 then "absent" else (.[0].grants | join(",")) end'
+  }
+  amy_as A buzz community add "$RELAY" "${HEX[B]}"
+  [[ $RC -eq 0 ]] || fail maint-setup "add B to the community: rc=$RC $(last_reason A)"
+  amy_as A buzz community add "$RELAY" "${HEX[E]}" --role admin
+  [[ $RC -eq 0 ]] || fail maint-setup "add E as a community admin: rc=$RC $(last_reason A)"
+  amy_as A buzz community members "$RELAY" --timeout 6
+  [[ "$(j .grants_supported)" == true && "$(j --arg p "${HEX[E]}" '.members[]? | select(.pubkey == $p) | .role')" == admin ]] \
+    && pass maint-roster "the 13534 roster lists E as admin ($(j '.members | length') members) and NIP-11 advertises grants" \
+    || fail maint-roster "$(head -c 400 <<<"$OUT")"
+
+  amy_as A buzz community grant "$RELAY" "${HEX[B]}" maintainer
+  [[ $RC -eq 0 ]] && pass maint-owner-grants "owner A made member B a maintainer" || fail maint-owner-grants "rc=$RC $(last_reason A)"
+  sleep 1
+  G1=$(grants_of B "${HEX[B]}")
+  [[ "$G1" == maintainer ]] && pass maint-roster-grant "B reads its own grant on the relay's roster" || fail maint-roster-grant "B's grants on the roster: '$G1'"
+
+  amy_as E buzz community grant "$RELAY" "${HEX[B]}" maintainer --revoke
+  [[ $RC -eq 0 ]] && pass maint-admin-revokes "admin E revoked member B's grant" || fail maint-admin-revokes "rc=$RC $(last_reason E)"
+  sleep 1
+  G2=$(grants_of A "${HEX[B]}")
+  [[ -z "$G2" ]] && pass maint-roster-revoked "the roster drops B's grant" || fail maint-roster-revoked "B's grants after the revoke: '$G2'"
+  amy_as E buzz community grant "$RELAY" "${HEX[B]}" maintainer
+  [[ $RC -eq 0 ]] && pass maint-admin-grants "admin E made member B a maintainer again" || fail maint-admin-grants "rc=$RC $(last_reason E)"
+
+  amy_as E buzz community grant "$RELAY" "${HEX[A]}" maintainer
+  refused maint-admin-not-owner E "cannot change this member's grants" "admin E granting the owner"
+  amy_as E buzz community grant "$RELAY" "${HEX[E]}" maintainer
+  refused maint-admin-not-admin E "cannot change this member's grants" "admin E granting an admin (itself)"
+  amy_as B buzz community grant "$RELAY" "${HEX[B]}" maintainer --revoke
+  refused maint-member-refused B 'must be admin or owner' "member B changing its own grant"
+  # A key that never reached the relay (every harness identity that posted is a member by now).
+  MAINT_STRANGER=$("$AMY_BIN" --json key generate 2>/dev/null | jq -r .pubkey)
+  amy_as A buzz community grant "$RELAY" "$MAINT_STRANGER" maintainer
+  refused maint-nonmember-refused A 'not a member of this community' "a grant to a key that is no member"
+  amy_as A buzz community grant "$RELAY" "${HEX[B]}" superpowers
+  refused maint-unknown-grant A 'grant' "an unknown grant name"
+  # Two grant tags in one 9034 (no amy verb makes one): the app's builder never does either.
+  amy_as A event --kind 9034 --relay "$RELAY" --tags "[[\"p\",\"${HEX[B]}\"],[\"grant\",\"maintainer\",\"true\"],[\"grant\",\"maintainer\",\"false\"]]"
+  refused maint-two-grant-tags A 'exactly one grant tag' "a 9034 with two grant tags"
+
+  # A role change (9032) keeps the grants.
+  amy_as A buzz community role "$RELAY" "${HEX[B]}" admin
+  [[ $RC -eq 0 ]] || fail maint-role-keeps "9032 B → admin: rc=$RC $(last_reason A)"
+  sleep 1
+  amy_as A buzz community members "$RELAY" --timeout 6
+  G3=$(j --arg p "${HEX[B]}" '.members[]? | select(.pubkey == $p) | "\(.role) \(.grants | join(","))"')
+  [[ "$G3" == "admin maintainer" ]] && pass maint-role-keeps "B, now admin, is still a maintainer" || fail maint-role-keeps "B on the roster: '$G3'"
+  amy_as A buzz community role "$RELAY" "${HEX[B]}" member
+fi
+
+# ---------------------------------------------------------------------------
+banner "31. Agent role grants (kind 30181, NIP-OA delegation; buzz #10212, BUZZ_AGENT_BINDINGS)"
+# ---------------------------------------------------------------------------
+# A (G's recorded owner) delegates G's `admin` role to a group: the group's members may then add
+# the owner_only G to channels they are in, and remove it. Retirement is the only revocation.
+# Before the grant B's add is refused by G's policy; after it, it is taken; after the retirement,
+# refused again. The relay checks the rest of NIP-OA's rules on each grant.
+HAS_GRANTS=$(psql_q "SELECT count(*) FROM information_schema.tables WHERE table_name = 'agent_grant_admissions'")
+if [[ "${HAS_GRANTS:-0}" != 1 ]]; then
+  post_pin_missing agent-grants "this relay has no agent role grants (no agent_grant_admissions table)"
+elif ! has_ext buzz-groups; then
+  post_pin_missing agent-grants "the relay does not advertise buzz-groups, which grants name"
+else
+  amy_as A relaygroup create "$RELAY" --name "agent-admins-$RANDOM" --group
+  AG_GRP=$(j '.group_id // empty')
+  amy_as A relaygroup put-user "$RELAY" "$AG_GRP" "${HEX[B]}"
+  amy_as A relaygroup create "$RELAY" --name "agent-users-$RANDOM" --group
+  AG_GRP2=$(j '.group_id // empty')
+  create_channel A "agent-room-$RANDOM" stream open
+  AG_ROOM=$CREATED_ID
+  amy_as B relaygroup join "$RELAY" "$AG_ROOM"
+  [[ -n "$AG_GRP" && -n "$AG_GRP2" && -n "$AG_ROOM" ]] || fail ag-setup "groups '$AG_GRP' '$AG_GRP2', room '$AG_ROOM'"
+  psql_q "UPDATE users SET channel_add_policy = 'owner_only' WHERE pubkey = decode('${HEX[G]}','hex')" >/dev/null
+
+  amy_as B relaygroup put-user "$RELAY" "$AG_ROOM" "${HEX[G]}"
+  refused ag-before-grant B 'owner_only' "B adding the owner_only G before any grant"
+
+  amy_as A buzz agent grant "$RELAY" "${HEX[G]}" "$AG_GRP"
+  AG_ID=$(j '.event_id // empty')
+  [[ $RC -eq 0 && -n "$AG_ID" ]] && pass ag-grant "owner A granted admin on G to group $AG_GRP" || fail ag-grant "rc=$RC $(last_reason A)"
+  amy_as B buzz agent grants "$RELAY" --agent "${HEX[G]}"
+  [[ "$(j --arg g "$AG_GRP" '[.grants[]? | select(.group_id == $g and .role == "admin" and .state == "active")] | length')" == 1 ]] \
+    && pass ag-read-by-agent "B reads the active grant by #p" || fail ag-read-by-agent "$(head -c 400 <<<"$OUT")"
+  amy_as B buzz agent grants "$RELAY" --group "$AG_GRP"
+  [[ "$(j '[.grants[]? | select(.state == "active")] | length')" == 1 ]] \
+    && pass ag-read-by-group "B reads it by #a (39000:<relay>:<group>)" || fail ag-read-by-group "$(head -c 400 <<<"$OUT")"
+
+  amy_as B relaygroup put-user "$RELAY" "$AG_ROOM" "${HEX[G]}"
+  [[ $RC -eq 0 ]] && pass ag-member-places "a member of the admin group adds the owner_only G" || fail ag-member-places "rc=$RC $(last_reason B)"
+  amy_as B relaygroup remove-user "$RELAY" "$AG_ROOM" "${HEX[G]}"
+  [[ $RC -eq 0 ]] && pass ag-member-removes "and removes it" || fail ag-member-removes "rc=$RC $(last_reason B)"
+
+  amy_as A buzz agent grant "$RELAY" "${HEX[G]}" "$AG_GRP2"
+  refused ag-one-admin-group A 'another group holds' "a second active admin grant"
+  amy_as A buzz agent grant "$RELAY" "${HEX[G]}" "$AG_GRP2" --role use
+  [[ $RC -eq 0 ]] && pass ag-use-grant "a use grant to a second group is taken" || fail ag-use-grant "rc=$RC $(last_reason A)"
+  amy_as B buzz agent grant "$RELAY" "${HEX[G]}" "$AG_GRP" --role use
+  refused ag-not-owner B "not the agent's recorded owner" "B granting A's agent"
+
+  # Shapes amy's builder never makes, through amy event: an active grant with an e, a d that
+  # does not match, and a NIP-09 deletion of the grant.
+  AG_A="39000:$RELAY_SELF:$AG_GRP"
+  amy_as A event --kind 30181 --relay "$RELAY" --tags "[[\"d\",\"${HEX[G]}:admin:$AG_GRP\"],[\"p\",\"${HEX[G]}\"],[\"role\",\"admin\"],[\"a\",\"$AG_A\"],[\"state\",\"active\"],[\"e\",\"$AG_ID\"]]"
+  refused ag-active-with-e A 'active grant takes no e tag' "an active grant with an e tag"
+  amy_as A event --kind 30181 --relay "$RELAY" --tags "[[\"d\",\"${HEX[G]}:use:$AG_GRP\"],[\"p\",\"${HEX[G]}\"],[\"role\",\"admin\"],[\"a\",\"$AG_A\"],[\"state\",\"active\"]]"
+  refused ag-d-mismatch A 'd must be' "a grant whose d names another role"
+  amy_as A event --kind 5 --relay "$RELAY" --tags "[[\"e\",\"$AG_ID\"],[\"k\",\"30181\"]]"
+  refused ag-no-nip09 A 'not deletable' "a NIP-09 deletion of the grant"
+  amy_as B buzz agent grants "$RELAY" --agent "${HEX[G]}"
+  [[ "$(j --arg g "$AG_GRP" '[.grants[]? | select(.group_id == $g and .role == "admin")][0] | "\(.id) \(.state)"')" == "$AG_ID active" ]] \
+    && pass ag-nip09-kept "the grant is still current and active after the deletion request" || fail ag-nip09-kept "$(head -c 400 <<<"$OUT")"
+
+  amy_as A buzz agent retire "$RELAY" "${HEX[G]}" "$AG_GRP"
+  [[ $RC -eq 0 && "$(j .state)" == retired && "$(j .retires)" == "$AG_ID" ]] && pass ag-retire "A retired the grant (e = $AG_ID)" || fail ag-retire "rc=$RC $(last_reason A) $(j -c '{state,retires}')"
+  amy_as B buzz agent grants "$RELAY" --agent "${HEX[G]}"
+  [[ "$(j --arg g "$AG_GRP" '[.grants[]? | select(.group_id == $g and .role == "admin")][0].state')" == retired ]] \
+    && pass ag-read-retired "the current grant at that address reads retired" || fail ag-read-retired "$(head -c 400 <<<"$OUT")"
+  amy_as B relaygroup put-user "$RELAY" "$AG_ROOM" "${HEX[G]}"
+  refused ag-after-retire B 'owner_only' "B adding G after the retirement"
+  amy_as A buzz agent retire "$RELAY" "${HEX[G]}" "$AG_GRP2" --role use
+  psql_q "UPDATE users SET channel_add_policy = 'anyone' WHERE pubkey = decode('${HEX[G]}','hex')" >/dev/null
+fi

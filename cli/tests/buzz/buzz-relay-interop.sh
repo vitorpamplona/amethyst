@@ -251,6 +251,8 @@ WEB_ENV=(); [[ -n "$WEB_DIR" ]] && WEB_ENV=(BUZZ_WEB_DIR="$WEB_DIR")
 # reads BUZZ_SCHEDULED_SENDS_*, and the BUZZ_FEATURE_FLAG_* names (with the `environment`
 # provider, now a deprecated alias of `static`) only as legacy aliases; older relays read only
 # those, so both are set.
+# Agent role grants (section 31) need BUZZ_AGENT_BINDINGS: without it (default off) the relay
+# takes no new active kind 30181. Older relays ignore it.
 MEDIA_MODE="${BUZZ_MEDIA_READ_MODE:-enforce}"
 "${SETSID[@]}" env DATABASE_URL="$PG_URL" \
   REDIS_URL="redis://127.0.0.1:$BUZZ_REDIS_PORT" \
@@ -271,6 +273,7 @@ MEDIA_MODE="${BUZZ_MEDIA_READ_MODE:-enforce}"
   BUZZ_FEATURE_FLAG_BUZZ_RELAY_SCHEDULED_SENDS_ACCEPTING=true \
   BUZZ_SCHEDULED_SENDS_ENABLED=true \
   BUZZ_SCHEDULED_SENDS_ACCEPTING=true \
+  BUZZ_AGENT_BINDINGS=true \
   "${WEB_ENV[@]}" \
   BUZZ_AUTO_MIGRATE=true \
   RELAY_OWNER_PUBKEY="${HEX[A]}" \

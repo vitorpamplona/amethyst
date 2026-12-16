@@ -360,5 +360,44 @@ if click_text open-reports "Reports" 10; then
 else
   fail reports-screen-in-app "no Reports item in the workspace menu ($LAST_SHOT)"
 fi
+
+# 8. Community maintainers (kind 9034, buzz-community-maintainers): A makes B a maintainer; the
+#    app, a community admin since step 7, opens the workspace menu's Members (the relay-signed
+#    13534 roster), sees B's grant and revokes it with Remove maintainer; amy reads the roster
+#    without the grant.
+UI_EXT=$(curl -s -H 'Accept: application/nostr+json' "$HTTP/" | jq -r '(.supported_extensions // []) | join(" ")' 2>/dev/null)
+if [[ " $UI_EXT " == *" buzz-community-maintainers "* ]]; then
+  step "the members screen: maintainers"
+  amy_as A buzz community add "$RELAY" "$HEX_B"
+  amy_as A buzz community grant "$RELAY" "$HEX_B" maintainer
+  [[ $RC -eq 0 ]] || fail maintainer-setup "A's 9034 for B: rc=$RC $(amy_reason)"
+  click_text back-to-workspace-2 "Relay" 10 || true
+  D sleep 2500
+  snap workspace-for-members
+  if [[ -n "${REPORTS_MENU_XY:-}" ]]; then
+    read -r MX MY <<<"$REPORTS_MENU_XY"; D click "$MX" "$MY"
+  else
+    read -r MX MY <<<"$(ocr_find "$LAST_SHOT" "Channels")"
+    [[ -n "${MX:-}" ]] && D click $((MX + 183)) $((MY - 59))
+  fi
+  D sleep 1200
+  if click_text open-members "Members" 10; then
+    # "Remove maintainer" shows only on a member the app read a maintainer grant for (the chip's
+    # word alone also matches the buttons).
+    app_shows maintainer-read-in-app "Remove maintainer" "B's maintainer grant on the app's Members screen" 30
+    if click_text remove-maintainer "Remove maintainer" 15; then
+      D sleep 3000
+      amy_as A buzz community members "$RELAY" --timeout 6
+      [[ "$(jq -r --arg p "$HEX_B" '[.members[]? | select(.pubkey == $p)][0].grants | length' <<<"$OUT" 2>/dev/null)" == 0 ]] \
+        && pass maintainer-revoked-from-app "the app's Remove maintainer revoked B's grant (amy reads the roster)" \
+        || fail maintainer-revoked-from-app "B on the roster: $(jq -c --arg p "$HEX_B" '.members[]? | select(.pubkey == $p)' <<<"$OUT" 2>/dev/null)"
+      app_shows maintainer-toggle-in-app "Make maintainer" "the app then offers Make maintainer" 20
+    else
+      fail maintainer-revoked-from-app "no Remove maintainer on the app's Members screen ($LAST_SHOT)"
+    fi
+  else
+    fail maintainer-read-in-app "no Members item in the workspace menu ($LAST_SHOT)"
+  fi
+fi
 [[ $MEMBERS_ONLY -eq 1 ]] && psql_q "UPDATE communities SET require_relay_membership = false" >/dev/null
 snap end

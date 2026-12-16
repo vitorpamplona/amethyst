@@ -234,8 +234,10 @@ Suite notes:
   (`amy buzz send-later`; the relay gets both the `BUZZ_SCHEDULED_SENDS_*` settings of
   Buzz's settings registry and the older `BUZZ_FEATURE_FLAG_*` names, so pin and head both turn
   it on), a members-only workspace (`communities.require_relay_membership`), and kind 0
-  profiles found by tag ahead of the limit plus the reserved all-zero channel id (section 29)
-  have sections of their own. Where amy still has no verb the event goes out through `amy event` in the
+  profiles found by tag ahead of the limit plus the reserved all-zero channel id (section 29),
+  community maintainers (`amy buzz community members|add|role|grant`, kind 9034, section 30) and
+  agent role grants (`amy buzz agent grant|retire|grants`, kind 30181, the relay started with
+  `BUZZ_AGENT_BINDINGS`, section 31) have sections of their own. Where amy still has no verb the event goes out through `amy event` in the
   app's shape and the missing verb is a GAP row. Rows for features newer than the
   `BUZZ_PIN` (writer role, admin-only adds, groups, agents added to a DM in place) run
   only when the relay lists them in NIP-11 `supported_extensions`, so one script covers
