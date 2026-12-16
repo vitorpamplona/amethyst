@@ -2748,8 +2748,6 @@
     <string name="security_section_filtering_preferences">Tùy chọn lọc</string>
     <string name="security_spamming_users_empty">Không có tài khoản nào bị gắn cờ là thư rác trong phiên này.</string>
     <string name="send">Gửi</string>
-    <string name="send_kind0_to_local_relay_description">Gửi tất cả các sự kiện hồ sơ nhận được (kind 0) đến relay cục bộ của bạn</string>
-    <string name="send_kind0_to_local_relay_title">Chuyển tiếp hồ sơ đến relay cục bộ</string>
     <string name="send_payment_cashu_balance">Có thể chi tiêu cho người nhận này: %1$s sats</string>
     <string name="send_payment_failed">Thanh toán thất bại</string>
     <string name="send_payment_onchain_txid">Giao dịch: %1$s</string>
@@ -3049,4 +3047,29 @@
     <string name="search_help_direct_title">Tra cứu trực tiếp</string>
     <string name="search_help_direct_description">Dán một định danh công khai đầy đủ, có thể kèm tiền tố nostr:. ID hex 64 ký tự, địa chỉ NIP-05 đầy đủ (alice@example.com) hoặc tên Namecoin (name.bit, user@name.bit, d/name, id/name) cũng dùng được.</string>
     <string name="search_help_relays_note">Bộ lọc có cấu trúc sẽ chuyển kết quả sang Ghi chú. Kết quả từ relay và việc hỗ trợ phần mở rộng ngôn ngữ/tên miền phụ thuộc vào relay tìm kiếm của bạn.</string>
+    <string name="local_relay_everything_explainer">Amethyst đọc từ các relay cục bộ của bạn trên mọi màn hình và sao chép vào đó mọi thứ nó gửi và nhận.</string>
+    <string name="local_relay_sync_title">Đồng bộ vào Relay Cục bộ</string>
+    <string name="local_relay_sync_description">Sao chép bài đăng, lượt nhắc và tin nhắn của bạn từ các relay của bạn vào relay cục bộ</string>
+    <string name="local_relay_sync_explainer">Sự kiện mới đến relay cục bộ của bạn ngay khi xuất hiện. Tính năng này sao chép những gì có trước đó: mọi thứ bạn đã đăng, từ relay gửi đi; mọi thứ nhắc đến bạn, từ relay nhận về; và tin nhắn của bạn, từ relay hộp thư DM. Các relay hỗ trợ NIP-77 chỉ gửi phần còn thiếu. Amethyst cũng đồng bộ ở chế độ nền vài giờ một lần.</string>
+    <string name="local_relay_sync_now">Đồng bộ ngay</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="other">Đã sao chép %1$d sự kiện</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="other">sự kiện đã sao chép</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="other">Đã xong %1$d/%2$d relay</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Lần đồng bộ cuối: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Đang chờ</string>
+    <string name="local_relay_sync_status_syncing">Đang đồng bộ</string>
+    <string name="local_relay_sync_status_done">Xong</string>
+    <string name="local_relay_sync_status_paged">Xong, không có NIP-77</string>
+    <string name="local_relay_sync_status_failed">Thất bại: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Hãy thêm một relay cục bộ trước.</string>
+    <string name="local_relay_sync_no_sources">Bạn không có relay gửi đi, nhận về hoặc hộp thư DM nào để sao chép.</string>
+    <string name="local_relay_sync_unavailable">Tính năng đồng bộ không khả dụng trong phiên bản này.</string>
+    <string name="local_relay_sync_unreachable">Không thể kết nối tới %1$s.</string>
+    <string name="local_relay_sync_cancelled">Đã hủy đồng bộ.</string>
 </resources>

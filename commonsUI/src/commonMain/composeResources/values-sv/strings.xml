@@ -5661,8 +5661,6 @@
     <string name="security_section_filtering_preferences">Filterinställningar</string>
     <string name="security_spamming_users_empty">Inga konton har flaggats som spam under denna session.</string>
     <string name="send">Skicka</string>
-    <string name="send_kind0_to_local_relay_description">Skicka alla mottagna profilhändelser (kind 0) till ditt lokala relä</string>
-    <string name="send_kind0_to_local_relay_title">Vidarebefordra profiler till lokalt relä</string>
     <string name="send_payment_cashu_balance">Tillgängligt för denna mottagare: %1$s sats</string>
     <string name="send_payment_failed">Betalning misslyckades</string>
     <string name="send_payment_onchain_txid">Transaktion: %1$s</string>
@@ -11108,6 +11106,34 @@
     <string name="concord_unblock_community">Sluta blockera gemenskap</string>
     <string name="failed_to_save_the_audio">Det gick inte att spara ljudet</string>
     <string name="local_section_device_or_lan_explainer">Reläer på den här enheten eller i ditt lokala nätverk. Den här listan stannar på den här enheten.</string>
+    <string name="local_relay_everything_explainer">Amethyst läser från dina lokala reläer på varje skärm och kopierar allt det skickar och tar emot till dem.</string>
+    <string name="local_relay_sync_title">Synka till lokala reläer</string>
+    <string name="local_relay_sync_description">Kopiera dina inlägg, omnämnanden och meddelanden från dina reläer till dina lokala reläer</string>
+    <string name="local_relay_sync_explainer">Nya händelser når dina lokala reläer så fort de kommer in. Det här kopierar det som kom före: allt du har publicerat, från dina utkorgsreläer; allt som nämner dig, från dina inkorgsreläer; och dina meddelanden, från dina DM-inkorgsreläer. Reläer som stöder NIP-77 skickar bara det som saknas. Amethyst synkar också i bakgrunden med några timmars mellanrum.</string>
+    <string name="local_relay_sync_now">Synka nu</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">%1$d händelse kopierad</item>
+        <item quantity="other">%1$d händelser kopierade</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">händelse kopierad</item>
+        <item quantity="other">händelser kopierade</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">%1$d av %2$d relä klart</item>
+        <item quantity="other">%1$d av %2$d reläer klara</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Senaste synk: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Väntar</string>
+    <string name="local_relay_sync_status_syncing">Synkar</string>
+    <string name="local_relay_sync_status_done">Klar</string>
+    <string name="local_relay_sync_status_paged">Klar, utan NIP-77</string>
+    <string name="local_relay_sync_status_failed">Misslyckades: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Lägg först till ett lokalt relä.</string>
+    <string name="local_relay_sync_no_sources">Du har inga utkorgs-, inkorgs- eller DM-inkorgsreläer att kopiera från.</string>
+    <string name="local_relay_sync_unavailable">Synkning är inte tillgänglig i den här versionen.</string>
+    <string name="local_relay_sync_unreachable">Kunde inte nå %1$s.</string>
+    <string name="local_relay_sync_cancelled">Synkningen avbröts.</string>
     <string name="login_with_local_signer">Logga in med en lokal signerare</string>
     <string name="login_with_named_local_signer">Logga in med %1$s</string>
     <string name="login_with_local_signer_waiting">Väntar på signeraren…</string>

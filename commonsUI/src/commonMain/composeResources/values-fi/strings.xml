@@ -2817,8 +2817,6 @@
     <string name="security_section_filtering_preferences">Suodatusasetukset</string>
     <string name="security_spamming_users_empty">Yhtään tiliä ei ole merkitty roskapostiksi tässä istunnossa.</string>
     <string name="send">Lähetä</string>
-    <string name="send_kind0_to_local_relay_description">Lähetä kaikki vastaanotetut profiilitapahtumat (kind 0) paikalliselle relaylle</string>
-    <string name="send_kind0_to_local_relay_title">Välitä profiilit paikalliselle relaylle</string>
     <string name="send_payment_cashu_balance">Käytettävissä tälle vastaanottajalle: %1$s sats</string>
     <string name="send_payment_failed">Maksu epäonnistui</string>
     <string name="send_payment_onchain_txid">Tapahtuma: %1$s</string>
@@ -3129,4 +3127,32 @@
     <string name="search_help_direct_title">Suora haku</string>
     <string name="search_help_direct_description">Liitä yksi täydellinen julkinen tunniste, halutessasi nostr:-etuliitteellä. Myös 64-merkkinen hex-ID, täydellinen NIP-05-osoite (alice@example.com) tai Namecoin-nimi (name.bit, user@name.bit, d/name, id/name) toimii.</string>
     <string name="search_help_relays_note">Rakenteiset suodattimet vaihtavat tulokset Muistiinpanot-välilehdelle. Relaytulokset ja kieli-/verkkotunnuslaajennusten tuki riippuvat hakurelayistasi.</string>
+    <string name="local_relay_everything_explainer">Amethyst lukee paikallisista relaistasi jokaisessa näkymässä ja kopioi niihin kaiken, mitä se lähettää ja vastaanottaa.</string>
+    <string name="local_relay_sync_title">Synkronoi paikallisiin relaihin</string>
+    <string name="local_relay_sync_description">Kopioi julkaisusi, mainintasi ja viestisi relaistasi paikallisiin relaihin</string>
+    <string name="local_relay_sync_explainer">Uudet tapahtumat saapuvat paikallisiin relaihisi heti. Tämä kopioi aiemmat: kaiken, mitä olet julkaissut, lähtevistä relaistasi; kaiken, mikä mainitsee sinut, saapuvista relaistasi; ja viestisi yksityisviestien relaistasi. NIP-77:ää tukevat relait lähettävät vain puuttuvat. Amethyst synkronoi myös taustalla muutaman tunnin välein.</string>
+    <string name="local_relay_sync_now">Synkronoi nyt</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">%1$d tapahtuma kopioitu</item>
+        <item quantity="other">%1$d tapahtumaa kopioitu</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">tapahtuma kopioitu</item>
+        <item quantity="other">tapahtumaa kopioitu</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">%1$d/%2$d rele valmis</item>
+        <item quantity="other">%1$d/%2$d relettä valmis</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Viimeisin synkronointi: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Odottaa</string>
+    <string name="local_relay_sync_status_syncing">Synkronoidaan</string>
+    <string name="local_relay_sync_status_done">Valmis</string>
+    <string name="local_relay_sync_status_paged">Valmis, ilman NIP-77:ää</string>
+    <string name="local_relay_sync_status_failed">Epäonnistui: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Lisää ensin paikallinen relay.</string>
+    <string name="local_relay_sync_no_sources">Sinulla ei ole lähteviä, saapuvia tai yksityisviestien relaita, joista kopioida.</string>
+    <string name="local_relay_sync_unavailable">Synkronointi ei ole saatavilla tässä versiossa.</string>
+    <string name="local_relay_sync_unreachable">Kohteeseen %1$s ei saatu yhteyttä.</string>
+    <string name="local_relay_sync_cancelled">Synkronointi peruutettu.</string>
 </resources>

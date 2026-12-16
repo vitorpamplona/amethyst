@@ -2780,8 +2780,6 @@
     <string name="security_section_filtering_preferences">Προτιμήσεις φιλτραρίσματος</string>
     <string name="security_spamming_users_empty">Κανένας λογαριασμός δεν έχει επισημανθεί ως spam σε αυτή τη συνεδρία.</string>
     <string name="send">Αποστολή</string>
-    <string name="send_kind0_to_local_relay_description">Αποστολή όλων των ληφθέντων συμβάντων προφίλ (kind 0) στο τοπικό σας relay</string>
-    <string name="send_kind0_to_local_relay_title">Προώθηση προφίλ σε τοπικό relay</string>
     <string name="send_payment_cashu_balance">Διαθέσιμο για αυτόν τον παραλήπτη: %1$s sats</string>
     <string name="send_payment_failed">Η πληρωμή απέτυχε</string>
     <string name="send_payment_onchain_txid">Συναλλαγή: %1$s</string>
@@ -3090,4 +3088,32 @@
     <string name="search_help_direct_title">Άμεση αναζήτηση</string>
     <string name="search_help_direct_description">Επικολλήστε ένα πλήρες δημόσιο αναγνωριστικό, προαιρετικά με το πρόθεμα nostr:. Λειτουργεί επίσης ένα ID hex 64 χαρακτήρων, μια πλήρης διεύθυνση NIP-05 (alice@example.com) ή ένα όνομα Namecoin (name.bit, user@name.bit, d/name, id/name).</string>
     <string name="search_help_relays_note">Τα δομημένα φίλτρα αλλάζουν τα αποτελέσματα σε Σημειώσεις. Τα αποτελέσματα των relay και η υποστήριξη επεκτάσεων γλώσσας/τομέα εξαρτώνται από τα relay αναζήτησής σας.</string>
+    <string name="local_relay_everything_explainer">Το Amethyst διαβάζει από τα τοπικά σας relay σε κάθε οθόνη και αντιγράφει σε αυτά ό,τι στέλνει και λαμβάνει.</string>
+    <string name="local_relay_sync_title">Συγχρονισμός στα τοπικά relay</string>
+    <string name="local_relay_sync_description">Αντιγράψτε τις αναρτήσεις, τις αναφορές και τα μηνύματά σας από τα relay σας στα τοπικά relay</string>
+    <string name="local_relay_sync_explainer">Τα νέα συμβάντα φτάνουν στα τοπικά σας relay μόλις έρθουν. Αυτό αντιγράφει όσα προηγήθηκαν: ό,τι δημοσιεύσατε, από τα relay εξερχομένων· ό,τι σας αναφέρει, από τα relay εισερχομένων· και τα μηνύματά σας, από τα relay εισερχομένων DM. Τα relay που υποστηρίζουν NIP-77 στέλνουν μόνο ό,τι λείπει. Το Amethyst συγχρονίζει επίσης στο παρασκήνιο κάθε λίγες ώρες.</string>
+    <string name="local_relay_sync_now">Συγχρονισμός τώρα</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">%1$d συμβάν αντιγράφηκε</item>
+        <item quantity="other">%1$d συμβάντα αντιγράφηκαν</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">συμβάν αντιγράφηκε</item>
+        <item quantity="other">συμβάντα αντιγράφηκαν</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">%1$d από %2$d ρελέ ολοκληρώθηκε</item>
+        <item quantity="other">%1$d από %2$d ρελέ ολοκληρώθηκαν</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Τελευταίος συγχρονισμός: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Σε αναμονή</string>
+    <string name="local_relay_sync_status_syncing">Συγχρονισμός</string>
+    <string name="local_relay_sync_status_done">Ολοκληρώθηκε</string>
+    <string name="local_relay_sync_status_paged">Ολοκληρώθηκε, χωρίς NIP-77</string>
+    <string name="local_relay_sync_status_failed">Απέτυχε: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Προσθέστε πρώτα ένα τοπικό relay.</string>
+    <string name="local_relay_sync_no_sources">Δεν έχετε relay εξερχομένων, εισερχομένων ή εισερχομένων DM για αντιγραφή.</string>
+    <string name="local_relay_sync_unavailable">Ο συγχρονισμός δεν είναι διαθέσιμος σε αυτήν την έκδοση.</string>
+    <string name="local_relay_sync_unreachable">Δεν ήταν δυνατή η σύνδεση με το %1$s.</string>
+    <string name="local_relay_sync_cancelled">Ο συγχρονισμός ακυρώθηκε.</string>
 </resources>

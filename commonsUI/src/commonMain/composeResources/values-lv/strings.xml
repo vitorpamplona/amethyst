@@ -2890,8 +2890,6 @@
     <string name="security_section_filtering_preferences">Filtrēšanas preferences</string>
     <string name="security_spamming_users_empty">Šajā sesijā neviens konts nav atzīmēts kā mēstules.</string>
     <string name="send">Sūtīt</string>
-    <string name="send_kind0_to_local_relay_description">Nosūtīt visus saņemtos profila (kind 0) notikumus uz jūsu lokālo relay</string>
-    <string name="send_kind0_to_local_relay_title">Pārsūtīt profilus uz lokālo relay</string>
     <string name="send_payment_cashu_balance">Tērējams šim saņēmējam: %1$s sats</string>
     <string name="send_payment_failed">Maksājums neizdevās</string>
     <string name="send_payment_onchain_txid">Darījums: %1$s</string>
@@ -3211,4 +3209,35 @@
     <string name="search_help_direct_title">Tiešā meklēšana</string>
     <string name="search_help_direct_description">Ielīmējiet vienu pilnu publisko identifikatoru, pēc izvēles ar priedēkli nostr:. Darbojas arī 64 rakstzīmju hex ID, pilna NIP-05 adrese (alice@example.com) vai Namecoin vārds (name.bit, user@name.bit, d/name, id/name).</string>
     <string name="search_help_relays_note">Strukturētie filtri pārslēdz rezultātus uz Ziņas. Relay rezultāti un valodas/domēna paplašinājumu atbalsts ir atkarīgi no jūsu meklēšanas relay.</string>
+    <string name="local_relay_everything_explainer">Amethyst katrā ekrānā lasa no jūsu lokālajiem relay un kopē uz tiem visu, ko sūta un saņem.</string>
+    <string name="local_relay_sync_title">Sinhronizēt ar lokālajiem relay</string>
+    <string name="local_relay_sync_description">Kopējiet savus ierakstus, pieminējumus un ziņas no saviem relay uz lokālajiem relay</string>
+    <string name="local_relay_sync_explainer">Jauni notikumi nonāk jūsu lokālajos relay, tiklīdz tie pienāk. Šī funkcija nokopē iepriekšējos: visu, ko esat publicējis, no jūsu izejošajiem relay; visu, kas jūs piemin, no jūsu ienākošajiem relay; un jūsu ziņas no jūsu DM ienākošajiem relay. Relay, kas atbalsta NIP-77, sūta tikai trūkstošo. Amethyst arī ik pēc dažām stundām sinhronizē fonā.</string>
+    <string name="local_relay_sync_now">Sinhronizēt tagad</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="zero">%1$d notikumu nokopēts</item>
+        <item quantity="one">%1$d notikums nokopēts</item>
+        <item quantity="other">%1$d notikumi nokopēti</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="zero">notikumu nokopēts</item>
+        <item quantity="one">notikums nokopēts</item>
+        <item quantity="other">notikumi nokopēti</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="zero">Pabeigti %1$d no %2$d relejiem</item>
+        <item quantity="one">Pabeigti %1$d no %2$d relejiem</item>
+        <item quantity="other">Pabeigti %1$d no %2$d relejiem</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Pēdējā sinhronizācija: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Gaida</string>
+    <string name="local_relay_sync_status_syncing">Sinhronizē</string>
+    <string name="local_relay_sync_status_done">Pabeigts</string>
+    <string name="local_relay_sync_status_paged">Pabeigts, bez NIP-77</string>
+    <string name="local_relay_sync_status_failed">Neizdevās: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Vispirms pievienojiet lokālo relay.</string>
+    <string name="local_relay_sync_no_sources">Jums nav izejošo, ienākošo vai DM ienākošo relay, no kuriem kopēt.</string>
+    <string name="local_relay_sync_unavailable">Sinhronizācija šajā versijā nav pieejama.</string>
+    <string name="local_relay_sync_unreachable">Neizdevās sasniegt %1$s.</string>
+    <string name="local_relay_sync_cancelled">Sinhronizācija atcelta.</string>
 </resources>

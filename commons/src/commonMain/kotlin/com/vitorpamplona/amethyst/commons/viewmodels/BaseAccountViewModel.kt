@@ -2308,8 +2308,6 @@ open class BaseAccountViewModel(
 
     fun filterSpamFromStrangers() = account.settings.syncedSettings.security.filterSpamFromStrangers
 
-    fun toggleSendKind0ToLocalRelay(enabled: Boolean) = launchSyncedSetting { account.updateSendKind0EventsToLocalRelay(enabled) }
-
     fun updateWarnReports(warnReports: Boolean) = launchSyncedSetting { account.updateWarnReports(warnReports) }
 
     fun updateReportWarningThreshold(threshold: Int) = launchSyncedSetting { account.updateReportWarningThreshold(threshold) }

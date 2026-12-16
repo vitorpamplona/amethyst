@@ -5153,6 +5153,34 @@
     <string name="live_streams">Live Streams</string>
     <string name="local_section">Local Relays</string>
     <string name="local_section_device_or_lan_explainer">Relays on this device or your local network. This list stays on this device.</string>
+    <string name="local_relay_everything_explainer">Amethyst reads from your local relays on every screen and copies everything it sends and receives to them.</string>
+    <string name="local_relay_sync_title">Sync to Local Relays</string>
+    <string name="local_relay_sync_description">Copy your posts, mentions and messages from your relays to your local relays</string>
+    <string name="local_relay_sync_explainer">New events reach your local relays as they arrive. This copies what came before: everything you posted, from your outbox relays; everything that mentions you, from your inbox relays; and your messages, from your DM inbox relays. Relays that support NIP-77 only send what is missing. Amethyst also syncs in the background every few hours.</string>
+    <string name="local_relay_sync_now">Sync now</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">%1$d event copied</item>
+        <item quantity="other">%1$d events copied</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">event copied</item>
+        <item quantity="other">events copied</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">%1$d of %2$d relay done</item>
+        <item quantity="other">%1$d of %2$d relays done</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Last sync: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Waiting</string>
+    <string name="local_relay_sync_status_syncing">Syncing</string>
+    <string name="local_relay_sync_status_done">Done</string>
+    <string name="local_relay_sync_status_paged">Done, without NIP-77</string>
+    <string name="local_relay_sync_status_failed">Failed: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Add a local relay first.</string>
+    <string name="local_relay_sync_no_sources">You have no outbox, inbox or DM inbox relays to copy from.</string>
+    <string name="local_relay_sync_unavailable">Sync is not available in this version.</string>
+    <string name="local_relay_sync_unreachable">Could not reach %1$s.</string>
+    <string name="local_relay_sync_cancelled">Sync cancelled.</string>
     <string name="location_change_place">Change place on the map</string>
     <string name="location_channels">Location Channels</string>
     <string name="location_pick_on_map">Pick a place on the map</string>
@@ -6395,8 +6423,6 @@
     <string name="security_section_filtering_preferences">Filtering preferences</string>
     <string name="security_spamming_users_empty">No accounts have been flagged as spam in this session.</string>
     <string name="send">Send</string>
-    <string name="send_kind0_to_local_relay_description">Send all received profile (kind 0) events to your local relay</string>
-    <string name="send_kind0_to_local_relay_title">Forward profiles to local relay</string>
     <string name="send_payment_cashu_balance">Spendable for this recipient: %1$s sats</string>
     <string name="send_payment_failed">Payment failed</string>
     <string name="send_payment_onchain_txid">Transaction: %1$s</string>

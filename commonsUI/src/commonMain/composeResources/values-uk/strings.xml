@@ -2924,8 +2924,6 @@
     <string name="security_section_filtering_preferences">Налаштування фільтрації</string>
     <string name="security_spamming_users_empty">Жодних акаунтів не було позначено як спам у цій сесії.</string>
     <string name="send">Надіслати</string>
-    <string name="send_kind0_to_local_relay_description">Надсилати всі отримані події профілю (kind 0) до вашого локального relay-сервера</string>
-    <string name="send_kind0_to_local_relay_title">Пересилати профілі до локального relay-сервера</string>
     <string name="send_payment_cashu_balance">Доступно для цього отримувача: %1$s sats</string>
     <string name="send_payment_failed">Платіж не вдався</string>
     <string name="send_payment_onchain_txid">Транзакція: %1$s</string>
@@ -3367,4 +3365,38 @@
     <string name="search_help_direct_title">Прямий пошук</string>
     <string name="search_help_direct_description">Вставте один повний публічний ідентифікатор, за бажанням із префіксом nostr:. Також працюють 64-символьний hex ID, повна адреса NIP-05 (alice@example.com) або ім'я Namecoin (name.bit, user@name.bit, d/name, id/name).</string>
     <string name="search_help_relays_note">Структуровані фільтри перемикають результати на Нотатки. Результати relay-серверів і підтримка розширень мови/домену залежать від ваших relay-серверів для пошуку.</string>
+    <string name="local_relay_everything_explainer">Amethyst на кожному екрані читає з ваших локальних relay-серверів і копіює туди все, що надсилає та отримує.</string>
+    <string name="local_relay_sync_title">Синхронізація з локальними relay-серверами</string>
+    <string name="local_relay_sync_description">Скопіюйте свої дописи, згадки й повідомлення з ваших relay-серверів до локальних relay-серверів</string>
+    <string name="local_relay_sync_explainer">Нові події потрапляють до ваших локальних relay-серверів одразу після надходження. Ця синхронізація копіює попередні: усе, що ви опублікували, — з ваших вихідних relay-серверів; усе, де вас згадують, — з ваших вхідних relay-серверів; і ваші повідомлення — з relay-серверів для особистих повідомлень. Relay-сервери з підтримкою NIP-77 надсилають лише те, чого бракує. Amethyst також синхронізується у фоні кожні кілька годин.</string>
+    <string name="local_relay_sync_now">Синхронізувати</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">Скопійовано %1$d подію</item>
+        <item quantity="few">Скопійовано %1$d події</item>
+        <item quantity="many">Скопійовано %1$d подій</item>
+        <item quantity="other">Скопійовано %1$d події</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">подію скопійовано</item>
+        <item quantity="few">події скопійовано</item>
+        <item quantity="many">подій скопійовано</item>
+        <item quantity="other">події скопійовано</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">Готово %1$d з %2$d реле</item>
+        <item quantity="few">Готово %1$d з %2$d реле</item>
+        <item quantity="many">Готово %1$d з %2$d реле</item>
+        <item quantity="other">Готово %1$d з %2$d реле</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Остання синхронізація: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Очікування</string>
+    <string name="local_relay_sync_status_syncing">Синхронізація</string>
+    <string name="local_relay_sync_status_done">Готово</string>
+    <string name="local_relay_sync_status_paged">Готово, без NIP-77</string>
+    <string name="local_relay_sync_status_failed">Помилка: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Спершу додайте локальний relay-сервер.</string>
+    <string name="local_relay_sync_no_sources">У вас немає вихідних, вхідних relay-серверів чи relay-серверів для особистих повідомлень, з яких можна копіювати.</string>
+    <string name="local_relay_sync_unavailable">Синхронізація недоступна в цій версії.</string>
+    <string name="local_relay_sync_unreachable">Не вдалося підключитися до %1$s.</string>
+    <string name="local_relay_sync_cancelled">Синхронізацію скасовано.</string>
 </resources>

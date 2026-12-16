@@ -5690,8 +5690,6 @@
     <string name="security_section_filtering_preferences">Filtervoorkeuren</string>
     <string name="security_spamming_users_empty">Geen accounts zijn in deze sessie als spam gemarkeerd.</string>
     <string name="send">Verzenden</string>
-    <string name="send_kind0_to_local_relay_description">Stuur alle ontvangen profiel-events (kind 0) door naar je lokale relay</string>
-    <string name="send_kind0_to_local_relay_title">Profielen doorsturen naar lokale relay</string>
     <string name="send_payment_cashu_balance">Besteedbaar voor deze ontvanger: %1$s sats</string>
     <string name="send_payment_failed">Betaling mislukt</string>
     <string name="send_payment_onchain_txid">Transactie: %1$s</string>
@@ -10460,4 +10458,32 @@
     <string name="search_help_direct_title">Direct opzoeken</string>
     <string name="search_help_direct_description">Plak één volledige publieke identifier, eventueel voorafgegaan door nostr:. Een hex-ID van 64 tekens, een volledig NIP-05-adres (alice@example.com) of een Namecoin-naam (name.bit, user@name.bit, d/name, id/name) werkt ook.</string>
     <string name="search_help_relays_note">Gestructureerde filters zetten de resultaten op Notes. Resultaten van relays en ondersteuning voor taal-/domeinextensies hangen af van je zoek-relays.</string>
+    <string name="local_relay_everything_explainer">Amethyst leest op elk scherm uit je lokale relays en kopieert alles wat het verstuurt en ontvangt naar ze.</string>
+    <string name="local_relay_sync_title">Synchroniseren naar lokale relays</string>
+    <string name="local_relay_sync_description">Kopieer je berichten, vermeldingen en privéberichten van je relays naar je lokale relays</string>
+    <string name="local_relay_sync_explainer">Nieuwe events komen meteen bij je lokale relays aan. Dit kopieert wat ervoor kwam: alles wat je hebt geplaatst, van je outbox-relays; alles wat jou vermeldt, van je inbox-relays; en je berichten, van je DM-inbox-relays. Relays met NIP-77-ondersteuning sturen alleen wat ontbreekt. Amethyst synchroniseert ook elke paar uur op de achtergrond.</string>
+    <string name="local_relay_sync_now">Nu synchroniseren</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">%1$d event gekopieerd</item>
+        <item quantity="other">%1$d events gekopieerd</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">event gekopieerd</item>
+        <item quantity="other">events gekopieerd</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">%1$d van %2$d relay klaar</item>
+        <item quantity="other">%1$d van %2$d relays klaar</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Laatste synchronisatie: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Wachten</string>
+    <string name="local_relay_sync_status_syncing">Synchroniseren</string>
+    <string name="local_relay_sync_status_done">Klaar</string>
+    <string name="local_relay_sync_status_paged">Klaar, zonder NIP-77</string>
+    <string name="local_relay_sync_status_failed">Mislukt: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Voeg eerst een lokale relay toe.</string>
+    <string name="local_relay_sync_no_sources">Je hebt geen outbox-, inbox- of DM-inbox-relays om van te kopiëren.</string>
+    <string name="local_relay_sync_unavailable">Synchroniseren is niet beschikbaar in deze versie.</string>
+    <string name="local_relay_sync_unreachable">Kan %1$s niet bereiken.</string>
+    <string name="local_relay_sync_cancelled">Synchronisatie geannuleerd.</string>
 </resources>

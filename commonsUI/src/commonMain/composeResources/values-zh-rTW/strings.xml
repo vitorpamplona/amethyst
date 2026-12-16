@@ -2777,8 +2777,6 @@
     <string name="security_section_filtering_preferences">過濾偏好設定</string>
     <string name="security_spamming_users_empty">此工作階段中尚未將任何帳號標記為垃圾訊息。</string>
     <string name="send">傳送</string>
-    <string name="send_kind0_to_local_relay_description">將所有收到的個人資料（kind 0）事件傳送至您的本地 relay</string>
-    <string name="send_kind0_to_local_relay_title">轉發個人資料至本地 relay</string>
     <string name="send_payment_cashu_balance">可支付給此收款方：%1$s sats</string>
     <string name="send_payment_failed">付款失敗</string>
     <string name="send_payment_onchain_txid">交易：%1$s</string>
@@ -3081,4 +3079,29 @@
     <string name="search_help_direct_title">直接查詢</string>
     <string name="search_help_direct_description">貼上一個完整的公開識別碼，可加上 nostr: 前綴。也支援 64 字元的 hex ID、完整的 NIP-05 地址（alice@example.com）或 Namecoin 名稱（name.bit、user@name.bit、d/name、id/name）。</string>
     <string name="search_help_relays_note">結構化篩選條件會將結果切換到筆記。中繼結果以及對語言/網域擴充功能的支援取決於你的搜尋中繼。</string>
+    <string name="local_relay_everything_explainer">Amethyst 在每個畫面都會從你的本地中繼器讀取，並將它傳送和接收的所有內容複製到本地中繼器。</string>
+    <string name="local_relay_sync_title">同步到本地中繼器</string>
+    <string name="local_relay_sync_description">將你的貼文、提及和私訊從你的中繼器複製到本地中繼器</string>
+    <string name="local_relay_sync_explainer">新事件一抵達就會存入你的本地中繼器。此功能會複製先前的內容：你發布的一切，來自你的寄件中繼器；提及你的一切，來自你的收件中繼器；你的私訊，來自你的私訊收件中繼器。支援 NIP-77 的中繼器只會傳送缺少的部分。Amethyst 也會每隔幾小時在背景同步。</string>
+    <string name="local_relay_sync_now">立即同步</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="other">已複製 %1$d 個事件</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="other">個事件已複製</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="other">已完成 %1$d/%2$d 個中繼器</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">上次同步：%1$s</string>
+    <string name="local_relay_sync_status_waiting">等待中</string>
+    <string name="local_relay_sync_status_syncing">同步中</string>
+    <string name="local_relay_sync_status_done">完成</string>
+    <string name="local_relay_sync_status_paged">完成，未使用 NIP-77</string>
+    <string name="local_relay_sync_status_failed">失敗：%1$s</string>
+    <string name="local_relay_sync_no_local_relay">請先新增本地中繼器。</string>
+    <string name="local_relay_sync_no_sources">你沒有可供複製的寄件、收件或私訊收件中繼器。</string>
+    <string name="local_relay_sync_unavailable">此版本不支援同步。</string>
+    <string name="local_relay_sync_unreachable">無法連線到 %1$s。</string>
+    <string name="local_relay_sync_cancelled">同步已取消。</string>
 </resources>

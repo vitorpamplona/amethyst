@@ -27,10 +27,18 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.EventCollecto
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.RelayInsertConfirmationCollector
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 
+/**
+ * Verifies and inserts into [cache] every event any relay sends, on every subscription.
+ *
+ * When [client] is a [LocalRelayCopyClient], every event that is new to the cache is also copied
+ * to the active account's local relays, so they end up holding everything the app has seen.
+ */
 class CacheClientConnector(
     val client: INostrClient,
     val cache: LocalCache,
 ) {
+    private val localRelayCopy = client as? LocalRelayCopyClient
+
     // A relay that is behind gets the deletion or newer version back through the client: the
     // outbox retries it until the relay answers, and the client's relay filters (blocked relays)
     // apply. The cache used to write it on the relay's socket, around both.
@@ -38,7 +46,9 @@ class CacheClientConnector(
 
     val receiver =
         EventCollector(client) { event, relay ->
-            cache.justConsume(event, relay.url, false, sendBack)
+            if (cache.justConsume(event, relay.url, false, sendBack)) {
+                localRelayCopy?.forwardReceived(event, relay.url)
+            }
         }
 
     // markAsSeen drills into the gift-wrap chain (wrap → seal → rumor) via

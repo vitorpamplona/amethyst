@@ -5688,8 +5688,6 @@
     <string name="security_section_filtering_preferences">छलनी आद्यताएँ</string>
     <string name="security_spamming_users_empty">कोई लेखा चिह्नित नहीं कचरालेख के लिए इस सत्र में।</string>
     <string name="send">भेजें</string>
-    <string name="send_kind0_to_local_relay_description">सभी प्राप्त परिचय (प्रकार शून्य) घटनाओं को अपने स्थानीय पुनःप्रसारक तक भेजें</string>
-    <string name="send_kind0_to_local_relay_title">परिचयों को स्थानीय पुनःप्रसारक तक आगे भेजें</string>
     <string name="send_payment_cashu_balance">व्ययक्षमता इस प्राप्तकर्ता के लिए। %1$s साट्स</string>
     <string name="send_payment_failed">भुगतान असफल</string>
     <string name="send_payment_onchain_txid">व्यापार। %1$s</string>
@@ -10460,4 +10458,32 @@
     <string name="search_help_direct_title">सीधी खोज</string>
     <string name="search_help_direct_description">एक पूर्ण सार्वजनिक परिचायक चिपकाएँ, वैकल्पिक रूप से nostr: उपसर्ग के साथ। 64 अक्षरों का hex परिचय, पूर्ण NIP-05 पता (alice@example.com), अथवा Namecoin नाम (name.bit, user@name.bit, d/name, id/name) भी कार्य करते हैं।</string>
     <string name="search_help_relays_note">संरचित छलनियाँ परिणामों को टीकाएँ पर ले जाती हैं। पुनःप्रसारक परिणाम और भाषा/डोमेन विस्तारों का समर्थन आपके खोज पुनःप्रसारकों पर निर्भर करता है।</string>
+    <string name="local_relay_everything_explainer">Amethyst हर स्क्रीन पर आपके स्थानीय पुनःप्रसारकों से पढ़ता है और जो कुछ भेजता और पाता है, सब उनमें कॉपी करता है।</string>
+    <string name="local_relay_sync_title">स्थानीय पुनःप्रसारकों से सिंक करें</string>
+    <string name="local_relay_sync_description">अपनी पोस्ट, उल्लेख और संदेश अपने पुनःप्रसारकों से स्थानीय पुनःप्रसारकों में कॉपी करें</string>
+    <string name="local_relay_sync_explainer">नए इवेंट आते ही आपके स्थानीय पुनःप्रसारकों तक पहुँच जाते हैं। यह पहले का सब कॉपी करता है: आपने जो कुछ पोस्ट किया, आपके आउटबॉक्स पुनःप्रसारकों से; जो कुछ आपका उल्लेख करता है, आपके इनबॉक्स पुनःप्रसारकों से; और आपके संदेश, आपके DM इनबॉक्स पुनःप्रसारकों से। NIP-77 समर्थित पुनःप्रसारक केवल वही भेजते हैं जो छूटा है। Amethyst हर कुछ घंटों में पृष्ठभूमि में भी सिंक करता है।</string>
+    <string name="local_relay_sync_now">अभी सिंक करें</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">%1$d इवेंट कॉपी हुआ</item>
+        <item quantity="other">%1$d इवेंट कॉपी हुए</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">इवेंट कॉपी हुआ</item>
+        <item quantity="other">इवेंट कॉपी हुए</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">%2$d में से %1$d रिले पूरे</item>
+        <item quantity="other">%2$d में से %1$d रिले पूरे</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">अंतिम सिंक: %1$s</string>
+    <string name="local_relay_sync_status_waiting">प्रतीक्षा में</string>
+    <string name="local_relay_sync_status_syncing">सिंक हो रहा है</string>
+    <string name="local_relay_sync_status_done">पूर्ण</string>
+    <string name="local_relay_sync_status_paged">पूर्ण, NIP-77 के बिना</string>
+    <string name="local_relay_sync_status_failed">विफल: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">पहले एक स्थानीय पुनःप्रसारक जोड़ें।</string>
+    <string name="local_relay_sync_no_sources">आपके पास कॉपी करने के लिए कोई आउटबॉक्स, इनबॉक्स या DM इनबॉक्स पुनःप्रसारक नहीं है।</string>
+    <string name="local_relay_sync_unavailable">इस संस्करण में सिंक उपलब्ध नहीं है।</string>
+    <string name="local_relay_sync_unreachable">%1$s तक नहीं पहुँच सके।</string>
+    <string name="local_relay_sync_cancelled">सिंक रद्द किया गया।</string>
 </resources>

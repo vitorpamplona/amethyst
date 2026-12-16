@@ -5991,8 +5991,6 @@
     <string name="security_section_filtering_preferences">Předvolby filtrování</string>
     <string name="security_spamming_users_empty">V této relaci nebyly žádné účty označeny jako spam.</string>
     <string name="send">Odeslat</string>
-    <string name="send_kind0_to_local_relay_description">Odeslat všechny přijaté profilové události (kind 0) do místního relé</string>
-    <string name="send_kind0_to_local_relay_title">Přeposílat profily do místního relé</string>
     <string name="send_payment_cashu_balance">K útratě pro tohoto příjemce: %1$s sats</string>
     <string name="send_payment_failed">Platba se nezdařila</string>
     <string name="send_payment_onchain_txid">Transakce: %1$s</string>
@@ -11954,6 +11952,40 @@
     <string name="concord_unblock_community">Odblokovat komunitu</string>
     <string name="failed_to_save_the_audio">Zvuk se nepodařilo uložit</string>
     <string name="local_section_device_or_lan_explainer">Relaye v tomto zařízení nebo ve vaší místní síti. Tento seznam zůstává v tomto zařízení.</string>
+    <string name="local_relay_everything_explainer">Amethyst čte z vašich lokálních relé na každé obrazovce a kopíruje do nich vše, co odešle i přijme.</string>
+    <string name="local_relay_sync_title">Synchronizace do lokálních relé</string>
+    <string name="local_relay_sync_description">Zkopírujte své příspěvky, zmínky a zprávy z vašich relé do lokálních relé</string>
+    <string name="local_relay_sync_explainer">Nové události se do lokálních relé dostanou hned, jak dorazí. Tato synchronizace zkopíruje to, co bylo předtím: vše, co jste zveřejnili, z vašich odchozích relé; vše, co vás zmiňuje, z vašich příchozích relé; a vaše zprávy z vašich relé pro soukromé zprávy. Relé s podporou NIP-77 pošlou jen to, co chybí. Amethyst se také každých několik hodin synchronizuje na pozadí.</string>
+    <string name="local_relay_sync_now">Synchronizovat</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">%1$d událost zkopírována</item>
+        <item quantity="few">%1$d události zkopírovány</item>
+        <item quantity="many">%1$d události zkopírováno</item>
+        <item quantity="other">%1$d událostí zkopírováno</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">událost zkopírována</item>
+        <item quantity="few">události zkopírovány</item>
+        <item quantity="many">události zkopírováno</item>
+        <item quantity="other">událostí zkopírováno</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">Hotovo %1$d z %2$d relé</item>
+        <item quantity="few">Hotovo %1$d z %2$d relé</item>
+        <item quantity="many">Hotovo %1$d z %2$d relé</item>
+        <item quantity="other">Hotovo %1$d z %2$d relé</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Poslední synchronizace: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Čeká</string>
+    <string name="local_relay_sync_status_syncing">Synchronizuje se</string>
+    <string name="local_relay_sync_status_done">Hotovo</string>
+    <string name="local_relay_sync_status_paged">Hotovo, bez NIP-77</string>
+    <string name="local_relay_sync_status_failed">Selhalo: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Nejprve přidejte lokální relé.</string>
+    <string name="local_relay_sync_no_sources">Nemáte žádná odchozí, příchozí ani DM relé, ze kterých by se dalo kopírovat.</string>
+    <string name="local_relay_sync_unavailable">Synchronizace není v této verzi dostupná.</string>
+    <string name="local_relay_sync_unreachable">Nepodařilo se připojit k %1$s.</string>
+    <string name="local_relay_sync_cancelled">Synchronizace zrušena.</string>
     <string name="login_with_local_signer">Přihlásit se přes lokální podepisovač</string>
     <string name="login_with_named_local_signer">Přihlásit se přes %1$s</string>
     <string name="login_with_local_signer_waiting">Čeká se na podepisovač…</string>

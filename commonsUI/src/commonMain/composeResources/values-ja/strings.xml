@@ -2774,8 +2774,6 @@
     <string name="security_section_filtering_preferences">フィルタリング設定</string>
     <string name="security_spamming_users_empty">このセッションでスパムとして報告されたアカウントはありません。</string>
     <string name="send">送信</string>
-    <string name="send_kind0_to_local_relay_description">受信したすべてのプロフィール（kind 0）イベントをローカル relay に送信する</string>
-    <string name="send_kind0_to_local_relay_title">プロフィールをローカル relay に転送する</string>
     <string name="send_payment_cashu_balance">この受取人への支払い可能額: %1$s sats</string>
     <string name="send_payment_failed">支払いに失敗しました</string>
     <string name="send_payment_onchain_txid">トランザクション: %1$s</string>
@@ -10062,4 +10060,29 @@
     <string name="search_help_direct_title">直接検索</string>
     <string name="search_help_direct_description">完全な公開識別子を 1 つ貼り付けてください。先頭に nostr: を付けても構いません。64 文字の hex ID、完全な NIP-05 アドレス (alice@example.com)、Namecoin の名前 (name.bit、user@name.bit、d/name、id/name) も使えます。</string>
     <string name="search_help_relays_note">構造化フィルターを使うと結果はノートに切り替わります。relay の結果と言語/ドメイン拡張への対応は、お使いの検索 relay によって異なります。</string>
+    <string name="local_relay_everything_explainer">Amethyst はすべての画面でローカル relay から読み込み、送受信するすべてをローカル relay にコピーします。</string>
+    <string name="local_relay_sync_title">ローカル Relay に同期</string>
+    <string name="local_relay_sync_description">投稿、メンション、メッセージを自分の relay からローカル relay にコピーします</string>
+    <string name="local_relay_sync_explainer">新しいイベントは届いた時点でローカル relay にも届きます。これはそれ以前のものをコピーします: 自分の投稿すべてを送信用 relay から、自分へのメンションすべてを受信用 relay から、メッセージを DM 受信用 relay から。NIP-77 に対応した relay は不足分だけを送ります。Amethyst は数時間ごとにバックグラウンドでも同期します。</string>
+    <string name="local_relay_sync_now">今すぐ同期</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="other">%1$d 件のイベントをコピーしました</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="other">件のイベントをコピー済み</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="other">%2$d 件中 %1$d 件のリレーが完了</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">前回の同期: %1$s</string>
+    <string name="local_relay_sync_status_waiting">待機中</string>
+    <string name="local_relay_sync_status_syncing">同期中</string>
+    <string name="local_relay_sync_status_done">完了</string>
+    <string name="local_relay_sync_status_paged">完了 (NIP-77 なし)</string>
+    <string name="local_relay_sync_status_failed">失敗: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">まずローカル relay を追加してください。</string>
+    <string name="local_relay_sync_no_sources">コピー元となる送信用、受信用、DM 受信用の relay がありません。</string>
+    <string name="local_relay_sync_unavailable">このバージョンでは同期を利用できません。</string>
+    <string name="local_relay_sync_unreachable">%1$s に接続できませんでした。</string>
+    <string name="local_relay_sync_cancelled">同期をキャンセルしました。</string>
 </resources>

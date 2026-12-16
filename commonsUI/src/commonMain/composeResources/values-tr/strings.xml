@@ -2815,8 +2815,6 @@
     <string name="security_section_filtering_preferences">Filtreleme tercihleri</string>
     <string name="security_spamming_users_empty">Bu oturumda hiçbir hesap istenmeyen içerik olarak işaretlenmedi.</string>
     <string name="send">Gönder</string>
-    <string name="send_kind0_to_local_relay_description">Alınan tüm profil (kind 0) etkinliklerini yerel relay'inize gönderin</string>
-    <string name="send_kind0_to_local_relay_title">Profilleri yerel relay'e ilet</string>
     <string name="send_payment_cashu_balance">Bu alıcı için harcanabilir: %1$s sats</string>
     <string name="send_payment_failed">Ödeme başarısız</string>
     <string name="send_payment_onchain_txid">İşlem: %1$s</string>
@@ -3225,4 +3223,32 @@
     <string name="search_help_direct_title">Doğrudan arama</string>
     <string name="search_help_direct_description">Tam bir genel tanımlayıcı yapıştırın; isteğe bağlı olarak başına nostr: ekleyebilirsiniz. 64 karakterlik hex kimlik, tam bir NIP-05 adresi (alice@example.com) veya bir Namecoin adı (name.bit, user@name.bit, d/name, id/name) da çalışır.</string>
     <string name="search_help_relays_note">Yapılandırılmış filtreler sonuçları Notlar sekmesine geçirir. Relay sonuçları ve dil/alan adı uzantısı desteği arama relay'lerinize bağlıdır.</string>
+    <string name="local_relay_everything_explainer">Amethyst her ekranda yerel relay'lerinden okur ve gönderip aldığı her şeyi onlara kopyalar.</string>
+    <string name="local_relay_sync_title">Yerel Relay'lere Eşitle</string>
+    <string name="local_relay_sync_description">Gönderilerini, bahsetmelerini ve mesajlarını relay'lerinden yerel relay'lere kopyala</string>
+    <string name="local_relay_sync_explainer">Yeni olaylar geldikleri anda yerel relay'lerine ulaşır. Bu, öncekileri kopyalar: paylaştığın her şeyi giden relay'lerinden; senden bahseden her şeyi gelen relay'lerinden; ve mesajlarını DM gelen kutusu relay'lerinden. NIP-77 destekleyen relay'ler yalnızca eksik olanı gönderir. Amethyst ayrıca birkaç saatte bir arka planda eşitleme yapar.</string>
+    <string name="local_relay_sync_now">Şimdi eşitle</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">%1$d olay kopyalandı</item>
+        <item quantity="other">%1$d olay kopyalandı</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">olay kopyalandı</item>
+        <item quantity="other">olay kopyalandı</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">%2$d relaydan %1$d tanesi tamamlandı</item>
+        <item quantity="other">%2$d relaydan %1$d tanesi tamamlandı</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Son eşitleme: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Bekliyor</string>
+    <string name="local_relay_sync_status_syncing">Eşitleniyor</string>
+    <string name="local_relay_sync_status_done">Tamamlandı</string>
+    <string name="local_relay_sync_status_paged">Tamamlandı, NIP-77 olmadan</string>
+    <string name="local_relay_sync_status_failed">Başarısız: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Önce bir yerel relay ekle.</string>
+    <string name="local_relay_sync_no_sources">Kopyalanacak giden, gelen veya DM gelen kutusu relay'in yok.</string>
+    <string name="local_relay_sync_unavailable">Eşitleme bu sürümde kullanılamıyor.</string>
+    <string name="local_relay_sync_unreachable">%1$s adresine ulaşılamadı.</string>
+    <string name="local_relay_sync_cancelled">Eşitleme iptal edildi.</string>
 </resources>

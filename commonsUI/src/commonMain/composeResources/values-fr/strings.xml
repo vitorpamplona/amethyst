@@ -3021,8 +3021,6 @@
     <string name="security_section_filtering_preferences">Préférences de filtrage</string>
     <string name="security_spamming_users_empty">Aucun compte n'a été signalé comme spam lors de cette session.</string>
     <string name="send">Envoyer</string>
-    <string name="send_kind0_to_local_relay_description">Envoyer tous les événements de profil (kind 0) reçus vers votre relais local</string>
-    <string name="send_kind0_to_local_relay_title">Transférer les profils vers le relais local</string>
     <string name="send_payment_cashu_balance">Dépensable pour ce destinataire : %1$s sats</string>
     <string name="send_payment_failed">Paiement échoué</string>
     <string name="send_payment_onchain_txid">Transaction : %1$s</string>
@@ -10460,4 +10458,32 @@
     <string name="search_help_direct_title">Recherche directe</string>
     <string name="search_help_direct_description">Collez un identifiant public complet, éventuellement précédé de nostr:. Un identifiant hex de 64 caractères, une adresse NIP-05 complète (alice@example.com) ou un nom Namecoin (name.bit, user@name.bit, d/name, id/name) fonctionnent aussi.</string>
     <string name="search_help_relays_note">Les filtres structurés basculent les résultats vers Notes. Les résultats des relais et la prise en charge des extensions de langue/domaine dépendent de vos relais de recherche.</string>
+    <string name="local_relay_everything_explainer">Amethyst lit vos relais locaux sur chaque écran et y copie tout ce qu'il envoie et reçoit.</string>
+    <string name="local_relay_sync_title">Synchroniser vers les relais locaux</string>
+    <string name="local_relay_sync_description">Copiez vos publications, mentions et messages de vos relais vers vos relais locaux</string>
+    <string name="local_relay_sync_explainer">Les nouveaux événements arrivent sur vos relais locaux dès leur réception. Ceci copie ce qui précède : tout ce que vous avez publié, depuis vos relais de sortie ; tout ce qui vous mentionne, depuis vos relais d'entrée ; et vos messages, depuis vos relais de messagerie privée. Les relais compatibles NIP-77 n'envoient que ce qui manque. Amethyst synchronise aussi en arrière-plan toutes les quelques heures.</string>
+    <string name="local_relay_sync_now">Synchroniser maintenant</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">%1$d événement copié</item>
+        <item quantity="other">%1$d événements copiés</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">événement copié</item>
+        <item quantity="other">événements copiés</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">%1$d relais sur %2$d terminé</item>
+        <item quantity="other">%1$d relais sur %2$d terminés</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Dernière synchro : %1$s</string>
+    <string name="local_relay_sync_status_waiting">En attente</string>
+    <string name="local_relay_sync_status_syncing">Synchronisation</string>
+    <string name="local_relay_sync_status_done">Terminé</string>
+    <string name="local_relay_sync_status_paged">Terminé, sans NIP-77</string>
+    <string name="local_relay_sync_status_failed">Échec : %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Ajoutez d'abord un relais local.</string>
+    <string name="local_relay_sync_no_sources">Vous n'avez aucun relais de sortie, d'entrée ou de messagerie privée à copier.</string>
+    <string name="local_relay_sync_unavailable">La synchronisation n'est pas disponible dans cette version.</string>
+    <string name="local_relay_sync_unreachable">Impossible de joindre %1$s.</string>
+    <string name="local_relay_sync_cancelled">Synchronisation annulée.</string>
 </resources>

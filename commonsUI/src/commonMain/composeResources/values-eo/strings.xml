@@ -2841,8 +2841,6 @@
     <string name="security_section_filtering_preferences">Filtraj preferoj</string>
     <string name="security_spamming_users_empty">Neniuj kontoj estis flagitaj kiel spamo en tiu ĉi sesio.</string>
     <string name="send">Sendi</string>
-    <string name="send_kind0_to_local_relay_description">Sendi ĉiujn ricevitajn profilajn (tipo 0) eventojn al via loka relay</string>
-    <string name="send_kind0_to_local_relay_title">Plusendi profilojn al loka relay</string>
     <string name="send_payment_cashu_balance">Elspendebla por tiu ĉi ricevanto: %1$s sats</string>
     <string name="send_payment_failed">Pago malsukcesis</string>
     <string name="send_payment_onchain_txid">Transakcio: %1$s</string>
@@ -3225,4 +3223,32 @@
     <string name="search_help_direct_title">Rekta serĉo</string>
     <string name="search_help_direct_description">Algluu unu kompletan publikan identigilon, laŭvole kun la prefikso nostr:. Ankaŭ funkcias 64-signa hex-ID, plena NIP-05-adreso (alice@example.com) aŭ Namecoin-nomo (name.bit, user@name.bit, d/name, id/name).</string>
     <string name="search_help_relays_note">Strukturitaj filtriloj ŝanĝas la rezultojn al Notoj. Rezultoj de relay-oj kaj subteno de lingvaj/domajnaj etendaĵoj dependas de viaj serĉaj relay-oj.</string>
+    <string name="local_relay_everything_explainer">Amethyst legas el viaj lokaj relay-oj en ĉiu ekrano kaj kopias al ili ĉion, kion ĝi sendas kaj ricevas.</string>
+    <string name="local_relay_sync_title">Sinkronigi al lokaj relay-oj</string>
+    <string name="local_relay_sync_description">Kopiu viajn afiŝojn, menciojn kaj mesaĝojn el viaj relay-oj al viaj lokaj relay-oj</string>
+    <string name="local_relay_sync_explainer">Novaj eventoj atingas viajn lokajn relay-ojn tuj kiam ili alvenas. Ĉi tio kopias tion, kio venis antaŭe: ĉion, kion vi afiŝis, el viaj elirkestaj relay-oj; ĉion, kio mencias vin, el viaj enirkestaj relay-oj; kaj viajn mesaĝojn, el viaj DM-enirkestaj relay-oj. Relay-oj, kiuj subtenas NIP-77, sendas nur tion, kio mankas. Amethyst ankaŭ sinkronigas fone ĉiujn kelkajn horojn.</string>
+    <string name="local_relay_sync_now">Sinkronigi nun</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">%1$d evento kopiita</item>
+        <item quantity="other">%1$d eventoj kopiitaj</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">evento kopiita</item>
+        <item quantity="other">eventoj kopiitaj</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">%1$d el %2$d relajso finita</item>
+        <item quantity="other">%1$d el %2$d relajsoj finitaj</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Lasta sinkronigo: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Atendante</string>
+    <string name="local_relay_sync_status_syncing">Sinkronigante</string>
+    <string name="local_relay_sync_status_done">Farite</string>
+    <string name="local_relay_sync_status_paged">Farite, sen NIP-77</string>
+    <string name="local_relay_sync_status_failed">Malsukcesis: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Unue aldonu lokan relay-on.</string>
+    <string name="local_relay_sync_no_sources">Vi ne havas elirkestajn, enirkestajn aŭ DM-enirkestajn relay-ojn por kopii.</string>
+    <string name="local_relay_sync_unavailable">Sinkronigo ne disponeblas en ĉi tiu versio.</string>
+    <string name="local_relay_sync_unreachable">Ne eblis atingi %1$s.</string>
+    <string name="local_relay_sync_cancelled">Sinkronigo nuligita.</string>
 </resources>
