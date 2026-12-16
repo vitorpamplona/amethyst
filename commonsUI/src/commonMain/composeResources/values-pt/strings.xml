@@ -11799,7 +11799,7 @@
     </plurals>
     <string name="relay_checkup_reach_connected">Conectado</string>
     <string name="relay_checkup_reach_auth_required">Precisa que você faça login para ler</string>
-    <string name="relay_checkup_reach_refused">Recusou a conexão</string>
+    <string name="relay_checkup_reach_refused">Recusou a solicitação do aplicativo</string>
     <string name="relay_checkup_reach_offline">Não foi possível conectar</string>
     <string name="relay_checkup_reach_timeout">Não respondeu a tempo</string>
     <string name="relay_checkup_reach_blocked">Você bloqueou este relay</string>

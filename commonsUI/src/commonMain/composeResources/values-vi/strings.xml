@@ -3264,7 +3264,7 @@
     </plurals>
     <string name="relay_checkup_reach_connected">Đã kết nối</string>
     <string name="relay_checkup_reach_auth_required">Cần bạn đăng nhập để đọc</string>
-    <string name="relay_checkup_reach_refused">Đã từ chối kết nối</string>
+    <string name="relay_checkup_reach_refused">Đã từ chối yêu cầu của ứng dụng</string>
     <string name="relay_checkup_reach_offline">Không thể kết nối</string>
     <string name="relay_checkup_reach_timeout">Không trả lời kịp</string>
     <string name="relay_checkup_reach_blocked">Bạn đã chặn relay này</string>

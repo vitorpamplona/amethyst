@@ -551,8 +551,12 @@ class RelayCheckupEngine(
         val info = run.infoAsync(relay)
 
         // The connect read: the replaceables any of the roles compares, plus a few of the user's events.
-        val replaceableKinds = roles.flatMap { RoleExpectations.replaceableKinds(it) }.distinct()
+        // The search list is asked only by search (NIP-50), the way it is used: a search-only relay
+        // (search.nos.today) closes every REQ without one.
+        val replaceableKinds = roles.filter { it != RelayRole.SEARCH }.flatMap { RoleExpectations.replaceableKinds(it) }.distinct()
         val newest = HashMap<Int, Long>()
+        val profileSearch = if (RelayRole.SEARCH in roles) ownProfileSearch() else null
+        val searched = HashMap<Int, Long>()
         val connectFilters =
             buildList {
                 val plain = replaceableKinds.filter { it != KeyPackageEvent.KIND }
@@ -563,26 +567,22 @@ class RelayCheckupEngine(
                 // with a filter that names none, and that would read as a relay that refused us.
                 if (RelayRole.OUTBOX in roles) add(Filter(authors = listOf(me), limit = 5))
                 // Lists with nothing of the user's to compare still need one read to see the relay answer.
-                if (isEmpty()) add(Filter(kinds = listOf(MetadataEvent.KIND), authors = listOf(me), limit = 1))
+                if (isEmpty()) add(profileSearch ?: Filter(kinds = listOf(MetadataEvent.KIND), authors = listOf(me), limit = 1))
             }
+        val connectIsTheSearch = profileSearch != null && connectFilters.singleOrNull() === profileSearch
         var mine = 0
-        val onEvent: (Event) -> Unit = { event ->
-            if (event.pubKey == me) {
-                mine++
-                if (event.kind in replaceableKinds) newest[event.kind] = maxOf(newest[event.kind] ?: 0, event.createdAt)
+        val read =
+            RelayProbes.read(run.crawl, relay, connectFilters) { event ->
+                if (event.pubKey == me) {
+                    mine++
+                    if (connectIsTheSearch) {
+                        searched.keepNewest(event)
+                    } else if (event.kind in replaceableKinds) {
+                        newest.keepNewest(event)
+                    }
+                }
             }
-        }
-        var read = RelayProbes.read(run.crawl, relay, connectFilters, onEvent = onEvent)
         evidence += Evidence(RelayProbes.reqText(connectFilters), read.summary())
-        // A search-only relay (search.nos.today) closes every REQ without a search: ask it the way
-        // the app does, a NIP-50 search for the user's profile. Its answer is the connect read.
-        val searchName = if (read.refused && RelayRole.SEARCH in roles) subject.searchName() else null
-        if (searchName != null) {
-            val searchFilters = listOf(RoleExpectations.ownProfileSearchFilter(me, searchName))
-            val searched = RelayProbes.read(run.crawl, relay, searchFilters, onEvent = onEvent)
-            evidence += Evidence(RelayProbes.reqText(searchFilters), searched.summary())
-            if (searched.reach == RelayReach.CONNECTED) read = searched
-        }
         val reach = read.reach
         val connectMs = run.pingOf(relay)
         common += RelayCheck.Connects(reach, connectMs, read.elapsedMs.takeIf { reach == RelayReach.CONNECTED }, RelayCheckClassifier.connectsStatus(reach, connectMs, read.elapsedMs), message = if (read.refused) read.message else null)
@@ -662,6 +662,10 @@ class RelayCheckupEngine(
 
         roles.filter { RoleExpectations.searches(it) }.forEach { role ->
             phase(RelayCheckPhase.SEARCHING)
+            if (profileSearch != null && !connectIsTheSearch) {
+                val answer = RelayProbes.read(run.crawl, relay, listOf(profileSearch)) { if (it.pubKey == me) searched.keepNewest(it) }
+                evidence += Evidence(RelayProbes.reqText(listOf(profileSearch)), answer.summary())
+            }
             perRole.getValue(role) += search(run, relay, nip11, evidence)
         }
 
@@ -671,10 +675,13 @@ class RelayCheckupEngine(
 
         // The replaceables, by created_at against the newest the app knows.
         roles.forEach { role ->
+            // The search list's copies are what its search returns; none without a name to search by.
+            if (role == RelayRole.SEARCH && profileSearch == null) return@forEach
+            val seen = if (role == RelayRole.SEARCH) searched else newest
             val kinds =
                 RoleExpectations
                     .replaceableKinds(role)
-                    .mapNotNull { kind -> subject.latestOwn(kind)?.let { kind to RelayCheckClassifier.replaceableStateOf(newest[kind], it.createdAt) } }
+                    .mapNotNull { kind -> subject.latestOwn(kind)?.let { kind to RelayCheckClassifier.replaceableStateOf(seen[kind], it.createdAt) } }
                     .toMap()
             if (kinds.isNotEmpty()) perRole.getValue(role).add(0, RelayCheck.Replaceables(kinds.toImmutableMap(), RelayCheckClassifier.replaceablesStatus(kinds)))
         }
@@ -700,22 +707,40 @@ class RelayCheckupEngine(
         previous: RelayResult,
     ): RelayResult {
         val me = subject.pubKey
-        val kinds = previous.roles.flatMap { RoleExpectations.replaceableKinds(it) }.distinct()
-        if (kinds.isEmpty()) return previous
+        val kinds =
+            previous.roles
+                .filter { it != RelayRole.SEARCH }
+                .flatMap { RoleExpectations.replaceableKinds(it) }
+                .distinct()
+        val profileSearch = if (RelayRole.SEARCH in previous.roles) ownProfileSearch() else null
+        if (kinds.isEmpty() && profileSearch == null) return previous
         val newest = HashMap<Int, Long>()
-        val filters = listOf(Filter(kinds = kinds, authors = listOf(me), limit = kinds.size * 4))
-        val read =
-            RelayProbes.read(run.crawl, previous.relay, filters) { event ->
-                if (event.pubKey == me && event.kind in kinds) newest[event.kind] = maxOf(newest[event.kind] ?: 0, event.createdAt)
-            }
-        if (read.reach != RelayReach.CONNECTED) return previous
+        val searched = HashMap<Int, Long>()
+        val summaries = mutableListOf<Evidence>()
+        if (kinds.isNotEmpty()) {
+            val plain = listOf(Filter(kinds = kinds, authors = listOf(me), limit = kinds.size * 4))
+            val read = RelayProbes.read(run.crawl, previous.relay, plain) { if (it.pubKey == me && it.kind in kinds) newest.keepNewest(it) }
+            if (read.reach != RelayReach.CONNECTED) return previous
+            summaries += Evidence(RelayProbes.reqText(plain), read.summary())
+        }
+        if (profileSearch != null) {
+            val search = listOf(profileSearch)
+            val read = RelayProbes.read(run.crawl, previous.relay, search) { if (it.pubKey == me) searched.keepNewest(it) }
+            if (read.reach != RelayReach.CONNECTED) return previous
+            summaries += Evidence(RelayProbes.reqText(search), read.summary())
+        }
         val perRole =
             previous.perRole.mapValues { (role, roleResult) ->
+                val seen = if (role == RelayRole.SEARCH) searched else newest
                 val states =
-                    RoleExpectations
-                        .replaceableKinds(role)
-                        .mapNotNull { kind -> subject.latestOwn(kind)?.let { kind to RelayCheckClassifier.replaceableStateOf(newest[kind], it.createdAt) } }
-                        .toMap()
+                    if (role == RelayRole.SEARCH && profileSearch == null) {
+                        emptyMap()
+                    } else {
+                        RoleExpectations
+                            .replaceableKinds(role)
+                            .mapNotNull { kind -> subject.latestOwn(kind)?.let { kind to RelayCheckClassifier.replaceableStateOf(seen[kind], it.createdAt) } }
+                            .toMap()
+                    }
                 if (states.isEmpty()) {
                     roleResult
                 } else {
@@ -727,7 +752,7 @@ class RelayCheckupEngine(
             }
         return previous.copy(
             perRole = perRole.toImmutableMap(),
-            evidence = (previous.evidence + Evidence(RelayProbes.reqText(filters), read.summary())).toImmutableList(),
+            evidence = (previous.evidence + summaries).toImmutableList(),
             checkedAt = TimeUtils.now(),
         )
     }
@@ -1087,6 +1112,18 @@ class RelayCheckupEngine(
             afterLogin = answer?.afterLogin == true,
             status = RelayCheckClassifier.writeStatus(outcome),
         )
+    }
+
+    /** The user's own profile, asked the way a search relay is used: a NIP-50 search for their name. */
+    private fun ownProfileSearch(): Filter? =
+        subject
+            .searchName()
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?.let { RoleExpectations.ownProfileSearchFilter(subject.pubKey, it) }
+
+    private fun HashMap<Int, Long>.keepNewest(event: Event) {
+        this[event.kind] = maxOf(this[event.kind] ?: 0, event.createdAt)
     }
 
     private suspend fun search(

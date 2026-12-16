@@ -3228,7 +3228,7 @@
     </plurals>
     <string name="relay_checkup_reach_connected">已連線</string>
     <string name="relay_checkup_reach_auth_required">需要你登入才能讀取</string>
-    <string name="relay_checkup_reach_refused">拒絕了連線</string>
+    <string name="relay_checkup_reach_refused">拒絕了應用程式的請求</string>
     <string name="relay_checkup_reach_offline">無法連線</string>
     <string name="relay_checkup_reach_timeout">未及時回應</string>
     <string name="relay_checkup_reach_blocked">你已封鎖此中繼</string>

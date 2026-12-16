@@ -11531,7 +11531,7 @@
     </plurals>
     <string name="relay_checkup_reach_connected">Povezan</string>
     <string name="relay_checkup_reach_auth_required">Za branje zahteva prijavo</string>
-    <string name="relay_checkup_reach_refused">Zavrnil povezavo</string>
+    <string name="relay_checkup_reach_refused">Zavrnil zahtevo aplikacije</string>
     <string name="relay_checkup_reach_offline">Povezava ni uspela</string>
     <string name="relay_checkup_reach_timeout">Ni odgovoril pravočasno</string>
     <string name="relay_checkup_reach_blocked">Ta rele si blokiral</string>

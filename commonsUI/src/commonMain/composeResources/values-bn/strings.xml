@@ -3362,7 +3362,7 @@
     </plurals>
     <string name="relay_checkup_reach_connected">যুক্ত হয়েছে</string>
     <string name="relay_checkup_reach_auth_required">পড়তে আপনাকে লগ ইন করতে হবে</string>
-    <string name="relay_checkup_reach_refused">সংযোগ প্রত্যাখ্যান করেছে</string>
+    <string name="relay_checkup_reach_refused">অ্যাপের অনুরোধ প্রত্যাখ্যান করেছে</string>
     <string name="relay_checkup_reach_offline">যুক্ত হওয়া যায়নি</string>
     <string name="relay_checkup_reach_timeout">সময়মতো উত্তর দেয়নি</string>
     <string name="relay_checkup_reach_blocked">আপনি এই relay ব্লক করেছেন</string>

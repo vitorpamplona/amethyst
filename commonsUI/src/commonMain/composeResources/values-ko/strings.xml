@@ -3248,7 +3248,7 @@
     </plurals>
     <string name="relay_checkup_reach_connected">연결됨</string>
     <string name="relay_checkup_reach_auth_required">읽으려면 로그인이 필요함</string>
-    <string name="relay_checkup_reach_refused">연결을 거부함</string>
+    <string name="relay_checkup_reach_refused">앱의 요청을 거부함</string>
     <string name="relay_checkup_reach_offline">연결할 수 없음</string>
     <string name="relay_checkup_reach_timeout">제시간에 응답하지 않음</string>
     <string name="relay_checkup_reach_blocked">이 relay를 차단했습니다</string>

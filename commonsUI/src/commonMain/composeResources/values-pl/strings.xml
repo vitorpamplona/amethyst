@@ -11531,7 +11531,7 @@
     </plurals>
     <string name="relay_checkup_reach_connected">Połączono</string>
     <string name="relay_checkup_reach_auth_required">Wymaga zalogowania do odczytu</string>
-    <string name="relay_checkup_reach_refused">Odrzucił połączenie</string>
+    <string name="relay_checkup_reach_refused">Odrzucił żądanie aplikacji</string>
     <string name="relay_checkup_reach_offline">Nie udało się połączyć</string>
     <string name="relay_checkup_reach_timeout">Nie odpowiedział na czas</string>
     <string name="relay_checkup_reach_blocked">Zablokowałeś ten transmiter</string>

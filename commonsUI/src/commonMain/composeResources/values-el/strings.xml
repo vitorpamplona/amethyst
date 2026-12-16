@@ -3305,7 +3305,7 @@
     </plurals>
     <string name="relay_checkup_reach_connected">Συνδέθηκε</string>
     <string name="relay_checkup_reach_auth_required">Πρέπει να συνδεθείτε για ανάγνωση</string>
-    <string name="relay_checkup_reach_refused">Απέρριψε τη σύνδεση</string>
+    <string name="relay_checkup_reach_refused">Απέρριψε το αίτημα της εφαρμογής</string>
     <string name="relay_checkup_reach_offline">Δεν ήταν δυνατή η σύνδεση</string>
     <string name="relay_checkup_reach_timeout">Δεν απάντησε εγκαίρως</string>
     <string name="relay_checkup_reach_blocked">Έχετε αποκλείσει αυτό το relay</string>

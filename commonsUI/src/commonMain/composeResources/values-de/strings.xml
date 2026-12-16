@@ -11838,7 +11838,7 @@
     </plurals>
     <string name="relay_checkup_reach_connected">Verbunden</string>
     <string name="relay_checkup_reach_auth_required">Zum Lesen musst du dich anmelden</string>
-    <string name="relay_checkup_reach_refused">Hat die Verbindung abgelehnt</string>
+    <string name="relay_checkup_reach_refused">Hat die Anfrage der App abgelehnt</string>
     <string name="relay_checkup_reach_offline">Keine Verbindung möglich</string>
     <string name="relay_checkup_reach_timeout">Hat nicht rechtzeitig geantwortet</string>
     <string name="relay_checkup_reach_blocked">Du hast dieses Relay blockiert</string>

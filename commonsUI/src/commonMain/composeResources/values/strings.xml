@@ -1375,7 +1375,7 @@
 
     <string name="relay_checkup_reach_connected">Connected</string>
     <string name="relay_checkup_reach_auth_required">Needs you to log in to read</string>
-    <string name="relay_checkup_reach_refused">Refused the connection</string>
+    <string name="relay_checkup_reach_refused">Refused the app's request</string>
     <string name="relay_checkup_reach_offline">Could not connect</string>
     <string name="relay_checkup_reach_timeout">Did not answer in time</string>
     <string name="relay_checkup_reach_blocked">You blocked this relay</string>

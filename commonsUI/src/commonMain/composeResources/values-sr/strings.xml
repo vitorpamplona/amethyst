@@ -3435,7 +3435,7 @@
     </plurals>
     <string name="relay_checkup_reach_connected">Povezano</string>
     <string name="relay_checkup_reach_auth_required">Traži prijavu za čitanje</string>
-    <string name="relay_checkup_reach_refused">Odbio je vezu</string>
+    <string name="relay_checkup_reach_refused">Odbio je zahtev aplikacije</string>
     <string name="relay_checkup_reach_offline">Povezivanje nije uspelo</string>
     <string name="relay_checkup_reach_timeout">Nije odgovorio na vreme</string>
     <string name="relay_checkup_reach_blocked">Blokirali ste ovaj relay</string>

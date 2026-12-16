@@ -3440,7 +3440,7 @@
     </plurals>
     <string name="relay_checkup_reach_connected">Bağlandı</string>
     <string name="relay_checkup_reach_auth_required">Okumak için giriş yapmanız gerekiyor</string>
-    <string name="relay_checkup_reach_refused">Bağlantıyı reddetti</string>
+    <string name="relay_checkup_reach_refused">Uygulamanın isteğini reddetti</string>
     <string name="relay_checkup_reach_offline">Bağlanılamadı</string>
     <string name="relay_checkup_reach_timeout">Zamanında yanıt vermedi</string>
     <string name="relay_checkup_reach_blocked">Bu relay'i engellediniz</string>

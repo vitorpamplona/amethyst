@@ -3344,7 +3344,7 @@
     </plurals>
     <string name="relay_checkup_reach_connected">Yhdistetty</string>
     <string name="relay_checkup_reach_auth_required">Lukeminen vaatii kirjautumisen</string>
-    <string name="relay_checkup_reach_refused">Hylkäsi yhteyden</string>
+    <string name="relay_checkup_reach_refused">Hylkäsi sovelluksen pyynnön</string>
     <string name="relay_checkup_reach_offline">Ei saatu yhteyttä</string>
     <string name="relay_checkup_reach_timeout">Ei vastannut ajoissa</string>
     <string name="relay_checkup_reach_blocked">Olet estänyt tämän relayn</string>

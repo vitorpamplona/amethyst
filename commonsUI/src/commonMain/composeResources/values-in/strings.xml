@@ -3340,7 +3340,7 @@
     </plurals>
     <string name="relay_checkup_reach_connected">Terhubung</string>
     <string name="relay_checkup_reach_auth_required">Anda perlu masuk untuk membaca</string>
-    <string name="relay_checkup_reach_refused">Menolak koneksi</string>
+    <string name="relay_checkup_reach_refused">Menolak permintaan aplikasi</string>
     <string name="relay_checkup_reach_offline">Tidak dapat terhubung</string>
     <string name="relay_checkup_reach_timeout">Tidak menjawab tepat waktu</string>
     <string name="relay_checkup_reach_blocked">Anda memblokir relay ini</string>

@@ -3640,7 +3640,7 @@
     </plurals>
     <string name="relay_checkup_reach_connected">Підключено</string>
     <string name="relay_checkup_reach_auth_required">Для читання вам потрібно увійти</string>
-    <string name="relay_checkup_reach_refused">Відхилив з'єднання</string>
+    <string name="relay_checkup_reach_refused">Відхилив запит застосунку</string>
     <string name="relay_checkup_reach_offline">Не вдалося підключитися</string>
     <string name="relay_checkup_reach_timeout">Не відповів вчасно</string>
     <string name="relay_checkup_reach_blocked">Ви заблокували цей relay-сервер</string>

@@ -10675,7 +10675,7 @@
     </plurals>
     <string name="relay_checkup_reach_connected">Connecté</string>
     <string name="relay_checkup_reach_auth_required">Vous devez vous connecter pour lire</string>
-    <string name="relay_checkup_reach_refused">A refusé la connexion</string>
+    <string name="relay_checkup_reach_refused">A refusé la requête de l'application</string>
     <string name="relay_checkup_reach_offline">Connexion impossible</string>
     <string name="relay_checkup_reach_timeout">N'a pas répondu à temps</string>
     <string name="relay_checkup_reach_blocked">Vous avez bloqué ce relais</string>

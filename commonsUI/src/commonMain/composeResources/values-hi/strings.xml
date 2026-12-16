@@ -10675,7 +10675,7 @@
     </plurals>
     <string name="relay_checkup_reach_connected">संयोजित</string>
     <string name="relay_checkup_reach_auth_required">पढने हेतु आपका प्रवेशांकन आवश्यक</string>
-    <string name="relay_checkup_reach_refused">संयोजन अस्वीकार किया</string>
+    <string name="relay_checkup_reach_refused">ऐप का अनुरोध अस्वीकार किया</string>
     <string name="relay_checkup_reach_offline">संयोजन नहीं हो सका</string>
     <string name="relay_checkup_reach_timeout">समय पर उत्तर नहीं दिया</string>
     <string name="relay_checkup_reach_blocked">आपने इस पुनःप्रसारक को बाधित किया है</string>

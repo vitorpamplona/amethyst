@@ -3455,7 +3455,7 @@
     </plurals>
     <string name="relay_checkup_reach_connected">Savienots</string>
     <string name="relay_checkup_reach_auth_required">Lasīšanai jums jāpiesakās</string>
-    <string name="relay_checkup_reach_refused">Atteica savienojumu</string>
+    <string name="relay_checkup_reach_refused">Atteica lietotnes pieprasījumu</string>
     <string name="relay_checkup_reach_offline">Neizdevās savienoties</string>
     <string name="relay_checkup_reach_timeout">Neatbildēja laikā</string>
     <string name="relay_checkup_reach_blocked">Jūs bloķējāt šo relay</string>

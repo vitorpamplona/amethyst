@@ -10248,7 +10248,7 @@
     </plurals>
     <string name="relay_checkup_reach_connected">接続済み</string>
     <string name="relay_checkup_reach_auth_required">読むにはログインが必要です</string>
-    <string name="relay_checkup_reach_refused">接続を拒否しました</string>
+    <string name="relay_checkup_reach_refused">アプリのリクエストを拒否しました</string>
     <string name="relay_checkup_reach_offline">接続できませんでした</string>
     <string name="relay_checkup_reach_timeout">時間内に応答しませんでした</string>
     <string name="relay_checkup_reach_blocked">この relay をブロックしています</string>

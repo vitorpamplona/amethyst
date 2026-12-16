@@ -3314,7 +3314,7 @@
     </plurals>
     <string name="relay_checkup_reach_connected">Connesso</string>
     <string name="relay_checkup_reach_auth_required">Richiede l'accesso per leggere</string>
-    <string name="relay_checkup_reach_refused">Ha rifiutato la connessione</string>
+    <string name="relay_checkup_reach_refused">Ha rifiutato la richiesta dell'app</string>
     <string name="relay_checkup_reach_offline">Impossibile connettersi</string>
     <string name="relay_checkup_reach_timeout">Non ha risposto in tempo</string>
     <string name="relay_checkup_reach_blocked">Hai bloccato questo relay</string>

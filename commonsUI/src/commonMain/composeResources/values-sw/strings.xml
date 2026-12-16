@@ -3344,7 +3344,7 @@
     </plurals>
     <string name="relay_checkup_reach_connected">Imeunganishwa</string>
     <string name="relay_checkup_reach_auth_required">Inakuhitaji uingie ili kusoma</string>
-    <string name="relay_checkup_reach_refused">Ilikataa muunganisho</string>
+    <string name="relay_checkup_reach_refused">Ilikataa ombi la programu</string>
     <string name="relay_checkup_reach_offline">Haikuweza kuunganisha</string>
     <string name="relay_checkup_reach_timeout">Haikujibu kwa wakati</string>
     <string name="relay_checkup_reach_blocked">Umezuia relay hii</string>

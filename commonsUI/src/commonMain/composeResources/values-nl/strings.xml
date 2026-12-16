@@ -10675,7 +10675,7 @@
     </plurals>
     <string name="relay_checkup_reach_connected">Verbonden</string>
     <string name="relay_checkup_reach_auth_required">Je moet inloggen om te lezen</string>
-    <string name="relay_checkup_reach_refused">Weigerde de verbinding</string>
+    <string name="relay_checkup_reach_refused">Weigerde het verzoek van de app</string>
     <string name="relay_checkup_reach_offline">Kon geen verbinding maken</string>
     <string name="relay_checkup_reach_timeout">Antwoordde niet op tijd</string>
     <string name="relay_checkup_reach_blocked">Je hebt deze relay geblokkeerd</string>

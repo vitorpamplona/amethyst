@@ -11531,7 +11531,7 @@
     </plurals>
     <string name="relay_checkup_reach_connected">Подключено</string>
     <string name="relay_checkup_reach_auth_required">Для чтения нужно войти</string>
-    <string name="relay_checkup_reach_refused">Отклонил подключение</string>
+    <string name="relay_checkup_reach_refused">Отклонил запрос приложения</string>
     <string name="relay_checkup_reach_offline">Не удалось подключиться</string>
     <string name="relay_checkup_reach_timeout">Не ответил вовремя</string>
     <string name="relay_checkup_reach_blocked">Вы заблокировали этот relay</string>

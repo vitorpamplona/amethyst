@@ -10892,7 +10892,7 @@
     </plurals>
     <string name="relay_checkup_reach_connected">Conectado</string>
     <string name="relay_checkup_reach_auth_required">Necesitas iniciar sesión para leer</string>
-    <string name="relay_checkup_reach_refused">Rechazó la conexión</string>
+    <string name="relay_checkup_reach_refused">Rechazó la solicitud de la aplicación</string>
     <string name="relay_checkup_reach_offline">No se pudo conectar</string>
     <string name="relay_checkup_reach_timeout">No respondió a tiempo</string>
     <string name="relay_checkup_reach_blocked">Bloqueaste este relé</string>

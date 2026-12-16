@@ -3351,7 +3351,7 @@
     </plurals>
     <string name="relay_checkup_reach_connected">Ulandi</string>
     <string name="relay_checkup_reach_auth_required">O'qish uchun kirishingiz kerak</string>
-    <string name="relay_checkup_reach_refused">Ulanishni rad etdi</string>
+    <string name="relay_checkup_reach_refused">Ilova so'rovini rad etdi</string>
     <string name="relay_checkup_reach_offline">Ulanib bo'lmadi</string>
     <string name="relay_checkup_reach_timeout">O'z vaqtida javob bermadi</string>
     <string name="relay_checkup_reach_blocked">Siz bu relayni bloklagansiz</string>

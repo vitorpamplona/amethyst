@@ -3752,7 +3752,7 @@
     </plurals>
     <string name="relay_checkup_reach_connected">متصل</string>
     <string name="relay_checkup_reach_auth_required">يلزمك تسجيل الدخول للقراءة</string>
-    <string name="relay_checkup_reach_refused">رفض الاتصال</string>
+    <string name="relay_checkup_reach_refused">رفض طلب التطبيق</string>
     <string name="relay_checkup_reach_offline">تعذّر الاتصال</string>
     <string name="relay_checkup_reach_timeout">لم يرد في الوقت المحدد</string>
     <string name="relay_checkup_reach_blocked">لقد حظرت هذا المرحّل</string>

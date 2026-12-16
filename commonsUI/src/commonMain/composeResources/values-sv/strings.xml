@@ -11799,7 +11799,7 @@
     </plurals>
     <string name="relay_checkup_reach_connected">Ansluten</string>
     <string name="relay_checkup_reach_auth_required">Kräver att du loggar in för att läsa</string>
-    <string name="relay_checkup_reach_refused">Nekade anslutningen</string>
+    <string name="relay_checkup_reach_refused">Nekade appens begäran</string>
     <string name="relay_checkup_reach_offline">Kunde inte ansluta</string>
     <string name="relay_checkup_reach_timeout">Svarade inte i tid</string>
     <string name="relay_checkup_reach_blocked">Du har blockerat det här reläet</string>

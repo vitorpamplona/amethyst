@@ -320,6 +320,11 @@ class RelayCheckupEnginePathsTest {
             val result = check(search, RelayRole.SEARCH)
             assertEquals(RelayReach.CONNECTED, result.common.firstNotNullOf { it as? RelayCheck.Connects }.reach, result.evidence.toString())
             assertTrue(result.role(RelayRole.SEARCH).verdict != RelayVerdict.OFFLINE, result.toString())
+            // Asked only the way the app uses a search relay: every REQ carries a NIP-50 search.
+            val reqs = result.evidence.filter { "\"REQ\"" in it.sent }
+            assertTrue(reqs.isNotEmpty() && reqs.all { "\"search\"" in it.sent }, result.evidence.toString())
+            val profileState = result.role(RelayRole.SEARCH).checks.firstNotNullOf { it as? RelayCheck.Replaceables }
+            assertEquals(ReplaceableState.CURRENT, profileState.kinds[MetadataEvent.KIND], result.toString())
         }
 
     @Test

@@ -10285,7 +10285,7 @@
     </plurals>
     <string name="relay_checkup_reach_connected">已连接</string>
     <string name="relay_checkup_reach_auth_required">需要你登录才能读取</string>
-    <string name="relay_checkup_reach_refused">拒绝了连接</string>
+    <string name="relay_checkup_reach_refused">拒绝了应用的请求</string>
     <string name="relay_checkup_reach_offline">无法连接</string>
     <string name="relay_checkup_reach_timeout">未及时响应</string>
     <string name="relay_checkup_reach_blocked">你已屏蔽此中继</string>

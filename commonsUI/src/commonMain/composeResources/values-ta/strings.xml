@@ -3440,7 +3440,7 @@
     </plurals>
     <string name="relay_checkup_reach_connected">இணைக்கப்பட்டது</string>
     <string name="relay_checkup_reach_auth_required">படிக்க நீங்கள் உள்நுழைய வேண்டும்</string>
-    <string name="relay_checkup_reach_refused">இணைப்பை மறுத்தது</string>
+    <string name="relay_checkup_reach_refused">பயன்பாட்டின் கோரிக்கையை மறுத்தது</string>
     <string name="relay_checkup_reach_offline">இணைக்க முடியவில்லை</string>
     <string name="relay_checkup_reach_timeout">நேரத்தில் பதிலளிக்கவில்லை</string>
     <string name="relay_checkup_reach_blocked">இந்த ரிலேயை நீங்கள் தடுத்துள்ளீர்கள்</string>

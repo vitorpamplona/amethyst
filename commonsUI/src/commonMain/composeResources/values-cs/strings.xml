@@ -12741,7 +12741,7 @@
     </plurals>
     <string name="relay_checkup_reach_connected">Připojeno</string>
     <string name="relay_checkup_reach_auth_required">Ke čtení se musíte přihlásit</string>
-    <string name="relay_checkup_reach_refused">Odmítlo spojení</string>
+    <string name="relay_checkup_reach_refused">Odmítlo požadavek aplikace</string>
     <string name="relay_checkup_reach_offline">Nelze se připojit</string>
     <string name="relay_checkup_reach_timeout">Neodpovědělo včas</string>
     <string name="relay_checkup_reach_blocked">Toto relé jste zablokovali</string>

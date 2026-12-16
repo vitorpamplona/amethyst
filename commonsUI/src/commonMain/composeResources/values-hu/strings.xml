@@ -10675,7 +10675,7 @@
     </plurals>
     <string name="relay_checkup_reach_connected">Kapcsolódva</string>
     <string name="relay_checkup_reach_auth_required">Az olvasáshoz be kell jelentkeznie</string>
-    <string name="relay_checkup_reach_refused">Elutasította a kapcsolatot</string>
+    <string name="relay_checkup_reach_refused">Elutasította az alkalmazás kérését</string>
     <string name="relay_checkup_reach_offline">Nem sikerült kapcsolódni</string>
     <string name="relay_checkup_reach_timeout">Nem válaszolt időben</string>
     <string name="relay_checkup_reach_blocked">Ön letiltotta ezt az átjátszót</string>
