@@ -195,6 +195,18 @@ fun timeAbsolute(
 @Composable
 fun timeAbsoluteNoDot(time: Long?): String = timeAbsolute(time, prefix = "")
 
+/**
+ * A date and a time of day, even for today: "Dec 16, 4:33 PM", or "Dec 16, 2025, 4:33 PM" in
+ * another year. For sentences that name the moment something happened ("signed in on …").
+ */
+@Composable
+fun dateAndTimeOfDay(time: Long): String {
+    val timeMs = time * 1000
+    val sameYear = calendarYearAndDay(TimeUtils.nowMillis()) / 1000 == calendarYearAndDay(timeMs) / 1000
+    val date = if (sameYear) monthFormatter.format(timeMs) else yearFormatter.format(timeMs)
+    return date + ", " + rememberTimeOfDayFormatter()(timeMs)
+}
+
 @Composable
 fun timeAgo(
     time: Long?,

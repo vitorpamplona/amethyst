@@ -354,6 +354,7 @@ internal suspend fun saveMediaToGallery(
                     .findServers(it)
                     ?.serverUrl
             },
+            encrypted = accountViewModel.account.encryptionKeyCache.get(content.url) != null,
             onSuccess = {
                 showToastOnMain(localContext, successText)
             },

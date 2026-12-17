@@ -3177,5 +3177,7 @@
     <string name="lists_follow_sets_empty">Chưa có danh sách theo dõi nào</string>
     <string name="lists_follow_packs_empty">Chưa có gói theo dõi nào</string>
     <string name="people_list_not_found_description">Danh sách này không có trên thiết bị. Có thể nó đã bị xóa hoặc chưa đến từ các relay của bạn.</string>
+    <string name="file_saved_to_files">Đã lưu tệp vào Tệp</string>
+    <string name="failed_to_save_the_file">Không lưu được tệp</string>
     <string name="emoji_copy_url">Sao chép URL</string>
 </resources>

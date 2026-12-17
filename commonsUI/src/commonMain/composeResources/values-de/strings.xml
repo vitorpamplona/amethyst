@@ -10854,7 +10854,7 @@
     <string name="marmot_link_request_compare">Emoji vergleichen</string>
     <string name="marmot_link_request_ignore">Ignorieren</string>
     <string name="marmot_sign_in_title">Neue Anmeldung bei deinem Konto</string>
-    <string name="marmot_sign_in_body">Ein Gerät, das nicht zu deinen verknüpften Geräten gehört, hat sich bei diesem Konto angemeldet (%1$s). Warst du das?</string>
+    <string name="marmot_sign_in_body">Ein Gerät, das nicht zu deinen verknüpften Geräten gehört, hat sich am %2$s (vor %3$s) bei %1$s angemeldet. Warst du das?</string>
     <string name="marmot_sign_in_mine">Das war ich</string>
     <string name="marmot_sign_in_not_me">Nicht ich</string>
     <string name="sas_emoji_0">Hund</string>
@@ -11143,6 +11143,8 @@
     <string name="concord_leave_named">%1$s verlassen</string>
     <string name="concord_unblock_community">Blockierung der Community aufheben</string>
     <string name="failed_to_save_the_audio">Audio konnte nicht gespeichert werden</string>
+    <string name="file_saved_to_files">Datei in Dateien gespeichert</string>
+    <string name="failed_to_save_the_file">Datei konnte nicht gespeichert werden</string>
     <string name="local_section_device_or_lan_explainer">Relays auf diesem Gerät oder in deinem lokalen Netzwerk. Diese Liste bleibt auf diesem Gerät.</string>
     <string name="local_relay_everything_explainer">Amethyst liest auf jedem Bildschirm aus deinen lokalen Relays und kopiert alles, was es sendet und empfängt, dorthin.</string>
     <string name="local_relay_sync_title">Mit lokalen Relays synchronisieren</string>

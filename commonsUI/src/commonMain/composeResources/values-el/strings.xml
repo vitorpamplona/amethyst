@@ -3221,5 +3221,7 @@
     <string name="lists_follow_sets_empty">Δεν υπάρχουν ακόμη λίστες παρακολούθησης</string>
     <string name="lists_follow_packs_empty">Δεν υπάρχουν ακόμη πακέτα ακολούθων</string>
     <string name="people_list_not_found_description">Αυτή η λίστα δεν υπάρχει σε αυτή τη συσκευή. Ίσως διαγράφηκε ή δεν έχει φτάσει ακόμα από τα relay σας.</string>
+    <string name="file_saved_to_files">Το αρχείο αποθηκεύτηκε στα Αρχεία</string>
+    <string name="failed_to_save_the_file">Αποτυχία αποθήκευσης του αρχείου</string>
     <string name="emoji_copy_url">Αντιγραφή URL</string>
 </resources>

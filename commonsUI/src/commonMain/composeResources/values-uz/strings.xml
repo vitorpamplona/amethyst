@@ -3267,5 +3267,7 @@
     <string name="lists_follow_sets_empty">Hali kuzatuv ro'yxatlari yo'q</string>
     <string name="lists_follow_packs_empty">Hali kuzatuv to'plamlari yo'q</string>
     <string name="people_list_not_found_description">Bu roʻyxat ushbu qurilmada yoʻq. U oʻchirilgan boʻlishi yoki relaylaringizdan hali kelmagan boʻlishi mumkin.</string>
+    <string name="file_saved_to_files">Fayl Fayllar ilovasiga saqlandi</string>
+    <string name="failed_to_save_the_file">Faylni saqlab bo'lmadi</string>
     <string name="emoji_copy_url">URL nusxalash</string>
 </resources>

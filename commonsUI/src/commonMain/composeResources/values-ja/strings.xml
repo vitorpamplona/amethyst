@@ -10179,5 +10179,7 @@
     <string name="lists_follow_sets_empty">フォローリストはまだありません</string>
     <string name="lists_follow_packs_empty">フォローパックはまだありません</string>
     <string name="people_list_not_found_description">このリストはこの端末にありません。削除されたか、まだリレーから届いていない可能性があります。</string>
+    <string name="file_saved_to_files">ファイルを「ファイル」に保存しました</string>
+    <string name="failed_to_save_the_file">ファイルを保存できませんでした</string>
     <string name="emoji_copy_url">URLをコピー</string>
 </resources>

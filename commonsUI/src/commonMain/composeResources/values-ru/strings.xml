@@ -11411,5 +11411,7 @@
     <string name="lists_follow_sets_empty">Пока нет списков подписок</string>
     <string name="lists_follow_packs_empty">Пока нет пакетов подписок</string>
     <string name="people_list_not_found_description">Этого списка нет на устройстве. Возможно, он удалён или ещё не пришёл с ваших ретрансляторов.</string>
+    <string name="file_saved_to_files">Файл сохранён в «Файлы»</string>
+    <string name="failed_to_save_the_file">Не удалось сохранить файл</string>
     <string name="emoji_copy_url">Копировать URL</string>
 </resources>

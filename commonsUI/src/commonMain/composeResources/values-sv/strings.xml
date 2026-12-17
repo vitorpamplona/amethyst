@@ -10815,7 +10815,7 @@
     <string name="marmot_link_request_compare">Jämför emoji</string>
     <string name="marmot_link_request_ignore">Ignorera</string>
     <string name="marmot_sign_in_title">Ny inloggning på ditt konto</string>
-    <string name="marmot_sign_in_body">En enhet som inte är en av dina länkade enheter loggade in på det här kontot (%1$s). Var det du?</string>
+    <string name="marmot_sign_in_body">En enhet som inte är en av dina länkade enheter loggade in på %1$s %2$s (för %3$s sedan). Var det du?</string>
     <string name="marmot_sign_in_mine">Det var jag</string>
     <string name="marmot_sign_in_not_me">Inte jag</string>
     <string name="sas_emoji_0">Hund</string>
@@ -11104,6 +11104,8 @@
     <string name="concord_leave_named">Lämna %1$s</string>
     <string name="concord_unblock_community">Sluta blockera gemenskap</string>
     <string name="failed_to_save_the_audio">Det gick inte att spara ljudet</string>
+    <string name="file_saved_to_files">Filen sparades i Filer</string>
+    <string name="failed_to_save_the_file">Det gick inte att spara filen</string>
     <string name="local_section_device_or_lan_explainer">Reläer på den här enheten eller i ditt lokala nätverk. Den här listan stannar på den här enheten.</string>
     <string name="local_relay_everything_explainer">Amethyst läser från dina lokala reläer på varje skärm och kopierar allt det skickar och tar emot till dem.</string>
     <string name="local_relay_sync_title">Synka till lokala reläer</string>

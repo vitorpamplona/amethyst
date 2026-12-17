@@ -3354,5 +3354,7 @@
     <string name="lists_follow_sets_empty">Vēl nav sekošanas sarakstu</string>
     <string name="lists_follow_packs_empty">Vēl nav sekošanas paku</string>
     <string name="people_list_not_found_description">Šī saraksta nav šajā ierīcē. Iespējams, tas ir izdzēsts vai vēl nav pienācis no jūsu relejiem.</string>
+    <string name="file_saved_to_files">Fails saglabāts lietotnē Faili</string>
+    <string name="failed_to_save_the_file">Neizdevās saglabāt failu</string>
     <string name="emoji_copy_url">Kopēt URL</string>
 </resources>

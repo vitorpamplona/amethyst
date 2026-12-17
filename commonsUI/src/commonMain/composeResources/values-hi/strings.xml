@@ -10589,5 +10589,7 @@
     <string name="lists_follow_sets_empty">अभी तक कोई अनुचरण सूची नहीं</string>
     <string name="lists_follow_packs_empty">अभी तक कोई अनुचरण पोटली नहीं</string>
     <string name="people_list_not_found_description">यह सूची इस डिवाइस पर नहीं है। शायद इसे हटा दिया गया है, या यह अभी तक आपके रिले से नहीं आई है।</string>
+    <string name="file_saved_to_files">फ़ाइल Files में सहेजी गई</string>
+    <string name="failed_to_save_the_file">फ़ाइल सहेजी नहीं जा सकी</string>
     <string name="emoji_copy_url">URL कॉपी करें</string>
 </resources>

@@ -11411,5 +11411,7 @@
     <string name="lists_follow_sets_empty">Brak jeszcze list obserwowanych</string>
     <string name="lists_follow_packs_empty">Brak jeszcze pakietów subskrybentów</string>
     <string name="people_list_not_found_description">Tej listy nie ma na tym urządzeniu. Mogła zostać usunięta albo jeszcze nie dotarła z Twoich transmiterów.</string>
+    <string name="file_saved_to_files">Plik zapisany w aplikacji Pliki</string>
+    <string name="failed_to_save_the_file">Nie udało się zapisać pliku</string>
     <string name="emoji_copy_url">Kopiuj URL</string>
 </resources>

@@ -3181,5 +3181,7 @@
     <string name="lists_follow_sets_empty">아직 팔로우 목록이 없습니다</string>
     <string name="lists_follow_packs_empty">아직 팔로우 팩이 없습니다</string>
     <string name="people_list_not_found_description">이 목록이 이 기기에 없습니다. 삭제되었거나 아직 릴레이에서 도착하지 않았을 수 있습니다.</string>
+    <string name="file_saved_to_files">파일을 파일 앱에 저장했습니다</string>
+    <string name="failed_to_save_the_file">파일을 저장하지 못했습니다</string>
     <string name="emoji_copy_url">URL 복사</string>
 </resources>

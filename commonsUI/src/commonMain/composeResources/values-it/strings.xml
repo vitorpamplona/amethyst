@@ -3230,5 +3230,7 @@
     <string name="lists_follow_sets_empty">Ancora nessuna lista di seguiti</string>
     <string name="lists_follow_packs_empty">Ancora nessun pacchetto di follow</string>
     <string name="people_list_not_found_description">Questa lista non è su questo dispositivo. Potrebbe essere stata eliminata o non è ancora arrivata dai tuoi relay.</string>
+    <string name="file_saved_to_files">File salvato in File</string>
+    <string name="failed_to_save_the_file">Impossibile salvare il file</string>
     <string name="emoji_copy_url">Copia URL</string>
 </resources>

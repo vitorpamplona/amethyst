@@ -3260,5 +3260,7 @@
     <string name="lists_follow_sets_empty">Bado hakuna orodha za ufuatiliaji</string>
     <string name="lists_follow_packs_empty">Bado hakuna vifurushi vya kufuata</string>
     <string name="people_list_not_found_description">Orodha hii haipo kwenye kifaa hiki. Huenda imefutwa, au bado haijafika kutoka kwa relay zako.</string>
+    <string name="file_saved_to_files">Faili limehifadhiwa kwenye Faili</string>
+    <string name="failed_to_save_the_file">Imeshindwa kuhifadhi faili</string>
     <string name="emoji_copy_url">Nakili URL</string>
 </resources>

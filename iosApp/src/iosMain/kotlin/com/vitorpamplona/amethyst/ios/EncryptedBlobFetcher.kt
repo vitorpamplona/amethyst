@@ -24,6 +24,7 @@ import coil3.ImageLoader
 import coil3.Uri
 import coil3.decode.DataSource
 import coil3.decode.ImageSource
+import coil3.disk.DiskCache
 import coil3.fetch.FetchResult
 import coil3.fetch.Fetcher
 import coil3.fetch.SourceFetchResult
@@ -31,8 +32,10 @@ import coil3.request.Options
 import com.vitorpamplona.amethyst.commons.service.http.DecryptInformation
 import com.vitorpamplona.amethyst.commons.service.http.EncryptionKeyCache
 import com.vitorpamplona.amethyst.commons.service.http.decryptBlob
+import com.vitorpamplona.quartz.utils.Log
 import okio.Buffer
 import okio.FileSystem
+import okio.IOException
 
 /**
  * Pictures sent encrypted (NIP-17 kind 15, Marmot and Concord media): their URL is in the
@@ -44,15 +47,41 @@ class EncryptedBlobFetcher(
     private val url: String,
     private val info: DecryptInformation,
     private val download: suspend (String) -> ByteArray?,
+    private val diskCache: DiskCache? = null,
+    private val diskCacheKey: String = url,
 ) : Fetcher {
     override suspend fun fetch(): FetchResult {
-        val bytes = download(url) ?: throw IllegalStateException("Could not download $url")
+        val bytes = cachedCiphertext() ?: download(url)?.also(::cacheCiphertext) ?: throw IllegalStateException("Could not download $url")
         val plain = info.decryptBlob(bytes) ?: throw IllegalStateException("Could not decrypt $url")
         return SourceFetchResult(
             source = ImageSource(Buffer().write(plain), FileSystem.SYSTEM),
             mimeType = info.mimeType,
             dataSource = DataSource.NETWORK,
         )
+    }
+
+    // The ciphertext, as the network fetcher keeps a plain picture: shown again or saved
+    // (IosMediaSaver) without fetching it, and never plaintext on disk.
+    private fun cachedCiphertext(): ByteArray? {
+        val cache = diskCache ?: return null
+        return try {
+            cache.openSnapshot(diskCacheKey)?.use { cache.fileSystem.read(it.data) { readByteArray() } }
+        } catch (e: IOException) {
+            Log.w(TAG, "Could not read the cached $url", e)
+            null
+        }
+    }
+
+    private fun cacheCiphertext(bytes: ByteArray) {
+        val cache = diskCache ?: return
+        val editor = cache.openEditor(diskCacheKey) ?: return
+        try {
+            cache.fileSystem.write(editor.data) { write(bytes) }
+            editor.commit()
+        } catch (e: IOException) {
+            Log.w(TAG, "Could not cache $url", e)
+            editor.abort()
+        }
     }
 
     class Factory(
@@ -66,7 +95,11 @@ class EncryptedBlobFetcher(
         ): Fetcher? {
             val url = data.toString()
             val info = keys.get(url) ?: return null
-            return EncryptedBlobFetcher(url, info, download)
+            return EncryptedBlobFetcher(url, info, download, imageLoader.diskCache, options.diskCacheKey ?: url)
         }
+    }
+
+    private companion object {
+        const val TAG = "EncryptedBlobFetcher"
     }
 }

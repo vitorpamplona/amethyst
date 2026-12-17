@@ -3334,5 +3334,7 @@
     <string name="lists_follow_sets_empty">Još nema lista praćenja</string>
     <string name="lists_follow_packs_empty">Još nema paketa praćenja</string>
     <string name="people_list_not_found_description">Ова листа није на овом уређају. Можда је обрисана или још није стигла са ваших релеја.</string>
+    <string name="file_saved_to_files">Датотека је сачувана у Датотеке</string>
+    <string name="failed_to_save_the_file">Чување датотеке није успело</string>
     <string name="emoji_copy_url">Копирај URL</string>
 </resources>
