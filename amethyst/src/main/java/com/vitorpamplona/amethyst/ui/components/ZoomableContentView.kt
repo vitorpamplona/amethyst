@@ -48,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
@@ -78,6 +79,7 @@ import com.vitorpamplona.amethyst.commons.resources.media_added
 import com.vitorpamplona.amethyst.commons.resources.media_added_to_profile_gallery
 import com.vitorpamplona.amethyst.commons.resources.media_download_has_started_toast
 import com.vitorpamplona.amethyst.commons.resources.original
+import com.vitorpamplona.amethyst.commons.resources.original_mark
 import com.vitorpamplona.amethyst.commons.resources.share_image
 import com.vitorpamplona.amethyst.commons.resources.share_video
 import com.vitorpamplona.amethyst.commons.resources.unable_to_share_image
@@ -1062,12 +1064,22 @@ private fun HashVerificationSymbol(verifiedHash: Boolean) {
                 openDialogMsg.value = hashVerificationPassedStr
             },
         ) {
-            Icon(
-                painter = painterRes(Res.drawable.original, 1),
-                contentDescription = stringRes(id = Res.string.hash_verification_passed),
-                modifier = Size30Modifier,
-                tint = MaterialTheme.colorScheme.primary,
-            )
+            // Two tones, both from the accent: one tint over the whole badge would hide its slash.
+            val seal = MaterialTheme.colorScheme.primary
+            Box {
+                Icon(
+                    painter = painterRes(Res.drawable.original, 1),
+                    contentDescription = stringRes(id = Res.string.hash_verification_passed),
+                    modifier = Size30Modifier,
+                    tint = seal,
+                )
+                Icon(
+                    painter = painterRes(Res.drawable.original_mark, 1),
+                    contentDescription = null,
+                    modifier = Size30Modifier,
+                    tint = lerp(seal, Color.White, 0.45f),
+                )
+            }
         }
     } else {
         IconButton(

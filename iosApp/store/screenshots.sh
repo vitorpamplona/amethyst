@@ -30,7 +30,8 @@ done
 APP="${ARGS[0]:?usage: screenshots.sh path/to/Amethyst.app [iphone-name] [ipad-name] [--light]}"
 IPHONE="${ARGS[1]:-iPhone 17 Pro Max}"
 IPAD="${ARGS[2]:-iPad Pro 13-inch (M5)}"
-BUNDLE_ID="com.vitorpamplona.amethyst.ios"
+# Read from the app: a Debug build is com.vitorpamplona.amethyst.ios.debug.
+BUNDLE_ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist")
 OUT="$(cd "$(dirname "$0")" && pwd)/screenshots"
 
 udid_of() {

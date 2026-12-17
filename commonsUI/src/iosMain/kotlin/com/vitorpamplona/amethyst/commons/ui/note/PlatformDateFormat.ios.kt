@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import platform.Foundation.NSCalendar
 import platform.Foundation.NSCalendarUnitDay
+import platform.Foundation.NSCalendarUnitMonth
 import platform.Foundation.NSCalendarUnitYear
 import platform.Foundation.NSDate
 import platform.Foundation.NSDateFormatter
@@ -73,6 +74,15 @@ actual fun calendarYearAndDay(epochMillis: Long): Int {
     val year = calendar.component(NSCalendarUnitYear, fromDate = date).toInt()
     val day = calendar.ordinalityOfUnit(NSCalendarUnitDay, inUnit = NSCalendarUnitYear, forDate = date).toInt()
     return year * 1000 + day
+}
+
+actual fun calendarDate(epochMillis: Long): Int {
+    val calendar = NSCalendar.currentCalendar
+    val date = dateOf(epochMillis)
+    val year = calendar.component(NSCalendarUnitYear, fromDate = date).toInt()
+    val month = calendar.component(NSCalendarUnitMonth, fromDate = date).toInt()
+    val day = calendar.component(NSCalendarUnitDay, fromDate = date).toInt()
+    return year * 10000 + month * 100 + day
 }
 
 // NSDateFormatter is costly to build, so every feed item shares this one instead of each

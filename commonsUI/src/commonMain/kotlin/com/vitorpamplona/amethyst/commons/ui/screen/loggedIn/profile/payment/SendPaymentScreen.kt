@@ -126,8 +126,8 @@ import com.vitorpamplona.quartz.experimental.clink.pointers.ClinkPointerParser
 import com.vitorpamplona.quartz.experimental.clink.pointers.NOffer
 import com.vitorpamplona.quartz.experimental.clink.pointers.OfferPriceType
 import com.vitorpamplona.quartz.nip57Zaps.ZapReceiptEvent
+import com.vitorpamplona.quartz.nipBCOnchainZaps.address.BitcoinAddress
 import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.FeeEstimates
-import com.vitorpamplona.quartz.nipBCOnchainZaps.taproot.SegwitAddress
 import com.vitorpamplona.quartz.nipBCOnchainZaps.taproot.TaprootAddress
 import com.vitorpamplona.quartz.utils.BigDecimal
 import com.vitorpamplona.quartz.utils.runCatchingCancellable
@@ -227,7 +227,7 @@ private fun SendPaymentLoaded(
     // case the route was built elsewhere with an unpayable address.
     val onchainAddressTarget =
         remember(btcAddressOverride) {
-            btcAddressOverride?.takeIf { SegwitAddress.isPayableMainnetAddress(it) }
+            btcAddressOverride?.takeIf { BitcoinAddress.isPayableMainnetAddress(it) }
         }
 
     // ---- "Pay from" sources -------------------------------------------------

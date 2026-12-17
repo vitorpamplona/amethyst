@@ -5427,12 +5427,18 @@ class Account(
 
         scope.launch {
             // The flow keeps no bundle for a collector that is not listening yet, and this one starts
-            // after the mute set states first read the cache: a set consumed in between would never
-            // be listed. They read again once it listens; later ones come in bundles.
+            // after the list states first read the cache: a list consumed in between (one made on
+            // this device right after login, say) would never be listed. They read again once it
+            // listens; later ones come in bundles.
             val newBundles =
                 cache.live.newEventBundles.onSubscription {
+                    followSets.forceRefresh()
+                    starterPacks.forceRefresh()
+                    bookmarkSets.forceRefresh()
+                    interestSets.forceRefresh()
                     ownedMuteSets.forceRefresh()
                     subscribedMuteSets.forceRefresh()
+                    ownedEmojiPacks.forceRefresh()
                 }
             newBundles.collect { newNotes ->
                 logTime("Account ${userProfile().toBestDisplayName()} newEventBundle Update with ${newNotes.size} new notes") {

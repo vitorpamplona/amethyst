@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.audio.VoiceRecorder
 import com.vitorpamplona.amethyst.commons.audio.WaveformData
 import com.vitorpamplona.amethyst.commons.model.Note
@@ -63,6 +64,7 @@ import com.vitorpamplona.amethyst.ios.playback.cache.IosVideoCache
 import com.vitorpamplona.quartz.nip94FileMetadata.tags.DimensionTag
 import com.vitorpamplona.quartz.podcasts.PodcastAudio
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.coroutines.launch
 import com.vitorpamplona.amethyst.commons.ui.components.LoadUrlPreview as SharedLoadUrlPreview
 import com.vitorpamplona.amethyst.commons.ui.components.rememberUrlPreviewState as sharedRememberUrlPreviewState
 import com.vitorpamplona.amethyst.commons.ui.note.types.RenderGitIssueEvent as SharedRenderGitIssueEvent
@@ -156,7 +158,7 @@ object IosNotePlatform : NotePlatform {
             // Coil here decodes a GIF's first frame only: animated images play through the GIF player.
             IosInlineImage(content, contentScale, roundedCorner, cornerRadius, MAX_INLINE_MEDIA_HEIGHT, source, { showViewer = true }, accountViewModel)
             if (showViewer) {
-                ImageViewerDialog(content, images, source, cornerRadius) { showViewer = false }
+                ImageViewerDialog(content, images, source, cornerRadius, onSave = rememberImageSave(accountViewModel)) { showViewer = false }
             }
         } else if (content is MediaUrlVideo) {
             var showViewer by remember { mutableStateOf(false) }
@@ -340,7 +342,7 @@ object IosNotePlatform : NotePlatform {
         source: ZoomSourceAnchor?,
         onDismiss: () -> Unit,
         accountViewModel: AccountViewModel,
-    ) = ImageViewerDialog(imageUrl, allImages, source, 0.dp, onDismiss)
+    ) = ImageViewerDialog(imageUrl, allImages, source, 0.dp, onSave = rememberImageSave(accountViewModel), onDismiss = onDismiss)
 
     // Link previews: the shared OpenGraph card, cache and fetch, on the app's Ktor client.
 
@@ -430,4 +432,24 @@ object IosNotePlatform : NotePlatform {
     ) = SharedRenderGitPullRequestUpdateEvent(baseNote, makeItShort, canPreview, quotesLeft, backgroundColor, accountViewModel, nav)
 
     private val MAX_INLINE_MEDIA_HEIGHT = 600.dp
+}
+
+/**
+ * The image viewer's save: to Photos (or Files, for a picture Photos won't take), decrypted when
+ * it is an encrypted attachment, then a toast saying where it went.
+ */
+@Composable
+private fun rememberImageSave(accountViewModel: AccountViewModel): (MediaUrlImage) -> Unit {
+    // The app's scope, not the dialog's: closing the viewer must not cancel a save.
+    val scope = accountViewModel.viewModelScope
+    val messages = rememberSaveMessages()
+    return remember(accountViewModel, messages) {
+        { image ->
+            scope.launch {
+                // Null: that picture is already being saved.
+                val result = IosMediaSaver.saveImage(image.url, image.mimeType) ?: return@launch
+                accountViewModel.toastManager.toast(messages.textFor(result), result.fileName)
+            }
+        }
+    }
 }

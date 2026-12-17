@@ -145,6 +145,7 @@ fun VideoControls(
     speed: Float = 1f,
     onSpeedChange: ((Float) -> Unit)? = null,
     onSave: (() -> Unit)? = null,
+    saving: Boolean = false,
     hideWhenIdle: Boolean = false,
 ) {
     var shown by remember { mutableStateOf(false) }
@@ -265,7 +266,11 @@ fun VideoControls(
             }
             if (onSave != null && !isLive) {
                 FadingBox(visible) {
-                    CircleButton(MaterialSymbols.SaveAlt, stringRes(Res.string.accessibility_download_for_offline), onSave)
+                    if (saving) {
+                        BusyCircle()
+                    } else {
+                        CircleButton(MaterialSymbols.SaveAlt, stringRes(Res.string.accessibility_download_for_offline), onSave)
+                    }
                 }
             }
             if (onMuteToggle != null) {
@@ -378,6 +383,15 @@ private fun CircleButton(
         IconButton(onClick = onClick, modifier = Modifier.size(40.dp)) {
             Icon(symbol, contentDescription = contentDescription, tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(24.dp))
         }
+    }
+}
+
+/** Where the save button was, while that save downloads: a second click would start another. */
+@Composable
+private fun BusyCircle() {
+    Box(Modifier.size(50.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.clip(CircleShape).fillMaxSize(0.7f).background(MaterialTheme.colorScheme.background))
+        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onBackground)
     }
 }
 

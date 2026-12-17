@@ -194,7 +194,7 @@ class MarmotDevicesRenderTest {
         ) = assertDraws(
             name,
             render(name) {
-                MarmotDevicesPrompts(attention, onCompare = {}, onIgnore = {}, onSignInMine = {}, onSignInNotMe = {}, onUnlinkedSeen = {})
+                MarmotDevicesPrompts(attention, accountName = "Alice", onCompare = {}, onIgnore = {}, onSignInMine = {}, onSignInNotMe = {}, onUnlinkedSeen = {})
             },
         )
         prompts(DeviceGroupAttention(linkRequest = DeviceLinkPrompt("f".repeat(64), null, now, DeviceLinkPrompt.State.Preparing)), "prompt-link-request")
