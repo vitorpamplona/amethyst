@@ -304,16 +304,25 @@ class ClaudeCodeService(
     private val settingUp = ConcurrentHashMap.newKeySet<String>()
 
     /** Whether anything of the app's runs in [workspace]'s container: a chat's turn, its setup, a build gate. */
-    private fun containerBusy(workspace: AgentWorkspace): Boolean =
-        isBusy(workspace) ||
-            workspace.id in settingUp ||
-            gates.values.any { gate ->
-                val path =
-                    gate.root.absoluteFile
-                        .normalize()
-                        .path
-                (path == workspace.dir || path.startsWith(workspace.dir + File.separator)) && gate.stateNow() is GateState.Running
+    private fun containerBusy(workspace: AgentWorkspace): Boolean = isBusy(workspace) || setupOrBuildRunning(workspace)
+
+    /** Whether [workspace]'s environment setup or a build gate in it runs now: work no chat's status shows. */
+    private fun setupOrBuildRunning(workspace: AgentWorkspace): Boolean {
+        if (workspace.id in settingUp) return true
+        val running = gates.values.filter { it.stateNow() is GateState.Running }
+        if (running.isEmpty()) return false
+        // A gate's root is a real path ([buildGateAt]): the workstream's folder is compared as one too.
+        val dir =
+            try {
+                File(workspace.dir).canonicalPath
+            } catch (_: IOException) {
+                workspace.dir
             }
+        return running.any { gate ->
+            val path = gate.root.path
+            path == dir || path.startsWith(dir + File.separator)
+        }
+    }
 
     @Volatile
     private var idleWatch: Job? = null
@@ -346,15 +355,16 @@ class ClaudeCodeService(
     /**
      * Stops [workspace]'s container, its files kept in the volume: what it ran goes with it, the
      * displays desktop apps drew on included. Idle chats end first, so their next message starts
-     * the agent and the container again. Whether it was running. Blocking.
+     * the agent and the container again. Whether it stopped. Blocking.
      */
     private fun stopContainer(workspace: AgentWorkspace): Boolean {
         val name = workspace.container?.name ?: return false
         val runtime = agentContainers.runtime() ?: return false
         if (runtime.state(name) != "running") return false
         chatsIn(workspace).forEach { it.close() }
-        runtime.stop(name)
-        return true
+        val result = runtime.stop(name)
+        if (!result.ok) Log.w(TAG) { "Could not stop the container of ${workspace.id}: ${result.output.trim()}" }
+        return result.ok
     }
 
     /**
@@ -510,8 +520,14 @@ class ClaudeCodeService(
 
     /** Turns the automatic cleanup of finished workspaces on or off. */
     fun setAutoCleanup(on: Boolean) {
-        _preferences.value = agentWorkspaces.updatePreferences { it.copy(autoCleanup = on) }
+        savePreferences { it.copy(autoCleanup = on) }
     }
+
+    /**
+     * Saves [change] to the preferences and shows it, as one step: two changes at once (archives on
+     * the service's scope, a push scope) would otherwise publish an older copy last.
+     */
+    private fun savePreferences(change: (AgentPreferences) -> AgentPreferences): AgentPreferences = synchronized(agentWorkspaces) { agentWorkspaces.updatePreferences(change).also { _preferences.value = it } }
 
     /** The disk each workspace's clones use, by its id, and when that was measured. */
     private val workspaceSizes = ConcurrentHashMap<String, Pair<Long, Long>>()
@@ -565,13 +581,15 @@ class ClaudeCodeService(
         val freed = workspaces.filter { !latest(it).isFreed && freeWorkspace(it) }
         if (freed.isNotEmpty()) {
             val ids = freed.mapTo(HashSet()) { it.id }
-            val appArchived = preferences.value.archivedSessions
-            setArchived(
-                saved.value
-                    .filter { workspaceOf(it.cwd)?.id in ids && !it.archived && it.sessionId !in appArchived }
-                    .map { it.sessionId },
-                archived = true,
-            )
+            archiveLock.withLock {
+                val appArchived = preferences.value.archivedSessions
+                setArchived(
+                    saved.value
+                        .filter { workspaceOf(it.cwd)?.id in ids && !it.archived && it.sessionId !in appArchived }
+                        .map { it.sessionId },
+                    archived = true,
+                )
+            }
             refresh()
         }
         return freed
@@ -734,7 +752,8 @@ class ClaudeCodeService(
 
     /**
      * Archives the row's session, or brings it back ([setArchived]). The list shows it moved at
-     * once; the rest runs on the service's scope, so it goes on when the screen goes away.
+     * once; the rest runs on the service's scope, so it goes on when the screen goes away. The last
+     * click wins: changes are saved one at a time, and one a newer click overtook isn't saved.
      *
      * Archived, what the session started is stopped once its agent stops working
      * ([cleanUpArchived]). Brought back, it is listed again as it is: its next message starts the
@@ -746,103 +765,152 @@ class ClaudeCodeService(
         archived: Boolean,
     ): Job? {
         val sessionId = row.sessionId ?: return null
-        archiving.update { it + (sessionId to archived) }
+        val request = ArchiveRequest(archived)
+        if (archived) archivedSince[sessionId] = System.currentTimeMillis() else archivedSince.remove(sessionId)
+        archiving.update { it + (sessionId to request) }
         rebuildRows()
-        // Brought back before the last archive's cleanup ran: it must not stop what the user is back to.
-        archiveCleanups.remove(sessionId)?.cancel()
+        // The newest click's job replaces the last one: a cleanup must not stop what the user is back to.
+        archiveJobs.remove(sessionId)?.cancel()
         val job =
             scope.launch {
+                var saved = false
                 try {
-                    setArchived(listOf(sessionId), archived)
-                    refresh()
+                    saved =
+                        archiveLock.withLock {
+                            // A newer click came while this one waited: that one saves.
+                            if (archiving.value[sessionId] !== request) return@withLock false
+                            // The agent's own archive is in what it lists; the app's is in the preferences.
+                            if (setArchived(listOf(sessionId), archived)) refresh()
+                            true
+                        }
                 } catch (e: IOException) {
                     Log.w(TAG, "Could not archive the session", e)
-                    return@launch
                 } finally {
-                    archiving.update { if (it[sessionId] == archived) it - sessionId else it }
+                    archiving.update { if (it[sessionId] === request) it - sessionId else it }
                     rebuildRows()
                 }
-                if (archived) cleanUpArchived(row, sessionId)
+                if (saved && archived) cleanUpArchived(row, sessionId)
             }
-        if (archived) archiveCleanups[sessionId] = job
-        job.invokeOnCompletion { archiveCleanups.remove(sessionId, job) }
+        archiveJobs[sessionId] = job
+        job.invokeOnCompletion { archiveJobs.remove(sessionId, job) }
         return job
     }
 
-    /** Sessions archived or brought back whose change isn't saved yet: the list shows them moved already. */
-    private val archiving = MutableStateFlow<Map<String, Boolean>>(emptyMap())
+    /** One archive or unarchive click: compared by identity, so a newer click of the same value is another one. */
+    private class ArchiveRequest(
+        val archived: Boolean,
+    )
 
-    /** The cleanup each archived session still runs ([cleanUpArchived]), by its id. */
-    private val archiveCleanups = ConcurrentHashMap<String, Job>()
+    /** Sessions archived or brought back whose change isn't saved yet: the list shows them moved already. */
+    private val archiving = MutableStateFlow<Map<String, ArchiveRequest>>(emptyMap())
+
+    /** The archive job of each session, cleanup included, by its id. */
+    private val archiveJobs = ConcurrentHashMap<String, Job>()
+
+    /** One archive change saved at a time: the agent's archive and the preferences see them in click order. */
+    private val archiveLock = Mutex()
+
+    /** When each session was archived in this run: a message sent to it since brings the user back to it. */
+    private val archivedSince = ConcurrentHashMap<String, Long>()
+
+    /** When this service started: a session archived before then was archived before any message of this run. */
+    private val startedAt = System.currentTimeMillis()
+
+    /** Whether [sessionId] is archived now, a change not saved yet included. */
+    private fun isArchivedNow(
+        sessionId: String,
+        saved: Set<String> = archivedSessionIds(),
+    ): Boolean = archiving.value[sessionId]?.archived ?: (sessionId in saved)
+
+    /** The sessions archived as saved: by their agent, or by the app. */
+    private fun archivedSessionIds(): Set<String> =
+        saved.value
+            .filter { it.archived }
+            .mapTo(HashSet(preferences.value.archivedSessions)) { it.sessionId }
 
     /**
      * Stops what [sessionId] started, once its agent stops working: its process and the background
      * tasks it ran, then the emulators and simulators it started. In a workstream those are
-     * shared by its sessions, so they stop only once every one of them is archived, with the
-     * workstream's container (its displays and processes go with it) and, when the user lets the
-     * app give disk back on its own ([AgentPreferences.autoCleanup]), its clones ([freeWorkspace]).
+     * shared by its sessions, so they stop only once every one of them is archived and idle, with
+     * the workstream's container (its displays and processes go with it) and, when the user lets
+     * the app give disk back on its own ([AgentPreferences.autoCleanup]), its clones
+     * ([freeWorkspace]). A session the user goes back to (a message, or brought back) keeps it all.
      */
     private suspend fun cleanUpArchived(
         row: ClaudeSessionRow,
         sessionId: String,
     ) {
         val chat = chats.value[row.key]
-        chat?.stopWhenIdle()
+        if (chat != null && !stopArchived(chat, sessionId)) return
         // A chat outside a workstream owns its copies ([deviceOwner]).
         releaseDevices(row.key)
         // The folder the chat screen named the owner by: the saved one may be the same folder by
         // another path (macOS saves /tmp as /private/tmp).
         val workspace = workspaceOf(chat?.state?.value?.cwd) ?: workspaceOf(row.cwd) ?: return
-        if (!everySessionArchived(workspace, sessionId)) return
-        // Every session is archived: chats still working in it are left to finish first.
-        chatsIn(workspace).forEach { it.stopWhenIdle() }
-        if (!everySessionArchived(workspace, sessionId)) return
+        if (!everySessionArchived(workspace)) return
+        // Each chat there is archived: one still working finishes first, one the user went back to keeps it all.
+        for (other in chatsIn(workspace)) {
+            val otherId = other.state.value.sessionId
+            if (otherId == null) {
+                if (other.state.value.isBusy) return
+            } else if (!stopArchived(other, otherId)) {
+                return
+            }
+        }
+        // A setup script or a build gate runs to its end first: stopping the container would cut it.
+        while (setupOrBuildRunning(workspace)) delay(ARCHIVE_CLEANUP_POLL_MS)
+        if (!everySessionArchived(workspace)) return
         releaseDevices(workspace.id)
         if (workspace.container != null) {
             withContext(Dispatchers.IO) { stopContainer(workspace) }
-        } else if (preferences.value.autoCleanup) {
-            freeWorkspace(workspace)
-            refresh()
+        } else if (preferences.value.autoCleanup && freeWorkspace(workspace)) {
+            rebuildRows()
         }
     }
 
-    /** Archives [sessionIds], or brings them back: with each agent's own archive when it keeps one, else with the app's. */
-    private suspend fun setArchived(
-        sessionIds: Collection<String>,
-        archived: Boolean,
-    ) {
-        val appSide =
-            sessionIds.filterNot { id ->
-                val agent = backendOf(id)
-                agent.capabilities.archive && withContext(Dispatchers.IO) { agent.archive(id, archived) }
-            }
-        if (appSide.isEmpty()) return
-        _preferences.value =
-            agentWorkspaces.updatePreferences { prefs ->
-                prefs.copy(archivedSessions = if (archived) prefs.archivedSessions + appSide else prefs.archivedSessions - appSide.toSet())
-            }
+    /** Stops [chat] of archived [sessionId] once idle ([ClaudeChat.stopWhenIdle]); false when the user went back to it. */
+    private suspend fun stopArchived(
+        chat: ClaudeChat,
+        sessionId: String,
+    ): Boolean {
+        if (!isArchivedNow(sessionId)) return false
+        return chat.stopWhenIdle(archivedSince[sessionId] ?: startedAt) { isArchivedNow(sessionId) }
     }
 
     /**
-     * Whether every session in [workspace] is archived, [justArchived] counted as one: each saved
-     * one, and each chat open there, a new one not saved yet included.
+     * Archives [sessionIds], or brings them back: with each agent's own archive when it keeps one,
+     * else with the app's. Whether an agent's own archive took any, which only a [refresh] shows.
      */
-    private fun everySessionArchived(
-        workspace: AgentWorkspace,
-        justArchived: String,
+    private suspend fun setArchived(
+        sessionIds: Collection<String>,
+        archived: Boolean,
     ): Boolean {
-        val appArchived = preferences.value.archivedSessions
-        val savedArchived =
-            saved.value
-                .filter { it.archived || it.sessionId in appArchived }
-                .mapTo(HashSet()) { it.sessionId }
-        val pending = archiving.value
+        var byAgent = false
+        val appSide =
+            sessionIds.filterNot { id ->
+                val agent = backendOf(id)
+                (agent.capabilities.archive && withContext(Dispatchers.IO) { agent.archive(id, archived) }).also { if (it) byAgent = true }
+            }
+        if (appSide.isNotEmpty()) {
+            withContext(Dispatchers.IO) {
+                savePreferences { prefs ->
+                    prefs.copy(archivedSessions = if (archived) prefs.archivedSessions + appSide else prefs.archivedSessions - appSide.toSet())
+                }
+            }
+        }
+        return byAgent
+    }
 
-        fun isArchived(id: String) = id == justArchived || (pending[id] ?: (id in savedArchived))
-        return saved.value.filter { workspaceOf(it.cwd)?.id == workspace.id }.all { isArchived(it.sessionId) } &&
+    /**
+     * Whether every session in [workspace] is archived: each saved one, and each chat open there.
+     * A chat that never started a session counts unless it is starting one.
+     */
+    private fun everySessionArchived(workspace: AgentWorkspace): Boolean {
+        val archivedIds = archivedSessionIds()
+        return saved.value.filter { workspaceOf(it.cwd)?.id == workspace.id }.all { isArchivedNow(it.sessionId, archivedIds) } &&
             chatsIn(workspace).all { chat ->
                 chat.state.value.sessionId
-                    ?.let(::isArchived) == true
+                    ?.let { isArchivedNow(it, archivedIds) } ?: !chat.state.value.isBusy
             }
     }
 
@@ -885,7 +953,8 @@ class ClaudeCodeService(
                 .forEach { cwd -> computeProject(cwd)?.let { projects[cwd] = it } }
             elsewhere.value = liveSessions()
             workspacesState.value = agentWorkspaces.list().also(::bindContainers)
-            _preferences.value = agentWorkspaces.preferences()
+            // Read and shown as one step with [savePreferences]: a save meanwhile isn't hidden by this older copy.
+            synchronized(agentWorkspaces) { _preferences.value = agentWorkspaces.preferences() }
         }
         _loaded.value = true
         rebuildRows()
@@ -1170,7 +1239,7 @@ class ClaudeCodeService(
                 sessionId: String,
                 scope: PushScope,
             ) {
-                _preferences.value = agentWorkspaces.updatePreferences { it.copy(pushScopes = it.pushScopes + (sessionId to scope)) }
+                savePreferences { it.copy(pushScopes = it.pushScopes + (sessionId to scope)) }
             }
         }
 
@@ -1181,12 +1250,11 @@ class ClaudeCodeService(
     ) {
         val wire = mode.wire.takeIf { mode != PermissionMode.DEFAULT }
         if (_preferences.value.sessionModes[sessionId] == wire) return
-        _preferences.value =
-            withContext(Dispatchers.IO) {
-                agentWorkspaces.updatePreferences { prefs ->
-                    prefs.copy(sessionModes = if (wire == null) prefs.sessionModes - sessionId else prefs.sessionModes + (sessionId to wire))
-                }
+        withContext(Dispatchers.IO) {
+            savePreferences { prefs ->
+                prefs.copy(sessionModes = if (wire == null) prefs.sessionModes - sessionId else prefs.sessionModes + (sessionId to wire))
             }
+        }
     }
 
     /** The saved prompts the user typed, with their text as the chat shows it. */
@@ -1697,7 +1765,7 @@ class ClaudeCodeService(
             rememberMode(sessionId, PermissionMode.DEFAULT)
             withContext(Dispatchers.IO) {
                 if (sessionId in agentWorkspaces.preferences().pushScopes) {
-                    _preferences.value = agentWorkspaces.updatePreferences { it.copy(pushScopes = it.pushScopes - sessionId) }
+                    savePreferences { it.copy(pushScopes = it.pushScopes - sessionId) }
                 }
             }
         }
@@ -1911,7 +1979,7 @@ class ClaudeCodeService(
         val live = elsewhere.value
         val gone = goneFolders
         val appArchived = preferences.value.archivedSessions
-        val pendingArchive = archiving.value
+        val pendingArchive = archiving.value.mapValues { it.value.archived }
         // Walking the process tree reads every process on the machine: only when a session is
         // open elsewhere and the question is whether that is one of this app's own.
         val ownPids by lazy {
@@ -2026,6 +2094,9 @@ class ClaudeCodeService(
         /** A container workstream stops after this long with no chat working in it. */
         const val CONTAINER_IDLE_MS = 15 * 60_000L
         private const val IDLE_CHECK_MS = 60_000L
+
+        /** How often an archive's cleanup looks again at a setup script or a build it waits on. */
+        private const val ARCHIVE_CLEANUP_POLL_MS = 2_000L
 
         private const val TAG = "ClaudeCodeService"
 
