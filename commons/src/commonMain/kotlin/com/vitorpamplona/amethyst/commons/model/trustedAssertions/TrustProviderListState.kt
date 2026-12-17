@@ -252,6 +252,15 @@ class TrustProviderListState(
                 null,
             )
 
+    /**
+     * The rank provider the user chose: [liveUserRankProvider], but null on the house view. For what
+     * ranks through the user's own key rather than the provider's cards: the front page asks the
+     * search relay for `observer:<user>`, which ranks nothing for someone who never signed up.
+     */
+    val liveOwnRankProvider: StateFlow<ServiceProviderTag?> =
+        combine(liveUserRankProvider, usesHouseDefault) { rank, house -> rank.takeUnless { house } }
+            .stateIn(scope, SharingStarted.Eagerly, liveUserRankProvider.value.takeUnless { usesHouseDefault.value })
+
     @OptIn(ExperimentalCoroutinesApi::class)
     override val liveUserFollowerCount: StateFlow<ServiceProviderTag?> =
         liveTrustProviderList

@@ -88,6 +88,7 @@ class TrustProviderListWaitTest {
 
                 val resolved = withTimeout(5_000) { lists.resolvedRankProvider.first { it != null } }
                 assertEquals(provider, resolved?.provider)
+                assertEquals(provider, withTimeout(5_000) { lists.liveOwnRankProvider.first { it != null } })
             }
         } finally {
             scope.cancel()
@@ -122,6 +123,8 @@ class TrustProviderListWaitTest {
                 assertEquals(provider, resolved?.provider)
                 assertEquals(provider, withTimeout(5_000) { lists.liveUserRankProvider.first { it != null } })
                 assertTrue(withTimeout(5_000) { lists.usesHouseDefault.first { it } })
+                // The front page ranks through the user's own key: the house view is no lens there.
+                assertNull(lists.liveOwnRankProvider.value)
             }
         } finally {
             scope.cancel()
