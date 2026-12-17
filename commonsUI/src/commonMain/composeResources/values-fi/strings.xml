@@ -3263,4 +3263,10 @@
     <string name="file_saved_to_files">Tiedosto tallennettu Tiedostot-appiin</string>
     <string name="failed_to_save_the_file">Tiedoston tallentaminen epäonnistui</string>
     <string name="emoji_copy_url">Kopioi URL</string>
+    <string name="blossom_zoom_in">Lähennä</string>
+    <string name="blossom_zoom_out">Loitonna</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d epäonnistui</item>
+        <item quantity="other">%1$d epäonnistui</item>
+    </plurals>
 </resources>

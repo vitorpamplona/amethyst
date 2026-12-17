@@ -11414,4 +11414,12 @@
     <string name="file_saved_to_files">Datoteka shranjena v Datoteke</string>
     <string name="failed_to_save_the_file">Datoteke ni bilo mogoče shraniti</string>
     <string name="emoji_copy_url">Kopiraj URL</string>
+    <string name="blossom_zoom_in">Povečaj</string>
+    <string name="blossom_zoom_out">Pomanjšaj</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d neuspešna</item>
+        <item quantity="two">%1$d neuspešni</item>
+        <item quantity="few">%1$d neuspešne</item>
+        <item quantity="other">%1$d neuspešnih</item>
+    </plurals>
 </resources>

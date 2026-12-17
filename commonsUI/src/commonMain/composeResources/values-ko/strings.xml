@@ -3184,4 +3184,9 @@
     <string name="file_saved_to_files">파일을 파일 앱에 저장했습니다</string>
     <string name="failed_to_save_the_file">파일을 저장하지 못했습니다</string>
     <string name="emoji_copy_url">URL 복사</string>
+    <string name="blossom_zoom_in">확대</string>
+    <string name="blossom_zoom_out">축소</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="other">%1$d개 실패</item>
+    </plurals>
 </resources>

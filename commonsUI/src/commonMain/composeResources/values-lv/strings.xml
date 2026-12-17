@@ -3357,4 +3357,11 @@
     <string name="file_saved_to_files">Fails saglabāts lietotnē Faili</string>
     <string name="failed_to_save_the_file">Neizdevās saglabāt failu</string>
     <string name="emoji_copy_url">Kopēt URL</string>
+    <string name="blossom_zoom_in">Tuvināt</string>
+    <string name="blossom_zoom_out">Tālināt</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="zero">%1$d neizdevās</item>
+        <item quantity="one">%1$d neizdevās</item>
+        <item quantity="other">%1$d neizdevās</item>
+    </plurals>
 </resources>

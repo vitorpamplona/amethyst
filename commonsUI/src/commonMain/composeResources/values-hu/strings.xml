@@ -10592,4 +10592,10 @@
     <string name="file_saved_to_files">A fájl mentve a Fájlok alkalmazásba</string>
     <string name="failed_to_save_the_file">Nem sikerült menteni a fájlt</string>
     <string name="emoji_copy_url">URL másolása</string>
+    <string name="blossom_zoom_in">Nagyítás</string>
+    <string name="blossom_zoom_out">Kicsinyítés</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d sikertelen</item>
+        <item quantity="other">%1$d sikertelen</item>
+    </plurals>
 </resources>

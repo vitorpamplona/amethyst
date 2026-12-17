@@ -3275,4 +3275,9 @@
     <string name="file_saved_to_files">บันทึกไฟล์ลงในแอปไฟล์แล้ว</string>
     <string name="failed_to_save_the_file">บันทึกไฟล์ไม่สำเร็จ</string>
     <string name="emoji_copy_url">คัดลอก URL</string>
+    <string name="blossom_zoom_in">ขยาย</string>
+    <string name="blossom_zoom_out">ย่อ</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="other">ล้มเหลว %1$d รายการ</item>
+    </plurals>
 </resources>

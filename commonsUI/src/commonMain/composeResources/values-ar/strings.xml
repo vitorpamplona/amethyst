@@ -3591,4 +3591,14 @@
     <string name="file_saved_to_files">تم حفظ الملف في الملفات</string>
     <string name="failed_to_save_the_file">فشل حفظ الملف</string>
     <string name="emoji_copy_url">نسخ الرابط</string>
+    <string name="blossom_zoom_in">تكبير</string>
+    <string name="blossom_zoom_out">تصغير</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="zero">%1$d فشل</item>
+        <item quantity="one">%1$d فشل</item>
+        <item quantity="two">%1$d فشل</item>
+        <item quantity="few">%1$d فشل</item>
+        <item quantity="many">%1$d فشل</item>
+        <item quantity="other">%1$d فشل</item>
+    </plurals>
 </resources>

@@ -10219,4 +10219,9 @@
     <string name="file_saved_to_files">文件已保存到“文件”</string>
     <string name="failed_to_save_the_file">保存文件失败</string>
     <string name="emoji_copy_url">复制链接</string>
+    <string name="blossom_zoom_in">放大</string>
+    <string name="blossom_zoom_out">缩小</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="other">%1$d 个失败</item>
+    </plurals>
 </resources>

@@ -11414,4 +11414,12 @@
     <string name="file_saved_to_files">Файл сохранён в «Файлы»</string>
     <string name="failed_to_save_the_file">Не удалось сохранить файл</string>
     <string name="emoji_copy_url">Копировать URL</string>
+    <string name="blossom_zoom_in">Увеличить</string>
+    <string name="blossom_zoom_out">Уменьшить</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d с ошибкой</item>
+        <item quantity="few">%1$d с ошибкой</item>
+        <item quantity="many">%1$d с ошибкой</item>
+        <item quantity="other">%1$d с ошибкой</item>
+    </plurals>
 </resources>

@@ -11820,4 +11820,10 @@
     <string name="lists_follow_sets_empty">No follow lists yet</string>
     <string name="lists_follow_packs_empty">No follow packs yet</string>
     <string name="people_list_not_found_description">This list is not on this device. It may have been deleted, or it has not arrived from your relays yet.</string>
+    <string name="blossom_zoom_in">Zoom in</string>
+    <string name="blossom_zoom_out">Zoom out</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d failed</item>
+        <item quantity="other">%1$d failed</item>
+    </plurals>
 </resources>

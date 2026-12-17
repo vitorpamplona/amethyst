@@ -3180,4 +3180,10 @@
     <string name="file_saved_to_files">Đã lưu tệp vào Tệp</string>
     <string name="failed_to_save_the_file">Không lưu được tệp</string>
     <string name="emoji_copy_url">Sao chép URL</string>
+    <string name="blossom_zoom_in">Phóng to</string>
+    <string name="blossom_zoom_out">Thu nhỏ</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d thất bại</item>
+        <item quantity="other">%1$d thất bại</item>
+    </plurals>
 </resources>

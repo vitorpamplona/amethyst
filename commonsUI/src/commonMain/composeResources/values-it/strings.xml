@@ -3233,4 +3233,10 @@
     <string name="file_saved_to_files">File salvato in File</string>
     <string name="failed_to_save_the_file">Impossibile salvare il file</string>
     <string name="emoji_copy_url">Copia URL</string>
+    <string name="blossom_zoom_in">Ingrandisci</string>
+    <string name="blossom_zoom_out">Riduci</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d non riuscito</item>
+        <item quantity="other">%1$d non riusciti</item>
+    </plurals>
 </resources>

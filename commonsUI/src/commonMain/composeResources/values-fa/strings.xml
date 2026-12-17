@@ -3358,4 +3358,10 @@
     <string name="file_saved_to_files">فایل در Files ذخیره شد</string>
     <string name="failed_to_save_the_file">ذخیرهٔ فایل ناموفق بود</string>
     <string name="emoji_copy_url">کپی URL</string>
+    <string name="blossom_zoom_in">بزرگ‌نمایی</string>
+    <string name="blossom_zoom_out">کوچک‌نمایی</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d ناموفق</item>
+        <item quantity="other">%1$d ناموفق</item>
+    </plurals>
 </resources>

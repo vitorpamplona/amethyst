@@ -3275,4 +3275,9 @@
     <string name="file_saved_to_files">File disimpan ke File</string>
     <string name="failed_to_save_the_file">Gagal menyimpan file</string>
     <string name="emoji_copy_url">Salin URL</string>
+    <string name="blossom_zoom_in">Perbesar</string>
+    <string name="blossom_zoom_out">Perkecil</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="other">%1$d gagal</item>
+    </plurals>
 </resources>

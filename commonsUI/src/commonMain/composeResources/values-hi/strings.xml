@@ -10592,4 +10592,10 @@
     <string name="file_saved_to_files">फ़ाइल Files में सहेजी गई</string>
     <string name="failed_to_save_the_file">फ़ाइल सहेजी नहीं जा सकी</string>
     <string name="emoji_copy_url">URL कॉपी करें</string>
+    <string name="blossom_zoom_in">ज़ूम इन</string>
+    <string name="blossom_zoom_out">ज़ूम आउट</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d विफल</item>
+        <item quantity="other">%1$d विफल</item>
+    </plurals>
 </resources>

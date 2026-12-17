@@ -10592,4 +10592,10 @@
     <string name="file_saved_to_files">Fichier enregistré dans Fichiers</string>
     <string name="failed_to_save_the_file">Échec de l'enregistrement du fichier</string>
     <string name="emoji_copy_url">Copier l'URL</string>
+    <string name="blossom_zoom_in">Agrandir</string>
+    <string name="blossom_zoom_out">Réduire</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d en échec</item>
+        <item quantity="other">%1$d en échec</item>
+    </plurals>
 </resources>

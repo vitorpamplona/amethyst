@@ -11414,4 +11414,12 @@
     <string name="file_saved_to_files">Plik zapisany w aplikacji Pliki</string>
     <string name="failed_to_save_the_file">Nie udało się zapisać pliku</string>
     <string name="emoji_copy_url">Kopiuj URL</string>
+    <string name="blossom_zoom_in">Powiększ</string>
+    <string name="blossom_zoom_out">Pomniejsz</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d z błędem</item>
+        <item quantity="few">%1$d z błędem</item>
+        <item quantity="many">%1$d z błędem</item>
+        <item quantity="other">%1$d z błędem</item>
+    </plurals>
 </resources>

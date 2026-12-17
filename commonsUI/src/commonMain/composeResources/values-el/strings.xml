@@ -3224,4 +3224,10 @@
     <string name="file_saved_to_files">Το αρχείο αποθηκεύτηκε στα Αρχεία</string>
     <string name="failed_to_save_the_file">Αποτυχία αποθήκευσης του αρχείου</string>
     <string name="emoji_copy_url">Αντιγραφή URL</string>
+    <string name="blossom_zoom_in">Μεγέθυνση</string>
+    <string name="blossom_zoom_out">Σμίκρυνση</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d απέτυχε</item>
+        <item quantity="other">%1$d απέτυχαν</item>
+    </plurals>
 </resources>

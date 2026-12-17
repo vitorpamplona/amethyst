@@ -3263,4 +3263,10 @@
     <string name="file_saved_to_files">Faili limehifadhiwa kwenye Faili</string>
     <string name="failed_to_save_the_file">Imeshindwa kuhifadhi faili</string>
     <string name="emoji_copy_url">Nakili URL</string>
+    <string name="blossom_zoom_in">Kuza</string>
+    <string name="blossom_zoom_out">Punguza</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d imeshindikana</item>
+        <item quantity="other">%1$d zimeshindikana</item>
+    </plurals>
 </resources>

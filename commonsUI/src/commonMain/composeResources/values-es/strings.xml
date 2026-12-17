@@ -10809,4 +10809,11 @@
     <string name="file_saved_to_files">Archivo guardado en Archivos</string>
     <string name="failed_to_save_the_file">No se pudo guardar el archivo</string>
     <string name="emoji_copy_url">Copiar URL</string>
+    <string name="blossom_zoom_in">Acercar</string>
+    <string name="blossom_zoom_out">Alejar</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d con error</item>
+        <item quantity="many">%1$d con error</item>
+        <item quantity="other">%1$d con error</item>
+    </plurals>
 </resources>

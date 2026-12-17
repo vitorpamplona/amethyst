@@ -3524,4 +3524,12 @@
     <string name="file_saved_to_files">Файл збережено у «Файли»</string>
     <string name="failed_to_save_the_file">Не вдалося зберегти файл</string>
     <string name="emoji_copy_url">Копіювати URL</string>
+    <string name="blossom_zoom_in">Збільшити</string>
+    <string name="blossom_zoom_out">Зменшити</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d з помилкою</item>
+        <item quantity="few">%1$d з помилкою</item>
+        <item quantity="many">%1$d з помилкою</item>
+        <item quantity="other">%1$d з помилкою</item>
+    </plurals>
 </resources>

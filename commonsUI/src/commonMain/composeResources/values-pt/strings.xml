@@ -11716,4 +11716,10 @@
     <string name="lists_follow_packs_empty">Ainda não há pacotes Seguir</string>
     <string name="people_list_not_found_description">Esta lista não está neste dispositivo. Pode ter sido excluída ou ainda não chegou dos seus relays.</string>
     <string name="emoji_copy_url">Copiar URL</string>
+    <string name="blossom_zoom_in">Ampliar</string>
+    <string name="blossom_zoom_out">Reduzir</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d com falha</item>
+        <item quantity="other">%1$d com falha</item>
+    </plurals>
 </resources>

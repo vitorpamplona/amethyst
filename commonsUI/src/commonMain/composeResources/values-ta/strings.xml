@@ -3358,4 +3358,10 @@
     <string name="file_saved_to_files">கோப்பு Files-இல் சேமிக்கப்பட்டது</string>
     <string name="failed_to_save_the_file">கோப்பைச் சேமிக்க முடியவில்லை</string>
     <string name="emoji_copy_url">URL-ஐ நகலெடு</string>
+    <string name="blossom_zoom_in">பெரிதாக்கு</string>
+    <string name="blossom_zoom_out">சிறிதாக்கு</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d தோல்வி</item>
+        <item quantity="other">%1$d தோல்வி</item>
+    </plurals>
 </resources>

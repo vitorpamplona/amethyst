@@ -11716,4 +11716,10 @@
     <string name="lists_follow_packs_empty">Inga följpaket än</string>
     <string name="people_list_not_found_description">Den här listan finns inte på enheten. Den kan ha raderats, eller så har den inte kommit från dina reläer än.</string>
     <string name="emoji_copy_url">Kopiera URL</string>
+    <string name="blossom_zoom_in">Zooma in</string>
+    <string name="blossom_zoom_out">Zooma ut</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d misslyckades</item>
+        <item quantity="other">%1$d misslyckades</item>
+    </plurals>
 </resources>

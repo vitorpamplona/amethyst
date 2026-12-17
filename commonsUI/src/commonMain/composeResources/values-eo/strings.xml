@@ -3358,4 +3358,10 @@
     <string name="file_saved_to_files">Dosiero konservita en Dosieroj</string>
     <string name="failed_to_save_the_file">Malsukcesis konservi la dosieron</string>
     <string name="emoji_copy_url">Kopii URL</string>
+    <string name="blossom_zoom_in">Zomi</string>
+    <string name="blossom_zoom_out">Malzomi</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d malsukcesis</item>
+        <item quantity="other">%1$d malsukcesis</item>
+    </plurals>
 </resources>

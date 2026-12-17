@@ -3270,4 +3270,10 @@
     <string name="file_saved_to_files">Fayl Fayllar ilovasiga saqlandi</string>
     <string name="failed_to_save_the_file">Faylni saqlab bo'lmadi</string>
     <string name="emoji_copy_url">URL nusxalash</string>
+    <string name="blossom_zoom_in">Kattalashtirish</string>
+    <string name="blossom_zoom_out">Kichiklashtirish</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d ta muvaffaqiyatsiz</item>
+        <item quantity="other">%1$d ta muvaffaqiyatsiz</item>
+    </plurals>
 </resources>

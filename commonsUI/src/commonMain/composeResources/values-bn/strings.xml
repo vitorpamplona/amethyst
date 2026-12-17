@@ -3281,4 +3281,10 @@
     <string name="file_saved_to_files">ফাইল Files-এ সংরক্ষিত হয়েছে</string>
     <string name="failed_to_save_the_file">ফাইল সংরক্ষণ করা যায়নি</string>
     <string name="emoji_copy_url">URL কপি করুন</string>
+    <string name="blossom_zoom_in">বড় করুন</string>
+    <string name="blossom_zoom_out">ছোট করুন</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$dটি ব্যর্থ</item>
+        <item quantity="other">%1$dটি ব্যর্থ</item>
+    </plurals>
 </resources>

@@ -3203,4 +3203,9 @@
     <string name="file_saved_to_files">檔案已儲存到「檔案」</string>
     <string name="failed_to_save_the_file">無法儲存檔案</string>
     <string name="emoji_copy_url">複製網址</string>
+    <string name="blossom_zoom_in">放大</string>
+    <string name="blossom_zoom_out">縮小</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="other">%1$d 個失敗</item>
+    </plurals>
 </resources>

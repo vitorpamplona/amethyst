@@ -3358,4 +3358,10 @@
     <string name="file_saved_to_files">Dosya Dosyalar'a kaydedildi</string>
     <string name="failed_to_save_the_file">Dosya kaydedilemedi</string>
     <string name="emoji_copy_url">URL'yi kopyala</string>
+    <string name="blossom_zoom_in">Yakınlaştır</string>
+    <string name="blossom_zoom_out">Uzaklaştır</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d başarısız</item>
+        <item quantity="other">%1$d başarısız</item>
+    </plurals>
 </resources>

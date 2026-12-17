@@ -10592,4 +10592,10 @@
     <string name="file_saved_to_files">Bestand opgeslagen in Bestanden</string>
     <string name="failed_to_save_the_file">Bestand opslaan mislukt</string>
     <string name="emoji_copy_url">URL kopiëren</string>
+    <string name="blossom_zoom_in">Inzoomen</string>
+    <string name="blossom_zoom_out">Uitzoomen</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d mislukt</item>
+        <item quantity="other">%1$d mislukt</item>
+    </plurals>
 </resources>

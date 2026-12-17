@@ -3337,4 +3337,11 @@
     <string name="file_saved_to_files">Датотека је сачувана у Датотеке</string>
     <string name="failed_to_save_the_file">Чување датотеке није успело</string>
     <string name="emoji_copy_url">Копирај URL</string>
+    <string name="blossom_zoom_in">Увећај</string>
+    <string name="blossom_zoom_out">Умањи</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d неуспешно</item>
+        <item quantity="few">%1$d неуспешна</item>
+        <item quantity="other">%1$d неуспешних</item>
+    </plurals>
 </resources>
