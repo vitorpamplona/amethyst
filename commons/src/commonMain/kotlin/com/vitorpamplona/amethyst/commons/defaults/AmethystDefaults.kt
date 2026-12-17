@@ -20,9 +20,12 @@
  */
 package com.vitorpamplona.amethyst.commons.defaults
 
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip28PublicChat.list.tags.ChannelTag
 import com.vitorpamplona.quartz.nip65RelayList.tags.AdvertisedRelayInfo
 import com.vitorpamplona.quartz.nip65RelayList.tags.AdvertisedRelayType
+import com.vitorpamplona.quartz.nip85TrustedAssertions.list.tags.ProviderTypes
+import com.vitorpamplona.quartz.nip85TrustedAssertions.list.tags.ServiceProviderTag
 
 /**
  * Default relay/channel bundles applied to every freshly-created Amethyst
@@ -61,3 +64,33 @@ val DefaultSearchRelayList =
 
 val DefaultIndexerRelayList =
     setOf(Constants.purplepages, Constants.coracle, Constants.userkinds, Constants.yabu, Constants.nostr1, Constants.brainstorm)
+
+/**
+ * The key Brainstorm signs its house view's kind 30382 cards with: the rank and follower rows of
+ * the kind 10040 its default observer (`_@brainstorm.world`, `be7bf5de…0d0a`) publishes. The
+ * house view ranks the network from Brainstorm's own seed accounts, not from the user's follows.
+ */
+const val BRAINSTORM_HOUSE_SERVICE_KEY = "78ed0837eba0ba244384195ce41d2a21575476a8e99e43f02d6e9729860e29e6"
+
+/**
+ * The Web of Trust a new account starts with: Brainstorm's house view, copied from its default
+ * observer's kind 10040. A new user follows no one and has no provider of their own, so without
+ * it nothing tells a stranger from a known account: spam bots DM every new profile within
+ * minutes. With a rank provider the trust network turns on (once its cards download) and sorts
+ * strangers out of the DM inbox and the curated notifications. The user can swap it for their
+ * own provider, or a Brainstorm sign-up computed from their follows, in the Web of Trust settings.
+ */
+val DefaultTrustProviderList: List<ServiceProviderTag> =
+    RelayUrlNormalizer.normalize("wss://scores.brainstorm.world").let { relay ->
+        listOf(
+            ServiceProviderTag(ProviderTypes.rank, BRAINSTORM_HOUSE_SERVICE_KEY, relay),
+            ServiceProviderTag(ProviderTypes.followerCount, BRAINSTORM_HOUSE_SERVICE_KEY, relay),
+        )
+    }
+
+/**
+ * Whether this is the provider a new account starts with ([DefaultTrustProviderList]) rather than
+ * one the user chose. The house view is the same for everyone, so screens that invite the user to
+ * set up a Web of Trust of their own keep inviting them while it is the one in use.
+ */
+fun ServiceProviderTag.isDefaultTrustProvider(): Boolean = pubkey == BRAINSTORM_HOUSE_SERVICE_KEY

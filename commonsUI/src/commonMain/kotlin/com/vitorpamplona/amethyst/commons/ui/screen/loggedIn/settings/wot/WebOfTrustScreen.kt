@@ -95,6 +95,7 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vitorpamplona.amethyst.commons.defaults.isDefaultTrustProvider
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
@@ -923,7 +924,8 @@ private fun ChooseProviderSection(
     SettingsSection(if (state.provider != null) Res.string.wot_section_change_provider else Res.string.wot_section_choose_provider) {
         state.guidedProviders.forEachIndexed { index, provider ->
             if (index > 0) SettingsDivider()
-            val inUse = state.provider?.let(provider::serves) == true
+            // The house view a new account starts with is not a sign-up: Brainstorm stays "Set up".
+            val inUse = state.provider?.let { !it.isDefaultTrustProvider() && provider.serves(it) } == true
             GuidedProviderRow(provider, state.setup, inUse = inUse, enabled = !busy, onOpenSite = actions.onOpenSite) { actions.onSetUp(provider) }
         }
         SettingsDivider()

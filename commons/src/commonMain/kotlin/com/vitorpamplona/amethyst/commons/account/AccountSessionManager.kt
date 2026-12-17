@@ -585,6 +585,7 @@ class AccountSessionManager(
                 accountSettings.backupIndexRelayList?.let { client.publish(it, toPost) }
                 accountSettings.backupFavoriteRelayList?.let { client.publish(it, toPost) }
                 accountSettings.backupPublicChatList?.let { client.publish(it, toPost) }
+                accountSettings.backupTrustProviderList?.let { client.publish(it, toPost) }
                 accountSettings.backupCashuWallet?.let { client.publish(it, toPost) }
                 accountSettings.backupNutzapInfo?.let { client.publish(it, toPost) }
             }
@@ -617,6 +618,7 @@ class AccountSessionManager(
             backupIndexRelayList = bootstrap.indexerRelayList,
             backupPublicChatList = bootstrap.publicChatList,
             backupFavoriteRelayList = bootstrap.favoriteRelayList,
+            backupTrustProviderList = bootstrap.trustProviderList,
         )
     }
 
