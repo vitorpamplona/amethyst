@@ -11646,6 +11646,7 @@
     </plurals>
     <string name="relay_checkup_check_public_read">Vsakdo jih lahko bere</string>
     <string name="relay_checkup_refused_without_login">zavrnil brez prijave</string>
+    <string name="relay_checkup_refused_after_login">zavrnil tudi po prijavi</string>
     <string name="relay_checkup_check_supports_search">Podpira iskanje</string>
     <string name="relay_checkup_check_finds_you">Najde tvoj profil</string>
     <string name="relay_checkup_check_sample">Daje nedavne dogodke</string>
@@ -11768,6 +11769,7 @@
     <string name="relay_finder_fails_stranger_write">Zavrača odgovore neznancev</string>
     <string name="relay_finder_fails_free_or_payable">Plačljiv rele brez strani za plačilo</string>
     <string name="relay_finder_fails_open_read">Za branje se je treba prijaviti</string>
+    <string name="relay_finder_fails_open_read_logged_in">Zavrača bralce, tudi ko se prijavijo</string>
     <string name="relay_finder_fails_auth_to_read">Vsakdo lahko bere, kar hrani</string>
     <string name="relay_finder_fails_auth_to_read_dm">Vsakdo lahko tu bere zasebna sporočila</string>
     <string name="relay_finder_fails_keeps_history">Briše stare objave</string>

@@ -12856,6 +12856,7 @@
     </plurals>
     <string name="relay_checkup_check_public_read">Kdokoli je může číst</string>
     <string name="relay_checkup_refused_without_login">bez přihlášení odmítnuto</string>
+    <string name="relay_checkup_refused_after_login">odmítnuto i po přihlášení</string>
     <string name="relay_checkup_check_supports_search">Podporuje vyhledávání</string>
     <string name="relay_checkup_check_finds_you">Najde váš profil</string>
     <string name="relay_checkup_check_sample">Vydává nedávné události</string>
@@ -12978,6 +12979,7 @@
     <string name="relay_finder_fails_stranger_write">Odmítá odpovědi od cizích lidí</string>
     <string name="relay_finder_fails_free_or_payable">Placené relé bez platební stránky</string>
     <string name="relay_finder_fails_open_read">Ke čtení je nutné přihlášení</string>
+    <string name="relay_finder_fails_open_read_logged_in">Odmítá čtenáře, i když se přihlásí</string>
     <string name="relay_finder_fails_auth_to_read">Kdokoli může číst, co uchovává</string>
     <string name="relay_finder_fails_auth_to_read_dm">Kdokoli tu může číst DM</string>
     <string name="relay_finder_fails_keeps_history">Maže staré příspěvky</string>

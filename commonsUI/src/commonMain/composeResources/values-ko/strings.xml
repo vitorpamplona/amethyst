@@ -3354,6 +3354,7 @@
     </plurals>
     <string name="relay_checkup_check_public_read">누구나 읽을 수 있음</string>
     <string name="relay_checkup_refused_without_login">로그인 없이는 거부함</string>
+    <string name="relay_checkup_refused_after_login">로그인 후에도 거부함</string>
     <string name="relay_checkup_check_supports_search">검색 지원</string>
     <string name="relay_checkup_check_finds_you">내 프로필을 찾음</string>
     <string name="relay_checkup_check_sample">최근 이벤트 제공</string>
@@ -3458,6 +3459,7 @@
     <string name="relay_finder_fails_stranger_write">낯선 사람의 답글을 거부함</string>
     <string name="relay_finder_fails_free_or_payable">결제 페이지가 없는 유료 relay</string>
     <string name="relay_finder_fails_open_read">읽으려면 로그인해야 함</string>
+    <string name="relay_finder_fails_open_read_logged_in">로그인한 독자도 거부함</string>
     <string name="relay_finder_fails_auth_to_read">보관한 내용을 누구나 읽을 수 있음</string>
     <string name="relay_finder_fails_auth_to_read_dm">여기의 DM을 누구나 읽을 수 있음</string>
     <string name="relay_finder_fails_keeps_history">오래된 게시물을 삭제함</string>

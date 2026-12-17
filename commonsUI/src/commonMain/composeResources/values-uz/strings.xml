@@ -3460,6 +3460,7 @@
     </plurals>
     <string name="relay_checkup_check_public_read">Har kim ularni o'qiy oladi</string>
     <string name="relay_checkup_refused_without_login">kirishsiz rad etdi</string>
+    <string name="relay_checkup_refused_after_login">kirgandan keyin ham rad etdi</string>
     <string name="relay_checkup_check_supports_search">Qidiruvni qo'llab-quvvatlaydi</string>
     <string name="relay_checkup_check_finds_you">Profilingizni topadi</string>
     <string name="relay_checkup_check_sample">So'nggi hodisalarni beradi</string>
@@ -3570,6 +3571,7 @@
     <string name="relay_finder_fails_stranger_write">Noma'lum shaxslarning javoblarini rad etadi</string>
     <string name="relay_finder_fails_free_or_payable">To'lov sahifasi yo'q pullik relay</string>
     <string name="relay_finder_fails_open_read">O'qish uchun kirish kerak</string>
+    <string name="relay_finder_fails_open_read_logged_in">O'quvchilarni kirgandan keyin ham qaytaradi</string>
     <string name="relay_finder_fails_auth_to_read">U saqlaganini har kim o'qiy oladi</string>
     <string name="relay_finder_fails_auth_to_read_dm">Bu yerdagi DM larni har kim o'qiy oladi</string>
     <string name="relay_finder_fails_keeps_history">Eski postlarni o'chiradi</string>

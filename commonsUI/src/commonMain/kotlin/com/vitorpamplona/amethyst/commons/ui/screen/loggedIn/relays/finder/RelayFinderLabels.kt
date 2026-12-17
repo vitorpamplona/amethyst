@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.finder
 import androidx.compose.runtime.Composable
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayReach
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
+import com.vitorpamplona.amethyst.commons.relays.checkup.RoleExpectations
 import com.vitorpamplona.amethyst.commons.relays.checkup.WriteOutcome
 import com.vitorpamplona.amethyst.commons.relays.finder.FinderFilter
 import com.vitorpamplona.amethyst.commons.relays.finder.FitCriterion
@@ -37,6 +38,7 @@ import com.vitorpamplona.amethyst.commons.resources.relay_finder_fails_keeps_his
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_fails_keeps_others_out
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_fails_lets_you_delete
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_fails_open_read
+import com.vitorpamplona.amethyst.commons.resources.relay_finder_fails_open_read_logged_in
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_fails_own_write
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_fails_reachable
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_fails_searchable
@@ -166,7 +168,7 @@ fun FitCriterion.failureLabel(role: RelayRole): StringResource =
         FitCriterion.ACCEPTS_OWN_WRITE -> Res.string.relay_finder_fails_own_write
         FitCriterion.ACCEPTS_STRANGER_WRITE -> Res.string.relay_finder_fails_stranger_write
         FitCriterion.FREE_OR_PAYABLE -> Res.string.relay_finder_fails_free_or_payable
-        FitCriterion.OPEN_READ -> Res.string.relay_finder_fails_open_read
+        FitCriterion.OPEN_READ -> if (RoleExpectations.anonymousProbe(role, "")?.loggedIn == true) Res.string.relay_finder_fails_open_read_logged_in else Res.string.relay_finder_fails_open_read
         FitCriterion.AUTH_TO_READ -> if (role == RelayRole.DM_INBOX) Res.string.relay_finder_fails_auth_to_read_dm else Res.string.relay_finder_fails_auth_to_read
         FitCriterion.KEEPS_HISTORY -> Res.string.relay_finder_fails_keeps_history
         FitCriterion.SEARCHABLE -> Res.string.relay_finder_fails_searchable

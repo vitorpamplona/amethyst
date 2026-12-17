@@ -3549,6 +3549,7 @@
     </plurals>
     <string name="relay_checkup_check_public_read">هر کسی می\u200Cتواند آن\u200Cها را بخواند</string>
     <string name="relay_checkup_refused_without_login">بدون ورود رد شد</string>
+    <string name="relay_checkup_refused_after_login">حتی پس از ورود رد شد</string>
     <string name="relay_checkup_check_supports_search">از جستجو پشتیبانی می\u200Cکند</string>
     <string name="relay_checkup_check_finds_you">نمایه شما را پیدا می\u200Cکند</string>
     <string name="relay_checkup_check_sample">رویدادهای اخیر را ارائه می\u200Cدهد</string>
@@ -3659,6 +3660,7 @@
     <string name="relay_finder_fails_stranger_write">پاسخ\u200Cهای غریبه\u200Cها را رد می\u200Cکند</string>
     <string name="relay_finder_fails_free_or_payable">رله پولی بدون صفحه پرداخت</string>
     <string name="relay_finder_fails_open_read">برای خواندن آن باید وارد شد</string>
+    <string name="relay_finder_fails_open_read_logged_in">خوانندگان را حتی پس از ورود رد می\u200Cکند</string>
     <string name="relay_finder_fails_auth_to_read">هر کسی می\u200Cتواند محتوای آن را بخواند</string>
     <string name="relay_finder_fails_auth_to_read_dm">هر کسی می\u200Cتواند پیام\u200Cهای خصوصی اینجا را بخواند</string>
     <string name="relay_finder_fails_keeps_history">پست\u200Cهای قدیمی را پاک می\u200Cکند</string>

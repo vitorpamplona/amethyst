@@ -187,6 +187,8 @@ sealed interface RelayCheck {
         val served: Int,
         val refusedMessage: String?,
         override val status: CheckStatus,
+        /** The reader logged in when asked (NIP-42): a refusal came after the login. */
+        val loggedIn: Boolean = false,
     ) : RelayCheck
 
     /**

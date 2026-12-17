@@ -23,8 +23,10 @@ package com.vitorpamplona.amethyst.commons.relays.checkup
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
+import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
+import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
 import com.vitorpamplona.quartz.nip40Expiration.expiration
 import com.vitorpamplona.quartz.nip57Zaps.PrivateZapEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapRequestEvent
@@ -107,12 +109,20 @@ class StrangerProbesTest {
         }
 
     @Test
-    fun strangerEphemeralTagsTheUser() =
+    fun strangerLikesTheUsersProfileAndExpires() =
         runBlocking {
-            val me = NostrSignerInternal(KeyPair()).pubKey
-            val event = NostrSignerInternal(KeyPair()).sign(StrangerProbes.taggedEphemeral(me, createdAt = 1_000))
-            assertEquals(20166, event.kind)
-            assertTrue(event.tags.any { it.size >= 2 && it[0] == "p" && it[1] == me })
-            assertEquals(1_060L, event.expiration())
+            val user = NostrSignerInternal(KeyPair())
+            val profile = user.sign(MetadataEvent.newUser(name = "alice", createdAt = 900))
+            val event = NostrSignerInternal(KeyPair()).sign(StrangerProbes.reaction(user.pubKey, profile, createdAt = 1_000))
+            assertEquals(ReactionEvent.KIND, event.kind, "a real reaction, not a made-up kind")
+            assertEquals(ReactionEvent.LIKE, event.content)
+            assertTrue(event.tags.any { it.size >= 2 && it[0] == "p" && it[1] == user.pubKey })
+            assertTrue(event.tags.any { it.size >= 2 && it[0] == "e" && it[1] == profile.id }, "it likes the profile, no note")
+            assertEquals(1_000 + StrangerProbes.REACTION_EXPIRATION_SECONDS, event.expiration())
+
+            // Someone else's event, or none, is not liked: the reaction only tags the user.
+            val bare = NostrSignerInternal(KeyPair()).sign(StrangerProbes.reaction(user.pubKey, null, createdAt = 1_000))
+            assertEquals(ReactionEvent.KIND, bare.kind)
+            assertTrue(bare.tags.none { it.isNotEmpty() && it[0] == "e" })
         }
 }

@@ -3567,6 +3567,7 @@
     </plurals>
     <string name="relay_checkup_check_public_read">Ikviens var tos lasīt</string>
     <string name="relay_checkup_refused_without_login">atteica bez pieteikšanās</string>
+    <string name="relay_checkup_refused_after_login">atteica arī pēc pieteikšanās</string>
     <string name="relay_checkup_check_supports_search">Atbalsta meklēšanu</string>
     <string name="relay_checkup_check_finds_you">Atrod jūsu profilu</string>
     <string name="relay_checkup_check_sample">Izsniedz nesenus notikumus</string>
@@ -3683,6 +3684,7 @@
     <string name="relay_finder_fails_stranger_write">Noraida atbildes no svešiniekiem</string>
     <string name="relay_finder_fails_free_or_payable">Maksas relay bez maksājumu lapas</string>
     <string name="relay_finder_fails_open_read">Lai lasītu, jāpiesakās</string>
+    <string name="relay_finder_fails_open_read_logged_in">Atraida lasītājus pat pēc pieteikšanās</string>
     <string name="relay_finder_fails_auth_to_read">Ikviens var lasīt tā saturu</string>
     <string name="relay_finder_fails_auth_to_read_dm">Ikviens var lasīt DM šeit</string>
     <string name="relay_finder_fails_keeps_history">Dzēš vecus ierakstus</string>

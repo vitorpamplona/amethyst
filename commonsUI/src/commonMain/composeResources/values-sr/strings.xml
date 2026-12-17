@@ -3547,6 +3547,7 @@
     </plurals>
     <string name="relay_checkup_check_public_read">Svako može da ih čita</string>
     <string name="relay_checkup_refused_without_login">odbio je bez prijave</string>
+    <string name="relay_checkup_refused_after_login">odbio je čak i posle prijave</string>
     <string name="relay_checkup_check_supports_search">Podržava pretragu</string>
     <string name="relay_checkup_check_finds_you">Pronalazi vaš profil</string>
     <string name="relay_checkup_check_sample">Daje nedavne događaje</string>
@@ -3663,6 +3664,7 @@
     <string name="relay_finder_fails_stranger_write">Odbija odgovore od stranaca</string>
     <string name="relay_finder_fails_free_or_payable">Plaćeni relay bez stranice za plaćanje</string>
     <string name="relay_finder_fails_open_read">Ljudi moraju da se prijave da bi ga čitali</string>
+    <string name="relay_finder_fails_open_read_logged_in">Odbija čitaoce, čak i kad se prijave</string>
     <string name="relay_finder_fails_auth_to_read">Svako može da čita ono što čuva</string>
     <string name="relay_finder_fails_auth_to_read_dm">Svako ovde može da čita DM poruke</string>
     <string name="relay_finder_fails_keeps_history">Briše stare objave</string>

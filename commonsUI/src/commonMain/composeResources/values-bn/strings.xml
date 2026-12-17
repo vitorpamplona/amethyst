@@ -3471,6 +3471,7 @@
     </plurals>
     <string name="relay_checkup_check_public_read">যে কেউ এগুলো পড়তে পারে</string>
     <string name="relay_checkup_refused_without_login">লগ ইন ছাড়া প্রত্যাখ্যাত</string>
+    <string name="relay_checkup_refused_after_login">লগ ইন করার পরেও প্রত্যাখ্যাত</string>
     <string name="relay_checkup_check_supports_search">সার্চ সমর্থন করে</string>
     <string name="relay_checkup_check_finds_you">আপনার প্রোফাইল খুঁজে পায়</string>
     <string name="relay_checkup_check_sample">সাম্প্রতিক ইভেন্ট দেয়</string>
@@ -3581,6 +3582,7 @@
     <string name="relay_finder_fails_stranger_write">অপরিচিতদের উত্তর প্রত্যাখ্যান করে</string>
     <string name="relay_finder_fails_free_or_payable">পেমেন্ট পেজ ছাড়া পেইড relay</string>
     <string name="relay_finder_fails_open_read">পড়তে লগ ইন করতে হয়</string>
+    <string name="relay_finder_fails_open_read_logged_in">পাঠকরা লগ ইন করার পরেও ফিরিয়ে দেয়</string>
     <string name="relay_finder_fails_auth_to_read">যা রাখে তা যে কেউ পড়তে পারে</string>
     <string name="relay_finder_fails_auth_to_read_dm">এখানে যে কেউ DM পড়তে পারে</string>
     <string name="relay_finder_fails_keeps_history">পুরোনো পোস্ট মুছে ফেলে</string>

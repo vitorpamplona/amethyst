@@ -43,6 +43,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
+import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.EphemeralGiftWrapEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
@@ -639,14 +640,15 @@ class RelayCheckupEngine(
                         RelayRole.KEY_PACKAGE -> KeyPackageEvent.KIND in newest
                         else -> role in delivered || run.ids(relay, role).ids.isNotEmpty()
                     }
-                val answer = RelayProbes.read(run.anonymous, relay, listOf(probe.filter))
-                evidence += Evidence("anonymous " + RelayProbes.reqText(listOf(probe.filter)), answer.summary())
+                val answer = readAsOthers(run, relay, probe)
+                evidence += Evidence((if (probe.loggedIn) "logged-in stranger " else "anonymous ") + RelayProbes.reqText(listOf(probe.filter)), answer.summary())
                 perRole.getValue(role) +=
                     RelayCheck.Anonymous(
                         shouldRefuse = probe.shouldRefuse,
                         served = answer.served,
                         refusedMessage = if (answer.refused) answer.message else null,
                         status = RelayCheckClassifier.anonymousStatus(probe.shouldRefuse, answer.served, answer.refused, holdsAny, answer.finished),
+                        loggedIn = probe.loggedIn,
                     )
                 if (RoleExpectations.probesLoggedInStranger(role)) {
                     perRole.getValue(role) += loggedInStrangerRead(run, relay, probe.filter, holdsAny, evidence)
@@ -805,7 +807,9 @@ class RelayCheckupEngine(
         val event: Event =
             when (RoleExpectations.strangerWrite(role)) {
                 RoleExpectations.StrangerWrite.GIFT_WRAP -> run.strangerGiftWrap()
-                else -> run.stranger.sign(StrangerProbes.taggedEphemeral(me))
+
+                // A like of the user's own profile (or another list of theirs), as a stranger's would be.
+                else -> run.stranger.sign(StrangerProbes.reaction(me, subject.latestOwn(MetadataEvent.KIND) ?: subject.latestOwn(AdvertisedRelayListEvent.KIND) ?: subject.latestOwn(ContactListEvent.KIND)))
             }
         run.addProbe(event.id)
         val delivery = RoleExpectations.delivery(role)
@@ -846,6 +850,8 @@ class RelayCheckupEngine(
                 return listOf(write, RelayCheck.Delivered(live = true, delivered = got, status = RelayCheckClassifier.deliveredStatus(got)))
             } finally {
                 run.crawl.unsubscribe(subId)
+                // The stranger takes back its like: it was a test, not a reaction to keep.
+                if (accepted[role] === event) strangerDeletes(run, relay, event, evidence)
             }
         }
 
@@ -858,6 +864,24 @@ class RelayCheckupEngine(
         val readBack = readBackById(run, relay, delivery, event, evidence) ?: return listOf(write)
         if (readBack) delivered += role
         return listOf(write, RelayCheck.Delivered(live = false, delivered = readBack, status = RelayCheckClassifier.deliveredStatus(readBack)))
+    }
+
+    /** The stranger's NIP-09 deletion of its own [probe] on [relay]: cleanup, logged, never a check. */
+    private suspend fun strangerDeletes(
+        run: Run,
+        relay: NormalizedRelayUrl,
+        probe: Event,
+        evidence: MutableList<Evidence>,
+    ) {
+        try {
+            val deletion = run.stranger.sign(StrangerProbes.deletionOf(probe))
+            val answer = RelayProbes.writeThroughAuth(run.strangerClient, deletion, setOf(relay))[relay]
+            evidence += Evidence("stranger deletes " + RelayProbes.eventText(deletion), RelayProbes.okText(answer))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "The stranger's deletion of its probe failed", e)
+        }
     }
 
     /** Hears the user's live subscription: [ready] at its EOSE (or CLOSED), [arrived] once [id] comes. */
@@ -964,6 +988,22 @@ class RelayCheckupEngine(
         val readBack = readBackById(run, relay, RoleExpectations.Delivery.PRIVATE_ITEM_BY_ID, event, evidence) ?: return emptyList()
         if (readBack) delivered += RelayRole.PRIVATE_HOME
         return listOf(RelayCheck.Delivered(live = false, delivered = readBack, status = RelayCheckClassifier.deliveredStatus(readBack)))
+    }
+
+    /**
+     * [probe]'s read as another person: never logged in, or ([AnonymousProbe.loggedIn]) a stranger
+     * who logs in when the relay asks, read again once the login settled.
+     */
+    private suspend fun readAsOthers(
+        run: Run,
+        relay: NormalizedRelayUrl,
+        probe: RoleExpectations.AnonymousProbe,
+    ): RelayProbes.ReadAnswer {
+        if (!probe.loggedIn) return RelayProbes.read(run.anonymous, relay, listOf(probe.filter))
+        val answer = RelayProbes.read(run.strangerClient, relay, listOf(probe.filter))
+        if (answer.served > 0 || !answer.authRequired) return answer
+        delay(RelayProbes.AUTH_SETTLE_MS)
+        return RelayProbes.read(run.strangerClient, relay, listOf(probe.filter))
     }
 
     /**

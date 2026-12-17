@@ -3549,6 +3549,7 @@
     </plurals>
     <string name="relay_checkup_check_public_read">Herkes okuyabilir</string>
     <string name="relay_checkup_refused_without_login">giriş yapılmadan reddetti</string>
+    <string name="relay_checkup_refused_after_login">giriş yapıldıktan sonra bile reddetti</string>
     <string name="relay_checkup_check_supports_search">Aramayı destekliyor</string>
     <string name="relay_checkup_check_finds_you">Profilinizi buluyor</string>
     <string name="relay_checkup_check_sample">Yeni etkinlikleri veriyor</string>
@@ -3659,6 +3660,7 @@
     <string name="relay_finder_fails_stranger_write">Tanımadığınız kişilerden gelen yanıtları reddediyor</string>
     <string name="relay_finder_fails_free_or_payable">Ödeme sayfası olmayan ücretli relay</string>
     <string name="relay_finder_fails_open_read">Okumak için giriş yapmak gerekiyor</string>
+    <string name="relay_finder_fails_open_read_logged_in">Okuyucuları giriş yaptıktan sonra bile geri çeviriyor</string>
     <string name="relay_finder_fails_auth_to_read">Tuttuklarını herkes okuyabilir</string>
     <string name="relay_finder_fails_auth_to_read_dm">Buradaki DM'leri herkes okuyabilir</string>
     <string name="relay_finder_fails_keeps_history">Eski gönderileri siliyor</string>

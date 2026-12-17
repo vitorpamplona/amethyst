@@ -10391,6 +10391,7 @@
     </plurals>
     <string name="relay_checkup_check_public_read">任何人都能读取</string>
     <string name="relay_checkup_refused_without_login">未登录时拒绝</string>
+    <string name="relay_checkup_refused_after_login">登录后仍拒绝</string>
     <string name="relay_checkup_check_supports_search">支持搜索</string>
     <string name="relay_checkup_check_finds_you">能找到你的个人资料</string>
     <string name="relay_checkup_check_sample">提供近期事件</string>
@@ -10495,6 +10496,7 @@
     <string name="relay_finder_fails_stranger_write">拒绝陌生人的回复</string>
     <string name="relay_finder_fails_free_or_payable">没有付款页面的付费中继</string>
     <string name="relay_finder_fails_open_read">必须登录才能读取</string>
+    <string name="relay_finder_fails_open_read_logged_in">读者登录后仍会被拒之门外</string>
     <string name="relay_finder_fails_auth_to_read">任何人都能读取它保存的内容</string>
     <string name="relay_finder_fails_auth_to_read_dm">任何人都能在这里读取私信</string>
     <string name="relay_finder_fails_keeps_history">会删除旧帖子</string>

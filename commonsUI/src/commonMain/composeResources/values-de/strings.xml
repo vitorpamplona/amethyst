@@ -11947,6 +11947,7 @@
     </plurals>
     <string name="relay_checkup_check_public_read">Jeder kann sie lesen</string>
     <string name="relay_checkup_refused_without_login">ohne Anmeldung abgelehnt</string>
+    <string name="relay_checkup_refused_after_login">auch nach Anmeldung abgelehnt</string>
     <string name="relay_checkup_check_supports_search">Unterstützt Suche</string>
     <string name="relay_checkup_check_finds_you">Findet dein Profil</string>
     <string name="relay_checkup_check_sample">Liefert aktuelle Events</string>
@@ -12057,6 +12058,7 @@
     <string name="relay_finder_fails_stranger_write">Lehnt Antworten von Fremden ab</string>
     <string name="relay_finder_fails_free_or_payable">Kostenpflichtiges Relay ohne Bezahlseite</string>
     <string name="relay_finder_fails_open_read">Zum Lesen muss man sich anmelden</string>
+    <string name="relay_finder_fails_open_read_logged_in">Weist Leser ab, selbst wenn sie sich anmelden</string>
     <string name="relay_finder_fails_auth_to_read">Jeder kann lesen, was es hat</string>
     <string name="relay_finder_fails_auth_to_read_dm">Jeder kann hier DMs lesen</string>
     <string name="relay_finder_fails_keeps_history">Löscht alte Beiträge</string>

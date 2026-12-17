@@ -302,8 +302,8 @@ object RelayCheckClassifier {
      *     stranger could not pass, or a plain refusal from a relay whose NIP-11 says
      *     `restricted_writes`), READ_ONLY for any other refusal.
      *  6. NOT_DELIVERED: it accepted the probe but never handed it to the user.
-     *  7. NEEDS_LOGIN: an outbox or key package relay that does not serve the user's events to a
-     *     reader who never logs in; most other people's apps read that way.
+     *  7. NEEDS_LOGIN: an outbox that does not serve the user's events to a reader even after it
+     *     logs in, or a key package relay that does not serve them to one who never logs in.
      *  8. POOR_INDEX / PARTIAL_INDEX: an indexer missing the follows' relay lists.
      *  9. PUBLIC: a private-storage relay that shows the user other people's posts.
      * 10. MISSING_DATA: a replaceable missing, events missing next to the role's other relays, a

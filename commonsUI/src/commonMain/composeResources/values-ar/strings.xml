@@ -3873,6 +3873,7 @@
     </plurals>
     <string name="relay_checkup_check_public_read">يمكن لأي شخص قراءتها</string>
     <string name="relay_checkup_refused_without_login">رُفض دون تسجيل الدخول</string>
+    <string name="relay_checkup_refused_after_login">رُفض حتى بعد تسجيل الدخول</string>
     <string name="relay_checkup_check_supports_search">يدعم البحث</string>
     <string name="relay_checkup_check_finds_you">يجد ملفك الشخصي</string>
     <string name="relay_checkup_check_sample">يقدّم أحداثًا حديثة</string>
@@ -4007,6 +4008,7 @@
     <string name="relay_finder_fails_stranger_write">يرفض الردود من الغرباء</string>
     <string name="relay_finder_fails_free_or_payable">مرحّل مدفوع بلا صفحة للدفع</string>
     <string name="relay_finder_fails_open_read">يجب تسجيل الدخول لقراءته</string>
+    <string name="relay_finder_fails_open_read_logged_in">يرفض القرّاء حتى بعد تسجيل دخولهم</string>
     <string name="relay_finder_fails_auth_to_read">يمكن لأي شخص قراءة ما يحمله</string>
     <string name="relay_finder_fails_auth_to_read_dm">يمكن لأي شخص قراءة الرسائل الخاصة هنا</string>
     <string name="relay_finder_fails_keeps_history">يحذف المنشورات القديمة</string>

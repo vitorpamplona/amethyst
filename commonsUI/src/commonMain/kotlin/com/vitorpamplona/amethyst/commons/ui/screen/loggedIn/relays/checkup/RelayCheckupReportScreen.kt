@@ -111,6 +111,7 @@ import com.vitorpamplona.amethyst.commons.resources.relay_checkup_optional_curre
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_optional_missing
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_optional_stale
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_others_authors
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_refused_after_login
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_refused_anonymous
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_refused_stranger
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_refused_without_login
@@ -412,6 +413,8 @@ internal fun RenderCheck(
                 val value =
                     if (check.status == CheckStatus.GOOD) {
                         stringRes(Res.string.relay_checkup_yes)
+                    } else if (check.loggedIn) {
+                        stringRes(Res.string.relay_checkup_refused_after_login)
                     } else {
                         stringRes(Res.string.relay_checkup_refused_without_login)
                     }

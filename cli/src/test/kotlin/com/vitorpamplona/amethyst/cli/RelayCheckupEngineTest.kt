@@ -56,10 +56,10 @@ import com.vitorpamplona.quartz.nip01Core.signers.eventTemplate
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
+import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
 import com.vitorpamplona.quartz.nip37Drafts.DraftWrapEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
-import com.vitorpamplona.quartz.nip66RelayMonitor.reachability.RelayProbeWriteTest
 import com.vitorpamplona.quartz.nip78AppData.AppSpecificDataEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CoroutineScope
@@ -419,6 +419,60 @@ class RelayCheckupEngineTest {
                     .firstNotNullOf { it as? RelayCheck.Delivered }
             assertTrue(delivered.delivered, delivered.toString())
             assertEquals(CheckStatus.GOOD, delivered.status)
+            // The stranger's probe is a real reaction (kind 7), and the stranger takes it back.
+            assertTrue(result.evidence.any { it.sent.startsWith("stranger") && "\"kind\":7" in it.sent }, result.evidence.toString())
+            assertTrue(result.evidence.any { it.sent.startsWith("stranger deletes") && it.received.startsWith("OK true") }, result.evidence.toString())
+        }
+
+    /** A relay that answers no REQ until the reader logs in (NIP-42), then serves everything. */
+    private class ReadsNeedAnyLogin(
+        relay: NormalizedRelayUrl,
+    ) : OptionalAuthPolicy(relay) {
+        override fun accept(cmd: ReqCmd): PolicyResult<ReqCmd> = if (isAuthenticated()) PolicyResult.Accepted(cmd) else PolicyResult.Rejected("auth-required: log in to read")
+    }
+
+    /** A relay that serves the user's events to nobody but the user, logged in or not. */
+    private class OnlyOwnerReads(
+        relay: NormalizedRelayUrl,
+        private val owner: HexKey,
+    ) : OptionalAuthPolicy(relay) {
+        override fun accept(cmd: ReqCmd): PolicyResult<ReqCmd> =
+            when {
+                !isAuthenticated() -> PolicyResult.Rejected("auth-required: log in to read")
+                owner in authenticatedUsers -> PolicyResult.Accepted(cmd)
+                else -> PolicyResult.Rejected("restricted: members only")
+            }
+    }
+
+    @Test
+    fun outboxThatAsksReadersToLogInStillServesThem() =
+        runBlocking {
+            val walled = url(7835)
+            policy(walled) { ReadsNeedAnyLogin(walled) }
+            seed(walled, note("hello", TimeUtils.now() - 60))
+            val (_, state) = runCheckup(Subject(mapOf(RelayRole.OUTBOX to listOf(walled))), setOf(RelayRole.OUTBOX))
+
+            val outbox = state.role(walled, RelayRole.OUTBOX)
+            val read = outbox.checks.firstNotNullOf { it as? RelayCheck.Anonymous }
+            assertTrue(read.loggedIn)
+            assertTrue(read.served > 0, read.toString())
+            assertEquals(CheckStatus.GOOD, read.status)
+            assertEquals(RelayVerdict.GOOD, outbox.verdict, outbox.toString())
+        }
+
+    @Test
+    fun outboxThatTurnsLoggedInReadersAwayNeedsLogin() =
+        runBlocking {
+            val members = url(7836)
+            policy(members) { OnlyOwnerReads(members, signer.pubKey) }
+            seed(members, note("hello", TimeUtils.now() - 60))
+            val (_, state) = runCheckup(Subject(mapOf(RelayRole.OUTBOX to listOf(members))), setOf(RelayRole.OUTBOX))
+
+            val outbox = state.role(members, RelayRole.OUTBOX)
+            val read = outbox.checks.firstNotNullOf { it as? RelayCheck.Anonymous }
+            assertTrue(read.loggedIn)
+            assertEquals(0, read.served)
+            assertEquals(RelayVerdict.NEEDS_LOGIN, outbox.verdict, outbox.toString())
         }
 
     @Test
@@ -461,7 +515,7 @@ class RelayCheckupEngineTest {
     fun inboxThatAcceptsButNeverDeliversIsNotDelivered() =
         runBlocking {
             val hole = url(7851)
-            policy(hole) { BlackHole(hole, setOf(RelayProbeWriteTest.KIND)) }
+            policy(hole) { BlackHole(hole, setOf(ReactionEvent.KIND)) }
             val (_, state) = runCheckup(Subject(mapOf(RelayRole.INBOX to listOf(hole))), setOf(RelayRole.INBOX))
 
             val inbox = state.role(hole, RelayRole.INBOX)

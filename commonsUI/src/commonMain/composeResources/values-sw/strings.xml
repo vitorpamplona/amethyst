@@ -3453,6 +3453,7 @@
     </plurals>
     <string name="relay_checkup_check_public_read">Mtu yeyote anaweza kuzisoma</string>
     <string name="relay_checkup_refused_without_login">ilikataa bila kuingia</string>
+    <string name="relay_checkup_refused_after_login">ilikataa hata baada ya kuingia</string>
     <string name="relay_checkup_check_supports_search">Inaunga mkono utafutaji</string>
     <string name="relay_checkup_check_finds_you">Inapata wasifu wako</string>
     <string name="relay_checkup_check_sample">Inatoa matukio ya hivi karibuni</string>
@@ -3563,6 +3564,7 @@
     <string name="relay_finder_fails_stranger_write">Inakataa majibu kutoka kwa wageni</string>
     <string name="relay_finder_fails_free_or_payable">Relay ya kulipia bila ukurasa wa malipo</string>
     <string name="relay_finder_fails_open_read">Watu lazima waingie ili kuisoma</string>
+    <string name="relay_finder_fails_open_read_logged_in">Huwakataa wasomaji, hata baada ya kuingia</string>
     <string name="relay_finder_fails_auth_to_read">Mtu yeyote anaweza kusoma inachohifadhi</string>
     <string name="relay_finder_fails_auth_to_read_dm">Mtu yeyote anaweza kusoma DM hapa</string>
     <string name="relay_finder_fails_keeps_history">Inafuta machapisho ya zamani</string>

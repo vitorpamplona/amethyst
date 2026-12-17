@@ -11646,6 +11646,7 @@
     </plurals>
     <string name="relay_checkup_check_public_read">Każdy może je odczytać</string>
     <string name="relay_checkup_refused_without_login">odmówił bez zalogowania</string>
+    <string name="relay_checkup_refused_after_login">odmówił nawet po zalogowaniu</string>
     <string name="relay_checkup_check_supports_search">Obsługuje wyszukiwanie</string>
     <string name="relay_checkup_check_finds_you">Znajduje twój profil</string>
     <string name="relay_checkup_check_sample">Udostępnia najnowsze zdarzenia</string>
@@ -11768,6 +11769,7 @@
     <string name="relay_finder_fails_stranger_write">Odrzuca odpowiedzi od nieznajomych</string>
     <string name="relay_finder_fails_free_or_payable">Płatny transmiter bez strony płatności</string>
     <string name="relay_finder_fails_open_read">Trzeba się zalogować, aby go czytać</string>
+    <string name="relay_finder_fails_open_read_logged_in">Odrzuca czytelników, nawet po zalogowaniu</string>
     <string name="relay_finder_fails_auth_to_read">Każdy może odczytać, co przechowuje</string>
     <string name="relay_finder_fails_auth_to_read_dm">Każdy może tu odczytać DM</string>
     <string name="relay_finder_fails_keeps_history">Usuwa stare posty</string>

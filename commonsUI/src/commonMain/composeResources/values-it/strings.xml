@@ -3423,6 +3423,7 @@
     </plurals>
     <string name="relay_checkup_check_public_read">Chiunque può leggerli</string>
     <string name="relay_checkup_refused_without_login">rifiutato senza accesso</string>
+    <string name="relay_checkup_refused_after_login">rifiutato anche dopo l'accesso</string>
     <string name="relay_checkup_check_supports_search">Supporta la ricerca</string>
     <string name="relay_checkup_check_finds_you">Trova il tuo profilo</string>
     <string name="relay_checkup_check_sample">Fornisce eventi recenti</string>
@@ -3533,6 +3534,7 @@
     <string name="relay_finder_fails_stranger_write">Rifiuta le risposte di sconosciuti</string>
     <string name="relay_finder_fails_free_or_payable">Relay a pagamento senza pagina di pagamento</string>
     <string name="relay_finder_fails_open_read">Bisogna accedere per leggerlo</string>
+    <string name="relay_finder_fails_open_read_logged_in">Respinge i lettori, anche dopo che hanno effettuato l'accesso</string>
     <string name="relay_finder_fails_auth_to_read">Chiunque può leggere ciò che contiene</string>
     <string name="relay_finder_fails_auth_to_read_dm">Chiunque può leggere i DM qui</string>
     <string name="relay_finder_fails_keeps_history">Elimina i post vecchi</string>

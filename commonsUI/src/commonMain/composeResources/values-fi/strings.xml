@@ -3453,6 +3453,7 @@
     </plurals>
     <string name="relay_checkup_check_public_read">Kuka tahansa voi lukea ne</string>
     <string name="relay_checkup_refused_without_login">hylkäsi ilman kirjautumista</string>
+    <string name="relay_checkup_refused_after_login">hylkäsi kirjautumisen jälkeenkin</string>
     <string name="relay_checkup_check_supports_search">Tukee hakua</string>
     <string name="relay_checkup_check_finds_you">Löytää profiilisi</string>
     <string name="relay_checkup_check_sample">Antaa tuoreita tapahtumia</string>
@@ -3563,6 +3564,7 @@
     <string name="relay_finder_fails_stranger_write">Hylkää vastaukset tuntemattomilta</string>
     <string name="relay_finder_fails_free_or_payable">Maksullinen relay ilman maksusivua</string>
     <string name="relay_finder_fails_open_read">Lukeminen vaatii kirjautumisen</string>
+    <string name="relay_finder_fails_open_read_logged_in">Torjuu lukijat, vaikka he kirjautuisivat sisään</string>
     <string name="relay_finder_fails_auth_to_read">Kuka tahansa voi lukea sen sisällön</string>
     <string name="relay_finder_fails_auth_to_read_dm">Kuka tahansa voi lukea DM-viestit täällä</string>
     <string name="relay_finder_fails_keeps_history">Poistaa vanhoja julkaisuja</string>

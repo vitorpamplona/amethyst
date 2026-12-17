@@ -10354,6 +10354,7 @@
     </plurals>
     <string name="relay_checkup_check_public_read">誰でも読める</string>
     <string name="relay_checkup_refused_without_login">ログインなしでは拒否</string>
+    <string name="relay_checkup_refused_after_login">ログイン後も拒否</string>
     <string name="relay_checkup_check_supports_search">検索に対応</string>
     <string name="relay_checkup_check_finds_you">あなたのプロフィールが見つかる</string>
     <string name="relay_checkup_check_sample">最近のイベントを提供</string>
@@ -10458,6 +10459,7 @@
     <string name="relay_finder_fails_stranger_write">知らない人からの返信を拒否します</string>
     <string name="relay_finder_fails_free_or_payable">支払いページのない有料 relay</string>
     <string name="relay_finder_fails_open_read">読むにはログインが必要です</string>
+    <string name="relay_finder_fails_open_read_logged_in">ログインした読者も拒否します</string>
     <string name="relay_finder_fails_auth_to_read">保存内容を誰でも読めます</string>
     <string name="relay_finder_fails_auth_to_read_dm">ここの DM は誰でも読めます</string>
     <string name="relay_finder_fails_keeps_history">古い投稿を削除します</string>

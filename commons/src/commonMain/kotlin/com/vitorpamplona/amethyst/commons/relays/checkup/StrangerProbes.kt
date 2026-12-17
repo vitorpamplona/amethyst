@@ -22,10 +22,12 @@ package com.vitorpamplona.amethyst.commons.relays.checkup
 
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
+import com.vitorpamplona.quartz.nip01Core.hints.EventHintBundle
 import com.vitorpamplona.quartz.nip01Core.signers.EventTemplate
 import com.vitorpamplona.quartz.nip01Core.signers.eventTemplate
 import com.vitorpamplona.quartz.nip01Core.tags.people.PTag
 import com.vitorpamplona.quartz.nip09Deletions.DeletionRequestEvent
+import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
 import com.vitorpamplona.quartz.nip40Expiration.ExpirationTag
 import com.vitorpamplona.quartz.nip40Expiration.expiration
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
@@ -35,14 +37,17 @@ import com.vitorpamplona.quartz.utils.TimeUtils
 
 /**
  * The events the Checkup's write probes publish. Each is short-lived: ephemeral (20166, which
- * relays pass on without storing) or with a NIP-40 expiration.
+ * relays pass on without storing) or with a NIP-40 expiration, and the stranger's are deleted
+ * (NIP-09) once checked.
  *
  * The stranger probes are signed by a fresh throwaway key, never the user's: they test whether
  * someone the relay has never seen can reach the user there (plan §9 decided they run by default).
  */
 object StrangerProbes {
     const val OWN_WRITE_CONTENT = "Amethyst write test: checks that this relay accepts the user's events. Not stored (ephemeral)."
-    const val STRANGER_WRITE_CONTENT = "Amethyst relay checkup: checks that strangers can reach this user here. Not stored (ephemeral)."
+
+    /** How long the stranger's reaction may live on relays that ignore its deletion (10 minutes). */
+    const val REACTION_EXPIRATION_SECONDS = 600L
 
     /** How long the stranger's gift wrap may live on relays that store it (plan §4: 10 minutes). */
     const val GIFT_WRAP_EXPIRATION_SECONDS = 600L
@@ -50,15 +55,28 @@ object StrangerProbes {
     /** The user's own write probe: quartz's NIP-66 ephemeral 20166 with a 60-second expiration. */
     fun ownWrite(createdAt: Long = TimeUtils.now()): EventTemplate<Event> = RelayProbeWriteTest.build(content = OWN_WRITE_CONTENT, createdAt = createdAt)
 
-    /** A stranger's ephemeral 20166 that tags [recipient], as a reply or mention would. */
-    fun taggedEphemeral(
+    /**
+     * A stranger's like (NIP-25, kind 7) of [target], one of [recipient]'s own events (their
+     * profile when known), tagging [recipient]: what reaches an inbox from someone the user does
+     * not know. A real kind, so relays treat it like any reaction; it likes no note of theirs, it
+     * expires in [REACTION_EXPIRATION_SECONDS] and the Checkup deletes it right after. With no
+     * [target] it only tags the user.
+     */
+    fun reaction(
         recipient: HexKey,
+        target: Event?,
         createdAt: Long = TimeUtils.now(),
-    ): EventTemplate<Event> =
-        eventTemplate(RelayProbeWriteTest.KIND, STRANGER_WRITE_CONTENT, createdAt) {
-            add(ExpirationTag.assemble(createdAt + RelayProbeWriteTest.EXPIRATION_SECONDS))
-            add(PTag.assemble(recipient, null))
+    ): EventTemplate<ReactionEvent> {
+        val expiration = ExpirationTag.assemble(createdAt + REACTION_EXPIRATION_SECONDS)
+        return if (target != null && target.pubKey == recipient) {
+            ReactionEvent.build(ReactionEvent.LIKE, EventHintBundle(target), createdAt) { add(expiration) }
+        } else {
+            eventTemplate(ReactionEvent.KIND, ReactionEvent.LIKE, createdAt) {
+                add(PTag.assemble(recipient, null))
+                add(expiration)
+            }
         }
+    }
 
     /**
      * A stranger's kind 1059 addressed to [recipient], expiring in [GIFT_WRAP_EXPIRATION_SECONDS].

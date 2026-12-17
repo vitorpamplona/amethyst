@@ -10784,6 +10784,7 @@
     </plurals>
     <string name="relay_checkup_check_public_read">Iedereen kan ze lezen</string>
     <string name="relay_checkup_refused_without_login">weigerde zonder inloggen</string>
+    <string name="relay_checkup_refused_after_login">weigerde zelfs na inloggen</string>
     <string name="relay_checkup_check_supports_search">Ondersteunt zoeken</string>
     <string name="relay_checkup_check_finds_you">Vindt je profiel</string>
     <string name="relay_checkup_check_sample">Geeft recente events</string>
@@ -10894,6 +10895,7 @@
     <string name="relay_finder_fails_stranger_write">Weigert reacties van vreemden</string>
     <string name="relay_finder_fails_free_or_payable">Betaalde relay zonder betaalpagina</string>
     <string name="relay_finder_fails_open_read">Mensen moeten inloggen om hem te lezen</string>
+    <string name="relay_finder_fails_open_read_logged_in">Weigert lezers, zelfs nadat ze inloggen</string>
     <string name="relay_finder_fails_auth_to_read">Iedereen kan lezen wat hij bewaart</string>
     <string name="relay_finder_fails_auth_to_read_dm">Iedereen kan hier DM's lezen</string>
     <string name="relay_finder_fails_keeps_history">Verwijdert oude posts</string>

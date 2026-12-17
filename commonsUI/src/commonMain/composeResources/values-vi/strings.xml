@@ -3373,6 +3373,7 @@
     </plurals>
     <string name="relay_checkup_check_public_read">Ai cũng đọc được</string>
     <string name="relay_checkup_refused_without_login">từ chối khi chưa đăng nhập</string>
+    <string name="relay_checkup_refused_after_login">từ chối kể cả khi đã đăng nhập</string>
     <string name="relay_checkup_check_supports_search">Hỗ trợ tìm kiếm</string>
     <string name="relay_checkup_check_finds_you">Tìm thấy hồ sơ của bạn</string>
     <string name="relay_checkup_check_sample">Cung cấp sự kiện gần đây</string>
@@ -3483,6 +3484,7 @@
     <string name="relay_finder_fails_stranger_write">Từ chối phản hồi từ người lạ</string>
     <string name="relay_finder_fails_free_or_payable">Relay trả phí không có trang thanh toán</string>
     <string name="relay_finder_fails_open_read">Phải đăng nhập mới đọc được</string>
+    <string name="relay_finder_fails_open_read_logged_in">Từ chối người đọc, kể cả khi họ đã đăng nhập</string>
     <string name="relay_finder_fails_auth_to_read">Ai cũng đọc được những gì nó lưu</string>
     <string name="relay_finder_fails_auth_to_read_dm">Ai cũng đọc được DM ở đây</string>
     <string name="relay_finder_fails_keeps_history">Xóa bài đăng cũ</string>

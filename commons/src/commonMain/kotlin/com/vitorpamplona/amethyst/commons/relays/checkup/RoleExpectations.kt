@@ -27,11 +27,11 @@ import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
 import com.vitorpamplona.quartz.nip17Dm.settings.DmRelayListEvent
+import com.vitorpamplona.quartz.nip25Reactions.ReactionEvent
 import com.vitorpamplona.quartz.nip37Drafts.DraftWrapEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.EphemeralGiftWrapEvent
 import com.vitorpamplona.quartz.nip59Giftwrap.wraps.GiftWrapEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
-import com.vitorpamplona.quartz.nip66RelayMonitor.reachability.RelayProbeWriteTest
 import com.vitorpamplona.quartz.nip78AppData.AppSpecificDataEvent
 
 /**
@@ -69,11 +69,11 @@ object RoleExpectations {
     val OWN_WRITE_ROLES = setOf(RelayRole.OUTBOX, RelayRole.KEY_PACKAGE, RelayRole.PRIVATE_HOME, RelayRole.BROADCAST, RelayRole.LOCAL)
 
     /** What a stranger must be able to send to a relay in this role, if anything. */
-    enum class StrangerWrite { NONE, EPHEMERAL_TAGGED, GIFT_WRAP }
+    enum class StrangerWrite { NONE, REACTION, GIFT_WRAP }
 
     fun strangerWrite(role: RelayRole): StrangerWrite =
         when (role) {
-            RelayRole.INBOX -> StrangerWrite.EPHEMERAL_TAGGED
+            RelayRole.INBOX -> StrangerWrite.REACTION
             RelayRole.DM_INBOX -> StrangerWrite.GIFT_WRAP
             else -> StrangerWrite.NONE
         }
@@ -146,10 +146,15 @@ object RoleExpectations {
     /** True for roles whose older history (before the exact window) is estimated with NIP-45 counts. */
     fun estimatesHistory(role: RelayRole) = role == RelayRole.OUTBOX || role == RelayRole.INBOX || role == RelayRole.DM_INBOX || role == RelayRole.LOCAL
 
-    /** The privacy probe: what a reader who never logs in asks for, and whether the relay must refuse it. */
+    /**
+     * The reader probe: what another person asks the relay for, and whether the relay must refuse
+     * it. [loggedIn] readers log in when the relay asks (NIP-42), as other people's apps do: an
+     * outbox may require AUTH, it only must not turn readers away after they log in.
+     */
     class AnonymousProbe(
         val filter: Filter,
         val shouldRefuse: Boolean,
+        val loggedIn: Boolean = false,
     )
 
     fun anonymousProbe(
@@ -159,7 +164,7 @@ object RoleExpectations {
         when (role) {
             RelayRole.DM_INBOX -> AnonymousProbe(Filter(kinds = listOf(GiftWrapEvent.KIND), tags = mapOf("p" to listOf(me)), limit = 20), shouldRefuse = true)
             RelayRole.PRIVATE_HOME -> AnonymousProbe(Filter(kinds = listOf(DraftWrapEvent.KIND, AppSpecificDataEvent.KIND), authors = listOf(me), limit = 20), shouldRefuse = true)
-            RelayRole.OUTBOX -> AnonymousProbe(Filter(authors = listOf(me), limit = 20), shouldRefuse = false)
+            RelayRole.OUTBOX -> AnonymousProbe(Filter(authors = listOf(me), limit = 20), shouldRefuse = false, loggedIn = true)
             RelayRole.KEY_PACKAGE -> AnonymousProbe(Filter(kinds = listOf(KeyPackageEvent.KIND), authors = listOf(me), limit = 5), shouldRefuse = false)
             else -> null
         }
@@ -185,11 +190,11 @@ object RoleExpectations {
     /** How long, after the stranger's OK, the inbox check waits for the mention to arrive. */
     const val DELIVERY_WAIT_MS = 5_000L
 
-    /** The user's live subscription the inbox check listens on: the stranger's tagged 20166 only. */
+    /** The user's live subscription the inbox check listens on: reactions tagging the user. */
     fun liveMentionFilter(
         me: HexKey,
         since: Long,
-    ) = Filter(kinds = listOf(RelayProbeWriteTest.KIND), tags = mapOf("p" to listOf(me)), since = since)
+    ) = Filter(kinds = listOf(ReactionEvent.KIND), tags = mapOf("p" to listOf(me)), since = since)
 
     /**
      * A probe read back by id, shaped the way a NIP-17 relay serves it only to its owner: the

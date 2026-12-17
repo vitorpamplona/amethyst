@@ -3549,6 +3549,7 @@
     </plurals>
     <string name="relay_checkup_check_public_read">யார் வேண்டுமானாலும் படிக்கலாம்</string>
     <string name="relay_checkup_refused_without_login">உள்நுழையாமல் மறுத்தது</string>
+    <string name="relay_checkup_refused_after_login">உள்நுழைந்த பிறகும் மறுத்தது</string>
     <string name="relay_checkup_check_supports_search">தேடலை ஆதரிக்கிறது</string>
     <string name="relay_checkup_check_finds_you">உங்கள் சுயவிவரத்தைக் கண்டுபிடிக்கிறது</string>
     <string name="relay_checkup_check_sample">சமீபத்திய நிகழ்வுகளைத் தருகிறது</string>
@@ -3659,6 +3660,7 @@
     <string name="relay_finder_fails_stranger_write">அந்நியர்களின் பதில்களை மறுக்கிறது</string>
     <string name="relay_finder_fails_free_or_payable">கட்டண ரிலே, கட்டணப் பக்கம் இல்லை</string>
     <string name="relay_finder_fails_open_read">படிக்க உள்நுழைய வேண்டும்</string>
+    <string name="relay_finder_fails_open_read_logged_in">வாசகர்கள் உள்நுழைந்த பிறகும் அவர்களைத் திருப்பி அனுப்புகிறது</string>
     <string name="relay_finder_fails_auth_to_read">இது வைத்திருப்பதை யார் வேண்டுமானாலும் படிக்கலாம்</string>
     <string name="relay_finder_fails_auth_to_read_dm">இங்குள்ள DM-களை யார் வேண்டுமானாலும் படிக்கலாம்</string>
     <string name="relay_finder_fails_keeps_history">பழைய இடுகைகளை நீக்குகிறது</string>

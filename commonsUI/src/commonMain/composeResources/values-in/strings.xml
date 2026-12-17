@@ -3446,6 +3446,7 @@
     </plurals>
     <string name="relay_checkup_check_public_read">Siapa pun bisa membacanya</string>
     <string name="relay_checkup_refused_without_login">menolak tanpa masuk</string>
+    <string name="relay_checkup_refused_after_login">menolak bahkan setelah masuk</string>
     <string name="relay_checkup_check_supports_search">Mendukung pencarian</string>
     <string name="relay_checkup_check_finds_you">Menemukan profil Anda</string>
     <string name="relay_checkup_check_sample">Memberikan acara terbaru</string>
@@ -3550,6 +3551,7 @@
     <string name="relay_finder_fails_stranger_write">Menolak balasan dari orang asing</string>
     <string name="relay_finder_fails_free_or_payable">Relay berbayar tanpa halaman pembayaran</string>
     <string name="relay_finder_fails_open_read">Orang harus masuk untuk membacanya</string>
+    <string name="relay_finder_fails_open_read_logged_in">Menolak pembaca, bahkan setelah mereka masuk</string>
     <string name="relay_finder_fails_auth_to_read">Siapa pun bisa membaca isinya</string>
     <string name="relay_finder_fails_auth_to_read_dm">Siapa pun bisa membaca DM di sini</string>
     <string name="relay_finder_fails_keeps_history">Menghapus postingan lama</string>

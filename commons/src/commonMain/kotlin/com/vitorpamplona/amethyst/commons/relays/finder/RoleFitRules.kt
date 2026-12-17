@@ -105,7 +105,7 @@ object RoleFitRules {
         }
 
     /** Only the shape of [RoleExpectations.anonymousProbe] is read here, never its filter. */
-    private const val ANY_PUBKEY = ""
+    internal const val ANY_PUBKEY = ""
 
     /** The NIP-66 hint that a discovered relay may suit [role], before its NIP-11 is read. */
     fun nip66Suits(
@@ -114,8 +114,12 @@ object RoleFitRules {
     ): Boolean =
         when (role) {
             RelayRole.SEARCH -> 50 in report.supportedNips
+
             RelayRole.DM_INBOX, RelayRole.PRIVATE_HOME -> 42 in report.supportedNips || report.requiresAuth == true
-            RelayRole.OUTBOX, RelayRole.KEY_PACKAGE -> report.requiresAuth != true
+
+            // An outbox's readers log in when asked; a key package must be readable without.
+            RelayRole.KEY_PACKAGE -> report.requiresAuth != true
+
             else -> true
         }
 
@@ -237,9 +241,12 @@ private fun FitEvidence.meets(
 
         FitCriterion.OPEN_READ -> {
             val anonymous = check<RelayCheck.Anonymous>(role) { !it.shouldRefuse }
+            // Readers who log in when asked (an outbox's): a relay that wants AUTH is still open to them.
+            val readersLogIn = RoleExpectations.anonymousProbe(role, RoleFitRules.ANY_PUBKEY)?.loggedIn == true
             when {
                 anonymous != null && anonymous.served > 0 -> true
                 anonymous != null && anonymous.refusedMessage != null -> false
+                readersLogIn -> if (info != null || nip66 != null) true else null
                 check<RelayCheck.Connects>(role)?.reach == RelayReach.AUTH_REQUIRED -> false
                 info?.limitation?.auth_required == true -> false
                 nip66?.requiresAuth == true -> false

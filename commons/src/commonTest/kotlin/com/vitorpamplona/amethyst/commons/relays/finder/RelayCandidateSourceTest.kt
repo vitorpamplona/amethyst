@@ -336,9 +336,13 @@ class RelayCandidateSourceTest {
     }
 
     @Test
-    fun outboxNeedsOpenReadsAndHistory() {
+    fun outboxReadersMayLogInButNeedHistory() {
         val authWalled = FitEvidence(info = Nip11RelayInformation(limitation = RelayInformationLimitation(auth_required = true)))
-        assertEquals(RoleFit.POOR, roleFit(RelayRole.OUTBOX, authWalled))
+        // Readers of an outbox log in when the relay asks, so a relay that wants AUTH still fits.
+        assertTrue(evaluateFit(RelayRole.OUTBOX, authWalled).none { it.second == false })
+        // A relay that only serves people it pays or trusts still turns readers away.
+        val paid = FitEvidence(info = Nip11RelayInformation(limitation = RelayInformationLimitation(payment_required = true)))
+        assertEquals(RoleFit.POOR, roleFit(RelayRole.OUTBOX, paid))
 
         val forgetful = FitEvidence(info = Nip11RelayInformation(retention = listOf(RelayInformationRetentionData(time = 7 * 24 * 3600))))
         assertEquals(listOf(FitCriterion.KEEPS_HISTORY), evaluateFit(RelayRole.OUTBOX, forgetful).filter { it.second == false }.map { it.first })

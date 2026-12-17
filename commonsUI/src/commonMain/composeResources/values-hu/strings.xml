@@ -10784,6 +10784,7 @@
     </plurals>
     <string name="relay_checkup_check_public_read">Bárki elolvashatja őket</string>
     <string name="relay_checkup_refused_without_login">bejelentkezés nélkül elutasította</string>
+    <string name="relay_checkup_refused_after_login">bejelentkezés után is elutasította</string>
     <string name="relay_checkup_check_supports_search">Támogatja a keresést</string>
     <string name="relay_checkup_check_finds_you">Megtalálja a profilját</string>
     <string name="relay_checkup_check_sample">Kiszolgálja a friss eseményeket</string>
@@ -10894,6 +10895,7 @@
     <string name="relay_finder_fails_stranger_write">Elutasítja az idegenek válaszait</string>
     <string name="relay_finder_fails_free_or_payable">Fizetős átjátszó fizetési oldal nélkül</string>
     <string name="relay_finder_fails_open_read">Olvasáshoz be kell jelentkezni</string>
+    <string name="relay_finder_fails_open_read_logged_in">Elutasítja az olvasókat, még bejelentkezés után is</string>
     <string name="relay_finder_fails_auth_to_read">Bárki olvashatja, amit tárol</string>
     <string name="relay_finder_fails_auth_to_read_dm">Itt bárki olvashatja a közvetlen üzeneteket</string>
     <string name="relay_finder_fails_keeps_history">Törli a régi bejegyzéseket</string>

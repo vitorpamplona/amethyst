@@ -11908,6 +11908,7 @@
     </plurals>
     <string name="relay_checkup_check_public_read">Vem som helst kan läsa dem</string>
     <string name="relay_checkup_refused_without_login">nekade utan inloggning</string>
+    <string name="relay_checkup_refused_after_login">nekade även efter inloggning</string>
     <string name="relay_checkup_check_supports_search">Stöder sökning</string>
     <string name="relay_checkup_check_finds_you">Hittar din profil</string>
     <string name="relay_checkup_check_sample">Ger ut nya händelser</string>
@@ -12018,6 +12019,7 @@
     <string name="relay_finder_fails_stranger_write">Nekar svar från främlingar</string>
     <string name="relay_finder_fails_free_or_payable">Betalrelä utan betalningssida</string>
     <string name="relay_finder_fails_open_read">Man måste logga in för att läsa det</string>
+    <string name="relay_finder_fails_open_read_logged_in">Avvisar läsare, även efter att de loggat in</string>
     <string name="relay_finder_fails_auth_to_read">Vem som helst kan läsa det som finns där</string>
     <string name="relay_finder_fails_auth_to_read_dm">Vem som helst kan läsa DM här</string>
     <string name="relay_finder_fails_keeps_history">Raderar gamla inlägg</string>

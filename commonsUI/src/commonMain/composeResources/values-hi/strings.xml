@@ -10784,6 +10784,7 @@
     </plurals>
     <string name="relay_checkup_check_public_read">कोई भी इन्हें पढ सकता है</string>
     <string name="relay_checkup_refused_without_login">प्रवेशांकन बिना अस्वीकार किया</string>
+    <string name="relay_checkup_refused_after_login">प्रवेशांकन के बाद भी अस्वीकार किया</string>
     <string name="relay_checkup_check_supports_search">खोज का आलम्बन करता है</string>
     <string name="relay_checkup_check_finds_you">आपका परिचय ढूँढ लेता है</string>
     <string name="relay_checkup_check_sample">नवीन घटनाएँ देता है</string>
@@ -10894,6 +10895,7 @@
     <string name="relay_finder_fails_stranger_write">अपरिचित लोगों के प्रतिवचन अस्वीकार करता है</string>
     <string name="relay_finder_fails_free_or_payable">सशुल्क पुनःप्रसारक जिसका कोई भुगतान पृष्ठ नहीं</string>
     <string name="relay_finder_fails_open_read">पढने के लिए लोगों को प्रवेशांकन करना पडता है</string>
+    <string name="relay_finder_fails_open_read_logged_in">पाठकों को प्रवेशांकन के बाद भी लौटा देता है</string>
     <string name="relay_finder_fails_auth_to_read">इसकी सामग्री कोई भी पढ सकता है</string>
     <string name="relay_finder_fails_auth_to_read_dm">यहाँ सीधासन्देश कोई भी पढ सकता है</string>
     <string name="relay_finder_fails_keeps_history">पुराने पत्र मिटा देता है</string>

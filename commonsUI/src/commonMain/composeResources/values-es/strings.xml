@@ -11001,6 +11001,7 @@
     </plurals>
     <string name="relay_checkup_check_public_read">Cualquiera puede leerlos</string>
     <string name="relay_checkup_refused_without_login">rechazado sin iniciar sesión</string>
+    <string name="relay_checkup_refused_after_login">rechazado incluso tras iniciar sesión</string>
     <string name="relay_checkup_check_supports_search">Admite búsqueda</string>
     <string name="relay_checkup_check_finds_you">Encuentra tu perfil</string>
     <string name="relay_checkup_check_sample">Entrega eventos recientes</string>
@@ -11111,6 +11112,7 @@
     <string name="relay_finder_fails_stranger_write">Rechaza respuestas de desconocidos</string>
     <string name="relay_finder_fails_free_or_payable">Relé de pago sin página de pago</string>
     <string name="relay_finder_fails_open_read">Hay que iniciar sesión para leerlo</string>
+    <string name="relay_finder_fails_open_read_logged_in">Rechaza a los lectores, incluso después de iniciar sesión</string>
     <string name="relay_finder_fails_auth_to_read">Cualquiera puede leer lo que guarda</string>
     <string name="relay_finder_fails_auth_to_read_dm">Cualquiera puede leer los DM aquí</string>
     <string name="relay_finder_fails_keeps_history">Borra publicaciones antiguas</string>

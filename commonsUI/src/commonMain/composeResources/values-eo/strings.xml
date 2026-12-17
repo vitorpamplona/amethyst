@@ -3549,6 +3549,7 @@
     </plurals>
     <string name="relay_checkup_check_public_read">Ĉiu povas legi ilin</string>
     <string name="relay_checkup_refused_without_login">rifuzita sen ensaluto</string>
+    <string name="relay_checkup_refused_after_login">rifuzita eĉ post ensaluto</string>
     <string name="relay_checkup_check_supports_search">Subtenas serĉon</string>
     <string name="relay_checkup_check_finds_you">Trovas vian profilon</string>
     <string name="relay_checkup_check_sample">Liveras freŝajn eventojn</string>
@@ -3659,6 +3660,7 @@
     <string name="relay_finder_fails_stranger_write">Rifuzas respondojn de fremduloj</string>
     <string name="relay_finder_fails_free_or_payable">Pagenda relay-o sen pagpaĝo</string>
     <string name="relay_finder_fails_open_read">Oni devas ensaluti por legi ĝin</string>
+    <string name="relay_finder_fails_open_read_logged_in">Forpuŝas legantojn, eĉ post kiam ili ensalutas</string>
     <string name="relay_finder_fails_auth_to_read">Ĉiu povas legi tion, kion ĝi tenas</string>
     <string name="relay_finder_fails_auth_to_read_dm">Ĉiu povas legi DM-ojn ĉi tie</string>
     <string name="relay_finder_fails_keeps_history">Forigas malnovajn afiŝojn</string>

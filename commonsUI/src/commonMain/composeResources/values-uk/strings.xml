@@ -3755,6 +3755,7 @@
     </plurals>
     <string name="relay_checkup_check_public_read">Будь-хто може їх читати</string>
     <string name="relay_checkup_refused_without_login">відмовив без входу</string>
+    <string name="relay_checkup_refused_after_login">відмовив навіть після входу</string>
     <string name="relay_checkup_check_supports_search">Підтримує пошук</string>
     <string name="relay_checkup_check_finds_you">Знаходить ваш профіль</string>
     <string name="relay_checkup_check_sample">Віддає нещодавні події</string>
@@ -3877,6 +3878,7 @@
     <string name="relay_finder_fails_stranger_write">Відхиляє відповіді від незнайомців</string>
     <string name="relay_finder_fails_free_or_payable">Платний relay-сервер без сторінки оплати</string>
     <string name="relay_finder_fails_open_read">Щоб читати його, треба увійти</string>
+    <string name="relay_finder_fails_open_read_logged_in">Відмовляє читачам, навіть коли вони увійшли</string>
     <string name="relay_finder_fails_auth_to_read">Будь-хто може читати те, що він зберігає</string>
     <string name="relay_finder_fails_auth_to_read_dm">Будь-хто може читати тут DM</string>
     <string name="relay_finder_fails_keeps_history">Видаляє старі дописи</string>

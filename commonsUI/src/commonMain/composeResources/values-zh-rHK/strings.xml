@@ -3334,6 +3334,7 @@
     </plurals>
     <string name="relay_checkup_check_public_read">任何人都能讀取</string>
     <string name="relay_checkup_refused_without_login">未登入時拒絕</string>
+    <string name="relay_checkup_refused_after_login">登入後仍拒絕</string>
     <string name="relay_checkup_check_supports_search">支援搜尋</string>
     <string name="relay_checkup_check_finds_you">能找到你的個人資料</string>
     <string name="relay_checkup_check_sample">提供近期事件</string>
@@ -3438,6 +3439,7 @@
     <string name="relay_finder_fails_stranger_write">拒絕陌生人的回覆</string>
     <string name="relay_finder_fails_free_or_payable">沒有付款頁面的付費中繼</string>
     <string name="relay_finder_fails_open_read">必須登入才能讀取</string>
+    <string name="relay_finder_fails_open_read_logged_in">讀者登入後仍會被拒於門外</string>
     <string name="relay_finder_fails_auth_to_read">任何人都能讀取它儲存的內容</string>
     <string name="relay_finder_fails_auth_to_read_dm">任何人都能在這裡讀取私信</string>
     <string name="relay_finder_fails_keeps_history">會刪除舊貼文</string>

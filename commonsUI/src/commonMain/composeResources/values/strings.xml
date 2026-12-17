@@ -1491,6 +1491,7 @@
     </plurals>
     <string name="relay_checkup_check_public_read">Anyone can read them</string>
     <string name="relay_checkup_refused_without_login">refused without logging in</string>
+    <string name="relay_checkup_refused_after_login">refused even after logging in</string>
     <string name="relay_checkup_check_supports_search">Supports search</string>
     <string name="relay_checkup_check_finds_you">Finds your profile</string>
     <string name="relay_checkup_check_sample">Serves recent events</string>
@@ -5177,6 +5178,7 @@
     <string name="relay_finder_fails_stranger_write">Refuses replies from strangers</string>
     <string name="relay_finder_fails_free_or_payable">Paid relay with no payment page</string>
     <string name="relay_finder_fails_open_read">People must log in to read it</string>
+    <string name="relay_finder_fails_open_read_logged_in">Turns readers away, even after they log in</string>
     <string name="relay_finder_fails_auth_to_read">Anyone can read what it holds</string>
     <string name="relay_finder_fails_auth_to_read_dm">Anyone can read DMs here</string>
     <string name="relay_finder_fails_keeps_history">Deletes old posts</string>

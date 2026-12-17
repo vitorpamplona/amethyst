@@ -3446,6 +3446,7 @@
     </plurals>
     <string name="relay_checkup_check_public_read">ใครก็อ่านได้</string>
     <string name="relay_checkup_refused_without_login">ปฏิเสธเมื่อไม่เข้าสู่ระบบ</string>
+    <string name="relay_checkup_refused_after_login">ปฏิเสธแม้เข้าสู่ระบบแล้ว</string>
     <string name="relay_checkup_check_supports_search">รองรับการค้นหา</string>
     <string name="relay_checkup_check_finds_you">หาโปรไฟล์ของคุณเจอ</string>
     <string name="relay_checkup_check_sample">ส่งอีเวนต์ล่าสุด</string>
@@ -3550,6 +3551,7 @@
     <string name="relay_finder_fails_stranger_write">ปฏิเสธการตอบกลับจากคนแปลกหน้า</string>
     <string name="relay_finder_fails_free_or_payable">รีเลย์เสียเงินที่ไม่มีหน้าชำระเงิน</string>
     <string name="relay_finder_fails_open_read">ต้องเข้าสู่ระบบจึงอ่านได้</string>
+    <string name="relay_finder_fails_open_read_logged_in">ปฏิเสธผู้อ่าน แม้เข้าสู่ระบบแล้ว</string>
     <string name="relay_finder_fails_auth_to_read">ใครก็อ่านสิ่งที่เก็บไว้ได้</string>
     <string name="relay_finder_fails_auth_to_read_dm">ใครก็อ่าน DM ที่นี่ได้</string>
     <string name="relay_finder_fails_keeps_history">ลบโพสต์เก่า</string>

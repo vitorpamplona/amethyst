@@ -11646,6 +11646,7 @@
     </plurals>
     <string name="relay_checkup_check_public_read">Их может прочитать любой</string>
     <string name="relay_checkup_refused_without_login">отказал без входа</string>
+    <string name="relay_checkup_refused_after_login">отказал даже после входа</string>
     <string name="relay_checkup_check_supports_search">Поддерживает поиск</string>
     <string name="relay_checkup_check_finds_you">Находит ваш профиль</string>
     <string name="relay_checkup_check_sample">Отдаёт недавние события</string>
@@ -11768,6 +11769,7 @@
     <string name="relay_finder_fails_stranger_write">Отклоняет ответы от незнакомцев</string>
     <string name="relay_finder_fails_free_or_payable">Платный relay без страницы оплаты</string>
     <string name="relay_finder_fails_open_read">Для чтения нужно войти</string>
+    <string name="relay_finder_fails_open_read_logged_in">Отказывает читателям, даже когда они вошли</string>
     <string name="relay_finder_fails_auth_to_read">Любой может прочитать то, что он хранит</string>
     <string name="relay_finder_fails_auth_to_read_dm">Любой может прочитать здесь ЛС</string>
     <string name="relay_finder_fails_keeps_history">Удаляет старые записи</string>

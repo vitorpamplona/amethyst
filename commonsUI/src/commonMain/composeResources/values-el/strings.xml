@@ -3414,6 +3414,7 @@
     </plurals>
     <string name="relay_checkup_check_public_read">Οποιοσδήποτε μπορεί να τα διαβάσει</string>
     <string name="relay_checkup_refused_without_login">απορρίφθηκε χωρίς σύνδεση</string>
+    <string name="relay_checkup_refused_after_login">απορρίφθηκε ακόμη και μετά τη σύνδεση</string>
     <string name="relay_checkup_check_supports_search">Υποστηρίζει αναζήτηση</string>
     <string name="relay_checkup_check_finds_you">Βρίσκει το προφίλ σας</string>
     <string name="relay_checkup_check_sample">Δίνει πρόσφατα γεγονότα</string>
@@ -3524,6 +3525,7 @@
     <string name="relay_finder_fails_stranger_write">Απορρίπτει απαντήσεις από αγνώστους</string>
     <string name="relay_finder_fails_free_or_payable">Relay επί πληρωμή χωρίς σελίδα πληρωμής</string>
     <string name="relay_finder_fails_open_read">Πρέπει να συνδεθεί κανείς για να το διαβάσει</string>
+    <string name="relay_finder_fails_open_read_logged_in">Απορρίπτει τους αναγνώστες, ακόμη και αφού συνδεθούν</string>
     <string name="relay_finder_fails_auth_to_read">Οποιοσδήποτε μπορεί να διαβάσει ό,τι κρατά</string>
     <string name="relay_finder_fails_auth_to_read_dm">Οποιοσδήποτε μπορεί να διαβάσει τα DM εδώ</string>
     <string name="relay_finder_fails_keeps_history">Σβήνει παλιές αναρτήσεις</string>

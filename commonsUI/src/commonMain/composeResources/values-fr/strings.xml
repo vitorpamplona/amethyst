@@ -10784,6 +10784,7 @@
     </plurals>
     <string name="relay_checkup_check_public_read">N'importe qui peut les lire</string>
     <string name="relay_checkup_refused_without_login">refusé sans connexion</string>
+    <string name="relay_checkup_refused_after_login">refusé même après connexion</string>
     <string name="relay_checkup_check_supports_search">Prend en charge la recherche</string>
     <string name="relay_checkup_check_finds_you">Trouve votre profil</string>
     <string name="relay_checkup_check_sample">Sert des événements récents</string>
@@ -10894,6 +10895,7 @@
     <string name="relay_finder_fails_stranger_write">Refuse les réponses d'inconnus</string>
     <string name="relay_finder_fails_free_or_payable">Relais payant sans page de paiement</string>
     <string name="relay_finder_fails_open_read">Il faut se connecter pour le lire</string>
+    <string name="relay_finder_fails_open_read_logged_in">Refuse les lecteurs, même après leur connexion</string>
     <string name="relay_finder_fails_auth_to_read">N'importe qui peut lire ce qu'il contient</string>
     <string name="relay_finder_fails_auth_to_read_dm">N'importe qui peut lire les MP ici</string>
     <string name="relay_finder_fails_keeps_history">Supprime les anciennes publications</string>
