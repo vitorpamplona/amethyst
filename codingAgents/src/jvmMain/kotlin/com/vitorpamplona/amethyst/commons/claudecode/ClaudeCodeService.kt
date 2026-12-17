@@ -583,12 +583,14 @@ class ClaudeCodeService(
             val ids = freed.mapTo(HashSet()) { it.id }
             archiveLock.withLock {
                 val appArchived = preferences.value.archivedSessions
-                setArchived(
+                val toArchive =
                     saved.value
                         .filter { workspaceOf(it.cwd)?.id in ids && !it.archived && it.sessionId !in appArchived }
-                        .map { it.sessionId },
-                    archived = true,
-                )
+                        .map { it.sessionId }
+                // When: a message the user sent before it is not one that brings the session back.
+                val now = System.currentTimeMillis()
+                toArchive.forEach { archivedSince[it] = now }
+                setArchived(toArchive, archived = true)
             }
             refresh()
         }
@@ -766,11 +768,12 @@ class ClaudeCodeService(
     ): Job? {
         val sessionId = row.sessionId ?: return null
         val request = ArchiveRequest(archived)
+        // The newest click's job replaces the last one: a cleanup must not stop what the user is
+        // back to. Cancelled before this click shows, so the old job never acts on the new state.
+        archiveJobs.remove(sessionId)?.cancel()
         if (archived) archivedSince[sessionId] = System.currentTimeMillis() else archivedSince.remove(sessionId)
         archiving.update { it + (sessionId to request) }
         rebuildRows()
-        // The newest click's job replaces the last one: a cleanup must not stop what the user is back to.
-        archiveJobs.remove(sessionId)?.cancel()
         val job =
             scope.launch {
                 var saved = false
@@ -847,25 +850,33 @@ class ClaudeCodeService(
         // The folder the chat screen named the owner by: the saved one may be the same folder by
         // another path (macOS saves /tmp as /private/tmp).
         val workspace = workspaceOf(chat?.state?.value?.cwd) ?: workspaceOf(row.cwd) ?: return
-        if (!everySessionArchived(workspace)) return
-        // Each chat there is archived: one still working finishes first, one the user went back to keeps it all.
-        for (other in chatsIn(workspace)) {
-            val otherId = other.state.value.sessionId
-            if (otherId == null) {
-                if (other.state.value.isBusy) return
-            } else if (!stopArchived(other, otherId)) {
-                return
-            }
-        }
+        if (!everySessionArchived(workspace) || !stopEveryChatIn(workspace)) return
         // A setup script or a build gate runs to its end first: stopping the container would cut it.
         while (setupOrBuildRunning(workspace)) delay(ARCHIVE_CLEANUP_POLL_MS)
-        if (!everySessionArchived(workspace)) return
+        // The wait may have been long: a message sent meanwhile to an archived chat restarted it.
+        if (!everySessionArchived(workspace) || !stopEveryChatIn(workspace)) return
         releaseDevices(workspace.id)
         if (workspace.container != null) {
             withContext(Dispatchers.IO) { stopContainer(workspace) }
         } else if (preferences.value.autoCleanup && freeWorkspace(workspace)) {
             rebuildRows()
         }
+    }
+
+    /**
+     * Stops each chat in [workspace], every one archived, once idle; false when one is one the user
+     * went back to, or one with no session yet still works.
+     */
+    private suspend fun stopEveryChatIn(workspace: AgentWorkspace): Boolean {
+        for (other in chatsIn(workspace)) {
+            val otherId = other.state.value.sessionId
+            if (otherId == null) {
+                if (other.state.value.isBusy) return false
+            } else if (!stopArchived(other, otherId)) {
+                return false
+            }
+        }
+        return true
     }
 
     /** Stops [chat] of archived [sessionId] once idle ([ClaudeChat.stopWhenIdle]); false when the user went back to it. */
@@ -2035,6 +2046,11 @@ class ClaudeCodeService(
                             .let { it == null || it !in savedIds }
                 }.map { chat ->
                     val state = chat.state.value
+                    // Archived before its agent lists it: the row shows it, like a saved one's.
+                    val userArchived =
+                        state.sessionId
+                            ?.takeIf { !state.forking }
+                            ?.let { pendingArchive[it] ?: (it in appArchived) } ?: false
                     ClaudeSessionRow(
                         key = chat.key,
                         // A fork that hasn't started still holds its source's id: the row must not
@@ -2056,6 +2072,8 @@ class ClaudeCodeService(
                         workspaceSize = workspaceOf(state.cwd)?.let { workspaceSizes[it.id]?.first },
                         agentId = chat.backend.id,
                         agentName = chat.backend.displayName,
+                        archived = userArchived,
+                        userArchived = userArchived,
                     )
                 }
         // Workspaces no session works in: made, but the app closed before their first message.

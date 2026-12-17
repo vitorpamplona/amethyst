@@ -491,4 +491,81 @@ class ArchiveCleanupTest {
             assertNotNull(service.archive(service.row("only"), true)).join()
             assertTrue(ws.id in released)
         }
+
+    @Test
+    fun aMessageWhileTheBuildRunsKeepsTheWorkstreamsDevices() =
+        runBlocking {
+            val agent = FakeAgent()
+            val service = service(agent)
+            val ws = service.workstream("busy-gate")
+            val clone = File(ws.dir, ws.repos.single().name)
+            val go = File(tmp, "go-busy")
+            File(clone, ".git-hooks").mkdirs()
+            File(clone, ".git-hooks/pre-push").writeText("#!/bin/bash\nwhile [ ! -f '${go.absolutePath}' ]; do sleep 0.1; done\n")
+            agent.sessions["g"] = ws.dir
+            service.refresh()
+            val chat = assertNotNull(service.chat(service.row("g").key))
+            agent.finishOf("g").complete(Unit)
+            chat.send("hello")
+            waitFor { chat.state.value.status == ChatStatus.READY }
+            val gate = service.buildGateAt(clone)
+            gate.start()
+            waitFor { gate.stateNow() is GateState.Running }
+
+            val cleanup = assertNotNull(service.archive(service.row("g"), true))
+            // Stopped, the chat's cleanup waits on the build.
+            waitFor { agent.kills.get() == 1 }
+            delay(200)
+            // Still archived, the chat takes a message: the user is back in the workstream.
+            chat.send("one more thing")
+            waitFor { agent.starts.get() == 2 }
+            assertTrue(go.createNewFile())
+            withTimeout(10_000) { cleanup.join() }
+            assertFalse(ws.id in released, "stopped the devices of a chat the user went back to")
+        }
+
+    @Test
+    fun aSessionArchivedByFreeingItsWorkstreamDoesNotBlockALaterCleanup() =
+        runBlocking {
+            val agent = FakeAgent()
+            val service = service(agent)
+            val ws = service.workstream("freed")
+            agent.sessions["b"] = ws.dir
+            service.refresh()
+            val chat = assertNotNull(service.chat(service.row("b").key))
+            agent.finishOf("b").complete(Unit)
+            chat.send("hello")
+            waitFor { chat.state.value.status == ChatStatus.READY }
+            assertEquals(listOf(ws.id), service.cleanUp(listOf(ws)).map { it.id })
+            assertTrue("b" in service.archivedInApp())
+            released.clear()
+
+            // A session that came later, archived: B's earlier message is no sign the user is back.
+            agent.sessions["c"] = ws.dir
+            service.refresh()
+            assertNotNull(service.archive(service.row("c"), true)).join()
+            assertTrue(ws.id in released)
+        }
+
+    @Test
+    fun anOpenChatTheAgentDoesNotListYetShowsArchived() =
+        runBlocking {
+            val agent = FakeAgent()
+            val service = service(agent)
+            val ws = service.workstream("unlisted-row")
+            val fresh = assertNotNull(service.chat(ClaudeCodeService.WORKSPACE_KEY + ws.id))
+            agent.finishOf("fresh-1").complete(Unit)
+            fresh.send("hello")
+            waitFor { fresh.state.value.sessionId == "fresh-1" && fresh.state.value.status == ChatStatus.READY }
+
+            val cleanup = assertNotNull(service.archive(service.row("fresh-1"), true))
+            assertTrue(service.row("fresh-1").archived)
+            cleanup.join()
+            val row = service.row("fresh-1")
+            assertTrue(row.archived)
+            assertTrue(row.userArchived, "can be brought back")
+
+            assertNotNull(service.archive(row, false)).join()
+            assertFalse(service.row("fresh-1").archived)
+        }
 }

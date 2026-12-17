@@ -864,6 +864,8 @@ class ClaudeChat internal constructor(
                     // A turn that started meanwhile (the agent's own, a subagent reporting back) runs to its end first.
                     if (!idle() || userIsBack()) return@withLock false
                     val c = connection ?: return@withLock true
+                    // Stopped already, and not yet seen to end: once is enough.
+                    if (stoppedOnPurpose === c) return@withLock true
                     stoppedOnPurpose = c
                     // Waits for the process to exit: not on the main thread.
                     withContext(Dispatchers.IO) { c.kill() }
