@@ -53,6 +53,7 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
+import kotlin.concurrent.Volatile
 import com.vitorpamplona.amethyst.commons.model.nip85TrustedAssertions.TrustProviderListState as ITrustProviderListState
 
 class TrustProviderListState(
@@ -166,6 +167,13 @@ class TrustProviderListState(
             .stateIn(scope, SharingStarted.Eagerly, !hasOwnList() && getHouseList() != null)
 
     /**
+     * The wait for the user's own list ([listWaitMs]) is over. Declared before the flow below, which
+     * starts collecting during construction: an initializer after it could reset a true to false.
+     */
+    @Volatile
+    private var waitedForOwnList = false
+
+    /**
      * The list once it is known for sure: read (or its backup), with its private part decrypted.
      * Null until then, and while the private part cannot be decrypted (a signer that is not
      * available), so "not known yet" never reads as "no providers".
@@ -194,7 +202,11 @@ class TrustProviderListState(
             // TrustNetworkState delete the network on disk, which a second later, when the list
             // arrived, was downloaded and verified again (157k cards). It stays unknown for a while
             // instead; a list that arrives meanwhile restarts this (transformLatest) and resolves at once.
-            delay(listWaitMs)
+            // Once only: a house list arriving later restarts this too, and need not wait again.
+            if (!waitedForOwnList) {
+                delay(listWaitMs)
+                waitedForOwnList = true
+            }
             // The user has none: the house observer's list stands in. Until it arrives (offline,
             // its relays slow) the answer stays unknown, which keeps the house network on disk.
             val houseList = house.event as? TrustProviderListEvent ?: return

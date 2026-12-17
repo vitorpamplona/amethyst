@@ -129,6 +129,25 @@ class TrustProviderListWaitTest {
     }
 
     @Test
+    fun aHouseListThatArrivesAfterTheWaitResolvesAtOnce() {
+        val house = KeyPair()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        try {
+            runBlocking {
+                val lists = state(KeyPair(), scope, waitMs = 1_500, house = house.pubKey.toHexKeyString())
+                Thread.sleep(1_800)
+                assertNull(lists.resolvedRankProvider.value)
+                // Offline at launch, online later: the wait for the user's own list is already over.
+                val provider = publishHouseList(house)
+                val resolved = withTimeout(1_000) { lists.resolvedRankProvider.first { it != null } }
+                assertEquals(provider, resolved?.provider)
+            }
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
     fun anEmptyListOfTheUsersTurnsTheHouseListOff() {
         val house = KeyPair()
         val keys = KeyPair()

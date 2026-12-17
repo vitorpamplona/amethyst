@@ -1818,23 +1818,49 @@ class Account(
 
     /**
      * Keeps the house observer's kind 10040 ([DEFAULT_TRUST_OBSERVER]) in the cache while the user
-     * has no list of their own, where [TrustProviderListState] reads it as theirs. Looked at again
-     * every few hours: the services it names, and their keys, change.
+     * has no list of their own, where [TrustProviderListState] reads it as theirs. The user's own
+     * list is looked for first, so a device that has not received it yet does not show the house
+     * view, and connect to its relays, until it does. Looked at again every few hours: the
+     * services the house list names, and their keys, change.
      */
     private suspend fun followHouseTrustProviderList(): Nothing {
         while (true) {
-            if (!trustProviderList.hasOwnList()) {
-                runCatchingCancellable {
+            runCatchingCancellable {
+                if (readOwnTrustProviderList() == OwnTrustList.ABSENT) {
                     newestTrustProviderList(trustProviderList.houseObserver, DefaultTrustObserverRelays)?.let { cache.justConsume(it, null, wasVerified = true) }
-                }.onFailure { Log.w("Account", "could not load the house Web of Trust list", it) }
-            }
+                }
+            }.onFailure { Log.w("Account", "could not load the house Web of Trust list", it) }
             delay(HOUSE_TRUST_LIST_REFRESH_MS)
         }
     }
 
-    /** Removes the user-score provider from the kind 10040, which turns Web of Trust filtering off. */
+    private enum class OwnTrustList { PRESENT, ABSENT, UNKNOWN }
+
+    /**
+     * Whether the user has a kind 10040, reading it from their outbox and the index relays into
+     * the cache when this device has none. [OwnTrustList.UNKNOWN] when no relay answered.
+     */
+    private suspend fun readOwnTrustProviderList(): OwnTrustList {
+        if (trustProviderList.hasOwnList()) return OwnTrustList.PRESENT
+        val fetch = fetchNewestOwn(TrustProviderListEvent.KIND, nip65RelayList.outboxFlow.value + indexRelays())
+        val event = fetch.newest?.second
+        if (event != null) {
+            cache.justConsumeMyOwnEvent(event)
+            return OwnTrustList.PRESENT
+        }
+        return if (fetch.anyRelayAnswered) OwnTrustList.ABSENT else OwnTrustList.UNKNOWN
+    }
+
+    /**
+     * Removes the user-score provider from the kind 10040, which turns Web of Trust filtering off.
+     * On the house view that means publishing an empty list, which only happens once a relay
+     * confirms the user has none: over a list that did not arrive it would wipe every row.
+     */
     suspend fun removeTrustScoreProvider() {
-        loadOwnTrustProviderListIfMissing()
+        if (readOwnTrustProviderList() == OwnTrustList.UNKNOWN) {
+            Log.w("Account", "no relay answered for the kind 10040; not replacing a list that cannot be read")
+            return
+        }
         editList(trustProviderList) { trustProviderList.withoutScoreProvider() }
     }
 

@@ -47,6 +47,7 @@ import com.vitorpamplona.amethyst.commons.notifications.dal.NotificationFeedFilt
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.wot_download_now
 import com.vitorpamplona.amethyst.commons.resources.wot_downloading_progress
+import com.vitorpamplona.amethyst.commons.resources.wot_retry
 import com.vitorpamplona.amethyst.commons.resources.wot_setting_up_account_body
 import com.vitorpamplona.amethyst.commons.resources.wot_setting_up_account_title
 import com.vitorpamplona.amethyst.commons.resources.wot_waiting_wifi_body
@@ -108,6 +109,13 @@ fun ObserveTrustNetworkAndDisplayIfLoading(
                         Spacer(modifier = StdVertSpacer)
                         Button(onClick = { account.trustNetwork.syncIfStale(force = true) }, modifier = Modifier.fillMaxWidth()) {
                             Text(stringRes(Res.string.wot_download_now))
+                        }
+                    }
+
+                    // The last run failed and none is running: a bar would spin until the next periodic look.
+                    status.running == null && status.problem != null -> {
+                        Button(onClick = { account.trustNetwork.syncIfStale(force = true) }, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringRes(Res.string.wot_retry))
                         }
                     }
 
