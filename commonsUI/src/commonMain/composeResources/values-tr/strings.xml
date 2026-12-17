@@ -3316,7 +3316,7 @@
     <string name="relay_checkup_verdict_leaky">Gizli değil</string>
     <string name="relay_checkup_verdict_read_only">Gönderileri reddediyor</string>
     <string name="relay_checkup_verdict_paid">Ücretli</string>
-    <string name="relay_checkup_verdict_needs_login">Giriş gerekli</string>
+    <string name="relay_checkup_verdict_needs_login">Giriş reddedildi</string>
     <string name="relay_checkup_verdict_offline">Çevrimdışı</string>
     <string name="relay_checkup_verdict_not_tested">Henüz kontrol edilmedi</string>
     <string name="relay_checkup_pill_up_to_date">Güncel</string>
@@ -3393,7 +3393,7 @@
     <string name="relay_checkup_line_refuses_stranger_dms">Tanımadığınız kişilerden gelen DM'leri reddediyor</string>
     <string name="relay_checkup_line_refuses_posts">Gönderilerinizi reddediyor</string>
     <string name="relay_checkup_line_paid">Ücretli relay: burada paylaşım için ödeme yapın</string>
-    <string name="relay_checkup_line_needs_login">Önce giriş yapmanızı istiyor</string>
+    <string name="relay_checkup_line_needs_login">Giriş yaptıktan sonra bile uygulamayı geri çevirdi</string>
     <string name="relay_checkup_line_finds_you">Profilinizi buluyor</string>
     <string name="relay_checkup_line_no_search">Aramayı desteklemiyor</string>
     <plurals name="relay_checkup_line_sample">
@@ -3428,7 +3428,7 @@
     <string name="relay_checkup_replace_private">Özel bir relay ile değiştir</string>
     <string name="relay_checkup_find_a_relay">Relay bul</string>
     <string name="relay_checkup_keep">Yine de koru</string>
-    <string name="relay_checkup_log_in">Giriş yap</string>
+    <string name="relay_checkup_log_in">Giriş ayarları</string>
     <string name="relay_checkup_open_payment">Ödeme sayfasını aç</string>
     <string name="relay_checkup_check_again">Yeniden kontrol et</string>
     <string name="relay_checkup_advanced">Gelişmiş</string>
@@ -3462,7 +3462,7 @@
     <string name="relay_checkup_report_leaky">Yeterince gizli değil</string>
     <string name="relay_checkup_report_read_only">Etkinliklerinizi kabul etmiyor</string>
     <string name="relay_checkup_report_paid">Ücretli bir relay</string>
-    <string name="relay_checkup_report_needs_login">Giriş yapmanız gerekiyor</string>
+    <string name="relay_checkup_report_needs_login">Uygulamayı içeri almıyor</string>
     <string name="relay_checkup_report_offline">Bağlanılamadı</string>
     <string name="relay_checkup_report_not_tested">Henüz kontrol edilmedi</string>
     <string name="relay_checkup_used_for">Kullanım: %1$s</string>
@@ -3478,9 +3478,6 @@
     <string name="relay_checkup_check_relay_info_missing">yok</string>
     <string name="relay_checkup_check_free">Ücretsiz, ödeme yok</string>
     <string name="relay_checkup_check_paid">Ücretli relay</string>
-    <string name="relay_checkup_check_asks_login">Giriş yapmanızı istiyor</string>
-    <string name="relay_checkup_always">her zaman</string>
-    <string name="relay_checkup_never">asla</string>
     <string name="relay_checkup_yes">evet</string>
     <string name="relay_checkup_no">hayır</string>
     <string name="relay_checkup_check_accepts_your_posts">Gönderilerinizi kabul ediyor</string>
@@ -3520,12 +3517,12 @@
     <string name="relay_checkup_explain_read_only_inbox">Bu relay tanımadığınız kişilerden gelen etkinlikleri reddediyor, bu yüzden onların yanıtları ve DM'leri size hiç ulaşmayabilir.</string>
     <string name="relay_checkup_explain_read_only">Bu relay etkinliklerinizi reddediyor, bu yüzden oraya gönderilen her şey kaybolur.</string>
     <string name="relay_checkup_explain_paid">Bu relay paylaşım için ücret alıyor. Sayfasından ödeme yapın veya ücretsiz bir relay seçin.</string>
-    <string name="relay_checkup_explain_needs_login">Bu relay bu işi yapmadan önce giriş yapmanızı istiyor. Amethyst'in ona giriş yapmasına izin verin.</string>
+    <string name="relay_checkup_explain_needs_login">Uygulama, isteyen relay'lere giriş yapar ama bu relay yine de onu reddetti. Giriş ayarlarında Amethyst'in ona giriş yapabildiğini kontrol edin ya da onu değiştirin.</string>
     <string name="relay_checkup_explain_offline">Uygulama bu relay'e bağlanamadı. Çalışmamaya devam ederse değiştirin.</string>
     <string name="relay_checkup_explain_slow">Bu relay yavaş yanıt veriyor, bu da akışlarınızı ve gönderilerinizi yavaşlatıyor.</string>
-    <string name="relay_checkup_line_login_to_read">Etkinliklerinizi yalnızca giriş yapanlara gösteriyor</string>
+    <string name="relay_checkup_line_login_to_read">Giriş yaptıktan sonra bile okuyucuları geri çeviriyor</string>
     <string name="relay_checkup_report_login_to_read">Etkinliklerinizi diğer uygulamalardan gizliyor</string>
-    <string name="relay_checkup_explain_login_to_read">Başkalarının uygulamaları genellikle giriş yapmaz, bu yüzden etkinliklerinizi burada okuyamazlar. Bu relay'ler onları herkese vermelidir.</string>
+    <string name="relay_checkup_explain_login_to_read">Başkalarının uygulamaları giriş yaptıktan sonra bile etkinliklerinizi burada okuyamıyor. Bu relay'ler onları herkese vermeli.</string>
     <string name="relay_checkup_check_older_history">Daha eski geçmiş (tahmini)</string>
     <string name="relay_checkup_kept">korunuyor</string>
     <string name="relay_checkup_kept_note">Bu relay'i olduğu gibi tutmayı seçtiniz. Bir şey değişene kadar sorun olarak sayılmayacak.</string>

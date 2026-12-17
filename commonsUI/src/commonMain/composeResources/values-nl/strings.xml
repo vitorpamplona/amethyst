@@ -10551,7 +10551,7 @@
     <string name="relay_checkup_verdict_leaky">Niet privé</string>
     <string name="relay_checkup_verdict_read_only">Weigert posts</string>
     <string name="relay_checkup_verdict_paid">Betaald</string>
-    <string name="relay_checkup_verdict_needs_login">Aanmelding vereist</string>
+    <string name="relay_checkup_verdict_needs_login">Inloggen geweigerd</string>
     <string name="relay_checkup_verdict_offline">Offline</string>
     <string name="relay_checkup_verdict_not_tested">Nog niet gecheckt</string>
     <string name="relay_checkup_pill_up_to_date">Actueel</string>
@@ -10628,7 +10628,7 @@
     <string name="relay_checkup_line_refuses_stranger_dms">Weigert DM's van vreemden</string>
     <string name="relay_checkup_line_refuses_posts">Weigert je posts</string>
     <string name="relay_checkup_line_paid">Betaalde relay: betaal om hier te posten</string>
-    <string name="relay_checkup_line_needs_login">Vraagt je eerst in te loggen</string>
+    <string name="relay_checkup_line_needs_login">Weigerde de app, zelfs nadat die inlogde</string>
     <string name="relay_checkup_line_finds_you">Vindt je profiel</string>
     <string name="relay_checkup_line_no_search">Ondersteunt geen zoeken</string>
     <plurals name="relay_checkup_line_sample">
@@ -10663,7 +10663,7 @@
     <string name="relay_checkup_replace_private">Vervangen door een privé-relay</string>
     <string name="relay_checkup_find_a_relay">Relay zoeken</string>
     <string name="relay_checkup_keep">Toch houden</string>
-    <string name="relay_checkup_log_in">Inloggen</string>
+    <string name="relay_checkup_log_in">Inloginstellingen</string>
     <string name="relay_checkup_open_payment">Betaalpagina openen</string>
     <string name="relay_checkup_check_again">Opnieuw checken</string>
     <string name="relay_checkup_advanced">Geavanceerd</string>
@@ -10697,7 +10697,7 @@
     <string name="relay_checkup_report_leaky">Niet privé genoeg</string>
     <string name="relay_checkup_report_read_only">Accepteert je events niet</string>
     <string name="relay_checkup_report_paid">Een betaalde relay</string>
-    <string name="relay_checkup_report_needs_login">Je moet inloggen</string>
+    <string name="relay_checkup_report_needs_login">Laat de app niet binnen</string>
     <string name="relay_checkup_report_offline">Kon geen verbinding maken</string>
     <string name="relay_checkup_report_not_tested">Nog niet gecheckt</string>
     <string name="relay_checkup_used_for">Gebruikt voor: %1$s</string>
@@ -10713,9 +10713,6 @@
     <string name="relay_checkup_check_relay_info_missing">geen</string>
     <string name="relay_checkup_check_free">Gratis, geen betaling</string>
     <string name="relay_checkup_check_paid">Betaalde relay</string>
-    <string name="relay_checkup_check_asks_login">Vraagt je in te loggen</string>
-    <string name="relay_checkup_always">altijd</string>
-    <string name="relay_checkup_never">nooit</string>
     <string name="relay_checkup_yes">ja</string>
     <string name="relay_checkup_no">nee</string>
     <string name="relay_checkup_check_accepts_your_posts">Accepteert je posts</string>
@@ -10755,12 +10752,12 @@
     <string name="relay_checkup_explain_read_only_inbox">Deze relay weigert events van vreemden, dus hun reacties en DM's bereiken je misschien nooit.</string>
     <string name="relay_checkup_explain_read_only">Deze relay weigert je events, dus alles wat je erheen stuurt gaat verloren.</string>
     <string name="relay_checkup_explain_paid">Deze relay vraagt geld om te posten. Betaal op zijn pagina, of kies een gratis relay.</string>
-    <string name="relay_checkup_explain_needs_login">Deze relay vraagt je aan te melden voordat hij dit werk doet. Sta Amethyst toe zich erbij aan te melden.</string>
+    <string name="relay_checkup_explain_needs_login">De app logt in bij relays die erom vragen, en deze weigerde hem toch. Controleer in de inloginstellingen of Amethyst erbij mag inloggen, of vervang hem.</string>
     <string name="relay_checkup_explain_offline">De app kon geen verbinding maken met deze relay. Als hij offline blijft, vervang hem dan.</string>
     <string name="relay_checkup_explain_slow">Deze relay antwoordt traag, waardoor je feeds en je posts trager worden.</string>
-    <string name="relay_checkup_line_login_to_read">Toont je events alleen aan mensen die inloggen</string>
+    <string name="relay_checkup_line_login_to_read">Weigert lezers, zelfs nadat ze inloggen</string>
     <string name="relay_checkup_report_login_to_read">Verbergt je events voor andere apps</string>
-    <string name="relay_checkup_explain_login_to_read">De apps van anderen loggen meestal niet in, dus ze kunnen je events hier niet lezen. Deze relays moeten ze aan iedereen geven.</string>
+    <string name="relay_checkup_explain_login_to_read">De apps van anderen kunnen je events hier niet lezen, zelfs nadat ze inloggen. Deze relays zouden ze aan iedereen moeten geven.</string>
     <string name="relay_checkup_check_older_history">Oudere geschiedenis (schatting)</string>
     <string name="relay_checkup_kept">behouden</string>
     <string name="relay_checkup_kept_note">Je hebt ervoor gekozen deze relay te houden zoals hij is. Hij telt niet als probleem totdat er iets verandert.</string>

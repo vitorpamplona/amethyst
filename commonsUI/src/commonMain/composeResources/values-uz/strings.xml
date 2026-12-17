@@ -3227,7 +3227,7 @@
     <string name="relay_checkup_verdict_leaky">Maxfiy emas</string>
     <string name="relay_checkup_verdict_read_only">Postlarni rad etadi</string>
     <string name="relay_checkup_verdict_paid">Pullik</string>
-    <string name="relay_checkup_verdict_needs_login">Kirish kerak</string>
+    <string name="relay_checkup_verdict_needs_login">Kirish rad etildi</string>
     <string name="relay_checkup_verdict_offline">Oflayn</string>
     <string name="relay_checkup_verdict_not_tested">Hali tekshirilmagan</string>
     <string name="relay_checkup_pill_up_to_date">Yangilangan</string>
@@ -3304,7 +3304,7 @@
     <string name="relay_checkup_line_refuses_stranger_dms">Noma'lum shaxslarning DM larini rad etadi</string>
     <string name="relay_checkup_line_refuses_posts">Postlaringizni rad etadi</string>
     <string name="relay_checkup_line_paid">Pullik relay: bu yerda post qilish uchun to'lang</string>
-    <string name="relay_checkup_line_needs_login">Avval kirishingizni so'raydi</string>
+    <string name="relay_checkup_line_needs_login">Kirgandan keyin ham ilovani qaytardi</string>
     <string name="relay_checkup_line_finds_you">Profilingizni topadi</string>
     <string name="relay_checkup_line_no_search">Qidiruvni qo'llab-quvvatlamaydi</string>
     <plurals name="relay_checkup_line_sample">
@@ -3339,7 +3339,7 @@
     <string name="relay_checkup_replace_private">Shaxsiy relay bilan almashtirish</string>
     <string name="relay_checkup_find_a_relay">Relay topish</string>
     <string name="relay_checkup_keep">Baribir qoldirish</string>
-    <string name="relay_checkup_log_in">Kirish</string>
+    <string name="relay_checkup_log_in">Kirish sozlamalari</string>
     <string name="relay_checkup_open_payment">To'lov sahifasini ochish</string>
     <string name="relay_checkup_check_again">Qayta tekshirish</string>
     <string name="relay_checkup_advanced">Qo'shimcha</string>
@@ -3373,7 +3373,7 @@
     <string name="relay_checkup_report_leaky">Yetarlicha maxfiy emas</string>
     <string name="relay_checkup_report_read_only">Hodisalaringizni qabul qilmaydi</string>
     <string name="relay_checkup_report_paid">Pullik relay</string>
-    <string name="relay_checkup_report_needs_login">Kirishingiz kerak</string>
+    <string name="relay_checkup_report_needs_login">Ilovani ichkariga kiritmaydi</string>
     <string name="relay_checkup_report_offline">Ulanib bo'lmadi</string>
     <string name="relay_checkup_report_not_tested">Hali tekshirilmagan</string>
     <string name="relay_checkup_used_for">Ishlatiladi: %1$s</string>
@@ -3389,9 +3389,6 @@
     <string name="relay_checkup_check_relay_info_missing">yo'q</string>
     <string name="relay_checkup_check_free">Bepul, to'lovsiz</string>
     <string name="relay_checkup_check_paid">Pullik relay</string>
-    <string name="relay_checkup_check_asks_login">Kirishingizni so'raydi</string>
-    <string name="relay_checkup_always">har doim</string>
-    <string name="relay_checkup_never">hech qachon</string>
     <string name="relay_checkup_yes">ha</string>
     <string name="relay_checkup_no">yo'q</string>
     <string name="relay_checkup_check_accepts_your_posts">Postlaringizni qabul qiladi</string>
@@ -3431,12 +3428,12 @@
     <string name="relay_checkup_explain_read_only_inbox">Bu relay noma'lum shaxslarning hodisalarini rad etadi, shuning uchun ularning javoblari va DM lari sizga hech qachon yetib bormasligi mumkin.</string>
     <string name="relay_checkup_explain_read_only">Bu relay hodisalaringizni rad etadi, shuning uchun u yerga yuborilgan hamma narsa yo'qoladi.</string>
     <string name="relay_checkup_explain_paid">Bu relay post qilish uchun pul oladi. Uning sahifasida to'lang yoki bepul relayni tanlang.</string>
-    <string name="relay_checkup_explain_needs_login">Bu relay bu ishni qilishdan oldin kirishingizni so'raydi. Amethyst ga unga kirishga ruxsat bering.</string>
+    <string name="relay_checkup_explain_needs_login">Ilova so'ragan relaylarga kiradi, lekin bu relay baribir uni rad etdi. Kirish sozlamalarida Amethyst unga kira olishini tekshiring yoki uni almashtiring.</string>
     <string name="relay_checkup_explain_offline">Ilova bu relayga ulana olmadi. Agar u ishlamay qolaversa, uni almashtiring.</string>
     <string name="relay_checkup_explain_slow">Bu relay sekin javob beradi, bu lentalaringiz va postlaringizni sekinlashtiradi.</string>
-    <string name="relay_checkup_line_login_to_read">Hodisalaringizni faqat kirgan odamlarga ko'rsatadi</string>
+    <string name="relay_checkup_line_login_to_read">Kirgandan keyin ham o'quvchilarni qaytaradi</string>
     <string name="relay_checkup_report_login_to_read">Hodisalaringizni boshqa ilovalardan yashiradi</string>
-    <string name="relay_checkup_explain_login_to_read">Boshqalarning ilovalari odatda kirmaydi, shuning uchun ular bu yerda hodisalaringizni o'qiy olmaydi. Bu relaylar ularni har kimga berishi kerak.</string>
+    <string name="relay_checkup_explain_login_to_read">Boshqalarning ilovalari kirgandan keyin ham bu yerda hodisalaringizni o'qiy olmaydi. Bu relaylar ularni har kimga berishi kerak.</string>
     <string name="relay_checkup_check_older_history">Eskiroq tarix (taxminiy)</string>
     <string name="relay_checkup_kept">qoldirildi</string>
     <string name="relay_checkup_kept_note">Siz bu relayni o'z holicha qoldirishni tanladingiz. Biror narsa o'zgarmaguncha u muammo sifatida hisoblanmaydi.</string>

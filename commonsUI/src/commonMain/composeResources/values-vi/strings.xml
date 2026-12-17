@@ -3140,7 +3140,7 @@
     <string name="relay_checkup_verdict_leaky">Không riêng tư</string>
     <string name="relay_checkup_verdict_read_only">Từ chối bài đăng</string>
     <string name="relay_checkup_verdict_paid">Trả phí</string>
-    <string name="relay_checkup_verdict_needs_login">Cần đăng nhập</string>
+    <string name="relay_checkup_verdict_needs_login">Đăng nhập bị từ chối</string>
     <string name="relay_checkup_verdict_offline">Ngoại tuyến</string>
     <string name="relay_checkup_verdict_not_tested">Chưa kiểm tra</string>
     <string name="relay_checkup_pill_up_to_date">Đã cập nhật</string>
@@ -3217,7 +3217,7 @@
     <string name="relay_checkup_line_refuses_stranger_dms">Từ chối DM từ người lạ</string>
     <string name="relay_checkup_line_refuses_posts">Từ chối bài đăng của bạn</string>
     <string name="relay_checkup_line_paid">Relay trả phí: phải trả tiền để đăng ở đây</string>
-    <string name="relay_checkup_line_needs_login">Yêu cầu bạn đăng nhập trước</string>
+    <string name="relay_checkup_line_needs_login">Đã từ chối ứng dụng, ngay cả sau khi nó đăng nhập</string>
     <string name="relay_checkup_line_finds_you">Tìm thấy hồ sơ của bạn</string>
     <string name="relay_checkup_line_no_search">Không hỗ trợ tìm kiếm</string>
     <plurals name="relay_checkup_line_sample">
@@ -3252,7 +3252,7 @@
     <string name="relay_checkup_replace_private">Thay bằng relay riêng tư</string>
     <string name="relay_checkup_find_a_relay">Tìm relay</string>
     <string name="relay_checkup_keep">Vẫn giữ</string>
-    <string name="relay_checkup_log_in">Đăng nhập</string>
+    <string name="relay_checkup_log_in">Cài đặt đăng nhập</string>
     <string name="relay_checkup_open_payment">Mở trang thanh toán</string>
     <string name="relay_checkup_check_again">Kiểm tra lại</string>
     <string name="relay_checkup_advanced">Nâng cao</string>
@@ -3286,7 +3286,7 @@
     <string name="relay_checkup_report_leaky">Chưa đủ riêng tư</string>
     <string name="relay_checkup_report_read_only">Không nhận sự kiện của bạn</string>
     <string name="relay_checkup_report_paid">Relay trả phí</string>
-    <string name="relay_checkup_report_needs_login">Cần bạn đăng nhập</string>
+    <string name="relay_checkup_report_needs_login">Không cho ứng dụng vào</string>
     <string name="relay_checkup_report_offline">Không thể kết nối</string>
     <string name="relay_checkup_report_not_tested">Chưa kiểm tra</string>
     <string name="relay_checkup_used_for">Dùng cho: %1$s</string>
@@ -3302,9 +3302,6 @@
     <string name="relay_checkup_check_relay_info_missing">không có</string>
     <string name="relay_checkup_check_free">Miễn phí, không cần trả tiền</string>
     <string name="relay_checkup_check_paid">Relay trả phí</string>
-    <string name="relay_checkup_check_asks_login">Yêu cầu bạn đăng nhập</string>
-    <string name="relay_checkup_always">luôn luôn</string>
-    <string name="relay_checkup_never">không bao giờ</string>
     <string name="relay_checkup_yes">có</string>
     <string name="relay_checkup_no">không</string>
     <string name="relay_checkup_check_accepts_your_posts">Nhận bài đăng của bạn</string>
@@ -3344,12 +3341,12 @@
     <string name="relay_checkup_explain_read_only_inbox">Relay này từ chối sự kiện từ người lạ, nên phản hồi và DM của họ có thể không bao giờ đến được với bạn.</string>
     <string name="relay_checkup_explain_read_only">Relay này từ chối sự kiện của bạn, nên mọi thứ gửi tới đó đều bị mất.</string>
     <string name="relay_checkup_explain_paid">Relay này thu phí để đăng bài. Hãy trả phí trên trang của nó, hoặc chọn một relay miễn phí.</string>
-    <string name="relay_checkup_explain_needs_login">Relay này yêu cầu bạn đăng nhập trước khi làm việc này. Hãy cho phép Amethyst đăng nhập vào nó.</string>
+    <string name="relay_checkup_explain_needs_login">Ứng dụng đăng nhập vào các relay yêu cầu, nhưng relay này vẫn từ chối nó. Hãy kiểm tra trong cài đặt đăng nhập rằng Amethyst được phép đăng nhập vào nó, hoặc thay nó.</string>
     <string name="relay_checkup_explain_offline">Ứng dụng không thể kết nối tới relay này. Nếu nó vẫn ngừng hoạt động, hãy thay thế nó.</string>
     <string name="relay_checkup_explain_slow">Relay này phản hồi chậm, làm chậm bảng tin và bài đăng của bạn.</string>
-    <string name="relay_checkup_line_login_to_read">Chỉ hiển thị sự kiện của bạn cho người đã đăng nhập</string>
+    <string name="relay_checkup_line_login_to_read">Từ chối người đọc, ngay cả sau khi họ đăng nhập</string>
     <string name="relay_checkup_report_login_to_read">Ẩn sự kiện của bạn khỏi các ứng dụng khác</string>
-    <string name="relay_checkup_explain_login_to_read">Ứng dụng của người khác thường không đăng nhập, nên họ không đọc được sự kiện của bạn ở đây. Các relay này nên cung cấp chúng cho bất kỳ ai.</string>
+    <string name="relay_checkup_explain_login_to_read">Ứng dụng của người khác không thể đọc sự kiện của bạn ở đây, ngay cả sau khi đăng nhập. Các relay này nên cung cấp chúng cho bất kỳ ai.</string>
     <string name="relay_checkup_check_older_history">Lịch sử cũ hơn (ước tính)</string>
     <string name="relay_checkup_kept">đã giữ</string>
     <string name="relay_checkup_kept_note">Bạn đã chọn giữ nguyên relay này. Nó sẽ không bị tính là vấn đề cho đến khi có gì thay đổi.</string>

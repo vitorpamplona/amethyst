@@ -11675,7 +11675,7 @@
     <string name="relay_checkup_verdict_leaky">Inte privat</string>
     <string name="relay_checkup_verdict_read_only">Nekar inlägg</string>
     <string name="relay_checkup_verdict_paid">Betalt</string>
-    <string name="relay_checkup_verdict_needs_login">Kräver inloggning</string>
+    <string name="relay_checkup_verdict_needs_login">Inloggning nekad</string>
     <string name="relay_checkup_verdict_offline">Offline</string>
     <string name="relay_checkup_verdict_not_tested">Inte kontrollerat än</string>
     <string name="relay_checkup_pill_up_to_date">Aktuell</string>
@@ -11752,7 +11752,7 @@
     <string name="relay_checkup_line_refuses_stranger_dms">Nekar DM från främlingar</string>
     <string name="relay_checkup_line_refuses_posts">Nekar dina inlägg</string>
     <string name="relay_checkup_line_paid">Betalrelä: betala för att publicera här</string>
-    <string name="relay_checkup_line_needs_login">Ber dig logga in först</string>
+    <string name="relay_checkup_line_needs_login">Avvisade appen, även efter att den loggat in</string>
     <string name="relay_checkup_line_finds_you">Hittar din profil</string>
     <string name="relay_checkup_line_no_search">Stöder inte sökning</string>
     <plurals name="relay_checkup_line_sample">
@@ -11787,7 +11787,7 @@
     <string name="relay_checkup_replace_private">Ersätt med ett privat relä</string>
     <string name="relay_checkup_find_a_relay">Hitta ett relä</string>
     <string name="relay_checkup_keep">Behåll ändå</string>
-    <string name="relay_checkup_log_in">Logga in</string>
+    <string name="relay_checkup_log_in">Inloggningsinställningar</string>
     <string name="relay_checkup_open_payment">Öppna betalningssidan</string>
     <string name="relay_checkup_check_again">Kontrollera igen</string>
     <string name="relay_checkup_advanced">Avancerat</string>
@@ -11821,7 +11821,7 @@
     <string name="relay_checkup_report_leaky">Inte privat nog</string>
     <string name="relay_checkup_report_read_only">Tar inte emot dina händelser</string>
     <string name="relay_checkup_report_paid">Ett betalrelä</string>
-    <string name="relay_checkup_report_needs_login">Kräver att du loggar in</string>
+    <string name="relay_checkup_report_needs_login">Släpper inte in appen</string>
     <string name="relay_checkup_report_offline">Kunde inte ansluta</string>
     <string name="relay_checkup_report_not_tested">Inte kontrollerat än</string>
     <string name="relay_checkup_used_for">Används för: %1$s</string>
@@ -11837,9 +11837,6 @@
     <string name="relay_checkup_check_relay_info_missing">ingen</string>
     <string name="relay_checkup_check_free">Gratis, ingen betalning</string>
     <string name="relay_checkup_check_paid">Betalrelä</string>
-    <string name="relay_checkup_check_asks_login">Ber dig logga in</string>
-    <string name="relay_checkup_always">alltid</string>
-    <string name="relay_checkup_never">aldrig</string>
     <string name="relay_checkup_yes">ja</string>
     <string name="relay_checkup_no">nej</string>
     <string name="relay_checkup_check_accepts_your_posts">Tar emot dina inlägg</string>
@@ -11879,12 +11876,12 @@
     <string name="relay_checkup_explain_read_only_inbox">Det här reläet nekar händelser från främlingar, så deras svar och DM kanske aldrig når dig.</string>
     <string name="relay_checkup_explain_read_only">Det här reläet nekar dina händelser, så allt som skickas dit går förlorat.</string>
     <string name="relay_checkup_explain_paid">Det här reläet tar betalt för att publicera. Betala på dess sida eller välj ett gratis relä.</string>
-    <string name="relay_checkup_explain_needs_login">Det här reläet ber dig logga in innan det gör det här jobbet. Låt Amethyst logga in på det.</string>
+    <string name="relay_checkup_explain_needs_login">Appen loggar in på reläer som ber om det, och det här avvisade den ändå. Kontrollera i inloggningsinställningarna att Amethyst får logga in på det, eller byt ut det.</string>
     <string name="relay_checkup_explain_offline">Appen kunde inte ansluta till det här reläet. Om det förblir nere, byt ut det.</string>
     <string name="relay_checkup_explain_slow">Det här reläet svarar långsamt, vilket gör dina flöden och inlägg långsammare.</string>
-    <string name="relay_checkup_line_login_to_read">Visar bara dina händelser för dem som loggar in</string>
+    <string name="relay_checkup_line_login_to_read">Avvisar läsare, även efter att de loggat in</string>
     <string name="relay_checkup_report_login_to_read">Döljer dina händelser för andra appar</string>
-    <string name="relay_checkup_explain_login_to_read">Andras appar loggar oftast inte in, så de kan inte läsa dina händelser här. De här reläerna bör lämna ut dem till vem som helst.</string>
+    <string name="relay_checkup_explain_login_to_read">Andras appar kan inte läsa dina händelser här, även efter att de loggat in. De här reläerna borde lämna ut dem till vem som helst.</string>
     <string name="relay_checkup_check_older_history">Äldre historik (uppskattning)</string>
     <string name="relay_checkup_kept">behålls</string>
     <string name="relay_checkup_kept_note">Du valde att behålla det här reläet som det är. Det räknas inte som ett problem förrän något ändras.</string>

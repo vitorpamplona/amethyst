@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,6 +37,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -46,8 +48,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
@@ -60,19 +65,18 @@ import com.vitorpamplona.amethyst.commons.relays.checkup.RelayReach
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayResult
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRoleResult
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayVerdict
 import com.vitorpamplona.amethyst.commons.relays.checkup.ReplaceableState
 import com.vitorpamplona.amethyst.commons.relays.checkup.SendListsResult
 import com.vitorpamplona.amethyst.commons.relays.checkup.WriteOutcome
 import com.vitorpamplona.amethyst.commons.relays.health.RelayHealthStore
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_all_current
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_always
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_accepts_others
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_accepts_stranger_dm
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_accepts_stranger_reply
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_accepts_your_posts
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_again
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_asks_login
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_connects
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_deletes
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_check_delivers_dms
@@ -106,7 +110,6 @@ import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_old_copy
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_outdated
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_line_sample
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_measured_by_app
-import com.vitorpamplona.amethyst.commons.resources.relay_checkup_never
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_no
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_optional_current
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_optional_missing
@@ -265,6 +268,11 @@ internal fun LazyListScope.relayReportItems(
     }
 }
 
+/**
+ * The relay's report opens with its name, what is wrong in the user's words ("Missing some of
+ * your events") and exactly what ("Missing 412 posts · keeps only since Jun 1"), so the report
+ * reads on its own, in the wide layout's side pane too.
+ */
 @Composable
 internal fun ReportHero(
     result: RelayResult,
@@ -272,17 +280,29 @@ internal fun ReportHero(
 ) {
     val worst = result.worstRoleResult()
     val verdict = result.worst
-    val usedFor =
-        RelayRole.CHECKUP_ORDER
-            .filter { it in result.roles }
-            .map { stringRes(it.titleRes()) }
-            .joinToString(", ")
-    CheckupHero(
-        status = if (verdict.status == CheckStatus.NOT_TESTED) CheckStatus.RUNNING else verdict.pillStatus(),
-        title = stringRes(reportHeadlineRes(verdict, worst?.role)),
-        subtitle = if (usedFor.isNotEmpty()) stringRes(Res.string.relay_checkup_used_for, usedFor) else null,
-    ) {
-        CheckupRelayIcon(result.relay, result.iconUrl(result.relay, iconOf), size = 44.dp)
+    val status = if (verdict.status == CheckStatus.NOT_TESTED) CheckStatus.RUNNING else verdict.pillStatus()
+    val usedFor = rolesLine(result.roles)
+    Surface(shape = CheckupCardShape, color = status.color().copy(alpha = 0.10f), modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            CheckupRelayIcon(result.relay, result.iconUrl(result.relay, iconOf), size = 44.dp)
+            Column(Modifier.weight(1f)) {
+                Text(result.relay.displayUrl(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringRes(reportHeadlineRes(verdict, worst?.role)), style = MaterialTheme.typography.bodyLarge)
+                if (worst != null && verdict != RelayVerdict.GOOD && verdict != RelayVerdict.NOT_TESTED) {
+                    val line = evidenceLine(result, worst)
+                    if (line.isNotBlank()) {
+                        Text(line, style = MaterialTheme.typography.bodyMedium, color = if (status == CheckStatus.WARN || status == CheckStatus.BAD) status.color() else MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                if (usedFor.isNotEmpty()) {
+                    Text(stringRes(Res.string.relay_checkup_used_for, usedFor), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.grayText)
+                }
+            }
+        }
     }
 }
 
@@ -340,11 +360,7 @@ internal fun RenderCheck(
                     stringRes(if (check.paid) Res.string.relay_checkup_check_paid else Res.string.relay_checkup_check_free),
                     null,
                 )
-                CheckLine(
-                    if (check.authRequired) CheckStatus.GOOD else CheckStatus.NOT_TESTED,
-                    stringRes(Res.string.relay_checkup_check_asks_login),
-                    stringRes(if (check.authRequired) Res.string.relay_checkup_always else Res.string.relay_checkup_never),
-                )
+                // Whether it asks for a login (NIP-42) is not checked: the app logs in when asked.
             }
         }
 

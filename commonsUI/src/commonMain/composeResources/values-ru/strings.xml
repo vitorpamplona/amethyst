@@ -11361,7 +11361,7 @@
     <string name="relay_checkup_verdict_leaky">Не приватно</string>
     <string name="relay_checkup_verdict_read_only">Отклоняет посты</string>
     <string name="relay_checkup_verdict_paid">Платный</string>
-    <string name="relay_checkup_verdict_needs_login">Нужен вход</string>
+    <string name="relay_checkup_verdict_needs_login">Вход отклонён</string>
     <string name="relay_checkup_verdict_offline">Не в сети</string>
     <string name="relay_checkup_verdict_not_tested">Ещё не проверен</string>
     <string name="relay_checkup_pill_up_to_date">Актуально</string>
@@ -11468,7 +11468,7 @@
     <string name="relay_checkup_line_refuses_stranger_dms">Отклоняет DM от незнакомцев</string>
     <string name="relay_checkup_line_refuses_posts">Отклоняет ваши записи</string>
     <string name="relay_checkup_line_paid">Платный relay: публикация здесь платная</string>
-    <string name="relay_checkup_line_needs_login">Сначала просит войти</string>
+    <string name="relay_checkup_line_needs_login">Не пустил приложение, даже после входа</string>
     <string name="relay_checkup_line_finds_you">Находит ваш профиль</string>
     <string name="relay_checkup_line_no_search">Не поддерживает поиск</string>
     <plurals name="relay_checkup_line_sample">
@@ -11507,7 +11507,7 @@
     <string name="relay_checkup_replace_private">Заменить приватным relay</string>
     <string name="relay_checkup_find_a_relay">Найти relay</string>
     <string name="relay_checkup_keep">Всё равно оставить</string>
-    <string name="relay_checkup_log_in">Войти</string>
+    <string name="relay_checkup_log_in">Настройки входа</string>
     <string name="relay_checkup_open_payment">Открыть страницу оплаты</string>
     <string name="relay_checkup_check_again">Проверить снова</string>
     <string name="relay_checkup_advanced">Дополнительно</string>
@@ -11543,7 +11543,7 @@
     <string name="relay_checkup_report_leaky">Недостаточно приватен</string>
     <string name="relay_checkup_report_read_only">Не принимает ваши события</string>
     <string name="relay_checkup_report_paid">Платный relay</string>
-    <string name="relay_checkup_report_needs_login">Нужно войти</string>
+    <string name="relay_checkup_report_needs_login">Не пускает приложение</string>
     <string name="relay_checkup_report_offline">Не удалось подключиться</string>
     <string name="relay_checkup_report_not_tested">Ещё не проверен</string>
     <string name="relay_checkup_used_for">Используется для: %1$s</string>
@@ -11559,9 +11559,6 @@
     <string name="relay_checkup_check_relay_info_missing">нет</string>
     <string name="relay_checkup_check_free">Бесплатно, без оплаты</string>
     <string name="relay_checkup_check_paid">Платный relay</string>
-    <string name="relay_checkup_check_asks_login">Просит войти</string>
-    <string name="relay_checkup_always">всегда</string>
-    <string name="relay_checkup_never">никогда</string>
     <string name="relay_checkup_yes">да</string>
     <string name="relay_checkup_no">нет</string>
     <string name="relay_checkup_check_accepts_your_posts">Принимает ваши записи</string>
@@ -11603,12 +11600,12 @@
     <string name="relay_checkup_explain_read_only_inbox">Этот relay отклоняет события от незнакомцев, поэтому их ответы и DM могут так и не дойти до вас.</string>
     <string name="relay_checkup_explain_read_only">Этот relay отклоняет ваши события, поэтому всё, что туда отправлено, теряется.</string>
     <string name="relay_checkup_explain_paid">Этот relay берёт плату за публикацию. Оплатите на его странице или выберите бесплатный relay.</string>
-    <string name="relay_checkup_explain_needs_login">Этот relay просит вас войти, прежде чем выполнять эту работу. Разрешите Amethyst входить на него.</string>
+    <string name="relay_checkup_explain_needs_login">Приложение входит на relay, которые об этом просят, но этот всё равно его отклонил. Проверьте в настройках входа, что Amethyst может на него входить, или замените его.</string>
     <string name="relay_checkup_explain_offline">Приложению не удалось подключиться к этому relay. Если он так и не заработает, замените его.</string>
     <string name="relay_checkup_explain_slow">Этот relay отвечает медленно, из-за чего замедляются ваши ленты и записи.</string>
-    <string name="relay_checkup_line_login_to_read">Показывает ваши события только тем, кто вошёл</string>
+    <string name="relay_checkup_line_login_to_read">Не пускает читателей, даже после входа</string>
     <string name="relay_checkup_report_login_to_read">Скрывает ваши события от других приложений</string>
-    <string name="relay_checkup_explain_login_to_read">Приложения других людей обычно не выполняют вход, поэтому не могут прочитать здесь ваши события. Такие relay должны отдавать их кому угодно.</string>
+    <string name="relay_checkup_explain_login_to_read">Приложения других людей не могут читать здесь ваши события, даже после входа. Эти relay должны отдавать их всем.</string>
     <string name="relay_checkup_check_older_history">Более старая история (оценка)</string>
     <string name="relay_checkup_kept">оставлен</string>
     <string name="relay_checkup_kept_note">Вы решили оставить этот relay как есть. Он не будет считаться проблемой, пока что-нибудь не изменится.</string>

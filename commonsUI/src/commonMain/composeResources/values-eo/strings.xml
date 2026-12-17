@@ -3316,7 +3316,7 @@
     <string name="relay_checkup_verdict_leaky">Ne privata</string>
     <string name="relay_checkup_verdict_read_only">Rifuzas afiŝojn</string>
     <string name="relay_checkup_verdict_paid">Pagenda</string>
-    <string name="relay_checkup_verdict_needs_login">Bezonas ensaluton</string>
+    <string name="relay_checkup_verdict_needs_login">Ensaluto rifuzita</string>
     <string name="relay_checkup_verdict_offline">Eksterrete</string>
     <string name="relay_checkup_verdict_not_tested">Ankoraŭ ne kontrolita</string>
     <string name="relay_checkup_pill_up_to_date">Ĝisdata</string>
@@ -3393,7 +3393,7 @@
     <string name="relay_checkup_line_refuses_stranger_dms">Rifuzas DM-ojn de fremduloj</string>
     <string name="relay_checkup_line_refuses_posts">Rifuzas viajn afiŝojn</string>
     <string name="relay_checkup_line_paid">Pagenda relay-o: pagu por afiŝi ĉi tie</string>
-    <string name="relay_checkup_line_needs_login">Petas, ke vi unue ensalutu</string>
+    <string name="relay_checkup_line_needs_login">Forpelis la apon, eĉ post kiam ĝi ensalutis</string>
     <string name="relay_checkup_line_finds_you">Trovas vian profilon</string>
     <string name="relay_checkup_line_no_search">Ne subtenas serĉon</string>
     <plurals name="relay_checkup_line_sample">
@@ -3428,7 +3428,7 @@
     <string name="relay_checkup_replace_private">Anstataŭigi per privata relay-o</string>
     <string name="relay_checkup_find_a_relay">Trovi relay-on</string>
     <string name="relay_checkup_keep">Tamen konservi</string>
-    <string name="relay_checkup_log_in">Ensaluti</string>
+    <string name="relay_checkup_log_in">Agordoj de ensaluto</string>
     <string name="relay_checkup_open_payment">Malfermi pagpaĝon</string>
     <string name="relay_checkup_check_again">Kontroli denove</string>
     <string name="relay_checkup_advanced">Altnivele</string>
@@ -3462,7 +3462,7 @@
     <string name="relay_checkup_report_leaky">Ne sufiĉe privata</string>
     <string name="relay_checkup_report_read_only">Ne akceptas viajn eventojn</string>
     <string name="relay_checkup_report_paid">Pagenda relay-o</string>
-    <string name="relay_checkup_report_needs_login">Vi devas ensaluti</string>
+    <string name="relay_checkup_report_needs_login">Ne enlasas la apon</string>
     <string name="relay_checkup_report_offline">Ne povis konektiĝi</string>
     <string name="relay_checkup_report_not_tested">Ankoraŭ ne kontrolita</string>
     <string name="relay_checkup_used_for">Uzata por: %1$s</string>
@@ -3478,9 +3478,6 @@
     <string name="relay_checkup_check_relay_info_missing">neniuj</string>
     <string name="relay_checkup_check_free">Senpaga, sen pago</string>
     <string name="relay_checkup_check_paid">Pagenda relay-o</string>
-    <string name="relay_checkup_check_asks_login">Petas, ke vi ensalutu</string>
-    <string name="relay_checkup_always">ĉiam</string>
-    <string name="relay_checkup_never">neniam</string>
     <string name="relay_checkup_yes">jes</string>
     <string name="relay_checkup_no">ne</string>
     <string name="relay_checkup_check_accepts_your_posts">Akceptas viajn afiŝojn</string>
@@ -3520,12 +3517,12 @@
     <string name="relay_checkup_explain_read_only_inbox">Ĉi tiu relay-o rifuzas eventojn de fremduloj, do iliaj respondoj kaj DM-oj eble neniam atingos vin.</string>
     <string name="relay_checkup_explain_read_only">Ĉi tiu relay-o rifuzas viajn eventojn, do ĉio sendita tien perdiĝas.</string>
     <string name="relay_checkup_explain_paid">Ĉi tiu relay-o postulas pagon por afiŝi. Pagu en ĝia paĝo aŭ elektu senpagan relay-on.</string>
-    <string name="relay_checkup_explain_needs_login">Ĉi tiu relay-o petas, ke vi ensalutu, antaŭ ol ĝi faras ĉi tiun laboron. Permesu al Amethyst ensaluti al ĝi.</string>
+    <string name="relay_checkup_explain_needs_login">La apo ensalutas al relay-oj, kiuj petas tion, kaj ĉi tiu tamen rifuzis ĝin. Kontrolu en la agordoj de ensaluto, ke Amethyst rajtas ensaluti al ĝi, aŭ anstataŭigu ĝin.</string>
     <string name="relay_checkup_explain_offline">La apo ne povis konektiĝi al ĉi tiu relay-o. Se ĝi restas nefunkcia, anstataŭigu ĝin.</string>
     <string name="relay_checkup_explain_slow">Ĉi tiu relay-o respondas malrapide, kio malrapidigas viajn fluojn kaj afiŝojn.</string>
-    <string name="relay_checkup_line_login_to_read">Montras viajn eventojn nur al tiuj, kiuj ensalutas</string>
+    <string name="relay_checkup_line_login_to_read">Forpelas legantojn, eĉ post kiam ili ensalutas</string>
     <string name="relay_checkup_report_login_to_read">Kaŝas viajn eventojn de aliaj apoj</string>
-    <string name="relay_checkup_explain_login_to_read">La apoj de aliaj homoj kutime ne ensalutas, do ili ne povas legi viajn eventojn ĉi tie. Ĉi tiuj relay-oj donu ilin al ĉiu.</string>
+    <string name="relay_checkup_explain_login_to_read">La apoj de aliaj homoj ne povas legi viajn eventojn ĉi tie, eĉ post kiam ili ensalutas. Ĉi tiuj relay-oj devus doni ilin al iu ajn.</string>
     <string name="relay_checkup_check_older_history">Pli malnova historio (takso)</string>
     <string name="relay_checkup_kept">konservita</string>
     <string name="relay_checkup_kept_note">Vi elektis konservi ĉi tiun relay-on tia, kia ĝi estas. Ĝi ne kalkuliĝos kiel problemo, ĝis io ŝanĝiĝos.</string>

@@ -3316,7 +3316,7 @@
     <string name="relay_checkup_verdict_leaky">தனிப்பட்டது அல்ல</string>
     <string name="relay_checkup_verdict_read_only">இடுகைகளை மறுக்கிறது</string>
     <string name="relay_checkup_verdict_paid">கட்டணம்</string>
-    <string name="relay_checkup_verdict_needs_login">உள்நுழைவு தேவை</string>
+    <string name="relay_checkup_verdict_needs_login">உள்நுழைவு மறுக்கப்பட்டது</string>
     <string name="relay_checkup_verdict_offline">ஆஃப்லைன்</string>
     <string name="relay_checkup_verdict_not_tested">இன்னும் சோதிக்கவில்லை</string>
     <string name="relay_checkup_pill_up_to_date">புதுப்பித்தது</string>
@@ -3393,7 +3393,7 @@
     <string name="relay_checkup_line_refuses_stranger_dms">அந்நியர்களின் DM-களை மறுக்கிறது</string>
     <string name="relay_checkup_line_refuses_posts">உங்கள் இடுகைகளை மறுக்கிறது</string>
     <string name="relay_checkup_line_paid">கட்டண ரிலே: இங்கே இடுகையிடக் கட்டணம் செலுத்துங்கள்</string>
-    <string name="relay_checkup_line_needs_login">முதலில் உள்நுழையக் கேட்கிறது</string>
+    <string name="relay_checkup_line_needs_login">உள்நுழைந்த பிறகும் செயலியை மறுத்தது</string>
     <string name="relay_checkup_line_finds_you">உங்கள் சுயவிவரத்தைக் கண்டுபிடிக்கிறது</string>
     <string name="relay_checkup_line_no_search">தேடலை ஆதரிக்கவில்லை</string>
     <plurals name="relay_checkup_line_sample">
@@ -3428,7 +3428,7 @@
     <string name="relay_checkup_replace_private">தனிப்பட்ட ரிலேயால் மாற்று</string>
     <string name="relay_checkup_find_a_relay">ரிலேயைக் கண்டுபிடி</string>
     <string name="relay_checkup_keep">இருந்தாலும் வைத்திரு</string>
-    <string name="relay_checkup_log_in">உள்நுழைக</string>
+    <string name="relay_checkup_log_in">உள்நுழைவு அமைப்புகள்</string>
     <string name="relay_checkup_open_payment">கட்டணப் பக்கத்தைத் திற</string>
     <string name="relay_checkup_check_again">மீண்டும் சோதி</string>
     <string name="relay_checkup_advanced">மேம்பட்டவை</string>
@@ -3462,7 +3462,7 @@
     <string name="relay_checkup_report_leaky">போதுமான தனியுரிமை இல்லை</string>
     <string name="relay_checkup_report_read_only">உங்கள் நிகழ்வுகளை ஏற்கவில்லை</string>
     <string name="relay_checkup_report_paid">கட்டண ரிலே</string>
-    <string name="relay_checkup_report_needs_login">நீங்கள் உள்நுழைய வேண்டும்</string>
+    <string name="relay_checkup_report_needs_login">செயலியை உள்ளே விடுவதில்லை</string>
     <string name="relay_checkup_report_offline">இணைக்க முடியவில்லை</string>
     <string name="relay_checkup_report_not_tested">இன்னும் சோதிக்கவில்லை</string>
     <string name="relay_checkup_used_for">பயன்பாடு: %1$s</string>
@@ -3478,9 +3478,6 @@
     <string name="relay_checkup_check_relay_info_missing">இல்லை</string>
     <string name="relay_checkup_check_free">இலவசம், கட்டணம் இல்லை</string>
     <string name="relay_checkup_check_paid">கட்டண ரிலே</string>
-    <string name="relay_checkup_check_asks_login">உள்நுழையக் கேட்கிறது</string>
-    <string name="relay_checkup_always">எப்போதும்</string>
-    <string name="relay_checkup_never">ஒருபோதும் இல்லை</string>
     <string name="relay_checkup_yes">ஆம்</string>
     <string name="relay_checkup_no">இல்லை</string>
     <string name="relay_checkup_check_accepts_your_posts">உங்கள் இடுகைகளை ஏற்கிறது</string>
@@ -3520,12 +3517,12 @@
     <string name="relay_checkup_explain_read_only_inbox">இந்த ரிலே அந்நியர்களின் நிகழ்வுகளை மறுக்கிறது, அதனால் அவர்களின் பதில்களும் DM-களும் உங்களை ஒருபோதும் அடையாமல் போகலாம்.</string>
     <string name="relay_checkup_explain_read_only">இந்த ரிலே உங்கள் நிகழ்வுகளை மறுக்கிறது, அதனால் அங்கே அனுப்பப்படும் எதுவும் இழக்கப்படும்.</string>
     <string name="relay_checkup_explain_paid">இந்த ரிலே இடுகையிடக் கட்டணம் வசூலிக்கிறது. அதன் பக்கத்தில் கட்டணம் செலுத்துங்கள், அல்லது இலவச ரிலேயைத் தேர்ந்தெடுங்கள்.</string>
-    <string name="relay_checkup_explain_needs_login">இந்த வேலையைச் செய்வதற்கு முன் இந்த ரிலே உங்களை உள்நுழையக் கேட்கிறது. Amethyst இதில் உள்நுழைய அனுமதியுங்கள்.</string>
+    <string name="relay_checkup_explain_needs_login">கேட்கும் ரிலேக்களில் செயலி உள்நுழைகிறது, ஆனாலும் இது அதை மறுத்தது. Amethyst இதில் உள்நுழைய அனுமதி உள்ளதா என உள்நுழைவு அமைப்புகளில் சரிபார்க்கவும், அல்லது இதை மாற்றவும்.</string>
     <string name="relay_checkup_explain_offline">செயலியால் இந்த ரிலேயுடன் இணைக்க முடியவில்லை. இது தொடர்ந்து செயலிழந்தால், இதை மாற்றுங்கள்.</string>
     <string name="relay_checkup_explain_slow">இந்த ரிலே மெதுவாகப் பதிலளிக்கிறது, இது உங்கள் ஃபீட்களையும் இடுகைகளையும் மெதுவாக்குகிறது.</string>
-    <string name="relay_checkup_line_login_to_read">உள்நுழைபவர்களுக்கு மட்டுமே உங்கள் நிகழ்வுகளைக் காட்டுகிறது</string>
+    <string name="relay_checkup_line_login_to_read">உள்நுழைந்த பிறகும் வாசகர்களை மறுக்கிறது</string>
     <string name="relay_checkup_report_login_to_read">மற்ற செயலிகளிடமிருந்து உங்கள் நிகழ்வுகளை மறைக்கிறது</string>
-    <string name="relay_checkup_explain_login_to_read">மற்றவர்களின் செயலிகள் பொதுவாக உள்நுழைவதில்லை, அதனால் அவை இங்கே உங்கள் நிகழ்வுகளைப் படிக்க முடியாது. இந்த ரிலேக்கள் அவற்றை யாருக்கும் தர வேண்டும்.</string>
+    <string name="relay_checkup_explain_login_to_read">பிறரின் செயலிகள் உள்நுழைந்த பிறகும் இங்கே உங்கள் நிகழ்வுகளைப் படிக்க முடியாது. இந்த ரிலேக்கள் அவற்றை யாருக்கும் வழங்க வேண்டும்.</string>
     <string name="relay_checkup_check_older_history">பழைய வரலாறு (மதிப்பீடு)</string>
     <string name="relay_checkup_kept">வைக்கப்பட்டது</string>
     <string name="relay_checkup_kept_note">இந்த ரிலேயை அப்படியே வைத்திருக்க நீங்கள் தேர்ந்தெடுத்தீர்கள். ஏதாவது மாறும் வரை இது சிக்கலாகக் கணக்கிடப்படாது.</string>

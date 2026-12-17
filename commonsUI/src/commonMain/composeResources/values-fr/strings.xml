@@ -10551,7 +10551,7 @@
     <string name="relay_checkup_verdict_leaky">Pas privé</string>
     <string name="relay_checkup_verdict_read_only">Refuse les publications</string>
     <string name="relay_checkup_verdict_paid">Payant</string>
-    <string name="relay_checkup_verdict_needs_login">Connexion requise</string>
+    <string name="relay_checkup_verdict_needs_login">Connexion refusée</string>
     <string name="relay_checkup_verdict_offline">Hors ligne</string>
     <string name="relay_checkup_verdict_not_tested">Pas encore vérifié</string>
     <string name="relay_checkup_pill_up_to_date">À jour</string>
@@ -10628,7 +10628,7 @@
     <string name="relay_checkup_line_refuses_stranger_dms">Refuse les MP d'inconnus</string>
     <string name="relay_checkup_line_refuses_posts">Refuse vos publications</string>
     <string name="relay_checkup_line_paid">Relais payant : payez pour y publier</string>
-    <string name="relay_checkup_line_needs_login">Vous demande d'abord de vous connecter</string>
+    <string name="relay_checkup_line_needs_login">A refusé l'application, même après sa connexion</string>
     <string name="relay_checkup_line_finds_you">Trouve votre profil</string>
     <string name="relay_checkup_line_no_search">Ne prend pas en charge la recherche</string>
     <plurals name="relay_checkup_line_sample">
@@ -10663,7 +10663,7 @@
     <string name="relay_checkup_replace_private">Remplacer par un relais privé</string>
     <string name="relay_checkup_find_a_relay">Trouver un relais</string>
     <string name="relay_checkup_keep">Garder quand même</string>
-    <string name="relay_checkup_log_in">Se connecter</string>
+    <string name="relay_checkup_log_in">Paramètres de connexion</string>
     <string name="relay_checkup_open_payment">Ouvrir la page de paiement</string>
     <string name="relay_checkup_check_again">Vérifier à nouveau</string>
     <string name="relay_checkup_advanced">Avancé</string>
@@ -10697,7 +10697,7 @@
     <string name="relay_checkup_report_leaky">Pas assez privé</string>
     <string name="relay_checkup_report_read_only">N'accepte pas vos événements</string>
     <string name="relay_checkup_report_paid">Un relais payant</string>
-    <string name="relay_checkup_report_needs_login">Vous devez vous connecter</string>
+    <string name="relay_checkup_report_needs_login">Ne laisse pas entrer l'application</string>
     <string name="relay_checkup_report_offline">Connexion impossible</string>
     <string name="relay_checkup_report_not_tested">Pas encore vérifié</string>
     <string name="relay_checkup_used_for">Utilisé pour : %1$s</string>
@@ -10713,9 +10713,6 @@
     <string name="relay_checkup_check_relay_info_missing">aucune</string>
     <string name="relay_checkup_check_free">Gratuit, sans paiement</string>
     <string name="relay_checkup_check_paid">Relais payant</string>
-    <string name="relay_checkup_check_asks_login">Vous demande de vous connecter</string>
-    <string name="relay_checkup_always">toujours</string>
-    <string name="relay_checkup_never">jamais</string>
     <string name="relay_checkup_yes">oui</string>
     <string name="relay_checkup_no">non</string>
     <string name="relay_checkup_check_accepts_your_posts">Accepte vos publications</string>
@@ -10755,12 +10752,12 @@
     <string name="relay_checkup_explain_read_only_inbox">Ce relais refuse les événements d'inconnus, donc leurs réponses et MP risquent de ne jamais vous parvenir.</string>
     <string name="relay_checkup_explain_read_only">Ce relais refuse vos événements, donc tout ce qui y est envoyé est perdu.</string>
     <string name="relay_checkup_explain_paid">Ce relais fait payer pour publier. Payez sur sa page ou choisissez un relais gratuit.</string>
-    <string name="relay_checkup_explain_needs_login">Ce relais vous demande de vous connecter avant de faire ce travail. Autorisez Amethyst à s'y connecter.</string>
+    <string name="relay_checkup_explain_needs_login">L'application se connecte aux relais qui le demandent, et celui-ci l'a quand même refusée. Vérifiez dans les paramètres de connexion qu'Amethyst a le droit de s'y connecter, ou remplacez-le.</string>
     <string name="relay_checkup_explain_offline">L'application n'a pas pu se connecter à ce relais. S'il reste hors service, remplacez-le.</string>
     <string name="relay_checkup_explain_slow">Ce relais répond lentement, ce qui ralentit vos flux et vos publications.</string>
-    <string name="relay_checkup_line_login_to_read">Ne montre vos événements qu'aux personnes connectées</string>
+    <string name="relay_checkup_line_login_to_read">Refuse les lecteurs, même après leur connexion</string>
     <string name="relay_checkup_report_login_to_read">Cache vos événements aux autres applications</string>
-    <string name="relay_checkup_explain_login_to_read">Les applications des autres ne se connectent généralement pas, elles ne peuvent donc pas lire vos événements ici. Ces relais devraient les remettre à tout le monde.</string>
+    <string name="relay_checkup_explain_login_to_read">Les applications des autres ne peuvent pas lire vos événements ici, même après s'être connectées. Ces relais devraient les fournir à tout le monde.</string>
     <string name="relay_checkup_check_older_history">Historique plus ancien (estimation)</string>
     <string name="relay_checkup_kept">gardé</string>
     <string name="relay_checkup_kept_note">Vous avez choisi de garder ce relais tel quel. Il ne comptera pas comme un problème tant que rien ne change.</string>

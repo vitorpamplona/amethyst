@@ -12571,7 +12571,7 @@
     <string name="relay_checkup_verdict_leaky">Není soukromé</string>
     <string name="relay_checkup_verdict_read_only">Odmítá příspěvky</string>
     <string name="relay_checkup_verdict_paid">Placené</string>
-    <string name="relay_checkup_verdict_needs_login">Vyžaduje přihlášení</string>
+    <string name="relay_checkup_verdict_needs_login">Přihlášení odmítnuto</string>
     <string name="relay_checkup_verdict_offline">Offline</string>
     <string name="relay_checkup_verdict_not_tested">Zatím nezkontrolováno</string>
     <string name="relay_checkup_pill_up_to_date">Aktuální</string>
@@ -12678,7 +12678,7 @@
     <string name="relay_checkup_line_refuses_stranger_dms">Odmítá DM od cizích lidí</string>
     <string name="relay_checkup_line_refuses_posts">Odmítá vaše příspěvky</string>
     <string name="relay_checkup_line_paid">Placené relé: za publikování se platí</string>
-    <string name="relay_checkup_line_needs_login">Nejdřív chce, abyste se přihlásili</string>
+    <string name="relay_checkup_line_needs_login">Odmítlo aplikaci, i když se přihlásila</string>
     <string name="relay_checkup_line_finds_you">Najde váš profil</string>
     <string name="relay_checkup_line_no_search">Nepodporuje vyhledávání</string>
     <plurals name="relay_checkup_line_sample">
@@ -12717,7 +12717,7 @@
     <string name="relay_checkup_replace_private">Nahradit soukromým relé</string>
     <string name="relay_checkup_find_a_relay">Najít relé</string>
     <string name="relay_checkup_keep">Přesto ponechat</string>
-    <string name="relay_checkup_log_in">Přihlásit se</string>
+    <string name="relay_checkup_log_in">Nastavení přihlášení</string>
     <string name="relay_checkup_open_payment">Otevřít platební stránku</string>
     <string name="relay_checkup_check_again">Zkontrolovat znovu</string>
     <string name="relay_checkup_advanced">Pokročilé</string>
@@ -12753,7 +12753,7 @@
     <string name="relay_checkup_report_leaky">Není dost soukromé</string>
     <string name="relay_checkup_report_read_only">Nepřijímá vaše události</string>
     <string name="relay_checkup_report_paid">Placené relé</string>
-    <string name="relay_checkup_report_needs_login">Musíte se přihlásit</string>
+    <string name="relay_checkup_report_needs_login">Nepustí aplikaci dovnitř</string>
     <string name="relay_checkup_report_offline">Nelze se připojit</string>
     <string name="relay_checkup_report_not_tested">Zatím nezkontrolováno</string>
     <string name="relay_checkup_used_for">Použití: %1$s</string>
@@ -12769,9 +12769,6 @@
     <string name="relay_checkup_check_relay_info_missing">žádné</string>
     <string name="relay_checkup_check_free">Zdarma, bez platby</string>
     <string name="relay_checkup_check_paid">Placené relé</string>
-    <string name="relay_checkup_check_asks_login">Chce přihlášení</string>
-    <string name="relay_checkup_always">vždy</string>
-    <string name="relay_checkup_never">nikdy</string>
     <string name="relay_checkup_yes">ano</string>
     <string name="relay_checkup_no">ne</string>
     <string name="relay_checkup_check_accepts_your_posts">Přijímá vaše příspěvky</string>
@@ -12813,12 +12810,12 @@
     <string name="relay_checkup_explain_read_only_inbox">Toto relé odmítá události od cizích lidí, takže se k vám jejich odpovědi a DM nemusí nikdy dostat.</string>
     <string name="relay_checkup_explain_read_only">Toto relé odmítá vaše události, takže vše, co se tam pošle, se ztratí.</string>
     <string name="relay_checkup_explain_paid">Toto relé si za publikování účtuje poplatek. Zaplaťte na jeho stránce, nebo zvolte relé zdarma.</string>
-    <string name="relay_checkup_explain_needs_login">Toto relé chce, abyste se přihlásili, než tuto práci udělá. Povolte Amethystu, aby se k němu přihlásil.</string>
+    <string name="relay_checkup_explain_needs_login">Aplikace se přihlašuje k relé, která o to žádají, a toto ji přesto odmítlo. V nastavení přihlášení zkontrolujte, že se k němu Amethyst smí přihlásit, nebo ho nahraďte.</string>
     <string name="relay_checkup_explain_offline">Aplikace se k tomuto relé nemohla připojit. Pokud zůstane nedostupné, nahraďte ho.</string>
     <string name="relay_checkup_explain_slow">Toto relé odpovídá pomalu, což zpomaluje vaše kanály i příspěvky.</string>
-    <string name="relay_checkup_line_login_to_read">Ukazuje vaše události jen přihlášeným</string>
+    <string name="relay_checkup_line_login_to_read">Odmítá čtenáře, i když se přihlásí</string>
     <string name="relay_checkup_report_login_to_read">Skrývá vaše události před jinými aplikacemi</string>
-    <string name="relay_checkup_explain_login_to_read">Aplikace ostatních lidí se obvykle nepřihlašují, takže tu vaše události nepřečtou. Tato relé by je měla vydávat komukoli.</string>
+    <string name="relay_checkup_explain_login_to_read">Aplikace ostatních tu nemohou číst vaše události, ani když se přihlásí. Tato relé by je měla vydat komukoli.</string>
     <string name="relay_checkup_check_older_history">Starší historie (odhad)</string>
     <string name="relay_checkup_kept">ponecháno</string>
     <string name="relay_checkup_kept_note">Rozhodli jste se toto relé ponechat tak, jak je. Dokud se něco nezmění, nebude se počítat jako problém.</string>

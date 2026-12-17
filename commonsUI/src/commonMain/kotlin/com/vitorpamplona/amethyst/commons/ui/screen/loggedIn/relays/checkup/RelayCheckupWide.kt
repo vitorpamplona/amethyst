@@ -81,7 +81,7 @@ internal fun CheckupWide(
                     contentPadding = contentPadding,
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    sectionItems(state, paneActions, iconOf, onStart)
+                    sectionItems(state, paneActions, iconOf, onStart, selected)
                 }
                 VerticalDivider()
                 LazyColumn(
@@ -98,7 +98,7 @@ internal fun CheckupWide(
                 contentPadding = contentPadding,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                sectionItems(state, paneActions, iconOf, onStart)
+                sectionItems(state, paneActions, iconOf, onStart, selected)
                 reportPaneItems(state, selected, actions, iconOf, latency)
             }
         }
@@ -110,9 +110,10 @@ private fun LazyListScope.sectionItems(
     actions: RelayCheckupActions,
     iconOf: RelayIconUrl,
     onStart: () -> Unit,
+    selected: NormalizedRelayUrl?,
 ) {
     state.failure?.let { failure -> item(key = "failure") { CheckupFailureCard(failure, actions, onStart) } }
-    if (state.relays.isNotEmpty()) reportSections(state, actions, iconOf)
+    if (state.relays.isNotEmpty()) reportSections(state, actions, iconOf, selected)
     advancedItems(actions)
 }
 

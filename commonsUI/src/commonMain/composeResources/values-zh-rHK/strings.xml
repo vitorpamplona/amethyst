@@ -3127,7 +3127,7 @@
     <string name="relay_checkup_verdict_leaky">不私密</string>
     <string name="relay_checkup_verdict_read_only">拒絕貼文</string>
     <string name="relay_checkup_verdict_paid">付費</string>
-    <string name="relay_checkup_verdict_needs_login">需要登入</string>
+    <string name="relay_checkup_verdict_needs_login">登入被拒</string>
     <string name="relay_checkup_verdict_offline">離線</string>
     <string name="relay_checkup_verdict_not_tested">尚未檢查</string>
     <string name="relay_checkup_pill_up_to_date">已是最新</string>
@@ -3189,7 +3189,7 @@
     <string name="relay_checkup_line_refuses_stranger_dms">拒絕陌生人的私信</string>
     <string name="relay_checkup_line_refuses_posts">拒絕你的貼文</string>
     <string name="relay_checkup_line_paid">付費中繼：付費才能在此發文</string>
-    <string name="relay_checkup_line_needs_login">要求你先登入</string>
+    <string name="relay_checkup_line_needs_login">即使應用程式登入後仍拒絕了它</string>
     <string name="relay_checkup_line_finds_you">能找到你的個人資料</string>
     <string name="relay_checkup_line_no_search">不支援搜尋</string>
     <plurals name="relay_checkup_line_sample">
@@ -3222,7 +3222,7 @@
     <string name="relay_checkup_replace_private">換成私密中繼</string>
     <string name="relay_checkup_find_a_relay">尋找中繼</string>
     <string name="relay_checkup_keep">仍然保留</string>
-    <string name="relay_checkup_log_in">登入</string>
+    <string name="relay_checkup_log_in">登入設定</string>
     <string name="relay_checkup_open_payment">開啟付費頁面</string>
     <string name="relay_checkup_check_again">再次檢查</string>
     <string name="relay_checkup_advanced">進階</string>
@@ -3255,7 +3255,7 @@
     <string name="relay_checkup_report_leaky">不夠私密</string>
     <string name="relay_checkup_report_read_only">不接受你的事件</string>
     <string name="relay_checkup_report_paid">付費中繼</string>
-    <string name="relay_checkup_report_needs_login">需要你登入</string>
+    <string name="relay_checkup_report_needs_login">不讓應用程式進入</string>
     <string name="relay_checkup_report_offline">無法連線</string>
     <string name="relay_checkup_report_not_tested">尚未檢查</string>
     <string name="relay_checkup_used_for">用於：%1$s</string>
@@ -3271,9 +3271,6 @@
     <string name="relay_checkup_check_relay_info_missing">無</string>
     <string name="relay_checkup_check_free">免費，無需付費</string>
     <string name="relay_checkup_check_paid">付費中繼</string>
-    <string name="relay_checkup_check_asks_login">要求你登入</string>
-    <string name="relay_checkup_always">總是</string>
-    <string name="relay_checkup_never">從不</string>
     <string name="relay_checkup_yes">是</string>
     <string name="relay_checkup_no">否</string>
     <string name="relay_checkup_check_accepts_your_posts">接受你的貼文</string>
@@ -3312,12 +3309,12 @@
     <string name="relay_checkup_explain_read_only_inbox">此中繼拒絕陌生人的事件，因此他們的回覆和私信可能永遠到不了你這裡。</string>
     <string name="relay_checkup_explain_read_only">此中繼拒絕你的事件，因此發到那裡的內容都會丟失。</string>
     <string name="relay_checkup_explain_paid">此中繼發文需要付費。請在它的頁面付費，或選擇一個免費中繼。</string>
-    <string name="relay_checkup_explain_needs_login">此中繼要求你先登入才會做這項工作。請允許 Amethyst 登入它。</string>
+    <string name="relay_checkup_explain_needs_login">應用程式會登入要求登入的中繼，但這個中繼仍然拒絕了它。請在登入設定中確認 Amethyst 可以登入它，或者替換它。</string>
     <string name="relay_checkup_explain_offline">應用程式無法連線到此中繼。如果它一直故障，請替換它。</string>
     <string name="relay_checkup_explain_slow">此中繼回應緩慢，會拖慢你的動態和發文。</string>
-    <string name="relay_checkup_line_login_to_read">只向登入的人顯示你的事件</string>
+    <string name="relay_checkup_line_login_to_read">即使讀者登入後也拒絕他們</string>
     <string name="relay_checkup_report_login_to_read">對其他應用程式隱藏你的事件</string>
-    <string name="relay_checkup_explain_login_to_read">別人的應用程式通常不會登入，因此無法在這裡讀取你的事件。這些中繼應把它們提供給任何人。</string>
+    <string name="relay_checkup_explain_login_to_read">即使登入後，其他人的應用程式也無法在這裡讀取你的事件。這些中繼應該把事件提供給任何人。</string>
     <string name="relay_checkup_check_older_history">更早的歷史（估計）</string>
     <string name="relay_checkup_kept">已保留</string>
     <string name="relay_checkup_kept_note">你選擇保持此中繼不變。在情況發生變化之前，它不會被算作問題。</string>

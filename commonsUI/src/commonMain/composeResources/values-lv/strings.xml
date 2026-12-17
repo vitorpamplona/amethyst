@@ -3308,7 +3308,7 @@
     <string name="relay_checkup_verdict_leaky">Nav privāts</string>
     <string name="relay_checkup_verdict_read_only">Noraida ierakstus</string>
     <string name="relay_checkup_verdict_paid">Maksas</string>
-    <string name="relay_checkup_verdict_needs_login">Jāpiesakās</string>
+    <string name="relay_checkup_verdict_needs_login">Pieteikšanās atteikta</string>
     <string name="relay_checkup_verdict_offline">Bezsaistē</string>
     <string name="relay_checkup_verdict_not_tested">Vēl nav pārbaudīts</string>
     <string name="relay_checkup_pill_up_to_date">Aktuāls</string>
@@ -3400,7 +3400,7 @@
     <string name="relay_checkup_line_refuses_stranger_dms">Noraida DM no svešiniekiem</string>
     <string name="relay_checkup_line_refuses_posts">Noraida jūsu ierakstus</string>
     <string name="relay_checkup_line_paid">Maksas relay: maksājiet, lai šeit publicētu</string>
-    <string name="relay_checkup_line_needs_login">Vispirms lūdz jūs pieteikties</string>
+    <string name="relay_checkup_line_needs_login">Atraidīja lietotni, pat pēc tam, kad tā pieteicās</string>
     <string name="relay_checkup_line_finds_you">Atrod jūsu profilu</string>
     <string name="relay_checkup_line_no_search">Neatbalsta meklēšanu</string>
     <plurals name="relay_checkup_line_sample">
@@ -3437,7 +3437,7 @@
     <string name="relay_checkup_replace_private">Aizstāt ar privātu relay</string>
     <string name="relay_checkup_find_a_relay">Atrast relay</string>
     <string name="relay_checkup_keep">Tomēr paturēt</string>
-    <string name="relay_checkup_log_in">Pieteikties</string>
+    <string name="relay_checkup_log_in">Pieteikšanās iestatījumi</string>
     <string name="relay_checkup_open_payment">Atvērt maksājuma lapu</string>
     <string name="relay_checkup_check_again">Pārbaudīt vēlreiz</string>
     <string name="relay_checkup_advanced">Papildu</string>
@@ -3472,7 +3472,7 @@
     <string name="relay_checkup_report_leaky">Nav pietiekami privāts</string>
     <string name="relay_checkup_report_read_only">Nepieņem jūsu notikumus</string>
     <string name="relay_checkup_report_paid">Maksas relay</string>
-    <string name="relay_checkup_report_needs_login">Jums jāpiesakās</string>
+    <string name="relay_checkup_report_needs_login">Nelaiž lietotni iekšā</string>
     <string name="relay_checkup_report_offline">Neizdevās savienoties</string>
     <string name="relay_checkup_report_not_tested">Vēl nav pārbaudīts</string>
     <string name="relay_checkup_used_for">Izmanto: %1$s</string>
@@ -3488,9 +3488,6 @@
     <string name="relay_checkup_check_relay_info_missing">nav</string>
     <string name="relay_checkup_check_free">Bezmaksas, bez maksājuma</string>
     <string name="relay_checkup_check_paid">Maksas relay</string>
-    <string name="relay_checkup_check_asks_login">Lūdz jūs pieteikties</string>
-    <string name="relay_checkup_always">vienmēr</string>
-    <string name="relay_checkup_never">nekad</string>
     <string name="relay_checkup_yes">jā</string>
     <string name="relay_checkup_no">nē</string>
     <string name="relay_checkup_check_accepts_your_posts">Pieņem jūsu ierakstus</string>
@@ -3531,12 +3528,12 @@
     <string name="relay_checkup_explain_read_only_inbox">Šis relay noraida notikumus no svešiniekiem, tāpēc viņu atbildes un DM var jūs nekad nesasniegt.</string>
     <string name="relay_checkup_explain_read_only">Šis relay noraida jūsu notikumus, tāpēc viss, kas tur nosūtīts, pazūd.</string>
     <string name="relay_checkup_explain_paid">Šis relay ņem maksu par publicēšanu. Samaksājiet tā lapā vai izvēlieties bezmaksas relay.</string>
-    <string name="relay_checkup_explain_needs_login">Šis relay lūdz jums pieteikties, pirms tas veic šo darbu. Ļaujiet Amethyst tajā pieteikties.</string>
+    <string name="relay_checkup_explain_needs_login">Lietotne piesakās relay, kas to lūdz, un šis to tomēr atraidīja. Pieteikšanās iestatījumos pārbaudiet, vai Amethyst drīkst tajā pieteikties, vai nomainiet to.</string>
     <string name="relay_checkup_explain_offline">Lietotne nevarēja savienoties ar šo relay. Ja tas joprojām nedarbojas, aizstājiet to.</string>
     <string name="relay_checkup_explain_slow">Šis relay atbild lēni, kas palēnina jūsu plūsmas un ierakstus.</string>
-    <string name="relay_checkup_line_login_to_read">Rāda jūsu notikumus tikai tiem, kas piesakās</string>
+    <string name="relay_checkup_line_login_to_read">Atraida lasītājus, pat pēc tam, kad viņi piesakās</string>
     <string name="relay_checkup_report_login_to_read">Slēpj jūsu notikumus no citām lietotnēm</string>
-    <string name="relay_checkup_explain_login_to_read">Citu cilvēku lietotnes parasti nepiesakās, tāpēc tās šeit nevar lasīt jūsu notikumus. Šiem relay tie jāizsniedz ikvienam.</string>
+    <string name="relay_checkup_explain_login_to_read">Citu cilvēku lietotnes šeit nevar lasīt jūsu notikumus, pat pēc pieteikšanās. Šiem relay tie būtu jāizsniedz ikvienam.</string>
     <string name="relay_checkup_check_older_history">Vecāka vēsture (aplēse)</string>
     <string name="relay_checkup_kept">paturēts</string>
     <string name="relay_checkup_kept_note">Jūs izvēlējāties paturēt šo relay tādu, kāds tas ir. Tas netiks uzskatīts par problēmu, līdz kaut kas mainīsies.</string>

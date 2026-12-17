@@ -3220,7 +3220,7 @@
     <string name="relay_checkup_verdict_leaky">Si ya faragha</string>
     <string name="relay_checkup_verdict_read_only">Inakataa machapisho</string>
     <string name="relay_checkup_verdict_paid">Ya kulipia</string>
-    <string name="relay_checkup_verdict_needs_login">Inahitaji kuingia</string>
+    <string name="relay_checkup_verdict_needs_login">Kuingia kumekataliwa</string>
     <string name="relay_checkup_verdict_offline">Nje ya mtandao</string>
     <string name="relay_checkup_verdict_not_tested">Bado haijakaguliwa</string>
     <string name="relay_checkup_pill_up_to_date">Ya kisasa</string>
@@ -3297,7 +3297,7 @@
     <string name="relay_checkup_line_refuses_stranger_dms">Inakataa DM kutoka kwa wageni</string>
     <string name="relay_checkup_line_refuses_posts">Inakataa machapisho yako</string>
     <string name="relay_checkup_line_paid">Relay ya kulipia: lipa ili kuchapisha hapa</string>
-    <string name="relay_checkup_line_needs_login">Inakuomba uingie kwanza</string>
+    <string name="relay_checkup_line_needs_login">Ilikataa programu, hata baada ya kuingia</string>
     <string name="relay_checkup_line_finds_you">Inapata wasifu wako</string>
     <string name="relay_checkup_line_no_search">Haiungi mkono utafutaji</string>
     <plurals name="relay_checkup_line_sample">
@@ -3332,7 +3332,7 @@
     <string name="relay_checkup_replace_private">Badilisha kwa relay ya faragha</string>
     <string name="relay_checkup_find_a_relay">Tafuta relay</string>
     <string name="relay_checkup_keep">Baki nayo hata hivyo</string>
-    <string name="relay_checkup_log_in">Ingia</string>
+    <string name="relay_checkup_log_in">Mipangilio ya kuingia</string>
     <string name="relay_checkup_open_payment">Fungua ukurasa wa malipo</string>
     <string name="relay_checkup_check_again">Kagua tena</string>
     <string name="relay_checkup_advanced">Mahiri</string>
@@ -3366,7 +3366,7 @@
     <string name="relay_checkup_report_leaky">Si ya faragha vya kutosha</string>
     <string name="relay_checkup_report_read_only">Haikubali matukio yako</string>
     <string name="relay_checkup_report_paid">Relay ya kulipia</string>
-    <string name="relay_checkup_report_needs_login">Inakuhitaji uingie</string>
+    <string name="relay_checkup_report_needs_login">Hairuhusu programu iingie</string>
     <string name="relay_checkup_report_offline">Haikuweza kuunganisha</string>
     <string name="relay_checkup_report_not_tested">Bado haijakaguliwa</string>
     <string name="relay_checkup_used_for">Inatumika kwa: %1$s</string>
@@ -3382,9 +3382,6 @@
     <string name="relay_checkup_check_relay_info_missing">hakuna</string>
     <string name="relay_checkup_check_free">Bure, bila malipo</string>
     <string name="relay_checkup_check_paid">Relay ya kulipia</string>
-    <string name="relay_checkup_check_asks_login">Inakuomba uingie</string>
-    <string name="relay_checkup_always">kila mara</string>
-    <string name="relay_checkup_never">kamwe</string>
     <string name="relay_checkup_yes">ndiyo</string>
     <string name="relay_checkup_no">hapana</string>
     <string name="relay_checkup_check_accepts_your_posts">Inakubali machapisho yako</string>
@@ -3424,12 +3421,12 @@
     <string name="relay_checkup_explain_read_only_inbox">Relay hii inakataa matukio kutoka kwa wageni, kwa hiyo majibu na DM zao huenda zisikufikie kamwe.</string>
     <string name="relay_checkup_explain_read_only">Relay hii inakataa matukio yako, kwa hiyo chochote kinachotumwa huko kinapotea.</string>
     <string name="relay_checkup_explain_paid">Relay hii inatoza ili kuchapisha. Lipa kwenye ukurasa wake, au chagua relay ya bure.</string>
-    <string name="relay_checkup_explain_needs_login">Relay hii inakuomba uingie kabla ya kufanya kazi hii. Ruhusu Amethyst iingie kwayo.</string>
+    <string name="relay_checkup_explain_needs_login">Programu huingia kwenye relay zinazoomba, na hii bado iliikataa. Hakikisha katika mipangilio ya kuingia kwamba Amethyst inaruhusiwa kuingia kwayo, au ibadilishe.</string>
     <string name="relay_checkup_explain_offline">Programu haikuweza kuunganisha na relay hii. Ikiendelea kuzimika, ibadilishe.</string>
     <string name="relay_checkup_explain_slow">Relay hii inajibu polepole, jambo linalopunguza kasi ya mipasho na machapisho yako.</string>
-    <string name="relay_checkup_line_login_to_read">Inaonyesha matukio yako kwa watu walioingia tu</string>
+    <string name="relay_checkup_line_login_to_read">Inawakataa wasomaji, hata baada ya kuingia</string>
     <string name="relay_checkup_report_login_to_read">Inaficha matukio yako kutoka kwa programu nyingine</string>
-    <string name="relay_checkup_explain_login_to_read">Programu za watu wengine kwa kawaida haziingii, kwa hiyo haziwezi kusoma matukio yako hapa. Relay hizi zinapaswa kumpa mtu yeyote matukio hayo.</string>
+    <string name="relay_checkup_explain_login_to_read">Programu za watu wengine haziwezi kusoma matukio yako hapa, hata baada ya kuingia. Relay hizi zinapaswa kuyatoa kwa mtu yeyote.</string>
     <string name="relay_checkup_check_older_history">Historia ya zamani zaidi (makadirio)</string>
     <string name="relay_checkup_kept">imebakizwa</string>
     <string name="relay_checkup_kept_note">Ulichagua kubaki na relay hii kama ilivyo. Haitahesabiwa kama tatizo hadi kitu kibadilike.</string>

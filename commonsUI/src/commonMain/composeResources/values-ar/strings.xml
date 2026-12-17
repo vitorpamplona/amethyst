@@ -3536,7 +3536,7 @@
     <string name="relay_checkup_verdict_leaky">غير خاص</string>
     <string name="relay_checkup_verdict_read_only">يرفض المنشورات</string>
     <string name="relay_checkup_verdict_paid">مدفوع</string>
-    <string name="relay_checkup_verdict_needs_login">يلزم تسجيل الدخول</string>
+    <string name="relay_checkup_verdict_needs_login">رُفض تسجيل الدخول</string>
     <string name="relay_checkup_verdict_offline">غير متصل</string>
     <string name="relay_checkup_verdict_not_tested">لم يُفحص بعد</string>
     <string name="relay_checkup_pill_up_to_date">محدّث</string>
@@ -3673,7 +3673,7 @@
     <string name="relay_checkup_line_refuses_stranger_dms">يرفض الرسائل الخاصة من الغرباء</string>
     <string name="relay_checkup_line_refuses_posts">يرفض منشوراتك</string>
     <string name="relay_checkup_line_paid">مرحّل مدفوع: ادفع لتنشر هنا</string>
-    <string name="relay_checkup_line_needs_login">يطلب منك تسجيل الدخول أولًا</string>
+    <string name="relay_checkup_line_needs_login">رفض التطبيق حتى بعد أن سجّل الدخول</string>
     <string name="relay_checkup_line_finds_you">يجد ملفك الشخصي</string>
     <string name="relay_checkup_line_no_search">لا يدعم البحث</string>
     <plurals name="relay_checkup_line_sample">
@@ -3716,7 +3716,7 @@
     <string name="relay_checkup_replace_private">استبدله بمرحّل خاص</string>
     <string name="relay_checkup_find_a_relay">ابحث عن مرحّل</string>
     <string name="relay_checkup_keep">أبقِه على أي حال</string>
-    <string name="relay_checkup_log_in">سجّل الدخول</string>
+    <string name="relay_checkup_log_in">إعدادات تسجيل الدخول</string>
     <string name="relay_checkup_open_payment">افتح صفحة الدفع</string>
     <string name="relay_checkup_check_again">افحص مجددًا</string>
     <string name="relay_checkup_advanced">متقدم</string>
@@ -3754,7 +3754,7 @@
     <string name="relay_checkup_report_leaky">ليس خاصًا بما يكفي</string>
     <string name="relay_checkup_report_read_only">لا يقبل أحداثك</string>
     <string name="relay_checkup_report_paid">مرحّل مدفوع</string>
-    <string name="relay_checkup_report_needs_login">يلزمك تسجيل الدخول</string>
+    <string name="relay_checkup_report_needs_login">لا يسمح للتطبيق بالدخول</string>
     <string name="relay_checkup_report_offline">تعذّر الاتصال</string>
     <string name="relay_checkup_report_not_tested">لم يُفحص بعد</string>
     <string name="relay_checkup_used_for">يُستخدم لـ: %1$s</string>
@@ -3770,9 +3770,6 @@
     <string name="relay_checkup_check_relay_info_missing">لا شيء</string>
     <string name="relay_checkup_check_free">مجاني، بلا دفع</string>
     <string name="relay_checkup_check_paid">مرحّل مدفوع</string>
-    <string name="relay_checkup_check_asks_login">يطلب منك تسجيل الدخول</string>
-    <string name="relay_checkup_always">دائمًا</string>
-    <string name="relay_checkup_never">أبدًا</string>
     <string name="relay_checkup_yes">نعم</string>
     <string name="relay_checkup_no">لا</string>
     <string name="relay_checkup_check_accepts_your_posts">يقبل منشوراتك</string>
@@ -3816,12 +3813,12 @@
     <string name="relay_checkup_explain_read_only_inbox">يرفض هذا المرحّل الأحداث من الغرباء، لذا قد لا تصلك ردودهم ورسائلهم الخاصة أبدًا.</string>
     <string name="relay_checkup_explain_read_only">يرفض هذا المرحّل أحداثك، لذا يضيع كل ما يُرسل إليه.</string>
     <string name="relay_checkup_explain_paid">يتقاضى هذا المرحّل مالًا مقابل النشر. ادفع في صفحته، أو اختر مرحّلًا مجانيًا.</string>
-    <string name="relay_checkup_explain_needs_login">يطلب منك هذا المرحّل تسجيل الدخول قبل أن يؤدي هذا العمل. اسمح لـ Amethyst بتسجيل الدخول إليه.</string>
+    <string name="relay_checkup_explain_needs_login">يسجّل التطبيق الدخول إلى المرحّلات التي تطلب ذلك، ومع ذلك رفضه هذا المرحّل. تحقّق في إعدادات تسجيل الدخول من أن Amethyst مسموح له بتسجيل الدخول إليه، أو استبدله.</string>
     <string name="relay_checkup_explain_offline">تعذّر على التطبيق الاتصال بهذا المرحّل. إن بقي متوقفًا، فاستبدله.</string>
     <string name="relay_checkup_explain_slow">يرد هذا المرحّل ببطء، مما يبطئ خلاصاتك ومنشوراتك.</string>
-    <string name="relay_checkup_line_login_to_read">يعرض أحداثك فقط لمن يسجّل الدخول</string>
+    <string name="relay_checkup_line_login_to_read">يرفض القرّاء حتى بعد أن يسجّلوا الدخول</string>
     <string name="relay_checkup_report_login_to_read">يخفي أحداثك عن التطبيقات الأخرى</string>
-    <string name="relay_checkup_explain_login_to_read">لا تسجّل تطبيقات الآخرين الدخول عادةً، لذا لا يمكنها قراءة أحداثك هنا. يجب أن تقدّم هذه المرحّلات الأحداث لأي شخص.</string>
+    <string name="relay_checkup_explain_login_to_read">لا تستطيع تطبيقات الآخرين قراءة أحداثك هنا حتى بعد أن تسجّل الدخول. يجب أن تقدّم هذه المرحّلات الأحداث لأي شخص.</string>
     <string name="relay_checkup_check_older_history">السجل الأقدم (تقدير)</string>
     <string name="relay_checkup_kept">مُبقى</string>
     <string name="relay_checkup_kept_note">اخترت إبقاء هذا المرحّل كما هو. لن يُحسب مشكلة حتى يتغير شيء ما.</string>

@@ -11714,7 +11714,7 @@
     <string name="relay_checkup_verdict_leaky">Nicht privat</string>
     <string name="relay_checkup_verdict_read_only">Lehnt Beiträge ab</string>
     <string name="relay_checkup_verdict_paid">Kostenpflichtig</string>
-    <string name="relay_checkup_verdict_needs_login">Anmeldung nötig</string>
+    <string name="relay_checkup_verdict_needs_login">Anmeldung abgelehnt</string>
     <string name="relay_checkup_verdict_offline">Offline</string>
     <string name="relay_checkup_verdict_not_tested">Noch nicht geprüft</string>
     <string name="relay_checkup_pill_up_to_date">Aktuell</string>
@@ -11791,7 +11791,7 @@
     <string name="relay_checkup_line_refuses_stranger_dms">Lehnt DMs von Fremden ab</string>
     <string name="relay_checkup_line_refuses_posts">Lehnt deine Beiträge ab</string>
     <string name="relay_checkup_line_paid">Kostenpflichtiges Relay: zahle, um hier zu posten</string>
-    <string name="relay_checkup_line_needs_login">Verlangt zuerst eine Anmeldung</string>
+    <string name="relay_checkup_line_needs_login">Hat die App abgewiesen, obwohl sie sich angemeldet hat</string>
     <string name="relay_checkup_line_finds_you">Findet dein Profil</string>
     <string name="relay_checkup_line_no_search">Unterstützt keine Suche</string>
     <plurals name="relay_checkup_line_sample">
@@ -11826,7 +11826,7 @@
     <string name="relay_checkup_replace_private">Durch ein privates Relay ersetzen</string>
     <string name="relay_checkup_find_a_relay">Relay finden</string>
     <string name="relay_checkup_keep">Trotzdem behalten</string>
-    <string name="relay_checkup_log_in">Anmelden</string>
+    <string name="relay_checkup_log_in">Anmeldeeinstellungen</string>
     <string name="relay_checkup_open_payment">Zahlungsseite öffnen</string>
     <string name="relay_checkup_check_again">Erneut prüfen</string>
     <string name="relay_checkup_advanced">Erweitert</string>
@@ -11860,7 +11860,7 @@
     <string name="relay_checkup_report_leaky">Nicht privat genug</string>
     <string name="relay_checkup_report_read_only">Nimmt deine Events nicht an</string>
     <string name="relay_checkup_report_paid">Ein kostenpflichtiges Relay</string>
-    <string name="relay_checkup_report_needs_login">Du musst dich anmelden</string>
+    <string name="relay_checkup_report_needs_login">Lässt die App nicht rein</string>
     <string name="relay_checkup_report_offline">Keine Verbindung möglich</string>
     <string name="relay_checkup_report_not_tested">Noch nicht geprüft</string>
     <string name="relay_checkup_used_for">Genutzt für: %1$s</string>
@@ -11876,9 +11876,6 @@
     <string name="relay_checkup_check_relay_info_missing">keine</string>
     <string name="relay_checkup_check_free">Kostenlos, keine Zahlung</string>
     <string name="relay_checkup_check_paid">Kostenpflichtiges Relay</string>
-    <string name="relay_checkup_check_asks_login">Verlangt eine Anmeldung</string>
-    <string name="relay_checkup_always">immer</string>
-    <string name="relay_checkup_never">nie</string>
     <string name="relay_checkup_yes">ja</string>
     <string name="relay_checkup_no">nein</string>
     <string name="relay_checkup_check_accepts_your_posts">Nimmt deine Beiträge an</string>
@@ -11918,12 +11915,12 @@
     <string name="relay_checkup_explain_read_only_inbox">Dieses Relay lehnt Events von Fremden ab, daher erreichen dich ihre Antworten und DMs vielleicht nie.</string>
     <string name="relay_checkup_explain_read_only">Dieses Relay lehnt deine Events ab, also geht alles verloren, was dorthin gesendet wird.</string>
     <string name="relay_checkup_explain_paid">Dieses Relay kostet Geld fürs Posten. Zahle auf seiner Seite oder wähle ein kostenloses Relay.</string>
-    <string name="relay_checkup_explain_needs_login">Dieses Relay fordert dich zur Anmeldung auf, bevor es diesen Job macht. Erlaube Amethyst, sich dort anzumelden.</string>
+    <string name="relay_checkup_explain_needs_login">Die App meldet sich bei Relays an, die danach fragen, und dieses hat sie trotzdem abgelehnt. Prüfe in den Anmeldeeinstellungen, ob Amethyst sich dort anmelden darf, oder ersetze es.</string>
     <string name="relay_checkup_explain_offline">Die App konnte sich nicht mit diesem Relay verbinden. Wenn es weiter ausfällt, ersetze es.</string>
     <string name="relay_checkup_explain_slow">Dieses Relay antwortet langsam, was deine Feeds und deine Beiträge bremst.</string>
-    <string name="relay_checkup_line_login_to_read">Zeigt deine Events nur Leuten, die sich anmelden</string>
+    <string name="relay_checkup_line_login_to_read">Weist Leser ab, auch wenn sie sich anmelden</string>
     <string name="relay_checkup_report_login_to_read">Verbirgt deine Events vor anderen Apps</string>
-    <string name="relay_checkup_explain_login_to_read">Die Apps anderer Leute melden sich meist nicht an, also können sie deine Events hier nicht lesen. Diese Relays sollten sie an jeden herausgeben.</string>
+    <string name="relay_checkup_explain_login_to_read">Die Apps anderer Leute können deine Events hier nicht lesen, auch wenn sie sich anmelden. Diese Relays sollten sie an alle herausgeben.</string>
     <string name="relay_checkup_check_older_history">Älterer Verlauf (Schätzung)</string>
     <string name="relay_checkup_kept">behalten</string>
     <string name="relay_checkup_kept_note">Du hast entschieden, dieses Relay so zu behalten. Es zählt nicht als Problem, bis sich etwas ändert.</string>

@@ -3470,7 +3470,7 @@
     <string name="relay_checkup_verdict_leaky">Не приватний</string>
     <string name="relay_checkup_verdict_read_only">Відхиляє дописи</string>
     <string name="relay_checkup_verdict_paid">Платний</string>
-    <string name="relay_checkup_verdict_needs_login">Потрібен вхід</string>
+    <string name="relay_checkup_verdict_needs_login">Вхід відхилено</string>
     <string name="relay_checkup_verdict_offline">Офлайн</string>
     <string name="relay_checkup_verdict_not_tested">Ще не перевірено</string>
     <string name="relay_checkup_pill_up_to_date">Актуально</string>
@@ -3577,7 +3577,7 @@
     <string name="relay_checkup_line_refuses_stranger_dms">Відхиляє DM від незнайомців</string>
     <string name="relay_checkup_line_refuses_posts">Відхиляє ваші дописи</string>
     <string name="relay_checkup_line_paid">Платний relay-сервер: щоб публікувати тут, потрібно заплатити</string>
-    <string name="relay_checkup_line_needs_login">Спершу просить вас увійти</string>
+    <string name="relay_checkup_line_needs_login">Не пустив застосунок, навіть після входу</string>
     <string name="relay_checkup_line_finds_you">Знаходить ваш профіль</string>
     <string name="relay_checkup_line_no_search">Не підтримує пошук</string>
     <plurals name="relay_checkup_line_sample">
@@ -3616,7 +3616,7 @@
     <string name="relay_checkup_replace_private">Замінити приватним relay-сервером</string>
     <string name="relay_checkup_find_a_relay">Знайти relay-сервер</string>
     <string name="relay_checkup_keep">Усе одно залишити</string>
-    <string name="relay_checkup_log_in">Увійти</string>
+    <string name="relay_checkup_log_in">Налаштування входу</string>
     <string name="relay_checkup_open_payment">Відкрити сторінку оплати</string>
     <string name="relay_checkup_check_again">Перевірити знову</string>
     <string name="relay_checkup_advanced">Додатково</string>
@@ -3652,7 +3652,7 @@
     <string name="relay_checkup_report_leaky">Недостатньо приватний</string>
     <string name="relay_checkup_report_read_only">Не приймає ваші події</string>
     <string name="relay_checkup_report_paid">Платний relay-сервер</string>
-    <string name="relay_checkup_report_needs_login">Вам потрібно увійти</string>
+    <string name="relay_checkup_report_needs_login">Не пускає застосунок</string>
     <string name="relay_checkup_report_offline">Не вдалося підключитися</string>
     <string name="relay_checkup_report_not_tested">Ще не перевірено</string>
     <string name="relay_checkup_used_for">Використовується для: %1$s</string>
@@ -3668,9 +3668,6 @@
     <string name="relay_checkup_check_relay_info_missing">немає</string>
     <string name="relay_checkup_check_free">Безкоштовно, без оплати</string>
     <string name="relay_checkup_check_paid">Платний relay-сервер</string>
-    <string name="relay_checkup_check_asks_login">Просить вас увійти</string>
-    <string name="relay_checkup_always">завжди</string>
-    <string name="relay_checkup_never">ніколи</string>
     <string name="relay_checkup_yes">так</string>
     <string name="relay_checkup_no">ні</string>
     <string name="relay_checkup_check_accepts_your_posts">Приймає ваші дописи</string>
@@ -3712,12 +3709,12 @@
     <string name="relay_checkup_explain_read_only_inbox">Цей relay-сервер відхиляє події від незнайомців, тож їхні відповіді й DM можуть ніколи до вас не дійти.</string>
     <string name="relay_checkup_explain_read_only">Цей relay-сервер відхиляє ваші події, тож усе, що туди надіслано, втрачається.</string>
     <string name="relay_checkup_explain_paid">Цей relay-сервер бере плату за публікацію. Заплатіть на його сторінці або виберіть безкоштовний relay-сервер.</string>
-    <string name="relay_checkup_explain_needs_login">Цей relay-сервер просить вас увійти, перш ніж виконувати цю роботу. Дозвольте Amethyst входити на нього.</string>
+    <string name="relay_checkup_explain_needs_login">Застосунок входить на relay-сервери, які цього просять, але цей однаково його відхилив. Перевірте в налаштуваннях входу, що Amethyst може на нього входити, або замініть його.</string>
     <string name="relay_checkup_explain_offline">Застосунок не зміг підключитися до цього relay-сервера. Якщо він і далі не працюватиме, замініть його.</string>
     <string name="relay_checkup_explain_slow">Цей relay-сервер повільно відповідає, через що сповільнюються ваші стрічки та дописи.</string>
-    <string name="relay_checkup_line_login_to_read">Показує ваші події лише тим, хто увійшов</string>
+    <string name="relay_checkup_line_login_to_read">Не пускає читачів, навіть після входу</string>
     <string name="relay_checkup_report_login_to_read">Приховує ваші події від інших застосунків</string>
-    <string name="relay_checkup_explain_login_to_read">Застосунки інших людей зазвичай не входять, тож не можуть прочитати тут ваші події. Ці relay-сервери мають віддавати їх будь-кому.</string>
+    <string name="relay_checkup_explain_login_to_read">Застосунки інших людей не можуть читати тут ваші події, навіть після входу. Ці relay-сервери мають віддавати їх будь-кому.</string>
     <string name="relay_checkup_check_older_history">Старіша історія (оцінка)</string>
     <string name="relay_checkup_kept">залишено</string>
     <string name="relay_checkup_kept_note">Ви вирішили залишити цей relay-сервер як є. Він не вважатиметься проблемою, доки щось не зміниться.</string>

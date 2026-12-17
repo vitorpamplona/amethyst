@@ -3288,7 +3288,7 @@
     <string name="relay_checkup_verdict_leaky">Nije privatno</string>
     <string name="relay_checkup_verdict_read_only">Odbija objave</string>
     <string name="relay_checkup_verdict_paid">Plaćeno</string>
-    <string name="relay_checkup_verdict_needs_login">Potrebna prijava</string>
+    <string name="relay_checkup_verdict_needs_login">Prijava odbijena</string>
     <string name="relay_checkup_verdict_offline">Van mreže</string>
     <string name="relay_checkup_verdict_not_tested">Još nije provereno</string>
     <string name="relay_checkup_pill_up_to_date">Ažurno</string>
@@ -3380,7 +3380,7 @@
     <string name="relay_checkup_line_refuses_stranger_dms">Odbija DM-ove od stranaca</string>
     <string name="relay_checkup_line_refuses_posts">Odbija vaše objave</string>
     <string name="relay_checkup_line_paid">Plaćeni relay: platite da biste objavljivali ovde</string>
-    <string name="relay_checkup_line_needs_login">Prvo traži da se prijavite</string>
+    <string name="relay_checkup_line_needs_login">Odbio je aplikaciju, čak i nakon što se prijavila</string>
     <string name="relay_checkup_line_finds_you">Pronalazi vaš profil</string>
     <string name="relay_checkup_line_no_search">Ne podržava pretragu</string>
     <plurals name="relay_checkup_line_sample">
@@ -3417,7 +3417,7 @@
     <string name="relay_checkup_replace_private">Zameni privatnim relay-em</string>
     <string name="relay_checkup_find_a_relay">Pronađi relay</string>
     <string name="relay_checkup_keep">Ipak zadrži</string>
-    <string name="relay_checkup_log_in">Prijavi se</string>
+    <string name="relay_checkup_log_in">Podešavanja prijave</string>
     <string name="relay_checkup_open_payment">Otvori stranicu za plaćanje</string>
     <string name="relay_checkup_check_again">Proveri ponovo</string>
     <string name="relay_checkup_advanced">Napredno</string>
@@ -3452,7 +3452,7 @@
     <string name="relay_checkup_report_leaky">Nije dovoljno privatan</string>
     <string name="relay_checkup_report_read_only">Ne prihvata vaše događaje</string>
     <string name="relay_checkup_report_paid">Plaćeni relay</string>
-    <string name="relay_checkup_report_needs_login">Traži prijavu</string>
+    <string name="relay_checkup_report_needs_login">Ne pušta aplikaciju unutra</string>
     <string name="relay_checkup_report_offline">Povezivanje nije uspelo</string>
     <string name="relay_checkup_report_not_tested">Još nije provereno</string>
     <string name="relay_checkup_used_for">Koristi se za: %1$s</string>
@@ -3468,9 +3468,6 @@
     <string name="relay_checkup_check_relay_info_missing">nema</string>
     <string name="relay_checkup_check_free">Besplatno, bez plaćanja</string>
     <string name="relay_checkup_check_paid">Plaćeni relay</string>
-    <string name="relay_checkup_check_asks_login">Traži da se prijavite</string>
-    <string name="relay_checkup_always">uvek</string>
-    <string name="relay_checkup_never">nikad</string>
     <string name="relay_checkup_yes">da</string>
     <string name="relay_checkup_no">ne</string>
     <string name="relay_checkup_check_accepts_your_posts">Prihvata vaše objave</string>
@@ -3511,12 +3508,12 @@
     <string name="relay_checkup_explain_read_only_inbox">Ovaj relay odbija događaje od stranaca, pa njihovi odgovori i DM-ovi možda nikada neće stići do vas.</string>
     <string name="relay_checkup_explain_read_only">Ovaj relay odbija vaše događaje, pa se sve što se tamo pošalje gubi.</string>
     <string name="relay_checkup_explain_paid">Ovaj relay naplaćuje objavljivanje. Platite na njegovoj stranici ili izaberite besplatan relay.</string>
-    <string name="relay_checkup_explain_needs_login">Ovaj relay traži da se prijavite pre nego što obavi ovaj posao. Dozvolite Amethyst-u da se prijavi na njega.</string>
+    <string name="relay_checkup_explain_needs_login">Aplikacija se prijavljuje na relay-e koji to traže, a ovaj ju je ipak odbio. U podešavanjima prijave proverite da li Amethyst sme da se prijavi na njega, ili ga zamenite.</string>
     <string name="relay_checkup_explain_offline">Aplikacija nije mogla da se poveže sa ovim relay-em. Ako i dalje ne radi, zamenite ga.</string>
     <string name="relay_checkup_explain_slow">Ovaj relay sporo odgovara, što usporava vaše feedove i vaše objave.</string>
-    <string name="relay_checkup_line_login_to_read">Pokazuje vaše događaje samo ljudima koji se prijave</string>
+    <string name="relay_checkup_line_login_to_read">Odbija čitaoce, čak i nakon što se prijave</string>
     <string name="relay_checkup_report_login_to_read">Skriva vaše događaje od drugih aplikacija</string>
-    <string name="relay_checkup_explain_login_to_read">Aplikacije drugih ljudi se obično ne prijavljuju, pa ovde ne mogu da čitaju vaše događaje. Ovi relay-i bi trebalo da ih daju svakome.</string>
+    <string name="relay_checkup_explain_login_to_read">Aplikacije drugih ljudi ovde ne mogu da čitaju vaše događaje, čak ni nakon što se prijave. Ovi relay-i bi trebalo da ih daju svakome.</string>
     <string name="relay_checkup_check_older_history">Starija istorija (procena)</string>
     <string name="relay_checkup_kept">zadržano</string>
     <string name="relay_checkup_kept_note">Odlučili ste da zadržite ovaj relay ovakav kakav je. Neće se računati kao problem dok se nešto ne promeni.</string>

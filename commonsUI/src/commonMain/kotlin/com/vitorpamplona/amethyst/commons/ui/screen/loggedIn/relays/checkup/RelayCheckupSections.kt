@@ -125,6 +125,8 @@ internal fun LazyListScope.reportSections(
     state: RelayCheckupState,
     actions: RelayCheckupActions,
     iconOf: RelayIconUrl,
+    /** The relay the wide layout shows beside the sections: its row is marked. */
+    selected: NormalizedRelayUrl? = null,
 ) {
     item(key = "hero") { ReportHeadline(state) }
     val entries = state.entries()
@@ -133,10 +135,10 @@ internal fun LazyListScope.reportSections(
     val notes = entries.filter { it.tier == ReportTier.NOTE }
     val empty = state.emptyRoles()
     if (fix.isNotEmpty() || empty.isNotEmpty() || state.listsOutdated) {
-        item(key = "fix") { FixCard(state, fix, empty, actions, iconOf) }
+        item(key = "fix") { FixCard(state, fix, empty, actions, iconOf, selected) }
     }
-    if (noAnswer.isNotEmpty()) item(key = "no-answer") { NoAnswerCard(noAnswer, actions, iconOf) }
-    if (notes.isNotEmpty()) item(key = "notes") { NotesCard(notes, actions, iconOf) }
+    if (noAnswer.isNotEmpty()) item(key = "no-answer") { NoAnswerCard(noAnswer, actions, iconOf, selected) }
+    if (notes.isNotEmpty()) item(key = "notes") { NotesCard(notes, actions, iconOf, selected) }
     item(key = "lists") { ListsCard(state, actions, iconOf) }
 }
 
@@ -200,6 +202,7 @@ private fun FixCard(
     empty: List<RoleSummary>,
     actions: RelayCheckupActions,
     iconOf: RelayIconUrl,
+    selected: NormalizedRelayUrl?,
 ) {
     CheckupCard {
         CardTitle(stringRes(Res.string.relay_checkup_section_fix))
@@ -239,6 +242,7 @@ private fun FixCard(
                     lineStatus = worst.verdict.status,
                     supporting = rolesOf(entry.issues),
                     onClick = { actions.openReport(entry.relay) },
+                    selected = entry.relay == selected,
                     action = { OneFix(entry.result, worst, actions) },
                 )
             }
@@ -325,6 +329,7 @@ private fun NoAnswerCard(
     entries: List<ReportEntry>,
     actions: RelayCheckupActions,
     iconOf: RelayIconUrl,
+    selected: NormalizedRelayUrl?,
 ) {
     CheckupCard {
         CardTitle(stringRes(Res.string.relay_checkup_section_no_answer)) {
@@ -334,7 +339,7 @@ private fun NoAnswerCard(
         Spacer(Modifier.height(4.dp))
         entries.forEach { entry ->
             key(entry.relay) {
-                CompactRelayRow(entry.relay, entry.result.iconUrl(entry.relay, iconOf), rolesOf(entry.issues)) { actions.openReport(entry.relay) }
+                CompactRelayRow(entry.relay, entry.result.iconUrl(entry.relay, iconOf), rolesOf(entry.issues), selected = entry.relay == selected) { actions.openReport(entry.relay) }
             }
         }
         FixButtons {
@@ -354,6 +359,7 @@ private fun NotesCard(
     entries: List<ReportEntry>,
     actions: RelayCheckupActions,
     iconOf: RelayIconUrl,
+    selected: NormalizedRelayUrl?,
 ) {
     CheckupCard {
         CardTitle(stringRes(Res.string.relay_checkup_section_notes), leading = { Icon(MaterialSymbols.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary) })
@@ -367,6 +373,7 @@ private fun NotesCard(
                     lineStatus = null,
                     supporting = rolesOf(entry.issues),
                     onClick = { actions.openReport(entry.relay) },
+                    selected = entry.relay == selected,
                 )
             }
         }
@@ -585,6 +592,15 @@ private fun RemoveRelaysDialog(
 private val RowIconSize = 32.dp
 private val RowGap = 12.dp
 
+/** The wide layout's mark on the row whose relay shows in the side pane. */
+@Composable
+private fun Modifier.selectedBackground(selected: Boolean): Modifier =
+    if (selected) {
+        clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)).padding(horizontal = 6.dp)
+    } else {
+        this
+    }
+
 @Composable
 private fun SectionDivider() = HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
@@ -604,9 +620,10 @@ private fun ReportRow(
     lineStatus: CheckStatus?,
     supporting: String? = null,
     onClick: (() -> Unit)? = null,
+    selected: Boolean = false,
     action: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+    Column(Modifier.fillMaxWidth().selectedBackground(selected).padding(vertical = 8.dp)) {
         Row(
             modifier =
                 if (onClick != null) {
@@ -646,12 +663,14 @@ private fun CompactRelayRow(
     iconUrl: String?,
     line: String?,
     lineColor: Color? = null,
+    selected: Boolean = false,
     onClick: () -> Unit,
 ) {
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
+                .selectedBackground(selected)
                 .clip(RoundedCornerShape(10.dp))
                 .clickable(onClick = onClick)
                 .padding(vertical = 6.dp),

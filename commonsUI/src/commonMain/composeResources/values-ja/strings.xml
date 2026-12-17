@@ -10147,7 +10147,7 @@
     <string name="relay_checkup_verdict_leaky">非公開でない</string>
     <string name="relay_checkup_verdict_read_only">投稿を拒否</string>
     <string name="relay_checkup_verdict_paid">有料</string>
-    <string name="relay_checkup_verdict_needs_login">ログインが必要</string>
+    <string name="relay_checkup_verdict_needs_login">ログインを拒否されました</string>
     <string name="relay_checkup_verdict_offline">オフライン</string>
     <string name="relay_checkup_verdict_not_tested">まだチェックしていません</string>
     <string name="relay_checkup_pill_up_to_date">最新</string>
@@ -10209,7 +10209,7 @@
     <string name="relay_checkup_line_refuses_stranger_dms">知らない人からの DM を拒否します</string>
     <string name="relay_checkup_line_refuses_posts">あなたの投稿を拒否します</string>
     <string name="relay_checkup_line_paid">有料 relay: 投稿には支払いが必要です</string>
-    <string name="relay_checkup_line_needs_login">先にログインを求めます</string>
+    <string name="relay_checkup_line_needs_login">ログインした後もアプリを拒否しました</string>
     <string name="relay_checkup_line_finds_you">あなたのプロフィールが見つかります</string>
     <string name="relay_checkup_line_no_search">検索に対応していません</string>
     <plurals name="relay_checkup_line_sample">
@@ -10242,7 +10242,7 @@
     <string name="relay_checkup_replace_private">プライベート relay に置き換える</string>
     <string name="relay_checkup_find_a_relay">relay を探す</string>
     <string name="relay_checkup_keep">このまま使う</string>
-    <string name="relay_checkup_log_in">ログイン</string>
+    <string name="relay_checkup_log_in">ログイン設定</string>
     <string name="relay_checkup_open_payment">支払いページを開く</string>
     <string name="relay_checkup_check_again">もう一度チェック</string>
     <string name="relay_checkup_advanced">詳細設定</string>
@@ -10275,7 +10275,7 @@
     <string name="relay_checkup_report_leaky">十分に非公開ではありません</string>
     <string name="relay_checkup_report_read_only">あなたのイベントを受け付けません</string>
     <string name="relay_checkup_report_paid">有料 relay です</string>
-    <string name="relay_checkup_report_needs_login">ログインが必要です</string>
+    <string name="relay_checkup_report_needs_login">アプリを入れてくれません</string>
     <string name="relay_checkup_report_offline">接続できませんでした</string>
     <string name="relay_checkup_report_not_tested">まだチェックしていません</string>
     <string name="relay_checkup_used_for">用途: %1$s</string>
@@ -10291,9 +10291,6 @@
     <string name="relay_checkup_check_relay_info_missing">なし</string>
     <string name="relay_checkup_check_free">無料、支払い不要</string>
     <string name="relay_checkup_check_paid">有料 relay</string>
-    <string name="relay_checkup_check_asks_login">ログインを求める</string>
-    <string name="relay_checkup_always">常に</string>
-    <string name="relay_checkup_never">しない</string>
     <string name="relay_checkup_yes">はい</string>
     <string name="relay_checkup_no">いいえ</string>
     <string name="relay_checkup_check_accepts_your_posts">あなたの投稿を受け付ける</string>
@@ -10332,12 +10329,12 @@
     <string name="relay_checkup_explain_read_only_inbox">この relay は知らない人からのイベントを拒否するため、その人たちの返信や DM があなたに届かないことがあります。</string>
     <string name="relay_checkup_explain_read_only">この relay はあなたのイベントを拒否するため、ここに送ったものは失われます。</string>
     <string name="relay_checkup_explain_paid">この relay は投稿が有料です。relay のページで支払うか、無料の relay を選んでください。</string>
-    <string name="relay_checkup_explain_needs_login">この relay は、この役割を果たす前にログインを求めます。Amethyst がログインできるよう許可してください。</string>
+    <string name="relay_checkup_explain_needs_login">アプリは求めてくる relay にログインしますが、この relay はそれでも拒否しました。ログイン設定で Amethyst がこの relay にログインできるか確認するか、別の relay に置き換えてください。</string>
     <string name="relay_checkup_explain_offline">アプリはこの relay に接続できませんでした。停止したままなら、置き換えてください。</string>
     <string name="relay_checkup_explain_slow">この relay は応答が遅く、フィードや投稿が遅くなります。</string>
-    <string name="relay_checkup_line_login_to_read">ログインした人にだけイベントを表示します</string>
+    <string name="relay_checkup_line_login_to_read">ログインした後も読み手を拒否します</string>
     <string name="relay_checkup_report_login_to_read">ほかのアプリからイベントを隠しています</string>
-    <string name="relay_checkup_explain_login_to_read">ほかの人のアプリは通常ログインしないため、ここにあるあなたのイベントを読めません。これらの relay は誰にでもイベントを渡すべきです。</string>
+    <string name="relay_checkup_explain_login_to_read">他の人のアプリは、ログインした後でもここであなたのイベントを読めません。これらの relay は誰にでもイベントを渡すべきです。</string>
     <string name="relay_checkup_check_older_history">古い履歴（推定）</string>
     <string name="relay_checkup_kept">維持</string>
     <string name="relay_checkup_kept_note">この relay をそのまま使うことを選びました。何かが変わるまで問題として数えません。</string>

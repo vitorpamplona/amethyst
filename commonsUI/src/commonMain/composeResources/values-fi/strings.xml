@@ -3220,7 +3220,7 @@
     <string name="relay_checkup_verdict_leaky">Ei yksityinen</string>
     <string name="relay_checkup_verdict_read_only">Hylkää julkaisut</string>
     <string name="relay_checkup_verdict_paid">Maksullinen</string>
-    <string name="relay_checkup_verdict_needs_login">Vaatii kirjautumisen</string>
+    <string name="relay_checkup_verdict_needs_login">Kirjautuminen hylätty</string>
     <string name="relay_checkup_verdict_offline">Offline</string>
     <string name="relay_checkup_verdict_not_tested">Ei vielä tarkistettu</string>
     <string name="relay_checkup_pill_up_to_date">Ajan tasalla</string>
@@ -3297,7 +3297,7 @@
     <string name="relay_checkup_line_refuses_stranger_dms">Hylkää DM-viestit tuntemattomilta</string>
     <string name="relay_checkup_line_refuses_posts">Hylkää julkaisusi</string>
     <string name="relay_checkup_line_paid">Maksullinen relay: maksa julkaistaksesi täällä</string>
-    <string name="relay_checkup_line_needs_login">Pyytää sinua kirjautumaan ensin</string>
+    <string name="relay_checkup_line_needs_login">Torjui sovelluksen, vaikka se kirjautui</string>
     <string name="relay_checkup_line_finds_you">Löytää profiilisi</string>
     <string name="relay_checkup_line_no_search">Ei tue hakua</string>
     <plurals name="relay_checkup_line_sample">
@@ -3332,7 +3332,7 @@
     <string name="relay_checkup_replace_private">Korvaa yksityisellä relaylla</string>
     <string name="relay_checkup_find_a_relay">Etsi relay</string>
     <string name="relay_checkup_keep">Pidä silti</string>
-    <string name="relay_checkup_log_in">Kirjaudu sisään</string>
+    <string name="relay_checkup_log_in">Kirjautumisasetukset</string>
     <string name="relay_checkup_open_payment">Avaa maksusivu</string>
     <string name="relay_checkup_check_again">Tarkista uudelleen</string>
     <string name="relay_checkup_advanced">Lisäasetukset</string>
@@ -3366,7 +3366,7 @@
     <string name="relay_checkup_report_leaky">Ei tarpeeksi yksityinen</string>
     <string name="relay_checkup_report_read_only">Ei hyväksy tapahtumiasi</string>
     <string name="relay_checkup_report_paid">Maksullinen relay</string>
-    <string name="relay_checkup_report_needs_login">Vaatii kirjautumisen</string>
+    <string name="relay_checkup_report_needs_login">Ei päästä sovellusta sisään</string>
     <string name="relay_checkup_report_offline">Ei saatu yhteyttä</string>
     <string name="relay_checkup_report_not_tested">Ei vielä tarkistettu</string>
     <string name="relay_checkup_used_for">Käyttö: %1$s</string>
@@ -3382,9 +3382,6 @@
     <string name="relay_checkup_check_relay_info_missing">ei mitään</string>
     <string name="relay_checkup_check_free">Ilmainen, ei maksua</string>
     <string name="relay_checkup_check_paid">Maksullinen relay</string>
-    <string name="relay_checkup_check_asks_login">Pyytää kirjautumaan</string>
-    <string name="relay_checkup_always">aina</string>
-    <string name="relay_checkup_never">ei koskaan</string>
     <string name="relay_checkup_yes">kyllä</string>
     <string name="relay_checkup_no">ei</string>
     <string name="relay_checkup_check_accepts_your_posts">Hyväksyy julkaisusi</string>
@@ -3424,12 +3421,12 @@
     <string name="relay_checkup_explain_read_only_inbox">Tämä relay hylkää tapahtumat tuntemattomilta, joten heidän vastauksensa ja DM-viestinsä eivät ehkä koskaan tavoita sinua.</string>
     <string name="relay_checkup_explain_read_only">Tämä relay hylkää tapahtumasi, joten kaikki sinne lähetetty katoaa.</string>
     <string name="relay_checkup_explain_paid">Tämä relay veloittaa julkaisemisesta. Maksa sen sivulla tai valitse ilmainen relay.</string>
-    <string name="relay_checkup_explain_needs_login">Tämä relay pyytää sinua kirjautumaan ennen kuin se hoitaa tämän tehtävän. Salli Amethystin kirjautua siihen.</string>
+    <string name="relay_checkup_explain_needs_login">Sovellus kirjautuu relayhin, jotka sitä pyytävät, ja tämä torjui sen silti. Tarkista kirjautumisasetuksista, että Amethyst saa kirjautua siihen, tai vaihda se toiseen.</string>
     <string name="relay_checkup_explain_offline">Sovellus ei saanut yhteyttä tähän relayhin. Jos se pysyy poissa käytöstä, korvaa se.</string>
     <string name="relay_checkup_explain_slow">Tämä relay vastaa hitaasti, mikä hidastaa syötteitäsi ja julkaisujasi.</string>
-    <string name="relay_checkup_line_login_to_read">Näyttää tapahtumasi vain kirjautuneille</string>
+    <string name="relay_checkup_line_login_to_read">Torjuu lukijat, vaikka he kirjautuvat</string>
     <string name="relay_checkup_report_login_to_read">Piilottaa tapahtumasi muilta sovelluksilta</string>
-    <string name="relay_checkup_explain_login_to_read">Muiden sovellukset eivät yleensä kirjaudu, joten ne eivät voi lukea tapahtumiasi täältä. Näiden relayiden pitäisi antaa ne kenelle tahansa.</string>
+    <string name="relay_checkup_explain_login_to_read">Muiden sovellukset eivät voi lukea tapahtumiasi täällä, vaikka ne kirjautuvat. Näiden relayden pitäisi antaa ne kenelle tahansa.</string>
     <string name="relay_checkup_check_older_history">Vanhempi historia (arvio)</string>
     <string name="relay_checkup_kept">pidetty</string>
     <string name="relay_checkup_kept_note">Valitsit pitää tämän relayn sellaisenaan. Sitä ei lasketa ongelmaksi, ennen kuin jokin muuttuu.</string>

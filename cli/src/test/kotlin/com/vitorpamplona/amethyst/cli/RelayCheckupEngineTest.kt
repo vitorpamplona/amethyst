@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckPhase
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckup
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckupState
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckupSubject
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayReach
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayResult
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayVerdict
@@ -458,6 +459,30 @@ class RelayCheckupEngineTest {
             assertTrue(read.served > 0, read.toString())
             assertEquals(CheckStatus.GOOD, read.status)
             assertEquals(RelayVerdict.GOOD, outbox.verdict, outbox.toString())
+        }
+
+    @Test
+    fun relaysThatOnlyAskTheAppToLogInAreFine() =
+        runBlocking {
+            val walled = url(7837)
+            policy(walled) { ReadsNeedAnyLogin(walled) }
+            val roles = setOf(RelayRole.PRIVATE_HOME, RelayRole.INDEXER, RelayRole.BROADCAST)
+            val (_, state) = runCheckup(Subject(roles.associateWith { listOf(walled) }), roles)
+
+            val connects =
+                state.relays
+                    .getValue(walled)
+                    .common
+                    .firstNotNullOf { it as? RelayCheck.Connects }
+            assertEquals(
+                RelayReach.CONNECTED,
+                connects.reach,
+                state.relays
+                    .getValue(walled)
+                    .evidence
+                    .toString(),
+            )
+            roles.forEach { role -> assertTrue(state.role(walled, role).verdict != RelayVerdict.NEEDS_LOGIN, state.role(walled, role).toString()) }
         }
 
     @Test

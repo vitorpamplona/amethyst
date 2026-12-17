@@ -3239,7 +3239,7 @@
     <string name="relay_checkup_verdict_leaky">ไม่เป็นส่วนตัว</string>
     <string name="relay_checkup_verdict_read_only">ปฏิเสธโพสต์</string>
     <string name="relay_checkup_verdict_paid">เสียเงิน</string>
-    <string name="relay_checkup_verdict_needs_login">ต้องเข้าสู่ระบบ</string>
+    <string name="relay_checkup_verdict_needs_login">ถูกปฏิเสธการเข้าสู่ระบบ</string>
     <string name="relay_checkup_verdict_offline">ออฟไลน์</string>
     <string name="relay_checkup_verdict_not_tested">ยังไม่ได้ตรวจ</string>
     <string name="relay_checkup_pill_up_to_date">เป็นปัจจุบัน</string>
@@ -3301,7 +3301,7 @@
     <string name="relay_checkup_line_refuses_stranger_dms">ปฏิเสธ DM จากคนแปลกหน้า</string>
     <string name="relay_checkup_line_refuses_posts">ปฏิเสธโพสต์ของคุณ</string>
     <string name="relay_checkup_line_paid">รีเลย์แบบเสียเงิน: ต้องจ่ายเงินจึงโพสต์ที่นี่ได้</string>
-    <string name="relay_checkup_line_needs_login">ขอให้คุณเข้าสู่ระบบก่อน</string>
+    <string name="relay_checkup_line_needs_login">ปฏิเสธแอป แม้หลังจากแอปเข้าสู่ระบบแล้ว</string>
     <string name="relay_checkup_line_finds_you">หาโปรไฟล์ของคุณเจอ</string>
     <string name="relay_checkup_line_no_search">ไม่รองรับการค้นหา</string>
     <plurals name="relay_checkup_line_sample">
@@ -3334,7 +3334,7 @@
     <string name="relay_checkup_replace_private">แทนด้วยรีเลย์ส่วนตัว</string>
     <string name="relay_checkup_find_a_relay">หารีเลย์</string>
     <string name="relay_checkup_keep">เก็บไว้ต่อ</string>
-    <string name="relay_checkup_log_in">เข้าสู่ระบบ</string>
+    <string name="relay_checkup_log_in">การตั้งค่าการเข้าสู่ระบบ</string>
     <string name="relay_checkup_open_payment">เปิดหน้าชำระเงิน</string>
     <string name="relay_checkup_check_again">ตรวจอีกครั้ง</string>
     <string name="relay_checkup_advanced">ขั้นสูง</string>
@@ -3367,7 +3367,7 @@
     <string name="relay_checkup_report_leaky">ไม่เป็นส่วนตัวพอ</string>
     <string name="relay_checkup_report_read_only">ไม่รับอีเวนต์ของคุณ</string>
     <string name="relay_checkup_report_paid">รีเลย์แบบเสียเงิน</string>
-    <string name="relay_checkup_report_needs_login">ต้องให้คุณเข้าสู่ระบบ</string>
+    <string name="relay_checkup_report_needs_login">ไม่ยอมให้แอปเข้า</string>
     <string name="relay_checkup_report_offline">เชื่อมต่อไม่ได้</string>
     <string name="relay_checkup_report_not_tested">ยังไม่ได้ตรวจ</string>
     <string name="relay_checkup_used_for">ใช้สำหรับ: %1$s</string>
@@ -3383,9 +3383,6 @@
     <string name="relay_checkup_check_relay_info_missing">ไม่มี</string>
     <string name="relay_checkup_check_free">ฟรี ไม่ต้องจ่ายเงิน</string>
     <string name="relay_checkup_check_paid">รีเลย์แบบเสียเงิน</string>
-    <string name="relay_checkup_check_asks_login">ขอให้คุณเข้าสู่ระบบ</string>
-    <string name="relay_checkup_always">ทุกครั้ง</string>
-    <string name="relay_checkup_never">ไม่เลย</string>
     <string name="relay_checkup_yes">ใช่</string>
     <string name="relay_checkup_no">ไม่</string>
     <string name="relay_checkup_check_accepts_your_posts">รับโพสต์ของคุณ</string>
@@ -3424,12 +3421,12 @@
     <string name="relay_checkup_explain_read_only_inbox">รีเลย์นี้ปฏิเสธอีเวนต์จากคนแปลกหน้า การตอบกลับและ DM ของพวกเขาจึงอาจไม่มีวันถึงคุณ</string>
     <string name="relay_checkup_explain_read_only">รีเลย์นี้ปฏิเสธอีเวนต์ของคุณ ทุกอย่างที่ส่งไปที่นั่นจึงสูญหาย</string>
     <string name="relay_checkup_explain_paid">รีเลย์นี้เก็บเงินเมื่อโพสต์ จ่ายเงินที่หน้าของรีเลย์ หรือเลือกรีเลย์ฟรี</string>
-    <string name="relay_checkup_explain_needs_login">รีเลย์นี้ขอให้คุณเข้าสู่ระบบก่อนจะทำหน้าที่นี้ อนุญาตให้ Amethyst เข้าสู่ระบบรีเลย์นี้</string>
+    <string name="relay_checkup_explain_needs_login">แอปจะเข้าสู่ระบบรีเลย์ที่ขอ แต่รีเลย์นี้ยังคงปฏิเสธ ตรวจสอบในการตั้งค่าการเข้าสู่ระบบว่า Amethyst เข้าสู่ระบบรีเลย์นี้ได้ หรือเปลี่ยนไปใช้รีเลย์อื่น</string>
     <string name="relay_checkup_explain_offline">แอปเชื่อมต่อกับรีเลย์นี้ไม่ได้ ถ้ายังล่มอยู่ ให้เปลี่ยนรีเลย์</string>
     <string name="relay_checkup_explain_slow">รีเลย์นี้ตอบสนองช้า ทำให้ฟีดและการโพสต์ของคุณช้าลง</string>
-    <string name="relay_checkup_line_login_to_read">แสดงอีเวนต์ของคุณให้เฉพาะคนที่เข้าสู่ระบบ</string>
+    <string name="relay_checkup_line_login_to_read">ปฏิเสธผู้อ่าน แม้หลังจากเข้าสู่ระบบแล้ว</string>
     <string name="relay_checkup_report_login_to_read">ซ่อนอีเวนต์ของคุณจากแอปอื่น</string>
-    <string name="relay_checkup_explain_login_to_read">แอปของคนอื่นมักไม่เข้าสู่ระบบ จึงอ่านอีเวนต์ของคุณที่นี่ไม่ได้ รีเลย์เหล่านี้ควรส่งอีเวนต์ให้ทุกคน</string>
+    <string name="relay_checkup_explain_login_to_read">แอปของคนอื่นอ่านอีเวนต์ของคุณที่นี่ไม่ได้ แม้หลังจากเข้าสู่ระบบแล้ว รีเลย์เหล่านี้ควรส่งอีเวนต์ให้ทุกคน</string>
     <string name="relay_checkup_check_older_history">ประวัติที่เก่ากว่า (โดยประมาณ)</string>
     <string name="relay_checkup_kept">เก็บไว้</string>
     <string name="relay_checkup_kept_note">คุณเลือกเก็บรีเลย์นี้ไว้ตามเดิม จะไม่นับเป็นปัญหาจนกว่าจะมีอะไรเปลี่ยนไป</string>

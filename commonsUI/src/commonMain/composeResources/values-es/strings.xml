@@ -10768,7 +10768,7 @@
     <string name="relay_checkup_verdict_leaky">No es privado</string>
     <string name="relay_checkup_verdict_read_only">Rechaza publicaciones</string>
     <string name="relay_checkup_verdict_paid">De pago</string>
-    <string name="relay_checkup_verdict_needs_login">Requiere iniciar sesión</string>
+    <string name="relay_checkup_verdict_needs_login">Inicio de sesión rechazado</string>
     <string name="relay_checkup_verdict_offline">Sin conexión</string>
     <string name="relay_checkup_verdict_not_tested">Aún no revisado</string>
     <string name="relay_checkup_pill_up_to_date">Al día</string>
@@ -10845,7 +10845,7 @@
     <string name="relay_checkup_line_refuses_stranger_dms">Rechaza DM de desconocidos</string>
     <string name="relay_checkup_line_refuses_posts">Rechaza tus publicaciones</string>
     <string name="relay_checkup_line_paid">Relé de pago: paga para publicar aquí</string>
-    <string name="relay_checkup_line_needs_login">Te pide iniciar sesión primero</string>
+    <string name="relay_checkup_line_needs_login">Rechazó a la app, incluso después de que iniciara sesión</string>
     <string name="relay_checkup_line_finds_you">Encuentra tu perfil</string>
     <string name="relay_checkup_line_no_search">No admite búsqueda</string>
     <plurals name="relay_checkup_line_sample">
@@ -10880,7 +10880,7 @@
     <string name="relay_checkup_replace_private">Reemplazar por un relé privado</string>
     <string name="relay_checkup_find_a_relay">Buscar un relé</string>
     <string name="relay_checkup_keep">Conservar igualmente</string>
-    <string name="relay_checkup_log_in">Iniciar sesión</string>
+    <string name="relay_checkup_log_in">Configuración de inicio de sesión</string>
     <string name="relay_checkup_open_payment">Abrir página de pago</string>
     <string name="relay_checkup_check_again">Revisar de nuevo</string>
     <string name="relay_checkup_advanced">Avanzado</string>
@@ -10914,7 +10914,7 @@
     <string name="relay_checkup_report_leaky">No es lo bastante privado</string>
     <string name="relay_checkup_report_read_only">No acepta tus eventos</string>
     <string name="relay_checkup_report_paid">Un relé de pago</string>
-    <string name="relay_checkup_report_needs_login">Necesitas iniciar sesión</string>
+    <string name="relay_checkup_report_needs_login">No deja entrar a la app</string>
     <string name="relay_checkup_report_offline">No se pudo conectar</string>
     <string name="relay_checkup_report_not_tested">Aún no revisado</string>
     <string name="relay_checkup_used_for">Se usa para: %1$s</string>
@@ -10930,9 +10930,6 @@
     <string name="relay_checkup_check_relay_info_missing">ninguna</string>
     <string name="relay_checkup_check_free">Gratis, sin pago</string>
     <string name="relay_checkup_check_paid">Relé de pago</string>
-    <string name="relay_checkup_check_asks_login">Te pide iniciar sesión</string>
-    <string name="relay_checkup_always">siempre</string>
-    <string name="relay_checkup_never">nunca</string>
     <string name="relay_checkup_yes">sí</string>
     <string name="relay_checkup_no">no</string>
     <string name="relay_checkup_check_accepts_your_posts">Acepta tus publicaciones</string>
@@ -10972,12 +10969,12 @@
     <string name="relay_checkup_explain_read_only_inbox">Este relé rechaza eventos de desconocidos, así que sus respuestas y DM podrían no llegarte nunca.</string>
     <string name="relay_checkup_explain_read_only">Este relé rechaza tus eventos, así que todo lo que se envía allí se pierde.</string>
     <string name="relay_checkup_explain_paid">Este relé cobra por publicar. Paga en su página o elige un relé gratuito.</string>
-    <string name="relay_checkup_explain_needs_login">Este relé te pide iniciar sesión antes de hacer este trabajo. Permite que Amethyst inicie sesión en él.</string>
+    <string name="relay_checkup_explain_needs_login">La app inicia sesión en los relés que lo piden, y este aun así la rechazó. Comprueba en la configuración de inicio de sesión que Amethyst pueda iniciar sesión en él, o reemplázalo.</string>
     <string name="relay_checkup_explain_offline">La app no pudo conectarse a este relé. Si sigue caído, reemplázalo.</string>
     <string name="relay_checkup_explain_slow">Este relé responde lento, lo que hace más lentos tus feeds y tus publicaciones.</string>
-    <string name="relay_checkup_line_login_to_read">Solo muestra tus eventos a quien inicia sesión</string>
+    <string name="relay_checkup_line_login_to_read">Rechaza a los lectores, incluso después de que inicien sesión</string>
     <string name="relay_checkup_report_login_to_read">Oculta tus eventos a otras apps</string>
-    <string name="relay_checkup_explain_login_to_read">Las apps de otras personas no suelen iniciar sesión, así que aquí no pueden leer tus eventos. Estos relés deberían entregarlos a cualquiera.</string>
+    <string name="relay_checkup_explain_login_to_read">Las apps de otras personas no pueden leer tus eventos aquí, ni siquiera después de iniciar sesión. Estos relés deberían entregarlos a cualquiera.</string>
     <string name="relay_checkup_check_older_history">Historial más antiguo (estimación)</string>
     <string name="relay_checkup_kept">conservado</string>
     <string name="relay_checkup_kept_note">Elegiste conservar este relé tal como está. No contará como problema hasta que algo cambie.</string>

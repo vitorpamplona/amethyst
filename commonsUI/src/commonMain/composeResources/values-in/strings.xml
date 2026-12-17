@@ -3239,7 +3239,7 @@
     <string name="relay_checkup_verdict_leaky">Tidak privat</string>
     <string name="relay_checkup_verdict_read_only">Menolak postingan</string>
     <string name="relay_checkup_verdict_paid">Berbayar</string>
-    <string name="relay_checkup_verdict_needs_login">Perlu masuk</string>
+    <string name="relay_checkup_verdict_needs_login">Masuk ditolak</string>
     <string name="relay_checkup_verdict_offline">Offline</string>
     <string name="relay_checkup_verdict_not_tested">Belum diperiksa</string>
     <string name="relay_checkup_pill_up_to_date">Terbaru</string>
@@ -3301,7 +3301,7 @@
     <string name="relay_checkup_line_refuses_stranger_dms">Menolak DM dari orang asing</string>
     <string name="relay_checkup_line_refuses_posts">Menolak postingan Anda</string>
     <string name="relay_checkup_line_paid">Relay berbayar: bayar untuk memposting di sini</string>
-    <string name="relay_checkup_line_needs_login">Meminta Anda masuk terlebih dahulu</string>
+    <string name="relay_checkup_line_needs_login">Menolak aplikasi, bahkan setelah aplikasi masuk</string>
     <string name="relay_checkup_line_finds_you">Menemukan profil Anda</string>
     <string name="relay_checkup_line_no_search">Tidak mendukung pencarian</string>
     <plurals name="relay_checkup_line_sample">
@@ -3334,7 +3334,7 @@
     <string name="relay_checkup_replace_private">Ganti dengan relay privat</string>
     <string name="relay_checkup_find_a_relay">Cari relay</string>
     <string name="relay_checkup_keep">Tetap pertahankan</string>
-    <string name="relay_checkup_log_in">Masuk</string>
+    <string name="relay_checkup_log_in">Pengaturan masuk</string>
     <string name="relay_checkup_open_payment">Buka halaman pembayaran</string>
     <string name="relay_checkup_check_again">Periksa lagi</string>
     <string name="relay_checkup_advanced">Lanjutan</string>
@@ -3367,7 +3367,7 @@
     <string name="relay_checkup_report_leaky">Kurang privat</string>
     <string name="relay_checkup_report_read_only">Tidak menerima acara Anda</string>
     <string name="relay_checkup_report_paid">Relay berbayar</string>
-    <string name="relay_checkup_report_needs_login">Anda perlu masuk</string>
+    <string name="relay_checkup_report_needs_login">Tidak mengizinkan aplikasi masuk</string>
     <string name="relay_checkup_report_offline">Tidak dapat terhubung</string>
     <string name="relay_checkup_report_not_tested">Belum diperiksa</string>
     <string name="relay_checkup_used_for">Dipakai untuk: %1$s</string>
@@ -3383,9 +3383,6 @@
     <string name="relay_checkup_check_relay_info_missing">tidak ada</string>
     <string name="relay_checkup_check_free">Gratis, tanpa pembayaran</string>
     <string name="relay_checkup_check_paid">Relay berbayar</string>
-    <string name="relay_checkup_check_asks_login">Meminta Anda masuk</string>
-    <string name="relay_checkup_always">selalu</string>
-    <string name="relay_checkup_never">tidak pernah</string>
     <string name="relay_checkup_yes">ya</string>
     <string name="relay_checkup_no">tidak</string>
     <string name="relay_checkup_check_accepts_your_posts">Menerima postingan Anda</string>
@@ -3424,12 +3421,12 @@
     <string name="relay_checkup_explain_read_only_inbox">Relay ini menolak acara dari orang asing, jadi balasan dan DM mereka mungkin tidak pernah sampai kepada Anda.</string>
     <string name="relay_checkup_explain_read_only">Relay ini menolak acara Anda, jadi apa pun yang dikirim ke sana hilang.</string>
     <string name="relay_checkup_explain_paid">Relay ini memungut biaya untuk memposting. Bayar di halamannya, atau pilih relay gratis.</string>
-    <string name="relay_checkup_explain_needs_login">Relay ini meminta Anda masuk sebelum menjalankan tugas ini. Izinkan Amethyst masuk ke relay ini.</string>
+    <string name="relay_checkup_explain_needs_login">Aplikasi masuk ke relay yang memintanya, tetapi relay ini tetap menolaknya. Periksa di pengaturan masuk bahwa Amethyst boleh masuk ke relay ini, atau ganti relay ini.</string>
     <string name="relay_checkup_explain_offline">Aplikasi tidak dapat terhubung ke relay ini. Jika tetap mati, ganti relay ini.</string>
     <string name="relay_checkup_explain_slow">Relay ini menjawab dengan lambat, sehingga memperlambat feed dan postingan Anda.</string>
-    <string name="relay_checkup_line_login_to_read">Hanya menampilkan acara Anda kepada orang yang masuk</string>
+    <string name="relay_checkup_line_login_to_read">Menolak pembaca, bahkan setelah mereka masuk</string>
     <string name="relay_checkup_report_login_to_read">Menyembunyikan acara Anda dari aplikasi lain</string>
-    <string name="relay_checkup_explain_login_to_read">Aplikasi orang lain biasanya tidak masuk, jadi mereka tidak bisa membaca acara Anda di sini. Relay ini seharusnya memberikannya kepada siapa pun.</string>
+    <string name="relay_checkup_explain_login_to_read">Aplikasi orang lain tidak bisa membaca acara Anda di sini, bahkan setelah mereka masuk. Relay ini seharusnya memberikannya kepada siapa saja.</string>
     <string name="relay_checkup_check_older_history">Riwayat lebih lama (perkiraan)</string>
     <string name="relay_checkup_kept">dipertahankan</string>
     <string name="relay_checkup_kept_note">Anda memilih untuk mempertahankan relay ini apa adanya. Relay ini tidak akan dihitung sebagai masalah sampai ada yang berubah.</string>

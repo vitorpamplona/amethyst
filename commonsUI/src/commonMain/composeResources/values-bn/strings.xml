@@ -3238,7 +3238,7 @@
     <string name="relay_checkup_verdict_leaky">প্রাইভেট নয়</string>
     <string name="relay_checkup_verdict_read_only">পোস্ট প্রত্যাখ্যান করে</string>
     <string name="relay_checkup_verdict_paid">পেইড</string>
-    <string name="relay_checkup_verdict_needs_login">লগ ইন দরকার</string>
+    <string name="relay_checkup_verdict_needs_login">লগ ইন প্রত্যাখ্যাত</string>
     <string name="relay_checkup_verdict_offline">অফলাইন</string>
     <string name="relay_checkup_verdict_not_tested">এখনো পরীক্ষা করা হয়নি</string>
     <string name="relay_checkup_pill_up_to_date">হালনাগাদ</string>
@@ -3315,7 +3315,7 @@
     <string name="relay_checkup_line_refuses_stranger_dms">অপরিচিতদের DM প্রত্যাখ্যান করে</string>
     <string name="relay_checkup_line_refuses_posts">আপনার পোস্ট প্রত্যাখ্যান করে</string>
     <string name="relay_checkup_line_paid">পেইড relay: এখানে পোস্ট করতে টাকা দিতে হয়</string>
-    <string name="relay_checkup_line_needs_login">আগে লগ ইন করতে বলে</string>
+    <string name="relay_checkup_line_needs_login">লগ ইন করার পরও অ্যাপটিকে ফিরিয়ে দিয়েছে</string>
     <string name="relay_checkup_line_finds_you">আপনার প্রোফাইল খুঁজে পায়</string>
     <string name="relay_checkup_line_no_search">সার্চ সমর্থন করে না</string>
     <plurals name="relay_checkup_line_sample">
@@ -3350,7 +3350,7 @@
     <string name="relay_checkup_replace_private">একটি প্রাইভেট relay দিয়ে বদলান</string>
     <string name="relay_checkup_find_a_relay">একটি relay খুঁজুন</string>
     <string name="relay_checkup_keep">তবুও রাখুন</string>
-    <string name="relay_checkup_log_in">লগ ইন</string>
+    <string name="relay_checkup_log_in">লগ ইন সেটিংস</string>
     <string name="relay_checkup_open_payment">পেমেন্ট পেজ খুলুন</string>
     <string name="relay_checkup_check_again">আবার পরীক্ষা করুন</string>
     <string name="relay_checkup_advanced">উন্নত</string>
@@ -3384,7 +3384,7 @@
     <string name="relay_checkup_report_leaky">যথেষ্ট গোপন নয়</string>
     <string name="relay_checkup_report_read_only">আপনার ইভেন্ট গ্রহণ করে না</string>
     <string name="relay_checkup_report_paid">একটি পেইড relay</string>
-    <string name="relay_checkup_report_needs_login">আপনাকে লগ ইন করতে হবে</string>
+    <string name="relay_checkup_report_needs_login">অ্যাপটিকে ঢুকতে দেয় না</string>
     <string name="relay_checkup_report_offline">যুক্ত হওয়া যায়নি</string>
     <string name="relay_checkup_report_not_tested">এখনো পরীক্ষা করা হয়নি</string>
     <string name="relay_checkup_used_for">ব্যবহার: %1$s</string>
@@ -3400,9 +3400,6 @@
     <string name="relay_checkup_check_relay_info_missing">নেই</string>
     <string name="relay_checkup_check_free">ফ্রি, কোনো পেমেন্ট নেই</string>
     <string name="relay_checkup_check_paid">পেইড relay</string>
-    <string name="relay_checkup_check_asks_login">লগ ইন করতে বলে</string>
-    <string name="relay_checkup_always">সবসময়</string>
-    <string name="relay_checkup_never">কখনো না</string>
     <string name="relay_checkup_yes">হ্যাঁ</string>
     <string name="relay_checkup_no">না</string>
     <string name="relay_checkup_check_accepts_your_posts">আপনার পোস্ট গ্রহণ করে</string>
@@ -3442,12 +3439,12 @@
     <string name="relay_checkup_explain_read_only_inbox">এই relay অপরিচিতদের ইভেন্ট প্রত্যাখ্যান করে, তাই তাদের উত্তর ও DM হয়তো কখনো আপনার কাছে পৌঁছাবে না।</string>
     <string name="relay_checkup_explain_read_only">এই relay আপনার ইভেন্ট প্রত্যাখ্যান করে, তাই সেখানে পাঠানো সব হারিয়ে যায়।</string>
     <string name="relay_checkup_explain_paid">এই relay-এ পোস্ট করতে টাকা লাগে। এর পেজে পেমেন্ট করুন, অথবা একটি ফ্রি relay বেছে নিন।</string>
-    <string name="relay_checkup_explain_needs_login">এই কাজ করার আগে এই relay আপনাকে লগ ইন করতে বলে। Amethyst-কে এতে লগ ইন করার অনুমতি দিন।</string>
+    <string name="relay_checkup_explain_needs_login">যে relay চায়, অ্যাপ সেখানে লগ ইন করে, তবু এটি অ্যাপটিকে প্রত্যাখ্যান করেছে। লগ ইন সেটিংসে দেখুন Amethyst এতে লগ ইন করতে পারে কি না, অথবা এটি বদলে দিন।</string>
     <string name="relay_checkup_explain_offline">অ্যাপ এই relay-এর সাথে যুক্ত হতে পারেনি। এটি বন্ধ থাকলে বদলে ফেলুন।</string>
     <string name="relay_checkup_explain_slow">এই relay ধীরে উত্তর দেয়, যা আপনার ফিড ও পোস্ট ধীর করে।</string>
-    <string name="relay_checkup_line_login_to_read">শুধু লগ ইন করা মানুষদের আপনার ইভেন্ট দেখায়</string>
+    <string name="relay_checkup_line_login_to_read">লগ ইন করার পরও পাঠকদের ফিরিয়ে দেয়</string>
     <string name="relay_checkup_report_login_to_read">অন্য অ্যাপ থেকে আপনার ইভেন্ট লুকায়</string>
-    <string name="relay_checkup_explain_login_to_read">অন্যদের অ্যাপ সাধারণত লগ ইন করে না, তাই তারা এখানে আপনার ইভেন্ট পড়তে পারে না। এই relay গুলোর উচিত যে কাউকে সেগুলো দেওয়া।</string>
+    <string name="relay_checkup_explain_login_to_read">অন্যদের অ্যাপ লগ ইন করার পরও এখানে আপনার ইভেন্ট পড়তে পারে না। এই relay গুলোর উচিত যে কাউকে সেগুলো দেওয়া।</string>
     <string name="relay_checkup_check_older_history">পুরোনো ইতিহাস (আনুমানিক)</string>
     <string name="relay_checkup_kept">রাখা হয়েছে</string>
     <string name="relay_checkup_kept_note">আপনি এই relay যেমন আছে তেমন রাখতে বেছে নিয়েছেন। কিছু না বদলানো পর্যন্ত এটি সমস্যা হিসেবে গণ্য হবে না।</string>

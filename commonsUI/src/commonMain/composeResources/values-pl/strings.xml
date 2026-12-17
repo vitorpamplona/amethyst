@@ -11361,7 +11361,7 @@
     <string name="relay_checkup_verdict_leaky">Nieprywatny</string>
     <string name="relay_checkup_verdict_read_only">Odrzuca posty</string>
     <string name="relay_checkup_verdict_paid">Płatny</string>
-    <string name="relay_checkup_verdict_needs_login">Wymaga zalogowania</string>
+    <string name="relay_checkup_verdict_needs_login">Logowanie odrzucone</string>
     <string name="relay_checkup_verdict_offline">Offline</string>
     <string name="relay_checkup_verdict_not_tested">Jeszcze nie sprawdzony</string>
     <string name="relay_checkup_pill_up_to_date">Aktualne</string>
@@ -11468,7 +11468,7 @@
     <string name="relay_checkup_line_refuses_stranger_dms">Odrzuca DM od nieznajomych</string>
     <string name="relay_checkup_line_refuses_posts">Odrzuca twoje posty</string>
     <string name="relay_checkup_line_paid">Płatny transmiter: zapłać, aby tu publikować</string>
-    <string name="relay_checkup_line_needs_login">Najpierw prosi o zalogowanie</string>
+    <string name="relay_checkup_line_needs_login">Odrzucił aplikację, nawet gdy się zalogowała</string>
     <string name="relay_checkup_line_finds_you">Znajduje twój profil</string>
     <string name="relay_checkup_line_no_search">Nie obsługuje wyszukiwania</string>
     <plurals name="relay_checkup_line_sample">
@@ -11507,7 +11507,7 @@
     <string name="relay_checkup_replace_private">Zastąp prywatnym transmiterem</string>
     <string name="relay_checkup_find_a_relay">Znajdź transmiter</string>
     <string name="relay_checkup_keep">Zostaw mimo to</string>
-    <string name="relay_checkup_log_in">Zaloguj się</string>
+    <string name="relay_checkup_log_in">Ustawienia logowania</string>
     <string name="relay_checkup_open_payment">Otwórz stronę płatności</string>
     <string name="relay_checkup_check_again">Sprawdź ponownie</string>
     <string name="relay_checkup_advanced">Zaawansowane</string>
@@ -11543,7 +11543,7 @@
     <string name="relay_checkup_report_leaky">Za mało prywatny</string>
     <string name="relay_checkup_report_read_only">Nie przyjmuje twoich zdarzeń</string>
     <string name="relay_checkup_report_paid">Płatny transmiter</string>
-    <string name="relay_checkup_report_needs_login">Wymaga zalogowania</string>
+    <string name="relay_checkup_report_needs_login">Nie wpuszcza aplikacji</string>
     <string name="relay_checkup_report_offline">Nie udało się połączyć</string>
     <string name="relay_checkup_report_not_tested">Jeszcze nie sprawdzony</string>
     <string name="relay_checkup_used_for">Używany do: %1$s</string>
@@ -11559,9 +11559,6 @@
     <string name="relay_checkup_check_relay_info_missing">brak</string>
     <string name="relay_checkup_check_free">Darmowy, bez opłat</string>
     <string name="relay_checkup_check_paid">Płatny transmiter</string>
-    <string name="relay_checkup_check_asks_login">Prosi o zalogowanie</string>
-    <string name="relay_checkup_always">zawsze</string>
-    <string name="relay_checkup_never">nigdy</string>
     <string name="relay_checkup_yes">tak</string>
     <string name="relay_checkup_no">nie</string>
     <string name="relay_checkup_check_accepts_your_posts">Przyjmuje twoje posty</string>
@@ -11603,12 +11600,12 @@
     <string name="relay_checkup_explain_read_only_inbox">Ten transmiter odrzuca zdarzenia od nieznajomych, więc ich odpowiedzi i DM mogą nigdy do ciebie nie dotrzeć.</string>
     <string name="relay_checkup_explain_read_only">Ten transmiter odrzuca twoje zdarzenia, więc wszystko, co tam trafia, przepada.</string>
     <string name="relay_checkup_explain_paid">Ten transmiter pobiera opłatę za publikowanie. Zapłać na jego stronie albo wybierz darmowy transmiter.</string>
-    <string name="relay_checkup_explain_needs_login">Ten transmiter prosi o zalogowanie się, zanim wykona to zadanie. Pozwól Amethyst się do niego logować.</string>
+    <string name="relay_checkup_explain_needs_login">Aplikacja loguje się do transmiterów, które o to proszą, a ten i tak ją odrzucił. Sprawdź w ustawieniach logowania, czy Amethyst może się do niego logować, albo go zastąp.</string>
     <string name="relay_checkup_explain_offline">Aplikacja nie mogła połączyć się z tym transmiterem. Jeśli nadal nie będzie działać, zastąp go.</string>
     <string name="relay_checkup_explain_slow">Ten transmiter odpowiada wolno, co spowalnia twoje kanały i posty.</string>
-    <string name="relay_checkup_line_login_to_read">Pokazuje twoje zdarzenia tylko zalogowanym</string>
+    <string name="relay_checkup_line_login_to_read">Odrzuca czytelników, nawet gdy się zalogują</string>
     <string name="relay_checkup_report_login_to_read">Ukrywa twoje zdarzenia przed innymi aplikacjami</string>
-    <string name="relay_checkup_explain_login_to_read">Aplikacje innych ludzi zwykle się nie logują, więc nie mogą tu odczytać twoich zdarzeń. Te transmitery powinny udostępniać je każdemu.</string>
+    <string name="relay_checkup_explain_login_to_read">Aplikacje innych osób nie mogą tu czytać twoich zdarzeń, nawet gdy się zalogują. Te transmitery powinny udostępniać je każdemu.</string>
     <string name="relay_checkup_check_older_history">Starsza historia (szacunkowo)</string>
     <string name="relay_checkup_kept">zostawiony</string>
     <string name="relay_checkup_kept_note">Postanowiłeś zostawić ten transmiter bez zmian. Nie będzie liczony jako problem, dopóki coś się nie zmieni.</string>

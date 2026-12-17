@@ -10184,7 +10184,7 @@
     <string name="relay_checkup_verdict_leaky">不私密</string>
     <string name="relay_checkup_verdict_read_only">拒绝帖子</string>
     <string name="relay_checkup_verdict_paid">付费</string>
-    <string name="relay_checkup_verdict_needs_login">需要登录</string>
+    <string name="relay_checkup_verdict_needs_login">登录被拒</string>
     <string name="relay_checkup_verdict_offline">离线</string>
     <string name="relay_checkup_verdict_not_tested">尚未检查</string>
     <string name="relay_checkup_pill_up_to_date">已是最新</string>
@@ -10246,7 +10246,7 @@
     <string name="relay_checkup_line_refuses_stranger_dms">拒绝陌生人的私信</string>
     <string name="relay_checkup_line_refuses_posts">拒绝你的帖子</string>
     <string name="relay_checkup_line_paid">付费中继：付费才能在此发帖</string>
-    <string name="relay_checkup_line_needs_login">要求你先登录</string>
+    <string name="relay_checkup_line_needs_login">即使应用登录后仍拒绝了它</string>
     <string name="relay_checkup_line_finds_you">能找到你的个人资料</string>
     <string name="relay_checkup_line_no_search">不支持搜索</string>
     <plurals name="relay_checkup_line_sample">
@@ -10279,7 +10279,7 @@
     <string name="relay_checkup_replace_private">换成私密中继</string>
     <string name="relay_checkup_find_a_relay">寻找中继</string>
     <string name="relay_checkup_keep">仍然保留</string>
-    <string name="relay_checkup_log_in">登录</string>
+    <string name="relay_checkup_log_in">登录设置</string>
     <string name="relay_checkup_open_payment">打开付费页面</string>
     <string name="relay_checkup_check_again">再次检查</string>
     <string name="relay_checkup_advanced">高级</string>
@@ -10312,7 +10312,7 @@
     <string name="relay_checkup_report_leaky">不够私密</string>
     <string name="relay_checkup_report_read_only">不接受你的事件</string>
     <string name="relay_checkup_report_paid">付费中继</string>
-    <string name="relay_checkup_report_needs_login">需要你登录</string>
+    <string name="relay_checkup_report_needs_login">不让应用进入</string>
     <string name="relay_checkup_report_offline">无法连接</string>
     <string name="relay_checkup_report_not_tested">尚未检查</string>
     <string name="relay_checkup_used_for">用于：%1$s</string>
@@ -10328,9 +10328,6 @@
     <string name="relay_checkup_check_relay_info_missing">无</string>
     <string name="relay_checkup_check_free">免费，无需付费</string>
     <string name="relay_checkup_check_paid">付费中继</string>
-    <string name="relay_checkup_check_asks_login">要求你登录</string>
-    <string name="relay_checkup_always">总是</string>
-    <string name="relay_checkup_never">从不</string>
     <string name="relay_checkup_yes">是</string>
     <string name="relay_checkup_no">否</string>
     <string name="relay_checkup_check_accepts_your_posts">接受你的帖子</string>
@@ -10369,12 +10366,12 @@
     <string name="relay_checkup_explain_read_only_inbox">此中继拒绝陌生人的事件，因此他们的回复和私信可能永远到不了你这里。</string>
     <string name="relay_checkup_explain_read_only">此中继拒绝你的事件，因此发到那里的内容都会丢失。</string>
     <string name="relay_checkup_explain_paid">此中继发帖需要付费。请在它的页面付费，或选择一个免费中继。</string>
-    <string name="relay_checkup_explain_needs_login">此中继要求你先登录才会做这项工作。请允许 Amethyst 登录它。</string>
+    <string name="relay_checkup_explain_needs_login">应用会登录要求登录的中继，但这个中继仍然拒绝了它。请在登录设置中确认 Amethyst 可以登录它，或者替换它。</string>
     <string name="relay_checkup_explain_offline">应用无法连接到此中继。如果它一直宕机，请替换它。</string>
     <string name="relay_checkup_explain_slow">此中继响应缓慢，会拖慢你的动态和发帖。</string>
-    <string name="relay_checkup_line_login_to_read">只向登录的人展示你的事件</string>
+    <string name="relay_checkup_line_login_to_read">即使读者登录后也拒绝他们</string>
     <string name="relay_checkup_report_login_to_read">对其他应用隐藏你的事件</string>
-    <string name="relay_checkup_explain_login_to_read">别人的应用通常不会登录，因此无法在这里读取你的事件。这些中继应把它们提供给任何人。</string>
+    <string name="relay_checkup_explain_login_to_read">即使登录后，其他人的应用也无法在这里读取你的事件。这些中继应该把事件提供给任何人。</string>
     <string name="relay_checkup_check_older_history">更早的历史（估计）</string>
     <string name="relay_checkup_kept">已保留</string>
     <string name="relay_checkup_kept_note">你选择保持此中继不变。在情况发生变化之前，它不会被算作问题。</string>

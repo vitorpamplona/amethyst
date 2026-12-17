@@ -10551,7 +10551,7 @@
     <string name="relay_checkup_verdict_leaky">Nem privát</string>
     <string name="relay_checkup_verdict_read_only">Elutasítja a bejegyzéseket</string>
     <string name="relay_checkup_verdict_paid">Fizetős</string>
-    <string name="relay_checkup_verdict_needs_login">Bejelentkezés szükséges</string>
+    <string name="relay_checkup_verdict_needs_login">Bejelentkezés elutasítva</string>
     <string name="relay_checkup_verdict_offline">Offline</string>
     <string name="relay_checkup_verdict_not_tested">Még nincs ellenőrizve</string>
     <string name="relay_checkup_pill_up_to_date">Naprakész</string>
@@ -10628,7 +10628,7 @@
     <string name="relay_checkup_line_refuses_stranger_dms">Elutasítja az idegenek közvetlen üzeneteit</string>
     <string name="relay_checkup_line_refuses_posts">Elutasítja a bejegyzéseit</string>
     <string name="relay_checkup_line_paid">Fizetős átjátszó: fizetni kell a posztoláshoz</string>
-    <string name="relay_checkup_line_needs_login">Előbb bejelentkezést kér</string>
+    <string name="relay_checkup_line_needs_login">Elutasította az alkalmazást, pedig bejelentkezett</string>
     <string name="relay_checkup_line_finds_you">Megtalálja a profilját</string>
     <string name="relay_checkup_line_no_search">Nem támogatja a keresést</string>
     <plurals name="relay_checkup_line_sample">
@@ -10663,7 +10663,7 @@
     <string name="relay_checkup_replace_private">Csere privát átjátszóra</string>
     <string name="relay_checkup_find_a_relay">Átjátszó keresése</string>
     <string name="relay_checkup_keep">Megtartás mégis</string>
-    <string name="relay_checkup_log_in">Bejelentkezés</string>
+    <string name="relay_checkup_log_in">Bejelentkezési beállítások</string>
     <string name="relay_checkup_open_payment">Fizetési oldal megnyitása</string>
     <string name="relay_checkup_check_again">Újraellenőrzés</string>
     <string name="relay_checkup_advanced">Speciális</string>
@@ -10697,7 +10697,7 @@
     <string name="relay_checkup_report_leaky">Nem elég privát</string>
     <string name="relay_checkup_report_read_only">Nem fogadja el az eseményeit</string>
     <string name="relay_checkup_report_paid">Fizetős átjátszó</string>
-    <string name="relay_checkup_report_needs_login">Be kell jelentkeznie</string>
+    <string name="relay_checkup_report_needs_login">Nem engedi be az alkalmazást</string>
     <string name="relay_checkup_report_offline">Nem sikerült kapcsolódni</string>
     <string name="relay_checkup_report_not_tested">Még nincs ellenőrizve</string>
     <string name="relay_checkup_used_for">Felhasználás: %1$s</string>
@@ -10713,9 +10713,6 @@
     <string name="relay_checkup_check_relay_info_missing">nincs</string>
     <string name="relay_checkup_check_free">Ingyenes, fizetés nélkül</string>
     <string name="relay_checkup_check_paid">Fizetős átjátszó</string>
-    <string name="relay_checkup_check_asks_login">Bejelentkezést kér</string>
-    <string name="relay_checkup_always">mindig</string>
-    <string name="relay_checkup_never">soha</string>
     <string name="relay_checkup_yes">igen</string>
     <string name="relay_checkup_no">nem</string>
     <string name="relay_checkup_check_accepts_your_posts">Elfogadja a bejegyzéseit</string>
@@ -10755,12 +10752,12 @@
     <string name="relay_checkup_explain_read_only_inbox">Ez az átjátszó elutasítja az idegenek eseményeit, így a válaszaik és közvetlen üzeneteik talán soha nem érnek el Önhöz.</string>
     <string name="relay_checkup_explain_read_only">Ez az átjátszó elutasítja az eseményeit, így minden, amit ide küld, elvész.</string>
     <string name="relay_checkup_explain_paid">Ez az átjátszó díjat kér a posztolásért. Fizessen az oldalán, vagy válasszon egy ingyenes átjátszót.</string>
-    <string name="relay_checkup_explain_needs_login">Ez az átjátszó bejelentkezést kér, mielőtt elvégzi ezt a feladatot. Engedélyezze az Amethystnek, hogy bejelentkezzen rá.</string>
+    <string name="relay_checkup_explain_needs_login">Az alkalmazás bejelentkezik azokra az átjátszókra, amelyek ezt kérik, ez mégis elutasította. Ellenőrizze a bejelentkezési beállításokban, hogy az Amethyst bejelentkezhet-e rá, vagy cserélje le.</string>
     <string name="relay_checkup_explain_offline">Az alkalmazás nem tudott kapcsolódni ehhez az átjátszóhoz. Ha továbbra sem elérhető, cserélje le.</string>
     <string name="relay_checkup_explain_slow">Ez az átjátszó lassan válaszol, ami lelassítja a hírfolyamait és a bejegyzéseit.</string>
-    <string name="relay_checkup_line_login_to_read">Csak bejelentkezett felhasználóknak mutatja meg az eseményeit</string>
+    <string name="relay_checkup_line_login_to_read">Elutasítja az olvasókat, még bejelentkezés után is</string>
     <string name="relay_checkup_report_login_to_read">Elrejti az eseményeit más alkalmazások elől</string>
-    <string name="relay_checkup_explain_login_to_read">Mások alkalmazásai általában nem jelentkeznek be, így itt nem tudják olvasni az eseményeit. Ezeknek az átjátszóknak bárkinek ki kellene adniuk őket.</string>
+    <string name="relay_checkup_explain_login_to_read">Mások alkalmazásai itt még bejelentkezés után sem tudják olvasni az eseményeit. Ezeknek az átjátszóknak bárkinek ki kellene adniuk őket.</string>
     <string name="relay_checkup_check_older_history">Régebbi előzmények (becslés)</string>
     <string name="relay_checkup_kept">megtartva</string>
     <string name="relay_checkup_kept_note">Úgy döntött, hogy ezt az átjátszót változatlanul megtartja. Amíg valami nem változik, nem számít problémának.</string>

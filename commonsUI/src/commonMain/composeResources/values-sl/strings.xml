@@ -11361,7 +11361,7 @@
     <string name="relay_checkup_verdict_leaky">Ni zasebno</string>
     <string name="relay_checkup_verdict_read_only">Zavrača objave</string>
     <string name="relay_checkup_verdict_paid">Plačljivo</string>
-    <string name="relay_checkup_verdict_needs_login">Potrebna prijava</string>
+    <string name="relay_checkup_verdict_needs_login">Prijava zavrnjena</string>
     <string name="relay_checkup_verdict_offline">Nedosegljiv</string>
     <string name="relay_checkup_verdict_not_tested">Še ni preverjeno</string>
     <string name="relay_checkup_pill_up_to_date">Posodobljeno</string>
@@ -11468,7 +11468,7 @@
     <string name="relay_checkup_line_refuses_stranger_dms">Zavrača zasebna sporočila neznancev</string>
     <string name="relay_checkup_line_refuses_posts">Zavrača tvoje objave</string>
     <string name="relay_checkup_line_paid">Plačljiv rele: za objavljanje tukaj je treba plačati</string>
-    <string name="relay_checkup_line_needs_login">Najprej zahteva prijavo</string>
+    <string name="relay_checkup_line_needs_login">Zavrnil je aplikacijo, čeprav se je prijavila</string>
     <string name="relay_checkup_line_finds_you">Najde tvoj profil</string>
     <string name="relay_checkup_line_no_search">Ne podpira iskanja</string>
     <plurals name="relay_checkup_line_sample">
@@ -11507,7 +11507,7 @@
     <string name="relay_checkup_replace_private">Zamenjaj z zasebnim relejem</string>
     <string name="relay_checkup_find_a_relay">Najdi rele</string>
     <string name="relay_checkup_keep">Vseeno obdrži</string>
-    <string name="relay_checkup_log_in">Prijavi se</string>
+    <string name="relay_checkup_log_in">Nastavitve prijave</string>
     <string name="relay_checkup_open_payment">Odpri stran za plačilo</string>
     <string name="relay_checkup_check_again">Preveri znova</string>
     <string name="relay_checkup_advanced">Napredno</string>
@@ -11543,7 +11543,7 @@
     <string name="relay_checkup_report_leaky">Ni dovolj zaseben</string>
     <string name="relay_checkup_report_read_only">Ne sprejema tvojih dogodkov</string>
     <string name="relay_checkup_report_paid">Plačljiv rele</string>
-    <string name="relay_checkup_report_needs_login">Zahteva prijavo</string>
+    <string name="relay_checkup_report_needs_login">Ne spusti aplikacije noter</string>
     <string name="relay_checkup_report_offline">Povezava ni uspela</string>
     <string name="relay_checkup_report_not_tested">Še ni preverjeno</string>
     <string name="relay_checkup_used_for">Uporablja se za: %1$s</string>
@@ -11559,9 +11559,6 @@
     <string name="relay_checkup_check_relay_info_missing">ni</string>
     <string name="relay_checkup_check_free">Brezplačen, brez plačila</string>
     <string name="relay_checkup_check_paid">Plačljiv rele</string>
-    <string name="relay_checkup_check_asks_login">Zahteva prijavo</string>
-    <string name="relay_checkup_always">vedno</string>
-    <string name="relay_checkup_never">nikoli</string>
     <string name="relay_checkup_yes">da</string>
     <string name="relay_checkup_no">ne</string>
     <string name="relay_checkup_check_accepts_your_posts">Sprejema tvoje objave</string>
@@ -11603,12 +11600,12 @@
     <string name="relay_checkup_explain_read_only_inbox">Ta rele zavrača dogodke neznancev, zato te njihovi odgovori in zasebna sporočila morda nikoli ne dosežejo.</string>
     <string name="relay_checkup_explain_read_only">Ta rele zavrača tvoje dogodke, zato se vse, kar pošlješ tja, izgubi.</string>
     <string name="relay_checkup_explain_paid">Ta rele zaračunava objavljanje. Plačaj na njegovi strani ali izberi brezplačen rele.</string>
-    <string name="relay_checkup_explain_needs_login">Ta rele zahteva prijavo, preden opravi to delo. Dovoli Amethystu, da se vanj prijavi.</string>
+    <string name="relay_checkup_explain_needs_login">Aplikacija se prijavi v releje, ki to zahtevajo, ta pa jo je vseeno zavrnil. V nastavitvah prijave preveri, ali se Amethyst lahko prijavi vanj, ali pa ga zamenjaj.</string>
     <string name="relay_checkup_explain_offline">Aplikacija se s tem relejem ni mogla povezati. Če ostane nedosegljiv, ga zamenjaj.</string>
     <string name="relay_checkup_explain_slow">Ta rele odgovarja počasi, kar upočasni tvoje vire in tvoje objave.</string>
-    <string name="relay_checkup_line_login_to_read">Tvoje dogodke pokaže samo prijavljenim</string>
+    <string name="relay_checkup_line_login_to_read">Zavrača bralce, tudi ko se prijavijo</string>
     <string name="relay_checkup_report_login_to_read">Skriva tvoje dogodke pred drugimi aplikacijami</string>
-    <string name="relay_checkup_explain_login_to_read">Aplikacije drugih ljudi se običajno ne prijavijo, zato tu ne morejo brati tvojih dogodkov. Ti releji bi jih morali dati vsakomur.</string>
+    <string name="relay_checkup_explain_login_to_read">Aplikacije drugih tu ne morejo brati tvojih dogodkov, tudi ko se prijavijo. Ti releji bi jih morali dati vsakomur.</string>
     <string name="relay_checkup_check_older_history">Starejša zgodovina (ocena)</string>
     <string name="relay_checkup_kept">obdržano</string>
     <string name="relay_checkup_kept_note">Odločil si se, da ta rele obdržiš takšnega, kot je. Ne bo štel kot težava, dokler se kaj ne spremeni.</string>

@@ -11675,7 +11675,7 @@
     <string name="relay_checkup_verdict_leaky">Não é privado</string>
     <string name="relay_checkup_verdict_read_only">Recusa publicações</string>
     <string name="relay_checkup_verdict_paid">Pago</string>
-    <string name="relay_checkup_verdict_needs_login">Precisa entrar</string>
+    <string name="relay_checkup_verdict_needs_login">Login recusado</string>
     <string name="relay_checkup_verdict_offline">Offline</string>
     <string name="relay_checkup_verdict_not_tested">Ainda não verificado</string>
     <string name="relay_checkup_pill_up_to_date">Atualizado</string>
@@ -11752,7 +11752,7 @@
     <string name="relay_checkup_line_refuses_stranger_dms">Recusa DMs de desconhecidos</string>
     <string name="relay_checkup_line_refuses_posts">Recusa suas publicações</string>
     <string name="relay_checkup_line_paid">Relay pago: pague para publicar aqui</string>
-    <string name="relay_checkup_line_needs_login">Pede que você faça login primeiro</string>
+    <string name="relay_checkup_line_needs_login">Recusou o app, mesmo depois de ele entrar</string>
     <string name="relay_checkup_line_finds_you">Encontra seu perfil</string>
     <string name="relay_checkup_line_no_search">Não tem suporte a pesquisa</string>
     <plurals name="relay_checkup_line_sample">
@@ -11787,7 +11787,7 @@
     <string name="relay_checkup_replace_private">Substituir por um relay privado</string>
     <string name="relay_checkup_find_a_relay">Encontrar um relay</string>
     <string name="relay_checkup_keep">Manter mesmo assim</string>
-    <string name="relay_checkup_log_in">Entrar</string>
+    <string name="relay_checkup_log_in">Configurações de login</string>
     <string name="relay_checkup_open_payment">Abrir página de pagamento</string>
     <string name="relay_checkup_check_again">Verificar de novo</string>
     <string name="relay_checkup_advanced">Avançado</string>
@@ -11821,7 +11821,7 @@
     <string name="relay_checkup_report_leaky">Não é privado o bastante</string>
     <string name="relay_checkup_report_read_only">Não aceita seus eventos</string>
     <string name="relay_checkup_report_paid">Um relay pago</string>
-    <string name="relay_checkup_report_needs_login">Precisa que você faça login</string>
+    <string name="relay_checkup_report_needs_login">Não deixa o app entrar</string>
     <string name="relay_checkup_report_offline">Não foi possível conectar</string>
     <string name="relay_checkup_report_not_tested">Ainda não verificado</string>
     <string name="relay_checkup_used_for">Usado para: %1$s</string>
@@ -11837,9 +11837,6 @@
     <string name="relay_checkup_check_relay_info_missing">nenhuma</string>
     <string name="relay_checkup_check_free">Grátis, sem pagamento</string>
     <string name="relay_checkup_check_paid">Relay pago</string>
-    <string name="relay_checkup_check_asks_login">Pede que você faça login</string>
-    <string name="relay_checkup_always">sempre</string>
-    <string name="relay_checkup_never">nunca</string>
     <string name="relay_checkup_yes">sim</string>
     <string name="relay_checkup_no">não</string>
     <string name="relay_checkup_check_accepts_your_posts">Aceita suas publicações</string>
@@ -11879,12 +11876,12 @@
     <string name="relay_checkup_explain_read_only_inbox">Este relay recusa eventos de desconhecidos, então as respostas e DMs deles podem nunca chegar a você.</string>
     <string name="relay_checkup_explain_read_only">Este relay recusa seus eventos, então tudo o que for enviado para ele se perde.</string>
     <string name="relay_checkup_explain_paid">Este relay cobra para publicar. Pague na página dele ou escolha um relay gratuito.</string>
-    <string name="relay_checkup_explain_needs_login">Este relay pede que você entre antes de fazer este trabalho. Permita que o Amethyst entre nele.</string>
+    <string name="relay_checkup_explain_needs_login">O app entra nos relays que pedem, e este ainda assim o recusou. Verifique nas configurações de login se o Amethyst pode entrar nele, ou substitua-o.</string>
     <string name="relay_checkup_explain_offline">O app não conseguiu se conectar a este relay. Se ele continuar fora do ar, substitua-o.</string>
     <string name="relay_checkup_explain_slow">Este relay responde devagar, o que deixa seus feeds e suas publicações mais lentos.</string>
-    <string name="relay_checkup_line_login_to_read">Só mostra seus eventos para quem faz login</string>
+    <string name="relay_checkup_line_login_to_read">Recusa leitores, mesmo depois de eles entrarem</string>
     <string name="relay_checkup_report_login_to_read">Esconde seus eventos dos outros apps</string>
-    <string name="relay_checkup_explain_login_to_read">Os apps das outras pessoas geralmente não fazem login, então não conseguem ler seus eventos aqui. Estes relays deveriam entregá-los a qualquer pessoa.</string>
+    <string name="relay_checkup_explain_login_to_read">Os apps de outras pessoas não conseguem ler seus eventos aqui, mesmo depois de entrarem. Esses relays deveriam entregá-los a qualquer um.</string>
     <string name="relay_checkup_check_older_history">Histórico mais antigo (estimativa)</string>
     <string name="relay_checkup_kept">mantido</string>
     <string name="relay_checkup_kept_note">Você escolheu manter este relay como está. Ele não vai contar como problema até que algo mude.</string>

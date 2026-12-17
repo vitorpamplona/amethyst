@@ -10551,7 +10551,7 @@
     <string name="relay_checkup_verdict_leaky">निजी नहीं</string>
     <string name="relay_checkup_verdict_read_only">पत्र अस्वीकार करता है</string>
     <string name="relay_checkup_verdict_paid">सशुल्क</string>
-    <string name="relay_checkup_verdict_needs_login">प्रवेशांकन आवश्यक</string>
+    <string name="relay_checkup_verdict_needs_login">प्रवेशांकन अस्वीकृत</string>
     <string name="relay_checkup_verdict_offline">असंयोजित</string>
     <string name="relay_checkup_verdict_not_tested">अभी जाँचा नहीं गया</string>
     <string name="relay_checkup_pill_up_to_date">नवीनतम</string>
@@ -10628,7 +10628,7 @@
     <string name="relay_checkup_line_refuses_stranger_dms">अपरिचित लोगों के सीधासन्देश अस्वीकार करता है</string>
     <string name="relay_checkup_line_refuses_posts">आपके पत्र अस्वीकार करता है</string>
     <string name="relay_checkup_line_paid">सशुल्क पुनःप्रसारक: यहाँ प्रकाशन हेतु शुल्क दें</string>
-    <string name="relay_checkup_line_needs_login">पहले प्रवेशांकन करने को कहता है</string>
+    <string name="relay_checkup_line_needs_login">प्रवेशांकन के बाद भी ऐप को लौटा दिया</string>
     <string name="relay_checkup_line_finds_you">आपका परिचय ढूँढ लेता है</string>
     <string name="relay_checkup_line_no_search">खोज का आलम्बन नहीं करता</string>
     <plurals name="relay_checkup_line_sample">
@@ -10663,7 +10663,7 @@
     <string name="relay_checkup_replace_private">निजी पुनःप्रसारक से बदलें</string>
     <string name="relay_checkup_find_a_relay">पुनःप्रसारक ढूँढें</string>
     <string name="relay_checkup_keep">फिर भी रखें</string>
-    <string name="relay_checkup_log_in">प्रवेशांकन करें</string>
+    <string name="relay_checkup_log_in">प्रवेशांकन विन्यास</string>
     <string name="relay_checkup_open_payment">शुल्क पृष्ठ खोलें</string>
     <string name="relay_checkup_check_again">पुनः जाँचें</string>
     <string name="relay_checkup_advanced">उन्नत</string>
@@ -10697,7 +10697,7 @@
     <string name="relay_checkup_report_leaky">पर्याप्त निजी नहीं</string>
     <string name="relay_checkup_report_read_only">आपकी घटनाएँ स्वीकार नहीं करता</string>
     <string name="relay_checkup_report_paid">एक सशुल्क पुनःप्रसारक</string>
-    <string name="relay_checkup_report_needs_login">आपका प्रवेशांकन आवश्यक</string>
+    <string name="relay_checkup_report_needs_login">ऐप को अंदर नहीं आने देता</string>
     <string name="relay_checkup_report_offline">संयोजन नहीं हो सका</string>
     <string name="relay_checkup_report_not_tested">अभी जाँचा नहीं गया</string>
     <string name="relay_checkup_used_for">उपयोग: %1$s</string>
@@ -10713,9 +10713,6 @@
     <string name="relay_checkup_check_relay_info_missing">कोई नहीं</string>
     <string name="relay_checkup_check_free">निःशुल्क, कोई भुगतान नहीं</string>
     <string name="relay_checkup_check_paid">सशुल्क पुनःप्रसारक</string>
-    <string name="relay_checkup_check_asks_login">प्रवेशांकन करने को कहता है</string>
-    <string name="relay_checkup_always">सदैव</string>
-    <string name="relay_checkup_never">कभी नहीं</string>
     <string name="relay_checkup_yes">हाँ</string>
     <string name="relay_checkup_no">नहीं</string>
     <string name="relay_checkup_check_accepts_your_posts">आपके पत्र स्वीकार करता है</string>
@@ -10755,12 +10752,12 @@
     <string name="relay_checkup_explain_read_only_inbox">यह पुनःप्रसारक अपरिचित लोगों की घटनाएँ अस्वीकार करता है, इसलिए उनके प्रतिवचन तथा सीधासन्देश सम्भवतः आप तक कभी नहीं पहुँचेंगे।</string>
     <string name="relay_checkup_explain_read_only">यह पुनःप्रसारक आपकी घटनाएँ अस्वीकार करता है, इसलिए वहाँ भेजा गया सब कुछ खो जाता है।</string>
     <string name="relay_checkup_explain_paid">यह पुनःप्रसारक प्रकाशन हेतु शुल्क लेता है। इसके पृष्ठ पर भुगतान करें, अथवा एक निःशुल्क पुनःप्रसारक चुनें।</string>
-    <string name="relay_checkup_explain_needs_login">यह पुनःप्रसारक यह कार्य करने से पहले आपसे प्रवेशांकन करने को कहता है। Amethyst को इसमें प्रवेशांकन की अनुमति दें।</string>
+    <string name="relay_checkup_explain_needs_login">ऐप उन पुनःप्रसारकों में प्रवेशांकन करता है जो इसके लिए कहते हैं, फिर भी इसने ऐप को अस्वीकार कर दिया। प्रवेशांकन विन्यास में जाँचें कि Amethyst इसमें प्रवेशांकन कर सकता है, या इसे बदल दें।</string>
     <string name="relay_checkup_explain_offline">क्रमक इस पुनःप्रसारक से नहीं जुड सका। यदि यह बन्द ही रहे, तो इसे बदलें।</string>
     <string name="relay_checkup_explain_slow">यह पुनःप्रसारक धीरे उत्तर देता है, जिससे आपके प्रवाह तथा आपके पत्र धीमे होते हैं।</string>
-    <string name="relay_checkup_line_login_to_read">आपकी घटनाएँ केवल प्रवेशांकन करने वालों को दिखाता है</string>
+    <string name="relay_checkup_line_login_to_read">प्रवेशांकन के बाद भी पाठकों को लौटा देता है</string>
     <string name="relay_checkup_report_login_to_read">अन्य क्रमकों से आपकी घटनाएँ छिपाता है</string>
-    <string name="relay_checkup_explain_login_to_read">अन्य लोगों के क्रमक सामान्यतः प्रवेशांकन नहीं करते, इसलिए वे यहाँ आपकी घटनाएँ नहीं पढ सकते। इन पुनःप्रसारकों को उन्हें किसी को भी देना चाहिए।</string>
+    <string name="relay_checkup_explain_login_to_read">दूसरों के ऐप प्रवेशांकन के बाद भी यहाँ आपकी घटनाएँ नहीं पढ़ सकते। इन पुनःप्रसारकों को ये किसी को भी देनी चाहिए।</string>
     <string name="relay_checkup_check_older_history">पुराना इतिहास (अनुमान)</string>
     <string name="relay_checkup_kept">रखा गया</string>
     <string name="relay_checkup_kept_note">आपने इस पुनःप्रसारक को जैसा है वैसा रखना चुना। जब तक कुछ बदलता नहीं, इसे समस्या नहीं गिना जाएगा।</string>

@@ -3147,7 +3147,7 @@
     <string name="relay_checkup_verdict_leaky">비공개 아님</string>
     <string name="relay_checkup_verdict_read_only">게시물 거부</string>
     <string name="relay_checkup_verdict_paid">유료</string>
-    <string name="relay_checkup_verdict_needs_login">로그인 필요</string>
+    <string name="relay_checkup_verdict_needs_login">로그인 거부됨</string>
     <string name="relay_checkup_verdict_offline">오프라인</string>
     <string name="relay_checkup_verdict_not_tested">아직 점검하지 않음</string>
     <string name="relay_checkup_pill_up_to_date">최신</string>
@@ -3209,7 +3209,7 @@
     <string name="relay_checkup_line_refuses_stranger_dms">낯선 사람의 DM을 거부함</string>
     <string name="relay_checkup_line_refuses_posts">내 게시물을 거부함</string>
     <string name="relay_checkup_line_paid">유료 relay: 게시하려면 결제 필요</string>
-    <string name="relay_checkup_line_needs_login">먼저 로그인을 요청함</string>
+    <string name="relay_checkup_line_needs_login">로그인한 뒤에도 앱을 거부함</string>
     <string name="relay_checkup_line_finds_you">내 프로필을 찾음</string>
     <string name="relay_checkup_line_no_search">검색을 지원하지 않음</string>
     <plurals name="relay_checkup_line_sample">
@@ -3242,7 +3242,7 @@
     <string name="relay_checkup_replace_private">비공개 relay로 교체</string>
     <string name="relay_checkup_find_a_relay">relay 찾기</string>
     <string name="relay_checkup_keep">그래도 유지</string>
-    <string name="relay_checkup_log_in">로그인</string>
+    <string name="relay_checkup_log_in">로그인 설정</string>
     <string name="relay_checkup_open_payment">결제 페이지 열기</string>
     <string name="relay_checkup_check_again">다시 점검</string>
     <string name="relay_checkup_advanced">고급</string>
@@ -3275,7 +3275,7 @@
     <string name="relay_checkup_report_leaky">충분히 비공개가 아님</string>
     <string name="relay_checkup_report_read_only">내 이벤트를 받지 않음</string>
     <string name="relay_checkup_report_paid">유료 relay</string>
-    <string name="relay_checkup_report_needs_login">로그인이 필요함</string>
+    <string name="relay_checkup_report_needs_login">앱을 들여보내지 않음</string>
     <string name="relay_checkup_report_offline">연결할 수 없음</string>
     <string name="relay_checkup_report_not_tested">아직 점검하지 않음</string>
     <string name="relay_checkup_used_for">용도: %1$s</string>
@@ -3291,9 +3291,6 @@
     <string name="relay_checkup_check_relay_info_missing">없음</string>
     <string name="relay_checkup_check_free">무료, 결제 없음</string>
     <string name="relay_checkup_check_paid">유료 relay</string>
-    <string name="relay_checkup_check_asks_login">로그인 요청</string>
-    <string name="relay_checkup_always">항상</string>
-    <string name="relay_checkup_never">안 함</string>
     <string name="relay_checkup_yes">예</string>
     <string name="relay_checkup_no">아니요</string>
     <string name="relay_checkup_check_accepts_your_posts">내 게시물 수락</string>
@@ -3332,12 +3329,12 @@
     <string name="relay_checkup_explain_read_only_inbox">이 relay는 낯선 사람의 이벤트를 거부하므로, 그들의 답글과 DM이 나에게 도착하지 않을 수 있습니다.</string>
     <string name="relay_checkup_explain_read_only">이 relay는 내 이벤트를 거부하므로, 여기로 보낸 것은 모두 사라집니다.</string>
     <string name="relay_checkup_explain_paid">이 relay는 게시하려면 요금을 받습니다. relay 페이지에서 결제하거나 무료 relay를 선택하세요.</string>
-    <string name="relay_checkup_explain_needs_login">이 relay는 이 역할을 하기 전에 로그인을 요청합니다. Amethyst가 이 relay에 로그인하도록 허용하세요.</string>
+    <string name="relay_checkup_explain_needs_login">앱은 요청하는 relay에 로그인하지만, 이 relay는 그래도 앱을 거부했습니다. 로그인 설정에서 Amethyst가 이 relay에 로그인할 수 있는지 확인하거나, 다른 relay로 바꾸세요.</string>
     <string name="relay_checkup_explain_offline">앱이 이 relay에 연결할 수 없습니다. 계속 다운되어 있다면 교체하세요.</string>
     <string name="relay_checkup_explain_slow">이 relay는 응답이 느려서 피드와 게시가 느려집니다.</string>
-    <string name="relay_checkup_line_login_to_read">로그인한 사람에게만 내 이벤트를 보여줌</string>
+    <string name="relay_checkup_line_login_to_read">로그인한 뒤에도 읽는 사람을 거부함</string>
     <string name="relay_checkup_report_login_to_read">다른 앱에 내 이벤트를 숨김</string>
-    <string name="relay_checkup_explain_login_to_read">다른 사람의 앱은 보통 로그인하지 않기 때문에 여기에서 내 이벤트를 읽을 수 없습니다. 이런 relay는 누구에게나 이벤트를 제공해야 합니다.</string>
+    <string name="relay_checkup_explain_login_to_read">다른 사람의 앱은 로그인한 뒤에도 여기서 내 이벤트를 읽을 수 없습니다. 이 relay들은 누구에게나 이벤트를 건네야 합니다.</string>
     <string name="relay_checkup_check_older_history">이전 기록 (추정)</string>
     <string name="relay_checkup_kept">유지함</string>
     <string name="relay_checkup_kept_note">이 relay를 그대로 유지하기로 했습니다. 무언가 바뀌기 전까지는 문제로 표시되지 않습니다.</string>

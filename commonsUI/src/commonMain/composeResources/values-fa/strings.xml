@@ -3316,7 +3316,7 @@
     <string name="relay_checkup_verdict_leaky">خصوصی نیست</string>
     <string name="relay_checkup_verdict_read_only">پست\u200Cها را رد می\u200Cکند</string>
     <string name="relay_checkup_verdict_paid">پولی</string>
-    <string name="relay_checkup_verdict_needs_login">ورود لازم است</string>
+    <string name="relay_checkup_verdict_needs_login">ورود رد شد</string>
     <string name="relay_checkup_verdict_offline">آفلاین</string>
     <string name="relay_checkup_verdict_not_tested">هنوز بررسی نشده</string>
     <string name="relay_checkup_pill_up_to_date">به\u200Cروز</string>
@@ -3393,7 +3393,7 @@
     <string name="relay_checkup_line_refuses_stranger_dms">پیام خصوصی غریبه\u200Cها را رد می\u200Cکند</string>
     <string name="relay_checkup_line_refuses_posts">پست\u200Cهای شما را رد می\u200Cکند</string>
     <string name="relay_checkup_line_paid">رله پولی: برای پست گذاشتن اینجا باید پرداخت کنید</string>
-    <string name="relay_checkup_line_needs_login">اول از شما می\u200Cخواهد وارد شوید</string>
+    <string name="relay_checkup_line_needs_login">برنامه را حتی پس از ورود نپذیرفت</string>
     <string name="relay_checkup_line_finds_you">نمایه شما را پیدا می\u200Cکند</string>
     <string name="relay_checkup_line_no_search">از جستجو پشتیبانی نمی\u200Cکند</string>
     <plurals name="relay_checkup_line_sample">
@@ -3428,7 +3428,7 @@
     <string name="relay_checkup_replace_private">جایگزینی با یک رله خصوصی</string>
     <string name="relay_checkup_find_a_relay">یافتن رله</string>
     <string name="relay_checkup_keep">در هر حال نگه داشتن</string>
-    <string name="relay_checkup_log_in">ورود</string>
+    <string name="relay_checkup_log_in">تنظیمات ورود</string>
     <string name="relay_checkup_open_payment">باز کردن صفحه پرداخت</string>
     <string name="relay_checkup_check_again">بررسی دوباره</string>
     <string name="relay_checkup_advanced">پیشرفته</string>
@@ -3462,7 +3462,7 @@
     <string name="relay_checkup_report_leaky">به اندازه کافی خصوصی نیست</string>
     <string name="relay_checkup_report_read_only">رویدادهای شما را نمی\u200Cپذیرد</string>
     <string name="relay_checkup_report_paid">یک رله پولی</string>
-    <string name="relay_checkup_report_needs_login">باید وارد شوید</string>
+    <string name="relay_checkup_report_needs_login">به برنامه اجازه ورود نمی\u200Cدهد</string>
     <string name="relay_checkup_report_offline">وصل نشد</string>
     <string name="relay_checkup_report_not_tested">هنوز بررسی نشده</string>
     <string name="relay_checkup_used_for">کاربرد: %1$s</string>
@@ -3478,9 +3478,6 @@
     <string name="relay_checkup_check_relay_info_missing">هیچ</string>
     <string name="relay_checkup_check_free">رایگان، بدون پرداخت</string>
     <string name="relay_checkup_check_paid">رله پولی</string>
-    <string name="relay_checkup_check_asks_login">از شما می\u200Cخواهد وارد شوید</string>
-    <string name="relay_checkup_always">همیشه</string>
-    <string name="relay_checkup_never">هرگز</string>
     <string name="relay_checkup_yes">بله</string>
     <string name="relay_checkup_no">خیر</string>
     <string name="relay_checkup_check_accepts_your_posts">پست\u200Cهای شما را می\u200Cپذیرد</string>
@@ -3520,12 +3517,12 @@
     <string name="relay_checkup_explain_read_only_inbox">این رله رویدادهای غریبه\u200Cها را رد می\u200Cکند، پس ممکن است پاسخ\u200Cها و پیام\u200Cهای خصوصی آن\u200Cها هرگز به شما نرسد.</string>
     <string name="relay_checkup_explain_read_only">این رله رویدادهای شما را رد می\u200Cکند، پس هر چه به آنجا فرستاده شود از دست می\u200Cرود.</string>
     <string name="relay_checkup_explain_paid">این رله برای پست گذاشتن هزینه می\u200Cگیرد. در صفحه آن پرداخت کنید یا یک رله رایگان انتخاب کنید.</string>
-    <string name="relay_checkup_explain_needs_login">این رله پیش از انجام این کار از شما می\u200Cخواهد وارد شوید. اجازه دهید Amethyst به آن وارد شود.</string>
+    <string name="relay_checkup_explain_needs_login">برنامه به رله\u200Cهایی که درخواست می\u200Cکنند وارد می\u200Cشود، اما این رله باز هم آن را رد کرد. در تنظیمات ورود بررسی کنید که Amethyst اجازه دارد به آن وارد شود، یا آن را جایگزین کنید.</string>
     <string name="relay_checkup_explain_offline">برنامه نتوانست به این رله وصل شود. اگر همچنان از کار افتاده بماند، آن را جایگزین کنید.</string>
     <string name="relay_checkup_explain_slow">این رله کند پاسخ می\u200Cدهد و فیدها و پست\u200Cهای شما را کند می\u200Cکند.</string>
-    <string name="relay_checkup_line_login_to_read">رویدادهای شما را فقط به کسانی که وارد می\u200Cشوند نشان می\u200Cدهد</string>
+    <string name="relay_checkup_line_login_to_read">خوانندگان را حتی پس از ورود رد می\u200Cکند</string>
     <string name="relay_checkup_report_login_to_read">رویدادهای شما را از برنامه\u200Cهای دیگر پنهان می\u200Cکند</string>
-    <string name="relay_checkup_explain_login_to_read">برنامه\u200Cهای دیگران معمولاً وارد نمی\u200Cشوند، پس نمی\u200Cتوانند رویدادهای شما را اینجا بخوانند. این رله\u200Cها باید آن\u200Cها را به هر کسی بدهند.</string>
+    <string name="relay_checkup_explain_login_to_read">برنامه\u200Cهای دیگران حتی پس از ورود نمی\u200Cتوانند رویدادهای شما را اینجا بخوانند. این رله\u200Cها باید آن\u200Cها را به هر کسی بدهند.</string>
     <string name="relay_checkup_check_older_history">تاریخچه قدیمی\u200Cتر (تخمین)</string>
     <string name="relay_checkup_kept">نگه داشته شد</string>
     <string name="relay_checkup_kept_note">شما تصمیم گرفتید این رله را همان\u200Cطور که هست نگه دارید. تا وقتی چیزی تغییر نکند، مشکل به حساب نمی\u200Cآید.</string>
