@@ -3344,4 +3344,6 @@
         <item quantity="few">%1$d неуспешна</item>
         <item quantity="other">%1$d неуспешних</item>
     </plurals>
+    <string name="wot_setting_up_account_title">Ваш налог се још подешава</string>
+    <string name="wot_setting_up_account_body">Ваша мрежа поверења се још учитава. Док не буде спремна, неке поруке и обавештења овде могу бити нежељени.</string>
 </resources>

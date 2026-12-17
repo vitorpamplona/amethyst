@@ -3230,4 +3230,6 @@
         <item quantity="one">%1$d απέτυχε</item>
         <item quantity="other">%1$d απέτυχαν</item>
     </plurals>
+    <string name="wot_setting_up_account_title">Ο λογαριασμός σας ρυθμίζεται ακόμα</string>
+    <string name="wot_setting_up_account_body">Το Web of Trust σας φορτώνει ακόμα. Μέχρι να είναι έτοιμο, ορισμένα μηνύματα και ειδοποιήσεις εδώ μπορεί να είναι ανεπιθύμητα.</string>
 </resources>

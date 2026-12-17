@@ -3364,4 +3364,6 @@
         <item quantity="one">%1$d neizdevās</item>
         <item quantity="other">%1$d neizdevās</item>
     </plurals>
+    <string name="wot_setting_up_account_title">Jūsu konts vēl tiek iestatīts</string>
+    <string name="wot_setting_up_account_body">Jūsu uzticības tīkls vēl tiek ielādēts. Kamēr tas nav gatavs, daži ziņojumi un paziņojumi šeit var būt surogātpasts.</string>
 </resources>

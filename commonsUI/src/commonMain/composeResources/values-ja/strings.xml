@@ -7039,6 +7039,8 @@
     <string name="wot_downloading_progress_unknown">%1$s 人を検証済み</string>
     <string name="wot_waiting_wifi_title">Wi-Fi を待機中</string>
     <string name="wot_waiting_wifi_body">サイズの大きいダウンロードです。Wi-Fi 接続時に開始します。</string>
+    <string name="wot_setting_up_account_title">アカウントを設定中です</string>
+    <string name="wot_setting_up_account_body">Web of Trust を読み込み中です。準備ができるまで、ここに表示されるメッセージや通知の一部はスパムの可能性があります。</string>
     <string name="wot_download_now">今すぐダウンロード</string>
     <string name="wot_no_scores_title">スコアを計算中</string>
     <string name="wot_no_scores_body">通常は数分かかります。Amethyst が後で再確認します。</string>

@@ -7307,6 +7307,8 @@
     <string name="wot_downloading_progress_unknown">%1$s zweryfikowane</string>
     <string name="wot_waiting_wifi_title">Oczekiwanie na Wi-Fi</string>
     <string name="wot_waiting_wifi_body">Duży plik do pobrania. Pobieranie rozpoczyna się przez Wi-Fi.</string>
+    <string name="wot_setting_up_account_title">Twoje konto jest jeszcze konfigurowane</string>
+    <string name="wot_setting_up_account_body">Twoja sieć zaufania wciąż się wczytuje. Dopóki nie będzie gotowa, niektóre wiadomości i powiadomienia tutaj mogą być spamem.</string>
     <string name="wot_download_now">Pobierz teraz</string>
     <string name="wot_no_scores_title">Obliczanie wyników</string>
     <string name="wot_no_scores_body">Zazwyczaj trwa to kilka minut. Ametyst sprawdza to ponownie później.</string>

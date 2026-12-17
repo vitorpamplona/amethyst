@@ -3186,4 +3186,6 @@
         <item quantity="one">%1$d thất bại</item>
         <item quantity="other">%1$d thất bại</item>
     </plurals>
+    <string name="wot_setting_up_account_title">Tài khoản của bạn vẫn đang được thiết lập</string>
+    <string name="wot_setting_up_account_body">Mạng lưới tin cậy của bạn vẫn đang tải. Cho đến khi sẵn sàng, một số tin nhắn và thông báo ở đây có thể là thư rác.</string>
 </resources>

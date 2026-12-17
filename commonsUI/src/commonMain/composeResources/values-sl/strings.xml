@@ -7352,6 +7352,8 @@
     <string name="wot_downloading_progress_unknown">%1$s preverjenih</string>
     <string name="wot_waiting_wifi_title">Čakanje na Wi-Fi</string>
     <string name="wot_waiting_wifi_body">Velik prenos. Začne se na omrežju Wi-Fi.</string>
+    <string name="wot_setting_up_account_title">Vaš račun se še nastavlja</string>
+    <string name="wot_setting_up_account_body">Vaš splet zaupanja se še nalaga. Dokler ni pripravljen, so lahko nekatera sporočila in obvestila tukaj neželena.</string>
     <string name="wot_download_now">Prenesi zdaj</string>
     <string name="wot_no_scores_title">Izračunavanje tvojih ocen</string>
     <string name="wot_no_scores_body">Običajno nekaj minut. Amethyst preveri znova pozneje.</string>

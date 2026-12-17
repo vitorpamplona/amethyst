@@ -7284,6 +7284,8 @@
     <string name="wot_downloading_progress_unknown">%1$s vérifiées</string>
     <string name="wot_waiting_wifi_title">En attente du Wi-Fi</string>
     <string name="wot_waiting_wifi_body">Un gros téléchargement. Il démarre en Wi-Fi.</string>
+    <string name="wot_setting_up_account_title">Votre compte est encore en cours de configuration</string>
+    <string name="wot_setting_up_account_body">Votre Web of Trust est encore en cours de chargement. D'ici là, certains messages et notifications ici peuvent être du spam.</string>
     <string name="wot_download_now">Télécharger maintenant</string>
     <string name="wot_no_scores_title">Calcul de vos scores</string>
     <string name="wot_no_scores_body">Généralement quelques minutes. Amethyst revérifiera plus tard.</string>

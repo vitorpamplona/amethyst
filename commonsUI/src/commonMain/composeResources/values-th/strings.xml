@@ -3280,4 +3280,6 @@
     <plurals name="blossom_sync_failed">
         <item quantity="other">ล้มเหลว %1$d รายการ</item>
     </plurals>
+    <string name="wot_setting_up_account_title">กำลังตั้งค่าบัญชีของคุณ</string>
+    <string name="wot_setting_up_account_body">เครือข่ายความไว้วางใจของคุณยังโหลดอยู่ จนกว่าจะพร้อม ข้อความและการแจ้งเตือนบางรายการที่นี่อาจเป็นสแปม</string>
 </resources>

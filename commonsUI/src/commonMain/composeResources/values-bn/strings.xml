@@ -3287,4 +3287,6 @@
         <item quantity="one">%1$dটি ব্যর্থ</item>
         <item quantity="other">%1$dটি ব্যর্থ</item>
     </plurals>
+    <string name="wot_setting_up_account_title">আপনার অ্যাকাউন্ট এখনও প্রস্তুত হচ্ছে</string>
+    <string name="wot_setting_up_account_body">আপনার ওয়েব অফ ট্রাস্ট এখনও লোড হচ্ছে। এটি প্রস্তুত না হওয়া পর্যন্ত এখানে কিছু বার্তা ও বিজ্ঞপ্তি স্প্যাম হতে পারে।</string>
 </resources>

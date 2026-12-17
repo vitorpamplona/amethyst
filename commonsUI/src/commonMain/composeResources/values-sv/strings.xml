@@ -6859,6 +6859,8 @@
     <string name="wot_downloading_progress_unknown">%1$s verifierade</string>
     <string name="wot_waiting_wifi_title">Väntar på Wi-Fi</string>
     <string name="wot_waiting_wifi_body">En stor nedladdning. Den startar på Wi-Fi.</string>
+    <string name="wot_setting_up_account_title">Ditt konto håller fortfarande på att konfigureras</string>
+    <string name="wot_setting_up_account_body">Ditt förtroendenät laddas fortfarande. Tills det är klart kan vissa meddelanden och aviseringar här vara skräppost.</string>
     <string name="wot_download_now">Ladda ner nu</string>
     <string name="wot_no_scores_title">Beräknar dina poäng</string>
     <string name="wot_no_scores_body">Brukar ta några minuter. Amethyst kontrollerar igen senare.</string>

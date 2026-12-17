@@ -3208,4 +3208,6 @@
     <plurals name="blossom_sync_failed">
         <item quantity="other">%1$d 個失敗</item>
     </plurals>
+    <string name="wot_setting_up_account_title">仍在設定你的帳號</string>
+    <string name="wot_setting_up_account_body">你的信任網路仍在載入。在載入完成之前，這裡的部分訊息和通知可能是垃圾訊息。</string>
 </resources>

@@ -3276,4 +3276,6 @@
         <item quantity="one">%1$d ta muvaffaqiyatsiz</item>
         <item quantity="other">%1$d ta muvaffaqiyatsiz</item>
     </plurals>
+    <string name="wot_setting_up_account_title">Hisobingiz hali sozlanmoqda</string>
+    <string name="wot_setting_up_account_body">Ishonch tarmog'ingiz hali yuklanmoqda. U tayyor bo'lgunga qadar bu yerdagi ba'zi xabarlar va bildirishnomalar spam bo'lishi mumkin.</string>
 </resources>

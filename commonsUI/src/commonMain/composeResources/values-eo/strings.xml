@@ -3364,4 +3364,6 @@
         <item quantity="one">%1$d malsukcesis</item>
         <item quantity="other">%1$d malsukcesis</item>
     </plurals>
+    <string name="wot_setting_up_account_title">Via konto ankoraŭ estas agordata</string>
+    <string name="wot_setting_up_account_body">Via Reto de Fido ankoraŭ ŝargiĝas. Ĝis ĝi pretos, kelkaj mesaĝoj kaj sciigoj ĉi tie povas esti trudmesaĝoj.</string>
 </resources>

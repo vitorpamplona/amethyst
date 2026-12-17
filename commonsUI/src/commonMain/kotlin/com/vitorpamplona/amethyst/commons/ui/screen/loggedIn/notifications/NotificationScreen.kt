@@ -308,7 +308,10 @@ fun SingleNotificationsBody(
             // ChannelInviteCard in the feed itself, sorted ahead of the dated rows by
             // NotificationFeedOrderCard.
             headerContent = {
-                ObserveInboxRelayListAndDisplayIfNotFound(accountViewModel, nav)
+                Column {
+                    ObserveTrustNetworkAndDisplayIfLoading(notifFeedContentState, accountViewModel, nav)
+                    ObserveInboxRelayListAndDisplayIfNotFound(accountViewModel, nav)
+                }
             },
             typeFilter = typeFilter,
             onClearTypeFilter = onClearTypeFilter,
@@ -396,7 +399,12 @@ private fun NotificationPagerPage(
             routeForLastRead = NOTIFICATION_LAST_READ_KEY,
             scrollToEventId = scrollToEventId,
             onScrolledToEvent = onScrolledToEvent,
-            headerContent = { ObserveInboxRelayListAndDisplayIfNotFound(accountViewModel, nav) },
+            headerContent = {
+                Column {
+                    ObserveTrustNetworkAndDisplayIfLoading(state, accountViewModel, nav)
+                    ObserveInboxRelayListAndDisplayIfNotFound(accountViewModel, nav)
+                }
+            },
             drivesPaging = drivesPaging,
             typeFilter = typeFilter,
             onClearTypeFilter = onClearTypeFilter,

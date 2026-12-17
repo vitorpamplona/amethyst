@@ -3364,4 +3364,6 @@
         <item quantity="one">%1$d தோல்வி</item>
         <item quantity="other">%1$d தோல்வி</item>
     </plurals>
+    <string name="wot_setting_up_account_title">உங்கள் கணக்கு இன்னும் அமைக்கப்படுகிறது</string>
+    <string name="wot_setting_up_account_body">உங்கள் நம்பிக்கை வலை இன்னும் ஏற்றப்படுகிறது. அது தயாராகும் வரை, இங்குள்ள சில செய்திகளும் அறிவிப்புகளும் ஸ்பேமாக இருக்கலாம்.</string>
 </resources>

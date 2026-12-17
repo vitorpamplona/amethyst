@@ -7076,6 +7076,8 @@
     <string name="wot_downloading_progress_unknown">已验证 %1$s</string>
     <string name="wot_waiting_wifi_title">正在等待 Wi-Fi</string>
     <string name="wot_waiting_wifi_body">下载量较大。将在连接 Wi-Fi 时开始。</string>
+    <string name="wot_setting_up_account_title">仍在设置你的账户</string>
+    <string name="wot_setting_up_account_body">你的信任网络仍在加载。在加载完成之前，这里的部分消息和通知可能是垃圾信息。</string>
     <string name="wot_download_now">立即下载</string>
     <string name="wot_no_scores_title">正在计算您的评分</string>
     <string name="wot_no_scores_body">通常需要几分钟。Amethyst 稍后会再次检查。</string>

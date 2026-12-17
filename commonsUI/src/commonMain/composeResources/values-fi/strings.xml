@@ -3269,4 +3269,6 @@
         <item quantity="one">%1$d epäonnistui</item>
         <item quantity="other">%1$d epäonnistui</item>
     </plurals>
+    <string name="wot_setting_up_account_title">Tiliäsi määritetään vielä</string>
+    <string name="wot_setting_up_account_body">Luottamusverkostoasi ladataan vielä. Kunnes se on valmis, osa täällä näkyvistä viesteistä ja ilmoituksista voi olla roskapostia.</string>
 </resources>

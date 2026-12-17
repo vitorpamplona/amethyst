@@ -7319,6 +7319,8 @@
     <string name="wot_downloading_progress_unknown">Ověřeno %1$s</string>
     <string name="wot_waiting_wifi_title">Čeká se na Wi-Fi</string>
     <string name="wot_waiting_wifi_body">Velké stahování. Spustí se na Wi-Fi.</string>
+    <string name="wot_setting_up_account_title">Váš účet se stále nastavuje</string>
+    <string name="wot_setting_up_account_body">Váš Web of Trust se stále načítá. Dokud nebude připraven, mohou být některé zprávy a oznámení zde spam.</string>
     <string name="wot_download_now">Stáhnout teď</string>
     <string name="wot_no_scores_title">Počítá se vaše skóre</string>
     <string name="wot_no_scores_body">Obvykle to trvá pár minut. Amethyst to později zkontroluje znovu.</string>

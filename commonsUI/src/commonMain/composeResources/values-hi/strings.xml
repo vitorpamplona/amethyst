@@ -6886,6 +6886,8 @@
     <string name="wot_downloading_progress_unknown">%1$s सत्यापित</string>
     <string name="wot_waiting_wifi_title">वैफै की प्रतीक्षा में</string>
     <string name="wot_waiting_wifi_body">एक बृहदाकार अवरोहण। वैफै पर आरम्भ होगा।</string>
+    <string name="wot_setting_up_account_title">आपका खाता अभी सेट किया जा रहा है</string>
+    <string name="wot_setting_up_account_body">आपका विश्वासजाल अभी लोड हो रहा है। इसके तैयार होने तक, यहाँ के कुछ संदेश और सूचनाएँ स्पैम हो सकती हैं।</string>
     <string name="wot_download_now">अवरोहण अभी करें</string>
     <string name="wot_no_scores_title">आपके प्राप्तांकों का परिकलन चालू</string>
     <string name="wot_no_scores_body">सामान्यतः कुछ मिनुट। Amethyst आगे पुनःजाँच करेगा।</string>

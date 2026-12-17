@@ -3269,4 +3269,6 @@
         <item quantity="one">%1$d imeshindikana</item>
         <item quantity="other">%1$d zimeshindikana</item>
     </plurals>
+    <string name="wot_setting_up_account_title">Bado tunaandaa akaunti yako</string>
+    <string name="wot_setting_up_account_body">Mtandao wako wa Uaminifu bado unapakia. Hadi utakapokuwa tayari, baadhi ya ujumbe na arifa hapa zinaweza kuwa barua taka.</string>
 </resources>

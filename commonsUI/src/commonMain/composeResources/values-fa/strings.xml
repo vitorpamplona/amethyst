@@ -3364,4 +3364,6 @@
         <item quantity="one">%1$d ناموفق</item>
         <item quantity="other">%1$d ناموفق</item>
     </plurals>
+    <string name="wot_setting_up_account_title">حساب شما هنوز در حال راه‌اندازی است</string>
+    <string name="wot_setting_up_account_body">شبکه اعتماد شما هنوز در حال بارگیری است. تا زمانی که آماده شود، برخی پیام‌ها و اعلان‌های اینجا ممکن است هرزنامه باشند.</string>
 </resources>

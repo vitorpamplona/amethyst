@@ -3532,4 +3532,6 @@
         <item quantity="many">%1$d з помилкою</item>
         <item quantity="other">%1$d з помилкою</item>
     </plurals>
+    <string name="wot_setting_up_account_title">Ваш обліковий запис ще налаштовується</string>
+    <string name="wot_setting_up_account_body">Ваша мережа довіри ще завантажується. Доки вона не готова, деякі повідомлення та сповіщення тут можуть бути спамом.</string>
 </resources>

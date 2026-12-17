@@ -3364,4 +3364,6 @@
         <item quantity="one">%1$d başarısız</item>
         <item quantity="other">%1$d başarısız</item>
     </plurals>
+    <string name="wot_setting_up_account_title">Hesabınız hâlâ ayarlanıyor</string>
+    <string name="wot_setting_up_account_body">Güven Ağınız hâlâ yükleniyor. Hazır olana kadar buradaki bazı mesajlar ve bildirimler spam olabilir.</string>
 </resources>

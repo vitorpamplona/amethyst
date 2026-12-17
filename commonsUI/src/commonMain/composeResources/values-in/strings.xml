@@ -3280,4 +3280,6 @@
     <plurals name="blossom_sync_failed">
         <item quantity="other">%1$d gagal</item>
     </plurals>
+    <string name="wot_setting_up_account_title">Akun Anda masih disiapkan</string>
+    <string name="wot_setting_up_account_body">Web of Trust Anda masih dimuat. Sampai siap, beberapa pesan dan notifikasi di sini mungkin spam.</string>
 </resources>

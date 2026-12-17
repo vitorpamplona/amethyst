@@ -7774,6 +7774,8 @@
     <string name="wot_downloading_progress_unknown">Проверено %1$s</string>
     <string name="wot_waiting_wifi_title">Ожидание Wi-Fi</string>
     <string name="wot_waiting_wifi_body">Большая загрузка. Начнётся через Wi-Fi.</string>
+    <string name="wot_setting_up_account_title">Ваш аккаунт ещё настраивается</string>
+    <string name="wot_setting_up_account_body">Ваша сеть доверия ещё загружается. Пока она не готова, некоторые сообщения и уведомления здесь могут быть спамом.</string>
     <string name="wot_download_now">Загрузить сейчас</string>
     <string name="wot_no_scores_title">Расчёт ваших оценок</string>
     <string name="wot_no_scores_body">Обычно несколько минут. Amethyst проверит позже.</string>

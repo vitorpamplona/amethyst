@@ -3239,4 +3239,6 @@
         <item quantity="one">%1$d non riuscito</item>
         <item quantity="other">%1$d non riusciti</item>
     </plurals>
+    <string name="wot_setting_up_account_title">Stiamo ancora configurando il tuo account</string>
+    <string name="wot_setting_up_account_body">La tua Web of Trust si sta ancora caricando. Finché non è pronta, alcuni messaggi e notifiche qui potrebbero essere spam.</string>
 </resources>

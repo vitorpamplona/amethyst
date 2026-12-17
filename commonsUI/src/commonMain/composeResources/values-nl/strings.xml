@@ -6888,6 +6888,8 @@
     <string name="wot_downloading_progress_unknown">%1$s geverifieerd</string>
     <string name="wot_waiting_wifi_title">Wachten op wifi</string>
     <string name="wot_waiting_wifi_body">Een grote download. Die start op wifi.</string>
+    <string name="wot_setting_up_account_title">Je account wordt nog ingesteld</string>
+    <string name="wot_setting_up_account_body">Je Web of Trust wordt nog geladen. Tot het klaar is, kunnen sommige berichten en meldingen hier spam zijn.</string>
     <string name="wot_download_now">Nu downloaden</string>
     <string name="wot_no_scores_title">Je scores worden berekend</string>
     <string name="wot_no_scores_body">Meestal een paar minuten. Amethyst controleert het later opnieuw.</string>

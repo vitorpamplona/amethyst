@@ -7723,6 +7723,8 @@
     <string name="wot_downloading_progress_unknown">%1$s verified</string>
     <string name="wot_waiting_wifi_title">Waiting for Wi-Fi</string>
     <string name="wot_waiting_wifi_body">A large download. It starts on Wi-Fi.</string>
+    <string name="wot_setting_up_account_title">Still setting up your account</string>
+    <string name="wot_setting_up_account_body">Your Web of Trust is still loading. Until it is ready, some messages and notifications here may be spam.</string>
     <string name="wot_download_now">Download now</string>
     <string name="wot_no_scores_title">Computing your scores</string>
     <string name="wot_no_scores_body">Usually a few minutes. Amethyst checks again later.</string>

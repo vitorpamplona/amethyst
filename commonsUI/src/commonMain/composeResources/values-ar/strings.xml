@@ -3601,4 +3601,6 @@
         <item quantity="many">%1$d فشل</item>
         <item quantity="other">%1$d فشل</item>
     </plurals>
+    <string name="wot_setting_up_account_title">ما زلنا نجهّز حسابك</string>
+    <string name="wot_setting_up_account_body">شبكة الثقة الخاصة بك لا تزال قيد التحميل. وحتى تجهز، قد تكون بعض الرسائل والإشعارات هنا رسائل مزعجة.</string>
 </resources>
