@@ -29,7 +29,9 @@ import kotlinx.coroutines.flow.map
 /**
  * Emits each time the device moves to a different network (wifi to cellular, one wifi to another,
  * a VPN coming up, back from offline on a new connection), with the new network's id. What the apps
- * re-initialize Tor on (`TorManager.onNetworkChange`) and soften their DNS cache on.
+ * re-initialize Tor on (`TorManager.onNetworkChange`) and soften their DNS cache on, and what an
+ * Android call restarts ICE on (`CallSession`): a capabilities update of the same network must not
+ * restart it, since each restart is a renegotiation the signer has to sign.
  *
  * Going offline is not a change by itself (`Off` carries no id), and neither is the first network
  * seen: the one in force when the app starts is the status quo. Only the id counts, so a metered

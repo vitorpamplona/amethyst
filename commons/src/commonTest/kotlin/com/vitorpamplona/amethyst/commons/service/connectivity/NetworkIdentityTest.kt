@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.service.connectivity
 
+import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
@@ -57,6 +58,20 @@ class NetworkIdentityTest {
         runTest {
             val changes = flowOf(active(1), active(1, mobile = true), ConnectivityStatus.Off, active(1), ConnectivityStatus.StartingService).networkIdentityChanges().toList()
             assertEquals(emptyList(), changes)
+        }
+
+    /**
+     * What a call sees on a phone with Wi-Fi and cellular: the default network's signal and
+     * bandwidth updates arrive every few seconds as the same id, then the phone leaves Wi-Fi. Only
+     * the move restarts ICE (issue 5148: a restart per update made the signer sign each one).
+     */
+    @Test
+    fun capabilityUpdatesDuringACallAreNotChangesButTheHandoverIs() =
+        runTest {
+            val wifi = 100L
+            val cellular = 200L
+            val updates = List(20) { active(wifi) } + active(cellular, mobile = true) + List(20) { active(cellular, mobile = true) }
+            assertEquals(listOf(cellular), updates.asFlow().networkIdentityChanges().toList())
         }
 
     private fun reading(

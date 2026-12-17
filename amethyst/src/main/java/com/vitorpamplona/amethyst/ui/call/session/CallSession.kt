@@ -22,10 +22,6 @@ package com.vitorpamplona.amethyst.ui.call.session
 
 import android.content.Context
 import android.content.Intent
-import android.net.ConnectivityManager
-import android.net.Network
-import android.net.NetworkCapabilities
-import android.net.NetworkRequest
 import androidx.compose.runtime.Stable
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.AnswerRouteAction
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.AudioRoute
@@ -59,8 +55,10 @@ import com.vitorpamplona.quartz.nipACWebRtcCalls.tags.CallType
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -95,6 +93,7 @@ class CallSession(
     private val signerProvider: suspend () -> com.vitorpamplona.quartz.nip01Core.signers.NostrSigner,
     localPubKey: HexKey,
     private val settingsProvider: () -> com.vitorpamplona.amethyst.commons.model.AccountSettings,
+    private val networkChanges: Flow<Long>,
 ) : CallControls,
     AutoCloseable {
     private var peerSessionMgr = PeerSessionManager(localPubKey)
@@ -138,23 +137,14 @@ class CallSession(
 
     private val pendingRenegotiation = ConcurrentHashMap<HexKey, Boolean>()
 
-    private val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-    private var networkCallbackRegistered = false
-    private val networkCallback =
-        object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) {
-                Log.d(TAG) { "Network available — triggering ICE restart on all peers" }
-                restartIceOnAllPeers()
-            }
-
-            override fun onCapabilitiesChanged(
-                network: Network,
-                capabilities: NetworkCapabilities,
-            ) {
-                Log.d(TAG) { "Network capabilities changed — triggering ICE restart on all peers" }
-                restartIceOnAllPeers()
-            }
-        }
+    /**
+     * Restarts ICE when the device moves to another default network, the one the call's
+     * packets leave through. Not on a signal or bandwidth update of that network, and not
+     * for the other networks the phone also holds (cellular under Wi-Fi): each restart
+     * sends a renegotiation the signer has to sign. A path that dies on the same network
+     * is left to the restart on ICE FAILED.
+     */
+    private var networkChangeJob: Job? = null
 
     // ---- Initialization ----
 
@@ -230,7 +220,7 @@ class CallSession(
                         audioManager.acquireProximityWakeLock()
                         CallNotifier.cancelIncomingCall(context)
                         updateForegroundServiceNotification()
-                        registerNetworkCallback()
+                        watchNetworkChanges()
                     }
 
                     is CallState.Ended -> {
@@ -537,28 +527,21 @@ class CallSession(
         }
     }
 
-    private fun registerNetworkCallback() {
-        if (networkCallbackRegistered) return
-        try {
-            val request =
-                NetworkRequest
-                    .Builder()
-                    .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                    .build()
-            connectivityManager.registerNetworkCallback(request, networkCallback)
-            networkCallbackRegistered = true
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to register network callback", e)
-        }
+    private fun watchNetworkChanges() {
+        if (networkChangeJob != null) return
+        networkChangeJob =
+            scope.launch {
+                networkChanges.collect { networkId ->
+                    if (closed) return@collect
+                    Log.d(TAG) { "Default network changed to $networkId: restarting ICE on all peers" }
+                    restartIceOnAllPeers()
+                }
+            }
     }
 
-    private fun unregisterNetworkCallback() {
-        if (!networkCallbackRegistered) return
-        try {
-            connectivityManager.unregisterNetworkCallback(networkCallback)
-        } catch (_: Exception) {
-        }
-        networkCallbackRegistered = false
+    private fun stopWatchingNetworkChanges() {
+        networkChangeJob?.cancel()
+        networkChangeJob = null
     }
 
     // ---- UI toggle controls ----
@@ -833,7 +816,7 @@ class CallSession(
             Log.e(TAG, "close: cancelIncomingCall() failed", e)
         }
 
-        unregisterNetworkCallback()
+        stopWatchingNetworkChanges()
         try {
             audioManager.release()
         } catch (e: Exception) {
