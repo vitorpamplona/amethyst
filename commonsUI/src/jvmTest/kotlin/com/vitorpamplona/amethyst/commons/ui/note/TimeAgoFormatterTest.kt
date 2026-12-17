@@ -141,11 +141,17 @@ class TimeAgoFormatterTest {
     }
 
     @Test
-    fun inDoubtTheYearShows() {
-        // The slack that covers the daylight-saving case: in the last hour of a day the year is
-        // already there for tomorrow's date.
+    fun theYearArrivesAtMidnightOfTheAnniversary() {
         val posted = seconds(2025, 12, 18)
-        assertEquals(" • Dec 18", timeAgoWith(posted, labels, now = seconds(2026, 12, 17, hour = 22, minute = 59)))
-        assertEquals(" • Dec 18, 2025", timeAgoWith(posted, labels, now = seconds(2026, 12, 17, hour = 23, minute = 30)))
+        assertEquals(" • Dec 18", timeAgoWith(posted, labels, now = seconds(2026, 12, 17, hour = 23, minute = 59)))
+        assertEquals(" • Dec 18, 2025", timeAgoWith(posted, labels, now = seconds(2026, 12, 18, hour = 0, minute = 1)))
+    }
+
+    @Test
+    fun aLeapDayCarriesItsYearFromTheFirstOfMarch() {
+        // 29 Feb 2024 has no anniversary in 2025: on the 28th it cannot be this year's, on 1 Mar it is a year off.
+        val posted = seconds(2024, 2, 29)
+        assertEquals(" • Feb 29", timeAgoWith(posted, labels, now = seconds(2025, 2, 28, hour = 23)))
+        assertEquals(" • Feb 29, 2024", timeAgoWith(posted, labels, now = seconds(2025, 3, 1, hour = 1)))
     }
 }

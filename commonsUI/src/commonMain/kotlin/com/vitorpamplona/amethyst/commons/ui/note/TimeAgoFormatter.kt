@@ -43,6 +43,7 @@ import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.quartz.utils.TimeUtils
 import org.jetbrains.compose.resources.StringResource
+import kotlin.math.abs
 import kotlin.math.round
 
 // Skeletons follow Unicode LDML: the platform picks the locale-specific ordering
@@ -51,36 +52,44 @@ private const val YEAR_SKELETON = "yMMMd"
 private const val MONTH_SKELETON = "MMMd"
 private const val YEAR_NO_DAY_SKELETON = "yMMM"
 
-// The largest daylight-saving shift between the same date in two consecutive years.
-private const val YEAR_SLACK = TimeUtils.ONE_HOUR
-
 private val yearFormatter = DateSkeletonFormatter(YEAR_SKELETON)
 private val monthFormatter = DateSkeletonFormatter(MONTH_SKELETON)
 private val yearNoDayFormatter = DateSkeletonFormatter(YEAR_NO_DAY_SKELETON)
 
+// Calendar dates (see [calendarDate]) one year apart.
+private const val ONE_CALENDAR_YEAR = 10000
+
+/**
+ * Whether a date shown without its year would be ambiguous: true once [timeSeconds] is a year or
+ * more from [nowSeconds] by the reader's calendar, either way. Within a year the day and month
+ * are enough, since only one such date is that close ("Dec 20" cannot be this year's on 17 Dec).
+ *
+ * The year goes by calendar date, not by 365 days elapsed: a note posted this day last year is a
+ * few hours short of 365 days old until its exact anniversary, and "Dec 17" alone reads as today.
+ * A calendar year is 365 or 366 days, give or take a daylight-saving shift, so only within a
+ * couple of days of that does the calendar have to be read.
+ */
+internal fun needsYear(
+    timeSeconds: Long,
+    nowSeconds: Long,
+): Boolean {
+    val distance = abs(nowSeconds - timeSeconds)
+    if (distance < TimeUtils.ONE_YEAR - 2 * TimeUtils.ONE_DAY) return false
+    if (distance > TimeUtils.ONE_YEAR + 2 * TimeUtils.ONE_DAY) return true
+    val then = calendarDate(timeSeconds * 1000)
+    val today = calendarDate(nowSeconds * 1000)
+    return if (timeSeconds < nowSeconds) then <= today - ONE_CALENDAR_YEAR else then >= today + ONE_CALENDAR_YEAR
+}
+
 /**
  * The date the relative formatters fall back to once a timestamp is too far off for "5d":
- * "Dec 20" within a year either way, "Dec 17, 2025" from a year off.
- *
- * Within a year the day and month are enough, since only one such date is that close. The year
- * comes back by calendar day, not by 365 days elapsed: a note posted this day last year is a few
- * hours short of 365 days old until its exact anniversary, and "Dec 17" alone reads as today.
- *
- * A year is taken as 365 days less [YEAR_SLACK], so every doubtful case shows the year rather
- * than drops it: a daylight-saving shift between the two years cannot hide it on the
- * anniversary, a 29 February in between brings it a day sooner, and so does the last hour of
- * any day.
+ * "Dec 20" within a year either way, [withYear] ("Dec 17, 2025") once [needsYear].
  */
 internal fun shortDate(
     timeSeconds: Long,
     nowSeconds: Long,
-): String {
-    val timeMs = timeSeconds * 1000
-    val day = calendarYearAndDay(timeMs)
-    val aYearAgo = calendarYearAndDay((nowSeconds - TimeUtils.ONE_YEAR + YEAR_SLACK) * 1000)
-    val aYearAhead = calendarYearAndDay((nowSeconds + TimeUtils.ONE_YEAR - YEAR_SLACK) * 1000)
-    return if (day <= aYearAgo || day >= aYearAhead) yearFormatter.format(timeMs) else monthFormatter.format(timeMs)
-}
+    withYear: DateSkeletonFormatter = yearFormatter,
+): String = (if (needsYear(timeSeconds, nowSeconds)) withYear else monthFormatter).format(timeSeconds * 1000)
 
 /**
  * The handful of unit labels the relative formatters splice into their output.
@@ -235,12 +244,8 @@ fun timeAgoNoDotNoDay(time: Long?): String {
     val timeDifference = now - time
 
     return when {
-        timeDifference > TimeUtils.ONE_YEAR -> {
-            yearNoDayFormatter.format(time * 1000)
-        }
-
         timeDifference > TimeUtils.ONE_MONTH -> {
-            shortDate(time, now)
+            shortDate(time, now, withYear = yearNoDayFormatter)
         }
 
         timeDifference > TimeUtils.ONE_DAY -> {
