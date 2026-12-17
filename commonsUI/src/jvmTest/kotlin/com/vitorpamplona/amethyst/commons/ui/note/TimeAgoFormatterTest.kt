@@ -22,8 +22,12 @@ package com.vitorpamplona.amethyst.commons.ui.note
 
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.util.Locale
@@ -92,11 +96,12 @@ class TimeAgoFormatterTest {
     }
 
     @Test
-    fun theAnniversaryCarriesItsYearAcrossALeapDay() {
-        // 29 Feb 2028 lies between the two, so 365 days back from the reading is 18 Dec 2027.
-        val posted = seconds(2027, 12, 17, hour = 20)
+    fun aLeapYearDoesNotBringTheYearADayEarly() {
+        // 29 Feb 2028 lies between the two, so 365 days back from the reading is 18 Dec 2027:
+        // a note from that day is 365 days old, yet its date has not come round again.
         val read = seconds(2028, 12, 17, hour = 8)
-        assertEquals(" • Dec 17, 2027", timeAgoWith(posted, labels, now = read))
+        assertEquals(" • Dec 18", timeAgoWith(seconds(2027, 12, 18, hour = 20), labels, now = read))
+        assertEquals(" • Dec 17, 2027", timeAgoWith(seconds(2027, 12, 17, hour = 20), labels, now = read))
     }
 
     @Test
@@ -153,5 +158,60 @@ class TimeAgoFormatterTest {
         val posted = seconds(2024, 2, 29)
         assertEquals(" • Feb 29", timeAgoWith(posted, labels, now = seconds(2025, 2, 28, hour = 23)))
         assertEquals(" • Feb 29, 2024", timeAgoWith(posted, labels, now = seconds(2025, 3, 1, hour = 1)))
+    }
+
+    @Test
+    fun aDateAheadOfALeapDayCarriesItsYearFromTheFirstOfMarch() {
+        val now = seconds(2028, 2, 29)
+        assertFalse(needsYear(seconds(2029, 2, 28), now))
+        assertTrue(needsYear(seconds(2029, 3, 1), now))
+    }
+
+    private fun localDate(
+        epochSeconds: Long,
+        zone: ZoneId,
+    ) = Instant.ofEpochSecond(epochSeconds).atZone(zone).toLocalDate()
+
+    /**
+     * Around a year either way, by every half hour: the shortcut outside two days of a year and
+     * the calendar inside them agree with java.time's own "a year ago" and "a year ahead", in
+     * zones east and west of UTC and across daylight-saving changes and a leap day.
+     */
+    @Test
+    fun needsYearMatchesTheCalendarAroundAYearOff() {
+        val zones = listOf("UTC", "Europe/Berlin", "America/Los_Angeles", "Pacific/Auckland")
+        val nows =
+            listOf(
+                LocalDateTime.of(2026, 12, 17, 0, 30),
+                LocalDateTime.of(2026, 10, 25, 2, 30), // Berlin falls back
+                LocalDateTime.of(2027, 3, 28, 23, 45), // Berlin springs forward that night
+                LocalDateTime.of(2028, 2, 28, 12, 0),
+                LocalDateTime.of(2028, 3, 1, 0, 15),
+                LocalDateTime.of(2029, 3, 1, 23, 59),
+            )
+        val halfHour = 30 * 60L
+        val day = 24 * 60 * 60L
+        for (zoneId in zones) {
+            val zone = ZoneId.of(zoneId)
+            TimeZone.setDefault(TimeZone.getTimeZone(zone))
+            for (nowLocal in nows) {
+                val now = nowLocal.atZone(zone).toEpochSecond()
+                val today = localDate(now, zone)
+                var offset = 361 * day
+                while (offset <= 369 * day) {
+                    val past = now - offset
+                    val pastNeedsYear = !localDate(past, zone).isAfter(today.minusYears(1))
+                    assertEquals("$zoneId $nowLocal back ${offset / halfHour} half hours", pastNeedsYear, needsYear(past, now))
+
+                    // plusYears(1) from 29 Feb lands on 28 Feb; this rule waits for 1 Mar (see above).
+                    if (today != LocalDate.of(2028, 2, 29)) {
+                        val ahead = now + offset
+                        val aheadNeedsYear = !localDate(ahead, zone).isBefore(today.plusYears(1))
+                        assertEquals("$zoneId $nowLocal ahead ${offset / halfHour} half hours", aheadNeedsYear, needsYear(ahead, now))
+                    }
+                    offset += halfHour
+                }
+            }
+        }
     }
 }

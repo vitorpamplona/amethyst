@@ -62,7 +62,8 @@ private const val ONE_CALENDAR_YEAR = 10000
 /**
  * Whether a date shown without its year would be ambiguous: true once [timeSeconds] is a year or
  * more from [nowSeconds] by the reader's calendar, either way. Within a year the day and month
- * are enough, since only one such date is that close ("Dec 20" cannot be this year's on 17 Dec).
+ * are enough, since the side of now the caller is looking at holds only one such date ("Dec 20"
+ * in a note's age cannot be this year's on 17 Dec).
  *
  * The year goes by calendar date, not by 365 days elapsed: a note posted this day last year is a
  * few hours short of 365 days old until its exact anniversary, and "Dec 17" alone reads as today.
