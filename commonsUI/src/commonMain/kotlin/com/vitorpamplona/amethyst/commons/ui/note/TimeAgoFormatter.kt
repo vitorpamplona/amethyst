@@ -51,9 +51,36 @@ private const val YEAR_SKELETON = "yMMMd"
 private const val MONTH_SKELETON = "MMMd"
 private const val YEAR_NO_DAY_SKELETON = "yMMM"
 
+// The largest daylight-saving shift between the same date in two consecutive years.
+private const val YEAR_SLACK = TimeUtils.ONE_HOUR
+
 private val yearFormatter = DateSkeletonFormatter(YEAR_SKELETON)
 private val monthFormatter = DateSkeletonFormatter(MONTH_SKELETON)
 private val yearNoDayFormatter = DateSkeletonFormatter(YEAR_NO_DAY_SKELETON)
+
+/**
+ * The date the relative formatters fall back to once a timestamp is too far off for "5d":
+ * "Dec 20" within a year either way, "Dec 17, 2025" from a year off.
+ *
+ * Within a year the day and month are enough, since only one such date is that close. The year
+ * comes back by calendar day, not by 365 days elapsed: a note posted this day last year is a few
+ * hours short of 365 days old until its exact anniversary, and "Dec 17" alone reads as today.
+ *
+ * A year is taken as 365 days less [YEAR_SLACK], so every doubtful case shows the year rather
+ * than drops it: a daylight-saving shift between the two years cannot hide it on the
+ * anniversary, a 29 February in between brings it a day sooner, and so does the last hour of
+ * any day.
+ */
+internal fun shortDate(
+    timeSeconds: Long,
+    nowSeconds: Long,
+): String {
+    val timeMs = timeSeconds * 1000
+    val day = calendarYearAndDay(timeMs)
+    val aYearAgo = calendarYearAndDay((nowSeconds - TimeUtils.ONE_YEAR + YEAR_SLACK) * 1000)
+    val aYearAhead = calendarYearAndDay((nowSeconds + TimeUtils.ONE_YEAR - YEAR_SLACK) * 1000)
+    return if (day <= aYearAgo || day >= aYearAhead) yearFormatter.format(timeMs) else monthFormatter.format(timeMs)
+}
 
 /**
  * The handful of unit labels the relative formatters splice into their output.
@@ -94,15 +121,15 @@ fun timeAgoWith(
     time: Long?,
     labels: TimeAgoLabels,
     prefix: String = " • ",
+    now: Long = TimeUtils.now(),
 ): String {
     if (time == null) return " "
     if (time == 0L) return prefix + labels.never
 
-    val timeDifference = TimeUtils.now() - time
+    val timeDifference = now - time
 
     return when {
-        timeDifference > TimeUtils.ONE_YEAR -> prefix + yearFormatter.format(time * 1000)
-        timeDifference > TimeUtils.ONE_MONTH -> prefix + monthFormatter.format(time * 1000)
+        timeDifference > TimeUtils.ONE_MONTH -> prefix + shortDate(time, now)
         timeDifference > TimeUtils.ONE_DAY -> prefix + (timeDifference / TimeUtils.ONE_DAY).toString() + labels.days
         timeDifference > TimeUtils.ONE_HOUR -> prefix + (timeDifference / TimeUtils.ONE_HOUR).toString() + labels.hours
         timeDifference > TimeUtils.ONE_MINUTE -> prefix + (timeDifference / TimeUtils.ONE_MINUTE).toString() + labels.minutes
@@ -173,15 +200,12 @@ fun timeAgoNoDot(time: Long?): String {
     if (time == null) return " "
     if (time == 0L) return " ${stringRes(Res.string.never)}"
 
-    val timeDifference = TimeUtils.now() - time
+    val now = TimeUtils.now()
+    val timeDifference = now - time
 
     return when {
-        timeDifference > TimeUtils.ONE_YEAR -> {
-            yearFormatter.format(time * 1000)
-        }
-
         timeDifference > TimeUtils.ONE_MONTH -> {
-            monthFormatter.format(time * 1000)
+            shortDate(time, now)
         }
 
         timeDifference > TimeUtils.ONE_DAY -> {
@@ -207,7 +231,8 @@ fun timeAgoNoDotNoDay(time: Long?): String {
     if (time == null) return " "
     if (time == 0L) return " ${stringRes(Res.string.never)}"
 
-    val timeDifference = TimeUtils.now() - time
+    val now = TimeUtils.now()
+    val timeDifference = now - time
 
     return when {
         timeDifference > TimeUtils.ONE_YEAR -> {
@@ -215,7 +240,7 @@ fun timeAgoNoDotNoDay(time: Long?): String {
         }
 
         timeDifference > TimeUtils.ONE_MONTH -> {
-            monthFormatter.format(time * 1000)
+            shortDate(time, now)
         }
 
         timeDifference > TimeUtils.ONE_DAY -> {
@@ -248,12 +273,8 @@ fun timeAheadNoDot(
     val timeDifference = time - now
 
     return when {
-        timeDifference > TimeUtils.ONE_YEAR -> {
-            yearFormatter.format(time * 1000)
-        }
-
         timeDifference > TimeUtils.ONE_MONTH -> {
-            monthFormatter.format(time * 1000)
+            shortDate(time, now)
         }
 
         timeDifference > TimeUtils.ONE_DAY -> {
@@ -282,12 +303,10 @@ fun dateFormatter(
     if (time == null) return " "
     if (time == 0L) return " $never"
 
-    val timeDifference = TimeUtils.now() - time
+    val now = TimeUtils.now()
 
-    return if (timeDifference > TimeUtils.ONE_YEAR) {
-        yearFormatter.format(time * 1000)
-    } else if (timeDifference > TimeUtils.ONE_DAY) {
-        monthFormatter.format(time * 1000)
+    return if (now - time > TimeUtils.ONE_DAY) {
+        shortDate(time, now)
     } else {
         today
     }
