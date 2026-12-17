@@ -216,8 +216,9 @@ test_109_pins_list_peers() {
   a=$(printf '%s' "$pins" | jq -r --arg a "$A_HEX" '[.pins[] | select(.pubkey == $a)] | length')
   [[ "$a" == 0 ]] || { record_result "$id" fail "amy pinned its own account"; return; }
   pqid_wn_has_v3 || {
-    # K's devices are amy (tests 40-54): they carry 0x8011, so only a pin of a wn account is wrong.
-    [[ "$(printf '%s' "$pins" | jq --arg k "${K_HEX:-}" '[.pins[] | select(.pubkey != $k)] | length')" == 0 ]] || { record_result "$id" fail "amy pinned a key no wn KeyPackage proves"; return; }
+    # amy accounts (K's devices in tests 40-54, test 82's members) carry 0x8011 and are pinned, so
+    # only a pin of a wn account is wrong.
+    [[ "$(printf '%s' "$pins" | jq --arg b "$B_HEX" --arg c "$C_HEX" '[.pins[] | select(.pubkey == $b or .pubkey == $c)] | length')" == 0 ]] || { record_result "$id" fail "amy pinned a key no wn KeyPackage proves"; return; }
     record_result "$id" gap "this MDK predates 0x8011: no wn key to pin"; return; }
   b=$(printf '%s' "$pins" | jq -r --arg b "$B_HEX" '.pins[] | select(.pubkey == $b) | .pq_pubkey_hash')
   c=$(printf '%s' "$pins" | jq -r --arg c "$C_HEX" '.pins[] | select(.pubkey == $c) | .pq_pubkey_hash')

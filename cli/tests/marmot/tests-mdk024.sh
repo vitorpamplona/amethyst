@@ -329,6 +329,7 @@ test_79_body() {
 test_80_link_rejected_on_amy() {
   banner "Test 80 — a new amy device says the seven emoji differ: nothing links"
   local id="80 device link rejected on the new amy device"
+  wn_devices_gap "$id" && return
   [[ -n "${K_HEX:-}" ]] || { record_result "$id" skip "no device-group account (tests 40-54 did not run)"; return; }
   local nsec="${K_NSEC:-}"
   [[ "$nsec" == nsec1* ]] || { record_result "$id" skip "K's nsec is not in this run's memory"; return; }

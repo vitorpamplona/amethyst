@@ -133,6 +133,7 @@ test_83_report_amy_to_wn() {
 test_85_link_cancelled_by_wn() {
   banner "Test 85 — a new wn device cancels the link: amy's approval ends, no roster changes"
   local id="85 device link cancelled by wn"
+  wn_devices_gap "$id" && return
   [[ -n "${K_HEX:-}" ]] || { record_result "$id" skip "no device-group account (tests 40-54 did not run)"; return; }
   local nsec="${K_NSEC:-}"
   [[ "$nsec" == nsec1* ]] || { record_result "$id" skip "K's nsec is not in this run's memory"; return; }
@@ -289,6 +290,9 @@ agent_item_tags_86() {
 test_86_agent_items_both_ways() {
   banner "Test 86 — agent items, requests and versions (kinds 1201/1202/1009) both ways"
   local id="86 agent items both ways"
+  if [[ "$(wn_minor)" -lt 20 ]]; then
+    record_result "$id" gap "wn $(wn_version) predates agent items (kinds 1201/1202 from MDK 0.20, #3613)"; return
+  fi
   local gid mls_gid
   read -r gid mls_gid < <(wn_founded_group "Interop-Agents-86") || true
   [[ -n "${gid:-}" && -n "${mls_gid:-}" ]] || { record_result "$id" fail "could not set up a wn-founded group with amy"; return; }
@@ -435,9 +439,24 @@ test_82_large_group_both_ways() {
     printf 'B groups create failed: %s\n' "$out" >>"$LOG_FILE"
     record_result "$id" fail "wn groups create with $half members failed: $(printf '%s' "$out" | jq -r '.error.message // empty' 2>/dev/null | head -c 300)"; return; }
   mls_gid=$(printf '%s' "$out" | jq_group_id)
+  # A Commit this large goes by reference on MDK >= 0.24: the tree goes to the group's blob
+  # endpoint, else to the deployment's public Blossom servers, which this offline run cannot reach.
+  [[ -n "${BLOSSOM_PID:-}" ]] && { wn_b media set-endpoints "$mls_gid" "$BLOSSOM_URL" >>"$LOG_FILE" 2>&1 || warn "wn media set-endpoints failed"; }
+  local split_note="" npub
   out=$(wn_b --json groups add-members "$mls_gid" "${npubs[@]:$half}" 2>>"$LOG_FILE") || {
     printf 'B add-members failed: %s\n' "$out" >>"$LOG_FILE"
-    record_result "$id" fail "wn add-members of $(( LARGE_N - half )) failed: $(printf '%s' "$out" | jq -r '.error.message // empty' 2>/dev/null | head -c 300)"; return; }
+    local msg; msg=$(printf '%s' "$out" | jq -r '.error.message // empty' 2>/dev/null | head -c 300)
+    # MDK caps a Commit at 64 KiB on a relay that states no limit (mdk#2332, strfry's default),
+    # and wn's CLI does not split an invite (test 100): ten Adds in one Commit may not fit, ten
+    # 0x0020 KeyPackages (about 14 KiB each) never do. A tree by reference shrinks the Welcome,
+    # not the Commit. wn then adds the rest one per Commit, so the group is still large.
+    [[ "$msg" == "event too large: commit"* ]] || { record_result "$id" fail "wn add-members of $(( LARGE_N - half )) failed: $msg"; return; }
+    for npub in "${npubs[@]:$half}"; do
+      wn_b --json groups add-members "$mls_gid" "$npub" >>"$LOG_FILE" 2>&1 \
+        || { record_result "$id" fail "wn refused one $(( LARGE_N - half ))-Add Commit ($msg), then a single add failed"; return; }
+    done
+    split_note=" (wn refused one $(( LARGE_N - half ))-Add Commit, $msg, under MDK's 64 KiB cap for a relay that states no limit, so it added them one per Commit)"
+  }
   sleep 3
   wn_b messages send "$mls_gid" "large-from-wn-82" >>"$LOG_FILE" 2>&1 || why="wn send to the large group failed"
   local joined
@@ -467,8 +486,18 @@ test_82_large_group_both_ways() {
   out=$(amy_json marmot group create --name "$name_b") || { record_result "$id" fail "amy create failed"; return; }
   gid=$(printf '%s' "$out" | jq -r '.group_id // empty')
   local mls_b; mls_b=$(printf '%s' "$out" | jq -r '.mls_group_id // empty')
-  amy_json marmot group add "$gid" "${npubs[@]}" "$B_NPUB" >>"$LOG_FILE" 2>&1 || why="${why:+$why; }amy group add of $((LARGE_N + 1)) members failed"
-  b_gid=$(wait_for_invite B 120 "$b_ignore") || { record_result "$id" fail "${why:+$why; }B never got amy's Welcome to the large group"; return; }
+  local add_out b_status
+  add_out=$(amy_json marmot group add "$gid" "${npubs[@]}" "$B_NPUB" 2>>"$LOG_FILE") || why="${why:+$why; }amy group add of $((LARGE_N + 1)) members failed"
+  printf '%s\n' "$add_out" >>"$LOG_FILE"
+  b_status=$(printf '%s' "$add_out" | jq -r --arg b "$B_HEX" '.results[]? | select(.pubkey == $b) | .status' 2>/dev/null)
+  # A group amy founds alone requires 0x8011 (account-identity-proof-v3.md, "New group creation"),
+  # so amy refuses a wn whose KeyPackages carry no 0x8011 proof (MDK before 0.24, mdk#4210).
+  if [[ "$b_status" == lacks_pq_identity ]]; then
+    local refusal="(b) not run: amy's group requires 0x8011 and wn's KeyPackages carry none, so amy refuses to add wn (lacks_pq_identity), as the spec says"
+    if [[ -n "$why" ]]; then record_result "$id" fail "$why$split_note; $refusal"; else record_result "$id" gap "(a) passed$split_note; $refusal"; fi
+    return
+  fi
+  b_gid=$(wait_for_invite B 120 "$b_ignore") || { record_result "$id" fail "${why:+$why; }B never got amy's Welcome to the large group${b_status:+ (amy: $b_status)}"; return; }
   wn_b groups accept "$b_gid" >>"$LOG_FILE" 2>&1 || true
   # What A ingests right after B joins: whether B commits at once (MDK's post-join self-update).
   sleep 8
@@ -518,8 +547,8 @@ test_82_large_group_both_ways() {
       grep -a -i "error\|fail\|unable\|epoch" "$B_DIR/logs/"*.log 2>/dev/null | tail -n 30 >>"$LOG_FILE" || true
     fi
   fi
-  [[ -z "$why" ]] && record_result "$id" pass "wn founded with $half and added $(( LARGE_N - half )) in one Commit, all $LARGE_N joined; amy added $((LARGE_N + 1)) in one Commit and B reads a $((LARGE_N + 2))-member group" \
-    || record_result "$id" fail "$why"
+  [[ -z "$why" ]] && record_result "$id" pass "wn founded with $half and added $(( LARGE_N - half )) in one Commit${split_note}, all $LARGE_N joined; amy added $((LARGE_N + 1)) in one Commit and B reads a $((LARGE_N + 2))-member group" \
+    || record_result "$id" fail "$why$split_note"
 }
 
 test_100_invite_split_by_relay_limit() {
@@ -641,8 +670,14 @@ test_88_tree_blob_reupload_and_delete() {
   local now; now=$(date +%s)
   [[ -n "$until" ]] && (( until > now + 29 * 86400 && until <= now + 30 * 86400 + 60 )) \
     || { record_result "$id" fail "the blob's deadline $until is not its delivery's 30 days"; return; }
-  b_gid=$(wait_for_invite B 90 "$b_ignore") || { record_result "$id" fail "B never received the Welcome"; return; }
-  wn_b groups accept "$b_gid" >>"$LOG_FILE" 2>&1 || true
+  local b_note=""
+  if b_gid=$(wait_for_invite B 90 "$b_ignore"); then
+    wn_b groups accept "$b_gid" >>"$LOG_FILE" 2>&1 || true
+  elif wn_holds_external_trees; then
+    b_note="; B holds the Welcome for consent (MDK #4325)"
+  else
+    record_result "$id" fail "B never received the Welcome"; return
+  fi
 
   # The host loses it; a maintenance pass stores the identical bytes again.
   rm -f "$STATE_DIR/blossom/blobs/$sha"
@@ -663,7 +698,7 @@ test_88_tree_blob_reupload_and_delete() {
     || { record_result "$id" fail "the blob was not deleted after its 30 days ($(grep -c delete_refused "$STATE_DIR/blossom/stdout.log" 2>/dev/null) refused deletes)"; return; }
   amy_json marmot tree-blobs list | jq -e --arg s "$sha" '[.blobs[] | select(.sha256 == $s)] | length == 0' >/dev/null \
     || { record_result "$id" fail "amy still lists the deleted blob"; return; }
-  record_result "$id" pass "re-uploaded after loss, kept at day 29, deleted at day 31 with its own key"
+  record_result "$id" pass "re-uploaded after loss, kept at day 29, deleted at day 31 with its own key$b_note"
 }
 
 # ---------------------------------------------------------------------------

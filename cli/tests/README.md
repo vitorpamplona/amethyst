@@ -431,9 +431,19 @@ when Android and iOS disagree the newer one wins. As of 2026-12-13 that is
 `64d29df9`, MDK v0.23.0 (White Noise iOS master; Android master is on v0.22.0
 `6ef5a348`, and both apps' develop branches on 0.23.0-rc.2 `f30da894`, which
 v0.23.0 promotes unchanged). Override with `MDK_PIN=<sha>` to test another MDK.
-Users on White Noise Android's stable release (2026.12.7) still run v0.22.0;
-to check that engine, build it into its own checkout and run the suite there:
-`MDK_PIN=6ef5a3480b93e1f7ba7ab2f12b997b6ce535b91b WN_REPO=/path/to/mdk-0.22 cli/tests/marmot/marmot-interop-headless.sh`.
+White Noise Android 2026.12.7 still runs v0.22.0: matrix cell G below runs that engine.
+
+`marmot/marmot-matrix.sh --cell X` runs one cell of the suite matrix: A-D cross a post-quantum or
+classical amy with MDK v0.23.0 and MDK master, and E-G run wn/wnd at the MDK commit a White Noise
+release ships (its MarmotKit `MARMOT_VERSION` lock, `mdk-sha`), against a post-quantum amy:
+E the last tagged Android release, `android-v2026.11.17` (MarmotKit 0.17.0, `4df811ae`); F the
+last tagged iOS release, `v2026.11.23` (MarmotKit 0.19.0, `3fce9546`); G Android 2026.12.7, whose
+release branch is merged but untagged (MarmotKit 0.22.0, `6ef5a348`). iOS 2026.12.09, likewise
+untagged, ships v0.23.0, cell A's engine. All of them predate post-quantum by default, so the
+post-quantum tests skip there. No released White Noise carries the post-quantum account proof
+`0x8011` (MDK publishes it from 0.24), so amy refuses to add one to a group it founded alone, which
+requires `0x8011`, with `lacks_pq_identity` (test 82 records it as a gap). Each cell keeps its own
+state dir and ports; the script's header lists them.
 
 amy and the app run the post-quantum ciphersuite `0x0020` beside `0x0001` by default
 (`AMY_MARMOT_CIPHERSUITES=0x0001` plays a classical-only amy). MDK does from #4310 (`95e961d1`,
@@ -447,7 +457,7 @@ post-quantum amy; a run there takes a patch left from an earlier run out again. 
 runs `0x0020` links only into a `0x0020` device group (marmot#565, mdk#4237): amy refuses a
 classical wn's device group with `update_other_device`, so against a wn without `0x0020` the
 device-group amy accounts of tests 40-54 run `0x0001` only. `WN_REPO` may be a `git worktree`.
-`WN_PQ_SUITES=1` without `MDK_PIN` pins MDK master `020739fe` (2026-12-15); with an older
+`WN_PQ_SUITES=1` without `MDK_PIN` pins MDK master `fbe0dcaf` (2026-12-16); with an older
 `MDK_PIN` it builds MDK's `pq-ciphersuites-experimental` feature too.
 
 > These harnesses previously targeted `marmot-protocol/whitenoise-rs`, which was

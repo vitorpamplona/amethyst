@@ -17,7 +17,8 @@
 #   ui_25_pq_held_invite       B loses its seed and invites the app: the invite is held
 #   ui_26_pq_restart_keeps     the app restarts: the held invite and the app's key are still there
 #   ui_27_pq_confirm_joins     confirming B's new key joins the held group; B's message shows
-#   ui_28_pq_dismiss           the app dismisses the commit alert B's old leaf raised
+#   ui_28_pq_dismiss           C changes its key again in the post-quantum group; the app
+#                              dismisses that commit alert and keeps the pin
 #   ui_29_pq_key_unchanged     the app's KeyPackage still proves the key ui_20 read (no new seed)
 #
 # On a machine with no OS keyring the seed goes to the NIP-49 password file, so the first save
@@ -293,18 +294,32 @@ ui_27_pq_confirm_joins() {
 }
 
 ui_28_pq_dismiss() {
-  RESULT_DIRECTION="app"
-  step "ui_28: the app dismisses the alert B's old leaf raised"
+  RESULT_DIRECTION="wn->app"
+  step "ui_28: C changes its key again in the post-quantum group; the app dismisses the commit alert"
   pq_wn_has_v3 || { record_result ui_28_pq_dismiss gap "this MDK predates 0x8011"; return; }
-  local mark; mark=$(app_log_lines)
+  [[ -n "$PQ_P1" ]] || { record_result ui_28_pq_dismiss skip "no group from ui_21"; return; }
+  # The alert has to be live when the app dismisses it. ui_27 confirmed B's new key, which clears
+  # every alert for B, so the commit alert comes from C: a second lost seed and a self-update in the
+  # group that requires 0x8011 (as ui_23), a key outside the set ui_24 confirmed.
+  local mark c_gid; mark=$(app_log_lines)
+  c_gid=$(wn_c --json groups list 2>/dev/null | jq_list groups | jq -r 'select((.profile.name // .name // "") == "PQ UI Group") | (.mls_group_id // .group_id // .id)' | head -1)
+  pq_wn_lose_seed C
+  pq_wn_self_update C "${c_gid:-$PQ_P1}" || warn "C's self-update never published"
+  if ! wait_app_log "pq key alert KEY_CHANGED from COMMIT for $C_HEX" "$mark" 120; then
+    shot ui28-no-alert; record_result ui_28_pq_dismiss fail "the app raised no commit alert for C's second key"; return
+  fi
   ui_pq_open_identity_screen
   shot ui28-before-dismiss
   drive click "$UI_PQ_ALERT_DISMISS_X" "$UI_PQ_ALERT_Y_RESTARTED" ";" sleep 2000
   shot ui28-dismissed
-  if wait_app_log "pq key alert dismissed for $B_HEX" "$mark" 20; then
-    record_result ui_28_pq_dismiss pass
+  if ! wait_app_log "pq key alert dismissed for $C_HEX" "$mark" 20; then
+    record_result ui_28_pq_dismiss fail "the app logged no dismissal for C"; return
+  fi
+  # Dismissing keeps the pin: C's second key was never confirmed.
+  if app_log_since "pq key confirmed for $C_HEX" "$mark"; then
+    record_result ui_28_pq_dismiss fail "the dismissal confirmed C's key instead"
   else
-    record_result ui_28_pq_dismiss fail "the app logged no dismissal for B"
+    record_result ui_28_pq_dismiss pass "dismissed C's commit alert; the pin is unchanged"
   fi
 }
 

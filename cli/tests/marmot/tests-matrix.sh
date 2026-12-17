@@ -191,13 +191,20 @@ test_142_mx_link_amy_new() {
   local want="update_other_device"; [[ "$amy" == off ]] && want="other_device_needs_post_quantum"
   banner "Test 142 — matrix: amy new device (post-quantum $amy), wn existing: $want, then the way out"
   local id="142 matrix amy new -> wn existing, suites differ"
+  wn_devices_gap "$id" && return
   mx_key || { record_result "$id" fail "key generate failed"; return; }
   mx_wn_start MXW1 || { record_result "$id" fail "wn MXW1 did not start"; return; }
   mx_amy_init MX1 "$amy" || { record_result "$id" fail "amy MX1 setup failed"; mx_wn_stop MXW1; return; }
   if mx_amy_new_attempt MX1 MXW1; then mx_wn_stop MXW1; record_result "$id" fail "amy (post-quantum $amy) linked into wn's device group; marmot#565 forbids it"; return; fi
   local code expl; IFS=$'\t' read -r code expl <<<"$(mx_refusal_of "$MX_OUT")"
   if [[ "$code" != "$want" || -z "$expl" || "$MX_OUT" != *post_quantum_setting_helps* ]]; then
-    mx_wn_stop MXW1; record_result "$id" fail "amy ended '${code:-no error}', not $want with an explanation and the setting: $(mx_tail "$MX_OUT")"; return
+    mx_wn_stop MXW1
+    # The existing device refuses a new device of the other suite from MDK 0.23 (mdk#4106); an
+    # older wn neither links nor refuses, so amy waits out its timeout.
+    if (( $(wn_minor) < 23 )); then
+      record_result "$id" gap "wn $(wn_version) predates the pairing ciphersuite check (mdk#4106, MDK 0.23): it never answers, amy ended '${code:-no error}'"; return
+    fi
+    record_result "$id" fail "amy ended '${code:-no error}', not $want with an explanation and the setting: $(mx_tail "$MX_OUT")"; return
   fi
   # The way out the refusal names: this account's setting to wn's side, then link again.
   local flip; flip=$(mx_flip "$amy")
@@ -214,6 +221,7 @@ test_143_mx_link_wn_new() {
   local want="new_device_classical"; [[ "$amy" == off ]] && want="update_this_device"
   banner "Test 143 — matrix: wn new device, amy existing (post-quantum $amy): $want, then the way out"
   local id="143 matrix wn new -> amy existing, suites differ"
+  wn_devices_gap "$id" && return
   mx_key || { record_result "$id" fail "key generate failed"; return; }
   mx_amy_init MX3 "$amy" || { record_result "$id" fail "amy MX3 setup failed"; return; }
   mx_wn_start MXW3 || { record_result "$id" fail "wn MXW3 did not start"; return; }
@@ -243,6 +251,7 @@ test_143_mx_link_wn_new() {
 test_144_mx_pq_device_group_refuses_classical() {
   banner "Test 144 — matrix: a 0x0020 device group of two amy devices refuses a classical wn"
   local id="144 matrix 0x0020 device group refuses classical wn"
+  wn_devices_gap "$id" && return
   mx_key || { record_result "$id" fail "key generate failed"; return; }
   mx_amy_init MX4 on && mx_amy_init MX5 on || { record_result "$id" fail "amy MX4/MX5 setup failed"; return; }
   amy_link_pair MX4 MX5 || { record_result "$id" fail "MX4 and MX5 did not link"; return; }
@@ -263,6 +272,7 @@ test_144_mx_pq_device_group_refuses_classical() {
 test_145_mx_classical_device_group_refuses_pq() {
   banner "Test 145 — matrix: a 0x0001 device group of two amy devices refuses a post-quantum wn"
   local id="145 matrix 0x0001 device group refuses post-quantum wn"
+  wn_devices_gap "$id" && return
   mx_key || { record_result "$id" fail "key generate failed"; return; }
   mx_amy_init MX6 off && mx_amy_init MX7 off || { record_result "$id" fail "amy MX6/MX7 setup failed"; return; }
   amy_link_pair MX6 MX7 || { record_result "$id" fail "MX6 and MX7 did not link"; return; }

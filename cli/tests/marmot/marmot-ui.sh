@@ -118,7 +118,7 @@ export WN_ALLOW_LOOPBACK_RELAYS=1
 # overrides it); wn does when preflight (setup.sh) finds an MDK with #4310, which ui_40-ui_48
 # (marmot-ui-pqseed.sh) need. WN_PQ_SUITES=1 builds an older MDK with its PQ feature instead.
 if [[ "${WN_PQ_SUITES:-0}" == 1 ]]; then
-  export MDK_PIN="${MDK_PIN:-020739fee6471cea5e0034cb7fee93f4abb69129}"
+  export MDK_PIN="${MDK_PIN:-fbe0dcaf4e908560975c039605dba6047c8b6f72}"
 fi
 export AMETHYST_SCREEN="${AMETHYST_SCREEN:-1600x1000x24}"
 DISPLAY_NUM="${AMETHYST_DISPLAY:-:99}"

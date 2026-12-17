@@ -69,6 +69,14 @@ fifo_say() { ( printf '%s\n' "$1" >&7 ) 2>/dev/null || true; }
 # The result object of a wn --json reply, with or without the {ok,result} envelope.
 wn_result() { jq -c '.result // .'; }
 
+# wn_devices_gap ID: records ID as a gap, and succeeds, when this wn has no device groups
+# (MDK 0.17 builds them only with its dev-device-groups feature, off by default: wn here has none).
+wn_devices_gap() {
+  "$WN_BIN" devices --help >/dev/null 2>&1 && return 1
+  record_result "$1" gap "wn $(wn_version) has no device groups (MDK 0.17 builds them only with its dev-device-groups feature)"
+  return 0
+}
+
 devices_setup() {
   [[ -n "$K_HEX" ]] && return 0
   banner "Device groups — one account on W (wn), D (amy) and later W2 (wn)"
@@ -140,6 +148,7 @@ devices_prelink_chat() {
 test_40_link_amy_new_to_wn_existing() {
   banner "Test 40 — link: wn W existing, amy D new, seven emoji compared"
   local id="40 device link wn existing -> amy new"
+  wn_devices_gap "$id" && return
   devices_setup || { record_result "$id" fail "setup failed"; return; }
   LAST_PAIRING_AT=$(date +%s)
   devices_prelink_chat || warn "the pre-link chat for test 41 could not be made"
@@ -197,6 +206,7 @@ test_40_link_amy_new_to_wn_existing() {
 test_41_prelink_chat_reaches_amy() {
   banner "Test 41 — a chat from before the link reaches D; messages cross"
   local id="41 pre-link chat reaches the new device"
+  wn_devices_gap "$id" && return
   [[ -n "$GROUP_41" ]] || { record_result "$id" skip "no pre-link chat"; return; }
   local started=$(date +%s) deadline=$(( $(date +%s) + 240 )) joined=0
   while [[ $(date +%s) -lt $deadline ]]; do
@@ -234,6 +244,7 @@ test_41_prelink_chat_reaches_amy() {
 test_42_link_wn_new_to_amy_existing() {
   banner "Test 42 — link: amy D existing, a fresh wn W2 new"
   local id="42 device link amy existing -> wn new"
+  wn_devices_gap "$id" && return
   [[ -n "$K_HEX" ]] || { record_result "$id" skip "no device-group account"; return; }
   LAST_PAIRING_AT=$(date +%s)
   start_daemon W2 "$W2_DIR" "$W2_SOCKET"
@@ -295,6 +306,7 @@ test_42_link_wn_new_to_amy_existing() {
 test_44_amy_adds_wn_device_to_chats() {
   banner "Test 44 — amy D, the approver, adds W2 to the chat; W2 reads a message"
   local id="44 approver amy adds the new wn device to a chat"
+  wn_devices_gap "$id" && return
   [[ -n "$GROUP_41" ]] || { record_result "$id" skip "no chat"; return; }
   local started=$(date +%s) deadline=$(( $(date +%s) + 180 )) in=0
   while [[ $(date +%s) -lt $deadline ]]; do
@@ -322,6 +334,7 @@ test_44_amy_adds_wn_device_to_chats() {
 test_43_amy_removes_wn_device() {
   banner "Test 43 — amy D removes W2"
   local id="43 amy removes a wn device"
+  wn_devices_gap "$id" && return
   [[ -n "$K_HEX" ]] || { record_result "$id" skip "no device-group account"; return; }
   local slot
   slot=$(wn_w2 --json devices list 2>/dev/null | wn_result | jq -r '.devices[]? | select(.is_this_device) | .slot_id_hex')
@@ -344,6 +357,7 @@ test_43_amy_removes_wn_device() {
 test_45_history_reaches_amy() {
   banner "Test 45 — history: D, added by W, gets the message from before the link"
   local id="45 history wn adder -> amy new device"
+  wn_devices_gap "$id" && return
   [[ -n "$GROUP_41" ]] || { record_result "$id" skip "no pre-link chat"; return; }
   local started=$(date +%s)
   if amy_d marmot await message "$MLS_41" --match "before-link-41" --timeout 120 >/dev/null 2>>"$LOG_FILE"; then
@@ -357,6 +371,7 @@ test_45_history_reaches_amy() {
 test_46_history_reaches_wn() {
   banner "Test 46 — history: W2, added by amy D, gets messages from before it linked"
   local id="46 history amy adder -> wn new device"
+  wn_devices_gap "$id" && return
   [[ -n "$GROUP_41" ]] || { record_result "$id" skip "no chat"; return; }
   local deadline=$(( $(date +%s) + 120 )) saw=0
   while [[ $(date +%s) -lt $deadline ]]; do
@@ -380,6 +395,7 @@ d_chat_field() {
 test_47_chat_settings_cross() {
   banner "Test 47 — archive and mute cross between amy D and wn W"
   local id="47 chat settings amy <-> wn"
+  wn_devices_gap "$id" && return
   [[ -n "$GROUP_41" ]] || { record_result "$id" skip "no chat"; return; }
   amy_d marmot devices pin "$MLS_41" on >>"$LOG_FILE" 2>&1 || { record_result "$id" fail "amy pin failed"; return; }
   amy_d marmot devices archive "$MLS_41" on >>"$LOG_FILE" 2>&1 || { record_result "$id" fail "amy archive failed"; return; }
@@ -407,6 +423,7 @@ test_47_chat_settings_cross() {
 test_48_read_position_reaches_amy() {
   banner "Test 48 — a read position from W reaches D"
   local id="48 read position wn -> amy"
+  wn_devices_gap "$id" && return
   [[ -n "$GROUP_41" ]] || { record_result "$id" skip "no chat"; return; }
   local before; before=$(d_chat_field read_at)
   wn_w chats mark-read "$MLS_41" >>"$LOG_FILE" 2>&1 || warn "wn chats mark-read returned nonzero"
@@ -424,6 +441,7 @@ test_48_read_position_reaches_amy() {
 test_49_renames_cross() {
   banner "Test 49 — D renames W and itself"
   local id="49 rename amy -> wn"
+  wn_devices_gap "$id" && return
   [[ -n "$K_HEX" ]] || { record_result "$id" skip "no device-group account"; return; }
   local w_slot
   w_slot=$(wn_w --json devices list 2>/dev/null | wn_result | jq -r '.devices[]? | select(.is_this_device) | .slot_id_hex')
@@ -447,6 +465,7 @@ test_49_renames_cross() {
 test_50_that_was_me_persists() {
   banner "Test 50 — That was me stays answered in a later run"
   local id="50 That was me persists"
+  wn_devices_gap "$id" && return
   [[ -n "$K_HEX" ]] || { record_result "$id" skip "no device-group account"; return; }
   local nsec="$K_NSEC"
   [[ "$nsec" == nsec1* ]] || { record_result "$id" skip "K's nsec is not in this run's memory"; return; }
@@ -472,6 +491,7 @@ test_50_that_was_me_persists() {
 test_51_archive_unpins() {
   banner "Test 51 — archiving a chat unpins it (here and from wn)"
   local id="51 archive unpins"
+  wn_devices_gap "$id" && return
   [[ -n "$GROUP_41" ]] || { record_result "$id" skip "no chat"; return; }
   amy_d marmot devices archive "$MLS_41" off >>"$LOG_FILE" 2>&1
   amy_d marmot devices pin "$MLS_41" on >>"$LOG_FILE" 2>&1 || { record_result "$id" fail "amy pin failed"; return; }
@@ -530,6 +550,7 @@ amy_link_pair() {
 test_52_move_amy_device() {
   banner "Test 52 — D moves from W's device group to a second one (M2, M3)"
   local id="52 move between device groups"
+  wn_devices_gap "$id" && return
   [[ -n "$K_HEX" ]] || { record_result "$id" skip "no device-group account"; return; }
   local nsec="$K_NSEC"
   [[ "$nsec" == nsec1* ]] || { record_result "$id" skip "K's nsec is not in this run's memory"; return; }
@@ -594,6 +615,7 @@ RUN_53=0
 test_53_rename_fork_recovers() {
   banner "Test 53 — two renames at once: the one that loses its fork is made again"
   local id="53 rename lost in a fork comes back"
+  wn_devices_gap "$id" && return
   [[ $M_READY -eq 1 ]] || { record_result "$id" skip "no second device group"; return; }
   RUN_53=$(( RUN_53 + 1 ))
   local la="Fork-A" lb="Fork-B"
@@ -647,6 +669,7 @@ test_53_rename_fork_recovers() {
 test_54_history_blossom_restart_attachment() {
   banner "Test 54 — a long history through Blossom, across restarts, with an attachment key"
   local id="54 history via Blossom across restarts"
+  wn_devices_gap "$id" && return
   [[ $M_READY -eq 1 && -n "$GROUP_41" ]] || { record_result "$id" skip "no second device group or chat"; return; }
   [[ -n "${BLOSSOM_PID:-}" ]] || { record_result "$id" skip "no blossom blob store"; return; }
   local nsec="$K_NSEC"

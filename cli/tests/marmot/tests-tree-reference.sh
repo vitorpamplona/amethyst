@@ -12,6 +12,19 @@
 # test sets). The blob goes to the group's default blob endpoint first, so the test
 # sets the group's media policy to the loopback Blossom store.
 
+# MDK from #4325 (0.24) fetches an invitation's tree automatically only from the
+# deployment's own Blossom servers (White Noise's public ones) and holds a Welcome naming any
+# other host until the user consents (accept_external_tree_invite, in MDK's app bindings);
+# wn-cli has no verb for that consent, so wn cannot join from the loopback store here.
+wn_holds_external_trees() {
+  local v; v=$("$WN_BIN" --version 2>/dev/null | awk '{print $2}')
+  [[ "$(printf '%s\n0.24\n' "${v%%-*}" | sort -V | head -n1)" == "0.24" ]]
+}
+# wn's version (0.24.0-dev) and its minor number (24).
+wn_version() { "$WN_BIN" --version 2>/dev/null | awk '{print $2}'; }
+wn_minor() { local v; v=$(wn_version); v=${v#*.}; printf '%s' "${v%%.*}"; }
+WN_TREE_CONSENT_GAP="MDK >= 0.24 (#4325) holds a Welcome whose tree is on a non-deployment Blossom host until the user consents; wn-cli has no verb to consent"
+
 # How many blobs the loopback Blossom store holds.
 tree_ref_blob_count() {
   find "$STATE_DIR/blossom/blobs" -type f 2>/dev/null | wc -l | tr -d ' '
@@ -55,7 +68,10 @@ test_70_tree_by_reference_amy_to_wn() {
 
   # Each invitee joins from its own single-recipient Welcome and the shared blob.
   local b_gid c_gid
-  if ! b_gid=$(wait_for_invite B 90); then record_result "$id" fail "B never received the invite"; return; fi
+  if ! b_gid=$(wait_for_invite B 90); then
+    if wn_holds_external_trees; then record_result "$id" gap "amy stored both blobs and sent both Welcomes; $WN_TREE_CONSENT_GAP"; return; fi
+    record_result "$id" fail "B never received the invite"; return
+  fi
   wn_b groups accept "$b_gid" >/dev/null 2>&1 || true
   if ! c_gid=$(wait_for_invite C 90); then record_result "$id" fail "C never received the invite"; return; fi
   wn_c groups accept "$c_gid" >/dev/null 2>&1 || true
@@ -89,8 +105,14 @@ test_70_tree_by_reference_amy_to_wn() {
 TREE_REF_RELAY_HOST="${TREE_REF_RELAY_HOST:-127.0.0.3}"
 TREE_REF_RELAY_PORT="${TREE_REF_RELAY_PORT:-$(( RELAY_PORT + 2 ))}"
 TREE_REF_RELAY_URL="ws://$TREE_REF_RELAY_HOST:$TREE_REF_RELAY_PORT"
-# Room for a Welcome without its tree, not for one with two MDK leaves inline.
-TREE_REF_RELAY_MAX="${TREE_REF_RELAY_MAX:-16384}"
+# Room for a Welcome without its tree, not for one with two MDK leaves inline: 16 KiB on
+# 0x0001, 48 KiB on 0x0020, whose Welcome alone (ML-KEM and ML-DSA keys, signatures) is past 16.
+tree_ref_relay_max() {
+  if [[ -n "${TREE_REF_RELAY_MAX:-}" ]]; then printf '%s' "$TREE_REF_RELAY_MAX"
+  elif declare -F pq_enabled >/dev/null && pq_enabled; then printf '49152'
+  else printf '16384'
+  fi
+}
 
 start_tree_ref_relay() {
   local home="$RELAY_DATA/home" logs="$RELAY_DATA/logs"
@@ -102,7 +124,7 @@ start_tree_ref_relay() {
     HOME="$home" "$AMY_BIN" --account relay --secret-backend plaintext --json init >"$logs/init-71.log" 2>&1 || return 1
   fi
   nohup env HOME="$home" "$AMY_BIN" --account relay --secret-backend plaintext \
-    serve --host "$TREE_REF_RELAY_HOST" --port "$TREE_REF_RELAY_PORT" --max-message-length "$TREE_REF_RELAY_MAX" \
+    serve --host "$TREE_REF_RELAY_HOST" --port "$TREE_REF_RELAY_PORT" --max-message-length "$(tree_ref_relay_max)" \
     >"$logs/stdout-71.log" 2>"$logs/stderr-71.log" &
   echo "$!" >"$RELAY_DATA/pid-71"
   local deadline=$(( $(date +%s) + 60 ))
