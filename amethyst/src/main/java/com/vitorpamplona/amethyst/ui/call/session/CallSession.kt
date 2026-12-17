@@ -778,10 +778,10 @@ class CallSession(
     /**
      * Single-shot teardown tied to Activity destruction. Unconditionally
      * releases every resource this session owns: audio, ringtone, ringback,
-     * notification, WebRTC peer connections, foreground
-     * service, and proximity wake lock. No guard flags — each Activity
-     * instance creates exactly one [CallSession] and calls [close] exactly
-     * once from [onDestroy].
+     * notification, WebRTC peer connections, foreground service, and
+     * proximity wake lock. No guard flags — each Activity instance creates
+     * exactly one [CallSession] and calls [close] exactly once from
+     * [onDestroy].
      */
     override fun close() {
         Log.d(TAG) { "close() called on ${Thread.currentThread().name} state=${callManager.state.value::class.simpleName}" }
