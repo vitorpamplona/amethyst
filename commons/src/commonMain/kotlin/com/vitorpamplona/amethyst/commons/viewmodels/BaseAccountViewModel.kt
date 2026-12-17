@@ -3261,7 +3261,11 @@ open class BaseAccountViewModel(
             is MarmotGroupIconChange.Keep -> {}
 
             is MarmotGroupIconChange.Clear -> {
-                manager.setGroupImage(nostrGroupId, null, relays)
+                // Removing an image the group does not hold is a Commit every member refuses
+                // (marmot#563), and marmot-kmp no longer stages one.
+                if (manager.groupView(nostrGroupId)?.image != null) {
+                    manager.setGroupImage(nostrGroupId, null, relays)
+                }
             }
 
             is MarmotGroupIconChange.Set -> {

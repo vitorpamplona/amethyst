@@ -70,6 +70,7 @@ import com.vitorpamplona.amethyst.commons.marmot.pq.PqMemberRow
 import com.vitorpamplona.amethyst.commons.marmot.ui.MarmotRetentionChoice
 import com.vitorpamplona.amethyst.commons.marmot.ui.MarmotRetentionPicker
 import com.vitorpamplona.amethyst.commons.model.MarmotInviteeLacksChatSuiteException
+import com.vitorpamplona.amethyst.commons.model.MarmotInviteeLacksPqIdentityException
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.nip11RelayInfo.loadRelayInfo
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -530,6 +531,9 @@ fun MarmotGroupInfoScreen(
                                 isAddError = true
                             }
                         } catch (e: MarmotInviteeLacksChatSuiteException) {
+                            addStatus = loadStringRes(Res.string.marmot_failed_to_add_user, targetName, loadStringRes(Res.string.marmot_invitee_lacks_pq_suite))
+                            isAddError = true
+                        } catch (e: MarmotInviteeLacksPqIdentityException) {
                             addStatus = loadStringRes(Res.string.marmot_failed_to_add_user, targetName, loadStringRes(Res.string.marmot_invitee_lacks_pq_suite))
                             isAddError = true
                         } catch (e: Exception) {

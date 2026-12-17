@@ -113,7 +113,14 @@ object GroupAddMemberCommand {
                             ?.cipherSuite
                             ?.id
                             ?.let { MlsCiphersuite.fromId(it) }
-                    if (suite != null && suite.isPostQuantum) {
+                    // A chat that requires the post-quantum account proof 0x8011 takes only
+                    // KeyPackages carrying it (`MarmotInviteeLacksPqIdentityException`).
+                    val pqIdentity =
+                        ctx.marmot
+                            .pqGroupStatus(gid)
+                            ?.required
+                            ?.v3 == true
+                    if ((suite != null && suite.isPostQuantum) || pqIdentity) {
                         val any =
                             KeyPackageFetcher.fetchForInvite(
                                 client = ctx.client,
@@ -126,12 +133,20 @@ object GroupAddMemberCommand {
                             )
                         if (any.keyPackages.isNotEmpty()) {
                             report.add(
-                                mapOf(
-                                    "pubkey" to pub,
-                                    "status" to "lacks_chat_suite",
-                                    "ciphersuite" to suite.code,
-                                    "explanation" to "this chat uses post-quantum protection (${suite.code}) and their app does not support it yet: ask them to update, or invite them to a chat on 0x0001",
-                                ),
+                                if (suite != null && suite.isPostQuantum) {
+                                    mapOf(
+                                        "pubkey" to pub,
+                                        "status" to "lacks_chat_suite",
+                                        "ciphersuite" to suite.code,
+                                        "explanation" to "this chat uses post-quantum protection (${suite.code}) and their app does not support it yet: ask them to update, or invite them to a chat on 0x0001",
+                                    )
+                                } else {
+                                    mapOf(
+                                        "pubkey" to pub,
+                                        "status" to "lacks_pq_identity",
+                                        "explanation" to "this chat requires the post-quantum account proof 0x8011 and their app does not support it yet: ask them to update",
+                                    )
+                                },
                             )
                             continue
                         }

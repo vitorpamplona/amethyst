@@ -543,9 +543,16 @@ class AccountMarmotActions(
                     .getGroup(nostrGroupId)
                     ?.cipherSuite
                     ?.id
-            if (suite != null && MlsCiphersuite.fromId(suite)?.isPostQuantum == true) {
+            val pqSuite = suite != null && MlsCiphersuite.fromId(suite)?.isPostQuantum == true
+            // A chat that requires the post-quantum account proof `0x8011` takes only KeyPackages
+            // carrying it, which White Noise publishes from MDK 0.24.
+            val pqIdentity = manager.pqGroupStatus(nostrGroupId)?.required?.v3 == true
+            if (pqSuite || pqIdentity) {
                 val anySuite = lookupInviteKeyPackages(nostrGroupId, memberPubKey) { true }
-                if (anySuite != null && anySuite.keyPackages.isNotEmpty()) throw MarmotInviteeLacksChatSuiteException(memberPubKey, suite)
+                if (anySuite != null && anySuite.keyPackages.isNotEmpty()) {
+                    if (pqSuite) throw MarmotInviteeLacksChatSuiteException(memberPubKey, suite)
+                    throw MarmotInviteeLacksPqIdentityException(memberPubKey)
+                }
             }
             return "Error: No KeyPackage found for this user. They may not have published one yet."
         }
@@ -2159,3 +2166,12 @@ class MarmotInviteeLacksChatSuiteException(
     val memberPubKey: HexKey,
     val ciphersuite: Int,
 ) : IllegalStateException("${memberPubKey.take(8)} has no KeyPackage of the chat's ciphersuite 0x${ciphersuite.toString(16).padStart(4, '0')}")
+
+/**
+ * [AccountMarmotActions.fetchKeyPackageAndAddMember] found KeyPackages of [memberPubKey], but the chat
+ * requires the post-quantum account proof `0x8011` and none carries it: their app does not support it
+ * yet, so they cannot join it.
+ */
+class MarmotInviteeLacksPqIdentityException(
+    val memberPubKey: HexKey,
+) : IllegalStateException("${memberPubKey.take(8)} has no KeyPackage carrying the post-quantum account proof 0x8011 the chat requires")
