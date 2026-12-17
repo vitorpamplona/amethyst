@@ -2551,7 +2551,7 @@
     <string name="show_nprofile_as_a_qr_code">nprofile-kulcs megjelenítése QR-kódként</string>
     <string name="dm_relays_not_found">Bejövő átjátszók beállítása a privát üzenetekhez</string>
     <string name="dm_relays_not_found_description">Ez a beállítás mindenkit tájékoztat arról, hogy Ön melyik átjátszót használja, amikor üzeneteket küldenek Önnek. Ezek nélkül néhány üzenetről lemaradhat.</string>
-    <string name="dm_relays_not_found_examples2">Jó választási lehetőségek:\n - auth.nostr1.com (ingyenes)\n - inbox.nostr.wine (fizetős)\n - relay.0xchat.com (ingyenes)</string>
+    <string name="dm_relays_not_found_examples2">Jó választási lehetőségek:\n - auth.nostr1.com (ingyenes)\n - inbox.nostr.wine (fizetős)</string>
     <string name="dm_relays_not_found_editing">Adjon hozzá 1–3 átjátszót, hogy privát postafiókként szolgáljanak. A bejövő privát üzenetek átjátszóinak el kell fogadniuk bármely üzenetet bárkitől, de azok letöltését csak Ön engedélyezheti.</string>
     <string name="dm_relays_not_found_create_now">Beállítás most</string>
     <string name="recipient_missing_dm_relays">Nem találhatók a beérkező közvetlen üzenetek átjátszói. Az üzenetek kézbesítése addig nem lehetséges, amíg be nem állítja az átjátszók listáját.</string>
@@ -6888,6 +6888,16 @@
     <string name="wot_downloading_progress_unknown">%1$s ellenőrizve</string>
     <string name="wot_waiting_wifi_title">Várakozás a Wi-Fi-re</string>
     <string name="wot_waiting_wifi_body">Nagy letöltés. Wi-Fi-n indul el.</string>
+    <string name="wot_setting_up_account_title">A fiókod beállítása még folyamatban van</string>
+    <string name="wot_setting_up_account_body">A bizalmi hálózatod még töltődik. Amíg el nem készül, az itt látható üzenetek és értesítések egy része spam lehet.</string>
+    <string name="wot_house_default_title">A Brainstorm alapnézete</string>
+    <string name="wot_house_default_action">Saját beállítása</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="one">ember a Brainstorm alapnézetében</item>
+        <item quantity="other">ember a Brainstorm alapnézetében</item>
+    </plurals>
+    <string name="wot_house_default_body">Akinek nincs saját bizalmi hálózata, mind ugyanezt a nézetet látja, a Brainstorm kiinduló fiókjai alapján rangsorolva. Állítsd be a Brainstorm-fiókodat, hogy az embereket a követéseid alapján rangsorolja.</string>
+    <string name="wot_turn_off">Bizalmi hálózat kikapcsolása</string>
     <string name="wot_download_now">Letöltés most</string>
     <string name="wot_no_scores_title">Pontszámok számítása</string>
     <string name="wot_no_scores_body">Általában néhány perc. Az Amethyst később újra ellenőrzi.</string>

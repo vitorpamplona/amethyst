@@ -1318,7 +1318,7 @@
     <string name="show_nprofile_as_a_qr_code">Prikaži nprofile kao QR kod</string>
     <string name="dm_relays_not_found">Podesite vaše privatne inbox relay-e</string>
     <string name="dm_relays_not_found_description">Ovo podešavanje daje svima do znanja koje relay-e da koriste kada vam šalju poruke. Bez njih možete propustiti neke poruke.</string>
-    <string name="dm_relays_not_found_examples2">Dobre opcije su:\n - auth.nostr1.com (besplatno)\n - inbox.nostr.wine (plaćeno)\n - relay.0xchat.com (besplatno)</string>
+    <string name="dm_relays_not_found_examples2">Dobre opcije su:\n - auth.nostr1.com (besplatno)\n - inbox.nostr.wine (plaćeno)</string>
     <string name="dm_relays_not_found_editing">Unesite između 1–3 relay-a koji će služiti kao vaš privatni inbox. DM Inbox relay-i trebalo bi da prihvataju poruke od svakoga, ali da dozvoljavaju samo vama da ih preuzimate.</string>
     <string name="dm_relays_not_found_create_now">Podesi sada</string>
     <string name="recipient_missing_dm_relays">DM inbox relay-i nisu pronađeni. Poruke ne mogu biti isporučene dok primalac ne podesi svoju listu relay-a.</string>
@@ -3344,4 +3344,15 @@
         <item quantity="few">%1$d неуспешна</item>
         <item quantity="other">%1$d неуспешних</item>
     </plurals>
+    <string name="wot_setting_up_account_title">Ваш налог се још подешава</string>
+    <string name="wot_setting_up_account_body">Ваша мрежа поверења се још учитава. Док не буде спремна, неке поруке и обавештења овде могу бити нежељени.</string>
+    <string name="wot_house_default_title">Подразумевани приказ Brainstorm-а</string>
+    <string name="wot_house_default_action">Подеси своју</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="one">особа у подразумеваном приказу Brainstorm-а</item>
+        <item quantity="few">особе у подразумеваном приказу Brainstorm-а</item>
+        <item quantity="other">особа у подразумеваном приказу Brainstorm-а</item>
+    </plurals>
+    <string name="wot_house_default_body">Сви који немају своју мрежу поверења виде овај исти приказ, рангиран од почетних налога Brainstorm-а. Подесите свој Brainstorm налог да би људи били рангирани према онима које пратите.</string>
+    <string name="wot_turn_off">Искључи мрежу поверења</string>
 </resources>

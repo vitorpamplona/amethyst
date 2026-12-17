@@ -43,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vitorpamplona.amethyst.commons.defaults.DefaultDMRelayList
 import com.vitorpamplona.amethyst.commons.defaults.DefaultIndexerRelayList
+import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65RelaySet
 import com.vitorpamplona.amethyst.commons.defaults.DefaultSearchRelayList
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
@@ -101,7 +102,6 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.broadcast.re
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelayExporter
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelayListCollection
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.RelayZipExporter
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.relaySetupInfoBuilder
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.connected.ConnectedRelayListViewModel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.connected.renderConnectedItems
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.dm.DMRelayListViewModel
@@ -391,20 +391,24 @@ fun MappedAllRelayListView(
                     .imePaddingSafe(),
         ) {
             item {
-                SettingsCategory(
+                SettingsCategoryWithButton(
                     Res.string.public_home_section,
                     Res.string.public_home_section_explainer,
                     SettingsCategoryFirstWithHorzBorderModifier,
-                )
+                ) {
+                    DefaultRelaysButton { nip65ViewModel.resetHomeToDefaults() }
+                }
             }
             renderNip65HomeItems(homeFeedState, nip65ViewModel, accountViewModel, nav, outboxCounts, homeDragState)
 
             item {
-                SettingsCategory(
+                SettingsCategoryWithButton(
                     Res.string.public_notif_section,
                     Res.string.public_notif_section_explainer,
                     SettingsCategorySpacingWithHorzBorderModifier,
-                )
+                ) {
+                    DefaultRelaysButton { nip65ViewModel.resetNotifToDefaults() }
+                }
             }
             renderNip65NotifItems(notifFeedState, nip65ViewModel, accountViewModel, nav, inboxCounts, notifDragState)
 
@@ -413,19 +417,20 @@ fun MappedAllRelayListView(
                     Res.string.private_inbox_section,
                     Res.string.private_inbox_section_explainer,
                     SettingsCategorySpacingWithHorzBorderModifier,
-                    action = {
-                        ResetDMRelays(dmViewModel)
-                    },
-                )
+                ) {
+                    DefaultRelaysButton { dmViewModel.resetTo(DefaultDMRelayList) }
+                }
             }
             renderDMItems(dmFeedState, dmViewModel, accountViewModel, nav, dmCounts, dmDragState)
 
             item {
-                SettingsCategory(
+                SettingsCategoryWithButton(
                     Res.string.keypackage_section,
                     Res.string.keypackage_section_explainer,
                     SettingsCategorySpacingWithHorzBorderModifier,
-                )
+                ) {
+                    DefaultRelaysButton { keyPackageViewModel.resetTo(DefaultNIP65RelaySet) }
+                }
             }
             renderKeyPackageItems(keyPackageFeedState, keyPackageViewModel, accountViewModel, nav, keyPackageCounts, keyPackageDragState)
 
@@ -462,7 +467,7 @@ fun MappedAllRelayListView(
                     Res.string.indexer_section_explainer,
                     SettingsCategorySpacingWithHorzBorderModifier,
                 ) {
-                    ResetIndexerRelays(indexerViewModel)
+                    DefaultRelaysButton { indexerViewModel.resetTo(DefaultIndexerRelayList) }
                 }
             }
             renderIndexerItems(indexerRelays, indexerViewModel, accountViewModel, nav, indexerCounts, indexerDragState)
@@ -473,7 +478,7 @@ fun MappedAllRelayListView(
                     Res.string.search_section_explainer,
                     SettingsCategorySpacingWithHorzBorderModifier,
                 ) {
-                    ResetSearchRelays(searchViewModel)
+                    DefaultRelaysButton { searchViewModel.resetTo(DefaultSearchRelayList) }
                 }
             }
             renderSearchItems(searchFeedState, searchViewModel, accountViewModel, nav, searchCounts, searchDragState)
@@ -484,9 +489,7 @@ fun MappedAllRelayListView(
                     Res.string.grasp_section_explainer,
                     SettingsCategorySpacingWithHorzBorderModifier,
                 ) {
-                    OutlinedButton(onClick = { graspViewModel.resetToDefaults() }) {
-                        Text(stringRes(Res.string.default_relays))
-                    }
+                    DefaultRelaysButton { graspViewModel.resetToDefaults() }
                 }
             }
             renderGraspItems(graspFeedState, graspViewModel, accountViewModel, nav, graspDragState)
@@ -539,51 +542,10 @@ fun MappedAllRelayListView(
     }
 }
 
+/** The "Default" button of a relay list section: [onReset] puts that list back to the app's defaults. */
 @Composable
-fun ResetSearchRelays(postViewModel: SearchRelayListViewModel) {
-    OutlinedButton(
-        onClick = {
-            postViewModel.deleteAll()
-            DefaultSearchRelayList.forEach {
-                postViewModel.addRelay(
-                    relaySetupInfoBuilder(it),
-                )
-            }
-            postViewModel.loadRelayDocuments()
-        },
-    ) {
-        Text(stringRes(Res.string.default_relays))
-    }
-}
-
-@Composable
-fun ResetIndexerRelays(postViewModel: IndexerRelayListViewModel) {
-    OutlinedButton(
-        onClick = {
-            postViewModel.deleteAll()
-            DefaultIndexerRelayList.forEach {
-                postViewModel.addRelay(
-                    relaySetupInfoBuilder(it),
-                )
-            }
-            postViewModel.loadRelayDocuments()
-        },
-    ) {
-        Text(stringRes(Res.string.default_relays))
-    }
-}
-
-@Composable
-fun ResetDMRelays(postViewModel: DMRelayListViewModel) {
-    OutlinedButton(
-        onClick = {
-            postViewModel.deleteAll()
-            DefaultDMRelayList.forEach {
-                postViewModel.addRelay(relaySetupInfoBuilder(it))
-            }
-            postViewModel.loadRelayDocuments()
-        },
-    ) {
+fun DefaultRelaysButton(onReset: () -> Unit) {
+    OutlinedButton(onClick = onReset) {
         Text(stringRes(Res.string.default_relays))
     }
 }

@@ -195,7 +195,7 @@ class FrontPageViewModel(
     private val effortWriting = MutableStateFlow(0)
 
     val gate: StateFlow<FrontPageGate> =
-        combine(key, account.trustProviderList.liveUserRankProvider) { key, rank -> gateOf(key, rank != null, printer.boundary) }
+        combine(key, account.trustProviderList.liveOwnRankProvider) { key, rank -> gateOf(key, rank != null, printer.boundary) }
             .stateIn(viewModelScope, SharingStarted.Eagerly, FrontPageGate.NO_KEY)
 
     /**
@@ -203,9 +203,9 @@ class FrontPageViewModel(
      * named from the profile this device already holds; no relay is asked for it.
      */
     val setup: StateFlow<FrontPageSetup> =
-        combine(key, account.trustProviderList.liveUserRankProvider.flatMapLatest(::withLensName)) { key, (rank, name) ->
+        combine(key, account.trustProviderList.liveOwnRankProvider.flatMapLatest(::withLensName)) { key, (rank, name) ->
             frontPageSetupOf(key, rank, name)
-        }.stateIn(viewModelScope, SharingStarted.Eagerly, frontPageSetupOf(key.value, account.trustProviderList.liveUserRankProvider.value))
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, frontPageSetupOf(key.value, account.trustProviderList.liveOwnRankProvider.value))
 
     /**
      * The lens's name as its profile arrives: a provider this device has never seen gets a cache

@@ -1326,7 +1326,7 @@
     <string name="show_nprofile_as_a_qr_code">Rādīt nprofile kā QR kodu</string>
     <string name="dm_relays_not_found">Iestatiet savus privātās iesūtnes relay</string>
     <string name="dm_relays_not_found_description">Šis iestatījums ļauj visiem zināt, kurus relay izmantot, sūtot jums ziņojumus. Bez tiem jūs varētu palaist garām dažus ziņojumus.</string>
-    <string name="dm_relays_not_found_examples2">Labas iespējas ir:\n - auth.nostr1.com (bezmaksas)\n - inbox.nostr.wine (maksas)\n - relay.0xchat.com (bezmaksas)</string>
+    <string name="dm_relays_not_found_examples2">Labas iespējas ir:\n - auth.nostr1.com (bezmaksas)\n - inbox.nostr.wine (maksas)</string>
     <string name="dm_relays_not_found_editing">Ievietojiet 1–3 relay kā jūsu privāto iesūtni. DM Iesūtnes relay vajadzētu pieņemt jebkuru ziņojumu no jebkura, bet ļaut lejupielādēt tikai jums.</string>
     <string name="dm_relays_not_found_create_now">Iestatīt tagad</string>
     <string name="recipient_missing_dm_relays">DM iesūtnes relay nav atrasti. Ziņojumus nevar piegādāt, kamēr saņēmējs nekonfigurē savu relay sarakstu.</string>
@@ -3364,4 +3364,15 @@
         <item quantity="one">%1$d neizdevās</item>
         <item quantity="other">%1$d neizdevās</item>
     </plurals>
+    <string name="wot_setting_up_account_title">Jūsu konts vēl tiek iestatīts</string>
+    <string name="wot_setting_up_account_body">Jūsu uzticības tīkls vēl tiek ielādēts. Kamēr tas nav gatavs, daži ziņojumi un paziņojumi šeit var būt surogātpasts.</string>
+    <string name="wot_house_default_title">Brainstorm noklusējuma skats</string>
+    <string name="wot_house_default_action">Iestatīt savu</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="zero">cilvēku Brainstorm noklusējuma skatā</item>
+        <item quantity="one">cilvēks Brainstorm noklusējuma skatā</item>
+        <item quantity="other">cilvēki Brainstorm noklusējuma skatā</item>
+    </plurals>
+    <string name="wot_house_default_body">Ikviens bez sava uzticības tīkla redz šo pašu skatu, kas sarindots pēc Brainstorm sākuma kontiem. Iestatiet savu Brainstorm kontu, lai cilvēkus vērtētu pēc tiem, kam sekojat.</string>
+    <string name="wot_turn_off">Izslēgt uzticības tīklu</string>
 </resources>

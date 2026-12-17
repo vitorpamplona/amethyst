@@ -2606,7 +2606,7 @@
     <string name="show_nprofile_as_a_qr_code">Zobrazit nprofile jako QR kód</string>
     <string name="dm_relays_not_found">Nastavte svá relé soukromé schránky</string>
     <string name="dm_relays_not_found_description">Toto nastavení umožňuje všem vědět, která relé použít při posílání zpráv vám. Bez nich můžete některé zprávy zmeškat.</string>
-    <string name="dm_relays_not_found_examples2">Dobré možnosti jsou:\n - auth.nostr1.com (zdarma)\n - inbox.nostr.wine (placeno)\n - relay.0xchat.com (zdarma)</string>
+    <string name="dm_relays_not_found_examples2">Dobré možnosti jsou:\n - auth.nostr1.com (zdarma)\n - inbox.nostr.wine (placeno)</string>
     <string name="dm_relays_not_found_editing">Vložte 1–3 relé, která budou sloužit jako vaše soukromá schránka. Relé DM schránky by měla přijímat jakékoli zprávy od kohokoli, ale pouze vám umožnit jejich stahování.</string>
     <string name="dm_relays_not_found_create_now">Nastavit nyní</string>
     <string name="recipient_missing_dm_relays">Příchozí DM relé příjemce nenalezena. Zprávy nelze doručit, dokud si nenastaví svůj seznam relé.</string>
@@ -7319,6 +7319,18 @@
     <string name="wot_downloading_progress_unknown">Ověřeno %1$s</string>
     <string name="wot_waiting_wifi_title">Čeká se na Wi-Fi</string>
     <string name="wot_waiting_wifi_body">Velké stahování. Spustí se na Wi-Fi.</string>
+    <string name="wot_setting_up_account_title">Váš účet se stále nastavuje</string>
+    <string name="wot_setting_up_account_body">Váš Web of Trust se stále načítá. Dokud nebude připraven, mohou být některé zprávy a oznámení zde spam.</string>
+    <string name="wot_house_default_title">Výchozí pohled Brainstormu</string>
+    <string name="wot_house_default_action">Nastavit vlastní</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="one">člověk ve výchozím pohledu Brainstormu</item>
+        <item quantity="few">lidé ve výchozím pohledu Brainstormu</item>
+        <item quantity="many">lidí ve výchozím pohledu Brainstormu</item>
+        <item quantity="other">lidí ve výchozím pohledu Brainstormu</item>
+    </plurals>
+    <string name="wot_house_default_body">Každý, kdo nemá vlastní Web of Trust, vidí tento stejný pohled, seřazený podle výchozích účtů Brainstormu. Nastavte si účet v Brainstormu a lidé budou hodnoceni podle toho, koho sledujete.</string>
+    <string name="wot_turn_off">Vypnout Web of Trust</string>
     <string name="wot_download_now">Stáhnout teď</string>
     <string name="wot_no_scores_title">Počítá se vaše skóre</string>
     <string name="wot_no_scores_body">Obvykle to trvá pár minut. Amethyst to později zkontroluje znovu.</string>

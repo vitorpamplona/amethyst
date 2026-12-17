@@ -2548,7 +2548,7 @@
     <string name="show_nprofile_as_a_qr_code">nprofile als QR-Code anzeigen</string>
     <string name="dm_relays_not_found">Richten Sie Ihre privaten Posteingangs-Relays ein</string>
     <string name="dm_relays_not_found_description">Diese Einstellung lässt alle wissen, welche Relays verwendet werden sollen, wenn sie Nachrichten an Sie senden. Ohne diese könnten Sie einige Nachrichten verpassen.</string>
-    <string name="dm_relays_not_found_examples2">Gute Optionen sind:\n - auth.nostr1.com (gratis)\n - inbox.nostr.wine (bezahlt)\n - relay.0xchat.com (gratis)</string>
+    <string name="dm_relays_not_found_examples2">Gute Optionen sind:\n - auth.nostr1.com (gratis)\n - inbox.nostr.wine (bezahlt)</string>
     <string name="dm_relays_not_found_editing">Fügen Sie 1–3 Relays ein, die als Ihr privater Posteingang dienen sollen. DM-Posteingangs-Relays sollten Nachrichten von jedem akzeptieren, aber nur Ihnen erlauben, sie herunterzuladen.</string>
     <string name="dm_relays_not_found_create_now">Jetzt einrichten</string>
     <string name="recipient_missing_dm_relays">DM-Inbox-Relays nicht gefunden. Nachrichten können nicht zugestellt werden, bis die Relay-Liste konfiguriert wurde.</string>
@@ -6861,6 +6861,16 @@
     <string name="wot_downloading_progress_unknown">%1$s verifiziert</string>
     <string name="wot_waiting_wifi_title">Warte auf WLAN</string>
     <string name="wot_waiting_wifi_body">Ein großer Download. Er startet im WLAN.</string>
+    <string name="wot_setting_up_account_title">Dein Konto wird noch eingerichtet</string>
+    <string name="wot_setting_up_account_body">Dein Web of Trust wird noch geladen. Bis es bereit ist, können einige Nachrichten und Benachrichtigungen hier Spam sein.</string>
+    <string name="wot_house_default_title">Die Standardansicht von Brainstorm</string>
+    <string name="wot_house_default_action">Eigenes einrichten</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="one">Person in der Standardansicht von Brainstorm</item>
+        <item quantity="other">Personen in der Standardansicht von Brainstorm</item>
+    </plurals>
+    <string name="wot_house_default_body">Alle ohne eigenes Web of Trust sehen dieselbe Ansicht, bewertet von den Startkonten von Brainstorm aus. Richte dein Brainstorm-Konto ein, damit Personen anhand der Leute bewertet werden, denen du folgst.</string>
+    <string name="wot_turn_off">Web of Trust ausschalten</string>
     <string name="wot_download_now">Jetzt herunterladen</string>
     <string name="wot_no_scores_title">Deine Bewertungen werden berechnet</string>
     <string name="wot_no_scores_body">Dauert meist ein paar Minuten. Amethyst prüft später erneut.</string>

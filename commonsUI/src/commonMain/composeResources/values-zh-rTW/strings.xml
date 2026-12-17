@@ -1308,7 +1308,7 @@
     <string name="show_nprofile_as_a_qr_code">以 QR 碼顯示 nprofile</string>
     <string name="dm_relays_not_found">設定你的私人收件匣中繼</string>
     <string name="dm_relays_not_found_description">此設定讓大家知道向你發送訊息時要使用哪些中繼。如果沒有它們，你可能會錯過一些訊息。</string>
-    <string name="dm_relays_not_found_examples2">推薦選項：\n - auth.nostr1.com（免費）\n - inbox.nostr.wine（付費）\n - relay.0xchat.com（免費）</string>
+    <string name="dm_relays_not_found_examples2">推薦選項：\n - auth.nostr1.com（免費）\n - inbox.nostr.wine（付費）</string>
     <string name="dm_relays_not_found_editing">輸入 1–3 個中繼作為你的私人收件匣。 私信收件匣中繼應該接受任何人的任何訊息，但只允許你下載它們。</string>
     <string name="dm_relays_not_found_create_now">立即設定</string>
     <string name="recipient_missing_dm_relays">找不到 DM 收件 relay。在對方設定其 relay 清單之前，訊息無法送達。</string>
@@ -3208,4 +3208,13 @@
     <plurals name="blossom_sync_failed">
         <item quantity="other">%1$d 個失敗</item>
     </plurals>
+    <string name="wot_setting_up_account_title">仍在設定你的帳號</string>
+    <string name="wot_setting_up_account_body">你的信任網路仍在載入。在載入完成之前，這裡的部分訊息和通知可能是垃圾訊息。</string>
+    <string name="wot_house_default_title">Brainstorm 的預設檢視</string>
+    <string name="wot_house_default_action">設定我自己的</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="other">人在 Brainstorm 的預設檢視中</item>
+    </plurals>
+    <string name="wot_house_default_body">所有還沒有自己信任網路的人看到的都是這同一個檢視，依 Brainstorm 初始帳號的視角排名。設定你的 Brainstorm 帳號，即可依你追蹤的人來排名。</string>
+    <string name="wot_turn_off">關閉信任網路</string>
 </resources>

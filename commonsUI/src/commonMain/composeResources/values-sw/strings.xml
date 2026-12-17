@@ -1306,7 +1306,7 @@
     <string name="show_nprofile_as_a_qr_code">Onyesha nprofile kama msimbo wa QR</string>
     <string name="dm_relays_not_found">Weka relay zako za Sanduku la Kibinafsi</string>
     <string name="dm_relays_not_found_description">Mipangilio hii inawaruhusu watu wote kujua relay zipi za kutumia wakati wa kutuma ujumbe kwako. Bila hizo unaweza kukosa baadhi ya ujumbe.</string>
-    <string name="dm_relays_not_found_examples2">Chaguo nzuri ni:\n - auth.nostr1.com (bure)\n - inbox.nostr.wine (kulipwa)\n - relay.0xchat.com (bure)</string>
+    <string name="dm_relays_not_found_examples2">Chaguo nzuri ni:\n - auth.nostr1.com (bure)\n - inbox.nostr.wine (kulipwa)</string>
     <string name="dm_relays_not_found_editing">Ingiza kati ya relay 1–3 kutumikia kama sanduku lako la kibinafsi. Relay za Sanduku la DM zinapaswa kukubali ujumbe wowote kutoka kwa mtu yeyote, lakini kukuruhusu wewe tu kupakua.</string>
     <string name="dm_relays_not_found_create_now">Weka sasa</string>
     <string name="recipient_missing_dm_relays">Relay za sanduku la DM hazikupatikana. Ujumbe hauwezi kuwasilishwa hadi waweke orodha yao ya relay.</string>
@@ -3269,4 +3269,14 @@
         <item quantity="one">%1$d imeshindikana</item>
         <item quantity="other">%1$d zimeshindikana</item>
     </plurals>
+    <string name="wot_setting_up_account_title">Bado tunaandaa akaunti yako</string>
+    <string name="wot_setting_up_account_body">Mtandao wako wa Uaminifu bado unapakia. Hadi utakapokuwa tayari, baadhi ya ujumbe na arifa hapa zinaweza kuwa barua taka.</string>
+    <string name="wot_house_default_title">Mwonekano chaguo-msingi wa Brainstorm</string>
+    <string name="wot_house_default_action">Weka wangu</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="one">mtu katika mwonekano chaguo-msingi wa Brainstorm</item>
+        <item quantity="other">watu katika mwonekano chaguo-msingi wa Brainstorm</item>
+    </plurals>
+    <string name="wot_house_default_body">Kila mtu asiye na Mtandao wa Uaminifu wake huona mwonekano huu huu, uliopangwa kutoka akaunti za mwanzo za Brainstorm. Weka akaunti yako ya Brainstorm ili watu wapangwe kutokana na unaowafuata.</string>
+    <string name="wot_turn_off">Zima Mtandao wa Uaminifu</string>
 </resources>

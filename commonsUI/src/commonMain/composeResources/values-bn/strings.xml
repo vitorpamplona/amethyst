@@ -1310,7 +1310,7 @@
     <string name="show_nprofile_as_a_qr_code">nprofile QR কোড হিসেবে দেখান</string>
     <string name="dm_relays_not_found">আপনার প্রাইভেট ইনবক্স relay সেট আপ করুন</string>
     <string name="dm_relays_not_found_description">এই সেটিং সবাইকে জানায় যে আপনাকে বার্তা পাঠাতে কোন relay ব্যবহার করতে হবে। এগুলো ছাড়া আপনি কিছু বার্তা মিস করতে পারেন।</string>
-    <string name="dm_relays_not_found_examples2">ভালো বিকল্পগুলো হলো:\n - auth.nostr1.com (বিনামূল্যে)\n - inbox.nostr.wine (পেইড)\n - relay.0xchat.com (বিনামূল্যে)</string>
+    <string name="dm_relays_not_found_examples2">ভালো বিকল্পগুলো হলো:\n - auth.nostr1.com (বিনামূল্যে)\n - inbox.nostr.wine (পেইড)</string>
     <string name="dm_relays_not_found_editing">আপনার প্রাইভেট ইনবক্স হিসেবে ১–৩টি relay ঢোকান। DM ইনবক্স relay যেকোনো বার্তা যেকারো কাছ থেকে গ্রহণ করা উচিত, কিন্তু শুধু আপনাকে ডাউনলোড করার অনুমতি দেওয়া উচিত।</string>
     <string name="dm_relays_not_found_create_now">এখনই সেট আপ করুন</string>
     <string name="recipient_missing_dm_relays">DM ইনবক্স relay পাওয়া যায়নি। তারা তাদের relay তালিকা কনফিগার না করা পর্যন্ত বার্তা পাঠানো সম্ভব নয়।</string>
@@ -3287,4 +3287,14 @@
         <item quantity="one">%1$dটি ব্যর্থ</item>
         <item quantity="other">%1$dটি ব্যর্থ</item>
     </plurals>
+    <string name="wot_setting_up_account_title">আপনার অ্যাকাউন্ট এখনও প্রস্তুত হচ্ছে</string>
+    <string name="wot_setting_up_account_body">আপনার ওয়েব অফ ট্রাস্ট এখনও লোড হচ্ছে। এটি প্রস্তুত না হওয়া পর্যন্ত এখানে কিছু বার্তা ও বিজ্ঞপ্তি স্প্যাম হতে পারে।</string>
+    <string name="wot_house_default_title">Brainstorm-এর ডিফল্ট ভিউ</string>
+    <string name="wot_house_default_action">নিজেরটি সেট আপ করুন</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="one">জন Brainstorm-এর ডিফল্ট ভিউতে</item>
+        <item quantity="other">জন Brainstorm-এর ডিফল্ট ভিউতে</item>
+    </plurals>
+    <string name="wot_house_default_body">যাদের নিজস্ব ওয়েব অফ ট্রাস্ট নেই, তারা সবাই এই একই ভিউ দেখেন, যা Brainstorm-এর শুরুর অ্যাকাউন্টগুলো থেকে র‍্যাঙ্ক করা। আপনি যাদের ফলো করেন তাদের ভিত্তিতে র‍্যাঙ্ক পেতে আপনার Brainstorm অ্যাকাউন্ট সেট আপ করুন।</string>
+    <string name="wot_turn_off">ওয়েব অফ ট্রাস্ট বন্ধ করুন</string>
 </resources>

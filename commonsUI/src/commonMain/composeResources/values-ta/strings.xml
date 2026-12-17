@@ -1314,7 +1314,7 @@
     <string name="show_nprofile_as_a_qr_code">nprofile-ஐ QR குறியீடாகக் காட்டு</string>
     <string name="dm_relays_not_found">உங்கள் தனிப்பட்ட இன்பாக்ஸ் relays அமைக்கவும்</string>
     <string name="dm_relays_not_found_description">இந்த அமைப்பு உங்களுக்கு செய்திகள் அனுப்பும்போது எந்த relays பயன்படுத்த வேண்டும் என்று அனைவருக்கும் தெரிவிக்கிறது. இவை இல்லாமல் சில செய்திகளை நீங்கள் தவறவிடலாம்.</string>
-    <string name="dm_relays_not_found_examples2">நல்ல விருப்பங்கள்:\n - auth.nostr1.com (இலவசம்)\n - inbox.nostr.wine (கட்டணம்)\n - relay.0xchat.com (இலவசம்)</string>
+    <string name="dm_relays_not_found_examples2">நல்ல விருப்பங்கள்:\n - auth.nostr1.com (இலவசம்)\n - inbox.nostr.wine (கட்டணம்)</string>
     <string name="dm_relays_not_found_editing">உங்கள் தனிப்பட்ட இன்பாக்ஸாக 1–3 relays சேர்க்கவும். DM இன்பாக்ஸ் relays யாரிடமிருந்தும் எந்த செய்தியும் ஏற்றுக்கொள்ள வேண்டும், ஆனால் நீங்கள் மட்டுமே அவற்றை பதிவிறக்க அனுமதிக்க வேண்டும்.</string>
     <string name="dm_relays_not_found_create_now">இப்போதே அமைக்கவும்</string>
     <string name="recipient_missing_dm_relays">DM இன்பாக்ஸ் relays கிடைக்கவில்லை. அவர்கள் தங்கள் relay பட்டியலை அமைக்கும் வரை செய்திகளை வழங்க முடியாது.</string>
@@ -3364,4 +3364,14 @@
         <item quantity="one">%1$d தோல்வி</item>
         <item quantity="other">%1$d தோல்வி</item>
     </plurals>
+    <string name="wot_setting_up_account_title">உங்கள் கணக்கு இன்னும் அமைக்கப்படுகிறது</string>
+    <string name="wot_setting_up_account_body">உங்கள் நம்பிக்கை வலை இன்னும் ஏற்றப்படுகிறது. அது தயாராகும் வரை, இங்குள்ள சில செய்திகளும் அறிவிப்புகளும் ஸ்பேமாக இருக்கலாம்.</string>
+    <string name="wot_house_default_title">Brainstorm-இன் இயல்புநிலைக் காட்சி</string>
+    <string name="wot_house_default_action">என்னுடையதை அமை</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="one">நபர் Brainstorm-இன் இயல்புநிலைக் காட்சியில்</item>
+        <item quantity="other">நபர்கள் Brainstorm-இன் இயல்புநிலைக் காட்சியில்</item>
+    </plurals>
+    <string name="wot_house_default_body">தங்களுக்கென நம்பிக்கை வலை இல்லாத அனைவரும் Brainstorm-இன் தொடக்கக் கணக்குகளிலிருந்து தரவரிசைப்படுத்தப்பட்ட இதே காட்சியைப் பார்க்கிறார்கள். நீங்கள் பின்தொடர்பவர்களைக் கொண்டு தரவரிசைப்படுத்த உங்கள் Brainstorm கணக்கை அமைக்கவும்.</string>
+    <string name="wot_turn_off">நம்பிக்கை வலையை அணை</string>
 </resources>

@@ -1306,7 +1306,7 @@
     <string name="show_nprofile_as_a_qr_code">nprofile を QR コードで表示</string>
     <string name="dm_relays_not_found">プライベート受信 relay を設定する</string>
     <string name="dm_relays_not_found_description">この設定により、あなたへのメッセージ送信時に使用する relay を全員に知らせることができます。設定しない場合、一部のメッセージを見逃す可能性があります。</string>
-    <string name="dm_relays_not_found_examples2">おすすめの選択肢:\n - auth.nostr1.com（無料）\n - inbox.nostr.wine（有料）\n - relay.0xchat.com（無料）</string>
+    <string name="dm_relays_not_found_examples2">おすすめの選択肢:\n - auth.nostr1.com（無料）\n - inbox.nostr.wine（有料）</string>
     <string name="dm_relays_not_found_editing">プライベート受信 relay として 1〜3 つの relay を入力してください。DM 受信 relay は誰からでもメッセージを受け取れますが、ダウンロードはあなた自身のみに許可するものにしてください。</string>
     <string name="dm_relays_not_found_create_now">今すぐ設定する</string>
     <string name="recipient_missing_dm_relays">DM 受信 relay が見つかりません。相手が relay リストを設定するまでメッセージを届けることができません。</string>
@@ -7039,6 +7039,15 @@
     <string name="wot_downloading_progress_unknown">%1$s 人を検証済み</string>
     <string name="wot_waiting_wifi_title">Wi-Fi を待機中</string>
     <string name="wot_waiting_wifi_body">サイズの大きいダウンロードです。Wi-Fi 接続時に開始します。</string>
+    <string name="wot_setting_up_account_title">アカウントを設定中です</string>
+    <string name="wot_setting_up_account_body">Web of Trust を読み込み中です。準備ができるまで、ここに表示されるメッセージや通知の一部はスパムの可能性があります。</string>
+    <string name="wot_house_default_title">Brainstorm の既定のビュー</string>
+    <string name="wot_house_default_action">自分用に設定する</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="other">人が Brainstorm の既定のビューに含まれます</item>
+    </plurals>
+    <string name="wot_house_default_body">自分の Web of Trust を持たない人は全員、Brainstorm の初期アカウントから順位付けされたこの同じビューを見ています。Brainstorm アカウントを設定すると、あなたのフォローをもとに順位付けされます。</string>
+    <string name="wot_turn_off">Web of Trust をオフにする</string>
     <string name="wot_download_now">今すぐダウンロード</string>
     <string name="wot_no_scores_title">スコアを計算中</string>
     <string name="wot_no_scores_body">通常は数分かかります。Amethyst が後で再確認します。</string>

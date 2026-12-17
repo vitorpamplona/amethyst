@@ -46,7 +46,6 @@ import com.vitorpamplona.amethyst.commons.ui.components.SetDialogToEdgeToEdge
 import com.vitorpamplona.amethyst.commons.ui.components.rememberViewModel
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.navigation.topbars.SavingTopBar
-import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.common.relaySetupInfoBuilder
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.dm.DMRelayList
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.dm.DMRelayListViewModel
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -131,13 +130,7 @@ private fun Explanation(postViewModel: DMRelayListViewModel) {
 @Composable
 fun ResetDMRelaysLonger(postViewModel: DMRelayListViewModel) {
     OutlinedButton(
-        onClick = {
-            postViewModel.deleteAll()
-            DefaultDMRelayList.forEach {
-                postViewModel.addRelay(relaySetupInfoBuilder(it))
-            }
-            postViewModel.loadRelayDocuments()
-        },
+        onClick = { postViewModel.resetTo(DefaultDMRelayList) },
     ) {
         Text(stringRes(Res.string.default_relays_longer))
     }

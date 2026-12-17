@@ -1318,7 +1318,7 @@
     <string name="show_nprofile_as_a_qr_code">nprofile'ı QR kod olarak göster</string>
     <string name="dm_relays_not_found">Özel Gelen Kutusu relay'lerinizi ayarlayın</string>
     <string name="dm_relays_not_found_description">Bu ayar, herkese size mesaj gönderirken hangi relay'leri kullanacaklarını bildirir. Bu ayar olmadan bazı mesajları kaçırabilirsiniz.</string>
-    <string name="dm_relays_not_found_examples2">İyi seçenekler:\n - auth.nostr1.com (ücretsiz)\n - inbox.nostr.wine (ücretli)\n - relay.0xchat.com (ücretsiz)</string>
+    <string name="dm_relays_not_found_examples2">İyi seçenekler:\n - auth.nostr1.com (ücretsiz)\n - inbox.nostr.wine (ücretli)</string>
     <string name="dm_relays_not_found_editing">Özel gelen kutunuz olarak kullanmak için 1–3 relay ekleyin. DM Gelen Kutusu relay'leri herkesten mesaj kabul etmeli, ancak yalnızca sizin indirmenize izin vermelidir.</string>
     <string name="dm_relays_not_found_create_now">Şimdi ayarla</string>
     <string name="recipient_missing_dm_relays">DM gelen kutusu relay'leri bulunamadı. Relay listelerini yapılandırana kadar mesajlar teslim edilemez.</string>
@@ -3364,4 +3364,14 @@
         <item quantity="one">%1$d başarısız</item>
         <item quantity="other">%1$d başarısız</item>
     </plurals>
+    <string name="wot_setting_up_account_title">Hesabınız hâlâ ayarlanıyor</string>
+    <string name="wot_setting_up_account_body">Güven Ağınız hâlâ yükleniyor. Hazır olana kadar buradaki bazı mesajlar ve bildirimler spam olabilir.</string>
+    <string name="wot_house_default_title">Brainstorm'un varsayılan görünümü</string>
+    <string name="wot_house_default_action">Kendiminkini kur</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="one">kişi Brainstorm'un varsayılan görünümünde</item>
+        <item quantity="other">kişi Brainstorm'un varsayılan görünümünde</item>
+    </plurals>
+    <string name="wot_house_default_body">Kendi Güven Ağı olmayan herkes, Brainstorm'un başlangıç hesaplarından sıralanan bu aynı görünümü görür. İnsanların takip ettiklerinize göre sıralanması için Brainstorm hesabınızı kurun.</string>
+    <string name="wot_turn_off">Güven Ağını kapat</string>
 </resources>

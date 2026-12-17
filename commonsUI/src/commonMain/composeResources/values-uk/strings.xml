@@ -1336,7 +1336,7 @@
     <string name="show_nprofile_as_a_qr_code">Показати nprofile як QR-код</string>
     <string name="dm_relays_not_found">Налаштуйте свої приватні relay-сервери для вхідних повідомлень</string>
     <string name="dm_relays_not_found_description">Це налаштування повідомляє всім, які relay-сервери використовувати при надсиланні вам повідомлень. Без них ви можете пропустити деякі повідомлення.</string>
-    <string name="dm_relays_not_found_examples2">Гарні варіанти:\n - auth.nostr1.com (безкоштовно)\n - inbox.nostr.wine (платно)\n - relay.0xchat.com (безкоштовно)</string>
+    <string name="dm_relays_not_found_examples2">Гарні варіанти:\n - auth.nostr1.com (безкоштовно)\n - inbox.nostr.wine (платно)</string>
     <string name="dm_relays_not_found_editing">Введіть від 1 до 3 relay-серверів для вашої приватної скриньки. Relay-сервери для вхідних DM мають приймати будь-які повідомлення від будь-кого, але дозволяти завантажувати їх лише вам.</string>
     <string name="dm_relays_not_found_create_now">Налаштувати зараз</string>
     <string name="recipient_missing_dm_relays">Relay-сервери для вхідних DM не знайдено. Повідомлення не можуть бути доставлені, поки одержувач не налаштує свій список relay-серверів.</string>
@@ -3532,4 +3532,16 @@
         <item quantity="many">%1$d з помилкою</item>
         <item quantity="other">%1$d з помилкою</item>
     </plurals>
+    <string name="wot_setting_up_account_title">Ваш обліковий запис ще налаштовується</string>
+    <string name="wot_setting_up_account_body">Ваша мережа довіри ще завантажується. Доки вона не готова, деякі повідомлення та сповіщення тут можуть бути спамом.</string>
+    <string name="wot_house_default_title">Типовий вигляд Brainstorm</string>
+    <string name="wot_house_default_action">Налаштувати власну</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="one">людина в типовому вигляді Brainstorm</item>
+        <item quantity="few">людини в типовому вигляді Brainstorm</item>
+        <item quantity="many">людей у типовому вигляді Brainstorm</item>
+        <item quantity="other">людини в типовому вигляді Brainstorm</item>
+    </plurals>
+    <string name="wot_house_default_body">Усі, хто не має власної мережі довіри, бачать цей самий вигляд, ранжований від стартових облікових записів Brainstorm. Налаштуйте обліковий запис Brainstorm, щоб людей ранжували за вашими підписками.</string>
+    <string name="wot_turn_off">Вимкнути мережу довіри</string>
 </resources>

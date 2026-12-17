@@ -2548,7 +2548,7 @@
     <string name="show_nprofile_as_a_qr_code">Mostrar nprofile como QR code</string>
     <string name="dm_relays_not_found">Configurar seus relés de Caixa de Entrada Privada</string>
     <string name="dm_relays_not_found_description">Esta configuração permite que todos saibam quais relés usar ao enviar mensagens para você. Sem eles, você pode perder algumas mensagens.</string>
-    <string name="dm_relays_not_found_examples2">Opções boas são:\n - auth.nostr1.com (free)\n - inbox.nostr.wine (paid)\n - relay.0xchat.com (gratuito)</string>
+    <string name="dm_relays_not_found_examples2">Opções boas são:\n - auth.nostr1.com (free)\n - inbox.nostr.wine (paid)</string>
     <string name="dm_relays_not_found_editing">Insira entre 1–3 relés para servir como sua caixa de entrada privada. Relés de Caixa de Entrada de DM devem aceitar qualquer mensagem de qualquer pessoa, mas permitir apenas você a baixá-las.</string>
     <string name="dm_relays_not_found_create_now">Configurar agora</string>
     <string name="recipient_missing_dm_relays">Relays de entrada de DM não encontrados. As mensagens não podem ser entregues até que a lista de relays seja configurada.</string>
@@ -6860,6 +6860,16 @@
     <string name="wot_downloading_progress_unknown">%1$s verificados</string>
     <string name="wot_waiting_wifi_title">Aguardando Wi-Fi</string>
     <string name="wot_waiting_wifi_body">Um download grande. Ele começa no Wi-Fi.</string>
+    <string name="wot_setting_up_account_title">Ainda estamos configurando sua conta</string>
+    <string name="wot_setting_up_account_body">Sua rede de confiança ainda está carregando. Até ela ficar pronta, algumas mensagens e notificações aqui podem ser spam.</string>
+    <string name="wot_house_default_title">A visão padrão do Brainstorm</string>
+    <string name="wot_house_default_action">Configurar a minha</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="one">pessoa na visão padrão do Brainstorm</item>
+        <item quantity="other">pessoas na visão padrão do Brainstorm</item>
+    </plurals>
+    <string name="wot_house_default_body">Todos sem uma rede de confiança própria veem esta mesma visão, classificada a partir das contas iniciais do Brainstorm. Configure sua conta no Brainstorm para classificar as pessoas a partir de quem você segue.</string>
+    <string name="wot_turn_off">Desativar a rede de confiança</string>
     <string name="wot_download_now">Baixar agora</string>
     <string name="wot_no_scores_title">Calculando suas pontuações</string>
     <string name="wot_no_scores_body">Normalmente leva alguns minutos. O Amethyst verifica novamente mais tarde.</string>

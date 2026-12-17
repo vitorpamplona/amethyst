@@ -1296,7 +1296,7 @@
     <string name="show_nprofile_as_a_qr_code">Hiển thị nprofile dưới dạng mã QR</string>
     <string name="dm_relays_not_found">Thiết lập relay Hộp thư Riêng tư của bạn</string>
     <string name="dm_relays_not_found_description">Cài đặt này cho mọi người biết relay nào cần sử dụng khi gửi tin nhắn cho bạn. Nếu không có chúng, bạn có thể bỏ lỡ một số tin nhắn.</string>
-    <string name="dm_relays_not_found_examples2">Các tùy chọn tốt là:\n - auth.nostr1.com (miễn phí)\n - inbox.nostr.wine (trả phí)\n - relay.0xchat.com (miễn phí)</string>
+    <string name="dm_relays_not_found_examples2">Các tùy chọn tốt là:\n - auth.nostr1.com (miễn phí)\n - inbox.nostr.wine (trả phí)</string>
     <string name="dm_relays_not_found_editing">Nhập từ 1–3 relay để làm hộp thư riêng tư của bạn. Relay DM Inbox nên chấp nhận tin nhắn từ bất kỳ ai, nhưng chỉ cho phép bạn tải xuống.</string>
     <string name="dm_relays_not_found_create_now">Thiết lập ngay</string>
     <string name="recipient_missing_dm_relays">Không tìm thấy relay hộp thư DM. Tin nhắn không thể được gửi cho đến khi họ cấu hình danh sách relay của mình.</string>
@@ -3186,4 +3186,13 @@
         <item quantity="one">%1$d thất bại</item>
         <item quantity="other">%1$d thất bại</item>
     </plurals>
+    <string name="wot_setting_up_account_title">Tài khoản của bạn vẫn đang được thiết lập</string>
+    <string name="wot_setting_up_account_body">Mạng lưới tin cậy của bạn vẫn đang tải. Cho đến khi sẵn sàng, một số tin nhắn và thông báo ở đây có thể là thư rác.</string>
+    <string name="wot_house_default_title">Chế độ xem mặc định của Brainstorm</string>
+    <string name="wot_house_default_action">Thiết lập của tôi</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="other">người trong chế độ xem mặc định của Brainstorm</item>
+    </plurals>
+    <string name="wot_house_default_body">Mọi người chưa có mạng lưới tin cậy riêng đều thấy cùng chế độ xem này, được xếp hạng từ các tài khoản khởi đầu của Brainstorm. Thiết lập tài khoản Brainstorm của bạn để xếp hạng mọi người dựa trên những người bạn theo dõi.</string>
+    <string name="wot_turn_off">Tắt mạng lưới tin cậy</string>
 </resources>

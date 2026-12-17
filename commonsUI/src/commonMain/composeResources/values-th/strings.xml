@@ -1296,7 +1296,7 @@
     <string name="show_nprofile_as_a_qr_code">แสดง nprofile เป็นรหัส QR</string>
     <string name="dm_relays_not_found">ตั้งค่ารีเลย์ส่วนตัวสำหรับรับข้อมูล</string>
     <string name="dm_relays_not_found_description">การตั้งค่านี้จะแจ้งให้ทุกคนทราบว่าควรใช้รีเลย์ใดในการส่งข้อความถึงคุณ หากไม่มีการตั้งค่านี้ คุณอาจพลาดข้อความบางส่วนได้</string>
-    <string name="dm_relays_not_found_examples2">ตัวเลือกที่ดีได้แก่:\n - auth.nostr1.com (ฟรี)\n - inbox.nostr.wine (เสียค่าใช้จ่าย)\n - relay.0xchat.com (ฟรี)</string>
+    <string name="dm_relays_not_found_examples2">ตัวเลือกที่ดีได้แก่:\n - auth.nostr1.com (ฟรี)\n - inbox.nostr.wine (เสียค่าใช้จ่าย)</string>
     <string name="dm_relays_not_found_editing">ใส่รีเลย์ 1–3 ตัวเพื่อทำหน้าที่เป็นกล่องขาเข้าส่วนตัวของคุณ รีเลย์กล่องขาเข้า DM ควรยอมรับข้อความจากทุกคน แต่อนุญาตให้คุณดาวน์โหลดได้เท่านั้น</string>
     <string name="dm_relays_not_found_create_now">ตั้งค่าตอนนี้เลย</string>
     <string name="recipient_missing_dm_relays">ไม่พบ relay กล่องข้อความ DM ไม่สามารถส่งข้อความได้จนกว่าผู้รับจะกำหนดค่ารายการ relay ของตน</string>
@@ -3280,4 +3280,13 @@
     <plurals name="blossom_sync_failed">
         <item quantity="other">ล้มเหลว %1$d รายการ</item>
     </plurals>
+    <string name="wot_setting_up_account_title">กำลังตั้งค่าบัญชีของคุณ</string>
+    <string name="wot_setting_up_account_body">เครือข่ายความไว้วางใจของคุณยังโหลดอยู่ จนกว่าจะพร้อม ข้อความและการแจ้งเตือนบางรายการที่นี่อาจเป็นสแปม</string>
+    <string name="wot_house_default_title">มุมมองเริ่มต้นของ Brainstorm</string>
+    <string name="wot_house_default_action">ตั้งค่าของฉันเอง</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="other">คนในมุมมองเริ่มต้นของ Brainstorm</item>
+    </plurals>
+    <string name="wot_house_default_body">ทุกคนที่ยังไม่มีเครือข่ายความไว้วางใจของตนเองจะเห็นมุมมองเดียวกันนี้ ซึ่งจัดอันดับจากบัญชีเริ่มต้นของ Brainstorm ตั้งค่าบัญชี Brainstorm ของคุณเพื่อจัดอันดับผู้คนจากคนที่คุณติดตาม</string>
+    <string name="wot_turn_off">ปิดเครือข่ายความไว้วางใจ</string>
 </resources>
