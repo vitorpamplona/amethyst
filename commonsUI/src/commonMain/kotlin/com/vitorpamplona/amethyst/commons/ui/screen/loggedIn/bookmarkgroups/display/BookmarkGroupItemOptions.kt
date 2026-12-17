@@ -203,18 +203,20 @@ fun BookmarkGroupItemOptionsMenu(
         }
 
         // Follow section
-        M3ActionSection {
-            if (!state.isFollowingAuthor) {
-                M3ActionRow(icon = MaterialSymbols.PersonAdd, text = stringRes(Res.string.follow)) {
-                    val author = note.author ?: return@M3ActionRow
-                    accountViewModel.follow(author)
-                    onDismiss()
-                }
-            } else {
-                M3ActionRow(icon = MaterialSymbols.PersonRemove, text = stringRes(Res.string.unfollow)) {
-                    val author = note.author ?: return@M3ActionRow
-                    accountViewModel.unfollow(author)
-                    onDismiss()
+        if (!state.isLoggedUser) {
+            M3ActionSection {
+                if (!state.isFollowingAuthor) {
+                    M3ActionRow(icon = MaterialSymbols.PersonAdd, text = stringRes(Res.string.follow)) {
+                        val author = note.author ?: return@M3ActionRow
+                        accountViewModel.follow(author)
+                        onDismiss()
+                    }
+                } else {
+                    M3ActionRow(icon = MaterialSymbols.PersonRemove, text = stringRes(Res.string.unfollow)) {
+                        val author = note.author ?: return@M3ActionRow
+                        accountViewModel.unfollow(author)
+                        onDismiss()
+                    }
                 }
             }
         }

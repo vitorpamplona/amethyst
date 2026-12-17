@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.profile.header
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalClipboard
@@ -28,19 +29,25 @@ import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.model.User
 import com.vitorpamplona.amethyst.commons.nip85TrustedAssertions.ui.EditNicknameDialog
+import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserIsFollowing
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.block_hide_user
 import com.vitorpamplona.amethyst.commons.resources.copy_user_id
 import com.vitorpamplona.amethyst.commons.resources.edit_nickname
+import com.vitorpamplona.amethyst.commons.resources.hide_my_posts_in_home
+import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_follow
+import com.vitorpamplona.amethyst.commons.resources.login_with_a_private_key_to_be_able_to_unfollow
 import com.vitorpamplona.amethyst.commons.resources.profile_actions_dialog_title
 import com.vitorpamplona.amethyst.commons.resources.quick_action_share
 import com.vitorpamplona.amethyst.commons.resources.quick_action_share_browser_link
+import com.vitorpamplona.amethyst.commons.resources.read_only_user
 import com.vitorpamplona.amethyst.commons.resources.report_hateful_speech
 import com.vitorpamplona.amethyst.commons.resources.report_illegal_behaviour
 import com.vitorpamplona.amethyst.commons.resources.report_impersonation
 import com.vitorpamplona.amethyst.commons.resources.report_malware
 import com.vitorpamplona.amethyst.commons.resources.report_nudity_porn
 import com.vitorpamplona.amethyst.commons.resources.report_spam_scam
+import com.vitorpamplona.amethyst.commons.resources.show_my_posts_in_home
 import com.vitorpamplona.amethyst.commons.resources.unblock_user
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionDialog
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionRow
@@ -161,6 +168,56 @@ fun UserProfileDropDownMenu(
                     accountViewModel.report(user, ReportType.MALWARE)
                     onDismiss()
                 }
+            }
+        } else {
+            SelfFollowSection(user, accountViewModel, onDismiss)
+        }
+    }
+}
+
+/**
+ * Your own pubkey in your kind 3 is how clients decide whether to show your posts in
+ * Home, so this row adds or removes it. Your avatar keeps its Following badge either way
+ * (see WatchUserFollows), so people can still tell the logged-in npub from an impersonator.
+ */
+@Composable
+private fun SelfFollowSection(
+    me: User,
+    accountViewModel: AccountViewModel,
+    onDismiss: () -> Unit,
+) {
+    val followsSelf by observeUserIsFollowing(me, me, accountViewModel)
+
+    M3ActionSection {
+        if (followsSelf) {
+            M3ActionRow(
+                icon = MaterialSymbols.VisibilityOff,
+                text = stringRes(Res.string.hide_my_posts_in_home),
+            ) {
+                if (!accountViewModel.isWriteable()) {
+                    accountViewModel.toastManager.toast(
+                        Res.string.read_only_user,
+                        Res.string.login_with_a_private_key_to_be_able_to_unfollow,
+                    )
+                } else {
+                    accountViewModel.unfollow(me)
+                }
+                onDismiss()
+            }
+        } else {
+            M3ActionRow(
+                icon = MaterialSymbols.Visibility,
+                text = stringRes(Res.string.show_my_posts_in_home),
+            ) {
+                if (!accountViewModel.isWriteable()) {
+                    accountViewModel.toastManager.toast(
+                        Res.string.read_only_user,
+                        Res.string.login_with_a_private_key_to_be_able_to_follow,
+                    )
+                } else {
+                    accountViewModel.follow(me)
+                }
+                onDismiss()
             }
         }
     }

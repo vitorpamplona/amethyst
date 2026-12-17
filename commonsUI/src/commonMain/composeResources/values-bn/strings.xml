@@ -1781,7 +1781,6 @@
     <string name="add_emoji_fab">ইমোজি যোগ করুন</string>
     <string name="emoji_add_dialog_title">কাস্টম ইমোজি যোগ করুন</string>
     <string name="emoji_remove_dialog_title">:%1$s: সরাবেন?</string>
-    <string name="emoji_long_press_hint">ইমোজি সরাতে দীর্ঘ চাপ দিন</string>
     <string name="emoji_pack_is_in_list">"%1$s" আপনার ইমোজি তালিকায় আছে</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" আপনার ইমোজি তালিকায় নেই</string>
     <string name="emoji_pack_actions_dialog_title">ইমোজি প্যাকের ক্রিয়া</string>
@@ -2628,6 +2627,7 @@
     <string name="onchain_send_error_backend_not_configured">Bitcoin চেইন ব্যাকএন্ড কনফিগার করা নেই</string>
     <string name="onchain_send_error_broadcast">লেনদেন সম্প্রচার করা যায়নি</string>
     <string name="onchain_send_error_build">লেনদেন তৈরি করা যায়নি</string>
+    <string name="onchain_send_error_fee_changed">প্রিভিউর পর আপনার ব্যালেন্স বদলেছে এবং ফি বেড়েছে। কিছুই পাঠানো হয়নি। নতুন ফি দেখে আবার চেষ্টা করুন।</string>
     <string name="onchain_send_error_load_utxos">আপনার Bitcoin ব্যালেন্স লোড করা যায়নি</string>
     <string name="onchain_send_error_publish_receipt">পেমেন্ট পাঠানো হয়েছে, কিন্তু zap রসিদ প্রকাশিত হয়নি</string>
     <plurals name="onchain_send_error_publish_receipt_partial">
@@ -3145,6 +3145,34 @@
     <string name="search_help_direct_title">সরাসরি খোঁজা</string>
     <string name="search_help_direct_description">একটি সম্পূর্ণ পাবলিক আইডেন্টিফায়ার পেস্ট করুন, চাইলে nostr: উপসর্গসহ। ৬৪-অক্ষরের hex ID, পূর্ণ NIP-05 ঠিকানা (alice@example.com) বা Namecoin নাম (name.bit, user@name.bit, d/name, id/name) ও কাজ করে।</string>
     <string name="search_help_relays_note">কাঠামোবদ্ধ ফিল্টার ফলাফলকে নোট-এ নিয়ে যায়। relay ফলাফল এবং ভাষা/ডোমেইন এক্সটেনশনের সমর্থন আপনার সার্চ relay-এর উপর নির্ভর করে।</string>
+    <string name="wallet_onchain_withdraw">উত্তোলন</string>
+    <string name="wallet_onchain_receive_title">বিটকয়েন গ্রহণ করুন</string>
+    <string name="wallet_onchain_receive_network_note">এই ঠিকানায় শুধু বিটকয়েন (BTC) পাঠান, বিটকয়েন নেটওয়ার্কে। প্রথম কনফার্মেশন না হওয়া পর্যন্ত জমা মুলতুবি হিসেবে দেখাবে।</string>
+    <string name="wallet_onchain_receive_amount_label">অনুরোধের পরিমাণ (ঐচ্ছিক)</string>
+    <string name="wallet_onchain_copy_payment_link">পেমেন্ট লিংক কপি করুন</string>
+    <string name="wallet_onchain_withdraw_title">বিটকয়েন উত্তোলন</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">bc1…, 1… বা 3… ঠিকানা, অথবা bitcoin: লিংক</string>
+    <string name="wallet_onchain_withdraw_invalid_address">এটি বিটকয়েন মেইননেট ঠিকানা নয়</string>
+    <string name="wallet_onchain_withdraw_own_address">এটি আপনার নিজের ওয়ালেটের ঠিকানা</string>
+    <string name="wallet_onchain_withdraw_request_from">পেমেন্টের অনুরোধ: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">সাইলেন্ট পেমেন্ট: প্রাপক একটি নতুন ঠিকানা পান, যা অন্য কেউ তার সাথে মেলাতে পারে না</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">আপনার সাইনার সাইলেন্ট পেমেন্ট ঠিকানায় পাঠাতে পারে না। একটি সাধারণ বিটকয়েন ঠিকানা ব্যবহার করুন।</string>
+    <string name="wallet_onchain_withdraw_max">সর্বোচ্চ</string>
+    <string name="wallet_onchain_withdraw_available">উপলব্ধ: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats এখনও কনফার্ম হচ্ছে, তাই এখনই পাঠানো যাবে না</string>
+    <string name="wallet_onchain_withdraw_below_dust">এই ঠিকানার জন্য সর্বনিম্ন পরিমাণ %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">এই ফি-তে আপনি সর্বোচ্চ %1$s sats পাঠাতে পারবেন</string>
+    <string name="wallet_onchain_withdraw_total">মোট</string>
+    <string name="wallet_onchain_withdraw_button">%1$s sats উত্তোলন করুন</string>
+    <string name="wallet_onchain_withdraw_success">উত্তোলন পাঠানো হয়েছে</string>
+    <string name="wallet_onchain_withdraw_irreversible">বিটকয়েন পেমেন্ট ফেরানো যায় না। পাঠানোর আগে ঠিকানাটি যাচাই করুন।</string>
+    <string name="wallet_onchain_address_type_legacy">লিগ্যাসি ঠিকানা</string>
+    <string name="wallet_onchain_address_type_script">স্ক্রিপ্ট ঠিকানা</string>
+    <string name="wallet_onchain_address_type_segwit">SegWit ঠিকানা</string>
+    <string name="wallet_onchain_address_type_taproot">Taproot ঠিকানা</string>
+    <string name="wallet_onchain_address_type_silent_payment">সাইলেন্ট পেমেন্ট ঠিকানা</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="wallet_copied">কপি হয়েছে</string>
     <string name="local_relay_everything_explainer">Amethyst প্রতিটি স্ক্রিনে আপনার স্থানীয় relay থেকে পড়ে এবং যা কিছু পাঠায় ও পায় সব সেখানে কপি করে।</string>
     <string name="local_relay_sync_title">স্থানীয় Relay-এ সিঙ্ক করুন</string>
     <string name="local_relay_sync_description">আপনার relay থেকে আপনার পোস্ট, উল্লেখ এবং বার্তা স্থানীয় relay-এ কপি করুন</string>
@@ -3252,4 +3280,5 @@
     <string name="people_list_not_found_description">এই তালিকাটি এই ডিভাইসে নেই। এটি মুছে ফেলা হয়ে থাকতে পারে, অথবা আপনার রিলে থেকে এখনও আসেনি।</string>
     <string name="file_saved_to_files">ফাইল Files-এ সংরক্ষিত হয়েছে</string>
     <string name="failed_to_save_the_file">ফাইল সংরক্ষণ করা যায়নি</string>
+    <string name="emoji_copy_url">URL কপি করুন</string>
 </resources>

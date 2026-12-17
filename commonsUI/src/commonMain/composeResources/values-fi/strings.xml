@@ -1780,7 +1780,6 @@
     <string name="add_emoji_fab">Lisää emoji</string>
     <string name="emoji_add_dialog_title">Lisää mukautettu emoji</string>
     <string name="emoji_remove_dialog_title">Poistetaanko :%1$s:?</string>
-    <string name="emoji_long_press_hint">Poista emoji painamalla pitkään</string>
     <string name="emoji_pack_is_in_list">"%1$s" on emoji-listassasi</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" ei ole emoji-listassasi</string>
     <string name="emoji_pack_actions_dialog_title">Emoji-paketin toiminnot</string>
@@ -2611,6 +2610,7 @@
     <string name="onchain_send_error_backend_not_configured">Bitcoin-ketjun taustapalvelua ei ole määritetty</string>
     <string name="onchain_send_error_broadcast">Transaktiota ei voitu lähettää</string>
     <string name="onchain_send_error_build">Transaktiota ei voitu rakentaa</string>
+    <string name="onchain_send_error_fee_changed">Saldosi muuttui esikatselun jälkeen ja maksu nousi. Mitään ei lähetetty. Tarkista uusi maksu ja yritä uudelleen.</string>
     <string name="onchain_send_error_load_utxos">Bitcoin-saldoa ei voitu ladata</string>
     <string name="onchain_send_error_publish_receipt">Maksu lähetetty, mutta zap-kuittia ei voitu julkaista</string>
     <plurals name="onchain_send_error_publish_receipt_partial">
@@ -3127,6 +3127,34 @@
     <string name="search_help_direct_title">Suora haku</string>
     <string name="search_help_direct_description">Liitä yksi täydellinen julkinen tunniste, halutessasi nostr:-etuliitteellä. Myös 64-merkkinen hex-ID, täydellinen NIP-05-osoite (alice@example.com) tai Namecoin-nimi (name.bit, user@name.bit, d/name, id/name) toimii.</string>
     <string name="search_help_relays_note">Rakenteiset suodattimet vaihtavat tulokset Muistiinpanot-välilehdelle. Relaytulokset ja kieli-/verkkotunnuslaajennusten tuki riippuvat hakurelayistasi.</string>
+    <string name="wallet_onchain_withdraw">Nosta</string>
+    <string name="wallet_onchain_receive_title">Vastaanota bitcoinia</string>
+    <string name="wallet_onchain_receive_network_note">Lähetä tähän osoitteeseen vain bitcoinia (BTC) Bitcoin-verkossa. Talletus näkyy odottavana ensimmäiseen vahvistukseensa asti.</string>
+    <string name="wallet_onchain_receive_amount_label">Pyydettävä summa (valinnainen)</string>
+    <string name="wallet_onchain_copy_payment_link">Kopioi maksulinkki</string>
+    <string name="wallet_onchain_withdraw_title">Nosta bitcoinia</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">bc1…-, 1…- tai 3…-osoite tai bitcoin:-linkki</string>
+    <string name="wallet_onchain_withdraw_invalid_address">Ei Bitcoinin pääverkon osoite</string>
+    <string name="wallet_onchain_withdraw_own_address">Tämä on oman lompakkosi osoite</string>
+    <string name="wallet_onchain_withdraw_request_from">Maksupyyntö: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Hiljainen maksu: vastaanottaja saa uuden osoitteen, jota kukaan muu ei voi yhdistää häneen</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Allekirjoittajasi ei voi maksaa hiljaisten maksujen osoitteisiin. Käytä tavallista Bitcoin-osoitetta.</string>
+    <string name="wallet_onchain_withdraw_max">Maks.</string>
+    <string name="wallet_onchain_withdraw_available">Käytettävissä: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats odottaa vielä vahvistusta, eikä sitä voi vielä lähettää</string>
+    <string name="wallet_onchain_withdraw_below_dust">Tämän osoitteen vähimmäismäärä on %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">Tällä maksulla voit lähettää enintään %1$s sats</string>
+    <string name="wallet_onchain_withdraw_total">Yhteensä</string>
+    <string name="wallet_onchain_withdraw_button">Nosta %1$s sats</string>
+    <string name="wallet_onchain_withdraw_success">Nosto lähetetty</string>
+    <string name="wallet_onchain_withdraw_irreversible">Bitcoin-maksuja ei voi perua. Tarkista osoite ennen lähettämistä.</string>
+    <string name="wallet_onchain_address_type_legacy">Vanha osoite</string>
+    <string name="wallet_onchain_address_type_script">Skriptiosoite</string>
+    <string name="wallet_onchain_address_type_segwit">SegWit-osoite</string>
+    <string name="wallet_onchain_address_type_taproot">Taproot-osoite</string>
+    <string name="wallet_onchain_address_type_silent_payment">Hiljaisen maksun osoite</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="wallet_copied">Kopioitu</string>
     <string name="local_relay_everything_explainer">Amethyst lukee paikallisista relaistasi jokaisessa näkymässä ja kopioi niihin kaiken, mitä se lähettää ja vastaanottaa.</string>
     <string name="local_relay_sync_title">Synkronoi paikallisiin relaihin</string>
     <string name="local_relay_sync_description">Kopioi julkaisusi, mainintasi ja viestisi relaistasi paikallisiin relaihin</string>
@@ -3234,4 +3262,5 @@
     <string name="people_list_not_found_description">Tätä listaa ei ole tällä laitteella. Se on ehkä poistettu, tai se ei ole vielä saapunut välittimiltäsi.</string>
     <string name="file_saved_to_files">Tiedosto tallennettu Tiedostot-appiin</string>
     <string name="failed_to_save_the_file">Tiedoston tallentaminen epäonnistui</string>
+    <string name="emoji_copy_url">Kopioi URL</string>
 </resources>

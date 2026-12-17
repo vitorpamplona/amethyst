@@ -38,6 +38,13 @@ expect class DateSkeletonFormatter(
 expect fun calendarYearAndDay(epochMillis: Long): Int
 
 /**
+ * The instant's calendar date in the default time zone, as year * 10000 + month * 100 + day: the
+ * same date a year apart differs by exactly 10000, which day-of-year cannot promise across a
+ * 29 February.
+ */
+expect fun calendarDate(epochMillis: Long): Int
+
+/**
  * A time-of-day formatter ("14:32" / "2:32 PM"). Android and iOS follow the system 12/24-hour
  * setting; the JVM follows the locale. Identity-stable, so it can key a `remember`, and cheap to
  * call for every item in a feed: platforms whose formatter is costly share one cached instance.

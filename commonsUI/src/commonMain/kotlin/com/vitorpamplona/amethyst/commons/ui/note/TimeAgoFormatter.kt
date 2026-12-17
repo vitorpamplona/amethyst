@@ -43,6 +43,7 @@ import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.quartz.utils.TimeUtils
 import org.jetbrains.compose.resources.StringResource
+import kotlin.math.abs
 import kotlin.math.round
 
 // Skeletons follow Unicode LDML: the platform picks the locale-specific ordering
@@ -54,6 +55,42 @@ private const val YEAR_NO_DAY_SKELETON = "yMMM"
 private val yearFormatter = DateSkeletonFormatter(YEAR_SKELETON)
 private val monthFormatter = DateSkeletonFormatter(MONTH_SKELETON)
 private val yearNoDayFormatter = DateSkeletonFormatter(YEAR_NO_DAY_SKELETON)
+
+// Calendar dates (see [calendarDate]) one year apart.
+private const val ONE_CALENDAR_YEAR = 10000
+
+/**
+ * Whether a date shown without its year would be ambiguous: true once [timeSeconds] is a year or
+ * more from [nowSeconds] by the reader's calendar, either way. Within a year the day and month
+ * are enough, since the side of now the caller is looking at holds only one such date ("Dec 20"
+ * in a note's age cannot be this year's on 17 Dec).
+ *
+ * The year goes by calendar date, not by 365 days elapsed: a note posted this day last year is a
+ * few hours short of 365 days old until its exact anniversary, and "Dec 17" alone reads as today.
+ * A calendar year is 365 or 366 days, give or take a daylight-saving shift, so only within a
+ * couple of days of that does the calendar have to be read.
+ */
+internal fun needsYear(
+    timeSeconds: Long,
+    nowSeconds: Long,
+): Boolean {
+    val distance = abs(nowSeconds - timeSeconds)
+    if (distance < TimeUtils.ONE_YEAR - 2 * TimeUtils.ONE_DAY) return false
+    if (distance > TimeUtils.ONE_YEAR + 2 * TimeUtils.ONE_DAY) return true
+    val then = calendarDate(timeSeconds * 1000)
+    val today = calendarDate(nowSeconds * 1000)
+    return if (timeSeconds < nowSeconds) then <= today - ONE_CALENDAR_YEAR else then >= today + ONE_CALENDAR_YEAR
+}
+
+/**
+ * The date the relative formatters fall back to once a timestamp is too far off for "5d":
+ * "Dec 20" within a year either way, [withYear] ("Dec 17, 2025") once [needsYear].
+ */
+internal fun shortDate(
+    timeSeconds: Long,
+    nowSeconds: Long,
+    withYear: DateSkeletonFormatter = yearFormatter,
+): String = (if (needsYear(timeSeconds, nowSeconds)) withYear else monthFormatter).format(timeSeconds * 1000)
 
 /**
  * The handful of unit labels the relative formatters splice into their output.
@@ -94,15 +131,15 @@ fun timeAgoWith(
     time: Long?,
     labels: TimeAgoLabels,
     prefix: String = " • ",
+    now: Long = TimeUtils.now(),
 ): String {
     if (time == null) return " "
     if (time == 0L) return prefix + labels.never
 
-    val timeDifference = TimeUtils.now() - time
+    val timeDifference = now - time
 
     return when {
-        timeDifference > TimeUtils.ONE_YEAR -> prefix + yearFormatter.format(time * 1000)
-        timeDifference > TimeUtils.ONE_MONTH -> prefix + monthFormatter.format(time * 1000)
+        timeDifference > TimeUtils.ONE_MONTH -> prefix + shortDate(time, now)
         timeDifference > TimeUtils.ONE_DAY -> prefix + (timeDifference / TimeUtils.ONE_DAY).toString() + labels.days
         timeDifference > TimeUtils.ONE_HOUR -> prefix + (timeDifference / TimeUtils.ONE_HOUR).toString() + labels.hours
         timeDifference > TimeUtils.ONE_MINUTE -> prefix + (timeDifference / TimeUtils.ONE_MINUTE).toString() + labels.minutes
@@ -185,15 +222,12 @@ fun timeAgoNoDot(time: Long?): String {
     if (time == null) return " "
     if (time == 0L) return " ${stringRes(Res.string.never)}"
 
-    val timeDifference = TimeUtils.now() - time
+    val now = TimeUtils.now()
+    val timeDifference = now - time
 
     return when {
-        timeDifference > TimeUtils.ONE_YEAR -> {
-            yearFormatter.format(time * 1000)
-        }
-
         timeDifference > TimeUtils.ONE_MONTH -> {
-            monthFormatter.format(time * 1000)
+            shortDate(time, now)
         }
 
         timeDifference > TimeUtils.ONE_DAY -> {
@@ -219,15 +253,12 @@ fun timeAgoNoDotNoDay(time: Long?): String {
     if (time == null) return " "
     if (time == 0L) return " ${stringRes(Res.string.never)}"
 
-    val timeDifference = TimeUtils.now() - time
+    val now = TimeUtils.now()
+    val timeDifference = now - time
 
     return when {
-        timeDifference > TimeUtils.ONE_YEAR -> {
-            yearNoDayFormatter.format(time * 1000)
-        }
-
         timeDifference > TimeUtils.ONE_MONTH -> {
-            monthFormatter.format(time * 1000)
+            shortDate(time, now, withYear = yearNoDayFormatter)
         }
 
         timeDifference > TimeUtils.ONE_DAY -> {
@@ -260,12 +291,8 @@ fun timeAheadNoDot(
     val timeDifference = time - now
 
     return when {
-        timeDifference > TimeUtils.ONE_YEAR -> {
-            yearFormatter.format(time * 1000)
-        }
-
         timeDifference > TimeUtils.ONE_MONTH -> {
-            monthFormatter.format(time * 1000)
+            shortDate(time, now)
         }
 
         timeDifference > TimeUtils.ONE_DAY -> {
@@ -294,12 +321,10 @@ fun dateFormatter(
     if (time == null) return " "
     if (time == 0L) return " $never"
 
-    val timeDifference = TimeUtils.now() - time
+    val now = TimeUtils.now()
 
-    return if (timeDifference > TimeUtils.ONE_YEAR) {
-        yearFormatter.format(time * 1000)
-    } else if (timeDifference > TimeUtils.ONE_DAY) {
-        monthFormatter.format(time * 1000)
+    return if (now - time > TimeUtils.ONE_DAY) {
+        shortDate(time, now)
     } else {
         today
     }

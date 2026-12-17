@@ -1843,7 +1843,6 @@
     <string name="add_emoji_fab">Добавить эмодзи</string>
     <string name="emoji_add_dialog_title">Добавить пользовательский эмодзи</string>
     <string name="emoji_remove_dialog_title">Удалить :%1$s:?</string>
-    <string name="emoji_long_press_hint">Удерживайте эмодзи, чтобы удалить его</string>
     <string name="emoji_pack_is_in_list">"%1$s" есть в вашем списке эмодзи</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" отсутствует в вашем списке эмодзи</string>
     <string name="emoji_pack_actions_dialog_title">Действия с набором эмодзи</string>
@@ -2708,6 +2707,7 @@
     <string name="onchain_send_error_backend_not_configured">Блокчейн-бэкенд Bitcoin не настроен</string>
     <string name="onchain_send_error_broadcast">Не удалось транслировать транзакцию</string>
     <string name="onchain_send_error_build">Не удалось построить транзакцию</string>
+    <string name="onchain_send_error_fee_changed">После предпросмотра ваш баланс изменился, и комиссия выросла. Ничего не отправлено. Проверьте новую комиссию и попробуйте снова.</string>
     <string name="onchain_send_error_load_utxos">Не удалось загрузить баланс Bitcoin</string>
     <string name="onchain_send_error_publish_receipt">Платёж отправлен, но квитанция о запе не может быть опубликована</string>
     <plurals name="onchain_send_error_publish_receipt_partial">
@@ -3122,7 +3122,6 @@
     <string name="cashu_mint_reachable_named">✓ %1$s</string>
     <string name="nutzap">Nutzap</string>
     <string name="onchain_send_sats_suffix">sats</string>
-    <string name="onchain_send_fee_rate_eta">%1$s sat/vB · %2$s</string>
     <string name="onchain_send_sats_amount">%1$s sats</string>
     <string name="url_slug_placeholder">article-url-slug</string>
     <string name="onchain_zap_description">On-chain Bitcoin zap</string>
@@ -11256,6 +11255,33 @@
     <string name="search_help_direct_title">Прямой поиск</string>
     <string name="search_help_direct_description">Вставьте один полный публичный идентификатор, при желании с префиксом nostr:. Также подойдут 64-символьный ID hex, полный адрес NIP-05 (alice@example.com) или имя Namecoin (name.bit, user@name.bit, d/name, id/name).</string>
     <string name="search_help_relays_note">Структурные фильтры переключают результаты на Заметки. Результаты relay и поддержка расширений языка/домена зависят от ваших поисковых relay.</string>
+    <string name="wallet_onchain_withdraw">Вывести</string>
+    <string name="wallet_onchain_receive_title">Получить биткоин</string>
+    <string name="wallet_onchain_receive_network_note">Отправляйте на этот адрес только биткоин (BTC) через сеть Bitcoin. Депозит отображается как ожидающий до первого подтверждения.</string>
+    <string name="wallet_onchain_receive_amount_label">Запрашиваемая сумма (необязательно)</string>
+    <string name="wallet_onchain_copy_payment_link">Скопировать ссылку на оплату</string>
+    <string name="wallet_onchain_withdraw_title">Вывести биткоин</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">Адрес bc1…, 1… или 3… либо ссылка bitcoin:</string>
+    <string name="wallet_onchain_withdraw_invalid_address">Это не адрес основной сети Bitcoin</string>
+    <string name="wallet_onchain_withdraw_own_address">Это адрес вашего собственного кошелька</string>
+    <string name="wallet_onchain_withdraw_request_from">Запрос на оплату: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Тихий платёж: получатель получает новый адрес, который никто другой не сможет связать с ним</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Ваш подписант не умеет платить на адреса тихих платежей. Используйте обычный биткоин-адрес.</string>
+    <string name="wallet_onchain_withdraw_max">Макс.</string>
+    <string name="wallet_onchain_withdraw_available">Доступно: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats ещё подтверждаются и пока не могут быть отправлены</string>
+    <string name="wallet_onchain_withdraw_below_dust">Минимум для этого адреса — %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">При этой комиссии можно отправить не более %1$s sats</string>
+    <string name="wallet_onchain_withdraw_total">Итого</string>
+    <string name="wallet_onchain_withdraw_button">Вывести %1$s sats</string>
+    <string name="wallet_onchain_withdraw_success">Вывод отправлен</string>
+    <string name="wallet_onchain_withdraw_irreversible">Платежи в биткоинах нельзя отменить. Проверьте адрес перед отправкой.</string>
+    <string name="wallet_onchain_address_type_legacy">Устаревший адрес</string>
+    <string name="wallet_onchain_address_type_script">Адрес скрипта</string>
+    <string name="wallet_onchain_address_type_segwit">Адрес SegWit</string>
+    <string name="wallet_onchain_address_type_taproot">Адрес Taproot</string>
+    <string name="wallet_onchain_address_type_silent_payment">Адрес тихого платежа</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
     <string name="local_relay_everything_explainer">Amethyst на каждом экране читает данные из ваших локальных relay и копирует туда всё, что отправляет и получает.</string>
     <string name="local_relay_sync_title">Синхронизация с локальными relay</string>
     <string name="local_relay_sync_description">Скопируйте свои публикации, упоминания и сообщения из ваших relay в локальные relay</string>
@@ -11387,4 +11413,5 @@
     <string name="people_list_not_found_description">Этого списка нет на устройстве. Возможно, он удалён или ещё не пришёл с ваших ретрансляторов.</string>
     <string name="file_saved_to_files">Файл сохранён в «Файлы»</string>
     <string name="failed_to_save_the_file">Не удалось сохранить файл</string>
+    <string name="emoji_copy_url">Копировать URL</string>
 </resources>

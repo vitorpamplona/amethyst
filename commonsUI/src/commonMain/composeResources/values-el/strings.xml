@@ -1767,7 +1767,6 @@
     <string name="add_emoji_fab">Προσθήκη emoji</string>
     <string name="emoji_add_dialog_title">Προσθήκη προσαρμοσμένου emoji</string>
     <string name="emoji_remove_dialog_title">Αφαίρεση :%1$s:;</string>
-    <string name="emoji_long_press_hint">Πατήστε παρατεταμένα σε ένα emoji για να το αφαιρέσετε</string>
     <string name="emoji_pack_is_in_list">"%1$s" είναι στη λίστα emoji σας</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" δεν είναι στη λίστα emoji σας</string>
     <string name="emoji_pack_actions_dialog_title">Ενέργειες πακέτου emoji</string>
@@ -2576,6 +2575,7 @@
     <string name="onchain_send_error_backend_not_configured">Το backend της αλυσίδας Bitcoin δεν έχει ρυθμιστεί</string>
     <string name="onchain_send_error_broadcast">Δεν ήταν δυνατή η εκπομπή της συναλλαγής</string>
     <string name="onchain_send_error_build">Δεν ήταν δυνατή η δημιουργία της συναλλαγής</string>
+    <string name="onchain_send_error_fee_changed">Το υπόλοιπό σας άλλαξε από την προεπισκόπηση και η χρέωση αυξήθηκε. Δεν στάλθηκε τίποτα. Ελέγξτε τη νέα χρέωση και δοκιμάστε ξανά.</string>
     <string name="onchain_send_error_load_utxos">Δεν ήταν δυνατή η φόρτωση του υπολοίπου Bitcoin σας</string>
     <string name="onchain_send_error_publish_receipt">Η πληρωμή εστάλη, αλλά η απόδειξη zap δεν μπόρεσε να δημοσιευθεί</string>
     <plurals name="onchain_send_error_publish_receipt_partial">
@@ -3088,6 +3088,34 @@
     <string name="search_help_direct_title">Άμεση αναζήτηση</string>
     <string name="search_help_direct_description">Επικολλήστε ένα πλήρες δημόσιο αναγνωριστικό, προαιρετικά με το πρόθεμα nostr:. Λειτουργεί επίσης ένα ID hex 64 χαρακτήρων, μια πλήρης διεύθυνση NIP-05 (alice@example.com) ή ένα όνομα Namecoin (name.bit, user@name.bit, d/name, id/name).</string>
     <string name="search_help_relays_note">Τα δομημένα φίλτρα αλλάζουν τα αποτελέσματα σε Σημειώσεις. Τα αποτελέσματα των relay και η υποστήριξη επεκτάσεων γλώσσας/τομέα εξαρτώνται από τα relay αναζήτησής σας.</string>
+    <string name="wallet_onchain_withdraw">Ανάληψη</string>
+    <string name="wallet_onchain_receive_title">Λήψη bitcoin</string>
+    <string name="wallet_onchain_receive_network_note">Στείλτε σε αυτή τη διεύθυνση μόνο bitcoin (BTC), μέσω του δικτύου Bitcoin. Μια κατάθεση εμφανίζεται ως εκκρεμής μέχρι την πρώτη της επιβεβαίωση.</string>
+    <string name="wallet_onchain_receive_amount_label">Ποσό αιτήματος (προαιρετικό)</string>
+    <string name="wallet_onchain_copy_payment_link">Αντιγραφή συνδέσμου πληρωμής</string>
+    <string name="wallet_onchain_withdraw_title">Ανάληψη bitcoin</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">Διεύθυνση bc1…, 1… ή 3…, ή σύνδεσμος bitcoin:</string>
+    <string name="wallet_onchain_withdraw_invalid_address">Δεν είναι διεύθυνση του κύριου δικτύου Bitcoin</string>
+    <string name="wallet_onchain_withdraw_own_address">Αυτή είναι η διεύθυνση του δικού σας πορτοφολιού</string>
+    <string name="wallet_onchain_withdraw_request_from">Αίτημα πληρωμής: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Σιωπηλή πληρωμή: ο παραλήπτης παίρνει μια νέα διεύθυνση που κανείς άλλος δεν μπορεί να συνδέσει μαζί του</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Ο υπογράφων σας δεν μπορεί να πληρώσει διευθύνσεις σιωπηλών πληρωμών. Χρησιμοποιήστε μια κανονική διεύθυνση bitcoin.</string>
+    <string name="wallet_onchain_withdraw_max">Μέγ.</string>
+    <string name="wallet_onchain_withdraw_available">Διαθέσιμα: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats επιβεβαιώνονται ακόμα και δεν μπορούν να σταλούν ακόμα</string>
+    <string name="wallet_onchain_withdraw_below_dust">Το ελάχιστο για αυτή τη διεύθυνση είναι %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">Με αυτή τη χρέωση μπορείτε να στείλετε έως %1$s sats</string>
+    <string name="wallet_onchain_withdraw_total">Σύνολο</string>
+    <string name="wallet_onchain_withdraw_button">Ανάληψη %1$s sats</string>
+    <string name="wallet_onchain_withdraw_success">Η ανάληψη στάλθηκε</string>
+    <string name="wallet_onchain_withdraw_irreversible">Οι πληρωμές bitcoin δεν αναιρούνται. Ελέγξτε τη διεύθυνση πριν από την αποστολή.</string>
+    <string name="wallet_onchain_address_type_legacy">Παλαιού τύπου διεύθυνση</string>
+    <string name="wallet_onchain_address_type_script">Διεύθυνση σεναρίου</string>
+    <string name="wallet_onchain_address_type_segwit">Διεύθυνση SegWit</string>
+    <string name="wallet_onchain_address_type_taproot">Διεύθυνση Taproot</string>
+    <string name="wallet_onchain_address_type_silent_payment">Διεύθυνση σιωπηλής πληρωμής</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="wallet_copied">Αντιγράφηκε</string>
     <string name="local_relay_everything_explainer">Το Amethyst διαβάζει από τα τοπικά σας relay σε κάθε οθόνη και αντιγράφει σε αυτά ό,τι στέλνει και λαμβάνει.</string>
     <string name="local_relay_sync_title">Συγχρονισμός στα τοπικά relay</string>
     <string name="local_relay_sync_description">Αντιγράψτε τις αναρτήσεις, τις αναφορές και τα μηνύματά σας από τα relay σας στα τοπικά relay</string>
@@ -3195,4 +3223,5 @@
     <string name="people_list_not_found_description">Αυτή η λίστα δεν υπάρχει σε αυτή τη συσκευή. Ίσως διαγράφηκε ή δεν έχει φτάσει ακόμα από τα relay σας.</string>
     <string name="file_saved_to_files">Το αρχείο αποθηκεύτηκε στα Αρχεία</string>
     <string name="failed_to_save_the_file">Αποτυχία αποθήκευσης του αρχείου</string>
+    <string name="emoji_copy_url">Αντιγραφή URL</string>
 </resources>

@@ -2303,7 +2303,6 @@
     <string name="onchain_send_min_warning">Minimální on-chain zap je %1$s sats — menší částky pohltí poplatky těžařům. Použij raději Lightning zap.</string>
     <string name="onchain_send_comment_label">Komentář (nepovinné)</string>
     <string name="onchain_send_priority">Priorita</string>
-    <string name="onchain_send_fee_rate_eta">%1$s sat/vB · %2$s</string>
     <string name="onchain_send_loading_fees">Načítání odhadů poplatků…</string>
     <string name="onchain_send_button_amount">Odeslat %1$s sats</string>
     <string name="onchain_send_dont_split">Nerozdělovat — zaplatit jednomu příjemci</string>
@@ -3321,7 +3320,6 @@
     <string name="add_emoji_fab">Přidat emoji</string>
     <string name="emoji_add_dialog_title">Přidat vlastní emoji</string>
     <string name="emoji_remove_dialog_title">Odstranit :%1$s:?</string>
-    <string name="emoji_long_press_hint">Dlouze stiskněte emoji pro odstranění</string>
     <string name="emoji_pack_is_in_list">"%1$s" je ve vašem seznamu emoji</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" není ve vašem seznamu emoji</string>
     <string name="emoji_pack_actions_dialog_title">Akce emoji balíčku</string>
@@ -5354,6 +5352,7 @@
     <string name="onchain_send_error_backend_not_configured">Backend bitcoinového řetězce není nakonfigurován</string>
     <string name="onchain_send_error_broadcast">Transakci se nepodařilo odeslat</string>
     <string name="onchain_send_error_build">Transakci se nepodařilo sestavit</string>
+    <string name="onchain_send_error_fee_changed">Od náhledu se změnil váš zůstatek a poplatek vzrostl. Nic nebylo odesláno. Zkontrolujte nový poplatek a zkuste to znovu.</string>
     <string name="onchain_send_error_load_utxos">Nepodařilo se načíst tvůj bitcoinový zůstatek</string>
     <string name="onchain_send_error_publish_receipt">Platba byla odeslána, ale potvrzení zapu se nepodařilo zveřejnit</string>
     <plurals name="onchain_send_error_publish_receipt_partial">
@@ -12502,6 +12501,33 @@
     <string name="search_help_direct_title">Přímé vyhledání</string>
     <string name="search_help_direct_description">Vložte jeden úplný veřejný identifikátor, volitelně s předponou nostr:. Funguje i 64znakové hex ID, úplná adresa NIP-05 (alice@example.com) nebo jméno Namecoin (name.bit, user@name.bit, d/name, id/name).</string>
     <string name="search_help_relays_note">Strukturované filtry přepnou výsledky na Poznámky. Výsledky z relé a podpora rozšíření jazyka/domény závisí na vašich vyhledávacích relé.</string>
+    <string name="wallet_onchain_withdraw">Vybrat</string>
+    <string name="wallet_onchain_receive_title">Přijmout bitcoin</string>
+    <string name="wallet_onchain_receive_network_note">Na tuto adresu posílejte jen bitcoin (BTC), a to přes síť Bitcoin. Vklad se zobrazuje jako čekající až do svého prvního potvrzení.</string>
+    <string name="wallet_onchain_receive_amount_label">Požadovaná částka (nepovinné)</string>
+    <string name="wallet_onchain_copy_payment_link">Zkopírovat platební odkaz</string>
+    <string name="wallet_onchain_withdraw_title">Vybrat bitcoin</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">Adresa bc1…, 1… nebo 3…, nebo odkaz bitcoin:</string>
+    <string name="wallet_onchain_withdraw_invalid_address">Toto není adresa hlavní sítě Bitcoinu</string>
+    <string name="wallet_onchain_withdraw_own_address">Toto je adresa vaší vlastní peněženky</string>
+    <string name="wallet_onchain_withdraw_request_from">Platební požadavek: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Tichá platba: příjemce dostane novou adresu, kterou s ním nikdo jiný nespojí</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Váš podepisovač neumí platit na adresy tichých plateb. Použijte běžnou bitcoinovou adresu.</string>
+    <string name="wallet_onchain_withdraw_max">Max</string>
+    <string name="wallet_onchain_withdraw_available">K dispozici: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats se ještě potvrzuje a zatím je nelze odeslat</string>
+    <string name="wallet_onchain_withdraw_below_dust">Minimum pro tuto adresu je %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">Při tomto poplatku můžete odeslat nejvýše %1$s sats</string>
+    <string name="wallet_onchain_withdraw_total">Celkem</string>
+    <string name="wallet_onchain_withdraw_button">Vybrat %1$s sats</string>
+    <string name="wallet_onchain_withdraw_success">Výběr odeslán</string>
+    <string name="wallet_onchain_withdraw_irreversible">Platby v bitcoinu nelze vrátit. Před odesláním zkontrolujte adresu.</string>
+    <string name="wallet_onchain_address_type_legacy">Starší adresa</string>
+    <string name="wallet_onchain_address_type_script">Skriptová adresa</string>
+    <string name="wallet_onchain_address_type_segwit">Adresa SegWit</string>
+    <string name="wallet_onchain_address_type_taproot">Adresa Taproot</string>
+    <string name="wallet_onchain_address_type_silent_payment">Adresa tiché platby</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
     <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
     <string name="quiet_follows_title">Utichlí sledovaní</string>
     <string name="quiet_follows_entry_description">Najděte lidi, které sledujete a kteří přestali přispívat</string>
@@ -12597,4 +12623,5 @@
     <string name="lists_follow_sets_empty">Zatím žádné seznamy sledování</string>
     <string name="lists_follow_packs_empty">Zatím žádné balíčky sledování</string>
     <string name="people_list_not_found_description">Tento seznam v zařízení není. Mohl být smazán, nebo ještě nedorazil z vašich relayů.</string>
+    <string name="emoji_copy_url">Kopírovat URL</string>
 </resources>

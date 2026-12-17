@@ -1816,7 +1816,6 @@
     <string name="add_emoji_fab">Pievienot emoji</string>
     <string name="emoji_add_dialog_title">Pievienot pielāgotu emoji</string>
     <string name="emoji_remove_dialog_title">Noņemt :%1$s:?</string>
-    <string name="emoji_long_press_hint">Ilgi nospiediet uz emoji, lai to noņemtu</string>
     <string name="emoji_pack_is_in_list">"%1$s" ir jūsu emoji sarakstā</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" nav jūsu emoji sarakstā</string>
     <string name="emoji_pack_actions_dialog_title">Emoji pakotnes darbības</string>
@@ -2672,6 +2671,7 @@
     <string name="onchain_send_error_backend_not_configured">Bitcoin ķēdes aizmugures pakalpojums nav konfigurēts</string>
     <string name="onchain_send_error_broadcast">Nevarēja pārraidīt darījumu</string>
     <string name="onchain_send_error_build">Nevarēja izveidot darījumu</string>
+    <string name="onchain_send_error_fee_changed">Kopš priekšskatījuma jūsu atlikums ir mainījies un maksa ir pieaugusi. Nekas netika nosūtīts. Pārskatiet jauno maksu un mēģiniet vēlreiz.</string>
     <string name="onchain_send_error_load_utxos">Nevarēja ielādēt jūsu Bitcoin bilanci</string>
     <string name="onchain_send_error_publish_receipt">Maksājums nosūtīts, bet zap kvīts nevarēja tikt publicēta</string>
     <plurals name="onchain_send_error_publish_receipt_partial">
@@ -3209,6 +3209,34 @@
     <string name="search_help_direct_title">Tiešā meklēšana</string>
     <string name="search_help_direct_description">Ielīmējiet vienu pilnu publisko identifikatoru, pēc izvēles ar priedēkli nostr:. Darbojas arī 64 rakstzīmju hex ID, pilna NIP-05 adrese (alice@example.com) vai Namecoin vārds (name.bit, user@name.bit, d/name, id/name).</string>
     <string name="search_help_relays_note">Strukturētie filtri pārslēdz rezultātus uz Ziņas. Relay rezultāti un valodas/domēna paplašinājumu atbalsts ir atkarīgi no jūsu meklēšanas relay.</string>
+    <string name="wallet_onchain_withdraw">Izņemt</string>
+    <string name="wallet_onchain_receive_title">Saņemt bitkoinu</string>
+    <string name="wallet_onchain_receive_network_note">Uz šo adresi sūti tikai bitkoinu (BTC) Bitcoin tīklā. Iemaksa tiek rādīta kā gaidoša līdz tās pirmajam apstiprinājumam.</string>
+    <string name="wallet_onchain_receive_amount_label">Pieprasītā summa (neobligāti)</string>
+    <string name="wallet_onchain_copy_payment_link">Kopēt maksājuma saiti</string>
+    <string name="wallet_onchain_withdraw_title">Izņemt bitkoinu</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">bc1…, 1… vai 3… adrese vai bitcoin: saite</string>
+    <string name="wallet_onchain_withdraw_invalid_address">Šī nav Bitcoin galvenā tīkla adrese</string>
+    <string name="wallet_onchain_withdraw_own_address">Šī ir tava paša maka adrese</string>
+    <string name="wallet_onchain_withdraw_request_from">Maksājuma pieprasījums: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Klusais maksājums: saņēmējs iegūst jaunu adresi, ko neviens cits nevar ar viņu sasaistīt</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Tavs parakstītājs nevar maksāt uz kluso maksājumu adresēm. Izmanto parastu Bitcoin adresi.</string>
+    <string name="wallet_onchain_withdraw_max">Maks.</string>
+    <string name="wallet_onchain_withdraw_available">Pieejams: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats vēl tiek apstiprināti, un tos vēl nevar nosūtīt</string>
+    <string name="wallet_onchain_withdraw_below_dust">Šai adresei minimums ir %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">Ar šo komisiju vari nosūtīt ne vairāk kā %1$s sats</string>
+    <string name="wallet_onchain_withdraw_total">Kopā</string>
+    <string name="wallet_onchain_withdraw_button">Izņemt %1$s sats</string>
+    <string name="wallet_onchain_withdraw_success">Izņemšana nosūtīta</string>
+    <string name="wallet_onchain_withdraw_irreversible">Bitcoin maksājumus nevar atsaukt. Pirms sūtīšanas pārbaudi adresi.</string>
+    <string name="wallet_onchain_address_type_legacy">Mantotā adrese</string>
+    <string name="wallet_onchain_address_type_script">Skripta adrese</string>
+    <string name="wallet_onchain_address_type_segwit">SegWit adrese</string>
+    <string name="wallet_onchain_address_type_taproot">Taproot adrese</string>
+    <string name="wallet_onchain_address_type_silent_payment">Klusā maksājuma adrese</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="wallet_copied">Nokopēts</string>
     <string name="local_relay_everything_explainer">Amethyst katrā ekrānā lasa no jūsu lokālajiem relay un kopē uz tiem visu, ko sūta un saņem.</string>
     <string name="local_relay_sync_title">Sinhronizēt ar lokālajiem relay</string>
     <string name="local_relay_sync_description">Kopējiet savus ierakstus, pieminējumus un ziņas no saviem relay uz lokālajiem relay</string>
@@ -3328,4 +3356,5 @@
     <string name="people_list_not_found_description">Šī saraksta nav šajā ierīcē. Iespējams, tas ir izdzēsts vai vēl nav pienācis no jūsu relejiem.</string>
     <string name="file_saved_to_files">Fails saglabāts lietotnē Faili</string>
     <string name="failed_to_save_the_file">Neizdevās saglabāt failu</string>
+    <string name="emoji_copy_url">Kopēt URL</string>
 </resources>

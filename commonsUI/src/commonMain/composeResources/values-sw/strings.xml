@@ -1774,7 +1774,6 @@
     <string name="add_emoji_fab">Ongeza emoji</string>
     <string name="emoji_add_dialog_title">Ongeza emoji maalum</string>
     <string name="emoji_remove_dialog_title">Ondoa :%1$s:?</string>
-    <string name="emoji_long_press_hint">Bonyeza kwa muda mrefu emoji kuiondoa</string>
     <string name="emoji_pack_is_in_list">"%1$s" ipo kwenye orodha yako ya emoji</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" haipo kwenye orodha yako ya emoji</string>
     <string name="emoji_pack_actions_dialog_title">Vitendo vya pakiti ya emoji</string>
@@ -2613,6 +2612,7 @@
     <string name="onchain_send_error_backend_not_configured">Mfumo wa msururu wa Bitcoin haujasanidiwa</string>
     <string name="onchain_send_error_broadcast">Haikuweza kutangaza muamala</string>
     <string name="onchain_send_error_build">Haikuweza kujenga muamala</string>
+    <string name="onchain_send_error_fee_changed">Salio lako limebadilika tangu onyesho la awali na ada imepanda. Hakuna kilichotumwa. Kagua ada mpya kisha ujaribu tena.</string>
     <string name="onchain_send_error_load_utxos">Haikuweza kupakia salio lako la Bitcoin</string>
     <string name="onchain_send_error_publish_receipt">Malipo yametumwa, lakini risiti ya zap haikuweza kuchapishwa</string>
     <plurals name="onchain_send_error_publish_receipt_partial">
@@ -3127,6 +3127,34 @@
     <string name="search_help_direct_title">Utafutaji wa moja kwa moja</string>
     <string name="search_help_direct_description">Bandika kitambulisho kimoja kamili cha umma, ukipenda kikiwa na kiambishi nostr:. Kitambulisho cha hex chenye herufi 64, anwani kamili ya NIP-05 (alice@example.com) au jina la Namecoin (name.bit, user@name.bit, d/name, id/name) pia hufanya kazi.</string>
     <string name="search_help_relays_note">Vichujio vilivyopangwa hubadilisha matokeo kwenda Kumbuka. Matokeo ya relay na usaidizi wa viendelezi vya lugha/kikoa hutegemea relay zako za utafutaji.</string>
+    <string name="wallet_onchain_withdraw">Toa</string>
+    <string name="wallet_onchain_receive_title">Pokea bitcoin</string>
+    <string name="wallet_onchain_receive_network_note">Tuma kwenye anwani hii bitcoin (BTC) pekee, kupitia mtandao wa Bitcoin. Amana huonekana inasubiri hadi uthibitisho wake wa kwanza.</string>
+    <string name="wallet_onchain_receive_amount_label">Kiasi cha kuomba (si lazima)</string>
+    <string name="wallet_onchain_copy_payment_link">Nakili kiungo cha malipo</string>
+    <string name="wallet_onchain_withdraw_title">Toa bitcoin</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">Anwani ya bc1…, 1… au 3…, au kiungo cha bitcoin:</string>
+    <string name="wallet_onchain_withdraw_invalid_address">Si anwani ya mtandao mkuu wa Bitcoin</string>
+    <string name="wallet_onchain_withdraw_own_address">Hii ni anwani ya mkoba wako mwenyewe</string>
+    <string name="wallet_onchain_withdraw_request_from">Ombi la malipo: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Malipo ya kimya: mpokeaji hupata anwani mpya ambayo hakuna mwingine anayeweza kuihusisha naye</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Kitia sahihi chako hakiwezi kulipa anwani za malipo ya kimya. Tumia anwani ya kawaida ya Bitcoin.</string>
+    <string name="wallet_onchain_withdraw_max">Juu kabisa</string>
+    <string name="wallet_onchain_withdraw_available">Inapatikana: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats bado zinathibitishwa na haziwezi kutumwa bado</string>
+    <string name="wallet_onchain_withdraw_below_dust">Kiwango cha chini kwa anwani hii ni %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">Kwa ada hii unaweza kutuma hadi %1$s sats</string>
+    <string name="wallet_onchain_withdraw_total">Jumla</string>
+    <string name="wallet_onchain_withdraw_button">Toa %1$s sats</string>
+    <string name="wallet_onchain_withdraw_success">Utoaji umetumwa</string>
+    <string name="wallet_onchain_withdraw_irreversible">Malipo ya bitcoin hayawezi kutenduliwa. Hakiki anwani kabla ya kutuma.</string>
+    <string name="wallet_onchain_address_type_legacy">Anwani ya zamani</string>
+    <string name="wallet_onchain_address_type_script">Anwani ya skripti</string>
+    <string name="wallet_onchain_address_type_segwit">Anwani ya SegWit</string>
+    <string name="wallet_onchain_address_type_taproot">Anwani ya Taproot</string>
+    <string name="wallet_onchain_address_type_silent_payment">Anwani ya malipo ya kimya</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="wallet_copied">Imenakiliwa</string>
     <string name="local_relay_everything_explainer">Amethyst husoma kutoka relay zako za ndani kwenye kila skrini na kunakili humo kila inachotuma na kupokea.</string>
     <string name="local_relay_sync_title">Sawazisha kwenye Relay za Ndani</string>
     <string name="local_relay_sync_description">Nakili machapisho, kutajwa na ujumbe wako kutoka relay zako hadi relay za ndani</string>
@@ -3234,4 +3262,5 @@
     <string name="people_list_not_found_description">Orodha hii haipo kwenye kifaa hiki. Huenda imefutwa, au bado haijafika kutoka kwa relay zako.</string>
     <string name="file_saved_to_files">Faili limehifadhiwa kwenye Faili</string>
     <string name="failed_to_save_the_file">Imeshindwa kuhifadhi faili</string>
+    <string name="emoji_copy_url">Nakili URL</string>
 </resources>

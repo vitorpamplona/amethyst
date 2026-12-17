@@ -1777,7 +1777,6 @@
     <string name="add_emoji_fab">Añadir emoji</string>
     <string name="emoji_add_dialog_title">Añadir emoji personalizado</string>
     <string name="emoji_remove_dialog_title">¿Eliminar :%1$s:?</string>
-    <string name="emoji_long_press_hint">Mantén pulsado un emoji para eliminarlo</string>
     <string name="emoji_pack_is_in_list">"%1$s" está en tu lista de emojis</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" no está en tu lista de emojis</string>
     <string name="emoji_pack_actions_dialog_title">Acciones del paquete de emojis</string>
@@ -2628,6 +2627,7 @@
     <string name="onchain_send_error_backend_not_configured">El backend de la cadena Bitcoin no está configurado</string>
     <string name="onchain_send_error_broadcast">No se pudo difundir la transacción</string>
     <string name="onchain_send_error_build">No se pudo construir la transacción</string>
+    <string name="onchain_send_error_fee_changed">Tu saldo cambió desde la vista previa y la comisión subió. No se envió nada. Revisa la nueva comisión e inténtalo de nuevo.</string>
     <string name="onchain_send_error_load_utxos">No se pudo cargar tu saldo de Bitcoin</string>
     <string name="onchain_send_error_publish_receipt">Pago enviado, pero el recibo del zap no se pudo publicar</string>
     <plurals name="onchain_send_error_publish_receipt_partial">
@@ -3040,7 +3040,6 @@
     <string name="cashu_mint_reachable_named">✓ %1$s</string>
     <string name="nutzap">Nutzap</string>
     <string name="onchain_send_sats_suffix">sats</string>
-    <string name="onchain_send_fee_rate_eta">%1$s sat/vB · %2$s</string>
     <string name="onchain_send_sats_amount">%1$s sats</string>
     <string name="reactions_settings_zap">Zap</string>
     <string name="search_source_local">Local</string>
@@ -10675,6 +10674,33 @@
     <string name="search_help_direct_title">Búsqueda directa</string>
     <string name="search_help_direct_description">Pega un identificador público completo, opcionalmente con el prefijo nostr:. También sirve un ID hex de 64 caracteres, una dirección NIP-05 completa (alice@example.com) o un nombre Namecoin (name.bit, user@name.bit, d/name, id/name).</string>
     <string name="search_help_relays_note">Los filtros estructurados cambian los resultados a Notas. Los resultados de relés y la compatibilidad con extensiones de idioma/dominio dependen de tus relés de búsqueda.</string>
+    <string name="wallet_onchain_withdraw">Retirar</string>
+    <string name="wallet_onchain_receive_title">Recibir bitcoin</string>
+    <string name="wallet_onchain_receive_network_note">Envía a esta dirección solo bitcoin (BTC), por la red Bitcoin. Un depósito aparece como pendiente hasta su primera confirmación.</string>
+    <string name="wallet_onchain_receive_amount_label">Monto a solicitar (opcional)</string>
+    <string name="wallet_onchain_copy_payment_link">Copiar enlace de pago</string>
+    <string name="wallet_onchain_withdraw_title">Retirar bitcoin</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">Dirección bc1…, 1… o 3…, o enlace bitcoin:</string>
+    <string name="wallet_onchain_withdraw_invalid_address">No es una dirección de la red principal de Bitcoin</string>
+    <string name="wallet_onchain_withdraw_own_address">Es la dirección de tu propio monedero</string>
+    <string name="wallet_onchain_withdraw_request_from">Solicitud de pago: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Pago silencioso: quien recibe obtiene una dirección nueva que nadie más puede vincular con esa persona</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Tu firmante no puede pagar direcciones de pagos silenciosos. Usa una dirección de bitcoin normal.</string>
+    <string name="wallet_onchain_withdraw_max">Máx.</string>
+    <string name="wallet_onchain_withdraw_available">Disponible: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats aún se están confirmando y todavía no se pueden enviar</string>
+    <string name="wallet_onchain_withdraw_below_dust">El mínimo para esta dirección es %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">Con esta comisión puedes enviar como máximo %1$s sats</string>
+    <string name="wallet_onchain_withdraw_total">Total</string>
+    <string name="wallet_onchain_withdraw_button">Retirar %1$s sats</string>
+    <string name="wallet_onchain_withdraw_success">Retiro enviado</string>
+    <string name="wallet_onchain_withdraw_irreversible">Los pagos en bitcoin no se pueden deshacer. Revisa la dirección antes de enviar.</string>
+    <string name="wallet_onchain_address_type_legacy">Dirección heredada</string>
+    <string name="wallet_onchain_address_type_script">Dirección de script</string>
+    <string name="wallet_onchain_address_type_segwit">Dirección SegWit</string>
+    <string name="wallet_onchain_address_type_taproot">Dirección Taproot</string>
+    <string name="wallet_onchain_address_type_silent_payment">Dirección de pago silencioso</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
     <string name="local_relay_everything_explainer">Amethyst lee de tus relés locales en cada pantalla y copia en ellos todo lo que envía y recibe.</string>
     <string name="local_relay_sync_title">Sincronizar con relés locales</string>
     <string name="local_relay_sync_description">Copia tus publicaciones, menciones y mensajes de tus relés a tus relés locales</string>
@@ -10782,4 +10808,5 @@
     <string name="people_list_not_found_description">Esta lista no está en este dispositivo. Puede que se haya eliminado o que aún no haya llegado de tus relés.</string>
     <string name="file_saved_to_files">Archivo guardado en Archivos</string>
     <string name="failed_to_save_the_file">No se pudo guardar el archivo</string>
+    <string name="emoji_copy_url">Copiar URL</string>
 </resources>

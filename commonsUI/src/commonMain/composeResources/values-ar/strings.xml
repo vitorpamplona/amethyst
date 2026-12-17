@@ -1899,7 +1899,6 @@
     <string name="add_emoji_fab">إضافة إيموجي</string>
     <string name="emoji_add_dialog_title">إضافة إيموجي مخصص</string>
     <string name="emoji_remove_dialog_title">إزالة :%1$s:؟</string>
-    <string name="emoji_long_press_hint">اضغط مطولاً على الإيموجي لإزالته</string>
     <string name="emoji_pack_is_in_list">"%1$s" موجود في قائمة الإيموجي الخاصة بك</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" غير موجود في قائمة الإيموجي الخاصة بك</string>
     <string name="emoji_pack_actions_dialog_title">إجراءات حزمة الإيموجي</string>
@@ -2812,6 +2811,7 @@
     <string name="onchain_send_error_backend_not_configured">لم يتم تكوين واجهة خلفية لسلسلة Bitcoin</string>
     <string name="onchain_send_error_broadcast">تعذّر بث المعاملة</string>
     <string name="onchain_send_error_build">تعذّر بناء المعاملة</string>
+    <string name="onchain_send_error_fee_changed">تغيّر رصيدك منذ المعاينة وارتفعت الرسوم. لم يُرسَل شيء. راجع الرسوم الجديدة وحاول مرة أخرى.</string>
     <string name="onchain_send_error_load_utxos">تعذّر تحميل رصيد Bitcoin الخاص بك</string>
     <string name="onchain_send_error_publish_receipt">تم إرسال الدفع، ولكن تعذّر نشر إيصال zap</string>
     <plurals name="onchain_send_error_publish_receipt_partial">
@@ -3407,6 +3407,34 @@
     <string name="search_help_direct_title">بحث مباشر</string>
     <string name="search_help_direct_description">الصق معرّفًا عامًا كاملًا واحدًا، مع البادئة nostr: أو بدونها. يعمل أيضًا معرّف hex من 64 حرفًا، أو عنوان NIP-05 كامل (alice@example.com)، أو اسم Namecoin (name.bit، user@name.bit، d/name، id/name).</string>
     <string name="search_help_relays_note">المرشّحات المنظّمة تحوّل النتائج إلى الملاحظات. تعتمد نتائج المرحلات ودعم امتدادات اللغة/النطاق على مرحلات البحث لديك.</string>
+    <string name="wallet_onchain_withdraw">سحب</string>
+    <string name="wallet_onchain_receive_title">استقبال بيتكوين</string>
+    <string name="wallet_onchain_receive_network_note">أرسل إلى هذا العنوان بيتكوين (BTC) فقط، عبر شبكة بيتكوين. يظهر الإيداع كمعلّق حتى أول تأكيد له.</string>
+    <string name="wallet_onchain_receive_amount_label">المبلغ المطلوب (اختياري)</string>
+    <string name="wallet_onchain_copy_payment_link">نسخ رابط الدفع</string>
+    <string name="wallet_onchain_withdraw_title">سحب بيتكوين</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">عنوان bc1… أو 1… أو 3…، أو رابط bitcoin:</string>
+    <string name="wallet_onchain_withdraw_invalid_address">ليس عنوانًا على الشبكة الرئيسية لبيتكوين</string>
+    <string name="wallet_onchain_withdraw_own_address">هذا عنوان محفظتك نفسها</string>
+    <string name="wallet_onchain_withdraw_request_from">طلب دفع: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">دفعة صامتة: يحصل المستلم على عنوان جديد لا يستطيع أحد غيره ربطه به</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">لا يستطيع المُوقِّع لديك الدفع إلى عناوين الدفعات الصامتة. استخدم عنوان بيتكوين عاديًا.</string>
+    <string name="wallet_onchain_withdraw_max">الحد الأقصى</string>
+    <string name="wallet_onchain_withdraw_available">المتاح: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">لا تزال %1$s sats قيد التأكيد ولا يمكن إرسالها بعد</string>
+    <string name="wallet_onchain_withdraw_below_dust">الحد الأدنى لهذا العنوان هو %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">بهذه الرسوم يمكنك إرسال %1$s sats كحد أقصى</string>
+    <string name="wallet_onchain_withdraw_total">الإجمالي</string>
+    <string name="wallet_onchain_withdraw_button">سحب %1$s sats</string>
+    <string name="wallet_onchain_withdraw_success">تم إرسال السحب</string>
+    <string name="wallet_onchain_withdraw_irreversible">لا يمكن التراجع عن مدفوعات بيتكوين. تحقّق من العنوان قبل الإرسال.</string>
+    <string name="wallet_onchain_address_type_legacy">عنوان قديم</string>
+    <string name="wallet_onchain_address_type_script">عنوان سكربت</string>
+    <string name="wallet_onchain_address_type_segwit">عنوان SegWit</string>
+    <string name="wallet_onchain_address_type_taproot">عنوان Taproot</string>
+    <string name="wallet_onchain_address_type_silent_payment">عنوان دفع صامت</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="wallet_copied">تم النسخ</string>
     <string name="local_relay_everything_explainer">يقرأ Amethyst من الـ relays المحلية في كل شاشة وينسخ إليها كل ما يرسله ويستقبله.</string>
     <string name="local_relay_sync_title">المزامنة مع الـ relays المحلية</string>
     <string name="local_relay_sync_description">انسخ منشوراتك والإشارات إليك ورسائلك من الـ relays الخاصة بك إلى الـ relays المحلية</string>
@@ -3562,4 +3590,5 @@
     <string name="people_list_not_found_description">هذه القائمة غير موجودة على هذا الجهاز. ربما حُذفت، أو لم تصل من المرحلات بعد.</string>
     <string name="file_saved_to_files">تم حفظ الملف في الملفات</string>
     <string name="failed_to_save_the_file">فشل حفظ الملف</string>
+    <string name="emoji_copy_url">نسخ الرابط</string>
 </resources>
