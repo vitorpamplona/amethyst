@@ -140,6 +140,7 @@ class ClaudeChatTest {
         /** How many starts fail, as a CLI that can't run would, before one works. */
         failedStarts: Int = 0,
         clock: () -> Long = System::currentTimeMillis,
+        onFirstPrompt: (String) -> Unit = {},
     ): ClaudeChat {
         chatScope = CoroutineScope(StandardTestDispatcher(testScheduler) + SupervisorJob())
         var failuresLeft = failedStarts
@@ -161,6 +162,7 @@ class ClaudeChatTest {
             onSessionChanged = {},
             inspectGit = { null },
             clock = clock,
+            onFirstPrompt = onFirstPrompt,
         )
     }
 
@@ -559,6 +561,41 @@ class ClaudeChatTest {
             assertEquals(1, renames.size)
             assertTrue(renames.single().contains("Fix the relay list"), renames.single())
             assertEquals("Fix the relay list", chat.state.value.title)
+            chatScope.cancel()
+        }
+
+    @Test
+    fun aNewChatAsksForATitleOnceWithItsFirstRealMessage() =
+        runTest {
+            val cli = ScriptedCli()
+            val asked = mutableListOf<String>()
+            val chat = newChat(cli, onFirstPrompt = { asked += it })
+
+            chat.send("/context")
+            advanceUntilIdle()
+            assertTrue(asked.isEmpty())
+
+            chat.send("Fix the relay list")
+            chat.send("And the tests")
+            advanceUntilIdle()
+            assertEquals(listOf("Fix the relay list"), asked)
+            chatScope.cancel()
+        }
+
+    @Test
+    fun aNamedChatAsksForNoTitle() =
+        runTest {
+            val asked = mutableListOf<String>()
+            val titled = newChat(ScriptedCli(), title = "Mine", onFirstPrompt = { asked += it })
+            titled.send("Fix the relay list")
+            advanceUntilIdle()
+            chatScope.cancel()
+
+            val renamed = newChat(ScriptedCli(), onFirstPrompt = { asked += it })
+            renamed.nameBeforeStart("Relay list cleanup")
+            renamed.send("Fix the relay list")
+            advanceUntilIdle()
+            assertTrue(asked.isEmpty())
             chatScope.cancel()
         }
 
