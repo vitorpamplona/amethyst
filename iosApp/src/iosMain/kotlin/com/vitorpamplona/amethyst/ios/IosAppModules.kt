@@ -457,7 +457,7 @@ class IosAppModules(
     /** The shared player's iOS half. */
     val playbackPlatform by lazy {
         NowPlaying.artworkLoader = ::downloadImageBytes
-        IosMediaSaver.install(keyCache, downloadImage = ::downloadImageBytes, downloadVideo = ::downloadVideoBytes)
+        IosMediaSaver.install(keyCache, downloadImage = ::downloadImageBytes, downloadVideo = ::downloadVideoBytes, cachedImage = IosImageLoaderSetup::cachedBytes)
         IosVideoCache.install(
             httpClient = roleBasedHttpClientBuilder::ktorClientForVideo,
             requiresTor = roleBasedHttpClientBuilder::shouldUseTorForVideo,

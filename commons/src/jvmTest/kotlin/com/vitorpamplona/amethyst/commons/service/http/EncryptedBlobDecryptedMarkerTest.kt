@@ -47,11 +47,14 @@ class EncryptedBlobDecryptedMarkerTest {
     private val ciphertext = cipher.encrypt(plaintext)
     private lateinit var server: HttpServer
 
+    // What the server calls the ciphertext it stores.
+    private var serverType = "application/octet-stream"
+
     @BeforeTest
     fun start() {
         server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         server.createContext("/") { exchange ->
-            exchange.responseHeaders.add("Content-Type", "application/octet-stream")
+            exchange.responseHeaders.add("Content-Type", serverType)
             exchange.sendResponseHeaders(200, ciphertext.size.toLong())
             exchange.responseBody.use { it.write(ciphertext) }
         }
@@ -73,7 +76,8 @@ class EncryptedBlobDecryptedMarkerTest {
             assertTrue(EncryptedBlobInterceptor.wasDecrypted(response))
             val body = response.body.bytes()
             assertContentEquals(plaintext, body)
-            val type = MediaFileTypes.resolve(response.header("Content-Type"), body)
+            assertNull(EncryptedBlobInterceptor.declaredType(response))
+            val type = MediaFileTypes.resolve(EncryptedBlobInterceptor.declaredType(response), body)
             assertEquals("image/jpeg", type)
             assertEquals("b1674191a88ec5cdd733e4240a81803105dc412d6c6708d53ab94fc248f4f553.jpg", MediaFileTypes.fileNameFor(url, type))
         }
@@ -84,7 +88,20 @@ class EncryptedBlobDecryptedMarkerTest {
         val keys = EncryptionKeyCache().apply { add(url, cipher, expectedMimeType = "image/heic") }
         client(keys).newCall(Request.Builder().url(url).build()).execute().use { response ->
             assertTrue(EncryptedBlobInterceptor.wasDecrypted(response))
-            assertEquals("image/heic", MediaFileTypes.resolve(response.header("Content-Type"), response.body.bytes()))
+            assertEquals("image/heic", EncryptedBlobInterceptor.declaredType(response))
+            assertEquals("image/heic", MediaFileTypes.resolve(EncryptedBlobInterceptor.declaredType(response), response.body.bytes()))
+        }
+    }
+
+    @Test
+    fun theServersLabelForTheCiphertextIsNotTheDeclaredType() {
+        // The event declared no type and the server calls the ciphertext text: the bytes decide.
+        serverType = "text/plain"
+        val keys = EncryptionKeyCache().apply { add(url, cipher, expectedMimeType = null) }
+        client(keys).newCall(Request.Builder().url(url).build()).execute().use { response ->
+            assertTrue(EncryptedBlobInterceptor.wasDecrypted(response))
+            assertNull(EncryptedBlobInterceptor.declaredType(response))
+            assertEquals("image/jpeg", MediaFileTypes.resolve(EncryptedBlobInterceptor.declaredType(response), response.body.bytes()))
         }
     }
 
@@ -93,6 +110,7 @@ class EncryptedBlobDecryptedMarkerTest {
         val keys = EncryptionKeyCache().apply { add(url, AESGCM(), expectedMimeType = "image/jpeg") }
         client(keys).newCall(Request.Builder().url(url).build()).execute().use { response ->
             assertFalse(EncryptedBlobInterceptor.wasDecrypted(response))
+            assertNull(EncryptedBlobInterceptor.declaredType(response))
             assertContentEquals(ciphertext, response.body.bytes())
         }
     }

@@ -41,7 +41,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewModelScope
 import com.vitorpamplona.amethyst.commons.audio.Spectrum
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
@@ -383,14 +383,16 @@ class IosPlaybackPlatform(
         mimeType: String?,
         accountViewModel: AccountViewModel,
     ): () -> Unit {
-        val scope = rememberCoroutineScope()
+        // The app's scope, not the player's: scrolling the player away must not cancel a save.
+        val scope = accountViewModel.viewModelScope
         val messages = rememberSaveMessages()
-        return remember(videoUri, mimeType) {
+        return remember(videoUri, mimeType, messages) {
             {
                 scope.launch {
-                    // Decrypted first when it is an encrypted attachment; pictures and videos go
-                    // to Photos, the rest (audio, a PDF sent in a DM) to Files.
-                    val result = IosMediaSaver.saveMedia(videoUri, mimeType)
+                    // Decrypted first when it is an encrypted attachment, from the copy the player
+                    // already decrypted when there is one; pictures and videos go to Photos, the
+                    // rest (audio, a PDF sent in a DM) to Files. Null: already saving.
+                    val result = IosMediaSaver.saveMedia(videoUri, mimeType, decrypted.decryptedPath(videoUri)) ?: return@launch
                     accountViewModel.toastManager.toast(messages.textFor(result), result.fileName)
                 }
             }

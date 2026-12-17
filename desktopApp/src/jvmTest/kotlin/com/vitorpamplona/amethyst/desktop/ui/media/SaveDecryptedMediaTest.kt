@@ -37,6 +37,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * "Save" on an encrypted DM attachment writes the decrypted file, offered under a name with the
@@ -53,12 +54,17 @@ class SaveDecryptedMediaTest {
     private lateinit var folder: File
     private val keys = EncryptionKeyCache()
 
+    // What the server calls the ciphertext; how many times it was asked for a blob.
+    private var serverType = "application/octet-stream"
+    private var requests = 0
+
     @BeforeTest
     fun start() {
         server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         server.createContext("/") { exchange ->
+            requests++
             val body = blobs[exchange.requestURI.path] ?: ByteArray(0)
-            exchange.responseHeaders.add("Content-Type", "application/octet-stream")
+            exchange.responseHeaders.add("Content-Type", serverType)
             exchange.sendResponseHeaders(if (body.isEmpty()) 404 else 200, body.size.toLong())
             exchange.responseBody.use { it.write(body) }
         }
@@ -92,7 +98,7 @@ class SaveDecryptedMediaTest {
 
             var offered: String? = null
             val saved =
-                SaveMediaAction.saveDecrypted(url, null) { name ->
+                SaveMediaAction.saveDecrypted(url, null, alreadyDecrypted = { null }) { name ->
                     offered = name
                     File(folder, name)
                 }
@@ -110,7 +116,7 @@ class SaveDecryptedMediaTest {
 
             var offered: String? = null
             val saved =
-                SaveMediaAction.saveDecrypted(url, null) { name ->
+                SaveMediaAction.saveDecrypted(url, null, alreadyDecrypted = { null }) { name ->
                     offered = name
                     File(folder, name)
                 }
@@ -129,7 +135,7 @@ class SaveDecryptedMediaTest {
 
             var asked = false
             val saved =
-                SaveMediaAction.saveDecrypted(url, null) { name ->
+                SaveMediaAction.saveDecrypted(url, null, alreadyDecrypted = { null }) { name ->
                     asked = true
                     File(folder, name)
                 }
@@ -146,7 +152,55 @@ class SaveDecryptedMediaTest {
             val url = host("$hash.bin", jpeg, cipher)
             keys.add(url, cipher, "image/jpeg")
 
-            assertNull(SaveMediaAction.saveDecrypted(url, null) { null })
+            assertNull(SaveMediaAction.saveDecrypted(url, null, alreadyDecrypted = { null }) { null })
             assertEquals(0, folder.list()!!.size)
+        }
+
+    @Test
+    fun theServersLabelForTheCiphertextDoesNotNameTheFile() =
+        runBlocking {
+            serverType = "text/plain"
+            val cipher = AESGCM()
+            val url = host(hash, jpeg, cipher)
+            keys.add(url, cipher, null)
+
+            var offered: String? = null
+            SaveMediaAction.saveDecrypted(url, null, alreadyDecrypted = { null }) { name ->
+                offered = name
+                File(folder, name)
+            }
+
+            assertEquals("$hash.jpg", offered)
+        }
+
+    @Test
+    fun aBlobThePlayerAlreadyDecryptedIsNotDownloadedAgain() =
+        runBlocking {
+            val cipher = AESGCM()
+            val url = host("$hash.bin", jpeg, cipher)
+            keys.add(url, cipher, "image/jpeg")
+            val playerCopy = File(folder, "player-copy").apply { writeBytes(jpeg) }
+            val target = File(folder, "out").apply { mkdirs() }
+
+            val saved =
+                SaveMediaAction.saveDecrypted(url, null, alreadyDecrypted = { playerCopy }) { File(target, it) }
+
+            assertEquals(0, requests, "the player's decrypted copy is saved without fetching the blob")
+            assertContentEquals(jpeg, saved!!.readBytes())
+            assertTrue(playerCopy.exists(), "the player's copy stays for the player")
+        }
+
+    @Test
+    fun anExistingFileIsReplacedWholeWithNothingLeftBeside() =
+        runBlocking {
+            val cipher = AESGCM()
+            val url = host("$hash.bin", jpeg, cipher)
+            keys.add(url, cipher, "image/jpeg")
+            File(folder, "$hash.jpg").writeBytes(ByteArray(5000) { 7 })
+
+            val saved = SaveMediaAction.saveDecrypted(url, null, alreadyDecrypted = { null }) { File(folder, it) }
+
+            assertContentEquals(jpeg, saved!!.readBytes())
+            assertEquals(listOf("$hash.jpg"), folder.list()!!.toList())
         }
 }

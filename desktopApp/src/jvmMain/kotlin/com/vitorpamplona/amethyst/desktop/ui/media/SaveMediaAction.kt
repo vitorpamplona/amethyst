@@ -22,15 +22,24 @@ package com.vitorpamplona.amethyst.desktop.ui.media
 
 import com.vitorpamplona.amethyst.commons.service.http.EncryptedBlobInterceptor
 import com.vitorpamplona.amethyst.commons.service.http.MediaFileTypes
+import com.vitorpamplona.amethyst.commons.service.upload.AmethystTempDir
 import com.vitorpamplona.amethyst.commons.ui.platform.DesktopFileChooser
 import com.vitorpamplona.amethyst.desktop.service.images.DesktopImageLoaderSetup
+import com.vitorpamplona.amethyst.desktop.service.media.DecryptedMediaFiles
 import com.vitorpamplona.amethyst.desktop.service.media.MediaHttp
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.Request
 import okhttp3.coroutines.executeAsync
@@ -43,9 +52,29 @@ import java.nio.file.StandardCopyOption
 object SaveMediaAction {
     private const val TAG = "SaveMediaAction"
 
+    // Saves outlive the button that started them: a player scrolled away must not cancel one.
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    private val inFlight = MutableStateFlow<Set<String>>(emptySet())
+
+    /** The URLs being saved, so a save button can show it is busy. */
+    val saving: StateFlow<Set<String>> = inFlight.asStateFlow()
+
+    /**
+     * Saves [url] on the app's scope, not the caller's, so leaving the screen does not cancel it.
+     * A second tap while that URL is still saving is ignored.
+     */
+    fun launchSave(
+        url: String,
+        suggestedFilename: String? = null,
+    ) {
+        if (url in inFlight.value) return
+        scope.launch { saveMedia(url, suggestedFilename) }
+    }
+
     /**
      * Opens a save dialog and downloads the media URL to the chosen file.
-     * Returns the saved file path or null if cancelled/failed.
+     * Returns the saved file path or null if cancelled/failed, or when [url] is already saving.
      *
      * An encrypted blob (a NIP-17 DM file, Marmot or Cordn media) is saved decrypted, under the
      * type it decrypts to: see [saveDecrypted].
@@ -54,6 +83,21 @@ object SaveMediaAction {
         url: String,
         suggestedFilename: String? = null,
         onProgress: ((downloaded: Long, total: Long) -> Unit)? = null,
+    ): File? {
+        var claimed = false
+        inFlight.update { if (url in it) it else it.plus(url).also { claimed = true } }
+        if (!claimed) return null
+        return try {
+            save(url, suggestedFilename, onProgress)
+        } finally {
+            inFlight.update { it - url }
+        }
+    }
+
+    private suspend fun save(
+        url: String,
+        suggestedFilename: String?,
+        onProgress: ((downloaded: Long, total: Long) -> Unit)?,
     ): File? {
         if (!url.startsWith("file:") && MediaHttp.isEncrypted(url)) return saveDecrypted(url, onProgress)
 
@@ -107,36 +151,60 @@ object SaveMediaAction {
     /**
      * Saves the encrypted blob at [url] decrypted. Downloaded and decrypted before the dialog
      * opens, since the name it offers carries the extension of what the blob decrypts to: the
-     * type the event declared, or the one its first bytes announce when it declared none. The
-     * URL's own name is the ciphertext's (a Blossom hash, a `.bin`). Nothing is saved when the
-     * key doesn't open the blob.
+     * type the event declared, or the one its first bytes announce when it declared none (never
+     * the server's, which typed the ciphertext). The URL's own name is the ciphertext's (a Blossom
+     * hash, a `.bin`). Nothing is saved when the key doesn't open the blob.
+     *
+     * A blob the player already decrypted is saved from that copy, not fetched again. Otherwise the
+     * plaintext waits in the owner-only [AmethystTempDir] while the dialog is open, and goes when
+     * the save ends (or when the app exits, or at the next start's sweep after a crash).
      */
     internal suspend fun saveDecrypted(
         url: String,
         onProgress: ((downloaded: Long, total: Long) -> Unit)?,
+        alreadyDecrypted: (String) -> File? = DecryptedMediaFiles::cachedFile,
         chooseFile: suspend (suggestedName: String) -> File? = { DesktopFileChooser.saveFile("Save Media", it) },
     ): File? {
-        val staged = withContext(Dispatchers.IO) { cacheStagingFile() }
+        val cached = alreadyDecrypted(url)
+        val staged =
+            if (cached != null) {
+                null
+            } else {
+                withContext(Dispatchers.IO) { AmethystTempDir.createTempFile("amethyst_save_", ".part").also { it.deleteOnExit() } }
+            }
         try {
-            val headerType =
-                try {
-                    withContext(Dispatchers.IO) { download(url, staged, mustDecrypt = true, onProgress) }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Log.w(TAG, "Could not download $url", e)
+            // The server's Content-Type labels the ciphertext: the last guess, after the bytes.
+            val serverType =
+                if (staged != null) {
+                    try {
+                        withContext(Dispatchers.IO) { download(url, staged, mustDecrypt = true, onProgress) }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Could not download $url", e)
+                        null
+                    } ?: return null
+                } else {
                     null
-                } ?: return null
+                }
+            val plaintext = cached ?: staged!!
 
-            val head = withContext(Dispatchers.IO) { staged.inputStream().use { it.readNBytes(MediaFileTypes.SNIFF_BYTES) } }
-            val type = MediaFileTypes.resolve(MediaHttp.encryptedMimeType(url) ?: headerType, head)
+            val head =
+                try {
+                    withContext(Dispatchers.IO) { plaintext.inputStream().use { it.readNBytes(MediaFileTypes.SNIFF_BYTES) } }
+                } catch (e: IOException) {
+                    // The player's copy was evicted meanwhile.
+                    Log.w(TAG, "Could not read the decrypted $url", e)
+                    return null
+                }
+            val type = MediaFileTypes.resolve(MediaHttp.encryptedMimeType(url), head) ?: MediaFileTypes.clean(serverType)
             val name = MediaFileTypes.fileNameFor(url, type, fallbackBase = "media")
             Log.d(TAG) { "Decrypted $url as ${type ?: "an unknown type"}; offering $name" }
 
             val file = chooseFile(name) ?: return null
             return withContext(Dispatchers.IO) {
                 try {
-                    moveInto(staged, file)
+                    copyInto(plaintext, file)
                     file
                 } catch (e: IOException) {
                     Log.w(TAG, "Could not save $url to $file", e)
@@ -144,7 +212,38 @@ object SaveMediaAction {
                 }
             }
         } finally {
-            withContext(NonCancellable + Dispatchers.IO) { if (staged.exists()) deleteStaging(staged) }
+            if (staged != null) withContext(NonCancellable + Dispatchers.IO) { if (staged.exists()) deleteStaging(staged) }
+        }
+    }
+
+    /**
+     * Copies [source] to [target]. Through a `.part` file beside it when its folder allows one, so
+     * an existing file is only replaced by a complete copy; else (a folder the portal granted holds
+     * only the chosen file) in place, and a copy that fails halfway is deleted, not left truncated.
+     */
+    private fun copyInto(
+        source: File,
+        target: File,
+    ) {
+        val sibling = File(target.parentFile, ".${target.name}.part")
+        val besideTarget =
+            try {
+                sibling.outputStream().use { out -> source.inputStream().use { it.copyTo(out) } }
+                true
+            } catch (e: IOException) {
+                if (sibling.exists()) deleteStaging(sibling)
+                Log.d(TAG) { "Writing ${target.name} in place: ${e.message}" }
+                false
+            }
+        if (besideTarget) {
+            Files.move(sibling.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            return
+        }
+        try {
+            source.inputStream().use { input -> target.outputStream().use { input.copyTo(it) } }
+        } catch (e: IOException) {
+            if (target.exists()) deleteStaging(target)
+            throw e
         }
     }
 
@@ -196,8 +295,14 @@ object SaveMediaAction {
         if (staged.parentFile == target.parentFile) {
             Files.move(staged.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
         } else {
-            // Staged elsewhere: written over the target in place, the one file we may touch.
-            staged.inputStream().use { input -> target.outputStream().use { input.copyTo(it) } }
+            // Staged elsewhere: written over the target in place, the one file we may touch. A
+            // copy that fails halfway is deleted rather than left truncated.
+            try {
+                staged.inputStream().use { input -> target.outputStream().use { input.copyTo(it) } }
+            } catch (e: IOException) {
+                if (target.exists()) deleteStaging(target)
+                throw e
+            }
             deleteStaging(staged)
         }
     }

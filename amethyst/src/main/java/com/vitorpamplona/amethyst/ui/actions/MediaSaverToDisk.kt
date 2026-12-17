@@ -159,10 +159,11 @@ object MediaSaverToDisk {
                     val realType =
                         if (decrypted) {
                             // The URL names the ciphertext, and the server typed the ciphertext:
-                            // only the event (the interceptor's header) and the bytes know.
-                            // Downloads takes any file, so any type it decrypted to is saved.
-                            MediaFileTypes.resolve(headerType, source.peekHead())
+                            // the event and the bytes know first, the server's label is a last
+                            // guess. Downloads takes any file, so any type it decrypted to is saved.
+                            MediaFileTypes.resolve(EncryptedBlobInterceptor.declaredType(response), source.peekHead())
                                 ?: MediaFileTypes.clean(mimeType)
+                                ?: MediaFileTypes.clean(headerType)
                                 ?: OCTET_STREAM
                         } else {
                             headerType?.takeIf(::isSaveableMimeType)

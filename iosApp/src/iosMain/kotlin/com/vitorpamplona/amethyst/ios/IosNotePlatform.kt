@@ -446,7 +446,8 @@ private fun rememberImageSave(accountViewModel: AccountViewModel): (MediaUrlImag
     return remember(accountViewModel, messages) {
         { image ->
             scope.launch {
-                val result = IosMediaSaver.saveImage(image.url, image.mimeType)
+                // Null: that picture is already being saved.
+                val result = IosMediaSaver.saveImage(image.url, image.mimeType) ?: return@launch
                 accountViewModel.toastManager.toast(messages.textFor(result), result.fileName)
             }
         }

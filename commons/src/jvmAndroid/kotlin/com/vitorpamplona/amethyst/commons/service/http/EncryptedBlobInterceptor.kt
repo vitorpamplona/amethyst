@@ -36,6 +36,15 @@ class EncryptedBlobInterceptor(
         const val DECRYPTED_HEADER = "X-Amethyst-Decrypted"
 
         fun wasDecrypted(response: Response): Boolean = response.header(DECRYPTED_HEADER) != null
+
+        /** Set on a decrypted response whose event declared a type: the plaintext's type. */
+        const val DECLARED_TYPE_HEADER = "X-Amethyst-Declared-Type"
+
+        /**
+         * The type the event declared for the plaintext, or null. Unlike the Content-Type, never
+         * the server's, which labels the ciphertext it stored.
+         */
+        fun declaredType(response: Response): String? = if (wasDecrypted(response)) response.header(DECLARED_TYPE_HEADER) else null
     }
 
     /**
@@ -66,7 +75,10 @@ class EncryptedBlobInterceptor(
                 // Fixes the size of the body array
                 header("content-length", decrypted.size.toString())
                 // Trusts the mimetype from the event is better than the mimetype from the server
-                info.mimeType?.let { header("content-type", it) }
+                info.mimeType?.let {
+                    header("content-type", it)
+                    header(DECLARED_TYPE_HEADER, it)
+                }
                 // Tells a save that these are the plain bytes, not the ciphertext the
                 // interceptor hands on when the key doesn't open the blob.
                 header(DECRYPTED_HEADER, "1")
