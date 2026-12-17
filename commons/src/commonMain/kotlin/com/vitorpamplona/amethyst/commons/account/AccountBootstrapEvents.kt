@@ -27,7 +27,6 @@ import com.vitorpamplona.amethyst.commons.defaults.DefaultIndexerRelayList
 import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65List
 import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65RelaySet
 import com.vitorpamplona.amethyst.commons.defaults.DefaultSearchRelayList
-import com.vitorpamplona.amethyst.commons.defaults.DefaultTrustProviderList
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageRelayListEvent
 import com.vitorpamplona.quartz.nip01Core.core.toHexKey
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
@@ -43,11 +42,9 @@ import com.vitorpamplona.quartz.nip51Lists.relayLists.IndexerRelayListEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.nip65RelayList.tags.AdvertisedRelayInfo
 import com.vitorpamplona.quartz.nip65RelayList.tags.AdvertisedRelayType
-import com.vitorpamplona.quartz.nip85TrustedAssertions.list.TrustProviderListEvent
-import com.vitorpamplona.quartz.utils.TimeUtils
 
 /**
- * Full set of "new Amethyst account" bootstrap events: the signed
+ * Full set of "new Amethyst account" bootstrap events: the nine signed
  * events that [com.vitorpamplona.amethyst.commons.account.AccountSessionManager.createNewAccount]
  * produces for a brand-new user, in the exact same order and with the same
  * relay defaults. Used by:
@@ -70,12 +67,10 @@ data class AccountBootstrapEvents(
     val indexerRelayList: IndexerRelayListEvent,
     val publicChatList: PublicChatListEvent,
     val favoriteRelayList: FavoriteRelayListEvent,
-    /** The default Web of Trust provider (kind 10040); null for an account on its own relays. */
-    val trustProviderList: TrustProviderListEvent?,
 ) {
-    /** All signed events in publication order. */
+    /** All nine signed events in publication order. */
     fun all(): List<com.vitorpamplona.quartz.nip01Core.core.Event> =
-        listOfNotNull(
+        listOf(
             userMetadata,
             contactList,
             nip65RelayList,
@@ -85,12 +80,11 @@ data class AccountBootstrapEvents(
             indexerRelayList,
             publicChatList,
             favoriteRelayList,
-            trustProviderList,
         )
 }
 
 /**
- * Build and sign the events that comprise a freshly-created Amethyst
+ * Build and sign the nine events that comprise a freshly-created Amethyst
  * account. The caller is responsible for publishing them — typically to
  * [DefaultNIP65RelaySet] — after at least a short delay so relay
  * connections are established.
@@ -100,8 +94,7 @@ data class AccountBootstrapEvents(
  *
  * [relays], when given, replaces every relay set Amethyst ships (outbox, inbox, KeyPackage,
  * search, indexer, favorites) with that one set, so an account made for an offline test or a
- * private deployment never advertises the public defaults. Such an account gets no default trust
- * provider either: its cards live on a public relay.
+ * private deployment never advertises the public defaults.
  */
 fun bootstrapAccountEvents(
     signer: NostrSignerSync,
@@ -126,10 +119,4 @@ fun bootstrapAccountEvents(
         indexerRelayList = IndexerRelayListEvent.create((relays ?: DefaultIndexerRelayList).toList(), signer),
         publicChatList = PublicChatListEvent.create(emptyList(), DefaultChannels, signer),
         favoriteRelayList = FavoriteRelayListEvent.create(relays?.toList() ?: DefaultGlobalRelays, signer),
-        trustProviderList =
-            if (relays == null) {
-                signer.sign(TimeUtils.now(), TrustProviderListEvent.KIND, DefaultTrustProviderList.map { it.toTagArray() }.toTypedArray(), "")
-            } else {
-                null
-            },
     )

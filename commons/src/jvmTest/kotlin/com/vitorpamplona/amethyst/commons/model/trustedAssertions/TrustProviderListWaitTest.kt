@@ -23,6 +23,7 @@ package com.vitorpamplona.amethyst.commons.model.trustedAssertions
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.nip85TrustedAssertions.TrustProviderListDecryptionCache
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
@@ -38,12 +39,16 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * Before the user's kind 10040 comes from the relays (and with no backup of it: a transient login
  * keeps none), the rank provider is unknown, not "none": "none" made the trust network on disk be
- * deleted and downloaded again a second later, on every launch.
+ * deleted and downloaded again a second later, on every launch. A user with no list runs on the
+ * house observer's, until they publish one of their own.
  */
 class TrustProviderListWaitTest {
     private val relay = RelayUrlNormalizer.normalize("wss://scores.example.com")
@@ -52,10 +57,21 @@ class TrustProviderListWaitTest {
         keys: KeyPair,
         scope: CoroutineScope,
         waitMs: Long,
+        // Its own observer per test: LocalCache is shared, and a house list one test stores would
+        // stand in for every other test's user.
+        house: HexKey = KeyPair().pubKey.toHexKeyString(),
     ): TrustProviderListState {
         val signer = NostrSignerInternal(keys)
-        return TrustProviderListState(signer, LocalCache, TrustProviderListDecryptionCache(signer), scope, AccountSettings(keys), listWaitMs = waitMs)
+        return TrustProviderListState(signer, LocalCache, TrustProviderListDecryptionCache(signer), scope, AccountSettings(keys), listWaitMs = waitMs, houseObserver = house)
     }
+
+    /** Stores [house]'s kind 10040 naming a fresh rank provider, and returns that provider. */
+    private fun publishHouseList(house: KeyPair): ServiceProviderTag =
+        runBlocking {
+            val provider = ServiceProviderTag(ProviderTypes.rank, KeyPair().pubKey.toHexKeyString(), relay)
+            LocalCache.justConsume(TrustProviderListEvent.create(provider, isPrivate = false, signer = NostrSignerInternal(house)), null, wasVerified = true)
+            provider
+        }
 
     @Test
     fun aListThatArrivesWhileWaitingResolvesToItsProvider() {
@@ -79,14 +95,70 @@ class TrustProviderListWaitTest {
     }
 
     @Test
-    fun aUserWithNoListResolvesToNoneAfterTheWait() {
+    fun aUserWithNoListAndNoHouseListStaysUnknown() {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         try {
             runBlocking {
-                val lists = state(KeyPair(), scope, waitMs = 200)
-                val resolved = withTimeout(5_000) { lists.resolvedRankProvider.first { it != null } }
-                assertNull(resolved?.provider, "a user with no list resolves to no provider")
+                val lists = state(KeyPair(), scope, waitMs = 100)
+                Thread.sleep(600)
+                // "None" would delete the house network on disk while its list is still on the way.
+                assertNull(lists.resolvedRankProvider.value, "no house list yet must stay unknown")
+                assertFalse(lists.usesHouseDefault.value)
             }
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun aUserWithNoListRunsOnTheHouseList() {
+        val house = KeyPair()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        try {
+            runBlocking {
+                val lists = state(KeyPair(), scope, waitMs = 100, house = house.pubKey.toHexKeyString())
+                val provider = publishHouseList(house)
+                val resolved = withTimeout(5_000) { lists.resolvedRankProvider.first { it != null } }
+                assertEquals(provider, resolved?.provider)
+                assertEquals(provider, withTimeout(5_000) { lists.liveUserRankProvider.first { it != null } })
+                assertTrue(withTimeout(5_000) { lists.usesHouseDefault.first { it } })
+            }
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun anEmptyListOfTheUsersTurnsTheHouseListOff() {
+        val house = KeyPair()
+        val keys = KeyPair()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        try {
+            runBlocking {
+                val lists = state(keys, scope, waitMs = 100, house = house.pubKey.toHexKeyString())
+                publishHouseList(house)
+                withTimeout(5_000) { lists.usesHouseDefault.first { it } }
+
+                // What Remove provider publishes while the house list stands in.
+                val empty = assertNotNull(lists.withoutScoreProvider(), "turning the house view off needs a list of the user's own")
+                assertTrue(empty.tags.isEmpty() && empty.content.isEmpty())
+                LocalCache.justConsumeMyOwnEvent(empty)
+
+                val resolved = withTimeout(5_000) { lists.resolvedRankProvider.first { it != null && it.provider == null } }
+                assertNull(resolved?.provider, "an empty list of the user's own means no Web of Trust")
+                assertFalse(withTimeout(5_000) { lists.usesHouseDefault.first { !it } })
+                assertNull(withTimeout(5_000) { lists.liveUserRankProvider.first { it == null } })
+            }
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun withNoListAnywhereThereIsNothingToRemove() {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        try {
+            runBlocking { assertNull(state(KeyPair(), scope, waitMs = 100).withoutScoreProvider()) }
         } finally {
             scope.cancel()
         }

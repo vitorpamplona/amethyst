@@ -7309,6 +7309,16 @@
     <string name="wot_waiting_wifi_body">Duży plik do pobrania. Pobieranie rozpoczyna się przez Wi-Fi.</string>
     <string name="wot_setting_up_account_title">Twoje konto jest jeszcze konfigurowane</string>
     <string name="wot_setting_up_account_body">Twoja sieć zaufania wciąż się wczytuje. Dopóki nie będzie gotowa, niektóre wiadomości i powiadomienia tutaj mogą być spamem.</string>
+    <string name="wot_house_default_title">Domyślny widok Brainstorm</string>
+    <string name="wot_house_default_action">Skonfiguruj własną</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="one">osoba w domyślnym widoku Brainstorm</item>
+        <item quantity="few">osoby w domyślnym widoku Brainstorm</item>
+        <item quantity="many">osób w domyślnym widoku Brainstorm</item>
+        <item quantity="other">osoby w domyślnym widoku Brainstorm</item>
+    </plurals>
+    <string name="wot_house_default_body">Każdy bez własnej sieci zaufania widzi ten sam widok, uszeregowany od kont startowych Brainstorm. Skonfiguruj konto w Brainstorm, aby ludzie byli oceniani na podstawie tego, kogo obserwujesz.</string>
+    <string name="wot_turn_off">Wyłącz sieć zaufania</string>
     <string name="wot_download_now">Pobierz teraz</string>
     <string name="wot_no_scores_title">Obliczanie wyników</string>
     <string name="wot_no_scores_body">Zazwyczaj trwa to kilka minut. Ametyst sprawdza to ponownie później.</string>

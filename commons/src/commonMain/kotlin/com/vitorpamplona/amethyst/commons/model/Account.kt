@@ -31,6 +31,8 @@ import com.vitorpamplona.amethyst.commons.connectedApps.signers.InMemoryNostrSig
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerPermissionLedger
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerPermissionStore
 import com.vitorpamplona.amethyst.commons.defaults.Constants
+import com.vitorpamplona.amethyst.commons.defaults.DEFAULT_TRUST_OBSERVER
+import com.vitorpamplona.amethyst.commons.defaults.DefaultTrustObserverRelays
 import com.vitorpamplona.amethyst.commons.dvms.dvmRequestRelays
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.EventProcessor
@@ -1812,6 +1814,22 @@ class Account(
                 .sortedByDescending { it.createdAt }
                 .firstOrNull { it.verify() }
         return listOfNotNull(cached, fetched as? TrustProviderListEvent).maxByOrNull { it.createdAt }
+    }
+
+    /**
+     * Keeps the house observer's kind 10040 ([DEFAULT_TRUST_OBSERVER]) in the cache while the user
+     * has no list of their own, where [TrustProviderListState] reads it as theirs. Looked at again
+     * every few hours: the services it names, and their keys, change.
+     */
+    private suspend fun followHouseTrustProviderList(): Nothing {
+        while (true) {
+            if (!trustProviderList.hasOwnList()) {
+                runCatchingCancellable {
+                    newestTrustProviderList(trustProviderList.houseObserver, DefaultTrustObserverRelays)?.let { cache.justConsume(it, null, wasVerified = true) }
+                }.onFailure { Log.w("Account", "could not load the house Web of Trust list", it) }
+            }
+            delay(HOUSE_TRUST_LIST_REFRESH_MS)
+        }
     }
 
     /** Removes the user-score provider from the kind 10040, which turns Web of Trust filtering off. */
@@ -5137,6 +5155,9 @@ class Account(
         // the race where a publish would land on a half-built Account.
         cashuWalletState.start { event -> sendLiterallyEverywhere(event) }
 
+        // A user with no kind 10040 of their own runs on the house observer's.
+        scope.launch(Dispatchers.IO) { followHouseTrustProviderList() }
+
         // Reopen the cordn coordinators this account used last time.
         //
         // Deliberately its own launch rather than a branch of Marmot's block
@@ -5514,3 +5535,6 @@ class Account(
 
 /** How long a user muted on this device stays hidden while waiting for the signed mute list to name them. */
 private const val PENDING_HIDE_TIMEOUT_MS = 60_000L
+
+/** How often the house observer's kind 10040 is read again while it stands in for the user's. */
+private const val HOUSE_TRUST_LIST_REFRESH_MS = 6 * 60 * 60_000L

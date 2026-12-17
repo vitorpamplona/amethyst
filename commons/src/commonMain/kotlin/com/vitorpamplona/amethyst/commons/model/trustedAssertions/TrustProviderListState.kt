@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.model.trustedAssertions
 
+import com.vitorpamplona.amethyst.commons.defaults.DEFAULT_TRUST_OBSERVER
 import com.vitorpamplona.amethyst.commons.model.AccountSettings
 import com.vitorpamplona.amethyst.commons.model.Note
 import com.vitorpamplona.amethyst.commons.model.NoteState
@@ -34,15 +35,18 @@ import com.vitorpamplona.quartz.nip85TrustedAssertions.list.serviceProviderSet
 import com.vitorpamplona.quartz.nip85TrustedAssertions.list.tags.ProviderTypes
 import com.vitorpamplona.quartz.nip85TrustedAssertions.list.tags.ServiceProviderTag
 import com.vitorpamplona.quartz.utils.Log
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -59,6 +63,8 @@ class TrustProviderListState(
     val settings: AccountSettings,
     /** How long a list that is neither loaded nor backed up stays unknown before it reads as "none". */
     private val listWaitMs: Long = LIST_WAIT_MS,
+    /** The account whose kind 10040 stands in for the user's while they have none. */
+    val houseObserver: HexKey = DEFAULT_TRUST_OBSERVER,
 ) : ITrustProviderListState {
     // Creates a long-term reference for this note so that the GC doesn't collect the note it self
     val trustProviderListNote = cache.getOrCreateAddressableNote(getTrustProviderListAddress())
@@ -68,6 +74,23 @@ class TrustProviderListState(
     fun getTrustProviderListFlow(): StateFlow<NoteState> = trustProviderListNote.flow().metadata.stateFlow
 
     fun getTrustProviderList(): TrustProviderListEvent? = trustProviderListNote.event as? TrustProviderListEvent
+
+    /**
+     * The house observer's kind 10040 ([houseObserver]), which stands in for the user's
+     * own while they have none. Kept referenced so the cache keeps it; the account fetches it.
+     */
+    val houseListNote = cache.getOrCreateAddressableNote(TrustProviderListEvent.createAddress(houseObserver))
+
+    fun getHouseList(): TrustProviderListEvent? = houseListNote.event as? TrustProviderListEvent
+
+    /** Whether the user has a kind 10040 of their own (read, or backed up), even an empty one. */
+    fun hasOwnList(): Boolean = getTrustProviderList() != null || settings.backupTrustProviderList != null
+
+    private fun ownList(note: Note): TrustProviderListEvent? = note.event as? TrustProviderListEvent ?: settings.backupTrustProviderList
+
+    /** The user's note and the house observer's, whenever either changes. */
+    private val listNotes: Flow<Pair<Note, Note>> =
+        combine(getTrustProviderListFlow(), houseListNote.flow().metadata.stateFlow) { own, house -> own.note to house.note }
 
     /**
      * A new kind 10040 in which the user-score entries name [providerKey] on [relay]. See
@@ -85,19 +108,34 @@ class TrustProviderListState(
         isPrivate: Boolean,
     ): TrustProviderListEvent = withProviderRows(getTrustProviderList() ?: settings.backupTrustProviderList, rows, isPrivate, signer)
 
-    /** A new kind 10040 without the score provider's rows, or null when there is nothing to remove. */
-    suspend fun withoutScoreProvider(): TrustProviderListEvent? = withoutScoreProvider(getTrustProviderList() ?: settings.backupTrustProviderList, signer)
+    /**
+     * A new kind 10040 without the score provider's rows, or null when there is nothing to remove.
+     * A user on the house view ([usesHouseDefault]) gets an empty list of their own: it is how they
+     * turn Web of Trust off, as any 10040 of theirs replaces the house one, on every device.
+     */
+    suspend fun withoutScoreProvider(): TrustProviderListEvent? {
+        val own = getTrustProviderList() ?: settings.backupTrustProviderList
+        if (own == null) return if (getHouseList() != null) signer.sign(TimeUtils.now(), TrustProviderListEvent.KIND, emptyArray(), "") else null
+        return withoutScoreProvider(own, signer)
+    }
 
-    suspend fun trustProviderListWithBackup(note: Note): Set<ServiceProviderTag> {
-        val event = note.event as? TrustProviderListEvent ?: settings.backupTrustProviderList
-        return event?.let { decryptionCache.serviceProviderSet(it) } ?: emptySet()
+    /**
+     * The providers in use: the user's list (or its backup), else the public rows of the house
+     * observer's (its private part, if any, is not for us to read).
+     */
+    suspend fun trustProviderListWithBackup(
+        note: Note,
+        house: Note = houseListNote,
+    ): Set<ServiceProviderTag> {
+        val own = ownList(note) ?: return (house.event as? TrustProviderListEvent)?.tags?.serviceProviderSet() ?: emptySet()
+        return decryptionCache.serviceProviderSet(own)
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val liveTrustProviderList: StateFlow<Set<ServiceProviderTag>> =
-        getTrustProviderListFlow()
-            .transformLatest { noteState ->
-                emit(trustProviderListWithBackup(noteState.note))
+        listNotes
+            .transformLatest { (own, house) ->
+                emit(trustProviderListWithBackup(own, house))
             }.onStart {
                 emit(trustProviderListWithBackup(trustProviderListNote))
             }.flowOn(Dispatchers.IO)
@@ -118,16 +156,26 @@ class TrustProviderListState(
             .stateIn(scope, SharingStarted.Eagerly, liveTrustProviderList.value.mapTo(HashSet()) { it.relayUrl })
 
     /**
+     * True while the providers in use are the house observer's ([houseObserver]): the
+     * user has no kind 10040 of their own. The house view is the same for everyone, so screens
+     * that invite the user to set up their own keep inviting them while this holds.
+     */
+    val usesHouseDefault: StateFlow<Boolean> =
+        listNotes
+            .map { (own, house) -> ownList(own) == null && house.event is TrustProviderListEvent }
+            .stateIn(scope, SharingStarted.Eagerly, !hasOwnList() && getHouseList() != null)
+
+    /**
      * The list once it is known for sure: read (or its backup), with its private part decrypted.
      * Null until then, and while the private part cannot be decrypted (a signer that is not
      * available), so "not known yet" never reads as "no providers".
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     private val resolvedTrustProviderList: StateFlow<Set<ServiceProviderTag>?> =
-        getTrustProviderListFlow()
-            // The note flow is a StateFlow, so its current note arrives first; no onStart, whose
+        listNotes
+            // The note flows are StateFlows, so their current notes arrive first; no onStart, whose
             // retries would hold off a newer 10040 until the next pause ended.
-            .transformLatest { noteState -> emitResolved(noteState.note) }
+            .transformLatest { (own, house) -> emitResolved(own, house) }
             .flowOn(Dispatchers.IO)
             .stateIn(scope, SharingStarted.Eagerly, null)
 
@@ -136,13 +184,23 @@ class TrustProviderListState(
      * external signer that refuses in the background), tries again with a growing pause, so a
      * process woken by a push still resolves once the user opens the app.
      */
-    private suspend fun FlowCollector<Set<ServiceProviderTag>?>.emitResolved(note: Note) {
-        // Neither the list nor its backup (a transient login keeps no settings): it hasn't come from
-        // the relays yet, or the user has none. Read as "none" at once, it made TrustNetworkState
-        // delete the network on disk, which a second later, when the list arrived, was downloaded
-        // and verified again (157k cards). It stays unknown for a while instead; a list that arrives
-        // meanwhile restarts this (transformLatest) and resolves at once.
-        if (note.event !is TrustProviderListEvent && settings.backupTrustProviderList == null) delay(listWaitMs)
+    private suspend fun FlowCollector<Set<ServiceProviderTag>?>.emitResolved(
+        note: Note,
+        house: Note,
+    ) {
+        if (ownList(note) == null) {
+            // Neither the list nor its backup (a transient login keeps no settings): it hasn't come
+            // from the relays yet, or the user has none. Read as "none" at once, it made
+            // TrustNetworkState delete the network on disk, which a second later, when the list
+            // arrived, was downloaded and verified again (157k cards). It stays unknown for a while
+            // instead; a list that arrives meanwhile restarts this (transformLatest) and resolves at once.
+            delay(listWaitMs)
+            // The user has none: the house observer's list stands in. Until it arrives (offline,
+            // its relays slow) the answer stays unknown, which keeps the house network on disk.
+            val houseList = house.event as? TrustProviderListEvent ?: return
+            emit(houseList.tags.serviceProviderSet())
+            return
+        }
         var pauseMs = 15_000L
         while (true) {
             val resolved = resolvedProviders(note)
@@ -154,7 +212,7 @@ class TrustProviderListState(
     }
 
     private suspend fun resolvedProviders(note: Note): Set<ServiceProviderTag>? {
-        val event = note.event as? TrustProviderListEvent ?: settings.backupTrustProviderList ?: return emptySet()
+        val event = ownList(note) ?: return emptySet()
         return event.knownProviders { decryptionCache.cachedPrivateLists.privateTags(it) }
     }
 

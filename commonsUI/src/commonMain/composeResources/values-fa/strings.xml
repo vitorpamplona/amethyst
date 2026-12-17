@@ -3366,4 +3366,12 @@
     </plurals>
     <string name="wot_setting_up_account_title">حساب شما هنوز در حال راه‌اندازی است</string>
     <string name="wot_setting_up_account_body">شبکه اعتماد شما هنوز در حال بارگیری است. تا زمانی که آماده شود، برخی پیام‌ها و اعلان‌های اینجا ممکن است هرزنامه باشند.</string>
+    <string name="wot_house_default_title">نمای پیش‌فرض Brainstorm</string>
+    <string name="wot_house_default_action">راه‌اندازی شبکه خودم</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="one">نفر در نمای پیش‌فرض Brainstorm</item>
+        <item quantity="other">نفر در نمای پیش‌فرض Brainstorm</item>
+    </plurals>
+    <string name="wot_house_default_body">همه کسانی که شبکه اعتماد خودشان را ندارند همین نما را می‌بینند که از حساب‌های آغازین Brainstorm رتبه‌بندی شده است. حساب Brainstorm خود را راه‌اندازی کنید تا افراد بر اساس کسانی که دنبال می‌کنید رتبه‌بندی شوند.</string>
+    <string name="wot_turn_off">خاموش کردن شبکه اعتماد</string>
 </resources>

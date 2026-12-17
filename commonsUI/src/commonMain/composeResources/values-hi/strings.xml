@@ -6888,6 +6888,14 @@
     <string name="wot_waiting_wifi_body">एक बृहदाकार अवरोहण। वैफै पर आरम्भ होगा।</string>
     <string name="wot_setting_up_account_title">आपका खाता अभी सेट किया जा रहा है</string>
     <string name="wot_setting_up_account_body">आपका विश्वासजाल अभी लोड हो रहा है। इसके तैयार होने तक, यहाँ के कुछ संदेश और सूचनाएँ स्पैम हो सकती हैं।</string>
+    <string name="wot_house_default_title">Brainstorm का डिफ़ॉल्ट व्यू</string>
+    <string name="wot_house_default_action">अपना सेट अप करें</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="one">व्यक्ति Brainstorm के डिफ़ॉल्ट व्यू में</item>
+        <item quantity="other">लोग Brainstorm के डिफ़ॉल्ट व्यू में</item>
+    </plurals>
+    <string name="wot_house_default_body">जिनका अपना विश्वासजाल नहीं है, वे सभी यही व्यू देखते हैं, जो Brainstorm के शुरुआती खातों से रैंक किया गया है। आप जिन्हें फ़ॉलो करते हैं उनके आधार पर रैंकिंग के लिए अपना Brainstorm खाता सेट अप करें।</string>
+    <string name="wot_turn_off">विश्वासजाल बंद करें</string>
     <string name="wot_download_now">अवरोहण अभी करें</string>
     <string name="wot_no_scores_title">आपके प्राप्तांकों का परिकलन चालू</string>
     <string name="wot_no_scores_body">सामान्यतः कुछ मिनुट। Amethyst आगे पुनःजाँच करेगा।</string>

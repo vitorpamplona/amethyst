@@ -3366,4 +3366,13 @@
     </plurals>
     <string name="wot_setting_up_account_title">Jūsu konts vēl tiek iestatīts</string>
     <string name="wot_setting_up_account_body">Jūsu uzticības tīkls vēl tiek ielādēts. Kamēr tas nav gatavs, daži ziņojumi un paziņojumi šeit var būt surogātpasts.</string>
+    <string name="wot_house_default_title">Brainstorm noklusējuma skats</string>
+    <string name="wot_house_default_action">Iestatīt savu</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="zero">cilvēku Brainstorm noklusējuma skatā</item>
+        <item quantity="one">cilvēks Brainstorm noklusējuma skatā</item>
+        <item quantity="other">cilvēki Brainstorm noklusējuma skatā</item>
+    </plurals>
+    <string name="wot_house_default_body">Ikviens bez sava uzticības tīkla redz šo pašu skatu, kas sarindots pēc Brainstorm sākuma kontiem. Iestatiet savu Brainstorm kontu, lai cilvēkus vērtētu pēc tiem, kam sekojat.</string>
+    <string name="wot_turn_off">Izslēgt uzticības tīklu</string>
 </resources>

@@ -33,7 +33,7 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerSync
 
 /**
  * `amy create [--name NAME]` — provision a brand-new Nostr account with the
- * same defaults Amethyst uses and publish the bootstrap events to the
+ * same defaults Amethyst uses and publish the nine bootstrap events to the
  * default NIP-65 relay set — or, when `AMY_BOOTSTRAP_RELAYS` is set, to those relays, which then
  * also replace every default in the lists the account advertises.
  *
@@ -81,7 +81,7 @@ object CreateCommand {
         val identity = Identity.create()
         dataDir.saveIdentity(identity)
 
-        // 2. Build the signed bootstrap events via the shared helper.
+        // 2. Build the nine signed bootstrap events via the shared helper.
         val signer = NostrSignerSync(identity.keyPair())
         val bootstrap = bootstrapAccountEvents(signer, name, override)
 

@@ -3232,4 +3232,12 @@
     </plurals>
     <string name="wot_setting_up_account_title">Ο λογαριασμός σας ρυθμίζεται ακόμα</string>
     <string name="wot_setting_up_account_body">Το Web of Trust σας φορτώνει ακόμα. Μέχρι να είναι έτοιμο, ορισμένα μηνύματα και ειδοποιήσεις εδώ μπορεί να είναι ανεπιθύμητα.</string>
+    <string name="wot_house_default_title">Η προεπιλεγμένη προβολή του Brainstorm</string>
+    <string name="wot_house_default_action">Ρύθμιση του δικού μου</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="one">άτομο στην προεπιλεγμένη προβολή του Brainstorm</item>
+        <item quantity="other">άτομα στην προεπιλεγμένη προβολή του Brainstorm</item>
+    </plurals>
+    <string name="wot_house_default_body">Όλοι όσοι δεν έχουν δικό τους Web of Trust βλέπουν την ίδια προβολή, με κατάταξη από τους αρχικούς λογαριασμούς του Brainstorm. Ρυθμίστε τον λογαριασμό σας στο Brainstorm για κατάταξη με βάση όσους ακολουθείτε.</string>
+    <string name="wot_turn_off">Απενεργοποίηση Web of Trust</string>
 </resources>

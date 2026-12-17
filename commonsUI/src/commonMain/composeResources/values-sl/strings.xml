@@ -7354,6 +7354,16 @@
     <string name="wot_waiting_wifi_body">Velik prenos. Začne se na omrežju Wi-Fi.</string>
     <string name="wot_setting_up_account_title">Vaš račun se še nastavlja</string>
     <string name="wot_setting_up_account_body">Vaš splet zaupanja se še nalaga. Dokler ni pripravljen, so lahko nekatera sporočila in obvestila tukaj neželena.</string>
+    <string name="wot_house_default_title">Privzeti pogled Brainstorma</string>
+    <string name="wot_house_default_action">Nastavi svojega</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="one">oseba v privzetem pogledu Brainstorma</item>
+        <item quantity="two">osebi v privzetem pogledu Brainstorma</item>
+        <item quantity="few">osebe v privzetem pogledu Brainstorma</item>
+        <item quantity="other">oseb v privzetem pogledu Brainstorma</item>
+    </plurals>
+    <string name="wot_house_default_body">Vsi brez lastnega spleta zaupanja vidijo ta isti pogled, razvrščen od začetnih računov Brainstorma. Nastavite svoj račun pri Brainstormu, da bodo ljudje razvrščeni po tem, koga spremljate.</string>
+    <string name="wot_turn_off">Izklopi splet zaupanja</string>
     <string name="wot_download_now">Prenesi zdaj</string>
     <string name="wot_no_scores_title">Izračunavanje tvojih ocen</string>
     <string name="wot_no_scores_body">Običajno nekaj minut. Amethyst preveri znova pozneje.</string>

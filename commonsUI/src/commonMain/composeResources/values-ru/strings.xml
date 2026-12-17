@@ -7776,6 +7776,16 @@
     <string name="wot_waiting_wifi_body">Большая загрузка. Начнётся через Wi-Fi.</string>
     <string name="wot_setting_up_account_title">Ваш аккаунт ещё настраивается</string>
     <string name="wot_setting_up_account_body">Ваша сеть доверия ещё загружается. Пока она не готова, некоторые сообщения и уведомления здесь могут быть спамом.</string>
+    <string name="wot_house_default_title">Вид Brainstorm по умолчанию</string>
+    <string name="wot_house_default_action">Настроить свою</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="one">человек в виде Brainstorm по умолчанию</item>
+        <item quantity="few">человека в виде Brainstorm по умолчанию</item>
+        <item quantity="many">человек в виде Brainstorm по умолчанию</item>
+        <item quantity="other">человека в виде Brainstorm по умолчанию</item>
+    </plurals>
+    <string name="wot_house_default_body">Все, у кого нет своей сети доверия, видят этот же вид, ранжированный от стартовых аккаунтов Brainstorm. Настройте аккаунт Brainstorm, чтобы людей ранжировали по вашим подпискам.</string>
+    <string name="wot_turn_off">Отключить сеть доверия</string>
     <string name="wot_download_now">Загрузить сейчас</string>
     <string name="wot_no_scores_title">Расчёт ваших оценок</string>
     <string name="wot_no_scores_body">Обычно несколько минут. Amethyst проверит позже.</string>

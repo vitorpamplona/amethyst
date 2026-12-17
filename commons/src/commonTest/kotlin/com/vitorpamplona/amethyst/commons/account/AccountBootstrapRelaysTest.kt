@@ -20,25 +20,16 @@
  */
 package com.vitorpamplona.amethyst.commons.account
 
-import com.vitorpamplona.amethyst.commons.defaults.BRAINSTORM_HOUSE_SERVICE_KEY
 import com.vitorpamplona.amethyst.commons.defaults.DefaultGlobalRelays
 import com.vitorpamplona.amethyst.commons.defaults.DefaultIndexerRelayList
 import com.vitorpamplona.amethyst.commons.defaults.DefaultNIP65RelaySet
 import com.vitorpamplona.amethyst.commons.defaults.DefaultSearchRelayList
-import com.vitorpamplona.amethyst.commons.defaults.DefaultTrustProviderList
-import com.vitorpamplona.amethyst.commons.defaults.isDefaultTrustProvider
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
-import com.vitorpamplona.quartz.nip01Core.crypto.verify
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerSync
-import com.vitorpamplona.quartz.nip85TrustedAssertions.list.TrustProviderListEvent
-import com.vitorpamplona.quartz.nip85TrustedAssertions.list.tags.ProviderTypes
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** An account made with [bootstrapAccountEvents]'s `relays` advertises that set and no default. */
@@ -60,31 +51,6 @@ class AccountBootstrapRelaysTest {
         // content; none of them may name a public default in the clear.
         val defaults = (DefaultNIP65RelaySet + DefaultSearchRelayList + DefaultIndexerRelayList + DefaultGlobalRelays).map { it.url }.toSet()
         events.all().forEach { event -> assertTrue(relayUrlsIn(event).none { it in defaults }, "kind ${event.kind}") }
-    }
-
-    @Test
-    fun givenRelaysGetNoDefaultTrustProvider() {
-        val local = RelayUrlNormalizer.normalizeOrNull("ws://127.0.0.1:7777")!!
-        val events = bootstrapAccountEvents(NostrSignerSync(KeyPair()), "t", setOf(local))
-        assertNull(events.trustProviderList)
-        assertTrue(events.all().none { it.kind == TrustProviderListEvent.KIND })
-    }
-
-    @Test
-    fun newAccountsStartWithBrainstormsHouseView() {
-        val events = bootstrapAccountEvents(NostrSignerSync(KeyPair()), "t")
-        val list = assertNotNull(events.trustProviderList)
-        assertTrue(list.verify())
-        assertTrue(list in events.all())
-        // Public rows, readable without decryption, the same ones the house observer publishes.
-        val rows = list.serviceProviders()
-        assertEquals(DefaultTrustProviderList, rows)
-        val rank = assertNotNull(rows.firstOrNull { it.service == ProviderTypes.rank })
-        assertEquals(BRAINSTORM_HOUSE_SERVICE_KEY, rank.pubkey)
-        assertEquals("wss://scores.brainstorm.world/", rank.relayUrl.url)
-        // It is not the user's own provider: the Web of Trust invitations keep showing.
-        assertTrue(rows.all { it.isDefaultTrustProvider() })
-        assertFalse(rank.copy(pubkey = "a".repeat(64)).isDefaultTrustProvider())
     }
 
     @Test
