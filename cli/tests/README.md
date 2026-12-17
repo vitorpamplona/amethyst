@@ -441,8 +441,10 @@ last tagged iOS release, `v2026.11.23` (MarmotKit 0.19.0, `3fce9546`); G Android
 release branch is merged but untagged (MarmotKit 0.22.0, `6ef5a348`). iOS 2026.12.09, likewise
 untagged, ships v0.23.0, cell A's engine. All of them predate post-quantum by default, so the
 post-quantum tests skip there. No released White Noise carries the post-quantum account proof
-`0x8011` (MDK publishes it from 0.24), so amy refuses to add one to a group it founded alone, which
-requires `0x8011`, with `lacks_pq_identity` (test 82 records it as a gap). Each cell keeps its own
+`0x8011` (MDK publishes it from 0.24). amy and the app found classical groups on `{0x8009}`, as
+MDK's app does, until White Noise ships 0.24, so a released White Noise can still be added later;
+under `AMY_MARMOT_NEW_GROUP_PQ=require` a group founded alone requires `0x8011`, and amy refuses one
+with `lacks_pq_identity` (test 82 then records it as a gap). Each cell keeps its own
 state dir and ports; the script's header lists them.
 
 amy and the app run the post-quantum ciphersuite `0x0020` beside `0x0001` by default

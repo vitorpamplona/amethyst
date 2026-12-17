@@ -490,8 +490,9 @@ test_82_large_group_both_ways() {
   add_out=$(amy_json marmot group add "$gid" "${npubs[@]}" "$B_NPUB" 2>>"$LOG_FILE") || why="${why:+$why; }amy group add of $((LARGE_N + 1)) members failed"
   printf '%s\n' "$add_out" >>"$LOG_FILE"
   b_status=$(printf '%s' "$add_out" | jq -r --arg b "$B_HEX" '.results[]? | select(.pubkey == $b) | .status' 2>/dev/null)
-  # A group amy founds alone requires 0x8011 (account-identity-proof-v3.md, "New group creation"),
-  # so amy refuses a wn whose KeyPackages carry no 0x8011 proof (MDK before 0.24, mdk#4210).
+  # A group amy founds alone requires 0x8011 only under AMY_MARMOT_NEW_GROUP_PQ=require or on 0x0020
+  # (account-identity-proof-v3.md, "New group creation"); then amy refuses a wn whose KeyPackages
+  # carry no 0x8011 proof (MDK before 0.24, mdk#4210). The default keeps classical groups on {0x8009}.
   if [[ "$b_status" == lacks_pq_identity ]]; then
     local refusal="(b) not run: amy's group requires 0x8011 and wn's KeyPackages carry none, so amy refuses to add wn (lacks_pq_identity), as the spec says"
     if [[ -n "$why" ]]; then record_result "$id" fail "$why$split_note; $refusal"; else record_result "$id" gap "(a) passed$split_note; $refusal"; fi

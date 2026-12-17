@@ -435,14 +435,19 @@ class Context(
             // seed) is refreshed in the run that sees it, not after the app's random 0 to 15 minutes.
             manager.pqKeyChangeRefreshWindowSecs = 0
             // The account's post-quantum identity (`0x8011`), on for every account that holds a key.
-            // `AMY_MARMOT_PQ=off` plays a client without it; `AMY_MARMOT_NEW_GROUP_PQ=keep-v2` keeps
-            // the groups it founds on {0x8009}, as MDK's app does (interop tests use both).
+            // `AMY_MARMOT_PQ=off` plays a client without it. Classical groups it founds stay on {0x8009},
+            // as MDK's app founds them, until White Noise ships MDK 0.24 (`NewGroupPqSelection.DEFAULT`);
+            // `AMY_MARMOT_NEW_GROUP_PQ=require` founds them on {0x8011} when every invitee carries it,
+            // `keep-v2` pins today's default (interop tests use all three).
             if (System.getenv("AMY_MARMOT_PQ") != "off" && dataDir.loadIdentityFileOrNull()?.secret != null) {
                 manager.pqIdentity = AccountPqIdentity(AmyPqSeedStore(dataDir), signer.pubKey)
             }
             manager.peerPqKeyPins = PeerPqKeyPins(MarmotPqPinBlobStore(deviceGroupBlobs), signer.pubKey)
             manager.heldWelcomeStore = MarmotHeldWelcomeBlobStore(deviceGroupBlobs)
-            if (System.getenv("AMY_MARMOT_NEW_GROUP_PQ") == "keep-v2") manager.newGroupPqSelection = MarmotManager.NewGroupPqSelection.KEEP_V2
+            when (System.getenv("AMY_MARMOT_NEW_GROUP_PQ")) {
+                "keep-v2" -> manager.newGroupPqSelection = MarmotManager.NewGroupPqSelection.KEEP_V2
+                "require" -> manager.newGroupPqSelection = MarmotManager.NewGroupPqSelection.REQUIRE_PQ_WHEN_ALL_CARRY
+            }
             // Ratchet trees by reference go through the account's Blossom servers too, on [okhttp].
             val mode = TreeReferenceMode.fromEnv()
             if (mode != TreeReferenceMode.OFF) {

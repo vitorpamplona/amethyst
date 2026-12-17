@@ -78,13 +78,15 @@ test_103_own_key_matches_keypackage() {
 }
 
 test_104_amy_group_requires_v3() {
-  banner "Test 104 — amy founds a group with wn: {0x8011} when every invitee carries it"
+  banner "Test 104 — amy founds a group with wn under AMY_MARMOT_NEW_GROUP_PQ=require: {0x8011} when every invitee carries it"
   local id="104 amy-founded group requires 0x8011"
   local out gid b_ignore b_gid status v2 v3
   b_ignore=$(snapshot_invites B)
-  out=$(amy_json marmot group create --name "Interop-104") || { record_result "$id" fail "amy create failed"; return; }
+  # The spec's SHOULD ("New group selection"). Off by default until White Noise ships MDK 0.24
+  # (NewGroupPqSelection.DEFAULT); test 106 checks the default.
+  out=$(AMY_MARMOT_NEW_GROUP_PQ=require amy_json marmot group create --name "Interop-104") || { record_result "$id" fail "amy create failed"; return; }
   gid=$(printf '%s' "$out" | jq -r '.group_id // empty')
-  out=$(amy_json marmot group add "$gid" "$B_NPUB") || { record_result "$id" fail "amy could not add B"; return; }
+  out=$(AMY_MARMOT_NEW_GROUP_PQ=require amy_json marmot group add "$gid" "$B_NPUB") || { record_result "$id" fail "amy could not add B"; return; }
   printf 'test 104 add: %s\n' "$out" >>"$LOG_FILE"
   b_gid=$(wait_for_invite B 90 "$b_ignore") || { record_result "$id" fail "wn never received the Welcome"; return; }
   wn_b groups accept "$b_gid" >>"$LOG_FILE" 2>&1 || true
@@ -138,12 +140,17 @@ test_106_enable_v3_in_existing_group() {
   local id="106 enable 0x8011 in an existing group"
   local out gid b_ignore b_gid err
   b_ignore=$(snapshot_invites B)
-  out=$(AMY_MARMOT_NEW_GROUP_PQ=keep-v2 amy_json marmot group create --name "Interop-106") || { record_result "$id" fail "amy create failed"; return; }
+  # The default founds a classical group on {0x8009}, as MDK's app does, until White Noise ships
+  # MDK 0.24 (NewGroupPqSelection.DEFAULT); a 0x0020 group takes {0x8011} (test 104's path).
+  out=$(amy_json marmot group create --name "Interop-106") || { record_result "$id" fail "amy create failed"; return; }
   gid=$(printf '%s' "$out" | jq -r '.group_id // empty')
-  AMY_MARMOT_NEW_GROUP_PQ=keep-v2 amy_json marmot group add "$gid" "$B_NPUB" >/dev/null || { record_result "$id" fail "amy could not add B"; return; }
+  amy_json marmot group add "$gid" "$B_NPUB" >/dev/null || { record_result "$id" fail "amy could not add B"; return; }
   b_gid=$(wait_for_invite B 90 "$b_ignore") || { record_result "$id" fail "wn never received the Welcome"; return; }
   wn_b groups accept "$b_gid" >>"$LOG_FILE" 2>&1 || true
-  [[ "$(amy_json marmot group pq-status "$gid" | jq -r '.requires_0x8011')" == false ]] || { record_result "$id" fail "AMY_MARMOT_NEW_GROUP_PQ=keep-v2 still founded a 0x8011 group"; return; }
+  if [[ "$(pq_group_suite "$gid")" == 0x0020 ]]; then
+    record_result "$id" gap "amy and wn share 0x0020, so the group requires 0x8011 from the start and has nothing to enable"; return
+  fi
+  [[ "$(amy_json marmot group pq-status "$gid" | jq -r '.requires_0x8011')" == false ]] || { record_result "$id" fail "amy's default founded a classical group on 0x8011, not {0x8009}"; return; }
   if ! pqid_wn_has_v3; then
     err=$(pqid_amy_error marmot group require-pq "$gid")
     [[ "$err" == pq_activation_blocked ]] || { record_result "$id" fail "require-pq with a member lacking 0x8011 gave '$err', not pq_activation_blocked"; return; }
