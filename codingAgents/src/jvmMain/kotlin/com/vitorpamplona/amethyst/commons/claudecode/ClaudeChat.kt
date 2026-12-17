@@ -49,11 +49,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonArray
 import java.io.File
 import java.io.IOException
@@ -227,6 +229,9 @@ data class ClaudeChatState(
 ) {
     val isBusy: Boolean get() = status == ChatStatus.STARTING || status == ChatStatus.WORKING || status == ChatStatus.NEEDS_APPROVAL
 
+    /** The agent is starting or working, not waiting on the user. */
+    val isWorking: Boolean get() = status == ChatStatus.STARTING || status == ChatStatus.WORKING
+
     /** What the agent waits on is an answer to its questions, not an approval. */
     val isAsking: Boolean get() = pendingPermissions.firstOrNull()?.questions != null
 
@@ -361,6 +366,15 @@ class ClaudeChat internal constructor(
 
     /** Sends on their way but not yet running as a turn: a second Try again meanwhile would send twice. */
     private val sendsInFlight = AtomicInteger(0)
+
+    /** When the user last sent a message here: one sent after an archive brings the user back to it. */
+    @Volatile
+    var lastSentAt = 0L
+        private set
+
+    /** The process was ended on purpose ([stopWhenIdle]): its end is no failure for the user to see. */
+    @Volatile
+    private var stoppedOnPurpose: AgentConnection? = null
     private var connection: AgentConnection? = null
 
     /**
@@ -611,6 +625,7 @@ class ClaudeChat internal constructor(
         if (trimmed == CLEAR_COMMAND) clearRequested = true
         val sent = images.mapIndexed { i, image -> SentImage(image.name, imageFiles.getOrNull(i)?.absolutePath) }
         lastSent = SentPrompt(trimmed, images, imageFiles)
+        lastSentAt = System.currentTimeMillis()
         sendsInFlight.incrementAndGet()
         scope.launch {
             try {
@@ -824,6 +839,43 @@ class ClaudeChat internal constructor(
     }
 
     /**
+     * Ends the process, and what it still runs in the background, once the agent stops working:
+     * the session was archived. A turn waiting on the user (a permission, a question) ends too, as
+     * nobody is going to answer it. Unlike [kill], the next message starts the process again.
+     */
+    suspend fun stopWhenIdle(
+        /** When the session was archived: a message the user sent since means they are back in it. */
+        archivedAt: Long,
+        /** Asked again just before the stop: false when the session was brought back meanwhile. */
+        stillWanted: () -> Boolean = { true },
+    ): Boolean {
+        fun userIsBack() = lastSentAt > archivedAt || !stillWanted()
+
+        // A message sent before the archive and not started yet is work too: it runs first.
+        fun idle() = !_state.value.isWorking && sendsInFlight.get() == 0
+        while (true) {
+            // Looked at again now and then: being brought back, or a send ending, changes no status.
+            while (!idle() && !userIsBack()) {
+                withTimeoutOrNull(IDLE_RECHECK_MS) { _state.first { !it.isWorking && sendsInFlight.get() == 0 } }
+            }
+            if (userIsBack()) return false
+            val stopped =
+                lock.withLock {
+                    // A turn that started meanwhile (the agent's own, a subagent reporting back) runs to its end first.
+                    if (!idle() || userIsBack()) return@withLock false
+                    val c = connection ?: return@withLock true
+                    // Stopped already, and not yet seen to end: once is enough.
+                    if (stoppedOnPurpose === c) return@withLock true
+                    stoppedOnPurpose = c
+                    // Waits for the process to exit: not on the main thread.
+                    withContext(Dispatchers.IO) { c.kill() }
+                    true
+                }
+            if (stopped) return true
+        }
+    }
+
+    /**
      * Ends the process now (app exit, session deleted), and one still starting as soon as it is
      * up. Blocks briefly while the process exits: call it off the main thread.
      */
@@ -962,9 +1014,15 @@ class ClaudeChat internal constructor(
             // turn is not this one's to end.
             if (connection !== c) return@withLock
             connection = null
+            val onPurpose = stoppedOnPurpose === c
+            if (onPurpose) stoppedOnPurpose = null
             val wasBusy = _state.value.isBusy
             val error = if (code != null && code != 0 && wasBusy) ChatError.Exited(code, c.stderrTail().takeLast(STDERR_SHOWN)) else null
-            if (wasBusy) {
+            if (wasBusy && onPurpose) {
+                // Waiting on the user when the session was archived: nobody was going to answer. It
+                // ends quietly, not as a failure that asks for the user.
+                finishTurn(failed = false, tellUser = false) { it.copy(status = ChatStatus.ENDED, backgroundTasks = emptyList()) }
+            } else if (wasBusy) {
                 // A turn the process's end cut short is over too, and failed: the user has to look.
                 transcript.addNotice(NoticeKind.PROCESS_ENDED)
                 finishTurn(failed = true) { it.copy(status = ChatStatus.ENDED, error = error ?: it.error, backgroundTasks = emptyList()) }
@@ -1170,6 +1228,9 @@ class ClaudeChat internal constructor(
     companion object {
         /** The CLI command that empties the conversation and starts a new session. */
         const val CLEAR_COMMAND = "/clear"
+
+        /** How often [stopWhenIdle] looks again at what no status change announces. */
+        private const val IDLE_RECHECK_MS = 500L
 
         /** The variables that point an agent at another account's sign-in: Claude Code's and Codex's. */
         val ACCOUNT_HOMES = setOf("CLAUDE_CONFIG_DIR", "CODEX_HOME")
