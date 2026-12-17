@@ -300,6 +300,11 @@ class ClaudeChat internal constructor(
     private val containerFor: suspend (File) -> ContainerLaunch? = { null },
     /** The agent said how much of the account's plan is used: for the service, which keeps it per agent. */
     private val onPlanUsage: (PlanUsage) -> Unit = {},
+    /**
+     * The first message of a new chat with no name went out: for the service, which asks the agent
+     * for a title ([SessionTitles]). Called once, and never for a resumed session or a copy.
+     */
+    private val onFirstPrompt: (String) -> Unit = {},
 ) {
     private val workDir = cwd
 
@@ -409,6 +414,10 @@ class ClaudeChat internal constructor(
     /** The name a new chat was given, for the CLI's session once it exists. */
     @Volatile
     private var titleToApply: String? = if (resumeSessionId == null) title else null
+
+    /** Whether [onFirstPrompt] is still to come: only a new chat that has no name yet asks. */
+    @Volatile
+    private var titleWanted: Boolean = resumeSessionId == null && title.isNullOrBlank()
 
     private val _state =
         MutableStateFlow(
@@ -652,6 +661,11 @@ class ClaudeChat internal constructor(
         }
         lock.withLock {
             transcript.addPrompt(trimmed, sent)
+            // A slash command says nothing about the conversation: the first real message names it.
+            if (titleWanted && trimmed.isNotEmpty() && !trimmed.startsWith("/")) {
+                titleWanted = false
+                if (_state.value.title.isNullOrBlank()) onFirstPrompt(trimmed)
+            }
             publish {
                 it.copy(
                     status = ChatStatus.WORKING,
@@ -813,6 +827,7 @@ class ClaudeChat internal constructor(
 
     /** A name for a session that doesn't exist yet: shown now, given to the session when the CLI creates it. */
     internal fun nameBeforeStart(title: String) {
+        titleWanted = false
         titleToApply = title
         publish { it.copy(title = title) }
     }

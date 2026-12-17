@@ -330,4 +330,32 @@ class AskAsideTest {
             val chatty = FakeAgent("Sure! I would name this branch after the login crash it fixes.")
             assertEquals("fix-crash-log", service(chatty).nameWorkstream("Can you fix the crash when I log in?", chatty))
         }
+
+    @Test
+    fun aSessionIsTitledByTheAgentsQuickModelWithNoToolsAndNothingKept() =
+        runBlocking {
+            val agent = FakeAgent("\"Fix login crash on Android.\"", quickModel = "haiku")
+            val service = service(agent)
+
+            assertEquals("Fix login crash on Android", service.titleSession("Can you fix the crash when I log in?", agent))
+
+            val options = agent.started.single()
+            assertEquals("haiku", options.model)
+            assertNull(options.resumeSessionId)
+            assertTrue(options.onlyHostTools)
+            assertFalse(options.persist)
+            assertTrue("Can you fix the crash when I log in?" in agent.sent.await())
+            assertEquals(listOf("copy"), agent.deleted)
+            assertTrue(agent.killed)
+        }
+
+    @Test
+    fun aSessionTheAgentCannotTitleHasNoTitle() =
+        runBlocking {
+            val silent = FakeAgent(reply = null)
+            assertNull(service(silent).titleSession("Can you fix the crash when I log in?", silent, timeoutMs = 300))
+
+            val chatty = FakeAgent("Sure! Here is a good title for the conversation that fixes the login crash you mentioned.")
+            assertNull(service(chatty).titleSession("Can you fix the crash when I log in?", chatty))
+        }
 }

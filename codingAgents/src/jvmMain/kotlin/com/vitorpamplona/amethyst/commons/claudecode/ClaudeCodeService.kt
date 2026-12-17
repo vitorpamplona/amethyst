@@ -1143,6 +1143,56 @@ class ClaudeCodeService(
     }
 
     /**
+     * A title for a session that starts with [prompt], like the ones the CLI gives the sessions it
+     * runs in a terminal: asked of [agent] on its quick model, with no tools and nothing saved.
+     * Null when it can't answer in [timeoutMs] or says something that is no title: the chat is
+     * then still called by its first line ([firstPromptLine]).
+     */
+    suspend fun titleSession(
+        prompt: String,
+        agent: AgentBackend = backend,
+        timeoutMs: Long = NAMING_TIMEOUT_MS,
+    ): String? {
+        if (prompt.isBlank()) return null
+        val dir = File(agentWorkspaces.root, NAMING_FOLDER)
+        val ready = withContext(Dispatchers.IO) { dir.mkdirs() || dir.isDirectory }
+        if (!ready) {
+            Log.w(TAG) { "Could not create $dir" }
+            return null
+        }
+        if (agent.executable() == null) return null
+        val options =
+            AgentStartOptions(
+                cwd = dir,
+                model = agent.capabilities.quickModel,
+                permissionMode = if (PermissionMode.PLAN in agent.capabilities.modes) PermissionMode.PLAN else PermissionMode.DEFAULT,
+                onlyHostTools = true,
+                persist = false,
+            )
+        return SessionTitles.fromReply(askOnce(agent, options, SessionTitles.namingPrompt(prompt), timeoutMs, ownSessionId = null))
+    }
+
+    /** Names the new chat [key] after its first [prompt], unless the user named it while the agent thought. */
+    private suspend fun titleNewChat(
+        key: String,
+        prompt: String,
+        agent: AgentBackend,
+    ) {
+        val title = titleSession(prompt, agent) ?: return
+        val chat = chats.value[key] ?: return
+        if (!chat.state.value.title
+                .isNullOrBlank()
+        ) {
+            return
+        }
+        try {
+            renameChat(key, title)
+        } catch (e: IOException) {
+            Log.w(TAG, "Could not title the session", e)
+        }
+    }
+
+    /**
      * Runs [workspace]'s environment setup, showing its output in [chat], and records how it went.
      * Throws [SetupFailedException] when it fails: the chat shows it with its way on ([retrySetup], [skipSetup]).
      */
@@ -1333,6 +1383,8 @@ class ClaudeCodeService(
                 restoreFolder = ::restoreBeforeStart,
                 containerFor = ::containerFor,
                 onPlanUsage = { planUsage.report(agent.id, it) },
+                // A coding chat is titled the way the CLI titles its own sessions; the settings chat is not listed.
+                onFirstPrompt = { prompt -> if (kind == ChatKind.CODE) scope.launch { titleNewChat(key, prompt, agent) } },
                 folderBrief = { dir ->
                     val workspace =
                         agentWorkspaces.of(dir)?.let { ws ->
