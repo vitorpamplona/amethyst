@@ -49,6 +49,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -226,6 +227,9 @@ data class ClaudeChatState(
     val backgroundTasks: List<BackgroundTask> = emptyList(),
 ) {
     val isBusy: Boolean get() = status == ChatStatus.STARTING || status == ChatStatus.WORKING || status == ChatStatus.NEEDS_APPROVAL
+
+    /** The agent is starting or working, not waiting on the user. */
+    val isWorking: Boolean get() = status == ChatStatus.STARTING || status == ChatStatus.WORKING
 
     /** What the agent waits on is an answer to its questions, not an approval. */
     val isAsking: Boolean get() = pendingPermissions.firstOrNull()?.questions != null
@@ -821,6 +825,21 @@ class ClaudeChat internal constructor(
     /** Ends the process after the running turn. */
     fun close() {
         scope.launch { connection?.close() }
+    }
+
+    /**
+     * Ends the process, and what it still runs in the background, once the agent stops working:
+     * the session was archived. A turn waiting on the user (a permission, a question) ends too, as
+     * nobody is going to answer it. Unlike [kill], the next message starts the process again.
+     */
+    suspend fun stopWhenIdle() {
+        _state.first { !it.isWorking }
+        lock.withLock {
+            // A message sent meanwhile started a turn: the user is back in this session.
+            if (_state.value.isWorking) return@withLock
+            // Waits for the process to exit: not on the main thread.
+            withContext(Dispatchers.IO) { connection?.kill() }
+        }
     }
 
     /**

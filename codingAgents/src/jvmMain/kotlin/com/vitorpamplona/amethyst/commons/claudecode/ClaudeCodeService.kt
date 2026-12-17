@@ -182,6 +182,8 @@ class ClaudeCodeService(
     /** The containers workstreams run in, when the user picks one for a new workstream. */
     val agentContainers: AgentContainers =
         AgentContainers(agentWorkspaces.root, mirrorOf = { url -> runBlocking { agentWorkspaces.refreshMirror(url) } }),
+    /** Stops the emulators and simulators an owner ([deviceOwner]) started. */
+    private val releaseDevices: (owner: String) -> Unit = { Devices.shared.releaseOwner(it) },
 ) {
     /** Every agent whose sessions the list shows: the coding agents, and the assistant's online one. */
     private val allAgents: List<AgentBackend> get() = backends + online
@@ -190,7 +192,8 @@ class ClaudeCodeService(
         backend: AgentBackend,
         scope: CoroutineScope,
         agentWorkspaces: AgentWorkspaces,
-    ) : this(listOf(backend), scope, agentWorkspaces, deviceTools = false)
+        releaseDevices: (owner: String) -> Unit = {},
+    ) : this(listOf(backend), scope, agentWorkspaces, deviceTools = false, releaseDevices = releaseDevices)
 
     /** The default agent: Claude Code. */
     val backend: AgentBackend get() = backends.first()
@@ -334,16 +337,24 @@ class ClaudeCodeService(
                         }
                         val last = containerActivity.getOrPut(ws.id) { now }
                         if (now - last < CONTAINER_IDLE_MS) return@forEach
-                        val runtime = agentContainers.runtime() ?: return@forEach
-                        val name = ws.container!!.name
-                        if (runtime.state(name) != "running") return@forEach
-                        // Idle chats end first, so their next message starts the agent and the container again.
-                        chatsIn(ws).forEach { it.close() }
-                        runtime.stop(name)
-                        Log.d(TAG) { "Stopped the idle container of ${ws.id}" }
+                        if (stopContainer(ws)) Log.d(TAG) { "Stopped the idle container of ${ws.id}" }
                     }
                 }
             }
+    }
+
+    /**
+     * Stops [workspace]'s container, its files kept in the volume: what it ran goes with it, the
+     * displays desktop apps drew on included. Idle chats end first, so their next message starts
+     * the agent and the container again. Whether it was running. Blocking.
+     */
+    private fun stopContainer(workspace: AgentWorkspace): Boolean {
+        val name = workspace.container?.name ?: return false
+        val runtime = agentContainers.runtime() ?: return false
+        if (runtime.state(name) != "running") return false
+        chatsIn(workspace).forEach { it.close() }
+        runtime.stop(name)
+        return true
     }
 
     /**
@@ -478,7 +489,7 @@ class ClaudeCodeService(
         agentWorkspaces.delete(workspace)
         workspacesState.update { list -> list.filter { it.id != workspace.id } }
         // Its emulator copies held only its work.
-        Devices.shared.releaseOwner(workspace.id)
+        releaseDevices(workspace.id)
         if (thenRefresh) refresh()
     }
 
@@ -586,7 +597,7 @@ class ClaudeCodeService(
                 val freed = agentWorkspaces.free(current)
                 replaceWorkspace(freed)
                 // Idle long enough to give its disk back: its emulator copies go too.
-                Devices.shared.releaseOwner(freed.id)
+                releaseDevices(freed.id)
                 workspaceSizes[freed.id] = 0L to System.currentTimeMillis()
                 true
             } catch (e: IOException) {
@@ -722,26 +733,77 @@ class ClaudeCodeService(
     }
 
     /**
-     * Archives the row's session, or brings it back ([setArchived]).
+     * Archives the row's session, or brings it back ([setArchived]). The list shows it moved at
+     * once; the rest runs on the service's scope, so it goes on when the screen goes away.
      *
-     * Archived, its chat ends when idle (the next message starts it again), and, when the user lets
-     * the app clean up on its own ([AgentPreferences.autoCleanup]), its workstream's clones are
-     * freed once every session there is archived ([freeWorkspace]). Brought back, it is
-     * listed again as it is: a freed workstream's clones come back with its next message.
+     * Archived, what the session started is stopped once its agent stops working
+     * ([cleanUpArchived]). Brought back, it is listed again as it is: its next message starts the
+     * agent again, and a freed workstream's clones come back with it. The job does both; null when
+     * the row has no session yet.
      */
-    suspend fun archive(
+    fun archive(
         row: ClaudeSessionRow,
         archived: Boolean,
+    ): Job? {
+        val sessionId = row.sessionId ?: return null
+        archiving.update { it + (sessionId to archived) }
+        rebuildRows()
+        // Brought back before the last archive's cleanup ran: it must not stop what the user is back to.
+        archiveCleanups.remove(sessionId)?.cancel()
+        val job =
+            scope.launch {
+                try {
+                    setArchived(listOf(sessionId), archived)
+                    refresh()
+                } catch (e: IOException) {
+                    Log.w(TAG, "Could not archive the session", e)
+                    return@launch
+                } finally {
+                    archiving.update { if (it[sessionId] == archived) it - sessionId else it }
+                    rebuildRows()
+                }
+                if (archived) cleanUpArchived(row, sessionId)
+            }
+        if (archived) archiveCleanups[sessionId] = job
+        job.invokeOnCompletion { archiveCleanups.remove(sessionId, job) }
+        return job
+    }
+
+    /** Sessions archived or brought back whose change isn't saved yet: the list shows them moved already. */
+    private val archiving = MutableStateFlow<Map<String, Boolean>>(emptyMap())
+
+    /** The cleanup each archived session still runs ([cleanUpArchived]), by its id. */
+    private val archiveCleanups = ConcurrentHashMap<String, Job>()
+
+    /**
+     * Stops what [sessionId] started, once its agent stops working: its process and the background
+     * tasks it ran, then the emulators and simulators it started. In a workstream those are
+     * shared by its sessions, so they stop only once every one of them is archived, with the
+     * workstream's container (its displays and processes go with it) and, when the user lets the
+     * app give disk back on its own ([AgentPreferences.autoCleanup]), its clones ([freeWorkspace]).
+     */
+    private suspend fun cleanUpArchived(
+        row: ClaudeSessionRow,
+        sessionId: String,
     ) {
-        val sessionId = row.sessionId ?: return
-        setArchived(listOf(sessionId), archived)
-        if (archived) {
-            // An idle chat would sit there "Ready" under Archived, holding a process.
-            chats.value[row.key]?.takeIf { !it.state.value.isBusy }?.close()
-            // Only when the user lets the app give disk back on its own ([AgentPreferences.autoCleanup]).
-            if (preferences.value.autoCleanup) workspaceOf(row.cwd)?.takeIf { everySessionArchived(it, sessionId) }?.let { freeWorkspace(it) }
+        val chat = chats.value[row.key]
+        chat?.stopWhenIdle()
+        // A chat outside a workstream owns its copies ([deviceOwner]).
+        releaseDevices(row.key)
+        // The folder the chat screen named the owner by: the saved one may be the same folder by
+        // another path (macOS saves /tmp as /private/tmp).
+        val workspace = workspaceOf(chat?.state?.value?.cwd) ?: workspaceOf(row.cwd) ?: return
+        if (!everySessionArchived(workspace, sessionId)) return
+        // Every session is archived: chats still working in it are left to finish first.
+        chatsIn(workspace).forEach { it.stopWhenIdle() }
+        if (!everySessionArchived(workspace, sessionId)) return
+        releaseDevices(workspace.id)
+        if (workspace.container != null) {
+            withContext(Dispatchers.IO) { stopContainer(workspace) }
+        } else if (preferences.value.autoCleanup) {
+            freeWorkspace(workspace)
+            refresh()
         }
-        refresh()
     }
 
     /** Archives [sessionIds], or brings them back: with each agent's own archive when it keeps one, else with the app's. */
@@ -761,15 +823,27 @@ class ClaudeCodeService(
             }
     }
 
-    /** Whether every saved session in [workspace] is archived, [justArchived] counted as one. */
+    /**
+     * Whether every session in [workspace] is archived, [justArchived] counted as one: each saved
+     * one, and each chat open there, a new one not saved yet included.
+     */
     private fun everySessionArchived(
         workspace: AgentWorkspace,
         justArchived: String,
     ): Boolean {
         val appArchived = preferences.value.archivedSessions
-        return saved.value
-            .filter { workspaceOf(it.cwd)?.id == workspace.id }
-            .all { it.sessionId == justArchived || it.archived || it.sessionId in appArchived }
+        val savedArchived =
+            saved.value
+                .filter { it.archived || it.sessionId in appArchived }
+                .mapTo(HashSet()) { it.sessionId }
+        val pending = archiving.value
+
+        fun isArchived(id: String) = id == justArchived || (pending[id] ?: (id in savedArchived))
+        return saved.value.filter { workspaceOf(it.cwd)?.id == workspace.id }.all { isArchived(it.sessionId) } &&
+            chatsIn(workspace).all { chat ->
+                chat.state.value.sessionId
+                    ?.let(::isArchived) == true
+            }
     }
 
     private val _executable = MutableStateFlow<File?>(null)
@@ -1612,7 +1686,7 @@ class ClaudeCodeService(
             watchers.remove(row.key)?.cancel()
             chats.update { it - row.key }
             // A chat outside a workstream owns its emulator copy: it goes with the chat.
-            Devices.shared.releaseOwner(row.key)
+            releaseDevices(row.key)
             // Its own status watcher is gone: a chat deleted while waiting must leave the count.
             recountNeedsYou()
             rebuildRows()
@@ -1837,6 +1911,7 @@ class ClaudeCodeService(
         val live = elsewhere.value
         val gone = goneFolders
         val appArchived = preferences.value.archivedSessions
+        val pendingArchive = archiving.value
         // Walking the process tree reads every process on the machine: only when a session is
         // open elsewhere and the question is whether that is one of this app's own.
         val ownPids by lazy {
@@ -1874,8 +1949,8 @@ class ClaudeCodeService(
                             ?.size ?: 0,
                     openElsewhere = live[info.sessionId]?.takeIf { it.pid !in ownPids },
                     project = projectOf(info.cwd),
-                    archived = info.cwd in gone || info.archived || info.sessionId in appArchived,
-                    userArchived = info.archived || info.sessionId in appArchived,
+                    archived = info.cwd in gone || (pendingArchive[info.sessionId] ?: (info.archived || info.sessionId in appArchived)),
+                    userArchived = pendingArchive[info.sessionId] ?: (info.archived || info.sessionId in appArchived),
                     workspace = workspace,
                     workspaceSize = workspace?.takeIf { !freed }?.let { workspaceSizes[it.id]?.first },
                     agentId = backendOf(info.sessionId).id,
