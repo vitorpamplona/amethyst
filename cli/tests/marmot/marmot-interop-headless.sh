@@ -128,7 +128,9 @@ if [[ $RESET_STATE -eq 1 && -d "$STATE_DIR" ]]; then
   # ids. Leaving it behind a wipe leaves ids naming groups nobody is in any
   # more, and a later `--tests` subset that consumes without re-creating then
   # fails on "not a member" for a group id from a previous run.
-  rm -rf "$STATE_DIR/.amy" "$B_DIR" "$C_DIR" "$RELAY_DATA" "$STATE_DIR/run.env"
+  # Test 82's member accounts (M/) too: a member that kept an earlier run's group of the same
+  # name, holding the same message, joined that one instead and spoke where B is not.
+  rm -rf "$STATE_DIR/.amy" "$B_DIR" "$C_DIR" "$RELAY_DATA" "$STATE_DIR/run.env" "$STATE_DIR/M"
 fi
 
 mkdir -p "$STATE_DIR" "$LOG_DIR" "$B_DIR/logs" "$C_DIR/logs"

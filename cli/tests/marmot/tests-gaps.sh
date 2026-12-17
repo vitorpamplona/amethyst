@@ -548,7 +548,12 @@ test_82_large_group_both_ways() {
       grep -a -i "error\|fail\|unable\|epoch" "$B_DIR/logs/"*.log 2>/dev/null | tail -n 30 >>"$LOG_FILE" || true
     fi
   fi
-  [[ -z "$why" ]] && record_result "$id" pass "wn founded with $half and added $(( LARGE_N - half )) in one Commit${split_note}, all $LARGE_N joined; amy added $((LARGE_N + 1)) in one Commit and B reads a $((LARGE_N + 2))-member group" \
+  # And B, last: amy reads wn in the group amy founded alone.
+  if [[ -z "$why" ]]; then
+    wn_b messages send "$mls_b" "large-from-wn-82" >>"$LOG_FILE" 2>&1 || why="wn send failed"
+    amy_json marmot await message "$gid" --match "large-from-wn-82" --timeout 90 >/dev/null || why="${why:+$why; }amy never read B's message in the large group"
+  fi
+  [[ -z "$why" ]] && record_result "$id" pass "wn founded with $half and added $(( LARGE_N - half ))${split_note:- in one Commit}, all $LARGE_N joined; amy founded alone, added $((LARGE_N + 1)) in one Commit, and amy and B read each other in a $((LARGE_N + 2))-member group" \
     || record_result "$id" fail "$why$split_note"
 }
 

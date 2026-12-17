@@ -7,10 +7,11 @@
 #
 #   ui_20_pq_identity_screen   Settings > Messages > Post-quantum identity shows the key; the
 #                              app's KeyPackage proves it (read by an amy reader)
-#   ui_21_pq_group_section     B founds a {0x8009} group with the app and C and makes the app an
-#                              admin; Group Info shows "Not required" and the Require button
+#   ui_21_pq_group_section     B founds a group with the app and C and makes the app an admin;
+#                              on 0x0001 Group Info shows "Not required" and the Require button,
+#                              on 0x0020 (all three run it) "Required" from the start
 #   ui_22_pq_app_requires      the app requires post-quantum identities from Group Info; B and the
-#                              app still talk
+#                              app still talk (a gap on a 0x0020 group, which has nothing to enable)
 #   ui_23_pq_key_change_banner C loses its seed and refreshes its leaf; the chat shows the
 #                              key-change banner
 #   ui_24_pq_review_confirm    Review opens the identity screen; the app confirms C's new key
@@ -173,6 +174,14 @@ ui_21_pq_group_section() {
   ui_open_first_chat
   drive click "$UI_CHAT_INFO_X" "$UI_HEADER_Y" ";" sleep 2500
   shot ui21-group-info-pq
+  # With 0x0020 on the app, B and C, wn founds on 0x0020, which requires {0x8011} from the start:
+  # Group Info shows Required and no Require button, and ui_22 has nothing to enable.
+  if pqs_enabled; then
+    PQ_P1_SUITE=0x0020
+    record_result ui_21_pq_group_section pass "read the screenshot: B founded on 0x0020, so Required from the start, a key line per member"
+    return
+  fi
+  PQ_P1_SUITE=0x0001
   record_result ui_21_pq_group_section pass "read the screenshot: Not required, the Require button, a key line per member"
 }
 
@@ -181,6 +190,7 @@ ui_22_pq_app_requires() {
   step "ui_22: the app requires post-quantum identities in Group Info"
   [[ -n "$PQ_P1" ]] || { record_result ui_22_pq_app_requires skip "no group from ui_21"; return; }
   if ! pq_wn_has_v3; then record_result ui_22_pq_app_requires gap "this MDK predates 0x8011: Group Info offers no Require button while B and C carry no key"; return; fi
+  [[ "${PQ_P1_SUITE:-}" == 0x0020 ]] && { record_result ui_22_pq_app_requires gap "B's group is on 0x0020 and requires 0x8011 from the start: nothing to enable (cells C and D run the Require button)"; return; }
   local mark; mark=$(app_log_lines)
   drive click "$UI_PQ_REQUIRE_X" "$UI_PQ_REQUIRE_Y" ";" sleep 1500
   shot ui22-require-dialog
