@@ -3244,11 +3244,6 @@
     <string name="relay_checkup_failure_signer">உங்கள் கையொப்பமிடுபவரால் சோதனை நிகழ்வுகளில் கையொப்பமிட முடியவில்லை. அதைத் திறந்து, மீண்டும் முயலுங்கள்.</string>
     <string name="relay_checkup_try_again">மீண்டும் முயல்க</string>
     <string name="relay_checkup_open_relay_settings">Relay அமைப்புகளைத் திற</string>
-    <plurals name="relay_checkup_needs_attention">
-        <item quantity="one">%1$d விஷயம் கவனிக்க வேண்டும்</item>
-        <item quantity="other">%1$d விஷயங்கள் கவனிக்க வேண்டும்</item>
-    </plurals>
-    <string name="relay_checkup_all_good">எல்லாம் சரி</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
     <string name="relay_checkup_checked_just_now">இப்போதுதான் சோதிக்கப்பட்டது</string>
     <plurals name="relay_checkup_checked_minutes_ago">
@@ -3264,30 +3259,12 @@
         <item quantity="other">%1$d நாட்கள் முன் சோதிக்கப்பட்டது</item>
     </plurals>
     <string name="relay_checkup_findability_title">உங்கள் சுயவிவரமும் பட்டியல்களும்</string>
-    <string name="relay_checkup_findability_sub">உங்கள் அவுட்பாக்ஸ் ரிலேக்கள் உங்கள் சுயவிவரத்தையும் பட்டியல்களையும் மற்ற செயலிகளுக்குத் தருகின்றன, உங்கள் குறியீட்டாளர்கள் நீங்கள் எங்கே இடுகையிடுகிறீர்கள் என்று சொல்கின்றன. அனைத்திலும் சமீபத்திய நகல் இருக்க வேண்டும்.</string>
     <string name="relay_checkup_kind_profile">சுயவிவரம்</string>
     <string name="relay_checkup_kind_follows">பின்தொடர்வு பட்டியல்</string>
     <string name="relay_checkup_kind_relay_list">ரிலே பட்டியல்</string>
     <string name="relay_checkup_kind_dm_relays">DM ரிலேக்கள்</string>
     <string name="relay_checkup_kind_key_package_relays">KeyPackage Relays</string>
     <string name="relay_checkup_kind_other">Kind %1$d</string>
-    <string name="relay_checkup_up_to_date">%2$d இல் %1$d புதுப்பித்த நிலையில்</string>
-    <plurals name="relay_checkup_old_copy_on_list">
-        <item quantity="one">%1$s இல் பழைய நகல் உள்ளது</item>
-        <item quantity="other">%1$s இல் பழைய நகல் உள்ளது</item>
-    </plurals>
-    <plurals name="relay_checkup_old_copy_on_more">
-        <item quantity="one">%1$s மற்றும் இன்னும் %2$d இல் பழைய நகல் உள்ளது</item>
-        <item quantity="other">%1$s மற்றும் இன்னும் %2$d இல் பழைய நகல் உள்ளது</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_list">
-        <item quantity="one">%1$s இல் இது இல்லை</item>
-        <item quantity="other">%1$s இல் இது இல்லை</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_more">
-        <item quantity="one">%1$s மற்றும் இன்னும் %2$d இல் இது இல்லை</item>
-        <item quantity="other">%1$s மற்றும் இன்னும் %2$d இல் இது இல்லை</item>
-    </plurals>
     <string name="relay_checkup_send_latest">சமீபத்திய பட்டியல்களை அனுப்பு</string>
     <string name="relay_checkup_sending">அனுப்புகிறது…</string>
     <plurals name="relay_checkup_sent_to">
@@ -3342,26 +3319,12 @@
     <string name="relay_checkup_verdict_needs_login">உள்நுழைவு தேவை</string>
     <string name="relay_checkup_verdict_offline">ஆஃப்லைன்</string>
     <string name="relay_checkup_verdict_not_tested">இன்னும் சோதிக்கவில்லை</string>
-    <string name="relay_checkup_cell_private">தனிப்பட்ட</string>
-    <string name="relay_checkup_cell_current">புதுப்பித்தது</string>
-    <string name="relay_checkup_cell_finds_you">உங்களைக் காண்கிறது</string>
-    <string name="relay_checkup_cell_count">%1$s/%2$s</string>
     <string name="relay_checkup_pill_up_to_date">புதுப்பித்தது</string>
-    <string name="relay_checkup_pill_empty">காலி</string>
-    <string name="relay_checkup_pill_add">%1$d சேர்</string>
     <plurals name="relay_checkup_pill_issues">
         <item quantity="one">%1$d சிக்கல்</item>
         <item quantity="other">%1$d சிக்கல்கள்</item>
     </plurals>
     <string name="relay_checkup_advice_empty">இங்கே உங்களிடம் ரிலேக்கள் இல்லை. சிறந்த எண்ணிக்கை 3.</string>
-    <plurals name="relay_checkup_advice_more">
-        <item quantity="one">%1$d ரிலே. 3-க்கு மேல் உள்ள ஒவ்வொன்றும், மற்றவர்களின் செயலிகள் படிக்க அல்லது அனுப்ப வேண்டிய இன்னொரு ரிலே ஆகும்.</item>
-        <item quantity="other">%1$d ரிலேக்கள். 3-க்கு மேல் உள்ள ஒவ்வொன்றும், மற்றவர்களின் செயலிகள் படிக்க அல்லது அனுப்ப வேண்டிய இன்னொரு ரிலே ஆகும்.</item>
-    </plurals>
-    <plurals name="relay_checkup_role_all_good">
-        <item quantity="one">%1$d ரிலே, வேலை செய்கிறது</item>
-        <item quantity="other">%1$d ரிலேக்கள், அனைத்தும் வேலை செய்கின்றன</item>
-    </plurals>
     <plurals name="relay_checkup_holds_notes">
         <item quantity="one">%2$s இடுகையில் %1$s</item>
         <item quantity="other">%2$s இடுகைகளில் %1$s</item>
@@ -3490,9 +3453,6 @@
     <string name="relay_checkup_phase_reading_anonymously">உள்நுழையாமல் உங்கள் தரவைப் படிக்க முயல்கிறது…</string>
     <string name="relay_checkup_phase_searching">உங்கள் சுயவிவரத்தைத் தேடுகிறது…</string>
     <string name="relay_checkup_phase_done">முடிந்தது</string>
-    <string name="relay_checkup_column_relay">ரிலே</string>
-    <string name="relay_checkup_column_ping">பிங்</string>
-    <string name="relay_checkup_not_available">இல்லை</string>
     <string name="relay_checkup_select_relay">அறிக்கையைப் பார்க்க ஒரு ரிலேயைத் தேர்ந்தெடுங்கள்.</string>
     <string name="relay_checkup_report_good">தன் வேலையைச் செய்கிறது</string>
     <string name="relay_checkup_report_slow">வேலை செய்கிறது, ஆனால் மெதுவாக</string>
@@ -3524,7 +3484,7 @@
     <string name="relay_checkup_yes">ஆம்</string>
     <string name="relay_checkup_no">இல்லை</string>
     <string name="relay_checkup_check_accepts_your_posts">உங்கள் இடுகைகளை ஏற்கிறது</string>
-    <string name="relay_checkup_check_accepts_stranger_reply">அந்நியரின் பதிலை ஏற்கிறது</string>
+    <string name="relay_checkup_check_accepts_stranger_reply">அந்நியரின் எதிர்வினையை ஏற்கிறது</string>
     <string name="relay_checkup_check_accepts_stranger_dm">அந்நியரின் DM-ஐ ஏற்கிறது</string>
     <string name="relay_checkup_check_accepts_others">மற்றவர்களின் இடுகைகளை ஏற்கிறது</string>
     <string name="relay_checkup_check_has_lists">உங்கள் சுயவிவரமும் பட்டியல்களும் உள்ளன</string>
@@ -3573,23 +3533,32 @@
         <item quantity="one">%2$d இல் %1$d ரிலே வேலை செய்கிறது</item>
         <item quantity="other">%2$d இல் %1$d ரிலேக்கள் வேலை செய்கின்றன</item>
     </plurals>
-    <string name="relay_checkup_working_fine">நன்றாக வேலை செய்கின்றன</string>
-    <string name="relay_checkup_headline_outbox">உங்கள் இடுகைகள் எல்லோரையும் சென்றடையாமல் போகலாம்</string>
-    <string name="relay_checkup_headline_inbox">பதில்களும் குறிப்பீடுகளும் உங்களை வந்தடையாமல் போகலாம்</string>
-    <string name="relay_checkup_headline_dm_inbox">உங்கள் DM-கள் உங்களை வந்தடையாமல் இருக்கலாம்</string>
-    <string name="relay_checkup_headline_key_package">மற்றவர்களால் உங்களைக் குழு அரட்டைகளுக்கு அழைக்க முடியாமல் போகலாம்</string>
-    <string name="relay_checkup_headline_private_home">உங்கள் வரைவுகளும் தனிப்பட்ட தரவும் பாதுகாப்பாக இல்லாமல் இருக்கலாம்</string>
-    <string name="relay_checkup_headline_indexer">மக்களைக் கண்டுபிடிப்பதில் செயலிக்குச் சிரமம் இருக்கலாம்</string>
-    <string name="relay_checkup_headline_search">தேடல் சரியாக வேலை செய்யாமல் போகலாம்</string>
-    <string name="relay_checkup_headline_broadcast">உங்கள் சில இடுகைகள் ஒளிபரப்பப்படாமல் போகலாம்</string>
-    <string name="relay_checkup_headline_proxy">உங்கள் ஃபீட்கள் ஏற்றப்படாமல் போகலாம்</string>
-    <string name="relay_checkup_headline_favorite">சில ரிலே ஃபீட்கள் ஏற்றப்படாமல் போகலாம்</string>
-    <string name="relay_checkup_headline_trusted">சில நம்பகமான ரிலேக்கள் வேலை செய்யவில்லை</string>
-    <string name="relay_checkup_headline_local">இந்தச் சாதனத்தில் உள்ள நகல் பழையதாக இருக்கலாம்</string>
-    <string name="relay_checkup_headline_findability">மற்ற செயலிகள் உங்கள் சுயவிவரத்தின் பழைய நகலைக் காட்டலாம்</string>
-    <plurals name="relay_checkup_headline_more">
-        <item quantity="one">பார்க்க இன்னும் %1$d</item>
-        <item quantity="other">பார்க்க இன்னும் %1$d</item>
+    <string name="relay_checkup_section_fix">சரிசெய்ய வேண்டியவை</string>
+    <string name="relay_checkup_section_no_answer">பதிலளிக்கவில்லை</string>
+    <string name="relay_checkup_no_answer_sub">அவை செயலிழந்திருக்கலாம், அல்லது உங்கள் நெட்வொர்க்கில் அல்லது Tor-இல் தடுக்கப்பட்டிருக்கலாம். உங்கள் பட்டியல்களில் உள்ள ரிலேக்களுக்காக ஆப் காத்திருந்துகொண்டே இருக்கும், எனவே இல்லாமல் போனவற்றை நீக்கினால் அது வேகமாகும்.</string>
+    <string name="relay_checkup_remove_no_answer">என் பட்டியல்களிலிருந்து நீக்கு</string>
+    <string name="relay_checkup_removing">நீக்குகிறது…</string>
+    <string name="relay_checkup_remove_title">பதிலளிக்காத ரிலேக்களை நீக்கவா?</string>
+    <string name="relay_checkup_remove_body">அவை இருக்கும் எல்லாப் பட்டியல்களிலிருந்தும் நீக்கப்படும். Relay அமைப்புகளில் எப்போது வேண்டுமானாலும் மீண்டும் சேர்க்கலாம்.</string>
+    <string name="relay_checkup_remove_kept">%1$s-இல் வேறு ரிலே எதுவும் இல்லாததால் அங்கே வைக்கப்பட்டது. முதலில் அங்கே மாற்று ரிலேயைக் கண்டுபிடியுங்கள்.</string>
+    <plurals name="relay_checkup_removed">
+        <item quantity="one">உங்கள் பட்டியல்களிலிருந்து %1$d ரிலே நீக்கப்பட்டது</item>
+        <item quantity="other">உங்கள் பட்டியல்களிலிருந்து %1$d ரிலேக்கள் நீக்கப்பட்டன</item>
+    </plurals>
+    <string name="relay_checkup_remove_failed">%1$s-ஐச் சேமிக்க முடியவில்லை. மீண்டும் முயலுங்கள்.</string>
+    <string name="relay_checkup_section_notes">தெரிந்துகொள்ள வேண்டியவை</string>
+    <string name="relay_checkup_section_lists">உங்கள் பட்டியல்கள்</string>
+    <plurals name="relay_checkup_hero_fix">
+        <item quantity="one">சரிசெய்ய %1$d விஷயம்</item>
+        <item quantity="other">சரிசெய்ய %1$d விஷயங்கள்</item>
+    </plurals>
+    <plurals name="relay_checkup_hero_no_answer">
+        <item quantity="one">%1$d ரிலே பதிலளிக்கவில்லை</item>
+        <item quantity="other">%1$d ரிலேக்கள் பதிலளிக்கவில்லை</item>
+    </plurals>
+    <plurals name="relay_checkup_lists_outdated_on">
+        <item quantity="one">%1$d ரிலேயில் பழையது</item>
+        <item quantity="other">%1$d ரிலேக்களில் பழையது</item>
     </plurals>
     <plurals name="relay_checkup_all_healthy">
         <item quantity="one">உங்கள் %1$d ரிலே நன்றாக உள்ளது</item>
@@ -3602,17 +3571,8 @@
     <string name="relay_checkup_check_list">சரிபார்</string>
     <string name="relay_checkup_check_list_again">இந்தப் பட்டியலை மீண்டும் சரிபார்</string>
     <string name="relay_checkup_lists_to_check">சரிபார்க்க வேண்டிய பட்டியல்கள்</string>
-    <string name="relay_checkup_glance_title">உங்கள் ரிலேக்கள் ஒரே பார்வையில்</string>
-    <string name="relay_checkup_glance_legend">ஒவ்வொரு புள்ளியும் ஒரு ரிலே: அதன் அறிக்கைக்கு ஒன்றைத் தட்டவும். கோடிட்ட வட்டம் இன்னும் ஒன்றுக்கான இடம்; ஒரு பட்டியலுக்கு 3 சிறந்தது.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>
     <string name="relay_checkup_dot_checking">சரிபார்க்கப்படுகிறது</string>
-    <string name="relay_checkup_count_card_title">ஒரு பட்டியலுக்கான ரிலேக்கள்</string>
-    <string name="relay_checkup_count_card_sub">ஒரு பட்டியலுக்கு 3 சிறந்தது: ஒன்று செயலிழந்தாலும், மற்றவை உங்களை அணுகக்கூடியவராக வைத்திருக்கும்.</string>
-    <plurals name="relay_checkup_more_working">
-        <item quantity="one">மேலும் %1$d வேலை செய்கிறது</item>
-        <item quantity="other">மேலும் %1$d வேலை செய்கின்றன</item>
-    </plurals>
-    <string name="relay_checkup_scroll_more">மேலும் நெடுவரிசைகளைக் காட்டு</string>
     <string name="relay_finder_title">ரிலேயைக் கண்டுபிடி</string>
     <string name="relay_finder_best_match">சிறந்த பொருத்தம்</string>
     <string name="relay_finder_title_outbox">அவுட்பாக்ஸ் ரிலேயைக் கண்டுபிடி</string>
@@ -3668,7 +3628,7 @@
     <string name="relay_finder_fails_indexes">சில ரிலே பட்டியல்களை மட்டுமே வைத்திருக்கிறது</string>
     <string name="relay_finder_check_connects">இணைகிறது</string>
     <string name="relay_finder_check_own_write">உங்கள் இடுகைகளை ஏற்கிறது</string>
-    <string name="relay_finder_check_stranger_write">அந்நியரின் பதிலை ஏற்கிறது</string>
+    <string name="relay_finder_check_stranger_write">அந்நியரின் எதிர்வினையை ஏற்கிறது</string>
     <string name="relay_finder_check_stranger_dm">அந்நியரின் DM-ஐ ஏற்கிறது</string>
     <string name="relay_finder_check_login_to_read">படிக்க உள்நுழையக் கேட்கிறது</string>
     <string name="relay_finder_check_open_read">யார் வேண்டுமானாலும் படிக்கலாம்</string>

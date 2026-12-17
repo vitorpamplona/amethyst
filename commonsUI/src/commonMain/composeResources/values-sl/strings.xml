@@ -11277,13 +11277,6 @@
     <string name="relay_checkup_failure_signer">Tvoj podpisnik ni mogel podpisati testnih dogodkov. Odkleni ga in poskusi znova.</string>
     <string name="relay_checkup_try_again">Poskusi znova</string>
     <string name="relay_checkup_open_relay_settings">Odpri Nastavitve relejev</string>
-    <plurals name="relay_checkup_needs_attention">
-        <item quantity="one">%1$d stvar potrebuje pozornost</item>
-        <item quantity="two">%1$d stvari potrebujeta pozornost</item>
-        <item quantity="few">%1$d stvari potrebujejo pozornost</item>
-        <item quantity="other">%1$d stvari potrebuje pozornost</item>
-    </plurals>
-    <string name="relay_checkup_all_good">Vse v redu</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
     <string name="relay_checkup_checked_just_now">preverjeno pravkar</string>
     <plurals name="relay_checkup_checked_minutes_ago">
@@ -11305,38 +11298,12 @@
         <item quantity="other">preverjeno pred %1$d dnevi</item>
     </plurals>
     <string name="relay_checkup_findability_title">Tvoj profil in seznami</string>
-    <string name="relay_checkup_findability_sub">Tvoji releji outbox drugim aplikacijam dajejo tvoj profil in sezname, tvoji indeksni releji pa povedo, kje objavljaš. Vsi bi morali imeti najnovejšo kopijo.</string>
     <string name="relay_checkup_kind_profile">Profil</string>
     <string name="relay_checkup_kind_follows">Seznam sledenih</string>
     <string name="relay_checkup_kind_relay_list">Seznam relejev</string>
     <string name="relay_checkup_kind_dm_relays">Releji za zasebna sporočila</string>
     <string name="relay_checkup_kind_key_package_relays">KeyPackage Releji</string>
     <string name="relay_checkup_kind_other">Vrsta %1$d</string>
-    <string name="relay_checkup_up_to_date">%1$d od %2$d posodobljenih</string>
-    <plurals name="relay_checkup_old_copy_on_list">
-        <item quantity="one">%1$s ima staro kopijo</item>
-        <item quantity="two">%1$s imata staro kopijo</item>
-        <item quantity="few">%1$s imajo staro kopijo</item>
-        <item quantity="other">%1$s imajo staro kopijo</item>
-    </plurals>
-    <plurals name="relay_checkup_old_copy_on_more">
-        <item quantity="one">%1$s in še %2$d imata staro kopijo</item>
-        <item quantity="two">%1$s in še %2$d imajo staro kopijo</item>
-        <item quantity="few">%1$s in še %2$d imajo staro kopijo</item>
-        <item quantity="other">%1$s in še %2$d imajo staro kopijo</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_list">
-        <item quantity="one">%1$s tega nima</item>
-        <item quantity="two">%1$s tega nimata</item>
-        <item quantity="few">%1$s tega nimajo</item>
-        <item quantity="other">%1$s tega nimajo</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_more">
-        <item quantity="one">%1$s in še %2$d tega nimata</item>
-        <item quantity="two">%1$s in še %2$d tega nimajo</item>
-        <item quantity="few">%1$s in še %2$d tega nimajo</item>
-        <item quantity="other">%1$s in še %2$d tega nimajo</item>
-    </plurals>
     <string name="relay_checkup_send_latest">Pošlji najnovejše sezname</string>
     <string name="relay_checkup_sending">Pošiljanje…</string>
     <plurals name="relay_checkup_sent_to">
@@ -11397,13 +11364,7 @@
     <string name="relay_checkup_verdict_needs_login">Potrebna prijava</string>
     <string name="relay_checkup_verdict_offline">Nedosegljiv</string>
     <string name="relay_checkup_verdict_not_tested">Še ni preverjeno</string>
-    <string name="relay_checkup_cell_private">Zasebno</string>
-    <string name="relay_checkup_cell_current">Posodobljeno</string>
-    <string name="relay_checkup_cell_finds_you">Te najde</string>
-    <string name="relay_checkup_cell_count">%1$s/%2$s</string>
     <string name="relay_checkup_pill_up_to_date">Posodobljeno</string>
-    <string name="relay_checkup_pill_empty">Prazno</string>
-    <string name="relay_checkup_pill_add">Dodaj %1$d</string>
     <plurals name="relay_checkup_pill_issues">
         <item quantity="one">%1$d težava</item>
         <item quantity="two">%1$d težavi</item>
@@ -11411,18 +11372,6 @@
         <item quantity="other">%1$d težav</item>
     </plurals>
     <string name="relay_checkup_advice_empty">Tukaj nimaš relejev. Idealno število je 3.</string>
-    <plurals name="relay_checkup_advice_more">
-        <item quantity="one">%1$d rele. Vsak nad 3 je še en rele, s katerega morajo aplikacije drugih ljudi brati ali nanj pošiljati.</item>
-        <item quantity="two">%1$d releja. Vsak nad 3 je še en rele, s katerega morajo aplikacije drugih ljudi brati ali nanj pošiljati.</item>
-        <item quantity="few">%1$d releji. Vsak nad 3 je še en rele, s katerega morajo aplikacije drugih ljudi brati ali nanj pošiljati.</item>
-        <item quantity="other">%1$d relejev. Vsak nad 3 je še en rele, s katerega morajo aplikacije drugih ljudi brati ali nanj pošiljati.</item>
-    </plurals>
-    <plurals name="relay_checkup_role_all_good">
-        <item quantity="one">%1$d rele, deluje</item>
-        <item quantity="two">%1$d releja, oba delujeta</item>
-        <item quantity="few">%1$d releji, vsi delujejo</item>
-        <item quantity="other">%1$d relejev, vsi delujejo</item>
-    </plurals>
     <plurals name="relay_checkup_holds_notes">
         <item quantity="one">%1$s od %2$s objave</item>
         <item quantity="two">%1$s od %2$s objav</item>
@@ -11585,9 +11534,6 @@
     <string name="relay_checkup_phase_reading_anonymously">Poskus branja tvojih podatkov brez prijave…</string>
     <string name="relay_checkup_phase_searching">Iskanje tvojega profila…</string>
     <string name="relay_checkup_phase_done">Končano</string>
-    <string name="relay_checkup_column_relay">Rele</string>
-    <string name="relay_checkup_column_ping">Ping</string>
-    <string name="relay_checkup_not_available">n/p</string>
     <string name="relay_checkup_select_relay">Izberi rele, da vidiš njegovo poročilo.</string>
     <string name="relay_checkup_report_good">Opravlja svoje delo</string>
     <string name="relay_checkup_report_slow">Deluje, a počasi</string>
@@ -11619,7 +11565,7 @@
     <string name="relay_checkup_yes">da</string>
     <string name="relay_checkup_no">ne</string>
     <string name="relay_checkup_check_accepts_your_posts">Sprejema tvoje objave</string>
-    <string name="relay_checkup_check_accepts_stranger_reply">Sprejme odgovor neznanca</string>
+    <string name="relay_checkup_check_accepts_stranger_reply">Sprejme odziv neznanca</string>
     <string name="relay_checkup_check_accepts_stranger_dm">Sprejme zasebno sporočilo neznanca</string>
     <string name="relay_checkup_check_accepts_others">Sprejema objave drugih</string>
     <string name="relay_checkup_check_has_lists">Ima tvoj profil in sezname</string>
@@ -11672,25 +11618,40 @@
         <item quantity="few">Deluje %1$d od %2$d relejev</item>
         <item quantity="other">Deluje %1$d od %2$d relejev</item>
     </plurals>
-    <string name="relay_checkup_working_fine">Delujejo pravilno</string>
-    <string name="relay_checkup_headline_outbox">Tvoje objave morda ne dosežejo vseh</string>
-    <string name="relay_checkup_headline_inbox">Odgovori in omembe te morda ne dosežejo</string>
-    <string name="relay_checkup_headline_dm_inbox">Tvoja zasebna sporočila te morda ne dosežejo</string>
-    <string name="relay_checkup_headline_key_package">Ljudje te morda ne morejo povabiti v skupinske klepete</string>
-    <string name="relay_checkup_headline_private_home">Tvoji osnutki in zasebni podatki morda niso varni</string>
-    <string name="relay_checkup_headline_indexer">Aplikacija bo morda težko našla ljudi</string>
-    <string name="relay_checkup_headline_search">Iskanje morda ne bo delovalo dobro</string>
-    <string name="relay_checkup_headline_broadcast">Nekatere tvoje objave morda ne bodo oddane</string>
-    <string name="relay_checkup_headline_proxy">Tvoji viri se morda ne bodo naložili</string>
-    <string name="relay_checkup_headline_favorite">Nekateri viri relejev se morda ne bodo naložili</string>
-    <string name="relay_checkup_headline_trusted">Nekateri zaupanja vredni releji ne delujejo</string>
-    <string name="relay_checkup_headline_local">Kopija na tej napravi je morda zastarela</string>
-    <string name="relay_checkup_headline_findability">Druge aplikacije morda prikazujejo staro kopijo tvojega profila</string>
-    <plurals name="relay_checkup_headline_more">
-        <item quantity="one">še %1$d za pregled</item>
-        <item quantity="two">še %1$d za pregled</item>
-        <item quantity="few">še %1$d za pregled</item>
-        <item quantity="other">še %1$d za pregled</item>
+    <string name="relay_checkup_section_fix">Za popravilo</string>
+    <string name="relay_checkup_section_no_answer">Brez odziva</string>
+    <string name="relay_checkup_no_answer_sub">Morda ne delujejo ali so blokirani v vašem omrežju ali v Toru. Aplikacija še naprej čaka na releje z vaših seznamov, zato jo odstranitev tistih, ki jih ni več, pospeši.</string>
+    <string name="relay_checkup_remove_no_answer">Odstrani z mojih seznamov</string>
+    <string name="relay_checkup_removing">Odstranjevanje…</string>
+    <string name="relay_checkup_remove_title">Želite odstraniti releje, ki se niso odzvali?</string>
+    <string name="relay_checkup_remove_body">Odstranjeni bodo z vseh seznamov, na katerih so. Kadar koli jih lahko znova dodate v Nastavitvah relejev.</string>
+    <string name="relay_checkup_remove_kept">Ohranjen na seznamu %1$s, kjer ni ostal noben drug rele. Najprej tam poiščite zamenjavo.</string>
+    <plurals name="relay_checkup_removed">
+        <item quantity="one">Z vaših seznamov je bil odstranjen %1$d rele</item>
+        <item quantity="two">Z vaših seznamov sta bila odstranjena %1$d releja</item>
+        <item quantity="few">Z vaših seznamov so bili odstranjeni %1$d releji</item>
+        <item quantity="other">Z vaših seznamov je bilo odstranjenih %1$d relejev</item>
+    </plurals>
+    <string name="relay_checkup_remove_failed">%1$s ni bilo mogoče shraniti. Poskusite znova.</string>
+    <string name="relay_checkup_section_notes">Dobro je vedeti</string>
+    <string name="relay_checkup_section_lists">Vaši seznami</string>
+    <plurals name="relay_checkup_hero_fix">
+        <item quantity="one">%1$d stvar za popravilo</item>
+        <item quantity="two">%1$d stvari za popravilo</item>
+        <item quantity="few">%1$d stvari za popravilo</item>
+        <item quantity="other">%1$d stvari za popravilo</item>
+    </plurals>
+    <plurals name="relay_checkup_hero_no_answer">
+        <item quantity="one">%1$d rele se ni odzval</item>
+        <item quantity="two">%1$d releja se nista odzvala</item>
+        <item quantity="few">%1$d releji se niso odzvali</item>
+        <item quantity="other">%1$d relejev se ni odzvalo</item>
+    </plurals>
+    <plurals name="relay_checkup_lists_outdated_on">
+        <item quantity="one">Zastarelo na %1$d releju</item>
+        <item quantity="two">Zastarelo na %1$d relejih</item>
+        <item quantity="few">Zastarelo na %1$d relejih</item>
+        <item quantity="other">Zastarelo na %1$d relejih</item>
     </plurals>
     <plurals name="relay_checkup_all_healthy">
         <item quantity="one">Tvoj %1$d rele je v redu</item>
@@ -11707,19 +11668,8 @@
     <string name="relay_checkup_check_list">Preveri</string>
     <string name="relay_checkup_check_list_again">Ponovno preveri ta seznam</string>
     <string name="relay_checkup_lists_to_check">Seznami za preverjanje</string>
-    <string name="relay_checkup_glance_title">Tvoji releji na hitro</string>
-    <string name="relay_checkup_glance_legend">Vsaka pika je rele: tapni jo za poročilo. Črtkan krog je prostor za še enega; 3 na seznam je idealno.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>
     <string name="relay_checkup_dot_checking">Preverjanje</string>
-    <string name="relay_checkup_count_card_title">Releji na seznam</string>
-    <string name="relay_checkup_count_card_sub">3 na seznam je idealno: če eden odpove, te drugi ohranijo dosegljivega.</string>
-    <plurals name="relay_checkup_more_working">
-        <item quantity="one">Še %1$d deluje</item>
-        <item quantity="two">Še %1$d delujeta</item>
-        <item quantity="few">Še %1$d delujejo</item>
-        <item quantity="other">Še %1$d deluje</item>
-    </plurals>
-    <string name="relay_checkup_scroll_more">Pokaži več stolpcev</string>
     <string name="relay_finder_title">Najdi rele</string>
     <string name="relay_finder_best_match">Najboljša izbira</string>
     <string name="relay_finder_title_outbox">Najdi rele outbox</string>
@@ -11777,7 +11727,7 @@
     <string name="relay_finder_fails_indexes">Hrani malo seznamov relejev</string>
     <string name="relay_finder_check_connects">Se poveže</string>
     <string name="relay_finder_check_own_write">Sprejema tvoje objave</string>
-    <string name="relay_finder_check_stranger_write">Sprejme odgovor neznanca</string>
+    <string name="relay_finder_check_stranger_write">Sprejme odziv neznanca</string>
     <string name="relay_finder_check_stranger_dm">Sprejme zasebno sporočilo neznanca</string>
     <string name="relay_finder_check_login_to_read">Za branje zahteva prijavo</string>
     <string name="relay_finder_check_open_read">Vsakdo lahko bere</string>

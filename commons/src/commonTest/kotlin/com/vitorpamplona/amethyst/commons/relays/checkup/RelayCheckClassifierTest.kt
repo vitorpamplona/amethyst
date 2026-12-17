@@ -193,8 +193,9 @@ class RelayCheckClassifierTest {
             // The user turned away from reading their own inbox.
             val refused = RelayCheck.Connects(RelayReach.REFUSED, 100, null, CheckStatus.BAD, message = "restricted: members only")
             assertEquals(RelayVerdict.TRUSTED_ONLY, v(role, listOf(refused, info()), emptyList()))
-            assertEquals(CheckStatus.WARN, RelayVerdict.TRUSTED_ONLY.status)
-            assertEquals(CheckStatus.WARN, RelayVerdict.STRANGERS_PAY.status)
+            // A choice the user may make to keep spam out: a note, not a problem.
+            assertEquals(CheckStatus.GOOD, RelayVerdict.TRUSTED_ONLY.status)
+            assertEquals(CheckStatus.GOOD, RelayVerdict.STRANGERS_PAY.status)
         }
         // The same refusal on an outbox is still a dead relay.
         val refused = RelayCheck.Connects(RelayReach.REFUSED, 100, null, CheckStatus.BAD, message = "restricted: members only")

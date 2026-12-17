@@ -10118,10 +10118,6 @@
     <string name="relay_checkup_failure_signer">你的签名器无法签署测试事件。请解锁后重试。</string>
     <string name="relay_checkup_try_again">重试</string>
     <string name="relay_checkup_open_relay_settings">打开中继设置</string>
-    <plurals name="relay_checkup_needs_attention">
-        <item quantity="other">%1$d 项需要注意</item>
-    </plurals>
-    <string name="relay_checkup_all_good">一切正常</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
     <string name="relay_checkup_checked_just_now">刚刚检查</string>
     <plurals name="relay_checkup_checked_minutes_ago">
@@ -10134,26 +10130,12 @@
         <item quantity="other">%1$d 天前检查</item>
     </plurals>
     <string name="relay_checkup_findability_title">你的个人资料和列表</string>
-    <string name="relay_checkup_findability_sub">你的发件箱中继会向其他应用提供你的个人资料和列表，而索引器会说明你在哪里发帖。它们都应该有最新的副本。</string>
     <string name="relay_checkup_kind_profile">个人资料</string>
     <string name="relay_checkup_kind_follows">关注列表</string>
     <string name="relay_checkup_kind_relay_list">中继列表</string>
     <string name="relay_checkup_kind_dm_relays">私信中继</string>
     <string name="relay_checkup_kind_key_package_relays">密钥包中继</string>
     <string name="relay_checkup_kind_other">Kind %1$d</string>
-    <string name="relay_checkup_up_to_date">%2$d 个中有 %1$d 个是最新的</string>
-    <plurals name="relay_checkup_old_copy_on_list">
-        <item quantity="other">%1$s 的副本已过时</item>
-    </plurals>
-    <plurals name="relay_checkup_old_copy_on_more">
-        <item quantity="other">%1$s 和另外 %2$d 个的副本已过时</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_list">
-        <item quantity="other">%1$s 上没有</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_more">
-        <item quantity="other">%1$s 和另外 %2$d 个上没有</item>
-    </plurals>
     <string name="relay_checkup_send_latest">发送最新列表</string>
     <string name="relay_checkup_sending">正在发送…</string>
     <plurals name="relay_checkup_sent_to">
@@ -10205,23 +10187,11 @@
     <string name="relay_checkup_verdict_needs_login">需要登录</string>
     <string name="relay_checkup_verdict_offline">离线</string>
     <string name="relay_checkup_verdict_not_tested">尚未检查</string>
-    <string name="relay_checkup_cell_private">私密</string>
-    <string name="relay_checkup_cell_current">已是最新</string>
-    <string name="relay_checkup_cell_finds_you">能找到你</string>
-    <string name="relay_checkup_cell_count">%1$s/%2$s</string>
     <string name="relay_checkup_pill_up_to_date">已是最新</string>
-    <string name="relay_checkup_pill_empty">空</string>
-    <string name="relay_checkup_pill_add">添加 %1$d 个</string>
     <plurals name="relay_checkup_pill_issues">
         <item quantity="other">%1$d 个问题</item>
     </plurals>
     <string name="relay_checkup_advice_empty">这里没有中继。理想数量是 3 个。</string>
-    <plurals name="relay_checkup_advice_more">
-        <item quantity="other">%1$d 个中继。超过 3 个后，每多一个，别人的应用就要多读取或发送一个中继。</item>
-    </plurals>
-    <plurals name="relay_checkup_role_all_good">
-        <item quantity="other">%1$d 个中继，全部正常</item>
-    </plurals>
     <plurals name="relay_checkup_holds_notes">
         <item quantity="other">%2$s 条帖子中的 %1$s 条</item>
     </plurals>
@@ -10333,9 +10303,6 @@
     <string name="relay_checkup_phase_reading_anonymously">正在尝试不登录读取你的数据…</string>
     <string name="relay_checkup_phase_searching">正在搜索你的个人资料…</string>
     <string name="relay_checkup_phase_done">完成</string>
-    <string name="relay_checkup_column_relay">中继</string>
-    <string name="relay_checkup_column_ping">延迟</string>
-    <string name="relay_checkup_not_available">不适用</string>
     <string name="relay_checkup_select_relay">选择一个中继查看其报告。</string>
     <string name="relay_checkup_report_good">工作正常</string>
     <string name="relay_checkup_report_slow">能用，但很慢</string>
@@ -10367,7 +10334,7 @@
     <string name="relay_checkup_yes">是</string>
     <string name="relay_checkup_no">否</string>
     <string name="relay_checkup_check_accepts_your_posts">接受你的帖子</string>
-    <string name="relay_checkup_check_accepts_stranger_reply">接受陌生人的回复</string>
+    <string name="relay_checkup_check_accepts_stranger_reply">接受陌生人的回应</string>
     <string name="relay_checkup_check_accepts_stranger_dm">接受陌生人的私信</string>
     <string name="relay_checkup_check_accepts_others">接受别人的帖子</string>
     <string name="relay_checkup_check_has_lists">有你的个人资料和列表</string>
@@ -10414,22 +10381,28 @@
     <plurals name="relay_checkup_relays_working">
         <item quantity="other">%2$d 个中继中有 %1$d 个正常</item>
     </plurals>
-    <string name="relay_checkup_working_fine">运行正常</string>
-    <string name="relay_checkup_headline_outbox">你的帖子可能无法送达所有人</string>
-    <string name="relay_checkup_headline_inbox">回复和提及可能无法送达你</string>
-    <string name="relay_checkup_headline_dm_inbox">你的私信可能没有送达你</string>
-    <string name="relay_checkup_headline_key_package">别人可能无法邀请你加入群聊</string>
-    <string name="relay_checkup_headline_private_home">你的草稿和私密数据可能不安全</string>
-    <string name="relay_checkup_headline_indexer">应用可能难以找到别人</string>
-    <string name="relay_checkup_headline_search">搜索可能无法正常工作</string>
-    <string name="relay_checkup_headline_broadcast">你的部分帖子可能无法广播</string>
-    <string name="relay_checkup_headline_proxy">你的动态可能无法加载</string>
-    <string name="relay_checkup_headline_favorite">部分中继动态可能无法加载</string>
-    <string name="relay_checkup_headline_trusted">部分受信任的中继无法工作</string>
-    <string name="relay_checkup_headline_local">本设备上的副本可能已过期</string>
-    <string name="relay_checkup_headline_findability">其他应用可能显示你的旧版个人资料</string>
-    <plurals name="relay_checkup_headline_more">
-        <item quantity="other">还有 %1$d 项需要查看</item>
+    <string name="relay_checkup_section_fix">待修复</string>
+    <string name="relay_checkup_section_no_answer">未响应</string>
+    <string name="relay_checkup_no_answer_sub">它们可能已停止运行，或在你的网络或 Tor 上被屏蔽。应用会一直等待你列表中的中继，所以移除已失效的中继能让它更快。</string>
+    <string name="relay_checkup_remove_no_answer">从我的列表中移除</string>
+    <string name="relay_checkup_removing">正在移除…</string>
+    <string name="relay_checkup_remove_title">移除未响应的中继？</string>
+    <string name="relay_checkup_remove_body">它们会从所在的每个列表中移除。你可以随时在中继设置中重新添加。</string>
+    <string name="relay_checkup_remove_kept">已保留在%1$s中，因为那里没有其他中继了。请先在那里找到替代中继。</string>
+    <plurals name="relay_checkup_removed">
+        <item quantity="other">已从你的列表中移除 %1$d 个中继</item>
+    </plurals>
+    <string name="relay_checkup_remove_failed">无法保存%1$s。请重试。</string>
+    <string name="relay_checkup_section_notes">值得了解</string>
+    <string name="relay_checkup_section_lists">你的列表</string>
+    <plurals name="relay_checkup_hero_fix">
+        <item quantity="other">%1$d 项待修复</item>
+    </plurals>
+    <plurals name="relay_checkup_hero_no_answer">
+        <item quantity="other">%1$d 个中继未响应</item>
+    </plurals>
+    <plurals name="relay_checkup_lists_outdated_on">
+        <item quantity="other">在 %1$d 个中继上已过时</item>
     </plurals>
     <plurals name="relay_checkup_all_healthy">
         <item quantity="other">你的 %1$d 个中继运行正常</item>
@@ -10440,16 +10413,8 @@
     <string name="relay_checkup_check_list">检查</string>
     <string name="relay_checkup_check_list_again">重新检查此列表</string>
     <string name="relay_checkup_lists_to_check">要检查的列表</string>
-    <string name="relay_checkup_glance_title">你的中继概览</string>
-    <string name="relay_checkup_glance_legend">每个圆点代表一个中继：点按可查看其报告。虚线圆圈表示还可以再添加一个；每个列表 3 个最理想。</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>
     <string name="relay_checkup_dot_checking">正在检查</string>
-    <string name="relay_checkup_count_card_title">每个列表的中继</string>
-    <string name="relay_checkup_count_card_sub">每个列表 3 个最理想：即使一个宕机，其他中继也能让别人联系到你。</string>
-    <plurals name="relay_checkup_more_working">
-        <item quantity="other">另有 %1$d 个正常</item>
-    </plurals>
-    <string name="relay_checkup_scroll_more">显示更多列</string>
     <string name="relay_finder_title">寻找中继</string>
     <string name="relay_finder_best_match">最佳选择</string>
     <string name="relay_finder_title_outbox">寻找发件箱中继</string>
@@ -10504,7 +10469,7 @@
     <string name="relay_finder_fails_indexes">保存的中继列表很少</string>
     <string name="relay_finder_check_connects">能连接</string>
     <string name="relay_finder_check_own_write">接受你的帖子</string>
-    <string name="relay_finder_check_stranger_write">接受陌生人的回复</string>
+    <string name="relay_finder_check_stranger_write">接受陌生人的回应</string>
     <string name="relay_finder_check_stranger_dm">接受陌生人的私信</string>
     <string name="relay_finder_check_login_to_read">要求你登录才能读取</string>
     <string name="relay_finder_check_open_read">任何人都能读取</string>

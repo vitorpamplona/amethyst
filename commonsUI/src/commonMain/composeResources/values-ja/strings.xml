@@ -10081,10 +10081,6 @@
     <string name="relay_checkup_failure_signer">Signer がテストイベントに署名できませんでした。ロックを解除してから、もう一度お試しください。</string>
     <string name="relay_checkup_try_again">再試行</string>
     <string name="relay_checkup_open_relay_settings">Relay 設定を開く</string>
-    <plurals name="relay_checkup_needs_attention">
-        <item quantity="other">%1$d 件の要確認項目</item>
-    </plurals>
-    <string name="relay_checkup_all_good">すべて良好</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
     <string name="relay_checkup_checked_just_now">たった今チェック</string>
     <plurals name="relay_checkup_checked_minutes_ago">
@@ -10097,26 +10093,12 @@
         <item quantity="other">%1$d 日前にチェック</item>
     </plurals>
     <string name="relay_checkup_findability_title">プロフィールとリスト</string>
-    <string name="relay_checkup_findability_sub">Outbox relay はほかのアプリにあなたのプロフィールとリストを渡し、インデクサーはあなたがどこに投稿しているかを伝えます。すべてが最新のコピーを持っている必要があります。</string>
     <string name="relay_checkup_kind_profile">プロフィール</string>
     <string name="relay_checkup_kind_follows">フォローリスト</string>
     <string name="relay_checkup_kind_relay_list">relay リスト</string>
     <string name="relay_checkup_kind_dm_relays">DM relay</string>
     <string name="relay_checkup_kind_key_package_relays">KeyPackage Relay</string>
     <string name="relay_checkup_kind_other">Kind %1$d</string>
-    <string name="relay_checkup_up_to_date">%2$d 件中 %1$d 件が最新</string>
-    <plurals name="relay_checkup_old_copy_on_list">
-        <item quantity="other">%1$s のコピーが古いです</item>
-    </plurals>
-    <plurals name="relay_checkup_old_copy_on_more">
-        <item quantity="other">%1$s とほか %2$d 件のコピーが古いです</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_list">
-        <item quantity="other">%1$s にありません</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_more">
-        <item quantity="other">%1$s とほか %2$d 件にありません</item>
-    </plurals>
     <string name="relay_checkup_send_latest">最新のリストを送信</string>
     <string name="relay_checkup_sending">送信中…</string>
     <plurals name="relay_checkup_sent_to">
@@ -10168,23 +10150,11 @@
     <string name="relay_checkup_verdict_needs_login">ログインが必要</string>
     <string name="relay_checkup_verdict_offline">オフライン</string>
     <string name="relay_checkup_verdict_not_tested">まだチェックしていません</string>
-    <string name="relay_checkup_cell_private">非公開</string>
-    <string name="relay_checkup_cell_current">最新</string>
-    <string name="relay_checkup_cell_finds_you">検出可</string>
-    <string name="relay_checkup_cell_count">%1$s/%2$s</string>
     <string name="relay_checkup_pill_up_to_date">最新</string>
-    <string name="relay_checkup_pill_empty">空</string>
-    <string name="relay_checkup_pill_add">%1$d 個追加</string>
     <plurals name="relay_checkup_pill_issues">
         <item quantity="other">%1$d 件の問題</item>
     </plurals>
     <string name="relay_checkup_advice_empty">ここには relay がありません。理想は 3 個です。</string>
-    <plurals name="relay_checkup_advice_more">
-        <item quantity="other">%1$d 個の relay。3 個を超えるごとに、ほかの人のアプリが読み書きする relay が 1 個増えます。</item>
-    </plurals>
-    <plurals name="relay_checkup_role_all_good">
-        <item quantity="other">%1$d 個の relay、すべて動作中</item>
-    </plurals>
     <plurals name="relay_checkup_holds_notes">
         <item quantity="other">%2$s 件中 %1$s 件の投稿</item>
     </plurals>
@@ -10296,9 +10266,6 @@
     <string name="relay_checkup_phase_reading_anonymously">ログインせずにデータの読み取りを試行中…</string>
     <string name="relay_checkup_phase_searching">プロフィールを検索中…</string>
     <string name="relay_checkup_phase_done">完了</string>
-    <string name="relay_checkup_column_relay">relay</string>
-    <string name="relay_checkup_column_ping">Ping</string>
-    <string name="relay_checkup_not_available">なし</string>
     <string name="relay_checkup_select_relay">relay を選択するとレポートが表示されます。</string>
     <string name="relay_checkup_report_good">役割を果たしています</string>
     <string name="relay_checkup_report_slow">動作していますが遅いです</string>
@@ -10330,7 +10297,7 @@
     <string name="relay_checkup_yes">はい</string>
     <string name="relay_checkup_no">いいえ</string>
     <string name="relay_checkup_check_accepts_your_posts">あなたの投稿を受け付ける</string>
-    <string name="relay_checkup_check_accepts_stranger_reply">知らない人からの返信を受け付ける</string>
+    <string name="relay_checkup_check_accepts_stranger_reply">知らない人からのリアクションを受け付ける</string>
     <string name="relay_checkup_check_accepts_stranger_dm">知らない人からの DM を受け付ける</string>
     <string name="relay_checkup_check_accepts_others">ほかの人の投稿を受け付ける</string>
     <string name="relay_checkup_check_has_lists">プロフィールとリストがある</string>
@@ -10377,22 +10344,28 @@
     <plurals name="relay_checkup_relays_working">
         <item quantity="other">%2$d 個中 %1$d 個の relay が動作中</item>
     </plurals>
-    <string name="relay_checkup_working_fine">正常に動作中</string>
-    <string name="relay_checkup_headline_outbox">投稿がすべての人に届いていない可能性があります</string>
-    <string name="relay_checkup_headline_inbox">返信やメンションが届いていない可能性があります</string>
-    <string name="relay_checkup_headline_dm_inbox">DM が届いていない可能性があります</string>
-    <string name="relay_checkup_headline_key_package">グループチャットに招待してもらえない可能性があります</string>
-    <string name="relay_checkup_headline_private_home">下書きやプライベートデータが安全でない可能性があります</string>
-    <string name="relay_checkup_headline_indexer">アプリが人を見つけにくくなっている可能性があります</string>
-    <string name="relay_checkup_headline_search">検索がうまく動作しない可能性があります</string>
-    <string name="relay_checkup_headline_broadcast">一部の投稿がブロードキャストされていない可能性があります</string>
-    <string name="relay_checkup_headline_proxy">フィードが読み込まれない可能性があります</string>
-    <string name="relay_checkup_headline_favorite">一部の relay フィードが読み込まれない可能性があります</string>
-    <string name="relay_checkup_headline_trusted">一部の信頼する relay が動作していません</string>
-    <string name="relay_checkup_headline_local">このデバイスのコピーが古くなっている可能性があります</string>
-    <string name="relay_checkup_headline_findability">ほかのアプリにあなたのプロフィールの古いコピーが表示される可能性があります</string>
-    <plurals name="relay_checkup_headline_more">
-        <item quantity="other">ほかに確認する項目 %1$d 件</item>
+    <string name="relay_checkup_section_fix">要修正</string>
+    <string name="relay_checkup_section_no_answer">応答なし</string>
+    <string name="relay_checkup_no_answer_sub">停止しているか、ネットワークや Tor でブロックされている可能性があります。アプリはリスト内の relay を待ち続けるため、なくなったものを削除すると速くなります。</string>
+    <string name="relay_checkup_remove_no_answer">リストから削除</string>
+    <string name="relay_checkup_removing">削除中…</string>
+    <string name="relay_checkup_remove_title">応答しなかった relay を削除しますか？</string>
+    <string name="relay_checkup_remove_body">含まれているすべてのリストから削除されます。Relay 設定からいつでも追加し直せます。</string>
+    <string name="relay_checkup_remove_kept">%1$s には他の relay が残っていないため、そこには残しました。先にそこで代わりを見つけてください。</string>
+    <plurals name="relay_checkup_removed">
+        <item quantity="other">%1$d 個の relay をリストから削除しました</item>
+    </plurals>
+    <string name="relay_checkup_remove_failed">%1$s を保存できませんでした。もう一度お試しください。</string>
+    <string name="relay_checkup_section_notes">知っておくと良いこと</string>
+    <string name="relay_checkup_section_lists">あなたのリスト</string>
+    <plurals name="relay_checkup_hero_fix">
+        <item quantity="other">修正が必要な項目 %1$d 件</item>
+    </plurals>
+    <plurals name="relay_checkup_hero_no_answer">
+        <item quantity="other">%1$d 個の relay が応答しませんでした</item>
+    </plurals>
+    <plurals name="relay_checkup_lists_outdated_on">
+        <item quantity="other">%1$d 個の relay で古いままです</item>
     </plurals>
     <plurals name="relay_checkup_all_healthy">
         <item quantity="other">%1$d 個の relay はすべて正常です</item>
@@ -10403,16 +10376,8 @@
     <string name="relay_checkup_check_list">チェック</string>
     <string name="relay_checkup_check_list_again">このリストを再チェック</string>
     <string name="relay_checkup_lists_to_check">チェックするリスト</string>
-    <string name="relay_checkup_glance_title">relay の概要</string>
-    <string name="relay_checkup_glance_legend">各ドットが 1 つの relay です。タップするとレポートを表示します。破線の円はもう 1 つ追加できる枠です。1 リストにつき 3 つが理想です。</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>
     <string name="relay_checkup_dot_checking">確認中</string>
-    <string name="relay_checkup_count_card_title">リストごとの relay</string>
-    <string name="relay_checkup_count_card_sub">1 リストにつき 3 つが理想です。1 つが停止しても、ほかの relay で連絡を受け取れます。</string>
-    <plurals name="relay_checkup_more_working">
-        <item quantity="other">ほかに %1$d 個が動作中</item>
-    </plurals>
-    <string name="relay_checkup_scroll_more">ほかの列を表示</string>
     <string name="relay_finder_title">relay を探す</string>
     <string name="relay_finder_best_match">いちばんのおすすめ</string>
     <string name="relay_finder_title_outbox">Outbox relay を探す</string>
@@ -10467,7 +10432,7 @@
     <string name="relay_finder_fails_indexes">relay リストをあまり保持していません</string>
     <string name="relay_finder_check_connects">接続</string>
     <string name="relay_finder_check_own_write">あなたの投稿を受け付ける</string>
-    <string name="relay_finder_check_stranger_write">知らない人からの返信を受け付ける</string>
+    <string name="relay_finder_check_stranger_write">知らない人からのリアクションを受け付ける</string>
     <string name="relay_finder_check_stranger_dm">知らない人の DM を受け付ける</string>
     <string name="relay_finder_check_login_to_read">読むにはログインを求めます</string>
     <string name="relay_finder_check_open_read">誰でも読める</string>

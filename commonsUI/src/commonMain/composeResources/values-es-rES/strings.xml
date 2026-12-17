@@ -108,7 +108,6 @@
     <string name="what_s_on_your_mind">¿Qué tienes en mente?</string>
     <string name="relay_checkup_failure_no_relays">Aún no tienes relés en tus listas. Añade algunos en la configuración de relés y luego haz la revisión.</string>
     <string name="relay_checkup_role_key_package_sub">Otros leen aquí tus paquetes de claves para añadirte a chats de grupo.</string>
-    <string name="relay_checkup_pill_add">Añadir %1$d</string>
     <string name="relay_checkup_send_nothing_known">La aplicación no tiene una copia de estas listas para enviar.</string>
     <string name="relay_checkup_send_not_kept_one">%1$s las ha aceptado, pero sigue sin servirlas.</string>
     <string name="relay_checkup_send_refused_one">%1$s las ha rechazado: %2$s</string>

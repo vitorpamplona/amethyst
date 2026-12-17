@@ -3173,10 +3173,6 @@
     <string name="relay_checkup_failure_signer">ตัวลงนามของคุณไม่สามารถลงนามอีเวนต์ทดสอบได้ ปลดล็อกแล้วลองอีกครั้ง</string>
     <string name="relay_checkup_try_again">ลองอีกครั้ง</string>
     <string name="relay_checkup_open_relay_settings">เปิดตั้งค่ารีเลย์</string>
-    <plurals name="relay_checkup_needs_attention">
-        <item quantity="other">มี %1$d เรื่องที่ต้องดู</item>
-    </plurals>
-    <string name="relay_checkup_all_good">เรียบร้อยดี</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
     <string name="relay_checkup_checked_just_now">ตรวจเมื่อสักครู่</string>
     <plurals name="relay_checkup_checked_minutes_ago">
@@ -3189,26 +3185,12 @@
         <item quantity="other">ตรวจเมื่อ %1$d วันที่แล้ว</item>
     </plurals>
     <string name="relay_checkup_findability_title">โปรไฟล์และรายการของคุณ</string>
-    <string name="relay_checkup_findability_sub">รีเลย์ขาออกของคุณส่งโปรไฟล์และรายการของคุณให้แอปอื่น และ Indexer ของคุณบอกว่าคุณโพสต์ที่ไหน ทุกตัวควรมีฉบับล่าสุด</string>
     <string name="relay_checkup_kind_profile">โปรไฟล์</string>
     <string name="relay_checkup_kind_follows">รายการที่ติดตาม</string>
     <string name="relay_checkup_kind_relay_list">รายการรีเลย์</string>
     <string name="relay_checkup_kind_dm_relays">รีเลย์ DM</string>
     <string name="relay_checkup_kind_key_package_relays">รีเลย์ KeyPackage</string>
     <string name="relay_checkup_kind_other">Kind %1$d</string>
-    <string name="relay_checkup_up_to_date">เป็นปัจจุบัน %1$d จาก %2$d</string>
-    <plurals name="relay_checkup_old_copy_on_list">
-        <item quantity="other">%1$s มีฉบับเก่า</item>
-    </plurals>
-    <plurals name="relay_checkup_old_copy_on_more">
-        <item quantity="other">%1$s และอีก %2$d ตัวมีฉบับเก่า</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_list">
-        <item quantity="other">%1$s ไม่มีข้อมูลนี้</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_more">
-        <item quantity="other">%1$s และอีก %2$d ตัวไม่มีข้อมูลนี้</item>
-    </plurals>
     <string name="relay_checkup_send_latest">ส่งรายการล่าสุด</string>
     <string name="relay_checkup_sending">กำลังส่ง…</string>
     <plurals name="relay_checkup_sent_to">
@@ -3260,23 +3242,11 @@
     <string name="relay_checkup_verdict_needs_login">ต้องเข้าสู่ระบบ</string>
     <string name="relay_checkup_verdict_offline">ออฟไลน์</string>
     <string name="relay_checkup_verdict_not_tested">ยังไม่ได้ตรวจ</string>
-    <string name="relay_checkup_cell_private">ส่วนตัว</string>
-    <string name="relay_checkup_cell_current">เป็นปัจจุบัน</string>
-    <string name="relay_checkup_cell_finds_you">หาคุณเจอ</string>
-    <string name="relay_checkup_cell_count">%1$s/%2$s</string>
     <string name="relay_checkup_pill_up_to_date">เป็นปัจจุบัน</string>
-    <string name="relay_checkup_pill_empty">ว่าง</string>
-    <string name="relay_checkup_pill_add">เพิ่ม %1$d</string>
     <plurals name="relay_checkup_pill_issues">
         <item quantity="other">%1$d ปัญหา</item>
     </plurals>
     <string name="relay_checkup_advice_empty">คุณยังไม่มีรีเลย์ที่นี่ จำนวนที่เหมาะคือ 3</string>
-    <plurals name="relay_checkup_advice_more">
-        <item quantity="other">%1$d รีเลย์ ทุกตัวที่เกิน 3 คืออีกหนึ่งรีเลย์ที่แอปของคนอื่นต้องอ่านหรือส่งไป</item>
-    </plurals>
-    <plurals name="relay_checkup_role_all_good">
-        <item quantity="other">%1$d รีเลย์ ทำงานได้ทั้งหมด</item>
-    </plurals>
     <plurals name="relay_checkup_holds_notes">
         <item quantity="other">%1$s จาก %2$s โพสต์</item>
     </plurals>
@@ -3388,9 +3358,6 @@
     <string name="relay_checkup_phase_reading_anonymously">กำลังลองอ่านข้อมูลของคุณโดยไม่เข้าสู่ระบบ…</string>
     <string name="relay_checkup_phase_searching">กำลังค้นหาโปรไฟล์ของคุณ…</string>
     <string name="relay_checkup_phase_done">เสร็จแล้ว</string>
-    <string name="relay_checkup_column_relay">รีเลย์</string>
-    <string name="relay_checkup_column_ping">Ping</string>
-    <string name="relay_checkup_not_available">ไม่มี</string>
     <string name="relay_checkup_select_relay">เลือกรีเลย์เพื่อดูรายงาน</string>
     <string name="relay_checkup_report_good">ทำหน้าที่ได้ดี</string>
     <string name="relay_checkup_report_slow">ใช้ได้ แต่ช้า</string>
@@ -3422,7 +3389,7 @@
     <string name="relay_checkup_yes">ใช่</string>
     <string name="relay_checkup_no">ไม่</string>
     <string name="relay_checkup_check_accepts_your_posts">รับโพสต์ของคุณ</string>
-    <string name="relay_checkup_check_accepts_stranger_reply">รับการตอบกลับจากคนแปลกหน้า</string>
+    <string name="relay_checkup_check_accepts_stranger_reply">รับปฏิกิริยาจากคนแปลกหน้า</string>
     <string name="relay_checkup_check_accepts_stranger_dm">รับ DM จากคนแปลกหน้า</string>
     <string name="relay_checkup_check_accepts_others">รับโพสต์จากคนอื่น</string>
     <string name="relay_checkup_check_has_lists">มีโปรไฟล์และรายการของคุณ</string>
@@ -3469,22 +3436,28 @@
     <plurals name="relay_checkup_relays_working">
         <item quantity="other">รีเลย์ทำงาน %1$d จาก %2$d</item>
     </plurals>
-    <string name="relay_checkup_working_fine">ทำงานได้ดี</string>
-    <string name="relay_checkup_headline_outbox">โพสต์ของคุณอาจไปไม่ถึงทุกคน</string>
-    <string name="relay_checkup_headline_inbox">การตอบกลับและการกล่าวถึงอาจมาไม่ถึงคุณ</string>
-    <string name="relay_checkup_headline_dm_inbox">DM ของคุณอาจมาไม่ถึงคุณ</string>
-    <string name="relay_checkup_headline_key_package">คนอื่นอาจเชิญคุณเข้าแชทกลุ่มไม่ได้</string>
-    <string name="relay_checkup_headline_private_home">ฉบับร่างและข้อมูลส่วนตัวของคุณอาจไม่ปลอดภัย</string>
-    <string name="relay_checkup_headline_indexer">แอปอาจหาคนอื่นได้ยาก</string>
-    <string name="relay_checkup_headline_search">การค้นหาอาจทำงานได้ไม่ดี</string>
-    <string name="relay_checkup_headline_broadcast">โพสต์บางรายการของคุณอาจไม่ถูกกระจาย</string>
-    <string name="relay_checkup_headline_proxy">ฟีดของคุณอาจโหลดไม่ขึ้น</string>
-    <string name="relay_checkup_headline_favorite">ฟีดรีเลย์บางรายการอาจโหลดไม่ขึ้น</string>
-    <string name="relay_checkup_headline_trusted">รีเลย์ที่เชื่อถือบางรายการไม่ทำงาน</string>
-    <string name="relay_checkup_headline_local">สำเนาบนอุปกรณ์นี้อาจไม่เป็นปัจจุบัน</string>
-    <string name="relay_checkup_headline_findability">แอปอื่นอาจแสดงโปรไฟล์ของคุณฉบับเก่า</string>
-    <plurals name="relay_checkup_headline_more">
-        <item quantity="other">ต้องดูอีก %1$d เรื่อง</item>
+    <string name="relay_checkup_section_fix">ต้องแก้ไข</string>
+    <string name="relay_checkup_section_no_answer">ไม่ตอบสนอง</string>
+    <string name="relay_checkup_no_answer_sub">อาจล่มอยู่ หรือถูกบล็อกบนเครือข่ายของคุณหรือบน Tor แอปจะรอรีเลย์ในรายการของคุณต่อไป ดังนั้นการลบรีเลย์ที่หายไปแล้วจะทำให้แอปเร็วขึ้น</string>
+    <string name="relay_checkup_remove_no_answer">ลบออกจากรายการของฉัน</string>
+    <string name="relay_checkup_removing">กำลังลบ…</string>
+    <string name="relay_checkup_remove_title">ลบรีเลย์ที่ไม่ตอบสนองหรือไม่</string>
+    <string name="relay_checkup_remove_body">รีเลย์จะถูกลบออกจากทุกรายการที่อยู่ คุณเพิ่มกลับได้ทุกเมื่อในตั้งค่ารีเลย์</string>
+    <string name="relay_checkup_remove_kept">เก็บไว้ใน %1$s เพราะไม่มีรีเลย์อื่นเหลืออยู่ในนั้น หารีเลย์มาแทนในนั้นก่อน</string>
+    <plurals name="relay_checkup_removed">
+        <item quantity="other">ลบรีเลย์ %1$d ตัวออกจากรายการของคุณแล้ว</item>
+    </plurals>
+    <string name="relay_checkup_remove_failed">บันทึก %1$s ไม่ได้ ลองอีกครั้ง</string>
+    <string name="relay_checkup_section_notes">ควรรู้</string>
+    <string name="relay_checkup_section_lists">รายการของคุณ</string>
+    <plurals name="relay_checkup_hero_fix">
+        <item quantity="other">ต้องแก้ไข %1$d เรื่อง</item>
+    </plurals>
+    <plurals name="relay_checkup_hero_no_answer">
+        <item quantity="other">รีเลย์ %1$d ตัวไม่ตอบสนอง</item>
+    </plurals>
+    <plurals name="relay_checkup_lists_outdated_on">
+        <item quantity="other">ล้าสมัยบนรีเลย์ %1$d ตัว</item>
     </plurals>
     <plurals name="relay_checkup_all_healthy">
         <item quantity="other">รีเลย์ %1$d รายการของคุณทำงานปกติ</item>
@@ -3495,16 +3468,8 @@
     <string name="relay_checkup_check_list">ตรวจ</string>
     <string name="relay_checkup_check_list_again">ตรวจรายการนี้อีกครั้ง</string>
     <string name="relay_checkup_lists_to_check">รายการที่จะตรวจ</string>
-    <string name="relay_checkup_glance_title">ภาพรวมรีเลย์ของคุณ</string>
-    <string name="relay_checkup_glance_legend">แต่ละจุดคือรีเลย์หนึ่งตัว: แตะเพื่อดูรายงาน วงกลมเส้นประคือช่องว่างสำหรับอีกหนึ่งตัว แต่ละรายการควรมี 3 รีเลย์</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>
     <string name="relay_checkup_dot_checking">กำลังตรวจสอบ</string>
-    <string name="relay_checkup_count_card_title">รีเลย์ต่อรายการ</string>
-    <string name="relay_checkup_count_card_sub">แต่ละรายการควรมี 3 รีเลย์: ถ้าตัวหนึ่งล่ม ตัวอื่นยังทำให้คนติดต่อคุณได้</string>
-    <plurals name="relay_checkup_more_working">
-        <item quantity="other">ทำงานอีก %1$d</item>
-    </plurals>
-    <string name="relay_checkup_scroll_more">แสดงคอลัมน์เพิ่ม</string>
     <string name="relay_finder_title">หารีเลย์</string>
     <string name="relay_finder_best_match">เหมาะที่สุด</string>
     <string name="relay_finder_title_outbox">หารีเลย์ขาออก</string>
@@ -3559,7 +3524,7 @@
     <string name="relay_finder_fails_indexes">มีรายการรีเลย์น้อย</string>
     <string name="relay_finder_check_connects">เชื่อมต่อได้</string>
     <string name="relay_finder_check_own_write">รับโพสต์ของคุณ</string>
-    <string name="relay_finder_check_stranger_write">รับการตอบกลับจากคนแปลกหน้า</string>
+    <string name="relay_finder_check_stranger_write">รับปฏิกิริยาจากคนแปลกหน้า</string>
     <string name="relay_finder_check_stranger_dm">รับ DM จากคนแปลกหน้า</string>
     <string name="relay_finder_check_login_to_read">ขอให้คุณเข้าสู่ระบบเพื่ออ่าน</string>
     <string name="relay_finder_check_open_read">ใครก็อ่านได้</string>

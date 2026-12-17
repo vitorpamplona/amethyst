@@ -3148,11 +3148,6 @@
     <string name="relay_checkup_failure_signer">Kisaini chako hakikuweza kusaini matukio ya majaribio. Kifungue, kisha ujaribu tena.</string>
     <string name="relay_checkup_try_again">Jaribu tena</string>
     <string name="relay_checkup_open_relay_settings">Fungua Mipangilio ya Relay</string>
-    <plurals name="relay_checkup_needs_attention">
-        <item quantity="one">Jambo %1$d linahitaji kuangaliwa</item>
-        <item quantity="other">Mambo %1$d yanahitaji kuangaliwa</item>
-    </plurals>
-    <string name="relay_checkup_all_good">Yote ni sawa</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
     <string name="relay_checkup_checked_just_now">imekaguliwa sasa hivi</string>
     <plurals name="relay_checkup_checked_minutes_ago">
@@ -3168,30 +3163,12 @@
         <item quantity="other">imekaguliwa siku %1$d zilizopita</item>
     </plurals>
     <string name="relay_checkup_findability_title">Wasifu na orodha zako</string>
-    <string name="relay_checkup_findability_sub">Relay zako za Sanduku la Nje huwapa programu nyingine wasifu wako na orodha zako, na relay zako za vielezo huonyesha mahali unapochapisha. Zote zinapaswa kuwa na nakala ya hivi karibuni.</string>
     <string name="relay_checkup_kind_profile">Wasifu</string>
     <string name="relay_checkup_kind_follows">Orodha ya unaowafuata</string>
     <string name="relay_checkup_kind_relay_list">Orodha ya relay</string>
     <string name="relay_checkup_kind_dm_relays">Relay za DM</string>
     <string name="relay_checkup_kind_key_package_relays">Relay za KeyPackage</string>
     <string name="relay_checkup_kind_other">Kind %1$d</string>
-    <string name="relay_checkup_up_to_date">%1$d kati ya %2$d ziko za kisasa</string>
-    <plurals name="relay_checkup_old_copy_on_list">
-        <item quantity="one">%1$s ina nakala ya zamani</item>
-        <item quantity="other">%1$s zina nakala ya zamani</item>
-    </plurals>
-    <plurals name="relay_checkup_old_copy_on_more">
-        <item quantity="one">%1$s na nyingine %2$d zina nakala ya zamani</item>
-        <item quantity="other">%1$s na nyingine %2$d zina nakala ya zamani</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_list">
-        <item quantity="one">%1$s haina hii</item>
-        <item quantity="other">%1$s hazina hii</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_more">
-        <item quantity="one">%1$s na nyingine %2$d hazina hii</item>
-        <item quantity="other">%1$s na nyingine %2$d hazina hii</item>
-    </plurals>
     <string name="relay_checkup_send_latest">Tuma orodha za hivi karibuni</string>
     <string name="relay_checkup_sending">Inatuma…</string>
     <plurals name="relay_checkup_sent_to">
@@ -3246,26 +3223,12 @@
     <string name="relay_checkup_verdict_needs_login">Inahitaji kuingia</string>
     <string name="relay_checkup_verdict_offline">Nje ya mtandao</string>
     <string name="relay_checkup_verdict_not_tested">Bado haijakaguliwa</string>
-    <string name="relay_checkup_cell_private">Faragha</string>
-    <string name="relay_checkup_cell_current">Ya kisasa</string>
-    <string name="relay_checkup_cell_finds_you">Inakupata</string>
-    <string name="relay_checkup_cell_count">%1$s/%2$s</string>
     <string name="relay_checkup_pill_up_to_date">Ya kisasa</string>
-    <string name="relay_checkup_pill_empty">Tupu</string>
-    <string name="relay_checkup_pill_add">Ongeza %1$d</string>
     <plurals name="relay_checkup_pill_issues">
         <item quantity="one">Tatizo %1$d</item>
         <item quantity="other">Matatizo %1$d</item>
     </plurals>
     <string name="relay_checkup_advice_empty">Huna relay hapa. Idadi bora ni 3.</string>
-    <plurals name="relay_checkup_advice_more">
-        <item quantity="one">Relay %1$d. Kila moja zaidi ya 3 ni relay moja zaidi ambayo programu za watu wengine lazima zisome au zitume kwayo.</item>
-        <item quantity="other">Relay %1$d. Kila moja zaidi ya 3 ni relay moja zaidi ambayo programu za watu wengine lazima zisome au zitume kwayo.</item>
-    </plurals>
-    <plurals name="relay_checkup_role_all_good">
-        <item quantity="one">Relay %1$d, inafanya kazi</item>
-        <item quantity="other">Relay %1$d, zote zinafanya kazi</item>
-    </plurals>
     <plurals name="relay_checkup_holds_notes">
         <item quantity="one">%1$s kati ya chapisho %2$s</item>
         <item quantity="other">%1$s kati ya machapisho %2$s</item>
@@ -3394,9 +3357,6 @@
     <string name="relay_checkup_phase_reading_anonymously">Inajaribu kusoma data yako bila kuingia…</string>
     <string name="relay_checkup_phase_searching">Inatafuta wasifu wako…</string>
     <string name="relay_checkup_phase_done">Imekamilika</string>
-    <string name="relay_checkup_column_relay">Relay</string>
-    <string name="relay_checkup_column_ping">Ping</string>
-    <string name="relay_checkup_not_available">haipo</string>
     <string name="relay_checkup_select_relay">Chagua relay ili kuona ripoti yake.</string>
     <string name="relay_checkup_report_good">Inafanya kazi yake</string>
     <string name="relay_checkup_report_slow">Inafanya kazi, lakini polepole</string>
@@ -3428,7 +3388,7 @@
     <string name="relay_checkup_yes">ndiyo</string>
     <string name="relay_checkup_no">hapana</string>
     <string name="relay_checkup_check_accepts_your_posts">Inakubali machapisho yako</string>
-    <string name="relay_checkup_check_accepts_stranger_reply">Inakubali jibu kutoka kwa mgeni</string>
+    <string name="relay_checkup_check_accepts_stranger_reply">Inakubali mwitikio kutoka kwa mgeni</string>
     <string name="relay_checkup_check_accepts_stranger_dm">Inakubali DM kutoka kwa mgeni</string>
     <string name="relay_checkup_check_accepts_others">Inakubali machapisho ya wengine</string>
     <string name="relay_checkup_check_has_lists">Ina wasifu na orodha zako</string>
@@ -3477,23 +3437,32 @@
         <item quantity="one">Relay %1$d kati ya %2$d inafanya kazi</item>
         <item quantity="other">Relay %1$d kati ya %2$d zinafanya kazi</item>
     </plurals>
-    <string name="relay_checkup_working_fine">Zinafanya kazi vizuri</string>
-    <string name="relay_checkup_headline_outbox">Machapisho yako huenda yasimfikie kila mtu</string>
-    <string name="relay_checkup_headline_inbox">Majibu na kutajwa huenda visikufikie</string>
-    <string name="relay_checkup_headline_dm_inbox">DM zako huenda hazikufikii</string>
-    <string name="relay_checkup_headline_key_package">Watu huenda wasiweze kukualika kwenye gumzo la kikundi</string>
-    <string name="relay_checkup_headline_private_home">Rasimu zako na data ya faragha huenda si salama</string>
-    <string name="relay_checkup_headline_indexer">Programu inaweza kupata shida kupata watu</string>
-    <string name="relay_checkup_headline_search">Utafutaji huenda usifanye kazi vizuri</string>
-    <string name="relay_checkup_headline_broadcast">Baadhi ya machapisho yako huenda yasitangazwe</string>
-    <string name="relay_checkup_headline_proxy">Mipasho yako huenda isipakie</string>
-    <string name="relay_checkup_headline_favorite">Baadhi ya mipasho ya relay huenda isipakie</string>
-    <string name="relay_checkup_headline_trusted">Baadhi ya relay zinazoaminika hazifanyi kazi</string>
-    <string name="relay_checkup_headline_local">Nakala kwenye kifaa hiki huenda imepitwa na wakati</string>
-    <string name="relay_checkup_headline_findability">Programu nyingine huenda zikaonyesha nakala ya zamani ya wasifu wako</string>
-    <plurals name="relay_checkup_headline_more">
-        <item quantity="one">%1$d zaidi za kuangalia</item>
-        <item quantity="other">%1$d zaidi za kuangalia</item>
+    <string name="relay_checkup_section_fix">Za kurekebisha</string>
+    <string name="relay_checkup_section_no_answer">Hazikujibu</string>
+    <string name="relay_checkup_no_answer_sub">Huenda zimezimwa, au zimezuiwa kwenye mtandao wako au Tor. Programu huendelea kusubiri relay zilizo kwenye orodha zako, kwa hivyo kuondoa zile ambazo hazipo tena huifanya iwe haraka zaidi.</string>
+    <string name="relay_checkup_remove_no_answer">Ondoa kwenye orodha zangu</string>
+    <string name="relay_checkup_removing">Inaondoa…</string>
+    <string name="relay_checkup_remove_title">Ondoa relay ambazo hazikujibu?</string>
+    <string name="relay_checkup_remove_body">Zitaondolewa kwenye kila orodha zilimo. Unaweza kuziongeza tena wakati wowote katika Mipangilio ya Relay.</string>
+    <string name="relay_checkup_remove_kept">Imebaki katika %1$s, ambapo hakuna relay nyingine iliyobaki. Tafuta mbadala hapo kwanza.</string>
+    <plurals name="relay_checkup_removed">
+        <item quantity="one">Relay %1$d imeondolewa kwenye orodha zako</item>
+        <item quantity="other">Relay %1$d zimeondolewa kwenye orodha zako</item>
+    </plurals>
+    <string name="relay_checkup_remove_failed">Imeshindwa kuhifadhi %1$s. Jaribu tena.</string>
+    <string name="relay_checkup_section_notes">Vizuri kujua</string>
+    <string name="relay_checkup_section_lists">Orodha zako</string>
+    <plurals name="relay_checkup_hero_fix">
+        <item quantity="one">Jambo %1$d la kurekebisha</item>
+        <item quantity="other">Mambo %1$d ya kurekebisha</item>
+    </plurals>
+    <plurals name="relay_checkup_hero_no_answer">
+        <item quantity="one">Relay %1$d haikujibu</item>
+        <item quantity="other">Relay %1$d hazikujibu</item>
+    </plurals>
+    <plurals name="relay_checkup_lists_outdated_on">
+        <item quantity="one">Imepitwa na wakati kwenye relay %1$d</item>
+        <item quantity="other">Imepitwa na wakati kwenye relay %1$d</item>
     </plurals>
     <plurals name="relay_checkup_all_healthy">
         <item quantity="one">Relay yako %1$d iko sawa</item>
@@ -3506,17 +3475,8 @@
     <string name="relay_checkup_check_list">Kagua</string>
     <string name="relay_checkup_check_list_again">Kagua orodha hii tena</string>
     <string name="relay_checkup_lists_to_check">Orodha za kukagua</string>
-    <string name="relay_checkup_glance_title">Relay zako kwa muhtasari</string>
-    <string name="relay_checkup_glance_legend">Kila nukta ni relay: gusa moja kuona ripoti yake. Duara la vistari ni nafasi ya moja zaidi; 3 kwa kila orodha ni bora.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>
     <string name="relay_checkup_dot_checking">Inakaguliwa</string>
-    <string name="relay_checkup_count_card_title">Relay kwa kila orodha</string>
-    <string name="relay_checkup_count_card_sub">3 kwa kila orodha ni bora: moja ikizimika, nyingine zinakuweka ukifikika.</string>
-    <plurals name="relay_checkup_more_working">
-        <item quantity="one">%1$d nyingine inafanya kazi</item>
-        <item quantity="other">%1$d nyingine zinafanya kazi</item>
-    </plurals>
-    <string name="relay_checkup_scroll_more">Onyesha safu zaidi</string>
     <string name="relay_finder_title">Tafuta relay</string>
     <string name="relay_finder_best_match">Inafaa zaidi</string>
     <string name="relay_finder_title_outbox">Tafuta relay ya Sanduku la Nje</string>
@@ -3572,7 +3532,7 @@
     <string name="relay_finder_fails_indexes">Ina orodha chache za relay</string>
     <string name="relay_finder_check_connects">Inaunganika</string>
     <string name="relay_finder_check_own_write">Inakubali machapisho yako</string>
-    <string name="relay_finder_check_stranger_write">Inakubali jibu kutoka kwa mgeni</string>
+    <string name="relay_finder_check_stranger_write">Inakubali mwitikio kutoka kwa mgeni</string>
     <string name="relay_finder_check_stranger_dm">Inakubali DM ya mgeni</string>
     <string name="relay_finder_check_login_to_read">Inakuomba uingie ili kusoma</string>
     <string name="relay_finder_check_open_read">Mtu yeyote anaweza kusoma</string>

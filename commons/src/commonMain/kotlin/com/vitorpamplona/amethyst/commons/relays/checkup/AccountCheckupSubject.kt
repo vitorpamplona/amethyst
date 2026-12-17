@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.relays.checkup
 
 import com.vitorpamplona.amethyst.commons.model.Account
+import com.vitorpamplona.amethyst.commons.model.nip65ListOf
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageEvent
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageRelayListEvent
 import com.vitorpamplona.quartz.nip01Core.core.Address
@@ -34,6 +35,8 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
 import com.vitorpamplona.quartz.nip17Dm.settings.DmRelayListEvent
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
+import com.vitorpamplona.quartz.utils.Log
+import kotlinx.coroutines.CancellationException
 
 /** The app's account as the Checkup sees it: its lists, its LocalCache copy, its clients and NIP-11 cache. */
 class AccountCheckupSubject(
@@ -73,6 +76,38 @@ class AccountCheckupSubject(
             KeyPackageEvent.KIND -> account.myKeyPackageEvents().maxByOrNull { it.createdAt }
             else -> null
         }
+
+    override suspend fun saveLists(lists: Map<RelayRole, List<NormalizedRelayUrl>>): Set<RelayRole> {
+        val saved = LinkedHashSet<RelayRole>()
+        val outbox = lists[RelayRole.OUTBOX]
+        val inbox = lists[RelayRole.INBOX]
+        if (outbox != null || inbox != null) {
+            // One kind 10002 holds both directions: one publish, so the second never undoes the first.
+            val ok =
+                try {
+                    account.sendNip65RelayList(
+                        nip65ListOf(
+                            writes = (outbox ?: relaysIn(RelayRole.OUTBOX)).toSet(),
+                            reads = (inbox ?: relaysIn(RelayRole.INBOX)).toSet(),
+                        ),
+                    )
+                    true
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w("AccountCheckupSubject", "Could not save the NIP-65 relay list", e)
+                    false
+                }
+            if (ok) {
+                if (outbox != null) saved += RelayRole.OUTBOX
+                if (inbox != null) saved += RelayRole.INBOX
+            }
+        }
+        lists.forEach { (role, relays) ->
+            if (role != RelayRole.OUTBOX && role != RelayRole.INBOX && account.saveRelays(role, relays)) saved += role
+        }
+        return saved
+    }
 
     override suspend fun ownCopy(filter: Filter): List<Event> {
         // The cache's own filter uses its kind + author index for addressables instead of walking every note.

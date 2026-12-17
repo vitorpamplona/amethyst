@@ -57,6 +57,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -115,7 +116,21 @@ internal fun VerdictPill(
     verdict: RelayVerdict,
     modifier: Modifier = Modifier,
     snoozed: Boolean = false,
-) = StatusPill(stringRes(verdict.labelRes()), if (snoozed) CheckStatus.NOT_TESTED else verdict.status, modifier)
+) = StatusPill(stringRes(verdict.labelRes()), if (snoozed) CheckStatus.NOT_TESTED else verdict.pillStatus(), modifier)
+
+/** A verdict's pill: a note reads as information (the accent), a relay that never answered as gray. */
+internal fun RelayVerdict.pillStatus(): CheckStatus =
+    when {
+        note -> CheckStatus.RUNNING
+        this == RelayVerdict.OFFLINE -> CheckStatus.NOT_TESTED
+        else -> status
+    }
+
+/**
+ * True inside a report card whose verdict is a note: the checks behind it (a stranger turned away
+ * by a web of trust) are how the relay chose to work, so their lines are not painted as faults.
+ */
+internal val LocalNoteVerdict = staticCompositionLocalOf { false }
 
 @Composable
 internal fun StatusDot(
@@ -146,6 +161,7 @@ internal fun CheckLine(
     value: String?,
     supporting: String? = null,
 ) {
+    val status = if (LocalNoteVerdict.current && (status == CheckStatus.WARN || status == CheckStatus.BAD)) CheckStatus.RUNNING else status
     val valueColor = if (status == CheckStatus.WARN || status == CheckStatus.BAD) status.color() else MaterialTheme.colorScheme.grayText
     val inline = value != null && value.length <= CHECK_VALUE_INLINE_MAX
     Row(

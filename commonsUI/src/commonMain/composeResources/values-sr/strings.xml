@@ -3210,12 +3210,6 @@
     <string name="relay_checkup_failure_signer">Vaš potpisivač nije mogao da potpiše test događaje. Otključajte ga, pa pokušajte ponovo.</string>
     <string name="relay_checkup_try_again">Pokušaj ponovo</string>
     <string name="relay_checkup_open_relay_settings">Otvori Podešavanja relay-a</string>
-    <plurals name="relay_checkup_needs_attention">
-        <item quantity="one">%1$d stvar traži pažnju</item>
-        <item quantity="few">%1$d stvari traže pažnju</item>
-        <item quantity="other">%1$d stvari traži pažnju</item>
-    </plurals>
-    <string name="relay_checkup_all_good">Sve je u redu</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
     <string name="relay_checkup_checked_just_now">provereno upravo sada</string>
     <plurals name="relay_checkup_checked_minutes_ago">
@@ -3234,34 +3228,12 @@
         <item quantity="other">provereno pre %1$d dana</item>
     </plurals>
     <string name="relay_checkup_findability_title">Vaš profil i liste</string>
-    <string name="relay_checkup_findability_sub">Vaši outbox relay-i daju drugim aplikacijama vaš profil i liste, a vaši indekseri govore gde objavljujete. Svi bi trebalo da imaju najnoviju kopiju.</string>
     <string name="relay_checkup_kind_profile">Profil</string>
     <string name="relay_checkup_kind_follows">Lista praćenih</string>
     <string name="relay_checkup_kind_relay_list">Lista relay-a</string>
     <string name="relay_checkup_kind_dm_relays">DM relay-i</string>
     <string name="relay_checkup_kind_key_package_relays">KeyPackage Relay-i</string>
     <string name="relay_checkup_kind_other">Kind %1$d</string>
-    <string name="relay_checkup_up_to_date">%1$d od %2$d ažurno</string>
-    <plurals name="relay_checkup_old_copy_on_list">
-        <item quantity="one">%1$s ima staru kopiju</item>
-        <item quantity="few">%1$s imaju staru kopiju</item>
-        <item quantity="other">%1$s imaju staru kopiju</item>
-    </plurals>
-    <plurals name="relay_checkup_old_copy_on_more">
-        <item quantity="one">%1$s i još %2$d imaju staru kopiju</item>
-        <item quantity="few">%1$s i još %2$d imaju staru kopiju</item>
-        <item quantity="other">%1$s i još %2$d imaju staru kopiju</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_list">
-        <item quantity="one">%1$s je nema</item>
-        <item quantity="few">%1$s je nemaju</item>
-        <item quantity="other">%1$s je nemaju</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_more">
-        <item quantity="one">%1$s i još %2$d je nemaju</item>
-        <item quantity="few">%1$s i još %2$d je nemaju</item>
-        <item quantity="other">%1$s i još %2$d je nemaju</item>
-    </plurals>
     <string name="relay_checkup_send_latest">Pošalji najnovije liste</string>
     <string name="relay_checkup_sending">Slanje…</string>
     <plurals name="relay_checkup_sent_to">
@@ -3319,29 +3291,13 @@
     <string name="relay_checkup_verdict_needs_login">Potrebna prijava</string>
     <string name="relay_checkup_verdict_offline">Van mreže</string>
     <string name="relay_checkup_verdict_not_tested">Još nije provereno</string>
-    <string name="relay_checkup_cell_private">Privatno</string>
-    <string name="relay_checkup_cell_current">Ažurno</string>
-    <string name="relay_checkup_cell_finds_you">Pronalazi vas</string>
-    <string name="relay_checkup_cell_count">%1$s/%2$s</string>
     <string name="relay_checkup_pill_up_to_date">Ažurno</string>
-    <string name="relay_checkup_pill_empty">Prazno</string>
-    <string name="relay_checkup_pill_add">Dodaj %1$d</string>
     <plurals name="relay_checkup_pill_issues">
         <item quantity="one">%1$d problem</item>
         <item quantity="few">%1$d problema</item>
         <item quantity="other">%1$d problema</item>
     </plurals>
     <string name="relay_checkup_advice_empty">Ovde nemate relay-e. Idealan broj je 3.</string>
-    <plurals name="relay_checkup_advice_more">
-        <item quantity="one">%1$d relay. Svaki preko 3 je još jedan relay sa kog aplikacije drugih ljudi moraju da čitaju ili na koji moraju da šalju.</item>
-        <item quantity="few">%1$d relay-a. Svaki preko 3 je još jedan relay sa kog aplikacije drugih ljudi moraju da čitaju ili na koji moraju da šalju.</item>
-        <item quantity="other">%1$d relay-a. Svaki preko 3 je još jedan relay sa kog aplikacije drugih ljudi moraju da čitaju ili na koji moraju da šalju.</item>
-    </plurals>
-    <plurals name="relay_checkup_role_all_good">
-        <item quantity="one">%1$d relay, radi</item>
-        <item quantity="few">%1$d relay-a, svi rade</item>
-        <item quantity="other">%1$d relay-a, svi rade</item>
-    </plurals>
     <plurals name="relay_checkup_holds_notes">
         <item quantity="one">%1$s od %2$s objave</item>
         <item quantity="few">%1$s od %2$s objave</item>
@@ -3487,9 +3443,6 @@
     <string name="relay_checkup_phase_reading_anonymously">Pokušaj čitanja vaših podataka bez prijave…</string>
     <string name="relay_checkup_phase_searching">Traženje vašeg profila…</string>
     <string name="relay_checkup_phase_done">Gotovo</string>
-    <string name="relay_checkup_column_relay">Relay</string>
-    <string name="relay_checkup_column_ping">Ping</string>
-    <string name="relay_checkup_not_available">n/d</string>
     <string name="relay_checkup_select_relay">Izaberite relay da biste videli njegov izveštaj.</string>
     <string name="relay_checkup_report_good">Radi svoj posao</string>
     <string name="relay_checkup_report_slow">Radi, ali sporo</string>
@@ -3521,7 +3474,7 @@
     <string name="relay_checkup_yes">da</string>
     <string name="relay_checkup_no">ne</string>
     <string name="relay_checkup_check_accepts_your_posts">Prihvata vaše objave</string>
-    <string name="relay_checkup_check_accepts_stranger_reply">Prihvata odgovor od stranca</string>
+    <string name="relay_checkup_check_accepts_stranger_reply">Prihvata reakciju od stranca</string>
     <string name="relay_checkup_check_accepts_stranger_dm">Prihvata DM od stranca</string>
     <string name="relay_checkup_check_accepts_others">Prihvata objave drugih</string>
     <string name="relay_checkup_check_has_lists">Ima vaš profil i liste</string>
@@ -3572,24 +3525,36 @@
         <item quantity="few">Radi %1$d od %2$d relay-a</item>
         <item quantity="other">Radi %1$d od %2$d relay-a</item>
     </plurals>
-    <string name="relay_checkup_working_fine">Rade ispravno</string>
-    <string name="relay_checkup_headline_outbox">Vaše objave možda neće stići do svih</string>
-    <string name="relay_checkup_headline_inbox">Odgovori i pominjanja možda neće stići do vas</string>
-    <string name="relay_checkup_headline_dm_inbox">Vaše DM poruke možda ne stižu do vas</string>
-    <string name="relay_checkup_headline_key_package">Ljudi možda neće moći da vas pozovu u grupna ćaskanja</string>
-    <string name="relay_checkup_headline_private_home">Vaši nacrti i privatni podaci možda nisu bezbedni</string>
-    <string name="relay_checkup_headline_indexer">Aplikacija će možda teško pronalaziti ljude</string>
-    <string name="relay_checkup_headline_search">Pretraga možda neće dobro raditi</string>
-    <string name="relay_checkup_headline_broadcast">Neke vaše objave možda neće biti emitovane</string>
-    <string name="relay_checkup_headline_proxy">Vaši feedovi možda neće moći da se učitaju</string>
-    <string name="relay_checkup_headline_favorite">Neki relay feedovi možda neće moći da se učitaju</string>
-    <string name="relay_checkup_headline_trusted">Neki pouzdani relay-i ne rade</string>
-    <string name="relay_checkup_headline_local">Kopija na ovom uređaju je možda zastarela</string>
-    <string name="relay_checkup_headline_findability">Druge aplikacije možda prikazuju staru kopiju vašeg profila</string>
-    <plurals name="relay_checkup_headline_more">
-        <item quantity="one">još %1$d za pregled</item>
-        <item quantity="few">još %1$d za pregled</item>
-        <item quantity="other">još %1$d za pregled</item>
+    <string name="relay_checkup_section_fix">Za popravku</string>
+    <string name="relay_checkup_section_no_answer">Bez odgovora</string>
+    <string name="relay_checkup_no_answer_sub">Možda ne rade ili su blokirani na vašoj mreži ili na Tor-u. Aplikacija nastavlja da čeka relay-e sa vaših lista, pa uklanjanje onih kojih više nema ubrzava rad.</string>
+    <string name="relay_checkup_remove_no_answer">Ukloni sa mojih lista</string>
+    <string name="relay_checkup_removing">Uklanjanje…</string>
+    <string name="relay_checkup_remove_title">Ukloniti relay-e koji nisu odgovorili?</string>
+    <string name="relay_checkup_remove_body">Biće uklonjeni sa svih lista na kojima se nalaze. Uvek ih možete ponovo dodati u Podešavanjima relay-a.</string>
+    <string name="relay_checkup_remove_kept">Zadržan na listi %1$s, gde nije ostao nijedan drugi relay. Prvo tamo pronađite zamenu.</string>
+    <plurals name="relay_checkup_removed">
+        <item quantity="one">Uklonjen je %1$d relay sa vaših lista</item>
+        <item quantity="few">Uklonjena su %1$d relay-a sa vaših lista</item>
+        <item quantity="other">Uklonjeno je %1$d relay-a sa vaših lista</item>
+    </plurals>
+    <string name="relay_checkup_remove_failed">Nije moguće sačuvati %1$s. Pokušajte ponovo.</string>
+    <string name="relay_checkup_section_notes">Dobro je znati</string>
+    <string name="relay_checkup_section_lists">Vaše liste</string>
+    <plurals name="relay_checkup_hero_fix">
+        <item quantity="one">%1$d stvar za popravku</item>
+        <item quantity="few">%1$d stvari za popravku</item>
+        <item quantity="other">%1$d stvari za popravku</item>
+    </plurals>
+    <plurals name="relay_checkup_hero_no_answer">
+        <item quantity="one">%1$d relay nije odgovorio</item>
+        <item quantity="few">%1$d relay-a nisu odgovorila</item>
+        <item quantity="other">%1$d relay-a nije odgovorilo</item>
+    </plurals>
+    <plurals name="relay_checkup_lists_outdated_on">
+        <item quantity="one">Zastarelo na %1$d relay-u</item>
+        <item quantity="few">Zastarelo na %1$d relay-a</item>
+        <item quantity="other">Zastarelo na %1$d relay-a</item>
     </plurals>
     <plurals name="relay_checkup_all_healthy">
         <item quantity="one">Vaš %1$d relay je ispravan</item>
@@ -3604,18 +3569,8 @@
     <string name="relay_checkup_check_list">Proveri</string>
     <string name="relay_checkup_check_list_again">Proveri ovu listu ponovo</string>
     <string name="relay_checkup_lists_to_check">Liste za proveru</string>
-    <string name="relay_checkup_glance_title">Vaši relay-i na prvi pogled</string>
-    <string name="relay_checkup_glance_legend">Svaka tačka je relay: dodirnite je za izveštaj. Isprekidani krug je mesto za još jedan; 3 po listi je idealno.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>
     <string name="relay_checkup_dot_checking">Provera u toku</string>
-    <string name="relay_checkup_count_card_title">Relay-i po listi</string>
-    <string name="relay_checkup_count_card_sub">3 po listi je idealno: ako jedan otkaže, ostali vas održavaju dostupnim.</string>
-    <plurals name="relay_checkup_more_working">
-        <item quantity="one">Još %1$d radi</item>
-        <item quantity="few">Još %1$d rade</item>
-        <item quantity="other">Još %1$d radi</item>
-    </plurals>
-    <string name="relay_checkup_scroll_more">Prikaži još kolona</string>
     <string name="relay_finder_title">Pronađi relay</string>
     <string name="relay_finder_best_match">Najbolji izbor</string>
     <string name="relay_finder_title_outbox">Pronađi outbox relay</string>
@@ -3672,7 +3627,7 @@
     <string name="relay_finder_fails_indexes">Čuva malo lista relay-a</string>
     <string name="relay_finder_check_connects">Povezuje se</string>
     <string name="relay_finder_check_own_write">Prihvata vaše objave</string>
-    <string name="relay_finder_check_stranger_write">Prihvata odgovor od stranca</string>
+    <string name="relay_finder_check_stranger_write">Prihvata reakciju od stranca</string>
     <string name="relay_finder_check_stranger_dm">Prihvata DM poruku nepoznate osobe</string>
     <string name="relay_finder_check_login_to_read">Traži da se prijavite za čitanje</string>
     <string name="relay_finder_check_open_read">Svako može da čita</string>

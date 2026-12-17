@@ -150,7 +150,7 @@ class RelayCheckupRenderTest {
     @Test
     fun deliveryReportScreens() {
         val state = RelayCheckupSamples.doneWithDeliveryProblems()
-        listOf("nos.lol", "blackhole.example.com", "dm.nodelete.example.com", "dm.anylogin.example.com", "public.example.com", "index-partial.example.com", "proxy.example.com").forEach { host ->
+        listOf("nos.lol", "wot.example.com", "blackhole.example.com", "dm.nodelete.example.com", "dm.anylogin.example.com", "public.example.com", "index-partial.example.com", "proxy.example.com").forEach { host ->
             val relay = NormalizedRelayUrl("wss://$host/")
             listOf(false, true).forEach { dark ->
                 render("c-report-$host", 412, 1500, ScreenLayoutSpec.Phone, dark) {

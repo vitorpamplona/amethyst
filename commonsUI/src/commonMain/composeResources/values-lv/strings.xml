@@ -3230,12 +3230,6 @@
     <string name="relay_checkup_failure_signer">Jūsu parakstītājs nevarēja parakstīt testa notikumus. Atbloķējiet to un mēģiniet vēlreiz.</string>
     <string name="relay_checkup_try_again">Mēģināt vēlreiz</string>
     <string name="relay_checkup_open_relay_settings">Atvērt Relay iestatījumus</string>
-    <plurals name="relay_checkup_needs_attention">
-        <item quantity="zero">%1$d lietas prasa uzmanību</item>
-        <item quantity="one">%1$d lieta prasa uzmanību</item>
-        <item quantity="other">%1$d lietas prasa uzmanību</item>
-    </plurals>
-    <string name="relay_checkup_all_good">Viss kārtībā</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
     <string name="relay_checkup_checked_just_now">pārbaudīts tikko</string>
     <plurals name="relay_checkup_checked_minutes_ago">
@@ -3254,34 +3248,12 @@
         <item quantity="other">pārbaudīts pirms %1$d dienām</item>
     </plurals>
     <string name="relay_checkup_findability_title">Jūsu profils un saraksti</string>
-    <string name="relay_checkup_findability_sub">Jūsu izsūtnes relay sniedz citām lietotnēm jūsu profilu un sarakstus, un jūsu indeksētāji norāda, kur jūs publicējat. Visiem tiem jābūt jaunākajai kopijai.</string>
     <string name="relay_checkup_kind_profile">Profils</string>
     <string name="relay_checkup_kind_follows">Sekošanas saraksts</string>
     <string name="relay_checkup_kind_relay_list">Relay saraksts</string>
     <string name="relay_checkup_kind_dm_relays">DM relay</string>
     <string name="relay_checkup_kind_key_package_relays">KeyPackage Relay</string>
     <string name="relay_checkup_kind_other">Veids %1$d</string>
-    <string name="relay_checkup_up_to_date">%1$d no %2$d ir aktuāli</string>
-    <plurals name="relay_checkup_old_copy_on_list">
-        <item quantity="zero">%1$s ir veca kopija</item>
-        <item quantity="one">%1$s ir veca kopija</item>
-        <item quantity="other">%1$s ir veca kopija</item>
-    </plurals>
-    <plurals name="relay_checkup_old_copy_on_more">
-        <item quantity="zero">%1$s un vēl %2$d relay ir veca kopija</item>
-        <item quantity="one">%1$s un vēl %2$d relay ir veca kopija</item>
-        <item quantity="other">%1$s un vēl %2$d relay ir veca kopija</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_list">
-        <item quantity="zero">%1$s tā trūkst</item>
-        <item quantity="one">%1$s tā trūkst</item>
-        <item quantity="other">%1$s tā trūkst</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_more">
-        <item quantity="zero">%1$s un vēl %2$d relay tā trūkst</item>
-        <item quantity="one">%1$s un vēl %2$d relay tā trūkst</item>
-        <item quantity="other">%1$s un vēl %2$d relay tā trūkst</item>
-    </plurals>
     <string name="relay_checkup_send_latest">Nosūtīt jaunākos sarakstus</string>
     <string name="relay_checkup_sending">Sūta…</string>
     <plurals name="relay_checkup_sent_to">
@@ -3339,29 +3311,13 @@
     <string name="relay_checkup_verdict_needs_login">Jāpiesakās</string>
     <string name="relay_checkup_verdict_offline">Bezsaistē</string>
     <string name="relay_checkup_verdict_not_tested">Vēl nav pārbaudīts</string>
-    <string name="relay_checkup_cell_private">Privāts</string>
-    <string name="relay_checkup_cell_current">Aktuāls</string>
-    <string name="relay_checkup_cell_finds_you">Atrod jūs</string>
-    <string name="relay_checkup_cell_count">%1$s/%2$s</string>
     <string name="relay_checkup_pill_up_to_date">Aktuāls</string>
-    <string name="relay_checkup_pill_empty">Tukšs</string>
-    <string name="relay_checkup_pill_add">Pievienot %1$d</string>
     <plurals name="relay_checkup_pill_issues">
         <item quantity="zero">%1$d problēmas</item>
         <item quantity="one">%1$d problēma</item>
         <item quantity="other">%1$d problēmas</item>
     </plurals>
     <string name="relay_checkup_advice_empty">Šeit jums nav neviena relay. Ideālais skaits ir 3.</string>
-    <plurals name="relay_checkup_advice_more">
-        <item quantity="zero">%1$d relay. Katrs virs 3 ir vēl viens relay, no kura citu cilvēku lietotnēm jālasa vai uz kuru jāsūta.</item>
-        <item quantity="one">%1$d relay. Katrs virs 3 ir vēl viens relay, no kura citu cilvēku lietotnēm jālasa vai uz kuru jāsūta.</item>
-        <item quantity="other">%1$d relay. Katrs virs 3 ir vēl viens relay, no kura citu cilvēku lietotnēm jālasa vai uz kuru jāsūta.</item>
-    </plurals>
-    <plurals name="relay_checkup_role_all_good">
-        <item quantity="zero">%1$d relay, visi darbojas</item>
-        <item quantity="one">%1$d relay, darbojas</item>
-        <item quantity="other">%1$d relay, visi darbojas</item>
-    </plurals>
     <plurals name="relay_checkup_holds_notes">
         <item quantity="zero">%1$s no %2$s ierakstiem</item>
         <item quantity="one">%1$s no %2$s ieraksta</item>
@@ -3507,9 +3463,6 @@
     <string name="relay_checkup_phase_reading_anonymously">Mēģina lasīt jūsu datus bez pieteikšanās…</string>
     <string name="relay_checkup_phase_searching">Meklē jūsu profilu…</string>
     <string name="relay_checkup_phase_done">Pabeigts</string>
-    <string name="relay_checkup_column_relay">Relay</string>
-    <string name="relay_checkup_column_ping">Ping</string>
-    <string name="relay_checkup_not_available">n/p</string>
     <string name="relay_checkup_select_relay">Izvēlieties relay, lai redzētu tā atskaiti.</string>
     <string name="relay_checkup_report_good">Dara savu darbu</string>
     <string name="relay_checkup_report_slow">Darbojas, bet lēni</string>
@@ -3541,7 +3494,7 @@
     <string name="relay_checkup_yes">jā</string>
     <string name="relay_checkup_no">nē</string>
     <string name="relay_checkup_check_accepts_your_posts">Pieņem jūsu ierakstus</string>
-    <string name="relay_checkup_check_accepts_stranger_reply">Pieņem atbildi no svešinieka</string>
+    <string name="relay_checkup_check_accepts_stranger_reply">Pieņem reakciju no svešinieka</string>
     <string name="relay_checkup_check_accepts_stranger_dm">Pieņem DM no svešinieka</string>
     <string name="relay_checkup_check_accepts_others">Pieņem citu ierakstus</string>
     <string name="relay_checkup_check_has_lists">Ir jūsu profils un saraksti</string>
@@ -3592,24 +3545,36 @@
         <item quantity="one">Darbojas %1$d no %2$d relay</item>
         <item quantity="other">Darbojas %1$d no %2$d relay</item>
     </plurals>
-    <string name="relay_checkup_working_fine">Darbojas labi</string>
-    <string name="relay_checkup_headline_outbox">Jūsu ieraksti var nesasniegt visus</string>
-    <string name="relay_checkup_headline_inbox">Atbildes un pieminējumi var jūs nesasniegt</string>
-    <string name="relay_checkup_headline_dm_inbox">Jūsu DM var jūs nesasniegt</string>
-    <string name="relay_checkup_headline_key_package">Citi, iespējams, nevar jūs uzaicināt grupu tērzēšanā</string>
-    <string name="relay_checkup_headline_private_home">Jūsu melnraksti un privātie dati var nebūt drošībā</string>
-    <string name="relay_checkup_headline_indexer">Lietotnei var būt grūtības atrast cilvēkus</string>
-    <string name="relay_checkup_headline_search">Meklēšana var nedarboties labi</string>
-    <string name="relay_checkup_headline_broadcast">Daži jūsu ieraksti var netikt pārraidīti</string>
-    <string name="relay_checkup_headline_proxy">Jūsu plūsmas var neielādēties</string>
-    <string name="relay_checkup_headline_favorite">Dažas relay plūsmas var neielādēties</string>
-    <string name="relay_checkup_headline_trusted">Daži uzticamie relay nedarbojas</string>
-    <string name="relay_checkup_headline_local">Kopija šajā ierīcē var būt novecojusi</string>
-    <string name="relay_checkup_headline_findability">Citas lietotnes var rādīt vecu jūsu profila kopiju</string>
-    <plurals name="relay_checkup_headline_more">
-        <item quantity="zero">vēl %1$d lietas, ko apskatīt</item>
-        <item quantity="one">vēl %1$d lieta, ko apskatīt</item>
-        <item quantity="other">vēl %1$d lietas, ko apskatīt</item>
+    <string name="relay_checkup_section_fix">Jālabo</string>
+    <string name="relay_checkup_section_no_answer">Neatbildēja</string>
+    <string name="relay_checkup_no_answer_sub">Tie var būt nepieejami vai bloķēti jūsu tīklā vai Tor. Lietotne turpina gaidīt relay no jūsu sarakstiem, tāpēc to, kuru vairs nav, noņemšana to paātrina.</string>
+    <string name="relay_checkup_remove_no_answer">Noņemt no maniem sarakstiem</string>
+    <string name="relay_checkup_removing">Noņem…</string>
+    <string name="relay_checkup_remove_title">Noņemt relay, kas neatbildēja?</string>
+    <string name="relay_checkup_remove_body">Tie tiks noņemti no visiem sarakstiem, kuros tie ir. Jebkurā laikā varat tos atkal pievienot Relay iestatījumos.</string>
+    <string name="relay_checkup_remove_kept">Paturēts sarakstā %1$s, kur nav palicis neviens cits relay. Vispirms atrodiet tur aizstājēju.</string>
+    <plurals name="relay_checkup_removed">
+        <item quantity="zero">No jūsu sarakstiem noņemti %1$d relay</item>
+        <item quantity="one">No jūsu sarakstiem noņemts %1$d relay</item>
+        <item quantity="other">No jūsu sarakstiem noņemti %1$d relay</item>
+    </plurals>
+    <string name="relay_checkup_remove_failed">Neizdevās saglabāt %1$s. Mēģiniet vēlreiz.</string>
+    <string name="relay_checkup_section_notes">Der zināt</string>
+    <string name="relay_checkup_section_lists">Jūsu saraksti</string>
+    <plurals name="relay_checkup_hero_fix">
+        <item quantity="zero">%1$d lietu jālabo</item>
+        <item quantity="one">%1$d lieta jālabo</item>
+        <item quantity="other">%1$d lietas jālabo</item>
+    </plurals>
+    <plurals name="relay_checkup_hero_no_answer">
+        <item quantity="zero">%1$d relay neatbildēja</item>
+        <item quantity="one">%1$d relay neatbildēja</item>
+        <item quantity="other">%1$d relay neatbildēja</item>
+    </plurals>
+    <plurals name="relay_checkup_lists_outdated_on">
+        <item quantity="zero">Novecojis %1$d relay</item>
+        <item quantity="one">Novecojis %1$d relay</item>
+        <item quantity="other">Novecojis %1$d relay</item>
     </plurals>
     <plurals name="relay_checkup_all_healthy">
         <item quantity="zero">Jūsu %1$d relay ir kārtībā</item>
@@ -3624,18 +3589,8 @@
     <string name="relay_checkup_check_list">Pārbaudīt</string>
     <string name="relay_checkup_check_list_again">Pārbaudīt šo sarakstu vēlreiz</string>
     <string name="relay_checkup_lists_to_check">Pārbaudāmie saraksti</string>
-    <string name="relay_checkup_glance_title">Jūsu relay īsumā</string>
-    <string name="relay_checkup_glance_legend">Katrs punkts ir relay: pieskarieties vienam, lai redzētu tā pārskatu. Raustīts aplis ir vieta vēl vienam; ideāli ir 3 katrā sarakstā.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>
     <string name="relay_checkup_dot_checking">Pārbauda</string>
-    <string name="relay_checkup_count_card_title">Relay katrā sarakstā</string>
-    <string name="relay_checkup_count_card_sub">Ideāli ir 3 katrā sarakstā: ja viens pārstāj darboties, pārējie nodrošina, ka jūs joprojām var sasniegt.</string>
-    <plurals name="relay_checkup_more_working">
-        <item quantity="zero">Vēl %1$d darbojas</item>
-        <item quantity="one">Vēl %1$d darbojas</item>
-        <item quantity="other">Vēl %1$d darbojas</item>
-    </plurals>
-    <string name="relay_checkup_scroll_more">Rādīt vairāk kolonnu</string>
     <string name="relay_finder_title">Atrast relay</string>
     <string name="relay_finder_best_match">Labākā izvēle</string>
     <string name="relay_finder_title_outbox">Atrast izsūtnes relay</string>
@@ -3692,7 +3647,7 @@
     <string name="relay_finder_fails_indexes">Glabā maz relay sarakstu</string>
     <string name="relay_finder_check_connects">Savienojas</string>
     <string name="relay_finder_check_own_write">Pieņem jūsu ierakstus</string>
-    <string name="relay_finder_check_stranger_write">Pieņem atbildi no svešinieka</string>
+    <string name="relay_finder_check_stranger_write">Pieņem reakciju no svešinieka</string>
     <string name="relay_finder_check_stranger_dm">Pieņem sveša cilvēka DM</string>
     <string name="relay_finder_check_login_to_read">Lūdz pieteikties, lai lasītu</string>
     <string name="relay_finder_check_open_read">Ikviens var lasīt</string>

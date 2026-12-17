@@ -3166,11 +3166,6 @@
     <string name="relay_checkup_failure_signer">আপনার signer টেস্ট ইভেন্টগুলো সাইন করতে পারেনি। এটি আনলক করে আবার চেষ্টা করুন।</string>
     <string name="relay_checkup_try_again">আবার চেষ্টা করুন</string>
     <string name="relay_checkup_open_relay_settings">Relay সেটিংস খুলুন</string>
-    <plurals name="relay_checkup_needs_attention">
-        <item quantity="one">%1$d টি বিষয়ে মনোযোগ দরকার</item>
-        <item quantity="other">%1$d টি বিষয়ে মনোযোগ দরকার</item>
-    </plurals>
-    <string name="relay_checkup_all_good">সব ঠিক আছে</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
     <string name="relay_checkup_checked_just_now">এইমাত্র পরীক্ষা করা হয়েছে</string>
     <plurals name="relay_checkup_checked_minutes_ago">
@@ -3186,30 +3181,12 @@
         <item quantity="other">%1$d দিন আগে পরীক্ষা করা হয়েছে</item>
     </plurals>
     <string name="relay_checkup_findability_title">আপনার প্রোফাইল ও তালিকা</string>
-    <string name="relay_checkup_findability_sub">আপনার আউটবক্স relay অন্য অ্যাপকে আপনার প্রোফাইল ও তালিকা দেয়, আর আপনার ইন্ডেক্সার জানায় আপনি কোথায় পোস্ট করেন। সবগুলোর কাছে সর্বশেষ কপি থাকা উচিত।</string>
     <string name="relay_checkup_kind_profile">প্রোফাইল</string>
     <string name="relay_checkup_kind_follows">ফলো তালিকা</string>
     <string name="relay_checkup_kind_relay_list">relay তালিকা</string>
     <string name="relay_checkup_kind_dm_relays">DM relay</string>
     <string name="relay_checkup_kind_key_package_relays">KeyPackage Relay</string>
     <string name="relay_checkup_kind_other">Kind %1$d</string>
-    <string name="relay_checkup_up_to_date">%2$d টির মধ্যে %1$d টি হালনাগাদ</string>
-    <plurals name="relay_checkup_old_copy_on_list">
-        <item quantity="one">%1$s-এ পুরোনো কপি আছে</item>
-        <item quantity="other">%1$s-এ পুরোনো কপি আছে</item>
-    </plurals>
-    <plurals name="relay_checkup_old_copy_on_more">
-        <item quantity="one">%1$s এবং আরও %2$d টিতে পুরোনো কপি আছে</item>
-        <item quantity="other">%1$s এবং আরও %2$d টিতে পুরোনো কপি আছে</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_list">
-        <item quantity="one">%1$s-এ এটি নেই</item>
-        <item quantity="other">%1$s-এ এটি নেই</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_more">
-        <item quantity="one">%1$s এবং আরও %2$d টিতে এটি নেই</item>
-        <item quantity="other">%1$s এবং আরও %2$d টিতে এটি নেই</item>
-    </plurals>
     <string name="relay_checkup_send_latest">সর্বশেষ তালিকা পাঠান</string>
     <string name="relay_checkup_sending">পাঠানো হচ্ছে…</string>
     <plurals name="relay_checkup_sent_to">
@@ -3264,26 +3241,12 @@
     <string name="relay_checkup_verdict_needs_login">লগ ইন দরকার</string>
     <string name="relay_checkup_verdict_offline">অফলাইন</string>
     <string name="relay_checkup_verdict_not_tested">এখনো পরীক্ষা করা হয়নি</string>
-    <string name="relay_checkup_cell_private">প্রাইভেট</string>
-    <string name="relay_checkup_cell_current">হালনাগাদ</string>
-    <string name="relay_checkup_cell_finds_you">খুঁজে পায়</string>
-    <string name="relay_checkup_cell_count">%1$s/%2$s</string>
     <string name="relay_checkup_pill_up_to_date">হালনাগাদ</string>
-    <string name="relay_checkup_pill_empty">খালি</string>
-    <string name="relay_checkup_pill_add">%1$d টি যোগ করুন</string>
     <plurals name="relay_checkup_pill_issues">
         <item quantity="one">%1$d টি সমস্যা</item>
         <item quantity="other">%1$d টি সমস্যা</item>
     </plurals>
     <string name="relay_checkup_advice_empty">এখানে আপনার কোনো relay নেই। আদর্শ সংখ্যা হলো 3।</string>
-    <plurals name="relay_checkup_advice_more">
-        <item quantity="one">%1$d টি relay। 3-এর বেশি প্রতিটি মানে অন্যদের অ্যাপকে আরও একটি relay থেকে পড়তে বা তাতে পাঠাতে হবে।</item>
-        <item quantity="other">%1$d টি relay। 3-এর বেশি প্রতিটি মানে অন্যদের অ্যাপকে আরও একটি relay থেকে পড়তে বা তাতে পাঠাতে হবে।</item>
-    </plurals>
-    <plurals name="relay_checkup_role_all_good">
-        <item quantity="one">%1$d টি relay, সব কাজ করছে</item>
-        <item quantity="other">%1$d টি relay, সব কাজ করছে</item>
-    </plurals>
     <plurals name="relay_checkup_holds_notes">
         <item quantity="one">%2$s টি পোস্টের মধ্যে %1$s টি</item>
         <item quantity="other">%2$s টি পোস্টের মধ্যে %1$s টি</item>
@@ -3412,9 +3375,6 @@
     <string name="relay_checkup_phase_reading_anonymously">লগ ইন ছাড়া আপনার ডেটা পড়ার চেষ্টা করা হচ্ছে…</string>
     <string name="relay_checkup_phase_searching">আপনার প্রোফাইল খোঁজা হচ্ছে…</string>
     <string name="relay_checkup_phase_done">সম্পন্ন</string>
-    <string name="relay_checkup_column_relay">Relay</string>
-    <string name="relay_checkup_column_ping">পিং</string>
-    <string name="relay_checkup_not_available">প্রযোজ্য নয়</string>
     <string name="relay_checkup_select_relay">রিপোর্ট দেখতে একটি relay বেছে নিন।</string>
     <string name="relay_checkup_report_good">ঠিকমতো কাজ করছে</string>
     <string name="relay_checkup_report_slow">কাজ করে, তবে ধীরে</string>
@@ -3446,7 +3406,7 @@
     <string name="relay_checkup_yes">হ্যাঁ</string>
     <string name="relay_checkup_no">না</string>
     <string name="relay_checkup_check_accepts_your_posts">আপনার পোস্ট গ্রহণ করে</string>
-    <string name="relay_checkup_check_accepts_stranger_reply">একজন অপরিচিতের উত্তর গ্রহণ করে</string>
+    <string name="relay_checkup_check_accepts_stranger_reply">একজন অপরিচিতের প্রতিক্রিয়া গ্রহণ করে</string>
     <string name="relay_checkup_check_accepts_stranger_dm">একজন অপরিচিতের DM গ্রহণ করে</string>
     <string name="relay_checkup_check_accepts_others">অন্যদের পোস্ট গ্রহণ করে</string>
     <string name="relay_checkup_check_has_lists">আপনার প্রোফাইল ও তালিকা আছে</string>
@@ -3495,23 +3455,32 @@
         <item quantity="one">%2$d টির মধ্যে %1$d টি relay কাজ করছে</item>
         <item quantity="other">%2$d টির মধ্যে %1$d টি relay কাজ করছে</item>
     </plurals>
-    <string name="relay_checkup_working_fine">ঠিকঠাক কাজ করছে</string>
-    <string name="relay_checkup_headline_outbox">আপনার পোস্ট হয়তো সবার কাছে পৌঁছাচ্ছে না</string>
-    <string name="relay_checkup_headline_inbox">উত্তর ও উল্লেখ হয়তো আপনার কাছে পৌঁছাচ্ছে না</string>
-    <string name="relay_checkup_headline_dm_inbox">আপনার DM হয়তো আপনার কাছে পৌঁছাচ্ছে না</string>
-    <string name="relay_checkup_headline_key_package">অন্যরা হয়তো আপনাকে গ্রুপ চ্যাটে আমন্ত্রণ জানাতে পারছে না</string>
-    <string name="relay_checkup_headline_private_home">আপনার ড্রাফট ও প্রাইভেট ডেটা হয়তো নিরাপদ নয়</string>
-    <string name="relay_checkup_headline_indexer">অ্যাপের হয়তো মানুষ খুঁজে পেতে সমস্যা হচ্ছে</string>
-    <string name="relay_checkup_headline_search">সার্চ হয়তো ঠিকমতো কাজ করছে না</string>
-    <string name="relay_checkup_headline_broadcast">আপনার কিছু পোস্ট হয়তো ব্রডকাস্ট হচ্ছে না</string>
-    <string name="relay_checkup_headline_proxy">আপনার ফিড হয়তো লোড হচ্ছে না</string>
-    <string name="relay_checkup_headline_favorite">কিছু relay ফিড হয়তো লোড হচ্ছে না</string>
-    <string name="relay_checkup_headline_trusted">কিছু বিশ্বস্ত relay কাজ করছে না</string>
-    <string name="relay_checkup_headline_local">এই ডিভাইসের কপিটি হয়তো পুরোনো</string>
-    <string name="relay_checkup_headline_findability">অন্য অ্যাপ হয়তো আপনার প্রোফাইলের পুরোনো কপি দেখাচ্ছে</string>
-    <plurals name="relay_checkup_headline_more">
-        <item quantity="one">আরও %1$d টি দেখার আছে</item>
-        <item quantity="other">আরও %1$d টি দেখার আছে</item>
+    <string name="relay_checkup_section_fix">ঠিক করতে হবে</string>
+    <string name="relay_checkup_section_no_answer">সাড়া দেয়নি</string>
+    <string name="relay_checkup_no_answer_sub">সেগুলো হয়তো বন্ধ, অথবা আপনার নেটওয়ার্কে বা Tor-এ ব্লক করা। অ্যাপ আপনার তালিকার relay-গুলোর জন্য অপেক্ষা করতে থাকে, তাই যেগুলো আর নেই সেগুলো সরালে অ্যাপ দ্রুত হয়।</string>
+    <string name="relay_checkup_remove_no_answer">আমার তালিকা থেকে সরান</string>
+    <string name="relay_checkup_removing">সরানো হচ্ছে…</string>
+    <string name="relay_checkup_remove_title">যে relay-গুলো সাড়া দেয়নি সেগুলো সরাবেন?</string>
+    <string name="relay_checkup_remove_body">সেগুলো যে সব তালিকায় আছে সেখান থেকে সরানো হবে। Relay সেটিংসে যেকোনো সময় আবার যোগ করতে পারবেন।</string>
+    <string name="relay_checkup_remove_kept">%1$s-এ রাখা হয়েছে, কারণ সেখানে আর কোনো relay নেই। আগে সেখানে একটি বিকল্প খুঁজুন।</string>
+    <plurals name="relay_checkup_removed">
+        <item quantity="one">আপনার তালিকা থেকে %1$d টি relay সরানো হয়েছে</item>
+        <item quantity="other">আপনার তালিকা থেকে %1$d টি relay সরানো হয়েছে</item>
+    </plurals>
+    <string name="relay_checkup_remove_failed">%1$s সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।</string>
+    <string name="relay_checkup_section_notes">জেনে রাখুন</string>
+    <string name="relay_checkup_section_lists">আপনার তালিকা</string>
+    <plurals name="relay_checkup_hero_fix">
+        <item quantity="one">%1$d টি বিষয় ঠিক করতে হবে</item>
+        <item quantity="other">%1$d টি বিষয় ঠিক করতে হবে</item>
+    </plurals>
+    <plurals name="relay_checkup_hero_no_answer">
+        <item quantity="one">%1$d টি relay সাড়া দেয়নি</item>
+        <item quantity="other">%1$d টি relay সাড়া দেয়নি</item>
+    </plurals>
+    <plurals name="relay_checkup_lists_outdated_on">
+        <item quantity="one">%1$d টি relay-এ পুরোনো</item>
+        <item quantity="other">%1$d টি relay-এ পুরোনো</item>
     </plurals>
     <plurals name="relay_checkup_all_healthy">
         <item quantity="one">আপনার %1$d টি relay ঠিক আছে</item>
@@ -3524,17 +3493,8 @@
     <string name="relay_checkup_check_list">পরীক্ষা করুন</string>
     <string name="relay_checkup_check_list_again">এই তালিকা আবার পরীক্ষা করুন</string>
     <string name="relay_checkup_lists_to_check">যে তালিকাগুলো পরীক্ষা করবেন</string>
-    <string name="relay_checkup_glance_title">এক নজরে আপনার relay</string>
-    <string name="relay_checkup_glance_legend">প্রতিটি বিন্দু একটি relay: রিপোর্ট দেখতে একটিতে ট্যাপ করুন। ড্যাশ দেওয়া বৃত্ত মানে আরও একটির জায়গা আছে; প্রতি তালিকায় 3টি আদর্শ।</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>
     <string name="relay_checkup_dot_checking">পরীক্ষা চলছে</string>
-    <string name="relay_checkup_count_card_title">প্রতি তালিকায় relay</string>
-    <string name="relay_checkup_count_card_sub">প্রতি তালিকায় 3টি আদর্শ: একটি বন্ধ হয়ে গেলেও বাকিগুলো আপনাকে নাগালে রাখে।</string>
-    <plurals name="relay_checkup_more_working">
-        <item quantity="one">আরও %1$d টি কাজ করছে</item>
-        <item quantity="other">আরও %1$d টি কাজ করছে</item>
-    </plurals>
-    <string name="relay_checkup_scroll_more">আরও কলাম দেখান</string>
     <string name="relay_finder_title">একটি relay খুঁজুন</string>
     <string name="relay_finder_best_match">সেরা মিল</string>
     <string name="relay_finder_title_outbox">একটি আউটবক্স relay খুঁজুন</string>
@@ -3590,7 +3550,7 @@
     <string name="relay_finder_fails_indexes">কম relay তালিকা রাখে</string>
     <string name="relay_finder_check_connects">যুক্ত হয়</string>
     <string name="relay_finder_check_own_write">আপনার পোস্ট গ্রহণ করে</string>
-    <string name="relay_finder_check_stranger_write">একজন অপরিচিতের উত্তর গ্রহণ করে</string>
+    <string name="relay_finder_check_stranger_write">একজন অপরিচিতের প্রতিক্রিয়া গ্রহণ করে</string>
     <string name="relay_finder_check_stranger_dm">অচেনা কারো DM গ্রহণ করে</string>
     <string name="relay_finder_check_login_to_read">পড়তে আপনাকে লগ ইন করতে বলে</string>
     <string name="relay_finder_check_open_read">যে কেউ পড়তে পারে</string>

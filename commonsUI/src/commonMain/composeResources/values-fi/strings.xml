@@ -3148,11 +3148,6 @@
     <string name="relay_checkup_failure_signer">Allekirjoittajasi ei voinut allekirjoittaa testitapahtumia. Avaa sen lukitus ja yritä uudelleen.</string>
     <string name="relay_checkup_try_again">Yritä uudelleen</string>
     <string name="relay_checkup_open_relay_settings">Avaa Relay-asetukset</string>
-    <plurals name="relay_checkup_needs_attention">
-        <item quantity="one">%1$d asia vaatii huomiota</item>
-        <item quantity="other">%1$d asiaa vaatii huomiota</item>
-    </plurals>
-    <string name="relay_checkup_all_good">Kaikki kunnossa</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
     <string name="relay_checkup_checked_just_now">tarkistettu juuri nyt</string>
     <plurals name="relay_checkup_checked_minutes_ago">
@@ -3168,30 +3163,12 @@
         <item quantity="other">tarkistettu %1$d päivää sitten</item>
     </plurals>
     <string name="relay_checkup_findability_title">Profiilisi ja listasi</string>
-    <string name="relay_checkup_findability_sub">Lähtevät relaysi antavat muille sovelluksille profiilisi ja listasi, ja hakemistorelaysi kertovat, minne julkaiset. Kaikilla niillä pitäisi olla uusin versio.</string>
     <string name="relay_checkup_kind_profile">Profiili</string>
     <string name="relay_checkup_kind_follows">Seurauslista</string>
     <string name="relay_checkup_kind_relay_list">Relay-lista</string>
     <string name="relay_checkup_kind_dm_relays">DM-relayt</string>
     <string name="relay_checkup_kind_key_package_relays">KeyPackage-relayit</string>
     <string name="relay_checkup_kind_other">Tyyppi %1$d</string>
-    <string name="relay_checkup_up_to_date">%1$d/%2$d ajan tasalla</string>
-    <plurals name="relay_checkup_old_copy_on_list">
-        <item quantity="one">Relaylla %1$s on vanha versio</item>
-        <item quantity="other">Relayilla %1$s on vanha versio</item>
-    </plurals>
-    <plurals name="relay_checkup_old_copy_on_more">
-        <item quantity="one">Relaylla %1$s ja %2$d muulla on vanha versio</item>
-        <item quantity="other">Relaylla %1$s ja %2$d muulla on vanha versio</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_list">
-        <item quantity="one">Relaylta %1$s se puuttuu</item>
-        <item quantity="other">Relayilta %1$s se puuttuu</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_more">
-        <item quantity="one">Relaylta %1$s ja %2$d muulta se puuttuu</item>
-        <item quantity="other">Relaylta %1$s ja %2$d muulta se puuttuu</item>
-    </plurals>
     <string name="relay_checkup_send_latest">Lähetä uusimmat listat</string>
     <string name="relay_checkup_sending">Lähetetään…</string>
     <plurals name="relay_checkup_sent_to">
@@ -3246,26 +3223,12 @@
     <string name="relay_checkup_verdict_needs_login">Vaatii kirjautumisen</string>
     <string name="relay_checkup_verdict_offline">Offline</string>
     <string name="relay_checkup_verdict_not_tested">Ei vielä tarkistettu</string>
-    <string name="relay_checkup_cell_private">Yksityinen</string>
-    <string name="relay_checkup_cell_current">Ajan tasalla</string>
-    <string name="relay_checkup_cell_finds_you">Löytää sinut</string>
-    <string name="relay_checkup_cell_count">%1$s/%2$s</string>
     <string name="relay_checkup_pill_up_to_date">Ajan tasalla</string>
-    <string name="relay_checkup_pill_empty">Tyhjä</string>
-    <string name="relay_checkup_pill_add">Lisää %1$d</string>
     <plurals name="relay_checkup_pill_issues">
         <item quantity="one">%1$d ongelma</item>
         <item quantity="other">%1$d ongelmaa</item>
     </plurals>
     <string name="relay_checkup_advice_empty">Sinulla ei ole täällä relayita. 3 on ihanteellinen määrä.</string>
-    <plurals name="relay_checkup_advice_more">
-        <item quantity="one">%1$d relay. Jokainen 3:n ylittävä on yksi relay lisää, josta muiden sovellusten on luettava tai johon niiden on lähetettävä.</item>
-        <item quantity="other">%1$d relayta. Jokainen 3:n ylittävä on yksi relay lisää, josta muiden sovellusten on luettava tai johon niiden on lähetettävä.</item>
-    </plurals>
-    <plurals name="relay_checkup_role_all_good">
-        <item quantity="one">%1$d relay, toimii</item>
-        <item quantity="other">%1$d relayta, kaikki toimivat</item>
-    </plurals>
     <plurals name="relay_checkup_holds_notes">
         <item quantity="one">%1$s / %2$s julkaisu</item>
         <item quantity="other">%1$s / %2$s julkaisua</item>
@@ -3394,9 +3357,6 @@
     <string name="relay_checkup_phase_reading_anonymously">Yritetään lukea tietojasi kirjautumatta…</string>
     <string name="relay_checkup_phase_searching">Haetaan profiiliasi…</string>
     <string name="relay_checkup_phase_done">Valmis</string>
-    <string name="relay_checkup_column_relay">Relay</string>
-    <string name="relay_checkup_column_ping">Ping</string>
-    <string name="relay_checkup_not_available">–</string>
     <string name="relay_checkup_select_relay">Valitse relay nähdäksesi sen raportin.</string>
     <string name="relay_checkup_report_good">Hoitaa tehtävänsä</string>
     <string name="relay_checkup_report_slow">Toimii, mutta hitaasti</string>
@@ -3428,7 +3388,7 @@
     <string name="relay_checkup_yes">kyllä</string>
     <string name="relay_checkup_no">ei</string>
     <string name="relay_checkup_check_accepts_your_posts">Hyväksyy julkaisusi</string>
-    <string name="relay_checkup_check_accepts_stranger_reply">Hyväksyy vastauksen tuntemattomalta</string>
+    <string name="relay_checkup_check_accepts_stranger_reply">Hyväksyy reaktion tuntemattomalta</string>
     <string name="relay_checkup_check_accepts_stranger_dm">Hyväksyy DM-viestin tuntemattomalta</string>
     <string name="relay_checkup_check_accepts_others">Hyväksyy muiden julkaisuja</string>
     <string name="relay_checkup_check_has_lists">Sisältää profiilisi ja listasi</string>
@@ -3477,23 +3437,32 @@
         <item quantity="one">%1$d / %2$d relay toimii</item>
         <item quantity="other">%1$d / %2$d relaysta toimii</item>
     </plurals>
-    <string name="relay_checkup_working_fine">Toimivat hyvin</string>
-    <string name="relay_checkup_headline_outbox">Julkaisusi eivät ehkä tavoita kaikkia</string>
-    <string name="relay_checkup_headline_inbox">Vastaukset ja maininnat eivät ehkä tavoita sinua</string>
-    <string name="relay_checkup_headline_dm_inbox">DM-viestisi eivät ehkä tavoita sinua</string>
-    <string name="relay_checkup_headline_key_package">Muut eivät ehkä voi kutsua sinua ryhmächatteihin</string>
-    <string name="relay_checkup_headline_private_home">Luonnoksesi ja yksityiset tietosi eivät ehkä ole turvassa</string>
-    <string name="relay_checkup_headline_indexer">Sovelluksella voi olla vaikeuksia löytää ihmisiä</string>
-    <string name="relay_checkup_headline_search">Haku ei ehkä toimi hyvin</string>
-    <string name="relay_checkup_headline_broadcast">Osaa julkaisuistasi ei ehkä lähetetä eteenpäin</string>
-    <string name="relay_checkup_headline_proxy">Syötteesi eivät ehkä lataudu</string>
-    <string name="relay_checkup_headline_favorite">Osa relay-syötteistä ei ehkä lataudu</string>
-    <string name="relay_checkup_headline_trusted">Osa luotetuista relayista ei toimi</string>
-    <string name="relay_checkup_headline_local">Tämän laitteen kopio voi olla vanhentunut</string>
-    <string name="relay_checkup_headline_findability">Muut sovellukset voivat näyttää profiilistasi vanhan version</string>
-    <plurals name="relay_checkup_headline_more">
-        <item quantity="one">%1$d lisää tarkistettavaa</item>
-        <item quantity="other">%1$d lisää tarkistettavaa</item>
+    <string name="relay_checkup_section_fix">Korjattavaa</string>
+    <string name="relay_checkup_section_no_answer">Ei vastannut</string>
+    <string name="relay_checkup_no_answer_sub">Ne voivat olla alhaalla tai estettyjä verkossasi tai Torissa. Sovellus odottaa jatkuvasti listojesi relayta, joten poistuneiden poistaminen nopeuttaa sitä.</string>
+    <string name="relay_checkup_remove_no_answer">Poista listoistani</string>
+    <string name="relay_checkup_removing">Poistetaan…</string>
+    <string name="relay_checkup_remove_title">Poistetaanko relayt, jotka eivät vastanneet?</string>
+    <string name="relay_checkup_remove_body">Ne poistetaan kaikista listoista, joissa ne ovat. Voit lisätä ne takaisin milloin tahansa Relay-asetuksissa.</string>
+    <string name="relay_checkup_remove_kept">Pidetty listassa %1$s, jossa ei ole muita relayta. Etsi sinne ensin korvaaja.</string>
+    <plurals name="relay_checkup_removed">
+        <item quantity="one">%1$d relay poistettu listoistasi</item>
+        <item quantity="other">%1$d relayta poistettu listoistasi</item>
+    </plurals>
+    <string name="relay_checkup_remove_failed">Kohdetta %1$s ei voitu tallentaa. Yritä uudelleen.</string>
+    <string name="relay_checkup_section_notes">Hyvä tietää</string>
+    <string name="relay_checkup_section_lists">Listasi</string>
+    <plurals name="relay_checkup_hero_fix">
+        <item quantity="one">%1$d korjattava asia</item>
+        <item quantity="other">%1$d korjattavaa asiaa</item>
+    </plurals>
+    <plurals name="relay_checkup_hero_no_answer">
+        <item quantity="one">%1$d relay ei vastannut</item>
+        <item quantity="other">%1$d relayta ei vastannut</item>
+    </plurals>
+    <plurals name="relay_checkup_lists_outdated_on">
+        <item quantity="one">Vanhentunut %1$d relayssa</item>
+        <item quantity="other">Vanhentunut %1$d relayssa</item>
     </plurals>
     <plurals name="relay_checkup_all_healthy">
         <item quantity="one">%1$d relaysi on kunnossa</item>
@@ -3506,17 +3475,8 @@
     <string name="relay_checkup_check_list">Tarkista</string>
     <string name="relay_checkup_check_list_again">Tarkista tämä lista uudelleen</string>
     <string name="relay_checkup_lists_to_check">Tarkistettavat listat</string>
-    <string name="relay_checkup_glance_title">Relaysi yhdellä silmäyksellä</string>
-    <string name="relay_checkup_glance_legend">Jokainen piste on relay: napauta sitä nähdäksesi sen raportin. Katkoviivaympyrä on tilaa yhdelle lisää; 3 listaa kohden on ihanteellinen.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>
     <string name="relay_checkup_dot_checking">Tarkistetaan</string>
-    <string name="relay_checkup_count_card_title">Relayta listaa kohden</string>
-    <string name="relay_checkup_count_card_sub">3 listaa kohden on ihanteellinen: jos yksi kaatuu, muut pitävät sinut tavoitettavissa.</string>
-    <plurals name="relay_checkup_more_working">
-        <item quantity="one">%1$d muu toimii</item>
-        <item quantity="other">%1$d muuta toimii</item>
-    </plurals>
-    <string name="relay_checkup_scroll_more">Näytä lisää sarakkeita</string>
     <string name="relay_finder_title">Etsi relay</string>
     <string name="relay_finder_best_match">Paras valinta</string>
     <string name="relay_finder_title_outbox">Etsi lähtevien relay</string>
@@ -3572,7 +3532,7 @@
     <string name="relay_finder_fails_indexes">Sisältää vähän relay-listoja</string>
     <string name="relay_finder_check_connects">Yhdistää</string>
     <string name="relay_finder_check_own_write">Hyväksyy julkaisusi</string>
-    <string name="relay_finder_check_stranger_write">Hyväksyy vastauksen tuntemattomalta</string>
+    <string name="relay_finder_check_stranger_write">Hyväksyy reaktion tuntemattomalta</string>
     <string name="relay_finder_check_stranger_dm">Hyväksyy tuntemattoman DM-viestin</string>
     <string name="relay_finder_check_login_to_read">Pyytää kirjautumaan lukemista varten</string>
     <string name="relay_finder_check_open_read">Kuka tahansa voi lukea</string>

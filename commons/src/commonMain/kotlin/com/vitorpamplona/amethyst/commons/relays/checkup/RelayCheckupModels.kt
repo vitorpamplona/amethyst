@@ -54,12 +54,19 @@ enum class RelayReach { CONNECTED, AUTH_REQUIRED, REFUSED, OFFLINE, TIMEOUT, BLO
 /** What the relay did with a probe event. */
 enum class WriteOutcome { ACCEPTED, AUTH_REQUIRED, RATE_LIMITED, PAYMENT_REQUIRED, RESTRICTED, POW, REJECTED, NO_ANSWER, UNREACHABLE, NOT_TESTED }
 
-/** One relay's verdict in one role (plan §4, "Verdicts per relay and role"). */
+/**
+ * One relay's verdict in one role (plan §4, "Verdicts per relay and role"). A [note] verdict is a
+ * working relay with something worth knowing (it only takes people it trusts, it is slow): its
+ * status is GOOD, so it never counts as a problem, and the report shows it as a note.
+ */
 enum class RelayVerdict(
     val status: CheckStatus,
+    val note: Boolean = false,
 ) {
     GOOD(CheckStatus.GOOD),
-    SLOW(CheckStatus.WARN),
+
+    /** Works, but answered slowly. */
+    SLOW(CheckStatus.GOOD, note = true),
     MISSING_DATA(CheckStatus.WARN),
     STALE(CheckStatus.WARN),
     LEAKY(CheckStatus.BAD),
@@ -71,11 +78,14 @@ enum class RelayVerdict(
     /** Took the probe (a stranger's mention or DM, the user's private item) but never handed it to the user. */
     NOT_DELIVERED(CheckStatus.BAD),
 
-    /** An inbox that only takes events from people it trusts (web of trust, allow list): strangers can't reach the user. */
-    TRUSTED_ONLY(CheckStatus.WARN),
+    /**
+     * An inbox that only takes events from people it trusts (web of trust, allow list). A choice
+     * many users make to keep spam out, not a fault: strangers outside it can't reach the user here.
+     */
+    TRUSTED_ONLY(CheckStatus.GOOD, note = true),
 
-    /** An inbox where strangers must pay to post: only people who paid can reach the user. */
-    STRANGERS_PAY(CheckStatus.WARN),
+    /** An inbox where strangers must pay to post: a spam filter the user may want, not a fault. */
+    STRANGERS_PAY(CheckStatus.GOOD, note = true),
 
     /** A DM inbox that kept a gift wrap after its recipient asked to delete it (NIP-59, NIP-09). */
     NO_DELETE(CheckStatus.WARN),
@@ -83,8 +93,8 @@ enum class RelayVerdict(
     /** A private-storage relay that serves other people's posts: a public relay. */
     PUBLIC(CheckStatus.WARN),
 
-    /** An indexer missing some of the user's follows' relay lists (see [RoleExpectations.FOLLOWS_GOOD_RATIO]). */
-    PARTIAL_INDEX(CheckStatus.WARN),
+    /** An indexer missing some of the user's follows' relay lists (see [RoleExpectations.FOLLOWS_GOOD_RATIO]): still useful. */
+    PARTIAL_INDEX(CheckStatus.GOOD, note = true),
 
     /** An indexer missing most of them (below [RoleExpectations.FOLLOWS_WARN_RATIO]). */
     POOR_INDEX(CheckStatus.BAD),
@@ -303,8 +313,11 @@ data class RelayResult(
 
     /** The worst verdict across roles, what a single pill shows. */
     val worst: RelayVerdict
-        get() = perRole.values.map { it.verdict }.maxByOrNull { it.status.severity } ?: RelayVerdict.NOT_TESTED
+        get() = perRole.values.map { it.verdict }.maxWithOrNull(VERDICT_ORDER) ?: RelayVerdict.NOT_TESTED
 }
+
+/** Worse first by status; at the same status a note outranks a plain verdict, so it gets said. */
+val VERDICT_ORDER: Comparator<RelayVerdict> = compareBy<RelayVerdict> { it.status.severity }.thenBy { it.note }
 
 @Immutable
 data class Progress(

@@ -1173,11 +1173,6 @@
     <string name="relay_checkup_try_again">Try again</string>
     <string name="relay_checkup_open_relay_settings">Open Relay Settings</string>
 
-    <plurals name="relay_checkup_needs_attention">
-        <item quantity="one">%1$d thing needs attention</item>
-        <item quantity="other">%1$d things need attention</item>
-    </plurals>
-    <string name="relay_checkup_all_good">All good</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
     <string name="relay_checkup_checked_just_now">checked just now</string>
     <plurals name="relay_checkup_checked_minutes_ago">
@@ -1194,30 +1189,12 @@
     </plurals>
 
     <string name="relay_checkup_findability_title">Your profile and lists</string>
-    <string name="relay_checkup_findability_sub">Your outbox relays give other apps your profile and lists, and your indexers say where you post. They should all have the latest copy.</string>
     <string name="relay_checkup_kind_profile">Profile</string>
     <string name="relay_checkup_kind_follows">Follow list</string>
     <string name="relay_checkup_kind_relay_list">Relay list</string>
     <string name="relay_checkup_kind_dm_relays">DM relays</string>
     <string name="relay_checkup_kind_key_package_relays">KeyPackage relays</string>
     <string name="relay_checkup_kind_other">Kind %1$d</string>
-    <string name="relay_checkup_up_to_date">%1$d of %2$d up to date</string>
-    <plurals name="relay_checkup_old_copy_on_list">
-        <item quantity="one">%1$s has an old copy</item>
-        <item quantity="other">%1$s have an old copy</item>
-    </plurals>
-    <plurals name="relay_checkup_old_copy_on_more">
-        <item quantity="one">%1$s and %2$d more have an old copy</item>
-        <item quantity="other">%1$s and %2$d more have an old copy</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_list">
-        <item quantity="one">%1$s doesn't have it</item>
-        <item quantity="other">%1$s don't have it</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_more">
-        <item quantity="one">%1$s and %2$d more don't have it</item>
-        <item quantity="other">%1$s and %2$d more don't have it</item>
-    </plurals>
     <string name="relay_checkup_send_latest">Send latest lists</string>
     <string name="relay_checkup_sending">Sending…</string>
     <plurals name="relay_checkup_sent_to">
@@ -1274,27 +1251,13 @@
     <string name="relay_checkup_verdict_needs_login">Needs login</string>
     <string name="relay_checkup_verdict_offline">Offline</string>
     <string name="relay_checkup_verdict_not_tested">Not checked yet</string>
-    <string name="relay_checkup_cell_private">Private</string>
-    <string name="relay_checkup_cell_current">Up to date</string>
-    <string name="relay_checkup_cell_finds_you">Finds you</string>
-    <string name="relay_checkup_cell_count">%1$s/%2$s</string>
     <string name="relay_checkup_pill_up_to_date">Up to date</string>
-    <string name="relay_checkup_pill_empty">Empty</string>
-    <string name="relay_checkup_pill_add">Add %1$d</string>
     <plurals name="relay_checkup_pill_issues">
         <item quantity="one">%1$d issue</item>
         <item quantity="other">%1$d issues</item>
     </plurals>
 
     <string name="relay_checkup_advice_empty">You have no relays here. 3 is the ideal number.</string>
-    <plurals name="relay_checkup_advice_more">
-        <item quantity="one">%1$d relay. Each one past 3 is one more relay other people's apps have to read from or send to.</item>
-        <item quantity="other">%1$d relays. Each one past 3 is one more relay other people's apps have to read from or send to.</item>
-    </plurals>
-    <plurals name="relay_checkup_role_all_good">
-        <item quantity="one">%1$d relay, working</item>
-        <item quantity="other">%1$d relays, all working</item>
-    </plurals>
 
     <plurals name="relay_checkup_holds_notes">
         <item quantity="one">%1$s of %2$s post</item>
@@ -1430,9 +1393,6 @@
     <string name="relay_checkup_phase_searching">Searching for your profile…</string>
     <string name="relay_checkup_phase_done">Done</string>
 
-    <string name="relay_checkup_column_relay">Relay</string>
-    <string name="relay_checkup_column_ping">Ping</string>
-    <string name="relay_checkup_not_available">n/a</string>
     <string name="relay_checkup_select_relay">Select a relay to see its report.</string>
 
     <string name="relay_checkup_report_good">Doing its job</string>
@@ -1466,7 +1426,7 @@
     <string name="relay_checkup_yes">yes</string>
     <string name="relay_checkup_no">no</string>
     <string name="relay_checkup_check_accepts_your_posts">Accepts your posts</string>
-    <string name="relay_checkup_check_accepts_stranger_reply">Accepts a reply from a stranger</string>
+    <string name="relay_checkup_check_accepts_stranger_reply">Accepts a reaction from a stranger</string>
     <string name="relay_checkup_check_accepts_stranger_dm">Accepts a DM from a stranger</string>
     <string name="relay_checkup_check_accepts_others">Accepts posts from others</string>
     <string name="relay_checkup_check_has_lists">Has your profile and lists</string>
@@ -1581,23 +1541,32 @@
         <item quantity="one">%1$d of %2$d relay working</item>
         <item quantity="other">%1$d of %2$d relays working</item>
     </plurals>
-    <string name="relay_checkup_working_fine">Working fine</string>
-    <string name="relay_checkup_headline_outbox">Your posts may not reach everyone</string>
-    <string name="relay_checkup_headline_inbox">Replies and mentions may not reach you</string>
-    <string name="relay_checkup_headline_dm_inbox">Your DMs may not be reaching you</string>
-    <string name="relay_checkup_headline_key_package">People may not be able to invite you to group chats</string>
-    <string name="relay_checkup_headline_private_home">Your drafts and private data may not be safe</string>
-    <string name="relay_checkup_headline_indexer">The app may have trouble finding people</string>
-    <string name="relay_checkup_headline_search">Search may not work well</string>
-    <string name="relay_checkup_headline_broadcast">Some of your posts may not be broadcast</string>
-    <string name="relay_checkup_headline_proxy">Your feeds may not load</string>
-    <string name="relay_checkup_headline_favorite">Some relay feeds may not load</string>
-    <string name="relay_checkup_headline_trusted">Some trusted relays are not working</string>
-    <string name="relay_checkup_headline_local">The copy on this device may be out of date</string>
-    <string name="relay_checkup_headline_findability">Other apps may show an old copy of your profile</string>
-    <plurals name="relay_checkup_headline_more">
-        <item quantity="one">%1$d more to look at</item>
-        <item quantity="other">%1$d more to look at</item>
+    <string name="relay_checkup_section_fix">To fix</string>
+    <string name="relay_checkup_section_no_answer">Didn't respond</string>
+    <string name="relay_checkup_no_answer_sub">They may be down, or blocked on your network or Tor. The app keeps waiting on relays in your lists, so removing the ones that are gone makes it faster.</string>
+    <string name="relay_checkup_remove_no_answer">Remove from my lists</string>
+    <string name="relay_checkup_removing">Removing…</string>
+    <string name="relay_checkup_remove_title">Remove relays that didn't respond?</string>
+    <string name="relay_checkup_remove_body">They come out of every list they are in. You can add them back any time in Relay Settings.</string>
+    <string name="relay_checkup_remove_kept">Kept in %1$s, where no other relay is left. Find a replacement there first.</string>
+    <plurals name="relay_checkup_removed">
+        <item quantity="one">Removed %1$d relay from your lists</item>
+        <item quantity="other">Removed %1$d relays from your lists</item>
+    </plurals>
+    <string name="relay_checkup_remove_failed">Could not save %1$s. Try again.</string>
+    <string name="relay_checkup_section_notes">Good to know</string>
+    <string name="relay_checkup_section_lists">Your lists</string>
+    <plurals name="relay_checkup_hero_fix">
+        <item quantity="one">%1$d thing to fix</item>
+        <item quantity="other">%1$d things to fix</item>
+    </plurals>
+    <plurals name="relay_checkup_hero_no_answer">
+        <item quantity="one">%1$d relay didn't respond</item>
+        <item quantity="other">%1$d relays didn't respond</item>
+    </plurals>
+    <plurals name="relay_checkup_lists_outdated_on">
+        <item quantity="one">Out of date on %1$d relay</item>
+        <item quantity="other">Out of date on %1$d relays</item>
     </plurals>
     <plurals name="relay_checkup_all_healthy">
         <item quantity="one">Your %1$d relay is healthy</item>
@@ -1610,17 +1579,8 @@
     <string name="relay_checkup_check_list">Check</string>
     <string name="relay_checkup_check_list_again">Check this list again</string>
     <string name="relay_checkup_lists_to_check">Lists to check</string>
-    <string name="relay_checkup_glance_title">Your relays at a glance</string>
-    <string name="relay_checkup_glance_legend">Each dot is a relay: tap one for its report. A dashed circle is room for one more; 3 per list is ideal.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>
     <string name="relay_checkup_dot_checking">Checking</string>
-    <string name="relay_checkup_count_card_title">Relays per list</string>
-    <string name="relay_checkup_count_card_sub">3 per list is ideal: if one goes down, the others keep you reachable.</string>
-    <plurals name="relay_checkup_more_working">
-        <item quantity="one">%1$d more working</item>
-        <item quantity="other">%1$d more working</item>
-    </plurals>
-    <string name="relay_checkup_scroll_more">Show more columns</string>
     <!-- End of Relay Checkup -->
 
     <string name="relay_auth_event_title">Relay login</string>
@@ -5189,7 +5149,7 @@
     <string name="relay_finder_fails_lets_you_delete">Doesn't let you delete DMs sent to you</string>
     <string name="relay_finder_check_connects">Connects</string>
     <string name="relay_finder_check_own_write">Accepts your posts</string>
-    <string name="relay_finder_check_stranger_write">Accepts a reply from a stranger</string>
+    <string name="relay_finder_check_stranger_write">Accepts a reaction from a stranger</string>
     <string name="relay_finder_check_stranger_dm">Accepts a stranger's DM</string>
     <string name="relay_finder_check_login_to_read">Asks you to log in to read</string>
     <string name="relay_finder_check_open_read">Anyone can read</string>

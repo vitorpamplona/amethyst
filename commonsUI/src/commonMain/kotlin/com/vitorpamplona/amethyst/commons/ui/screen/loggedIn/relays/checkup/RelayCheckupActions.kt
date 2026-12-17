@@ -27,6 +27,8 @@ import androidx.compose.ui.platform.LocalUriHandler
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckup
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
+import com.vitorpamplona.amethyst.commons.relays.checkup.RemovalPlan
+import com.vitorpamplona.amethyst.commons.relays.checkup.RemovalResult
 import com.vitorpamplona.amethyst.commons.relays.checkup.SendListsResult
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
@@ -57,9 +59,16 @@ class RelayCheckupActions(
     val openUrl: (String) -> Unit,
     val gatherAll: () -> Unit,
     val openRelaySettings: () -> Unit,
+    /** What removing these relays from every list would do, for the confirmation. */
+    val planRemoval: (Set<NormalizedRelayUrl>) -> RemovalPlan,
+    /** Saves the lists without the plan's relays and takes them out of the report. */
+    val removeRelays: suspend (RemovalPlan) -> RemovalResult,
 ) {
     /** The same actions with [start] replaced, e.g. to ask about mobile data first. */
-    fun withStart(start: (Set<RelayRole>) -> Unit) = RelayCheckupActions(start, stop, recheck, republish, sendLatestLists, copyMissing, findReplacement, findRelay, keep, logIn, openReport, openInfo, openUrl, gatherAll, openRelaySettings)
+    fun withStart(start: (Set<RelayRole>) -> Unit) = RelayCheckupActions(start, stop, recheck, republish, sendLatestLists, copyMissing, findReplacement, findRelay, keep, logIn, openReport, openInfo, openUrl, gatherAll, openRelaySettings, planRemoval, removeRelays)
+
+    /** The same actions with [openReport] replaced, e.g. to show a relay in the wide layout's side pane. */
+    fun withOpenReport(openReport: (NormalizedRelayUrl) -> Unit) = RelayCheckupActions(start, stop, recheck, republish, sendLatestLists, copyMissing, findReplacement, findRelay, keep, logIn, openReport, openInfo, openUrl, gatherAll, openRelaySettings, planRemoval, removeRelays)
 
     /** Every list the Checkup knows. */
     fun startAll() = start(RelayRole.CHECKUP_ORDER.toSet())
@@ -82,6 +91,8 @@ class RelayCheckupActions(
                 openUrl = {},
                 gatherAll = {},
                 openRelaySettings = {},
+                planRemoval = { RemovalPlan(emptyMap(), emptyMap()) },
+                removeRelays = { RemovalResult(it, emptySet()) },
             )
     }
 }
@@ -116,6 +127,8 @@ fun rememberRelayCheckupActions(
             },
             gatherAll = { nav.nav(Route.EventSync) },
             openRelaySettings = { nav.nav(Route.EditRelays) },
+            planRemoval = { checkup.removalPlanFor(it) },
+            removeRelays = { checkup.removeRelays(it) },
         )
     }
 }

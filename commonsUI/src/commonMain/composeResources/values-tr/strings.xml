@@ -3244,11 +3244,6 @@
     <string name="relay_checkup_failure_signer">İmzalayıcınız test etkinliklerini imzalayamadı. Kilidini açın, sonra tekrar deneyin.</string>
     <string name="relay_checkup_try_again">Tekrar dene</string>
     <string name="relay_checkup_open_relay_settings">Relay Ayarlarını aç</string>
-    <plurals name="relay_checkup_needs_attention">
-        <item quantity="one">%1$d şey dikkat gerektiriyor</item>
-        <item quantity="other">%1$d şey dikkat gerektiriyor</item>
-    </plurals>
-    <string name="relay_checkup_all_good">Her şey yolunda</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
     <string name="relay_checkup_checked_just_now">az önce kontrol edildi</string>
     <plurals name="relay_checkup_checked_minutes_ago">
@@ -3264,30 +3259,12 @@
         <item quantity="other">%1$d gün önce kontrol edildi</item>
     </plurals>
     <string name="relay_checkup_findability_title">Profiliniz ve listeleriniz</string>
-    <string name="relay_checkup_findability_sub">Giden kutusu relay'leriniz profilinizi ve listelerinizi diğer uygulamalara verir, indeksleyicileriniz de nerede paylaşım yaptığınızı söyler. Hepsinde en son kopya olmalı.</string>
     <string name="relay_checkup_kind_profile">Profil</string>
     <string name="relay_checkup_kind_follows">Takip listesi</string>
     <string name="relay_checkup_kind_relay_list">Relay listesi</string>
     <string name="relay_checkup_kind_dm_relays">DM relay'leri</string>
     <string name="relay_checkup_kind_key_package_relays">KeyPackage Relay'leri</string>
     <string name="relay_checkup_kind_other">Kind %1$d</string>
-    <string name="relay_checkup_up_to_date">%2$d relay'den %1$d tanesi güncel</string>
-    <plurals name="relay_checkup_old_copy_on_list">
-        <item quantity="one">%1$s eski bir kopyaya sahip</item>
-        <item quantity="other">%1$s eski bir kopyaya sahip</item>
-    </plurals>
-    <plurals name="relay_checkup_old_copy_on_more">
-        <item quantity="one">%1$s ve %2$d relay daha eski bir kopyaya sahip</item>
-        <item quantity="other">%1$s ve %2$d relay daha eski bir kopyaya sahip</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_list">
-        <item quantity="one">%1$s bunu içermiyor</item>
-        <item quantity="other">%1$s bunu içermiyor</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_more">
-        <item quantity="one">%1$s ve %2$d relay daha bunu içermiyor</item>
-        <item quantity="other">%1$s ve %2$d relay daha bunu içermiyor</item>
-    </plurals>
     <string name="relay_checkup_send_latest">En son listeleri gönder</string>
     <string name="relay_checkup_sending">Gönderiliyor…</string>
     <plurals name="relay_checkup_sent_to">
@@ -3342,26 +3319,12 @@
     <string name="relay_checkup_verdict_needs_login">Giriş gerekli</string>
     <string name="relay_checkup_verdict_offline">Çevrimdışı</string>
     <string name="relay_checkup_verdict_not_tested">Henüz kontrol edilmedi</string>
-    <string name="relay_checkup_cell_private">Özel</string>
-    <string name="relay_checkup_cell_current">Güncel</string>
-    <string name="relay_checkup_cell_finds_you">Sizi buluyor</string>
-    <string name="relay_checkup_cell_count">%1$s/%2$s</string>
     <string name="relay_checkup_pill_up_to_date">Güncel</string>
-    <string name="relay_checkup_pill_empty">Boş</string>
-    <string name="relay_checkup_pill_add">%1$d ekle</string>
     <plurals name="relay_checkup_pill_issues">
         <item quantity="one">%1$d sorun</item>
         <item quantity="other">%1$d sorun</item>
     </plurals>
     <string name="relay_checkup_advice_empty">Burada hiç relay'iniz yok. İdeal sayı 3'tür.</string>
-    <plurals name="relay_checkup_advice_more">
-        <item quantity="one">%1$d relay. 3'ün üzerindeki her biri, başkalarının uygulamalarının okuması veya göndermesi gereken bir relay daha demektir.</item>
-        <item quantity="other">%1$d relay. 3'ün üzerindeki her biri, başkalarının uygulamalarının okuması veya göndermesi gereken bir relay daha demektir.</item>
-    </plurals>
-    <plurals name="relay_checkup_role_all_good">
-        <item quantity="one">%1$d relay, çalışıyor</item>
-        <item quantity="other">%1$d relay, hepsi çalışıyor</item>
-    </plurals>
     <plurals name="relay_checkup_holds_notes">
         <item quantity="one">%2$s gönderiden %1$s tanesi</item>
         <item quantity="other">%2$s gönderiden %1$s tanesi</item>
@@ -3490,9 +3453,6 @@
     <string name="relay_checkup_phase_reading_anonymously">Verileriniz giriş yapmadan okunmaya çalışılıyor…</string>
     <string name="relay_checkup_phase_searching">Profiliniz aranıyor…</string>
     <string name="relay_checkup_phase_done">Tamamlandı</string>
-    <string name="relay_checkup_column_relay">Relay</string>
-    <string name="relay_checkup_column_ping">Ping</string>
-    <string name="relay_checkup_not_available">yok</string>
     <string name="relay_checkup_select_relay">Raporunu görmek için bir relay seçin.</string>
     <string name="relay_checkup_report_good">İşini yapıyor</string>
     <string name="relay_checkup_report_slow">Çalışıyor, ama yavaş</string>
@@ -3524,7 +3484,7 @@
     <string name="relay_checkup_yes">evet</string>
     <string name="relay_checkup_no">hayır</string>
     <string name="relay_checkup_check_accepts_your_posts">Gönderilerinizi kabul ediyor</string>
-    <string name="relay_checkup_check_accepts_stranger_reply">Tanımadığınız birinin yanıtını kabul ediyor</string>
+    <string name="relay_checkup_check_accepts_stranger_reply">Tanımadığınız birinin tepkisini kabul ediyor</string>
     <string name="relay_checkup_check_accepts_stranger_dm">Tanımadığınız birinin DM'ini kabul ediyor</string>
     <string name="relay_checkup_check_accepts_others">Başkalarının gönderilerini kabul ediyor</string>
     <string name="relay_checkup_check_has_lists">Profiliniz ve listeleriniz var</string>
@@ -3573,23 +3533,32 @@
         <item quantity="one">%2$d relay'den %1$d tanesi çalışıyor</item>
         <item quantity="other">%2$d relay'den %1$d tanesi çalışıyor</item>
     </plurals>
-    <string name="relay_checkup_working_fine">Sorunsuz çalışıyor</string>
-    <string name="relay_checkup_headline_outbox">Gönderileriniz herkese ulaşmayabilir</string>
-    <string name="relay_checkup_headline_inbox">Yanıtlar ve bahsetmeler size ulaşmayabilir</string>
-    <string name="relay_checkup_headline_dm_inbox">DM'leriniz size ulaşmıyor olabilir</string>
-    <string name="relay_checkup_headline_key_package">İnsanlar sizi grup sohbetlerine davet edemeyebilir</string>
-    <string name="relay_checkup_headline_private_home">Taslaklarınız ve özel verileriniz güvende olmayabilir</string>
-    <string name="relay_checkup_headline_indexer">Uygulama insanları bulmakta zorlanabilir</string>
-    <string name="relay_checkup_headline_search">Arama iyi çalışmayabilir</string>
-    <string name="relay_checkup_headline_broadcast">Bazı gönderileriniz yayınlanmayabilir</string>
-    <string name="relay_checkup_headline_proxy">Akışlarınız yüklenmeyebilir</string>
-    <string name="relay_checkup_headline_favorite">Bazı relay akışları yüklenmeyebilir</string>
-    <string name="relay_checkup_headline_trusted">Bazı güvenilir relay'ler çalışmıyor</string>
-    <string name="relay_checkup_headline_local">Bu cihazdaki kopya güncel olmayabilir</string>
-    <string name="relay_checkup_headline_findability">Diğer uygulamalar profilinizin eski bir kopyasını gösterebilir</string>
-    <plurals name="relay_checkup_headline_more">
-        <item quantity="one">bakılacak %1$d şey daha</item>
-        <item quantity="other">bakılacak %1$d şey daha</item>
+    <string name="relay_checkup_section_fix">Düzeltilecekler</string>
+    <string name="relay_checkup_section_no_answer">Yanıt vermedi</string>
+    <string name="relay_checkup_no_answer_sub">Kapalı olabilirler ya da ağınızda veya Tor'da engelleniyor olabilirler. Uygulama listelerinizdeki relay'leri beklemeye devam eder, bu yüzden artık olmayanları kaldırmak onu hızlandırır.</string>
+    <string name="relay_checkup_remove_no_answer">Listelerimden kaldır</string>
+    <string name="relay_checkup_removing">Kaldırılıyor…</string>
+    <string name="relay_checkup_remove_title">Yanıt vermeyen relay'ler kaldırılsın mı?</string>
+    <string name="relay_checkup_remove_body">Bulundukları her listeden çıkarılırlar. Onları istediğiniz zaman Relay Ayarları'ndan yeniden ekleyebilirsiniz.</string>
+    <string name="relay_checkup_remove_kept">Başka relay kalmadığı için %1$s içinde tutuldu. Önce orada bir yedek bulun.</string>
+    <plurals name="relay_checkup_removed">
+        <item quantity="one">Listelerinizden %1$d relay kaldırıldı</item>
+        <item quantity="other">Listelerinizden %1$d relay kaldırıldı</item>
+    </plurals>
+    <string name="relay_checkup_remove_failed">%1$s kaydedilemedi. Tekrar deneyin.</string>
+    <string name="relay_checkup_section_notes">Bilmekte fayda var</string>
+    <string name="relay_checkup_section_lists">Listeleriniz</string>
+    <plurals name="relay_checkup_hero_fix">
+        <item quantity="one">%1$d sorun düzeltilmeli</item>
+        <item quantity="other">%1$d sorun düzeltilmeli</item>
+    </plurals>
+    <plurals name="relay_checkup_hero_no_answer">
+        <item quantity="one">%1$d relay yanıt vermedi</item>
+        <item quantity="other">%1$d relay yanıt vermedi</item>
+    </plurals>
+    <plurals name="relay_checkup_lists_outdated_on">
+        <item quantity="one">%1$d relay'de güncel değil</item>
+        <item quantity="other">%1$d relay'de güncel değil</item>
     </plurals>
     <plurals name="relay_checkup_all_healthy">
         <item quantity="one">%1$d relay'iniz sağlıklı</item>
@@ -3602,17 +3571,8 @@
     <string name="relay_checkup_check_list">Denetle</string>
     <string name="relay_checkup_check_list_again">Bu listeyi yeniden denetle</string>
     <string name="relay_checkup_lists_to_check">Denetlenecek listeler</string>
-    <string name="relay_checkup_glance_title">Relay'lerinize genel bakış</string>
-    <string name="relay_checkup_glance_legend">Her nokta bir relay'dir: raporunu görmek için birine dokunun. Kesikli daire bir tane daha için yerdir; liste başına 3 idealdir.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>
     <string name="relay_checkup_dot_checking">Kontrol ediliyor</string>
-    <string name="relay_checkup_count_card_title">Liste başına relay</string>
-    <string name="relay_checkup_count_card_sub">Liste başına 3 idealdir: biri çökerse diğerleri size ulaşılabilmesini sağlar.</string>
-    <plurals name="relay_checkup_more_working">
-        <item quantity="one">%1$d tane daha çalışıyor</item>
-        <item quantity="other">%1$d tane daha çalışıyor</item>
-    </plurals>
-    <string name="relay_checkup_scroll_more">Daha fazla sütun göster</string>
     <string name="relay_finder_title">Relay bul</string>
     <string name="relay_finder_best_match">En uygun</string>
     <string name="relay_finder_title_outbox">Giden kutusu relay'i bul</string>
@@ -3668,7 +3628,7 @@
     <string name="relay_finder_fails_indexes">Az sayıda relay listesi tutuyor</string>
     <string name="relay_finder_check_connects">Bağlanıyor</string>
     <string name="relay_finder_check_own_write">Gönderilerinizi kabul ediyor</string>
-    <string name="relay_finder_check_stranger_write">Tanımadığınız birinin yanıtını kabul ediyor</string>
+    <string name="relay_finder_check_stranger_write">Tanımadığınız birinin tepkisini kabul ediyor</string>
     <string name="relay_finder_check_stranger_dm">Yabancının DM'ini kabul ediyor</string>
     <string name="relay_finder_check_login_to_read">Okumak için giriş yapmanızı istiyor</string>
     <string name="relay_finder_check_open_read">Herkes okuyabilir</string>

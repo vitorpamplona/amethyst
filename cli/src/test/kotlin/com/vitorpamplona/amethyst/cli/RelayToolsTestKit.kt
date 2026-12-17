@@ -239,6 +239,11 @@ class TestSubject(
 
     override fun relaysIn(role: RelayRole) = lists[role].orEmpty()
 
+    /** Lists that refuse to save, as a signer that says no would. */
+    val unsaveable = ConcurrentHashMap.newKeySet<RelayRole>()
+
+    override suspend fun saveLists(lists: Map<RelayRole, List<NormalizedRelayUrl>>): Set<RelayRole> = lists.filterKeys { it !in unsaveable }.onEach { (role, relays) -> this.lists[role] = relays }.keys
+
     override fun isBlocked(relay: NormalizedRelayUrl) = false
 
     override fun canDial(relay: NormalizedRelayUrl) = true

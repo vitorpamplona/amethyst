@@ -536,7 +536,7 @@ class RelayCheckupEngineTest {
 
             assertEquals(RelayVerdict.TRUSTED_ONLY, state.role(wot, RelayRole.INBOX).verdict, state.role(wot, RelayRole.INBOX).toString())
             assertEquals(RelayVerdict.TRUSTED_ONLY, state.role(wot, RelayRole.DM_INBOX).verdict, state.role(wot, RelayRole.DM_INBOX).toString())
-            assertEquals(CheckStatus.WARN, RelayVerdict.TRUSTED_ONLY.status)
+            assertTrue(RelayVerdict.TRUSTED_ONLY.note)
         }
 
     @Test
@@ -548,7 +548,7 @@ class RelayCheckupEngineTest {
 
             val inbox = state.role(paid, RelayRole.INBOX)
             assertEquals(RelayVerdict.STRANGERS_PAY, inbox.verdict, inbox.toString())
-            assertEquals(CheckStatus.WARN, RelayVerdict.STRANGERS_PAY.status)
+            assertTrue(RelayVerdict.STRANGERS_PAY.note)
         }
 
     @Test

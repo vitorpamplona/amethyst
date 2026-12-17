@@ -3081,10 +3081,6 @@
     <string name="relay_checkup_failure_signer">서명 앱이 테스트 이벤트에 서명하지 못했습니다. 잠금을 해제한 후 다시 시도하세요.</string>
     <string name="relay_checkup_try_again">다시 시도</string>
     <string name="relay_checkup_open_relay_settings">Relay 설정 열기</string>
-    <plurals name="relay_checkup_needs_attention">
-        <item quantity="other">확인이 필요한 항목 %1$d개</item>
-    </plurals>
-    <string name="relay_checkup_all_good">모두 정상</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
     <string name="relay_checkup_checked_just_now">방금 점검함</string>
     <plurals name="relay_checkup_checked_minutes_ago">
@@ -3097,26 +3093,12 @@
         <item quantity="other">%1$d일 전 점검함</item>
     </plurals>
     <string name="relay_checkup_findability_title">내 프로필과 목록</string>
-    <string name="relay_checkup_findability_sub">아웃박스 relay는 다른 앱에 내 프로필과 목록을 제공하고, 인덱서는 내가 어디에 게시하는지 알려 줍니다. 모두 최신 사본을 갖고 있어야 합니다.</string>
     <string name="relay_checkup_kind_profile">프로필</string>
     <string name="relay_checkup_kind_follows">팔로우 목록</string>
     <string name="relay_checkup_kind_relay_list">Relay 목록</string>
     <string name="relay_checkup_kind_dm_relays">DM relay</string>
     <string name="relay_checkup_kind_key_package_relays">KeyPackage Relay</string>
     <string name="relay_checkup_kind_other">Kind %1$d</string>
-    <string name="relay_checkup_up_to_date">%2$d개 중 %1$d개 최신</string>
-    <plurals name="relay_checkup_old_copy_on_list">
-        <item quantity="other">%1$s에 오래된 사본이 있습니다</item>
-    </plurals>
-    <plurals name="relay_checkup_old_copy_on_more">
-        <item quantity="other">%1$s 외 %2$d개에 오래된 사본이 있습니다</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_list">
-        <item quantity="other">%1$s에 없습니다</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_more">
-        <item quantity="other">%1$s 외 %2$d개에 없습니다</item>
-    </plurals>
     <string name="relay_checkup_send_latest">최신 목록 보내기</string>
     <string name="relay_checkup_sending">보내는 중…</string>
     <plurals name="relay_checkup_sent_to">
@@ -3168,23 +3150,11 @@
     <string name="relay_checkup_verdict_needs_login">로그인 필요</string>
     <string name="relay_checkup_verdict_offline">오프라인</string>
     <string name="relay_checkup_verdict_not_tested">아직 점검하지 않음</string>
-    <string name="relay_checkup_cell_private">비공개</string>
-    <string name="relay_checkup_cell_current">최신</string>
-    <string name="relay_checkup_cell_finds_you">찾음</string>
-    <string name="relay_checkup_cell_count">%1$s/%2$s</string>
     <string name="relay_checkup_pill_up_to_date">최신</string>
-    <string name="relay_checkup_pill_empty">없음</string>
-    <string name="relay_checkup_pill_add">%1$d개 추가</string>
     <plurals name="relay_checkup_pill_issues">
         <item quantity="other">문제 %1$d개</item>
     </plurals>
     <string name="relay_checkup_advice_empty">여기에 relay가 없습니다. 3개가 가장 좋습니다.</string>
-    <plurals name="relay_checkup_advice_more">
-        <item quantity="other">relay %1$d개. 3개를 넘는 relay마다 다른 사람의 앱이 읽거나 보내야 할 relay가 하나씩 늘어납니다.</item>
-    </plurals>
-    <plurals name="relay_checkup_role_all_good">
-        <item quantity="other">relay %1$d개, 모두 작동 중</item>
-    </plurals>
     <plurals name="relay_checkup_holds_notes">
         <item quantity="other">게시물 %2$s개 중 %1$s개</item>
     </plurals>
@@ -3296,9 +3266,6 @@
     <string name="relay_checkup_phase_reading_anonymously">로그인 없이 내 데이터 읽기 시도 중…</string>
     <string name="relay_checkup_phase_searching">내 프로필 검색 중…</string>
     <string name="relay_checkup_phase_done">완료</string>
-    <string name="relay_checkup_column_relay">Relay</string>
-    <string name="relay_checkup_column_ping">Ping</string>
-    <string name="relay_checkup_not_available">없음</string>
     <string name="relay_checkup_select_relay">보고서를 보려면 relay를 선택하세요.</string>
     <string name="relay_checkup_report_good">제 역할을 하고 있음</string>
     <string name="relay_checkup_report_slow">작동하지만 느림</string>
@@ -3330,7 +3297,7 @@
     <string name="relay_checkup_yes">예</string>
     <string name="relay_checkup_no">아니요</string>
     <string name="relay_checkup_check_accepts_your_posts">내 게시물 수락</string>
-    <string name="relay_checkup_check_accepts_stranger_reply">낯선 사람의 답글 수락</string>
+    <string name="relay_checkup_check_accepts_stranger_reply">낯선 사람의 반응 수락</string>
     <string name="relay_checkup_check_accepts_stranger_dm">낯선 사람의 DM 수락</string>
     <string name="relay_checkup_check_accepts_others">다른 사람의 게시물 수락</string>
     <string name="relay_checkup_check_has_lists">내 프로필과 목록 보유</string>
@@ -3377,22 +3344,28 @@
     <plurals name="relay_checkup_relays_working">
         <item quantity="other">relay %2$d개 중 %1$d개 작동 중</item>
     </plurals>
-    <string name="relay_checkup_working_fine">정상 작동</string>
-    <string name="relay_checkup_headline_outbox">내 게시물이 모두에게 전달되지 않을 수 있습니다</string>
-    <string name="relay_checkup_headline_inbox">답글과 멘션이 나에게 전달되지 않을 수 있습니다</string>
-    <string name="relay_checkup_headline_dm_inbox">내 DM이 나에게 전달되지 않을 수 있습니다</string>
-    <string name="relay_checkup_headline_key_package">다른 사람이 나를 그룹 채팅에 초대하지 못할 수 있습니다</string>
-    <string name="relay_checkup_headline_private_home">내 임시 저장 글과 비공개 데이터가 안전하지 않을 수 있습니다</string>
-    <string name="relay_checkup_headline_indexer">앱이 사람을 찾는 데 어려움을 겪을 수 있습니다</string>
-    <string name="relay_checkup_headline_search">검색이 잘 작동하지 않을 수 있습니다</string>
-    <string name="relay_checkup_headline_broadcast">일부 게시물이 브로드캐스트되지 않을 수 있습니다</string>
-    <string name="relay_checkup_headline_proxy">피드가 로드되지 않을 수 있습니다</string>
-    <string name="relay_checkup_headline_favorite">일부 relay 피드가 로드되지 않을 수 있습니다</string>
-    <string name="relay_checkup_headline_trusted">일부 신뢰하는 relay가 작동하지 않습니다</string>
-    <string name="relay_checkup_headline_local">이 기기의 사본이 오래되었을 수 있습니다</string>
-    <string name="relay_checkup_headline_findability">다른 앱에 내 프로필의 오래된 사본이 표시될 수 있습니다</string>
-    <plurals name="relay_checkup_headline_more">
-        <item quantity="other">확인할 항목 %1$d개 더</item>
+    <string name="relay_checkup_section_fix">수정 필요</string>
+    <string name="relay_checkup_section_no_answer">응답 없음</string>
+    <string name="relay_checkup_no_answer_sub">relay가 다운되었거나 네트워크 또는 Tor에서 차단되었을 수 있습니다. 앱은 목록에 있는 relay를 계속 기다리므로, 사라진 relay를 제거하면 더 빨라집니다.</string>
+    <string name="relay_checkup_remove_no_answer">내 목록에서 제거</string>
+    <string name="relay_checkup_removing">제거 중…</string>
+    <string name="relay_checkup_remove_title">응답하지 않은 relay를 제거할까요?</string>
+    <string name="relay_checkup_remove_body">포함된 모든 목록에서 제거됩니다. Relay 설정에서 언제든지 다시 추가할 수 있습니다.</string>
+    <string name="relay_checkup_remove_kept">%1$s에는 다른 relay가 남아 있지 않아 유지했습니다. 먼저 그곳에서 대체할 relay를 찾으세요.</string>
+    <plurals name="relay_checkup_removed">
+        <item quantity="other">목록에서 relay %1$d개를 제거했습니다</item>
+    </plurals>
+    <string name="relay_checkup_remove_failed">%1$s을(를) 저장하지 못했습니다. 다시 시도하세요.</string>
+    <string name="relay_checkup_section_notes">알아두면 좋은 점</string>
+    <string name="relay_checkup_section_lists">내 목록</string>
+    <plurals name="relay_checkup_hero_fix">
+        <item quantity="other">수정할 항목 %1$d개</item>
+    </plurals>
+    <plurals name="relay_checkup_hero_no_answer">
+        <item quantity="other">relay %1$d개가 응답하지 않음</item>
+    </plurals>
+    <plurals name="relay_checkup_lists_outdated_on">
+        <item quantity="other">relay %1$d개에서 오래됨</item>
     </plurals>
     <plurals name="relay_checkup_all_healthy">
         <item quantity="other">내 relay %1$d개가 모두 정상입니다</item>
@@ -3403,16 +3376,8 @@
     <string name="relay_checkup_check_list">확인</string>
     <string name="relay_checkup_check_list_again">이 목록 다시 확인</string>
     <string name="relay_checkup_lists_to_check">확인할 목록</string>
-    <string name="relay_checkup_glance_title">내 relay 한눈에 보기</string>
-    <string name="relay_checkup_glance_legend">각 점은 relay입니다. 하나를 탭하면 보고서를 볼 수 있습니다. 점선 원은 하나 더 추가할 수 있는 자리이며, 목록당 3개가 이상적입니다.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>
     <string name="relay_checkup_dot_checking">확인 중</string>
-    <string name="relay_checkup_count_card_title">목록별 relay</string>
-    <string name="relay_checkup_count_card_sub">목록당 3개가 이상적입니다. 하나가 멈춰도 나머지 relay로 계속 연락을 받을 수 있습니다.</string>
-    <plurals name="relay_checkup_more_working">
-        <item quantity="other">%1$d개 더 작동 중</item>
-    </plurals>
-    <string name="relay_checkup_scroll_more">열 더 보기</string>
     <string name="relay_finder_title">relay 찾기</string>
     <string name="relay_finder_best_match">가장 잘 맞음</string>
     <string name="relay_finder_title_outbox">아웃박스 relay 찾기</string>
@@ -3467,7 +3432,7 @@
     <string name="relay_finder_fails_indexes">보유한 relay 목록이 적음</string>
     <string name="relay_finder_check_connects">연결</string>
     <string name="relay_finder_check_own_write">내 게시물 수락</string>
-    <string name="relay_finder_check_stranger_write">낯선 사람의 답글 수락</string>
+    <string name="relay_finder_check_stranger_write">낯선 사람의 반응 수락</string>
     <string name="relay_finder_check_stranger_dm">모르는 사람의 DM 수락</string>
     <string name="relay_finder_check_login_to_read">읽으려면 로그인을 요청함</string>
     <string name="relay_finder_check_open_read">누구나 읽기 가능</string>

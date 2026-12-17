@@ -3244,11 +3244,6 @@
     <string name="relay_checkup_failure_signer">Via subskribanto ne povis subskribi la testajn eventojn. Malŝlosu ĝin, poste provu denove.</string>
     <string name="relay_checkup_try_again">Provi denove</string>
     <string name="relay_checkup_open_relay_settings">Malfermi Relay-agordojn</string>
-    <plurals name="relay_checkup_needs_attention">
-        <item quantity="one">%1$d afero bezonas atenton</item>
-        <item quantity="other">%1$d aferoj bezonas atenton</item>
-    </plurals>
-    <string name="relay_checkup_all_good">Ĉio en ordo</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
     <string name="relay_checkup_checked_just_now">kontrolita ĵus</string>
     <plurals name="relay_checkup_checked_minutes_ago">
@@ -3264,30 +3259,12 @@
         <item quantity="other">kontrolita antaŭ %1$d tagoj</item>
     </plurals>
     <string name="relay_checkup_findability_title">Via profilo kaj listoj</string>
-    <string name="relay_checkup_findability_sub">Viaj eliraj relay-oj donas al aliaj apoj vian profilon kaj listojn, kaj viaj indeksaj relay-oj diras, kie vi afiŝas. Ĉiuj havu la plej freŝan kopion.</string>
     <string name="relay_checkup_kind_profile">Profilo</string>
     <string name="relay_checkup_kind_follows">Listo de sekvatoj</string>
     <string name="relay_checkup_kind_relay_list">Listo de relay-oj</string>
     <string name="relay_checkup_kind_dm_relays">DM-relay-oj</string>
     <string name="relay_checkup_kind_key_package_relays">KeyPackage Relay-oj</string>
     <string name="relay_checkup_kind_other">Speco %1$d</string>
-    <string name="relay_checkup_up_to_date">%1$d el %2$d ĝisdataj</string>
-    <plurals name="relay_checkup_old_copy_on_list">
-        <item quantity="one">%1$s havas malnovan kopion</item>
-        <item quantity="other">%1$s havas malnovan kopion</item>
-    </plurals>
-    <plurals name="relay_checkup_old_copy_on_more">
-        <item quantity="one">%1$s kaj %2$d alia havas malnovan kopion</item>
-        <item quantity="other">%1$s kaj %2$d aliaj havas malnovan kopion</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_list">
-        <item quantity="one">%1$s ne havas ĝin</item>
-        <item quantity="other">%1$s ne havas ĝin</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_more">
-        <item quantity="one">%1$s kaj %2$d alia ne havas ĝin</item>
-        <item quantity="other">%1$s kaj %2$d aliaj ne havas ĝin</item>
-    </plurals>
     <string name="relay_checkup_send_latest">Sendi la plej freŝajn listojn</string>
     <string name="relay_checkup_sending">Sendante…</string>
     <plurals name="relay_checkup_sent_to">
@@ -3342,26 +3319,12 @@
     <string name="relay_checkup_verdict_needs_login">Bezonas ensaluton</string>
     <string name="relay_checkup_verdict_offline">Eksterrete</string>
     <string name="relay_checkup_verdict_not_tested">Ankoraŭ ne kontrolita</string>
-    <string name="relay_checkup_cell_private">Privata</string>
-    <string name="relay_checkup_cell_current">Ĝisdata</string>
-    <string name="relay_checkup_cell_finds_you">Trovas vin</string>
-    <string name="relay_checkup_cell_count">%1$s/%2$s</string>
     <string name="relay_checkup_pill_up_to_date">Ĝisdata</string>
-    <string name="relay_checkup_pill_empty">Malplena</string>
-    <string name="relay_checkup_pill_add">Aldoni %1$d</string>
     <plurals name="relay_checkup_pill_issues">
         <item quantity="one">%1$d problemo</item>
         <item quantity="other">%1$d problemoj</item>
     </plurals>
     <string name="relay_checkup_advice_empty">Vi havas neniujn relay-ojn ĉi tie. 3 estas la ideala nombro.</string>
-    <plurals name="relay_checkup_advice_more">
-        <item quantity="one">%1$d relay-o. Ĉiu super 3 estas unu plia relay-o, el kiu la apoj de aliaj homoj devas legi aŭ al kiu ili devas sendi.</item>
-        <item quantity="other">%1$d relay-oj. Ĉiu super 3 estas unu plia relay-o, el kiu la apoj de aliaj homoj devas legi aŭ al kiu ili devas sendi.</item>
-    </plurals>
-    <plurals name="relay_checkup_role_all_good">
-        <item quantity="one">%1$d relay-o, funkcias</item>
-        <item quantity="other">%1$d relay-oj, ĉiuj funkcias</item>
-    </plurals>
     <plurals name="relay_checkup_holds_notes">
         <item quantity="one">%1$s el %2$s afiŝo</item>
         <item quantity="other">%1$s el %2$s afiŝoj</item>
@@ -3490,9 +3453,6 @@
     <string name="relay_checkup_phase_reading_anonymously">Provante legi viajn datumojn sen ensaluto…</string>
     <string name="relay_checkup_phase_searching">Serĉante vian profilon…</string>
     <string name="relay_checkup_phase_done">Finite</string>
-    <string name="relay_checkup_column_relay">Relay-o</string>
-    <string name="relay_checkup_column_ping">Ping</string>
-    <string name="relay_checkup_not_available">n/d</string>
     <string name="relay_checkup_select_relay">Elektu relay-on por vidi ĝian raporton.</string>
     <string name="relay_checkup_report_good">Faras sian laboron</string>
     <string name="relay_checkup_report_slow">Funkcias, sed malrapide</string>
@@ -3524,7 +3484,7 @@
     <string name="relay_checkup_yes">jes</string>
     <string name="relay_checkup_no">ne</string>
     <string name="relay_checkup_check_accepts_your_posts">Akceptas viajn afiŝojn</string>
-    <string name="relay_checkup_check_accepts_stranger_reply">Akceptas respondon de fremdulo</string>
+    <string name="relay_checkup_check_accepts_stranger_reply">Akceptas reagon de fremdulo</string>
     <string name="relay_checkup_check_accepts_stranger_dm">Akceptas DM de fremdulo</string>
     <string name="relay_checkup_check_accepts_others">Akceptas afiŝojn de aliaj</string>
     <string name="relay_checkup_check_has_lists">Havas vian profilon kaj listojn</string>
@@ -3573,23 +3533,32 @@
         <item quantity="one">%1$d el %2$d relay-o funkcias</item>
         <item quantity="other">%1$d el %2$d relay-oj funkcias</item>
     </plurals>
-    <string name="relay_checkup_working_fine">Funkcias bone</string>
-    <string name="relay_checkup_headline_outbox">Viaj afiŝoj eble ne atingas ĉiujn</string>
-    <string name="relay_checkup_headline_inbox">Respondoj kaj mencioj eble ne atingas vin</string>
-    <string name="relay_checkup_headline_dm_inbox">Viaj DM-oj eble ne atingas vin</string>
-    <string name="relay_checkup_headline_key_package">Aliaj eble ne povas inviti vin al grupaj babiloj</string>
-    <string name="relay_checkup_headline_private_home">Viaj malnetoj kaj privataj datumoj eble ne estas sekuraj</string>
-    <string name="relay_checkup_headline_indexer">La apo eble malfacile trovas homojn</string>
-    <string name="relay_checkup_headline_search">Serĉo eble ne bone funkcias</string>
-    <string name="relay_checkup_headline_broadcast">Kelkaj el viaj afiŝoj eble ne estas elsenditaj</string>
-    <string name="relay_checkup_headline_proxy">Viaj fluoj eble ne ŝargiĝas</string>
-    <string name="relay_checkup_headline_favorite">Kelkaj fluoj de relay-oj eble ne ŝargiĝas</string>
-    <string name="relay_checkup_headline_trusted">Kelkaj fidindaj relay-oj ne funkcias</string>
-    <string name="relay_checkup_headline_local">La kopio en ĉi tiu aparato eble estas malaktuala</string>
-    <string name="relay_checkup_headline_findability">Aliaj apoj eble montras malnovan kopion de via profilo</string>
-    <plurals name="relay_checkup_headline_more">
-        <item quantity="one">ankoraŭ %1$d por rigardi</item>
-        <item quantity="other">ankoraŭ %1$d por rigardi</item>
+    <string name="relay_checkup_section_fix">Riparendaj</string>
+    <string name="relay_checkup_section_no_answer">Ne respondis</string>
+    <string name="relay_checkup_no_answer_sub">Eble ili estas malŝaltitaj, aŭ blokitaj en via reto aŭ ĉe Tor. La aplikaĵo daŭre atendas la relay-ojn en viaj listoj, do forigi tiujn, kiuj malaperis, rapidigas ĝin.</string>
+    <string name="relay_checkup_remove_no_answer">Forigi el miaj listoj</string>
+    <string name="relay_checkup_removing">Forigante…</string>
+    <string name="relay_checkup_remove_title">Ĉu forigi relay-ojn, kiuj ne respondis?</string>
+    <string name="relay_checkup_remove_body">Ili estos forigitaj el ĉiu listo, en kiu ili estas. Vi povas iam ajn realdoni ilin en la Relay-agordoj.</string>
+    <string name="relay_checkup_remove_kept">Konservita en %1$s, kie restas neniu alia relay-o. Unue trovu anstataŭaĵon tie.</string>
+    <plurals name="relay_checkup_removed">
+        <item quantity="one">Forigis %1$d relay-on el viaj listoj</item>
+        <item quantity="other">Forigis %1$d relay-ojn el viaj listoj</item>
+    </plurals>
+    <string name="relay_checkup_remove_failed">Ne eblis konservi %1$s. Reprovu.</string>
+    <string name="relay_checkup_section_notes">Bone scii</string>
+    <string name="relay_checkup_section_lists">Viaj listoj</string>
+    <plurals name="relay_checkup_hero_fix">
+        <item quantity="one">%1$d riparendaĵo</item>
+        <item quantity="other">%1$d riparendaĵoj</item>
+    </plurals>
+    <plurals name="relay_checkup_hero_no_answer">
+        <item quantity="one">%1$d relay-o ne respondis</item>
+        <item quantity="other">%1$d relay-oj ne respondis</item>
+    </plurals>
+    <plurals name="relay_checkup_lists_outdated_on">
+        <item quantity="one">Malaktuala ĉe %1$d relay-o</item>
+        <item quantity="other">Malaktuala ĉe %1$d relay-oj</item>
     </plurals>
     <plurals name="relay_checkup_all_healthy">
         <item quantity="one">Via %1$d relay-o estas sana</item>
@@ -3602,17 +3571,8 @@
     <string name="relay_checkup_check_list">Kontroli</string>
     <string name="relay_checkup_check_list_again">Kontroli ĉi tiun liston denove</string>
     <string name="relay_checkup_lists_to_check">Listoj kontrolotaj</string>
-    <string name="relay_checkup_glance_title">Viaj relay-oj unuavide</string>
-    <string name="relay_checkup_glance_legend">Ĉiu punkto estas relay-o: tuŝetu unu por ĝia raporto. Streketa cirklo estas loko por unu plia; 3 po listo estas ideale.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>
     <string name="relay_checkup_dot_checking">Kontrolante</string>
-    <string name="relay_checkup_count_card_title">Relay-oj po listo</string>
-    <string name="relay_checkup_count_card_sub">3 po listo estas ideale: se unu paneas, la aliaj tenas vin atingebla.</string>
-    <plurals name="relay_checkup_more_working">
-        <item quantity="one">%1$d plia funkcias</item>
-        <item quantity="other">%1$d pliaj funkcias</item>
-    </plurals>
-    <string name="relay_checkup_scroll_more">Montri pliajn kolumnojn</string>
     <string name="relay_finder_title">Trovi relay-on</string>
     <string name="relay_finder_best_match">Plej taŭga</string>
     <string name="relay_finder_title_outbox">Trovi eliran relay-on</string>
@@ -3668,7 +3628,7 @@
     <string name="relay_finder_fails_indexes">Tenas malmultajn listojn de relay-oj</string>
     <string name="relay_finder_check_connects">Konektiĝas</string>
     <string name="relay_finder_check_own_write">Akceptas viajn afiŝojn</string>
-    <string name="relay_finder_check_stranger_write">Akceptas respondon de fremdulo</string>
+    <string name="relay_finder_check_stranger_write">Akceptas reagon de fremdulo</string>
     <string name="relay_finder_check_stranger_dm">Akceptas DM de nekonato</string>
     <string name="relay_finder_check_login_to_read">Petas, ke vi ensalutu por legi</string>
     <string name="relay_finder_check_open_read">Ĉiu povas legi</string>

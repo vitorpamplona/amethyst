@@ -3244,11 +3244,6 @@
     <string name="relay_checkup_failure_signer">امضاکننده شما نتوانست رویدادهای آزمایشی را امضا کند. قفل آن را باز کنید و دوباره تلاش کنید.</string>
     <string name="relay_checkup_try_again">دوباره تلاش کنید</string>
     <string name="relay_checkup_open_relay_settings">باز کردن تنظیمات رله</string>
-    <plurals name="relay_checkup_needs_attention">
-        <item quantity="one">%1$d مورد نیاز به توجه دارد</item>
-        <item quantity="other">%1$d مورد نیاز به توجه دارند</item>
-    </plurals>
-    <string name="relay_checkup_all_good">همه چیز خوب است</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
     <string name="relay_checkup_checked_just_now">همین الان بررسی شد</string>
     <plurals name="relay_checkup_checked_minutes_ago">
@@ -3264,30 +3259,12 @@
         <item quantity="other">%1$d روز پیش بررسی شد</item>
     </plurals>
     <string name="relay_checkup_findability_title">نمایه و فهرست\u200Cهای شما</string>
-    <string name="relay_checkup_findability_sub">رله\u200Cهای خروجی شما نمایه و فهرست\u200Cهای شما را به برنامه\u200Cهای دیگر می\u200Cدهند و ایندکسرهای شما می\u200Cگویند کجا پست می\u200Cکنید. همه باید جدیدترین نسخه را داشته باشند.</string>
     <string name="relay_checkup_kind_profile">نمایه</string>
     <string name="relay_checkup_kind_follows">فهرست دنبال\u200Cشوندگان</string>
     <string name="relay_checkup_kind_relay_list">فهرست رله</string>
     <string name="relay_checkup_kind_dm_relays">رله\u200Cهای پیام خصوصی</string>
     <string name="relay_checkup_kind_key_package_relays">relay های KeyPackage</string>
     <string name="relay_checkup_kind_other">نوع %1$d</string>
-    <string name="relay_checkup_up_to_date">%1$d از %2$d به\u200Cروز</string>
-    <plurals name="relay_checkup_old_copy_on_list">
-        <item quantity="one">%1$s نسخه قدیمی دارد</item>
-        <item quantity="other">%1$s نسخه قدیمی دارند</item>
-    </plurals>
-    <plurals name="relay_checkup_old_copy_on_more">
-        <item quantity="one">%1$s و %2$d مورد دیگر نسخه قدیمی دارند</item>
-        <item quantity="other">%1$s و %2$d مورد دیگر نسخه قدیمی دارند</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_list">
-        <item quantity="one">%1$s آن را ندارد</item>
-        <item quantity="other">%1$s آن را ندارند</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_more">
-        <item quantity="one">%1$s و %2$d مورد دیگر آن را ندارند</item>
-        <item quantity="other">%1$s و %2$d مورد دیگر آن را ندارند</item>
-    </plurals>
     <string name="relay_checkup_send_latest">ارسال جدیدترین فهرست\u200Cها</string>
     <string name="relay_checkup_sending">در حال ارسال…</string>
     <plurals name="relay_checkup_sent_to">
@@ -3342,26 +3319,12 @@
     <string name="relay_checkup_verdict_needs_login">ورود لازم است</string>
     <string name="relay_checkup_verdict_offline">آفلاین</string>
     <string name="relay_checkup_verdict_not_tested">هنوز بررسی نشده</string>
-    <string name="relay_checkup_cell_private">خصوصی</string>
-    <string name="relay_checkup_cell_current">به\u200Cروز</string>
-    <string name="relay_checkup_cell_finds_you">پیدایتان می\u200Cکند</string>
-    <string name="relay_checkup_cell_count">%1$s/%2$s</string>
     <string name="relay_checkup_pill_up_to_date">به\u200Cروز</string>
-    <string name="relay_checkup_pill_empty">خالی</string>
-    <string name="relay_checkup_pill_add">افزودن %1$d</string>
     <plurals name="relay_checkup_pill_issues">
         <item quantity="one">%1$d مشکل</item>
         <item quantity="other">%1$d مشکل</item>
     </plurals>
     <string name="relay_checkup_advice_empty">اینجا هیچ رله\u200Cای ندارید. تعداد ایده\u200Cآل 3 است.</string>
-    <plurals name="relay_checkup_advice_more">
-        <item quantity="one">%1$d رله. هر رله بیش از 3 یعنی یک رله دیگر که برنامه\u200Cهای دیگران باید از آن بخوانند یا به آن بفرستند.</item>
-        <item quantity="other">%1$d رله. هر رله بیش از 3 یعنی یک رله دیگر که برنامه\u200Cهای دیگران باید از آن بخوانند یا به آن بفرستند.</item>
-    </plurals>
-    <plurals name="relay_checkup_role_all_good">
-        <item quantity="one">%1$d رله، کار می\u200Cکند</item>
-        <item quantity="other">%1$d رله، همه کار می\u200Cکنند</item>
-    </plurals>
     <plurals name="relay_checkup_holds_notes">
         <item quantity="one">%1$s از %2$s پست</item>
         <item quantity="other">%1$s از %2$s پست</item>
@@ -3490,9 +3453,6 @@
     <string name="relay_checkup_phase_reading_anonymously">در حال تلاش برای خواندن داده\u200Cهای شما بدون ورود…</string>
     <string name="relay_checkup_phase_searching">در حال جستجوی نمایه شما…</string>
     <string name="relay_checkup_phase_done">انجام شد</string>
-    <string name="relay_checkup_column_relay">رله</string>
-    <string name="relay_checkup_column_ping">پینگ</string>
-    <string name="relay_checkup_not_available">ناموجود</string>
     <string name="relay_checkup_select_relay">یک رله را انتخاب کنید تا گزارش آن را ببینید.</string>
     <string name="relay_checkup_report_good">کارش را انجام می\u200Cدهد</string>
     <string name="relay_checkup_report_slow">کار می\u200Cکند، اما کند</string>
@@ -3524,7 +3484,7 @@
     <string name="relay_checkup_yes">بله</string>
     <string name="relay_checkup_no">خیر</string>
     <string name="relay_checkup_check_accepts_your_posts">پست\u200Cهای شما را می\u200Cپذیرد</string>
-    <string name="relay_checkup_check_accepts_stranger_reply">پاسخ یک غریبه را می\u200Cپذیرد</string>
+    <string name="relay_checkup_check_accepts_stranger_reply">واکنش یک غریبه را می‌پذیرد</string>
     <string name="relay_checkup_check_accepts_stranger_dm">پیام خصوصی یک غریبه را می\u200Cپذیرد</string>
     <string name="relay_checkup_check_accepts_others">پست\u200Cهای دیگران را می\u200Cپذیرد</string>
     <string name="relay_checkup_check_has_lists">نمایه و فهرست\u200Cهای شما را دارد</string>
@@ -3573,23 +3533,32 @@
         <item quantity="one">%1$d از %2$d رله کار می\u200Cکند</item>
         <item quantity="other">%1$d از %2$d رله کار می\u200Cکنند</item>
     </plurals>
-    <string name="relay_checkup_working_fine">درست کار می\u200Cکنند</string>
-    <string name="relay_checkup_headline_outbox">ممکن است پست\u200Cهایتان به همه نرسد</string>
-    <string name="relay_checkup_headline_inbox">ممکن است پاسخ\u200Cها و اشاره\u200Cها به شما نرسند</string>
-    <string name="relay_checkup_headline_dm_inbox">ممکن است پیام\u200Cهای خصوصی\u200Cتان به شما نرسند</string>
-    <string name="relay_checkup_headline_key_package">ممکن است دیگران نتوانند شما را به گفتگوهای گروهی دعوت کنند</string>
-    <string name="relay_checkup_headline_private_home">ممکن است پیش\u200Cنویس\u200Cها و داده\u200Cهای خصوصی\u200Cتان امن نباشند</string>
-    <string name="relay_checkup_headline_indexer">ممکن است برنامه در پیدا کردن افراد مشکل داشته باشد</string>
-    <string name="relay_checkup_headline_search">ممکن است جستجو خوب کار نکند</string>
-    <string name="relay_checkup_headline_broadcast">ممکن است برخی از پست\u200Cهایتان منتشر نشوند</string>
-    <string name="relay_checkup_headline_proxy">ممکن است فیدهایتان بارگیری نشوند</string>
-    <string name="relay_checkup_headline_favorite">ممکن است برخی فیدهای رله بارگیری نشوند</string>
-    <string name="relay_checkup_headline_trusted">برخی رله\u200Cهای مورد اعتماد کار نمی\u200Cکنند</string>
-    <string name="relay_checkup_headline_local">ممکن است نسخه روی این دستگاه قدیمی باشد</string>
-    <string name="relay_checkup_headline_findability">ممکن است برنامه\u200Cهای دیگر نسخه قدیمی نمایه شما را نشان دهند</string>
-    <plurals name="relay_checkup_headline_more">
-        <item quantity="one">%1$d مورد دیگر برای بررسی</item>
-        <item quantity="other">%1$d مورد دیگر برای بررسی</item>
+    <string name="relay_checkup_section_fix">نیاز به رفع</string>
+    <string name="relay_checkup_section_no_answer">پاسخ ندادند</string>
+    <string name="relay_checkup_no_answer_sub">ممکن است از کار افتاده باشند، یا در شبکه شما یا Tor مسدود شده باشند. برنامه همچنان منتظر رله‌های فهرست‌های شما می‌ماند، پس حذف آن‌هایی که دیگر وجود ندارند آن را سریع‌تر می‌کند.</string>
+    <string name="relay_checkup_remove_no_answer">حذف از فهرست‌های من</string>
+    <string name="relay_checkup_removing">در حال حذف…</string>
+    <string name="relay_checkup_remove_title">رله‌هایی که پاسخ ندادند حذف شوند؟</string>
+    <string name="relay_checkup_remove_body">از همه فهرست‌هایی که در آن‌ها هستند حذف می‌شوند. هر زمان بخواهید می‌توانید آن‌ها را در تنظیمات رله دوباره اضافه کنید.</string>
+    <string name="relay_checkup_remove_kept">در %1$s نگه داشته شد، چون رله دیگری در آن نمانده است. ابتدا آنجا جایگزینی پیدا کنید.</string>
+    <plurals name="relay_checkup_removed">
+        <item quantity="one">%1$d رله از فهرست‌های شما حذف شد</item>
+        <item quantity="other">%1$d رله از فهرست‌های شما حذف شد</item>
+    </plurals>
+    <string name="relay_checkup_remove_failed">%1$s ذخیره نشد. دوباره تلاش کنید.</string>
+    <string name="relay_checkup_section_notes">خوب است بدانید</string>
+    <string name="relay_checkup_section_lists">فهرست‌های شما</string>
+    <plurals name="relay_checkup_hero_fix">
+        <item quantity="one">%1$d مورد برای رفع</item>
+        <item quantity="other">%1$d مورد برای رفع</item>
+    </plurals>
+    <plurals name="relay_checkup_hero_no_answer">
+        <item quantity="one">%1$d رله پاسخ نداد</item>
+        <item quantity="other">%1$d رله پاسخ ندادند</item>
+    </plurals>
+    <plurals name="relay_checkup_lists_outdated_on">
+        <item quantity="one">در %1$d رله قدیمی است</item>
+        <item quantity="other">در %1$d رله قدیمی است</item>
     </plurals>
     <plurals name="relay_checkup_all_healthy">
         <item quantity="one">%1$d رله شما سالم است</item>
@@ -3602,17 +3571,8 @@
     <string name="relay_checkup_check_list">بررسی</string>
     <string name="relay_checkup_check_list_again">بررسی دوبارهٔ این فهرست</string>
     <string name="relay_checkup_lists_to_check">فهرست‌هایی که بررسی شوند</string>
-    <string name="relay_checkup_glance_title">نگاهی کلی به رله\u200Cهایتان</string>
-    <string name="relay_checkup_glance_legend">هر نقطه یک رله است: روی یکی بزنید تا گزارشش را ببینید. دایره خط\u200Cچین جا برای یکی دیگر است؛ 3 رله در هر فهرست ایده\u200Cآل است.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>
     <string name="relay_checkup_dot_checking">در حال بررسی</string>
-    <string name="relay_checkup_count_card_title">رله\u200Cها در هر فهرست</string>
-    <string name="relay_checkup_count_card_sub">3 رله در هر فهرست ایده\u200Cآل است: اگر یکی از کار بیفتد، بقیه شما را در دسترس نگه می\u200Cدارند.</string>
-    <plurals name="relay_checkup_more_working">
-        <item quantity="one">%1$d مورد دیگر کار می\u200Cکند</item>
-        <item quantity="other">%1$d مورد دیگر کار می\u200Cکنند</item>
-    </plurals>
-    <string name="relay_checkup_scroll_more">نمایش ستون\u200Cهای بیشتر</string>
     <string name="relay_finder_title">یافتن رله</string>
     <string name="relay_finder_best_match">بهترین گزینه</string>
     <string name="relay_finder_title_outbox">یافتن رله خروجی</string>
@@ -3668,7 +3628,7 @@
     <string name="relay_finder_fails_indexes">فهرست\u200Cهای رله کمی دارد</string>
     <string name="relay_finder_check_connects">وصل می\u200Cشود</string>
     <string name="relay_finder_check_own_write">پست\u200Cهای شما را می\u200Cپذیرد</string>
-    <string name="relay_finder_check_stranger_write">پاسخ یک غریبه را می\u200Cپذیرد</string>
+    <string name="relay_finder_check_stranger_write">واکنش یک غریبه را می‌پذیرد</string>
     <string name="relay_finder_check_stranger_dm">پیام خصوصی یک غریبه را می\u200Cپذیرد</string>
     <string name="relay_finder_check_login_to_read">برای خواندن از شما می\u200Cخواهد وارد شوید</string>
     <string name="relay_finder_check_open_read">هر کسی می\u200Cتواند بخواند</string>

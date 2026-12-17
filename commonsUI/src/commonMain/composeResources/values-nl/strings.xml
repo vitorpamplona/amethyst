@@ -10479,11 +10479,6 @@
     <string name="relay_checkup_failure_signer">Je signer kon de test-events niet ondertekenen. Ontgrendel hem en probeer het opnieuw.</string>
     <string name="relay_checkup_try_again">Opnieuw proberen</string>
     <string name="relay_checkup_open_relay_settings">Relay-instellingen openen</string>
-    <plurals name="relay_checkup_needs_attention">
-        <item quantity="one">%1$d punt vraagt aandacht</item>
-        <item quantity="other">%1$d punten vragen aandacht</item>
-    </plurals>
-    <string name="relay_checkup_all_good">Alles in orde</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
     <string name="relay_checkup_checked_just_now">zojuist gecheckt</string>
     <plurals name="relay_checkup_checked_minutes_ago">
@@ -10499,30 +10494,12 @@
         <item quantity="other">%1$d dagen geleden gecheckt</item>
     </plurals>
     <string name="relay_checkup_findability_title">Je profiel en lijsten</string>
-    <string name="relay_checkup_findability_sub">Je outbox-relays geven andere apps je profiel en lijsten, en je indexers vertellen waar je post. Ze moeten allemaal de nieuwste versie hebben.</string>
     <string name="relay_checkup_kind_profile">Profiel</string>
     <string name="relay_checkup_kind_follows">Volglijst</string>
     <string name="relay_checkup_kind_relay_list">Relaylijst</string>
     <string name="relay_checkup_kind_dm_relays">DM-relays</string>
     <string name="relay_checkup_kind_key_package_relays">KeyPackage-relays</string>
     <string name="relay_checkup_kind_other">Kind %1$d</string>
-    <string name="relay_checkup_up_to_date">%1$d van %2$d actueel</string>
-    <plurals name="relay_checkup_old_copy_on_list">
-        <item quantity="one">%1$s heeft een oude versie</item>
-        <item quantity="other">%1$s hebben een oude versie</item>
-    </plurals>
-    <plurals name="relay_checkup_old_copy_on_more">
-        <item quantity="one">%1$s en %2$d andere hebben een oude versie</item>
-        <item quantity="other">%1$s en %2$d andere hebben een oude versie</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_list">
-        <item quantity="one">%1$s heeft hem niet</item>
-        <item quantity="other">%1$s hebben hem niet</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_more">
-        <item quantity="one">%1$s en %2$d andere hebben hem niet</item>
-        <item quantity="other">%1$s en %2$d andere hebben hem niet</item>
-    </plurals>
     <string name="relay_checkup_send_latest">Nieuwste lijsten versturen</string>
     <string name="relay_checkup_sending">Versturen…</string>
     <plurals name="relay_checkup_sent_to">
@@ -10577,26 +10554,12 @@
     <string name="relay_checkup_verdict_needs_login">Aanmelding vereist</string>
     <string name="relay_checkup_verdict_offline">Offline</string>
     <string name="relay_checkup_verdict_not_tested">Nog niet gecheckt</string>
-    <string name="relay_checkup_cell_private">Privé</string>
-    <string name="relay_checkup_cell_current">Actueel</string>
-    <string name="relay_checkup_cell_finds_you">Vindt je</string>
-    <string name="relay_checkup_cell_count">%1$s/%2$s</string>
     <string name="relay_checkup_pill_up_to_date">Actueel</string>
-    <string name="relay_checkup_pill_empty">Leeg</string>
-    <string name="relay_checkup_pill_add">%1$d toevoegen</string>
     <plurals name="relay_checkup_pill_issues">
         <item quantity="one">%1$d probleem</item>
         <item quantity="other">%1$d problemen</item>
     </plurals>
     <string name="relay_checkup_advice_empty">Je hebt hier geen relays. 3 is het ideale aantal.</string>
-    <plurals name="relay_checkup_advice_more">
-        <item quantity="one">%1$d relay. Elke relay boven de 3 is er een meer waar de apps van anderen van moeten lezen of naar moeten sturen.</item>
-        <item quantity="other">%1$d relays. Elke relay boven de 3 is er een meer waar de apps van anderen van moeten lezen of naar moeten sturen.</item>
-    </plurals>
-    <plurals name="relay_checkup_role_all_good">
-        <item quantity="one">%1$d relay, werkt</item>
-        <item quantity="other">%1$d relays, werken allemaal</item>
-    </plurals>
     <plurals name="relay_checkup_holds_notes">
         <item quantity="one">%1$s van %2$s post</item>
         <item quantity="other">%1$s van %2$s posts</item>
@@ -10725,9 +10688,6 @@
     <string name="relay_checkup_phase_reading_anonymously">Proberen je gegevens te lezen zonder in te loggen…</string>
     <string name="relay_checkup_phase_searching">Je profiel zoeken…</string>
     <string name="relay_checkup_phase_done">Klaar</string>
-    <string name="relay_checkup_column_relay">Relay</string>
-    <string name="relay_checkup_column_ping">Ping</string>
-    <string name="relay_checkup_not_available">n.v.t.</string>
     <string name="relay_checkup_select_relay">Kies een relay om het rapport te zien.</string>
     <string name="relay_checkup_report_good">Doet zijn werk</string>
     <string name="relay_checkup_report_slow">Werkt, maar traag</string>
@@ -10759,7 +10719,7 @@
     <string name="relay_checkup_yes">ja</string>
     <string name="relay_checkup_no">nee</string>
     <string name="relay_checkup_check_accepts_your_posts">Accepteert je posts</string>
-    <string name="relay_checkup_check_accepts_stranger_reply">Accepteert een reactie van een vreemde</string>
+    <string name="relay_checkup_check_accepts_stranger_reply">Accepteert een like van een vreemde</string>
     <string name="relay_checkup_check_accepts_stranger_dm">Accepteert een DM van een vreemde</string>
     <string name="relay_checkup_check_accepts_others">Accepteert posts van anderen</string>
     <string name="relay_checkup_check_has_lists">Heeft je profiel en lijsten</string>
@@ -10808,23 +10768,32 @@
         <item quantity="one">%1$d van %2$d relay werkt</item>
         <item quantity="other">%1$d van %2$d relays werken</item>
     </plurals>
-    <string name="relay_checkup_working_fine">Werken goed</string>
-    <string name="relay_checkup_headline_outbox">Je posts bereiken misschien niet iedereen</string>
-    <string name="relay_checkup_headline_inbox">Reacties en vermeldingen bereiken je misschien niet</string>
-    <string name="relay_checkup_headline_dm_inbox">Je DM's komen misschien niet bij je aan</string>
-    <string name="relay_checkup_headline_key_package">Mensen kunnen je misschien niet uitnodigen voor groepschats</string>
-    <string name="relay_checkup_headline_private_home">Je concepten en privégegevens zijn misschien niet veilig</string>
-    <string name="relay_checkup_headline_indexer">De app kan moeite hebben om mensen te vinden</string>
-    <string name="relay_checkup_headline_search">Zoeken werkt misschien niet goed</string>
-    <string name="relay_checkup_headline_broadcast">Sommige van je posts worden misschien niet uitgezonden</string>
-    <string name="relay_checkup_headline_proxy">Je feeds laden misschien niet</string>
-    <string name="relay_checkup_headline_favorite">Sommige relay-feeds laden misschien niet</string>
-    <string name="relay_checkup_headline_trusted">Sommige vertrouwde relays werken niet</string>
-    <string name="relay_checkup_headline_local">De kopie op dit apparaat is misschien verouderd</string>
-    <string name="relay_checkup_headline_findability">Andere apps tonen misschien een oude versie van je profiel</string>
-    <plurals name="relay_checkup_headline_more">
-        <item quantity="one">nog %1$d om te bekijken</item>
-        <item quantity="other">nog %1$d om te bekijken</item>
+    <string name="relay_checkup_section_fix">Op te lossen</string>
+    <string name="relay_checkup_section_no_answer">Reageerde niet</string>
+    <string name="relay_checkup_no_answer_sub">Ze zijn misschien offline, of geblokkeerd op je netwerk of via Tor. De app blijft wachten op de relays in je lijsten, dus het verwijderen van de verdwenen relays maakt hem sneller.</string>
+    <string name="relay_checkup_remove_no_answer">Verwijderen uit mijn lijsten</string>
+    <string name="relay_checkup_removing">Verwijderen…</string>
+    <string name="relay_checkup_remove_title">Relays verwijderen die niet reageerden?</string>
+    <string name="relay_checkup_remove_body">Ze worden uit elke lijst gehaald waarin ze staan. Je kunt ze altijd weer toevoegen in de Relay-instellingen.</string>
+    <string name="relay_checkup_remove_kept">Behouden in %1$s, waar geen andere relay meer over is. Zoek daar eerst een vervanger.</string>
+    <plurals name="relay_checkup_removed">
+        <item quantity="one">%1$d relay uit je lijsten verwijderd</item>
+        <item quantity="other">%1$d relays uit je lijsten verwijderd</item>
+    </plurals>
+    <string name="relay_checkup_remove_failed">Kon %1$s niet opslaan. Probeer het opnieuw.</string>
+    <string name="relay_checkup_section_notes">Goed om te weten</string>
+    <string name="relay_checkup_section_lists">Je lijsten</string>
+    <plurals name="relay_checkup_hero_fix">
+        <item quantity="one">%1$d probleem op te lossen</item>
+        <item quantity="other">%1$d problemen op te lossen</item>
+    </plurals>
+    <plurals name="relay_checkup_hero_no_answer">
+        <item quantity="one">%1$d relay reageerde niet</item>
+        <item quantity="other">%1$d relays reageerden niet</item>
+    </plurals>
+    <plurals name="relay_checkup_lists_outdated_on">
+        <item quantity="one">Verouderd op %1$d relay</item>
+        <item quantity="other">Verouderd op %1$d relays</item>
     </plurals>
     <plurals name="relay_checkup_all_healthy">
         <item quantity="one">Je %1$d relay is gezond</item>
@@ -10837,17 +10806,8 @@
     <string name="relay_checkup_check_list">Controleren</string>
     <string name="relay_checkup_check_list_again">Deze lijst opnieuw controleren</string>
     <string name="relay_checkup_lists_to_check">Te controleren lijsten</string>
-    <string name="relay_checkup_glance_title">Je relays in één oogopslag</string>
-    <string name="relay_checkup_glance_legend">Elke stip is een relay: tik erop voor het rapport. Een gestippelde cirkel is ruimte voor nog één; 3 per lijst is ideaal.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>
     <string name="relay_checkup_dot_checking">Wordt gecontroleerd</string>
-    <string name="relay_checkup_count_card_title">Relays per lijst</string>
-    <string name="relay_checkup_count_card_sub">3 per lijst is ideaal: als er een uitvalt, houden de andere je bereikbaar.</string>
-    <plurals name="relay_checkup_more_working">
-        <item quantity="one">Nog %1$d werkt</item>
-        <item quantity="other">Nog %1$d werken</item>
-    </plurals>
-    <string name="relay_checkup_scroll_more">Meer kolommen tonen</string>
     <string name="relay_finder_title">Relay zoeken</string>
     <string name="relay_finder_best_match">Beste keuze</string>
     <string name="relay_finder_title_outbox">Outbox-relay zoeken</string>
@@ -10903,7 +10863,7 @@
     <string name="relay_finder_fails_indexes">Heeft weinig relaylijsten</string>
     <string name="relay_finder_check_connects">Maakt verbinding</string>
     <string name="relay_finder_check_own_write">Accepteert je posts</string>
-    <string name="relay_finder_check_stranger_write">Accepteert een reactie van een vreemde</string>
+    <string name="relay_finder_check_stranger_write">Accepteert een like van een vreemde</string>
     <string name="relay_finder_check_stranger_dm">Accepteert de DM van een onbekende</string>
     <string name="relay_finder_check_login_to_read">Vraagt je aan te melden om te lezen</string>
     <string name="relay_finder_check_open_read">Iedereen kan lezen</string>

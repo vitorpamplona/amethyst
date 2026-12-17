@@ -35,6 +35,7 @@ import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRoleResult
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayVerdict
 import com.vitorpamplona.amethyst.commons.relays.checkup.ReplaceableState
+import com.vitorpamplona.amethyst.commons.relays.checkup.VERDICT_ORDER
 import com.vitorpamplona.amethyst.commons.relays.checkup.WriteOutcome
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.broadcast_section
@@ -756,4 +757,4 @@ internal fun explanationRes(
 internal fun RelayRole.servesStrangers(): Boolean = this == RelayRole.OUTBOX || this == RelayRole.KEY_PACKAGE
 
 /** The worst (relay, role) verdict of [result], and the role it is in. */
-internal fun RelayResult.worstRoleResult(): RelayRoleResult? = perRole.values.maxByOrNull { it.verdict.status.severity }
+internal fun RelayResult.worstRoleResult(): RelayRoleResult? = perRole.values.maxWithOrNull(compareBy(VERDICT_ORDER) { it.verdict })

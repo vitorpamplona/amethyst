@@ -11603,11 +11603,6 @@
     <string name="relay_checkup_failure_signer">Din signerare kunde inte signera testhändelserna. Lås upp den och försök igen.</string>
     <string name="relay_checkup_try_again">Försök igen</string>
     <string name="relay_checkup_open_relay_settings">Öppna Relä inställningar</string>
-    <plurals name="relay_checkup_needs_attention">
-        <item quantity="one">%1$d sak behöver åtgärdas</item>
-        <item quantity="other">%1$d saker behöver åtgärdas</item>
-    </plurals>
-    <string name="relay_checkup_all_good">Allt bra</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
     <string name="relay_checkup_checked_just_now">kontrollerat nyss</string>
     <plurals name="relay_checkup_checked_minutes_ago">
@@ -11623,30 +11618,12 @@
         <item quantity="other">kontrollerat för %1$d dagar sedan</item>
     </plurals>
     <string name="relay_checkup_findability_title">Din profil och dina listor</string>
-    <string name="relay_checkup_findability_sub">Dina utkorgsreläer ger andra appar din profil och dina listor, och dina indexeringsreläer berättar var du publicerar. Alla bör ha den senaste versionen.</string>
     <string name="relay_checkup_kind_profile">Profil</string>
     <string name="relay_checkup_kind_follows">Följlista</string>
     <string name="relay_checkup_kind_relay_list">Relälista</string>
     <string name="relay_checkup_kind_dm_relays">DM-reläer</string>
     <string name="relay_checkup_kind_key_package_relays">KeyPackage-relays</string>
     <string name="relay_checkup_kind_other">Kind %1$d</string>
-    <string name="relay_checkup_up_to_date">%1$d av %2$d aktuella</string>
-    <plurals name="relay_checkup_old_copy_on_list">
-        <item quantity="one">%1$s har en gammal version</item>
-        <item quantity="other">%1$s har en gammal version</item>
-    </plurals>
-    <plurals name="relay_checkup_old_copy_on_more">
-        <item quantity="one">%1$s och %2$d till har en gammal version</item>
-        <item quantity="other">%1$s och %2$d till har en gammal version</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_list">
-        <item quantity="one">%1$s saknar den</item>
-        <item quantity="other">%1$s saknar den</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_more">
-        <item quantity="one">%1$s och %2$d till saknar den</item>
-        <item quantity="other">%1$s och %2$d till saknar den</item>
-    </plurals>
     <string name="relay_checkup_send_latest">Skicka senaste listorna</string>
     <string name="relay_checkup_sending">Skickar…</string>
     <plurals name="relay_checkup_sent_to">
@@ -11701,26 +11678,12 @@
     <string name="relay_checkup_verdict_needs_login">Kräver inloggning</string>
     <string name="relay_checkup_verdict_offline">Offline</string>
     <string name="relay_checkup_verdict_not_tested">Inte kontrollerat än</string>
-    <string name="relay_checkup_cell_private">Privat</string>
-    <string name="relay_checkup_cell_current">Aktuell</string>
-    <string name="relay_checkup_cell_finds_you">Hittar dig</string>
-    <string name="relay_checkup_cell_count">%1$s/%2$s</string>
     <string name="relay_checkup_pill_up_to_date">Aktuell</string>
-    <string name="relay_checkup_pill_empty">Tom</string>
-    <string name="relay_checkup_pill_add">Lägg till %1$d</string>
     <plurals name="relay_checkup_pill_issues">
         <item quantity="one">%1$d problem</item>
         <item quantity="other">%1$d problem</item>
     </plurals>
     <string name="relay_checkup_advice_empty">Du har inga reläer här. 3 är det idealiska antalet.</string>
-    <plurals name="relay_checkup_advice_more">
-        <item quantity="one">%1$d relä. Varje relä utöver 3 är ett relä till som andras appar måste läsa från eller skicka till.</item>
-        <item quantity="other">%1$d reläer. Varje relä utöver 3 är ett relä till som andras appar måste läsa från eller skicka till.</item>
-    </plurals>
-    <plurals name="relay_checkup_role_all_good">
-        <item quantity="one">%1$d relä, fungerar</item>
-        <item quantity="other">%1$d reläer, alla fungerar</item>
-    </plurals>
     <plurals name="relay_checkup_holds_notes">
         <item quantity="one">%1$s av %2$s inlägg</item>
         <item quantity="other">%1$s av %2$s inlägg</item>
@@ -11849,9 +11812,6 @@
     <string name="relay_checkup_phase_reading_anonymously">Försöker läsa dina data utan att logga in…</string>
     <string name="relay_checkup_phase_searching">Söker efter din profil…</string>
     <string name="relay_checkup_phase_done">Klart</string>
-    <string name="relay_checkup_column_relay">Relä</string>
-    <string name="relay_checkup_column_ping">Ping</string>
-    <string name="relay_checkup_not_available">–</string>
     <string name="relay_checkup_select_relay">Välj ett relä för att se dess rapport.</string>
     <string name="relay_checkup_report_good">Gör sitt jobb</string>
     <string name="relay_checkup_report_slow">Fungerar, men långsamt</string>
@@ -11883,7 +11843,7 @@
     <string name="relay_checkup_yes">ja</string>
     <string name="relay_checkup_no">nej</string>
     <string name="relay_checkup_check_accepts_your_posts">Tar emot dina inlägg</string>
-    <string name="relay_checkup_check_accepts_stranger_reply">Tar emot ett svar från en främling</string>
+    <string name="relay_checkup_check_accepts_stranger_reply">Tar emot en reaktion från en främling</string>
     <string name="relay_checkup_check_accepts_stranger_dm">Tar emot ett DM från en främling</string>
     <string name="relay_checkup_check_accepts_others">Tar emot inlägg från andra</string>
     <string name="relay_checkup_check_has_lists">Har din profil och dina listor</string>
@@ -11932,23 +11892,32 @@
         <item quantity="one">%1$d av %2$d relä fungerar</item>
         <item quantity="other">%1$d av %2$d reläer fungerar</item>
     </plurals>
-    <string name="relay_checkup_working_fine">Fungerar bra</string>
-    <string name="relay_checkup_headline_outbox">Dina inlägg kanske inte når alla</string>
-    <string name="relay_checkup_headline_inbox">Svar och omnämnanden kanske inte når dig</string>
-    <string name="relay_checkup_headline_dm_inbox">Dina DM kanske inte når fram till dig</string>
-    <string name="relay_checkup_headline_key_package">Andra kanske inte kan bjuda in dig till gruppchattar</string>
-    <string name="relay_checkup_headline_private_home">Dina utkast och privata data kanske inte är säkra</string>
-    <string name="relay_checkup_headline_indexer">Appen kan ha svårt att hitta personer</string>
-    <string name="relay_checkup_headline_search">Sökningen kanske inte fungerar bra</string>
-    <string name="relay_checkup_headline_broadcast">Vissa av dina inlägg kanske inte sänds ut</string>
-    <string name="relay_checkup_headline_proxy">Dina flöden kanske inte laddas</string>
-    <string name="relay_checkup_headline_favorite">Vissa reläflöden kanske inte laddas</string>
-    <string name="relay_checkup_headline_trusted">Vissa betrodda reläer fungerar inte</string>
-    <string name="relay_checkup_headline_local">Kopian på den här enheten kan vara inaktuell</string>
-    <string name="relay_checkup_headline_findability">Andra appar kan visa en gammal kopia av din profil</string>
-    <plurals name="relay_checkup_headline_more">
-        <item quantity="one">%1$d till att titta på</item>
-        <item quantity="other">%1$d till att titta på</item>
+    <string name="relay_checkup_section_fix">Att åtgärda</string>
+    <string name="relay_checkup_section_no_answer">Svarade inte</string>
+    <string name="relay_checkup_no_answer_sub">De kan vara nere eller blockerade i ditt nätverk eller i Tor. Appen fortsätter vänta på reläerna i dina listor, så att ta bort dem som är borta gör den snabbare.</string>
+    <string name="relay_checkup_remove_no_answer">Ta bort från mina listor</string>
+    <string name="relay_checkup_removing">Tar bort…</string>
+    <string name="relay_checkup_remove_title">Ta bort reläer som inte svarade?</string>
+    <string name="relay_checkup_remove_body">De tas bort från alla listor de finns i. Du kan lägga till dem igen när som helst i Relä inställningar.</string>
+    <string name="relay_checkup_remove_kept">Behölls i %1$s, där inget annat relä finns kvar. Hitta en ersättare där först.</string>
+    <plurals name="relay_checkup_removed">
+        <item quantity="one">Tog bort %1$d relä från dina listor</item>
+        <item quantity="other">Tog bort %1$d reläer från dina listor</item>
+    </plurals>
+    <string name="relay_checkup_remove_failed">Kunde inte spara %1$s. Försök igen.</string>
+    <string name="relay_checkup_section_notes">Bra att veta</string>
+    <string name="relay_checkup_section_lists">Dina listor</string>
+    <plurals name="relay_checkup_hero_fix">
+        <item quantity="one">%1$d sak att åtgärda</item>
+        <item quantity="other">%1$d saker att åtgärda</item>
+    </plurals>
+    <plurals name="relay_checkup_hero_no_answer">
+        <item quantity="one">%1$d relä svarade inte</item>
+        <item quantity="other">%1$d reläer svarade inte</item>
+    </plurals>
+    <plurals name="relay_checkup_lists_outdated_on">
+        <item quantity="one">Inaktuell på %1$d relä</item>
+        <item quantity="other">Inaktuell på %1$d reläer</item>
     </plurals>
     <plurals name="relay_checkup_all_healthy">
         <item quantity="one">Ditt %1$d relä fungerar bra</item>
@@ -11961,17 +11930,8 @@
     <string name="relay_checkup_check_list">Kontrollera</string>
     <string name="relay_checkup_check_list_again">Kontrollera listan igen</string>
     <string name="relay_checkup_lists_to_check">Listor att kontrollera</string>
-    <string name="relay_checkup_glance_title">Dina reläer i överblick</string>
-    <string name="relay_checkup_glance_legend">Varje prick är ett relä: tryck på ett för dess rapport. En streckad cirkel är plats för ett till; 3 per lista är idealiskt.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>
     <string name="relay_checkup_dot_checking">Kontrolleras</string>
-    <string name="relay_checkup_count_card_title">Reläer per lista</string>
-    <string name="relay_checkup_count_card_sub">3 per lista är idealiskt: om ett går ner håller de andra dig nåbar.</string>
-    <plurals name="relay_checkup_more_working">
-        <item quantity="one">%1$d till fungerar</item>
-        <item quantity="other">%1$d till fungerar</item>
-    </plurals>
-    <string name="relay_checkup_scroll_more">Visa fler kolumner</string>
     <string name="relay_finder_title">Hitta ett relä</string>
     <string name="relay_finder_best_match">Bästa valet</string>
     <string name="relay_finder_title_outbox">Hitta ett utkorgsrelä</string>
@@ -12027,7 +11987,7 @@
     <string name="relay_finder_fails_indexes">Har få relälistor</string>
     <string name="relay_finder_check_connects">Ansluter</string>
     <string name="relay_finder_check_own_write">Tar emot dina inlägg</string>
-    <string name="relay_finder_check_stranger_write">Tar emot ett svar från en främling</string>
+    <string name="relay_finder_check_stranger_write">Tar emot en reaktion från en främling</string>
     <string name="relay_finder_check_stranger_dm">Tar emot en främlings DM</string>
     <string name="relay_finder_check_login_to_read">Ber dig logga in för att läsa</string>
     <string name="relay_finder_check_open_read">Vem som helst kan läsa</string>

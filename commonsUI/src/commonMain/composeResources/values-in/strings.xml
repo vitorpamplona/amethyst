@@ -3173,10 +3173,6 @@
     <string name="relay_checkup_failure_signer">Signer Anda tidak dapat menandatangani acara uji. Buka kuncinya, lalu coba lagi.</string>
     <string name="relay_checkup_try_again">Coba lagi</string>
     <string name="relay_checkup_open_relay_settings">Buka Pengaturan Relay</string>
-    <plurals name="relay_checkup_needs_attention">
-        <item quantity="other">%1$d hal perlu diperhatikan</item>
-    </plurals>
-    <string name="relay_checkup_all_good">Semua baik</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
     <string name="relay_checkup_checked_just_now">diperiksa baru saja</string>
     <plurals name="relay_checkup_checked_minutes_ago">
@@ -3189,26 +3185,12 @@
         <item quantity="other">diperiksa %1$d hari lalu</item>
     </plurals>
     <string name="relay_checkup_findability_title">Profil dan daftar Anda</string>
-    <string name="relay_checkup_findability_sub">Relay outbox Anda memberi aplikasi lain profil dan daftar Anda, dan pengindeks Anda memberi tahu di mana Anda memposting. Semuanya harus punya salinan terbaru.</string>
     <string name="relay_checkup_kind_profile">Profil</string>
     <string name="relay_checkup_kind_follows">Daftar ikuti</string>
     <string name="relay_checkup_kind_relay_list">Daftar relay</string>
     <string name="relay_checkup_kind_dm_relays">Relay DM</string>
     <string name="relay_checkup_kind_key_package_relays">Relay KeyPackage</string>
     <string name="relay_checkup_kind_other">Kind %1$d</string>
-    <string name="relay_checkup_up_to_date">%1$d dari %2$d terbaru</string>
-    <plurals name="relay_checkup_old_copy_on_list">
-        <item quantity="other">%1$s punya salinan lama</item>
-    </plurals>
-    <plurals name="relay_checkup_old_copy_on_more">
-        <item quantity="other">%1$s dan %2$d lainnya punya salinan lama</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_list">
-        <item quantity="other">%1$s tidak memilikinya</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_more">
-        <item quantity="other">%1$s dan %2$d lainnya tidak memilikinya</item>
-    </plurals>
     <string name="relay_checkup_send_latest">Kirim daftar terbaru</string>
     <string name="relay_checkup_sending">Mengirim…</string>
     <plurals name="relay_checkup_sent_to">
@@ -3260,23 +3242,11 @@
     <string name="relay_checkup_verdict_needs_login">Perlu masuk</string>
     <string name="relay_checkup_verdict_offline">Offline</string>
     <string name="relay_checkup_verdict_not_tested">Belum diperiksa</string>
-    <string name="relay_checkup_cell_private">Privat</string>
-    <string name="relay_checkup_cell_current">Terbaru</string>
-    <string name="relay_checkup_cell_finds_you">Ketemu</string>
-    <string name="relay_checkup_cell_count">%1$s/%2$s</string>
     <string name="relay_checkup_pill_up_to_date">Terbaru</string>
-    <string name="relay_checkup_pill_empty">Kosong</string>
-    <string name="relay_checkup_pill_add">Tambah %1$d</string>
     <plurals name="relay_checkup_pill_issues">
         <item quantity="other">%1$d masalah</item>
     </plurals>
     <string name="relay_checkup_advice_empty">Anda tidak punya relay di sini. Jumlah idealnya 3.</string>
-    <plurals name="relay_checkup_advice_more">
-        <item quantity="other">%1$d relay. Setiap relay di atas 3 berarti satu relay lagi yang harus dibaca atau dikirimi oleh aplikasi orang lain.</item>
-    </plurals>
-    <plurals name="relay_checkup_role_all_good">
-        <item quantity="other">%1$d relay, semua berfungsi</item>
-    </plurals>
     <plurals name="relay_checkup_holds_notes">
         <item quantity="other">%1$s dari %2$s postingan</item>
     </plurals>
@@ -3388,9 +3358,6 @@
     <string name="relay_checkup_phase_reading_anonymously">Mencoba membaca data Anda tanpa masuk…</string>
     <string name="relay_checkup_phase_searching">Mencari profil Anda…</string>
     <string name="relay_checkup_phase_done">Selesai</string>
-    <string name="relay_checkup_column_relay">Relay</string>
-    <string name="relay_checkup_column_ping">Ping</string>
-    <string name="relay_checkup_not_available">t/a</string>
     <string name="relay_checkup_select_relay">Pilih relay untuk melihat laporannya.</string>
     <string name="relay_checkup_report_good">Bekerja dengan baik</string>
     <string name="relay_checkup_report_slow">Berfungsi, tapi lambat</string>
@@ -3422,7 +3389,7 @@
     <string name="relay_checkup_yes">ya</string>
     <string name="relay_checkup_no">tidak</string>
     <string name="relay_checkup_check_accepts_your_posts">Menerima postingan Anda</string>
-    <string name="relay_checkup_check_accepts_stranger_reply">Menerima balasan dari orang asing</string>
+    <string name="relay_checkup_check_accepts_stranger_reply">Menerima reaksi dari orang asing</string>
     <string name="relay_checkup_check_accepts_stranger_dm">Menerima DM dari orang asing</string>
     <string name="relay_checkup_check_accepts_others">Menerima postingan dari orang lain</string>
     <string name="relay_checkup_check_has_lists">Punya profil dan daftar Anda</string>
@@ -3469,22 +3436,28 @@
     <plurals name="relay_checkup_relays_working">
         <item quantity="other">%1$d dari %2$d relay berfungsi</item>
     </plurals>
-    <string name="relay_checkup_working_fine">Berfungsi baik</string>
-    <string name="relay_checkup_headline_outbox">Postingan Anda mungkin tidak sampai ke semua orang</string>
-    <string name="relay_checkup_headline_inbox">Balasan dan sebutan mungkin tidak sampai ke Anda</string>
-    <string name="relay_checkup_headline_dm_inbox">DM Anda mungkin tidak sampai ke Anda</string>
-    <string name="relay_checkup_headline_key_package">Orang lain mungkin tidak bisa mengundang Anda ke obrolan grup</string>
-    <string name="relay_checkup_headline_private_home">Draf dan data privat Anda mungkin tidak aman</string>
-    <string name="relay_checkup_headline_indexer">Aplikasi mungkin kesulitan menemukan orang</string>
-    <string name="relay_checkup_headline_search">Pencarian mungkin tidak berfungsi dengan baik</string>
-    <string name="relay_checkup_headline_broadcast">Sebagian postingan Anda mungkin tidak disiarkan</string>
-    <string name="relay_checkup_headline_proxy">Feed Anda mungkin tidak termuat</string>
-    <string name="relay_checkup_headline_favorite">Sebagian feed relay mungkin tidak termuat</string>
-    <string name="relay_checkup_headline_trusted">Sebagian relay tepercaya tidak berfungsi</string>
-    <string name="relay_checkup_headline_local">Salinan di perangkat ini mungkin sudah usang</string>
-    <string name="relay_checkup_headline_findability">Aplikasi lain mungkin menampilkan salinan lama profil Anda</string>
-    <plurals name="relay_checkup_headline_more">
-        <item quantity="other">%1$d lagi perlu dilihat</item>
+    <string name="relay_checkup_section_fix">Perlu diperbaiki</string>
+    <string name="relay_checkup_section_no_answer">Tidak merespons</string>
+    <string name="relay_checkup_no_answer_sub">Relay tersebut mungkin mati, atau diblokir di jaringan Anda atau Tor. Aplikasi terus menunggu relay di daftar Anda, jadi menghapus yang sudah tidak ada membuatnya lebih cepat.</string>
+    <string name="relay_checkup_remove_no_answer">Hapus dari daftar saya</string>
+    <string name="relay_checkup_removing">Menghapus…</string>
+    <string name="relay_checkup_remove_title">Hapus relay yang tidak merespons?</string>
+    <string name="relay_checkup_remove_body">Relay akan dihapus dari setiap daftar tempatnya berada. Anda dapat menambahkannya kembali kapan saja di Pengaturan Relay.</string>
+    <string name="relay_checkup_remove_kept">Tetap di %1$s, karena tidak ada relay lain yang tersisa di sana. Cari penggantinya di sana terlebih dahulu.</string>
+    <plurals name="relay_checkup_removed">
+        <item quantity="other">%1$d relay dihapus dari daftar Anda</item>
+    </plurals>
+    <string name="relay_checkup_remove_failed">Tidak dapat menyimpan %1$s. Coba lagi.</string>
+    <string name="relay_checkup_section_notes">Perlu diketahui</string>
+    <string name="relay_checkup_section_lists">Daftar Anda</string>
+    <plurals name="relay_checkup_hero_fix">
+        <item quantity="other">%1$d hal perlu diperbaiki</item>
+    </plurals>
+    <plurals name="relay_checkup_hero_no_answer">
+        <item quantity="other">%1$d relay tidak merespons</item>
+    </plurals>
+    <plurals name="relay_checkup_lists_outdated_on">
+        <item quantity="other">Kedaluwarsa di %1$d relay</item>
     </plurals>
     <plurals name="relay_checkup_all_healthy">
         <item quantity="other">%1$d relay Anda sehat</item>
@@ -3495,16 +3468,8 @@
     <string name="relay_checkup_check_list">Periksa</string>
     <string name="relay_checkup_check_list_again">Periksa daftar ini lagi</string>
     <string name="relay_checkup_lists_to_check">Daftar yang diperiksa</string>
-    <string name="relay_checkup_glance_title">Sekilas relay Anda</string>
-    <string name="relay_checkup_glance_legend">Setiap titik adalah relay: ketuk salah satunya untuk melihat laporannya. Lingkaran putus-putus adalah tempat untuk satu lagi; 3 per daftar adalah ideal.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>
     <string name="relay_checkup_dot_checking">Sedang diperiksa</string>
-    <string name="relay_checkup_count_card_title">Relay per daftar</string>
-    <string name="relay_checkup_count_card_sub">3 per daftar adalah ideal: jika satu mati, yang lain membuat Anda tetap bisa dijangkau.</string>
-    <plurals name="relay_checkup_more_working">
-        <item quantity="other">%1$d lainnya berfungsi</item>
-    </plurals>
-    <string name="relay_checkup_scroll_more">Tampilkan kolom lainnya</string>
     <string name="relay_finder_title">Cari relay</string>
     <string name="relay_finder_best_match">Paling cocok</string>
     <string name="relay_finder_title_outbox">Cari relay outbox</string>
@@ -3559,7 +3524,7 @@
     <string name="relay_finder_fails_indexes">Menyimpan sedikit daftar relay</string>
     <string name="relay_finder_check_connects">Terhubung</string>
     <string name="relay_finder_check_own_write">Menerima postingan Anda</string>
-    <string name="relay_finder_check_stranger_write">Menerima balasan dari orang asing</string>
+    <string name="relay_finder_check_stranger_write">Menerima reaksi dari orang asing</string>
     <string name="relay_finder_check_stranger_dm">Menerima DM orang asing</string>
     <string name="relay_finder_check_login_to_read">Meminta Anda masuk untuk membaca</string>
     <string name="relay_finder_check_open_read">Siapa pun bisa membaca</string>

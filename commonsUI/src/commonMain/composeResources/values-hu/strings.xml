@@ -10479,11 +10479,6 @@
     <string name="relay_checkup_failure_signer">Az aláírója nem tudta aláírni a teszteseményeket. Oldja fel, majd próbálja újra.</string>
     <string name="relay_checkup_try_again">Próbálja újra</string>
     <string name="relay_checkup_open_relay_settings">Átjátszóbeállítások megnyitása</string>
-    <plurals name="relay_checkup_needs_attention">
-        <item quantity="one">%1$d dolog figyelmet igényel</item>
-        <item quantity="other">%1$d dolog figyelmet igényel</item>
-    </plurals>
-    <string name="relay_checkup_all_good">Minden rendben</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
     <string name="relay_checkup_checked_just_now">épp most ellenőrizve</string>
     <plurals name="relay_checkup_checked_minutes_ago">
@@ -10499,30 +10494,12 @@
         <item quantity="other">%1$d napja ellenőrizve</item>
     </plurals>
     <string name="relay_checkup_findability_title">Profilja és listái</string>
-    <string name="relay_checkup_findability_sub">A kimenő átjátszói adják át más alkalmazásoknak a profilját és a listáit, az indexelő átjátszói pedig megmondják, hová posztol. Mindegyiken a legfrissebb példánynak kell lennie.</string>
     <string name="relay_checkup_kind_profile">Profil</string>
     <string name="relay_checkup_kind_follows">Követési lista</string>
     <string name="relay_checkup_kind_relay_list">Átjátszólista</string>
     <string name="relay_checkup_kind_dm_relays">Közvetlenüzenet-átjátszók</string>
     <string name="relay_checkup_kind_key_package_relays">Kulcscsomag-átjátszók</string>
     <string name="relay_checkup_kind_other">%1$d. típus</string>
-    <string name="relay_checkup_up_to_date">%2$d közül %1$d naprakész</string>
-    <plurals name="relay_checkup_old_copy_on_list">
-        <item quantity="one">%1$s régi példányt tárol</item>
-        <item quantity="other">%1$s régi példányt tárolnak</item>
-    </plurals>
-    <plurals name="relay_checkup_old_copy_on_more">
-        <item quantity="one">%1$s és még %2$d régi példányt tárol</item>
-        <item quantity="other">%1$s és még %2$d régi példányt tárol</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_list">
-        <item quantity="one">%1$s nem tárolja</item>
-        <item quantity="other">%1$s nem tárolják</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_more">
-        <item quantity="one">%1$s és még %2$d nem tárolja</item>
-        <item quantity="other">%1$s és még %2$d nem tárolja</item>
-    </plurals>
     <string name="relay_checkup_send_latest">Legfrissebb listák küldése</string>
     <string name="relay_checkup_sending">Küldés…</string>
     <plurals name="relay_checkup_sent_to">
@@ -10577,26 +10554,12 @@
     <string name="relay_checkup_verdict_needs_login">Bejelentkezés szükséges</string>
     <string name="relay_checkup_verdict_offline">Offline</string>
     <string name="relay_checkup_verdict_not_tested">Még nincs ellenőrizve</string>
-    <string name="relay_checkup_cell_private">Privát</string>
-    <string name="relay_checkup_cell_current">Naprakész</string>
-    <string name="relay_checkup_cell_finds_you">Megtalál</string>
-    <string name="relay_checkup_cell_count">%1$s/%2$s</string>
     <string name="relay_checkup_pill_up_to_date">Naprakész</string>
-    <string name="relay_checkup_pill_empty">Üres</string>
-    <string name="relay_checkup_pill_add">+%1$d hozzáadása</string>
     <plurals name="relay_checkup_pill_issues">
         <item quantity="one">%1$d probléma</item>
         <item quantity="other">%1$d probléma</item>
     </plurals>
     <string name="relay_checkup_advice_empty">Itt nincsenek átjátszói. A 3 az ideális szám.</string>
-    <plurals name="relay_checkup_advice_more">
-        <item quantity="one">%1$d átjátszó. A 3 fölötti mindegyik eggyel több átjátszó, amelyről mások alkalmazásainak olvasniuk kell, vagy amelyre küldeniük kell.</item>
-        <item quantity="other">%1$d átjátszó. A 3 fölötti mindegyik eggyel több átjátszó, amelyről mások alkalmazásainak olvasniuk kell, vagy amelyre küldeniük kell.</item>
-    </plurals>
-    <plurals name="relay_checkup_role_all_good">
-        <item quantity="one">%1$d átjátszó, működik</item>
-        <item quantity="other">%1$d átjátszó, mind működik</item>
-    </plurals>
     <plurals name="relay_checkup_holds_notes">
         <item quantity="one">%1$s / %2$s bejegyzés</item>
         <item quantity="other">%1$s / %2$s bejegyzés</item>
@@ -10725,9 +10688,6 @@
     <string name="relay_checkup_phase_reading_anonymously">Adatai olvasásának kísérlete bejelentkezés nélkül…</string>
     <string name="relay_checkup_phase_searching">Profilja keresése…</string>
     <string name="relay_checkup_phase_done">Kész</string>
-    <string name="relay_checkup_column_relay">Átjátszó</string>
-    <string name="relay_checkup_column_ping">Ping</string>
-    <string name="relay_checkup_not_available">n/a</string>
     <string name="relay_checkup_select_relay">Válasszon egy átjátszót a jelentés megtekintéséhez.</string>
     <string name="relay_checkup_report_good">Elvégzi a dolgát</string>
     <string name="relay_checkup_report_slow">Működik, de lassan</string>
@@ -10759,7 +10719,7 @@
     <string name="relay_checkup_yes">igen</string>
     <string name="relay_checkup_no">nem</string>
     <string name="relay_checkup_check_accepts_your_posts">Elfogadja a bejegyzéseit</string>
-    <string name="relay_checkup_check_accepts_stranger_reply">Elfogadja egy idegen válaszát</string>
+    <string name="relay_checkup_check_accepts_stranger_reply">Elfogadja egy idegen reakcióját</string>
     <string name="relay_checkup_check_accepts_stranger_dm">Elfogadja egy idegen közvetlen üzenetét</string>
     <string name="relay_checkup_check_accepts_others">Elfogadja mások bejegyzéseit</string>
     <string name="relay_checkup_check_has_lists">Megvan rajta a profilja és a listái</string>
@@ -10808,23 +10768,32 @@
         <item quantity="one">%2$d átjátszóból %1$d működik</item>
         <item quantity="other">%2$d átjátszóból %1$d működik</item>
     </plurals>
-    <string name="relay_checkup_working_fine">Rendben működik</string>
-    <string name="relay_checkup_headline_outbox">Lehet, hogy a bejegyzései nem jutnak el mindenkihez</string>
-    <string name="relay_checkup_headline_inbox">Lehet, hogy a válaszok és említések nem jutnak el Önhöz</string>
-    <string name="relay_checkup_headline_dm_inbox">Lehet, hogy a közvetlen üzenetei nem jutnak el Önhöz</string>
-    <string name="relay_checkup_headline_key_package">Lehet, hogy mások nem tudják meghívni csoportos csevegésekbe</string>
-    <string name="relay_checkup_headline_private_home">Lehet, hogy a piszkozatai és privát adatai nincsenek biztonságban</string>
-    <string name="relay_checkup_headline_indexer">Lehet, hogy az alkalmazás nehezen talál meg embereket</string>
-    <string name="relay_checkup_headline_search">Lehet, hogy a keresés nem működik jól</string>
-    <string name="relay_checkup_headline_broadcast">Lehet, hogy néhány bejegyzése nem kerül közvetítésre</string>
-    <string name="relay_checkup_headline_proxy">Lehet, hogy a hírfolyamai nem töltődnek be</string>
-    <string name="relay_checkup_headline_favorite">Lehet, hogy néhány átjátszó-hírfolyam nem töltődik be</string>
-    <string name="relay_checkup_headline_trusted">Néhány megbízható átjátszó nem működik</string>
-    <string name="relay_checkup_headline_local">Lehet, hogy az ezen az eszközön lévő másolat elavult</string>
-    <string name="relay_checkup_headline_findability">Lehet, hogy más alkalmazások a profilja régi példányát mutatják</string>
-    <plurals name="relay_checkup_headline_more">
-        <item quantity="one">még %1$d megnézendő</item>
-        <item quantity="other">még %1$d megnézendő</item>
+    <string name="relay_checkup_section_fix">Javítandó</string>
+    <string name="relay_checkup_section_no_answer">Nem válaszolt</string>
+    <string name="relay_checkup_no_answer_sub">Lehet, hogy nem működnek, vagy a hálózata vagy a Tor blokkolja őket. Az alkalmazás folyamatosan várja a listáiban lévő átjátszókat, ezért a megszűntek eltávolítása gyorsabbá teszi.</string>
+    <string name="relay_checkup_remove_no_answer">Eltávolítás a listáimból</string>
+    <string name="relay_checkup_removing">Eltávolítás…</string>
+    <string name="relay_checkup_remove_title">Eltávolítja a nem válaszoló átjátszókat?</string>
+    <string name="relay_checkup_remove_body">Minden listából kikerülnek, amelyben szerepelnek. Bármikor visszaadhatja őket az Átjátszóbeállításokban.</string>
+    <string name="relay_checkup_remove_kept">Megtartva itt: %1$s, mert ott nem maradt másik átjátszó. Előbb keressen ott helyettesítőt.</string>
+    <plurals name="relay_checkup_removed">
+        <item quantity="one">%1$d átjátszó eltávolítva a listáiból</item>
+        <item quantity="other">%1$d átjátszó eltávolítva a listáiból</item>
+    </plurals>
+    <string name="relay_checkup_remove_failed">Nem sikerült menteni: %1$s. Próbálja újra.</string>
+    <string name="relay_checkup_section_notes">Jó tudni</string>
+    <string name="relay_checkup_section_lists">A listái</string>
+    <plurals name="relay_checkup_hero_fix">
+        <item quantity="one">%1$d javítandó dolog</item>
+        <item quantity="other">%1$d javítandó dolog</item>
+    </plurals>
+    <plurals name="relay_checkup_hero_no_answer">
+        <item quantity="one">%1$d átjátszó nem válaszolt</item>
+        <item quantity="other">%1$d átjátszó nem válaszolt</item>
+    </plurals>
+    <plurals name="relay_checkup_lists_outdated_on">
+        <item quantity="one">%1$d átjátszón elavult</item>
+        <item quantity="other">%1$d átjátszón elavult</item>
     </plurals>
     <plurals name="relay_checkup_all_healthy">
         <item quantity="one">%1$d átjátszója rendben van</item>
@@ -10837,17 +10806,8 @@
     <string name="relay_checkup_check_list">Ellenőrzés</string>
     <string name="relay_checkup_check_list_again">Lista újbóli ellenőrzése</string>
     <string name="relay_checkup_lists_to_check">Ellenőrizendő listák</string>
-    <string name="relay_checkup_glance_title">Átjátszói egy pillantással</string>
-    <string name="relay_checkup_glance_legend">Minden pont egy átjátszó: koppintson rá a jelentéséért. A szaggatott kör egy további átjátszó helye; listánként 3 az ideális.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>
     <string name="relay_checkup_dot_checking">Ellenőrzés folyamatban</string>
-    <string name="relay_checkup_count_card_title">Átjátszók listánként</string>
-    <string name="relay_checkup_count_card_sub">Listánként 3 az ideális: ha az egyik leáll, a többin keresztül továbbra is elérhető marad.</string>
-    <plurals name="relay_checkup_more_working">
-        <item quantity="one">További %1$d működik</item>
-        <item quantity="other">További %1$d működik</item>
-    </plurals>
-    <string name="relay_checkup_scroll_more">További oszlopok</string>
     <string name="relay_finder_title">Átjátszó keresése</string>
     <string name="relay_finder_best_match">Legjobb választás</string>
     <string name="relay_finder_title_outbox">Kimenő átjátszó keresése</string>
@@ -10903,7 +10863,7 @@
     <string name="relay_finder_fails_indexes">Kevés átjátszólistát tárol</string>
     <string name="relay_finder_check_connects">Kapcsolódik</string>
     <string name="relay_finder_check_own_write">Elfogadja a bejegyzéseit</string>
-    <string name="relay_finder_check_stranger_write">Elfogadja egy idegen válaszát</string>
+    <string name="relay_finder_check_stranger_write">Elfogadja egy idegen reakcióját</string>
     <string name="relay_finder_check_stranger_dm">Elfogadja egy idegen közvetlen üzenetét</string>
     <string name="relay_finder_check_login_to_read">Olvasáshoz bejelentkezést kér</string>
     <string name="relay_finder_check_open_read">Bárki olvashatja</string>

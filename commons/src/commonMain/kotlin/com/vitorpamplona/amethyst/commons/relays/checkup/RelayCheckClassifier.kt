@@ -456,8 +456,8 @@ object RelayCheckClassifier {
         return if (slow) RelayVerdict.SLOW else RelayVerdict.GOOD
     }
 
-    /** True for the verdicts a role counts as a working relay. */
-    fun isHealthy(verdict: RelayVerdict) = verdict == RelayVerdict.GOOD || verdict == RelayVerdict.SLOW
+    /** True for the verdicts a role counts as a working relay: good, or good with a note (slow, trusted only). */
+    fun isHealthy(verdict: RelayVerdict) = verdict.status == CheckStatus.GOOD
 
     /**
      * The role-level advice (plan §4, "Relay count per role"). [verdictOf] is each relay's verdict in

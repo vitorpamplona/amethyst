@@ -30,9 +30,11 @@ import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckupState
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayVerdict
 import com.vitorpamplona.amethyst.commons.relays.checkup.ReplaceableState
+import com.vitorpamplona.amethyst.commons.relays.checkup.ReportTier
 import com.vitorpamplona.amethyst.commons.relays.checkup.RoleCountAdvice
 import com.vitorpamplona.amethyst.commons.relays.checkup.SendListsResult
 import com.vitorpamplona.amethyst.commons.relays.checkup.WriteOutcome
+import com.vitorpamplona.amethyst.commons.relays.checkup.entries
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.crypto.KeyPair
 import com.vitorpamplona.quartz.nip01Core.metadata.MetadataEvent
@@ -139,6 +141,44 @@ class RelayCheckupHolderTest {
             val done = checkup.await { it.phase == CheckupPhase.DONE }
             assertEquals(3, done.problemCount, "one per list the dead relay is in")
             assertEquals(1, done.problemRelayCount, "the hero counts relays, like its ring")
+        }
+
+    @Test
+    fun removingRelaysThatNeverAnsweredDropsThemFromEveryListButTheLastOne() =
+        runBlocking {
+            val fine = relayUrl(8283)
+            val dead = relayUrl(8284)
+            val lonely = relayUrl(8285)
+            rig.modes[dead] = RelayMode.DEAD
+            rig.modes[lonely] = RelayMode.DEAD
+            val subject = TestSubject(rig)
+            subject.lists[RelayRole.OUTBOX] = listOf(fine, dead)
+            subject.lists[RelayRole.INBOX] = listOf(fine, dead)
+            subject.lists[RelayRole.DM_INBOX] = listOf(lonely)
+            subject.unsaveable += RelayRole.INBOX
+            val checkup = RelayCheckup(subject, rig.scope)
+            checkup.start(setOf(RelayRole.OUTBOX, RelayRole.INBOX, RelayRole.DM_INBOX))
+            val done = checkup.await { it.phase == CheckupPhase.DONE }
+            assertEquals(setOf(dead, lonely), done.entries(ReportTier.NO_ANSWER).map { it.relay }.toSet())
+
+            val plan = checkup.notAnsweringPlan()
+            assertEquals(mapOf(RelayRole.OUTBOX to setOf(dead), RelayRole.INBOX to setOf(dead)), plan.removals)
+            assertEquals(mapOf(RelayRole.DM_INBOX to setOf(lonely)), plan.keptLast, "the DM list would be left empty")
+
+            val result = checkup.removeNotAnswering()
+            assertEquals(setOf(RelayRole.INBOX), result.failed)
+            assertEquals(listOf(fine), subject.lists[RelayRole.OUTBOX])
+            assertEquals(listOf(fine, dead), subject.lists[RelayRole.INBOX], "the list that would not save keeps it")
+            assertEquals(listOf(lonely), subject.lists[RelayRole.DM_INBOX])
+            val after = checkup.state.value
+            assertEquals(setOf(RelayRole.INBOX), after.relays.getValue(dead).roles, "the report drops it where it was removed")
+            assertEquals(
+                setOf(fine),
+                after.roles
+                    .single { it.role == RelayRole.OUTBOX }
+                    .relays
+                    .toSet(),
+            )
         }
 
     @Test

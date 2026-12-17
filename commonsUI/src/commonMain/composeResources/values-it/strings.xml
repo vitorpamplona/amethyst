@@ -3118,11 +3118,6 @@
     <string name="relay_checkup_failure_signer">Il tuo firmatario non è riuscito a firmare gli eventi di prova. Sbloccalo, poi riprova.</string>
     <string name="relay_checkup_try_again">Riprova</string>
     <string name="relay_checkup_open_relay_settings">Apri Impostazioni relay</string>
-    <plurals name="relay_checkup_needs_attention">
-        <item quantity="one">%1$d cosa richiede attenzione</item>
-        <item quantity="other">%1$d cose richiedono attenzione</item>
-    </plurals>
-    <string name="relay_checkup_all_good">Tutto a posto</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
     <string name="relay_checkup_checked_just_now">controllato ora</string>
     <plurals name="relay_checkup_checked_minutes_ago">
@@ -3138,30 +3133,12 @@
         <item quantity="other">controllato %1$d giorni fa</item>
     </plurals>
     <string name="relay_checkup_findability_title">Il tuo profilo e le tue liste</string>
-    <string name="relay_checkup_findability_sub">I tuoi relay outbox forniscono alle altre app il tuo profilo e le tue liste, e i tuoi relay di indicizzazione dicono dove pubblichi. Dovrebbero avere tutti la copia più recente.</string>
     <string name="relay_checkup_kind_profile">Profilo</string>
     <string name="relay_checkup_kind_follows">Lista dei seguiti</string>
     <string name="relay_checkup_kind_relay_list">Lista relay</string>
     <string name="relay_checkup_kind_dm_relays">Relay DM</string>
     <string name="relay_checkup_kind_key_package_relays">Relay KeyPackage</string>
     <string name="relay_checkup_kind_other">Kind %1$d</string>
-    <string name="relay_checkup_up_to_date">%1$d di %2$d aggiornati</string>
-    <plurals name="relay_checkup_old_copy_on_list">
-        <item quantity="one">%1$s ha una copia vecchia</item>
-        <item quantity="other">%1$s hanno una copia vecchia</item>
-    </plurals>
-    <plurals name="relay_checkup_old_copy_on_more">
-        <item quantity="one">%1$s e %2$d altro hanno una copia vecchia</item>
-        <item quantity="other">%1$s e altri %2$d hanno una copia vecchia</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_list">
-        <item quantity="one">%1$s non ce l'ha</item>
-        <item quantity="other">%1$s non ce l'hanno</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_more">
-        <item quantity="one">%1$s e %2$d altro non ce l'hanno</item>
-        <item quantity="other">%1$s e altri %2$d non ce l'hanno</item>
-    </plurals>
     <string name="relay_checkup_send_latest">Invia le liste aggiornate</string>
     <string name="relay_checkup_sending">Invio…</string>
     <plurals name="relay_checkup_sent_to">
@@ -3216,26 +3193,12 @@
     <string name="relay_checkup_verdict_needs_login">Accesso richiesto</string>
     <string name="relay_checkup_verdict_offline">Offline</string>
     <string name="relay_checkup_verdict_not_tested">Non ancora controllato</string>
-    <string name="relay_checkup_cell_private">Privato</string>
-    <string name="relay_checkup_cell_current">Aggiornato</string>
-    <string name="relay_checkup_cell_finds_you">Ti trova</string>
-    <string name="relay_checkup_cell_count">%1$s/%2$s</string>
     <string name="relay_checkup_pill_up_to_date">Aggiornato</string>
-    <string name="relay_checkup_pill_empty">Vuoto</string>
-    <string name="relay_checkup_pill_add">Aggiungi %1$d</string>
     <plurals name="relay_checkup_pill_issues">
         <item quantity="one">%1$d problema</item>
         <item quantity="other">%1$d problemi</item>
     </plurals>
     <string name="relay_checkup_advice_empty">Non hai relay qui. Il numero ideale è 3.</string>
-    <plurals name="relay_checkup_advice_more">
-        <item quantity="one">%1$d relay. Ogni relay oltre il terzo è un relay in più da cui le app degli altri devono leggere o a cui devono inviare.</item>
-        <item quantity="other">%1$d relay. Ogni relay oltre il terzo è un relay in più da cui le app degli altri devono leggere o a cui devono inviare.</item>
-    </plurals>
-    <plurals name="relay_checkup_role_all_good">
-        <item quantity="one">%1$d relay, funzionante</item>
-        <item quantity="other">%1$d relay, tutti funzionanti</item>
-    </plurals>
     <plurals name="relay_checkup_holds_notes">
         <item quantity="one">%1$s di %2$s post</item>
         <item quantity="other">%1$s di %2$s post</item>
@@ -3364,9 +3327,6 @@
     <string name="relay_checkup_phase_reading_anonymously">Tentativo di leggere i tuoi dati senza accesso…</string>
     <string name="relay_checkup_phase_searching">Ricerca del tuo profilo…</string>
     <string name="relay_checkup_phase_done">Fatto</string>
-    <string name="relay_checkup_column_relay">Relay</string>
-    <string name="relay_checkup_column_ping">Ping</string>
-    <string name="relay_checkup_not_available">n/d</string>
     <string name="relay_checkup_select_relay">Seleziona un relay per vederne il resoconto.</string>
     <string name="relay_checkup_report_good">Fa il suo lavoro</string>
     <string name="relay_checkup_report_slow">Funziona, ma lentamente</string>
@@ -3398,7 +3358,7 @@
     <string name="relay_checkup_yes">sì</string>
     <string name="relay_checkup_no">no</string>
     <string name="relay_checkup_check_accepts_your_posts">Accetta i tuoi post</string>
-    <string name="relay_checkup_check_accepts_stranger_reply">Accetta una risposta da uno sconosciuto</string>
+    <string name="relay_checkup_check_accepts_stranger_reply">Accetta una reazione da uno sconosciuto</string>
     <string name="relay_checkup_check_accepts_stranger_dm">Accetta un DM da uno sconosciuto</string>
     <string name="relay_checkup_check_accepts_others">Accetta post da altri</string>
     <string name="relay_checkup_check_has_lists">Ha il tuo profilo e le tue liste</string>
@@ -3447,23 +3407,32 @@
         <item quantity="one">%1$d relay su %2$d funzionante</item>
         <item quantity="other">%1$d relay su %2$d funzionanti</item>
     </plurals>
-    <string name="relay_checkup_working_fine">Funzionano bene</string>
-    <string name="relay_checkup_headline_outbox">I tuoi post potrebbero non raggiungere tutti</string>
-    <string name="relay_checkup_headline_inbox">Risposte e menzioni potrebbero non raggiungerti</string>
-    <string name="relay_checkup_headline_dm_inbox">I tuoi DM potrebbero non arrivarti</string>
-    <string name="relay_checkup_headline_key_package">Gli altri potrebbero non riuscire a invitarti nelle chat di gruppo</string>
-    <string name="relay_checkup_headline_private_home">Le tue bozze e i tuoi dati privati potrebbero non essere al sicuro</string>
-    <string name="relay_checkup_headline_indexer">L'app potrebbe avere difficoltà a trovare le persone</string>
-    <string name="relay_checkup_headline_search">La ricerca potrebbe non funzionare bene</string>
-    <string name="relay_checkup_headline_broadcast">Alcuni tuoi post potrebbero non essere trasmessi</string>
-    <string name="relay_checkup_headline_proxy">I tuoi feed potrebbero non caricarsi</string>
-    <string name="relay_checkup_headline_favorite">Alcuni feed relay potrebbero non caricarsi</string>
-    <string name="relay_checkup_headline_trusted">Alcuni relay fidati non funzionano</string>
-    <string name="relay_checkup_headline_local">La copia su questo dispositivo potrebbe non essere aggiornata</string>
-    <string name="relay_checkup_headline_findability">Altre app potrebbero mostrare una copia vecchia del tuo profilo</string>
-    <plurals name="relay_checkup_headline_more">
-        <item quantity="one">%1$d altra cosa da controllare</item>
-        <item quantity="other">%1$d altre cose da controllare</item>
+    <string name="relay_checkup_section_fix">Da sistemare</string>
+    <string name="relay_checkup_section_no_answer">Nessuna risposta</string>
+    <string name="relay_checkup_no_answer_sub">Potrebbero essere inattivi o bloccati sulla tua rete o su Tor. L'app continua ad aspettare i relay delle tue liste, quindi rimuovere quelli spariti la rende più veloce.</string>
+    <string name="relay_checkup_remove_no_answer">Rimuovi dalle mie liste</string>
+    <string name="relay_checkup_removing">Rimozione…</string>
+    <string name="relay_checkup_remove_title">Rimuovere i relay che non hanno risposto?</string>
+    <string name="relay_checkup_remove_body">Vengono rimossi da tutte le liste in cui si trovano. Puoi aggiungerli di nuovo in qualsiasi momento in Impostazioni relay.</string>
+    <string name="relay_checkup_remove_kept">Mantenuto in %1$s, dove non resta nessun altro relay. Trova prima un sostituto lì.</string>
+    <plurals name="relay_checkup_removed">
+        <item quantity="one">Rimosso %1$d relay dalle tue liste</item>
+        <item quantity="other">Rimossi %1$d relay dalle tue liste</item>
+    </plurals>
+    <string name="relay_checkup_remove_failed">Impossibile salvare %1$s. Riprova.</string>
+    <string name="relay_checkup_section_notes">Buono a sapersi</string>
+    <string name="relay_checkup_section_lists">Le tue liste</string>
+    <plurals name="relay_checkup_hero_fix">
+        <item quantity="one">%1$d cosa da sistemare</item>
+        <item quantity="other">%1$d cose da sistemare</item>
+    </plurals>
+    <plurals name="relay_checkup_hero_no_answer">
+        <item quantity="one">%1$d relay non ha risposto</item>
+        <item quantity="other">%1$d relay non hanno risposto</item>
+    </plurals>
+    <plurals name="relay_checkup_lists_outdated_on">
+        <item quantity="one">Non aggiornata su %1$d relay</item>
+        <item quantity="other">Non aggiornata su %1$d relay</item>
     </plurals>
     <plurals name="relay_checkup_all_healthy">
         <item quantity="one">Il tuo %1$d relay è in salute</item>
@@ -3476,17 +3445,8 @@
     <string name="relay_checkup_check_list">Controlla</string>
     <string name="relay_checkup_check_list_again">Controlla di nuovo questa lista</string>
     <string name="relay_checkup_lists_to_check">Liste da controllare</string>
-    <string name="relay_checkup_glance_title">I tuoi relay a colpo d'occhio</string>
-    <string name="relay_checkup_glance_legend">Ogni punto è un relay: toccane uno per il suo rapporto. Un cerchio tratteggiato è spazio per uno in più; 3 per lista è l'ideale.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>
     <string name="relay_checkup_dot_checking">Controllo in corso</string>
-    <string name="relay_checkup_count_card_title">Relay per lista</string>
-    <string name="relay_checkup_count_card_sub">3 per lista è l'ideale: se uno smette di funzionare, gli altri ti mantengono raggiungibile.</string>
-    <plurals name="relay_checkup_more_working">
-        <item quantity="one">Altro %1$d funzionante</item>
-        <item quantity="other">Altri %1$d funzionanti</item>
-    </plurals>
-    <string name="relay_checkup_scroll_more">Mostra altre colonne</string>
     <string name="relay_finder_title">Trova un relay</string>
     <string name="relay_finder_best_match">Scelta migliore</string>
     <string name="relay_finder_title_outbox">Trova un relay outbox</string>
@@ -3542,7 +3502,7 @@
     <string name="relay_finder_fails_indexes">Ha poche liste relay</string>
     <string name="relay_finder_check_connects">Si connette</string>
     <string name="relay_finder_check_own_write">Accetta i tuoi post</string>
-    <string name="relay_finder_check_stranger_write">Accetta una risposta da uno sconosciuto</string>
+    <string name="relay_finder_check_stranger_write">Accetta una reazione da uno sconosciuto</string>
     <string name="relay_finder_check_stranger_dm">Accetta il DM di uno sconosciuto</string>
     <string name="relay_finder_check_login_to_read">Ti chiede di accedere per leggere</string>
     <string name="relay_finder_check_open_read">Chiunque può leggere</string>

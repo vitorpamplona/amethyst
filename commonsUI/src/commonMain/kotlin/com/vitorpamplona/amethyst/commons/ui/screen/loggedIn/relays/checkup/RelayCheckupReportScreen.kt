@@ -39,6 +39,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -277,7 +278,7 @@ internal fun ReportHero(
             .map { stringRes(it.titleRes()) }
             .joinToString(", ")
     CheckupHero(
-        status = if (verdict.status == CheckStatus.NOT_TESTED) CheckStatus.RUNNING else verdict.status,
+        status = if (verdict.status == CheckStatus.NOT_TESTED) CheckStatus.RUNNING else verdict.pillStatus(),
         title = stringRes(reportHeadlineRes(verdict, worst?.role)),
         subtitle = if (usedFor.isNotEmpty()) stringRes(Res.string.relay_checkup_used_for, usedFor) else null,
     ) {
@@ -298,7 +299,9 @@ internal fun RoleReportCard(
         CardTitle(stringRes(role.titleRes())) { VerdictPill(roleResult.verdict, snoozed = snoozed) }
         if (snoozed) CardSubtitle(stringRes(Res.string.relay_checkup_kept_note))
         Spacer(Modifier.height(6.dp))
-        roleResult.checks.forEach { RenderCheck(it, role) }
+        CompositionLocalProvider(LocalNoteVerdict provides roleResult.verdict.note) {
+            roleResult.checks.forEach { RenderCheck(it, role) }
+        }
         explanationRes(role, roleResult.verdict)?.let { CardSubtitle(stringRes(it), Modifier.padding(top = 8.dp)) }
         RelayFixes(result, roleResult, actions, snoozed)
         sent?.let { SentLine(it, result.relay) }

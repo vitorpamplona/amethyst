@@ -93,6 +93,12 @@ interface RelayCheckupSubject {
     /** What a NIP-50 search for the user should find them by. */
     fun searchName(): String? = (latestOwn(MetadataEvent.KIND) as? MetadataEvent)?.contactMetaData()?.bestName()
 
+    /**
+     * Saves each list of [lists] as the given relays, in order, and returns the lists it saved.
+     * Outbox and inbox share one NIP-65 event, so both go out in one publish when both change.
+     */
+    suspend fun saveLists(lists: Map<RelayRole, List<NormalizedRelayUrl>>): Set<RelayRole> = emptySet()
+
     /** Sends [events] to [relays] and returns the relays that accepted all of them. */
     suspend fun republish(
         events: List<Event>,

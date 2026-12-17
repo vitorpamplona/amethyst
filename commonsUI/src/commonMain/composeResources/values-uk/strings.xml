@@ -3386,13 +3386,6 @@
     <string name="relay_checkup_failure_signer">Ваш підписувач не зміг підписати тестові події. Розблокуйте його й спробуйте ще раз.</string>
     <string name="relay_checkup_try_again">Спробувати ще раз</string>
     <string name="relay_checkup_open_relay_settings">Відкрити налаштування relay-серверів</string>
-    <plurals name="relay_checkup_needs_attention">
-        <item quantity="one">%1$d пункт потребує уваги</item>
-        <item quantity="few">%1$d пункти потребують уваги</item>
-        <item quantity="many">%1$d пунктів потребують уваги</item>
-        <item quantity="other">%1$d пункту потребують уваги</item>
-    </plurals>
-    <string name="relay_checkup_all_good">Усе гаразд</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
     <string name="relay_checkup_checked_just_now">перевірено щойно</string>
     <plurals name="relay_checkup_checked_minutes_ago">
@@ -3414,38 +3407,12 @@
         <item quantity="other">перевірено %1$d дня тому</item>
     </plurals>
     <string name="relay_checkup_findability_title">Ваш профіль і списки</string>
-    <string name="relay_checkup_findability_sub">Ваші outbox relay-сервери віддають іншим застосункам ваш профіль і списки, а індексаторні relay-сервери кажуть, де ви публікуєте. У всіх має бути найновіша копія.</string>
     <string name="relay_checkup_kind_profile">Профіль</string>
     <string name="relay_checkup_kind_follows">Список підписок</string>
     <string name="relay_checkup_kind_relay_list">Список relay-серверів</string>
     <string name="relay_checkup_kind_dm_relays">Relay-сервери для DM</string>
     <string name="relay_checkup_kind_key_package_relays">Relay-сервери для KeyPackage</string>
     <string name="relay_checkup_kind_other">Kind %1$d</string>
-    <string name="relay_checkup_up_to_date">%1$d з %2$d актуальні</string>
-    <plurals name="relay_checkup_old_copy_on_list">
-        <item quantity="one">У %1$s стара копія</item>
-        <item quantity="few">У %1$s стара копія</item>
-        <item quantity="many">У %1$s стара копія</item>
-        <item quantity="other">У %1$s стара копія</item>
-    </plurals>
-    <plurals name="relay_checkup_old_copy_on_more">
-        <item quantity="one">У %1$s і ще %2$d стара копія</item>
-        <item quantity="few">У %1$s і ще %2$d стара копія</item>
-        <item quantity="many">У %1$s і ще %2$d стара копія</item>
-        <item quantity="other">У %1$s і ще %2$d стара копія</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_list">
-        <item quantity="one">У %1$s цього немає</item>
-        <item quantity="few">У %1$s цього немає</item>
-        <item quantity="many">У %1$s цього немає</item>
-        <item quantity="other">У %1$s цього немає</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_more">
-        <item quantity="one">У %1$s і ще %2$d цього немає</item>
-        <item quantity="few">У %1$s і ще %2$d цього немає</item>
-        <item quantity="many">У %1$s і ще %2$d цього немає</item>
-        <item quantity="other">У %1$s і ще %2$d цього немає</item>
-    </plurals>
     <string name="relay_checkup_send_latest">Надіслати найновіші списки</string>
     <string name="relay_checkup_sending">Надсилання…</string>
     <plurals name="relay_checkup_sent_to">
@@ -3506,13 +3473,7 @@
     <string name="relay_checkup_verdict_needs_login">Потрібен вхід</string>
     <string name="relay_checkup_verdict_offline">Офлайн</string>
     <string name="relay_checkup_verdict_not_tested">Ще не перевірено</string>
-    <string name="relay_checkup_cell_private">Приватно</string>
-    <string name="relay_checkup_cell_current">Актуально</string>
-    <string name="relay_checkup_cell_finds_you">Знаходить вас</string>
-    <string name="relay_checkup_cell_count">%1$s/%2$s</string>
     <string name="relay_checkup_pill_up_to_date">Актуально</string>
-    <string name="relay_checkup_pill_empty">Порожньо</string>
-    <string name="relay_checkup_pill_add">Додати %1$d</string>
     <plurals name="relay_checkup_pill_issues">
         <item quantity="one">%1$d проблема</item>
         <item quantity="few">%1$d проблеми</item>
@@ -3520,18 +3481,6 @@
         <item quantity="other">%1$d проблеми</item>
     </plurals>
     <string name="relay_checkup_advice_empty">У вас тут немає relay-серверів. Ідеальна кількість — 3.</string>
-    <plurals name="relay_checkup_advice_more">
-        <item quantity="one">%1$d relay-сервер. Кожен понад 3 — це ще один relay-сервер, з якого застосунки інших людей мають читати або на який надсилати.</item>
-        <item quantity="few">%1$d relay-сервери. Кожен понад 3 — це ще один relay-сервер, з якого застосунки інших людей мають читати або на який надсилати.</item>
-        <item quantity="many">%1$d relay-серверів. Кожен понад 3 — це ще один relay-сервер, з якого застосунки інших людей мають читати або на який надсилати.</item>
-        <item quantity="other">%1$d relay-сервера. Кожен понад 3 — це ще один relay-сервер, з якого застосунки інших людей мають читати або на який надсилати.</item>
-    </plurals>
-    <plurals name="relay_checkup_role_all_good">
-        <item quantity="one">%1$d relay-сервер, працює</item>
-        <item quantity="few">%1$d relay-сервери, усі працюють</item>
-        <item quantity="many">%1$d relay-серверів, усі працюють</item>
-        <item quantity="other">%1$d relay-сервера, усі працюють</item>
-    </plurals>
     <plurals name="relay_checkup_holds_notes">
         <item quantity="one">%1$s з %2$s допису</item>
         <item quantity="few">%1$s з %2$s дописів</item>
@@ -3694,9 +3643,6 @@
     <string name="relay_checkup_phase_reading_anonymously">Пробуємо прочитати ваші дані без входу…</string>
     <string name="relay_checkup_phase_searching">Шукаємо ваш профіль…</string>
     <string name="relay_checkup_phase_done">Готово</string>
-    <string name="relay_checkup_column_relay">Relay-сервер</string>
-    <string name="relay_checkup_column_ping">Пінг</string>
-    <string name="relay_checkup_not_available">н/д</string>
     <string name="relay_checkup_select_relay">Виберіть relay-сервер, щоб побачити його звіт.</string>
     <string name="relay_checkup_report_good">Виконує свою роботу</string>
     <string name="relay_checkup_report_slow">Працює, але повільно</string>
@@ -3728,7 +3674,7 @@
     <string name="relay_checkup_yes">так</string>
     <string name="relay_checkup_no">ні</string>
     <string name="relay_checkup_check_accepts_your_posts">Приймає ваші дописи</string>
-    <string name="relay_checkup_check_accepts_stranger_reply">Приймає відповідь від незнайомця</string>
+    <string name="relay_checkup_check_accepts_stranger_reply">Приймає реакцію від незнайомця</string>
     <string name="relay_checkup_check_accepts_stranger_dm">Приймає DM від незнайомця</string>
     <string name="relay_checkup_check_accepts_others">Приймає дописи інших</string>
     <string name="relay_checkup_check_has_lists">Має ваш профіль і списки</string>
@@ -3781,25 +3727,40 @@
         <item quantity="many">Працює %1$d з %2$d relay-серверів</item>
         <item quantity="other">Працює %1$d з %2$d relay-сервера</item>
     </plurals>
-    <string name="relay_checkup_working_fine">Працюють нормально</string>
-    <string name="relay_checkup_headline_outbox">Ваші дописи можуть дійти не до всіх</string>
-    <string name="relay_checkup_headline_inbox">Відповіді та згадки можуть до вас не доходити</string>
-    <string name="relay_checkup_headline_dm_inbox">Ваші DM можуть до вас не доходити</string>
-    <string name="relay_checkup_headline_key_package">Вас, можливо, не зможуть запросити в групові чати</string>
-    <string name="relay_checkup_headline_private_home">Ваші чернетки та приватні дані можуть бути не в безпеці</string>
-    <string name="relay_checkup_headline_indexer">Застосунку може бути важко знаходити людей</string>
-    <string name="relay_checkup_headline_search">Пошук може працювати погано</string>
-    <string name="relay_checkup_headline_broadcast">Деякі ваші дописи можуть не розсилатися</string>
-    <string name="relay_checkup_headline_proxy">Ваші стрічки можуть не завантажуватися</string>
-    <string name="relay_checkup_headline_favorite">Деякі стрічки relay-серверів можуть не завантажуватися</string>
-    <string name="relay_checkup_headline_trusted">Деякі довірені relay-сервери не працюють</string>
-    <string name="relay_checkup_headline_local">Копія на цьому пристрої може бути застарілою</string>
-    <string name="relay_checkup_headline_findability">Інші застосунки можуть показувати стару копію вашого профілю</string>
-    <plurals name="relay_checkup_headline_more">
-        <item quantity="one">ще %1$d варто переглянути</item>
-        <item quantity="few">ще %1$d варто переглянути</item>
-        <item quantity="many">ще %1$d варто переглянути</item>
-        <item quantity="other">ще %1$d варто переглянути</item>
+    <string name="relay_checkup_section_fix">Виправити</string>
+    <string name="relay_checkup_section_no_answer">Не відповіли</string>
+    <string name="relay_checkup_no_answer_sub">Можливо, вони не працюють або заблоковані у вашій мережі чи в Tor. Застосунок і далі чекає на relay-сервери з ваших списків, тож вилучення тих, яких уже немає, пришвидшує його роботу.</string>
+    <string name="relay_checkup_remove_no_answer">Вилучити з моїх списків</string>
+    <string name="relay_checkup_removing">Вилучення…</string>
+    <string name="relay_checkup_remove_title">Вилучити relay-сервери, які не відповіли?</string>
+    <string name="relay_checkup_remove_body">Їх буде вилучено з усіх списків, у яких вони є. Ви можете будь-коли додати їх знову в налаштуваннях relay-серверів.</string>
+    <string name="relay_checkup_remove_kept">Залишено в списку %1$s, де не лишилося іншого relay-сервера. Спершу знайдіть там заміну.</string>
+    <plurals name="relay_checkup_removed">
+        <item quantity="one">З ваших списків вилучено %1$d relay-сервер</item>
+        <item quantity="few">З ваших списків вилучено %1$d relay-сервери</item>
+        <item quantity="many">З ваших списків вилучено %1$d relay-серверів</item>
+        <item quantity="other">З ваших списків вилучено %1$d relay-сервера</item>
+    </plurals>
+    <string name="relay_checkup_remove_failed">Не вдалося зберегти %1$s. Спробуйте ще раз.</string>
+    <string name="relay_checkup_section_notes">Корисно знати</string>
+    <string name="relay_checkup_section_lists">Ваші списки</string>
+    <plurals name="relay_checkup_hero_fix">
+        <item quantity="one">%1$d проблема для виправлення</item>
+        <item quantity="few">%1$d проблеми для виправлення</item>
+        <item quantity="many">%1$d проблем для виправлення</item>
+        <item quantity="other">%1$d проблеми для виправлення</item>
+    </plurals>
+    <plurals name="relay_checkup_hero_no_answer">
+        <item quantity="one">%1$d relay-сервер не відповів</item>
+        <item quantity="few">%1$d relay-сервери не відповіли</item>
+        <item quantity="many">%1$d relay-серверів не відповіли</item>
+        <item quantity="other">%1$d relay-сервера не відповіли</item>
+    </plurals>
+    <plurals name="relay_checkup_lists_outdated_on">
+        <item quantity="one">Застаріли на %1$d relay-сервері</item>
+        <item quantity="few">Застаріли на %1$d relay-серверах</item>
+        <item quantity="many">Застаріли на %1$d relay-серверах</item>
+        <item quantity="other">Застаріли на %1$d relay-серверах</item>
     </plurals>
     <plurals name="relay_checkup_all_healthy">
         <item quantity="one">Ваш %1$d relay-сервер справний</item>
@@ -3816,19 +3777,8 @@
     <string name="relay_checkup_check_list">Перевірити</string>
     <string name="relay_checkup_check_list_again">Перевірити цей список знову</string>
     <string name="relay_checkup_lists_to_check">Списки для перевірки</string>
-    <string name="relay_checkup_glance_title">Ваші relay-сервери з першого погляду</string>
-    <string name="relay_checkup_glance_legend">Кожна точка — це relay-сервер: торкніться її, щоб побачити звіт. Пунктирне коло — місце ще для одного; 3 на список — ідеально.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>
     <string name="relay_checkup_dot_checking">Перевіряється</string>
-    <string name="relay_checkup_count_card_title">Relay-сервери на список</string>
-    <string name="relay_checkup_count_card_sub">3 на список — ідеально: якщо один вимкнеться, інші збережуть вашу доступність.</string>
-    <plurals name="relay_checkup_more_working">
-        <item quantity="one">Ще %1$d працює</item>
-        <item quantity="few">Ще %1$d працюють</item>
-        <item quantity="many">Ще %1$d працюють</item>
-        <item quantity="other">Ще %1$d працюють</item>
-    </plurals>
-    <string name="relay_checkup_scroll_more">Показати більше стовпців</string>
     <string name="relay_finder_title">Знайти relay-сервер</string>
     <string name="relay_finder_best_match">Найкращий варіант</string>
     <string name="relay_finder_title_outbox">Знайти outbox relay-сервер</string>
@@ -3886,7 +3836,7 @@
     <string name="relay_finder_fails_indexes">Має мало списків relay-серверів</string>
     <string name="relay_finder_check_connects">Підключається</string>
     <string name="relay_finder_check_own_write">Приймає ваші дописи</string>
-    <string name="relay_finder_check_stranger_write">Приймає відповідь від незнайомця</string>
+    <string name="relay_finder_check_stranger_write">Приймає реакцію від незнайомця</string>
     <string name="relay_finder_check_stranger_dm">Приймає DM незнайомця</string>
     <string name="relay_finder_check_login_to_read">Просить вас увійти, щоб читати</string>
     <string name="relay_finder_check_open_read">Будь-хто може читати</string>

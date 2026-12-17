@@ -3428,15 +3428,6 @@
     <string name="relay_checkup_failure_signer">لم يتمكن الموقّع من توقيع أحداث الاختبار. افتح قفله، ثم حاول مرة أخرى.</string>
     <string name="relay_checkup_try_again">حاول مرة أخرى</string>
     <string name="relay_checkup_open_relay_settings">افتح إعدادات المرحل</string>
-    <plurals name="relay_checkup_needs_attention">
-        <item quantity="zero">%1$d أمور تحتاج إلى انتباه</item>
-        <item quantity="one">%1$d أمر يحتاج إلى انتباه</item>
-        <item quantity="two">%1$d أمران يحتاجان إلى انتباه</item>
-        <item quantity="few">%1$d أمور تحتاج إلى انتباه</item>
-        <item quantity="many">%1$d أمرًا يحتاج إلى انتباه</item>
-        <item quantity="other">%1$d أمر يحتاج إلى انتباه</item>
-    </plurals>
-    <string name="relay_checkup_all_good">كل شيء على ما يرام</string>
     <string name="relay_checkup_ring_fraction">%1$d/%2$d</string>
     <string name="relay_checkup_checked_just_now">فُحص للتو</string>
     <plurals name="relay_checkup_checked_minutes_ago">
@@ -3464,46 +3455,12 @@
         <item quantity="other">فُحص قبل %1$d يوم</item>
     </plurals>
     <string name="relay_checkup_findability_title">ملفك الشخصي وقوائمك</string>
-    <string name="relay_checkup_findability_sub">تعطي مرحّلاتك الصادرة التطبيقات الأخرى ملفك الشخصي وقوائمك، وتخبر مرحّلات الفهرسة أين تنشر. يجب أن تملك جميعها أحدث نسخة.</string>
     <string name="relay_checkup_kind_profile">الملف الشخصي</string>
     <string name="relay_checkup_kind_follows">قائمة المتابَعين</string>
     <string name="relay_checkup_kind_relay_list">قائمة المرحّلات</string>
     <string name="relay_checkup_kind_dm_relays">مرحّلات الرسائل الخاصة</string>
     <string name="relay_checkup_kind_key_package_relays">مرحّلات KeyPackage</string>
     <string name="relay_checkup_kind_other">النوع %1$d</string>
-    <string name="relay_checkup_up_to_date">%1$d من %2$d محدّثة</string>
-    <plurals name="relay_checkup_old_copy_on_list">
-        <item quantity="zero">لدى %1$s نسخة قديمة</item>
-        <item quantity="one">لدى %1$s نسخة قديمة</item>
-        <item quantity="two">لدى %1$s نسخة قديمة</item>
-        <item quantity="few">لدى %1$s نسخة قديمة</item>
-        <item quantity="many">لدى %1$s نسخة قديمة</item>
-        <item quantity="other">لدى %1$s نسخة قديمة</item>
-    </plurals>
-    <plurals name="relay_checkup_old_copy_on_more">
-        <item quantity="zero">لدى %1$s و%2$d آخرين نسخة قديمة</item>
-        <item quantity="one">لدى %1$s و%2$d آخر نسخة قديمة</item>
-        <item quantity="two">لدى %1$s و%2$d آخرَين نسخة قديمة</item>
-        <item quantity="few">لدى %1$s و%2$d آخرين نسخة قديمة</item>
-        <item quantity="many">لدى %1$s و%2$d آخرين نسخة قديمة</item>
-        <item quantity="other">لدى %1$s و%2$d آخرين نسخة قديمة</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_list">
-        <item quantity="zero">لا يملكها %1$s</item>
-        <item quantity="one">لا يملكها %1$s</item>
-        <item quantity="two">لا يملكها %1$s</item>
-        <item quantity="few">لا يملكها %1$s</item>
-        <item quantity="many">لا يملكها %1$s</item>
-        <item quantity="other">لا يملكها %1$s</item>
-    </plurals>
-    <plurals name="relay_checkup_missing_on_more">
-        <item quantity="zero">لا يملكها %1$s و%2$d آخرون</item>
-        <item quantity="one">لا يملكها %1$s و%2$d آخر</item>
-        <item quantity="two">لا يملكها %1$s و%2$d آخران</item>
-        <item quantity="few">لا يملكها %1$s و%2$d آخرون</item>
-        <item quantity="many">لا يملكها %1$s و%2$d آخرون</item>
-        <item quantity="other">لا يملكها %1$s و%2$d آخرون</item>
-    </plurals>
     <string name="relay_checkup_send_latest">أرسل أحدث القوائم</string>
     <string name="relay_checkup_sending">جارٍ الإرسال…</string>
     <plurals name="relay_checkup_sent_to">
@@ -3582,13 +3539,7 @@
     <string name="relay_checkup_verdict_needs_login">يلزم تسجيل الدخول</string>
     <string name="relay_checkup_verdict_offline">غير متصل</string>
     <string name="relay_checkup_verdict_not_tested">لم يُفحص بعد</string>
-    <string name="relay_checkup_cell_private">خاص</string>
-    <string name="relay_checkup_cell_current">محدّث</string>
-    <string name="relay_checkup_cell_finds_you">يجدك</string>
-    <string name="relay_checkup_cell_count">%1$s/%2$s</string>
     <string name="relay_checkup_pill_up_to_date">محدّث</string>
-    <string name="relay_checkup_pill_empty">فارغ</string>
-    <string name="relay_checkup_pill_add">أضف %1$d</string>
     <plurals name="relay_checkup_pill_issues">
         <item quantity="zero">%1$d مشكلات</item>
         <item quantity="one">%1$d مشكلة</item>
@@ -3598,22 +3549,6 @@
         <item quantity="other">%1$d مشكلة</item>
     </plurals>
     <string name="relay_checkup_advice_empty">لا توجد لديك مرحّلات هنا. العدد المثالي هو 3.</string>
-    <plurals name="relay_checkup_advice_more">
-        <item quantity="zero">%1$d مرحّلات. كل مرحّل فوق 3 هو مرحّل إضافي يجب على تطبيقات الآخرين القراءة منه أو الإرسال إليه.</item>
-        <item quantity="one">%1$d مرحّل. كل مرحّل فوق 3 هو مرحّل إضافي يجب على تطبيقات الآخرين القراءة منه أو الإرسال إليه.</item>
-        <item quantity="two">%1$d مرحّلان. كل مرحّل فوق 3 هو مرحّل إضافي يجب على تطبيقات الآخرين القراءة منه أو الإرسال إليه.</item>
-        <item quantity="few">%1$d مرحّلات. كل مرحّل فوق 3 هو مرحّل إضافي يجب على تطبيقات الآخرين القراءة منه أو الإرسال إليه.</item>
-        <item quantity="many">%1$d مرحّلًا. كل مرحّل فوق 3 هو مرحّل إضافي يجب على تطبيقات الآخرين القراءة منه أو الإرسال إليه.</item>
-        <item quantity="other">%1$d مرحّل. كل مرحّل فوق 3 هو مرحّل إضافي يجب على تطبيقات الآخرين القراءة منه أو الإرسال إليه.</item>
-    </plurals>
-    <plurals name="relay_checkup_role_all_good">
-        <item quantity="zero">%1$d مرحّلات، كلها تعمل</item>
-        <item quantity="one">%1$d مرحّل، يعمل</item>
-        <item quantity="two">%1$d مرحّلان، كلاهما يعمل</item>
-        <item quantity="few">%1$d مرحّلات، كلها تعمل</item>
-        <item quantity="many">%1$d مرحّلًا، كلها تعمل</item>
-        <item quantity="other">%1$d مرحّل، كلها تعمل</item>
-    </plurals>
     <plurals name="relay_checkup_holds_notes">
         <item quantity="zero">%1$s من أصل %2$s منشور</item>
         <item quantity="one">%1$s من أصل %2$s منشور</item>
@@ -3810,9 +3745,6 @@
     <string name="relay_checkup_phase_reading_anonymously">جارٍ محاولة قراءة بياناتك دون تسجيل الدخول…</string>
     <string name="relay_checkup_phase_searching">جارٍ البحث عن ملفك الشخصي…</string>
     <string name="relay_checkup_phase_done">انتهى</string>
-    <string name="relay_checkup_column_relay">المرحّل</string>
-    <string name="relay_checkup_column_ping">زمن الاستجابة</string>
-    <string name="relay_checkup_not_available">غير متاح</string>
     <string name="relay_checkup_select_relay">اختر مرحّلًا لرؤية تقريره.</string>
     <string name="relay_checkup_report_good">يؤدي عمله</string>
     <string name="relay_checkup_report_slow">يعمل، لكن ببطء</string>
@@ -3844,7 +3776,7 @@
     <string name="relay_checkup_yes">نعم</string>
     <string name="relay_checkup_no">لا</string>
     <string name="relay_checkup_check_accepts_your_posts">يقبل منشوراتك</string>
-    <string name="relay_checkup_check_accepts_stranger_reply">يقبل ردًا من شخص غريب</string>
+    <string name="relay_checkup_check_accepts_stranger_reply">يقبل تفاعلًا من شخص غريب</string>
     <string name="relay_checkup_check_accepts_stranger_dm">يقبل رسالة خاصة من شخص غريب</string>
     <string name="relay_checkup_check_accepts_others">يقبل منشورات الآخرين</string>
     <string name="relay_checkup_check_has_lists">لديه ملفك الشخصي وقوائمك</string>
@@ -3901,27 +3833,48 @@
         <item quantity="many">يعمل %1$d من %2$d مرحّلًا</item>
         <item quantity="other">يعمل %1$d من %2$d مرحّل</item>
     </plurals>
-    <string name="relay_checkup_working_fine">تعمل جيدًا</string>
-    <string name="relay_checkup_headline_outbox">قد لا تصل منشوراتك إلى الجميع</string>
-    <string name="relay_checkup_headline_inbox">قد لا تصلك الردود والإشارات</string>
-    <string name="relay_checkup_headline_dm_inbox">قد لا تصلك رسائلك الخاصة</string>
-    <string name="relay_checkup_headline_key_package">قد لا يتمكن الآخرون من دعوتك إلى الدردشات الجماعية</string>
-    <string name="relay_checkup_headline_private_home">قد لا تكون مسوداتك وبياناتك الخاصة آمنة</string>
-    <string name="relay_checkup_headline_indexer">قد يواجه التطبيق صعوبة في العثور على الناس</string>
-    <string name="relay_checkup_headline_search">قد لا يعمل البحث جيدًا</string>
-    <string name="relay_checkup_headline_broadcast">قد لا يتم بث بعض منشوراتك</string>
-    <string name="relay_checkup_headline_proxy">قد لا تُحمَّل خلاصاتك</string>
-    <string name="relay_checkup_headline_favorite">قد لا تُحمَّل بعض خلاصات المرحّلات</string>
-    <string name="relay_checkup_headline_trusted">بعض المرحّلات الموثوقة لا تعمل</string>
-    <string name="relay_checkup_headline_local">قد تكون النسخة الموجودة على هذا الجهاز قديمة</string>
-    <string name="relay_checkup_headline_findability">قد تعرض التطبيقات الأخرى نسخة قديمة من ملفك الشخصي</string>
-    <plurals name="relay_checkup_headline_more">
-        <item quantity="zero">%1$d أمور أخرى للنظر فيها</item>
-        <item quantity="one">%1$d أمر آخر للنظر فيه</item>
-        <item quantity="two">%1$d أمران آخران للنظر فيهما</item>
-        <item quantity="few">%1$d أمور أخرى للنظر فيها</item>
-        <item quantity="many">%1$d أمرًا آخر للنظر فيه</item>
-        <item quantity="other">%1$d أمر آخر للنظر فيه</item>
+    <string name="relay_checkup_section_fix">للإصلاح</string>
+    <string name="relay_checkup_section_no_answer">لم تستجب</string>
+    <string name="relay_checkup_no_answer_sub">ربما تكون متوقفة، أو محجوبة على شبكتك أو على Tor. يظل التطبيق ينتظر المرحّلات الموجودة في قوائمك، لذا فإن إزالة المرحّلات التي اختفت تجعله أسرع.</string>
+    <string name="relay_checkup_remove_no_answer">إزالة من قوائمي</string>
+    <string name="relay_checkup_removing">جارٍ الإزالة…</string>
+    <string name="relay_checkup_remove_title">هل تريد إزالة المرحّلات التي لم تستجب؟</string>
+    <string name="relay_checkup_remove_body">ستُزال من كل قائمة توجد فيها. يمكنك إعادة إضافتها في أي وقت من إعدادات المرحل.</string>
+    <string name="relay_checkup_remove_kept">أُبقي في %1$s، إذ لم يتبقَّ فيها أي مرحّل آخر. ابحث عن بديل هناك أولًا.</string>
+    <plurals name="relay_checkup_removed">
+        <item quantity="zero">تمت إزالة %1$d مرحّل من قوائمك</item>
+        <item quantity="one">تمت إزالة %1$d مرحّل من قوائمك</item>
+        <item quantity="two">تمت إزالة %1$d مرحّلَين من قوائمك</item>
+        <item quantity="few">تمت إزالة %1$d مرحّلات من قوائمك</item>
+        <item quantity="many">تمت إزالة %1$d مرحّلًا من قوائمك</item>
+        <item quantity="other">تمت إزالة %1$d مرحّل من قوائمك</item>
+    </plurals>
+    <string name="relay_checkup_remove_failed">تعذّر حفظ %1$s. حاول مرة أخرى.</string>
+    <string name="relay_checkup_section_notes">من المفيد معرفته</string>
+    <string name="relay_checkup_section_lists">قوائمك</string>
+    <plurals name="relay_checkup_hero_fix">
+        <item quantity="zero">%1$d أمر يحتاج إلى إصلاح</item>
+        <item quantity="one">%1$d أمر يحتاج إلى إصلاح</item>
+        <item quantity="two">%1$d أمران يحتاجان إلى إصلاح</item>
+        <item quantity="few">%1$d أمور تحتاج إلى إصلاح</item>
+        <item quantity="many">%1$d أمرًا يحتاج إلى إصلاح</item>
+        <item quantity="other">%1$d أمر يحتاج إلى إصلاح</item>
+    </plurals>
+    <plurals name="relay_checkup_hero_no_answer">
+        <item quantity="zero">%1$d مرحّل لم يستجب</item>
+        <item quantity="one">%1$d مرحّل لم يستجب</item>
+        <item quantity="two">%1$d مرحّلان لم يستجيبا</item>
+        <item quantity="few">%1$d مرحّلات لم تستجب</item>
+        <item quantity="many">%1$d مرحّلًا لم يستجب</item>
+        <item quantity="other">%1$d مرحّل لم يستجب</item>
+    </plurals>
+    <plurals name="relay_checkup_lists_outdated_on">
+        <item quantity="zero">غير محدّثة على %1$d مرحّل</item>
+        <item quantity="one">غير محدّثة على %1$d مرحّل</item>
+        <item quantity="two">غير محدّثة على %1$d مرحّلَين</item>
+        <item quantity="few">غير محدّثة على %1$d مرحّلات</item>
+        <item quantity="many">غير محدّثة على %1$d مرحّلًا</item>
+        <item quantity="other">غير محدّثة على %1$d مرحّل</item>
     </plurals>
     <plurals name="relay_checkup_all_healthy">
         <item quantity="zero">%1$d مرحّلات لديك سليمة</item>
@@ -3942,21 +3895,8 @@
     <string name="relay_checkup_check_list">افحص</string>
     <string name="relay_checkup_check_list_again">افحص هذه القائمة مجددًا</string>
     <string name="relay_checkup_lists_to_check">القوائم المراد فحصها</string>
-    <string name="relay_checkup_glance_title">مرحّلاتك في لمحة</string>
-    <string name="relay_checkup_glance_legend">كل نقطة مرحّل: انقر على واحدة لعرض تقريرها. الدائرة المتقطعة مكان لمرحّل إضافي، و3 في كل قائمة هو العدد المثالي.</string>
     <string name="relay_checkup_dot_description">%1$s: %2$s</string>
     <string name="relay_checkup_dot_checking">جارٍ الفحص</string>
-    <string name="relay_checkup_count_card_title">المرحّلات في كل قائمة</string>
-    <string name="relay_checkup_count_card_sub">3 في كل قائمة هو العدد المثالي: إذا توقف أحدها، تُبقي البقية الوصول إليك ممكنًا.</string>
-    <plurals name="relay_checkup_more_working">
-        <item quantity="zero">%1$d أخرى تعمل</item>
-        <item quantity="one">%1$d آخر يعمل</item>
-        <item quantity="two">%1$d آخران يعملان</item>
-        <item quantity="few">%1$d أخرى تعمل</item>
-        <item quantity="many">%1$d أخرى تعمل</item>
-        <item quantity="other">%1$d أخرى تعمل</item>
-    </plurals>
-    <string name="relay_checkup_scroll_more">عرض المزيد من الأعمدة</string>
     <string name="relay_finder_title">ابحث عن مرحّل</string>
     <string name="relay_finder_best_match">الأنسب</string>
     <string name="relay_finder_title_outbox">ابحث عن مرحّل صادر</string>
@@ -4016,7 +3956,7 @@
     <string name="relay_finder_fails_indexes">يحمل قوائم مرحّلات قليلة</string>
     <string name="relay_finder_check_connects">يتصل</string>
     <string name="relay_finder_check_own_write">يقبل منشوراتك</string>
-    <string name="relay_finder_check_stranger_write">يقبل ردًا من شخص غريب</string>
+    <string name="relay_finder_check_stranger_write">يقبل تفاعلًا من شخص غريب</string>
     <string name="relay_finder_check_stranger_dm">يقبل رسالة خاصة من شخص غريب</string>
     <string name="relay_finder_check_login_to_read">يطلب منك تسجيل الدخول للقراءة</string>
     <string name="relay_finder_check_open_read">يمكن لأي شخص القراءة</string>

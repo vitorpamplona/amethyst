@@ -277,6 +277,53 @@ class RelayCheckup(
         return if (stillOld) SendOutcome.NOT_KEPT else SendOutcome.TOOK
     }
 
+    /** What [removeNotAnswering] would remove: every relay that never answered, unless the user kept it. */
+    fun notAnsweringPlan(): RemovalPlan = removalPlanFor(_state.value.entries(ReportTier.NO_ANSWER).mapTo(LinkedHashSet()) { it.relay })
+
+    /** What removing [relays] from every list of the user's would do, never emptying a list. */
+    fun removalPlanFor(relays: Set<NormalizedRelayUrl>): RemovalPlan = removalPlan(relays) { subject.relaysIn(it) }
+
+    /**
+     * Removes the relays that never answered from every list of the user's they are in (one
+     * publish per list), except where they are all the list has, then takes them out of the report.
+     */
+    suspend fun removeNotAnswering(): RemovalResult = removeRelays(notAnsweringPlan())
+
+    /** Saves the lists without [plan]'s relays, then drops them from the report's lists that saved. */
+    suspend fun removeRelays(plan: RemovalPlan): RemovalResult =
+        withContext(Dispatchers.IO) {
+            if (plan.isEmpty) return@withContext RemovalResult(plan, emptySet())
+            val lists = plan.removals.mapValues { (role, drop) -> subject.relaysIn(role).filter { it !in drop } }
+            val saved = subject.saveLists(lists)
+            val failed = plan.removals.keys - saved
+            lock.withLock {
+                _state.update { s ->
+                    val relays =
+                        s.relays
+                            .mapNotNull { (relay, result) ->
+                                val gone =
+                                    plan.removals
+                                        .filterKeys { it in saved }
+                                        .filterValues { relay in it }
+                                        .keys
+                                if (gone.isEmpty()) {
+                                    relay to result
+                                } else {
+                                    val left = result.roles.filterTo(LinkedHashSet()) { it !in gone }
+                                    if (left.isEmpty()) null else relay to result.copy(roles = left.toImmutableSet(), perRole = result.perRole.filterKeys { it in left }.toImmutableMap())
+                                }
+                            }.toMap()
+                    s.copy(
+                        relays = relays.toImmutableMap(),
+                        roles = summaries(relays),
+                        findability = findability(relays),
+                        snoozed = s.snoozed.filter { it.relay in relays }.toImmutableSet(),
+                    )
+                }
+            }
+            RemovalResult(plan, failed)
+        }
+
     /** Hides [relay]'s problem in [role] until its verdict changes. In memory, per account. */
     fun snooze(
         relay: NormalizedRelayUrl,
