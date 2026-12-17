@@ -57,7 +57,6 @@ import com.vitorpamplona.quartz.nipACWebRtcCalls.tags.CallType
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
@@ -139,8 +138,6 @@ class CallSession(
 
     private val pendingRenegotiation = ConcurrentHashMap<HexKey, Boolean>()
 
-    private var networkChangeWatcher: Job? = null
-
     // ---- Initialization ----
 
     init {
@@ -187,6 +184,21 @@ class CallSession(
             }
         }
 
+        // Restarts ICE when the device's default network becomes a different one (wifi to
+        // cellular, one wifi to another), the only change that kills the call's candidate pairs.
+        // Every restart sends the peers a renegotiation that the signer has to sign, so the network
+        // in force when the session starts, other networks coming and going, and signal or
+        // bandwidth updates on the same network do not count (issue #5148). A change before the
+        // call connects only moves the baseline: restartIceOnAllPeers ignores it. An ICE failure on
+        // the same network restarts on its own (WebRtcCallSession's FAILED handling).
+        scope.launch {
+            connectivity.networkIdentityChanges().collect { networkId ->
+                if (closed) return@collect
+                Log.d(TAG) { "Default network changed to $networkId — restarting ICE on all peers" }
+                restartIceOnAllPeers()
+            }
+        }
+
         scope.launch {
             callManager.state.collect { state ->
                 Log.d(TAG) { "state collector received: ${state::class.simpleName} closed=$closed thread=${Thread.currentThread().name}" }
@@ -215,7 +227,6 @@ class CallSession(
                         audioManager.acquireProximityWakeLock()
                         CallNotifier.cancelIncomingCall(context)
                         updateForegroundServiceNotification()
-                        watchNetworkChanges()
                     }
 
                     is CallState.Ended -> {
@@ -522,25 +533,6 @@ class CallSession(
         }
     }
 
-    /**
-     * Restarts ICE when the device's default network becomes a different one (wifi to cellular,
-     * one wifi to another), the only change that kills the call's candidate pairs. Every restart
-     * sends the peers a renegotiation that the signer has to sign, so the network in force when the
-     * call connects, other networks coming and going, and signal or bandwidth updates on the same
-     * network do not count (issue #5148). An ICE failure on the same network restarts on its own
-     * ([WebRtcCallSession]'s FAILED handling).
-     */
-    private fun watchNetworkChanges() {
-        if (networkChangeWatcher != null) return
-        networkChangeWatcher =
-            scope.launch {
-                connectivity.networkIdentityChanges().collect { networkId ->
-                    Log.d(TAG) { "Default network changed to $networkId — restarting ICE on all peers" }
-                    restartIceOnAllPeers()
-                }
-            }
-    }
-
     // ---- UI toggle controls ----
 
     fun startScreenShare(permissionData: Intent) {
@@ -786,7 +778,7 @@ class CallSession(
     /**
      * Single-shot teardown tied to Activity destruction. Unconditionally
      * releases every resource this session owns: audio, ringtone, ringback,
-     * notification, WebRTC peer connections, network callback, foreground
+     * notification, WebRTC peer connections, foreground
      * service, and proximity wake lock. No guard flags — each Activity
      * instance creates exactly one [CallSession] and calls [close] exactly
      * once from [onDestroy].
@@ -813,8 +805,6 @@ class CallSession(
             Log.e(TAG, "close: cancelIncomingCall() failed", e)
         }
 
-        networkChangeWatcher?.cancel()
-        networkChangeWatcher = null
         try {
             audioManager.release()
         } catch (e: Exception) {
