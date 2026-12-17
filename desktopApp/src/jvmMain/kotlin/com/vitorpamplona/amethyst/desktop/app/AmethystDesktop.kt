@@ -56,6 +56,7 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.vitorpamplona.amethyst.commons.claudecode.ClaudeCodeService
+import com.vitorpamplona.amethyst.commons.devices.desktop.OffscreenProtocol
 import com.vitorpamplona.amethyst.commons.model.navigation.NavBarItem
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.desktop_tray_open
@@ -197,6 +198,10 @@ fun main(args: Array<String>) {
         System.setProperty("apple.laf.useScreenMenuBar", "true")
         System.setProperty("apple.awt.application.name", "Amethyst")
         System.setProperty("apple.awt.application.appearance", "system")
+        // Drawn off screen (agents, the device panel), the app has nothing to show on this screen:
+        // a UI element has no Dock icon, no entry in the app switcher and does not come to the
+        // front when it starts, so an agent's run stops taking the focus from the person.
+        if (OffscreenProtocol.enabled()) System.setProperty("apple.awt.UIElement", "true")
     }
     setDockIcon()
     setX11WindowClass()
