@@ -29,6 +29,7 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip57Zaps.PrivateZapEvent
 import com.vitorpamplona.quartz.nip57Zaps.ZapRequestEvent
+import com.vitorpamplona.quartz.nipBCOnchainZaps.address.BitcoinAddress
 import com.vitorpamplona.quartz.nipBCOnchainZaps.builder.OnchainZapBuilder
 import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.BitcoinAddressTx
 import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.BitcoinTx
@@ -37,12 +38,16 @@ import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.OnchainBackend
 import com.vitorpamplona.quartz.nipBCOnchainZaps.chain.Utxo
 import com.vitorpamplona.quartz.nipBCOnchainZaps.psbt.BitcoinTransaction
 import com.vitorpamplona.quartz.nipBCOnchainZaps.psbt.PsbtSigner
+import com.vitorpamplona.quartz.nipBCOnchainZaps.silentpayments.SilentPaymentAddress
+import com.vitorpamplona.quartz.nipBCOnchainZaps.silentpayments.SilentPayments
+import com.vitorpamplona.quartz.nipBCOnchainZaps.taproot.TaprootAddress
 import com.vitorpamplona.quartz.nipBCOnchainZaps.zap.OnchainZapEvent
 import com.vitorpamplona.quartz.utils.Secp256k1Instance
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class OnchainZapSenderTest {
@@ -121,6 +126,177 @@ class OnchainZapSenderTest {
             assertEquals(recipientPubKey, receipt.recipient())
             assertEquals(50_000L, receipt.claimedAmountInSats())
             assertTrue(receipt.isProfileZap())
+        }
+
+    @Test
+    fun sendToAddressPaysALegacyAddressWithoutAReceipt() =
+        runTest {
+            val backend = FakeBackend(listOf(Utxo("3".repeat(64), 0, 250_000L, 6)))
+            val legacy = "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"
+
+            val result =
+                OnchainZapSender.sendToAddress(
+                    backend = backend,
+                    signer = senderSigner,
+                    senderPubKey = senderPubKey,
+                    recipientAddress = legacy,
+                    amountSats = 40_000L,
+                    feeRateSatPerVByte = 5.0,
+                )
+
+            assertIs<OnchainZapSendResult.Success>(result)
+            assertEquals(null, result.receiptEventId)
+            val tx = BitcoinTransaction.parse(backend.broadcastedHex!!)
+            val paid = tx.outputs.first()
+            assertEquals(40_000L, paid.valueSats)
+            assertEquals(BitcoinAddress.scriptPubKeyFor(legacy).toHexKey(), paid.scriptPubKey.toHexKey())
+        }
+
+    @Test
+    fun theWithdrawPreviewIsWhatGetsBroadcastForEveryAddressType() =
+        runTest {
+            // One address of each standard type, from quartz's embit-generated vectors, plus the
+            // forms a pasted or scanned destination takes: an uppercase Taproot QR and a BIP-21 URI.
+            val destinations =
+                listOf(
+                    "1HccDixEDqtbLiS4S4CXqGnSx6z4Zptjp8" to "76a914b63df889a8447621842f90177f37d2f64ce5a89188ac",
+                    "34cqwrbgnG4iCefCBKKnrTZSLuRhqf9A5H" to "a914201e6282ecc74ae3ba2dd77871795fa028defcfc87",
+                    "bc1q88mz2ndj3gwcvt8mnrkpp5jrrmg2trje5j2etm" to "001439f6254db28a1d862cfb98ec10d2431ed0a58e59",
+                    "bc1quxgtw6va9l53fy68u00tjdzeegpauxrfdel0q57x4lkny2kyfjcqdhd3at" to
+                        "0020e190b7699d2fe9149347e3deb93459ca03de18696e7ef053c6afed322ac44cb0",
+                    "bc1ppjqgwn796h6mze44uuzjkk3np52cn604g0yqpe4slcsgxuagy5cqzfjmmp" to
+                        "51200c80874fc5d5f5b166b5e7052b5a330d1589e9f543c800e6b0fe208373a82530",
+                    "BITCOIN:BC1PPJQGWN796H6MZE44UUZJKK3NP52CN604G0YQPE4SLCSGXUAGY5CQZFJMMP" to
+                        "51200c80874fc5d5f5b166b5e7052b5a330d1589e9f543c800e6b0fe208373a82530",
+                    "bitcoin:bc1q88mz2ndj3gwcvt8mnrkpp5jrrmg2trje5j2etm?amount=0.0004&label=Exchange" to
+                        "001439f6254db28a1d862cfb98ec10d2431ed0a58e59",
+                )
+            val utxos = listOf(Utxo("3".repeat(64), 0, 30_000L, 6), Utxo("4".repeat(64), 1, 25_000L, 2))
+
+            destinations.forEach { (destination, scriptHex) ->
+                val ready =
+                    assertIs<OnchainWithdrawCheck.Ready>(
+                        OnchainWithdrawPlanner.check(destination, 40_000L, 4.0, senderPubKey, utxos),
+                        destination,
+                    )
+
+                val backend = FakeBackend(utxos)
+                val result =
+                    OnchainZapSender.sendToAddress(
+                        backend = backend,
+                        signer = senderSigner,
+                        senderPubKey = senderPubKey,
+                        recipientAddress = ready.destination.display,
+                        amountSats = ready.amountSats,
+                        feeRateSatPerVByte = 4.0,
+                        maxFeeSats = ready.feeSats,
+                    )
+
+                val sent = assertIs<OnchainZapSendResult.Success>(result, destination)
+                assertEquals(ready.feeSats, sent.feeSats, destination)
+                assertEquals(ready.changeSats, sent.changeSats, destination)
+                val tx = BitcoinTransaction.parse(backend.broadcastedHex!!)
+                assertEquals(
+                    scriptHex,
+                    tx.outputs
+                        .first()
+                        .scriptPubKey
+                        .toHexKey(),
+                    destination,
+                )
+                assertEquals(40_000L, tx.outputs.first().valueSats, destination)
+            }
+        }
+
+    @Test
+    fun coinsThatChangedSinceThePreviewDoNotPayAHigherFee() =
+        runTest {
+            val destination = "bc1q88mz2ndj3gwcvt8mnrkpp5jrrmg2trje5j2etm"
+            val previewed = listOf(Utxo("3".repeat(64), 0, 30_000L, 6), Utxo("4".repeat(64), 1, 25_000L, 2))
+            val ready = assertIs<OnchainWithdrawCheck.Ready>(OnchainWithdrawPlanner.check(destination, 40_000L, 4.0, senderPubKey, previewed))
+
+            // Both previewed coins were spent elsewhere; five smaller ones arrived. Paying the same
+            // amount now takes more inputs, so a bigger transaction and a higher fee.
+            val now = (0 until 5).map { Utxo("5".repeat(63) + it, 0, 10_000L, 1) }
+            val backend = FakeBackend(now)
+            val result =
+                OnchainZapSender.sendToAddress(
+                    backend = backend,
+                    signer = senderSigner,
+                    senderPubKey = senderPubKey,
+                    recipientAddress = destination,
+                    amountSats = ready.amountSats,
+                    feeRateSatPerVByte = 4.0,
+                    maxFeeSats = ready.feeSats,
+                )
+
+            val failed = assertIs<OnchainZapSendResult.Failure>(result)
+            assertEquals(OnchainZapSendError.FEE_ABOVE_PREVIEW, failed.error)
+            assertEquals(OnchainZapSendStage.BUILDING, failed.stage)
+            assertNull(backend.broadcastedHex, "nothing may be broadcast")
+
+            // Without the cap (a caller that showed no fee) the same send goes out.
+            assertIs<OnchainZapSendResult.Success>(
+                OnchainZapSender.sendToAddress(FakeBackend(now), senderSigner, senderPubKey, destination, ready.amountSats, 4.0),
+            )
+        }
+
+    // BIP-352's first test vector address.
+    private val silent =
+        SilentPaymentAddress.parse(
+            "sp1qqgste7k9hx0qftg6qmwlkqtwuy6cycyavzmzj85c6qdfhjdpdjtdgqjuexzk6murw56suy3e0rd2cgqvycxttddwsvgxe2usfpxumr70xc9pkqwv",
+        )
+
+    @Test
+    fun aSilentPaymentPaysTheKeyItsSpentInputsDeriveAtThePreviewedFee() =
+        runTest {
+            val utxos = listOf(Utxo("3".repeat(64), 0, 30_000L, 6), Utxo("4".repeat(64), 1, 25_000L, 2))
+            val ready =
+                assertIs<OnchainWithdrawCheck.Ready>(
+                    OnchainWithdrawPlanner.check(silent.address, 40_000L, 4.0, senderPubKey, utxos, canPaySilentPayments = senderSigner.supportsSilentPayments()),
+                )
+            val payTo = assertIs<WithdrawDestination.SilentPayment>(ready.destination)
+
+            val backend = FakeBackend(utxos)
+            val sent =
+                assertIs<OnchainZapSendResult.Success>(
+                    OnchainZapSender.sendToSilentPayment(backend, senderSigner, senderPubKey, payTo.address, ready.amountSats, 4.0),
+                )
+            assertEquals(null, sent.receiptEventId)
+            assertEquals(ready.feeSats, sent.feeSats)
+            assertEquals(ready.changeSats, sent.changeSats)
+
+            // What BIP-352's plain sender math derives from the inputs this transaction spends.
+            val tx = BitcoinTransaction.parse(backend.broadcastedHex!!)
+            val spentKey = TaprootAddress.tweakSecretKey(senderPriv.hexToByteArray())
+            val expected =
+                SilentPayments
+                    .outputKeys(
+                        listOf(silent),
+                        tx.inputs.map { SilentPayments.Input(it.outPoint.txid, it.outPoint.vout, spentKey, isTaproot = true) },
+                    )!!
+                    .single()
+            assertEquals(
+                TaprootAddress.outputKeyToScriptPubKey(expected).toHexKey(),
+                tx.outputs
+                    .first()
+                    .scriptPubKey
+                    .toHexKey(),
+            )
+            assertEquals(40_000L, tx.outputs.first().valueSats)
+        }
+
+    @Test
+    fun aSignerWithoutSilentPaymentsFailsBeforeAnythingIsSigned() =
+        runTest {
+            val backend = FakeBackend(listOf(Utxo("5".repeat(64), 0, 250_000L, 6)))
+            val remoteLike = TamperingSigner(senderSigner, attackerControlledPubKey = recipientPubKey)
+            assertEquals(false, remoteLike.supportsSilentPayments())
+
+            val result = OnchainZapSender.sendToSilentPayment(backend, remoteLike, senderPubKey, silent, 50_000L, 5.0)
+            val failed = assertIs<OnchainZapSendResult.Failure>(result)
+            assertEquals(OnchainZapSendStage.BUILDING, failed.stage)
+            assertEquals(null, backend.broadcastedHex)
         }
 
     @Test

@@ -20,17 +20,24 @@
  */
 package com.vitorpamplona.amethyst.commons.nip51Lists.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
@@ -38,19 +45,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
+import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbol
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
-import com.vitorpamplona.amethyst.commons.model.User
-import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.followSets.PeopleList
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
@@ -70,174 +78,176 @@ import com.vitorpamplona.amethyst.commons.resources.follow_set_rename_btn_label
 import com.vitorpamplona.amethyst.commons.resources.follow_set_rename_dialog_indicator_first_part
 import com.vitorpamplona.amethyst.commons.resources.follow_set_rename_dialog_indicator_second_part
 import com.vitorpamplona.amethyst.commons.resources.list_management_dialog_title
+import com.vitorpamplona.amethyst.commons.resources.nip51_bookmark_count_people
 import com.vitorpamplona.amethyst.commons.resources.quick_action_delete
+import com.vitorpamplona.amethyst.commons.resources.quiet_follows_private
+import com.vitorpamplona.amethyst.commons.resources.quiet_follows_public
 import com.vitorpamplona.amethyst.commons.resources.rename
 import com.vitorpamplona.amethyst.commons.ui.components.ClickableBox
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionDialog
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionRow
 import com.vitorpamplona.amethyst.commons.ui.components.M3ActionSection
+import com.vitorpamplona.amethyst.commons.ui.components.RobohashFallbackAsyncImage
 import com.vitorpamplona.amethyst.commons.ui.components.SpellCheckedTextField
+import com.vitorpamplona.amethyst.commons.ui.note.ObserveAndDrawInnerUserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.VerticalDotsIcon
+import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
+import com.vitorpamplona.amethyst.commons.ui.screen.LocalDisplaySettings
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.DoubleVertSpacer
 import com.vitorpamplona.amethyst.commons.ui.theme.Font10SP
-import com.vitorpamplona.amethyst.commons.ui.theme.NoSoTinyBorders
 import com.vitorpamplona.amethyst.commons.ui.theme.Size10Modifier
-import com.vitorpamplona.amethyst.commons.ui.theme.Size50ModifierOffset10
 import com.vitorpamplona.amethyst.commons.ui.theme.Size5dp
 import com.vitorpamplona.amethyst.commons.ui.theme.SpacedBy2dp
 import com.vitorpamplona.amethyst.commons.ui.theme.SpacedBy5dp
-import com.vitorpamplona.amethyst.commons.ui.theme.ThemeComparisonColumn
+import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 
-private const val PREVIEW_LIST_TITLE = "Sample List Title"
-private const val PREVIEW_LIST_DESCRIPTION = "Sample List Description"
-private const val PREVIEW_LIST_IMAGE = "https://some.com/image.png"
-
-@Preview()
-@Composable
-private fun PeopleListItemPreview() {
-    val user1: User = LocalCache.getOrCreateUser("460c25e682fda7832b52d1f22d3d22b3176d972f60dcdc3212ed8c92ef85065c")
-    val user2: User = LocalCache.getOrCreateUser("ca89cb11f1c75d5b6622268ff43d2288ea8b2cb5b9aa996ff9ff704fc904b78b")
-    val user3: User = LocalCache.getOrCreateUser("7eb29c126b3628077e2e3d863b917a56b74293aa9d8a9abc26a40ba3f2866baf")
-
-    val samplePeopleList1 =
-        PeopleList(
-            identifierTag = "00001-2222",
-            title = "Sample List Title, Very long title, very very very long",
-            description = PREVIEW_LIST_DESCRIPTION,
-            image = PREVIEW_LIST_IMAGE,
-            emptySet(),
-            emptySet(),
-        )
-
-    val samplePeopleList2 =
-        PeopleList(
-            identifierTag = "00001-2223",
-            title = PREVIEW_LIST_TITLE,
-            description = PREVIEW_LIST_DESCRIPTION,
-            image = PREVIEW_LIST_IMAGE,
-            setOf(user1, user3),
-            emptySet(),
-        )
-
-    val samplePeopleList3 =
-        PeopleList(
-            identifierTag = "00001-2224",
-            title = PREVIEW_LIST_TITLE,
-            description = PREVIEW_LIST_DESCRIPTION,
-            image = PREVIEW_LIST_IMAGE,
-            emptySet(),
-            setOf(user1, user3),
-        )
-
-    val samplePeopleList4 =
-        PeopleList(
-            identifierTag = "00001-2225",
-            title = PREVIEW_LIST_TITLE,
-            description = PREVIEW_LIST_DESCRIPTION,
-            image = PREVIEW_LIST_IMAGE,
-            setOf(user3),
-            setOf(user1, user2, user3),
-        )
-
-    ThemeComparisonColumn {
-        Column {
-            PeopleListItem(
-                modifier = Modifier,
-                peopleList = samplePeopleList1,
-                onClick = {},
-                onEditMetadata = {},
-                onClone = { _, _ -> },
-                onDelete = {},
-            )
-            PeopleListItem(
-                modifier = Modifier,
-                peopleList = samplePeopleList2,
-                onClick = {},
-                onEditMetadata = {},
-                onClone = { _, _ -> },
-                onDelete = {},
-            )
-            PeopleListItem(
-                modifier = Modifier,
-                peopleList = samplePeopleList3,
-                onClick = {},
-                onEditMetadata = {},
-                onClone = { _, _ -> },
-                onDelete = {},
-            )
-            PeopleListItem(
-                modifier = Modifier,
-                peopleList = samplePeopleList4,
-                onClick = {},
-                onEditMetadata = {},
-                onClone = { _, _ -> },
-                onDelete = {},
-            )
-        }
-    }
-}
-
+/**
+ * One people list on the Lists screen: its cover, name, who is in it and how, and its menu. Drawn
+ * inside the section's card, so it has no background or divider of its own.
+ */
 @Composable
 fun PeopleListItem(
     modifier: Modifier = Modifier,
     peopleList: PeopleList,
+    accountViewModel: AccountViewModel,
     onClick: () -> Unit,
     onEditMetadata: () -> Unit,
     onClone: (customName: String?, customDescription: String?) -> Unit,
     onDelete: () -> Unit,
 ) {
-    // Deprecated: the replacement overload takes ListItemShapes and ListItemElevation: not a drop-in.
-    @Suppress("DEPRECATION")
-    ListItem(
-        modifier = modifier.clickable(onClick = onClick),
-        headlineContent = {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(start = 14.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PeopleListCover(peopleList, 52.dp, accountViewModel)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                peopleList.title,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            MembersLine(peopleList)
+            val description = peopleList.description?.takeIf { it.isNotBlank() }
+            if (description != null) {
                 Text(
-                    modifier = Modifier.weight(1f),
-                    text = peopleList.title,
+                    description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-
-                Column(
-                    modifier = NoSoTinyBorders,
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.End,
-                ) {
-                    PeopleListOptionsButton(
-                        onListEditMetadata = onEditMetadata,
-                        onListCloneCreate = onClone,
-                        onListDelete = onDelete,
-                    )
-                }
             }
-        },
-        supportingContent = {
-            Text(
-                peopleList.description ?: "",
-                overflow = TextOverflow.Ellipsis,
-                maxLines = 2,
-            )
-        },
-        leadingContent = {
-            Box(contentAlignment = Alignment.Center) {
+        }
+        PeopleListOptionsButton(
+            onListEditMetadata = onEditMetadata,
+            onListCloneCreate = onClone,
+            onListDelete = onDelete,
+        )
+    }
+}
+
+/** How many people, and how many of them privately and publicly. */
+@Composable
+private fun MembersLine(peopleList: PeopleList) {
+    val private = peopleList.privateMembersList.size
+    val public = peopleList.publicMembersList.size
+    val everyone = remember(peopleList) { (peopleList.privateMembers + peopleList.publicMembers).size }
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    val style = MaterialTheme.typography.bodySmall
+
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (everyone == 0) {
+            Text(stringRes(Res.string.follow_set_empty_label2), style = style, color = color)
+            return@Row
+        }
+        Text(pluralStringRes(Res.plurals.nip51_bookmark_count_people, everyone, everyone), style = style, color = color)
+        if (private > 0) MemberKind(MaterialSymbols.Lock, stringRes(Res.string.quiet_follows_private), private, color)
+        if (public > 0) MemberKind(MaterialSymbols.Public, stringRes(Res.string.quiet_follows_public), public, color)
+    }
+}
+
+@Composable
+private fun MemberKind(
+    symbol: MaterialSymbol,
+    label: String,
+    count: Int,
+    color: Color,
+) {
+    Text("  \u00B7  ", style = MaterialTheme.typography.bodySmall, color = color)
+    Icon(symbol = symbol, contentDescription = label, modifier = Modifier.size(13.dp), tint = color)
+    Spacer(Modifier.width(3.dp))
+    Text(count.toString(), style = MaterialTheme.typography.bodySmall, color = color)
+}
+
+/**
+ * The list's picture when it has one; otherwise the faces of up to four of its people, a group
+ * icon when it has none.
+ */
+@Composable
+fun PeopleListCover(
+    peopleList: PeopleList,
+    size: Dp,
+    accountViewModel: AccountViewModel,
+) {
+    val shape = RoundedCornerShape(size / 4)
+    val image = peopleList.image?.takeIf { it.isNotBlank() }
+    val faces = remember(peopleList) { (peopleList.publicMembersList + peopleList.privateMembersList).distinct().take(4) }
+
+    Box(
+        Modifier.size(size).clip(shape).background(MaterialTheme.colorScheme.secondaryContainer),
+        contentAlignment = Alignment.Center,
+    ) {
+        when {
+            image != null -> {
+                RobohashFallbackAsyncImage(
+                    robot = peopleList.identifierTag,
+                    model = image,
+                    contentDescription = stringRes(Res.string.follow_set_icon_description),
+                    modifier = Modifier.fillMaxSize(),
+                    loadProfilePicture = LocalDisplaySettings.current.showProfilePictures,
+                    loadRobohash = LocalDisplaySettings.current.loadRobohash,
+                )
+            }
+
+            faces.isEmpty() -> {
                 Icon(
                     symbol = MaterialSymbols.Groups,
                     contentDescription = stringRes(Res.string.follow_set_icon_description),
-                    modifier = Size50ModifierOffset10,
-                )
-                DisplayParticipantNumberAndStatus(
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                    privateMembersSize = peopleList.privateMembersList.size,
-                    publicMembersSize = peopleList.publicMembersList.size,
+                    modifier = Modifier.size(size / 2),
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
                 )
             }
-        },
-    )
+
+            faces.size == 1 -> {
+                ObserveAndDrawInnerUserPicture(faces[0], size - 8.dp, accountViewModel)
+            }
+
+            else -> {
+                // A 2x2 of faces, the way a group chat shows its members.
+                val tile = (size - 6.dp) / 2
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    for (row in 0..1) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                            for (col in 0..1) {
+                                val user = faces.getOrNull(row * 2 + col)
+                                if (user != null) {
+                                    ObserveAndDrawInnerUserPicture(user, tile, accountViewModel)
+                                } else {
+                                    Box(Modifier.size(tile).clip(CircleShape).background(MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.12f)))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable

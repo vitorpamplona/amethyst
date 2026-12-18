@@ -1296,7 +1296,7 @@
     <string name="show_nprofile_as_a_qr_code">Hiển thị nprofile dưới dạng mã QR</string>
     <string name="dm_relays_not_found">Thiết lập relay Hộp thư Riêng tư của bạn</string>
     <string name="dm_relays_not_found_description">Cài đặt này cho mọi người biết relay nào cần sử dụng khi gửi tin nhắn cho bạn. Nếu không có chúng, bạn có thể bỏ lỡ một số tin nhắn.</string>
-    <string name="dm_relays_not_found_examples2">Các tùy chọn tốt là:\n - auth.nostr1.com (miễn phí)\n - inbox.nostr.wine (trả phí)\n - relay.0xchat.com (miễn phí)</string>
+    <string name="dm_relays_not_found_examples2">Các tùy chọn tốt là:\n - auth.nostr1.com (miễn phí)\n - inbox.nostr.wine (trả phí)</string>
     <string name="dm_relays_not_found_editing">Nhập từ 1–3 relay để làm hộp thư riêng tư của bạn. Relay DM Inbox nên chấp nhận tin nhắn từ bất kỳ ai, nhưng chỉ cho phép bạn tải xuống.</string>
     <string name="dm_relays_not_found_create_now">Thiết lập ngay</string>
     <string name="recipient_missing_dm_relays">Không tìm thấy relay hộp thư DM. Tin nhắn không thể được gửi cho đến khi họ cấu hình danh sách relay của mình.</string>
@@ -1743,7 +1743,6 @@
     <string name="add_emoji_fab">Thêm emoji</string>
     <string name="emoji_add_dialog_title">Thêm emoji tùy chỉnh</string>
     <string name="emoji_remove_dialog_title">Xóa :%1$s:?</string>
-    <string name="emoji_long_press_hint">Nhấn giữ emoji để xóa</string>
     <string name="emoji_pack_is_in_list">"%1$s" có trong danh sách emoji của bạn</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" không có trong danh sách emoji của bạn</string>
     <string name="emoji_pack_actions_dialog_title">Tùy chọn gói emoji</string>
@@ -2553,6 +2552,7 @@
     <string name="onchain_send_error_backend_not_configured">Chain backend Bitcoin chưa được cấu hình</string>
     <string name="onchain_send_error_broadcast">Không thể phát sóng giao dịch</string>
     <string name="onchain_send_error_build">Không thể xây dựng giao dịch</string>
+    <string name="onchain_send_error_fee_changed">Số dư của bạn đã thay đổi kể từ lúc xem trước và phí đã tăng. Chưa có gì được gửi. Hãy xem lại phí mới và thử lại.</string>
     <string name="onchain_send_error_load_utxos">Không thể tải số dư Bitcoin của bạn</string>
     <string name="onchain_send_error_publish_receipt">Đã gửi thanh toán, nhưng không thể đăng biên lai zap</string>
     <plurals name="onchain_send_error_publish_receipt_partial">
@@ -2748,8 +2748,6 @@
     <string name="security_section_filtering_preferences">Tùy chọn lọc</string>
     <string name="security_spamming_users_empty">Không có tài khoản nào bị gắn cờ là thư rác trong phiên này.</string>
     <string name="send">Gửi</string>
-    <string name="send_kind0_to_local_relay_description">Gửi tất cả các sự kiện hồ sơ nhận được (kind 0) đến relay cục bộ của bạn</string>
-    <string name="send_kind0_to_local_relay_title">Chuyển tiếp hồ sơ đến relay cục bộ</string>
     <string name="send_payment_cashu_balance">Có thể chi tiêu cho người nhận này: %1$s sats</string>
     <string name="send_payment_failed">Thanh toán thất bại</string>
     <string name="send_payment_onchain_txid">Giao dịch: %1$s</string>
@@ -3675,4 +3673,152 @@
     <string name="relay_finder_fails_lets_you_delete">Không cho bạn xóa DM gửi cho bạn</string>
     <string name="relay_checkup_line_leaky_logged_in_dms">Bất kỳ ai đăng nhập đều có thể tải tin nhắn riêng của bạn</string>
     <string name="relay_checkup_line_leaky_logged_in_private">Bất kỳ ai đăng nhập đều có thể đọc dữ liệu riêng tư của bạn</string>
+    <string name="wallet_onchain_withdraw">Rút</string>
+    <string name="wallet_onchain_receive_title">Nhận bitcoin</string>
+    <string name="wallet_onchain_receive_network_note">Chỉ gửi bitcoin (BTC), qua mạng Bitcoin, đến địa chỉ này. Khoản nạp hiển thị là đang chờ cho đến lần xác nhận đầu tiên.</string>
+    <string name="wallet_onchain_receive_amount_label">Số tiền yêu cầu (không bắt buộc)</string>
+    <string name="wallet_onchain_copy_payment_link">Sao chép liên kết thanh toán</string>
+    <string name="wallet_onchain_withdraw_title">Rút bitcoin</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">Địa chỉ bc1…, 1… hoặc 3…, hoặc liên kết bitcoin:</string>
+    <string name="wallet_onchain_withdraw_invalid_address">Không phải địa chỉ mạng chính Bitcoin</string>
+    <string name="wallet_onchain_withdraw_own_address">Đây là địa chỉ ví của chính bạn</string>
+    <string name="wallet_onchain_withdraw_request_from">Yêu cầu thanh toán: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Thanh toán im lặng: người nhận có một địa chỉ mới mà không ai khác liên kết được với họ</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Trình ký của bạn không thể thanh toán đến địa chỉ thanh toán im lặng. Hãy dùng địa chỉ Bitcoin thông thường.</string>
+    <string name="wallet_onchain_withdraw_max">Tối đa</string>
+    <string name="wallet_onchain_withdraw_available">Khả dụng: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats vẫn đang chờ xác nhận và chưa thể gửi</string>
+    <string name="wallet_onchain_withdraw_below_dust">Mức tối thiểu cho địa chỉ này là %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">Với mức phí này bạn có thể gửi tối đa %1$s sats</string>
+    <string name="wallet_onchain_withdraw_total">Tổng</string>
+    <string name="wallet_onchain_withdraw_button">Rút %1$s sats</string>
+    <string name="wallet_onchain_withdraw_success">Đã gửi lệnh rút</string>
+    <string name="wallet_onchain_withdraw_irreversible">Thanh toán bitcoin không thể hoàn tác. Hãy kiểm tra địa chỉ trước khi gửi.</string>
+    <string name="wallet_onchain_address_type_legacy">Địa chỉ cũ</string>
+    <string name="wallet_onchain_address_type_script">Địa chỉ script</string>
+    <string name="wallet_onchain_address_type_segwit">Địa chỉ SegWit</string>
+    <string name="wallet_onchain_address_type_taproot">Địa chỉ Taproot</string>
+    <string name="wallet_onchain_address_type_silent_payment">Địa chỉ thanh toán im lặng</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="wallet_copied">Đã sao chép</string>
+    <string name="local_relay_everything_explainer">Amethyst đọc từ các relay cục bộ của bạn trên mọi màn hình và sao chép vào đó mọi thứ nó gửi và nhận.</string>
+    <string name="local_relay_sync_title">Đồng bộ vào Relay Cục bộ</string>
+    <string name="local_relay_sync_description">Sao chép bài đăng, lượt nhắc và tin nhắn của bạn từ các relay của bạn vào relay cục bộ</string>
+    <string name="local_relay_sync_explainer">Sự kiện mới đến relay cục bộ của bạn ngay khi xuất hiện. Tính năng này sao chép những gì có trước đó: mọi thứ bạn đã đăng, từ relay gửi đi; mọi thứ nhắc đến bạn, từ relay nhận về; và tin nhắn của bạn, từ relay hộp thư DM. Các relay hỗ trợ NIP-77 chỉ gửi phần còn thiếu. Amethyst cũng đồng bộ ở chế độ nền vài giờ một lần.</string>
+    <string name="local_relay_sync_now">Đồng bộ ngay</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="other">Đã sao chép %1$d sự kiện</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="other">sự kiện đã sao chép</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="other">Đã xong %1$d/%2$d relay</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Lần đồng bộ cuối: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Đang chờ</string>
+    <string name="local_relay_sync_status_syncing">Đang đồng bộ</string>
+    <string name="local_relay_sync_status_done">Xong</string>
+    <string name="local_relay_sync_status_paged">Xong, không có NIP-77</string>
+    <string name="local_relay_sync_status_failed">Thất bại: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Hãy thêm một relay cục bộ trước.</string>
+    <string name="local_relay_sync_no_sources">Bạn không có relay gửi đi, nhận về hoặc hộp thư DM nào để sao chép.</string>
+    <string name="local_relay_sync_unavailable">Tính năng đồng bộ không khả dụng trong phiên bản này.</string>
+    <string name="local_relay_sync_unreachable">Không thể kết nối tới %1$s.</string>
+    <string name="local_relay_sync_cancelled">Đã hủy đồng bộ.</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">Theo dõi im lặng</string>
+    <string name="quiet_follows_entry_description">Tìm những người bạn theo dõi đã ngừng đăng bài</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">%1$d người chưa đăng bài trong %2$s</item>
+        <item quantity="other">%1$d người chưa đăng bài trong %2$s</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 tháng</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">6 đến 12 tháng</string>
+    <string name="quiet_follows_bucket_one_to_two_years">1 đến 2 năm</string>
+    <string name="quiet_follows_bucket_over_two_years">Hơn 2 năm</string>
+    <string name="quiet_follows_bucket_no_posts_found">Không tìm thấy bài đăng</string>
+    <string name="quiet_follows_no_posts">Không có bài đăng</string>
+    <string name="quiet_follows_unfollow_count">Bỏ theo dõi %1$d</string>
+    <string name="quiet_follows_move_count">Chuyển %1$d sang %2$s</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">Đã bỏ theo dõi %1$d</item>
+        <item quantity="other">Đã bỏ theo dõi %1$d</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">Đã chuyển %1$d sang %2$s</item>
+        <item quantity="other">Đã chuyển %1$d sang %2$s</item>
+    </plurals>
+    <string name="quiet_follows_undo">Hoàn tác</string>
+    <string name="quiet_follows_checking">Đang kiểm tra %1$d trên %2$d</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">Không thể kiểm tra %1$d lượt theo dõi</item>
+        <item quantity="other">Không thể kiểm tra %1$d lượt theo dõi</item>
+    </plurals>
+    <string name="quiet_follows_all_active">Mọi người bạn theo dõi đều đã đăng bài gần đây</string>
+    <string name="quiet_follows_default_list_name">Ngủ đông</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">Chuyển %1$d người</item>
+        <item quantity="other">Chuyển %1$d người</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">%1$d người</item>
+        <item quantity="other">%1$d người</item>
+    </plurals>
+    <string name="quiet_follows_new_list">Danh sách mới</string>
+    <string name="quiet_follows_new_list_name">Tên danh sách</string>
+    <string name="quiet_follows_will_be_created">Sẽ được tạo</string>
+    <string name="quiet_follows_keep_following">Tiếp tục theo dõi</string>
+    <string name="quiet_follows_add_privately">Thêm riêng tư</string>
+    <string name="quiet_follows_select_group">Chọn tất cả trong %1$s</string>
+    <string name="quiet_follows_selected">Đã chọn</string>
+    <string name="quiet_follows_not_selected">Chưa chọn</string>
+    <string name="quiet_follows_choose_list">Chọn danh sách</string>
+    <string name="quiet_follows_show_all">Hiển thị tất cả (%1$d)</string>
+    <string name="quiet_follows_keep_following_description">Thêm vào danh sách mà không bỏ theo dõi</string>
+    <string name="quiet_follows_add_privately_description">Chỉ bạn mới thấy ai có trong danh sách</string>
+    <string name="quiet_follows_move_short">Chuyển %1$d</string>
+    <string name="quiet_follows_unfollow_confirm_title">Bỏ theo dõi tất cả người đã chọn?</string>
+    <string name="quiet_follows_unfollow_confirm_body">Họ sẽ không được lưu vào danh sách nào. Để giữ lại, hãy chuyển họ vào một danh sách.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">Đã chuyển %1$d sang %2$s và bỏ theo dõi</item>
+        <item quantity="other">Đã chuyển %1$d sang %2$s và bỏ theo dõi</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">Chuyển và bỏ theo dõi %1$d</string>
+    <string name="quiet_follows_no_posts_note">Các relay không có gì do họ ký. Đó có thể là sự cố của relay chứ không phải tài khoản đã đóng, nên ban đầu họ không được chọn.</string>
+    <string name="quiet_follows_effect_unfollows">Bỏ theo dõi họ</string>
+    <string name="quiet_follows_effect_keeps">Tiếp tục theo dõi họ</string>
+    <string name="quiet_follows_private">Riêng tư</string>
+    <string name="quiet_follows_public">Công khai</string>
+    <string name="quiet_follows_wait_for_check">Sẵn sàng khi kiểm tra xong</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">chưa đăng bài trong %1$s</item>
+        <item quantity="other">chưa đăng bài trong %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">trên tổng số %1$d lượt theo dõi</item>
+        <item quantity="other">trên tổng số %1$d lượt theo dõi</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Đã đăng gần đây</string>
+    <string name="lists_follow_sets_empty">Chưa có danh sách theo dõi nào</string>
+    <string name="lists_follow_packs_empty">Chưa có gói theo dõi nào</string>
+    <string name="people_list_not_found_description">Danh sách này không có trên thiết bị. Có thể nó đã bị xóa hoặc chưa đến từ các relay của bạn.</string>
+    <string name="file_saved_to_files">Đã lưu tệp vào Tệp</string>
+    <string name="failed_to_save_the_file">Không lưu được tệp</string>
+    <string name="emoji_copy_url">Sao chép URL</string>
+    <string name="blossom_zoom_in">Phóng to</string>
+    <string name="blossom_zoom_out">Thu nhỏ</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d thất bại</item>
+        <item quantity="other">%1$d thất bại</item>
+    </plurals>
+    <string name="wot_setting_up_account_title">Tài khoản của bạn vẫn đang được thiết lập</string>
+    <string name="wot_setting_up_account_body">Mạng lưới tin cậy của bạn vẫn đang tải. Cho đến khi sẵn sàng, một số tin nhắn và thông báo ở đây có thể là thư rác.</string>
+    <string name="wot_house_default_title">Chế độ xem mặc định của Brainstorm</string>
+    <string name="wot_house_default_action">Thiết lập của tôi</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="other">người trong chế độ xem mặc định của Brainstorm</item>
+    </plurals>
+    <string name="wot_house_default_body">Mọi người chưa có mạng lưới tin cậy riêng đều thấy cùng chế độ xem này, được xếp hạng từ các tài khoản khởi đầu của Brainstorm. Thiết lập tài khoản Brainstorm của bạn để xếp hạng mọi người dựa trên những người bạn theo dõi.</string>
+    <string name="wot_turn_off">Tắt mạng lưới tin cậy</string>
 </resources>

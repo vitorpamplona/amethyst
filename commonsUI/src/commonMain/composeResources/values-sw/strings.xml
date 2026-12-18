@@ -1306,7 +1306,7 @@
     <string name="show_nprofile_as_a_qr_code">Onyesha nprofile kama msimbo wa QR</string>
     <string name="dm_relays_not_found">Weka relay zako za Sanduku la Kibinafsi</string>
     <string name="dm_relays_not_found_description">Mipangilio hii inawaruhusu watu wote kujua relay zipi za kutumia wakati wa kutuma ujumbe kwako. Bila hizo unaweza kukosa baadhi ya ujumbe.</string>
-    <string name="dm_relays_not_found_examples2">Chaguo nzuri ni:\n - auth.nostr1.com (bure)\n - inbox.nostr.wine (kulipwa)\n - relay.0xchat.com (bure)</string>
+    <string name="dm_relays_not_found_examples2">Chaguo nzuri ni:\n - auth.nostr1.com (bure)\n - inbox.nostr.wine (kulipwa)</string>
     <string name="dm_relays_not_found_editing">Ingiza kati ya relay 1–3 kutumikia kama sanduku lako la kibinafsi. Relay za Sanduku la DM zinapaswa kukubali ujumbe wowote kutoka kwa mtu yeyote, lakini kukuruhusu wewe tu kupakua.</string>
     <string name="dm_relays_not_found_create_now">Weka sasa</string>
     <string name="recipient_missing_dm_relays">Relay za sanduku la DM hazikupatikana. Ujumbe hauwezi kuwasilishwa hadi waweke orodha yao ya relay.</string>
@@ -1774,7 +1774,6 @@
     <string name="add_emoji_fab">Ongeza emoji</string>
     <string name="emoji_add_dialog_title">Ongeza emoji maalum</string>
     <string name="emoji_remove_dialog_title">Ondoa :%1$s:?</string>
-    <string name="emoji_long_press_hint">Bonyeza kwa muda mrefu emoji kuiondoa</string>
     <string name="emoji_pack_is_in_list">"%1$s" ipo kwenye orodha yako ya emoji</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" haipo kwenye orodha yako ya emoji</string>
     <string name="emoji_pack_actions_dialog_title">Vitendo vya pakiti ya emoji</string>
@@ -2613,6 +2612,7 @@
     <string name="onchain_send_error_backend_not_configured">Mfumo wa msururu wa Bitcoin haujasanidiwa</string>
     <string name="onchain_send_error_broadcast">Haikuweza kutangaza muamala</string>
     <string name="onchain_send_error_build">Haikuweza kujenga muamala</string>
+    <string name="onchain_send_error_fee_changed">Salio lako limebadilika tangu onyesho la awali na ada imepanda. Hakuna kilichotumwa. Kagua ada mpya kisha ujaribu tena.</string>
     <string name="onchain_send_error_load_utxos">Haikuweza kupakia salio lako la Bitcoin</string>
     <string name="onchain_send_error_publish_receipt">Malipo yametumwa, lakini risiti ya zap haikuweza kuchapishwa</string>
     <plurals name="onchain_send_error_publish_receipt_partial">
@@ -2818,8 +2818,6 @@
     <string name="security_section_filtering_preferences">Mapendeleo ya uchujaji</string>
     <string name="security_spamming_users_empty">Hakuna akaunti zilizobainishwa kama spam katika kipindi hiki.</string>
     <string name="send">Tuma</string>
-    <string name="send_kind0_to_local_relay_description">Tuma matukio yote ya wasifu yaliyopokelewa (kind 0) kwenye relay yako ya ndani</string>
-    <string name="send_kind0_to_local_relay_title">Peleka wasifu kwenye relay ya ndani</string>
     <string name="send_payment_cashu_balance">Inayoweza kutumika kwa mpokeaji huyu: %1$s sats</string>
     <string name="send_payment_failed">Malipo yameshindwa</string>
     <string name="send_payment_onchain_txid">Muamala: %1$s</string>
@@ -3755,4 +3753,156 @@
     <string name="relay_finder_fails_lets_you_delete">Haikuruhusu kufuta DM ulizotumiwa</string>
     <string name="relay_checkup_line_leaky_logged_in_dms">Mtu yeyote anayeingia anaweza kupakua jumbe zako za faragha</string>
     <string name="relay_checkup_line_leaky_logged_in_private">Mtu yeyote anayeingia anaweza kusoma data yako ya faragha</string>
+    <string name="wallet_onchain_withdraw">Toa</string>
+    <string name="wallet_onchain_receive_title">Pokea bitcoin</string>
+    <string name="wallet_onchain_receive_network_note">Tuma kwenye anwani hii bitcoin (BTC) pekee, kupitia mtandao wa Bitcoin. Amana huonekana inasubiri hadi uthibitisho wake wa kwanza.</string>
+    <string name="wallet_onchain_receive_amount_label">Kiasi cha kuomba (si lazima)</string>
+    <string name="wallet_onchain_copy_payment_link">Nakili kiungo cha malipo</string>
+    <string name="wallet_onchain_withdraw_title">Toa bitcoin</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">Anwani ya bc1…, 1… au 3…, au kiungo cha bitcoin:</string>
+    <string name="wallet_onchain_withdraw_invalid_address">Si anwani ya mtandao mkuu wa Bitcoin</string>
+    <string name="wallet_onchain_withdraw_own_address">Hii ni anwani ya mkoba wako mwenyewe</string>
+    <string name="wallet_onchain_withdraw_request_from">Ombi la malipo: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Malipo ya kimya: mpokeaji hupata anwani mpya ambayo hakuna mwingine anayeweza kuihusisha naye</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Kitia sahihi chako hakiwezi kulipa anwani za malipo ya kimya. Tumia anwani ya kawaida ya Bitcoin.</string>
+    <string name="wallet_onchain_withdraw_max">Juu kabisa</string>
+    <string name="wallet_onchain_withdraw_available">Inapatikana: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats bado zinathibitishwa na haziwezi kutumwa bado</string>
+    <string name="wallet_onchain_withdraw_below_dust">Kiwango cha chini kwa anwani hii ni %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">Kwa ada hii unaweza kutuma hadi %1$s sats</string>
+    <string name="wallet_onchain_withdraw_total">Jumla</string>
+    <string name="wallet_onchain_withdraw_button">Toa %1$s sats</string>
+    <string name="wallet_onchain_withdraw_success">Utoaji umetumwa</string>
+    <string name="wallet_onchain_withdraw_irreversible">Malipo ya bitcoin hayawezi kutenduliwa. Hakiki anwani kabla ya kutuma.</string>
+    <string name="wallet_onchain_address_type_legacy">Anwani ya zamani</string>
+    <string name="wallet_onchain_address_type_script">Anwani ya skripti</string>
+    <string name="wallet_onchain_address_type_segwit">Anwani ya SegWit</string>
+    <string name="wallet_onchain_address_type_taproot">Anwani ya Taproot</string>
+    <string name="wallet_onchain_address_type_silent_payment">Anwani ya malipo ya kimya</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="wallet_copied">Imenakiliwa</string>
+    <string name="local_relay_everything_explainer">Amethyst husoma kutoka relay zako za ndani kwenye kila skrini na kunakili humo kila inachotuma na kupokea.</string>
+    <string name="local_relay_sync_title">Sawazisha kwenye Relay za Ndani</string>
+    <string name="local_relay_sync_description">Nakili machapisho, kutajwa na ujumbe wako kutoka relay zako hadi relay za ndani</string>
+    <string name="local_relay_sync_explainer">Matukio mapya hufika kwenye relay zako za ndani mara yanapowasili. Hii inanakili yaliyotangulia: kila ulichochapisha, kutoka relay zako za kutuma; kila kinachokutaja, kutoka relay zako za kupokea; na ujumbe wako, kutoka relay zako za DM. Relay zinazotumia NIP-77 hutuma tu kilichokosekana. Amethyst pia husawazisha chinichini kila baada ya saa chache.</string>
+    <string name="local_relay_sync_now">Sawazisha sasa</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">Tukio %1$d limenakiliwa</item>
+        <item quantity="other">Matukio %1$d yamenakiliwa</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">tukio limenakiliwa</item>
+        <item quantity="other">matukio yamenakiliwa</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">Relei %1$d kati ya %2$d zimekamilika</item>
+        <item quantity="other">Relei %1$d kati ya %2$d zimekamilika</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Usawazishaji wa mwisho: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Inasubiri</string>
+    <string name="local_relay_sync_status_syncing">Inasawazisha</string>
+    <string name="local_relay_sync_status_done">Imekamilika</string>
+    <string name="local_relay_sync_status_paged">Imekamilika, bila NIP-77</string>
+    <string name="local_relay_sync_status_failed">Imeshindwa: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Ongeza relay ya ndani kwanza.</string>
+    <string name="local_relay_sync_no_sources">Huna relay za kutuma, kupokea au DM za kunakili kutoka.</string>
+    <string name="local_relay_sync_unavailable">Usawazishaji haupatikani katika toleo hili.</string>
+    <string name="local_relay_sync_unreachable">Imeshindwa kufikia %1$s.</string>
+    <string name="local_relay_sync_cancelled">Usawazishaji umeghairiwa.</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">Wanaofuatwa walio kimya</string>
+    <string name="quiet_follows_entry_description">Tafuta watu unaowafuata walioacha kuchapisha</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">Mtu %1$d hajachapisha kwa %2$s</item>
+        <item quantity="other">Watu %1$d hawajachapisha kwa %2$s</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">Miezi 6</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">Miezi 6 hadi 12</string>
+    <string name="quiet_follows_bucket_one_to_two_years">Mwaka 1 hadi 2</string>
+    <string name="quiet_follows_bucket_over_two_years">Zaidi ya miaka 2</string>
+    <string name="quiet_follows_bucket_no_posts_found">Hakuna machapisho yaliyopatikana</string>
+    <string name="quiet_follows_no_posts">Hakuna machapisho</string>
+    <string name="quiet_follows_unfollow_count">Acha kufuata %1$d</string>
+    <string name="quiet_follows_move_count">Hamisha %1$d kwenda %2$s</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">Umeacha kumfuata %1$d</item>
+        <item quantity="other">Umeacha kuwafuata %1$d</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">%1$d amehamishwa kwenda %2$s</item>
+        <item quantity="other">%1$d wamehamishwa kwenda %2$s</item>
+    </plurals>
+    <string name="quiet_follows_undo">Tendua</string>
+    <string name="quiet_follows_checking">Inakagua %1$d kati ya %2$d</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">Imeshindwa kumkagua anayefuatwa %1$d</item>
+        <item quantity="other">Imeshindwa kuwakagua wanaofuatwa %1$d</item>
+    </plurals>
+    <string name="quiet_follows_all_active">Kila unayemfuata amechapisha hivi karibuni</string>
+    <string name="quiet_follows_default_list_name">Waliolala</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">Hamisha mtu %1$d</item>
+        <item quantity="other">Hamisha watu %1$d</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">Mtu %1$d</item>
+        <item quantity="other">Watu %1$d</item>
+    </plurals>
+    <string name="quiet_follows_new_list">Orodha mpya</string>
+    <string name="quiet_follows_new_list_name">Jina la orodha</string>
+    <string name="quiet_follows_will_be_created">Itaundwa</string>
+    <string name="quiet_follows_keep_following">Endelea kufuata</string>
+    <string name="quiet_follows_add_privately">Ongeza kwa siri</string>
+    <string name="quiet_follows_select_group">Chagua wote katika %1$s</string>
+    <string name="quiet_follows_selected">Imechaguliwa</string>
+    <string name="quiet_follows_not_selected">Haijachaguliwa</string>
+    <string name="quiet_follows_choose_list">Chagua orodha</string>
+    <string name="quiet_follows_show_all">Onyesha zote (%1$d)</string>
+    <string name="quiet_follows_keep_following_description">Waongeze kwenye orodha bila kuacha kuwafuata</string>
+    <string name="quiet_follows_add_privately_description">Ni wewe tu unayeweza kuona walio kwenye orodha</string>
+    <string name="quiet_follows_move_short">Hamisha %1$d</string>
+    <string name="quiet_follows_unfollow_confirm_title">Acha kuwafuata wote waliochaguliwa?</string>
+    <string name="quiet_follows_unfollow_confirm_body">Hawatahifadhiwa kwenye orodha yoyote. Ili usiwapoteze, wahamishe kwenye orodha badala yake.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">%1$d amehamishwa kwenda %2$s na kuachwa kufuatwa</item>
+        <item quantity="other">%1$d wamehamishwa kwenda %2$s na kuachwa kufuatwa</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">Hamisha na acha kufuata %1$d</string>
+    <string name="quiet_follows_no_posts_note">Relay hazikuwa na chochote kilichotiwa sahihi nao. Hilo linaweza kuwa tatizo la relay badala ya akaunti iliyofungwa, kwa hiyo mwanzoni hawajachaguliwa.</string>
+    <string name="quiet_follows_effect_unfollows">Huacha kuwafuata</string>
+    <string name="quiet_follows_effect_keeps">Huendelea kuwafuata</string>
+    <string name="quiet_follows_private">Faragha</string>
+    <string name="quiet_follows_public">Umma</string>
+    <string name="quiet_follows_wait_for_check">Itakuwa tayari ukaguzi ukikamilika</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">hajachapisha kwa %1$s</item>
+        <item quantity="other">hawajachapisha kwa %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">kati ya anayefuatwa %1$d</item>
+        <item quantity="other">kati ya wanaofuatwa %1$d</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Wamechapisha hivi karibuni</string>
+    <string name="lists_follow_sets_empty">Bado hakuna orodha za ufuatiliaji</string>
+    <string name="lists_follow_packs_empty">Bado hakuna vifurushi vya kufuata</string>
+    <string name="people_list_not_found_description">Orodha hii haipo kwenye kifaa hiki. Huenda imefutwa, au bado haijafika kutoka kwa relay zako.</string>
+    <string name="file_saved_to_files">Faili limehifadhiwa kwenye Faili</string>
+    <string name="failed_to_save_the_file">Imeshindwa kuhifadhi faili</string>
+    <string name="emoji_copy_url">Nakili URL</string>
+    <string name="blossom_zoom_in">Kuza</string>
+    <string name="blossom_zoom_out">Punguza</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d imeshindikana</item>
+        <item quantity="other">%1$d zimeshindikana</item>
+    </plurals>
+    <string name="wot_setting_up_account_title">Bado tunaandaa akaunti yako</string>
+    <string name="wot_setting_up_account_body">Mtandao wako wa Uaminifu bado unapakia. Hadi utakapokuwa tayari, baadhi ya ujumbe na arifa hapa zinaweza kuwa barua taka.</string>
+    <string name="wot_house_default_title">Mwonekano chaguo-msingi wa Brainstorm</string>
+    <string name="wot_house_default_action">Weka wangu</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="one">mtu katika mwonekano chaguo-msingi wa Brainstorm</item>
+        <item quantity="other">watu katika mwonekano chaguo-msingi wa Brainstorm</item>
+    </plurals>
+    <string name="wot_house_default_body">Kila mtu asiye na Mtandao wa Uaminifu wake huona mwonekano huu huu, uliopangwa kutoka akaunti za mwanzo za Brainstorm. Weka akaunti yako ya Brainstorm ili watu wapangwe kutokana na unaowafuata.</string>
+    <string name="wot_turn_off">Zima Mtandao wa Uaminifu</string>
 </resources>

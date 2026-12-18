@@ -1336,7 +1336,7 @@
     <string name="show_nprofile_as_a_qr_code">Показать nprofile как QR-код</string>
     <string name="dm_relays_not_found">Настройте свои личные входящие relay</string>
     <string name="dm_relays_not_found_description">Этот параметр сообщает всем, какие relay использовать при отправке вам сообщений. Без них вы можете пропустить некоторые сообщения.</string>
-    <string name="dm_relays_not_found_examples2">Хорошие варианты:\n - auth.nostr1.com (бесплатно)\n - inbox.nostr.wine (платно)\n - relay.0xchat.com (бесплатно)</string>
+    <string name="dm_relays_not_found_examples2">Хорошие варианты:\n - auth.nostr1.com (бесплатно)\n - inbox.nostr.wine (платно)</string>
     <string name="dm_relays_not_found_editing">Укажите от 1 до 3 relay для использования в качестве личного почтового ящика. DM Inbox relay должны принимать любые сообщения от кого угодно, но разрешать скачивание только вам.</string>
     <string name="dm_relays_not_found_create_now">Настроить сейчас</string>
     <string name="recipient_missing_dm_relays">DM inbox relay не найдены. Сообщения не могут быть доставлены, пока получатель не настроит свой список relay.</string>
@@ -1843,7 +1843,6 @@
     <string name="add_emoji_fab">Добавить эмодзи</string>
     <string name="emoji_add_dialog_title">Добавить пользовательский эмодзи</string>
     <string name="emoji_remove_dialog_title">Удалить :%1$s:?</string>
-    <string name="emoji_long_press_hint">Удерживайте эмодзи, чтобы удалить его</string>
     <string name="emoji_pack_is_in_list">"%1$s" есть в вашем списке эмодзи</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" отсутствует в вашем списке эмодзи</string>
     <string name="emoji_pack_actions_dialog_title">Действия с набором эмодзи</string>
@@ -2708,6 +2707,7 @@
     <string name="onchain_send_error_backend_not_configured">Блокчейн-бэкенд Bitcoin не настроен</string>
     <string name="onchain_send_error_broadcast">Не удалось транслировать транзакцию</string>
     <string name="onchain_send_error_build">Не удалось построить транзакцию</string>
+    <string name="onchain_send_error_fee_changed">После предпросмотра ваш баланс изменился, и комиссия выросла. Ничего не отправлено. Проверьте новую комиссию и попробуйте снова.</string>
     <string name="onchain_send_error_load_utxos">Не удалось загрузить баланс Bitcoin</string>
     <string name="onchain_send_error_publish_receipt">Платёж отправлен, но квитанция о запе не может быть опубликована</string>
     <plurals name="onchain_send_error_publish_receipt_partial">
@@ -2934,8 +2934,6 @@
     <string name="security_section_filtering_preferences">Настройки фильтрации</string>
     <string name="security_spamming_users_empty">В этой сессии ни один аккаунт не был помечен как спам.</string>
     <string name="send">Отправить</string>
-    <string name="send_kind0_to_local_relay_description">Отправлять все полученные события профиля (kind 0) на ваш локальный relay</string>
-    <string name="send_kind0_to_local_relay_title">Пересылать профили на локальный relay</string>
     <string name="send_payment_cashu_balance">Доступно для этого получателя: %1$s sats</string>
     <string name="send_payment_failed">Платёж не выполнен</string>
     <string name="send_payment_onchain_txid">Транзакция: %1$s</string>
@@ -3124,7 +3122,6 @@
     <string name="cashu_mint_reachable_named">✓ %1$s</string>
     <string name="nutzap">Nutzap</string>
     <string name="onchain_send_sats_suffix">sats</string>
-    <string name="onchain_send_fee_rate_eta">%1$s sat/vB · %2$s</string>
     <string name="onchain_send_sats_amount">%1$s sats</string>
     <string name="url_slug_placeholder">article-url-slug</string>
     <string name="onchain_zap_description">On-chain Bitcoin zap</string>
@@ -7777,6 +7774,18 @@
     <string name="wot_downloading_progress_unknown">Проверено %1$s</string>
     <string name="wot_waiting_wifi_title">Ожидание Wi-Fi</string>
     <string name="wot_waiting_wifi_body">Большая загрузка. Начнётся через Wi-Fi.</string>
+    <string name="wot_setting_up_account_title">Ваш аккаунт ещё настраивается</string>
+    <string name="wot_setting_up_account_body">Ваша сеть доверия ещё загружается. Пока она не готова, некоторые сообщения и уведомления здесь могут быть спамом.</string>
+    <string name="wot_house_default_title">Вид Brainstorm по умолчанию</string>
+    <string name="wot_house_default_action">Настроить свою</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="one">человек в виде Brainstorm по умолчанию</item>
+        <item quantity="few">человека в виде Brainstorm по умолчанию</item>
+        <item quantity="many">человек в виде Brainstorm по умолчанию</item>
+        <item quantity="other">человека в виде Brainstorm по умолчанию</item>
+    </plurals>
+    <string name="wot_house_default_body">Все, у кого нет своей сети доверия, видят этот же вид, ранжированный от стартовых аккаунтов Brainstorm. Настройте аккаунт Brainstorm, чтобы людей ранжировали по вашим подпискам.</string>
+    <string name="wot_turn_off">Отключить сеть доверия</string>
     <string name="wot_download_now">Загрузить сейчас</string>
     <string name="wot_no_scores_title">Расчёт ваших оценок</string>
     <string name="wot_no_scores_body">Обычно несколько минут. Amethyst проверит позже.</string>
@@ -11980,4 +11989,171 @@
     <string name="relay_finder_fails_lets_you_delete">Не даёт удалять отправленные вам DM</string>
     <string name="relay_checkup_line_leaky_logged_in_dms">Любой, кто войдёт, может скачать ваши личные сообщения</string>
     <string name="relay_checkup_line_leaky_logged_in_private">Любой, кто войдёт, может прочитать ваши личные данные</string>
+    <string name="wallet_onchain_withdraw">Вывести</string>
+    <string name="wallet_onchain_receive_title">Получить биткоин</string>
+    <string name="wallet_onchain_receive_network_note">Отправляйте на этот адрес только биткоин (BTC) через сеть Bitcoin. Депозит отображается как ожидающий до первого подтверждения.</string>
+    <string name="wallet_onchain_receive_amount_label">Запрашиваемая сумма (необязательно)</string>
+    <string name="wallet_onchain_copy_payment_link">Скопировать ссылку на оплату</string>
+    <string name="wallet_onchain_withdraw_title">Вывести биткоин</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">Адрес bc1…, 1… или 3… либо ссылка bitcoin:</string>
+    <string name="wallet_onchain_withdraw_invalid_address">Это не адрес основной сети Bitcoin</string>
+    <string name="wallet_onchain_withdraw_own_address">Это адрес вашего собственного кошелька</string>
+    <string name="wallet_onchain_withdraw_request_from">Запрос на оплату: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Тихий платёж: получатель получает новый адрес, который никто другой не сможет связать с ним</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Ваш подписант не умеет платить на адреса тихих платежей. Используйте обычный биткоин-адрес.</string>
+    <string name="wallet_onchain_withdraw_max">Макс.</string>
+    <string name="wallet_onchain_withdraw_available">Доступно: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats ещё подтверждаются и пока не могут быть отправлены</string>
+    <string name="wallet_onchain_withdraw_below_dust">Минимум для этого адреса — %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">При этой комиссии можно отправить не более %1$s sats</string>
+    <string name="wallet_onchain_withdraw_total">Итого</string>
+    <string name="wallet_onchain_withdraw_button">Вывести %1$s sats</string>
+    <string name="wallet_onchain_withdraw_success">Вывод отправлен</string>
+    <string name="wallet_onchain_withdraw_irreversible">Платежи в биткоинах нельзя отменить. Проверьте адрес перед отправкой.</string>
+    <string name="wallet_onchain_address_type_legacy">Устаревший адрес</string>
+    <string name="wallet_onchain_address_type_script">Адрес скрипта</string>
+    <string name="wallet_onchain_address_type_segwit">Адрес SegWit</string>
+    <string name="wallet_onchain_address_type_taproot">Адрес Taproot</string>
+    <string name="wallet_onchain_address_type_silent_payment">Адрес тихого платежа</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="local_relay_everything_explainer">Amethyst на каждом экране читает данные из ваших локальных relay и копирует туда всё, что отправляет и получает.</string>
+    <string name="local_relay_sync_title">Синхронизация с локальными relay</string>
+    <string name="local_relay_sync_description">Скопируйте свои публикации, упоминания и сообщения из ваших relay в локальные relay</string>
+    <string name="local_relay_sync_explainer">Новые события попадают в ваши локальные relay сразу по прибытии. Эта синхронизация копирует более ранние: всё, что вы опубликовали, — из ваших исходящих relay; всё, где вас упоминают, — из ваших входящих relay; и ваши сообщения — из relay для личных сообщений. Relay с поддержкой NIP-77 отправляют только недостающее. Amethyst также синхронизируется в фоне каждые несколько часов.</string>
+    <string name="local_relay_sync_now">Синхронизировать</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">Скопировано %1$d событие</item>
+        <item quantity="few">Скопировано %1$d события</item>
+        <item quantity="many">Скопировано %1$d событий</item>
+        <item quantity="other">Скопировано %1$d события</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">событие скопировано</item>
+        <item quantity="few">события скопировано</item>
+        <item quantity="many">событий скопировано</item>
+        <item quantity="other">события скопировано</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">Готово %1$d из %2$d реле</item>
+        <item quantity="few">Готово %1$d из %2$d реле</item>
+        <item quantity="many">Готово %1$d из %2$d реле</item>
+        <item quantity="other">Готово %1$d из %2$d реле</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Последняя синхронизация: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Ожидание</string>
+    <string name="local_relay_sync_status_syncing">Синхронизация</string>
+    <string name="local_relay_sync_status_done">Готово</string>
+    <string name="local_relay_sync_status_paged">Готово, без NIP-77</string>
+    <string name="local_relay_sync_status_failed">Ошибка: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Сначала добавьте локальный relay.</string>
+    <string name="local_relay_sync_no_sources">У вас нет исходящих, входящих relay или relay для личных сообщений, из которых можно копировать.</string>
+    <string name="local_relay_sync_unavailable">Синхронизация недоступна в этой версии.</string>
+    <string name="local_relay_sync_unreachable">Не удалось подключиться к %1$s.</string>
+    <string name="local_relay_sync_cancelled">Синхронизация отменена.</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">Затихшие подписки</string>
+    <string name="quiet_follows_entry_description">Найдите тех, на кого вы подписаны, но кто перестал публиковать</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">%1$d человек ничего не публикует уже %2$s</item>
+        <item quantity="few">%1$d человека ничего не публикуют уже %2$s</item>
+        <item quantity="many">%1$d человек ничего не публикуют уже %2$s</item>
+        <item quantity="other">%1$d человека ничего не публикуют уже %2$s</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 месяцев</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">От 6 до 12 месяцев</string>
+    <string name="quiet_follows_bucket_one_to_two_years">От 1 до 2 лет</string>
+    <string name="quiet_follows_bucket_over_two_years">Более 2 лет</string>
+    <string name="quiet_follows_bucket_no_posts_found">Публикации не найдены</string>
+    <string name="quiet_follows_no_posts">Нет публикаций</string>
+    <string name="quiet_follows_unfollow_count">Отписаться от %1$d</string>
+    <string name="quiet_follows_move_count">Переместить %1$d в список %2$s</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">Вы отписались от %1$d человека</item>
+        <item quantity="few">Вы отписались от %1$d человек</item>
+        <item quantity="many">Вы отписались от %1$d человек</item>
+        <item quantity="other">Вы отписались от %1$d человека</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">%1$d человек перемещён в список %2$s</item>
+        <item quantity="few">%1$d человека перемещены в список %2$s</item>
+        <item quantity="many">%1$d человек перемещены в список %2$s</item>
+        <item quantity="other">%1$d человека перемещены в список %2$s</item>
+    </plurals>
+    <string name="quiet_follows_undo">Отменить</string>
+    <string name="quiet_follows_checking">Проверка %1$d из %2$d</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">Не удалось проверить %1$d подписку</item>
+        <item quantity="few">Не удалось проверить %1$d подписки</item>
+        <item quantity="many">Не удалось проверить %1$d подписок</item>
+        <item quantity="other">Не удалось проверить %1$d подписки</item>
+    </plurals>
+    <string name="quiet_follows_all_active">Все, на кого вы подписаны, недавно публиковали</string>
+    <string name="quiet_follows_default_list_name">Неактивные</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">Переместить %1$d человека</item>
+        <item quantity="few">Переместить %1$d человек</item>
+        <item quantity="many">Переместить %1$d человек</item>
+        <item quantity="other">Переместить %1$d человека</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">%1$d человек</item>
+        <item quantity="few">%1$d человека</item>
+        <item quantity="many">%1$d человек</item>
+        <item quantity="other">%1$d человека</item>
+    </plurals>
+    <string name="quiet_follows_new_list">Новый список</string>
+    <string name="quiet_follows_new_list_name">Название списка</string>
+    <string name="quiet_follows_will_be_created">Будет создан</string>
+    <string name="quiet_follows_keep_following">Оставить подписку</string>
+    <string name="quiet_follows_add_privately">Добавить приватно</string>
+    <string name="quiet_follows_select_group">Выбрать всех в группе %1$s</string>
+    <string name="quiet_follows_selected">Выбрано</string>
+    <string name="quiet_follows_not_selected">Не выбрано</string>
+    <string name="quiet_follows_choose_list">Выберите список</string>
+    <string name="quiet_follows_show_all">Показать все (%1$d)</string>
+    <string name="quiet_follows_keep_following_description">Добавить в список, не отписываясь</string>
+    <string name="quiet_follows_add_privately_description">Только вы видите, кто в списке</string>
+    <string name="quiet_follows_move_short">Переместить %1$d</string>
+    <string name="quiet_follows_unfollow_confirm_title">Отписаться от всех выбранных?</string>
+    <string name="quiet_follows_unfollow_confirm_body">Они не сохранятся ни в одном списке. Чтобы не потерять их, лучше переместите их в список.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">%1$d человек перемещён в список %2$s, подписка отменена</item>
+        <item quantity="few">%1$d человека перемещены в список %2$s, подписки отменены</item>
+        <item quantity="many">%1$d человек перемещены в список %2$s, подписки отменены</item>
+        <item quantity="other">%1$d человека перемещены в список %2$s, подписки отменены</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">Переместить и отписаться от %1$d</string>
+    <string name="quiet_follows_no_posts_note">На релеях не нашлось ничего, подписанного ими. Возможно, дело в релеях, а не в закрытом аккаунте, поэтому изначально они не выбраны.</string>
+    <string name="quiet_follows_effect_unfollows">Вы отпишетесь от них</string>
+    <string name="quiet_follows_effect_keeps">Подписка сохранится</string>
+    <string name="quiet_follows_private">Приватно</string>
+    <string name="quiet_follows_public">Публично</string>
+    <string name="quiet_follows_wait_for_check">Станет доступно после проверки</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">ничего не публикует уже %1$s</item>
+        <item quantity="few">ничего не публикуют уже %1$s</item>
+        <item quantity="many">ничего не публикуют уже %1$s</item>
+        <item quantity="other">ничего не публикуют уже %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">из %1$d подписки</item>
+        <item quantity="few">из %1$d подписок</item>
+        <item quantity="many">из %1$d подписок</item>
+        <item quantity="other">из %1$d подписки</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Недавно публиковали</string>
+    <string name="lists_follow_sets_empty">Пока нет списков подписок</string>
+    <string name="lists_follow_packs_empty">Пока нет пакетов подписок</string>
+    <string name="people_list_not_found_description">Этого списка нет на устройстве. Возможно, он удалён или ещё не пришёл с ваших ретрансляторов.</string>
+    <string name="file_saved_to_files">Файл сохранён в «Файлы»</string>
+    <string name="failed_to_save_the_file">Не удалось сохранить файл</string>
+    <string name="emoji_copy_url">Копировать URL</string>
+    <string name="blossom_zoom_in">Увеличить</string>
+    <string name="blossom_zoom_out">Уменьшить</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d с ошибкой</item>
+        <item quantity="few">%1$d с ошибкой</item>
+        <item quantity="many">%1$d с ошибкой</item>
+        <item quantity="other">%1$d с ошибкой</item>
+    </plurals>
 </resources>

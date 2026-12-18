@@ -61,7 +61,13 @@ import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 import org.jetbrains.skia.EncodedImageFormat
+import org.junit.AfterClass
+import org.junit.BeforeClass
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertTrue
@@ -294,7 +300,18 @@ class RelayFinderRenderTest {
         }
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     companion object {
+        // Rows collect on Dispatchers.Main, which a headless JVM lacks; unset, the failure leaks into
+        // the next runTest of the module.
+        @JvmStatic
+        @BeforeClass
+        fun mainDispatcher() = Dispatchers.setMain(Dispatchers.Unconfined)
+
+        @JvmStatic
+        @AfterClass
+        fun resetMainDispatcher() = Dispatchers.resetMain()
+
         const val SETTLE_FRAMES = 12
         const val FRAME_MILLIS = 60L
     }

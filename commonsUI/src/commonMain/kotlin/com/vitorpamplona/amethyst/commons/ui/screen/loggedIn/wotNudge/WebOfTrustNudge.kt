@@ -56,7 +56,8 @@ import kotlinx.coroutines.withContext
 /**
  * Whether Home shows its invitation to turn on web of trust, and the view model running it: the
  * circle card ([WebOfTrustNudge]) is offered to an account that can sign, follows someone and has
- * no trust provider, and stays through a sign-up started from it until the user puts it away.
+ * no trust provider of its own (the house view that stands in for a missing list does not count),
+ * and stays through a sign-up started from it until the user puts it away.
  * Null when it does not show, so the feed only adds a row for it when there is one.
  */
 @Composable
@@ -68,6 +69,7 @@ fun rememberWebOfTrustNudge(accountViewModel: AccountViewModel): WebOfTrustViewM
     val viewModel: WebOfTrustViewModel =
         rememberViewModel(key = "wot-nudge-${account.signer.pubKey}", factory = WebOfTrustViewModel.Factory(account, accountViewModel.host.trustProviderHttp, accountViewModel.nip05ClientBuilder()))
     val provider by account.trustProviderList.liveUserRankProvider.collectAsStateWithLifecycle()
+    val usesHouseDefault by account.trustProviderList.usesHouseDefault.collectAsStateWithLifecycle()
     val follows by account.kind3FollowList.flow.collectAsStateWithLifecycle()
     val hiddenUntil by account.settings.webOfTrustNudgeHiddenUntil.collectAsStateWithLifecycle()
     val setup by viewModel.setup.collectAsStateWithLifecycle()
@@ -75,7 +77,7 @@ fun rememberWebOfTrustNudge(accountViewModel: AccountViewModel): WebOfTrustViewM
 
     // A new account's follow list holds the user itself.
     val followCount = follows.authors.count { it != account.signer.pubKey }
-    val offered = WebOfTrustNudgeRules.shouldOffer(followCount, provider != null, hiddenUntil, TimeUtils.now())
+    val offered = WebOfTrustNudgeRules.shouldOffer(followCount, provider != null && !usesHouseDefault, hiddenUntil, TimeUtils.now())
     return if (offered || setup != WebOfTrustSetup.Idle || completed != null) viewModel else null
 }
 

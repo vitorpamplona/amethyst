@@ -40,8 +40,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -54,14 +56,34 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.blossom_sync_done
+import com.vitorpamplona.amethyst.commons.resources.blossom_sync_failed
 import com.vitorpamplona.amethyst.commons.resources.blossom_syncing
 import com.vitorpamplona.amethyst.commons.service.upload.blossom.BlossomSyncState
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.platform.LocalAppServices
+import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.allGoodColor
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import kotlinx.coroutines.delay
+
+/**
+ * How many screens draw the sweep's progress themselves right now (the Blossom files
+ * gallery's sync card). While any does, the floating banner hides so the same progress
+ * isn't on screen twice; it keeps running its auto-dismiss either way.
+ */
+private object InlineBlossomSyncProgress {
+    var hosts by mutableIntStateOf(0)
+}
+
+/** Call from a screen that shows the sweep's progress inline, to hide the floating banner while it is composed. */
+@Composable
+fun HideFloatingBlossomSyncProgress() {
+    DisposableEffect(Unit) {
+        InlineBlossomSyncProgress.hosts++
+        onDispose { InlineBlossomSyncProgress.hosts-- }
+    }
+}
 
 /** How long the finished "Sync complete" banner lingers before it auto-dismisses. */
 private const val AUTO_DISMISS_DELAY_MS = 4000L
@@ -94,7 +116,7 @@ fun DisplayBlossomSyncProgress() {
 
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         AnimatedVisibility(
-            visible = state != null,
+            visible = state != null && InlineBlossomSyncProgress.hosts == 0,
             enter = slideInVertically { it } + fadeIn(),
             exit = slideOutVertically { it } + fadeOut(),
             modifier =
@@ -140,11 +162,7 @@ fun DisplayBlossomSyncProgress() {
                     )
 
                     Text(
-                        text =
-                            buildString {
-                                append("${s.done} / ${s.total}")
-                                if (s.failed > 0) append("  ·  ${s.failed} failed")
-                            },
+                        text = syncCountsLine(s),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.grayText,
                         modifier = Modifier.padding(top = 6.dp),
@@ -152,5 +170,16 @@ fun DisplayBlossomSyncProgress() {
                 }
             }
         }
+    }
+}
+
+/** `done / total`, plus the failures when there are any, e.g. "31 / 106  ·  16 failed". */
+@Composable
+internal fun syncCountsLine(state: BlossomSyncState): String {
+    val counts = "${state.done} / ${state.total}"
+    return if (state.failed > 0) {
+        counts + "  ·  " + pluralStringRes(Res.plurals.blossom_sync_failed, state.failed, state.failed)
+    } else {
+        counts
     }
 }

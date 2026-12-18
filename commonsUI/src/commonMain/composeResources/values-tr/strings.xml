@@ -1318,7 +1318,7 @@
     <string name="show_nprofile_as_a_qr_code">nprofile'ı QR kod olarak göster</string>
     <string name="dm_relays_not_found">Özel Gelen Kutusu relay'lerinizi ayarlayın</string>
     <string name="dm_relays_not_found_description">Bu ayar, herkese size mesaj gönderirken hangi relay'leri kullanacaklarını bildirir. Bu ayar olmadan bazı mesajları kaçırabilirsiniz.</string>
-    <string name="dm_relays_not_found_examples2">İyi seçenekler:\n - auth.nostr1.com (ücretsiz)\n - inbox.nostr.wine (ücretli)\n - relay.0xchat.com (ücretsiz)</string>
+    <string name="dm_relays_not_found_examples2">İyi seçenekler:\n - auth.nostr1.com (ücretsiz)\n - inbox.nostr.wine (ücretli)</string>
     <string name="dm_relays_not_found_editing">Özel gelen kutunuz olarak kullanmak için 1–3 relay ekleyin. DM Gelen Kutusu relay'leri herkesten mesaj kabul etmeli, ancak yalnızca sizin indirmenize izin vermelidir.</string>
     <string name="dm_relays_not_found_create_now">Şimdi ayarla</string>
     <string name="recipient_missing_dm_relays">DM gelen kutusu relay'leri bulunamadı. Relay listelerini yapılandırana kadar mesajlar teslim edilemez.</string>
@@ -1788,7 +1788,6 @@
     <string name="add_emoji_fab">Emoji ekle</string>
     <string name="emoji_add_dialog_title">Özel emoji ekle</string>
     <string name="emoji_remove_dialog_title">:%1$s: kaldırılsın mı?</string>
-    <string name="emoji_long_press_hint">Bir emojiyi kaldırmak için uzun basın</string>
     <string name="emoji_pack_is_in_list">"%1$s" emoji listenizde</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" emoji listenizde değil</string>
     <string name="emoji_pack_actions_dialog_title">Emoji paketi işlemleri</string>
@@ -2608,6 +2607,7 @@
     <string name="onchain_send_error_backend_not_configured">Bitcoin zinciri arka ucu yapılandırılmamış</string>
     <string name="onchain_send_error_broadcast">İşlem yayınlanamadı</string>
     <string name="onchain_send_error_build">İşlem oluşturulamadı</string>
+    <string name="onchain_send_error_fee_changed">Önizlemeden bu yana bakiyeniz değişti ve ücret yükseldi. Hiçbir şey gönderilmedi. Yeni ücreti gözden geçirip tekrar deneyin.</string>
     <string name="onchain_send_error_load_utxos">Bitcoin bakiyeniz yüklenemedi</string>
     <string name="onchain_send_error_publish_receipt">Ödeme gönderildi, ancak zap makbuzu yayımlanamadı</string>
     <plurals name="onchain_send_error_publish_receipt_partial">
@@ -2815,8 +2815,6 @@
     <string name="security_section_filtering_preferences">Filtreleme tercihleri</string>
     <string name="security_spamming_users_empty">Bu oturumda hiçbir hesap istenmeyen içerik olarak işaretlenmedi.</string>
     <string name="send">Gönder</string>
-    <string name="send_kind0_to_local_relay_description">Alınan tüm profil (kind 0) etkinliklerini yerel relay'inize gönderin</string>
-    <string name="send_kind0_to_local_relay_title">Profilleri yerel relay'e ilet</string>
     <string name="send_payment_cashu_balance">Bu alıcı için harcanabilir: %1$s sats</string>
     <string name="send_payment_failed">Ödeme başarısız</string>
     <string name="send_payment_onchain_txid">İşlem: %1$s</string>
@@ -3002,7 +3000,6 @@
     <string name="cashu_mint_reachable_named">✓ %1$s</string>
     <string name="nutzap">Nutzap</string>
     <string name="onchain_send_sats_suffix">sats</string>
-    <string name="onchain_send_fee_rate_eta">%1$s sat/vB · %2$s</string>
     <string name="onchain_send_sats_amount">%1$s sats</string>
     <string name="url_slug">URL Slug</string>
     <string name="reactions_settings_zap">Zap</string>
@@ -3851,4 +3848,156 @@
     <string name="relay_finder_fails_lets_you_delete">Size gönderilen DM'leri silmenize izin vermiyor</string>
     <string name="relay_checkup_line_leaky_logged_in_dms">Giriş yapan herkes DM'lerinizi indirebilir</string>
     <string name="relay_checkup_line_leaky_logged_in_private">Giriş yapan herkes özel verilerinizi okuyabilir</string>
+    <string name="wallet_onchain_withdraw">Çek</string>
+    <string name="wallet_onchain_receive_title">Bitcoin al</string>
+    <string name="wallet_onchain_receive_network_note">Bu adrese yalnızca bitcoin (BTC) gönderin, Bitcoin ağı üzerinden. Bir yatırma ilk onayına kadar beklemede görünür.</string>
+    <string name="wallet_onchain_receive_amount_label">İstenecek tutar (isteğe bağlı)</string>
+    <string name="wallet_onchain_copy_payment_link">Ödeme bağlantısını kopyala</string>
+    <string name="wallet_onchain_withdraw_title">Bitcoin çek</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">bc1…, 1… veya 3… adresi ya da bitcoin: bağlantısı</string>
+    <string name="wallet_onchain_withdraw_invalid_address">Bitcoin ana ağ adresi değil</string>
+    <string name="wallet_onchain_withdraw_own_address">Bu, kendi cüzdanınızın adresi</string>
+    <string name="wallet_onchain_withdraw_request_from">Ödeme isteği: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Sessiz ödeme: alıcı, başka hiç kimsenin kendisiyle ilişkilendiremeyeceği yeni bir adres alır</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">İmzalayıcınız sessiz ödeme adreslerine ödeme yapamıyor. Normal bir Bitcoin adresi kullanın.</string>
+    <string name="wallet_onchain_withdraw_max">Maks.</string>
+    <string name="wallet_onchain_withdraw_available">Kullanılabilir: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats hâlâ onaylanıyor ve henüz gönderilemez</string>
+    <string name="wallet_onchain_withdraw_below_dust">Bu adres için en düşük tutar %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">Bu ücretle en fazla %1$s sats gönderebilirsiniz</string>
+    <string name="wallet_onchain_withdraw_total">Toplam</string>
+    <string name="wallet_onchain_withdraw_button">%1$s sats çek</string>
+    <string name="wallet_onchain_withdraw_success">Çekim gönderildi</string>
+    <string name="wallet_onchain_withdraw_irreversible">Bitcoin ödemeleri geri alınamaz. Göndermeden önce adresi kontrol edin.</string>
+    <string name="wallet_onchain_address_type_legacy">Eski tip adres</string>
+    <string name="wallet_onchain_address_type_script">Komut dosyası adresi</string>
+    <string name="wallet_onchain_address_type_segwit">SegWit adresi</string>
+    <string name="wallet_onchain_address_type_taproot">Taproot adresi</string>
+    <string name="wallet_onchain_address_type_silent_payment">Sessiz ödeme adresi</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="wallet_copied">Kopyalandı</string>
+    <string name="local_relay_everything_explainer">Amethyst her ekranda yerel relay'lerinden okur ve gönderip aldığı her şeyi onlara kopyalar.</string>
+    <string name="local_relay_sync_title">Yerel Relay'lere Eşitle</string>
+    <string name="local_relay_sync_description">Gönderilerini, bahsetmelerini ve mesajlarını relay'lerinden yerel relay'lere kopyala</string>
+    <string name="local_relay_sync_explainer">Yeni olaylar geldikleri anda yerel relay'lerine ulaşır. Bu, öncekileri kopyalar: paylaştığın her şeyi giden relay'lerinden; senden bahseden her şeyi gelen relay'lerinden; ve mesajlarını DM gelen kutusu relay'lerinden. NIP-77 destekleyen relay'ler yalnızca eksik olanı gönderir. Amethyst ayrıca birkaç saatte bir arka planda eşitleme yapar.</string>
+    <string name="local_relay_sync_now">Şimdi eşitle</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">%1$d olay kopyalandı</item>
+        <item quantity="other">%1$d olay kopyalandı</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">olay kopyalandı</item>
+        <item quantity="other">olay kopyalandı</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">%2$d relaydan %1$d tanesi tamamlandı</item>
+        <item quantity="other">%2$d relaydan %1$d tanesi tamamlandı</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Son eşitleme: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Bekliyor</string>
+    <string name="local_relay_sync_status_syncing">Eşitleniyor</string>
+    <string name="local_relay_sync_status_done">Tamamlandı</string>
+    <string name="local_relay_sync_status_paged">Tamamlandı, NIP-77 olmadan</string>
+    <string name="local_relay_sync_status_failed">Başarısız: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Önce bir yerel relay ekle.</string>
+    <string name="local_relay_sync_no_sources">Kopyalanacak giden, gelen veya DM gelen kutusu relay'in yok.</string>
+    <string name="local_relay_sync_unavailable">Eşitleme bu sürümde kullanılamıyor.</string>
+    <string name="local_relay_sync_unreachable">%1$s adresine ulaşılamadı.</string>
+    <string name="local_relay_sync_cancelled">Eşitleme iptal edildi.</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">Sessiz takipler</string>
+    <string name="quiet_follows_entry_description">Takip ettiğiniz ve paylaşım yapmayı bırakan kişileri bulun</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">%1$d kişi %2$s boyunca gönderi paylaşmadı</item>
+        <item quantity="other">%1$d kişi %2$s boyunca gönderi paylaşmadı</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 ay</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">6 ila 12 ay</string>
+    <string name="quiet_follows_bucket_one_to_two_years">1 ila 2 yıl</string>
+    <string name="quiet_follows_bucket_over_two_years">2 yıldan fazla</string>
+    <string name="quiet_follows_bucket_no_posts_found">Gönderi bulunamadı</string>
+    <string name="quiet_follows_no_posts">Gönderi yok</string>
+    <string name="quiet_follows_unfollow_count">%1$d kişiyi takipten çıkar</string>
+    <string name="quiet_follows_move_count">%1$d kişiyi %2$s listesine taşı</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">%1$d kişi takipten çıkarıldı</item>
+        <item quantity="other">%1$d kişi takipten çıkarıldı</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">%1$d kişi %2$s listesine taşındı</item>
+        <item quantity="other">%1$d kişi %2$s listesine taşındı</item>
+    </plurals>
+    <string name="quiet_follows_undo">Geri al</string>
+    <string name="quiet_follows_checking">%2$d kişiden %1$d kontrol ediliyor</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">%1$d takip kontrol edilemedi</item>
+        <item quantity="other">%1$d takip kontrol edilemedi</item>
+    </plurals>
+    <string name="quiet_follows_all_active">Takip ettiğiniz herkes yakın zamanda paylaşım yaptı</string>
+    <string name="quiet_follows_default_list_name">Uykuda</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">%1$d kişiyi taşı</item>
+        <item quantity="other">%1$d kişiyi taşı</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">%1$d kişi</item>
+        <item quantity="other">%1$d kişi</item>
+    </plurals>
+    <string name="quiet_follows_new_list">Yeni liste</string>
+    <string name="quiet_follows_new_list_name">Liste adı</string>
+    <string name="quiet_follows_will_be_created">Oluşturulacak</string>
+    <string name="quiet_follows_keep_following">Takip etmeye devam et</string>
+    <string name="quiet_follows_add_privately">Gizli olarak ekle</string>
+    <string name="quiet_follows_select_group">%1$s içindeki herkesi seç</string>
+    <string name="quiet_follows_selected">Seçili</string>
+    <string name="quiet_follows_not_selected">Seçili değil</string>
+    <string name="quiet_follows_choose_list">Bir liste seçin</string>
+    <string name="quiet_follows_show_all">Tümünü göster (%1$d)</string>
+    <string name="quiet_follows_keep_following_description">Takipten çıkmadan listeye ekle</string>
+    <string name="quiet_follows_add_privately_description">Listede kimlerin olduğunu yalnızca sen görebilirsin</string>
+    <string name="quiet_follows_move_short">%1$d kişiyi taşı</string>
+    <string name="quiet_follows_unfollow_confirm_title">Seçilen herkesi takipten çıkar?</string>
+    <string name="quiet_follows_unfollow_confirm_body">Hiçbir listeye kaydedilmeyecekler. Onları kaybetmemek için bunun yerine bir listeye taşı.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">%1$d kişi %2$s listesine taşındı ve takipten çıkarıldı</item>
+        <item quantity="other">%1$d kişi %2$s listesine taşındı ve takipten çıkarıldı</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">%1$d kişiyi taşı ve takipten çıkar</string>
+    <string name="quiet_follows_no_posts_note">Relaylarda onların imzaladığı hiçbir şey yoktu. Bu, kapatılmış bir hesaptan çok bir relay sorunu olabilir, bu yüzden başta seçili değiller.</string>
+    <string name="quiet_follows_effect_unfollows">Onları takipten çıkarır</string>
+    <string name="quiet_follows_effect_keeps">Onları takip etmeye devam eder</string>
+    <string name="quiet_follows_private">Gizli</string>
+    <string name="quiet_follows_public">Herkese açık</string>
+    <string name="quiet_follows_wait_for_check">Kontrol bitince hazır</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">%1$s boyunca gönderi paylaşmadı</item>
+        <item quantity="other">%1$s boyunca gönderi paylaşmadı</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">%1$d takip arasından</item>
+        <item quantity="other">%1$d takip arasından</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Yakın zamanda paylaştı</string>
+    <string name="lists_follow_sets_empty">Henüz takip listesi yok</string>
+    <string name="lists_follow_packs_empty">Henüz takip paketi yok</string>
+    <string name="people_list_not_found_description">Bu liste bu cihazda yok. Silinmiş olabilir ya da henüz aktarıcılarınızdan gelmemiş olabilir.</string>
+    <string name="file_saved_to_files">Dosya Dosyalar'a kaydedildi</string>
+    <string name="failed_to_save_the_file">Dosya kaydedilemedi</string>
+    <string name="emoji_copy_url">URL'yi kopyala</string>
+    <string name="blossom_zoom_in">Yakınlaştır</string>
+    <string name="blossom_zoom_out">Uzaklaştır</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d başarısız</item>
+        <item quantity="other">%1$d başarısız</item>
+    </plurals>
+    <string name="wot_setting_up_account_title">Hesabınız hâlâ ayarlanıyor</string>
+    <string name="wot_setting_up_account_body">Güven Ağınız hâlâ yükleniyor. Hazır olana kadar buradaki bazı mesajlar ve bildirimler spam olabilir.</string>
+    <string name="wot_house_default_title">Brainstorm'un varsayılan görünümü</string>
+    <string name="wot_house_default_action">Kendiminkini kur</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="one">kişi Brainstorm'un varsayılan görünümünde</item>
+        <item quantity="other">kişi Brainstorm'un varsayılan görünümünde</item>
+    </plurals>
+    <string name="wot_house_default_body">Kendi Güven Ağı olmayan herkes, Brainstorm'un başlangıç hesaplarından sıralanan bu aynı görünümü görür. İnsanların takip ettiklerinize göre sıralanması için Brainstorm hesabınızı kurun.</string>
+    <string name="wot_turn_off">Güven Ağını kapat</string>
 </resources>

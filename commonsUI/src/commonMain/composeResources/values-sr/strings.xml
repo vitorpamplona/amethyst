@@ -1318,7 +1318,7 @@
     <string name="show_nprofile_as_a_qr_code">Prikaži nprofile kao QR kod</string>
     <string name="dm_relays_not_found">Podesite vaše privatne inbox relay-e</string>
     <string name="dm_relays_not_found_description">Ovo podešavanje daje svima do znanja koje relay-e da koriste kada vam šalju poruke. Bez njih možete propustiti neke poruke.</string>
-    <string name="dm_relays_not_found_examples2">Dobre opcije su:\n - auth.nostr1.com (besplatno)\n - inbox.nostr.wine (plaćeno)\n - relay.0xchat.com (besplatno)</string>
+    <string name="dm_relays_not_found_examples2">Dobre opcije su:\n - auth.nostr1.com (besplatno)\n - inbox.nostr.wine (plaćeno)</string>
     <string name="dm_relays_not_found_editing">Unesite između 1–3 relay-a koji će služiti kao vaš privatni inbox. DM Inbox relay-i trebalo bi da prihvataju poruke od svakoga, ali da dozvoljavaju samo vama da ih preuzimate.</string>
     <string name="dm_relays_not_found_create_now">Podesi sada</string>
     <string name="recipient_missing_dm_relays">DM inbox relay-i nisu pronađeni. Poruke ne mogu biti isporučene dok primalac ne podesi svoju listu relay-a.</string>
@@ -1805,7 +1805,6 @@
     <string name="add_emoji_fab">Dodaj emoji</string>
     <string name="emoji_add_dialog_title">Dodaj prilagođeni emoji</string>
     <string name="emoji_remove_dialog_title">Ukloniti :%1$s:?</string>
-    <string name="emoji_long_press_hint">Dugo pritisnite emoji da biste ga uklonili</string>
     <string name="emoji_pack_is_in_list">"%1$s" je na vašoj emoji listi</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" nije na vašoj emoji listi</string>
     <string name="emoji_pack_actions_dialog_title">Radnje sa emoji paketom</string>
@@ -2655,6 +2654,7 @@
     <string name="onchain_send_error_backend_not_configured">Bitcoin chain backend nije konfigurisan</string>
     <string name="onchain_send_error_broadcast">Transakcija se ne može emitovati</string>
     <string name="onchain_send_error_build">Transakcija se ne može izgraditi</string>
+    <string name="onchain_send_error_fee_changed">Vaše stanje se promenilo od pregleda i naknada je porasla. Ništa nije poslato. Proverite novu naknadu i pokušajte ponovo.</string>
     <string name="onchain_send_error_load_utxos">Vaše Bitcoin stanje se ne može učitati</string>
     <string name="onchain_send_error_publish_receipt">Uplata poslata, ali potvrda zap-a nije mogla biti objavljena</string>
     <plurals name="onchain_send_error_publish_receipt_partial">
@@ -2871,8 +2871,6 @@
     <string name="security_section_filtering_preferences">Podešavanja filtriranja</string>
     <string name="security_spamming_users_empty">Nijedan nalog nije označen kao neželjeni u ovoj sesiji.</string>
     <string name="send">Pošalji</string>
-    <string name="send_kind0_to_local_relay_description">Pošalji sve primljene profile (kind 0) događaje vašem lokalnom relay-u</string>
-    <string name="send_kind0_to_local_relay_title">Prosleđuj profile lokalnom relay-u</string>
     <string name="send_payment_cashu_balance">Potrošivo za ovog primaoca: %1$s sats</string>
     <string name="send_payment_failed">Plaćanje nije uspelo</string>
     <string name="send_payment_onchain_txid">Transakcija: %1$s</string>
@@ -3865,4 +3863,170 @@
     <string name="relay_finder_fails_lets_you_delete">Ne dozvoljava vam da brišete DM-ove poslate vama</string>
     <string name="relay_checkup_line_leaky_logged_in_dms">Svako ko se prijavi može da preuzme vaše privatne poruke</string>
     <string name="relay_checkup_line_leaky_logged_in_private">Svako ko se prijavi može da čita vaše privatne podatke</string>
+    <string name="wallet_onchain_withdraw">Povuci</string>
+    <string name="wallet_onchain_receive_title">Primi bitkoin</string>
+    <string name="wallet_onchain_receive_network_note">Na ovu adresu šalji samo bitkoin (BTC), preko Bitcoin mreže. Uplata se prikazuje kao na čekanju do svoje prve potvrde.</string>
+    <string name="wallet_onchain_receive_amount_label">Traženi iznos (opciono)</string>
+    <string name="wallet_onchain_copy_payment_link">Kopiraj link za plaćanje</string>
+    <string name="wallet_onchain_withdraw_title">Povuci bitkoin</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">Adresa bc1…, 1… ili 3…, ili bitcoin: link</string>
+    <string name="wallet_onchain_withdraw_invalid_address">Nije adresa glavne Bitcoin mreže</string>
+    <string name="wallet_onchain_withdraw_own_address">Ovo je adresa tvog sopstvenog novčanika</string>
+    <string name="wallet_onchain_withdraw_request_from">Zahtev za plaćanje: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Tiho plaćanje: primalac dobija novu adresu koju niko drugi ne može da poveže s njim</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Tvoj potpisnik ne može da plaća na adrese tihih plaćanja. Koristi običnu bitcoin adresu.</string>
+    <string name="wallet_onchain_withdraw_max">Maks.</string>
+    <string name="wallet_onchain_withdraw_available">Dostupno: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats se još potvrđuje i još ne može da se pošalje</string>
+    <string name="wallet_onchain_withdraw_below_dust">Minimum za ovu adresu je %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">Uz ovu naknadu možeš da pošalješ najviše %1$s sats</string>
+    <string name="wallet_onchain_withdraw_total">Ukupno</string>
+    <string name="wallet_onchain_withdraw_button">Povuci %1$s sats</string>
+    <string name="wallet_onchain_withdraw_success">Povlačenje poslato</string>
+    <string name="wallet_onchain_withdraw_irreversible">Bitcoin plaćanja ne mogu da se ponište. Proveri adresu pre slanja.</string>
+    <string name="wallet_onchain_address_type_legacy">Stara adresa</string>
+    <string name="wallet_onchain_address_type_script">Adresa skripte</string>
+    <string name="wallet_onchain_address_type_segwit">SegWit adresa</string>
+    <string name="wallet_onchain_address_type_taproot">Taproot adresa</string>
+    <string name="wallet_onchain_address_type_silent_payment">Adresa tihog plaćanja</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="wallet_copied">Kopirano</string>
+    <string name="local_relay_everything_explainer">Amethyst na svakom ekranu čita iz vaših lokalnih relay-a i kopira u njih sve što šalje i prima.</string>
+    <string name="local_relay_sync_title">Sinhronizuj sa lokalnim relay-ima</string>
+    <string name="local_relay_sync_description">Kopirajte svoje objave, pominjanja i poruke sa svojih relay-a na lokalne relay-e</string>
+    <string name="local_relay_sync_explainer">Novi događaji stižu na vaše lokalne relay-e čim pristignu. Ovo kopira ono što je bilo ranije: sve što ste objavili, sa vaših odlaznih relay-a; sve što vas pominje, sa vaših dolaznih relay-a; i vaše poruke, sa vaših relay-a za privatne poruke. Relay-i koji podržavaju NIP-77 šalju samo ono što nedostaje. Amethyst takođe sinhronizuje u pozadini svakih nekoliko sati.</string>
+    <string name="local_relay_sync_now">Sinhronizuj sada</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">%1$d događaj kopiran</item>
+        <item quantity="few">%1$d događaja kopirana</item>
+        <item quantity="other">%1$d događaja kopirano</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">događaj kopiran</item>
+        <item quantity="few">događaja kopirana</item>
+        <item quantity="other">događaja kopirano</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">Završeno %1$d od %2$d releja</item>
+        <item quantity="few">Završeno %1$d od %2$d releja</item>
+        <item quantity="other">Završeno %1$d od %2$d releja</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Poslednja sinhronizacija: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Čeka</string>
+    <string name="local_relay_sync_status_syncing">Sinhronizacija</string>
+    <string name="local_relay_sync_status_done">Gotovo</string>
+    <string name="local_relay_sync_status_paged">Gotovo, bez NIP-77</string>
+    <string name="local_relay_sync_status_failed">Neuspešno: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Prvo dodajte lokalni relay.</string>
+    <string name="local_relay_sync_no_sources">Nemate odlazne, dolazne niti relay-e za privatne poruke sa kojih biste kopirali.</string>
+    <string name="local_relay_sync_unavailable">Sinhronizacija nije dostupna u ovoj verziji.</string>
+    <string name="local_relay_sync_unreachable">Nije moguće povezati se sa %1$s.</string>
+    <string name="local_relay_sync_cancelled">Sinhronizacija otkazana.</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">Utihli praćeni</string>
+    <string name="quiet_follows_entry_description">Pronađite ljude koje pratite, a koji su prestali da objavljuju</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">%1$d osoba nije ništa objavila već %2$s</item>
+        <item quantity="few">%1$d osobe nisu ništa objavile već %2$s</item>
+        <item quantity="other">%1$d osoba nije ništa objavilo već %2$s</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 meseci</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">Od 6 do 12 meseci</string>
+    <string name="quiet_follows_bucket_one_to_two_years">Od 1 do 2 godine</string>
+    <string name="quiet_follows_bucket_over_two_years">Više od 2 godine</string>
+    <string name="quiet_follows_bucket_no_posts_found">Nisu pronađene objave</string>
+    <string name="quiet_follows_no_posts">Nema objava</string>
+    <string name="quiet_follows_unfollow_count">Prestani pratiti %1$d</string>
+    <string name="quiet_follows_move_count">Premesti %1$d na listu %2$s</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">Prestali ste da pratite %1$d osobu</item>
+        <item quantity="few">Prestali ste da pratite %1$d osobe</item>
+        <item quantity="other">Prestali ste da pratite %1$d osoba</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">%1$d osoba premeštena na listu %2$s</item>
+        <item quantity="few">%1$d osobe premeštene na listu %2$s</item>
+        <item quantity="other">%1$d osoba premešteno na listu %2$s</item>
+    </plurals>
+    <string name="quiet_follows_undo">Opozovi</string>
+    <string name="quiet_follows_checking">Proveravanje %1$d od %2$d</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">Nije moguće proveriti %1$d praćeni nalog</item>
+        <item quantity="few">Nije moguće proveriti %1$d praćena naloga</item>
+        <item quantity="other">Nije moguće proveriti %1$d praćenih naloga</item>
+    </plurals>
+    <string name="quiet_follows_all_active">Svi koje pratite su nedavno objavljivali</string>
+    <string name="quiet_follows_default_list_name">Neaktivni</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">Premesti %1$d osobu</item>
+        <item quantity="few">Premesti %1$d osobe</item>
+        <item quantity="other">Premesti %1$d osoba</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">%1$d osoba</item>
+        <item quantity="few">%1$d osobe</item>
+        <item quantity="other">%1$d osoba</item>
+    </plurals>
+    <string name="quiet_follows_new_list">Nova lista</string>
+    <string name="quiet_follows_new_list_name">Naziv liste</string>
+    <string name="quiet_follows_will_be_created">Biće kreirana</string>
+    <string name="quiet_follows_keep_following">Nastavi praćenje</string>
+    <string name="quiet_follows_add_privately">Dodaj privatno</string>
+    <string name="quiet_follows_select_group">Izaberi sve u grupi %1$s</string>
+    <string name="quiet_follows_selected">Izabrano</string>
+    <string name="quiet_follows_not_selected">Nije izabrano</string>
+    <string name="quiet_follows_choose_list">Izaberite listu</string>
+    <string name="quiet_follows_show_all">Prikaži sve (%1$d)</string>
+    <string name="quiet_follows_keep_following_description">Dodaj ih na listu bez prestanka praćenja</string>
+    <string name="quiet_follows_add_privately_description">Samo vi vidite ko je na listi</string>
+    <string name="quiet_follows_move_short">Premesti %1$d</string>
+    <string name="quiet_follows_unfollow_confirm_title">Prestati da pratite sve izabrane?</string>
+    <string name="quiet_follows_unfollow_confirm_body">Neće biti sačuvani ni na jednoj listi. Da ih ne biste izgubili, radije ih premestite na listu.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">%1$d osoba premeštena na listu %2$s, praćenje prekinuto</item>
+        <item quantity="few">%1$d osobe premeštene na listu %2$s, praćenje prekinuto</item>
+        <item quantity="other">%1$d osoba premešteno na listu %2$s, praćenje prekinuto</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">Premesti i prestani pratiti %1$d</string>
+    <string name="quiet_follows_no_posts_note">Releji nisu imali ništa što su oni potpisali. To može biti problem sa relejom, a ne zatvoren nalog, pa na početku nisu izabrani.</string>
+    <string name="quiet_follows_effect_unfollows">Prestaješ da ih pratiš</string>
+    <string name="quiet_follows_effect_keeps">Nastavljaš da ih pratiš</string>
+    <string name="quiet_follows_private">Privatno</string>
+    <string name="quiet_follows_public">Javno</string>
+    <string name="quiet_follows_wait_for_check">Spremno kada se provera završi</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">nije ništa objavila već %1$s</item>
+        <item quantity="few">nisu ništa objavile već %1$s</item>
+        <item quantity="other">nije ništa objavilo već %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">od %1$d praćenog naloga</item>
+        <item quantity="few">od %1$d praćena naloga</item>
+        <item quantity="other">od %1$d praćenih naloga</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Nedavno objavljivali</string>
+    <string name="lists_follow_sets_empty">Još nema lista praćenja</string>
+    <string name="lists_follow_packs_empty">Još nema paketa praćenja</string>
+    <string name="people_list_not_found_description">Ова листа није на овом уређају. Можда је обрисана или још није стигла са ваших релеја.</string>
+    <string name="file_saved_to_files">Датотека је сачувана у Датотеке</string>
+    <string name="failed_to_save_the_file">Чување датотеке није успело</string>
+    <string name="emoji_copy_url">Копирај URL</string>
+    <string name="blossom_zoom_in">Увећај</string>
+    <string name="blossom_zoom_out">Умањи</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d неуспешно</item>
+        <item quantity="few">%1$d неуспешна</item>
+        <item quantity="other">%1$d неуспешних</item>
+    </plurals>
+    <string name="wot_setting_up_account_title">Ваш налог се још подешава</string>
+    <string name="wot_setting_up_account_body">Ваша мрежа поверења се још учитава. Док не буде спремна, неке поруке и обавештења овде могу бити нежељени.</string>
+    <string name="wot_house_default_title">Подразумевани приказ Brainstorm-а</string>
+    <string name="wot_house_default_action">Подеси своју</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="one">особа у подразумеваном приказу Brainstorm-а</item>
+        <item quantity="few">особе у подразумеваном приказу Brainstorm-а</item>
+        <item quantity="other">особа у подразумеваном приказу Brainstorm-а</item>
+    </plurals>
+    <string name="wot_house_default_body">Сви који немају своју мрежу поверења виде овај исти приказ, рангиран од почетних налога Brainstorm-а. Подесите свој Brainstorm налог да би људи били рангирани према онима које пратите.</string>
+    <string name="wot_turn_off">Искључи мрежу поверења</string>
 </resources>

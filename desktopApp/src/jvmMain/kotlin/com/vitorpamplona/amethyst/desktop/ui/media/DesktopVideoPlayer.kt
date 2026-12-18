@@ -224,6 +224,7 @@ fun DesktopVideoPlayer(
     val scope = rememberCoroutineScope()
     val currentSurfaceOwner by GlobalMediaPlayer.videoSurfaceOwner.collectAsState()
     val isFullscreen by GlobalMediaPlayer.isFullscreen.collectAsState()
+    val savingUrls by SaveMediaAction.saving.collectAsState()
     LaunchedEffect(isActiveVideo, currentSurfaceOwner) {
         // The video is this one and nobody draws it (its owner left): take it over.
         if (isActiveVideo && currentSurfaceOwner == null) GlobalMediaPlayer.claimVideoSurface(surfaceOwner)
@@ -575,7 +576,8 @@ fun DesktopVideoPlayer(
                             GlobalMediaPlayer.setDefaultMute(!GlobalMediaPlayer.defaultMuted)
                         }
                     },
-                    onSave = { scope.launch { SaveMediaAction.saveMedia(url = url) } },
+                    onSave = { SaveMediaAction.launchSave(url) },
+                    saving = url in savingUrls,
                     onFullscreen =
                         if (onFullscreen != null) {
                             {

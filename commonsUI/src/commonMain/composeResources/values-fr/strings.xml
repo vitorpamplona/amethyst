@@ -1401,7 +1401,7 @@
     <string name="show_nprofile_as_a_qr_code">Afficher le nprofile en tant que code QR</string>
     <string name="dm_relays_not_found">Configurer vos relais de messagerie privée</string>
     <string name="dm_relays_not_found_description">Ce paramètre informe tout le monde les relais à utiliser pour vous envoyer des messages. Sans eux, vous risquez de manquer certains messages.</string>
-    <string name="dm_relays_not_found_examples2">De bonnes options sont:\n - auth.nostr1.com (gratuit)\n - inbox.nostr.wine (payant)\n - relay.0xchat.com (gratuit)</string>
+    <string name="dm_relays_not_found_examples2">De bonnes options sont:\n - auth.nostr1.com (gratuit)\n - inbox.nostr.wine (payant)</string>
     <string name="dm_relays_not_found_editing">Insérez entre 1–3 relais pour utiliser de boîte de réception privée. Les relais de boîte de réception MP doivent accepter les messages de tout le monde, mais ne vous permet que de les télécharger.</string>
     <string name="dm_relays_not_found_create_now">Configurer maintenant</string>
     <string name="recipient_missing_dm_relays">Relais de réception DM introuvables. Les messages ne peuvent pas être livrés tant que le destinataire n'a pas configuré sa liste de relais.</string>
@@ -1904,7 +1904,6 @@
     <string name="add_emoji_fab">Ajouter un emoji</string>
     <string name="emoji_add_dialog_title">Ajouter un emoji personnalisé</string>
     <string name="emoji_remove_dialog_title">Supprimer :%1$s: ?</string>
-    <string name="emoji_long_press_hint">Appui long sur un emoji pour le supprimer</string>
     <string name="emoji_pack_is_in_list">"%1$s" est dans votre liste d'emojis</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" n'est pas dans votre liste d'emojis</string>
     <string name="emoji_pack_actions_dialog_title">Actions du pack d'emojis</string>
@@ -2777,6 +2776,7 @@
     <string name="onchain_send_error_backend_not_configured">Le backend de la chaîne Bitcoin n'est pas configuré</string>
     <string name="onchain_send_error_broadcast">Impossible de diffuser la transaction</string>
     <string name="onchain_send_error_build">Impossible de construire la transaction</string>
+    <string name="onchain_send_error_fee_changed">Votre solde a changé depuis l'aperçu et les frais ont augmenté. Rien n'a été envoyé. Vérifiez les nouveaux frais et réessayez.</string>
     <string name="onchain_send_error_load_utxos">Impossible de charger votre solde Bitcoin</string>
     <string name="onchain_send_error_publish_receipt">Paiement envoyé, mais le reçu de zap n'a pas pu être publié</string>
     <plurals name="onchain_send_error_publish_receipt_partial">
@@ -3021,8 +3021,6 @@
     <string name="security_section_filtering_preferences">Préférences de filtrage</string>
     <string name="security_spamming_users_empty">Aucun compte n'a été signalé comme spam lors de cette session.</string>
     <string name="send">Envoyer</string>
-    <string name="send_kind0_to_local_relay_description">Envoyer tous les événements de profil (kind 0) reçus vers votre relais local</string>
-    <string name="send_kind0_to_local_relay_title">Transférer les profils vers le relais local</string>
     <string name="send_payment_cashu_balance">Dépensable pour ce destinataire : %1$s sats</string>
     <string name="send_payment_failed">Paiement échoué</string>
     <string name="send_payment_onchain_txid">Transaction : %1$s</string>
@@ -3249,7 +3247,6 @@
     <string name="nutzap">Nutzap</string>
     <string name="wallet_onchain_public_chip">Public</string>
     <string name="onchain_send_sats_suffix">sats</string>
-    <string name="onchain_send_fee_rate_eta">%1$s sat/vB · %2$s</string>
     <string name="onchain_send_result_transaction">Transaction</string>
     <string name="onchain_send_sats_amount">%1$s sats</string>
     <string name="calendar_collection_description">Description</string>
@@ -7287,6 +7284,16 @@
     <string name="wot_downloading_progress_unknown">%1$s vérifiées</string>
     <string name="wot_waiting_wifi_title">En attente du Wi-Fi</string>
     <string name="wot_waiting_wifi_body">Un gros téléchargement. Il démarre en Wi-Fi.</string>
+    <string name="wot_setting_up_account_title">Votre compte est encore en cours de configuration</string>
+    <string name="wot_setting_up_account_body">Votre Web of Trust est encore en cours de chargement. D'ici là, certains messages et notifications ici peuvent être du spam.</string>
+    <string name="wot_house_default_title">La vue par défaut de Brainstorm</string>
+    <string name="wot_house_default_action">Configurer le mien</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="one">personne dans la vue par défaut de Brainstorm</item>
+        <item quantity="other">personnes dans la vue par défaut de Brainstorm</item>
+    </plurals>
+    <string name="wot_house_default_body">Toute personne sans Web of Trust à elle voit cette même vue, classée depuis les comptes de départ de Brainstorm. Configurez votre compte Brainstorm pour classer les gens à partir de vos abonnements.</string>
+    <string name="wot_turn_off">Désactiver le Web of Trust</string>
     <string name="wot_download_now">Télécharger maintenant</string>
     <string name="wot_no_scores_title">Calcul de vos scores</string>
     <string name="wot_no_scores_body">Généralement quelques minutes. Amethyst revérifiera plus tard.</string>
@@ -11086,4 +11093,145 @@
     <string name="relay_finder_fails_lets_you_delete">Ne vous laisse pas supprimer les MP qui vous sont envoyés</string>
     <string name="relay_checkup_line_leaky_logged_in_dms">N'importe qui connecté peut télécharger vos messages privés</string>
     <string name="relay_checkup_line_leaky_logged_in_private">N'importe qui connecté peut lire vos données privées</string>
+    <string name="wallet_onchain_withdraw">Retirer</string>
+    <string name="wallet_onchain_receive_title">Recevoir des bitcoins</string>
+    <string name="wallet_onchain_receive_network_note">N'envoyez que des bitcoins (BTC), sur le réseau Bitcoin, à cette adresse. Un dépôt reste en attente jusqu'à sa première confirmation.</string>
+    <string name="wallet_onchain_receive_amount_label">Montant à demander (facultatif)</string>
+    <string name="wallet_onchain_copy_payment_link">Copier le lien de paiement</string>
+    <string name="wallet_onchain_withdraw_title">Retirer des bitcoins</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">Adresse bc1…, 1… ou 3…, ou lien bitcoin:</string>
+    <string name="wallet_onchain_withdraw_invalid_address">Ce n'est pas une adresse du réseau principal Bitcoin</string>
+    <string name="wallet_onchain_withdraw_own_address">C'est l'adresse de votre propre portefeuille</string>
+    <string name="wallet_onchain_withdraw_request_from">Demande de paiement : %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Paiement silencieux : le destinataire reçoit une nouvelle adresse que personne d'autre ne peut relier à lui</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Votre signataire ne peut pas payer les adresses de paiement silencieux. Utilisez une adresse Bitcoin classique.</string>
+    <string name="wallet_onchain_withdraw_max">Max</string>
+    <string name="wallet_onchain_withdraw_available">Disponible : %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats sont encore en cours de confirmation et ne peuvent pas encore être envoyés</string>
+    <string name="wallet_onchain_withdraw_below_dust">Le minimum pour cette adresse est de %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">À ces frais, vous pouvez envoyer au plus %1$s sats</string>
+    <string name="wallet_onchain_withdraw_total">Total</string>
+    <string name="wallet_onchain_withdraw_button">Retirer %1$s sats</string>
+    <string name="wallet_onchain_withdraw_success">Retrait envoyé</string>
+    <string name="wallet_onchain_withdraw_irreversible">Les paiements en bitcoin sont irréversibles. Vérifiez l'adresse avant d'envoyer.</string>
+    <string name="wallet_onchain_address_type_legacy">Adresse legacy</string>
+    <string name="wallet_onchain_address_type_script">Adresse de script</string>
+    <string name="wallet_onchain_address_type_segwit">Adresse SegWit</string>
+    <string name="wallet_onchain_address_type_taproot">Adresse Taproot</string>
+    <string name="wallet_onchain_address_type_silent_payment">Adresse de paiement silencieux</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="local_relay_everything_explainer">Amethyst lit vos relais locaux sur chaque écran et y copie tout ce qu'il envoie et reçoit.</string>
+    <string name="local_relay_sync_title">Synchroniser vers les relais locaux</string>
+    <string name="local_relay_sync_description">Copiez vos publications, mentions et messages de vos relais vers vos relais locaux</string>
+    <string name="local_relay_sync_explainer">Les nouveaux événements arrivent sur vos relais locaux dès leur réception. Ceci copie ce qui précède : tout ce que vous avez publié, depuis vos relais de sortie ; tout ce qui vous mentionne, depuis vos relais d'entrée ; et vos messages, depuis vos relais de messagerie privée. Les relais compatibles NIP-77 n'envoient que ce qui manque. Amethyst synchronise aussi en arrière-plan toutes les quelques heures.</string>
+    <string name="local_relay_sync_now">Synchroniser maintenant</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">%1$d événement copié</item>
+        <item quantity="other">%1$d événements copiés</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">événement copié</item>
+        <item quantity="other">événements copiés</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">%1$d relais sur %2$d terminé</item>
+        <item quantity="other">%1$d relais sur %2$d terminés</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Dernière synchro : %1$s</string>
+    <string name="local_relay_sync_status_waiting">En attente</string>
+    <string name="local_relay_sync_status_syncing">Synchronisation</string>
+    <string name="local_relay_sync_status_done">Terminé</string>
+    <string name="local_relay_sync_status_paged">Terminé, sans NIP-77</string>
+    <string name="local_relay_sync_status_failed">Échec : %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Ajoutez d'abord un relais local.</string>
+    <string name="local_relay_sync_no_sources">Vous n'avez aucun relais de sortie, d'entrée ou de messagerie privée à copier.</string>
+    <string name="local_relay_sync_unavailable">La synchronisation n'est pas disponible dans cette version.</string>
+    <string name="local_relay_sync_unreachable">Impossible de joindre %1$s.</string>
+    <string name="local_relay_sync_cancelled">Synchronisation annulée.</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">Abonnements inactifs</string>
+    <string name="quiet_follows_entry_description">Trouvez les personnes que vous suivez qui ne publient plus</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">%1$d personne n'a rien publié depuis %2$s</item>
+        <item quantity="other">%1$d personnes n'ont rien publié depuis %2$s</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 mois</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">De 6 à 12 mois</string>
+    <string name="quiet_follows_bucket_one_to_two_years">De 1 à 2 ans</string>
+    <string name="quiet_follows_bucket_over_two_years">Plus de 2 ans</string>
+    <string name="quiet_follows_bucket_no_posts_found">Aucune publication trouvée</string>
+    <string name="quiet_follows_no_posts">Aucune publication</string>
+    <string name="quiet_follows_unfollow_count">Ne plus suivre %1$d</string>
+    <string name="quiet_follows_move_count">Déplacer %1$d vers %2$s</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">%1$d désabonnement</item>
+        <item quantity="other">%1$d désabonnements</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">%1$d déplacé vers %2$s</item>
+        <item quantity="other">%1$d déplacés vers %2$s</item>
+    </plurals>
+    <string name="quiet_follows_undo">Annuler</string>
+    <string name="quiet_follows_checking">Vérification %1$d sur %2$d</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">%1$d abonnement n'a pas pu être vérifié</item>
+        <item quantity="other">%1$d abonnements n'ont pas pu être vérifiés</item>
+    </plurals>
+    <string name="quiet_follows_all_active">Toutes les personnes que vous suivez ont publié récemment</string>
+    <string name="quiet_follows_default_list_name">Inactifs</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">Déplacer %1$d personne</item>
+        <item quantity="other">Déplacer %1$d personnes</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">%1$d personne</item>
+        <item quantity="other">%1$d personnes</item>
+    </plurals>
+    <string name="quiet_follows_new_list">Nouvelle liste</string>
+    <string name="quiet_follows_new_list_name">Nom de la liste</string>
+    <string name="quiet_follows_will_be_created">Sera créée</string>
+    <string name="quiet_follows_keep_following">Continuer à suivre</string>
+    <string name="quiet_follows_add_privately">Ajouter en privé</string>
+    <string name="quiet_follows_select_group">Tout sélectionner dans %1$s</string>
+    <string name="quiet_follows_selected">Sélectionné</string>
+    <string name="quiet_follows_not_selected">Non sélectionné</string>
+    <string name="quiet_follows_choose_list">Choisir une liste</string>
+    <string name="quiet_follows_show_all">Tout afficher (%1$d)</string>
+    <string name="quiet_follows_keep_following_description">Les ajouter à la liste sans vous désabonner</string>
+    <string name="quiet_follows_add_privately_description">Vous seul voyez qui figure dans la liste</string>
+    <string name="quiet_follows_move_short">Déplacer %1$d</string>
+    <string name="quiet_follows_unfollow_confirm_title">Ne plus suivre toutes les personnes sélectionnées ?</string>
+    <string name="quiet_follows_unfollow_confirm_body">Elles ne seront enregistrées dans aucune liste. Pour les garder, déplacez-les plutôt vers une liste.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">%1$d déplacé vers %2$s et plus suivi</item>
+        <item quantity="other">%1$d déplacés vers %2$s et plus suivis</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">Déplacer et ne plus suivre %1$d</string>
+    <string name="quiet_follows_no_posts_note">Les relais n'avaient rien de signé par eux. Cela peut venir d'un problème de relais plutôt que d'un compte fermé, ils sont donc désélectionnés au départ.</string>
+    <string name="quiet_follows_effect_unfollows">Vous ne les suivrez plus</string>
+    <string name="quiet_follows_effect_keeps">Vous continuerez à les suivre</string>
+    <string name="quiet_follows_private">Privé</string>
+    <string name="quiet_follows_public">Public</string>
+    <string name="quiet_follows_wait_for_check">Disponible une fois la vérification terminée</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">n'a rien publié depuis %1$s</item>
+        <item quantity="other">n'ont rien publié depuis %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">sur %1$d abonnement</item>
+        <item quantity="other">sur %1$d abonnements</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Publié récemment</string>
+    <string name="lists_follow_sets_empty">Aucune liste de suivi pour l'instant</string>
+    <string name="lists_follow_packs_empty">Aucun pack à suivre pour l'instant</string>
+    <string name="people_list_not_found_description">Cette liste n'est pas sur cet appareil. Elle a peut-être été supprimée, ou elle n'est pas encore arrivée de vos relais.</string>
+    <string name="file_saved_to_files">Fichier enregistré dans Fichiers</string>
+    <string name="failed_to_save_the_file">Échec de l'enregistrement du fichier</string>
+    <string name="emoji_copy_url">Copier l'URL</string>
+    <string name="blossom_zoom_in">Agrandir</string>
+    <string name="blossom_zoom_out">Réduire</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d en échec</item>
+        <item quantity="other">%1$d en échec</item>
+    </plurals>
 </resources>

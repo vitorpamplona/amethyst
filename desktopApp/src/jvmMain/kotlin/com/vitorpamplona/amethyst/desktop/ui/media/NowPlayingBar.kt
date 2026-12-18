@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -46,7 +47,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -74,7 +74,6 @@ import com.vitorpamplona.amethyst.desktop.service.media.VideoThumbnailCache
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 import java.net.URLDecoder
 
 enum class MediaType { AUDIO, VIDEO }
@@ -99,7 +98,7 @@ fun NowPlayingBar(modifier: Modifier = Modifier) {
     val activeState = if (shownState.url != null) shownState else lastState[0] ?: shownState
     val url = activeState.url
 
-    val scope = rememberCoroutineScope()
+    val savingUrls by SaveMediaAction.saving.collectAsState()
 
     AnimatedVisibility(
         visible = visible,
@@ -118,7 +117,8 @@ fun NowPlayingBar(modifier: Modifier = Modifier) {
             onToggleMute = { if (isVideo) GlobalMediaPlayer.toggleVideoMute() else GlobalMediaPlayer.toggleAudioMute() },
             onVolumeChange = { if (isVideo) GlobalMediaPlayer.setVideoVolume(it) else GlobalMediaPlayer.setAudioVolume(it) },
             // Captures the url, not the state that changes every tick, so the button can skip.
-            onSave = { url?.let { scope.launch { SaveMediaAction.saveMedia(url = it) } } },
+            onSave = { url?.let { SaveMediaAction.launchSave(it) } },
+            saving = url != null && url in savingUrls,
             onFullscreen = GlobalMediaPlayer::toggleFullscreen,
             onStop = { if (isVideo) GlobalMediaPlayer.stopVideo() else GlobalMediaPlayer.stopAudio() },
         )
@@ -145,6 +145,7 @@ internal fun NowPlayingBarContent(
     onFullscreen: () -> Unit,
     onStop: () -> Unit,
     modifier: Modifier = Modifier,
+    saving: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     val secondary = colors.onSurfaceVariant
@@ -209,7 +210,14 @@ internal fun NowPlayingBarContent(
                 }
 
                 if (!compact) {
-                    BarButton(MaterialSymbols.SaveAlt, stringRes(Res.string.accessibility_download_for_offline), onSave)
+                    if (saving) {
+                        // The save is downloading: a second click would start another.
+                        Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = secondary)
+                        }
+                    } else {
+                        BarButton(MaterialSymbols.SaveAlt, stringRes(Res.string.accessibility_download_for_offline), onSave)
+                    }
                     if (type == MediaType.VIDEO) {
                         BarButton(MaterialSymbols.Fullscreen, stringRes(Res.string.video_player_settings_action_fullscreen), onFullscreen)
                     }

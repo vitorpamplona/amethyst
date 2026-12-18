@@ -1323,7 +1323,7 @@
     <string name="show_nprofile_as_a_qr_code">Montri nprofile kiel QR-kodon</string>
     <string name="dm_relays_not_found">Agordu viajn Privatajn Enskatolajn relay-ojn</string>
     <string name="dm_relays_not_found_description">Ĉi tiu agordo sciigas ĉiujn kiujn relay-ojn uzi kiam sendante mesaĝojn al vi. Sen ili vi eble perdos kelkajn mesaĝojn.</string>
-    <string name="dm_relays_not_found_examples2">Bonaj opcioj estas:\n - auth.nostr1.com (senpaga)\n - inbox.nostr.wine (pagenda)\n - relay.0xchat.com (senpaga)</string>
+    <string name="dm_relays_not_found_examples2">Bonaj opcioj estas:\n - auth.nostr1.com (senpaga)\n - inbox.nostr.wine (pagenda)</string>
     <string name="dm_relays_not_found_editing">Enigu inter 1–3 relay-ojn por funkci kiel via privata enkomunkilo. DM Enskatolaj relay-oj devus akcepti ajnan mesaĝon de iu ajn, sed nur permesi al vi elŝuti ilin.</string>
     <string name="dm_relays_not_found_create_now">Agordi nun</string>
     <string name="recipient_missing_dm_relays">DM-enskatolaj relay-oj ne trovitaj. Mesaĝoj ne povas esti liveritaj ĝis ili agordas sian relay-liston.</string>
@@ -1795,7 +1795,6 @@
     <string name="add_emoji_fab">Aldoni emodžion</string>
     <string name="emoji_add_dialog_title">Aldoni propran emodžion</string>
     <string name="emoji_remove_dialog_title">Forigi :%1$s:?</string>
-    <string name="emoji_long_press_hint">Longe premu emodžion por forigi ĝin</string>
     <string name="emoji_pack_is_in_list">„%1$s" estas en via emodžio-listo</string>
     <string name="emoji_pack_is_not_in_list">„%1$s" ne estas en via emodžio-listo</string>
     <string name="emoji_pack_actions_dialog_title">Agoj de emodžio-pako</string>
@@ -2635,6 +2634,7 @@
     <string name="onchain_send_error_backend_not_configured">Bitcoin-ĉena fondaĵo ne estas agordita</string>
     <string name="onchain_send_error_broadcast">Ne eblis elsendi la transakcion</string>
     <string name="onchain_send_error_build">Ne eblis konstrui la transakcion</string>
+    <string name="onchain_send_error_fee_changed">Via saldo ŝanĝiĝis ekde la antaŭrigardo kaj la kotizo altiĝis. Nenio estis sendita. Kontrolu la novan kotizon kaj reprovu.</string>
     <string name="onchain_send_error_load_utxos">Ne eblis ŝargi vian Bitcoin-saldon</string>
     <string name="onchain_send_error_publish_receipt">Pago sendita, sed la Zap-kvitanco ne povis esti publikigita</string>
     <plurals name="onchain_send_error_publish_receipt_partial">
@@ -2841,8 +2841,6 @@
     <string name="security_section_filtering_preferences">Filtraj preferoj</string>
     <string name="security_spamming_users_empty">Neniuj kontoj estis flagitaj kiel spamo en tiu ĉi sesio.</string>
     <string name="send">Sendi</string>
-    <string name="send_kind0_to_local_relay_description">Sendi ĉiujn ricevitajn profilajn (tipo 0) eventojn al via loka relay</string>
-    <string name="send_kind0_to_local_relay_title">Plusendi profilojn al loka relay</string>
     <string name="send_payment_cashu_balance">Elspendebla por tiu ĉi ricevanto: %1$s sats</string>
     <string name="send_payment_failed">Pago malsukcesis</string>
     <string name="send_payment_onchain_txid">Transakcio: %1$s</string>
@@ -3024,7 +3022,6 @@
     <string name="cashu_mint_reachable_named">✓ %1$s</string>
     <string name="nutzap">Nutzap</string>
     <string name="onchain_send_sats_suffix">sats</string>
-    <string name="onchain_send_fee_rate_eta">%1$s sat/vB · %2$s</string>
     <string name="onchain_send_sats_amount">%1$s sats</string>
     <string name="reactions_settings_zap">Zap</string>
     <string name="relay_info">Relay %1$s</string>
@@ -3851,4 +3848,156 @@
     <string name="relay_finder_fails_lets_you_delete">Ne lasas vin forigi DM-ojn senditajn al vi</string>
     <string name="relay_checkup_line_leaky_logged_in_dms">Ĉiu, kiu ensalutas, povas elŝuti viajn privatajn mesaĝojn</string>
     <string name="relay_checkup_line_leaky_logged_in_private">Ĉiu, kiu ensalutas, povas legi viajn privatajn datumojn</string>
+    <string name="wallet_onchain_withdraw">Elpreni</string>
+    <string name="wallet_onchain_receive_title">Ricevi bitcoin</string>
+    <string name="wallet_onchain_receive_network_note">Sendu al ĉi tiu adreso nur bitcoin (BTC), per la reto Bitcoin. Deponaĵo aperas kiel atendanta ĝis sia unua konfirmo.</string>
+    <string name="wallet_onchain_receive_amount_label">Petata sumo (nedeviga)</string>
+    <string name="wallet_onchain_copy_payment_link">Kopii pagan ligilon</string>
+    <string name="wallet_onchain_withdraw_title">Elpreni bitcoin</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">Adreso bc1…, 1… aŭ 3…, aŭ ligilo bitcoin:</string>
+    <string name="wallet_onchain_withdraw_invalid_address">Ne estas adreso de la ĉefa reto de Bitcoin</string>
+    <string name="wallet_onchain_withdraw_own_address">Ĉi tio estas la adreso de via propra monujo</string>
+    <string name="wallet_onchain_withdraw_request_from">Pagopeto: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Silenta pago: la ricevonto ricevas novan adreson, kiun neniu alia povas ligi al li</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Via subskribilo ne povas pagi al adresoj de silentaj pagoj. Uzu ordinaran bitcoin-adreson.</string>
+    <string name="wallet_onchain_withdraw_max">Maks.</string>
+    <string name="wallet_onchain_withdraw_available">Disponebla: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats ankoraŭ konfirmiĝas kaj ankoraŭ ne sendeblas</string>
+    <string name="wallet_onchain_withdraw_below_dust">La minimumo por ĉi tiu adreso estas %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">Kun ĉi tiu kotizo vi povas sendi maksimume %1$s sats</string>
+    <string name="wallet_onchain_withdraw_total">Sumo</string>
+    <string name="wallet_onchain_withdraw_button">Elpreni %1$s sats</string>
+    <string name="wallet_onchain_withdraw_success">Elpreno sendita</string>
+    <string name="wallet_onchain_withdraw_irreversible">Bitcoin-pagoj ne estas malfareblaj. Kontrolu la adreson antaŭ ol sendi.</string>
+    <string name="wallet_onchain_address_type_legacy">Malnova adreso</string>
+    <string name="wallet_onchain_address_type_script">Skripta adreso</string>
+    <string name="wallet_onchain_address_type_segwit">SegWit-adreso</string>
+    <string name="wallet_onchain_address_type_taproot">Taproot-adreso</string>
+    <string name="wallet_onchain_address_type_silent_payment">Adreso de silenta pago</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="wallet_copied">Kopiita</string>
+    <string name="local_relay_everything_explainer">Amethyst legas el viaj lokaj relay-oj en ĉiu ekrano kaj kopias al ili ĉion, kion ĝi sendas kaj ricevas.</string>
+    <string name="local_relay_sync_title">Sinkronigi al lokaj relay-oj</string>
+    <string name="local_relay_sync_description">Kopiu viajn afiŝojn, menciojn kaj mesaĝojn el viaj relay-oj al viaj lokaj relay-oj</string>
+    <string name="local_relay_sync_explainer">Novaj eventoj atingas viajn lokajn relay-ojn tuj kiam ili alvenas. Ĉi tio kopias tion, kio venis antaŭe: ĉion, kion vi afiŝis, el viaj elirkestaj relay-oj; ĉion, kio mencias vin, el viaj enirkestaj relay-oj; kaj viajn mesaĝojn, el viaj DM-enirkestaj relay-oj. Relay-oj, kiuj subtenas NIP-77, sendas nur tion, kio mankas. Amethyst ankaŭ sinkronigas fone ĉiujn kelkajn horojn.</string>
+    <string name="local_relay_sync_now">Sinkronigi nun</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">%1$d evento kopiita</item>
+        <item quantity="other">%1$d eventoj kopiitaj</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">evento kopiita</item>
+        <item quantity="other">eventoj kopiitaj</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">%1$d el %2$d relajso finita</item>
+        <item quantity="other">%1$d el %2$d relajsoj finitaj</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Lasta sinkronigo: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Atendante</string>
+    <string name="local_relay_sync_status_syncing">Sinkronigante</string>
+    <string name="local_relay_sync_status_done">Farite</string>
+    <string name="local_relay_sync_status_paged">Farite, sen NIP-77</string>
+    <string name="local_relay_sync_status_failed">Malsukcesis: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Unue aldonu lokan relay-on.</string>
+    <string name="local_relay_sync_no_sources">Vi ne havas elirkestajn, enirkestajn aŭ DM-enirkestajn relay-ojn por kopii.</string>
+    <string name="local_relay_sync_unavailable">Sinkronigo ne disponeblas en ĉi tiu versio.</string>
+    <string name="local_relay_sync_unreachable">Ne eblis atingi %1$s.</string>
+    <string name="local_relay_sync_cancelled">Sinkronigo nuligita.</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">Silentaj sekvatoj</string>
+    <string name="quiet_follows_entry_description">Trovu la homojn, kiujn vi sekvas kaj kiuj ĉesis afiŝi</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">%1$d persono ne afiŝis dum %2$s</item>
+        <item quantity="other">%1$d personoj ne afiŝis dum %2$s</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 monatoj</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">6 ĝis 12 monatoj</string>
+    <string name="quiet_follows_bucket_one_to_two_years">1 ĝis 2 jaroj</string>
+    <string name="quiet_follows_bucket_over_two_years">Pli ol 2 jaroj</string>
+    <string name="quiet_follows_bucket_no_posts_found">Neniuj afiŝoj trovitaj</string>
+    <string name="quiet_follows_no_posts">Neniuj afiŝoj</string>
+    <string name="quiet_follows_unfollow_count">Malsekvi %1$d</string>
+    <string name="quiet_follows_move_count">Movi %1$d al %2$s</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">%1$d malsekvita</item>
+        <item quantity="other">%1$d malsekvitaj</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">%1$d movita al %2$s</item>
+        <item quantity="other">%1$d movitaj al %2$s</item>
+    </plurals>
+    <string name="quiet_follows_undo">Malfari</string>
+    <string name="quiet_follows_checking">Kontrolante %1$d el %2$d</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">%1$d sekvato ne kontroleblis</item>
+        <item quantity="other">%1$d sekvatoj ne kontroleblis</item>
+    </plurals>
+    <string name="quiet_follows_all_active">Ĉiuj, kiujn vi sekvas, afiŝis lastatempe</string>
+    <string name="quiet_follows_default_list_name">Dormantaj</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">Movi %1$d personon</item>
+        <item quantity="other">Movi %1$d personojn</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">%1$d persono</item>
+        <item quantity="other">%1$d personoj</item>
+    </plurals>
+    <string name="quiet_follows_new_list">Nova listo</string>
+    <string name="quiet_follows_new_list_name">Nomo de listo</string>
+    <string name="quiet_follows_will_be_created">Estos kreita</string>
+    <string name="quiet_follows_keep_following">Daŭre sekvi</string>
+    <string name="quiet_follows_add_privately">Aldoni private</string>
+    <string name="quiet_follows_select_group">Elekti ĉiujn en %1$s</string>
+    <string name="quiet_follows_selected">Elektita</string>
+    <string name="quiet_follows_not_selected">Ne elektita</string>
+    <string name="quiet_follows_choose_list">Elektu liston</string>
+    <string name="quiet_follows_show_all">Montri ĉiujn %1$d</string>
+    <string name="quiet_follows_keep_following_description">Aldoni ilin al la listo sen malsekvi</string>
+    <string name="quiet_follows_add_privately_description">Nur vi povas vidi kiu estas en la listo</string>
+    <string name="quiet_follows_move_short">Movi %1$d</string>
+    <string name="quiet_follows_unfollow_confirm_title">Malsekvi ĉiujn elektitajn?</string>
+    <string name="quiet_follows_unfollow_confirm_body">Ili ne estos konservitaj en iu listo. Por ne perdi ilin, movu ilin al listo anstataŭe.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">%1$d movita al %2$s kaj malsekvita</item>
+        <item quantity="other">%1$d movitaj al %2$s kaj malsekvitaj</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">Movi kaj malsekvi %1$d</string>
+    <string name="quiet_follows_no_posts_note">La plusendiloj havis nenion subskribitan de ili. Tio povas esti problemo de plusendilo prefere ol fermita konto, do ili komence ne estas elektitaj.</string>
+    <string name="quiet_follows_effect_unfollows">Malsekvas ilin</string>
+    <string name="quiet_follows_effect_keeps">Daŭre sekvas ilin</string>
+    <string name="quiet_follows_private">Privata</string>
+    <string name="quiet_follows_public">Publika</string>
+    <string name="quiet_follows_wait_for_check">Preta post la fino de la kontrolo</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">ne afiŝis dum %1$s</item>
+        <item quantity="other">ne afiŝis dum %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">el %1$d sekvato</item>
+        <item quantity="other">el %1$d sekvatoj</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Afiŝis lastatempe</string>
+    <string name="lists_follow_sets_empty">Ankoraŭ neniuj sekvlistoj</string>
+    <string name="lists_follow_packs_empty">Ankoraŭ neniuj sekvi-pakaĵoj</string>
+    <string name="people_list_not_found_description">Ĉi tiu listo ne estas en ĉi tiu aparato. Eble ĝi estis forigita, aŭ ĝi ankoraŭ ne alvenis de viaj relajsoj.</string>
+    <string name="file_saved_to_files">Dosiero konservita en Dosieroj</string>
+    <string name="failed_to_save_the_file">Malsukcesis konservi la dosieron</string>
+    <string name="emoji_copy_url">Kopii URL</string>
+    <string name="blossom_zoom_in">Zomi</string>
+    <string name="blossom_zoom_out">Malzomi</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d malsukcesis</item>
+        <item quantity="other">%1$d malsukcesis</item>
+    </plurals>
+    <string name="wot_setting_up_account_title">Via konto ankoraŭ estas agordata</string>
+    <string name="wot_setting_up_account_body">Via Reto de Fido ankoraŭ ŝargiĝas. Ĝis ĝi pretos, kelkaj mesaĝoj kaj sciigoj ĉi tie povas esti trudmesaĝoj.</string>
+    <string name="wot_house_default_title">La defaŭlta vido de Brainstorm</string>
+    <string name="wot_house_default_action">Agordi mian propran</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="one">persono en la defaŭlta vido de Brainstorm</item>
+        <item quantity="other">personoj en la defaŭlta vido de Brainstorm</item>
+    </plurals>
+    <string name="wot_house_default_body">Ĉiu sen propra Reto de Fido vidas ĉi tiun saman vidon, rangigitan de la komencaj kontoj de Brainstorm. Agordu vian konton ĉe Brainstorm por rangigi homojn laŭ tiuj, kiujn vi sekvas.</string>
+    <string name="wot_turn_off">Malŝalti la Reton de Fido</string>
 </resources>

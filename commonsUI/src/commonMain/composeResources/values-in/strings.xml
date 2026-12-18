@@ -1289,7 +1289,7 @@
     <string name="show_nprofile_as_a_qr_code">Tampilkan nprofile sebagai kode QR</string>
     <string name="dm_relays_not_found">Siapkan relay Kotak Masuk Pribadi Anda</string>
     <string name="dm_relays_not_found_description">Pengaturan ini memberi tahu semua orang relay mana yang digunakan saat mengirim pesan kepada Anda. Tanpa pengaturan ini, Anda mungkin melewatkan beberapa pesan.</string>
-    <string name="dm_relays_not_found_examples2">Pilihan yang baik:\n - auth.nostr1.com (gratis)\n - inbox.nostr.wine (berbayar)\n - relay.0xchat.com (gratis)</string>
+    <string name="dm_relays_not_found_examples2">Pilihan yang baik:\n - auth.nostr1.com (gratis)\n - inbox.nostr.wine (berbayar)</string>
     <string name="dm_relays_not_found_editing">Masukkan 1–3 relay sebagai kotak masuk pribadi Anda. Relay Kotak Masuk DM harus menerima pesan dari siapa saja, tetapi hanya mengizinkan Anda untuk mengunduhnya.</string>
     <string name="dm_relays_not_found_create_now">Siapkan sekarang</string>
     <string name="recipient_missing_dm_relays">Relay kotak masuk DM tidak ditemukan. Pesan tidak dapat terkirim sampai mereka mengonfigurasi daftar relay mereka.</string>
@@ -1734,7 +1734,6 @@
     <string name="add_emoji_fab">Tambah emoji</string>
     <string name="emoji_add_dialog_title">Tambah emoji kustom</string>
     <string name="emoji_remove_dialog_title">Hapus :%1$s:?</string>
-    <string name="emoji_long_press_hint">Tekan lama emoji untuk menghapusnya</string>
     <string name="emoji_pack_is_in_list">"%1$s" ada di daftar emoji Anda</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" tidak ada di daftar emoji Anda</string>
     <string name="emoji_pack_actions_dialog_title">Tindakan paket emoji</string>
@@ -2527,6 +2526,7 @@
     <string name="onchain_send_error_backend_not_configured">Backend chain Bitcoin belum dikonfigurasi</string>
     <string name="onchain_send_error_broadcast">Tidak dapat menyiarkan transaksi</string>
     <string name="onchain_send_error_build">Tidak dapat membangun transaksi</string>
+    <string name="onchain_send_error_fee_changed">Saldo Anda berubah sejak pratinjau dan biayanya naik. Tidak ada yang dikirim. Periksa biaya baru dan coba lagi.</string>
     <string name="onchain_send_error_load_utxos">Tidak dapat memuat saldo Bitcoin Anda</string>
     <string name="onchain_send_error_publish_receipt">Pembayaran terkirim, tetapi tanda terima zap tidak dapat dipublikasikan</string>
     <plurals name="onchain_send_error_publish_receipt_partial">
@@ -2723,8 +2723,6 @@
     <string name="security_section_filtering_preferences">Preferensi filter</string>
     <string name="security_spamming_users_empty">Tidak ada akun yang ditandai sebagai spam dalam sesi ini.</string>
     <string name="send">Kirim</string>
-    <string name="send_kind0_to_local_relay_description">Kirim semua event profil (kind 0) yang diterima ke relay lokal Anda</string>
-    <string name="send_kind0_to_local_relay_title">Teruskan profil ke relay lokal</string>
     <string name="send_payment_cashu_balance">Dapat dibelanjakan untuk penerima ini: %1$s sats</string>
     <string name="send_payment_failed">Pembayaran gagal</string>
     <string name="send_payment_onchain_txid">Transaksi: %1$s</string>
@@ -2921,7 +2919,6 @@
     <string name="cashu_mint_reachable_named">✓ %1$s</string>
     <string name="nutzap">Nutzap</string>
     <string name="onchain_send_sats_suffix">sats</string>
-    <string name="onchain_send_fee_rate_eta">%1$s sat/vB · %2$s</string>
     <string name="onchain_send_sats_amount">%1$s sats</string>
     <string name="markdown_edit">Edit</string>
     <string name="reactions_settings_boost">Boost</string>
@@ -3732,4 +3729,142 @@
     <string name="relay_finder_fails_lets_you_delete">Tidak mengizinkan Anda menghapus DM yang dikirim kepada Anda</string>
     <string name="relay_checkup_line_leaky_logged_in_dms">Siapa pun yang masuk bisa mengunduh DM Anda</string>
     <string name="relay_checkup_line_leaky_logged_in_private">Siapa pun yang masuk bisa membaca data privat Anda</string>
+    <string name="wallet_onchain_withdraw">Tarik</string>
+    <string name="wallet_onchain_receive_title">Terima bitcoin</string>
+    <string name="wallet_onchain_receive_network_note">Kirim hanya bitcoin (BTC), lewat jaringan Bitcoin, ke alamat ini. Setoran tampil sebagai tertunda sampai konfirmasi pertamanya.</string>
+    <string name="wallet_onchain_receive_amount_label">Jumlah yang diminta (opsional)</string>
+    <string name="wallet_onchain_copy_payment_link">Salin tautan pembayaran</string>
+    <string name="wallet_onchain_withdraw_title">Tarik bitcoin</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">Alamat bc1…, 1… atau 3…, atau tautan bitcoin:</string>
+    <string name="wallet_onchain_withdraw_invalid_address">Bukan alamat mainnet Bitcoin</string>
+    <string name="wallet_onchain_withdraw_own_address">Ini alamat dompet Anda sendiri</string>
+    <string name="wallet_onchain_withdraw_request_from">Permintaan pembayaran: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Pembayaran senyap: penerima mendapat alamat baru yang tidak bisa dikaitkan orang lain dengannya</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Penanda tangan Anda tidak bisa membayar ke alamat pembayaran senyap. Gunakan alamat Bitcoin biasa.</string>
+    <string name="wallet_onchain_withdraw_max">Maks</string>
+    <string name="wallet_onchain_withdraw_available">Tersedia: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats masih menunggu konfirmasi dan belum bisa dikirim</string>
+    <string name="wallet_onchain_withdraw_below_dust">Minimum untuk alamat ini adalah %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">Dengan biaya ini Anda bisa mengirim paling banyak %1$s sats</string>
+    <string name="wallet_onchain_withdraw_total">Total</string>
+    <string name="wallet_onchain_withdraw_button">Tarik %1$s sats</string>
+    <string name="wallet_onchain_withdraw_success">Penarikan terkirim</string>
+    <string name="wallet_onchain_withdraw_irreversible">Pembayaran bitcoin tidak bisa dibatalkan. Periksa alamat sebelum mengirim.</string>
+    <string name="wallet_onchain_address_type_legacy">Alamat lama</string>
+    <string name="wallet_onchain_address_type_script">Alamat skrip</string>
+    <string name="wallet_onchain_address_type_segwit">Alamat SegWit</string>
+    <string name="wallet_onchain_address_type_taproot">Alamat Taproot</string>
+    <string name="wallet_onchain_address_type_silent_payment">Alamat pembayaran senyap</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="wallet_copied">Disalin</string>
+    <string name="local_relay_everything_explainer">Amethyst membaca dari relay lokal Anda di setiap layar dan menyalin semua yang dikirim dan diterimanya ke sana.</string>
+    <string name="local_relay_sync_title">Sinkronkan ke Relay Lokal</string>
+    <string name="local_relay_sync_description">Salin postingan, sebutan, dan pesan Anda dari relay Anda ke relay lokal</string>
+    <string name="local_relay_sync_explainer">Event baru sampai di relay lokal Anda begitu tiba. Ini menyalin yang sebelumnya: semua yang Anda posting, dari relay outbox Anda; semua yang menyebut Anda, dari relay inbox Anda; dan pesan Anda, dari relay inbox DM Anda. Relay yang mendukung NIP-77 hanya mengirim yang belum ada. Amethyst juga menyinkronkan di latar belakang setiap beberapa jam.</string>
+    <string name="local_relay_sync_now">Sinkronkan sekarang</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="other">%1$d event disalin</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="other">event disalin</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="other">%1$d dari %2$d relay selesai</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Sinkronisasi terakhir: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Menunggu</string>
+    <string name="local_relay_sync_status_syncing">Menyinkronkan</string>
+    <string name="local_relay_sync_status_done">Selesai</string>
+    <string name="local_relay_sync_status_paged">Selesai, tanpa NIP-77</string>
+    <string name="local_relay_sync_status_failed">Gagal: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Tambahkan relay lokal terlebih dahulu.</string>
+    <string name="local_relay_sync_no_sources">Anda tidak punya relay outbox, inbox, atau inbox DM untuk disalin.</string>
+    <string name="local_relay_sync_unavailable">Sinkronisasi tidak tersedia di versi ini.</string>
+    <string name="local_relay_sync_unreachable">Tidak dapat menjangkau %1$s.</string>
+    <string name="local_relay_sync_cancelled">Sinkronisasi dibatalkan.</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">Ikutan yang sepi</string>
+    <string name="quiet_follows_entry_description">Temukan orang yang Anda ikuti yang berhenti memposting</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="other">%1$d orang belum memposting dalam %2$s</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 bulan</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">6 hingga 12 bulan</string>
+    <string name="quiet_follows_bucket_one_to_two_years">1 hingga 2 tahun</string>
+    <string name="quiet_follows_bucket_over_two_years">Lebih dari 2 tahun</string>
+    <string name="quiet_follows_bucket_no_posts_found">Tidak ada postingan ditemukan</string>
+    <string name="quiet_follows_no_posts">Tidak ada postingan</string>
+    <string name="quiet_follows_unfollow_count">Berhenti mengikuti %1$d</string>
+    <string name="quiet_follows_move_count">Pindahkan %1$d ke %2$s</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="other">%1$d berhenti diikuti</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="other">%1$d dipindahkan ke %2$s</item>
+    </plurals>
+    <string name="quiet_follows_undo">Urungkan</string>
+    <string name="quiet_follows_checking">Memeriksa %1$d dari %2$d</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="other">%1$d ikutan tidak dapat diperiksa</item>
+    </plurals>
+    <string name="quiet_follows_all_active">Semua orang yang Anda ikuti baru-baru ini memposting</string>
+    <string name="quiet_follows_default_list_name">Tidak Aktif</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="other">Pindahkan %1$d orang</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="other">%1$d orang</item>
+    </plurals>
+    <string name="quiet_follows_new_list">Daftar baru</string>
+    <string name="quiet_follows_new_list_name">Nama daftar</string>
+    <string name="quiet_follows_will_be_created">Akan dibuat</string>
+    <string name="quiet_follows_keep_following">Tetap ikuti</string>
+    <string name="quiet_follows_add_privately">Tambahkan secara privat</string>
+    <string name="quiet_follows_select_group">Pilih semua orang di %1$s</string>
+    <string name="quiet_follows_selected">Dipilih</string>
+    <string name="quiet_follows_not_selected">Tidak dipilih</string>
+    <string name="quiet_follows_choose_list">Pilih daftar</string>
+    <string name="quiet_follows_show_all">Tampilkan semua %1$d</string>
+    <string name="quiet_follows_keep_following_description">Tambahkan ke daftar tanpa berhenti mengikuti</string>
+    <string name="quiet_follows_add_privately_description">Hanya Anda yang bisa melihat siapa saja di daftar</string>
+    <string name="quiet_follows_move_short">Pindahkan %1$d</string>
+    <string name="quiet_follows_unfollow_confirm_title">Berhenti mengikuti semua yang dipilih?</string>
+    <string name="quiet_follows_unfollow_confirm_body">Mereka tidak akan disimpan ke daftar mana pun. Agar tetap tercatat, pindahkan mereka ke daftar saja.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="other">%1$d dipindahkan ke %2$s dan berhenti diikuti</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">Pindahkan dan berhenti mengikuti %1$d</string>
+    <string name="quiet_follows_no_posts_note">Relai tidak memiliki apa pun yang ditandatangani oleh mereka. Itu bisa jadi masalah relai, bukan akun yang ditutup, jadi awalnya mereka tidak dipilih.</string>
+    <string name="quiet_follows_effect_unfollows">Berhenti mengikuti mereka</string>
+    <string name="quiet_follows_effect_keeps">Tetap mengikuti mereka</string>
+    <string name="quiet_follows_private">Privat</string>
+    <string name="quiet_follows_public">Publik</string>
+    <string name="quiet_follows_wait_for_check">Siap setelah pemeriksaan selesai</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="other">belum memposting dalam %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="other">dari %1$d ikutan</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Baru-baru ini memposting</string>
+    <string name="lists_follow_sets_empty">Belum ada daftar ikut</string>
+    <string name="lists_follow_packs_empty">Belum ada paket ikuti</string>
+    <string name="people_list_not_found_description">Daftar ini tidak ada di perangkat ini. Mungkin sudah dihapus, atau belum tiba dari relay Anda.</string>
+    <string name="file_saved_to_files">File disimpan ke File</string>
+    <string name="failed_to_save_the_file">Gagal menyimpan file</string>
+    <string name="emoji_copy_url">Salin URL</string>
+    <string name="blossom_zoom_in">Perbesar</string>
+    <string name="blossom_zoom_out">Perkecil</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="other">%1$d gagal</item>
+    </plurals>
+    <string name="wot_setting_up_account_title">Akun Anda masih disiapkan</string>
+    <string name="wot_setting_up_account_body">Web of Trust Anda masih dimuat. Sampai siap, beberapa pesan dan notifikasi di sini mungkin spam.</string>
+    <string name="wot_house_default_title">Tampilan bawaan Brainstorm</string>
+    <string name="wot_house_default_action">Siapkan milik saya</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="other">orang dalam tampilan bawaan Brainstorm</item>
+    </plurals>
+    <string name="wot_house_default_body">Semua orang yang belum punya Web of Trust sendiri melihat tampilan yang sama ini, diperingkat dari akun awal Brainstorm. Siapkan akun Brainstorm Anda agar orang diperingkat dari yang Anda ikuti.</string>
+    <string name="wot_turn_off">Matikan Web of Trust</string>
 </resources>

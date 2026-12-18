@@ -4047,13 +4047,14 @@ fun DisplayExpiration(
     expirationDate: Long,
     accountViewModel: AccountViewModel,
 ) {
-    // Beyond a year timeAheadNoDot switches to a full date, which is too wide
+    // From a year off timeAheadNoDot switches to a full date, which is too wide
     // for the pill: clamp it.
+    val now = TimeUtils.now()
     val text =
-        if (expirationDate - TimeUtils.now() > TimeUtils.ONE_YEAR) {
+        if (expirationDate > now && needsYear(expirationDate, now)) {
             stringRes(Res.string.one_year_plus)
         } else {
-            timeAheadNoDot(expirationDate)
+            timeAheadNoDot(expirationDate, now)
         }
     HeaderPill(
         symbol = MaterialSymbols.Timer,

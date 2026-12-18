@@ -1289,7 +1289,7 @@
     <string name="show_nprofile_as_a_qr_code">以 QR 碼顯示 nprofile</string>
     <string name="dm_relays_not_found">設定你的私人收件匣中繼</string>
     <string name="dm_relays_not_found_description">此設定讓大家知道向你發送訊息時要使用哪些中繼。如果沒有它們，你可能會錯過一些訊息。</string>
-    <string name="dm_relays_not_found_examples2">推薦選項：\n - auth.nostr1.com（免費）\n - inbox.nostr.wine（付費）\n - relay.0xchat.com（免費）</string>
+    <string name="dm_relays_not_found_examples2">推薦選項：\n - auth.nostr1.com（免費）\n - inbox.nostr.wine（付費）</string>
     <string name="dm_relays_not_found_editing">輸入 1–3 個中繼作為你的私人收件匣。 私信收件匣中繼應該接受任何人的任何訊息，但只允許你下載它們。</string>
     <string name="dm_relays_not_found_create_now">立即設定</string>
     <string name="recipient_missing_dm_relays">找不到 DM 收件 relay。在對方設定其 relay 清單之前，訊息無法送達。</string>
@@ -1741,7 +1741,6 @@
     <string name="add_emoji_fab">新增 emoji</string>
     <string name="emoji_add_dialog_title">新增自訂 emoji</string>
     <string name="emoji_remove_dialog_title">移除 :%1$s:？</string>
-    <string name="emoji_long_press_hint">長按 emoji 以移除</string>
     <string name="emoji_pack_is_in_list">「%1$s」已在您的 emoji 清單中</string>
     <string name="emoji_pack_is_not_in_list">「%1$s」不在您的 emoji 清單中</string>
     <string name="emoji_pack_actions_dialog_title">Emoji 包操作</string>
@@ -2558,6 +2557,7 @@
     <string name="onchain_send_error_backend_not_configured">比特幣鏈後端未設定</string>
     <string name="onchain_send_error_broadcast">無法廣播交易</string>
     <string name="onchain_send_error_build">無法建立交易</string>
+    <string name="onchain_send_error_fee_changed">自預覽以來您的餘額有變，手續費上漲了。未有傳送任何內容。請查看新的手續費後再試。</string>
     <string name="onchain_send_error_load_utxos">無法載入您的比特幣餘額</string>
     <string name="onchain_send_error_publish_receipt">付款已傳送，但 zap 收據無法發布</string>
     <plurals name="onchain_send_error_publish_receipt_partial">
@@ -2755,8 +2755,6 @@
     <string name="security_section_filtering_preferences">過濾偏好設定</string>
     <string name="security_spamming_users_empty">此工作階段中尚未將任何帳號標記為垃圾訊息。</string>
     <string name="send">傳送</string>
-    <string name="send_kind0_to_local_relay_description">將所有收到的個人資料（kind 0）事件傳送至您的本地 relay</string>
-    <string name="send_kind0_to_local_relay_title">轉發個人資料至本地 relay</string>
     <string name="send_payment_cashu_balance">可支付給此收款方：%1$s sats</string>
     <string name="send_payment_failed">付款失敗</string>
     <string name="send_payment_onchain_txid">交易：%1$s</string>
@@ -3620,4 +3618,142 @@
     <string name="relay_finder_fails_lets_you_delete">不讓你刪除發給你的私信</string>
     <string name="relay_checkup_line_leaky_logged_in_dms">任何登入的人都能下載你的私訊</string>
     <string name="relay_checkup_line_leaky_logged_in_private">任何登入的人都能讀取你的私密資料</string>
+    <string name="wallet_onchain_withdraw">提領</string>
+    <string name="wallet_onchain_receive_title">接收比特幣</string>
+    <string name="wallet_onchain_receive_network_note">請只透過比特幣網路向此地址傳送比特幣(BTC)。存入款項在獲得第一次確認前顯示為待確認。</string>
+    <string name="wallet_onchain_receive_amount_label">請求金額(選填)</string>
+    <string name="wallet_onchain_copy_payment_link">複製付款連結</string>
+    <string name="wallet_onchain_withdraw_title">提領比特幣</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">bc1…、1… 或 3… 地址,或 bitcoin: 連結</string>
+    <string name="wallet_onchain_withdraw_invalid_address">不是比特幣主網地址</string>
+    <string name="wallet_onchain_withdraw_own_address">這是你自己錢包的地址</string>
+    <string name="wallet_onchain_withdraw_request_from">付款請求:%1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">靜默支付:收款人會得到一個新地址,其他人無法把它與收款人連結起來</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">你的簽署器無法向靜默支付地址付款。請使用一般比特幣地址。</string>
+    <string name="wallet_onchain_withdraw_max">最大</string>
+    <string name="wallet_onchain_withdraw_available">可用:%1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats 仍在確認中,暫時無法傳送</string>
+    <string name="wallet_onchain_withdraw_below_dust">此地址的最低金額為 %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">以此手續費最多可傳送 %1$s sats</string>
+    <string name="wallet_onchain_withdraw_total">總計</string>
+    <string name="wallet_onchain_withdraw_button">提領 %1$s sats</string>
+    <string name="wallet_onchain_withdraw_success">已送出提領</string>
+    <string name="wallet_onchain_withdraw_irreversible">比特幣付款無法撤銷。傳送前請核對地址。</string>
+    <string name="wallet_onchain_address_type_legacy">傳統地址</string>
+    <string name="wallet_onchain_address_type_script">腳本地址</string>
+    <string name="wallet_onchain_address_type_segwit">SegWit 地址</string>
+    <string name="wallet_onchain_address_type_taproot">Taproot 地址</string>
+    <string name="wallet_onchain_address_type_silent_payment">靜默支付地址</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="wallet_copied">已複製</string>
+    <string name="local_relay_everything_explainer">Amethyst 在每個畫面都會從你的本地中繼器讀取，並將它傳送和接收的所有內容複製到本地中繼器。</string>
+    <string name="local_relay_sync_title">同步到本地中繼器</string>
+    <string name="local_relay_sync_description">將你的貼文、提及和私訊從你的中繼器複製到本地中繼器</string>
+    <string name="local_relay_sync_explainer">新事件一抵達就會存入你的本地中繼器。此功能會複製先前的內容：你發布的一切，來自你的寄件中繼器；提及你的一切，來自你的收件中繼器；你的私訊，來自你的私訊收件中繼器。支援 NIP-77 的中繼器只會傳送缺少的部分。Amethyst 也會每隔幾小時在背景同步。</string>
+    <string name="local_relay_sync_now">立即同步</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="other">已複製 %1$d 個事件</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="other">個事件已複製</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="other">已完成 %1$d/%2$d 個中繼器</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">上次同步：%1$s</string>
+    <string name="local_relay_sync_status_waiting">等待中</string>
+    <string name="local_relay_sync_status_syncing">同步中</string>
+    <string name="local_relay_sync_status_done">完成</string>
+    <string name="local_relay_sync_status_paged">完成，未使用 NIP-77</string>
+    <string name="local_relay_sync_status_failed">失敗：%1$s</string>
+    <string name="local_relay_sync_no_local_relay">請先新增本地中繼器。</string>
+    <string name="local_relay_sync_no_sources">你沒有可供複製的寄件、收件或私訊收件中繼器。</string>
+    <string name="local_relay_sync_unavailable">此版本不支援同步。</string>
+    <string name="local_relay_sync_unreachable">無法連線到 %1$s。</string>
+    <string name="local_relay_sync_cancelled">同步已取消。</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">沉寂的追蹤</string>
+    <string name="quiet_follows_entry_description">找出你追蹤的人中已停止發帖的人</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="other">%1$d 人已有 %2$s 未發帖</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 個月</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">6 至 12 個月</string>
+    <string name="quiet_follows_bucket_one_to_two_years">1 至 2 年</string>
+    <string name="quiet_follows_bucket_over_two_years">超過 2 年</string>
+    <string name="quiet_follows_bucket_no_posts_found">找不到帖子</string>
+    <string name="quiet_follows_no_posts">沒有帖子</string>
+    <string name="quiet_follows_unfollow_count">取消追蹤 %1$d 人</string>
+    <string name="quiet_follows_move_count">將 %1$d 人移至 %2$s</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="other">已取消追蹤 %1$d 人</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="other">已將 %1$d 人移至 %2$s</item>
+    </plurals>
+    <string name="quiet_follows_undo">復原</string>
+    <string name="quiet_follows_checking">正在檢查第 %1$d 個，共 %2$d 個</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="other">有 %1$d 個追蹤無法檢查</item>
+    </plurals>
+    <string name="quiet_follows_all_active">你追蹤的每個人最近都有發帖</string>
+    <string name="quiet_follows_default_list_name">休眠</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="other">移動 %1$d 人</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="other">%1$d 人</item>
+    </plurals>
+    <string name="quiet_follows_new_list">新清單</string>
+    <string name="quiet_follows_new_list_name">清單名稱</string>
+    <string name="quiet_follows_will_be_created">將會建立</string>
+    <string name="quiet_follows_keep_following">繼續追蹤</string>
+    <string name="quiet_follows_add_privately">私密加入</string>
+    <string name="quiet_follows_select_group">選取 %1$s 中的所有人</string>
+    <string name="quiet_follows_selected">已選取</string>
+    <string name="quiet_follows_not_selected">未選取</string>
+    <string name="quiet_follows_choose_list">選擇列表</string>
+    <string name="quiet_follows_show_all">顯示全部（%1$d）</string>
+    <string name="quiet_follows_keep_following_description">加入列表但不取消追蹤</string>
+    <string name="quiet_follows_add_privately_description">只有你能看到列表中的成員</string>
+    <string name="quiet_follows_move_short">移動 %1$d 人</string>
+    <string name="quiet_follows_unfollow_confirm_title">取消追蹤所有已選的人？</string>
+    <string name="quiet_follows_unfollow_confirm_body">他們不會被儲存到任何列表。若想保留記錄，請改為將他們移到列表中。</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="other">已將 %1$d 人移至 %2$s 並取消追蹤</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">移動並取消追蹤 %1$d 人</string>
+    <string name="quiet_follows_no_posts_note">中繼上沒有他們簽署的任何內容。這可能是中繼的問題，而不是帳號已關閉，所以預設不勾選。</string>
+    <string name="quiet_follows_effect_unfollows">將取消追蹤他們</string>
+    <string name="quiet_follows_effect_keeps">繼續追蹤他們</string>
+    <string name="quiet_follows_private">私密</string>
+    <string name="quiet_follows_public">公開</string>
+    <string name="quiet_follows_wait_for_check">檢查完成後即可使用</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="other">已有 %1$s 未發帖</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="other">共 %1$d 個追蹤</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">最近有發帖</string>
+    <string name="lists_follow_sets_empty">暫時未有關注清單</string>
+    <string name="lists_follow_packs_empty">暫時未有追蹤包</string>
+    <string name="people_list_not_found_description">此裝置上沒有這個列表。它可能已被刪除，或尚未從你的中繼送達。</string>
+    <string name="file_saved_to_files">檔案已儲存到「檔案」</string>
+    <string name="failed_to_save_the_file">無法儲存檔案</string>
+    <string name="emoji_copy_url">複製網址</string>
+    <string name="blossom_zoom_in">放大</string>
+    <string name="blossom_zoom_out">縮小</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="other">%1$d 個失敗</item>
+    </plurals>
+    <string name="wot_setting_up_account_title">仍在設定你的帳戶</string>
+    <string name="wot_setting_up_account_body">你的信任網絡仍在載入。在載入完成之前，這裡的部分訊息和通知可能是垃圾訊息。</string>
+    <string name="wot_house_default_title">Brainstorm 的預設檢視</string>
+    <string name="wot_house_default_action">設定我自己的</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="other">人在 Brainstorm 的預設檢視中</item>
+    </plurals>
+    <string name="wot_house_default_body">所有還沒有自己信任網絡的人看到的都是這同一個檢視，依 Brainstorm 初始帳戶的視角排名。設定你的 Brainstorm 帳戶，即可依你追蹤的人來排名。</string>
+    <string name="wot_turn_off">關閉信任網絡</string>
 </resources>

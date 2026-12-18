@@ -197,6 +197,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.lists.list.ListOfPe
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.lists.list.metadata.FollowPackMetadataScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.lists.list.metadata.PeopleListMetadataScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.lists.memberEdit.FollowListAndPackAndUserScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.lists.quietFollows.QuietFollowsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.livestreams.LiveStreamsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.longs.LongsScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.music.AddToMusicPlaylistSheet
@@ -246,6 +247,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.Rela
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.RelayCheckupScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.eventsync.EventSyncScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.finder.RelayFinderScreen
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.local.LocalRelaySyncScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.move.RelayMoveScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.nip43.RelayMembersScreen
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.nip86.RelayManagementScreen
@@ -457,6 +459,7 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEnd<Route.CashuMintRecommendations> { CashuMintRecommendationsScreen(accountViewModel, nav) }
     composableFromBottomArgs<Route.SendPayment> { SendPaymentScreen(it.userHex, it.method, it.lnAddressOverride, it.btcAddressOverride, accountViewModel, nav) }
     composableFromEnd<Route.Lists> { ListOfPeopleListsScreen(accountViewModel, nav) }
+    composableFromEnd<Route.QuietFollows> { QuietFollowsScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.MyPeopleListView> { PeopleListScreen(it.dTag, accountViewModel, nav) }
     composableFromEndArgs<Route.MyFollowPackView> { FollowPackScreen(it.dTag, accountViewModel, nav) }
     composableFromBottomArgs<Route.PeopleListManagement> { FollowListAndPackAndUserScreen(it.userToAdd, accountViewModel, nav) }
@@ -540,6 +543,7 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEndArgs<Route.RelayCheckupReport> { RelayCheckupReportScreen(it.url, accountViewModel, nav) }
     composableFromEndArgs<Route.RelayFinder> { RelayFinderScreen(it.role, it.replacing, accountViewModel, nav) }
     composableFromEndArgs<Route.RelayMove> { RelayMoveScreen(it.to, it.from, it.roles, accountViewModel, nav) }
+    composableFromEnd<Route.LocalRelaySync> { LocalRelaySyncScreen(accountViewModel, nav) }
     composableFromEnd<Route.DevTools> { DevToolsHubScreen(nav) }
     composableFromEndArgs<Route.DevToolsNip19> { Nip19ToolScreen(it.input, accountViewModel, nav) }
     composableFromEndArgs<Route.DevToolsEventInspector> { EventInspectorScreen(it.noteKey, nav) }
@@ -550,7 +554,7 @@ fun NavDestinations.sharedDestinations(accountViewModel: AccountViewModel) {
     composableFromEnd<Route.RequestToVanish> { RequestToVanishScreen(accountViewModel, nav) }
     composableFromEnd<Route.VanishEvents> { VanishEventsScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.EditMediaServers> { AllMediaServersScreen(accountViewModel, nav) }
-    composableFromEndArgs<Route.ManageBlossomBlobs> { BlossomBlobManagerScreen(accountViewModel, nav) }
+    composableFromEndArgs<Route.ManageBlossomBlobs>(capWidth = false) { BlossomBlobManagerScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.ImportBlossomBlobs> { BlossomImportScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.EditNestsServers> { NestsServersScreen(accountViewModel, nav) }
     composableFromEndArgs<Route.CordnLink> { CordnLinkScreen(accountViewModel, nav, it.link) }

@@ -56,6 +56,7 @@ import com.vitorpamplona.amethyst.commons.model.cache.LocalCache
 import com.vitorpamplona.amethyst.commons.model.cache.MemoryTrimmingService
 import com.vitorpamplona.amethyst.commons.model.cache.attachShell
 import com.vitorpamplona.amethyst.commons.model.dock.DockLayoutPreferences
+import com.vitorpamplona.amethyst.commons.model.localRelays.keepLocalRelaysSynced
 import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
 import com.vitorpamplona.amethyst.commons.model.marmot.devices.marmotHistoryBlobsOf
@@ -75,6 +76,7 @@ import com.vitorpamplona.amethyst.commons.napplet.permissions.NappletPermissionL
 import com.vitorpamplona.amethyst.commons.privacylock.DataStorePrivacyLockSettings
 import com.vitorpamplona.amethyst.commons.relayClient.BlockedRelayFilteringClient
 import com.vitorpamplona.amethyst.commons.relayClient.CacheClientConnector
+import com.vitorpamplona.amethyst.commons.relayClient.LocalRelayCopyClient
 import com.vitorpamplona.amethyst.commons.relayClient.RelayProxyClientConnector
 import com.vitorpamplona.amethyst.commons.relayClient.auth.AuthCoordinator
 import com.vitorpamplona.amethyst.commons.relayClient.diagnostics.relayFrameDecoder
@@ -122,6 +124,7 @@ import com.vitorpamplona.amethyst.commons.tor.redialTorRelays
 import com.vitorpamplona.amethyst.commons.tor.supportedOn
 import com.vitorpamplona.amethyst.commons.tor.torRelayDemand
 import com.vitorpamplona.amethyst.commons.util.restrictToOwner
+import com.vitorpamplona.amethyst.commons.wot.network.checkPeriodically
 import com.vitorpamplona.amethyst.desktop.napplet.DesktopNip46Consent
 import com.vitorpamplona.amethyst.desktop.network.runSleepResumeMonitor
 import com.vitorpamplona.amethyst.desktop.service.calendar.DesktopCalendarReminders
@@ -374,8 +377,6 @@ class DesktopAppModules(
 
     val cache: LocalCache = LocalCache
 
-    val relayStats by lazy { RelayStats(client) }
-
     // How fast each relay answers (a post's OK, a query's EOSE and first result) and which relays
     // are slow next to the others, for the relay screens. Measured off the relay client's traffic
     // and kept across restarts.
@@ -428,18 +429,34 @@ class DesktopAppModules(
     }
 
     // The relay pool. The active account's blocked relays (kind 10006) are subtracted from every
-    // REQ, COUNT and publish here, once.
+    // REQ, COUNT and publish here, once. Every publish also reaches the active account's local
+    // relays, and every event new to the cache is copied to them (LocalRelayCopyClient); the EOSE
+    // managers add them to the REQs they build.
     val client: INostrClient =
-        BlockedRelayFilteringClient(
-            NostrClient(websocketBuilder, applicationIOScope, relayFrameDecoder()),
-            blockedRelays = {
+        LocalRelayCopyClient(
+            BlockedRelayFilteringClient(
+                NostrClient(websocketBuilder, applicationIOScope, relayFrameDecoder()),
+                blockedRelays = {
+                    sessionManager
+                        .loggedInAccount()
+                        ?.blockedRelayList
+                        ?.flow
+                        ?.value ?: emptySet()
+                },
+            ),
+            provider = {
                 sessionManager
                     .loggedInAccount()
-                    ?.blockedRelayList
+                    ?.localRelayList
                     ?.flow
                     ?.value ?: emptySet()
             },
+            scope = applicationIOScope,
         )
+
+    // Counts every connection attempt from the first one, as on Android: created on first use, it
+    // missed the attempts made before it and showed relays at 0% or 2147483647% uptime.
+    val relayStats = RelayStats(client)
 
     // Self-heals the "Tor up but every circuit dead" state the lifecycle watchdogs can't see, as
     // on Android and iOS: enough Tor-routed relay failures with no success restart Arti.
@@ -693,7 +710,7 @@ class DesktopAppModules(
             nip46ClientStore = nip46ClientStore,
             remoteSignerMetadata = REMOTE_SIGNER_METADATA,
             // Same sockets as the app (Tor, blocked relays), but never filed into LocalCache.
-            trustNetworkClientBuilder = { NostrClient(websocketBuilder) },
+            sideClientBuilder = { NostrClient(websocketBuilder) },
             remoteSignerAuthPrompts = remoteSignerAuthPrompts,
             // NIP-5F: accounts that logged in through a signer on this computer sign over its socket.
             localSignerPort = JvmLocalSignerPort,
@@ -1028,17 +1045,18 @@ class DesktopAppModules(
 
         // Web of Trust: Android brings the active account's network index up to date each time
         // the app comes to the foreground, and once a day from a worker. A desktop window stays
-        // open for days, so check on login and then every hour; a no-op unless a sync is due.
+        // open for days, so check on login and then every hour; a no-op unless a sync is due. A
+        // failed run retries by itself, sooner (TrustNetworkState, TrustNetworkRecheck).
         applicationIOScope.launch {
             sessionManager.accountContent
                 .map { (it as? AccountState.LoggedIn)?.account }
                 .distinctUntilChanged()
-                .collectLatest { account ->
-                    while (account != null) {
-                        account.trustNetwork.syncIfStale()
-                        delay(TRUST_NETWORK_CHECK_INTERVAL_MS)
-                    }
-                }
+                .collectLatest { account -> account?.trustNetwork?.checkPeriodically() }
+        }
+
+        // Catches the active account's local relays up on login and every few hours after.
+        applicationIOScope.launch {
+            keepLocalRelaysSynced(sessionManager.accountContent.map { (it as? AccountState.LoggedIn)?.account })
         }
 
         applicationIOScope.launch {
@@ -1066,7 +1084,6 @@ class DesktopAppModules(
         private const val HEAP_CHECK_INTERVAL_MS = 60_000L
         private const val MIN_RECLAIM_INTERVAL_MS = 120_000L
         private const val FLUSH_TIMEOUT_MS = 3_000L
-        private const val TRUST_NETWORK_CHECK_INTERVAL_MS = 60 * 60 * 1000L
 
         /** Where [startupSignUp] leaves the new account's nsec, in the profile folder. */
         const val SIGNUP_KEY_FILE = "signup.nsec"

@@ -1326,7 +1326,7 @@
     <string name="show_nprofile_as_a_qr_code">Rādīt nprofile kā QR kodu</string>
     <string name="dm_relays_not_found">Iestatiet savus privātās iesūtnes relay</string>
     <string name="dm_relays_not_found_description">Šis iestatījums ļauj visiem zināt, kurus relay izmantot, sūtot jums ziņojumus. Bez tiem jūs varētu palaist garām dažus ziņojumus.</string>
-    <string name="dm_relays_not_found_examples2">Labas iespējas ir:\n - auth.nostr1.com (bezmaksas)\n - inbox.nostr.wine (maksas)\n - relay.0xchat.com (bezmaksas)</string>
+    <string name="dm_relays_not_found_examples2">Labas iespējas ir:\n - auth.nostr1.com (bezmaksas)\n - inbox.nostr.wine (maksas)</string>
     <string name="dm_relays_not_found_editing">Ievietojiet 1–3 relay kā jūsu privāto iesūtni. DM Iesūtnes relay vajadzētu pieņemt jebkuru ziņojumu no jebkura, bet ļaut lejupielādēt tikai jums.</string>
     <string name="dm_relays_not_found_create_now">Iestatīt tagad</string>
     <string name="recipient_missing_dm_relays">DM iesūtnes relay nav atrasti. Ziņojumus nevar piegādāt, kamēr saņēmējs nekonfigurē savu relay sarakstu.</string>
@@ -1816,7 +1816,6 @@
     <string name="add_emoji_fab">Pievienot emoji</string>
     <string name="emoji_add_dialog_title">Pievienot pielāgotu emoji</string>
     <string name="emoji_remove_dialog_title">Noņemt :%1$s:?</string>
-    <string name="emoji_long_press_hint">Ilgi nospiediet uz emoji, lai to noņemtu</string>
     <string name="emoji_pack_is_in_list">"%1$s" ir jūsu emoji sarakstā</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" nav jūsu emoji sarakstā</string>
     <string name="emoji_pack_actions_dialog_title">Emoji pakotnes darbības</string>
@@ -2672,6 +2671,7 @@
     <string name="onchain_send_error_backend_not_configured">Bitcoin ķēdes aizmugures pakalpojums nav konfigurēts</string>
     <string name="onchain_send_error_broadcast">Nevarēja pārraidīt darījumu</string>
     <string name="onchain_send_error_build">Nevarēja izveidot darījumu</string>
+    <string name="onchain_send_error_fee_changed">Kopš priekšskatījuma jūsu atlikums ir mainījies un maksa ir pieaugusi. Nekas netika nosūtīts. Pārskatiet jauno maksu un mēģiniet vēlreiz.</string>
     <string name="onchain_send_error_load_utxos">Nevarēja ielādēt jūsu Bitcoin bilanci</string>
     <string name="onchain_send_error_publish_receipt">Maksājums nosūtīts, bet zap kvīts nevarēja tikt publicēta</string>
     <plurals name="onchain_send_error_publish_receipt_partial">
@@ -2890,8 +2890,6 @@
     <string name="security_section_filtering_preferences">Filtrēšanas preferences</string>
     <string name="security_spamming_users_empty">Šajā sesijā neviens konts nav atzīmēts kā mēstules.</string>
     <string name="send">Sūtīt</string>
-    <string name="send_kind0_to_local_relay_description">Nosūtīt visus saņemtos profila (kind 0) notikumus uz jūsu lokālo relay</string>
-    <string name="send_kind0_to_local_relay_title">Pārsūtīt profilus uz lokālo relay</string>
     <string name="send_payment_cashu_balance">Tērējams šim saņēmējam: %1$s sats</string>
     <string name="send_payment_failed">Maksājums neizdevās</string>
     <string name="send_payment_onchain_txid">Darījums: %1$s</string>
@@ -3885,4 +3883,170 @@
     <string name="relay_finder_fails_lets_you_delete">Neļauj dzēst jums nosūtītos DM</string>
     <string name="relay_checkup_line_leaky_logged_in_dms">Ikviens, kas piesakās, var lejupielādēt jūsu privātās ziņas</string>
     <string name="relay_checkup_line_leaky_logged_in_private">Ikviens, kas piesakās, var lasīt jūsu privātos datus</string>
+    <string name="wallet_onchain_withdraw">Izņemt</string>
+    <string name="wallet_onchain_receive_title">Saņemt bitkoinu</string>
+    <string name="wallet_onchain_receive_network_note">Uz šo adresi sūti tikai bitkoinu (BTC) Bitcoin tīklā. Iemaksa tiek rādīta kā gaidoša līdz tās pirmajam apstiprinājumam.</string>
+    <string name="wallet_onchain_receive_amount_label">Pieprasītā summa (neobligāti)</string>
+    <string name="wallet_onchain_copy_payment_link">Kopēt maksājuma saiti</string>
+    <string name="wallet_onchain_withdraw_title">Izņemt bitkoinu</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">bc1…, 1… vai 3… adrese vai bitcoin: saite</string>
+    <string name="wallet_onchain_withdraw_invalid_address">Šī nav Bitcoin galvenā tīkla adrese</string>
+    <string name="wallet_onchain_withdraw_own_address">Šī ir tava paša maka adrese</string>
+    <string name="wallet_onchain_withdraw_request_from">Maksājuma pieprasījums: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Klusais maksājums: saņēmējs iegūst jaunu adresi, ko neviens cits nevar ar viņu sasaistīt</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Tavs parakstītājs nevar maksāt uz kluso maksājumu adresēm. Izmanto parastu Bitcoin adresi.</string>
+    <string name="wallet_onchain_withdraw_max">Maks.</string>
+    <string name="wallet_onchain_withdraw_available">Pieejams: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats vēl tiek apstiprināti, un tos vēl nevar nosūtīt</string>
+    <string name="wallet_onchain_withdraw_below_dust">Šai adresei minimums ir %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">Ar šo komisiju vari nosūtīt ne vairāk kā %1$s sats</string>
+    <string name="wallet_onchain_withdraw_total">Kopā</string>
+    <string name="wallet_onchain_withdraw_button">Izņemt %1$s sats</string>
+    <string name="wallet_onchain_withdraw_success">Izņemšana nosūtīta</string>
+    <string name="wallet_onchain_withdraw_irreversible">Bitcoin maksājumus nevar atsaukt. Pirms sūtīšanas pārbaudi adresi.</string>
+    <string name="wallet_onchain_address_type_legacy">Mantotā adrese</string>
+    <string name="wallet_onchain_address_type_script">Skripta adrese</string>
+    <string name="wallet_onchain_address_type_segwit">SegWit adrese</string>
+    <string name="wallet_onchain_address_type_taproot">Taproot adrese</string>
+    <string name="wallet_onchain_address_type_silent_payment">Klusā maksājuma adrese</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="wallet_copied">Nokopēts</string>
+    <string name="local_relay_everything_explainer">Amethyst katrā ekrānā lasa no jūsu lokālajiem relay un kopē uz tiem visu, ko sūta un saņem.</string>
+    <string name="local_relay_sync_title">Sinhronizēt ar lokālajiem relay</string>
+    <string name="local_relay_sync_description">Kopējiet savus ierakstus, pieminējumus un ziņas no saviem relay uz lokālajiem relay</string>
+    <string name="local_relay_sync_explainer">Jauni notikumi nonāk jūsu lokālajos relay, tiklīdz tie pienāk. Šī funkcija nokopē iepriekšējos: visu, ko esat publicējis, no jūsu izejošajiem relay; visu, kas jūs piemin, no jūsu ienākošajiem relay; un jūsu ziņas no jūsu DM ienākošajiem relay. Relay, kas atbalsta NIP-77, sūta tikai trūkstošo. Amethyst arī ik pēc dažām stundām sinhronizē fonā.</string>
+    <string name="local_relay_sync_now">Sinhronizēt tagad</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="zero">%1$d notikumu nokopēts</item>
+        <item quantity="one">%1$d notikums nokopēts</item>
+        <item quantity="other">%1$d notikumi nokopēti</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="zero">notikumu nokopēts</item>
+        <item quantity="one">notikums nokopēts</item>
+        <item quantity="other">notikumi nokopēti</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="zero">Pabeigti %1$d no %2$d relejiem</item>
+        <item quantity="one">Pabeigti %1$d no %2$d relejiem</item>
+        <item quantity="other">Pabeigti %1$d no %2$d relejiem</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Pēdējā sinhronizācija: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Gaida</string>
+    <string name="local_relay_sync_status_syncing">Sinhronizē</string>
+    <string name="local_relay_sync_status_done">Pabeigts</string>
+    <string name="local_relay_sync_status_paged">Pabeigts, bez NIP-77</string>
+    <string name="local_relay_sync_status_failed">Neizdevās: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Vispirms pievienojiet lokālo relay.</string>
+    <string name="local_relay_sync_no_sources">Jums nav izejošo, ienākošo vai DM ienākošo relay, no kuriem kopēt.</string>
+    <string name="local_relay_sync_unavailable">Sinhronizācija šajā versijā nav pieejama.</string>
+    <string name="local_relay_sync_unreachable">Neizdevās sasniegt %1$s.</string>
+    <string name="local_relay_sync_cancelled">Sinhronizācija atcelta.</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">Apklusušie sekojumi</string>
+    <string name="quiet_follows_entry_description">Atrodiet cilvēkus, kuriem sekojat un kuri vairs nepublicē</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="zero">%1$d cilvēki nav neko publicējuši jau %2$s</item>
+        <item quantity="one">%1$d cilvēks nav neko publicējis jau %2$s</item>
+        <item quantity="other">%1$d cilvēki nav neko publicējuši jau %2$s</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 mēnešus</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">No 6 līdz 12 mēnešiem</string>
+    <string name="quiet_follows_bucket_one_to_two_years">No 1 līdz 2 gadiem</string>
+    <string name="quiet_follows_bucket_over_two_years">Vairāk nekā 2 gadi</string>
+    <string name="quiet_follows_bucket_no_posts_found">Ieraksti nav atrasti</string>
+    <string name="quiet_follows_no_posts">Nav ierakstu</string>
+    <string name="quiet_follows_unfollow_count">Pārtraukt sekot %1$d</string>
+    <string name="quiet_follows_move_count">Pārvietot %1$d uz sarakstu %2$s</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="zero">Pārtraukta sekošana %1$d cilvēkiem</item>
+        <item quantity="one">Pārtraukta sekošana %1$d cilvēkam</item>
+        <item quantity="other">Pārtraukta sekošana %1$d cilvēkiem</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="zero">%1$d cilvēki pārvietoti uz sarakstu %2$s</item>
+        <item quantity="one">%1$d cilvēks pārvietots uz sarakstu %2$s</item>
+        <item quantity="other">%1$d cilvēki pārvietoti uz sarakstu %2$s</item>
+    </plurals>
+    <string name="quiet_follows_undo">Atsaukt</string>
+    <string name="quiet_follows_checking">Pārbauda %1$d no %2$d</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="zero">%1$d kontus, kuriem sekojat, neizdevās pārbaudīt</item>
+        <item quantity="one">%1$d kontu, kuram sekojat, neizdevās pārbaudīt</item>
+        <item quantity="other">%1$d kontus, kuriem sekojat, neizdevās pārbaudīt</item>
+    </plurals>
+    <string name="quiet_follows_all_active">Visi, kuriem sekojat, nesen ir publicējuši</string>
+    <string name="quiet_follows_default_list_name">Neaktīvie</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="zero">Pārvietot %1$d cilvēkus</item>
+        <item quantity="one">Pārvietot %1$d cilvēku</item>
+        <item quantity="other">Pārvietot %1$d cilvēkus</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="zero">%1$d cilvēki</item>
+        <item quantity="one">%1$d cilvēks</item>
+        <item quantity="other">%1$d cilvēki</item>
+    </plurals>
+    <string name="quiet_follows_new_list">Jauns saraksts</string>
+    <string name="quiet_follows_new_list_name">Saraksta nosaukums</string>
+    <string name="quiet_follows_will_be_created">Tiks izveidots</string>
+    <string name="quiet_follows_keep_following">Turpināt sekot</string>
+    <string name="quiet_follows_add_privately">Pievienot privāti</string>
+    <string name="quiet_follows_select_group">Atlasīt visus grupā %1$s</string>
+    <string name="quiet_follows_selected">Atlasīts</string>
+    <string name="quiet_follows_not_selected">Nav atlasīts</string>
+    <string name="quiet_follows_choose_list">Izvēlieties sarakstu</string>
+    <string name="quiet_follows_show_all">Rādīt visus (%1$d)</string>
+    <string name="quiet_follows_keep_following_description">Pievienot sarakstam, nepārtraucot sekot</string>
+    <string name="quiet_follows_add_privately_description">Tikai jūs redzat, kas ir sarakstā</string>
+    <string name="quiet_follows_move_short">Pārvietot %1$d</string>
+    <string name="quiet_follows_unfollow_confirm_title">Pārtraukt sekot visiem atlasītajiem?</string>
+    <string name="quiet_follows_unfollow_confirm_body">Viņi netiks saglabāti nevienā sarakstā. Lai viņus nepazaudētu, pārvietojiet viņus uz sarakstu.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="zero">%1$d cilvēki pārvietoti uz sarakstu %2$s, sekošana pārtraukta</item>
+        <item quantity="one">%1$d cilvēks pārvietots uz sarakstu %2$s, sekošana pārtraukta</item>
+        <item quantity="other">%1$d cilvēki pārvietoti uz sarakstu %2$s, sekošana pārtraukta</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">Pārvietot un pārtraukt sekot %1$d</string>
+    <string name="quiet_follows_no_posts_note">Relejiem nebija nekā, ko viņi būtu parakstījuši. Tā var būt releja problēma, nevis slēgts konts, tāpēc sākumā viņi nav atlasīti.</string>
+    <string name="quiet_follows_effect_unfollows">Pārtrauc sekot viņiem</string>
+    <string name="quiet_follows_effect_keeps">Turpina sekot viņiem</string>
+    <string name="quiet_follows_private">Privāts</string>
+    <string name="quiet_follows_public">Publisks</string>
+    <string name="quiet_follows_wait_for_check">Būs pieejams, kad pārbaude beigsies</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="zero">nav neko publicējuši jau %1$s</item>
+        <item quantity="one">nav neko publicējis jau %1$s</item>
+        <item quantity="other">nav neko publicējuši jau %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="zero">no %1$d kontiem, kuriem sekojat</item>
+        <item quantity="one">no %1$d konta, kuram sekojat</item>
+        <item quantity="other">no %1$d kontiem, kuriem sekojat</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Nesen publicējuši</string>
+    <string name="lists_follow_sets_empty">Vēl nav sekošanas sarakstu</string>
+    <string name="lists_follow_packs_empty">Vēl nav sekošanas paku</string>
+    <string name="people_list_not_found_description">Šī saraksta nav šajā ierīcē. Iespējams, tas ir izdzēsts vai vēl nav pienācis no jūsu relejiem.</string>
+    <string name="file_saved_to_files">Fails saglabāts lietotnē Faili</string>
+    <string name="failed_to_save_the_file">Neizdevās saglabāt failu</string>
+    <string name="emoji_copy_url">Kopēt URL</string>
+    <string name="blossom_zoom_in">Tuvināt</string>
+    <string name="blossom_zoom_out">Tālināt</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="zero">%1$d neizdevās</item>
+        <item quantity="one">%1$d neizdevās</item>
+        <item quantity="other">%1$d neizdevās</item>
+    </plurals>
+    <string name="wot_setting_up_account_title">Jūsu konts vēl tiek iestatīts</string>
+    <string name="wot_setting_up_account_body">Jūsu uzticības tīkls vēl tiek ielādēts. Kamēr tas nav gatavs, daži ziņojumi un paziņojumi šeit var būt surogātpasts.</string>
+    <string name="wot_house_default_title">Brainstorm noklusējuma skats</string>
+    <string name="wot_house_default_action">Iestatīt savu</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="zero">cilvēku Brainstorm noklusējuma skatā</item>
+        <item quantity="one">cilvēks Brainstorm noklusējuma skatā</item>
+        <item quantity="other">cilvēki Brainstorm noklusējuma skatā</item>
+    </plurals>
+    <string name="wot_house_default_body">Ikviens bez sava uzticības tīkla redz šo pašu skatu, kas sarindots pēc Brainstorm sākuma kontiem. Iestatiet savu Brainstorm kontu, lai cilvēkus vērtētu pēc tiem, kam sekojat.</string>
+    <string name="wot_turn_off">Izslēgt uzticības tīklu</string>
 </resources>

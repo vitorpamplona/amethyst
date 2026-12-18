@@ -2303,7 +2303,6 @@
     <string name="onchain_send_min_warning">Minimální on-chain zap je %1$s sats — menší částky pohltí poplatky těžařům. Použij raději Lightning zap.</string>
     <string name="onchain_send_comment_label">Komentář (nepovinné)</string>
     <string name="onchain_send_priority">Priorita</string>
-    <string name="onchain_send_fee_rate_eta">%1$s sat/vB · %2$s</string>
     <string name="onchain_send_loading_fees">Načítání odhadů poplatků…</string>
     <string name="onchain_send_button_amount">Odeslat %1$s sats</string>
     <string name="onchain_send_dont_split">Nerozdělovat — zaplatit jednomu příjemci</string>
@@ -2607,7 +2606,7 @@
     <string name="show_nprofile_as_a_qr_code">Zobrazit nprofile jako QR kód</string>
     <string name="dm_relays_not_found">Nastavte svá relé soukromé schránky</string>
     <string name="dm_relays_not_found_description">Toto nastavení umožňuje všem vědět, která relé použít při posílání zpráv vám. Bez nich můžete některé zprávy zmeškat.</string>
-    <string name="dm_relays_not_found_examples2">Dobré možnosti jsou:\n - auth.nostr1.com (zdarma)\n - inbox.nostr.wine (placeno)\n - relay.0xchat.com (zdarma)</string>
+    <string name="dm_relays_not_found_examples2">Dobré možnosti jsou:\n - auth.nostr1.com (zdarma)\n - inbox.nostr.wine (placeno)</string>
     <string name="dm_relays_not_found_editing">Vložte 1–3 relé, která budou sloužit jako vaše soukromá schránka. Relé DM schránky by měla přijímat jakékoli zprávy od kohokoli, ale pouze vám umožnit jejich stahování.</string>
     <string name="dm_relays_not_found_create_now">Nastavit nyní</string>
     <string name="recipient_missing_dm_relays">Příchozí DM relé příjemce nenalezena. Zprávy nelze doručit, dokud si nenastaví svůj seznam relé.</string>
@@ -3321,7 +3320,6 @@
     <string name="add_emoji_fab">Přidat emoji</string>
     <string name="emoji_add_dialog_title">Přidat vlastní emoji</string>
     <string name="emoji_remove_dialog_title">Odstranit :%1$s:?</string>
-    <string name="emoji_long_press_hint">Dlouze stiskněte emoji pro odstranění</string>
     <string name="emoji_pack_is_in_list">"%1$s" je ve vašem seznamu emoji</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" není ve vašem seznamu emoji</string>
     <string name="emoji_pack_actions_dialog_title">Akce emoji balíčku</string>
@@ -5354,6 +5352,7 @@
     <string name="onchain_send_error_backend_not_configured">Backend bitcoinového řetězce není nakonfigurován</string>
     <string name="onchain_send_error_broadcast">Transakci se nepodařilo odeslat</string>
     <string name="onchain_send_error_build">Transakci se nepodařilo sestavit</string>
+    <string name="onchain_send_error_fee_changed">Od náhledu se změnil váš zůstatek a poplatek vzrostl. Nic nebylo odesláno. Zkontrolujte nový poplatek a zkuste to znovu.</string>
     <string name="onchain_send_error_load_utxos">Nepodařilo se načíst tvůj bitcoinový zůstatek</string>
     <string name="onchain_send_error_publish_receipt">Platba byla odeslána, ale potvrzení zapu se nepodařilo zveřejnit</string>
     <plurals name="onchain_send_error_publish_receipt_partial">
@@ -5991,8 +5990,6 @@
     <string name="security_section_filtering_preferences">Předvolby filtrování</string>
     <string name="security_spamming_users_empty">V této relaci nebyly žádné účty označeny jako spam.</string>
     <string name="send">Odeslat</string>
-    <string name="send_kind0_to_local_relay_description">Odeslat všechny přijaté profilové události (kind 0) do místního relé</string>
-    <string name="send_kind0_to_local_relay_title">Přeposílat profily do místního relé</string>
     <string name="send_payment_cashu_balance">K útratě pro tohoto příjemce: %1$s sats</string>
     <string name="send_payment_failed">Platba se nezdařila</string>
     <string name="send_payment_onchain_txid">Transakce: %1$s</string>
@@ -7322,6 +7319,18 @@
     <string name="wot_downloading_progress_unknown">Ověřeno %1$s</string>
     <string name="wot_waiting_wifi_title">Čeká se na Wi-Fi</string>
     <string name="wot_waiting_wifi_body">Velké stahování. Spustí se na Wi-Fi.</string>
+    <string name="wot_setting_up_account_title">Váš účet se stále nastavuje</string>
+    <string name="wot_setting_up_account_body">Váš Web of Trust se stále načítá. Dokud nebude připraven, mohou být některé zprávy a oznámení zde spam.</string>
+    <string name="wot_house_default_title">Výchozí pohled Brainstormu</string>
+    <string name="wot_house_default_action">Nastavit vlastní</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="one">člověk ve výchozím pohledu Brainstormu</item>
+        <item quantity="few">lidé ve výchozím pohledu Brainstormu</item>
+        <item quantity="many">lidí ve výchozím pohledu Brainstormu</item>
+        <item quantity="other">lidí ve výchozím pohledu Brainstormu</item>
+    </plurals>
+    <string name="wot_house_default_body">Každý, kdo nemá vlastní Web of Trust, vidí tento stejný pohled, seřazený podle výchozích účtů Brainstormu. Nastavte si účet v Brainstormu a lidé budou hodnoceni podle toho, koho sledujete.</string>
+    <string name="wot_turn_off">Vypnout Web of Trust</string>
     <string name="wot_download_now">Stáhnout teď</string>
     <string name="wot_no_scores_title">Počítá se vaše skóre</string>
     <string name="wot_no_scores_body">Obvykle to trvá pár minut. Amethyst to později zkontroluje znovu.</string>
@@ -11636,7 +11645,7 @@
     <string name="marmot_link_request_compare">Porovnat emoji</string>
     <string name="marmot_link_request_ignore">Ignorovat</string>
     <string name="marmot_sign_in_title">Nové přihlášení k vašemu účtu</string>
-    <string name="marmot_sign_in_body">K tomuto účtu se přihlásilo zařízení, které nepatří mezi vaše propojená zařízení (%1$s). Byl jste to vy?</string>
+    <string name="marmot_sign_in_body">K účtu %1$s se %2$s (před %3$s) přihlásilo zařízení, které nepatří mezi vaše propojená zařízení. Byl jste to vy?</string>
     <string name="marmot_sign_in_mine">To jsem byl já</string>
     <string name="marmot_sign_in_not_me">Nebyl jsem to já</string>
     <string name="sas_emoji_0">Pes</string>
@@ -11953,7 +11962,43 @@
     <string name="concord_leave_named">Opustit %1$s</string>
     <string name="concord_unblock_community">Odblokovat komunitu</string>
     <string name="failed_to_save_the_audio">Zvuk se nepodařilo uložit</string>
+    <string name="file_saved_to_files">Soubor uložen do aplikace Soubory</string>
+    <string name="failed_to_save_the_file">Soubor se nepodařilo uložit</string>
     <string name="local_section_device_or_lan_explainer">Relaye v tomto zařízení nebo ve vaší místní síti. Tento seznam zůstává v tomto zařízení.</string>
+    <string name="local_relay_everything_explainer">Amethyst čte z vašich lokálních relé na každé obrazovce a kopíruje do nich vše, co odešle i přijme.</string>
+    <string name="local_relay_sync_title">Synchronizace do lokálních relé</string>
+    <string name="local_relay_sync_description">Zkopírujte své příspěvky, zmínky a zprávy z vašich relé do lokálních relé</string>
+    <string name="local_relay_sync_explainer">Nové události se do lokálních relé dostanou hned, jak dorazí. Tato synchronizace zkopíruje to, co bylo předtím: vše, co jste zveřejnili, z vašich odchozích relé; vše, co vás zmiňuje, z vašich příchozích relé; a vaše zprávy z vašich relé pro soukromé zprávy. Relé s podporou NIP-77 pošlou jen to, co chybí. Amethyst se také každých několik hodin synchronizuje na pozadí.</string>
+    <string name="local_relay_sync_now">Synchronizovat</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">%1$d událost zkopírována</item>
+        <item quantity="few">%1$d události zkopírovány</item>
+        <item quantity="many">%1$d události zkopírováno</item>
+        <item quantity="other">%1$d událostí zkopírováno</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">událost zkopírována</item>
+        <item quantity="few">události zkopírovány</item>
+        <item quantity="many">události zkopírováno</item>
+        <item quantity="other">událostí zkopírováno</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">Hotovo %1$d z %2$d relé</item>
+        <item quantity="few">Hotovo %1$d z %2$d relé</item>
+        <item quantity="many">Hotovo %1$d z %2$d relé</item>
+        <item quantity="other">Hotovo %1$d z %2$d relé</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Poslední synchronizace: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Čeká</string>
+    <string name="local_relay_sync_status_syncing">Synchronizuje se</string>
+    <string name="local_relay_sync_status_done">Hotovo</string>
+    <string name="local_relay_sync_status_paged">Hotovo, bez NIP-77</string>
+    <string name="local_relay_sync_status_failed">Selhalo: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Nejprve přidejte lokální relé.</string>
+    <string name="local_relay_sync_no_sources">Nemáte žádná odchozí, příchozí ani DM relé, ze kterých by se dalo kopírovat.</string>
+    <string name="local_relay_sync_unavailable">Synchronizace není v této verzi dostupná.</string>
+    <string name="local_relay_sync_unreachable">Nepodařilo se připojit k %1$s.</string>
+    <string name="local_relay_sync_cancelled">Synchronizace zrušena.</string>
     <string name="login_with_local_signer">Přihlásit se přes lokální podepisovač</string>
     <string name="login_with_named_local_signer">Přihlásit se přes %1$s</string>
     <string name="login_with_local_signer_waiting">Čeká se na podepisovač…</string>
@@ -13190,4 +13235,135 @@
     <string name="relay_finder_fails_lets_you_delete">Nedovolí vám mazat DM, které vám přišly</string>
     <string name="relay_checkup_line_leaky_logged_in_dms">Kdokoli se přihlásí, může stáhnout vaše DM</string>
     <string name="relay_checkup_line_leaky_logged_in_private">Kdokoli se přihlásí, může číst vaše soukromá data</string>
+    <string name="wallet_onchain_withdraw">Vybrat</string>
+    <string name="wallet_onchain_receive_title">Přijmout bitcoin</string>
+    <string name="wallet_onchain_receive_network_note">Na tuto adresu posílejte jen bitcoin (BTC), a to přes síť Bitcoin. Vklad se zobrazuje jako čekající až do svého prvního potvrzení.</string>
+    <string name="wallet_onchain_receive_amount_label">Požadovaná částka (nepovinné)</string>
+    <string name="wallet_onchain_copy_payment_link">Zkopírovat platební odkaz</string>
+    <string name="wallet_onchain_withdraw_title">Vybrat bitcoin</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">Adresa bc1…, 1… nebo 3…, nebo odkaz bitcoin:</string>
+    <string name="wallet_onchain_withdraw_invalid_address">Toto není adresa hlavní sítě Bitcoinu</string>
+    <string name="wallet_onchain_withdraw_own_address">Toto je adresa vaší vlastní peněženky</string>
+    <string name="wallet_onchain_withdraw_request_from">Platební požadavek: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Tichá platba: příjemce dostane novou adresu, kterou s ním nikdo jiný nespojí</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Váš podepisovač neumí platit na adresy tichých plateb. Použijte běžnou bitcoinovou adresu.</string>
+    <string name="wallet_onchain_withdraw_max">Max</string>
+    <string name="wallet_onchain_withdraw_available">K dispozici: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats se ještě potvrzuje a zatím je nelze odeslat</string>
+    <string name="wallet_onchain_withdraw_below_dust">Minimum pro tuto adresu je %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">Při tomto poplatku můžete odeslat nejvýše %1$s sats</string>
+    <string name="wallet_onchain_withdraw_total">Celkem</string>
+    <string name="wallet_onchain_withdraw_button">Vybrat %1$s sats</string>
+    <string name="wallet_onchain_withdraw_success">Výběr odeslán</string>
+    <string name="wallet_onchain_withdraw_irreversible">Platby v bitcoinu nelze vrátit. Před odesláním zkontrolujte adresu.</string>
+    <string name="wallet_onchain_address_type_legacy">Starší adresa</string>
+    <string name="wallet_onchain_address_type_script">Skriptová adresa</string>
+    <string name="wallet_onchain_address_type_segwit">Adresa SegWit</string>
+    <string name="wallet_onchain_address_type_taproot">Adresa Taproot</string>
+    <string name="wallet_onchain_address_type_silent_payment">Adresa tiché platby</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">Utichlí sledovaní</string>
+    <string name="quiet_follows_entry_description">Najděte lidi, které sledujete a kteří přestali přispívat</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">%1$d člověk nic nezveřejnil už %2$s</item>
+        <item quantity="few">%1$d lidé nic nezveřejnili už %2$s</item>
+        <item quantity="many">%1$d člověka nic nezveřejnilo už %2$s</item>
+        <item quantity="other">%1$d lidí nic nezveřejnilo už %2$s</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 měsíců</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">6 až 12 měsíců</string>
+    <string name="quiet_follows_bucket_one_to_two_years">1 až 2 roky</string>
+    <string name="quiet_follows_bucket_over_two_years">Více než 2 roky</string>
+    <string name="quiet_follows_bucket_no_posts_found">Nenalezeny žádné příspěvky</string>
+    <string name="quiet_follows_no_posts">Žádné příspěvky</string>
+    <string name="quiet_follows_unfollow_count">Přestat sledovat %1$d</string>
+    <string name="quiet_follows_move_count">Přesunout %1$d do seznamu %2$s</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">Přestali jste sledovat %1$d člověka</item>
+        <item quantity="few">Přestali jste sledovat %1$d lidi</item>
+        <item quantity="many">Přestali jste sledovat %1$d člověka</item>
+        <item quantity="other">Přestali jste sledovat %1$d lidí</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">%1$d člověk přesunut do seznamu %2$s</item>
+        <item quantity="few">%1$d lidé přesunuti do seznamu %2$s</item>
+        <item quantity="many">%1$d člověka přesunuto do seznamu %2$s</item>
+        <item quantity="other">%1$d lidí přesunuto do seznamu %2$s</item>
+    </plurals>
+    <string name="quiet_follows_undo">Zpět</string>
+    <string name="quiet_follows_checking">Kontroluji %1$d z %2$d</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">%1$d sledovaný účet se nepodařilo ověřit</item>
+        <item quantity="few">%1$d sledované účty se nepodařilo ověřit</item>
+        <item quantity="many">%1$d sledovaného účtu se nepodařilo ověřit</item>
+        <item quantity="other">%1$d sledovaných účtů se nepodařilo ověřit</item>
+    </plurals>
+    <string name="quiet_follows_all_active">Všichni, které sledujete, nedávno něco zveřejnili</string>
+    <string name="quiet_follows_default_list_name">Neaktivní</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">Přesunout %1$d člověka</item>
+        <item quantity="few">Přesunout %1$d lidi</item>
+        <item quantity="many">Přesunout %1$d člověka</item>
+        <item quantity="other">Přesunout %1$d lidí</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">%1$d člověk</item>
+        <item quantity="few">%1$d lidé</item>
+        <item quantity="many">%1$d člověka</item>
+        <item quantity="other">%1$d lidí</item>
+    </plurals>
+    <string name="quiet_follows_new_list">Nový seznam</string>
+    <string name="quiet_follows_new_list_name">Název seznamu</string>
+    <string name="quiet_follows_will_be_created">Bude vytvořen</string>
+    <string name="quiet_follows_keep_following">Dál sledovat</string>
+    <string name="quiet_follows_add_privately">Přidat soukromě</string>
+    <string name="quiet_follows_select_group">Vybrat všechny ve skupině %1$s</string>
+    <string name="quiet_follows_selected">Vybráno</string>
+    <string name="quiet_follows_not_selected">Nevybráno</string>
+    <string name="quiet_follows_choose_list">Vyberte seznam</string>
+    <string name="quiet_follows_show_all">Zobrazit vše (%1$d)</string>
+    <string name="quiet_follows_keep_following_description">Přidat je do seznamu bez zrušení sledování</string>
+    <string name="quiet_follows_add_privately_description">Kdo je v seznamu, uvidíte jen vy</string>
+    <string name="quiet_follows_move_short">Přesunout %1$d</string>
+    <string name="quiet_follows_unfollow_confirm_title">Přestat sledovat všechny vybrané?</string>
+    <string name="quiet_follows_unfollow_confirm_body">Nebudou uloženi do žádného seznamu. Chcete-li o nich mít přehled, přesuňte je raději do seznamu.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">%1$d člověk přesunut do seznamu %2$s a už ho nesledujete</item>
+        <item quantity="few">%1$d lidé přesunuti do seznamu %2$s a už je nesledujete</item>
+        <item quantity="many">%1$d člověka přesunuto do seznamu %2$s a už je nesledujete</item>
+        <item quantity="other">%1$d lidí přesunuto do seznamu %2$s a už je nesledujete</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">Přesunout a přestat sledovat %1$d</string>
+    <string name="quiet_follows_no_posts_note">Relaye od nich neměly nic podepsaného. Může jít spíš o problém relaye než o zrušený účet, proto nejsou předem vybraní.</string>
+    <string name="quiet_follows_effect_unfollows">Přestanete je sledovat</string>
+    <string name="quiet_follows_effect_keeps">Budete je dál sledovat</string>
+    <string name="quiet_follows_private">Soukromé</string>
+    <string name="quiet_follows_public">Veřejné</string>
+    <string name="quiet_follows_wait_for_check">Dostupné po dokončení kontroly</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">nic nezveřejnil už %1$s</item>
+        <item quantity="few">nic nezveřejnili už %1$s</item>
+        <item quantity="many">nic nezveřejnilo už %1$s</item>
+        <item quantity="other">nic nezveřejnilo už %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">z %1$d sledovaného účtu</item>
+        <item quantity="few">z %1$d sledovaných účtů</item>
+        <item quantity="many">z %1$d sledovaného účtu</item>
+        <item quantity="other">z %1$d sledovaných účtů</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Nedávno něco zveřejnili</string>
+    <string name="lists_follow_sets_empty">Zatím žádné seznamy sledování</string>
+    <string name="lists_follow_packs_empty">Zatím žádné balíčky sledování</string>
+    <string name="people_list_not_found_description">Tento seznam v zařízení není. Mohl být smazán, nebo ještě nedorazil z vašich relayů.</string>
+    <string name="emoji_copy_url">Kopírovat URL</string>
+    <string name="blossom_zoom_in">Přiblížit</string>
+    <string name="blossom_zoom_out">Oddálit</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d selhal</item>
+        <item quantity="few">%1$d selhaly</item>
+        <item quantity="many">%1$d selhalo</item>
+        <item quantity="other">%1$d selhalo</item>
+    </plurals>
 </resources>

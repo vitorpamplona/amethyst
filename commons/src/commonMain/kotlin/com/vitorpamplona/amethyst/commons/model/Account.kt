@@ -31,6 +31,8 @@ import com.vitorpamplona.amethyst.commons.connectedApps.signers.InMemoryNostrSig
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerPermissionLedger
 import com.vitorpamplona.amethyst.commons.connectedApps.signers.NostrSignerPermissionStore
 import com.vitorpamplona.amethyst.commons.defaults.Constants
+import com.vitorpamplona.amethyst.commons.defaults.DEFAULT_TRUST_OBSERVER
+import com.vitorpamplona.amethyst.commons.defaults.DefaultTrustObserverRelays
 import com.vitorpamplona.amethyst.commons.dvms.dvmRequestRelays
 import com.vitorpamplona.amethyst.commons.model.AddressableNote
 import com.vitorpamplona.amethyst.commons.model.EventProcessor
@@ -64,8 +66,9 @@ import com.vitorpamplona.amethyst.commons.model.edits.PrivateStorageRelayListSta
 import com.vitorpamplona.amethyst.commons.model.emphChat.EphemeralChatChannel
 import com.vitorpamplona.amethyst.commons.model.emphChat.EphemeralChatListDecryptionCache
 import com.vitorpamplona.amethyst.commons.model.emphChat.EphemeralChatListState
-import com.vitorpamplona.amethyst.commons.model.localRelays.ForwardKind0ToLocalRelayState
 import com.vitorpamplona.amethyst.commons.model.localRelays.LocalRelayListState
+import com.vitorpamplona.amethyst.commons.model.localRelays.LocalRelaySync
+import com.vitorpamplona.amethyst.commons.model.localRelays.cachedUserInfo
 import com.vitorpamplona.amethyst.commons.model.location.LocationResult
 import com.vitorpamplona.amethyst.commons.model.marmot.KeyPackageRelayListState
 import com.vitorpamplona.amethyst.commons.model.marmot.MarmotGroupNotifier
@@ -210,6 +213,7 @@ import com.vitorpamplona.amethyst.commons.model.trustedAssertions.publicRows
 import com.vitorpamplona.amethyst.commons.moderation.TooFastReplies
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallManager
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.CallState
+import com.vitorpamplona.amethyst.commons.relayClient.LocalRelayCopyClient
 import com.vitorpamplona.amethyst.commons.relayClient.auth.InMemoryRelayAuthPermissionStore
 import com.vitorpamplona.amethyst.commons.relayClient.auth.RelayAuthPermissionCache
 import com.vitorpamplona.amethyst.commons.relayClient.auth.RelayAuthPermissionLedger
@@ -310,6 +314,7 @@ import com.vitorpamplona.quartz.nip01Core.tags.people.pTag
 import com.vitorpamplona.quartz.nip01Core.tags.people.pTags
 import com.vitorpamplona.quartz.nip01Core.tags.people.taggedUserIds
 import com.vitorpamplona.quartz.nip01Core.tags.references.references
+import com.vitorpamplona.quartz.nip02FollowList.tags.ContactTag
 import com.vitorpamplona.quartz.nip03Timestamp.OtsResolver
 import com.vitorpamplona.quartz.nip04Dm.PrivateDMCache
 import com.vitorpamplona.quartz.nip04Dm.messages.EncryptedDmEvent
@@ -449,6 +454,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
@@ -582,11 +588,12 @@ class Account(
      */
     trustNetworkDir: Path? = null,
     /**
-     * Builds a relay client for the trust network sync, apart from [client]: the shared client
-     * files everything it receives into [cache], and a sync receives hundreds of thousands of
-     * cards. Null disables syncing (the index on disk is still used).
+     * Builds a throwaway relay client for the bulk syncs (the trust network, the local relay
+     * sync), apart from [client]: the shared client files everything it receives into [cache],
+     * and a sync receives hundreds of thousands of events. Null disables both syncs (the trust
+     * network index on disk is still used).
      */
-    trustNetworkClientBuilder: (() -> INostrClient)? = null,
+    sideClientBuilder: (() -> INostrClient)? = null,
     /** False on a metered network: background trust network downloads then wait. */
     canDownloadLargeFiles: () -> Boolean = { true },
     relayAuthPermissionStore: RelayAuthPermissionStore = InMemoryRelayAuthPermissionStore(),
@@ -805,8 +812,6 @@ class Account(
             consent = nip46Consent,
             relayAcceptsSignerTraffic = { cache.appHost.nip11Cache.acceptsSignerTraffic(it) },
         )
-
-    val forwardKind0ToLocalRelay = ForwardKind0ToLocalRelayState(client, localRelayList, settings, scope)
 
     val dmRelayList = DmRelayListState(signer, cache, scope, settings)
 
@@ -1058,9 +1063,27 @@ class Account(
             store = trustNetworkDir?.let { TrustNetworkStore(it) },
             // Answers the provider relay's AUTH as this account, so a relay that ranks by the
             // signed-in key (search.brainstorm.world) serves this account's network.
-            source = trustNetworkClientBuilder?.let { RelayTrustNetworkSource(it) { client, authScope -> authenticateSideClient(client, authScope) } },
+            source = sideClientBuilder?.let { RelayTrustNetworkSource(it) { client, authScope -> authenticateSideClient(client, authScope) } },
             scope = scope,
             canDownloadLarge = canDownloadLargeFiles,
+        )
+
+    /**
+     * Copies this account's history from its outbox, inbox and DM relays to its local relays.
+     * New events reach the local relays as they arrive (LocalRelayCopyClient); this catches up
+     * on everything published before, or while the local relay was away.
+     */
+    val localRelaySync =
+        LocalRelaySync(
+            pubKey = signer.pubKey,
+            localRelays = { localRelayList.flow.value },
+            outboxRelays = { nip65RelayList.outboxFlowNoDefaults.value + privateStorageRelayList.flow.value },
+            inboxRelays = { nip65RelayList.inboxFlowNoDefaults.value },
+            dmRelays = { dmRelayList.flow.value },
+            blockedRelays = { blockedRelayList.flow.value },
+            clientBuilder = sideClientBuilder,
+            authenticate = { client, authScope -> authenticateSideClient(client, authScope) },
+            scope = scope,
         )
 
     /**
@@ -1639,14 +1662,6 @@ class Account(
         return false
     }
 
-    suspend fun updateSendKind0EventsToLocalRelay(send: Boolean): Boolean {
-        if (settings.changeSendKind0EventsToLocalRelay(send)) {
-            sendNewAppSpecificData()
-            return true
-        }
-        return false
-    }
-
     suspend fun updateAddClientTag(add: Boolean): Boolean {
         if (settings.updateAddClientTag(add)) {
             sendNewAppSpecificData()
@@ -1801,9 +1816,51 @@ class Account(
         return listOfNotNull(cached, fetched as? TrustProviderListEvent).maxByOrNull { it.createdAt }
     }
 
-    /** Removes the user-score provider from the kind 10040, which turns Web of Trust filtering off. */
+    /**
+     * Keeps the house observer's kind 10040 ([DEFAULT_TRUST_OBSERVER]) in the cache while the user
+     * has no list of their own, where [TrustProviderListState] reads it as theirs. The user's own
+     * list is looked for first, so a device that has not received it yet does not show the house
+     * view, and connect to its relays, until it does. Looked at again every few hours: the
+     * services the house list names, and their keys, change.
+     */
+    private suspend fun followHouseTrustProviderList(): Nothing {
+        while (true) {
+            runCatchingCancellable {
+                if (readOwnTrustProviderList() == OwnTrustList.ABSENT) {
+                    newestTrustProviderList(trustProviderList.houseObserver, DefaultTrustObserverRelays)?.let { cache.justConsume(it, null, wasVerified = true) }
+                }
+            }.onFailure { Log.w("Account", "could not load the house Web of Trust list", it) }
+            delay(HOUSE_TRUST_LIST_REFRESH_MS)
+        }
+    }
+
+    private enum class OwnTrustList { PRESENT, ABSENT, UNKNOWN }
+
+    /**
+     * Whether the user has a kind 10040, reading it from their outbox and the index relays into
+     * the cache when this device has none. [OwnTrustList.UNKNOWN] when no relay answered.
+     */
+    private suspend fun readOwnTrustProviderList(): OwnTrustList {
+        if (trustProviderList.hasOwnList()) return OwnTrustList.PRESENT
+        val fetch = fetchNewestOwn(TrustProviderListEvent.KIND, nip65RelayList.outboxFlow.value + indexRelays())
+        val event = fetch.newest?.second
+        if (event != null) {
+            cache.justConsumeMyOwnEvent(event)
+            return OwnTrustList.PRESENT
+        }
+        return if (fetch.anyRelayAnswered) OwnTrustList.ABSENT else OwnTrustList.UNKNOWN
+    }
+
+    /**
+     * Removes the user-score provider from the kind 10040, which turns Web of Trust filtering off.
+     * On the house view that means publishing an empty list, which only happens once a relay
+     * confirms the user has none: over a list that did not arrive it would wipe every row.
+     */
     suspend fun removeTrustScoreProvider() {
-        loadOwnTrustProviderListIfMissing()
+        if (readOwnTrustProviderList() == OwnTrustList.UNKNOWN) {
+            Log.w("Account", "no relay answered for the kind 10040; not replacing a list that cannot be read")
+            return
+        }
         editList(trustProviderList) { trustProviderList.withoutScoreProvider() }
     }
 
@@ -2639,6 +2696,42 @@ class Account(
     suspend fun follow(user: User) = editList(kind3FollowList) { kind3FollowList.follow(user) }
 
     suspend fun unfollow(user: User) = editList(kind3FollowList) { kind3FollowList.unfollow(user) }
+
+    suspend fun unfollow(users: Collection<User>) = editList(kind3FollowList) { kind3FollowList.unfollow(users) }
+
+    /** Follows [contacts] again with their original relay hints and petnames. */
+    suspend fun followContacts(contacts: List<ContactTag>) = editList(kind3FollowList) { kind3FollowList.followContacts(contacts) }
+
+    /**
+     * Adds [users] to the people list [dTag] in one edit and returns the ones it added; those
+     * already in it are skipped.
+     */
+    suspend fun addUsersToPeopleList(
+        users: Collection<User>,
+        dTag: String,
+        isPrivate: Boolean,
+    ): List<User> {
+        var added = emptyList<User>()
+        editList(followSets.listKey(dTag)) { followSets.buildAddUsers(users, dTag, isPrivate) { added = it } }
+        return added
+    }
+
+    /** Removes [users] from the people list [dTag], public and private, in one edit. */
+    suspend fun removeUsersFromPeopleList(
+        users: Collection<User>,
+        dTag: String,
+    ) = editList(followSets.listKey(dTag)) { followSets.buildRemoveUsers(users, dTag) }
+
+    /** Creates a people list called [title] holding [users] and returns its d-tag. */
+    suspend fun createPeopleListWith(
+        title: String,
+        users: Collection<User>,
+        isPrivate: Boolean,
+    ): String {
+        val (dTag, event) = followSets.buildNewListWith(title, users, isPrivate)
+        editList(followSets.listKey(dTag)) { event }
+        return dTag
+    }
 
     suspend fun follow(channel: PublicChatChannel) = editList(publicChatList) { publicChatList.follow(channel) }
 
@@ -4892,6 +4985,16 @@ class Account(
         val addedRelays = newRelays - oldRelays
         if (addedRelays.isNotEmpty()) {
             republishEventsTo(accountSettingsEvents(), addedRelays)
+            // A new local relay starts empty: copy the account's history once the list includes it,
+            // and the profiles and relay lists of every user the app already knows.
+            // Bounded: removed again before the list caught up, it would wait forever.
+            scope.launch {
+                val listed = withTimeoutOrNull(10_000) { localRelayList.flow.first { it.containsAll(addedRelays) } }
+                if (listed != null) {
+                    localRelaySync.syncNow()
+                    (client as? LocalRelayCopyClient)?.copyUserInfo(cachedUserInfo(cache), addedRelays)
+                }
+            }
         }
     }
 
@@ -5077,6 +5180,9 @@ class Account(
         // Doing this in start() rather than in the state's own init { } closes
         // the race where a publish would land on a half-built Account.
         cashuWalletState.start { event -> sendLiterallyEverywhere(event) }
+
+        // A user with no kind 10040 of their own runs on the house observer's.
+        scope.launch(Dispatchers.IO) { followHouseTrustProviderList() }
 
         // Reopen the cordn coordinators this account used last time.
         //
@@ -5368,12 +5474,18 @@ class Account(
 
         scope.launch {
             // The flow keeps no bundle for a collector that is not listening yet, and this one starts
-            // after the mute set states first read the cache: a set consumed in between would never
-            // be listed. They read again once it listens; later ones come in bundles.
+            // after the list states first read the cache: a list consumed in between (one made on
+            // this device right after login, say) would never be listed. They read again once it
+            // listens; later ones come in bundles.
             val newBundles =
                 cache.live.newEventBundles.onSubscription {
+                    followSets.forceRefresh()
+                    starterPacks.forceRefresh()
+                    bookmarkSets.forceRefresh()
+                    interestSets.forceRefresh()
                     ownedMuteSets.forceRefresh()
                     subscribedMuteSets.forceRefresh()
+                    ownedEmojiPacks.forceRefresh()
                 }
             newBundles.collect { newNotes ->
                 logTime("Account ${userProfile().toBestDisplayName()} newEventBundle Update with ${newNotes.size} new notes") {
@@ -5449,3 +5561,6 @@ class Account(
 
 /** How long a user muted on this device stays hidden while waiting for the signed mute list to name them. */
 private const val PENDING_HIDE_TIMEOUT_MS = 60_000L
+
+/** How often the house observer's kind 10040 is read again while it stands in for the user's. */
+private const val HOUSE_TRUST_LIST_REFRESH_MS = 6 * 60 * 60_000L

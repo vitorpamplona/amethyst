@@ -378,8 +378,9 @@ compose.desktop {
         if (isMacHost) jvmArgs += "-Djava.library.path=\$APPDIR/resources"
 
         // Forward overrides from the gradle invocation to the launched app's JVM, so
-        // `./gradlew :desktopApp:run -Damethyst.dataDir=/tmp/amy` keeps a test profile apart.
-        listOf("amethyst.dataDir", "amethyst.debug", "amethyst.update.devCheck", "amethyst.update.pretendVersion").forEach { key ->
+        // `./gradlew :desktopApp:run -Damethyst.dataDir=/tmp/amy` keeps a test profile apart, and
+        // `-Damethyst.agentsDir` its coding-agent workstreams (tools/desktop-run passes both).
+        listOf("amethyst.dataDir", "amethyst.agentsDir", "amethyst.debug", "amethyst.update.devCheck", "amethyst.update.pretendVersion").forEach { key ->
             System.getProperty(key)?.let { jvmArgs += "-D$key=$it" }
         }
 

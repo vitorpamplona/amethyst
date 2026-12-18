@@ -155,7 +155,6 @@
     <string name="private_note_locked">Reacties op een privénotitie blijven altijd privé</string>
     <string name="report_dialog_block_hide_user_btn">Blokkeer &amp; verberg gebruiker</string>
     <string name="route_calendar_collections">Agendaoverzichten</string>
-    <string name="send_kind0_to_local_relay_description">Stuur alle ontvangen profielgebeurtenissen (kind 0) door naar je lokale relay</string>
     <string name="split_notifications_setting_title">Meldingen splitsen per gevolgden</string>
     <string name="video_download_has_started_toast">Video download gestart…</string>
     <string name="video_saved_to_the_gallery">Video opgeslagen in galerij</string>

@@ -1306,7 +1306,7 @@
     <string name="show_nprofile_as_a_qr_code">nprofile を QR コードで表示</string>
     <string name="dm_relays_not_found">プライベート受信 relay を設定する</string>
     <string name="dm_relays_not_found_description">この設定により、あなたへのメッセージ送信時に使用する relay を全員に知らせることができます。設定しない場合、一部のメッセージを見逃す可能性があります。</string>
-    <string name="dm_relays_not_found_examples2">おすすめの選択肢:\n - auth.nostr1.com（無料）\n - inbox.nostr.wine（有料）\n - relay.0xchat.com（無料）</string>
+    <string name="dm_relays_not_found_examples2">おすすめの選択肢:\n - auth.nostr1.com（無料）\n - inbox.nostr.wine（有料）</string>
     <string name="dm_relays_not_found_editing">プライベート受信 relay として 1〜3 つの relay を入力してください。DM 受信 relay は誰からでもメッセージを受け取れますが、ダウンロードはあなた自身のみに許可するものにしてください。</string>
     <string name="dm_relays_not_found_create_now">今すぐ設定する</string>
     <string name="recipient_missing_dm_relays">DM 受信 relay が見つかりません。相手が relay リストを設定するまでメッセージを届けることができません。</string>
@@ -1758,7 +1758,6 @@
     <string name="add_emoji_fab">絵文字を追加する</string>
     <string name="emoji_add_dialog_title">カスタム絵文字を追加する</string>
     <string name="emoji_remove_dialog_title">:%1$s: を削除しますか？</string>
-    <string name="emoji_long_press_hint">絵文字を長押しすると削除できます</string>
     <string name="emoji_pack_is_in_list">"%1$s" はあなたの絵文字リストに含まれています</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" はあなたの絵文字リストに含まれていません</string>
     <string name="emoji_pack_actions_dialog_title">絵文字パックの操作</string>
@@ -2577,6 +2576,7 @@
     <string name="onchain_send_error_backend_not_configured">Bitcoinチェーンバックエンドが設定されていません</string>
     <string name="onchain_send_error_broadcast">トランザクションをブロードキャストできませんでした</string>
     <string name="onchain_send_error_build">トランザクションを構築できませんでした</string>
+    <string name="onchain_send_error_fee_changed">プレビューの後に残高が変わり、手数料が上がりました。何も送信されていません。新しい手数料を確認して、もう一度お試しください。</string>
     <string name="onchain_send_error_load_utxos">Bitcoin残高を読み込めませんでした</string>
     <string name="onchain_send_error_publish_receipt">支払いは送信されましたが、zap領収書を公開できませんでした</string>
     <plurals name="onchain_send_error_publish_receipt_partial">
@@ -2774,8 +2774,6 @@
     <string name="security_section_filtering_preferences">フィルタリング設定</string>
     <string name="security_spamming_users_empty">このセッションでスパムとして報告されたアカウントはありません。</string>
     <string name="send">送信</string>
-    <string name="send_kind0_to_local_relay_description">受信したすべてのプロフィール（kind 0）イベントをローカル relay に送信する</string>
-    <string name="send_kind0_to_local_relay_title">プロフィールをローカル relay に転送する</string>
     <string name="send_payment_cashu_balance">この受取人への支払い可能額: %1$s sats</string>
     <string name="send_payment_failed">支払いに失敗しました</string>
     <string name="send_payment_onchain_txid">トランザクション: %1$s</string>
@@ -2962,7 +2960,6 @@
     <string name="cashu_mint_reachable_named">✓ %1$s</string>
     <string name="nutzap">Nutzap</string>
     <string name="onchain_send_sats_suffix">sats</string>
-    <string name="onchain_send_fee_rate_eta">%1$s sat/vB · %2$s</string>
     <string name="onchain_send_sats_amount">%1$s sats</string>
     <string name="url_slug_placeholder">article-url-slug</string>
     <string name="reactions_settings_zap">Zap</string>
@@ -7042,6 +7039,15 @@
     <string name="wot_downloading_progress_unknown">%1$s 人を検証済み</string>
     <string name="wot_waiting_wifi_title">Wi-Fi を待機中</string>
     <string name="wot_waiting_wifi_body">サイズの大きいダウンロードです。Wi-Fi 接続時に開始します。</string>
+    <string name="wot_setting_up_account_title">アカウントを設定中です</string>
+    <string name="wot_setting_up_account_body">Web of Trust を読み込み中です。準備ができるまで、ここに表示されるメッセージや通知の一部はスパムの可能性があります。</string>
+    <string name="wot_house_default_title">Brainstorm の既定のビュー</string>
+    <string name="wot_house_default_action">自分用に設定する</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="other">人が Brainstorm の既定のビューに含まれます</item>
+    </plurals>
+    <string name="wot_house_default_body">自分の Web of Trust を持たない人は全員、Brainstorm の初期アカウントから順位付けされたこの同じビューを見ています。Brainstorm アカウントを設定すると、あなたのフォローをもとに順位付けされます。</string>
+    <string name="wot_turn_off">Web of Trust をオフにする</string>
     <string name="wot_download_now">今すぐダウンロード</string>
     <string name="wot_no_scores_title">スコアを計算中</string>
     <string name="wot_no_scores_body">通常は数分かかります。Amethyst が後で再確認します。</string>
@@ -10640,4 +10646,132 @@
     <string name="relay_finder_fails_lets_you_delete">あなた宛ての DM を削除できません</string>
     <string name="relay_checkup_line_leaky_logged_in_dms">ログインすれば誰でもあなたのDMをダウンロードできます</string>
     <string name="relay_checkup_line_leaky_logged_in_private">ログインすれば誰でもあなたのプライベートデータを読めます</string>
+    <string name="wallet_onchain_withdraw">出金</string>
+    <string name="wallet_onchain_receive_title">ビットコインを受け取る</string>
+    <string name="wallet_onchain_receive_network_note">このアドレスにはビットコイン(BTC)のみを、ビットコインネットワークで送ってください。入金は最初の承認まで保留中と表示されます。</string>
+    <string name="wallet_onchain_receive_amount_label">請求する金額(任意)</string>
+    <string name="wallet_onchain_copy_payment_link">支払いリンクをコピー</string>
+    <string name="wallet_onchain_withdraw_title">ビットコインを出金</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">bc1…、1…、3… のアドレス、または bitcoin: リンク</string>
+    <string name="wallet_onchain_withdraw_invalid_address">ビットコインのメインネットのアドレスではありません</string>
+    <string name="wallet_onchain_withdraw_own_address">これはあなた自身のウォレットのアドレスです</string>
+    <string name="wallet_onchain_withdraw_request_from">支払いリクエスト: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">サイレントペイメント:受取人は、他の誰にも本人と結びつけられない新しいアドレスで受け取ります</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">お使いの署名者はサイレントペイメントのアドレスに支払えません。通常のビットコインアドレスを使ってください。</string>
+    <string name="wallet_onchain_withdraw_max">最大</string>
+    <string name="wallet_onchain_withdraw_available">利用可能: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats はまだ承認待ちのため、まだ送金できません</string>
+    <string name="wallet_onchain_withdraw_below_dust">このアドレスの最小額は %1$s sats です</string>
+    <string name="wallet_onchain_withdraw_insufficient">この手数料では最大 %1$s sats まで送れます</string>
+    <string name="wallet_onchain_withdraw_total">合計</string>
+    <string name="wallet_onchain_withdraw_button">%1$s sats を出金</string>
+    <string name="wallet_onchain_withdraw_success">出金を送信しました</string>
+    <string name="wallet_onchain_withdraw_irreversible">ビットコインの支払いは取り消せません。送る前にアドレスを確認してください。</string>
+    <string name="wallet_onchain_address_type_legacy">レガシーアドレス</string>
+    <string name="wallet_onchain_address_type_script">スクリプトアドレス</string>
+    <string name="wallet_onchain_address_type_segwit">SegWitアドレス</string>
+    <string name="wallet_onchain_address_type_taproot">Taprootアドレス</string>
+    <string name="wallet_onchain_address_type_silent_payment">サイレントペイメントアドレス</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="local_relay_everything_explainer">Amethyst はすべての画面でローカル relay から読み込み、送受信するすべてをローカル relay にコピーします。</string>
+    <string name="local_relay_sync_title">ローカル Relay に同期</string>
+    <string name="local_relay_sync_description">投稿、メンション、メッセージを自分の relay からローカル relay にコピーします</string>
+    <string name="local_relay_sync_explainer">新しいイベントは届いた時点でローカル relay にも届きます。これはそれ以前のものをコピーします: 自分の投稿すべてを送信用 relay から、自分へのメンションすべてを受信用 relay から、メッセージを DM 受信用 relay から。NIP-77 に対応した relay は不足分だけを送ります。Amethyst は数時間ごとにバックグラウンドでも同期します。</string>
+    <string name="local_relay_sync_now">今すぐ同期</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="other">%1$d 件のイベントをコピーしました</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="other">件のイベントをコピー済み</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="other">%2$d 件中 %1$d 件のリレーが完了</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">前回の同期: %1$s</string>
+    <string name="local_relay_sync_status_waiting">待機中</string>
+    <string name="local_relay_sync_status_syncing">同期中</string>
+    <string name="local_relay_sync_status_done">完了</string>
+    <string name="local_relay_sync_status_paged">完了 (NIP-77 なし)</string>
+    <string name="local_relay_sync_status_failed">失敗: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">まずローカル relay を追加してください。</string>
+    <string name="local_relay_sync_no_sources">コピー元となる送信用、受信用、DM 受信用の relay がありません。</string>
+    <string name="local_relay_sync_unavailable">このバージョンでは同期を利用できません。</string>
+    <string name="local_relay_sync_unreachable">%1$s に接続できませんでした。</string>
+    <string name="local_relay_sync_cancelled">同期をキャンセルしました。</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">静かなフォロー</string>
+    <string name="quiet_follows_entry_description">投稿しなくなったフォロー中の人を見つける</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="other">%1$d 人が %2$s 投稿していません</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 か月</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">6〜12 か月</string>
+    <string name="quiet_follows_bucket_one_to_two_years">1〜2 年</string>
+    <string name="quiet_follows_bucket_over_two_years">2 年以上</string>
+    <string name="quiet_follows_bucket_no_posts_found">投稿が見つかりません</string>
+    <string name="quiet_follows_no_posts">投稿なし</string>
+    <string name="quiet_follows_unfollow_count">%1$d 人をフォロー解除</string>
+    <string name="quiet_follows_move_count">%1$d 人を %2$s に移動</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="other">%1$d 人をフォロー解除しました</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="other">%1$d 人を %2$s に移動しました</item>
+    </plurals>
+    <string name="quiet_follows_undo">元に戻す</string>
+    <string name="quiet_follows_checking">%2$d 人中 %1$d 人を確認中</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="other">%1$d 人のフォローを確認できませんでした</item>
+    </plurals>
+    <string name="quiet_follows_all_active">フォロー中の全員が最近投稿しています</string>
+    <string name="quiet_follows_default_list_name">休眠中</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="other">%1$d 人を移動</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="other">%1$d 人</item>
+    </plurals>
+    <string name="quiet_follows_new_list">新しいリスト</string>
+    <string name="quiet_follows_new_list_name">リスト名</string>
+    <string name="quiet_follows_will_be_created">作成されます</string>
+    <string name="quiet_follows_keep_following">フォローを続ける</string>
+    <string name="quiet_follows_add_privately">非公開で追加</string>
+    <string name="quiet_follows_select_group">%1$s の全員を選択</string>
+    <string name="quiet_follows_selected">選択済み</string>
+    <string name="quiet_follows_not_selected">未選択</string>
+    <string name="quiet_follows_choose_list">リストを選択</string>
+    <string name="quiet_follows_show_all">すべて表示（%1$d）</string>
+    <string name="quiet_follows_keep_following_description">フォローを解除せずにリストに追加</string>
+    <string name="quiet_follows_add_privately_description">リストのメンバーはあなただけに表示されます</string>
+    <string name="quiet_follows_move_short">%1$d人を移動</string>
+    <string name="quiet_follows_unfollow_confirm_title">選択したすべての人のフォローを解除しますか？</string>
+    <string name="quiet_follows_unfollow_confirm_body">どのリストにも保存されません。記録を残すには、代わりにリストへ移動してください。</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="other">%1$d 人を %2$s に移動してフォロー解除しました</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">%1$d 人を移動してフォロー解除</string>
+    <string name="quiet_follows_no_posts_note">リレーにはこの人たちが署名したものが何もありませんでした。アカウントの閉鎖ではなくリレーの問題の可能性もあるため、最初は選択されていません。</string>
+    <string name="quiet_follows_effect_unfollows">フォローを解除します</string>
+    <string name="quiet_follows_effect_keeps">フォローを続けます</string>
+    <string name="quiet_follows_private">非公開</string>
+    <string name="quiet_follows_public">公開</string>
+    <string name="quiet_follows_wait_for_check">確認が終わると使用できます</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="other">%1$s 投稿していません</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="other">フォロー %1$d 人中</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">最近投稿あり</string>
+    <string name="lists_follow_sets_empty">フォローリストはまだありません</string>
+    <string name="lists_follow_packs_empty">フォローパックはまだありません</string>
+    <string name="people_list_not_found_description">このリストはこの端末にありません。削除されたか、まだリレーから届いていない可能性があります。</string>
+    <string name="file_saved_to_files">ファイルを「ファイル」に保存しました</string>
+    <string name="failed_to_save_the_file">ファイルを保存できませんでした</string>
+    <string name="emoji_copy_url">URLをコピー</string>
+    <string name="blossom_zoom_in">拡大</string>
+    <string name="blossom_zoom_out">縮小</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="other">%1$d 件失敗</item>
+    </plurals>
 </resources>

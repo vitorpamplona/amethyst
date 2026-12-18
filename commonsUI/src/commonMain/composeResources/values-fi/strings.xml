@@ -1312,7 +1312,7 @@
     <string name="show_nprofile_as_a_qr_code">Näytä nprofile QR-koodina</string>
     <string name="dm_relays_not_found">Määritä yksityisen postilaatikon relayit</string>
     <string name="dm_relays_not_found_description">Tämä asetus kertoo kaikille, mitä relayita käyttää viestien lähettämiseen sinulle. Ilman niitä saatat jäädä paitsi joistakin viesteistä.</string>
-    <string name="dm_relays_not_found_examples2">Hyviä vaihtoehtoja ovat:\n - auth.nostr1.com (ilmainen)\n - inbox.nostr.wine (maksullinen)\n - relay.0xchat.com (ilmainen)</string>
+    <string name="dm_relays_not_found_examples2">Hyviä vaihtoehtoja ovat:\n - auth.nostr1.com (ilmainen)\n - inbox.nostr.wine (maksullinen)</string>
     <string name="dm_relays_not_found_editing">Lisää 1–3 relayia yksityiseksi postilaatikoksesi. DM-saapuneiden relayiden tulisi hyväksyä viestejä keneltä tahansa, mutta sallia vain sinun ladata ne.</string>
     <string name="dm_relays_not_found_create_now">Määritä nyt</string>
     <string name="recipient_missing_dm_relays">DM-saapuneiden relayita ei löydy. Viestejä ei voida toimittaa, ennen kuin vastaanottaja määrittää relay-listansa.</string>
@@ -1780,7 +1780,6 @@
     <string name="add_emoji_fab">Lisää emoji</string>
     <string name="emoji_add_dialog_title">Lisää mukautettu emoji</string>
     <string name="emoji_remove_dialog_title">Poistetaanko :%1$s:?</string>
-    <string name="emoji_long_press_hint">Poista emoji painamalla pitkään</string>
     <string name="emoji_pack_is_in_list">"%1$s" on emoji-listassasi</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" ei ole emoji-listassasi</string>
     <string name="emoji_pack_actions_dialog_title">Emoji-paketin toiminnot</string>
@@ -2611,6 +2610,7 @@
     <string name="onchain_send_error_backend_not_configured">Bitcoin-ketjun taustapalvelua ei ole määritetty</string>
     <string name="onchain_send_error_broadcast">Transaktiota ei voitu lähettää</string>
     <string name="onchain_send_error_build">Transaktiota ei voitu rakentaa</string>
+    <string name="onchain_send_error_fee_changed">Saldosi muuttui esikatselun jälkeen ja maksu nousi. Mitään ei lähetetty. Tarkista uusi maksu ja yritä uudelleen.</string>
     <string name="onchain_send_error_load_utxos">Bitcoin-saldoa ei voitu ladata</string>
     <string name="onchain_send_error_publish_receipt">Maksu lähetetty, mutta zap-kuittia ei voitu julkaista</string>
     <plurals name="onchain_send_error_publish_receipt_partial">
@@ -2817,8 +2817,6 @@
     <string name="security_section_filtering_preferences">Suodatusasetukset</string>
     <string name="security_spamming_users_empty">Yhtään tiliä ei ole merkitty roskapostiksi tässä istunnossa.</string>
     <string name="send">Lähetä</string>
-    <string name="send_kind0_to_local_relay_description">Lähetä kaikki vastaanotetut profiilitapahtumat (kind 0) paikalliselle relaylle</string>
-    <string name="send_kind0_to_local_relay_title">Välitä profiilit paikalliselle relaylle</string>
     <string name="send_payment_cashu_balance">Käytettävissä tälle vastaanottajalle: %1$s sats</string>
     <string name="send_payment_failed">Maksu epäonnistui</string>
     <string name="send_payment_onchain_txid">Tapahtuma: %1$s</string>
@@ -3755,4 +3753,156 @@
     <string name="relay_finder_fails_lets_you_delete">Ei anna poistaa sinulle lähetettyjä DM-viestejä</string>
     <string name="relay_checkup_line_leaky_logged_in_dms">Kuka tahansa kirjautunut voi ladata yksityisviestisi</string>
     <string name="relay_checkup_line_leaky_logged_in_private">Kuka tahansa kirjautunut voi lukea yksityiset tietosi</string>
+    <string name="wallet_onchain_withdraw">Nosta</string>
+    <string name="wallet_onchain_receive_title">Vastaanota bitcoinia</string>
+    <string name="wallet_onchain_receive_network_note">Lähetä tähän osoitteeseen vain bitcoinia (BTC) Bitcoin-verkossa. Talletus näkyy odottavana ensimmäiseen vahvistukseensa asti.</string>
+    <string name="wallet_onchain_receive_amount_label">Pyydettävä summa (valinnainen)</string>
+    <string name="wallet_onchain_copy_payment_link">Kopioi maksulinkki</string>
+    <string name="wallet_onchain_withdraw_title">Nosta bitcoinia</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">bc1…-, 1…- tai 3…-osoite tai bitcoin:-linkki</string>
+    <string name="wallet_onchain_withdraw_invalid_address">Ei Bitcoinin pääverkon osoite</string>
+    <string name="wallet_onchain_withdraw_own_address">Tämä on oman lompakkosi osoite</string>
+    <string name="wallet_onchain_withdraw_request_from">Maksupyyntö: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Hiljainen maksu: vastaanottaja saa uuden osoitteen, jota kukaan muu ei voi yhdistää häneen</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Allekirjoittajasi ei voi maksaa hiljaisten maksujen osoitteisiin. Käytä tavallista Bitcoin-osoitetta.</string>
+    <string name="wallet_onchain_withdraw_max">Maks.</string>
+    <string name="wallet_onchain_withdraw_available">Käytettävissä: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats odottaa vielä vahvistusta, eikä sitä voi vielä lähettää</string>
+    <string name="wallet_onchain_withdraw_below_dust">Tämän osoitteen vähimmäismäärä on %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">Tällä maksulla voit lähettää enintään %1$s sats</string>
+    <string name="wallet_onchain_withdraw_total">Yhteensä</string>
+    <string name="wallet_onchain_withdraw_button">Nosta %1$s sats</string>
+    <string name="wallet_onchain_withdraw_success">Nosto lähetetty</string>
+    <string name="wallet_onchain_withdraw_irreversible">Bitcoin-maksuja ei voi perua. Tarkista osoite ennen lähettämistä.</string>
+    <string name="wallet_onchain_address_type_legacy">Vanha osoite</string>
+    <string name="wallet_onchain_address_type_script">Skriptiosoite</string>
+    <string name="wallet_onchain_address_type_segwit">SegWit-osoite</string>
+    <string name="wallet_onchain_address_type_taproot">Taproot-osoite</string>
+    <string name="wallet_onchain_address_type_silent_payment">Hiljaisen maksun osoite</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="wallet_copied">Kopioitu</string>
+    <string name="local_relay_everything_explainer">Amethyst lukee paikallisista relaistasi jokaisessa näkymässä ja kopioi niihin kaiken, mitä se lähettää ja vastaanottaa.</string>
+    <string name="local_relay_sync_title">Synkronoi paikallisiin relaihin</string>
+    <string name="local_relay_sync_description">Kopioi julkaisusi, mainintasi ja viestisi relaistasi paikallisiin relaihin</string>
+    <string name="local_relay_sync_explainer">Uudet tapahtumat saapuvat paikallisiin relaihisi heti. Tämä kopioi aiemmat: kaiken, mitä olet julkaissut, lähtevistä relaistasi; kaiken, mikä mainitsee sinut, saapuvista relaistasi; ja viestisi yksityisviestien relaistasi. NIP-77:ää tukevat relait lähettävät vain puuttuvat. Amethyst synkronoi myös taustalla muutaman tunnin välein.</string>
+    <string name="local_relay_sync_now">Synkronoi nyt</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">%1$d tapahtuma kopioitu</item>
+        <item quantity="other">%1$d tapahtumaa kopioitu</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">tapahtuma kopioitu</item>
+        <item quantity="other">tapahtumaa kopioitu</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">%1$d/%2$d rele valmis</item>
+        <item quantity="other">%1$d/%2$d relettä valmis</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Viimeisin synkronointi: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Odottaa</string>
+    <string name="local_relay_sync_status_syncing">Synkronoidaan</string>
+    <string name="local_relay_sync_status_done">Valmis</string>
+    <string name="local_relay_sync_status_paged">Valmis, ilman NIP-77:ää</string>
+    <string name="local_relay_sync_status_failed">Epäonnistui: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Lisää ensin paikallinen relay.</string>
+    <string name="local_relay_sync_no_sources">Sinulla ei ole lähteviä, saapuvia tai yksityisviestien relaita, joista kopioida.</string>
+    <string name="local_relay_sync_unavailable">Synkronointi ei ole saatavilla tässä versiossa.</string>
+    <string name="local_relay_sync_unreachable">Kohteeseen %1$s ei saatu yhteyttä.</string>
+    <string name="local_relay_sync_cancelled">Synkronointi peruutettu.</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">Hiljaiset seurattavat</string>
+    <string name="quiet_follows_entry_description">Löydä seuraamasi ihmiset, jotka ovat lopettaneet julkaisemisen</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">%1$d henkilö ei ole julkaissut mitään %2$s</item>
+        <item quantity="other">%1$d henkilöä ei ole julkaissut mitään %2$s</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 kuukauteen</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">6–12 kuukautta</string>
+    <string name="quiet_follows_bucket_one_to_two_years">1–2 vuotta</string>
+    <string name="quiet_follows_bucket_over_two_years">Yli 2 vuotta</string>
+    <string name="quiet_follows_bucket_no_posts_found">Julkaisuja ei löytynyt</string>
+    <string name="quiet_follows_no_posts">Ei julkaisuja</string>
+    <string name="quiet_follows_unfollow_count">Lopeta %1$d seuraaminen</string>
+    <string name="quiet_follows_move_count">Siirrä %1$d listaan %2$s</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">%1$d seuraaminen lopetettu</item>
+        <item quantity="other">%1$d seuraamista lopetettu</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">%1$d siirretty listaan %2$s</item>
+        <item quantity="other">%1$d siirretty listaan %2$s</item>
+    </plurals>
+    <string name="quiet_follows_undo">Kumoa</string>
+    <string name="quiet_follows_checking">Tarkistetaan %1$d/%2$d</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">%1$d seurattavaa ei voitu tarkistaa</item>
+        <item quantity="other">%1$d seurattavaa ei voitu tarkistaa</item>
+    </plurals>
+    <string name="quiet_follows_all_active">Kaikki seuraamasi ovat julkaisseet äskettäin</string>
+    <string name="quiet_follows_default_list_name">Lepäävät</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">Siirrä %1$d henkilö</item>
+        <item quantity="other">Siirrä %1$d henkilöä</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">%1$d henkilö</item>
+        <item quantity="other">%1$d henkilöä</item>
+    </plurals>
+    <string name="quiet_follows_new_list">Uusi lista</string>
+    <string name="quiet_follows_new_list_name">Listan nimi</string>
+    <string name="quiet_follows_will_be_created">Luodaan</string>
+    <string name="quiet_follows_keep_following">Jatka seuraamista</string>
+    <string name="quiet_follows_add_privately">Lisää yksityisesti</string>
+    <string name="quiet_follows_select_group">Valitse kaikki ryhmästä %1$s</string>
+    <string name="quiet_follows_selected">Valittu</string>
+    <string name="quiet_follows_not_selected">Ei valittu</string>
+    <string name="quiet_follows_choose_list">Valitse lista</string>
+    <string name="quiet_follows_show_all">Näytä kaikki %1$d</string>
+    <string name="quiet_follows_keep_following_description">Lisää listalle lopettamatta seuraamista</string>
+    <string name="quiet_follows_add_privately_description">Vain sinä näet, keitä listalla on</string>
+    <string name="quiet_follows_move_short">Siirrä %1$d</string>
+    <string name="quiet_follows_unfollow_confirm_title">Lopetetaanko kaikkien valittujen seuraaminen?</string>
+    <string name="quiet_follows_unfollow_confirm_body">Heitä ei tallenneta mihinkään listaan. Jos haluat pitää heidät tallessa, siirrä heidät listalle.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">%1$d siirretty listaan %2$s ja seuraaminen lopetettu</item>
+        <item quantity="other">%1$d siirretty listaan %2$s ja seuraaminen lopetettu</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">Siirrä ja lopeta %1$d seuraaminen</string>
+    <string name="quiet_follows_no_posts_note">Releillä ei ollut mitään heidän allekirjoittamaansa. Syy voi olla releessä eikä suljetussa tilissä, joten heitä ei ole valittu valmiiksi.</string>
+    <string name="quiet_follows_effect_unfollows">Lopettaa heidän seuraamisensa</string>
+    <string name="quiet_follows_effect_keeps">Jatkaa heidän seuraamistaan</string>
+    <string name="quiet_follows_private">Yksityinen</string>
+    <string name="quiet_follows_public">Julkinen</string>
+    <string name="quiet_follows_wait_for_check">Valmis, kun tarkistus päättyy</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">ei ole julkaissut mitään %1$s</item>
+        <item quantity="other">ei ole julkaissut mitään %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">yhteensä %1$d seurattavasta</item>
+        <item quantity="other">yhteensä %1$d seurattavasta</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Julkaissut äskettäin</string>
+    <string name="lists_follow_sets_empty">Ei vielä seurauslistoja</string>
+    <string name="lists_follow_packs_empty">Ei vielä seuraajapaketteja</string>
+    <string name="people_list_not_found_description">Tätä listaa ei ole tällä laitteella. Se on ehkä poistettu, tai se ei ole vielä saapunut välittimiltäsi.</string>
+    <string name="file_saved_to_files">Tiedosto tallennettu Tiedostot-appiin</string>
+    <string name="failed_to_save_the_file">Tiedoston tallentaminen epäonnistui</string>
+    <string name="emoji_copy_url">Kopioi URL</string>
+    <string name="blossom_zoom_in">Lähennä</string>
+    <string name="blossom_zoom_out">Loitonna</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d epäonnistui</item>
+        <item quantity="other">%1$d epäonnistui</item>
+    </plurals>
+    <string name="wot_setting_up_account_title">Tiliäsi määritetään vielä</string>
+    <string name="wot_setting_up_account_body">Luottamusverkostoasi ladataan vielä. Kunnes se on valmis, osa täällä näkyvistä viesteistä ja ilmoituksista voi olla roskapostia.</string>
+    <string name="wot_house_default_title">Brainstormin oletusnäkymä</string>
+    <string name="wot_house_default_action">Määritä oma</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="one">henkilö Brainstormin oletusnäkymässä</item>
+        <item quantity="other">henkilöä Brainstormin oletusnäkymässä</item>
+    </plurals>
+    <string name="wot_house_default_body">Kaikki, joilla ei ole omaa luottamusverkostoa, näkevät saman näkymän, joka on pisteytetty Brainstormin aloitustilien näkökulmasta. Määritä Brainstorm-tilisi, niin ihmiset pisteytetään seuraamiesi perusteella.</string>
+    <string name="wot_turn_off">Poista luottamusverkosto käytöstä</string>
 </resources>

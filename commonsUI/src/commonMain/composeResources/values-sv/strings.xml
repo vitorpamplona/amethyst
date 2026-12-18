@@ -2245,7 +2245,6 @@
     <string name="onchain_send_min_warning">Minsta on-chain-zap är %1$s sats — mindre belopp äts upp av brytaravgifter. Använd en Lightning-zap istället.</string>
     <string name="onchain_send_comment_label">Kommentar (valfritt)</string>
     <string name="onchain_send_priority">Prioritet</string>
-    <string name="onchain_send_fee_rate_eta">%1$s sat/vB · %2$s</string>
     <string name="onchain_send_loading_fees">Laddar avgiftsuppskattningar…</string>
     <string name="onchain_send_button_amount">Skicka %1$s sats</string>
     <string name="onchain_send_dont_split">Dela inte upp — betala en mottagare istället</string>
@@ -2549,7 +2548,7 @@
     <string name="show_nprofile_as_a_qr_code">Visa nprofile som QR-kod</string>
     <string name="dm_relays_not_found">Ställ in dina privata inkorgsreläer</string>
     <string name="dm_relays_not_found_description">Denna inställning låter alla veta vilka reläer som ska användas när de skickar meddelanden till dig. Utan dem kan du missa vissa meddelanden.</string>
-    <string name="dm_relays_not_found_examples2">Bra alternativ är:\n - auth.nostr1.com (gratis)\n - inbox.nostr.wine (betalad)\n - relay.0xchat.com (gratis)</string>
+    <string name="dm_relays_not_found_examples2">Bra alternativ är:\n - auth.nostr1.com (gratis)\n - inbox.nostr.wine (betalad)</string>
     <string name="dm_relays_not_found_editing">Sätt in mellan 1–3 reläer för att fungera som din privata inkorg. DM Inkorg reläer bör acceptera alla meddelanden från vem som helst, men endast tillåta dig att ladda ner dem.</string>
     <string name="dm_relays_not_found_create_now">Ställ in nu</string>
     <string name="recipient_missing_dm_relays">DM-inkorgsreläer hittades inte. Meddelanden kan inte levereras förrän de konfigurerar sin relälista.</string>
@@ -3223,7 +3222,6 @@
     <string name="add_emoji_fab">Lägg till emoji</string>
     <string name="emoji_add_dialog_title">Lägg till anpassad emoji</string>
     <string name="emoji_remove_dialog_title">Ta bort :%1$s:?</string>
-    <string name="emoji_long_press_hint">Tryck och håll på en emoji för att ta bort den</string>
     <string name="emoji_pack_is_in_list">"%1$s" finns i din emoji-lista</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" finns inte i din emoji-lista</string>
     <string name="emoji_pack_actions_dialog_title">Åtgärder för emoji-paket</string>
@@ -5100,6 +5098,7 @@
     <string name="onchain_send_error_backend_not_configured">Backend för Bitcoin-kedjan är inte konfigurerad</string>
     <string name="onchain_send_error_broadcast">Kunde inte sända ut transaktionen</string>
     <string name="onchain_send_error_build">Kunde inte bygga transaktionen</string>
+    <string name="onchain_send_error_fee_changed">Ditt saldo har ändrats sedan förhandsvisningen och avgiften har höjts. Inget skickades. Granska den nya avgiften och försök igen.</string>
     <string name="onchain_send_error_load_utxos">Kunde inte ladda ditt Bitcoin-saldo</string>
     <string name="onchain_send_error_publish_receipt">Betalning skickad, men zap-kvittot kunde inte publiceras</string>
     <plurals name="onchain_send_error_publish_receipt_partial">
@@ -5661,8 +5660,6 @@
     <string name="security_section_filtering_preferences">Filterinställningar</string>
     <string name="security_spamming_users_empty">Inga konton har flaggats som spam under denna session.</string>
     <string name="send">Skicka</string>
-    <string name="send_kind0_to_local_relay_description">Skicka alla mottagna profilhändelser (kind 0) till ditt lokala relä</string>
-    <string name="send_kind0_to_local_relay_title">Vidarebefordra profiler till lokalt relä</string>
     <string name="send_payment_cashu_balance">Tillgängligt för denna mottagare: %1$s sats</string>
     <string name="send_payment_failed">Betalning misslyckades</string>
     <string name="send_payment_onchain_txid">Transaktion: %1$s</string>
@@ -6862,6 +6859,16 @@
     <string name="wot_downloading_progress_unknown">%1$s verifierade</string>
     <string name="wot_waiting_wifi_title">Väntar på Wi-Fi</string>
     <string name="wot_waiting_wifi_body">En stor nedladdning. Den startar på Wi-Fi.</string>
+    <string name="wot_setting_up_account_title">Ditt konto håller fortfarande på att konfigureras</string>
+    <string name="wot_setting_up_account_body">Ditt förtroendenät laddas fortfarande. Tills det är klart kan vissa meddelanden och aviseringar här vara skräppost.</string>
+    <string name="wot_house_default_title">Brainstorms standardvy</string>
+    <string name="wot_house_default_action">Konfigurera mitt eget</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="one">person i Brainstorms standardvy</item>
+        <item quantity="other">personer i Brainstorms standardvy</item>
+    </plurals>
+    <string name="wot_house_default_body">Alla utan ett eget förtroendenät ser samma vy, rangordnad utifrån Brainstorms startkonton. Konfigurera ditt Brainstorm-konto för att rangordna personer utifrån vilka du följer.</string>
+    <string name="wot_turn_off">Stäng av förtroendenätet</string>
     <string name="wot_download_now">Ladda ner nu</string>
     <string name="wot_no_scores_title">Beräknar dina poäng</string>
     <string name="wot_no_scores_body">Brukar ta några minuter. Amethyst kontrollerar igen senare.</string>
@@ -10818,7 +10825,7 @@
     <string name="marmot_link_request_compare">Jämför emoji</string>
     <string name="marmot_link_request_ignore">Ignorera</string>
     <string name="marmot_sign_in_title">Ny inloggning på ditt konto</string>
-    <string name="marmot_sign_in_body">En enhet som inte är en av dina länkade enheter loggade in på det här kontot (%1$s). Var det du?</string>
+    <string name="marmot_sign_in_body">En enhet som inte är en av dina länkade enheter loggade in på %1$s %2$s (för %3$s sedan). Var det du?</string>
     <string name="marmot_sign_in_mine">Det var jag</string>
     <string name="marmot_sign_in_not_me">Inte jag</string>
     <string name="sas_emoji_0">Hund</string>
@@ -11107,7 +11114,37 @@
     <string name="concord_leave_named">Lämna %1$s</string>
     <string name="concord_unblock_community">Sluta blockera gemenskap</string>
     <string name="failed_to_save_the_audio">Det gick inte att spara ljudet</string>
+    <string name="file_saved_to_files">Filen sparades i Filer</string>
+    <string name="failed_to_save_the_file">Det gick inte att spara filen</string>
     <string name="local_section_device_or_lan_explainer">Reläer på den här enheten eller i ditt lokala nätverk. Den här listan stannar på den här enheten.</string>
+    <string name="local_relay_everything_explainer">Amethyst läser från dina lokala reläer på varje skärm och kopierar allt det skickar och tar emot till dem.</string>
+    <string name="local_relay_sync_title">Synka till lokala reläer</string>
+    <string name="local_relay_sync_description">Kopiera dina inlägg, omnämnanden och meddelanden från dina reläer till dina lokala reläer</string>
+    <string name="local_relay_sync_explainer">Nya händelser når dina lokala reläer så fort de kommer in. Det här kopierar det som kom före: allt du har publicerat, från dina utkorgsreläer; allt som nämner dig, från dina inkorgsreläer; och dina meddelanden, från dina DM-inkorgsreläer. Reläer som stöder NIP-77 skickar bara det som saknas. Amethyst synkar också i bakgrunden med några timmars mellanrum.</string>
+    <string name="local_relay_sync_now">Synka nu</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">%1$d händelse kopierad</item>
+        <item quantity="other">%1$d händelser kopierade</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">händelse kopierad</item>
+        <item quantity="other">händelser kopierade</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">%1$d av %2$d relä klart</item>
+        <item quantity="other">%1$d av %2$d reläer klara</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Senaste synk: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Väntar</string>
+    <string name="local_relay_sync_status_syncing">Synkar</string>
+    <string name="local_relay_sync_status_done">Klar</string>
+    <string name="local_relay_sync_status_paged">Klar, utan NIP-77</string>
+    <string name="local_relay_sync_status_failed">Misslyckades: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Lägg först till ett lokalt relä.</string>
+    <string name="local_relay_sync_no_sources">Du har inga utkorgs-, inkorgs- eller DM-inkorgsreläer att kopiera från.</string>
+    <string name="local_relay_sync_unavailable">Synkning är inte tillgänglig i den här versionen.</string>
+    <string name="local_relay_sync_unreachable">Kunde inte nå %1$s.</string>
+    <string name="local_relay_sync_cancelled">Synkningen avbröts.</string>
     <string name="login_with_local_signer">Logga in med en lokal signerare</string>
     <string name="login_with_named_local_signer">Logga in med %1$s</string>
     <string name="login_with_local_signer_waiting">Väntar på signeraren…</string>
@@ -12210,4 +12247,115 @@
     <string name="relay_finder_fails_lets_you_delete">Låter dig inte radera DM som skickats till dig</string>
     <string name="relay_checkup_line_leaky_logged_in_dms">Vem som helst som loggar in kan ladda ner dina DM</string>
     <string name="relay_checkup_line_leaky_logged_in_private">Vem som helst som loggar in kan läsa dina privata data</string>
+    <string name="wallet_onchain_withdraw">Ta ut</string>
+    <string name="wallet_onchain_receive_title">Ta emot bitcoin</string>
+    <string name="wallet_onchain_receive_network_note">Skicka bara bitcoin (BTC), på Bitcoin-nätverket, till den här adressen. En insättning visas som väntande tills den fått sin första bekräftelse.</string>
+    <string name="wallet_onchain_receive_amount_label">Begärt belopp (valfritt)</string>
+    <string name="wallet_onchain_copy_payment_link">Kopiera betalningslänk</string>
+    <string name="wallet_onchain_withdraw_title">Ta ut bitcoin</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">bc1…-, 1…- eller 3…-adress, eller bitcoin:-länk</string>
+    <string name="wallet_onchain_withdraw_invalid_address">Inte en adress på Bitcoins huvudnät</string>
+    <string name="wallet_onchain_withdraw_own_address">Det här är din egen plånboks adress</string>
+    <string name="wallet_onchain_withdraw_request_from">Betalningsbegäran: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Tyst betalning: mottagaren får en ny adress som ingen annan kan koppla till hen</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Din signerare kan inte betala till adresser för tysta betalningar. Använd en vanlig bitcoinadress.</string>
+    <string name="wallet_onchain_withdraw_max">Max</string>
+    <string name="wallet_onchain_withdraw_available">Tillgängligt: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats bekräftas fortfarande och kan inte skickas än</string>
+    <string name="wallet_onchain_withdraw_below_dust">Minimum för den här adressen är %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">Med den här avgiften kan du skicka högst %1$s sats</string>
+    <string name="wallet_onchain_withdraw_total">Totalt</string>
+    <string name="wallet_onchain_withdraw_button">Ta ut %1$s sats</string>
+    <string name="wallet_onchain_withdraw_success">Uttaget skickat</string>
+    <string name="wallet_onchain_withdraw_irreversible">Bitcoin-betalningar går inte att ångra. Kontrollera adressen innan du skickar.</string>
+    <string name="wallet_onchain_address_type_legacy">Äldre adress</string>
+    <string name="wallet_onchain_address_type_script">Skriptadress</string>
+    <string name="wallet_onchain_address_type_segwit">SegWit-adress</string>
+    <string name="wallet_onchain_address_type_taproot">Taproot-adress</string>
+    <string name="wallet_onchain_address_type_silent_payment">Adress för tyst betalning</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">Tysta följda</string>
+    <string name="quiet_follows_entry_description">Hitta personer du följer som har slutat posta</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">%1$d person har inte postat på %2$s</item>
+        <item quantity="other">%1$d personer har inte postat på %2$s</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 månader</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">6 till 12 månader</string>
+    <string name="quiet_follows_bucket_one_to_two_years">1 till 2 år</string>
+    <string name="quiet_follows_bucket_over_two_years">Över 2 år</string>
+    <string name="quiet_follows_bucket_no_posts_found">Inga inlägg hittades</string>
+    <string name="quiet_follows_no_posts">Inga inlägg</string>
+    <string name="quiet_follows_unfollow_count">Sluta följa %1$d</string>
+    <string name="quiet_follows_move_count">Flytta %1$d till %2$s</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">Slutade följa %1$d</item>
+        <item quantity="other">Slutade följa %1$d</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">%1$d flyttad till %2$s</item>
+        <item quantity="other">%1$d flyttade till %2$s</item>
+    </plurals>
+    <string name="quiet_follows_undo">Ångra</string>
+    <string name="quiet_follows_checking">Kontrollerar %1$d av %2$d</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">%1$d följd kunde inte kontrolleras</item>
+        <item quantity="other">%1$d följda kunde inte kontrolleras</item>
+    </plurals>
+    <string name="quiet_follows_all_active">Alla du följer har postat nyligen</string>
+    <string name="quiet_follows_default_list_name">Vilande</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">Flytta %1$d person</item>
+        <item quantity="other">Flytta %1$d personer</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">%1$d person</item>
+        <item quantity="other">%1$d personer</item>
+    </plurals>
+    <string name="quiet_follows_new_list">Ny lista</string>
+    <string name="quiet_follows_new_list_name">Listnamn</string>
+    <string name="quiet_follows_will_be_created">Kommer att skapas</string>
+    <string name="quiet_follows_keep_following">Fortsätt följa</string>
+    <string name="quiet_follows_add_privately">Lägg till privat</string>
+    <string name="quiet_follows_select_group">Välj alla i %1$s</string>
+    <string name="quiet_follows_selected">Vald</string>
+    <string name="quiet_follows_not_selected">Inte vald</string>
+    <string name="quiet_follows_choose_list">Välj en lista</string>
+    <string name="quiet_follows_show_all">Visa alla %1$d</string>
+    <string name="quiet_follows_keep_following_description">Lägg till dem i listan utan att sluta följa</string>
+    <string name="quiet_follows_add_privately_description">Bara du ser vilka som finns på listan</string>
+    <string name="quiet_follows_move_short">Flytta %1$d</string>
+    <string name="quiet_follows_unfollow_confirm_title">Sluta följa alla markerade?</string>
+    <string name="quiet_follows_unfollow_confirm_body">De sparas inte i någon lista. Flytta dem till en lista i stället om du vill behålla dem.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">%1$d flyttad till %2$s och inte längre följd</item>
+        <item quantity="other">%1$d flyttade till %2$s och inte längre följda</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">Flytta och sluta följa %1$d</string>
+    <string name="quiet_follows_no_posts_note">Reläerna hade inget som de signerat. Det kan vara ett reläproblem snarare än ett stängt konto, så de är inte markerade från början.</string>
+    <string name="quiet_follows_effect_unfollows">Slutar följa dem</string>
+    <string name="quiet_follows_effect_keeps">Fortsätter följa dem</string>
+    <string name="quiet_follows_private">Privat</string>
+    <string name="quiet_follows_public">Offentlig</string>
+    <string name="quiet_follows_wait_for_check">Klar när kontrollen är färdig</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">har inte postat på %1$s</item>
+        <item quantity="other">har inte postat på %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">av %1$d följd</item>
+        <item quantity="other">av %1$d följda</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Postat nyligen</string>
+    <string name="lists_follow_sets_empty">Inga följelistor än</string>
+    <string name="lists_follow_packs_empty">Inga följpaket än</string>
+    <string name="people_list_not_found_description">Den här listan finns inte på enheten. Den kan ha raderats, eller så har den inte kommit från dina reläer än.</string>
+    <string name="emoji_copy_url">Kopiera URL</string>
+    <string name="blossom_zoom_in">Zooma in</string>
+    <string name="blossom_zoom_out">Zooma ut</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d misslyckades</item>
+        <item quantity="other">%1$d misslyckades</item>
+    </plurals>
 </resources>

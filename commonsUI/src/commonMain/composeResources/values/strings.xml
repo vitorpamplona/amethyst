@@ -522,6 +522,9 @@
     <string name="website">Website</string>
     <string name="lightning_address">Lightning Address</string>
     <string name="send_a_direct_message">Send a Direct Message</string>
+    <string name="edit_profile">Edit Profile</string>
+    <string name="show_my_posts_in_home">Show my posts in Home</string>
+    <string name="hide_my_posts_in_home">Hide my posts in Home</string>
     <string name="edits_the_user_s_metadata">Edits the User's Metadata</string>
     <string name="unblock">Unblock</string>
     <string name="copy_user_id">Copy User ID</string>
@@ -2836,7 +2839,6 @@
     <string name="onchain_send_min_warning">Minimum on-chain zap is %1$s sats — smaller amounts are eaten by miner fees. Use a Lightning zap instead.</string>
     <string name="onchain_send_comment_label">Comment (optional)</string>
     <string name="onchain_send_priority">Priority</string>
-    <string name="onchain_send_fee_rate_eta">%1$s sat/vB · %2$s</string>
     <string name="onchain_send_loading_fees">Loading fee estimates…</string>
     <string name="onchain_send_button_amount">Send %1$s sats</string>
     <string name="onchain_send_dont_split">Don't split — pay one recipient instead</string>
@@ -3163,7 +3165,7 @@
     <string name="show_nprofile_as_a_qr_code">Show nprofile as a QR code</string>
     <string name="dm_relays_not_found">Set up your Private Inbox relays</string>
     <string name="dm_relays_not_found_description">This setting lets everybody know which relays to use when sending messages to you. Without them you might miss some messages.</string>
-    <string name="dm_relays_not_found_examples2">Good options are:\n - auth.nostr1.com (free)\n - inbox.nostr.wine (paid)\n - relay.0xchat.com (free)</string>
+    <string name="dm_relays_not_found_examples2">Good options are:\n - auth.nostr1.com (free)\n - inbox.nostr.wine (paid)</string>
     <string name="dm_relays_not_found_editing">Insert between 1–3 relays to serve as your private inbox. DM Inbox relays should accept any message from anyone, but only allow you to download them.</string>
     <string name="dm_relays_not_found_create_now">Set up now</string>
     <string name="recipient_missing_dm_relays">DM inbox relays not found. Messages cannot be delivered until they configure their relay list.</string>
@@ -4072,6 +4074,7 @@
         <item quantity="other">%1$d emojis</item>
     </plurals>
     <string name="emoji_copy_shortcode">Copy</string>
+    <string name="emoji_copy_url">Copy URL</string>
     <string name="emoji_list_not_loaded_title">Emoji list not loaded yet</string>
     <string name="emoji_list_not_loaded_description">Your emoji list has not arrived from your relays, and adding a pack now could replace it. Try again once your relays connect.</string>
     <string name="mute_set_subscriptions_not_loaded_description">Your subscriptions have not arrived from your relays, and changing them now could replace them. Try again once your relays connect.</string>
@@ -4094,7 +4097,6 @@
     <string name="add_emoji_fab">Add emoji</string>
     <string name="emoji_add_dialog_title">Add custom emoji</string>
     <string name="emoji_remove_dialog_title">Remove :%1$s:?</string>
-    <string name="emoji_long_press_hint">Long-press an emoji to remove it</string>
     <string name="emoji_pack_is_in_list">"%1$s" is in your emoji list</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" is not in your emoji list</string>
     <string name="emoji_pack_actions_dialog_title">Emoji pack actions</string>
@@ -5240,6 +5242,8 @@
     <string name="failed_to_save_the_pdf">Failed to save the PDF</string>
     <string name="failed_to_save_the_video">Failed to save the video</string>
     <string name="failed_to_save_the_audio">Failed to save the audio</string>
+    <string name="file_saved_to_files">File saved to Files</string>
+    <string name="failed_to_save_the_file">Failed to save the file</string>
     <string name="failed_to_upload_encrypted_media_message">Many servers do not accept encrypted files on free accounts. You can retry without encryption.</string>
     <string name="failed_to_upload_encrypted_media_title">Encrypted upload failed</string>
     <string name="failed_to_upload_media">Uploading error: %1$s</string>
@@ -5711,6 +5715,34 @@
     <string name="live_streams">Live Streams</string>
     <string name="local_section">Local Relays</string>
     <string name="local_section_device_or_lan_explainer">Relays on this device or your local network. This list stays on this device.</string>
+    <string name="local_relay_everything_explainer">Amethyst reads from your local relays on every screen and copies everything it sends and receives to them.</string>
+    <string name="local_relay_sync_title">Sync to Local Relays</string>
+    <string name="local_relay_sync_description">Copy your posts, mentions and messages from your relays to your local relays</string>
+    <string name="local_relay_sync_explainer">New events reach your local relays as they arrive. This copies what came before: everything you posted, from your outbox relays; everything that mentions you, from your inbox relays; and your messages, from your DM inbox relays. Relays that support NIP-77 only send what is missing. Amethyst also syncs in the background every few hours.</string>
+    <string name="local_relay_sync_now">Sync now</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">%1$d event copied</item>
+        <item quantity="other">%1$d events copied</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">event copied</item>
+        <item quantity="other">events copied</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">%1$d of %2$d relay done</item>
+        <item quantity="other">%1$d of %2$d relays done</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Last sync: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Waiting</string>
+    <string name="local_relay_sync_status_syncing">Syncing</string>
+    <string name="local_relay_sync_status_done">Done</string>
+    <string name="local_relay_sync_status_paged">Done, without NIP-77</string>
+    <string name="local_relay_sync_status_failed">Failed: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Add a local relay first.</string>
+    <string name="local_relay_sync_no_sources">You have no outbox, inbox or DM inbox relays to copy from.</string>
+    <string name="local_relay_sync_unavailable">Sync is not available in this version.</string>
+    <string name="local_relay_sync_unreachable">Could not reach %1$s.</string>
+    <string name="local_relay_sync_cancelled">Sync cancelled.</string>
     <string name="location_change_place">Change place on the map</string>
     <string name="location_channels">Location Channels</string>
     <string name="location_pick_on_map">Pick a place on the map</string>
@@ -6337,6 +6369,7 @@
     <string name="onchain_send_error_backend_not_configured">Bitcoin chain backend is not configured</string>
     <string name="onchain_send_error_broadcast">Could not broadcast the transaction</string>
     <string name="onchain_send_error_build">Could not build the transaction</string>
+    <string name="onchain_send_error_fee_changed">Your balance changed since the preview and the fee went up. Nothing was sent. Review the new fee and try again.</string>
     <string name="onchain_send_error_load_utxos">Could not load your Bitcoin balance</string>
     <string name="onchain_send_error_publish_receipt">Payment sent, but the zap receipt could not be published</string>
     <plurals name="onchain_send_error_publish_receipt_partial">
@@ -7050,8 +7083,6 @@
     <string name="security_section_filtering_preferences">Filtering preferences</string>
     <string name="security_spamming_users_empty">No accounts have been flagged as spam in this session.</string>
     <string name="send">Send</string>
-    <string name="send_kind0_to_local_relay_description">Send all received profile (kind 0) events to your local relay</string>
-    <string name="send_kind0_to_local_relay_title">Forward profiles to local relay</string>
     <string name="send_payment_cashu_balance">Spendable for this recipient: %1$s sats</string>
     <string name="send_payment_failed">Payment failed</string>
     <string name="send_payment_onchain_txid">Transaction: %1$s</string>
@@ -8347,6 +8378,16 @@
     <string name="wot_downloading_progress_unknown">%1$s verified</string>
     <string name="wot_waiting_wifi_title">Waiting for Wi-Fi</string>
     <string name="wot_waiting_wifi_body">A large download. It starts on Wi-Fi.</string>
+    <string name="wot_setting_up_account_title">Still setting up your account</string>
+    <string name="wot_setting_up_account_body">Your Web of Trust is still loading. Until it is ready, some messages and notifications here may be spam.</string>
+    <string name="wot_house_default_title">Brainstorm's default view</string>
+    <string name="wot_house_default_action">Set up my own</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="one">person in Brainstorm's default view</item>
+        <item quantity="other">people in Brainstorm's default view</item>
+    </plurals>
+    <string name="wot_house_default_body">Everyone without a Web of Trust of their own sees this same view, ranked from Brainstorm's starting accounts. Set up your Brainstorm account to rank people from the people you follow.</string>
+    <string name="wot_turn_off">Turn off Web of Trust</string>
     <string name="wot_download_now">Download now</string>
     <string name="wot_no_scores_title">Computing your scores</string>
     <string name="wot_no_scores_body">Usually a few minutes. Amethyst checks again later.</string>
@@ -11779,7 +11820,7 @@
     <string name="marmot_link_request_compare">Compare emoji</string>
     <string name="marmot_link_request_ignore">Ignore</string>
     <string name="marmot_sign_in_title">New sign-in to your account</string>
-    <string name="marmot_sign_in_body">A device that is not one of your linked devices signed in to this account (%1$s). Was it you?</string>
+    <string name="marmot_sign_in_body">A device that is not one of your linked devices signed in to %1$s on %2$s (%3$s ago). Was it you?</string>
     <string name="marmot_sign_in_mine">That was me</string>
     <string name="marmot_sign_in_not_me">Not me</string>
     <string name="sas_emoji_0">Dog</string>
@@ -12339,4 +12380,115 @@
     <string name="nsite_event_failure_timeout">The nSite manifest event request timed out.</string>
     <string name="nsite_event_failure_wrong_event">The retrieved event does not match the requested root or named nSite manifest.</string>
     <string name="nsite_event_failure_invalid_site">The manifest event failed signature or nSite content validation.</string>
+    <string name="wallet_onchain_withdraw">Withdraw</string>
+    <string name="wallet_onchain_receive_title">Receive bitcoin</string>
+    <string name="wallet_onchain_receive_network_note">Send only bitcoin (BTC), on the Bitcoin network, to this address. A deposit shows as pending until its first confirmation.</string>
+    <string name="wallet_onchain_receive_amount_label">Amount to request (optional)</string>
+    <string name="wallet_onchain_copy_payment_link">Copy payment link</string>
+    <string name="wallet_onchain_withdraw_title">Withdraw bitcoin</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">bc1…, 1… or 3… address, or bitcoin: link</string>
+    <string name="wallet_onchain_withdraw_invalid_address">Not a Bitcoin mainnet address</string>
+    <string name="wallet_onchain_withdraw_own_address">This is your own wallet's address</string>
+    <string name="wallet_onchain_withdraw_request_from">Payment request: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Silent payment: the recipient gets a new address that no one else can link to them</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Your signer can't pay silent payment addresses. Use a regular Bitcoin address.</string>
+    <string name="wallet_onchain_withdraw_max">Max</string>
+    <string name="wallet_onchain_withdraw_available">Available: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats are still confirming and can't be sent yet</string>
+    <string name="wallet_onchain_withdraw_below_dust">The minimum for this address is %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">At this fee you can send at most %1$s sats</string>
+    <string name="wallet_onchain_withdraw_total">Total</string>
+    <string name="wallet_onchain_withdraw_button">Withdraw %1$s sats</string>
+    <string name="wallet_onchain_withdraw_success">Withdrawal sent</string>
+    <string name="wallet_onchain_withdraw_irreversible">Bitcoin payments can't be undone. Check the address before you send.</string>
+    <string name="wallet_onchain_address_type_legacy">Legacy address</string>
+    <string name="wallet_onchain_address_type_script">Script address</string>
+    <string name="wallet_onchain_address_type_segwit">SegWit address</string>
+    <string name="wallet_onchain_address_type_taproot">Taproot address</string>
+    <string name="wallet_onchain_address_type_silent_payment">Silent payment address</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">Quiet follows</string>
+    <string name="quiet_follows_entry_description">Find the people you follow who stopped posting</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">%1$d person hasn't posted in %2$s</item>
+        <item quantity="other">%1$d people haven't posted in %2$s</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 months</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">6 to 12 months</string>
+    <string name="quiet_follows_bucket_one_to_two_years">1 to 2 years</string>
+    <string name="quiet_follows_bucket_over_two_years">Over 2 years</string>
+    <string name="quiet_follows_bucket_no_posts_found">No posts found</string>
+    <string name="quiet_follows_no_posts">No posts</string>
+    <string name="quiet_follows_unfollow_count">Unfollow %1$d</string>
+    <string name="quiet_follows_move_count">Move %1$d to %2$s</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">%1$d unfollowed</item>
+        <item quantity="other">%1$d unfollowed</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">%1$d moved to %2$s</item>
+        <item quantity="other">%1$d moved to %2$s</item>
+    </plurals>
+    <string name="quiet_follows_undo">Undo</string>
+    <string name="quiet_follows_checking">Checking %1$d of %2$d</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">%1$d follow couldn't be checked</item>
+        <item quantity="other">%1$d follows couldn't be checked</item>
+    </plurals>
+    <string name="quiet_follows_all_active">Everyone you follow posted recently</string>
+    <string name="quiet_follows_default_list_name">Dormant</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">Move %1$d person</item>
+        <item quantity="other">Move %1$d people</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">%1$d person</item>
+        <item quantity="other">%1$d people</item>
+    </plurals>
+    <string name="quiet_follows_new_list">New list</string>
+    <string name="quiet_follows_new_list_name">List name</string>
+    <string name="quiet_follows_will_be_created">Will be created</string>
+    <string name="quiet_follows_keep_following">Keep following</string>
+    <string name="quiet_follows_add_privately">Add privately</string>
+    <string name="quiet_follows_select_group">Select everyone in %1$s</string>
+    <string name="quiet_follows_selected">Selected</string>
+    <string name="quiet_follows_not_selected">Not selected</string>
+    <string name="quiet_follows_choose_list">Choose a list</string>
+    <string name="quiet_follows_show_all">Show all %1$d</string>
+    <string name="quiet_follows_keep_following_description">Add them to the list without unfollowing</string>
+    <string name="quiet_follows_add_privately_description">Only you can see who is on the list</string>
+    <string name="quiet_follows_move_short">Move %1$d</string>
+    <string name="quiet_follows_unfollow_confirm_title">Unfollow everyone selected?</string>
+    <string name="quiet_follows_unfollow_confirm_body">They won't be saved to any list. To keep track of them, move them to a list instead.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">%1$d moved to %2$s and unfollowed</item>
+        <item quantity="other">%1$d moved to %2$s and unfollowed</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">Move and unfollow %1$d</string>
+    <string name="quiet_follows_no_posts_note">Relays had nothing signed by them. That can be a relay problem rather than a closed account, so they start unselected.</string>
+    <string name="quiet_follows_effect_unfollows">Unfollows them</string>
+    <string name="quiet_follows_effect_keeps">Keeps following them</string>
+    <string name="quiet_follows_private">Private</string>
+    <string name="quiet_follows_public">Public</string>
+    <string name="quiet_follows_wait_for_check">Ready once the check finishes</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">hasn't posted in %1$s</item>
+        <item quantity="other">haven't posted in %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">out of %1$d follow</item>
+        <item quantity="other">out of %1$d follows</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Posted recently</string>
+    <string name="lists_follow_sets_empty">No follow lists yet</string>
+    <string name="lists_follow_packs_empty">No follow packs yet</string>
+    <string name="people_list_not_found_description">This list is not on this device. It may have been deleted, or it has not arrived from your relays yet.</string>
+    <string name="blossom_zoom_in">Zoom in</string>
+    <string name="blossom_zoom_out">Zoom out</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d failed</item>
+        <item quantity="other">%1$d failed</item>
+    </plurals>
 </resources>

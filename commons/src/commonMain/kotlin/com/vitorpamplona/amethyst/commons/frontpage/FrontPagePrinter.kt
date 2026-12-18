@@ -1118,7 +1118,7 @@ class FrontPagePrinter(
      */
     private suspend fun awaitOwnLists(waitMs: Long): Pair<AgentKeyTag?, Boolean> {
         // The schedule's `key` param picks among the usable keys; NIP-FA's default (the first) without one.
-        val ready = combine(account.agentKeys.flow, account.trustProviderList.liveUserRankProvider) { keys, rank -> scheduledKey(scheduledTask(), keys) to (rank != null) }
+        val ready = combine(account.agentKeys.flow, account.trustProviderList.liveOwnRankProvider) { keys, rank -> scheduledKey(scheduledTask(), keys) to (rank != null) }
         val now = ready.first()
         if (now.first != null && now.second) return now
         fetchOwnLists()

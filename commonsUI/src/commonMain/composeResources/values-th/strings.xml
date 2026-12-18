@@ -1296,7 +1296,7 @@
     <string name="show_nprofile_as_a_qr_code">แสดง nprofile เป็นรหัส QR</string>
     <string name="dm_relays_not_found">ตั้งค่ารีเลย์ส่วนตัวสำหรับรับข้อมูล</string>
     <string name="dm_relays_not_found_description">การตั้งค่านี้จะแจ้งให้ทุกคนทราบว่าควรใช้รีเลย์ใดในการส่งข้อความถึงคุณ หากไม่มีการตั้งค่านี้ คุณอาจพลาดข้อความบางส่วนได้</string>
-    <string name="dm_relays_not_found_examples2">ตัวเลือกที่ดีได้แก่:\n - auth.nostr1.com (ฟรี)\n - inbox.nostr.wine (เสียค่าใช้จ่าย)\n - relay.0xchat.com (ฟรี)</string>
+    <string name="dm_relays_not_found_examples2">ตัวเลือกที่ดีได้แก่:\n - auth.nostr1.com (ฟรี)\n - inbox.nostr.wine (เสียค่าใช้จ่าย)</string>
     <string name="dm_relays_not_found_editing">ใส่รีเลย์ 1–3 ตัวเพื่อทำหน้าที่เป็นกล่องขาเข้าส่วนตัวของคุณ รีเลย์กล่องขาเข้า DM ควรยอมรับข้อความจากทุกคน แต่อนุญาตให้คุณดาวน์โหลดได้เท่านั้น</string>
     <string name="dm_relays_not_found_create_now">ตั้งค่าตอนนี้เลย</string>
     <string name="recipient_missing_dm_relays">ไม่พบ relay กล่องข้อความ DM ไม่สามารถส่งข้อความได้จนกว่าผู้รับจะกำหนดค่ารายการ relay ของตน</string>
@@ -1733,7 +1733,6 @@
     <string name="add_emoji_fab">เพิ่ม emoji</string>
     <string name="emoji_add_dialog_title">เพิ่ม emoji กำหนดเอง</string>
     <string name="emoji_remove_dialog_title">ลบ :%1$s: ออก?</string>
-    <string name="emoji_long_press_hint">กดค้างที่ emoji เพื่อลบออก</string>
     <string name="emoji_pack_is_in_list">"%1$s" อยู่ในรายการ emoji ของคุณ</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" ไม่อยู่ในรายการ emoji ของคุณ</string>
     <string name="emoji_pack_actions_dialog_title">การดำเนินการแพ็ค Emoji</string>
@@ -2434,6 +2433,7 @@
     <string name="onchain_send_error_backend_not_configured">ไม่ได้ตั้งค่า Bitcoin chain backend ไว้</string>
     <string name="onchain_send_error_broadcast">ไม่สามารถกระจายธุรกรรมได้</string>
     <string name="onchain_send_error_build">ไม่สามารถสร้างธุรกรรมได้</string>
+    <string name="onchain_send_error_fee_changed">ยอดคงเหลือของคุณเปลี่ยนไปหลังจากการแสดงตัวอย่าง และค่าธรรมเนียมเพิ่มขึ้น ยังไม่มีการส่งใดๆ ตรวจสอบค่าธรรมเนียมใหม่แล้วลองอีกครั้ง</string>
     <string name="onchain_send_error_load_utxos">ไม่สามารถโหลดยอด Bitcoin ของคุณได้</string>
     <string name="onchain_send_error_publish_receipt">ส่งการชำระเงินแล้ว แต่ไม่สามารถเผยแพร่ใบเสร็จ zap ได้</string>
     <plurals name="onchain_send_error_publish_receipt_partial">
@@ -2627,8 +2627,6 @@
     <string name="security_section_filtering_preferences">การตั้งค่าการกรอง</string>
     <string name="security_spamming_users_empty">ไม่มีบัญชีที่ถูกระบุว่าเป็นสแปมในเซสชันนี้</string>
     <string name="send">ส่ง</string>
-    <string name="send_kind0_to_local_relay_description">ส่งเหตุการณ์โปรไฟล์ (kind 0) ที่ได้รับทั้งหมดไปยัง relay ในเครื่องของคุณ</string>
-    <string name="send_kind0_to_local_relay_title">ส่งต่อโปรไฟล์ไปยัง relay ในเครื่อง</string>
     <string name="send_payment_cashu_balance">ยอดที่ใช้ได้สำหรับผู้รับนี้: %1$s sats</string>
     <string name="send_payment_failed">การชำระเงินล้มเหลว</string>
     <string name="send_payment_onchain_txid">ธุรกรรม: %1$s</string>
@@ -2822,7 +2820,6 @@
     <string name="cashu_mint_reachable_named">✓ %1$s</string>
     <string name="nutzap">Nutzap</string>
     <string name="onchain_send_sats_suffix">sats</string>
-    <string name="onchain_send_fee_rate_eta">%1$s sat/vB · %2$s</string>
     <string name="onchain_send_sats_amount">%1$s sats</string>
     <string name="url_slug">URL Slug</string>
     <string name="url_slug_placeholder">article-url-slug</string>
@@ -3732,4 +3729,142 @@
     <string name="relay_finder_fails_lets_you_delete">ไม่ให้คุณลบ DM ที่ส่งถึงคุณ</string>
     <string name="relay_checkup_line_leaky_logged_in_dms">ใครก็ตามที่เข้าสู่ระบบสามารถดาวน์โหลด DM ของคุณได้</string>
     <string name="relay_checkup_line_leaky_logged_in_private">ใครก็ตามที่เข้าสู่ระบบสามารถอ่านข้อมูลส่วนตัวของคุณได้</string>
+    <string name="wallet_onchain_withdraw">ถอน</string>
+    <string name="wallet_onchain_receive_title">รับบิตคอยน์</string>
+    <string name="wallet_onchain_receive_network_note">ส่งเฉพาะบิตคอยน์ (BTC) บนเครือข่าย Bitcoin มายังที่อยู่นี้ ยอดฝากจะแสดงเป็นรอดำเนินการจนกว่าจะได้รับการยืนยันครั้งแรก</string>
+    <string name="wallet_onchain_receive_amount_label">จำนวนที่ขอ (ไม่บังคับ)</string>
+    <string name="wallet_onchain_copy_payment_link">คัดลอกลิงก์ชำระเงิน</string>
+    <string name="wallet_onchain_withdraw_title">ถอนบิตคอยน์</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">ที่อยู่ bc1…, 1… หรือ 3… หรือลิงก์ bitcoin:</string>
+    <string name="wallet_onchain_withdraw_invalid_address">ไม่ใช่ที่อยู่บนเมนเน็ตของ Bitcoin</string>
+    <string name="wallet_onchain_withdraw_own_address">นี่คือที่อยู่ของกระเป๋าของคุณเอง</string>
+    <string name="wallet_onchain_withdraw_request_from">คำขอชำระเงิน: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">การชำระเงินแบบเงียบ: ผู้รับจะได้ที่อยู่ใหม่ที่ไม่มีใครเชื่อมโยงกลับไปหาเขาได้</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">ผู้ลงนามของคุณจ่ายไปยังที่อยู่แบบ silent payment ไม่ได้ ใช้ที่อยู่บิตคอยน์ทั่วไปแทน</string>
+    <string name="wallet_onchain_withdraw_max">สูงสุด</string>
+    <string name="wallet_onchain_withdraw_available">ใช้ได้: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats ยังรอการยืนยันอยู่และยังส่งไม่ได้</string>
+    <string name="wallet_onchain_withdraw_below_dust">ขั้นต่ำสำหรับที่อยู่นี้คือ %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">ที่ค่าธรรมเนียมนี้คุณส่งได้สูงสุด %1$s sats</string>
+    <string name="wallet_onchain_withdraw_total">รวม</string>
+    <string name="wallet_onchain_withdraw_button">ถอน %1$s sats</string>
+    <string name="wallet_onchain_withdraw_success">ส่งการถอนแล้ว</string>
+    <string name="wallet_onchain_withdraw_irreversible">การชำระเงินด้วยบิตคอยน์ยกเลิกไม่ได้ ตรวจสอบที่อยู่ก่อนส่ง</string>
+    <string name="wallet_onchain_address_type_legacy">ที่อยู่แบบเดิม</string>
+    <string name="wallet_onchain_address_type_script">ที่อยู่สคริปต์</string>
+    <string name="wallet_onchain_address_type_segwit">ที่อยู่ SegWit</string>
+    <string name="wallet_onchain_address_type_taproot">ที่อยู่ Taproot</string>
+    <string name="wallet_onchain_address_type_silent_payment">ที่อยู่การชำระเงินแบบเงียบ</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="wallet_copied">คัดลอกแล้ว</string>
+    <string name="local_relay_everything_explainer">Amethyst อ่านจากรีเลย์ในเครื่องของคุณในทุกหน้าจอ และคัดลอกทุกอย่างที่ส่งและได้รับไปไว้ที่นั่น</string>
+    <string name="local_relay_sync_title">ซิงค์ไปยังรีเลย์ในเครื่อง</string>
+    <string name="local_relay_sync_description">คัดลอกโพสต์ การกล่าวถึง และข้อความของคุณจากรีเลย์ของคุณไปยังรีเลย์ในเครื่อง</string>
+    <string name="local_relay_sync_explainer">อีเวนต์ใหม่จะไปถึงรีเลย์ในเครื่องของคุณทันทีที่มาถึง ฟีเจอร์นี้คัดลอกสิ่งที่มาก่อนหน้า: ทุกอย่างที่คุณโพสต์ จากรีเลย์ขาออก ทุกอย่างที่กล่าวถึงคุณ จากรีเลย์ขาเข้า และข้อความของคุณ จากรีเลย์กล่องข้อความ DM รีเลย์ที่รองรับ NIP-77 จะส่งเฉพาะส่วนที่ขาด Amethyst ยังซิงค์ในเบื้องหลังทุก ๆ สองสามชั่วโมงด้วย</string>
+    <string name="local_relay_sync_now">ซิงค์ตอนนี้</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="other">คัดลอกแล้ว %1$d อีเวนต์</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="other">อีเวนต์ที่คัดลอกแล้ว</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="other">เสร็จแล้ว %1$d จาก %2$d รีเลย์</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">ซิงค์ล่าสุด: %1$s</string>
+    <string name="local_relay_sync_status_waiting">รอ</string>
+    <string name="local_relay_sync_status_syncing">กำลังซิงค์</string>
+    <string name="local_relay_sync_status_done">เสร็จสิ้น</string>
+    <string name="local_relay_sync_status_paged">เสร็จสิ้น ไม่มี NIP-77</string>
+    <string name="local_relay_sync_status_failed">ล้มเหลว: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">เพิ่มรีเลย์ในเครื่องก่อน</string>
+    <string name="local_relay_sync_no_sources">คุณไม่มีรีเลย์ขาออก ขาเข้า หรือกล่องข้อความ DM ให้คัดลอก</string>
+    <string name="local_relay_sync_unavailable">การซิงค์ไม่พร้อมใช้งานในเวอร์ชันนี้</string>
+    <string name="local_relay_sync_unreachable">ไม่สามารถเชื่อมต่อ %1$s ได้</string>
+    <string name="local_relay_sync_cancelled">ยกเลิกการซิงค์แล้ว</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">คนที่คุณติดตามที่เงียบไป</string>
+    <string name="quiet_follows_entry_description">ค้นหาคนที่คุณติดตามซึ่งหยุดโพสต์แล้ว</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="other">%1$d คนไม่ได้โพสต์มา %2$s</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 เดือน</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">6 ถึง 12 เดือน</string>
+    <string name="quiet_follows_bucket_one_to_two_years">1 ถึง 2 ปี</string>
+    <string name="quiet_follows_bucket_over_two_years">มากกว่า 2 ปี</string>
+    <string name="quiet_follows_bucket_no_posts_found">ไม่พบโพสต์</string>
+    <string name="quiet_follows_no_posts">ไม่มีโพสต์</string>
+    <string name="quiet_follows_unfollow_count">เลิกติดตาม %1$d คน</string>
+    <string name="quiet_follows_move_count">ย้าย %1$d คนไปที่ %2$s</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="other">เลิกติดตาม %1$d คนแล้ว</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="other">ย้าย %1$d คนไปที่ %2$s แล้ว</item>
+    </plurals>
+    <string name="quiet_follows_undo">เลิกทำ</string>
+    <string name="quiet_follows_checking">กำลังตรวจสอบ %1$d จาก %2$d</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="other">ตรวจสอบผู้ที่ติดตาม %1$d คนไม่ได้</item>
+    </plurals>
+    <string name="quiet_follows_all_active">ทุกคนที่คุณติดตามโพสต์เมื่อเร็วๆ นี้</string>
+    <string name="quiet_follows_default_list_name">ไม่เคลื่อนไหว</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="other">ย้าย %1$d คน</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="other">%1$d คน</item>
+    </plurals>
+    <string name="quiet_follows_new_list">รายการใหม่</string>
+    <string name="quiet_follows_new_list_name">ชื่อรายการ</string>
+    <string name="quiet_follows_will_be_created">จะถูกสร้างขึ้น</string>
+    <string name="quiet_follows_keep_following">ติดตามต่อ</string>
+    <string name="quiet_follows_add_privately">เพิ่มแบบส่วนตัว</string>
+    <string name="quiet_follows_select_group">เลือกทุกคนใน %1$s</string>
+    <string name="quiet_follows_selected">เลือกแล้ว</string>
+    <string name="quiet_follows_not_selected">ไม่ได้เลือก</string>
+    <string name="quiet_follows_choose_list">เลือกรายการ</string>
+    <string name="quiet_follows_show_all">แสดงทั้งหมด (%1$d)</string>
+    <string name="quiet_follows_keep_following_description">เพิ่มลงในรายการโดยไม่เลิกติดตาม</string>
+    <string name="quiet_follows_add_privately_description">มีเพียงคุณที่เห็นว่าใครอยู่ในรายการ</string>
+    <string name="quiet_follows_move_short">ย้าย %1$d คน</string>
+    <string name="quiet_follows_unfollow_confirm_title">เลิกติดตามทุกคนที่เลือกไหม</string>
+    <string name="quiet_follows_unfollow_confirm_body">พวกเขาจะไม่ถูกบันทึกในรายการใด หากต้องการเก็บไว้ ให้ย้ายพวกเขาไปยังรายการแทน</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="other">ย้าย %1$d คนไปที่ %2$s และเลิกติดตามแล้ว</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">ย้ายและเลิกติดตาม %1$d คน</string>
+    <string name="quiet_follows_no_posts_note">รีเลย์ไม่มีสิ่งใดที่พวกเขาลงนามไว้ อาจเป็นปัญหาของรีเลย์มากกว่าบัญชีที่ปิดไปแล้ว จึงยังไม่ถูกเลือกไว้ตั้งแต่แรก</string>
+    <string name="quiet_follows_effect_unfollows">เลิกติดตามพวกเขา</string>
+    <string name="quiet_follows_effect_keeps">ติดตามพวกเขาต่อ</string>
+    <string name="quiet_follows_private">ส่วนตัว</string>
+    <string name="quiet_follows_public">สาธารณะ</string>
+    <string name="quiet_follows_wait_for_check">พร้อมใช้เมื่อการตรวจสอบเสร็จสิ้น</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="other">ไม่ได้โพสต์มา %1$s</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="other">จากที่ติดตามทั้งหมด %1$d คน</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">โพสต์เมื่อเร็วๆ นี้</string>
+    <string name="lists_follow_sets_empty">ยังไม่มีรายการติดตาม</string>
+    <string name="lists_follow_packs_empty">ยังไม่มี Follow Packs</string>
+    <string name="people_list_not_found_description">รายการนี้ไม่อยู่ในอุปกรณ์นี้ อาจถูกลบไปแล้ว หรือยังมาไม่ถึงจากรีเลย์ของคุณ</string>
+    <string name="file_saved_to_files">บันทึกไฟล์ลงในแอปไฟล์แล้ว</string>
+    <string name="failed_to_save_the_file">บันทึกไฟล์ไม่สำเร็จ</string>
+    <string name="emoji_copy_url">คัดลอก URL</string>
+    <string name="blossom_zoom_in">ขยาย</string>
+    <string name="blossom_zoom_out">ย่อ</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="other">ล้มเหลว %1$d รายการ</item>
+    </plurals>
+    <string name="wot_setting_up_account_title">กำลังตั้งค่าบัญชีของคุณ</string>
+    <string name="wot_setting_up_account_body">เครือข่ายความไว้วางใจของคุณยังโหลดอยู่ จนกว่าจะพร้อม ข้อความและการแจ้งเตือนบางรายการที่นี่อาจเป็นสแปม</string>
+    <string name="wot_house_default_title">มุมมองเริ่มต้นของ Brainstorm</string>
+    <string name="wot_house_default_action">ตั้งค่าของฉันเอง</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="other">คนในมุมมองเริ่มต้นของ Brainstorm</item>
+    </plurals>
+    <string name="wot_house_default_body">ทุกคนที่ยังไม่มีเครือข่ายความไว้วางใจของตนเองจะเห็นมุมมองเดียวกันนี้ ซึ่งจัดอันดับจากบัญชีเริ่มต้นของ Brainstorm ตั้งค่าบัญชี Brainstorm ของคุณเพื่อจัดอันดับผู้คนจากคนที่คุณติดตาม</string>
+    <string name="wot_turn_off">ปิดเครือข่ายความไว้วางใจ</string>
 </resources>

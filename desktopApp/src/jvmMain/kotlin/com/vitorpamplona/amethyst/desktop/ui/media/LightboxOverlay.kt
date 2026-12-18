@@ -81,6 +81,7 @@ import com.vitorpamplona.amethyst.commons.resources.lightbox_previous
 import com.vitorpamplona.amethyst.commons.resources.next
 import com.vitorpamplona.amethyst.commons.resources.save
 import com.vitorpamplona.amethyst.commons.richtext.RichTextParser
+import com.vitorpamplona.amethyst.commons.service.http.MediaFileTypes
 import com.vitorpamplona.amethyst.commons.ui.components.IconButton
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedDropdownMenu
 import com.vitorpamplona.amethyst.commons.ui.components.RoundedMenuItemModifier
@@ -91,6 +92,7 @@ import com.vitorpamplona.amethyst.commons.ui.components.zoomTransitionLayer
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.desktop.app.DesktopBrowser
 import com.vitorpamplona.amethyst.desktop.platform.titleBarInsetTop
+import com.vitorpamplona.amethyst.desktop.service.media.MediaHttp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.awt.Toolkit
@@ -195,7 +197,13 @@ fun LightboxOverlay(
     fun triggerSave() {
         if (downloadState is DownloadState.Downloading) return
         val url = urls[currentIndex]
-        val filename = url.substringAfterLast('/').substringBefore('?').ifBlank { "media" }
+        // An encrypted attachment is named after what it decrypts to, not its ciphertext's `.bin`.
+        val filename =
+            if (MediaHttp.isEncrypted(url)) {
+                MediaFileTypes.fileNameFor(url, MediaHttp.encryptedMimeType(url), fallbackBase = "media")
+            } else {
+                url.substringAfterLast('/').substringBefore('?').ifBlank { "media" }
+            }
         downloadState = DownloadState.Downloading(progress = -1f, filename = filename)
         scope.launch {
             val result =

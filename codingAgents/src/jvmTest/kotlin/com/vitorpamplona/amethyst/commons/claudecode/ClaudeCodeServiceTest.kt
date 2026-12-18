@@ -48,6 +48,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
+import java.util.Collections
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -66,6 +67,9 @@ class ClaudeCodeServiceTest {
     private lateinit var service: ClaudeCodeService
     private val id = "11111111-2222-3333-4444-555555555555"
     private lateinit var sessionFile: File
+
+    /** The owners whose emulators and simulators the service stopped, in order. */
+    private val released = Collections.synchronizedList(mutableListOf<String>())
 
     @BeforeTest
     fun setUp() {
@@ -95,6 +99,7 @@ class ClaudeCodeServiceTest {
                     ),
                 scope = scope,
                 agentWorkspaces = AgentWorkspaces(File(config, "agents")),
+                releaseDevices = { released += it },
             )
     }
 
@@ -315,12 +320,12 @@ class ClaudeCodeServiceTest {
             val row = assertNotNull(service.rows.value.firstOrNull { it.sessionId == id })
             assertFalse(row.archived)
             // Claude keeps no archive of its own: the app remembers it.
-            service.archive(row, true)
+            service.archive(row, true)?.join()
             val archived = service.rows.value.single { it.sessionId == id }
             assertTrue(archived.archived)
             assertTrue(archived.userArchived)
             assertEquals(setOf(id), service.agentWorkspaces.preferences().archivedSessions)
-            service.archive(archived, false)
+            service.archive(archived, false)?.join()
             assertFalse(
                 service.rows.value
                     .single { it.sessionId == id }
@@ -448,7 +453,7 @@ class ClaudeCodeServiceTest {
             service.setAutoCleanup(true)
             service.refresh()
 
-            service.archive(service.rows.value.single { it.sessionId == session }, true)
+            service.archive(service.rows.value.single { it.sessionId == session }, true)?.join()
             assertFalse(repo.exists())
             val archived = service.rows.value.single { it.sessionId == session }
             assertTrue(archived.archived)
@@ -457,7 +462,7 @@ class ClaudeCodeServiceTest {
             assertNull(archived.workspaceSize)
 
             // Listed again, still freed: its next message brings the clones back, and shows how it goes.
-            service.archive(archived, false)
+            service.archive(archived, false)?.join()
             val back = service.rows.value.single { it.sessionId == session }
             assertFalse(back.archived)
             assertEquals(true, back.workspace?.isFreed)
@@ -550,10 +555,50 @@ class ClaudeCodeServiceTest {
             service.setAutoCleanup(true)
             val repo = File(ws.dir, ws.repos.single().name)
 
-            service.archive(service.rows.value.single { it.sessionId == first }, true)
+            service.archive(service.rows.value.single { it.sessionId == first }, true)?.join()
             assertTrue(repo.isDirectory, "the other session still works in it")
-            service.archive(service.rows.value.single { it.sessionId == second }, true)
+            service.archive(service.rows.value.single { it.sessionId == second }, true)?.join()
             assertFalse(repo.exists())
+        }
+
+    @Test
+    fun archivingShowsAtOnceAndStopsTheDevicesOfAChatOutsideAWorkstream() =
+        runBlocking {
+            service.refresh()
+            val row = service.rows.value.single { it.sessionId == id }
+            val job = assertNotNull(service.archive(row, true))
+            // Before anything is saved: the list shows it under Archived already.
+            assertTrue(
+                service.rows.value
+                    .single { it.sessionId == id }
+                    .archived,
+            )
+            job.join()
+            assertEquals(listOf(row.key), released.toList())
+            assertTrue(
+                service.rows.value
+                    .single { it.sessionId == id }
+                    .archived,
+            )
+        }
+
+    @Test
+    fun aWorkstreamsDevicesStopOnlyOnceEverySessionInItIsArchived() =
+        runBlocking {
+            val ws = service.agentWorkspaces.create(listOf(remote("devices")), "Devices", agentId = "claude")
+            val first = "12121212-2222-3333-4444-555555555555"
+            val second = "13131313-2222-3333-4444-555555555555"
+            sessionIn(first, ws.dir)
+            sessionIn(second, ws.dir)
+            service.refresh()
+            // Without the opt-in cleanup too: stopping an emulator gives no work away.
+            service.setAutoCleanup(false)
+
+            service.archive(service.rows.value.single { it.sessionId == first }, true)?.join()
+            assertFalse(ws.id in released, "the other session still works with them")
+            service.archive(service.rows.value.single { it.sessionId == second }, true)?.join()
+            assertEquals(1, released.count { it == ws.id })
+            assertTrue(File(ws.dir, ws.repos.single().name).isDirectory)
         }
 
     @Test
@@ -645,7 +690,7 @@ class ClaudeCodeServiceTest {
             service.refresh()
             service.setAutoCleanup(false)
 
-            service.archive(service.rows.value.single { it.sessionId == session }, true)
+            service.archive(service.rows.value.single { it.sessionId == session }, true)?.join()
             assertTrue(
                 service.rows.value
                     .single { it.sessionId == session }

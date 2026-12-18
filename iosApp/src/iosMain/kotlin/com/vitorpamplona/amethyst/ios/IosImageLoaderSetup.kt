@@ -40,7 +40,9 @@ import com.vitorpamplona.amethyst.commons.service.image.ImageIoDecoder
 import com.vitorpamplona.amethyst.commons.service.image.SkiaDownsamplingDecoder
 import com.vitorpamplona.amethyst.commons.service.image.SkiaGifDecoder
 import com.vitorpamplona.amethyst.commons.service.image.ThumbHashFetcher
+import com.vitorpamplona.quartz.utils.Log
 import io.ktor.client.HttpClient
+import okio.IOException
 import okio.Path
 
 /**
@@ -87,6 +89,21 @@ object IosImageLoaderSetup {
                     add(NetworkFetcher.Factory(networkClient = { PerUrlNetworkClient(httpClient) }))
                 }.build()
         SingletonImageLoader.setUnsafe(loader)
+    }
+
+    /**
+     * The bytes the image loader keeps on disk for [url], without fetching them: a plain picture as
+     * the server sent it, an encrypted one as its ciphertext ([EncryptedBlobFetcher]).
+     */
+    @OptIn(DelicateCoilApi::class)
+    fun cachedBytes(url: String): ByteArray? {
+        val cache = SingletonImageLoader.get(PlatformContext.INSTANCE).diskCache ?: return null
+        return try {
+            cache.openSnapshot(url)?.use { cache.fileSystem.read(it.data) { readByteArray() } }
+        } catch (e: IOException) {
+            Log.w("IosImageLoaderSetup", "Could not read the cached $url", e)
+            null
+        }
     }
 
     /**

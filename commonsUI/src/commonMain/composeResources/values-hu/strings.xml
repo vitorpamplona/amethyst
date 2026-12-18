@@ -2248,7 +2248,6 @@
     <string name="onchain_send_min_warning">A minimális láncon belüli zap %1$s satoshi - a kisebb összegeket felemésztik a bányászati díjak. Használjon helyette Lightning zappet.</string>
     <string name="onchain_send_comment_label">Megjegyzés (nem kötelező)</string>
     <string name="onchain_send_priority">Prioritás</string>
-    <string name="onchain_send_fee_rate_eta">%1$s sat/vB · %2$s</string>
     <string name="onchain_send_loading_fees">Díjbecslések betöltése…</string>
     <string name="onchain_send_button_amount">%1$s satoshi küldése</string>
     <string name="onchain_send_dont_split">Ne ossza fel — fizetés inkább egyetlen címzettnek</string>
@@ -2552,7 +2551,7 @@
     <string name="show_nprofile_as_a_qr_code">nprofile-kulcs megjelenítése QR-kódként</string>
     <string name="dm_relays_not_found">Bejövő átjátszók beállítása a privát üzenetekhez</string>
     <string name="dm_relays_not_found_description">Ez a beállítás mindenkit tájékoztat arról, hogy Ön melyik átjátszót használja, amikor üzeneteket küldenek Önnek. Ezek nélkül néhány üzenetről lemaradhat.</string>
-    <string name="dm_relays_not_found_examples2">Jó választási lehetőségek:\n - auth.nostr1.com (ingyenes)\n - inbox.nostr.wine (fizetős)\n - relay.0xchat.com (ingyenes)</string>
+    <string name="dm_relays_not_found_examples2">Jó választási lehetőségek:\n - auth.nostr1.com (ingyenes)\n - inbox.nostr.wine (fizetős)</string>
     <string name="dm_relays_not_found_editing">Adjon hozzá 1–3 átjátszót, hogy privát postafiókként szolgáljanak. A bejövő privát üzenetek átjátszóinak el kell fogadniuk bármely üzenetet bárkitől, de azok letöltését csak Ön engedélyezheti.</string>
     <string name="dm_relays_not_found_create_now">Beállítás most</string>
     <string name="recipient_missing_dm_relays">Nem találhatók a beérkező közvetlen üzenetek átjátszói. Az üzenetek kézbesítése addig nem lehetséges, amíg be nem állítja az átjátszók listáját.</string>
@@ -3239,7 +3238,6 @@
     <string name="add_emoji_fab">Emodzsi hozzáadása</string>
     <string name="emoji_add_dialog_title">Egyéni emodzsi hozzáadása</string>
     <string name="emoji_remove_dialog_title">%1$s eltávolítása:?</string>
-    <string name="emoji_long_press_hint">Koppintson hosszan egy emodzsira annak eltávolításhoz</string>
     <string name="emoji_pack_is_in_list">A(z) „%1$s” már az emodzsilistában van</string>
     <string name="emoji_pack_is_not_in_list">A(z) „%1$s” még nincs az emodzsilistában</string>
     <string name="emoji_pack_actions_dialog_title">Emodzsicsomag-műveletek</string>
@@ -5129,6 +5127,7 @@
     <string name="onchain_send_error_backend_not_configured">A Bitcoin lánc háttérprogram nincs beállítva</string>
     <string name="onchain_send_error_broadcast">Nem sikerült közvetíteni a tranzakciót</string>
     <string name="onchain_send_error_build">Nem sikerült összeállítani a tranzakciót</string>
+    <string name="onchain_send_error_fee_changed">Az egyenleged megváltozott az előnézet óta, és a díj megnőtt. Semmi sem lett elküldve. Nézd meg az új díjat, és próbáld újra.</string>
     <string name="onchain_send_error_load_utxos">Nem sikerült betölteni a Bitcoin egyenleget</string>
     <string name="onchain_send_error_publish_receipt">Kifizetés elküldve, de a zapnyugtát nem sikerült közzétenni</string>
     <plurals name="onchain_send_error_publish_receipt_partial">
@@ -5690,8 +5689,6 @@
     <string name="security_section_filtering_preferences">Beállítások szűrése</string>
     <string name="security_spamming_users_empty">Ebben a munkamenetben egyetlen fiókot sem jelölt meg kéretlen tartalomként.</string>
     <string name="send">Küldés</string>
-    <string name="send_kind0_to_local_relay_description">Minden fogadott profil (0 típus) esemény elküldése a helyi átjátszónak</string>
-    <string name="send_kind0_to_local_relay_title">Profilok továbbítása a helyi átjátszónak</string>
     <string name="send_payment_cashu_balance">A címzett számára elküldhető összeg: %1$s satoshi</string>
     <string name="send_payment_failed">Nem sikerült a fizetés</string>
     <string name="send_payment_onchain_txid">Tranzakció: %1$s</string>
@@ -6891,6 +6888,16 @@
     <string name="wot_downloading_progress_unknown">%1$s ellenőrizve</string>
     <string name="wot_waiting_wifi_title">Várakozás a Wi-Fi-re</string>
     <string name="wot_waiting_wifi_body">Nagy letöltés. Wi-Fi-n indul el.</string>
+    <string name="wot_setting_up_account_title">A fiókod beállítása még folyamatban van</string>
+    <string name="wot_setting_up_account_body">A bizalmi hálózatod még töltődik. Amíg el nem készül, az itt látható üzenetek és értesítések egy része spam lehet.</string>
+    <string name="wot_house_default_title">A Brainstorm alapnézete</string>
+    <string name="wot_house_default_action">Saját beállítása</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="one">ember a Brainstorm alapnézetében</item>
+        <item quantity="other">ember a Brainstorm alapnézetében</item>
+    </plurals>
+    <string name="wot_house_default_body">Akinek nincs saját bizalmi hálózata, mind ugyanezt a nézetet látja, a Brainstorm kiinduló fiókjai alapján rangsorolva. Állítsd be a Brainstorm-fiókodat, hogy az embereket a követéseid alapján rangsorolja.</string>
+    <string name="wot_turn_off">Bizalmi hálózat kikapcsolása</string>
     <string name="wot_download_now">Letöltés most</string>
     <string name="wot_no_scores_title">Pontszámok számítása</string>
     <string name="wot_no_scores_body">Általában néhány perc. Az Amethyst később újra ellenőrzi.</string>
@@ -11086,4 +11093,145 @@
     <string name="relay_finder_fails_lets_you_delete">Nem engedi törölni az Önnek küldött közvetlen üzeneteket</string>
     <string name="relay_checkup_line_leaky_logged_in_dms">Bárki, aki bejelentkezik, letöltheti a privát üzeneteit</string>
     <string name="relay_checkup_line_leaky_logged_in_private">Bárki, aki bejelentkezik, elolvashatja a privát adatait</string>
+    <string name="wallet_onchain_withdraw">Kivétel</string>
+    <string name="wallet_onchain_receive_title">Bitcoin fogadása</string>
+    <string name="wallet_onchain_receive_network_note">Erre a címre csak bitcoint (BTC) küldj, a Bitcoin hálózaton. A befizetés az első megerősítéséig függőben látszik.</string>
+    <string name="wallet_onchain_receive_amount_label">Kért összeg (nem kötelező)</string>
+    <string name="wallet_onchain_copy_payment_link">Fizetési link másolása</string>
+    <string name="wallet_onchain_withdraw_title">Bitcoin kivétele</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">bc1…, 1… vagy 3… kezdetű cím, vagy bitcoin: link</string>
+    <string name="wallet_onchain_withdraw_invalid_address">Nem a Bitcoin fő hálózatának címe</string>
+    <string name="wallet_onchain_withdraw_own_address">Ez a saját pénztárcád címe</string>
+    <string name="wallet_onchain_withdraw_request_from">Fizetési kérés: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Csendes fizetés: a címzett új címet kap, amelyet rajta kívül senki sem köthet hozzá</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Az aláíród nem tud csendes fizetési címekre fizetni. Használj egy szokásos bitcoin-címet.</string>
+    <string name="wallet_onchain_withdraw_max">Max</string>
+    <string name="wallet_onchain_withdraw_available">Elérhető: %1$s satoshi</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s satoshi még megerősítésre vár, ezért még nem küldhető el</string>
+    <string name="wallet_onchain_withdraw_below_dust">Ennél a címnél a minimum %1$s satoshi</string>
+    <string name="wallet_onchain_withdraw_insufficient">Ezzel a díjjal legfeljebb %1$s satoshit küldhetsz</string>
+    <string name="wallet_onchain_withdraw_total">Összesen</string>
+    <string name="wallet_onchain_withdraw_button">%1$s satoshi kivétele</string>
+    <string name="wallet_onchain_withdraw_success">Kivétel elküldve</string>
+    <string name="wallet_onchain_withdraw_irreversible">A bitcoin-fizetések nem vonhatók vissza. Küldés előtt ellenőrizd a címet.</string>
+    <string name="wallet_onchain_address_type_legacy">Régi típusú cím</string>
+    <string name="wallet_onchain_address_type_script">Szkriptcím</string>
+    <string name="wallet_onchain_address_type_segwit">SegWit-cím</string>
+    <string name="wallet_onchain_address_type_taproot">Taproot-cím</string>
+    <string name="wallet_onchain_address_type_silent_payment">Csendes fizetési cím</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="local_relay_everything_explainer">Az Amethyst minden képernyőn olvas a helyi átjátszóidból, és mindent odamásol, amit küld és fogad.</string>
+    <string name="local_relay_sync_title">Szinkronizálás a helyi átjátszókra</string>
+    <string name="local_relay_sync_description">Másold át a bejegyzéseidet, említéseidet és üzeneteidet az átjátszóidról a helyi átjátszóidra</string>
+    <string name="local_relay_sync_explainer">Az új események azonnal megérkeznek a helyi átjátszóidra. Ez a korábbiakat másolja át: mindent, amit közzétettél, a kimenő átjátszóidról; mindent, ami megemlít téged, a bejövő átjátszóidról; és az üzeneteidet a privát üzenetek átjátszóiról. A NIP-77-et támogató átjátszók csak a hiányzókat küldik. Az Amethyst néhány óránként a háttérben is szinkronizál.</string>
+    <string name="local_relay_sync_now">Szinkronizálás most</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">%1$d esemény átmásolva</item>
+        <item quantity="other">%1$d esemény átmásolva</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">esemény átmásolva</item>
+        <item quantity="other">esemény átmásolva</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">%1$d/%2$d relé kész</item>
+        <item quantity="other">%1$d/%2$d relé kész</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Utolsó szinkronizálás: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Várakozik</string>
+    <string name="local_relay_sync_status_syncing">Szinkronizálás</string>
+    <string name="local_relay_sync_status_done">Kész</string>
+    <string name="local_relay_sync_status_paged">Kész, NIP-77 nélkül</string>
+    <string name="local_relay_sync_status_failed">Sikertelen: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Először adj hozzá egy helyi átjátszót.</string>
+    <string name="local_relay_sync_no_sources">Nincs kimenő, bejövő vagy privát üzenet átjátszód, ahonnan másolni lehetne.</string>
+    <string name="local_relay_sync_unavailable">A szinkronizálás ebben a verzióban nem érhető el.</string>
+    <string name="local_relay_sync_unreachable">%1$s nem érhető el.</string>
+    <string name="local_relay_sync_cancelled">Szinkronizálás megszakítva.</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">Csendes követettek</string>
+    <string name="quiet_follows_entry_description">Keresd meg azokat a követetteket, akik már nem posztolnak</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">%1$d személy nem posztolt %2$s óta</item>
+        <item quantity="other">%1$d személy nem posztolt %2$s óta</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 hónap</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">6–12 hónap</string>
+    <string name="quiet_follows_bucket_one_to_two_years">1–2 év</string>
+    <string name="quiet_follows_bucket_over_two_years">Több mint 2 év</string>
+    <string name="quiet_follows_bucket_no_posts_found">Nem található bejegyzés</string>
+    <string name="quiet_follows_no_posts">Nincs bejegyzés</string>
+    <string name="quiet_follows_unfollow_count">%1$d követésének megszüntetése</string>
+    <string name="quiet_follows_move_count">%1$d áthelyezése ide: %2$s</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">%1$d követése megszüntetve</item>
+        <item quantity="other">%1$d követése megszüntetve</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">%1$d áthelyezve ide: %2$s</item>
+        <item quantity="other">%1$d áthelyezve ide: %2$s</item>
+    </plurals>
+    <string name="quiet_follows_undo">Visszavonás</string>
+    <string name="quiet_follows_checking">Ellenőrzés: %1$d / %2$d</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">%1$d követettet nem sikerült ellenőrizni</item>
+        <item quantity="other">%1$d követettet nem sikerült ellenőrizni</item>
+    </plurals>
+    <string name="quiet_follows_all_active">Mindenki, akit követsz, posztolt mostanában</string>
+    <string name="quiet_follows_default_list_name">Alvó fiókok</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">%1$d személy áthelyezése</item>
+        <item quantity="other">%1$d személy áthelyezése</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">%1$d személy</item>
+        <item quantity="other">%1$d személy</item>
+    </plurals>
+    <string name="quiet_follows_new_list">Új lista</string>
+    <string name="quiet_follows_new_list_name">Lista neve</string>
+    <string name="quiet_follows_will_be_created">Létre lesz hozva</string>
+    <string name="quiet_follows_keep_following">Követés folytatása</string>
+    <string name="quiet_follows_add_privately">Hozzáadás privátként</string>
+    <string name="quiet_follows_select_group">Mindenki kijelölése itt: %1$s</string>
+    <string name="quiet_follows_selected">Kijelölve</string>
+    <string name="quiet_follows_not_selected">Nincs kijelölve</string>
+    <string name="quiet_follows_choose_list">Válassz listát</string>
+    <string name="quiet_follows_show_all">Mind a %1$d megjelenítése</string>
+    <string name="quiet_follows_keep_following_description">Hozzáadás a listához követés megszüntetése nélkül</string>
+    <string name="quiet_follows_add_privately_description">Csak te látod, kik vannak a listán</string>
+    <string name="quiet_follows_move_short">%1$d áthelyezése</string>
+    <string name="quiet_follows_unfollow_confirm_title">Az összes kijelölt követésének megszüntetése?</string>
+    <string name="quiet_follows_unfollow_confirm_body">Nem kerülnek egyik listára sem. Ha szem előtt akarod tartani őket, inkább helyezd át őket egy listára.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">%1$d áthelyezve ide: %2$s, követés megszüntetve</item>
+        <item quantity="other">%1$d áthelyezve ide: %2$s, követés megszüntetve</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">%1$d áthelyezése és követés megszüntetése</string>
+    <string name="quiet_follows_no_posts_note">Az átjátszókon nem volt semmi, amit ők írtak alá. Ez inkább átjátszóhiba lehet, mint megszűnt fiók, ezért alapból nincsenek kijelölve.</string>
+    <string name="quiet_follows_effect_unfollows">Megszünteti a követésüket</string>
+    <string name="quiet_follows_effect_keeps">Továbbra is követi őket</string>
+    <string name="quiet_follows_private">Privát</string>
+    <string name="quiet_follows_public">Nyilvános</string>
+    <string name="quiet_follows_wait_for_check">Az ellenőrzés végeztével elérhető</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">nem posztolt %1$s óta</item>
+        <item quantity="other">nem posztolt %1$s óta</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">%1$d követettből</item>
+        <item quantity="other">%1$d követettből</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Nemrég posztolt</string>
+    <string name="lists_follow_sets_empty">Még nincsenek követési listák</string>
+    <string name="lists_follow_packs_empty">Még nincsenek követett csomagok</string>
+    <string name="people_list_not_found_description">Ez a lista nincs ezen az eszközön. Lehet, hogy törölték, vagy még nem érkezett meg a csomópontjaidról.</string>
+    <string name="file_saved_to_files">A fájl mentve a Fájlok alkalmazásba</string>
+    <string name="failed_to_save_the_file">Nem sikerült menteni a fájlt</string>
+    <string name="emoji_copy_url">URL másolása</string>
+    <string name="blossom_zoom_in">Nagyítás</string>
+    <string name="blossom_zoom_out">Kicsinyítés</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d sikertelen</item>
+        <item quantity="other">%1$d sikertelen</item>
+    </plurals>
 </resources>

@@ -1297,7 +1297,7 @@
     <string name="show_nprofile_as_a_qr_code">nprofile을 QR 코드로 표시</string>
     <string name="dm_relays_not_found">개인 수신함 relay 설정</string>
     <string name="dm_relays_not_found_description">이 설정으로 모두가 메시지를 보낼 때 사용할 relay를 알 수 있습니다. 설정하지 않으면 일부 메시지를 놓칠 수 있습니다.</string>
-    <string name="dm_relays_not_found_examples2">좋은 옵션:\n - auth.nostr1.com (무료)\n - inbox.nostr.wine (유료)\n - relay.0xchat.com (무료)</string>
+    <string name="dm_relays_not_found_examples2">좋은 옵션:\n - auth.nostr1.com (무료)\n - inbox.nostr.wine (유료)</string>
     <string name="dm_relays_not_found_editing">개인 수신함으로 사용할 relay를 1~3개 입력하세요. DM 수신함 relay는 누구의 메시지든 수신해야 하지만, 다운로드는 본인만 가능해야 합니다.</string>
     <string name="dm_relays_not_found_create_now">지금 설정</string>
     <string name="recipient_missing_dm_relays">DM 수신함 relay를 찾을 수 없습니다. relay 목록을 설정하기 전까지 메시지를 전달할 수 없습니다.</string>
@@ -1747,7 +1747,6 @@
     <string name="add_emoji_fab">Emoji 추가</string>
     <string name="emoji_add_dialog_title">커스텀 emoji 추가</string>
     <string name="emoji_remove_dialog_title">:%1$s:을(를) 제거할까요?</string>
-    <string name="emoji_long_press_hint">Emoji를 길게 눌러 제거하세요</string>
     <string name="emoji_pack_is_in_list">"%1$s"이(가) emoji 목록에 있습니다</string>
     <string name="emoji_pack_is_not_in_list">"%1$s"이(가) emoji 목록에 없습니다</string>
     <string name="emoji_pack_actions_dialog_title">Emoji 팩 작업</string>
@@ -2565,6 +2564,7 @@
     <string name="onchain_send_error_backend_not_configured">Bitcoin 체인 백엔드가 구성되지 않았습니다</string>
     <string name="onchain_send_error_broadcast">거래를 브로드캐스트할 수 없습니다</string>
     <string name="onchain_send_error_build">거래를 빌드할 수 없습니다</string>
+    <string name="onchain_send_error_fee_changed">미리보기 이후 잔액이 바뀌어 수수료가 올랐습니다. 아무것도 보내지 않았습니다. 새 수수료를 확인하고 다시 시도하세요.</string>
     <string name="onchain_send_error_load_utxos">Bitcoin 잔액을 로드할 수 없습니다</string>
     <string name="onchain_send_error_publish_receipt">결제는 전송되었지만 zap 영수증을 게시할 수 없습니다</string>
     <plurals name="onchain_send_error_publish_receipt_partial">
@@ -2761,8 +2761,6 @@
     <string name="security_section_filtering_preferences">필터링 환경 설정</string>
     <string name="security_spamming_users_empty">이 세션에서 스팸으로 신고된 계정이 없습니다.</string>
     <string name="send">전송</string>
-    <string name="send_kind0_to_local_relay_description">수신된 모든 프로필(kind 0) 이벤트를 로컬 relay로 전송</string>
-    <string name="send_kind0_to_local_relay_title">로컬 relay로 프로필 전달</string>
     <string name="send_payment_cashu_balance">이 수신자에게 사용 가능한 잔액: %1$s sats</string>
     <string name="send_payment_failed">결제 실패</string>
     <string name="send_payment_onchain_txid">트랜잭션: %1$s</string>
@@ -3640,4 +3638,142 @@
     <string name="relay_finder_fails_lets_you_delete">나에게 온 DM을 삭제할 수 없음</string>
     <string name="relay_checkup_line_leaky_logged_in_dms">로그인한 누구나 내 DM을 다운로드할 수 있음</string>
     <string name="relay_checkup_line_leaky_logged_in_private">로그인한 누구나 내 비공개 데이터를 읽을 수 있음</string>
+    <string name="wallet_onchain_withdraw">출금</string>
+    <string name="wallet_onchain_receive_title">비트코인 받기</string>
+    <string name="wallet_onchain_receive_network_note">이 주소로는 비트코인(BTC)만, 비트코인 네트워크로 보내세요. 입금은 첫 컨펌 전까지 대기 중으로 표시됩니다.</string>
+    <string name="wallet_onchain_receive_amount_label">요청 금액(선택)</string>
+    <string name="wallet_onchain_copy_payment_link">결제 링크 복사</string>
+    <string name="wallet_onchain_withdraw_title">비트코인 출금</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">bc1…, 1… 또는 3… 주소, 또는 bitcoin: 링크</string>
+    <string name="wallet_onchain_withdraw_invalid_address">비트코인 메인넷 주소가 아닙니다</string>
+    <string name="wallet_onchain_withdraw_own_address">내 지갑의 주소입니다</string>
+    <string name="wallet_onchain_withdraw_request_from">결제 요청: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">사일런트 페이먼트: 받는 사람은 다른 누구도 그 사람과 연결할 수 없는 새 주소로 받습니다</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">현재 서명기는 사일런트 페이먼트 주소로 보낼 수 없습니다. 일반 비트코인 주소를 사용하세요.</string>
+    <string name="wallet_onchain_withdraw_max">최대</string>
+    <string name="wallet_onchain_withdraw_available">사용 가능: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats는 아직 컨펌 중이라 아직 보낼 수 없습니다</string>
+    <string name="wallet_onchain_withdraw_below_dust">이 주소의 최소 금액은 %1$s sats입니다</string>
+    <string name="wallet_onchain_withdraw_insufficient">이 수수료로는 최대 %1$s sats까지 보낼 수 있습니다</string>
+    <string name="wallet_onchain_withdraw_total">합계</string>
+    <string name="wallet_onchain_withdraw_button">%1$s sats 출금</string>
+    <string name="wallet_onchain_withdraw_success">출금을 보냈습니다</string>
+    <string name="wallet_onchain_withdraw_irreversible">비트코인 결제는 취소할 수 없습니다. 보내기 전에 주소를 확인하세요.</string>
+    <string name="wallet_onchain_address_type_legacy">레거시 주소</string>
+    <string name="wallet_onchain_address_type_script">스크립트 주소</string>
+    <string name="wallet_onchain_address_type_segwit">SegWit 주소</string>
+    <string name="wallet_onchain_address_type_taproot">Taproot 주소</string>
+    <string name="wallet_onchain_address_type_silent_payment">사일런트 페이먼트 주소</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="wallet_copied">복사됨</string>
+    <string name="local_relay_everything_explainer">Amethyst는 모든 화면에서 로컬 relay를 읽고, 보내고 받는 모든 것을 로컬 relay에 복사합니다.</string>
+    <string name="local_relay_sync_title">로컬 Relay로 동기화</string>
+    <string name="local_relay_sync_description">내 relay에서 게시물, 멘션, 메시지를 로컬 relay로 복사합니다</string>
+    <string name="local_relay_sync_explainer">새 이벤트는 도착하는 즉시 로컬 relay에 저장됩니다. 이 기능은 그 이전의 것을 복사합니다: 내가 게시한 모든 것은 아웃박스 relay에서, 나를 언급한 모든 것은 인박스 relay에서, 메시지는 DM 인박스 relay에서 가져옵니다. NIP-77을 지원하는 relay는 빠진 것만 보냅니다. Amethyst는 몇 시간마다 백그라운드에서도 동기화합니다.</string>
+    <string name="local_relay_sync_now">지금 동기화</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="other">이벤트 %1$d개 복사됨</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="other">개 이벤트 복사됨</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="other">릴레이 %2$d개 중 %1$d개 완료</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">마지막 동기화: %1$s</string>
+    <string name="local_relay_sync_status_waiting">대기 중</string>
+    <string name="local_relay_sync_status_syncing">동기화 중</string>
+    <string name="local_relay_sync_status_done">완료</string>
+    <string name="local_relay_sync_status_paged">완료 (NIP-77 없음)</string>
+    <string name="local_relay_sync_status_failed">실패: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">먼저 로컬 relay를 추가하세요.</string>
+    <string name="local_relay_sync_no_sources">복사할 아웃박스, 인박스 또는 DM 인박스 relay가 없습니다.</string>
+    <string name="local_relay_sync_unavailable">이 버전에서는 동기화를 사용할 수 없습니다.</string>
+    <string name="local_relay_sync_unreachable">%1$s에 연결할 수 없습니다.</string>
+    <string name="local_relay_sync_cancelled">동기화가 취소되었습니다.</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">조용한 팔로우</string>
+    <string name="quiet_follows_entry_description">게시를 멈춘 팔로우 중인 사람 찾기</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="other">%1$d명이 %2$s 동안 게시하지 않았습니다</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6개월</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">6~12개월</string>
+    <string name="quiet_follows_bucket_one_to_two_years">1~2년</string>
+    <string name="quiet_follows_bucket_over_two_years">2년 이상</string>
+    <string name="quiet_follows_bucket_no_posts_found">게시물을 찾을 수 없음</string>
+    <string name="quiet_follows_no_posts">게시물 없음</string>
+    <string name="quiet_follows_unfollow_count">%1$d명 팔로우 취소</string>
+    <string name="quiet_follows_move_count">%1$d명을 %2$s(으)로 이동</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="other">%1$d명 팔로우 취소됨</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="other">%1$d명을 %2$s(으)로 이동함</item>
+    </plurals>
+    <string name="quiet_follows_undo">실행 취소</string>
+    <string name="quiet_follows_checking">%2$d명 중 %1$d명 확인 중</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="other">%1$d명의 팔로우를 확인할 수 없음</item>
+    </plurals>
+    <string name="quiet_follows_all_active">팔로우 중인 모든 사람이 최근에 게시했습니다</string>
+    <string name="quiet_follows_default_list_name">휴면</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="other">%1$d명 이동</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="other">%1$d명</item>
+    </plurals>
+    <string name="quiet_follows_new_list">새 목록</string>
+    <string name="quiet_follows_new_list_name">목록 이름</string>
+    <string name="quiet_follows_will_be_created">생성 예정</string>
+    <string name="quiet_follows_keep_following">계속 팔로우</string>
+    <string name="quiet_follows_add_privately">비공개로 추가</string>
+    <string name="quiet_follows_select_group">%1$s의 모든 사람 선택</string>
+    <string name="quiet_follows_selected">선택됨</string>
+    <string name="quiet_follows_not_selected">선택 안 됨</string>
+    <string name="quiet_follows_choose_list">목록 선택</string>
+    <string name="quiet_follows_show_all">모두 보기 (%1$d)</string>
+    <string name="quiet_follows_keep_following_description">팔로우를 취소하지 않고 목록에 추가</string>
+    <string name="quiet_follows_add_privately_description">목록에 누가 있는지는 나만 볼 수 있습니다</string>
+    <string name="quiet_follows_move_short">%1$d명 이동</string>
+    <string name="quiet_follows_unfollow_confirm_title">선택한 모든 사람을 언팔로우할까요?</string>
+    <string name="quiet_follows_unfollow_confirm_body">어떤 목록에도 저장되지 않습니다. 기록을 남기려면 대신 목록으로 이동하세요.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="other">%1$d명을 %2$s(으)로 이동하고 팔로우 취소함</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">%1$d명 이동 및 팔로우 취소</string>
+    <string name="quiet_follows_no_posts_note">릴레이에 이 사람들이 서명한 항목이 없었습니다. 계정이 닫힌 것이 아니라 릴레이 문제일 수 있으므로 처음에는 선택되지 않습니다.</string>
+    <string name="quiet_follows_effect_unfollows">팔로우를 취소합니다</string>
+    <string name="quiet_follows_effect_keeps">계속 팔로우합니다</string>
+    <string name="quiet_follows_private">비공개</string>
+    <string name="quiet_follows_public">공개</string>
+    <string name="quiet_follows_wait_for_check">확인이 끝나면 사용할 수 있음</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="other">%1$s 동안 게시하지 않음</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="other">팔로우 %1$d명 중</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">최근 게시함</string>
+    <string name="lists_follow_sets_empty">아직 팔로우 목록이 없습니다</string>
+    <string name="lists_follow_packs_empty">아직 팔로우 팩이 없습니다</string>
+    <string name="people_list_not_found_description">이 목록이 이 기기에 없습니다. 삭제되었거나 아직 릴레이에서 도착하지 않았을 수 있습니다.</string>
+    <string name="file_saved_to_files">파일을 파일 앱에 저장했습니다</string>
+    <string name="failed_to_save_the_file">파일을 저장하지 못했습니다</string>
+    <string name="emoji_copy_url">URL 복사</string>
+    <string name="blossom_zoom_in">확대</string>
+    <string name="blossom_zoom_out">축소</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="other">%1$d개 실패</item>
+    </plurals>
+    <string name="wot_setting_up_account_title">계정을 아직 설정하는 중입니다</string>
+    <string name="wot_setting_up_account_body">신뢰 네트워크를 아직 불러오는 중입니다. 준비될 때까지 여기의 일부 메시지와 알림은 스팸일 수 있습니다.</string>
+    <string name="wot_house_default_title">Brainstorm의 기본 보기</string>
+    <string name="wot_house_default_action">내 것으로 설정</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="other">명이 Brainstorm의 기본 보기에 있음</item>
+    </plurals>
+    <string name="wot_house_default_body">자신의 신뢰 네트워크가 없는 모든 사람은 Brainstorm의 시작 계정을 기준으로 순위가 매겨진 같은 보기를 봅니다. Brainstorm 계정을 설정하면 내가 팔로우하는 사람들을 기준으로 순위가 매겨집니다.</string>
+    <string name="wot_turn_off">신뢰 네트워크 끄기</string>
 </resources>

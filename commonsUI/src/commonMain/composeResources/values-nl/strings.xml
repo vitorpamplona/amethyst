@@ -2248,7 +2248,6 @@
     <string name="onchain_send_min_warning">Minimum on-chain zap is %1$s sats — kleinere bedragen gaan verloren aan miner-kosten. Gebruik een Lightning-zap in plaats daarvan.</string>
     <string name="onchain_send_comment_label">Opmerking (optioneel)</string>
     <string name="onchain_send_priority">Prioriteit</string>
-    <string name="onchain_send_fee_rate_eta">%1$s sat/vB · %2$s</string>
     <string name="onchain_send_loading_fees">Kostenramingen laden…</string>
     <string name="onchain_send_button_amount">Verstuur %1$s sats</string>
     <string name="onchain_send_dont_split">Niet splitsen — betaal één ontvanger in plaats daarvan</string>
@@ -2552,7 +2551,7 @@
     <string name="show_nprofile_as_a_qr_code">nprofile als QR-code tonen</string>
     <string name="dm_relays_not_found">Stel je privé-inbox relays in</string>
     <string name="dm_relays_not_found_description">Deze instelling vertelt anderen via welke relays ze privéberichten naar je kunnen sturen. Zonder deze mis je mogelijk berichten.</string>
-    <string name="dm_relays_not_found_examples2">Goede opties zijn:\n - auth.nostr1.com (gratis)\n - inbox.nostr.wine (betaald)\n - relay.0xchat.com (gratis)</string>
+    <string name="dm_relays_not_found_examples2">Goede opties zijn:\n - auth.nostr1.com (gratis)\n - inbox.nostr.wine (betaald)</string>
     <string name="dm_relays_not_found_editing">Voeg 1 tot 3 relays toe als privé-inbox. Deze relays moeten berichten van iedereen accepteren, maar dienen alleen om berichten te downloaden.</string>
     <string name="dm_relays_not_found_create_now">Nu instellen</string>
     <string name="recipient_missing_dm_relays">DM-inbox relays niet gevonden. Berichten kunnen niet worden afgeleverd totdat de ontvanger dit instelt.</string>
@@ -3239,7 +3238,6 @@
     <string name="add_emoji_fab">Emoji toevoegen</string>
     <string name="emoji_add_dialog_title">Eigen emoji toevoegen</string>
     <string name="emoji_remove_dialog_title">:%1$s: verwijderen?</string>
-    <string name="emoji_long_press_hint">Lang indrukken om emoji te verwijderen</string>
     <string name="emoji_pack_is_in_list">“%1$s” staat in je emoji-lijst</string>
     <string name="emoji_pack_is_not_in_list">“%1$s” staat niet in je emoji-lijst</string>
     <string name="emoji_pack_actions_dialog_title">Emoji-pakket-acties</string>
@@ -5129,6 +5127,7 @@
     <string name="onchain_send_error_backend_not_configured">Bitcoin chain-backend is niet geconfigureerd</string>
     <string name="onchain_send_error_broadcast">Kon de transactie niet uitzenden</string>
     <string name="onchain_send_error_build">Kon de transactie niet bouwen</string>
+    <string name="onchain_send_error_fee_changed">Je saldo is sinds de voorvertoning veranderd en de vergoeding is gestegen. Er is niets verzonden. Bekijk de nieuwe vergoeding en probeer het opnieuw.</string>
     <string name="onchain_send_error_load_utxos">Kon je Bitcoin-saldo niet laden</string>
     <string name="onchain_send_error_publish_receipt">Betaling verstuurd, maar het zap-ontvangstbewijs kon niet worden gepubliceerd</string>
     <plurals name="onchain_send_error_publish_receipt_partial">
@@ -5690,8 +5689,6 @@
     <string name="security_section_filtering_preferences">Filtervoorkeuren</string>
     <string name="security_spamming_users_empty">Geen accounts zijn in deze sessie als spam gemarkeerd.</string>
     <string name="send">Verzenden</string>
-    <string name="send_kind0_to_local_relay_description">Stuur alle ontvangen profiel-events (kind 0) door naar je lokale relay</string>
-    <string name="send_kind0_to_local_relay_title">Profielen doorsturen naar lokale relay</string>
     <string name="send_payment_cashu_balance">Besteedbaar voor deze ontvanger: %1$s sats</string>
     <string name="send_payment_failed">Betaling mislukt</string>
     <string name="send_payment_onchain_txid">Transactie: %1$s</string>
@@ -6891,6 +6888,16 @@
     <string name="wot_downloading_progress_unknown">%1$s geverifieerd</string>
     <string name="wot_waiting_wifi_title">Wachten op wifi</string>
     <string name="wot_waiting_wifi_body">Een grote download. Die start op wifi.</string>
+    <string name="wot_setting_up_account_title">Je account wordt nog ingesteld</string>
+    <string name="wot_setting_up_account_body">Je Web of Trust wordt nog geladen. Tot het klaar is, kunnen sommige berichten en meldingen hier spam zijn.</string>
+    <string name="wot_house_default_title">De standaardweergave van Brainstorm</string>
+    <string name="wot_house_default_action">Mijn eigen instellen</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="one">persoon in de standaardweergave van Brainstorm</item>
+        <item quantity="other">mensen in de standaardweergave van Brainstorm</item>
+    </plurals>
+    <string name="wot_house_default_body">Iedereen zonder eigen Web of Trust ziet deze zelfde weergave, gerangschikt vanuit de startaccounts van Brainstorm. Stel je Brainstorm-account in om mensen te rangschikken op basis van wie je volgt.</string>
+    <string name="wot_turn_off">Web of Trust uitschakelen</string>
     <string name="wot_download_now">Nu downloaden</string>
     <string name="wot_no_scores_title">Je scores worden berekend</string>
     <string name="wot_no_scores_body">Meestal een paar minuten. Amethyst controleert het later opnieuw.</string>
@@ -11086,4 +11093,145 @@
     <string name="relay_finder_fails_lets_you_delete">Laat je geen DM's wissen die naar jou zijn gestuurd</string>
     <string name="relay_checkup_line_leaky_logged_in_dms">Iedereen die inlogt kan je DM's downloaden</string>
     <string name="relay_checkup_line_leaky_logged_in_private">Iedereen die inlogt kan je privégegevens lezen</string>
+    <string name="wallet_onchain_withdraw">Opnemen</string>
+    <string name="wallet_onchain_receive_title">Bitcoin ontvangen</string>
+    <string name="wallet_onchain_receive_network_note">Stuur naar dit adres alleen bitcoin (BTC), via het Bitcoin-netwerk. Een storting staat als in behandeling tot de eerste bevestiging.</string>
+    <string name="wallet_onchain_receive_amount_label">Gevraagd bedrag (optioneel)</string>
+    <string name="wallet_onchain_copy_payment_link">Betaallink kopiëren</string>
+    <string name="wallet_onchain_withdraw_title">Bitcoin opnemen</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">bc1…-, 1…- of 3…-adres, of bitcoin:-link</string>
+    <string name="wallet_onchain_withdraw_invalid_address">Geen adres op het Bitcoin-mainnet</string>
+    <string name="wallet_onchain_withdraw_own_address">Dit is het adres van je eigen wallet</string>
+    <string name="wallet_onchain_withdraw_request_from">Betaalverzoek: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Stille betaling: de ontvanger krijgt een nieuw adres dat niemand anders aan hem kan koppelen</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Je ondertekenaar kan niet naar stille-betalingsadressen betalen. Gebruik een gewoon bitcoinadres.</string>
+    <string name="wallet_onchain_withdraw_max">Max</string>
+    <string name="wallet_onchain_withdraw_available">Beschikbaar: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats worden nog bevestigd en kunnen nog niet verstuurd worden</string>
+    <string name="wallet_onchain_withdraw_below_dust">Het minimum voor dit adres is %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">Bij deze kosten kun je hoogstens %1$s sats versturen</string>
+    <string name="wallet_onchain_withdraw_total">Totaal</string>
+    <string name="wallet_onchain_withdraw_button">%1$s sats opnemen</string>
+    <string name="wallet_onchain_withdraw_success">Opname verstuurd</string>
+    <string name="wallet_onchain_withdraw_irreversible">Bitcoin-betalingen zijn niet terug te draaien. Controleer het adres voor je verstuurt.</string>
+    <string name="wallet_onchain_address_type_legacy">Legacy-adres</string>
+    <string name="wallet_onchain_address_type_script">Scriptadres</string>
+    <string name="wallet_onchain_address_type_segwit">SegWit-adres</string>
+    <string name="wallet_onchain_address_type_taproot">Taproot-adres</string>
+    <string name="wallet_onchain_address_type_silent_payment">Stille-betalingsadres</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="local_relay_everything_explainer">Amethyst leest op elk scherm uit je lokale relays en kopieert alles wat het verstuurt en ontvangt naar ze.</string>
+    <string name="local_relay_sync_title">Synchroniseren naar lokale relays</string>
+    <string name="local_relay_sync_description">Kopieer je berichten, vermeldingen en privéberichten van je relays naar je lokale relays</string>
+    <string name="local_relay_sync_explainer">Nieuwe events komen meteen bij je lokale relays aan. Dit kopieert wat ervoor kwam: alles wat je hebt geplaatst, van je outbox-relays; alles wat jou vermeldt, van je inbox-relays; en je berichten, van je DM-inbox-relays. Relays met NIP-77-ondersteuning sturen alleen wat ontbreekt. Amethyst synchroniseert ook elke paar uur op de achtergrond.</string>
+    <string name="local_relay_sync_now">Nu synchroniseren</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">%1$d event gekopieerd</item>
+        <item quantity="other">%1$d events gekopieerd</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">event gekopieerd</item>
+        <item quantity="other">events gekopieerd</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">%1$d van %2$d relay klaar</item>
+        <item quantity="other">%1$d van %2$d relays klaar</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Laatste synchronisatie: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Wachten</string>
+    <string name="local_relay_sync_status_syncing">Synchroniseren</string>
+    <string name="local_relay_sync_status_done">Klaar</string>
+    <string name="local_relay_sync_status_paged">Klaar, zonder NIP-77</string>
+    <string name="local_relay_sync_status_failed">Mislukt: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Voeg eerst een lokale relay toe.</string>
+    <string name="local_relay_sync_no_sources">Je hebt geen outbox-, inbox- of DM-inbox-relays om van te kopiëren.</string>
+    <string name="local_relay_sync_unavailable">Synchroniseren is niet beschikbaar in deze versie.</string>
+    <string name="local_relay_sync_unreachable">Kan %1$s niet bereiken.</string>
+    <string name="local_relay_sync_cancelled">Synchronisatie geannuleerd.</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">Stille gevolgden</string>
+    <string name="quiet_follows_entry_description">Vind de mensen die je volgt die gestopt zijn met posten</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">%1$d persoon heeft al %2$s niet gepost</item>
+        <item quantity="other">%1$d mensen hebben al %2$s niet gepost</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 maanden</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">6 tot 12 maanden</string>
+    <string name="quiet_follows_bucket_one_to_two_years">1 tot 2 jaar</string>
+    <string name="quiet_follows_bucket_over_two_years">Meer dan 2 jaar</string>
+    <string name="quiet_follows_bucket_no_posts_found">Geen berichten gevonden</string>
+    <string name="quiet_follows_no_posts">Geen berichten</string>
+    <string name="quiet_follows_unfollow_count">%1$d ontvolgen</string>
+    <string name="quiet_follows_move_count">%1$d naar %2$s verplaatsen</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">%1$d ontvolgd</item>
+        <item quantity="other">%1$d ontvolgd</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">%1$d verplaatst naar %2$s</item>
+        <item quantity="other">%1$d verplaatst naar %2$s</item>
+    </plurals>
+    <string name="quiet_follows_undo">Ongedaan maken</string>
+    <string name="quiet_follows_checking">%1$d van %2$d controleren</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">%1$d gevolgd account kon niet worden gecontroleerd</item>
+        <item quantity="other">%1$d gevolgde accounts konden niet worden gecontroleerd</item>
+    </plurals>
+    <string name="quiet_follows_all_active">Iedereen die je volgt heeft onlangs gepost</string>
+    <string name="quiet_follows_default_list_name">Slapend</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">%1$d persoon verplaatsen</item>
+        <item quantity="other">%1$d mensen verplaatsen</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">%1$d persoon</item>
+        <item quantity="other">%1$d mensen</item>
+    </plurals>
+    <string name="quiet_follows_new_list">Nieuwe lijst</string>
+    <string name="quiet_follows_new_list_name">Lijstnaam</string>
+    <string name="quiet_follows_will_be_created">Wordt aangemaakt</string>
+    <string name="quiet_follows_keep_following">Blijven volgen</string>
+    <string name="quiet_follows_add_privately">Privé toevoegen</string>
+    <string name="quiet_follows_select_group">Selecteer iedereen in %1$s</string>
+    <string name="quiet_follows_selected">Geselecteerd</string>
+    <string name="quiet_follows_not_selected">Niet geselecteerd</string>
+    <string name="quiet_follows_choose_list">Kies een lijst</string>
+    <string name="quiet_follows_show_all">Alle %1$d tonen</string>
+    <string name="quiet_follows_keep_following_description">Aan de lijst toevoegen zonder te ontvolgen</string>
+    <string name="quiet_follows_add_privately_description">Alleen jij ziet wie er op de lijst staat</string>
+    <string name="quiet_follows_move_short">%1$d verplaatsen</string>
+    <string name="quiet_follows_unfollow_confirm_title">Alle geselecteerden ontvolgen?</string>
+    <string name="quiet_follows_unfollow_confirm_body">Ze worden in geen enkele lijst bewaard. Verplaats ze liever naar een lijst om ze niet kwijt te raken.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">%1$d verplaatst naar %2$s en ontvolgd</item>
+        <item quantity="other">%1$d verplaatst naar %2$s en ontvolgd</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">%1$d verplaatsen en ontvolgen</string>
+    <string name="quiet_follows_no_posts_note">Relays hadden niets dat door hen ondertekend was. Dat kan eerder een relayprobleem zijn dan een opgeheven account, dus ze staan eerst niet geselecteerd.</string>
+    <string name="quiet_follows_effect_unfollows">Ontvolgt ze</string>
+    <string name="quiet_follows_effect_keeps">Blijft ze volgen</string>
+    <string name="quiet_follows_private">Privé</string>
+    <string name="quiet_follows_public">Openbaar</string>
+    <string name="quiet_follows_wait_for_check">Beschikbaar zodra de controle klaar is</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">heeft al %1$s niet gepost</item>
+        <item quantity="other">hebben al %1$s niet gepost</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">van %1$d gevolgd account</item>
+        <item quantity="other">van %1$d gevolgde accounts</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Onlangs gepost</string>
+    <string name="lists_follow_sets_empty">Nog geen volglijsten</string>
+    <string name="lists_follow_packs_empty">Nog geen volgpakketten</string>
+    <string name="people_list_not_found_description">Deze lijst staat niet op dit apparaat. Misschien is hij verwijderd, of is hij nog niet van je relays binnengekomen.</string>
+    <string name="file_saved_to_files">Bestand opgeslagen in Bestanden</string>
+    <string name="failed_to_save_the_file">Bestand opslaan mislukt</string>
+    <string name="emoji_copy_url">URL kopiëren</string>
+    <string name="blossom_zoom_in">Inzoomen</string>
+    <string name="blossom_zoom_out">Uitzoomen</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d mislukt</item>
+        <item quantity="other">%1$d mislukt</item>
+    </plurals>
 </resources>

@@ -1314,7 +1314,7 @@
     <string name="show_nprofile_as_a_qr_code">nprofile-ஐ QR குறியீடாகக் காட்டு</string>
     <string name="dm_relays_not_found">உங்கள் தனிப்பட்ட இன்பாக்ஸ் relays அமைக்கவும்</string>
     <string name="dm_relays_not_found_description">இந்த அமைப்பு உங்களுக்கு செய்திகள் அனுப்பும்போது எந்த relays பயன்படுத்த வேண்டும் என்று அனைவருக்கும் தெரிவிக்கிறது. இவை இல்லாமல் சில செய்திகளை நீங்கள் தவறவிடலாம்.</string>
-    <string name="dm_relays_not_found_examples2">நல்ல விருப்பங்கள்:\n - auth.nostr1.com (இலவசம்)\n - inbox.nostr.wine (கட்டணம்)\n - relay.0xchat.com (இலவசம்)</string>
+    <string name="dm_relays_not_found_examples2">நல்ல விருப்பங்கள்:\n - auth.nostr1.com (இலவசம்)\n - inbox.nostr.wine (கட்டணம்)</string>
     <string name="dm_relays_not_found_editing">உங்கள் தனிப்பட்ட இன்பாக்ஸாக 1–3 relays சேர்க்கவும். DM இன்பாக்ஸ் relays யாரிடமிருந்தும் எந்த செய்தியும் ஏற்றுக்கொள்ள வேண்டும், ஆனால் நீங்கள் மட்டுமே அவற்றை பதிவிறக்க அனுமதிக்க வேண்டும்.</string>
     <string name="dm_relays_not_found_create_now">இப்போதே அமைக்கவும்</string>
     <string name="recipient_missing_dm_relays">DM இன்பாக்ஸ் relays கிடைக்கவில்லை. அவர்கள் தங்கள் relay பட்டியலை அமைக்கும் வரை செய்திகளை வழங்க முடியாது.</string>
@@ -1776,7 +1776,6 @@
     <string name="add_emoji_fab">Emoji சேர்</string>
     <string name="emoji_add_dialog_title">தனிப்பயன் emoji சேர்</string>
     <string name="emoji_remove_dialog_title">:%1$s: நீக்கவா?</string>
-    <string name="emoji_long_press_hint">ஒரு emoji-ஐ நீக்க நீண்டுகு அழுத்தவும்</string>
     <string name="emoji_pack_is_in_list">"%1$s" உங்கள் emoji பட்டியலில் உள்ளது</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" உங்கள் emoji பட்டியலில் இல்லை</string>
     <string name="emoji_pack_actions_dialog_title">Emoji தொகுப்பு செயல்கள்</string>
@@ -2601,6 +2600,7 @@
     <string name="onchain_send_error_backend_not_configured">Bitcoin சேயின் பின்தள அமைவு இல்லை</string>
     <string name="onchain_send_error_broadcast">பரிவர்த்தனையை ஒளிபரப்ப முடியவில்லை</string>
     <string name="onchain_send_error_build">பரிவர்த்தனையை உருவாக்க முடியவில்லை</string>
+    <string name="onchain_send_error_fee_changed">முன்னோட்டத்திற்குப் பிறகு உங்கள் இருப்பு மாறியதால் கட்டணம் உயர்ந்தது. எதுவும் அனுப்பப்படவில்லை. புதிய கட்டணத்தைச் சரிபார்த்து மீண்டும் முயலவும்.</string>
     <string name="onchain_send_error_load_utxos">உங்கள் Bitcoin இருப்பை ஏற்ற முடியவில்லை</string>
     <string name="onchain_send_error_publish_receipt">கட்டணம் அனுப்பப்பட்டது, ஆனால் zap ரசீதை வெளியிட முடியவில்லை</string>
     <plurals name="onchain_send_error_publish_receipt_partial">
@@ -2807,8 +2807,6 @@
     <string name="security_section_filtering_preferences">வடிகட்டல் விருப்பங்கள்</string>
     <string name="security_spamming_users_empty">இந்த அமர்வில் எந்த கணக்கும் ஸ்பாமாக கொடியிடப்படவில்லை.</string>
     <string name="send">அனுப்பு</string>
-    <string name="send_kind0_to_local_relay_description">பெறப்பட்ட அனைத்து சுயவிவர (kind 0) நிகழ்வுகளையும் உங்கள் உள்ளூர் relay-க்கு அனுப்பு</string>
-    <string name="send_kind0_to_local_relay_title">சுயவிவரங்களை உள்ளூர் relay-க்கு அனுப்பு</string>
     <string name="send_payment_cashu_balance">இந்த பெறுநருக்கு செலவிடக்கூடியது: %1$s sats</string>
     <string name="send_payment_failed">பணம் செலுத்துதல் தோல்வியடைந்தது</string>
     <string name="send_payment_onchain_txid">பரிவர்த்தனை: %1$s</string>
@@ -2996,7 +2994,6 @@
     <string name="cashu_mint_reachable_named">✓ %1$s</string>
     <string name="nutzap">Nutzap</string>
     <string name="onchain_send_sats_suffix">sats</string>
-    <string name="onchain_send_fee_rate_eta">%1$s sat/vB · %2$s</string>
     <string name="onchain_send_sats_amount">%1$s sats</string>
     <string name="url_slug_placeholder">article-url-slug</string>
     <string name="reactions_settings_zap">Zap</string>
@@ -3851,4 +3848,156 @@
     <string name="relay_finder_fails_lets_you_delete">உங்களுக்கு அனுப்பப்பட்ட DM-களை நீக்க விடுவதில்லை</string>
     <string name="relay_checkup_line_leaky_logged_in_dms">உள்நுழையும் எவரும் உங்கள் DM-களைப் பதிவிறக்கலாம்</string>
     <string name="relay_checkup_line_leaky_logged_in_private">உள்நுழையும் எவரும் உங்கள் தனிப்பட்ட தரவைப் படிக்கலாம்</string>
+    <string name="wallet_onchain_withdraw">திரும்பப் பெறு</string>
+    <string name="wallet_onchain_receive_title">பிட்காயின் பெறவும்</string>
+    <string name="wallet_onchain_receive_network_note">இந்த முகவரிக்கு பிட்காயின் (BTC) மட்டும், பிட்காயின் நெட்வொர்க்கில் அனுப்பவும். முதல் உறுதிப்படுத்தல் வரை வைப்பு நிலுவையில் உள்ளதாகக் காட்டப்படும்.</string>
+    <string name="wallet_onchain_receive_amount_label">கோரும் தொகை (விருப்பத்தேர்வு)</string>
+    <string name="wallet_onchain_copy_payment_link">கட்டண இணைப்பை நகலெடுக்கவும்</string>
+    <string name="wallet_onchain_withdraw_title">பிட்காயினைத் திரும்பப் பெறு</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">bc1…, 1… அல்லது 3… முகவரி, அல்லது bitcoin: இணைப்பு</string>
+    <string name="wallet_onchain_withdraw_invalid_address">இது பிட்காயின் மெயின்நெட் முகவரி அல்ல</string>
+    <string name="wallet_onchain_withdraw_own_address">இது உங்கள் சொந்த பணப்பையின் முகவரி</string>
+    <string name="wallet_onchain_withdraw_request_from">கட்டணக் கோரிக்கை: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">சைலண்ட் பேமெண்ட்: பெறுநருக்கு ஒரு புதிய முகவரி கிடைக்கும்; அதை வேறு யாரும் அவருடன் இணைக்க முடியாது</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">உங்கள் கையொப்பமிடுபவரால் சைலண்ட் பேமெண்ட் முகவரிகளுக்குச் செலுத்த முடியாது. வழக்கமான பிட்காயின் முகவரியைப் பயன்படுத்தவும்.</string>
+    <string name="wallet_onchain_withdraw_max">அதிகபட்சம்</string>
+    <string name="wallet_onchain_withdraw_available">கிடைப்பது: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats இன்னும் உறுதிப்படுத்தப்படுகிறது, இப்போது அனுப்ப முடியாது</string>
+    <string name="wallet_onchain_withdraw_below_dust">இந்த முகவரிக்கான குறைந்தபட்சம் %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">இந்தக் கட்டணத்தில் அதிகபட்சம் %1$s sats அனுப்பலாம்</string>
+    <string name="wallet_onchain_withdraw_total">மொத்தம்</string>
+    <string name="wallet_onchain_withdraw_button">%1$s sats திரும்பப் பெறு</string>
+    <string name="wallet_onchain_withdraw_success">திரும்பப் பெறுதல் அனுப்பப்பட்டது</string>
+    <string name="wallet_onchain_withdraw_irreversible">பிட்காயின் கட்டணங்களைத் திரும்பப் பெற முடியாது. அனுப்பும் முன் முகவரியைச் சரிபார்க்கவும்.</string>
+    <string name="wallet_onchain_address_type_legacy">பழைய வகை முகவரி</string>
+    <string name="wallet_onchain_address_type_script">ஸ்கிரிப்ட் முகவரி</string>
+    <string name="wallet_onchain_address_type_segwit">SegWit முகவரி</string>
+    <string name="wallet_onchain_address_type_taproot">Taproot முகவரி</string>
+    <string name="wallet_onchain_address_type_silent_payment">சைலண்ட் பேமெண்ட் முகவரி</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="wallet_copied">நகலெடுக்கப்பட்டது</string>
+    <string name="local_relay_everything_explainer">Amethyst ஒவ்வொரு திரையிலும் உங்கள் உள்ளூர் relay-களிலிருந்து படித்து, அனுப்புவது பெறுவது அனைத்தையும் அவற்றுக்கு நகலெடுக்கிறது.</string>
+    <string name="local_relay_sync_title">உள்ளூர் Relay-களுக்கு ஒத்திசை</string>
+    <string name="local_relay_sync_description">உங்கள் இடுகைகள், குறிப்பீடுகள் மற்றும் செய்திகளை உங்கள் relay-களிலிருந்து உள்ளூர் relay-களுக்கு நகலெடுக்கவும்</string>
+    <string name="local_relay_sync_explainer">புதிய நிகழ்வுகள் வந்தவுடனே உங்கள் உள்ளூர் relay-களை அடைகின்றன. இது முன்பு வந்தவற்றை நகலெடுக்கிறது: நீங்கள் இடுகையிட்ட அனைத்தையும் உங்கள் அவுட்பாக்ஸ் relay-களிலிருந்து; உங்களைக் குறிப்பிடும் அனைத்தையும் உங்கள் இன்பாக்ஸ் relay-களிலிருந்து; உங்கள் செய்திகளை உங்கள் DM இன்பாக்ஸ் relay-களிலிருந்து. NIP-77 ஆதரிக்கும் relay-கள் விடுபட்டதை மட்டுமே அனுப்புகின்றன. Amethyst சில மணிநேரங்களுக்கு ஒருமுறை பின்னணியிலும் ஒத்திசைக்கிறது.</string>
+    <string name="local_relay_sync_now">இப்போது ஒத்திசை</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">%1$d நிகழ்வு நகலெடுக்கப்பட்டது</item>
+        <item quantity="other">%1$d நிகழ்வுகள் நகலெடுக்கப்பட்டன</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">நிகழ்வு நகலெடுக்கப்பட்டது</item>
+        <item quantity="other">நிகழ்வுகள் நகலெடுக்கப்பட்டன</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">%2$d இல் %1$d ரிலே முடிந்தது</item>
+        <item quantity="other">%2$d இல் %1$d ரிலேக்கள் முடிந்தன</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">கடைசி ஒத்திசைவு: %1$s</string>
+    <string name="local_relay_sync_status_waiting">காத்திருக்கிறது</string>
+    <string name="local_relay_sync_status_syncing">ஒத்திசைக்கிறது</string>
+    <string name="local_relay_sync_status_done">முடிந்தது</string>
+    <string name="local_relay_sync_status_paged">முடிந்தது, NIP-77 இல்லாமல்</string>
+    <string name="local_relay_sync_status_failed">தோல்வி: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">முதலில் ஒரு உள்ளூர் relay-ஐச் சேர்க்கவும்.</string>
+    <string name="local_relay_sync_no_sources">நகலெடுக்க உங்களிடம் அவுட்பாக்ஸ், இன்பாக்ஸ் அல்லது DM இன்பாக்ஸ் relay-கள் இல்லை.</string>
+    <string name="local_relay_sync_unavailable">இந்தப் பதிப்பில் ஒத்திசைவு கிடைக்கவில்லை.</string>
+    <string name="local_relay_sync_unreachable">%1$s-ஐ அணுக முடியவில்லை.</string>
+    <string name="local_relay_sync_cancelled">ஒத்திசைவு ரத்துசெய்யப்பட்டது.</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">அமைதியான பின்தொடர்வுகள்</string>
+    <string name="quiet_follows_entry_description">நீங்கள் பின்தொடர்பவர்களில் பதிவிடுவதை நிறுத்தியவர்களைக் கண்டறியுங்கள்</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">%1$d நபர் %2$s ஆகப் பதிவிடவில்லை</item>
+        <item quantity="other">%1$d நபர்கள் %2$s ஆகப் பதிவிடவில்லை</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 மாதங்கள்</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">6 முதல் 12 மாதங்கள்</string>
+    <string name="quiet_follows_bucket_one_to_two_years">1 முதல் 2 ஆண்டுகள்</string>
+    <string name="quiet_follows_bucket_over_two_years">2 ஆண்டுகளுக்கு மேல்</string>
+    <string name="quiet_follows_bucket_no_posts_found">பதிவுகள் எதுவும் கிடைக்கவில்லை</string>
+    <string name="quiet_follows_no_posts">பதிவுகள் இல்லை</string>
+    <string name="quiet_follows_unfollow_count">%1$d பேரைப் பின்தொடர்வதை நிறுத்து</string>
+    <string name="quiet_follows_move_count">%1$d பேரை %2$s-க்கு நகர்த்து</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">%1$d நபரைப் பின்தொடர்வது நிறுத்தப்பட்டது</item>
+        <item quantity="other">%1$d பேரைப் பின்தொடர்வது நிறுத்தப்பட்டது</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">%1$d நபர் %2$s-க்கு நகர்த்தப்பட்டார்</item>
+        <item quantity="other">%1$d பேர் %2$s-க்கு நகர்த்தப்பட்டனர்</item>
+    </plurals>
+    <string name="quiet_follows_undo">செயல்தவிர்</string>
+    <string name="quiet_follows_checking">%2$d இல் %1$d சரிபார்க்கப்படுகிறது</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">%1$d பின்தொடர்வைச் சரிபார்க்க முடியவில்லை</item>
+        <item quantity="other">%1$d பின்தொடர்வுகளைச் சரிபார்க்க முடியவில்லை</item>
+    </plurals>
+    <string name="quiet_follows_all_active">நீங்கள் பின்தொடரும் அனைவரும் சமீபத்தில் பதிவிட்டுள்ளனர்</string>
+    <string name="quiet_follows_default_list_name">செயலற்றவர்கள்</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">%1$d நபரை நகர்த்து</item>
+        <item quantity="other">%1$d பேரை நகர்த்து</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">%1$d நபர்</item>
+        <item quantity="other">%1$d நபர்கள்</item>
+    </plurals>
+    <string name="quiet_follows_new_list">புதிய பட்டியல்</string>
+    <string name="quiet_follows_new_list_name">பட்டியல் பெயர்</string>
+    <string name="quiet_follows_will_be_created">உருவாக்கப்படும்</string>
+    <string name="quiet_follows_keep_following">தொடர்ந்து பின்தொடர்</string>
+    <string name="quiet_follows_add_privately">தனிப்பட்ட முறையில் சேர்</string>
+    <string name="quiet_follows_select_group">%1$s இல் உள்ள அனைவரையும் தேர்ந்தெடு</string>
+    <string name="quiet_follows_selected">தேர்ந்தெடுக்கப்பட்டது</string>
+    <string name="quiet_follows_not_selected">தேர்ந்தெடுக்கப்படவில்லை</string>
+    <string name="quiet_follows_choose_list">ஒரு பட்டியலைத் தேர்ந்தெடுக்கவும்</string>
+    <string name="quiet_follows_show_all">அனைத்தையும் காட்டு (%1$d)</string>
+    <string name="quiet_follows_keep_following_description">பின்தொடர்வதை நிறுத்தாமல் பட்டியலில் சேர்க்கவும்</string>
+    <string name="quiet_follows_add_privately_description">பட்டியலில் யார் உள்ளனர் என்பதை நீங்கள் மட்டுமே பார்க்க முடியும்</string>
+    <string name="quiet_follows_move_short">%1$d பேரை நகர்த்து</string>
+    <string name="quiet_follows_unfollow_confirm_title">தேர்ந்தெடுத்த அனைவரையும் பின்தொடர்வதை நிறுத்தவா?</string>
+    <string name="quiet_follows_unfollow_confirm_body">அவர்கள் எந்தப் பட்டியலிலும் சேமிக்கப்பட மாட்டார்கள். அவர்களை வைத்திருக்க, பதிலாக ஒரு பட்டியலுக்கு நகர்த்தவும்.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">%1$d நபர் %2$s-க்கு நகர்த்தப்பட்டு பின்தொடர்வு நிறுத்தப்பட்டது</item>
+        <item quantity="other">%1$d பேர் %2$s-க்கு நகர்த்தப்பட்டு பின்தொடர்வு நிறுத்தப்பட்டது</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">%1$d பேரை நகர்த்திப் பின்தொடர்வதை நிறுத்து</string>
+    <string name="quiet_follows_no_posts_note">ரிலேகளில் அவர்கள் கையொப்பமிட்ட எதுவும் இல்லை. இது மூடப்பட்ட கணக்கு அல்ல, ரிலே சிக்கலாகவும் இருக்கலாம், எனவே முதலில் அவர்கள் தேர்ந்தெடுக்கப்படவில்லை.</string>
+    <string name="quiet_follows_effect_unfollows">அவர்களைப் பின்தொடர்வதை நிறுத்தும்</string>
+    <string name="quiet_follows_effect_keeps">அவர்களைத் தொடர்ந்து பின்தொடரும்</string>
+    <string name="quiet_follows_private">தனிப்பட்டது</string>
+    <string name="quiet_follows_public">பொது</string>
+    <string name="quiet_follows_wait_for_check">சரிபார்ப்பு முடிந்ததும் தயாராகும்</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">%1$s ஆகப் பதிவிடவில்லை</item>
+        <item quantity="other">%1$s ஆகப் பதிவிடவில்லை</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">மொத்தம் %1$d பின்தொடர்வில்</item>
+        <item quantity="other">மொத்தம் %1$d பின்தொடர்வுகளில்</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">சமீபத்தில் பதிவிட்டவர்கள்</string>
+    <string name="lists_follow_sets_empty">இன்னும் தொடர் பட்டியல்கள் இல்லை</string>
+    <string name="lists_follow_packs_empty">இன்னும் பின்தொடர் தொகுப்புகள் இல்லை</string>
+    <string name="people_list_not_found_description">இந்தப் பட்டியல் இந்தச் சாதனத்தில் இல்லை. இது நீக்கப்பட்டிருக்கலாம், அல்லது உங்கள் ரிலேக்களிலிருந்து இன்னும் வரவில்லை.</string>
+    <string name="file_saved_to_files">கோப்பு Files-இல் சேமிக்கப்பட்டது</string>
+    <string name="failed_to_save_the_file">கோப்பைச் சேமிக்க முடியவில்லை</string>
+    <string name="emoji_copy_url">URL-ஐ நகலெடு</string>
+    <string name="blossom_zoom_in">பெரிதாக்கு</string>
+    <string name="blossom_zoom_out">சிறிதாக்கு</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d தோல்வி</item>
+        <item quantity="other">%1$d தோல்வி</item>
+    </plurals>
+    <string name="wot_setting_up_account_title">உங்கள் கணக்கு இன்னும் அமைக்கப்படுகிறது</string>
+    <string name="wot_setting_up_account_body">உங்கள் நம்பிக்கை வலை இன்னும் ஏற்றப்படுகிறது. அது தயாராகும் வரை, இங்குள்ள சில செய்திகளும் அறிவிப்புகளும் ஸ்பேமாக இருக்கலாம்.</string>
+    <string name="wot_house_default_title">Brainstorm-இன் இயல்புநிலைக் காட்சி</string>
+    <string name="wot_house_default_action">என்னுடையதை அமை</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="one">நபர் Brainstorm-இன் இயல்புநிலைக் காட்சியில்</item>
+        <item quantity="other">நபர்கள் Brainstorm-இன் இயல்புநிலைக் காட்சியில்</item>
+    </plurals>
+    <string name="wot_house_default_body">தங்களுக்கென நம்பிக்கை வலை இல்லாத அனைவரும் Brainstorm-இன் தொடக்கக் கணக்குகளிலிருந்து தரவரிசைப்படுத்தப்பட்ட இதே காட்சியைப் பார்க்கிறார்கள். நீங்கள் பின்தொடர்பவர்களைக் கொண்டு தரவரிசைப்படுத்த உங்கள் Brainstorm கணக்கை அமைக்கவும்.</string>
+    <string name="wot_turn_off">நம்பிக்கை வலையை அணை</string>
 </resources>

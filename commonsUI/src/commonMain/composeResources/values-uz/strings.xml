@@ -1310,7 +1310,7 @@
     <string name="show_nprofile_as_a_qr_code">nprofile ni QR kod sifatida ko'rsatish</string>
     <string name="dm_relays_not_found">Shaxsiy kirish qutisi relaylarini sozlang</string>
     <string name="dm_relays_not_found_description">Bu sozlama hamma sizga xabar yuborishda qaysi relaylardan foydalanishini bilishga imkon beradi. Ularsiz ba'zi xabarlarni o'tkazib yuborishingiz mumkin.</string>
-    <string name="dm_relays_not_found_examples2">Yaxshi variantlar:\n - auth.nostr1.com (bepul)\n - inbox.nostr.wine (pullik)\n - relay.0xchat.com (bepul)</string>
+    <string name="dm_relays_not_found_examples2">Yaxshi variantlar:\n - auth.nostr1.com (bepul)\n - inbox.nostr.wine (pullik)</string>
     <string name="dm_relays_not_found_editing">Shaxsiy kirish qutingiz sifatida xizmat qilish uchun 1–3 relay kiriting. DM kirish qutisi relaylari har kimdan xabar qabul qilishi kerak, lekin faqat sizga yuklab olish imkonini berishi kerak.</string>
     <string name="dm_relays_not_found_create_now">Hozir sozlash</string>
     <string name="recipient_missing_dm_relays">DM kirish qutisi relaylari topilmadi. Ular relay ro'yxatlarini sozlamaguncha xabarlar yetkazilmaydi.</string>
@@ -1779,7 +1779,6 @@
     <string name="add_emoji_fab">Emoji qo'shish</string>
     <string name="emoji_add_dialog_title">Maxsus emoji qo'shish</string>
     <string name="emoji_remove_dialog_title">:%1$s: ni o'chirish?</string>
-    <string name="emoji_long_press_hint">Emojini o'chirish uchun unga uzoq bosing</string>
     <string name="emoji_pack_is_in_list">"%1$s" emoji ro'yxatingizda mavjud</string>
     <string name="emoji_pack_is_not_in_list">"%1$s" emoji ro'yxatingizda mavjud emas</string>
     <string name="emoji_pack_actions_dialog_title">Emoji to'plami amallari</string>
@@ -2618,6 +2617,7 @@
     <string name="onchain_send_error_backend_not_configured">Bitcoin zanjir backend sozlanmagan</string>
     <string name="onchain_send_error_broadcast">Tranzaksiyani tarqatib bo'lmadi</string>
     <string name="onchain_send_error_build">Tranzaksiyani tuzib bo'lmadi</string>
+    <string name="onchain_send_error_fee_changed">Oldindan ko'rishdan keyin balansingiz o'zgardi va komissiya oshdi. Hech narsa yuborilmadi. Yangi komissiyani ko'rib chiqing va qayta urinib ko'ring.</string>
     <string name="onchain_send_error_load_utxos">Bitcoin balansingizni yuklab bo'lmadi</string>
     <string name="onchain_send_error_publish_receipt">To'lov yuborildi, lekin zap cheki nashr etilmadi</string>
     <plurals name="onchain_send_error_publish_receipt_partial">
@@ -2822,8 +2822,6 @@
     <string name="security_section_filtering_preferences">Filtrlash sozlamalari</string>
     <string name="security_spamming_users_empty">Bu sessiyada spam sifatida belgilangan hisob yo'q.</string>
     <string name="send">Yuborish</string>
-    <string name="send_kind0_to_local_relay_description">Barcha qabul qilingan profil (kind 0) hodisalarini mahalliy relay ingizga yuboring</string>
-    <string name="send_kind0_to_local_relay_title">Profillarni mahalliy relay ga yo'naltirish</string>
     <string name="send_payment_cashu_balance">Ushbu qabul qiluvchi uchun sarflanishi mumkin: %1$s sats</string>
     <string name="send_payment_failed">To'lov amalga oshmadi</string>
     <string name="send_payment_onchain_txid">Tranzaksiya: %1$s</string>
@@ -3762,4 +3760,156 @@
     <string name="relay_finder_fails_lets_you_delete">Sizga yuborilgan DM larni o'chirishga ruxsat bermaydi</string>
     <string name="relay_checkup_line_leaky_logged_in_dms">Kirgan har kim shaxsiy xabarlaringizni yuklab ola oladi</string>
     <string name="relay_checkup_line_leaky_logged_in_private">Kirgan har kim shaxsiy ma'lumotlaringizni o'qiy oladi</string>
+    <string name="wallet_onchain_withdraw">Yechish</string>
+    <string name="wallet_onchain_receive_title">Bitkoin qabul qilish</string>
+    <string name="wallet_onchain_receive_network_note">Bu manzilga faqat bitkoin (BTC) yuboring, Bitcoin tarmog'i orqali. Depozit birinchi tasdiqlanguncha kutilmoqda deb ko'rsatiladi.</string>
+    <string name="wallet_onchain_receive_amount_label">So'raladigan miqdor (ixtiyoriy)</string>
+    <string name="wallet_onchain_copy_payment_link">To'lov havolasini nusxalash</string>
+    <string name="wallet_onchain_withdraw_title">Bitkoin yechish</string>
+    <string name="wallet_onchain_withdraw_address_placeholder">bc1…, 1… yoki 3… manzil yoki bitcoin: havola</string>
+    <string name="wallet_onchain_withdraw_invalid_address">Bu Bitcoin asosiy tarmog'i manzili emas</string>
+    <string name="wallet_onchain_withdraw_own_address">Bu o'z hamyoningiz manzili</string>
+    <string name="wallet_onchain_withdraw_request_from">To'lov so'rovi: %1$s</string>
+    <string name="wallet_onchain_withdraw_silent_payment">Jim to'lov: qabul qiluvchi boshqa hech kim unga bog'lay olmaydigan yangi manzil oladi</string>
+    <string name="wallet_onchain_withdraw_silent_payment_unsupported">Imzolovchingiz jim to'lov manzillariga to'lay olmaydi. Oddiy Bitcoin manzilidan foydalaning.</string>
+    <string name="wallet_onchain_withdraw_max">Maks.</string>
+    <string name="wallet_onchain_withdraw_available">Mavjud: %1$s sats</string>
+    <string name="wallet_onchain_withdraw_pending">%1$s sats hali tasdiqlanmoqda va hozircha yuborib bo'lmaydi</string>
+    <string name="wallet_onchain_withdraw_below_dust">Bu manzil uchun minimal miqdor %1$s sats</string>
+    <string name="wallet_onchain_withdraw_insufficient">Bu komissiya bilan ko'pi bilan %1$s sats yubora olasiz</string>
+    <string name="wallet_onchain_withdraw_total">Jami</string>
+    <string name="wallet_onchain_withdraw_button">%1$s sats yechish</string>
+    <string name="wallet_onchain_withdraw_success">Yechish yuborildi</string>
+    <string name="wallet_onchain_withdraw_irreversible">Bitkoin to'lovlarini bekor qilib bo'lmaydi. Yuborishdan oldin manzilni tekshiring.</string>
+    <string name="wallet_onchain_address_type_legacy">Eski turdagi manzil</string>
+    <string name="wallet_onchain_address_type_script">Skript manzili</string>
+    <string name="wallet_onchain_address_type_segwit">SegWit manzili</string>
+    <string name="wallet_onchain_address_type_taproot">Taproot manzili</string>
+    <string name="wallet_onchain_address_type_silent_payment">Jim to'lov manzili</string>
+    <string name="onchain_send_fee_rate">%1$s sat/vB</string>
+    <string name="wallet_copied">Nusxalandi</string>
+    <string name="local_relay_everything_explainer">Amethyst har bir ekranda mahalliy relay laringizdan o'qiydi va yuborgan hamda olgan hamma narsani ularga nusxalaydi.</string>
+    <string name="local_relay_sync_title">Mahalliy Relay larga sinxronlash</string>
+    <string name="local_relay_sync_description">Postlaringiz, eslatmalaringiz va xabarlaringizni relay laringizdan mahalliy relay larga nusxalang</string>
+    <string name="local_relay_sync_explainer">Yangi hodisalar kelishi bilan mahalliy relay laringizga yetib boradi. Bu avvalgilarini nusxalaydi: siz joylagan hamma narsani chiquvchi relay laringizdan; sizni eslatgan hamma narsani kiruvchi relay laringizdan; va xabarlaringizni DM kiruvchi relay laringizdan. NIP-77 ni qo'llab-quvvatlaydigan relay lar faqat yetishmayotganini yuboradi. Amethyst har bir necha soatda fonda ham sinxronlaydi.</string>
+    <string name="local_relay_sync_now">Hozir sinxronlash</string>
+    <plurals name="local_relay_sync_events_copied">
+        <item quantity="one">%1$d ta hodisa nusxalandi</item>
+        <item quantity="other">%1$d ta hodisa nusxalandi</item>
+    </plurals>
+    <plurals name="local_relay_sync_events_label">
+        <item quantity="one">ta hodisa nusxalandi</item>
+        <item quantity="other">ta hodisa nusxalandi</item>
+    </plurals>
+    <plurals name="local_relay_sync_relays_progress">
+        <item quantity="one">%2$d ta relaydan %1$d tasi tayyor</item>
+        <item quantity="other">%2$d ta relaydan %1$d tasi tayyor</item>
+    </plurals>
+    <string name="local_relay_sync_last_sync">Oxirgi sinxronlash: %1$s</string>
+    <string name="local_relay_sync_status_waiting">Kutilmoqda</string>
+    <string name="local_relay_sync_status_syncing">Sinxronlanmoqda</string>
+    <string name="local_relay_sync_status_done">Tayyor</string>
+    <string name="local_relay_sync_status_paged">Tayyor, NIP-77 siz</string>
+    <string name="local_relay_sync_status_failed">Xatolik: %1$s</string>
+    <string name="local_relay_sync_no_local_relay">Avval mahalliy relay qo'shing.</string>
+    <string name="local_relay_sync_no_sources">Nusxalash uchun chiquvchi, kiruvchi yoki DM kiruvchi relay laringiz yo'q.</string>
+    <string name="local_relay_sync_unavailable">Bu versiyada sinxronlash mavjud emas.</string>
+    <string name="local_relay_sync_unreachable">%1$s ga ulanib bo'lmadi.</string>
+    <string name="local_relay_sync_cancelled">Sinxronlash bekor qilindi.</string>
+    <!-- Quiet follows: find follows who stopped posting and move or unfollow them in blocks -->
+    <string name="quiet_follows_title">Jim kuzatuvlar</string>
+    <string name="quiet_follows_entry_description">Siz kuzatayotgan, lekin post joylashni to'xtatgan odamlarni toping</string>
+    <plurals name="quiet_follows_summary">
+        <item quantity="one">%1$d kishi %2$s davomida post joylamadi</item>
+        <item quantity="other">%1$d kishi %2$s davomida post joylamadi</item>
+    </plurals>
+    <string name="quiet_follows_threshold_six_months">6 oy</string>
+    <string name="quiet_follows_bucket_six_to_twelve_months">6 oydan 12 oygacha</string>
+    <string name="quiet_follows_bucket_one_to_two_years">1 yildan 2 yilgacha</string>
+    <string name="quiet_follows_bucket_over_two_years">2 yildan ortiq</string>
+    <string name="quiet_follows_bucket_no_posts_found">Postlar topilmadi</string>
+    <string name="quiet_follows_no_posts">Postlar yo'q</string>
+    <string name="quiet_follows_unfollow_count">%1$d tasini kuzatishni bekor qilish</string>
+    <string name="quiet_follows_move_count">%1$d tasini %2$s ro'yxatiga ko'chirish</string>
+    <plurals name="quiet_follows_unfollowed">
+        <item quantity="one">%1$d ta kuzatish bekor qilindi</item>
+        <item quantity="other">%1$d ta kuzatish bekor qilindi</item>
+    </plurals>
+    <plurals name="quiet_follows_moved">
+        <item quantity="one">%1$d ta %2$s ro'yxatiga ko'chirildi</item>
+        <item quantity="other">%1$d ta %2$s ro'yxatiga ko'chirildi</item>
+    </plurals>
+    <string name="quiet_follows_undo">Qaytarish</string>
+    <string name="quiet_follows_checking">%2$d tadan %1$d tasi tekshirilmoqda</string>
+    <plurals name="quiet_follows_unreachable">
+        <item quantity="one">%1$d ta kuzatuvni tekshirib bo'lmadi</item>
+        <item quantity="other">%1$d ta kuzatuvni tekshirib bo'lmadi</item>
+    </plurals>
+    <string name="quiet_follows_all_active">Siz kuzatayotganlarning hammasi yaqinda post joyladi</string>
+    <string name="quiet_follows_default_list_name">Nofaol</string>
+    <plurals name="quiet_follows_move_title">
+        <item quantity="one">%1$d kishini ko'chirish</item>
+        <item quantity="other">%1$d kishini ko'chirish</item>
+    </plurals>
+    <plurals name="quiet_follows_list_size">
+        <item quantity="one">%1$d kishi</item>
+        <item quantity="other">%1$d kishi</item>
+    </plurals>
+    <string name="quiet_follows_new_list">Yangi ro'yxat</string>
+    <string name="quiet_follows_new_list_name">Ro'yxat nomi</string>
+    <string name="quiet_follows_will_be_created">Yaratiladi</string>
+    <string name="quiet_follows_keep_following">Kuzatishda davom etish</string>
+    <string name="quiet_follows_add_privately">Shaxsiy qo'shish</string>
+    <string name="quiet_follows_select_group">%1$s dagi hammani tanlash</string>
+    <string name="quiet_follows_selected">Tanlangan</string>
+    <string name="quiet_follows_not_selected">Tanlanmagan</string>
+    <string name="quiet_follows_choose_list">Ro'yxatni tanlang</string>
+    <string name="quiet_follows_show_all">Hammasini ko'rsatish (%1$d)</string>
+    <string name="quiet_follows_keep_following_description">Kuzatishni to'xtatmasdan ro'yxatga qo'shish</string>
+    <string name="quiet_follows_add_privately_description">Ro'yxatda kimlar borligini faqat siz ko'rasiz</string>
+    <string name="quiet_follows_move_short">%1$d tasini ko'chirish</string>
+    <string name="quiet_follows_unfollow_confirm_title">Tanlanganlarning barchasini kuzatishni to'xtatasizmi?</string>
+    <string name="quiet_follows_unfollow_confirm_body">Ular hech qaysi ro'yxatga saqlanmaydi. Ularni yo'qotmaslik uchun o'rniga ro'yxatga ko'chiring.</string>
+    <plurals name="quiet_follows_moved_unfollowed">
+        <item quantity="one">%1$d ta %2$s ro'yxatiga ko'chirildi va kuzatish bekor qilindi</item>
+        <item quantity="other">%1$d ta %2$s ro'yxatiga ko'chirildi va kuzatish bekor qilindi</item>
+    </plurals>
+    <string name="quiet_follows_move_unfollow_count">%1$d tasini ko'chirish va kuzatishni bekor qilish</string>
+    <string name="quiet_follows_no_posts_note">Relaylarda ular imzolagan hech narsa yo'q edi. Bu yopilgan hisob emas, balki relay muammosi bo'lishi mumkin, shuning uchun ular dastlab tanlanmagan.</string>
+    <string name="quiet_follows_effect_unfollows">Ularni kuzatish bekor qilinadi</string>
+    <string name="quiet_follows_effect_keeps">Ularni kuzatish davom etadi</string>
+    <string name="quiet_follows_private">Shaxsiy</string>
+    <string name="quiet_follows_public">Ommaviy</string>
+    <string name="quiet_follows_wait_for_check">Tekshiruv tugagach tayyor bo'ladi</string>
+    <plurals name="quiet_follows_hero_label">
+        <item quantity="one">%1$s davomida post joylamadi</item>
+        <item quantity="other">%1$s davomida post joylamadi</item>
+    </plurals>
+    <plurals name="quiet_follows_hero_total">
+        <item quantity="one">%1$d ta kuzatuvdan</item>
+        <item quantity="other">%1$d ta kuzatuvdan</item>
+    </plurals>
+    <string name="quiet_follows_legend_active">Yaqinda post joyladi</string>
+    <string name="lists_follow_sets_empty">Hali kuzatuv ro'yxatlari yo'q</string>
+    <string name="lists_follow_packs_empty">Hali kuzatuv to'plamlari yo'q</string>
+    <string name="people_list_not_found_description">Bu roʻyxat ushbu qurilmada yoʻq. U oʻchirilgan boʻlishi yoki relaylaringizdan hali kelmagan boʻlishi mumkin.</string>
+    <string name="file_saved_to_files">Fayl Fayllar ilovasiga saqlandi</string>
+    <string name="failed_to_save_the_file">Faylni saqlab bo'lmadi</string>
+    <string name="emoji_copy_url">URL nusxalash</string>
+    <string name="blossom_zoom_in">Kattalashtirish</string>
+    <string name="blossom_zoom_out">Kichiklashtirish</string>
+    <plurals name="blossom_sync_failed">
+        <item quantity="one">%1$d ta muvaffaqiyatsiz</item>
+        <item quantity="other">%1$d ta muvaffaqiyatsiz</item>
+    </plurals>
+    <string name="wot_setting_up_account_title">Hisobingiz hali sozlanmoqda</string>
+    <string name="wot_setting_up_account_body">Ishonch tarmog'ingiz hali yuklanmoqda. U tayyor bo'lgunga qadar bu yerdagi ba'zi xabarlar va bildirishnomalar spam bo'lishi mumkin.</string>
+    <string name="wot_house_default_title">Brainstorm'ning standart ko'rinishi</string>
+    <string name="wot_house_default_action">O'zimnikini sozlash</string>
+    <plurals name="wot_people_in_house_view">
+        <item quantity="one">kishi Brainstorm'ning standart ko'rinishida</item>
+        <item quantity="other">kishi Brainstorm'ning standart ko'rinishida</item>
+    </plurals>
+    <string name="wot_house_default_body">O'z ishonch tarmog'i bo'lmagan hamma Brainstorm'ning boshlang'ich hisoblaridan baholangan shu ko'rinishni ko'radi. Odamlar siz kuzatganlar bo'yicha baholanishi uchun Brainstorm hisobingizni sozlang.</string>
+    <string name="wot_turn_off">Ishonch tarmog'ini o'chirish</string>
 </resources>

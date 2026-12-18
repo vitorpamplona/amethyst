@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.defaults
 
+import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip28PublicChat.list.tags.ChannelTag
 import com.vitorpamplona.quartz.nip65RelayList.tags.AdvertisedRelayInfo
 import com.vitorpamplona.quartz.nip65RelayList.tags.AdvertisedRelayType
@@ -43,21 +44,35 @@ val DefaultChannels =
         ChannelTag("42224859763652914db53052103f0b744df79dfc4efef7e950fc0802fc3df3c5", Constants.nos),
     )
 
-val DefaultNIP65RelaySet = setOf(Constants.mom, Constants.nos, Constants.bitcoiner)
+val DefaultNIP65RelaySet = setOf(Constants.ditto, Constants.primal, Constants.bitcoiner)
 
 val DefaultNIP65List =
     listOf(
-        AdvertisedRelayInfo(Constants.mom, AdvertisedRelayType.BOTH),
-        AdvertisedRelayInfo(Constants.nos, AdvertisedRelayType.BOTH),
+        AdvertisedRelayInfo(Constants.ditto, AdvertisedRelayType.BOTH),
+        AdvertisedRelayInfo(Constants.primal, AdvertisedRelayType.BOTH),
         AdvertisedRelayInfo(Constants.bitcoiner, AdvertisedRelayType.BOTH),
     )
 
 val DefaultGlobalRelays = listOf(Constants.wine, Constants.news)
 
-val DefaultDMRelayList = listOf(Constants.auth, Constants.oxchat, Constants.nos)
+val DefaultDMRelayList = listOf(Constants.auth, Constants.primal, Constants.ditto, Constants.bitcoiner)
 
 val DefaultSearchRelayList =
-    setOf(Constants.wine, Constants.where, Constants.nostoday, Constants.antiprimal, Constants.ditto, Constants.brainstorm)
+    setOf(Constants.wine, Constants.where, Constants.nostoday, Constants.ditto, Constants.brainstorm)
 
 val DefaultIndexerRelayList =
     setOf(Constants.purplepages, Constants.coracle, Constants.userkinds, Constants.yabu, Constants.nostr1, Constants.brainstorm)
+
+/**
+ * The account whose kind 10040 stands in for the user's own while they have none: NosFabrica's
+ * Brainstorm default observer (`_@brainstorm.world`), which ranks the network from Brainstorm's
+ * seed accounts. Only the observer is fixed: its list, and so the services and keys it points at,
+ * are read from the relays and followed as they change. A user without a 10040 follows no one
+ * the app can rank from, and spam bots DM every new profile within minutes; with the house view
+ * strangers stay out of the curated notifications. Publishing any 10040, an empty one included,
+ * replaces it.
+ */
+const val DEFAULT_TRUST_OBSERVER = "be7bf5de068c1d842ed34a7c270507ec940f5ea51671cfd062a95e9d09420d0a"
+
+/** Where [DEFAULT_TRUST_OBSERVER]'s kind 10040 is read from, besides its outbox and the index relays. */
+val DefaultTrustObserverRelays = setOf(RelayUrlNormalizer.normalize("wss://scores.brainstorm.world"))

@@ -58,6 +58,7 @@ fun AccountViewModel.saveMediaToGallery(
                     .findServers(it)
                     ?.serverUrl
             },
+            encrypted = videoUri != null && account.encryptionKeyCache.get(videoUri) != null,
             onSuccess = {
                 Handler(Looper.getMainLooper()).post {
                     Toast
