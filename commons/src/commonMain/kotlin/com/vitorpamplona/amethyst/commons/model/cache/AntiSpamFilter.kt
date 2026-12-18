@@ -33,6 +33,7 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip19Bech32.Nip19Parser
 import com.vitorpamplona.quartz.nip19Bech32.entities.NEvent
 import com.vitorpamplona.quartz.utils.Log
+import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.coroutines.flow.MutableStateFlow
 
 data class Spammer(
@@ -63,6 +64,10 @@ class AntiSpamFilter(
         relay: NormalizedRelayUrl?,
     ): Boolean {
         if (!active) return false
+
+        // Old posts neither count as copies nor get dropped as one: loading years of someone's
+        // history would otherwise add up the few times they reused a text into spam.
+        if (event.createdAt < TimeUtils.now() - MAX_AGE_SECONDS) return false
 
         // if short message, ok
         // The idea here is to avoid considering repeated "GM" messages spam.
@@ -206,6 +211,11 @@ class AntiSpamFilter(
         }
 
     val flowSpam = MutableStateFlow(AntiSpamState(this))
+
+    companion object {
+        /** Only events created in the last three months can be spam. */
+        const val MAX_AGE_SECONDS = TimeUtils.NINETY_DAYS
+    }
 }
 
 class AntiSpamState(

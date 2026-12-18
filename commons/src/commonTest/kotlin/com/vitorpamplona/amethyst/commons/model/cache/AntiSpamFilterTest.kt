@@ -1,0 +1,92 @@
+/*
+ * Copyright (c) 2025 Vitor Pamplona
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of
+ * this software and associated documentation files (the "Software"), to deal in
+ * the Software without restriction, including without limitation the rights to use,
+ * copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+ * Software, and to permit persons to whom the Software is furnished to do so,
+ * subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+ * FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+ * COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+ * AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+package com.vitorpamplona.amethyst.commons.model.cache
+
+import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip10Notes.TextNoteEvent
+import com.vitorpamplona.quartz.nip23LongContent.LongFormContentEvent
+import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class AntiSpamFilterTest {
+    private val author = "a".repeat(64)
+    private val text = "https://example.com/uploads/gifs/good-morning-51.gif #coffeechain #coffee"
+
+    private fun id(n: Int) = n.toString().padStart(64, '0')
+
+    private fun daysAgo(days: Int) = TimeUtils.now() - days * TimeUtils.ONE_DAY
+
+    private fun note(
+        n: Int,
+        createdAt: Long,
+    ): Event = TextNoteEvent(id(n), author, createdAt, emptyArray(), text, "")
+
+    private fun AntiSpamFilter.hidesAuthor() = spamMessages.snapshot().values.any { it.shouldHide() }
+
+    @Test
+    fun fiveRecentCopiesHideTheAuthor() {
+        val filter = AntiSpamFilter()
+        val dropped = (1..4).count { filter.isSpam(note(it, daysAgo(it)), null) }
+        assertEquals(3, dropped)
+        assertFalse(filter.hidesAuthor())
+
+        assertTrue(filter.isSpam(note(5, daysAgo(89)), null))
+        assertTrue(filter.hidesAuthor())
+    }
+
+    @Test
+    fun copiesOlderThanThreeMonthsAreNeverSpam() {
+        val filter = AntiSpamFilter()
+        (1..10).forEach { assertFalse(filter.isSpam(note(it, daysAgo(90 + it)), null)) }
+        assertFalse(filter.hidesAuthor())
+    }
+
+    @Test
+    fun oldCopiesDoNotAddUpWithRecentOnes() {
+        val filter = AntiSpamFilter()
+        (1..4).forEach { filter.isSpam(note(it, daysAgo(it)), null) }
+        (5..10).forEach { assertFalse(filter.isSpam(note(it, daysAgo(90 + it)), null)) }
+        assertFalse(filter.hidesAuthor())
+    }
+
+    @Test
+    fun oldAddressablesAreNeverSpam() {
+        fun article(
+            n: Int,
+            createdAt: Long,
+        ): Event {
+            // The d-tag differs per address, so only an equal tag array can collide: same d, new author.
+            val pubKey = n.toString().padStart(64, 'b')
+            return LongFormContentEvent(id(n), pubKey, createdAt, arrayOf(arrayOf("d", "x")), text, "")
+        }
+
+        val old = AntiSpamFilter()
+        (1..6).forEach { assertFalse(old.isSpam(article(it, daysAgo(91)), null)) }
+        assertFalse(old.hidesAuthor())
+
+        val recent = AntiSpamFilter()
+        (1..6).forEach { recent.isSpam(article(it, daysAgo(1)), null) }
+        assertTrue(recent.hidesAuthor())
+    }
+}
