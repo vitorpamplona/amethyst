@@ -85,6 +85,12 @@ data class AgentWorkspace(
     val publishRequests: Map<String, PublishRequest> = emptyMap(),
     /** The container it runs in, whose volume holds its clones; null when they are on this computer. */
     val container: WorkstreamContainer? = null,
+    /**
+     * Since when every session in it is archived; null while one isn't. Kept on the record because
+     * the agent deletes old sessions (Claude Code after 30 days): with them gone, a workstream the
+     * user archived would come back in the list as one never opened.
+     */
+    val archivedAt: Long? = null,
 ) {
     /** Its clones are gone for now, kept as what brings them back. */
     val isFreed: Boolean get() = freedAt != null
@@ -500,6 +506,24 @@ class AgentWorkspaces(
         update(id) { workspace ->
             val next = if (request == null) workspace.publishRequests - repo else workspace.publishRequests + (repo to request)
             if (next == workspace.publishRequests) workspace else workspace.copy(publishRequests = next)
+        }
+
+    /**
+     * Records that every session in the workspace [id] is archived, or that one no longer is, and
+     * returns the workspace as saved. An archive keeps its first date. Nothing happens to a
+     * workspace that is gone.
+     */
+    fun recordArchived(
+        id: String,
+        archived: Boolean,
+        now: Long = System.currentTimeMillis(),
+    ): AgentWorkspace? =
+        update(id) { workspace ->
+            when {
+                archived && workspace.archivedAt == null -> workspace.copy(archivedAt = now)
+                !archived && workspace.archivedAt != null -> workspace.copy(archivedAt = null)
+                else -> workspace
+            }
         }
 
     /** The workspace [id] as saved now, or null when it is gone. */

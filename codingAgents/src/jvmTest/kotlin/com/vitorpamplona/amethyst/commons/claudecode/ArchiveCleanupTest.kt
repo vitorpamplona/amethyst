@@ -568,4 +568,98 @@ class ArchiveCleanupTest {
             assertNotNull(service.archive(row, false)).join()
             assertFalse(service.row("fresh-1").archived)
         }
+
+    /** The row of [workspace] once no session is left in it. */
+    private fun ClaudeCodeService.workspaceRow(workspace: AgentWorkspace) = rows.value.single { it.key == ClaudeCodeService.WORKSPACE_KEY + workspace.id }
+
+    @Test
+    fun anArchivedWorkstreamStaysArchivedAfterItsAgentDeletesItsSessions() =
+        runBlocking {
+            val agent = FakeAgent()
+            val service = service(agent)
+            val workspace = service.workstream("old")
+            agent.sessions["s1"] = workspace.dir
+            service.refresh()
+
+            assertNotNull(service.archive(service.row(), true)).join()
+            assertNotNull(service.agentWorkspaces.get(workspace.id)?.archivedAt)
+
+            // Claude Code deletes a session's file after 30 days: only the workstream is left.
+            agent.sessions.remove("s1")
+            service.refresh()
+            val row = service.workspaceRow(workspace)
+            assertTrue(row.archived)
+            assertTrue(row.userArchived)
+        }
+
+    @Test
+    fun bringingASessionBackBringsItsWorkstreamBack() =
+        runBlocking {
+            val agent = FakeAgent()
+            val service = service(agent)
+            val workspace = service.workstream("back")
+            agent.sessions["s1"] = workspace.dir
+            service.refresh()
+
+            assertNotNull(service.archive(service.row(), true)).join()
+            assertNotNull(service.agentWorkspaces.get(workspace.id)?.archivedAt)
+            assertNotNull(service.archive(service.row(), false)).join()
+            assertNull(service.agentWorkspaces.get(workspace.id)?.archivedAt)
+        }
+
+    @Test
+    fun aWorkstreamWithOneSessionStillListedIsNotArchived() =
+        runBlocking {
+            val agent = FakeAgent()
+            val service = service(agent)
+            val workspace = service.workstream("half")
+            agent.sessions["s1"] = workspace.dir
+            agent.sessions["s2"] = workspace.dir
+            service.refresh()
+
+            assertNotNull(service.archive(service.row("s1"), true)).join()
+            assertNull(service.agentWorkspaces.get(workspace.id)?.archivedAt)
+        }
+
+    @Test
+    fun aWorkstreamArchivedBeforeThisVersionIsRecordedOnTheNextRefresh() =
+        runBlocking<Unit> {
+            val agent = FakeAgent()
+            val service = service(agent)
+            val workspace = service.workstream("before")
+            agent.sessions["s1"] = workspace.dir
+            service.agentWorkspaces.updatePreferences { it.copy(archivedSessions = setOf("s1")) }
+
+            service.refresh()
+            assertNotNull(service.agentWorkspaces.get(workspace.id)?.archivedAt)
+        }
+
+    @Test
+    fun aWorkstreamNeverOpenedIsNotArchived() =
+        runBlocking {
+            val service = service(FakeAgent())
+            val workspace = service.workstream("new")
+            service.refresh()
+
+            assertNull(service.agentWorkspaces.get(workspace.id)?.archivedAt)
+            assertFalse(service.workspaceRow(workspace).archived)
+        }
+
+    @Test
+    fun aWorkstreamNoSessionIsLeftInCanBeArchivedAndBroughtBack() =
+        runBlocking {
+            val service = service(FakeAgent())
+            val workspace = service.workstream("leftover")
+
+            assertNotNull(service.archive(service.workspaceRow(workspace), true)).join()
+            assertTrue(service.workspaceRow(workspace).archived)
+            // Read again from disk, as after a restart.
+            val restarted = service(FakeAgent())
+            restarted.refresh()
+            assertTrue(restarted.workspaceRow(workspace).userArchived)
+
+            assertNotNull(restarted.archive(restarted.workspaceRow(workspace), false)).join()
+            assertFalse(restarted.workspaceRow(workspace).archived)
+            assertNull(restarted.agentWorkspaces.get(workspace.id)?.archivedAt)
+        }
 }
