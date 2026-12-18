@@ -759,13 +759,15 @@ class ClaudeCodeService(
      *
      * Archived, what the session started is stopped once its agent stops working
      * ([cleanUpArchived]). Brought back, it is listed again as it is: its next message starts the
-     * agent again, and a freed workstream's clones come back with it. The job does both; null when
-     * the row has no session yet.
+     * agent again, and a freed workstream's clones come back with it. The job does both. A
+     * workstream no session is left in is archived on its record ([archiveWorkspace]); null for a
+     * chat with no session yet.
      */
     fun archive(
         row: ClaudeSessionRow,
         archived: Boolean,
     ): Job? {
+        if (row.sessionId == null && row.key.startsWith(WORKSPACE_KEY)) return archiveWorkspace(row, archived)
         val sessionId = row.sessionId ?: return null
         val request = ArchiveRequest(archived)
         // The newest click's job replaces the last one: a cleanup must not stop what the user is
@@ -784,6 +786,8 @@ class ClaudeCodeService(
                             if (archiving.value[sessionId] !== request) return@withLock false
                             // The agent's own archive is in what it lists; the app's is in the preferences.
                             if (setArchived(listOf(sessionId), archived)) refresh()
+                            // Its workstream's record follows, so the archive outlives the sessions.
+                            withContext(Dispatchers.IO) { recordWorkspaceArchives() }
                             true
                         }
                 } catch (e: IOException) {
@@ -862,6 +866,56 @@ class ClaudeCodeService(
             rebuildRows()
         }
     }
+
+    /**
+     * Archives a workstream no session is left in, or brings it back: its record is all that holds
+     * it ([AgentWorkspace.archivedAt]). The list shows it moved at once; the record is saved on the
+     * service's scope.
+     */
+    private fun archiveWorkspace(
+        row: ClaudeSessionRow,
+        archived: Boolean,
+    ): Job? {
+        val workspace = row.workspace?.let(::latest) ?: return null
+        replaceWorkspace(workspace.copy(archivedAt = if (archived) workspace.archivedAt ?: System.currentTimeMillis() else null))
+        rebuildRows()
+        return scope.launch {
+            try {
+                withContext(Dispatchers.IO) { agentWorkspaces.recordArchived(workspace.id, archived) }?.let(::replaceWorkspace)
+            } catch (e: IOException) {
+                Log.w(TAG, "Could not archive the workstream", e)
+            }
+            rebuildRows()
+        }
+    }
+
+    /**
+     * Records on each workstream whether every session in it is archived. One no session is left
+     * in keeps what its record says: its agent deleted the old ones (Claude Code after 30 days),
+     * and the record is what keeps an archived workstream from coming back as a new one. A chat
+     * starting a session there brings it back. Reads and writes the records: off the main thread.
+     */
+    private fun recordWorkspaceArchives() =
+        synchronized(workspaceArchiveLock) {
+            val archivedIds = archivedSessionIds()
+            val sessionsOf = saved.value.groupBy({ workspaceOf(it.cwd)?.id }, { it.sessionId })
+            knownWorkspaces.forEach { workspace ->
+                val chats = chatsIn(workspace)
+                val starting = chats.any { it.state.value.sessionId == null && it.state.value.isBusy }
+                val ids = sessionsOf[workspace.id].orEmpty() + chats.mapNotNull { it.state.value.sessionId }
+                if (ids.isEmpty() && !starting) return@forEach
+                val archived = !starting && ids.all { isArchivedNow(it, archivedIds) }
+                if (archived == (workspace.archivedAt != null)) return@forEach
+                try {
+                    agentWorkspaces.recordArchived(workspace.id, archived)?.let(::replaceWorkspace)
+                } catch (e: IOException) {
+                    Log.w(TAG, "Could not record the archive of ${workspace.id}", e)
+                }
+            }
+        }
+
+    /** One [recordWorkspaceArchives] at a time: a refresh and an archive click both run it. */
+    private val workspaceArchiveLock = Any()
 
     /**
      * Stops each chat in [workspace], every one archived, once idle; false when one is one the user
@@ -966,6 +1020,8 @@ class ClaudeCodeService(
             workspacesState.value = agentWorkspaces.list().also(::bindContainers)
             // Read and shown as one step with [savePreferences]: a save meanwhile isn't hidden by this older copy.
             synchronized(agentWorkspaces) { _preferences.value = agentWorkspaces.preferences() }
+            // Before the agent deletes old sessions: an archived workstream must stay archived without them.
+            recordWorkspaceArchives()
         }
         _loaded.value = true
         rebuildRows()
@@ -2151,6 +2207,9 @@ class ClaudeCodeService(
                         workspaceSize = workspaceSizes[ws.id]?.first,
                         agentId = agent.id,
                         agentName = agent.displayName,
+                        // Its sessions archived, then deleted by their agent: it stays under Archived.
+                        archived = ws.archivedAt != null,
+                        userArchived = ws.archivedAt != null,
                     )
                 }
         val rows = (unsaved + fromDisk + idle).sortedByDescending { it.lastModified }
