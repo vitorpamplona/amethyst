@@ -87,7 +87,7 @@ cordnKmp = "1.7.0"
 # Crypto primitives (vitorpamplona/crypto-kmp) come with quartz, the MLS engine (vitorpamplona/mls-kmp)
 # with marmot and cordn; commons also declares them because it imports them directly. Keep them at the
 # versions those libraries were built against. crypto-kmp is on Nostr + Blossom (Magpie) since 2.1.1.
-cryptoKmp = "2.1.2"
+cryptoKmp = "2.2.0"
 # The fantasy-console cart runtime behind the note cart player (vitorpamplona/kiko-kmp): kiko runs a
 # cart, kiko-player plays it in real time (commons), kiko-compose shows it (commonsUI).
 kikoKmp = "0.2.6"
