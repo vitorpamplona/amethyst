@@ -162,11 +162,15 @@ class UiSettingsStore(
 
         internal fun decodeThreadLevelColors(raw: String?): List<ThreadLevelColor> {
             if (raw.isNullOrBlank()) return DEFAULT_THREAD_LEVEL_COLORS
-            val tokens = raw.split(',')
-            return List(THREAD_LEVEL_COLOR_COUNT) { index ->
-                val name = tokens.getOrNull(index)?.trim()
-                ThreadLevelColor.entries.firstOrNull { it.name == name } ?: DEFAULT_THREAD_LEVEL_COLORS[index]
-            }
+            val decoded =
+                raw
+                    .split(',')
+                    .take(THREAD_LEVEL_COLOR_COUNT)
+                    .mapIndexed { index, token ->
+                        val name = token.trim()
+                        ThreadLevelColor.entries.firstOrNull { it.name == name } ?: DEFAULT_THREAD_LEVEL_COLORS[index]
+                    }
+            return normalizeThreadLevelColors(decoded)
         }
 
         /**
@@ -290,8 +294,8 @@ class UiSettingsStore(
             preferences[UI_CHAT_LAYOUT] = sharedSettings.chatLayout.name
             preferences[UI_NATIVE_BOTTOM_BAR] = sharedSettings.nativeBottomBar
             preferences[UI_THREAD_COLORS_ENABLED] = sharedSettings.threadColorsEnabled
-            preferences[UI_THREAD_LINE_GAP_DP] = sharedSettings.threadLineGapDp.coerceIn(MIN_THREAD_LINE_GAP_DP, MAX_THREAD_LINE_GAP_DP)
-            preferences[UI_THREAD_LEVEL_COLORS] = normalizeThreadLevelColors(sharedSettings.threadLevelColors).joinToString(",") { it.name }
+            preferences[UI_THREAD_LINE_GAP_DP] = sharedSettings.threadLineGapDp
+            preferences[UI_THREAD_LEVEL_COLORS] = sharedSettings.threadLevelColors.joinToString(",") { it.name }
         }
 
         /**

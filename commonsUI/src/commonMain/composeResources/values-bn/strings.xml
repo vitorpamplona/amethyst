@@ -3969,7 +3969,6 @@
         <item quantity="one">%1$d বার দেখা গেছে</item>
         <item quantity="other">%1$d বার দেখা গেছে</item>
     </plurals>
-    <string name="reset_to_default">ডিফল্টে রিসেট করুন</string>
     <string name="thread_colors_enabled">রঙিন থ্রেড লাইন</string>
     <string name="thread_colors_enabled_description">নেস্টেড উত্তরের বারগুলোতে আলাদা রং ব্যবহার করুন</string>
     <string name="thread_line_gap">থ্রেড লাইনের ব্যবধান</string>

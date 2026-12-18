@@ -11280,7 +11280,6 @@
         <item quantity="one">%1$d keer gezien</item>
         <item quantity="other">%1$d keer gezien</item>
     </plurals>
-    <string name="reset_to_default">Standaard herstellen</string>
     <string name="thread_colors_enabled">Gekleurde discussielijnen</string>
     <string name="thread_colors_enabled_description">Onderscheidende kleuren gebruiken voor geneste reactielijnen</string>
     <string name="thread_line_gap">Afstand tussen discussielijnen</string>

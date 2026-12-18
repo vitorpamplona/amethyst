@@ -3817,7 +3817,6 @@
         <item quantity="one">%1$d thất bại</item>
         <item quantity="other">%1$d thất bại</item>
     </plurals>
-    <string name="reset_to_default">Đặt lại mặc định</string>
     <string name="thread_colors_enabled">Đường kẻ chuỗi màu</string>
     <string name="thread_colors_enabled_description">Dùng màu phân biệt cho các thanh trả lời lồng nhau</string>
     <string name="thread_line_gap">Khoảng cách đường chuỗi</string>

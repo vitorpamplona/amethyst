@@ -12404,7 +12404,6 @@
         <item quantity="one">Sett %1$d gång</item>
         <item quantity="other">Sett %1$d gånger</item>
     </plurals>
-    <string name="reset_to_default">Återställ till standard</string>
     <string name="thread_colors_enabled">Färgade trådlinjer</string>
     <string name="thread_colors_enabled_description">Använd olika färger för kapslade svarslinjer</string>
     <string name="thread_line_gap">Avstånd mellan trådlinjer</string>

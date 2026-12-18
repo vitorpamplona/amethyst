@@ -11498,7 +11498,6 @@
         <item quantity="one">Vista %1$d vez</item>
         <item quantity="other">Vista %1$d veces</item>
     </plurals>
-    <string name="reset_to_default">Restablecer predeterminado</string>
     <string name="thread_colors_enabled">Líneas de hilo con colores</string>
     <string name="thread_colors_enabled_description">Usar colores distintos para las barras de respuestas anidadas</string>
     <string name="thread_line_gap">Espaciado entre líneas de hilo</string>

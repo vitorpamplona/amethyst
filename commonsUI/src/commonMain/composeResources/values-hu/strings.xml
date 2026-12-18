@@ -11280,7 +11280,6 @@
         <item quantity="one">%1$d alkalommal látva</item>
         <item quantity="other">%1$d alkalommal látva</item>
     </plurals>
-    <string name="reset_to_default">Visszaállítás alapértelmezettre</string>
     <string name="thread_colors_enabled">Színes szálvonalak</string>
     <string name="thread_colors_enabled_description">Eltérő színek használata az egymásba ágyazott válaszvonalakhoz</string>
     <string name="thread_line_gap">Szálvonalak térköze</string>

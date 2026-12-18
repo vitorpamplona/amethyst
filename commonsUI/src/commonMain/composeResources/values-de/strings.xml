@@ -12443,7 +12443,6 @@
         <item quantity="one">%1$d Mal gesehen</item>
         <item quantity="other">%1$d Mal gesehen</item>
     </plurals>
-    <string name="reset_to_default">Auf Standard zurücksetzen</string>
     <string name="thread_colors_enabled">Farbige Thread-Linien</string>
     <string name="thread_colors_enabled_description">Verschiedene Farben für verschachtelte Antwortlinien verwenden</string>
     <string name="thread_line_gap">Abstand der Thread-Linien</string>

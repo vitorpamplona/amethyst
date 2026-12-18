@@ -28,18 +28,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_LINE_GAP_DP
-import com.vitorpamplona.amethyst.commons.model.MAX_THREAD_LINE_GAP_DP
-import com.vitorpamplona.amethyst.commons.model.MIN_THREAD_LINE_GAP_DP
 import com.vitorpamplona.amethyst.commons.ui.theme.ReplyLevelStyle
 import kotlinx.collections.immutable.ImmutableList
 
-// shortcut: caps drawn bars at 14 (2 full 7-color cycles, 72dp max indent at default 3dp gap) so pathological threads keep reading width; revisit if horizontal scroll is added.
-internal const val MAX_REPLY_LEVEL_BARS = 14
-
+// shortcut: caps total indent width at 72dp so deep threads keep reading width; revisit if horizontal scroll is added.
+private const val MAX_REPLY_INDENT_DP = 72
 private const val REPLY_BAR_LEADING_DP = 2
 private const val REPLY_BAR_STROKE_DP = 2
-internal const val REPLY_BAR_STEP_DP = REPLY_BAR_STROKE_DP + DEFAULT_THREAD_LINE_GAP_DP // 5dp at default 3dp gap
 
 /**
  * Draws one vertical bar per nesting depth using [style].
@@ -60,32 +55,21 @@ fun Modifier.drawReplyLevel(
 ): Modifier = drawReplyLevel(level, style.colors, style.gapDp, isFocused, style.focusedColor)
 
 /**
- * Draws one vertical bar per nesting depth using [colors] modulo its size, so every 8th level
- * repeats the same sequence. When [isFocused] is true, the innermost bar renders with [focusedColor]
- * or full opacity.
+ * Draws one vertical bar per nesting depth using [colors] modulo its size, repeating after a full
+ * cycle. Focused rows highlight their innermost bar with [focusedColor] or dim ancestor bars in
+ * colored mode so the focused bar stands out at every gap width.
  */
-fun Modifier.drawReplyLevel(
-    level: State<Int>,
-    colors: ImmutableList<Color>,
-    gapDp: Int = DEFAULT_THREAD_LINE_GAP_DP,
-    isFocused: Boolean = false,
-    focusedColor: Color? = null,
-): Modifier = drawReplyLevel(level.value, colors, gapDp, isFocused, focusedColor)
-
-/**
- * Overload for non-State level value.
- */
-fun Modifier.drawReplyLevel(
+private fun Modifier.drawReplyLevel(
     level: Int,
     colors: ImmutableList<Color>,
-    gapDp: Int = DEFAULT_THREAD_LINE_GAP_DP,
-    isFocused: Boolean = false,
-    focusedColor: Color? = null,
+    gapDp: Int,
+    isFocused: Boolean,
+    focusedColor: Color?,
 ): Modifier {
-    val count = level.coerceIn(0, MAX_REPLY_LEVEL_BARS)
+    val stepDp = REPLY_BAR_STROKE_DP + gapDp.coerceAtLeast(0)
+    val maxBars = ((MAX_REPLY_INDENT_DP - REPLY_BAR_LEADING_DP) / stepDp).coerceAtLeast(1)
+    val count = level.coerceIn(0, maxBars)
     if (count == 0 || colors.isEmpty()) return this.padding(start = REPLY_BAR_LEADING_DP.dp)
-
-    val stepDp = REPLY_BAR_STROKE_DP + gapDp.coerceIn(MIN_THREAD_LINE_GAP_DP, MAX_THREAD_LINE_GAP_DP)
 
     return this
         .drawBehind {
@@ -96,7 +80,13 @@ fun Modifier.drawReplyLevel(
 
             repeat(count) { index ->
                 val baseColor = colors[index % colors.size]
-                val barColor = if (isFocused && index == count - 1) focusedColor ?: baseColor.copy(alpha = 1f) else baseColor
+                val barColor =
+                    when {
+                        !isFocused -> baseColor
+                        index == count - 1 -> focusedColor ?: baseColor.copy(alpha = 1f)
+                        focusedColor == null -> baseColor.copy(alpha = baseColor.alpha * 0.45f)
+                        else -> baseColor
+                    }
                 val offset = padding + index * levelWidth
                 val x = if (isRtl) size.width - offset else offset
                 drawLine(

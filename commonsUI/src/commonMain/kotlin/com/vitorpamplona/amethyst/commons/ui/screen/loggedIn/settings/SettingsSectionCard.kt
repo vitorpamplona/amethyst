@@ -361,7 +361,6 @@ fun SettingsBlockTile(
     icon: MaterialSymbol,
     title: String,
     description: String,
-    headerTrailing: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     Row(
@@ -385,22 +384,7 @@ fun SettingsBlockTile(
                     .padding(start = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (headerTrailing != null) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.weight(1f).padding(end = 8.dp),
-                    )
-                    headerTrailing()
-                }
-            } else {
-                Text(text = title, style = MaterialTheme.typography.bodyLarge)
-            }
+            Text(text = title, style = MaterialTheme.typography.bodyLarge)
             Text(
                 text = description,
                 style = MaterialTheme.typography.bodySmall,

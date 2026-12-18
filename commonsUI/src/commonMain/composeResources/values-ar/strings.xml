@@ -4499,7 +4499,6 @@
         <item quantity="many">ظهر %1$d مرة</item>
         <item quantity="other">ظهر %1$d مرة</item>
     </plurals>
-    <string name="reset_to_default">إعادة تعيين إلى الافتراضي</string>
     <string name="thread_colors_enabled">خطوط ردود ملونة</string>
     <string name="thread_colors_enabled_description">استخدام ألوان مميزة لأشرطة الردود المتداخلة</string>
     <string name="thread_line_gap">تباعد خطوط الردود</string>

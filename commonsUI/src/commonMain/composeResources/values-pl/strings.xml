@@ -12206,7 +12206,6 @@
         <item quantity="many">Widziano %1$d razy</item>
         <item quantity="other">Widziano %1$d razy</item>
     </plurals>
-    <string name="reset_to_default">Przywróć domyślne</string>
     <string name="thread_colors_enabled">Kolorowe linie wątków</string>
     <string name="thread_colors_enabled_description">Używaj wyraźnych kolorów dla zagnieżdżonych linii odpowiedzi</string>
     <string name="thread_line_gap">Odstęp linii wątków</string>

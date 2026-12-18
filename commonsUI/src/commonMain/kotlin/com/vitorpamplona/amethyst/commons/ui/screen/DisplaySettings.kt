@@ -39,7 +39,6 @@ import com.vitorpamplona.amethyst.commons.model.LiveHiddenUsers
 import com.vitorpamplona.amethyst.commons.model.NoteLayoutType
 import com.vitorpamplona.amethyst.commons.model.ThreadLevelColor
 import com.vitorpamplona.amethyst.commons.model.nip51Lists.HiddenWordsMatcher
-import com.vitorpamplona.amethyst.commons.model.normalizeThreadLevelColors
 import com.vitorpamplona.amethyst.commons.state.UiSettingsState
 import com.vitorpamplona.amethyst.commons.ui.theme.ReplyLevelStyle
 import com.vitorpamplona.amethyst.commons.ui.theme.isLight
@@ -104,7 +103,7 @@ private val DefaultThreadLevelColors: ImmutableList<ThreadLevelColor> = DEFAULT_
 fun rememberReplyLevelStyle(): ReplyLevelStyle {
     val display = LocalDisplaySettings.current
     val scheme = MaterialTheme.colorScheme
-    return remember(scheme.isLight, display.threadColorsEnabled, display.threadLineGapDp, display.threadLevelColors) {
+    return remember(scheme.isLight, scheme.primary, display.threadColorsEnabled, display.threadLineGapDp, display.threadLevelColors) {
         scheme.replyLevelStyle(display.threadColorsEnabled, display.threadLineGapDp, display.threadLevelColors)
     }
 }
@@ -153,7 +152,7 @@ fun collectDisplaySettings(settings: UiSettingsState): DisplaySettings {
             chatLayout = chatLayout,
             threadColorsEnabled = threadColorsEnabled,
             threadLineGapDp = threadLineGapDp,
-            threadLevelColors = normalizeThreadLevelColors(threadLevelColors).toImmutableList(),
+            threadLevelColors = threadLevelColors.toImmutableList(),
         )
     }
 }

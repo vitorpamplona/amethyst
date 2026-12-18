@@ -368,14 +368,12 @@ class UiSettingsFlow(
             threadColorsEnabled.tryEmit(torSettings.threadColorsEnabled)
             any = true
         }
-        val normalizedGap = torSettings.threadLineGapDp.coerceIn(MIN_THREAD_LINE_GAP_DP, MAX_THREAD_LINE_GAP_DP)
-        if (threadLineGapDp.value != normalizedGap) {
-            threadLineGapDp.tryEmit(normalizedGap)
+        if (threadLineGapDp.value != torSettings.threadLineGapDp) {
+            threadLineGapDp.tryEmit(torSettings.threadLineGapDp)
             any = true
         }
-        val normalizedColors = normalizeThreadLevelColors(torSettings.threadLevelColors)
-        if (threadLevelColors.value != normalizedColors) {
-            threadLevelColors.tryEmit(normalizedColors)
+        if (threadLevelColors.value != torSettings.threadLevelColors) {
+            threadLevelColors.tryEmit(torSettings.threadLevelColors)
             any = true
         }
 
@@ -442,8 +440,8 @@ class UiSettingsFlow(
                 MutableStateFlow(uiSettings.chatLayout),
                 MutableStateFlow(uiSettings.nativeBottomBar),
                 MutableStateFlow(uiSettings.threadColorsEnabled),
-                MutableStateFlow(uiSettings.threadLineGapDp.coerceIn(MIN_THREAD_LINE_GAP_DP, MAX_THREAD_LINE_GAP_DP)),
-                MutableStateFlow(normalizeThreadLevelColors(uiSettings.threadLevelColors)),
+                MutableStateFlow(uiSettings.threadLineGapDp),
+                MutableStateFlow(uiSettings.threadLevelColors),
             )
     }
 }

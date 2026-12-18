@@ -39,7 +39,6 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
-import com.vitorpamplona.amethyst.commons.model.DEFAULT_THREAD_LEVEL_COLORS
 import com.vitorpamplona.amethyst.commons.model.ThreadLevelColor
 import com.vitorpamplona.amethyst.commons.ui.components.mediaClip
 import kotlinx.collections.immutable.ImmutableList
@@ -244,14 +243,6 @@ fun ThreadLevelColor.replyBarColor(isLight: Boolean): Color =
             ThreadLevelColor.GRAY -> Color(0xFF9E9E9E)
         }.copy(alpha = 0.82f)
     }
-
-// Interleaved cool/warm 7-color thread depth ramp; alpha keeps bars balanced next to text
-// (light needs higher alpha than dark so contrast stays >= 3:1 against #FDFDFD).
-internal val DarkReplyLevelColors: ImmutableList<Color> =
-    DEFAULT_THREAD_LEVEL_COLORS.map { it.replyBarColor(isLight = false) }.toImmutableList()
-
-internal val LightReplyLevelColors: ImmutableList<Color> =
-    DEFAULT_THREAD_LEVEL_COLORS.map { it.replyBarColor(isLight = true) }.toImmutableList()
 
 @Immutable
 data class ReplyLevelStyle(
@@ -477,9 +468,6 @@ val ColorScheme.mediumImportanceLink: Color
 
 val ColorScheme.placeholderText: Color
     get() = if (isLight) LightPlaceholderText else DarkPlaceholderText
-
-val ColorScheme.replyLevelColors: ImmutableList<Color>
-    get() = if (isLight) LightReplyLevelColors else DarkReplyLevelColors
 
 // NIP-05 identifiers were a fixed purple; follow the selected accent instead.
 val ColorScheme.nip05: Color

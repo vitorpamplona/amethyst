@@ -12206,7 +12206,6 @@
         <item quantity="many">Замечено %1$d раз</item>
         <item quantity="other">Замечено %1$d раза</item>
     </plurals>
-    <string name="reset_to_default">Сбросить по умолчанию</string>
     <string name="thread_colors_enabled">Цветные линии тредов</string>
     <string name="thread_colors_enabled_description">Использовать разные цвета для вложенных полос ответов</string>
     <string name="thread_line_gap">Интервал линий треда</string>
