@@ -206,6 +206,9 @@ class Simctl(
     fun pasteboardChanges(udid: String): Flow<Unit> =
         channelFlow {
             val process = runner.start(listOf(xcrun.path, "simctl", "spawn", udid, "notifyutil", "-w", PASTEBOARD_CHANGED), environment)
+            // Nothing collected gets to clean up when the app quits, and the watcher would outlive it.
+            val onExit = Thread { process.destroy() }
+            atExit { addShutdownHook(onExit) }
             launch(Dispatchers.IO) {
                 try {
                     process.inputStream.bufferedReader().use { lines ->
@@ -220,8 +223,20 @@ class Simctl(
                     close(if (process.isAlive) e else null)
                 }
             }
-            awaitClose { process.destroy() }
+            awaitClose {
+                process.destroy()
+                atExit { removeShutdownHook(onExit) }
+            }
         }.flowOn(Dispatchers.IO)
+
+    /** The app's exit hooks; once it is exiting they can't be changed, nor need to be. */
+    private fun atExit(change: Runtime.() -> Unit) {
+        try {
+            Runtime.getRuntime().change()
+        } catch (_: IllegalStateException) {
+            // Already exiting.
+        }
+    }
 
     /** The screen as a PNG, full size: for when the companion isn't there. */
     suspend fun screenshot(udid: String): ByteArray {

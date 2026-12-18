@@ -23,8 +23,8 @@ package com.vitorpamplona.iossimulator.simctl
 import com.vitorpamplona.devicecore.clipboard.DeviceClipboard
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.conflate
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
+import java.io.IOException
 
 /** One simulator's pasteboard, through simctl. */
 class SimulatorClipboard(
@@ -41,6 +41,12 @@ class SimulatorClipboard(
         simctl
             .pasteboardChanges(udid)
             .conflate()
-            .map { simctl.pasteboard(udid) }
-            .filter { it.isNotEmpty() }
+            .mapNotNull {
+                try {
+                    simctl.pasteboard(udid)
+                } catch (_: IOException) {
+                    // One copy missed, not the rest: a simulator that is gone ends the changes itself.
+                    null
+                }
+            }
 }

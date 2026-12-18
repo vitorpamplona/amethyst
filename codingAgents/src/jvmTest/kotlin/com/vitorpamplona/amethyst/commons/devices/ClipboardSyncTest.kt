@@ -26,6 +26,7 @@ import com.vitorpamplona.devicecore.screen.DeviceScreen
 import com.vitorpamplona.devicecore.screen.PointerAction
 import com.vitorpamplona.devicecore.screen.ScreenFrame
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.emptyFlow
@@ -58,11 +59,13 @@ class ClipboardSyncTest {
         val given = mutableListOf<String>()
         val copied = MutableSharedFlow<String>(extraBufferCapacity = 8)
         var failing = false
+        var stuck = false
         var brokenStreams = 0
         override var asksToPaste = false
 
         override suspend fun set(text: String) {
             if (failing) throw IOException("gone")
+            if (stuck) awaitCancellation()
             given += text
             copied.emit(text)
         }
@@ -169,12 +172,11 @@ class ClipboardSyncTest {
         }
 
     @Test
-    fun pastingSendsWhatTheDeviceDoesNotHoldYet() =
+    fun pastingWithTheKeySendsTheTextFirst() =
         runTest {
             val sync = sync()
             sync.focus()
             sync.paste(screen)
-            assertEquals(1, device.given.size)
             host.text = "copied meanwhile"
             sync.paste(screen)
             assertEquals("copied meanwhile", device.given.last())
@@ -183,7 +185,7 @@ class ClipboardSyncTest {
             sync.paste(screen)
             host.text = "x".repeat(1_000_000)
             sync.paste(screen)
-            assertEquals(2, device.given.size)
+            assertEquals(listOf("from the computer", "from the computer", "copied meanwhile"), device.given)
             assertEquals(2, screen.did.size)
         }
 
@@ -198,8 +200,8 @@ class ClipboardSyncTest {
             host.text = "\u00fc"
             sync.paste(screen)
             assertEquals(listOf("type from the computer", "PASTE", "PASTE"), screen.did)
-            // Its own Paste menu works either way.
-            assertEquals(listOf("from the computer", "two\nlines", "\u00fc"), device.given)
+            // What is typed needs no sending first.
+            assertEquals(listOf("two\nlines", "\u00fc"), device.given)
         }
 
     @Test
@@ -224,5 +226,66 @@ class ClipboardSyncTest {
             device.copied.emit("after it came back")
             runCurrent()
             assertEquals("after it came back", host.text)
+        }
+
+    @Test
+    fun aSendCutShortIsNotTakenForSent() =
+        runTest {
+            val sync = sync()
+            device.stuck = true
+            // The user clicked the device and left before it took the text.
+            val visit = launch { sync.focus() }
+            runCurrent()
+            visit.cancel()
+            runCurrent()
+            sync.blur()
+            device.stuck = false
+            sync.focus()
+            assertEquals(listOf("from the computer"), device.given)
+        }
+
+    @Test
+    fun aLateCopyDoesNotReplaceWhatTheUserCopiedSince() =
+        runTest {
+            val sync = sync()
+            sync.focus()
+            sync.blur()
+            host.text = "copied after leaving"
+            device.copied.emit("read late")
+            runCurrent()
+            assertEquals("copied after leaving", host.text)
+        }
+
+    @Test
+    fun aPictureCopiedOnTheDeviceIsWhatPastesThere() =
+        runTest {
+            device.asksToPaste = true
+            val sync = sync()
+            sync.focus()
+            device.copied.emit("")
+            runCurrent()
+            assertEquals("from the computer", host.text)
+            sync.paste(screen)
+            assertEquals(listOf("PASTE"), screen.did)
+            // Looking away and back leaves it there; something new on the computer replaces it.
+            sync.blur()
+            sync.focus()
+            assertEquals(1, device.given.size)
+            host.text = "newer"
+            sync.focus()
+            assertEquals(listOf("from the computer", "newer"), device.given)
+            sync.paste(screen)
+            assertEquals(listOf("PASTE", "type newer"), screen.did)
+        }
+
+    @Test
+    fun aPasteWorksAfterTheDeviceWasReset() =
+        runTest {
+            val sync = sync()
+            sync.focus()
+            // The reset emptied its clipboard without a word: the key must not paste nothing.
+            device.given.clear()
+            sync.paste(screen)
+            assertEquals(listOf("from the computer"), device.given)
         }
 }

@@ -218,7 +218,7 @@ class GrpcChannelTest {
             server.enqueue(answer(clip("old")))
             server.enqueue(answer(clip("old"), clip("new"), clip(""), clip("old")))
 
-            assertEquals(listOf("new", "old"), EmulatorClipboard(EmulatorController(channel())).copies().toList())
+            assertEquals(listOf("new", "", "old"), EmulatorClipboard(EmulatorController(channel())).copies().toList())
 
             assertEquals("/android.emulation.control.EmulatorController/getClipboard", server.takeRequest().url.encodedPath)
             assertEquals("/android.emulation.control.EmulatorController/streamClipboard", server.takeRequest().url.encodedPath)

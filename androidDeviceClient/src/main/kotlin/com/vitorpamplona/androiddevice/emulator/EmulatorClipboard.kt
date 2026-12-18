@@ -41,7 +41,7 @@ class EmulatorClipboard(
             controller.clipboards().collect { text ->
                 val old = first && text == before
                 first = false
-                if (!old && text.isNotEmpty()) emit(text)
+                if (!old) emit(text)
             }
         }
 }

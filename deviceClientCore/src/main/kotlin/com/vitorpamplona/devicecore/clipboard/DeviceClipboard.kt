@@ -31,7 +31,8 @@ interface DeviceClipboard {
     suspend fun set(text: String)
 
     /**
-     * The text of each copy made on the device from now on (what it holds already isn't news).
+     * The text of each copy made on the device from now on (what it holds already isn't news),
+     * empty for a copy that isn't text.
      * A [set] may come back as one. Ends, or fails with an [java.io.IOException], with the device.
      */
     fun copies(): Flow<String>

@@ -35,6 +35,8 @@ import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.StringSelection
 import java.awt.datatransfer.UnsupportedFlavorException
 import java.io.IOException
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.contract
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
@@ -92,8 +94,18 @@ class ClipboardSync(
 ) {
     private val lock = Mutex()
 
-    /** What the device's clipboard holds, as far as this knows: what it doesn't need sent again, nor sent back. */
+    /** The text on the device's clipboard, when this knows it: it needn't be sent again, nor sent back. */
     private var onDevice: String? = null
+
+    /**
+     * Set while the device holds something of its own that isn't text (a picture the user copied
+     * there): the computer's text as it was then, which must not replace it.
+     */
+    private var passedOver: PassedOver? = null
+
+    private class PassedOver(
+        val hostText: String?,
+    )
 
     @Volatile
     private var focused = false
@@ -101,13 +113,16 @@ class ClipboardSync(
     @Volatile
     private var leftAt: TimeMark? = null
 
-    private fun userIsThere() = focused || leftAt?.let { it.elapsedNow() < JUST_LEFT } == true
+    private fun justLeft() = leftAt?.let { it.elapsedNow() < JUST_LEFT } == true
 
     /** The user went to the device: its clipboard becomes the computer's. */
     suspend fun focus() {
         focused = true
         try {
-            lock.withLock { send() }
+            lock.withLock {
+                val text = host.text()
+                if (text != onDevice && !deviceKeepsItsOwn(text) && sendable(text)) send(text)
+            }
         } catch (e: IOException) {
             Log.w(TAG, "The device didn't take the clipboard", e)
         }
@@ -125,44 +140,53 @@ class ClipboardSync(
      * ([DeviceClipboard.asksToPaste]), a short line it can type goes in typed instead.
      */
     suspend fun paste(screen: DeviceScreen) {
-        val text = lock.withLock { send() } ?: return
-        val typed = device.asksToPaste && text.length <= MAX_TYPED && '\n' !in text && '\r' !in text && screen.canType(text)
-        if (typed) screen.type(text) else screen.key(DeviceKey.PASTE)
+        val typed =
+            lock.withLock {
+                val text = host.text()
+                when {
+                    deviceKeepsItsOwn(text) -> null
+
+                    !sendable(text) -> return
+
+                    device.asksToPaste && isShortLine(text) && screen.canType(text) -> text
+
+                    // Sent even when it should be there: a device that was reset lost it without saying.
+                    else -> null.also { send(text) }
+                }
+            }
+        if (typed != null) screen.type(typed) else screen.key(DeviceKey.PASTE)
     }
 
-    /** The computer's text, now on the device too; null when there is none to send. */
-    private suspend fun send(): String? {
-        val text = host.text()
-        if (text.isNullOrEmpty()) return null
-        if (text == onDevice) return text
-        if (text.length > MAX_CHARS) {
-            Log.w(TAG) { "Not sending a clipboard of ${text.length} characters to the device" }
-            return null
-        }
-        // Before it is sent: the device may report it as a copy of its own before the call returns.
-        val before = onDevice
-        onDevice = text
+    private fun deviceKeepsItsOwn(hostText: String?) = passedOver?.let { it.hostText == hostText } == true
+
+    @OptIn(ExperimentalContracts::class)
+    private fun sendable(text: String?): Boolean {
+        contract { returns(true) implies (text != null) }
+        if (text.isNullOrEmpty()) return false
+        if (text.length <= MAX_CHARS) return true
+        Log.w(TAG) { "Not sending a clipboard of ${text.length} characters to the device" }
+        return false
+    }
+
+    private fun isShortLine(text: String) = text.length <= MAX_TYPED && '\n' !in text && '\r' !in text
+
+    private suspend fun send(text: String) {
+        var sent = false
         try {
             device.set(text)
-        } catch (e: IOException) {
-            onDevice = before
-            throw e
+            sent = true
+        } finally {
+            // Failed or cut short (the user left meanwhile), it may hold either text.
+            onDevice = if (sent) text else null
+            passedOver = null
         }
-        return text
     }
 
     /** Brings the copies made on the device over, for as long as it runs: while the device is shown. */
     suspend fun followDevice() {
         while (true) {
             try {
-                device.copies().collect { text ->
-                    lock.withLock {
-                        if (text != onDevice) {
-                            onDevice = text
-                            if (userIsThere()) host.set(text)
-                        }
-                    }
-                }
+                device.copies().collect { text -> lock.withLock { copied(text) } }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: IOException) {
@@ -170,6 +194,20 @@ class ClipboardSync(
             }
             delay(RETRY)
         }
+    }
+
+    private suspend fun copied(text: String) {
+        val before = onDevice
+        if (text.isEmpty()) {
+            onDevice = null
+            passedOver = if (focused || justLeft()) PassedOver(host.text()) else null
+            return
+        }
+        if (text == before) return
+        onDevice = text
+        passedOver = null
+        // One that arrives after the user left gives way to what they copied since.
+        if (focused || (justLeft() && host.text().let { it == null || it == before })) host.set(text)
     }
 
     companion object {

@@ -203,4 +203,17 @@ class LiveDeviceClipboardUiTest {
         compose.waitUntil(5_000) { phone.keys.size == 3 }
         assertEquals(listOf(DeviceKey.COPY, DeviceKey.CUT, DeviceKey.PASTE), phone.keys.toList())
     }
+
+    @Test
+    fun altGrLettersAreNotShortcuts() {
+        show()
+        clickDevice()
+        // AltGr reports Ctrl+Alt on Windows: a Polish "ź" (AltGr+X) must not cut the selection.
+        compose.onRoot().performKeyInput {
+            withKeyDown(Key.CtrlLeft) { withKeyDown(Key.AltRight) { pressKey(Key.X) } }
+            withKeyDown(Key.CtrlLeft) { pressKey(Key.C) }
+        }
+        compose.waitUntil(5_000) { DeviceKey.COPY in phone.keys }
+        assertEquals(listOf(DeviceKey.COPY), phone.keys.toList())
+    }
 }

@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
@@ -279,8 +280,10 @@ fun LiveDeviceScreen(
                     val s = current ?: return@onKeyEvent false
                     if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
                     val key = keyOf(event.key)
+                    // Not with Alt: AltGr is Ctrl+Alt on Windows, and types letters of its own.
+                    val shortcut = (event.isCtrlPressed || event.isMetaPressed) && !event.isAltPressed
                     when {
-                        (event.isCtrlPressed || event.isMetaPressed) && event.key == Key.V -> {
+                        shortcut && event.key == Key.V -> {
                             if (clipboardSync != null) {
                                 input.trySend { clipboardSync.paste(s) }
                             } else {
@@ -290,7 +293,7 @@ fun LiveDeviceScreen(
                             true
                         }
 
-                        (event.isCtrlPressed || event.isMetaPressed) && (event.key == Key.C || event.key == Key.X) -> {
+                        shortcut && (event.key == Key.C || event.key == Key.X) -> {
                             // What the device copies comes back by the sync.
                             input.trySend { s.key(if (event.key == Key.C) DeviceKey.COPY else DeviceKey.CUT) }
                             true

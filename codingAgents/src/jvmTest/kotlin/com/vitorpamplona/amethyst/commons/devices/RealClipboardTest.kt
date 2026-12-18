@@ -43,7 +43,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The clipboard against devices that run now, with an empty text field focused on each:
+ * The clipboard against devices that run now, with a text field focused on each:
  * `CLIPBOARD_IT_ANDROID=<emulator serial> CLIPBOARD_IT_IOS=<booted udid> ./gradlew
  * :codingAgents:test --tests '*RealClipboardTest*'`. Skipped without them. A stand-in plays the
  * computer's clipboard, so the real one is never touched. Leaves the field filled.
@@ -73,6 +73,9 @@ class RealClipboardTest {
         delay(3_000)
 
         sync.focus()
+        // Over whatever the field holds, so it can run again.
+        selectAll()
+        delay(500)
         sync.paste(connection.screen())
         delay(1_500)
         // Typed after it, so what comes back isn't just what went in.
@@ -112,10 +115,11 @@ class RealClipboardTest {
                 // Its own companion, and no IosBackend: that one looks after the copies it finds.
                 IdbCompanion.start(tools.idbCompanion!!, udid, log).use { companion ->
                     val connection = SimulatorConnection(udid, companion.client, Simctl(File("/usr/bin/xcrun"), ProcessCommandRunner), companion.client.describe())
+                    val selectAll = suspend { companion.client.hid(listOf(HidStep.Key(227, true), HidStep.Key(4, true), HidStep.Key(4, false), HidStep.Key(227, false))) }
                     // What any companion can type: for the rest iOS asks, and someone has to answer.
-                    roundTrip(connection, scope, "gm ${System.currentTimeMillis()}") {
-                        companion.client.hid(listOf(HidStep.Key(227, true), HidStep.Key(4, true), HidStep.Key(4, false), HidStep.Key(227, false)))
-                    }
+                    roundTrip(connection, scope, "gm ${System.currentTimeMillis()}", selectAll)
+                    // The longest line the panel types: every key of it has to arrive.
+                    roundTrip(connection, scope, (0 until 200).joinToString("") { "%04dx".format(it) }, selectAll)
                 }
             }
         } finally {
