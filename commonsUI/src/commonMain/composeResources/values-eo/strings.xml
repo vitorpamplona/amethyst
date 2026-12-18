@@ -4040,4 +4040,10 @@
     <string name="assistant_card_repository_state">Subskribi la branĉojn de la Nostr-deponejo %1$s</string>
     <string name="assistant_card_repository_details">Detaloj: %1$s</string>
     <string name="assistant_card_repository_signed_as">Subskribita kiel %1$s</string>
+    <string name="spam_flagged_title">Markita kiel spamo</string>
+    <string name="spam_flagged_explainer">Amethyst kaŝis ĉi tiun uzanton, ĉar la sama afiŝo ripetiĝis 5 aŭ pli da fojoj en la lastaj 3 monatoj. Se vi malblokos ĝin, la spamfiltrilo ne markos ĝin denove.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">Vidita %1$d fojon</item>
+        <item quantity="other">Vidita %1$d fojojn</item>
+    </plurals>
 </resources>

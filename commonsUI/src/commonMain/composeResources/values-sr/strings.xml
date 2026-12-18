@@ -4070,4 +4070,11 @@
     <string name="assistant_card_repository_state">Potpiši grane Nostr repozitorijuma %1$s</string>
     <string name="assistant_card_repository_details">Detalji: %1$s</string>
     <string name="assistant_card_repository_signed_as">Potpisano kao %1$s</string>
+    <string name="spam_flagged_title">Označeno kao spam</string>
+    <string name="spam_flagged_explainer">Amethyst je sakrio ovog korisnika jer je ista objava ponovljena 5 ili više puta u poslednja 3 meseca. Ako ga odblokirate, filter za spam ga više neće označiti.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">Viđeno %1$d put</item>
+        <item quantity="few">Viđeno %1$d puta</item>
+        <item quantity="other">Viđeno %1$d puta</item>
+    </plurals>
 </resources>

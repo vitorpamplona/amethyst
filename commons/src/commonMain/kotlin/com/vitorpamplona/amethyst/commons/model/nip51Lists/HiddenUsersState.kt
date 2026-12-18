@@ -202,6 +202,21 @@ class HiddenUsersState(
 
     fun isHidden(pubkeyHex: HexKey) = pubkeyHex in transientHiddenUsers.value
 
+    /**
+     * Users cleared of spam that this session knows of: the filter must not flag them again. Set
+     * from the tap on, before the mark on their contact card is signed, and for an account that
+     * can't sign one.
+     */
+    private val notSpamUsers = MutableStateFlow<Set<String>>(emptySet())
+
+    /** Shows [pubkeyHex] and keeps the spam filter from flagging them again. */
+    fun markNotSpam(pubkeyHex: HexKey) {
+        notSpamUsers.update { it + pubkeyHex }
+        showUser(pubkeyHex)
+    }
+
+    fun isNotSpam(pubkeyHex: HexKey) = pubkeyHex in notSpamUsers.value
+
     /** Hides [pubkeyHex] at once, while a mute of them is being signed. */
     fun beginHide(pubkeyHex: HexKey) {
         pendingHiddenUsers.update { it + pubkeyHex }

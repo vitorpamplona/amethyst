@@ -89,4 +89,22 @@ class AntiSpamFilterTest {
         (1..6).forEach { recent.isSpam(article(it, daysAgo(1)), null) }
         assertTrue(recent.hidesAuthor())
     }
+
+    @Test
+    fun theRepeatedPostsSayWhatGotTheAuthorFlagged() {
+        val filter = AntiSpamFilter()
+        val times = (1..5).map { daysAgo(it) }
+        times.take(4).forEachIndexed { i, time -> filter.isSpam(note(i, time), null) }
+        assertEquals(emptyList(), filter.repeatedPosts(author))
+
+        filter.isSpam(note(4, times[4]), null)
+        // The same copy again, from another relay, is not one more.
+        filter.isSpam(note(4, times[4]), null)
+
+        val posts = filter.repeatedPosts(author)
+        assertEquals(1, posts.size)
+        assertEquals(text, posts[0].sample.content)
+        assertEquals(times, posts[0].postedAt)
+        assertEquals(emptyList(), filter.repeatedPosts("b".repeat(64)))
+    }
 }

@@ -4555,7 +4555,7 @@ class Account(
         hiddenUsers.endHide(pubkeyHex)
         hiddenUsers.beginShow(pubkeyHex)
         val wasFlaggedAsSpam = hiddenUsers.isHidden(pubkeyHex)
-        hiddenUsers.showUser(pubkeyHex)
+        if (wasFlaggedAsSpam) hiddenUsers.markNotSpam(pubkeyHex)
         try {
             coroutineScope {
                 launch { editList(blockPeopleList) { blockPeopleList.showUser(pubkeyHex) } }
@@ -4563,20 +4563,32 @@ class Account(
             }
         } catch (e: Throwable) {
             hiddenUsers.endShow(pubkeyHex)
-            if (wasFlaggedAsSpam) hiddenUsers.hideUser(pubkeyHex)
             throw e
         }
         scope.launch {
             withTimeoutOrNull(PENDING_HIDE_TIMEOUT_MS) { hiddenUsers.awaitShown(pubkeyHex) }
             hiddenUsers.endShow(pubkeyHex)
         }
+        if (wasFlaggedAsSpam) publishNotSpam(pubkeyHex)
+    }
+
+    /**
+     * Saves that the user cleared [pubkeyHex] of spam on their contact card, encrypted, so the
+     * filter skips them after a restart and on other devices. Without a key to sign it, or if this
+     * fails, they stay cleared for this session.
+     */
+    private suspend fun publishNotSpam(pubkeyHex: HexKey) {
+        if (!isWriteable()) return
+        userAssertions.markNotSpam(pubkeyHex)?.let { sendMyPublicAndPrivateOutbox(it) }
     }
 
     suspend fun showUsers(pubkeys: List<HexKey>) {
         if (pubkeys.isEmpty()) return
         editList(blockPeopleList) { blockPeopleList.showUsers(pubkeys) }
         editList(muteList) { muteList.showUsers(pubkeys) }
-        pubkeys.forEach { hiddenUsers.showUser(it) }
+        val flagged = pubkeys.filter { hiddenUsers.isHidden(it) }
+        flagged.forEach { hiddenUsers.markNotSpam(it) }
+        flagged.forEach { publishNotSpam(it) }
     }
 
     suspend fun showWords(words: List<String>) {
@@ -5456,9 +5468,30 @@ class Account(
                     if (!hiddenUsers.isHidden(spammer.pubkeyHex) &&
                         spammer.shouldHide() &&
                         spammer.pubkeyHex != userProfile().pubkeyHex &&
-                        spammer.pubkeyHex !in followingKeySet()
+                        spammer.pubkeyHex !in followingKeySet() &&
+                        !hiddenUsers.isNotSpam(spammer.pubkeyHex)
                     ) {
-                        hiddenUsers.hideUser(spammer.pubkeyHex)
+                        if (userAssertions.isNotSpam(spammer.pubkeyHex)) {
+                            hiddenUsers.markNotSpam(spammer.pubkeyHex)
+                        } else {
+                            hiddenUsers.hideUser(spammer.pubkeyHex)
+                        }
+                    }
+                }
+            }
+        }
+
+        // The card that clears a user can arrive after their posts got them flagged.
+        scope.launch {
+            cache.live.newEventBundles.collect { newNotes ->
+                newNotes.forEach { note ->
+                    val card = note.event as? UserAssertionEvent ?: return@forEach
+                    val about = card.aboutUser()
+                    if (card.pubKey == signer.pubKey && hiddenUsers.isHidden(about)) {
+                        // Apart from the collector: a remote signer can take seconds to decrypt.
+                        scope.launch {
+                            if (userAssertions.decryptionCache.isNotSpam(card)) hiddenUsers.markNotSpam(about)
+                        }
                     }
                 }
             }

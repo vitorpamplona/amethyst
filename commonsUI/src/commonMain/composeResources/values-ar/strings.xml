@@ -4489,4 +4489,14 @@
     <string name="assistant_card_repository_state">توقيع فروع مستودع Nostr %1$s</string>
     <string name="assistant_card_repository_details">التفاصيل: %1$s</string>
     <string name="assistant_card_repository_signed_as">يُوقَّع باسم %1$s</string>
+    <string name="spam_flagged_title">تم تصنيفه كمزعج</string>
+    <string name="spam_flagged_explainer">أخفى Amethyst هذا المستخدم لأن المنشور نفسه تكرر 5 مرات أو أكثر خلال آخر 3 أشهر. إذا ألغيت حظره، فلن يصنفه مرشح الرسائل المزعجة كمزعج مرة أخرى.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="zero">لم يظهر أي مرة (%1$d)</item>
+        <item quantity="one">ظهر مرة واحدة (%1$d)</item>
+        <item quantity="two">ظهر مرتين (%1$d)</item>
+        <item quantity="few">ظهر %1$d مرات</item>
+        <item quantity="many">ظهر %1$d مرة</item>
+        <item quantity="other">ظهر %1$d مرة</item>
+    </plurals>
 </resources>

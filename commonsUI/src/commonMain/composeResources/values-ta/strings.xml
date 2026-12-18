@@ -4040,4 +4040,10 @@
     <string name="assistant_card_repository_state">Nostr களஞ்சியம் %1$s-இன் கிளைகளில் கையொப்பமிடு</string>
     <string name="assistant_card_repository_details">விவரங்கள்: %1$s</string>
     <string name="assistant_card_repository_signed_as">%1$s எனக் கையொப்பமிடப்படும்</string>
+    <string name="spam_flagged_title">ஸ்பேம் எனக் குறிக்கப்பட்டது</string>
+    <string name="spam_flagged_explainer">கடந்த 3 மாதங்களில் ஒரே இடுகை 5 அல்லது அதற்கு மேற்பட்ட முறை மீண்டும் வந்ததால் Amethyst இந்தப் பயனரை மறைத்தது. நீங்கள் தடையை நீக்கினால், ஸ்பேம் வடிகட்டி அவரை மீண்டும் குறிக்காது.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">%1$d முறை காணப்பட்டது</item>
+        <item quantity="other">%1$d முறை காணப்பட்டது</item>
+    </plurals>
 </resources>

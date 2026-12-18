@@ -12198,4 +12198,12 @@
     <string name="assistant_card_repository_state">Подписать ветки Nostr-репозитория %1$s</string>
     <string name="assistant_card_repository_details">Подробности: %1$s</string>
     <string name="assistant_card_repository_signed_as">Подпись от имени %1$s</string>
+    <string name="spam_flagged_title">Отмечен как спам</string>
+    <string name="spam_flagged_explainer">Amethyst скрыл этого пользователя, потому что один и тот же пост повторился 5 или более раз за последние 3 месяца. Если вы его разблокируете, спам-фильтр больше не будет его отмечать.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">Замечено %1$d раз</item>
+        <item quantity="few">Замечено %1$d раза</item>
+        <item quantity="many">Замечено %1$d раз</item>
+        <item quantity="other">Замечено %1$d раза</item>
+    </plurals>
 </resources>

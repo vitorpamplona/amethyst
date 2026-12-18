@@ -25,6 +25,7 @@ import com.vitorpamplona.quartz.nip01Core.core.TagArray
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip51Lists.PrivateTagArrayEventCache
 import com.vitorpamplona.quartz.nip85TrustedAssertions.users.UserAssertionEvent
+import com.vitorpamplona.quartz.nip85TrustedAssertions.users.isNotSpam
 import com.vitorpamplona.quartz.nip85TrustedAssertions.users.petName
 import com.vitorpamplona.quartz.nip85TrustedAssertions.users.summary
 
@@ -42,6 +43,9 @@ class UserAssertionDecryptionCache(
     suspend fun petName(event: UserAssertionEvent) = cachedPrivateCards.mergeTagList(event).petName()
 
     suspend fun summary(event: UserAssertionEvent) = cachedPrivateCards.mergeTagList(event).summary()
+
+    /** Whether the account cleared the card's user of spam. Only the encrypted mark counts. */
+    suspend fun isNotSpam(event: UserAssertionEvent) = cachedPrivateCards.privateTags(event)?.isNotSpam() == true
 
     /**
      * The decrypted petname and summary plus the card's full decrypted tag list,

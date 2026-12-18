@@ -4308,4 +4308,12 @@
     <string name="assistant_card_repository_state">Підписати гілки Nostr-репозиторію %1$s</string>
     <string name="assistant_card_repository_details">Подробиці: %1$s</string>
     <string name="assistant_card_repository_signed_as">Підпис від імені %1$s</string>
+    <string name="spam_flagged_title">Позначено як спам</string>
+    <string name="spam_flagged_explainer">Amethyst приховав цього користувача, бо той самий допис повторився 5 або більше разів за останні 3 місяці. Якщо ви його розблокуєте, спам-фільтр більше його не позначатиме.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">Помічено %1$d раз</item>
+        <item quantity="few">Помічено %1$d рази</item>
+        <item quantity="many">Помічено %1$d разів</item>
+        <item quantity="other">Помічено %1$d раза</item>
+    </plurals>
 </resources>

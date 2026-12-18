@@ -3952,4 +3952,10 @@
     <string name="assistant_card_repository_state">Nostr repozitoriysi %1$s tarmoqlarini imzolash</string>
     <string name="assistant_card_repository_details">Tafsilotlar: %1$s</string>
     <string name="assistant_card_repository_signed_as">%1$s nomidan imzolanadi</string>
+    <string name="spam_flagged_title">Spam deb belgilangan</string>
+    <string name="spam_flagged_explainer">Amethyst bu foydalanuvchini yashirdi, chunki oxirgi 3 oyda bir xil post 5 yoki undan ko‘p marta takrorlangan. Blokdan chiqarsangiz, spam filtri uni qayta belgilamaydi.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">%1$d marta ko‘rilgan</item>
+        <item quantity="other">%1$d marta ko‘rilgan</item>
+    </plurals>
 </resources>

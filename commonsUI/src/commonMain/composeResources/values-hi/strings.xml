@@ -11274,4 +11274,10 @@
     <string name="assistant_card_repository_state">Nostr रिपॉज़िटरी %1$s की ब्रांच पर हस्ताक्षर करें</string>
     <string name="assistant_card_repository_details">विवरण: %1$s</string>
     <string name="assistant_card_repository_signed_as">%1$s के रूप में हस्ताक्षरित</string>
+    <string name="spam_flagged_title">स्पैम के रूप में चिह्नित</string>
+    <string name="spam_flagged_explainer">Amethyst ने इस प्रयोक्ता को छिपाया क्योंकि पिछले 3 महीनों में वही पत्र 5 या अधिक बार दोहराया गया। यदि आप इन्हें अबाधित करते हैं तो स्पैम छलनी इन्हें पुनः चिह्नित नहीं करेगी।</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">%1$d बार देखा गया</item>
+        <item quantity="other">%1$d बार देखा गया</item>
+    </plurals>
 </resources>

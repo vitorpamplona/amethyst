@@ -32,6 +32,7 @@ import com.vitorpamplona.quartz.nip01Core.signers.NostrSigner
 import com.vitorpamplona.quartz.nip02FollowList.ContactListEvent
 import com.vitorpamplona.quartz.nip02FollowList.petnames.PetnameResolver
 import com.vitorpamplona.quartz.nip85TrustedAssertions.users.UserAssertionEvent
+import com.vitorpamplona.quartz.nip85TrustedAssertions.users.notSpam
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.IO
@@ -208,6 +209,19 @@ class UserAssertionsState(
     suspend fun petName(target: HexKey): String? = getCard(target)?.let { decryptionCache.petName(it) }
 
     suspend fun summary(target: HexKey): String? = getCard(target)?.let { decryptionCache.summary(it) }
+
+    /** Whether the account's card about [target] says they are not a spammer. */
+    suspend fun isNotSpam(target: HexKey): Boolean = getCard(target)?.let { decryptionCache.isNotSpam(it) } == true
+
+    /**
+     * Builds the new signed card that clears [target] of spam, keeping their nickname and every
+     * other tag, or null when their card already says so. The caller publishes it.
+     */
+    suspend fun markNotSpam(target: HexKey): UserAssertionEvent? {
+        val existing = getCard(target) ?: return UserAssertionEvent.create(targetUser = target, signer = signer, privateInitializer = { notSpam() })
+        if (decryptionCache.isNotSpam(existing)) return null
+        return signer.sign(UserAssertionEvent.updateNotSpam(existing, true, signer))
+    }
 
     /**
      * Builds the new signed card for [target] with the given petname and summary

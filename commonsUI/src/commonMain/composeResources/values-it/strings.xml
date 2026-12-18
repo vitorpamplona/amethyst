@@ -3915,4 +3915,10 @@
     <string name="assistant_card_repository_state">Firma i rami del repository Nostr %1$s</string>
     <string name="assistant_card_repository_details">Dettagli: %1$s</string>
     <string name="assistant_card_repository_signed_as">Firmato come %1$s</string>
+    <string name="spam_flagged_title">Segnalato come spam</string>
+    <string name="spam_flagged_explainer">Amethyst ha nascosto questo utente perché lo stesso post è stato ripetuto 5 o più volte negli ultimi 3 mesi. Se lo sblocchi, il filtro antispam non lo segnalerà più.</string>
+    <plurals name="spam_repeated_times">
+        <item quantity="one">Visto %1$d volta</item>
+        <item quantity="other">Visto %1$d volte</item>
+    </plurals>
 </resources>

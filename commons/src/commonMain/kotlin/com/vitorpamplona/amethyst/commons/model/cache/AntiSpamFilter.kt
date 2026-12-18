@@ -21,6 +21,7 @@
 package com.vitorpamplona.amethyst.commons.model.cache
 
 import androidx.collection.LruCache
+import androidx.compose.runtime.Immutable
 import com.vitorpamplona.amethyst.commons.model.toNIP19OrFallback
 import com.vitorpamplona.amethyst.commons.util.KmpLock
 import com.vitorpamplona.amethyst.commons.util.njumpLink
@@ -38,11 +39,21 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 data class Spammer(
     val pubkeyHex: HexKey,
-    var duplicatedEventIds: Set<HexKey>,
-    var duplicatedEventAddresses: Set<Address>,
+    /** One of the copies: they all have this content and these tags. */
+    val sample: Event,
+    /** The copies by id, each with its created_at. */
+    var duplicatedEventIds: Map<HexKey, Long>,
+    var duplicatedEventAddresses: Map<Address, Long>,
 ) {
     fun shouldHide() = duplicatedEventIds.size >= 5 || duplicatedEventAddresses.size >= 5
 }
+
+/** A post one author repeated: [sample] is one copy and [postedAt] is when each was created, newest first. */
+@Immutable
+data class RepeatedPost(
+    val sample: Event,
+    val postedAt: List<Long>,
+)
 
 class AntiSpamFilter(
     /**
@@ -51,8 +62,14 @@ class AntiSpamFilter(
      */
     private val host: () -> LocalCacheHost = { LocalCacheHost },
 ) {
-    val recentEventIds = LruCache<Int, String>(2000)
-    val recentAddressables = LruCache<Int, Address>(2000)
+    /** The first event seen with each content, kept light: the event itself is the cache's. */
+    class Seen<K>(
+        val key: K,
+        val createdAt: Long,
+    )
+
+    val recentEventIds = LruCache<Int, Seen<HexKey>>(2000)
+    val recentAddressables = LruCache<Int, Seen<Address>>(2000)
     val spamMessages = LruCache<Int, Spammer>(1000)
 
     var active: Boolean = true
@@ -92,7 +109,7 @@ class AntiSpamFilter(
             // normal event
             // existingAddress may be null if the first duplicate was evicted from the LRU cache
             // while the spammer record still matches this hash.
-            val existingAddress = recentAddressables[hash]
+            val existingAddress = recentAddressables[hash]?.key
             val knownSpammer = spamMessages[hash]
             if (
                 (existingAddress != null && existingAddress != address) ||
@@ -127,10 +144,10 @@ class AntiSpamFilter(
                 return true
             }
 
-            recentAddressables.put(hash, address)
+            recentAddressables.put(hash, Seen(address, event.createdAt))
         } else {
             // normal event
-            val existingEvent = recentEventIds[hash]
+            val existingEvent = recentEventIds[hash]?.key
             val knownSpammer = spamMessages[hash]
             if (
                 (existingEvent != null && existingEvent != event.id) ||
@@ -166,7 +183,7 @@ class AntiSpamFilter(
                 return true
             }
 
-            recentEventIds.put(hash, event.id)
+            recentEventIds.put(hash, Seen(event.id, event.createdAt))
         }
 
         return false
@@ -188,29 +205,46 @@ class AntiSpamFilter(
                     if (event is AddressableEvent) {
                         Spammer(
                             pubkeyHex = event.pubKey,
-                            duplicatedEventIds = setOf(),
-                            duplicatedEventAddresses = setOfNotNull(recentAddressables[hashCode], event.address()),
+                            sample = event,
+                            duplicatedEventIds = emptyMap(),
+                            duplicatedEventAddresses = copies(recentAddressables[hashCode], event.address(), event.createdAt),
                         )
                     } else {
                         Spammer(
                             pubkeyHex = event.pubKey,
-                            duplicatedEventIds = setOfNotNull(recentEventIds[hashCode], event.id),
-                            duplicatedEventAddresses = setOf(),
+                            sample = event,
+                            duplicatedEventIds = copies(recentEventIds[hashCode], event.id, event.createdAt),
+                            duplicatedEventAddresses = emptyMap(),
                         )
                     }
                 spamMessages.put(hashCode, newSpammer)
                 newSpammer
             } else {
                 if (event is AddressableEvent) {
-                    spammer.duplicatedEventAddresses += event.address()
+                    spammer.duplicatedEventAddresses += event.address() to event.createdAt
                 } else {
-                    spammer.duplicatedEventIds += event.id
+                    spammer.duplicatedEventIds += event.id to event.createdAt
                 }
                 spammer
             }
         }
 
+    private fun <K> copies(
+        first: Seen<K>?,
+        key: K,
+        createdAt: Long,
+    ): Map<K, Long> = if (first == null) mapOf(key to createdAt) else mapOf(first.key to first.createdAt, key to createdAt)
+
     val flowSpam = MutableStateFlow(AntiSpamState(this))
+
+    /** The posts that got [pubkeyHex] flagged, the most repeated first. Kept for this session only. */
+    fun repeatedPosts(pubkeyHex: HexKey): List<RepeatedPost> =
+        spamMessages
+            .snapshot()
+            .values
+            .filter { it.pubkeyHex == pubkeyHex && it.shouldHide() }
+            .map { RepeatedPost(it.sample, (it.duplicatedEventIds.values + it.duplicatedEventAddresses.values).sortedDescending()) }
+            .sortedByDescending { it.postedAt.size }
 
     companion object {
         /** Only events created in the last three months can be spam. */
