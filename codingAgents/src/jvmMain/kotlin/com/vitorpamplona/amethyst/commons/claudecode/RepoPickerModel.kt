@@ -49,10 +49,8 @@ class RepoPickerModel(
     /** GitHub's search for what was typed ([RepoCatalog.searchGitHub]). */
     private val searchGitHub: suspend (String) -> List<RepoCandidate> = { RepoCatalog.searchGitHub(it) },
 ) {
-    private val savedGroups = MutableStateFlow(service.agentWorkspaces.groups())
-
-    /** The repository groups saved before, the last used first. */
-    val repoGroups: StateFlow<List<RepoGroup>> = savedGroups.asStateFlow()
+    /** The repository groups saved before, the last used first; a workstream's "Last used" as soon as it cloned. */
+    val repoGroups: StateFlow<List<RepoGroup>> = service.agentWorkspaces.groupsFlow
 
     /** Saves [urls] under [name], to pick together next time. */
     fun saveGroup(
@@ -65,7 +63,6 @@ class RepoPickerModel(
         } catch (e: IOException) {
             Log.w(TAG, "Could not save the group", e)
         }
-        savedGroups.value = service.agentWorkspaces.groups()
     }
 
     fun deleteGroup(name: String) {
@@ -74,7 +71,6 @@ class RepoPickerModel(
         } catch (e: IOException) {
             Log.w(TAG, "Could not remove the group", e)
         }
-        savedGroups.value = service.agentWorkspaces.groups()
     }
 
     private val repoQuery = MutableStateFlow("")
