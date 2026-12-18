@@ -485,6 +485,27 @@ class RelayCheckupEngineTest {
             roles.forEach { role -> assertTrue(state.role(walled, role).verdict != RelayVerdict.NEEDS_LOGIN, state.role(walled, role).toString()) }
         }
 
+    /** auth.nostr1.com: nothing is written or read before a login; any login may write. */
+    private class LoginForEverything(
+        relay: NormalizedRelayUrl,
+    ) : DmReadsNeedAuth(relay) {
+        override fun accept(cmd: EventCmd): PolicyResult<EventCmd> = if (isAuthenticated()) PolicyResult.Accepted(cmd) else PolicyResult.Rejected("auth-required: you must auth")
+    }
+
+    @Test
+    fun dmRelayThatTakesWrapsFromAnyoneLoggedInIsGood() =
+        runBlocking {
+            val walled = url(7838)
+            policy(walled) { LoginForEverything(walled) }
+            val (_, state) = runCheckup(Subject(mapOf(RelayRole.DM_INBOX to listOf(walled))), setOf(RelayRole.DM_INBOX))
+
+            val dm = state.role(walled, RelayRole.DM_INBOX)
+            val write = dm.checks.firstNotNullOf { it as? RelayCheck.Write }
+            assertEquals(WriteOutcome.ACCEPTED, write.outcome, write.toString())
+            assertTrue(write.afterLogin)
+            assertTrue(dm.verdict != RelayVerdict.TRUSTED_ONLY, dm.toString())
+        }
+
     @Test
     fun outboxThatTurnsLoggedInReadersAwayNeedsLogin() =
         runBlocking {

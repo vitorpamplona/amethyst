@@ -26,10 +26,10 @@ import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.DONE_REASON_E
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PublishResult
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.fetchAllWithHooks
 import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.publishAndCollectResults
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.publishAwaitingOkThroughAuth
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.TimeSource
 
@@ -116,7 +116,7 @@ object RelayProbes {
         return ReadAnswer(result?.doneReasons?.get(relay), error, start.elapsedNow().inWholeMilliseconds, served)
     }
 
-    /** One relay's answer to a probe event: [result] the OK, [afterLogin] when it took it only on the second try. */
+    /** One relay's answer to a probe event: [result] the OK, [afterLogin] when that OK came after the client logged in. */
     class WriteAnswer(
         val result: PublishResult,
         val afterLogin: Boolean,
@@ -124,8 +124,9 @@ object RelayProbes {
 
     /**
      * Publishes [event] to [relays] on [client] and collects each OK. A relay that refused it with
-     * `auth-required:` is asked once more after [AUTH_SETTLE_MS], by which time a client with a
-     * NIP-42 responder has answered its challenge.
+     * `auth-required:` is asked again once the client's NIP-42 responder has answered its challenge,
+     * on the same connection: left idle in between, the pool would drop it and the second try would
+     * meet a fresh, logged-out one. That is how any app's send ends there, so it is the answer.
      */
     suspend fun writeThroughAuth(
         client: INostrClient,
@@ -134,17 +135,19 @@ object RelayProbes {
         timeoutS: Long = WRITE_TIMEOUT_S,
     ): Map<NormalizedRelayUrl, WriteAnswer> {
         if (relays.isEmpty()) return emptyMap()
-        val answers = HashMap<NormalizedRelayUrl, WriteAnswer>()
-        client.publishAndCollectResults(event, relays, timeoutS).forEach { (relay, result) -> answers[relay] = WriteAnswer(result, false) }
-        // The client answers the relay's AUTH challenge as it refuses: logged in, ask once more.
-        val loginFirst = answers.filterValues { RelayCheckClassifier.writeOutcomeOf(it.result, null) == WriteOutcome.AUTH_REQUIRED }.keys
-        if (loginFirst.isNotEmpty()) {
-            delay(AUTH_SETTLE_MS)
-            client.publishAndCollectResults(event, loginFirst, timeoutS).forEach { (relay, retry) ->
-                if (retry.accepted) answers[relay] = WriteAnswer(retry, true)
+        relays.forEach(client::keepConnected)
+        try {
+            val answers = HashMap<NormalizedRelayUrl, WriteAnswer>()
+            client.publishAndCollectResults(event, relays, timeoutS).forEach { (relay, result) -> answers[relay] = WriteAnswer(result, false) }
+            val loginFirst = answers.filterValues { RelayCheckClassifier.writeOutcomeOf(it.result, null) == WriteOutcome.AUTH_REQUIRED }.keys.toSet()
+            client.publishAwaitingOkThroughAuth(event, loginFirst, timeoutS).forEach { (relay, retry) ->
+                // Silence after the login says less than the refusal before it.
+                if (!retry.isTransportFailure) answers[relay] = WriteAnswer(retry, afterLogin = RelayCheckClassifier.writeOutcomeOf(retry, null) != WriteOutcome.AUTH_REQUIRED)
             }
+            return answers
+        } finally {
+            relays.forEach(client::releaseConnection)
         }
-        return answers
     }
 
     /** A REQ as the evidence shows it. */

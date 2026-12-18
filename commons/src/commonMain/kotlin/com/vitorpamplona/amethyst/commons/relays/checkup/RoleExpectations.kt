@@ -20,6 +20,8 @@
  */
 package com.vitorpamplona.amethyst.commons.relays.checkup
 
+import com.vitorpamplona.amethyst.commons.relayClient.account.nip01Notifications.AllNotificationKinds
+import com.vitorpamplona.amethyst.commons.relayClient.relay.PostsByRelayKinds
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageEvent
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageRelayListEvent
 import com.vitorpamplona.quartz.nip01Core.core.HexKey
@@ -120,7 +122,9 @@ object RoleExpectations {
             }
 
             RelayRole.INBOX -> {
-                Filter(tags = mapOf("p" to listOf(me)), since = since, until = until, limit = limit)
+                // What the notifications feed pages an inbox for. Without kinds, gift wraps (DMs, often spam)
+                // and others' follow lists would count too, and belong to other relays.
+                Filter(kinds = AllNotificationKinds, tags = mapOf("p" to listOf(me)), since = since, until = until, limit = limit)
             }
 
             RelayRole.DM_INBOX -> {
@@ -224,6 +228,13 @@ object RoleExpectations {
     /** True for the roles where a deletion the relay ignored is a problem, not just a note: messages the user wants gone stay. */
     fun mustDelete(role: RelayRole) = role == RelayRole.DM_INBOX
 
+    /**
+     * True when events the role's other relays have and this one lacks are this relay's fault. Not for
+     * DMs: each sender picks which of the user's DM relays to reach, and spam goes to the ones that
+     * take anything, so a careful relay always has fewer. The stranger's round trip tests it instead.
+     */
+    fun mustHoldWhatOthersHold(role: RelayRole) = role != RelayRole.DM_INBOX
+
     /** True for private storage: other people's posts there mean it is a public relay. */
     fun checksOthers(role: RelayRole) = role == RelayRole.PRIVATE_HOME
 
@@ -269,17 +280,19 @@ object RoleExpectations {
     /** True for the roles that hold nothing of the user and are tested by a sample read. */
     fun samples(role: RelayRole) = role == RelayRole.PROXY || role == RelayRole.FAVORITE
 
-    /** The sample read of [samples] roles: a few recent events of anyone. */
-    fun sampleFilter() = Filter(limit = 10)
-
-    /** The user's own profile, found the way a search relay serves: by a NIP-50 search for their name. */
-    fun ownProfileSearchFilter(
-        me: HexKey,
-        name: String,
-    ) = Filter(kinds = listOf(MetadataEvent.KIND), authors = listOf(me), search = name, limit = 1)
+    /**
+     * The sample read of [samples] roles: a few recent events of anyone, of the kinds a relay feed
+     * asks for. A REQ naming no kind also asks for private ones, and relays that guard those
+     * (nostr.wine) refuse it whole.
+     */
+    fun sampleFilter() = Filter(kinds = PostsByRelayKinds, limit = 10)
 
     /** What to search for when the app knows no name for the user: any word a search relay answers. */
     const val FALLBACK_SEARCH_TERM = "nostr"
 
+    /**
+     * The search check: profiles by name, as the app's own search asks. It names no author: some
+     * search relays (search.nos.today) take many seconds over a search limited to one.
+     */
     fun searchFilter(name: String) = Filter(kinds = listOf(MetadataEvent.KIND), search = name, limit = 50)
 }

@@ -202,7 +202,7 @@ class RelayCheckupEngine(
 
         fun pingOf(relay: NormalizedRelayUrl): Int? = lock.withLock { pings[relay] }
 
-        // The stranger probes this run published: never part of what a relay "should hold".
+        // The probes this run published, and the user's deletions of them: never part of what a relay "should hold".
         private val probeIds = HashSet<HexKey>()
 
         fun addProbe(id: HexKey) = lock.withLock { probeIds.add(id) }
@@ -267,6 +267,7 @@ class RelayCheckupEngine(
             deletionsLock.withLock {
                 deletions[probe.id] ?: runCatching<Event> { signAsUser(StrangerProbes.deletionOf(probe)) }
                     .onFailure { if (it is CancellationException) throw it }
+                    .onSuccess { addProbe(it.id) }
                     .also { deletions[probe.id] = it }
             }
 
@@ -558,7 +559,7 @@ class RelayCheckupEngine(
         // (search.nos.today) closes every REQ without one.
         val replaceableKinds = roles.filter { it != RelayRole.SEARCH }.flatMap { RoleExpectations.replaceableKinds(it) }.distinct()
         val newest = HashMap<Int, Long>()
-        val profileSearch = if (RelayRole.SEARCH in roles) ownProfileSearch() else null
+        val search = if (RelayRole.SEARCH in roles) RoleExpectations.searchFilter(searchTerm()) else null
         val searched = HashMap<Int, Long>()
         val connectFilters =
             buildList {
@@ -570,9 +571,9 @@ class RelayCheckupEngine(
                 // with a filter that names none, and that would read as a relay that refused us.
                 if (RelayRole.OUTBOX in roles) add(Filter(authors = listOf(me), limit = 5))
                 // Lists with nothing of the user's to compare still need one read to see the relay answer.
-                if (isEmpty()) add(profileSearch ?: Filter(kinds = listOf(MetadataEvent.KIND), authors = listOf(me), limit = 1))
+                if (isEmpty()) add(search ?: Filter(kinds = listOf(MetadataEvent.KIND), authors = listOf(me), limit = 1))
             }
-        val connectIsTheSearch = profileSearch != null && connectFilters.singleOrNull() === profileSearch
+        val connectIsTheSearch = search != null && connectFilters.singleOrNull() === search
         var mine = 0
         val onEvent: (Event) -> Unit = { event ->
             if (event.pubKey == me) {
@@ -672,11 +673,17 @@ class RelayCheckupEngine(
 
         roles.filter { RoleExpectations.searches(it) }.forEach { role ->
             phase(RelayCheckPhase.SEARCHING)
-            if (profileSearch != null && !connectIsTheSearch) {
-                val answer = RelayProbes.read(run.crawl, relay, listOf(profileSearch)) { if (it.pubKey == me) searched.keepNewest(it) }
-                evidence += Evidence(RelayProbes.reqText(listOf(profileSearch)), answer.summary())
-            }
-            perRole.getValue(role) += search(run, relay, nip11, evidence)
+            // A search-only relay already answered the search as its connect read.
+            val answered =
+                if (search == null || connectIsTheSearch) {
+                    true
+                } else {
+                    val answer = RelayProbes.read(run.crawl, relay, listOf(search)) { if (it.pubKey == me) searched.keepNewest(it) }
+                    evidence += Evidence(RelayProbes.reqText(listOf(search)), answer.summary())
+                    answer.reach == RelayReach.CONNECTED
+                }
+            val supports = nip11.info?.supported_nips?.contains("50") == true
+            perRole.getValue(role) += RelayCheck.Search(supports, searched.isNotEmpty(), RelayCheckClassifier.searchStatus(supports, answered), answered)
         }
 
         roles.filter { RoleExpectations.samples(it) }.forEach { role ->
@@ -697,7 +704,7 @@ class RelayCheckupEngine(
             val extra =
                 when {
                     role != RelayRole.SEARCH -> optionalStates(role, optional)
-                    profileSearch != null -> optionalStates(role, searched)
+                    subject.searchName() != null -> optionalStates(role, searched)
                     else -> persistentMapOf()
                 }
             if (kinds.isNotEmpty() || extra.isNotEmpty()) perRole.getValue(role).add(0, RelayCheck.Replaceables(kinds.toImmutableMap(), RelayCheckClassifier.replaceablesStatus(kinds), extra))
@@ -729,7 +736,7 @@ class RelayCheckupEngine(
                 .filter { it != RelayRole.SEARCH }
                 .flatMap { RoleExpectations.replaceableKinds(it) }
                 .distinct()
-        val profileSearch = if (RelayRole.SEARCH in previous.roles) ownProfileSearch() else null
+        val profileSearch = if (RelayRole.SEARCH in previous.roles && subject.searchName() != null) RoleExpectations.searchFilter(searchTerm()) else null
         if (kinds.isEmpty() && profileSearch == null) return previous
         val newest = HashMap<Int, Long>()
         val searched = HashMap<Int, Long>()
@@ -1199,33 +1206,11 @@ class RelayCheckupEngine(
             .toMap()
             .toImmutableMap()
 
-    /** The user's own profile, asked the way a search relay is used: a NIP-50 search for their name. */
-    private fun ownProfileSearch(): Filter? =
-        subject
-            .searchName()
-            ?.trim()
-            ?.takeIf { it.isNotEmpty() }
-            ?.let { RoleExpectations.ownProfileSearchFilter(subject.pubKey, it) }
+    /** Any search shows whether the relay searches; the user's name also shows whether it finds them. */
+    private fun searchTerm(): String = subject.searchName()?.trim()?.takeIf { it.isNotEmpty() } ?: RoleExpectations.FALLBACK_SEARCH_TERM
 
     private fun HashMap<Int, Long>.keepNewest(event: Event) {
         this[event.kind] = maxOf(this[event.kind] ?: 0, event.createdAt)
-    }
-
-    private suspend fun search(
-        run: Run,
-        relay: NormalizedRelayUrl,
-        nip11: Nip11Answer,
-        evidence: MutableList<Evidence>,
-    ): RelayCheck.Search {
-        val supports = nip11.info?.supported_nips?.contains("50") == true
-        // Any search shows whether the relay searches; the user's name also shows whether it finds them.
-        val term = subject.searchName()?.trim()?.takeIf { it.isNotEmpty() } ?: RoleExpectations.FALLBACK_SEARCH_TERM
-        val filter = RoleExpectations.searchFilter(term)
-        var found = false
-        val answer = RelayProbes.read(run.crawl, relay, listOf(filter)) { if (it.pubKey == subject.pubKey) found = true }
-        evidence += Evidence(RelayProbes.reqText(listOf(filter)), answer.summary())
-        val answered = answer.reach == RelayReach.CONNECTED
-        return RelayCheck.Search(supports, found, RelayCheckClassifier.searchStatus(supports, answered), answered)
     }
 
     /**
@@ -1257,7 +1242,12 @@ class RelayCheckupEngine(
                 expected = inWindow,
                 exact = own.complete && references.all { it.complete },
                 oldestFound = own.oldest,
-                status = if (own.served) RelayCheckClassifier.holdsStatus(ownIds.size, inWindow) else CheckStatus.WARN,
+                status =
+                    when {
+                        !own.served -> CheckStatus.WARN
+                        !RoleExpectations.mustHoldWhatOthersHold(role) -> CheckStatus.GOOD
+                        else -> RelayCheckClassifier.holdsStatus(ownIds.size, inWindow)
+                    },
             )
         if (!RoleExpectations.estimatesHistory(role)) return listOf(exact)
 
@@ -1303,9 +1293,9 @@ class RelayCheckupEngine(
 
         /**
          * A probe of an earlier run, left by a relay that ignores NIP-40 and NIP-09: an empty kind
-         * 1059 (the stranger's) or the private-storage probe.
+         * 1059 or an expiring like (the stranger's), the private-storage probe, or the deletion of one.
          */
-        fun isLeftoverProbe(event: Event) = isEphemeral(event.kind) || (event.kind == GiftWrapEvent.KIND && event.content.isEmpty()) || StrangerProbes.isPrivateItemProbe(event)
+        fun isLeftoverProbe(event: Event) = isEphemeral(event.kind) || (event.kind == GiftWrapEvent.KIND && event.content.isEmpty()) || StrangerProbes.isPrivateItemProbe(event) || StrangerProbes.isCleanupOrLikeProbe(event)
 
         /**
          * Ephemeral kinds (the write and mention probes among them) are never stored by a relay that
@@ -1314,8 +1304,12 @@ class RelayCheckupEngine(
          */
         fun isEphemeral(kind: Int) = kind in 20000..29999
 
-        /** A kind [isLeftoverProbe] can match: only the event itself tells a probe from a real one. */
-        fun mayBeLeftoverProbe(kind: Int) = kind == GiftWrapEvent.KIND || kind == AppSpecificDataEvent.KIND
+        /**
+         * A kind [isLeftoverProbe] can match: only the event itself tells a probe from a real one.
+         * Likes are left out: looking up every reaction a popular user got would cost more than the
+         * rare leftover is worth, and the app never keeps an expired one.
+         */
+        fun mayBeLeftoverProbe(kind: Int) = kind == GiftWrapEvent.KIND || kind == AppSpecificDataEvent.KIND || kind == DeletionRequestEvent.KIND
 
         /** Replaceable and addressable kinds: a relay keeps one version, so they are compared by `created_at`, not id. */
         fun isVersioned(kind: Int) = kind.isReplaceable() || kind.isAddressable()

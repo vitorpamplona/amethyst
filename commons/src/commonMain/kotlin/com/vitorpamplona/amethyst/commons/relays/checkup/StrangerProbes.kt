@@ -135,6 +135,13 @@ object StrangerProbes {
             add(ExpirationTag.assemble(maxOf(expiresAt, createdAt + 60)))
         }
 
+    /**
+     * True for a deletion ([deletionOf]) or a stranger's like ([reaction]) an earlier run left on a
+     * relay that ignores NIP-40. Only the Checkup gives either an expiration: a person's likes and
+     * deletions are meant to stay.
+     */
+    fun isCleanupOrLikeProbe(event: Event): Boolean = (event.kind == DeletionRequestEvent.KIND || event.kind == ReactionEvent.KIND) && event.expiration() != null
+
     /** True for the private-storage probe of an earlier run, left by a relay that ignores NIP-40 and NIP-09. */
     fun isPrivateItemProbe(event: Event): Boolean = event.kind == AppSpecificDataEvent.KIND && event.tags.any { it.size > 1 && it[0] == "d" && it[1] == PRIVATE_ITEM_D_TAG }
 }

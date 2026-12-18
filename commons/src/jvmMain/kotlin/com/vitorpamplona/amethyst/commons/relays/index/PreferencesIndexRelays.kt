@@ -86,7 +86,7 @@ class PreferencesIndexRelays(
          * behaviour for users who never open the settings UI.
          *
          * Note: `commons/AmethystDefaults.kt` also has
-         * `DefaultIndexerRelayList` (Purple Pages, Coracle …) which is
+         * `DefaultIndexerRelayList` (Coracle, Yabumi …) which is
          * more purpose-built for indexing. Adopting it is a separate
          * ticket — see the plan's "Out of Scope" section.
          */

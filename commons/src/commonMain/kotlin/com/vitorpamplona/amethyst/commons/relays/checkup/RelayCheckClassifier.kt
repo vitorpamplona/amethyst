@@ -306,8 +306,8 @@ object RelayCheckClassifier {
      *     logs in, or a key package relay that does not serve them to one who never logs in.
      *  8. POOR_INDEX / PARTIAL_INDEX: an indexer missing the follows' relay lists.
      *  9. PUBLIC: a private-storage relay that shows the user other people's posts.
-     * 10. MISSING_DATA: a replaceable missing, events missing next to the role's other relays, a
-     *     search that does not find the user, a sample read that came back empty.
+     * 10. MISSING_DATA: a replaceable missing, events missing next to the role's other relays (not
+     *     for DMs, [RoleExpectations.mustHoldWhatOthersHold]), a search that does not find the user, a sample read that came back empty.
      * 11. NO_DELETE: a DM inbox that kept the gift wrap the user deleted.
      * 12. STALE: an older copy of a replaceable than the newest the app knows.
      * 13. SLOW: a slow connection or read, or a write the relay rate-limited or never answered.
@@ -445,7 +445,7 @@ object RelayCheckClassifier {
         val search = checks.firstNotNullOfOrNull { it as? RelayCheck.Search }
         val sample = checks.firstNotNullOfOrNull { it as? RelayCheck.Sample }
         if (replaceables != null && replaceables.kinds.values.any { it == ReplaceableState.MISSING }) return RelayVerdict.MISSING_DATA
-        if (holds != null && holds.missing > 0) return RelayVerdict.MISSING_DATA
+        if (holds != null && holds.missing > 0 && RoleExpectations.mustHoldWhatOthersHold(role)) return RelayVerdict.MISSING_DATA
         if (search != null && search.status == CheckStatus.BAD) return RelayVerdict.MISSING_DATA
         if (sample != null && sample.events == 0) return RelayVerdict.MISSING_DATA
 

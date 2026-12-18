@@ -213,6 +213,9 @@ class RelayCheckClassifierTest {
         assertEquals(RelayVerdict.NOT_DELIVERED, v(RelayRole.DM_INBOX, base, listOf(accepted, delivered(false))))
         assertEquals(RelayVerdict.GOOD, v(RelayRole.DM_INBOX, base, listOf(accepted, delivered(true))))
         assertEquals(CheckStatus.BAD, RelayVerdict.NOT_DELIVERED.status)
+        // Gift wraps (spam, mostly) a sender left only on the user's other DM relays are not this one's fault.
+        assertEquals(RelayVerdict.GOOD, v(RelayRole.DM_INBOX, base, listOf(accepted, delivered(true), holds(0, 2))))
+        assertEquals(RelayVerdict.MISSING_DATA, v(RelayRole.INBOX, base, listOf(accepted, delivered(true), holds(0, 2))))
 
         val strangerGotIt = RelayCheck.LoggedInStranger(2, null, RelayCheckClassifier.anonymousStatus(true, 2, false, true))
         assertEquals(RelayVerdict.LEAKY, v(RelayRole.DM_INBOX, base, listOf(accepted, delivered(true), anonymous(true, 0, true), strangerGotIt)))

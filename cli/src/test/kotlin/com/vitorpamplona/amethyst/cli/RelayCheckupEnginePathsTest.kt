@@ -30,6 +30,7 @@ import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRoleResult
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayVerdict
 import com.vitorpamplona.amethyst.commons.relays.checkup.ReplaceableState
 import com.vitorpamplona.amethyst.commons.relays.checkup.RoleExpectations
+import com.vitorpamplona.amethyst.commons.relays.checkup.StrangerProbes
 import com.vitorpamplona.amethyst.commons.relays.checkup.WriteOutcome
 import com.vitorpamplona.quartz.marmot.mip00KeyPackages.KeyPackageEvent
 import com.vitorpamplona.quartz.nip01Core.core.Event
@@ -330,6 +331,74 @@ class RelayCheckupEnginePathsTest {
             assertTrue(reqs.isNotEmpty() && reqs.all { "\"search\"" in it.sent }, result.evidence.toString())
             val profileState = result.role(RelayRole.SEARCH).checks.firstNotNullOf { it as? RelayCheck.Replaceables }
             assertEquals(ReplaceableState.CURRENT, profileState.optional[MetadataEvent.KIND], result.toString())
+        }
+
+    /** search.nos.today: answers a search by name, and never ends one limited to an author. */
+    private class StuckOnAuthorSearch : PassThroughPolicy() {
+        override fun accept(cmd: ReqCmd): PolicyResult<ReqCmd> = if (cmd.filters.any { it.search != null && it.authors != null }) PolicyResult.Rejected("error: timeout") else PolicyResult.Accepted(cmd)
+    }
+
+    @Test
+    fun aSearchRelayIsNotAskedToSearchOneAuthor() =
+        runBlocking {
+            val search = relayUrl(8137)
+            rig.policy(search) { StuckOnAuthorSearch() }
+            subject.latest[MetadataEvent.KIND] = subject.keys.sign(MetadataEvent.newUser(name = "alice", createdAt = now - 60))
+            subject.nips[search] = listOf("1", "50")
+            subject.lists[RelayRole.SEARCH] = listOf(search)
+
+            val result = check(search, RelayRole.SEARCH)
+            assertEquals(RelayVerdict.GOOD, result.role(RelayRole.SEARCH).verdict, result.evidence.toString())
+            assertEquals(1, result.evidence.count { "\"REQ\"" in it.sent }, "the connect read is the search: asked once")
+        }
+
+    /** nostr.wine: a REQ naming no kind could match private notes, so it needs a login and gets refused. */
+    @Test
+    fun aRelayFeedIsSampledWithTheKindsItsFeedAsksFor() =
+        runBlocking {
+            val feed = relayUrl(8138)
+            rig.policy(feed) { KindsRequired() }
+            rig.seed(feed, listOf(subject.note("hi", now - 60)))
+            subject.lists[RelayRole.FAVORITE] = listOf(feed)
+
+            val result = check(feed, RelayRole.FAVORITE)
+            assertEquals(RelayVerdict.GOOD, result.role(RelayRole.FAVORITE).verdict, result.evidence.toString())
+        }
+
+    @Test
+    fun probesAnEarlierRunLeftAreNotEventsTheOtherRelaysMiss() =
+        runBlocking {
+            val keeps = relayUrl(8139)
+            val clean = relayUrl(8140)
+            val stranger = NostrSignerInternal(KeyPair())
+            val wrap = stranger.sign(StrangerProbes.giftWrap(subject.pubKey, now - 60))
+            rig.seed(keeps, listOf(subject.keys.sign(StrangerProbes.deletionOf(wrap, now - 50)), stranger.sign(StrangerProbes.reaction(subject.pubKey, null, now - 60))))
+            subject.lists[RelayRole.OUTBOX] = listOf(keeps, clean)
+            subject.lists[RelayRole.INBOX] = listOf(keeps, clean)
+
+            listOf(RelayRole.OUTBOX, RelayRole.INBOX).forEach { role ->
+                val holds = check(clean, role).role(role).checks.firstNotNullOf { it as? RelayCheck.Holds }
+                assertEquals(0, holds.expected, "$role: $holds")
+            }
+        }
+
+    @Test
+    fun spamDmsOnOneRelayAreNotMissingFromTheOthers() =
+        runBlocking {
+            val open = relayUrl(8139)
+            val careful = relayUrl(8140)
+            val spam = NostrSignerInternal(KeyPair()).sign(eventTemplate<GiftWrapEvent>(GiftWrapEvent.KIND, "spam", now - 60) { add(PTag.assemble(subject.pubKey, null)) })
+            rig.seed(open, listOf(spam))
+            subject.lists[RelayRole.INBOX] = listOf(open, careful)
+            subject.lists[RelayRole.DM_INBOX] = listOf(open, careful)
+
+            // The public inbox doesn't count DMs at all; the DM inbox counts them, but isn't blamed.
+            val inbox = check(careful, RelayRole.INBOX).role(RelayRole.INBOX)
+            assertEquals(0, inbox.holds?.expected, inbox.toString())
+            val dm = check(careful, RelayRole.DM_INBOX).role(RelayRole.DM_INBOX)
+            assertEquals(1, dm.holds?.missing, dm.toString())
+            assertEquals(CheckStatus.GOOD, dm.holds?.status, dm.toString())
+            assertTrue(dm.verdict != RelayVerdict.MISSING_DATA, dm.toString())
         }
 
     @Test
