@@ -10848,6 +10848,7 @@
     </plurals>
     <string name="relay_finder_source_known">Déjà utilisé par l'application</string>
     <string name="relay_finder_source_nip66">Trouvé par les moniteurs de relais</string>
+    <string name="relay_finder_run_by">Géré par %1$s</string>
     <string name="relay_finder_free">gratuit</string>
     <string name="relay_finder_paid">payant</string>
     <string name="relay_finder_in_your_list">Déjà dans votre liste</string>

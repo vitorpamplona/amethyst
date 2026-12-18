@@ -56,6 +56,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 
 /*
  * Shared rig of the relay tools' live tests (Move, the Checkup holder, the engine paths): geode
@@ -175,7 +176,7 @@ class RefuseWrites(
 }
 
 /** A signer that holds a key but refuses to sign anything, as a locked remote signer does. */
-class RefusingSigner(
+open class RefusingSigner(
     private val inner: NostrSignerInternal,
 ) : NostrSigner(inner.pubKey) {
     override fun isWriteable() = true
@@ -214,6 +215,23 @@ class RefusingSigner(
     override suspend fun signPsbt(psbtHex: String) = inner.signPsbt(psbtHex)
 
     override fun hasForegroundSupport() = true
+}
+
+/** Signs, counting how often it was asked: what a user with a remote signer would have to approve. */
+class CountingSigner(
+    private val inner: NostrSignerInternal,
+) : RefusingSigner(inner) {
+    val asked = AtomicInteger()
+
+    override suspend fun <T : Event> sign(
+        createdAt: Long,
+        kind: Int,
+        tags: Array<Array<String>>,
+        content: String,
+    ): T {
+        asked.incrementAndGet()
+        return inner.sign(createdAt, kind, tags, content)
+    }
 }
 
 /**

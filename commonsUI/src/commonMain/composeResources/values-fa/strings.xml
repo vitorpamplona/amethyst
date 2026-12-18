@@ -3603,6 +3603,7 @@
     </plurals>
     <string name="relay_finder_source_known">برنامه از قبل از آن استفاده می\u200Cکند</string>
     <string name="relay_finder_source_nip66">یافته\u200Cشده توسط پایشگرهای رله</string>
+    <string name="relay_finder_run_by">گرداننده: %1$s</string>
     <string name="relay_finder_free">رایگان</string>
     <string name="relay_finder_paid">پولی</string>
     <string name="relay_finder_in_your_list">از قبل در فهرست شما</string>

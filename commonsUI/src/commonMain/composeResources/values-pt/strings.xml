@@ -12002,6 +12002,7 @@
     </plurals>
     <string name="relay_finder_source_known">Já usado pelo app</string>
     <string name="relay_finder_source_nip66">Encontrado por monitores de relays</string>
+    <string name="relay_finder_run_by">Operado por %1$s</string>
     <string name="relay_finder_free">grátis</string>
     <string name="relay_finder_paid">pago</string>
     <string name="relay_finder_in_your_list">Já na sua lista</string>

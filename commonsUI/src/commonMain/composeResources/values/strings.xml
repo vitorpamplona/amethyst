@@ -5126,6 +5126,7 @@
     </plurals>
     <string name="relay_finder_source_known">Already used by the app</string>
     <string name="relay_finder_source_nip66">Found by relay monitors</string>
+    <string name="relay_finder_run_by">Run by %1$s</string>
     <string name="relay_finder_free">free</string>
     <string name="relay_finder_paid">paid</string>
     <string name="relay_finder_in_your_list">Already in your list</string>

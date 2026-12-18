@@ -3603,6 +3603,7 @@
     </plurals>
     <string name="relay_finder_source_known">Uygulama zaten kullanıyor</string>
     <string name="relay_finder_source_nip66">Relay izleyicileri tarafından bulundu</string>
+    <string name="relay_finder_run_by">İşleten: %1$s</string>
     <string name="relay_finder_free">ücretsiz</string>
     <string name="relay_finder_paid">ücretli</string>
     <string name="relay_finder_in_your_list">Zaten listenizde</string>

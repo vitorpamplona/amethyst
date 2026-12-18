@@ -3427,6 +3427,7 @@
     </plurals>
     <string name="relay_finder_source_known">應用程式已在使用</string>
     <string name="relay_finder_source_nip66">由中繼監測器發現</string>
+    <string name="relay_finder_run_by">由 %1$s 營運</string>
     <string name="relay_finder_free">免費</string>
     <string name="relay_finder_paid">付費</string>
     <string name="relay_finder_in_your_list">已在你的清單中</string>

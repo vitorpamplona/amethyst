@@ -3603,6 +3603,7 @@
     </plurals>
     <string name="relay_finder_source_known">Jam uzata de la apo</string>
     <string name="relay_finder_source_nip66">Trovita de relay-monitoriloj</string>
+    <string name="relay_finder_run_by">Administrata de %1$s</string>
     <string name="relay_finder_free">senpaga</string>
     <string name="relay_finder_paid">pagenda</string>
     <string name="relay_finder_in_your_list">Jam en via listo</string>

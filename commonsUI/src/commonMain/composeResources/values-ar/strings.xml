@@ -3932,6 +3932,7 @@
     </plurals>
     <string name="relay_finder_source_known">يستخدمه التطبيق بالفعل</string>
     <string name="relay_finder_source_nip66">عثرت عليه أدوات مراقبة المرحّلات</string>
+    <string name="relay_finder_run_by">يديره %1$s</string>
     <string name="relay_finder_free">مجاني</string>
     <string name="relay_finder_paid">مدفوع</string>
     <string name="relay_finder_in_your_list">موجود في قائمتك بالفعل</string>

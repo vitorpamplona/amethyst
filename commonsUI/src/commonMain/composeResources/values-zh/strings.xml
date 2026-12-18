@@ -10453,6 +10453,7 @@
     </plurals>
     <string name="relay_finder_source_known">应用已在使用</string>
     <string name="relay_finder_source_nip66">由中继监测器发现</string>
+    <string name="relay_finder_run_by">由 %1$s 运营</string>
     <string name="relay_finder_free">免费</string>
     <string name="relay_finder_paid">付费</string>
     <string name="relay_finder_in_your_list">已在你的列表中</string>

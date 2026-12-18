@@ -3603,6 +3603,7 @@
     </plurals>
     <string name="relay_finder_source_known">செயலி ஏற்கனவே பயன்படுத்துகிறது</string>
     <string name="relay_finder_source_nip66">ரிலே கண்காணிப்பாளர்கள் கண்டுபிடித்தது</string>
+    <string name="relay_finder_run_by">இயக்குபவர்: %1$s</string>
     <string name="relay_finder_free">இலவசம்</string>
     <string name="relay_finder_paid">கட்டணம்</string>
     <string name="relay_finder_in_your_list">ஏற்கெனவே உங்கள் பட்டியலில் உள்ளது</string>

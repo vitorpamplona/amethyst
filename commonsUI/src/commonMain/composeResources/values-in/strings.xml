@@ -3499,6 +3499,7 @@
     </plurals>
     <string name="relay_finder_source_known">Sudah dipakai aplikasi</string>
     <string name="relay_finder_source_nip66">Ditemukan oleh monitor relay</string>
+    <string name="relay_finder_run_by">Dikelola oleh %1$s</string>
     <string name="relay_finder_free">gratis</string>
     <string name="relay_finder_paid">berbayar</string>
     <string name="relay_finder_in_your_list">Sudah di daftar Anda</string>

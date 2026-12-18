@@ -3811,6 +3811,7 @@
     </plurals>
     <string name="relay_finder_source_known">Застосунок уже використовує</string>
     <string name="relay_finder_source_nip66">Знайдено моніторами relay-серверів</string>
+    <string name="relay_finder_run_by">Оператор: %1$s</string>
     <string name="relay_finder_free">безкоштовний</string>
     <string name="relay_finder_paid">платний</string>
     <string name="relay_finder_in_your_list">Уже у вашому списку</string>

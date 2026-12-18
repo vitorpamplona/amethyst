@@ -37,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,13 +51,16 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.vitorpamplona.amethyst.commons.icons.symbols.Icon
 import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
+import com.vitorpamplona.amethyst.commons.relayClient.user.observeUserName
 import com.vitorpamplona.amethyst.commons.relays.checkup.CheckStatus
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheck
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayReach
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayResult
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.relays.checkup.ReplaceableState
 import com.vitorpamplona.amethyst.commons.relays.checkup.WriteOutcome
 import com.vitorpamplona.amethyst.commons.relays.finder.CandidateSource
+import com.vitorpamplona.amethyst.commons.relays.finder.FitCriterion
 import com.vitorpamplona.amethyst.commons.relays.finder.RelayCandidate
 import com.vitorpamplona.amethyst.commons.relays.finder.RoleFit
 import com.vitorpamplona.amethyst.commons.resources.Res
@@ -79,6 +83,7 @@ import com.vitorpamplona.amethyst.commons.resources.relay_finder_in_your_list
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_not_checked
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_paid
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_replace
+import com.vitorpamplona.amethyst.commons.resources.relay_finder_run_by
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_save_failed
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_source_known
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_source_nip66
@@ -94,7 +99,9 @@ import com.vitorpamplona.amethyst.commons.resources.relay_finder_value_served
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_value_yes
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.note.GalleryUnloaded
+import com.vitorpamplona.amethyst.commons.ui.note.LoadUser
 import com.vitorpamplona.amethyst.commons.ui.note.RenderRelayIcon
+import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
 import com.vitorpamplona.amethyst.commons.ui.pluralStringRes
 import com.vitorpamplona.amethyst.commons.ui.screen.LocalDisplaySettings
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.CheckLine
@@ -112,25 +119,28 @@ import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.labe
 import com.vitorpamplona.amethyst.commons.ui.stringRes
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
+import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.displayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.toHttp
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
 import kotlinx.collections.immutable.toImmutableList
+import org.jetbrains.compose.resources.StringResource
 
 private val CandidateIconSize = 40.dp
 private val CandidateIconGap = 10.dp
 private val CandidateIconModifier = Modifier.size(CandidateIconSize).clip(CircleShape)
 
-/** The test's progress and the save error sit under the URL, not under the icon. */
+/** The save error sits under the URL, not under the icon. */
 private val UnderUrl = Modifier.padding(start = CandidateIconSize + CandidateIconGap)
+private val OperatorPictureSize = 18.dp
 private const val MAX_FACES = 3
 private val ButtonPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)
 
 /**
- * One candidate relay: its URL with the one-tap "Add" (or "Replace"), and under it a single line
- * of evidence ("Holds 98% of your events · 120 ms · free"). Tapping the card opens the relay's
- * details; an untested relay offers "Check" as a quiet link under the button.
+ * One candidate relay: its URL with the one-tap "Add" (or "Replace"), and under it who runs it (a
+ * follow), why it is offered and what its check found ("Great fit · 120 ms · free"). Tapping the
+ * card opens the relay's details.
  */
 @Composable
 fun RelayCandidateCard(
@@ -181,7 +191,9 @@ fun RelayCandidateCard(
                     )
                     if (candidate.paid == true) PaidRelayIcon()
                 }
-                EvidenceLine(candidate, role, accountViewModel, nav)
+                candidate.operator?.let { OperatorLine(it, accountViewModel, nav) }
+                if (!candidate.usedOnlyByOperator) SourceLine(candidate, accountViewModel, nav)
+                EvidenceLine(candidate, role)
             }
             Spacer(Modifier.width(8.dp))
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -195,12 +207,8 @@ fun RelayCandidateCard(
                         else -> TonalFix(useLabel, onUse)
                     }
                 }
-                if (!candidate.testing && candidate.result?.perRole?.get(role) == null) TestLink(onTest)
+                if (!candidate.testing && candidate.noAnswer()) TestLink(onTest)
             }
-        }
-
-        if (candidate.testing) {
-            LinearProgressIndicator(UnderUrl.padding(top = 10.dp, bottom = 4.dp).fillMaxWidth())
         }
 
         if (saveFailed) {
@@ -214,25 +222,82 @@ fun RelayCandidateCard(
     }
 }
 
+/** Who runs the relay, by its own NIP-11: shown only for someone the user follows. */
+@Composable
+private fun OperatorLine(
+    operator: HexKey,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+) {
+    LoadUser(operator) { user ->
+        if (user != null) {
+            val name by observeUserName(user, accountViewModel)
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
+                UserPicture(user, OperatorPictureSize, accountViewModel = accountViewModel, nav = nav)
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = stringRes(Res.string.relay_finder_run_by, name),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+/** Why the relay is on the list: the follows who use it, or where the app found it. */
+@Composable
+private fun SourceLine(
+    candidate: RelayCandidate,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+) {
+    val text =
+        when {
+            candidate.followsUsing > 0 -> pluralStringRes(Res.plurals.relay_finder_used_by_follows, candidate.followsUsing, candidate.followsUsing)
+            CandidateSource.KNOWN in candidate.sources -> stringRes(Res.string.relay_finder_source_known)
+            CandidateSource.NIP66 in candidate.sources -> stringRes(Res.string.relay_finder_source_nip66)
+            else -> return
+        }
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
+        if (candidate.followsUsing > 0 && candidate.followSample.isNotEmpty()) {
+            val faces = remember(candidate.followSample) { candidate.followSample.take(MAX_FACES).toImmutableList() }
+            GalleryUnloaded(faces, Modifier, accountViewModel, nav, maxPictures = MAX_FACES)
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.grayText,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
 /**
- * The card's evidence, worst news first: why a poor fit fails, else how much of the user's data a
- * test found there, else the test's fit; before any test, how many follows use it. Then the
- * latency and the price, when known. The leading piece and the dot take the Checkup's colors.
+ * What the check found, worst news first: why a poor fit fails, else how much of the user's data
+ * is there, else the fit. Then the latency and the price, when known. Only a finished check gets a
+ * dot and a color: what a relay says about itself is no result.
  */
 @Composable
 private fun EvidenceLine(
     candidate: RelayCandidate,
     role: RelayRole,
-    accountViewModel: AccountViewModel,
-    nav: INav,
 ) {
     val roleResult = candidate.result?.perRole?.get(role)
     val holds = roleResult?.holds?.takeIf { it.expected > 0 }
-    var followsLead = false
     val (status, lead) =
         when {
+            roleResult == null -> {
+                CheckStatus.NOT_TESTED to stringRes(if (candidate.testing) Res.string.relay_finder_testing else Res.string.relay_finder_not_checked)
+            }
+
             candidate.fit == RoleFit.POOR && candidate.failing.isNotEmpty() -> {
-                candidate.fit.status() to stringRes(candidate.failing.first().failureLabel(role))
+                candidate.fit.status() to stringRes(candidate.failureLabel(candidate.failing.first(), role))
             }
 
             holds != null -> {
@@ -240,29 +305,12 @@ private fun EvidenceLine(
                 holds.status to stringRes(Res.string.relay_finder_evidence_holds, percent)
             }
 
-            roleResult != null && candidate.fit != RoleFit.UNKNOWN -> {
+            candidate.fit != RoleFit.UNKNOWN -> {
                 candidate.fit.status() to stringRes(candidate.fit.label())
             }
 
-            roleResult != null -> {
-                roleResult.verdict.status to stringRes(roleResult.verdict.labelRes())
-            }
-
-            candidate.followsUsing > 0 -> {
-                followsLead = true
-                candidate.fit.status() to pluralStringRes(Res.plurals.relay_finder_used_by_follows, candidate.followsUsing, candidate.followsUsing)
-            }
-
-            CandidateSource.KNOWN in candidate.sources -> {
-                candidate.fit.status() to stringRes(Res.string.relay_finder_source_known)
-            }
-
-            CandidateSource.NIP66 in candidate.sources -> {
-                candidate.fit.status() to stringRes(Res.string.relay_finder_source_nip66)
-            }
-
             else -> {
-                candidate.fit.status() to stringRes(RoleFit.UNKNOWN.label())
+                roleResult.verdict.status to stringRes(roleResult.verdict.labelRes())
             }
         }
 
@@ -276,14 +324,13 @@ private fun EvidenceLine(
 
             null -> null
         }
-    val rest = listOfNotNull(latency, price)
 
     val gray = MaterialTheme.colorScheme.grayText
-    val leadColor = if (status == CheckStatus.NOT_TESTED || followsLead) gray else status.color()
+    val leadColor = if (status == CheckStatus.NOT_TESTED) gray else status.color()
     val text =
         buildAnnotatedString {
             withStyle(SpanStyle(color = leadColor)) { append(lead) }
-            rest.forEach {
+            listOfNotNull(latency, price).forEach {
                 append(" · ")
                 // A piece ("260 ms", "6,000 sats / year") wraps only at its separators.
                 append(it.replace(' ', '\u00A0'))
@@ -291,14 +338,8 @@ private fun EvidenceLine(
         }
 
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
-        // Nothing known yet is no dot: a gray one on every untested relay would say nothing.
         if (status != CheckStatus.NOT_TESTED) {
             StatusDot(status)
-            Spacer(Modifier.width(6.dp))
-        }
-        if (followsLead && candidate.followSample.isNotEmpty()) {
-            val faces = remember(candidate.followSample) { candidate.followSample.take(MAX_FACES).toImmutableList() }
-            GalleryUnloaded(faces, Modifier, accountViewModel, nav, maxPictures = MAX_FACES)
             Spacer(Modifier.width(6.dp))
         }
         Text(
@@ -312,7 +353,26 @@ private fun EvidenceLine(
     }
 }
 
-/** "Check" under the card's button: the quiet second action. */
+private fun RelayCandidate.reach(): RelayReach? = result?.common?.firstNotNullOfOrNull { it as? RelayCheck.Connects }?.reach
+
+/** Why it fails [criterion]. A relay that answered and said no, or was late, is not one that could not be reached. */
+private fun RelayCandidate.failureLabel(
+    criterion: FitCriterion,
+    role: RelayRole,
+): StringResource {
+    val reach = reach()
+    val saysMore = criterion == FitCriterion.REACHABLE && (reach == RelayReach.REFUSED || reach == RelayReach.TIMEOUT)
+    return if (saysMore) reach.labelRes() else criterion.failureLabel(role)
+}
+
+/** The relay was not reached, which may be the user's own connection: worth another try. */
+private fun RelayCandidate.noAnswer() =
+    when (reach()) {
+        RelayReach.OFFLINE, RelayReach.TIMEOUT, RelayReach.WAITING_FOR_TOR -> true
+        else -> false
+    }
+
+/** "Check" under the card's button, to try a relay that did not answer again. */
 @Composable
 private fun TestLink(onTest: () -> Unit) {
     Text(
@@ -389,10 +449,7 @@ fun InYourListSection(
 
 private fun RelayCandidate.iconUrl(): String = info?.icon ?: (relay.toHttp() + "favicon.ico")
 
-private fun pingOf(candidate: RelayCandidate): Int =
-    (candidate.result?.connectMs?.toLong() ?: candidate.liveness?.rttMs)
-        ?.coerceIn(0, Int.MAX_VALUE.toLong())
-        ?.toInt() ?: 0
+private fun pingOf(candidate: RelayCandidate): Int = candidate.result?.connectMs?.coerceAtLeast(0) ?: 0
 
 private fun RoleFit.status(): CheckStatus =
     when (this) {

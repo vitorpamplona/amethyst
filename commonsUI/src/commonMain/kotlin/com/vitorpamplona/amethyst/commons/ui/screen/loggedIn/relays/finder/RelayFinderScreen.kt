@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -49,12 +50,14 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -146,6 +149,8 @@ fun RelayFinderScreen(
             onRole = { current = it },
             onToggle = viewModel::toggle,
             onTest = viewModel::test,
+            onShown = viewModel::shown,
+            onAtTop = viewModel::onAtTop,
             onUse = { relay ->
                 failed = null
                 scope.launch {
@@ -228,6 +233,8 @@ fun RelayFinderContent(
     onRole: (RelayRole) -> Unit,
     onToggle: (FinderFilter) -> Unit,
     onTest: (NormalizedRelayUrl) -> Unit,
+    onShown: (NormalizedRelayUrl) -> Unit,
+    onAtTop: (Boolean) -> Unit,
     onUse: (NormalizedRelayUrl) -> Unit,
     onDetails: (NormalizedRelayUrl) -> Unit,
     accountViewModel: AccountViewModel,
@@ -244,7 +251,13 @@ fun RelayFinderContent(
             RoleTabs(roles, state.role, onRole)
         }
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            val listState = rememberLazyListState()
+            LaunchedEffect(listState, onAtTop) {
+                // The explainer and the filters are the first two items.
+                snapshotFlow { listState.firstVisibleItemIndex < 2 && !listState.isScrollInProgress }.collect { onAtTop(it) }
+            }
             LazyColumn(
+                state = listState,
                 modifier = Modifier.widthIn(max = FeedContentMaxWidth).fillMaxSize(),
                 contentPadding = PaddingValues(start = sidePadding, end = sidePadding, top = 12.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -278,9 +291,10 @@ fun RelayFinderContent(
                     }
                 }
 
-                // The list is ranked: the first good fit is the one we would pick.
-                val best = fresh.firstOrNull { it.fit == RoleFit.GREAT || it.fit == RoleFit.GOOD }?.relay
+                // The list is ranked: the first good fit is the one we would pick, once its check says so too.
+                val best = if (state.settled) fresh.firstOrNull { it.result != null && (it.fit == RoleFit.GREAT || it.fit == RoleFit.GOOD) }?.relay else null
                 items(fresh, key = { it.relay.url }) { candidate ->
+                    LaunchedEffect(candidate.relay) { onShown(candidate.relay) }
                     RelayCandidateCard(
                         bestMatch = candidate.relay == best,
                         candidate = candidate,

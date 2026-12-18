@@ -27,6 +27,7 @@ import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheck
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckPhase
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckup
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayCheckupState
+import com.vitorpamplona.amethyst.commons.relays.checkup.RelayResult
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayVerdict
 import com.vitorpamplona.amethyst.commons.relays.checkup.ReplaceableState
@@ -42,7 +43,9 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -335,6 +338,38 @@ class RelayCheckupHolderTest {
 
             checkup.check(stranger, setOf(RelayRole.OUTBOX)).toList()
             assertFalse(stranger in checkup.state.value.relays, "a relay the report does not cover stays out of it")
+        }
+
+    @Test
+    fun checkingRelaysAsTheyAreNamedAsksTheSignerOnceAndOneHangingRelayHoldsNoneBack() =
+        runBlocking {
+            val hanging = relayUrl(8291)
+            rig.modes[hanging] = RelayMode.HANGING
+            val fine = (8292..8295).map { relayUrl(it) }
+            val keys = NostrSignerInternal(KeyPair())
+            val signer = CountingSigner(keys)
+            val checkup = RelayCheckup(TestSubject(rig, keys, signer), rig.scope)
+
+            val wanted = Channel<NormalizedRelayUrl>(Channel.UNLIMITED)
+            wanted.send(hanging)
+            fine.take(3).forEach { wanted.send(it) }
+            val results = mutableListOf<RelayResult>()
+            withTimeout(60_000) {
+                checkup.checkEach(wanted.receiveAsFlow(), setOf(RelayRole.OUTBOX)).collect {
+                    results += it
+                    // One more while the rest runs, as scrolling does; then no more.
+                    if (results.size == 1) {
+                        wanted.send(fine.last())
+                        wanted.close()
+                    }
+                }
+            }
+
+            assertEquals(hanging, results.last().relay, "the others did not wait for it")
+            assertEquals(RelayVerdict.OFFLINE, results.last().perRole[RelayRole.OUTBOX]?.verdict)
+            assertEquals(fine.toSet(), results.dropLast(1).map { it.relay }.toSet())
+            assertTrue(results.all { it.phase == RelayCheckPhase.DONE })
+            assertEquals(1, signer.asked.get(), "one write probe, shared by every relay")
         }
 
     @Test

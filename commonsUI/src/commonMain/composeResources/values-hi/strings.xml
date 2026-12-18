@@ -10848,6 +10848,7 @@
     </plurals>
     <string name="relay_finder_source_known">क्रमक द्वारा पहले से प्रयुक्त</string>
     <string name="relay_finder_source_nip66">पुनःप्रसारक निरीक्षकों द्वारा मिला</string>
+    <string name="relay_finder_run_by">संचालक: %1$s</string>
     <string name="relay_finder_free">निःशुल्क</string>
     <string name="relay_finder_paid">सशुल्क</string>
     <string name="relay_finder_in_your_list">पहले से आपकी सूची में</string>

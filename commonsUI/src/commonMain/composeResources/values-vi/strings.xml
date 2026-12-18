@@ -3428,6 +3428,7 @@
     </plurals>
     <string name="relay_finder_source_known">Ứng dụng đã dùng</string>
     <string name="relay_finder_source_nip66">Tìm thấy bởi trình giám sát relay</string>
+    <string name="relay_finder_run_by">Vận hành bởi %1$s</string>
     <string name="relay_finder_free">miễn phí</string>
     <string name="relay_finder_paid">trả phí</string>
     <string name="relay_finder_in_your_list">Đã có trong danh sách của bạn</string>

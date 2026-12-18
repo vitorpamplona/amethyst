@@ -11714,6 +11714,7 @@
     </plurals>
     <string name="relay_finder_source_known">Już używany przez aplikację</string>
     <string name="relay_finder_source_nip66">Znaleziony przez monitory transmiterów</string>
+    <string name="relay_finder_run_by">Operator: %1$s</string>
     <string name="relay_finder_free">darmowy</string>
     <string name="relay_finder_paid">płatny</string>
     <string name="relay_finder_in_your_list">Już na twojej liście</string>

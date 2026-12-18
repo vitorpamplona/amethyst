@@ -3526,6 +3526,7 @@
     </plurals>
     <string name="relay_finder_source_known">অ্যাপ আগে থেকেই ব্যবহার করে</string>
     <string name="relay_finder_source_nip66">Relay মনিটর খুঁজে পেয়েছে</string>
+    <string name="relay_finder_run_by">পরিচালনায় %1$s</string>
     <string name="relay_finder_free">ফ্রি</string>
     <string name="relay_finder_paid">পেইড</string>
     <string name="relay_finder_in_your_list">ইতিমধ্যে আপনার তালিকায় আছে</string>

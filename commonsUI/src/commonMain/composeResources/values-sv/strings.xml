@@ -12002,6 +12002,7 @@
     </plurals>
     <string name="relay_finder_source_known">Används redan av appen</string>
     <string name="relay_finder_source_nip66">Hittat av reläövervakare</string>
+    <string name="relay_finder_run_by">Drivs av %1$s</string>
     <string name="relay_finder_free">gratis</string>
     <string name="relay_finder_paid">betalt</string>
     <string name="relay_finder_in_your_list">Redan i din lista</string>

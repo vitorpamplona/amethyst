@@ -24,6 +24,7 @@ import androidx.compose.runtime.Stable
 import com.vitorpamplona.amethyst.commons.util.KmpLock
 import com.vitorpamplona.amethyst.commons.util.withLock
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
+import com.vitorpamplona.quartz.utils.Log
 import com.vitorpamplona.quartz.utils.TimeUtils
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -31,6 +32,7 @@ import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.collections.immutable.toImmutableSet
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -64,6 +66,17 @@ interface RelayChecker {
         relay: NormalizedRelayUrl,
         roles: Set<RelayRole>,
         compareEvents: Boolean = true,
+    ): Flow<RelayResult>
+
+    /**
+     * Checks each relay [relays] names, [RelayCheckupEngine.PARALLEL_RELAYS] at a time, in order,
+     * without comparing events, and emits each finished result. All share one run, so the user's
+     * signer is asked for its probes once, not once per relay. Ends when [relays] does; cancelling
+     * the collection stops every check.
+     */
+    fun checkEach(
+        relays: Flow<NormalizedRelayUrl>,
+        roles: Set<RelayRole>,
     ): Flow<RelayResult>
 }
 
@@ -353,6 +366,34 @@ class RelayCheckup(
             }
         }
 
+    override fun checkEach(
+        relays: Flow<NormalizedRelayUrl>,
+        roles: Set<RelayRole>,
+    ): Flow<RelayResult> =
+        channelFlow {
+            engine.newRun(reuseRecent = true).use { run ->
+                val permits = Semaphore(RelayCheckupEngine.PARALLEL_RELAYS)
+                coroutineScope {
+                    relays.collect { relay ->
+                        permits.acquire()
+                        launch {
+                            try {
+                                send(engine.checkRelay(run, relay, roles, compareEvents = false))
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                // One relay's failure must not stop the others.
+                                Log.w(TAG, "Check of ${relay.url} failed", e)
+                                send(RelayCheckupEngine.notTested(relay, roles))
+                            } finally {
+                                permits.release()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
     /**
      * Puts a full check another tool ran ([check]: the Move's verify, a Finder test) into the
      * report, for the lists the report already covers that relay in, so the report does not keep
@@ -523,6 +564,8 @@ class RelayCheckup(
     }
 
     companion object {
+        private const val TAG = "RelayCheckup"
+
         /** A run claims the device is offline only when at least this many relays never answered. */
         const val OFFLINE_MIN_RELAYS = 2
     }

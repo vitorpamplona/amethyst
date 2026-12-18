@@ -11714,6 +11714,7 @@
     </plurals>
     <string name="relay_finder_source_known">Уже используется приложением</string>
     <string name="relay_finder_source_nip66">Найден мониторами relay</string>
+    <string name="relay_finder_run_by">Оператор: %1$s</string>
     <string name="relay_finder_free">бесплатный</string>
     <string name="relay_finder_paid">платный</string>
     <string name="relay_finder_in_your_list">Уже в вашем списке</string>

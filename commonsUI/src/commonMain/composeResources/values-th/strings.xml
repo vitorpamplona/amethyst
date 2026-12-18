@@ -3499,6 +3499,7 @@
     </plurals>
     <string name="relay_finder_source_known">แอปใช้อยู่แล้ว</string>
     <string name="relay_finder_source_nip66">พบโดยตัวตรวจติดตามรีเลย์</string>
+    <string name="relay_finder_run_by">ดูแลโดย %1$s</string>
     <string name="relay_finder_free">ฟรี</string>
     <string name="relay_finder_paid">เสียเงิน</string>
     <string name="relay_finder_in_your_list">อยู่ในรายการของคุณแล้ว</string>

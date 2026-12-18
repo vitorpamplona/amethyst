@@ -39,7 +39,6 @@ import com.vitorpamplona.amethyst.commons.relays.checkup.WriteOutcome
 import com.vitorpamplona.amethyst.commons.relays.finder.CandidateSource
 import com.vitorpamplona.amethyst.commons.relays.finder.FinderFilter
 import com.vitorpamplona.amethyst.commons.relays.finder.FitCriterion
-import com.vitorpamplona.amethyst.commons.relays.finder.Liveness
 import com.vitorpamplona.amethyst.commons.relays.finder.RelayCandidate
 import com.vitorpamplona.amethyst.commons.relays.finder.RelayFinderState
 import com.vitorpamplona.amethyst.commons.relays.finder.RoleFit
@@ -94,7 +93,7 @@ class RelayFinderRenderTest {
         info: Nip11RelayInformation? = null,
         failing: List<FitCriterion> = emptyList(),
         testing: Boolean = false,
-        rtt: Long? = null,
+        operator: String? = null,
     ) = RelayCandidate(
         relay = relay(url),
         sources = persistentSetOf(*sources.toTypedArray()),
@@ -106,7 +105,7 @@ class RelayFinderRenderTest {
         result = result,
         testing = testing,
         info = info,
-        liveness = rtt?.let { Liveness(true, it) },
+        operator = operator,
         failing = persistentListOf(*failing.toTypedArray()),
     )
 
@@ -169,16 +168,17 @@ class RelayFinderRenderTest {
             replacing = relay("wss://relay.example.net"),
             candidates =
                 persistentListOf(
-                    candidate("wss://auth.nostr1.com", RoleFit.GREAT, followsUsing = 3, inMyList = true, rtt = 120),
+                    candidate("wss://auth.nostr1.com", RoleFit.GREAT, followsUsing = 3, inMyList = true),
                     candidate("wss://inbox.nostr.wine", RoleFit.GREAT, followsUsing = 48, paid = true, result = wineResult, info = wineInfo),
-                    candidate("wss://relay.0xchat.com", RoleFit.GOOD, followsUsing = 21, rtt = 260),
-                    candidate("wss://relay.damus.io", RoleFit.POOR, followsUsing = 2, failing = listOf(FitCriterion.AUTH_TO_READ), rtt = 90),
+                    candidate("wss://relay.0xchat.com", RoleFit.GOOD, followsUsing = 21, testing = true),
+                    candidate("wss://relay.damus.io", RoleFit.POOR, followsUsing = 2, failing = listOf(FitCriterion.AUTH_TO_READ), result = wineResult.copy(relay = relay("wss://relay.damus.io"))),
                 ),
             filters = persistentSetOf(FinderFilter.USED_BY_FOLLOWS),
             loading = false,
             discovering = true,
             totalCandidates = 9,
             inRole = 2,
+            settled = true,
         )
 
     private val outboxState =
@@ -187,13 +187,13 @@ class RelayFinderRenderTest {
             replacing = null,
             candidates =
                 persistentListOf(
-                    candidate("wss://nos.lol", RoleFit.GREAT, followsUsing = 112, rtt = 140, result = outboxResult("wss://nos.lol", 1186, 120, CheckStatus.GOOD, RelayVerdict.GOOD)),
+                    candidate("wss://nos.lol", RoleFit.GREAT, followsUsing = 112, result = outboxResult("wss://nos.lol", 1186, 120, CheckStatus.GOOD, RelayVerdict.GOOD)),
                     candidate("wss://nostr.land", RoleFit.GOOD, followsUsing = 9, paid = true, result = outboxResult("wss://nostr.land", 750, 310, CheckStatus.WARN, RelayVerdict.MISSING_DATA), info = wineInfo),
-                    candidate("wss://relay.primal.net", RoleFit.UNKNOWN, followsUsing = 87, paid = null, testing = true),
+                    candidate("wss://relay.primal.net", RoleFit.UNKNOWN, followsUsing = 87, paid = null, testing = true, operator = follows[2]),
                     candidate("wss://nostr.mom", RoleFit.UNKNOWN, sources = setOf(CandidateSource.KNOWN), paid = null),
                     candidate("wss://relay.nostr.band", RoleFit.UNKNOWN, sources = setOf(CandidateSource.NIP66), paid = null),
-                    candidate("wss://filter.nostr.wine", RoleFit.POOR, followsUsing = 5, paid = true, failing = listOf(FitCriterion.OPEN_READ), rtt = 210),
-                    candidate("wss://relay.damus.io", RoleFit.GOOD, followsUsing = 140, inMyList = true, rtt = 90),
+                    candidate("wss://filter.nostr.wine", RoleFit.POOR, followsUsing = 5, paid = true, failing = listOf(FitCriterion.OPEN_READ), result = outboxResult("wss://filter.nostr.wine", 0, 210, CheckStatus.WARN, RelayVerdict.NEEDS_LOGIN)),
+                    candidate("wss://relay.damus.io", RoleFit.GOOD, followsUsing = 140, inMyList = true),
                     candidate("wss://relay.example.net", RoleFit.UNKNOWN, inMyList = true, paid = null, sources = emptySet()),
                 ),
             filters = persistentSetOf(),
@@ -201,6 +201,7 @@ class RelayFinderRenderTest {
             discovering = false,
             totalCandidates = 8,
             inRole = 2,
+            settled = true,
         )
 
     /** The account's last Checkup: damus is fine as an outbox; example.net was never checked. */
@@ -292,6 +293,8 @@ class RelayFinderRenderTest {
                 onRole = {},
                 onToggle = {},
                 onTest = {},
+                onShown = {},
+                onAtTop = {},
                 onUse = {},
                 onDetails = {},
                 accountViewModel = accountViewModel,

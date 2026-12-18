@@ -3508,6 +3508,7 @@
     </plurals>
     <string name="relay_finder_source_known">Tayari inatumiwa na programu</string>
     <string name="relay_finder_source_nip66">Imepatikana na vifuatiliaji vya relay</string>
+    <string name="relay_finder_run_by">Inaendeshwa na %1$s</string>
     <string name="relay_finder_free">bure</string>
     <string name="relay_finder_paid">ya kulipia</string>
     <string name="relay_finder_in_your_list">Tayari iko kwenye orodha yako</string>

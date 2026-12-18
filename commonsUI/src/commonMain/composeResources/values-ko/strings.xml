@@ -3408,6 +3408,7 @@
     </plurals>
     <string name="relay_finder_source_known">앱에서 이미 사용 중</string>
     <string name="relay_finder_source_nip66">Relay 모니터가 찾음</string>
+    <string name="relay_finder_run_by">운영자: %1$s</string>
     <string name="relay_finder_free">무료</string>
     <string name="relay_finder_paid">유료</string>
     <string name="relay_finder_in_your_list">이미 내 목록에 있음</string>

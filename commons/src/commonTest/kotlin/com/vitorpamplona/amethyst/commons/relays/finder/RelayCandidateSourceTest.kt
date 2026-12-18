@@ -30,11 +30,13 @@ import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRoleResult
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayVerdict
 import com.vitorpamplona.amethyst.commons.relays.checkup.WriteOutcome
+import com.vitorpamplona.quartz.nip01Core.core.hexToByteArray
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation.RelayInformationLimitation
 import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation.RelayInformationRetentionData
+import com.vitorpamplona.quartz.nip19Bech32.toNpub
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
@@ -505,15 +507,59 @@ class RelayCandidateSourceTest {
     }
 
     @Test
-    fun aRelayTheUserCheckedStaysWhereItWas() {
-        fun c(relay: NormalizedRelayUrl) = RelayCandidate(relay = relay, sources = persistentSetOf(), followsUsing = 0, followSample = persistentListOf(), inMyList = false, paid = null, fit = RoleFit.UNKNOWN, result = null, testing = false)
-        val sorted = listOf(c(damus), c(chat), c(auth), c(spam), c(wine))
-        // wine was first when its check started; its result sorted it last.
-        assertEquals(listOf(wine, damus, chat, auth, spam), holdPositions(sorted, mapOf(wine to 0)).map { it.relay })
-        // A held spot past the end lands at the end; nothing held, nothing moves.
-        assertEquals(listOf(damus, chat, auth, spam, wine), holdPositions(sorted, mapOf(wine to 9)).map { it.relay })
-        assertEquals(sorted, holdPositions(sorted, emptyMap()))
-        // A held relay the filters removed is not brought back.
-        assertEquals(listOf(damus, chat), holdPositions(listOf(c(damus), c(chat)), mapOf(wine to 0)).map { it.relay })
+    fun resultsNeverMoveACardOnceTheListHasItsOrder() {
+        val order = listOf(wine, damus, chat)
+        val inputs = FinderInputs(RelayRole.PRIVATE_HOME, myRelays = listOf(auth), known = listOf(damus, chat, wine, spam))
+        // damus turns out bad, spam was found after the order was set.
+        val checked = inputs.copy(results = mapOf(damus to resultOf(RelayRole.PRIVATE_HOME, RelayCheck.OthersVisible(authors = 4, events = 20, status = CheckStatus.WARN))))
+        assertEquals(damus, buildCandidates(checked).last { !it.inMyList }.relay)
+        assertEquals(listOf(wine, damus, chat, spam, auth), keepOrder(buildCandidates(checked), order).map { it.relay })
+    }
+
+    @Test
+    fun relaysRunByAFollowComeFirstUnlessTheyFail() {
+        fun runBy(pubkey: String) = Nip11RelayInformation(pubkey = pubkey, supported_nips = listOf("42"))
+        val inputs =
+            FinderInputs(
+                RelayRole.PRIVATE_HOME,
+                known = listOf(damus, chat, wine),
+                // chat's operator is nobody the user follows.
+                info = mapOf(chat to runBy(bob), wine to runBy(alice.uppercase())),
+                following = setOf(alice),
+            )
+        val candidates = buildCandidates(inputs)
+        assertEquals(wine, candidates.first().relay)
+        assertEquals(alice, candidates.first().operator)
+        assertEquals(null, candidates.first { it.relay == chat }.operator)
+
+        val failed = inputs.copy(results = mapOf(wine to resultOf(RelayRole.PRIVATE_HOME, RelayCheck.OthersVisible(authors = 4, events = 20, status = CheckStatus.WARN))))
+        assertEquals(wine, buildCandidates(failed).last().relay)
+    }
+
+    @Test
+    fun aQuietRelayRunByAFollowMakesTheCut() {
+        val busy = (1..CandidateLimits.KNOWN + 5).map { relay("wss://busy$it.example.com") }
+        val inputs = FinderInputs(RelayRole.PRIVATE_HOME, known = busy + wine, info = mapOf(wine to Nip11RelayInformation(pubkey = alice, supported_nips = listOf("42"))), following = setOf(alice))
+        assertEquals(wine, buildCandidates(inputs).first().relay)
+    }
+
+    @Test
+    fun aRelayOnlyItsOperatorUsesNamesThemOnce() {
+        val info = mapOf(wine to Nip11RelayInformation(pubkey = alice))
+
+        fun usedBy(vararg users: String) = buildCandidates(FinderInputs(RelayRole.OUTBOX, follows = mapOf(wine to users.toList()), info = info, following = setOf(alice, bob))).first { it.relay == wine }
+        assertTrue(usedBy(alice).usedOnlyByOperator)
+        assertFalse(usedBy(bob).usedOnlyByOperator)
+        assertFalse(usedBy(alice, bob).usedOnlyByOperator)
+    }
+
+    @Test
+    fun theOperatorKeyIsReadInHexAndNpubAndNothingElse() {
+        val hex = "460c25e682fda7832b52d1f22d3d22b3176d972f60dcdc3212ed8c92ef85065c"
+        assertEquals(hex, Nip11RelayInformation(pubkey = " ${hex.uppercase()} ").operatorKey())
+        assertEquals(hex, Nip11RelayInformation(pubkey = hex.hexToByteArray().toNpub()).operatorKey())
+        assertEquals(null, Nip11RelayInformation(pubkey = "admin").operatorKey())
+        assertEquals(null, Nip11RelayInformation(pubkey = "").operatorKey())
+        assertEquals(null, Nip11RelayInformation().operatorKey())
     }
 }

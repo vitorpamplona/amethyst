@@ -130,6 +130,11 @@ class RelayMoveTest : RelayClientTest() {
     ) : RelayChecker {
         val calls = Collections.synchronizedList(mutableListOf<NormalizedRelayUrl>())
 
+        override fun checkEach(
+            relays: Flow<NormalizedRelayUrl>,
+            roles: Set<RelayRole>,
+        ): Flow<RelayResult> = error("the Move checks one relay at a time")
+
         override fun check(
             relay: NormalizedRelayUrl,
             roles: Set<RelayRole>,

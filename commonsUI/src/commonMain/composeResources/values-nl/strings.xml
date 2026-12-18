@@ -10848,6 +10848,7 @@
     </plurals>
     <string name="relay_finder_source_known">Al gebruikt door de app</string>
     <string name="relay_finder_source_nip66">Gevonden door relay-monitors</string>
+    <string name="relay_finder_run_by">Beheerd door %1$s</string>
     <string name="relay_finder_free">gratis</string>
     <string name="relay_finder_paid">betaald</string>
     <string name="relay_finder_in_your_list">Al in je lijst</string>

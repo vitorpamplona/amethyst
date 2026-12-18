@@ -138,7 +138,7 @@ data class FitEvidence(
     val info: Nip11RelayInformation? = null,
     val nip66: Nip66RelayReport? = null,
     val result: RelayResult? = null,
-    /** From the liveness probe: null until probed. */
+    /** Someone else reached it lately; null when nobody told us. The user's own check outweighs it. */
     val reachable: Boolean? = null,
     /** True when the app ships this relay as a default for the role (search, indexer). */
     val roleDefault: Boolean = false,
