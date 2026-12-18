@@ -29,6 +29,7 @@ import androidx.compose.runtime.produceState
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.toImmutableListOfLists
 import com.vitorpamplona.amethyst.commons.richtext.CachedRichTextParser
+import com.vitorpamplona.amethyst.commons.richtext.GluedSegment
 import com.vitorpamplona.amethyst.commons.richtext.HashTagSegment
 import com.vitorpamplona.amethyst.commons.ui.components.ClickableTextColor
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
@@ -67,18 +68,16 @@ fun DisplayUncitedHashtags(
             } else {
                 val state = CachedRichTextParser.parseText(content, event.tags.toImmutableListOfLists(), callbackUri)
 
-                val tagsInContent =
-                    state
-                        .paragraphs
-                        .flatMap { paragraphState ->
-                            paragraphState.words.mapNotNull {
-                                if (it is HashTagSegment) {
-                                    it.hashtag
-                                } else {
-                                    null
-                                }
-                            }
+                val tagsInContent = ArrayList<String>()
+                state.paragraphs.forEach { paragraph ->
+                    paragraph.words.forEach { word ->
+                        if (word is HashTagSegment) {
+                            tagsInContent.add(word.hashtag)
+                        } else if (word is GluedSegment) {
+                            word.parts.forEach { if (it is HashTagSegment) tagsInContent.add(it.hashtag) }
                         }
+                    }
+                }
 
                 val unusedHashtags =
                     tagsInEvent.filterNot { eventTag ->

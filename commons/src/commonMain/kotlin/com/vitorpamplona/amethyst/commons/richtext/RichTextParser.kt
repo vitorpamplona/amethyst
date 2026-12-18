@@ -135,9 +135,15 @@ class RichTextParser {
         }
     }
 
+    /**
+     * Puts [separator] between every URL in [urlList] and a character glued to it, so the
+     * word-by-word segmenter can see the URL on its own. [parseText] passes [MathParser.GLUE], not a space:
+     * the author typed no space there, and the segmenter draws the pieces back together.
+     */
     fun fixMissingSpaces(
         input: String,
         urlList: Set<String>,
+        separator: Char = ' ',
     ): String {
         if (urlList.isEmpty()) return input
 
@@ -183,7 +189,7 @@ class RichTextParser {
                 // Separate from a glued prefix character.
                 if (result.isNotEmpty()) {
                     val prev = result[result.length - 1]
-                    if (prev != ' ' && prev != '\n') result.append(' ')
+                    if (prev != ' ' && prev != '\n' && prev != separator) result.append(separator)
                 }
 
                 result.append(match)
@@ -192,7 +198,7 @@ class RichTextParser {
                 // Separate from a glued suffix character.
                 if (i < length) {
                     val next = input[i]
-                    if (next != ' ' && next != '\n') result.append(' ')
+                    if (next != ' ' && next != '\n') result.append(separator)
                 }
             } else {
                 result.append(input[i])
@@ -245,7 +251,7 @@ class RichTextParser {
 
         val allUrls = urlSet.withScheme + urlSet.withoutScheme + urlSet.emails + urlSet.bech32s + urlSet.relayUrls + urlSet.blossomUris + urlSet.groupLinks
 
-        val newContent = fixMissingSpaces(content, allUrls)
+        val newContent = fixMissingSpaces(content, allUrls, MathParser.GLUE)
 
         val segments = findTextSegments(newContent, imageUrls, videoUrls, pdfUrls, webxdcApps, urlSet, emojiMap, tags)
 
@@ -320,7 +326,19 @@ class RichTextParser {
             val tokens = MathParser.split(paragraph.trimEnd())
             val segments = ArrayList<Segment>(tokens.size)
 
+            // Where the word being read starts in [segments], and whether it has glued pieces.
+            var wordStart = 0
+            var isGlued = false
+
             tokens.forEach { token ->
+                if (token.glued) {
+                    isGlued = true
+                } else {
+                    if (isGlued) glueWord(segments, wordStart)
+                    wordStart = segments.size
+                    isGlued = false
+                }
+
                 when (token) {
                     is MathParser.Token.Math -> {
                         segments.add(MathSegment(token.raw, token.latex, token.displayMode, token.leading, token.trailing))
@@ -332,6 +350,7 @@ class RichTextParser {
                         // [nip19OpeningPunctuationLength].
                         val prefixLength = nip19OpeningPunctuationLength(token.text)
                         if (prefixLength > 0) {
+                            isGlued = true
                             segments.add(RegularTextSegment(token.text.substring(0, prefixLength)))
                             segments.add(wordIdentifier(token.text.substring(prefixLength), images, videos, pdfs, webxdcs, urls, emojis, tags))
                         } else {
@@ -340,6 +359,7 @@ class RichTextParser {
                     }
                 }
             }
+            if (isGlued) glueWord(segments, wordStart)
 
             paragraphSegments.add(ParagraphState(segments.toPersistentList(), isRTL))
         }
@@ -358,6 +378,27 @@ class RichTextParser {
                 }
             }.toImmutableList()
     }
+
+    /**
+     * Turns the segments from [start] on, the pieces of one word the parser cut around a link or a
+     * mention, into one [GluedSegment]. Media draws as a block and joins galleries, so a word holding
+     * some keeps its pieces as separate words.
+     */
+    private fun glueWord(
+        segments: ArrayList<Segment>,
+        start: Int,
+    ) {
+        val parts = segments.subList(start, segments.size)
+        if (parts.size < 2 || parts.any { it.isMedia() }) return
+
+        val glued = GluedSegment(parts.toPersistentList())
+        parts.clear()
+        segments.add(glued)
+    }
+
+    private fun Segment.isMedia() =
+        this is ImageSegment || this is VideoSegment || this is PdfSegment || this is Base64Segment ||
+            this is BlossomUriSegment || this is WebxdcSegment
 
     private fun isPhoneNumberChar(c: Char): Boolean =
         when (c) {

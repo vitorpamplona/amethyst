@@ -84,6 +84,12 @@ class RichTextParserBenchmark {
         return sb.toString()
     }
 
+    /** Relay lists and links in prose, each glued to its punctuation: the shape that makes a GluedSegment. */
+    private fun gluedLinks(targetBytes: Int): String {
+        val sentence = "DM relay set. relay.ditto.pub, nos.lol, nostr.mom, relay.primal.net all work (https://example.com/a). "
+        return sentence.repeat(targetBytes / sentence.length + 1)
+    }
+
     @Test
     fun parseTextScans() {
         // (bytes, mentions, reps) — same distribution as RegexContentBenchmark.
@@ -113,6 +119,11 @@ class RichTextParserBenchmark {
         println("\n=== parseText — (@npub1...) mentions (the newly-detected shape) ===")
         corpus.forEach { (n, m, r) ->
             bench("parseText (@npub) m=$m", bracketedMentions(n, m), r) { parse(it) }
+        }
+
+        println("\n=== parseText — links glued to punctuation ===")
+        corpus.forEach { (n, _, r) ->
+            bench("parseText glued links", gluedLinks(n), r / 10) { parse(it) }
         }
     }
 }
