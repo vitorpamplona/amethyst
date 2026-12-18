@@ -148,11 +148,13 @@ class SimulatorScreen(
         )
     }
 
+    override fun canType(text: String): Boolean = typesText || HidKeys.typeable(text)
+
     override suspend fun type(text: String) {
         if (typesText) {
             idb.hid(listOf(HidStep.Text(text)))
         } else {
-            if (!HidKeys.typeable(text)) throw IOException("This idb_companion types only what a US keyboard has keys for: update it (brew upgrade meta/fb/idb) for any text")
+            if (!canType(text)) throw IOException("This idb_companion types only what a US keyboard has keys for: update it (brew upgrade meta/fb/idb) for any text")
             idb.hid(HidKeys.typing(text))
         }
     }

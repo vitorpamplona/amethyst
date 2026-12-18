@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.amethyst.commons.devices
 
+import com.vitorpamplona.devicecore.clipboard.DeviceClipboard
 import com.vitorpamplona.devicecore.crash.DeviceCrash
 import com.vitorpamplona.devicecore.input.DeviceKey
 import com.vitorpamplona.devicecore.screen.DeviceScreen
@@ -70,6 +71,12 @@ interface DeviceDriver {
     suspend fun rotation(): Int
 
     suspend fun rotate(quarterTurns: Int)
+
+    /**
+     * The device's clipboard, for [ClipboardSync]; null for one that can't be shared (a phone's) or
+     * is this computer's already (a desktop window's).
+     */
+    val clipboard: DeviceClipboard? get() = null
 
     /** The live view. */
     suspend fun screen(): DeviceScreen

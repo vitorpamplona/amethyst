@@ -45,6 +45,8 @@ val DeviceKey.keyCode: Int
             DeviceKey.MOVE_END -> 123
             DeviceKey.PAGE_UP -> 92
             DeviceKey.PAGE_DOWN -> 93
+            DeviceKey.COPY -> 278
+            DeviceKey.CUT -> 277
             DeviceKey.PASTE -> 279
             DeviceKey.WAKE -> 224
         }
@@ -72,6 +74,8 @@ val DeviceKey.w3c: String
             DeviceKey.MOVE_END -> "End"
             DeviceKey.PAGE_UP -> "PageUp"
             DeviceKey.PAGE_DOWN -> "PageDown"
+            DeviceKey.COPY -> "Copy"
+            DeviceKey.CUT -> "Cut"
             DeviceKey.PASTE -> "Paste"
             DeviceKey.WAKE -> "WakeUp"
         }

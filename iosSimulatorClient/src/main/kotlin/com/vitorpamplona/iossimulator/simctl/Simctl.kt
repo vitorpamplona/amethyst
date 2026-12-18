@@ -23,6 +23,11 @@ package com.vitorpamplona.iossimulator.simctl
 import com.vitorpamplona.devicecore.CommandResult
 import com.vitorpamplona.devicecore.CommandRunner
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -88,9 +93,11 @@ class Simctl(
     private suspend fun simctl(
         vararg args: String,
         timeoutMs: Long = 30_000,
+        input: ByteArray? = null,
+        extraEnvironment: Map<String, String> = emptyMap(),
         allow: (CommandResult) -> Boolean = { false },
     ): CommandResult {
-        val result = runner.run(listOf(xcrun.path, "simctl") + args, timeoutMs, environment)
+        val result = runner.run(listOf(xcrun.path, "simctl") + args, timeoutMs, environment + extraEnvironment, input = input)
         if (result.exitCode == CommandRunner.TIMED_OUT) throw IOException("simctl ${args.first()} didn't finish in ${timeoutMs / 1000}s")
         if (!result.ok && !allow(result)) throw IOException("simctl ${args.first()}: ${said(result)}")
         return result
@@ -180,6 +187,57 @@ class Simctl(
         simctl("openurl", udid, url)
     }
 
+    /** Puts [text] on the simulator's pasteboard. */
+    suspend fun setPasteboard(
+        udid: String,
+        text: String,
+    ) {
+        simctl("pbcopy", udid, input = text.toByteArray(), extraEnvironment = UTF8)
+    }
+
+    /** The text on the simulator's pasteboard; empty when it holds none. */
+    suspend fun pasteboard(udid: String): String = simctl("pbpaste", udid, extraEnvironment = UTF8).text
+
+    /**
+     * Emits each time something is put on the simulator's pasteboard, by an app or by
+     * [setPasteboard]: the notification iOS posts for it, watched by one `notifyutil` in the
+     * simulator for as long as this is collected, so nothing is polled. Ends with the simulator.
+     */
+    fun pasteboardChanges(udid: String): Flow<Unit> =
+        channelFlow {
+            val process = runner.start(listOf(xcrun.path, "simctl", "spawn", udid, "notifyutil", "-w", PASTEBOARD_CHANGED), environment)
+            // Nothing collected gets to clean up when the app quits, and the watcher would outlive it.
+            val onExit = Thread { process.destroy() }
+            atExit { addShutdownHook(onExit) }
+            launch(Dispatchers.IO) {
+                try {
+                    process.inputStream.bufferedReader().use { lines ->
+                        while (true) {
+                            val line = lines.readLine() ?: break
+                            if (line.trim() == PASTEBOARD_CHANGED) send(Unit)
+                        }
+                    }
+                    close()
+                } catch (e: IOException) {
+                    // Ended by the collector leaving, the pipe closes under the read.
+                    close(if (process.isAlive) e else null)
+                }
+            }
+            awaitClose {
+                process.destroy()
+                atExit { removeShutdownHook(onExit) }
+            }
+        }.flowOn(Dispatchers.IO)
+
+    /** The app's exit hooks; once it is exiting they can't be changed, nor need to be. */
+    private fun atExit(change: Runtime.() -> Unit) {
+        try {
+            Runtime.getRuntime().change()
+        } catch (_: IllegalStateException) {
+            // Already exiting.
+        }
+    }
+
     /** The screen as a PNG, full size: for when the companion isn't there. */
     suspend fun screenshot(udid: String): ByteArray {
         val file = withContext(Dispatchers.IO) { File.createTempFile("simctl-shot-", ".png") }
@@ -230,6 +288,15 @@ class Simctl(
     }
 
     companion object {
+        /** Darwin notification the simulator's pasteboard server posts on every copy. */
+        private const val PASTEBOARD_CHANGED = "com.apple.pasteboard.notify.changed"
+
+        /**
+         * `pbcopy` and `pbpaste` take text in the locale's encoding, and an app opened from the Finder
+         * has no locale: without this anything but ASCII arrives as Mac Roman.
+         */
+        private val UTF8 = mapOf("LC_ALL" to "en_US.UTF-8")
+
         private val UDID = Regex("[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}")
         private val LAUNCHD_APP = Regex("""^(\d+|-)\s+\S+\s+UIKitApplication:([^\[\s]+)""")
 

@@ -48,6 +48,7 @@ class AdbTest {
             environment: Map<String, String>,
             directory: File?,
             log: File?,
+            input: ByteArray?,
         ): CommandResult {
             commands += command
             return answers(command)

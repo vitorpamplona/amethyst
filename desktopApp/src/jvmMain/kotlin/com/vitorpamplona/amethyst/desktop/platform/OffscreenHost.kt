@@ -182,7 +182,7 @@ class OffscreenHost(
             "/key" -> {
                 val key = query["name"]?.let { DeviceKey.named(it) } ?: return reply(exchange, 400, "name")
                 val code = AWT_KEYS[key] ?: return reply(exchange, 400, "a desktop window has no ${key.name.lowercase()} key")
-                onUi { pressKey(code, if (key == DeviceKey.PASTE) AwtKeyEvent.CTRL_DOWN_MASK else 0) }
+                onUi { pressKey(code, if (key in CTRL_KEYS) AwtKeyEvent.CTRL_DOWN_MASK else 0) }
                 reply(exchange, 200, "ok")
             }
 
@@ -275,7 +275,12 @@ class OffscreenHost(
                 DeviceKey.MOVE_END to AwtKeyEvent.VK_END,
                 DeviceKey.PAGE_UP to AwtKeyEvent.VK_PAGE_UP,
                 DeviceKey.PAGE_DOWN to AwtKeyEvent.VK_PAGE_DOWN,
+                DeviceKey.COPY to AwtKeyEvent.VK_C,
+                DeviceKey.CUT to AwtKeyEvent.VK_X,
                 DeviceKey.PASTE to AwtKeyEvent.VK_V,
             )
+
+        /** The ones pressed with Ctrl. */
+        val CTRL_KEYS = setOf(DeviceKey.COPY, DeviceKey.CUT, DeviceKey.PASTE)
     }
 }

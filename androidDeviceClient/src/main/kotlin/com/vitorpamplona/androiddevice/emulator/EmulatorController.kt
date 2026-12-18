@@ -206,6 +206,15 @@ class EmulatorController(
         call("setClipboard", ProtoWriter().string(1, text).bytes())
     }
 
+    /** The text on the guest's clipboard; empty when it holds none. */
+    suspend fun clipboard(): String = call("getClipboard").string(1)
+
+    /**
+     * The guest's clipboard as it changes. What it holds now comes first, unless that is nothing;
+     * a [setClipboard] may come back too.
+     */
+    fun clipboards(): Flow<String> = channel.serverStream("$SERVICE/streamClipboard", ByteArray(0)).map { ProtoReader.read(it).string(1) }
+
     /**
      * Loads the snapshot [id] (`default_boot` is the quick-boot state the AVD saved when it last
      * shut down): the device goes back to how it was then. Throws [IOException] when the emulator
