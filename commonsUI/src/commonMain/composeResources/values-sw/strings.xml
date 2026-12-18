@@ -3132,6 +3132,8 @@
     <string name="concord_restricted_channel_notice">Ni waandishi wa chaneli hii pekee wanaoweza kuchapisha hapa, na Amethyst bado haiwezi kuchapisha kama mwandishi.</string>
     <string name="marmot_failed_to_change_retention">Imeshindwa kubadilisha jumbe zinazotoweka: %1$s</string>
     <string name="buzz_channel_admin_adds_only">Ni wamiliki na wasimamizi wa chaneli hii pekee wanaoweza kuongeza watu. Mwombe mmoja wao akuongeze.</string>
+    <string name="buzz_members_managed_by">Wanachama wanasimamiwa na %1$s</string>
+    <string name="buzz_members_managed_by_detail">Kujiunga, kuondoka na mabadiliko ya wanachama ni maombi anayoyaamua yeye.</string>
     <string name="buzz_group_takes_no_posts">Hiki ni kikundi, orodha ya watu. Hakipokei ujumbe.</string>
     <string name="kc_buzz_send_later_posts_at">Itachapishwa</string>
     <string name="kc_buzz_send_later_message">Ujumbe</string>

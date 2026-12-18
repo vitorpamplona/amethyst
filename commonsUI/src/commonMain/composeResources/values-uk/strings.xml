@@ -3370,6 +3370,8 @@
     <string name="concord_restricted_channel_notice">Публікувати тут можуть лише автори цього каналу, а Amethyst поки не вміє публікувати як автор.</string>
     <string name="marmot_failed_to_change_retention">Не вдалося змінити зникаючі повідомлення: %1$s</string>
     <string name="buzz_channel_admin_adds_only">Додавати людей до цього каналу можуть лише його власники та адміністратори. Попросіть когось із них додати вас.</string>
+    <string name="buzz_members_managed_by">Учасниками керує %1$s</string>
+    <string name="buzz_members_managed_by_detail">Приєднання, вихід і зміни складу — це запити, які вирішує він.</string>
     <string name="buzz_group_takes_no_posts">Це група — список людей. Повідомлення в неї не надсилаються.</string>
     <string name="kc_buzz_send_later_posts_at">Публікація</string>
     <string name="kc_buzz_send_later_message">Повідомлення</string>

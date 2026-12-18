@@ -3228,6 +3228,8 @@
     <string name="concord_restricted_channel_notice">Buraya yalnızca bu kanalın yazarları gönderi paylaşabilir ve Amethyst henüz yazar olarak paylaşım yapamıyor.</string>
     <string name="marmot_failed_to_change_retention">Kaybolan mesajlar değiştirilemedi: %1$s</string>
     <string name="buzz_channel_admin_adds_only">Bu kanala yalnızca sahipleri ve yöneticileri kişi ekleyebilir. Sizi eklemesi için birinden rica edin.</string>
+    <string name="buzz_members_managed_by">Üyeleri %1$s yönetiyor</string>
+    <string name="buzz_members_managed_by_detail">Katılma, ayrılma ve üye değişiklikleri, onun karar verdiği isteklerdir.</string>
     <string name="buzz_group_takes_no_posts">Bu bir grup, yani bir kişi listesi. Mesaj kabul etmez.</string>
     <string name="kc_buzz_send_later_posts_at">Yayın zamanı</string>
     <string name="kc_buzz_send_later_message">Mesaj</string>

@@ -273,20 +273,53 @@ class RelayGroupChannel(
 
     /**
      * Buzz only: a **group**, a named list of people (`t` = `group`, buzz `59af4a0e8`). The relay
-     * refuses every post in it (`invalid: a group is a list of people and takes no posts`), every
-     * self-join, and every agent; only its owners and admins add people.
+     * refuses every post in it (`invalid: a group is a list of people and takes no posts`) and every
+     * agent; while [isBuzzAdminAdds] is on, its default, only its owners and admins add people.
      */
     fun isBuzzGroup(): Boolean = event?.isBuzzGroup() ?: false
 
     /**
      * Buzz only: **admin-only adds** (buzz `d87e13874`): only owners and admins add people or change
-     * roles, and nobody joins on their own (kind:9021 is refused). Always on for a [isBuzzGroup].
+     * roles, and nobody joins on their own (kind:9021 is refused). The relay's 39000 says so with a bare
+     * `admin_adds` flag. A [isBuzzGroup] has it on by default and, since buzz #10464, can turn it off:
+     * then people join it with kind:9021 and members add people, as in any open channel.
      */
-    fun isBuzzAdminAdds(): Boolean = BuzzRelayDialect.isBuzz(groupId.relayUrl) && (event?.buzzAdminAdds() == true || isBuzzGroup())
+    fun isBuzzAdminAdds(): Boolean = BuzzRelayDialect.isBuzz(groupId.relayUrl) && event?.buzzAdminAdds() == true
+
+    /** Buzz only: a group's handle, what people type after `@` to mention it (buzz #10472). */
+    fun buzzGroupHandle(): String? = if (BuzzRelayDialect.isBuzz(groupId.relayUrl)) event?.buzzGroupHandle() else null
+
+    /** Buzz only: whether people can mention this group by its [buzzGroupHandle] (buzz #10472). */
+    fun isBuzzMentionableGroup(): Boolean = BuzzRelayDialect.isBuzz(groupId.relayUrl) && event?.isBuzzMentionableGroup() == true
+
+    /**
+     * Buzz only (NIP-MA): the key that signs this channel's member list in place of the relay, as the
+     * relay-signed 39000 names it on a relay that advertises the extension. Null for an ordinary
+     * channel. While it is set, joins, leaves, adds and removals are requests the authority decides,
+     * and only that key's kind:39002 is the roster. Set by the cache, which knows the relay's NIP-11.
+     */
+    var buzzMembershipAuthority: HexKey? = null
+        private set
+
+    /** Records the channel's [buzzMembershipAuthority]; true when it changed. */
+    fun updateMembershipAuthority(authority: HexKey?): Boolean {
+        if (authority == buzzMembershipAuthority) return false
+        buzzMembershipAuthority = authority
+        // A new signer's list replaces the old one whole and starts its own ordering: the relay's list
+        // (or the previous authority's) neither stays the roster nor keeps the new one out by being
+        // dated later.
+        members = emptySet()
+        guests = emptySet()
+        writers = emptySet()
+        membersUpdatedAt = 0
+        recomputeAllMembers()
+        updateChannelInfo()
+        return true
+    }
 
     /**
      * Whether a non-member may join this channel on their own (kind:9021, or a self-add). Buzz refuses
-     * it on [isBuzzAdminAdds] channels and groups, and on DMs, which grow only through kind:41011.
+     * it on [isBuzzAdminAdds] channels (groups by default), and on DMs, which grow only through kind:41011.
      * Elsewhere the relay decides (closed NIP-29 groups take an invite code).
      */
     fun canSelfJoin(): Boolean = !BuzzRelayDialect.isBuzz(groupId.relayUrl) || (!isBuzzAdminAdds() && event?.isBuzzDmChannel() != true)

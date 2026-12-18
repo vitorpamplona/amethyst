@@ -3052,6 +3052,8 @@
     <string name="concord_restricted_channel_notice">Chỉ người viết của kênh này mới đăng được ở đây, và Amethyst chưa thể đăng với tư cách người viết.</string>
     <string name="marmot_failed_to_change_retention">Không thể thay đổi tin nhắn tự hủy: %1$s</string>
     <string name="buzz_channel_admin_adds_only">Chỉ chủ sở hữu và quản trị viên của kênh này mới có thể thêm người. Hãy nhờ một người trong số họ thêm bạn.</string>
+    <string name="buzz_members_managed_by">Thành viên do %1$s quản lý</string>
+    <string name="buzz_members_managed_by_detail">Tham gia, rời đi và thay đổi thành viên đều là yêu cầu do người này quyết định.</string>
     <string name="buzz_group_takes_no_posts">Đây là một nhóm, tức là danh sách người. Nhóm không nhận tin nhắn.</string>
     <string name="kc_buzz_send_later_posts_at">Đăng lúc</string>
     <string name="kc_buzz_send_later_message">Tin nhắn</string>

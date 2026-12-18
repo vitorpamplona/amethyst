@@ -34,7 +34,7 @@ import { decryptBytes, encryptFileForUpload, verifyPlaintextHash } from "@/lib/e
 import { parseImetaMap } from "@/lib/imeta";
 import { uploadToServers } from "@/hooks/useUploadFile";
 import { File as NodeFile } from "node:buffer";
-import { controlGroups, openControlWraps } from "@/concord/lib/control";
+import { canWriteControl, controlGroups, openControlWraps } from "@/concord/lib/control";
 import { currentGuestbookGroup } from "@/concord/lib/guestbook";
 import { KIND_COMMENT, KIND_DELETE, KIND_EDIT, KIND_REACTION } from "@/concord/lib/kinds";
 import { effectivePermissions, highestPosition, isAuthorized, isStaff, Permissions } from "@/concord/lib/roles";
@@ -615,6 +615,10 @@ export async function makeCommands(ctx: Ctx) {
     /** "New channel" (CORD-03 §2); private on the vsk-13 Roster opens to the owner alone. */
     "create-channel": async ({ cid, name, private: isPrivate }: { cid: string; name: string; private?: boolean }) => {
       await open(cid);
+      // A staff Grant's control_wrap reaches the held community after the Grant folds, so a
+      // `roles waitGrant` can return before the write key is in: give it a moment, then write
+      // either way (a member who is not staff still gets Armada's own refusal).
+      await until("the control write key", () => canWriteControl(H().community!), 20_000).catch(() => undefined);
       const out = await H().manage.createChannel({ name, isPrivate: Boolean(isPrivate) });
       return { channel_id: out.channelIdHex };
     },

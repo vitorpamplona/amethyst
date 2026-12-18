@@ -3194,6 +3194,8 @@
     <string name="concord_restricted_channel_notice">Ovde mogu da objavljuju samo pisci ovog kanala, a Amethyst još ne može da objavljuje kao pisac.</string>
     <string name="marmot_failed_to_change_retention">Није могуће променити нестајуће поруке: %1$s</string>
     <string name="buzz_channel_admin_adds_only">Само власници и администратори овог канала могу да додају људе. Замолите неког од њих да вас дода.</string>
+    <string name="buzz_members_managed_by">Чланове управља %1$s</string>
+    <string name="buzz_members_managed_by_detail">Приступање, напуштање и промене чланова су захтеви о којима он одлучује.</string>
     <string name="buzz_group_takes_no_posts">Ово је група, списак људи. Не прима поруке.</string>
     <string name="kc_buzz_send_later_posts_at">Објављује се</string>
     <string name="kc_buzz_send_later_message">Порука</string>

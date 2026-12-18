@@ -10114,6 +10114,8 @@
     <string name="search_help_direct_description">粘贴一个完整的公开标识符，可带 nostr: 前缀。也支持 64 位 hex ID、完整的 NIP-05 地址（alice@example.com）或 Namecoin 名称（name.bit、user@name.bit、d/name、id/name）。</string>
     <string name="search_help_relays_note">结构化筛选条件会将结果切换到笔记。中继结果以及对语言/域名扩展的支持取决于你的搜索中继。</string>
     <string name="buzz_channel_admin_adds_only">只有此频道的所有者和管理员可以添加成员。请让其中一位添加你。</string>
+    <string name="buzz_members_managed_by">成员由 %1$s 管理</string>
+    <string name="buzz_members_managed_by_detail">加入、退出和成员变更都是请求，由其决定。</string>
     <string name="buzz_group_takes_no_posts">这是一个群组，即一份人员名单。它不接收消息。</string>
     <string name="kc_buzz_send_later_posts_at">发布时间</string>
     <string name="kc_buzz_send_later_message">消息</string>

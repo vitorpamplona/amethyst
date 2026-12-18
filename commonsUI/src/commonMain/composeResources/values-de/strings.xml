@@ -11638,6 +11638,8 @@
     <string name="search_help_direct_description">Füge eine vollständige öffentliche Kennung ein, optional mit dem Präfix nostr:. Eine 64-stellige hex-ID, eine vollständige NIP-05-Adresse (alice@example.com) oder ein Namecoin-Name (name.bit, user@name.bit, d/name, id/name) funktioniert ebenfalls.</string>
     <string name="search_help_relays_note">Strukturierte Filter schalten die Ergebnisse auf Beiträge um. Relay-Ergebnisse und die Unterstützung von Sprach-/Domain-Erweiterungen hängen von deinen Such-Relays ab.</string>
     <string name="buzz_channel_admin_adds_only">Nur die Eigentümer und Admins dieses Kanals können Personen hinzufügen. Bitte jemanden von ihnen, dich hinzuzufügen.</string>
+    <string name="buzz_members_managed_by">Mitglieder verwaltet von %1$s</string>
+    <string name="buzz_members_managed_by_detail">Beitritte, Austritte und Mitgliederänderungen sind Anfragen, über die diese Stelle entscheidet.</string>
     <string name="buzz_group_takes_no_posts">Das ist eine Gruppe, eine Liste von Personen. Sie nimmt keine Nachrichten an.</string>
     <string name="kc_buzz_send_later_posts_at">Erscheint am</string>
     <string name="kc_buzz_send_later_message">Nachricht</string>

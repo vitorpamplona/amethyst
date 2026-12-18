@@ -96,6 +96,8 @@ import com.vitorpamplona.quartz.nip29RelayGroups.moderation.GroupPutUserEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.moderation.GroupRemoveUserEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.moderation.GroupUpdatePinListEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.moderation.buzzAdminAdds
+import com.vitorpamplona.quartz.nip29RelayGroups.moderation.buzzGroupHandle
+import com.vitorpamplona.quartz.nip29RelayGroups.moderation.buzzMentionable
 import com.vitorpamplona.quartz.nip29RelayGroups.moderation.buzzUnlisted
 import com.vitorpamplona.quartz.nip29RelayGroups.moderation.previous
 import com.vitorpamplona.quartz.nip29RelayGroups.request.GroupJoinRequestEvent
@@ -988,8 +990,10 @@ fun newRelayGroupId(isBuzz: Boolean): String = if (isBuzz) newBuzzChannelId() el
  * required`), which is why a create used to publish two events and produce nothing on Buzz.
  * [hashtags] are NIP-29 topics: on Buzz `t` tags are the channel's labels, so they are not sent.
  * [buzzAdminAdds] sets Buzz's admin-only adds on the create (`["admin_adds", "true"|"false"]`); a group
- * ([com.vitorpamplona.quartz.buzz.workspace.BUZZ_CHANNEL_TYPE_GROUP]) always has it, so it needs none.
+ * ([com.vitorpamplona.quartz.buzz.workspace.BUZZ_CHANNEL_TYPE_GROUP]) has it on unless told otherwise.
  * [buzzUnlisted] starts the channel unlisted (`["unlisted", "true"]`): left out of non-members' lists.
+ * [buzzGroupHandle] and [buzzMentionable] are a group's mention settings (buzz #10472); without a
+ * handle the relay derives one from the name.
  */
 fun relayGroupCreateTemplates(
     isBuzz: Boolean,
@@ -1008,6 +1012,8 @@ fun relayGroupCreateTemplates(
     channelType: String? = null,
     buzzAdminAdds: Boolean? = null,
     buzzUnlisted: Boolean? = null,
+    buzzGroupHandle: String? = null,
+    buzzMentionable: Boolean? = null,
 ): RelayGroupCreateTemplates =
     RelayGroupCreateTemplates(
         create =
@@ -1021,6 +1027,8 @@ fun relayGroupCreateTemplates(
                 val adminAdds = buzzAdminAdds
                 if (isBuzz && adminAdds != null) this.buzzAdminAdds(adminAdds)
                 if (isBuzz && buzzUnlisted == true) this.buzzUnlisted(true)
+                if (isBuzz && buzzGroupHandle != null) this.buzzGroupHandle(buzzGroupHandle)
+                if (isBuzz && buzzMentionable != null) this.buzzMentionable(buzzMentionable)
             },
         edit =
             GroupEditMetadataEvent.build(

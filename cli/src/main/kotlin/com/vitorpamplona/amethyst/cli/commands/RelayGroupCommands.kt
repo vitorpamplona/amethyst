@@ -27,11 +27,13 @@ import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.model.buzz.BuzzRelayDialect
 import com.vitorpamplona.amethyst.commons.model.newRelayGroupId
 import com.vitorpamplona.amethyst.commons.model.relayGroupCreateTemplates
+import com.vitorpamplona.quartz.buzz.membershipAuthority.MembershipAuthority
 import com.vitorpamplona.quartz.buzz.workspace.BUZZ_CHANNEL_TYPE_FORUM
 import com.vitorpamplona.quartz.buzz.workspace.BUZZ_CHANNEL_TYPE_GROUP
 import com.vitorpamplona.quartz.buzz.workspace.BUZZ_CHANNEL_TYPE_STREAM
 import com.vitorpamplona.quartz.buzz.workspace.canonicalBuzzChannelName
 import com.vitorpamplona.quartz.nip01Core.core.Event
+import com.vitorpamplona.quartz.nip01Core.relay.client.accessories.PublishResult
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.RelayUrlNormalizer
@@ -41,6 +43,7 @@ import com.vitorpamplona.quartz.nip29RelayGroups.hTag
 import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMetadataEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.request.GroupJoinRequestEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.request.GroupLeaveRequestEvent
+import com.vitorpamplona.quartz.nip29RelayGroups.tags.BuzzGroupHandleTag
 import com.vitorpamplona.quartz.nip51Lists.simpleGroupList.GroupTag
 import com.vitorpamplona.quartz.nip51Lists.simpleGroupList.SimpleGroupListEvent
 import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
@@ -66,6 +69,7 @@ object RelayGroupCommands {
         |    [--group]                                Buzz: a group (a list of people, no posts)
         |    [--admin-adds]                           Buzz: only owners and admins add people
         |    [--unlisted]                             Buzz: left out of non-members' channel lists
+        |    [--handle H] [--mentionable]             Buzz group: its @handle, and let people mention it
         |  relaygroup join RELAY GID [--code CODE]    request to join (kind 9021)
         |    [--reason R]
         |  relaygroup join naddr1…[?invite=CODE]      same, from a shared group identifier
@@ -77,6 +81,7 @@ object RelayGroupCommands {
         |    [--private|--public] [--closed|--open]
         |    [--admin-adds true|false]                Buzz: only owners and admins add people
         |    [--unlisted true|false]                  Buzz: hide from (or show in) non-members' lists
+        |    [--handle H] [--mentionable true|false]  Buzz group: its @handle, and whether people mention it
         |  relaygroup invite RELAY GID --code CODE    mint an invite code (kind 9009)
         |  relaygroup put-user RELAY GID PUBKEY       add/promote a user (kind 9000)
         |    [--role admin|moderator]
@@ -140,7 +145,15 @@ object RelayGroupCommands {
         val isGroup = args.bool("group")
         val adminAdds = args.bool("admin-adds")
         val unlisted = args.bool("unlisted")
+        val handleInput = args.flag("handle")
+        val mentionable = args.bool("mentionable")
         if (isForum && isGroup) return Output.error("bad_args", "pass at most one of --forum and --group")
+        if ((handleInput != null || mentionable) && !isGroup) return Output.error("bad_args", "--handle and --mentionable are group settings: pass --group")
+        val handle =
+            handleInput?.let {
+                BuzzGroupHandleTag.normalize(it)
+                    ?: return Output.error("bad_args", "a handle is 1-${BuzzGroupHandleTag.MAX_LENGTH} characters of a-z, 0-9 and -, not '$it'")
+            }
         args.rejectUnknown()
 
         Context.open(dataDir).use { ctx ->
@@ -172,9 +185,11 @@ object RelayGroupCommands {
                         } else {
                             BUZZ_CHANNEL_TYPE_STREAM
                         },
-                    // A group always has admin-only adds; the relay refuses `admin_adds` false on one.
+                    // A group has admin-only adds unless an edit turns them off (buzz #10464).
                     buzzAdminAdds = if (adminAdds) true else null,
                     buzzUnlisted = unlisted,
+                    buzzGroupHandle = handle,
+                    buzzMentionable = if (mentionable) true else null,
                 )
             val target = setOf(relay)
 
@@ -207,6 +222,8 @@ object RelayGroupCommands {
                             ?.get(1),
                     "admin_adds" to (isGroup || adminAdds),
                     "unlisted" to (isBuzz && unlisted),
+                    "handle" to handle,
+                    "mentionable" to (isGroup && mentionable),
                     "published" to (createAck.values.any { it.accepted } && editAck.values.any { it.accepted }),
                 ) + listed.fields(),
             )
@@ -257,6 +274,7 @@ object RelayGroupCommands {
                     "relay" to relay.url,
                     "code" to code,
                     "published" to ack.values.any { it.accepted },
+                    "pending" to ack.isPendingRequest(),
                 ) + listed.fields(),
             )
             return 0
@@ -285,7 +303,7 @@ object RelayGroupCommands {
             RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
             val listed = updateGroupList(ctx, relay, groupId, add = false)
             Output.emit(
-                mapOf("group_id" to groupId, "relay" to relay.url, "published" to ack.values.any { it.accepted }) + listed.fields(),
+                mapOf("group_id" to groupId, "relay" to relay.url, "published" to ack.values.any { it.accepted }, "pending" to ack.isPendingRequest()) + listed.fields(),
             )
             return 0
         }
@@ -304,6 +322,12 @@ object RelayGroupCommands {
         }
     }
 }
+
+/**
+ * NIP-MA: whether a relay stored this membership request (9000, 9001, 9021, 9022) for the channel's
+ * membership authority to decide instead of applying it: its `OK true` starts with `pending:`.
+ */
+internal fun Map<NormalizedRelayUrl, PublishResult>.isPendingRequest(): Boolean = values.any { it.accepted && MembershipAuthority.isPendingReply(it.message) }
 
 /** Normalize a user-supplied relay URL for a group, or null if unparseable. */
 internal fun normalizeGroupRelay(url: String): NormalizedRelayUrl? = RelayUrlNormalizer.normalizeOrNull(url.trim())

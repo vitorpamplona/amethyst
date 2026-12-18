@@ -3412,6 +3412,8 @@
     <string name="concord_restricted_channel_notice">يمكن لكتّاب هذه القناة فقط النشر هنا، ولا يستطيع Amethyst النشر ككاتب بعد.</string>
     <string name="marmot_failed_to_change_retention">تعذّر تغيير الرسائل المختفية: %1$s</string>
     <string name="buzz_channel_admin_adds_only">يمكن لمالكي هذه القناة ومشرفيها فقط إضافة أشخاص. اطلب من أحدهم إضافتك.</string>
+    <string name="buzz_members_managed_by">الأعضاء يديرهم %1$s</string>
+    <string name="buzz_members_managed_by_detail">الانضمام والمغادرة وتغييرات الأعضاء طلبات يقرّرها هو.</string>
     <string name="buzz_group_takes_no_posts">هذه مجموعة، أي قائمة من الأشخاص. لا تقبل الرسائل.</string>
     <string name="kc_buzz_send_later_posts_at">يُنشر في</string>
     <string name="kc_buzz_send_later_message">الرسالة</string>

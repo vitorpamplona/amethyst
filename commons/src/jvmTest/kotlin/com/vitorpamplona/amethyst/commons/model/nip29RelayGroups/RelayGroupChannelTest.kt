@@ -555,9 +555,10 @@ class RelayGroupChannelTest {
     @Test
     fun buzzGroupTakesNoPostsAndNoJoins() =
         onBuzz {
-            // buzz 59af4a0e8: a group is a list of people; admin_adds is always on.
+            // buzz 59af4a0e8: a group is a list of people; admin_adds is on by default, and the relay
+            // publishes the flag (buzz-db group_metadata_tags).
             val c = channel()
-            c.updateGroupInfo(metadata(100, flags = listOf("public", "restricted", "closed"), extra = listOf(arrayOf("t", "group"), arrayOf("P", alice))))
+            c.updateGroupInfo(metadata(100, flags = listOf("public", "admin_adds", "restricted", "closed"), extra = listOf(arrayOf("t", "group"), arrayOf("P", alice))))
             c.updateAdmins(admins(100, alice to listOf("owner")))
             c.updateMembers(buzzMembers(100, alice to "owner", bob to "member"))
 
@@ -568,6 +569,31 @@ class RelayGroupChannelTest {
             assertFalse(c.canSelfJoin())
             assertTrue(c.canAddMembers(alice))
             assertFalse(c.canAddMembers(bob))
+        }
+
+    @Test
+    fun buzzGroupWithAdminAddsOffTakesJoinsAndMembersAdds() =
+        onBuzz {
+            // buzz #10464: a group can turn admin_adds off; its 39000 then has no admin_adds,
+            // restricted or closed, and joins and members' adds follow join_role like any open channel.
+            val c = channel()
+            c.updateGroupInfo(
+                metadata(
+                    100,
+                    flags = listOf("public"),
+                    extra = listOf(arrayOf("handle", "design"), arrayOf("mentionable"), arrayOf("t", "group"), arrayOf("P", alice), arrayOf("t", "mentionable")),
+                ),
+            )
+            c.updateAdmins(admins(100, alice to listOf("owner")))
+            c.updateMembers(buzzMembers(100, alice to "owner", bob to "member"))
+
+            assertTrue(c.isBuzzGroup())
+            assertFalse(c.isBuzzAdminAdds())
+            assertTrue(c.canSelfJoin())
+            assertTrue(c.canAddMembers(bob), "a member adds people once admin_adds is off")
+            assertFalse(c.canPost(bob), "a group still takes no posts")
+            assertEquals("design", c.buzzGroupHandle())
+            assertTrue(c.isBuzzMentionableGroup())
         }
 
     @Test

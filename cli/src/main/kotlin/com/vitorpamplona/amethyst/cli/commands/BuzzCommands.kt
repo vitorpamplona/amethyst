@@ -26,6 +26,7 @@ import com.vitorpamplona.amethyst.cli.DataDir
 import com.vitorpamplona.amethyst.cli.Output
 import com.vitorpamplona.amethyst.commons.model.BuzzDmAddResult
 import com.vitorpamplona.amethyst.commons.model.buzz.AgentFleetAggregator
+import com.vitorpamplona.amethyst.commons.model.buzz.BuzzGroupMentions
 import com.vitorpamplona.amethyst.commons.model.buzzDmAddRefusedHistoryTag
 import com.vitorpamplona.amethyst.commons.model.buzzDmAddResult
 import com.vitorpamplona.quartz.buzz.amTurnMetrics.AgentTurnMetricEvent
@@ -35,6 +36,7 @@ import com.vitorpamplona.quartz.buzz.dm.DmAddMemberEvent
 import com.vitorpamplona.quartz.buzz.dm.DmHideEvent
 import com.vitorpamplona.quartz.buzz.dm.dmHistory
 import com.vitorpamplona.quartz.buzz.dm.tags.DmHistoryTag
+import com.vitorpamplona.quartz.buzz.groupMentions.BuzzGroupMentionTag
 import com.vitorpamplona.quartz.buzz.invite.BuzzInviteClaim
 import com.vitorpamplona.quartz.buzz.invite.BuzzInviteLink
 import com.vitorpamplona.quartz.buzz.notifications.MemberAddedNotificationEvent
@@ -47,6 +49,8 @@ import com.vitorpamplona.quartz.nip01Core.core.HexKey
 import com.vitorpamplona.quartz.nip01Core.core.isValid
 import com.vitorpamplona.quartz.nip01Core.relay.filters.Filter
 import com.vitorpamplona.quartz.nip19Bech32.decodePublicKeyAsHexOrNull
+import com.vitorpamplona.quartz.nip29RelayGroups.metadata.GroupMetadataEvent
+import com.vitorpamplona.quartz.nip29RelayGroups.tags.BuzzMentionableTag
 import com.vitorpamplona.quartz.nip98HttpAuth.HTTPAuthorizationEvent
 import com.vitorpamplona.quartz.nipC7Chats.ChatEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
@@ -82,6 +86,8 @@ object BuzzCommands {
         |amy buzz join <invite-url> [--accept-policy]  redeem a Buzz invite link (HTTP claim, NIP-98)
         |amy buzz post RELAY GID <text>              post a kind-9 channel message
         |    [--mention P,P]                         …notifying these people (a `p` each)
+        |    [--mention-group H,H]                   …and these mentionable groups (a `g` each, `@H` in
+        |                                            the text), on a relay with buzz-mentionable-groups
         |amy buzz reply RELAY GID PARENT <text>      reply in PARENT's thread [--mention P,P] [--broadcast]
         |amy buzz edit RELAY GID MSG <text>          edit my message (kind 40003)
         |amy buzz react RELAY GID MSG [EMOJI]        react to a message (kind 7, default +)
@@ -547,13 +553,79 @@ object BuzzCommands {
         dataDir: DataDir,
         rest: Array<String>,
     ): Int {
-        val usage = "buzz post RELAY GID <text> [--mention P,P]"
+        val usage = "buzz post RELAY GID <text> [--mention P,P] [--mention-group H,H]"
         val args = Args(rest)
         val text = args.positionalOrNull(2) ?: return Output.error("bad_args", usage)
         if (text.isBlank()) return Output.error("bad_args", "message text must not be blank")
         val mentions = BuzzMessageCommands.mentionsOf(args.flag("mention")) ?: return Output.error("bad_args", "--mention takes pubkeys (hex or npub), comma separated")
-        return publishScoped(dataDir, rest, usage, allowedFlags = arrayOf("mention")) { _, groupId, _ ->
+        val groupHandles =
+            args
+                .flag("mention-group")
+                ?.split(',')
+                ?.map { it.trim() }
+                ?.filter { it.isNotEmpty() }
+                .orEmpty()
+        if (groupHandles.isNotEmpty()) return postMentioningGroups(dataDir, args, usage, text, mentions, groupHandles)
+        return publishScoped(dataDir, rest, usage, allowedFlags = arrayOf("mention", "mention-group")) { _, groupId, _ ->
             BuzzChatMessage.build(groupId, text, mentions = mentions)
+        }
+    }
+
+    /**
+     * `buzz post … --mention-group H,H` (buzz #10470): finds each handle's one unarchived, mentionable
+     * group ([BuzzGroupMentions]), tags the message `["g", <group id>]` per group and writes `@H` into
+     * the text where it is missing. Like Buzz's CLI it refuses on a relay without
+     * [BuzzMentionableTag.NIP11_EXTENSION], which would store the tag and notify nobody.
+     */
+    private suspend fun postMentioningGroups(
+        dataDir: DataDir,
+        args: Args,
+        usage: String,
+        text: String,
+        mentions: List<HexKey>,
+        handles: List<String>,
+    ): Int {
+        val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
+        val groupId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
+        val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
+        args.rejectUnknown("mention", "mention-group")
+
+        Context.open(dataDir).use { ctx ->
+            ctx.prepare()
+            if (ctx.relayInfo(relay)?.supportsExtension(BuzzMentionableTag.NIP11_EXTENSION) != true) {
+                return Output.error("unsupported", "${relay.url} does not advertise ${BuzzMentionableTag.NIP11_EXTENSION}, so it would notify no group; nothing was sent")
+            }
+            val filter = Filter(kinds = listOf(GroupMetadataEvent.KIND), tags = mapOf("t" to listOf(BuzzMentionableTag.DISCOVERY_LABEL)), limit = 500)
+            val snapshots = ctx.drain(mapOf(relay to listOf(filter)), 6_000).map { it.second }.filterIsInstance<GroupMetadataEvent>()
+            val groups =
+                handles.map { input ->
+                    when (val found = BuzzGroupMentions.resolve(input, snapshots)) {
+                        is BuzzGroupMentions.Resolution.Found -> found
+                        is BuzzGroupMentions.Resolution.Invalid -> return Output.error("bad_args", "not a group handle: '$input'")
+                        is BuzzGroupMentions.Resolution.NotFound -> return Output.error("not_found", "no mentionable group has the handle @${found.handle} on ${relay.url}")
+                        is BuzzGroupMentions.Resolution.Ambiguous -> return Output.error("ambiguous", "@${found.handle} names several mentionable groups (${found.groupIds.joinToString()}); not guessing")
+                    }
+                }
+            val content = BuzzGroupMentionTag.withHandles(text, groups.map { it.handle })
+            val template =
+                BuzzChatMessage.build(groupId, content, mentions = mentions) {
+                    groups.forEach { add(BuzzGroupMentionTag.assemble(it.groupId)) }
+                }
+            val signed = ctx.signer.sign(template)
+            val ack = ctx.publish(signed, setOf(relay))
+            RawEventSupport.publishGuard(ack, signed.id)?.let { return it }
+            Output.emit(
+                mapOf(
+                    "event_id" to signed.id,
+                    "kind" to signed.kind,
+                    "group_id" to groupId,
+                    "relay" to relay.url,
+                    "content" to content,
+                    "mentioned_groups" to groups.map { mapOf("group_id" to it.groupId, "handle" to it.handle) },
+                    "published" to ack.values.any { it.accepted },
+                ),
+            )
+            return 0
         }
     }
 

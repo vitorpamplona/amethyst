@@ -12483,6 +12483,8 @@
     <string name="search_help_direct_description">Vložte jeden úplný veřejný identifikátor, volitelně s předponou nostr:. Funguje i 64znakové hex ID, úplná adresa NIP-05 (alice@example.com) nebo jméno Namecoin (name.bit, user@name.bit, d/name, id/name).</string>
     <string name="search_help_relays_note">Strukturované filtry přepnou výsledky na Poznámky. Výsledky z relé a podpora rozšíření jazyka/domény závisí na vašich vyhledávacích relé.</string>
     <string name="buzz_channel_admin_adds_only">Lidi do tohoto kanálu mohou přidávat jen jeho vlastníci a správci. Požádejte některého z nich, aby vás přidal.</string>
+    <string name="buzz_members_managed_by">Členy spravuje %1$s</string>
+    <string name="buzz_members_managed_by_detail">Připojení, odchody a změny členů jsou žádosti, o kterých rozhoduje on.</string>
     <string name="buzz_group_takes_no_posts">Toto je skupina, seznam lidí. Nepřijímá žádné zprávy.</string>
     <string name="kc_buzz_send_later_posts_at">Zveřejní se</string>
     <string name="kc_buzz_send_later_message">Zpráva</string>

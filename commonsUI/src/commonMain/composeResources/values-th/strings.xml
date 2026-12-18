@@ -3157,6 +3157,8 @@
     <string name="concord_restricted_channel_notice">เฉพาะผู้เขียนของช่องนี้เท่านั้นที่โพสต์ที่นี่ได้ และ Amethyst ยังโพสต์ในฐานะผู้เขียนไม่ได้</string>
     <string name="marmot_failed_to_change_retention">ไม่สามารถเปลี่ยนข้อความที่หายไปได้: %1$s</string>
     <string name="buzz_channel_admin_adds_only">มีเพียงเจ้าของและผู้ดูแลช่องนี้เท่านั้นที่เพิ่มคนได้ ขอให้คนใดคนหนึ่งเพิ่มคุณ</string>
+    <string name="buzz_members_managed_by">สมาชิกจัดการโดย %1$s</string>
+    <string name="buzz_members_managed_by_detail">การเข้าร่วม การออก และการเปลี่ยนแปลงสมาชิกเป็นคำขอที่ผู้จัดการนี้เป็นผู้ตัดสิน</string>
     <string name="buzz_group_takes_no_posts">นี่คือกลุ่ม ซึ่งเป็นรายชื่อของผู้คน ไม่รับข้อความ</string>
     <string name="kc_buzz_send_later_posts_at">เผยแพร่เวลา</string>
     <string name="kc_buzz_send_later_message">ข้อความ</string>

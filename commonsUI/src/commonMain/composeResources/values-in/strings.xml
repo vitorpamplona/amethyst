@@ -3157,6 +3157,8 @@
     <string name="concord_restricted_channel_notice">Hanya penulis saluran ini yang dapat memposting di sini, dan Amethyst belum dapat memposting sebagai penulis.</string>
     <string name="marmot_failed_to_change_retention">Tidak dapat mengubah pesan sementara: %1$s</string>
     <string name="buzz_channel_admin_adds_only">Hanya pemilik dan admin kanal ini yang dapat menambahkan orang. Minta salah satu dari mereka untuk menambahkan Anda.</string>
+    <string name="buzz_members_managed_by">Anggota dikelola oleh %1$s</string>
+    <string name="buzz_members_managed_by_detail">Bergabung, keluar, dan perubahan anggota adalah permintaan yang diputuskan olehnya.</string>
     <string name="buzz_group_takes_no_posts">Ini adalah grup, daftar orang. Grup ini tidak menerima pesan.</string>
     <string name="kc_buzz_send_later_posts_at">Terbit pada</string>
     <string name="kc_buzz_send_later_message">Pesan</string>

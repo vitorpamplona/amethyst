@@ -77,6 +77,8 @@ import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.buzz_add_people_hint
 import com.vitorpamplona.amethyst.commons.resources.buzz_agent_working
 import com.vitorpamplona.amethyst.commons.resources.buzz_import_added
+import com.vitorpamplona.amethyst.commons.resources.buzz_members_managed_by
+import com.vitorpamplona.amethyst.commons.resources.buzz_members_managed_by_detail
 import com.vitorpamplona.amethyst.commons.resources.cancel
 import com.vitorpamplona.amethyst.commons.resources.more_options
 import com.vitorpamplona.amethyst.commons.resources.relay_group_add_member
@@ -100,6 +102,7 @@ import com.vitorpamplona.amethyst.commons.ui.note.UserPicture
 import com.vitorpamplona.amethyst.commons.ui.note.UsernameDisplay
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.ShowUserSuggestionList
 import com.vitorpamplona.amethyst.commons.ui.note.creators.userSuggestions.UserSuggestionState
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.feed.types.observeUserNameByHex
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.relayGroup.LoadRelayGroupChannel
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.chats.publicChannels.relayGroup.datasource.RelayGroupCardWarmupSubscription
 import com.vitorpamplona.amethyst.commons.ui.stringRes
@@ -238,6 +241,12 @@ private fun RelayGroupMembers(
             }
         } else {
             LazyColumn(modifier = Modifier.padding(padding)) {
+                channel.buzzMembershipAuthority?.let { authority ->
+                    item(key = "membership-authority") {
+                        MembershipAuthorityRow(authority, accountViewModel, nav)
+                        HorizontalDivider(thickness = 0.25.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                    }
+                }
                 itemsIndexed(roster, key = { _, entry -> entry.pubkey }) { index, entry ->
                     if (index > 0) {
                         HorizontalDivider(thickness = 0.25.dp, color = MaterialTheme.colorScheme.outlineVariant)
@@ -333,6 +342,45 @@ private fun AddMemberBar(
             },
             label = { Text(stringRes(Res.string.buzz_add_people_hint)) },
         )
+    }
+}
+
+/**
+ * NIP-MA (buzz #10398): the key that signs this channel's member list, shown above the roster the way
+ * Buzz's apps show it ("Members managed by …"), with a line saying that joins, leaves and member
+ * changes are requests it decides. Tapping it opens that key's profile.
+ */
+@Composable
+private fun MembershipAuthorityRow(
+    authority: HexKey,
+    accountViewModel: AccountViewModel,
+    nav: INav,
+) {
+    val name = observeUserNameByHex(authority, accountViewModel)
+
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable { nav.nav(Route.Profile(authority)) }
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        UserPicture(authority, Size35dp, accountViewModel = accountViewModel, nav = nav)
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = stringRes(Res.string.buzz_members_managed_by, name),
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = stringRes(Res.string.buzz_members_managed_by_detail),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 

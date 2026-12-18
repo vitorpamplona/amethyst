@@ -3228,6 +3228,8 @@
     <string name="concord_restricted_channel_notice">Nur la verkantoj de ĉi tiu kanalo povas afiŝi ĉi tie, kaj Amethyst ankoraŭ ne povas afiŝi kiel verkanto.</string>
     <string name="marmot_failed_to_change_retention">Ne eblis ŝanĝi malaperantajn mesaĝojn: %1$s</string>
     <string name="buzz_channel_admin_adds_only">Nur la posedantoj kaj administrantoj de ĉi tiu kanalo povas aldoni homojn. Petu iun el ili aldoni vin.</string>
+    <string name="buzz_members_managed_by">Membrojn administras %1$s</string>
+    <string name="buzz_members_managed_by_detail">Aliĝoj, foriroj kaj ŝanĝoj de membroj estas petoj, pri kiuj ĝi decidas.</string>
     <string name="buzz_group_takes_no_posts">Ĉi tio estas grupo, listo de homoj. Ĝi ne akceptas mesaĝojn.</string>
     <string name="kc_buzz_send_later_posts_at">Afiŝiĝos je</string>
     <string name="kc_buzz_send_later_message">Mesaĝo</string>

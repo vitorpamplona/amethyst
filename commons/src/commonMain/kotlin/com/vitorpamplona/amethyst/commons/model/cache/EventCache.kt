@@ -112,6 +112,8 @@ import com.vitorpamplona.quartz.buzz.jobs.JobProgressEvent
 import com.vitorpamplona.quartz.buzz.jobs.JobRequestEvent
 import com.vitorpamplona.quartz.buzz.jobs.JobResultEvent
 import com.vitorpamplona.quartz.buzz.managedAgents.ManagedAgentEvent
+import com.vitorpamplona.quartz.buzz.membershipAuthority.MembershipAuthority
+import com.vitorpamplona.quartz.buzz.membershipAuthority.ParsedList
 import com.vitorpamplona.quartz.buzz.moderation.ModerationBanEvent
 import com.vitorpamplona.quartz.buzz.moderation.ModerationResolveReportEvent
 import com.vitorpamplona.quartz.buzz.moderation.ModerationTimeoutEvent
@@ -2659,21 +2661,84 @@ open class EventCache :
             val note = getOrCreateAddressableNote(event.address())
             val channel = getOrCreateRelayGroupChannel(GroupId(event.groupId(), relay))
             (note.event as? GroupMetadataEvent)?.let { channel.updateGroupInfo(it, note) }
+            refreshMembershipAuthority(channel, relay)
         }
 
         return new
     }
 
-    /** NIP-29 relay-signed member list (kind 39002) → the group's roster. */
+    /**
+     * NIP-MA: the newest 39000 names the key whose 39002 is the roster. Run again when a member list
+     * arrives, since the relay's NIP-11 may have loaded after the metadata. A list that came before
+     * the metadata (or the NIP-11) waits in its addressable note until now.
+     */
+    private fun refreshMembershipAuthority(
+        channel: RelayGroupChannel,
+        relay: NormalizedRelayUrl,
+    ) {
+        val authority = channel.event?.let { membershipAuthorityOf(it, relay) }
+        if (!channel.updateMembershipAuthority(authority)) return
+        if (authority != null) {
+            val held = getAddressableNoteIfExists(Address(GroupMembersEvent.KIND, authority, channel.groupId.id))?.event as? GroupMembersEvent
+            held?.let { applyAuthorityList(channel, it) }
+        } else {
+            val relayList = appHost.relaySelfPubKey(relay)?.let { getAddressableNoteIfExists(Address(GroupMembersEvent.KIND, it, channel.groupId.id))?.event as? GroupMembersEvent }
+            relayList?.let { channel.updateMembers(it) }
+        }
+    }
+
+    /**
+     * NIP-MA: the membership authority [metadata] names, read only on a relay that advertises
+     * [MembershipAuthority.NIP11_EXTENSION], as Buzz's apps do: on any other relay the tag means nothing.
+     */
+    private fun membershipAuthorityOf(
+        metadata: GroupMetadataEvent,
+        relay: NormalizedRelayUrl,
+    ): HexKey? {
+        val authority = metadata.membershipAuthority() ?: return null
+        return if (appHost.relayInfo(relay)?.supportsExtension(MembershipAuthority.NIP11_EXTENSION) == true) authority else null
+    }
+
+    /**
+     * NIP-MA: takes [list], signed by [channel]'s authority, as its roster when it is a well-formed
+     * list for this channel and community and not dated past the clock's skew. Like a client that
+     * trusts the relay, this ignores `valid_until`: the relay applies the list as it stands.
+     */
+    private fun applyAuthorityList(
+        channel: RelayGroupChannel,
+        list: GroupMembersEvent,
+    ) {
+        val authority = channel.buzzMembershipAuthority ?: return
+        val metadata = channel.event ?: return
+        val community = metadata.buzzCommunity() ?: return
+        if (MembershipAuthority.isFromFuture(list.createdAt, TimeUtils.now())) return
+        val parsed = MembershipAuthority.parseList(list, authority, channel.groupId.id, community, metadata.buzzChannelType())
+        if (parsed is ParsedList.Ok) channel.updateMembers(list)
+    }
+
+    /**
+     * NIP-29 member list (kind 39002) → the group's roster: the relay's own, or under NIP-MA only the
+     * one the channel's membership authority signs.
+     */
     fun consume(
         event: GroupMembersEvent,
         relay: NormalizedRelayUrl?,
         wasVerified: Boolean,
     ): Boolean {
         val new = consumeBaseReplaceable(event, relay, wasVerified)
-        if (relay != null && isRelaySignedGroupEvent(event, relay)) {
-            val latest = getOrCreateAddressableNote(event.address()).event as? GroupMembersEvent
-            latest?.let { getOrCreateRelayGroupChannel(GroupId(it.groupId(), relay)).updateMembers(it) }
+        if (relay != null) {
+            val channel = getRelayGroupChannelIfExists(GroupId(event.groupId(), relay))
+            channel?.let { refreshMembershipAuthority(it, relay) }
+            val authority = channel?.buzzMembershipAuthority
+            if (channel != null && authority != null) {
+                if (event.pubKey == authority) {
+                    val latest = getOrCreateAddressableNote(event.address()).event as? GroupMembersEvent
+                    latest?.let { applyAuthorityList(channel, it) }
+                }
+            } else if (isRelaySignedGroupEvent(event, relay)) {
+                val latest = getOrCreateAddressableNote(event.address()).event as? GroupMembersEvent
+                latest?.let { getOrCreateRelayGroupChannel(GroupId(it.groupId(), relay)).updateMembers(it) }
+            }
         }
         return new
     }

@@ -3102,6 +3102,8 @@
     <string name="concord_restricted_channel_notice">Solo gli autori di questo canale possono pubblicare qui, e Amethyst non può ancora pubblicare come autore.</string>
     <string name="marmot_failed_to_change_retention">Impossibile modificare i messaggi effimeri: %1$s</string>
     <string name="buzz_channel_admin_adds_only">Solo i proprietari e gli amministratori di questo canale possono aggiungere persone. Chiedi a uno di loro di aggiungerti.</string>
+    <string name="buzz_members_managed_by">Membri gestiti da %1$s</string>
+    <string name="buzz_members_managed_by_detail">Entrate, uscite e modifiche ai membri sono richieste che decide lui.</string>
     <string name="buzz_group_takes_no_posts">Questo è un gruppo, un elenco di persone. Non accetta messaggi.</string>
     <string name="kc_buzz_send_later_posts_at">Pubblicato il</string>
     <string name="kc_buzz_send_later_message">Messaggio</string>

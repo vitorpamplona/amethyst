@@ -43,6 +43,8 @@ import com.vitorpamplona.quartz.nip29RelayGroups.moderation.GroupPutUserEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.moderation.GroupRemoveUserEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.moderation.GroupUpdatePinListEvent
 import com.vitorpamplona.quartz.nip29RelayGroups.tags.BuzzAdminAddsTag
+import com.vitorpamplona.quartz.nip29RelayGroups.tags.BuzzGroupHandleTag
+import com.vitorpamplona.quartz.nip29RelayGroups.tags.BuzzMentionableTag
 import com.vitorpamplona.quartz.nip29RelayGroups.tags.BuzzUnlistedTag
 import com.vitorpamplona.quartz.nip29RelayGroups.tags.EventPin
 import com.vitorpamplona.quartz.nip29RelayGroups.tags.GroupIdTag
@@ -70,7 +72,7 @@ object RelayGroupModerationCommands {
         rest: Array<String>,
     ): Int {
         val args = Args(rest)
-        val usage = "relaygroup edit RELAY GROUP_ID [--name N] [--about A] [--picture URL] [--banner URL] [--parent GID|--root] [--private|--public] [--closed|--open] [--admin-adds true|false] [--unlisted true|false]"
+        val usage = "relaygroup edit RELAY GROUP_ID [--name N] [--about A] [--picture URL] [--banner URL] [--parent GID|--root] [--private|--public] [--closed|--open] [--admin-adds true|false] [--unlisted true|false] [--handle H] [--mentionable true|false]"
         val relayUrl = args.positionalOrNull(0) ?: return Output.error("bad_args", usage)
         val groupId = args.positionalOrNull(1) ?: return Output.error("bad_args", usage)
         val relay = normalizeGroupRelay(relayUrl) ?: return Output.error("bad_args", "invalid relay url: $relayUrl")
@@ -87,6 +89,18 @@ object RelayGroupModerationCommands {
                 "true" -> true
                 "false" -> false
                 else -> return Output.error("bad_args", "--unlisted takes true or false, not $v")
+            }
+        val handle =
+            args.flag("handle")?.let {
+                BuzzGroupHandleTag.normalize(it)
+                    ?: return Output.error("bad_args", "a handle is 1-${BuzzGroupHandleTag.MAX_LENGTH} characters of a-z, 0-9 and -, not '$it'")
+            }
+        val mentionable =
+            when (val v = args.flag("mentionable")) {
+                null -> null
+                "true" -> true
+                "false" -> false
+                else -> return Output.error("bad_args", "--mentionable takes true or false, not $v")
             }
 
         Context.open(dataDir).use { ctx ->
@@ -131,6 +145,7 @@ object RelayGroupModerationCommands {
             val isBuzz = BuzzChannelLabels.looksLikeBuzzGroupStateOfAnyVersion(meta)
             if (unlisted != null && !isBuzz) return Output.error("bad_args", "--unlisted is a Buzz channel setting; ${relay.url} does not look like a Buzz relay")
             if (adminAdds != null && !isBuzz) return Output.error("bad_args", "--admin-adds is a Buzz channel setting; ${relay.url} does not look like a Buzz relay")
+            if ((handle != null || mentionable != null) && !isBuzz) return Output.error("bad_args", "--handle and --mentionable are Buzz group settings; ${relay.url} does not look like a Buzz relay")
             val edit =
                 GroupEditMetadataEvent.buildEdit(
                     groupId,
@@ -149,12 +164,18 @@ object RelayGroupModerationCommands {
                     children = meta?.children() ?: emptyList(),
                     buzzLabels = null,
                 )
-            // Buzz's admin-only adds: an absent tag leaves the setting as it is (NOSTR.md).
+            // Buzz's settings: an absent tag leaves the setting as it is (NOSTR.md).
+            val extra =
+                listOfNotNull(
+                    adminAdds?.let(BuzzAdminAddsTag::assemble),
+                    unlisted?.let(BuzzUnlistedTag::assemble),
+                    handle?.let(BuzzGroupHandleTag::assemble),
+                    mentionable?.let(BuzzMentionableTag::assemble),
+                )
             val template =
-                if (adminAdds == null && unlisted == null) {
+                if (extra.isEmpty()) {
                     edit
                 } else {
-                    val extra = listOfNotNull(adminAdds?.let(BuzzAdminAddsTag::assemble), unlisted?.let(BuzzUnlistedTag::assemble))
                     EventTemplate<GroupEditMetadataEvent>(edit.createdAt, edit.kind, edit.tags + extra, edit.content)
                 }
             args.rejectUnknown()
@@ -170,6 +191,8 @@ object RelayGroupModerationCommands {
                     "closed" to isClosed,
                     "admin_adds" to (adminAdds ?: meta?.buzzAdminAdds()),
                     "unlisted" to (unlisted ?: meta?.buzzUnlisted()),
+                    "handle" to (handle ?: meta?.buzzGroupHandle()),
+                    "mentionable" to (mentionable ?: meta?.isBuzzMentionableGroup()),
                     "published" to ack.values.any { it.accepted },
                 ),
             )
@@ -445,6 +468,7 @@ object RelayGroupModerationCommands {
                     "roles" to roles,
                     "buzz_role" to buzzRole,
                     "published" to ack.values.any { it.accepted },
+                    "pending" to ack.isPendingRequest(),
                 ),
             )
             return 0
@@ -477,6 +501,7 @@ object RelayGroupModerationCommands {
                     "relay" to relay.url,
                     "pubkey" to pubkey,
                     "published" to ack.values.any { it.accepted },
+                    "pending" to ack.isPendingRequest(),
                 ),
             )
             return 0

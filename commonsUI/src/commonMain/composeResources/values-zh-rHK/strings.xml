@@ -3045,6 +3045,8 @@
     <string name="concord_restricted_channel_notice">只有此頻道的寫入者才能在這裡發文，Amethyst 暫時仍未能以寫入者身分發文。</string>
     <string name="marmot_failed_to_change_retention">無法更改限時訊息：%1$s</string>
     <string name="buzz_channel_admin_adds_only">只有此頻道的擁有者和管理員可以加入成員。請其中一位將你加入。</string>
+    <string name="buzz_members_managed_by">成員由 %1$s 管理</string>
+    <string name="buzz_members_managed_by_detail">加入、離開和成員變更都是請求，由其決定。</string>
     <string name="buzz_group_takes_no_posts">這是一個群組，即一份人員名單。它不接收訊息。</string>
     <string name="kc_buzz_send_later_posts_at">發佈時間</string>
     <string name="kc_buzz_send_later_message">訊息</string>

@@ -859,7 +859,7 @@ amy_as A buzz workflow trigger "$RELAY" "agent-build" --task "not a uuid" --chan
 refused wf-trigger-bad-id A "bad workflow_id format" "a workflow id that is not a UUID"
 amy_as A buzz workflow def "$RELAY" --channel "$STREAM" --yaml "$WF_YAML" --id "agent-build"
 refused wf-def-bad-id A 'bad workflow_id format' "a 30620 whose d is not a UUID"
-# Approval: the grant's d is sha256(token). Buzz (still at bc6f615a3) issues no token (a run that reaches
+# Approval: the grant's d is sha256(token). Buzz (still at 68eef03c1) issues no token (a run that reaches
 # request_approval fails with approval_not_supported, WF-08), so only the lookup is checkable.
 amy_as A buzz workflow approve "$RELAY" --token "$(new_uuid)"
 refused wf-approve-unknown-token A "approval not found" "a grant for a token the relay never issued"
@@ -1568,4 +1568,86 @@ else
   refused ag-after-retire B 'owner_only' "B adding G after the retirement"
   amy_as A buzz agent retire "$RELAY" "${HEX[G]}" "$AG_GRP2" --role use
   psql_q "UPDATE users SET channel_add_policy = 'anyone' WHERE pubkey = decode('${HEX[G]}','hex')" >/dev/null
+fi
+
+# ---------------------------------------------------------------------------
+banner "32. Groups people join, handles and mentions (buzz #10464, #10472, #10470)"
+# ---------------------------------------------------------------------------
+# A group's admin-only adds can be turned off (#10464): then people join it and members add
+# people, as in an open channel, and it still takes no posts. A group has a handle, what people
+# type after @ to mention it, and owners can make it mentionable (#10472, relay run with
+# BUZZ_MENTIONABLE_GROUPS=true): the 39000 then carries a bare `mentionable` flag and a
+# `["t","mentionable"]` read finds it. A message mentions a group with a `g` tag (#10470), which
+# Buzz's CLI and amy send only to a relay advertising buzz-mentionable-groups.
+if ! has_ext buzz-groups; then
+  post_pin_missing group-handles "the relay does not advertise buzz-groups"
+elif [[ -z "$(psql_q "SELECT 1 FROM information_schema.columns WHERE table_name = 'channels' AND column_name = 'handle'")" ]]; then
+  post_pin_missing group-handles "the relay predates group handles (buzz #10472)"
+else
+  HN="ops-$RANDOM"
+  amy_as A relaygroup create "$RELAY" --name "Ops crew $HN" --group --handle "@${HN^^}" --mentionable
+  GH=$(j '.group_id // empty')
+  [[ $RC -eq 0 && "$(j .handle)" == "$HN" && "$(j .mentionable)" == "true" ]] \
+    && pass group-handle-create "relaygroup create --handle @${HN^^} --mentionable ($GH)" || fail group-handle-create "rc=$RC $(last_reason A) $(j -c '{handle,mentionable}')"
+  amy_as B relaygroup info "$RELAY" "$GH"
+  [[ "$(j .handle)" == "$HN" && "$(j .mentionable)" == "true" && "$(j '(.labels // []) | index("mentionable") == null')" == "true" ]] \
+    && pass group-handle-39000 "B reads handle '$HN', mentionable, and no 'mentionable' label" || fail group-handle-39000 "info $(j -c '{handle,mentionable,labels}')"
+  fetch_as F 39000 "t=mentionable"
+  [[ "$(printf '%s' "$OUT" | jq -r --arg g "$GH" '[..|objects|select(.kind==39000)|.tags[]|select(.[0]=="d" and .[1]==$g)]|length' 2>/dev/null)" -ge 1 ]] \
+    && pass group-mentionable-listed "#t:[\"mentionable\"] lists it" || fail group-mentionable-listed "not in the #t mentionable read"
+  buzz_as B groups get --group "$GH"
+  [[ $CRC -eq 0 && "$(cj '.handle // .group.handle // empty')" == "$HN" ]] \
+    && pass group-handle-buzz-cli "Buzz's CLI reads amy's handle" || fail group-handle-buzz-cli "crc=$CRC $(cli_err B) $(head -c 300 <<<"$COUT")"
+
+  DN="Night shift $RANDOM"
+  amy_as A relaygroup create "$RELAY" --name "$DN" --group
+  GD=$(j '.group_id // empty')
+  WANT=$(tr 'A-Z ' 'a-z-' <<<"$DN")
+  amy_as B relaygroup info "$RELAY" "$GD"
+  [[ "$(j .handle)" == "$WANT" && "$(j .mentionable)" == "false" ]] \
+    && pass group-handle-default "a group named '$DN' gets handle '$WANT', not mentionable" || fail group-handle-default "info $(j -c '{handle,mentionable}') want $WANT"
+  amy_as A relaygroup create "$RELAY" --name "other $RANDOM" --group --handle "$HN"
+  refused group-handle-taken A 'a group with handle' "a second group with handle $HN"
+  amy_as A event --kind 9002 --relay "$RELAY" --tags "[[\"h\",\"$GD\"],[\"handle\",\"night shift\"]]"
+  refused group-handle-invalid A 'a group handle is 1-64' "a handle with a space"
+  amy_as A relaygroup edit "$RELAY" "$STREAM" --handle "$HN-stream"
+  refused group-handle-stream A 'only available on groups' "a handle on a stream"
+  amy_as A relaygroup edit "$RELAY" "$GD" --handle "@Night-$HN" --mentionable true
+  amy_as B relaygroup info "$RELAY" "$GD"
+  [[ "$(j .handle)" == "night-$HN" && "$(j .mentionable)" == "true" ]] \
+    && pass group-handle-edit "relaygroup edit --handle --mentionable true" || fail group-handle-edit "info $(j -c '{handle,mentionable}')"
+  amy_as A relaygroup edit "$RELAY" "$GD" --mentionable false
+  amy_as B relaygroup info "$RELAY" "$GD"
+  [[ "$(j .mentionable)" == "false" ]] && pass group-mentionable-off "relaygroup edit --mentionable false" || fail group-mentionable-off "info $(j -c '{handle,mentionable}')"
+
+  amy_as A relaygroup edit "$RELAY" "$GH" --admin-adds false
+  amy_as B relaygroup info "$RELAY" "$GH"
+  [[ "$(j .admin_adds)" == "false" ]] && pass group-admin-adds-off "a group's admin-only adds turned off" || fail group-admin-adds-off "info $(j -c '{admin_adds,channel_type}')"
+  amy_as F relaygroup join "$RELAY" "$GH"
+  [[ $RC -eq 0 && "$(j .pending)" != "true" && "$(role_of A "$GH" "${HEX[F]}")" == "member" ]] \
+    && pass group-open-join "F joins the group on their own" || fail group-open-join "rc=$RC $(last_reason F) role '$(role_of A "$GH" "${HEX[F]}")'"
+  amy_as F relaygroup put-user "$RELAY" "$GH" "${HEX[C]}"
+  [[ $RC -eq 0 && "$(role_of A "$GH" "${HEX[C]}")" == "member" ]] \
+    && pass group-member-adds "member F adds C" || fail group-member-adds "rc=$RC $(last_reason F)"
+  amy_as F buzz post "$RELAY" "$GH" "posting into an open group"
+  [[ $RC -ne 0 ]] && last_reason F | grep -q 'takes no posts' && pass group-open-no-posts "still no posts: $(last_reason F)" || fail group-open-no-posts "rc=$RC '$(last_reason F)'"
+  buzz_as B groups create --name "cli open $RANDOM" --admin-adds false
+  GC=$(cj '.group_id // .channel_id // empty')
+  amy_as F relaygroup info "$RELAY" "$GC"
+  [[ $CRC -eq 0 && "$(j .channel_type)" == "group" && "$(j .admin_adds)" == "false" ]] \
+    && pass group-cli-open "amy reads Buzz CLI's group with admin_adds off" || fail group-cli-open "crc=$CRC $(cli_err B) info $(j -c '{channel_type,admin_adds}')"
+  amy_as F relaygroup join "$RELAY" "$GC"
+  [[ $RC -eq 0 ]] && pass group-cli-open-join "F joins it" || fail group-cli-open-join "rc=$RC $(last_reason F)"
+
+  amy_as B buzz post "$RELAY" "$STREAM" "ping the crew" --mention-group "$HN"
+  if has_ext buzz-mentionable-groups; then
+    [[ $RC -eq 0 && "$(j '.mentioned_groups // [] | length')" == 1 ]] \
+      && pass group-mention "a kind:9 with a g tag for @$HN" || fail group-mention "rc=$RC $(last_err B)"
+  else
+    [[ $RC -ne 0 && "$(last_err B | jq -r .error)" == unsupported ]] \
+      && pass group-mention-gated "no buzz-mentionable-groups: amy sends no group mention, as Buzz's CLI" || fail group-mention-gated "rc=$RC $(last_err B)"
+    buzz_as B messages send --channel "$STREAM" --content "ping" --mention-group "$HN"
+    [[ $CRC -ne 0 ]] && cli_err B | grep -q 'buzz-mentionable-groups' \
+      && pass group-mention-gated-cli "Buzz's CLI refuses it too" || fail group-mention-gated-cli "crc=$CRC $(cli_err B)"
+  fi
 fi

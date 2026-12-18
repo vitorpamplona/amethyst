@@ -3228,6 +3228,8 @@
     <string name="concord_restricted_channel_notice">فقط نویسندگان این کانال می توانند اینجا پست بگذارند و Amethyst هنوز نمی تواند به عنوان نویسنده پست بگذارد.</string>
     <string name="marmot_failed_to_change_retention">تغییر پیام‌های ناپدیدشونده ممکن نشد: %1$s</string>
     <string name="buzz_channel_admin_adds_only">فقط مالکان و مدیران این کانال می‌توانند افراد را اضافه کنند. از یکی از آن‌ها بخواهید شما را اضافه کند.</string>
+    <string name="buzz_members_managed_by">اعضا توسط %1$s مدیریت می‌شوند</string>
+    <string name="buzz_members_managed_by_detail">پیوستن، ترک کردن و تغییر اعضا درخواست‌هایی هستند که او درباره‌شان تصمیم می‌گیرد.</string>
     <string name="buzz_group_takes_no_posts">این یک گروه است، فهرستی از افراد. پیامی در آن پذیرفته نمی‌شود.</string>
     <string name="kc_buzz_send_later_posts_at">زمان انتشار</string>
     <string name="kc_buzz_send_later_message">پیام</string>
