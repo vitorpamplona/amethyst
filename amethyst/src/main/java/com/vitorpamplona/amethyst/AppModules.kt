@@ -832,8 +832,6 @@ class AppModules(
     // selection, via BitcoinExplorerEndpoint — onchain zaps must not silently
     // bypass the user's Tor preference.
     init {
-        // The money-tier client for the default explorer, picked once at startup.
-        val moneyClient = roleBasedHttpClientBuilder.okHttpClientForMoney(OkHttpBitcoinExplorer.MEMPOOL_API_URL)
         cache.onchainBackend =
             CachingOnchainBackend(
                 EsploraClient(
@@ -846,7 +844,9 @@ class AppModules(
                                 ),
                         )
                     },
-                    transport = OkHttpEsploraTransport { moneyClient },
+                    // Picks the money-tier client per request, so the explorer follows the Tor
+                    // port and switches as they are now, not as they were at startup.
+                    transport = OkHttpEsploraTransport(roleBasedHttpClientBuilder::okHttpClientForMoney),
                 ),
             )
     }

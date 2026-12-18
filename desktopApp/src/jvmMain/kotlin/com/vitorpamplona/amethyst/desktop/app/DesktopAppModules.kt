@@ -406,8 +406,6 @@ class DesktopAppModules(
                 ),
             lnurlEndpointResolver = HttpLnurlEndpointResolver(OkHttpLnurlTransport(roleBasedHttpClientBuilder::okHttpClientForMoney)),
         )
-        // The money-tier client for the default explorer, picked once at startup.
-        val moneyClient = roleBasedHttpClientBuilder.okHttpClientForMoney(OkHttpBitcoinExplorer.MEMPOOL_API_URL)
         cache.onchainBackend =
             CachingOnchainBackend(
                 EsploraClient(
@@ -418,7 +416,9 @@ class DesktopAppModules(
                             usingTor = roleBasedHttpClientBuilder.shouldUseTorForMoneyOperations(OkHttpBitcoinExplorer.MEMPOOL_API_URL),
                         )
                     },
-                    transport = OkHttpEsploraTransport { moneyClient },
+                    // Picks the money-tier client per request, so the explorer follows the Tor
+                    // port and switches as they are now, not as they were at startup.
+                    transport = OkHttpEsploraTransport(roleBasedHttpClientBuilder::okHttpClientForMoney),
                 ),
             )
         // Resolve ffmpeg/ffprobe off the UI thread now, so the composer reads availability without probing.
