@@ -45,7 +45,8 @@ import kotlin.test.assertTrue
  * zaps) is wired once at app start, while Tor's port is still unknown. When the wiring picked
  * the money client right then, the wallet dialed the 9050 fallback for the whole session, even
  * with Orbot on another port and the rest of the app reaching it. The transport must pick the
- * client per request, the way the app modules now wire it.
+ * client per request, the way the app modules now wire it, so it also follows a port that
+ * changes while the app runs.
  */
 class MoneyTransportTorPortTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -68,21 +69,30 @@ class MoneyTransportTorPortTest {
             )
 
         // Stands in for Orbot's SOCKS port: it only has to see the connection arrive.
-        ServerSocket(0).use { fakeSocks ->
-            val dialed = CountDownLatch(1)
-            thread(isDaemon = true) {
-                try {
-                    fakeSocks.accept().use { dialed.countDown() }
-                } catch (_: IOException) {
-                    // Closed before any dial: the assertion below reports it.
-                }
+        ServerSocket(0).use { first ->
+            torPort.value = first.localPort
+            assertTrue(explorer.dials(first), "the explorer must dial the Tor port in force now, ${first.localPort}")
+
+            // Tor comes back on another port mid-session (Arti rebinding, the user editing
+            // Orbot's port): the next request must take the new one.
+            ServerSocket(0).use { second ->
+                torPort.value = second.localPort
+                assertTrue(explorer.dials(second), "after the port moved, the explorer must dial ${second.localPort}")
             }
-
-            torPort.value = fakeSocks.localPort
-
-            runBlocking { runCatching { explorer.tipHeight() } }
-
-            assertTrue(dialed.await(5, TimeUnit.SECONDS), "the explorer must dial the Tor port in force now, ${fakeSocks.localPort}")
         }
+    }
+
+    /** Runs one explorer request and reports whether it reached [socks]. */
+    private fun EsploraClient.dials(socks: ServerSocket): Boolean {
+        val dialed = CountDownLatch(1)
+        thread(isDaemon = true) {
+            try {
+                socks.accept().use { dialed.countDown() }
+            } catch (_: IOException) {
+                // Closed before any dial: the caller's assertion reports it.
+            }
+        }
+        runBlocking { runCatching { tipHeight() } }
+        return dialed.await(5, TimeUnit.SECONDS)
     }
 }
