@@ -65,6 +65,39 @@ class GluedSegmentTest {
     }
 
     @Test
+    fun mentionsAreShownAsTyped() {
+        val npub = "nostr:npub1gcxzte5zlkncx26j68ez60fzkvtkm9e0vrwdcvsjakxf9mu9qewqlfnj5z"
+        val nprofile = "nostr:nprofile1qqsyvrp9u6p0mfur9dfdru3d853tx9mdjuhkphxuxgfwmryja7zsvhqpz4mhxue69uhhyetvv9ujuerpd46hxtnfduhsq7vre5"
+
+        listOf(npub, nprofile).forEach { mention ->
+            listOf("hi M, ok", "hi M. Ok", "by (M), ok", "M's note", "\"M\" ok", "cc:M; ok", "M! M? M: ok", "M,M ok", "こんにちはMさん ok").forEach {
+                val text = it.replace("M", mention)
+                assertEquals(text, shown(text))
+                assertTrue(words(text).unglued().any { word -> word is BechSegment }, "no mention found in `$text`")
+            }
+        }
+    }
+
+    @Test
+    fun hashtagsAreShownAsTyped() {
+        listOf(
+            "hi #nostr, ok",
+            "by (#nostr), ok",
+            "#nostr's #nostr! #nostr? #nostr: #nostr; #nostr... ok",
+            "#nostr,#bitcoin #nostr#bitcoin #nostr/#bitcoin ok",
+            "nos.lol #nostr, ok",
+            "nos.lol,#nostr, ok",
+            "#nostr:https://example.com/a, ok",
+            "https://example.com/a#nostr, ok",
+            "こんにちは#nostrさん ok",
+        ).forEach { assertEquals(it, shown(it)) }
+
+        val glued = assertIs<GluedSegment>(words("#nostr:https://example.com/a, ok").first())
+        assertEquals("nostr", assertIs<HashTagSegment>(glued.parts[0]).hashtag)
+        assertIs<LinkSegment>(glued.parts[1])
+    }
+
+    @Test
     fun theSharedSpansHaveNoExtraSpace() {
         assertEquals(relays, BodySpans.parse(relays, emptyArray()).spans.joinToString("") { it.text })
     }
