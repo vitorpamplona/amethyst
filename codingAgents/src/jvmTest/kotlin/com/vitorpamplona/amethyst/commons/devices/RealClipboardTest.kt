@@ -119,7 +119,7 @@ class RealClipboardTest {
                     // What any companion can type: for the rest iOS asks, and someone has to answer.
                     roundTrip(connection, scope, "gm ${System.currentTimeMillis()}", selectAll)
                     // The longest line the panel types: every key of it has to arrive.
-                    roundTrip(connection, scope, (0 until 200).joinToString("") { "%04dx".format(it) }, selectAll)
+                    roundTrip(connection, scope, (0 until 60).joinToString("") { "%04dx".format(it) }, selectAll)
                 }
             }
         } finally {

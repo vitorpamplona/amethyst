@@ -217,8 +217,11 @@ class ClipboardSync(
         private val JUST_LEFT = 3.seconds
         private val RETRY = 10.seconds
 
-        /** Longer than this, answering the device's question is quicker than watching it type. */
-        private const val MAX_TYPED = 1_000
+        /**
+         * Longer than this, answering the device's question is quicker than watching it type: a
+         * simulator takes about 10 ms a key. An npub or most links fit.
+         */
+        private const val MAX_TYPED = 300
 
         /** Android refuses a clipboard past about a megabyte (a binder transaction). */
         private const val MAX_CHARS = 250_000

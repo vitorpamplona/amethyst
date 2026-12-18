@@ -199,9 +199,11 @@ class ClipboardSyncTest {
             sync.paste(screen)
             host.text = "\u00fc"
             sync.paste(screen)
-            assertEquals(listOf("type from the computer", "PASTE", "PASTE"), screen.did)
+            host.text = "x".repeat(301)
+            sync.paste(screen)
+            assertEquals(listOf("type from the computer", "PASTE", "PASTE", "PASTE"), screen.did)
             // What is typed needs no sending first.
-            assertEquals(listOf("two\nlines", "\u00fc"), device.given)
+            assertEquals(listOf("two\nlines", "\u00fc", "x".repeat(301)), device.given)
         }
 
     @Test
