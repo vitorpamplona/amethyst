@@ -3567,7 +3567,7 @@
     <string name="relay_checkup_line_slow">Повільно відповідає</string>
     <string name="relay_checkup_line_old_copy">Стара копія: %1$s</string>
     <string name="relay_checkup_line_missing_lists">Бракує: %1$s</string>
-    <string name="relay_checkup_line_leaky_dms">Будь-хто може побачити, хто надсилає вам DM</string>
+    <string name="relay_checkup_line_leaky_dms">Будь-хто може бачити, коли вам надходять DM</string>
     <string name="relay_checkup_line_leaky_private">Будь-хто може прочитати ваші приватні дані</string>
     <string name="relay_checkup_line_leaky">Віддає ваші події будь-кому без входу</string>
     <string name="relay_checkup_line_refuses_strangers">Відхиляє відповіді від незнайомців</string>
@@ -3737,6 +3737,7 @@
     </plurals>
     <string name="relay_checkup_remove_failed">Не вдалося зберегти %1$s. Спробуйте ще раз.</string>
     <string name="relay_checkup_section_notes">Корисно знати</string>
+    <string name="relay_checkup_optional_private_home">Додайте сюди relay, щоб увімкнути збереження чернеток на ньому й нічого не втратити.</string>
     <string name="relay_checkup_section_lists">Ваші списки</string>
     <plurals name="relay_checkup_hero_fix">
         <item quantity="one">%1$d проблема для виправлення</item>

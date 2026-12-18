@@ -3288,7 +3288,7 @@
     <string name="relay_checkup_line_slow">Inajibu polepole</string>
     <string name="relay_checkup_line_old_copy">Nakala ya zamani: %1$s</string>
     <string name="relay_checkup_line_missing_lists">Inakosa: %1$s</string>
-    <string name="relay_checkup_line_leaky_dms">Mtu yeyote anaweza kuona nani anakutumia DM</string>
+    <string name="relay_checkup_line_leaky_dms">Mtu yeyote anaweza kuona unapopokea DM</string>
     <string name="relay_checkup_line_leaky_private">Mtu yeyote anaweza kusoma data yako ya faragha</string>
     <string name="relay_checkup_line_leaky">Inampa mtu yeyote matukio yako bila kuingia</string>
     <string name="relay_checkup_line_refuses_strangers">Inakataa majibu kutoka kwa wageni</string>
@@ -3446,6 +3446,7 @@
     </plurals>
     <string name="relay_checkup_remove_failed">Imeshindwa kuhifadhi %1$s. Jaribu tena.</string>
     <string name="relay_checkup_section_notes">Vizuri kujua</string>
+    <string name="relay_checkup_optional_private_home">Ongeza relay hapa ili kuwasha uhifadhi wa rasimu zako humo, ili usipoteze chochote.</string>
     <string name="relay_checkup_section_lists">Orodha zako</string>
     <plurals name="relay_checkup_hero_fix">
         <item quantity="one">Jambo %1$d la kurekebisha</item>

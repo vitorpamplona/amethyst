@@ -11821,7 +11821,7 @@
     <string name="relay_checkup_line_slow">Antwortet langsam</string>
     <string name="relay_checkup_line_old_copy">Alte Version: %1$s</string>
     <string name="relay_checkup_line_missing_lists">Fehlt: %1$s</string>
-    <string name="relay_checkup_line_leaky_dms">Jeder kann sehen, wer dir DMs schickt</string>
+    <string name="relay_checkup_line_leaky_dms">Jeder kann sehen, wann du DMs bekommst</string>
     <string name="relay_checkup_line_leaky_private">Jeder kann deine privaten Daten lesen</string>
     <string name="relay_checkup_line_leaky">Gibt deine Events ohne Anmeldung an jeden heraus</string>
     <string name="relay_checkup_line_refuses_strangers">Lehnt Antworten von Fremden ab</string>
@@ -11979,6 +11979,7 @@
     </plurals>
     <string name="relay_checkup_remove_failed">%1$s konnte nicht gespeichert werden. Versuche es erneut.</string>
     <string name="relay_checkup_section_notes">Gut zu wissen</string>
+    <string name="relay_checkup_optional_private_home">Füge hier ein Relay hinzu, um deine Entwürfe dort speichern zu lassen. So geht nichts verloren.</string>
     <string name="relay_checkup_section_lists">Deine Listen</string>
     <plurals name="relay_checkup_hero_fix">
         <item quantity="one">%1$d Problem zu beheben</item>

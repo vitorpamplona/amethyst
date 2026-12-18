@@ -3383,7 +3383,7 @@
     <string name="relay_checkup_line_slow">Geç yanıt veriyor</string>
     <string name="relay_checkup_line_old_copy">Eski kopya: %1$s</string>
     <string name="relay_checkup_line_missing_lists">Eksik: %1$s</string>
-    <string name="relay_checkup_line_leaky_dms">Size kimin DM attığını herkes listeleyebilir</string>
+    <string name="relay_checkup_line_leaky_dms">Ne zaman DM aldığınızı herkes görebilir</string>
     <string name="relay_checkup_line_leaky_private">Özel verilerinizi herkes okuyabilir</string>
     <string name="relay_checkup_line_leaky">Etkinliklerinizi giriş yapmadan herkese veriyor</string>
     <string name="relay_checkup_line_refuses_strangers">Tanımadığınız kişilerden gelen yanıtları reddediyor</string>
@@ -3541,6 +3541,7 @@
     </plurals>
     <string name="relay_checkup_remove_failed">%1$s kaydedilemedi. Tekrar deneyin.</string>
     <string name="relay_checkup_section_notes">Bilmekte fayda var</string>
+    <string name="relay_checkup_optional_private_home">Taslaklarınızın kaydedilmesini açmak için buraya bir relay ekleyin; böylece hiçbir şey kaybolmaz.</string>
     <string name="relay_checkup_section_lists">Listeleriniz</string>
     <plurals name="relay_checkup_hero_fix">
         <item quantity="one">%1$d sorun düzeltilmeli</item>

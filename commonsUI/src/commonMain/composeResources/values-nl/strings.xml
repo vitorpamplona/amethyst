@@ -10628,7 +10628,7 @@
     <string name="relay_checkup_line_slow">Antwoordt traag</string>
     <string name="relay_checkup_line_old_copy">Oude versie: %1$s</string>
     <string name="relay_checkup_line_missing_lists">Ontbreekt: %1$s</string>
-    <string name="relay_checkup_line_leaky_dms">Iedereen kan zien wie je DM's stuurt</string>
+    <string name="relay_checkup_line_leaky_dms">Iedereen kan zien wanneer je DM's krijgt</string>
     <string name="relay_checkup_line_leaky_private">Iedereen kan je privégegevens lezen</string>
     <string name="relay_checkup_line_leaky">Geeft je events aan iedereen zonder inloggen</string>
     <string name="relay_checkup_line_refuses_strangers">Weigert reacties van vreemden</string>
@@ -10786,6 +10786,7 @@
     </plurals>
     <string name="relay_checkup_remove_failed">Kon %1$s niet opslaan. Probeer het opnieuw.</string>
     <string name="relay_checkup_section_notes">Goed om te weten</string>
+    <string name="relay_checkup_optional_private_home">Voeg hier een relay toe om je concepten daar te laten opslaan, zodat er niets verloren gaat.</string>
     <string name="relay_checkup_section_lists">Je lijsten</string>
     <plurals name="relay_checkup_hero_fix">
         <item quantity="one">%1$d probleem op te lossen</item>

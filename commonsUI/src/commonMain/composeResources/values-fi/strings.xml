@@ -3288,7 +3288,7 @@
     <string name="relay_checkup_line_slow">Vastaa hitaasti</string>
     <string name="relay_checkup_line_old_copy">Vanha versio: %1$s</string>
     <string name="relay_checkup_line_missing_lists">Puuttuu: %1$s</string>
-    <string name="relay_checkup_line_leaky_dms">Kuka tahansa näkee, kuka lähettää sinulle DM-viestejä</string>
+    <string name="relay_checkup_line_leaky_dms">Kuka tahansa näkee, milloin saat DM-viestejä</string>
     <string name="relay_checkup_line_leaky_private">Kuka tahansa voi lukea yksityiset tietosi</string>
     <string name="relay_checkup_line_leaky">Antaa tapahtumasi kenelle tahansa ilman kirjautumista</string>
     <string name="relay_checkup_line_refuses_strangers">Hylkää vastaukset tuntemattomilta</string>
@@ -3446,6 +3446,7 @@
     </plurals>
     <string name="relay_checkup_remove_failed">Kohdetta %1$s ei voitu tallentaa. Yritä uudelleen.</string>
     <string name="relay_checkup_section_notes">Hyvä tietää</string>
+    <string name="relay_checkup_optional_private_home">Lisää tähän relay, niin luonnoksesi aletaan tallentaa sinne eikä mitään katoa.</string>
     <string name="relay_checkup_section_lists">Listasi</string>
     <plurals name="relay_checkup_hero_fix">
         <item quantity="one">%1$d korjattava asia</item>

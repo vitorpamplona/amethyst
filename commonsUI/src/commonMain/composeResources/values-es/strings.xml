@@ -10845,7 +10845,7 @@
     <string name="relay_checkup_line_slow">Tarda en responder</string>
     <string name="relay_checkup_line_old_copy">Copia antigua: %1$s</string>
     <string name="relay_checkup_line_missing_lists">Falta: %1$s</string>
-    <string name="relay_checkup_line_leaky_dms">Cualquiera puede ver quién te envía DM</string>
+    <string name="relay_checkup_line_leaky_dms">Cualquiera puede ver cuándo recibes DM</string>
     <string name="relay_checkup_line_leaky_private">Cualquiera puede leer tus datos privados</string>
     <string name="relay_checkup_line_leaky">Entrega tus eventos a cualquiera sin iniciar sesión</string>
     <string name="relay_checkup_line_refuses_strangers">Rechaza respuestas de desconocidos</string>
@@ -11003,6 +11003,7 @@
     </plurals>
     <string name="relay_checkup_remove_failed">No se pudo guardar %1$s. Inténtalo de nuevo.</string>
     <string name="relay_checkup_section_notes">Para tener en cuenta</string>
+    <string name="relay_checkup_optional_private_home">Añade un relay aquí para activar el guardado de tus borradores en él y no perder nada.</string>
     <string name="relay_checkup_section_lists">Tus listas</string>
     <plurals name="relay_checkup_hero_fix">
         <item quantity="one">%1$d cosa por corregir</item>

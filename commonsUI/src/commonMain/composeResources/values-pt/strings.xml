@@ -11782,7 +11782,7 @@
     <string name="relay_checkup_line_slow">Demora para responder</string>
     <string name="relay_checkup_line_old_copy">Cópia antiga: %1$s</string>
     <string name="relay_checkup_line_missing_lists">Faltando: %1$s</string>
-    <string name="relay_checkup_line_leaky_dms">Qualquer pessoa pode ver quem manda DMs para você</string>
+    <string name="relay_checkup_line_leaky_dms">Qualquer pessoa pode ver quando você recebe DMs</string>
     <string name="relay_checkup_line_leaky_private">Qualquer pessoa pode ler seus dados privados</string>
     <string name="relay_checkup_line_leaky">Entrega seus eventos a qualquer pessoa sem login</string>
     <string name="relay_checkup_line_refuses_strangers">Recusa respostas de desconhecidos</string>
@@ -11940,6 +11940,7 @@
     </plurals>
     <string name="relay_checkup_remove_failed">Não foi possível salvar %1$s. Tente novamente.</string>
     <string name="relay_checkup_section_notes">Bom saber</string>
+    <string name="relay_checkup_optional_private_home">Adicione um relay aqui para ativar o salvamento dos seus rascunhos nele e não perder nada.</string>
     <string name="relay_checkup_section_lists">Suas listas</string>
     <plurals name="relay_checkup_hero_fix">
         <item quantity="one">%1$d item para corrigir</item>

@@ -3219,7 +3219,7 @@
     <string name="relay_checkup_line_slow">回應緩慢</string>
     <string name="relay_checkup_line_old_copy">舊副本：%1$s</string>
     <string name="relay_checkup_line_missing_lists">缺少：%1$s</string>
-    <string name="relay_checkup_line_leaky_dms">任何人都能列出誰給你發了私信</string>
+    <string name="relay_checkup_line_leaky_dms">任何人都能看到你何時收到私信</string>
     <string name="relay_checkup_line_leaky_private">任何人都能讀取你的私密資料</string>
     <string name="relay_checkup_line_leaky">無需登入就向任何人提供你的事件</string>
     <string name="relay_checkup_line_refuses_strangers">拒絕陌生人的回覆</string>
@@ -3371,6 +3371,7 @@
     </plurals>
     <string name="relay_checkup_remove_failed">無法儲存%1$s。請再試一次。</string>
     <string name="relay_checkup_section_notes">值得了解</string>
+    <string name="relay_checkup_optional_private_home">在這裡新增一個 relay，即可開啟將草稿儲存到該處，避免遺失任何內容。</string>
     <string name="relay_checkup_section_lists">你的清單</string>
     <plurals name="relay_checkup_hero_fix">
         <item quantity="other">%1$d 項待修復</item>

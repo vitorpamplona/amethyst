@@ -3208,7 +3208,7 @@
     <string name="relay_checkup_line_slow">Phản hồi chậm</string>
     <string name="relay_checkup_line_old_copy">Bản cũ: %1$s</string>
     <string name="relay_checkup_line_missing_lists">Thiếu: %1$s</string>
-    <string name="relay_checkup_line_leaky_dms">Ai cũng có thể xem ai gửi DM cho bạn</string>
+    <string name="relay_checkup_line_leaky_dms">Ai cũng có thể xem khi nào bạn nhận DM</string>
     <string name="relay_checkup_line_leaky_private">Ai cũng có thể đọc dữ liệu riêng tư của bạn</string>
     <string name="relay_checkup_line_leaky">Cung cấp sự kiện của bạn cho bất kỳ ai mà không cần đăng nhập</string>
     <string name="relay_checkup_line_refuses_strangers">Từ chối phản hồi từ người lạ</string>
@@ -3366,6 +3366,7 @@
     </plurals>
     <string name="relay_checkup_remove_failed">Không thể lưu %1$s. Hãy thử lại.</string>
     <string name="relay_checkup_section_notes">Nên biết</string>
+    <string name="relay_checkup_optional_private_home">Thêm relay ở đây để bật lưu bản nháp của bạn vào đó, để không mất gì.</string>
     <string name="relay_checkup_section_lists">Danh sách của bạn</string>
     <plurals name="relay_checkup_hero_fix">
         <item quantity="one">%1$d vấn đề cần sửa</item>

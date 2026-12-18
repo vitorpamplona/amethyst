@@ -3291,7 +3291,7 @@
     <string name="relay_checkup_line_slow">ตอบสนองช้า</string>
     <string name="relay_checkup_line_old_copy">ฉบับเก่า: %1$s</string>
     <string name="relay_checkup_line_missing_lists">ขาด: %1$s</string>
-    <string name="relay_checkup_line_leaky_dms">ใครก็ดูได้ว่าใครส่ง DM ถึงคุณ</string>
+    <string name="relay_checkup_line_leaky_dms">ใครก็ดูได้ว่าคุณได้รับ DM เมื่อไร</string>
     <string name="relay_checkup_line_leaky_private">ใครก็อ่านข้อมูลส่วนตัวของคุณได้</string>
     <string name="relay_checkup_line_leaky">ส่งอีเวนต์ของคุณให้ใครก็ได้โดยไม่ต้องเข้าสู่ระบบ</string>
     <string name="relay_checkup_line_refuses_strangers">ปฏิเสธการตอบกลับจากคนแปลกหน้า</string>
@@ -3443,6 +3443,7 @@
     </plurals>
     <string name="relay_checkup_remove_failed">บันทึก %1$s ไม่ได้ ลองอีกครั้ง</string>
     <string name="relay_checkup_section_notes">ควรรู้</string>
+    <string name="relay_checkup_optional_private_home">เพิ่ม relay ที่นี่เพื่อเปิดการบันทึกฉบับร่างของคุณไว้ที่นั่น จะได้ไม่มีอะไรสูญหาย</string>
     <string name="relay_checkup_section_lists">รายการของคุณ</string>
     <plurals name="relay_checkup_hero_fix">
         <item quantity="other">ต้องแก้ไข %1$d เรื่อง</item>

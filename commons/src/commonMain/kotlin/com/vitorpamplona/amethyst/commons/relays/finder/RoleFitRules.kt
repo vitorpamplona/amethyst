@@ -101,7 +101,7 @@ object RoleFitRules {
             if (role == RelayRole.INDEXER) add(FitCriterion.INDEXES_RELAY_LISTS)
             if (RoleExpectations.delivery(role) != RoleExpectations.Delivery.NONE) add(FitCriterion.DELIVERS)
             if (RoleExpectations.checksOthers(role)) add(FitCriterion.KEEPS_OTHERS_OUT)
-            if (RoleExpectations.mustDelete(role)) add(FitCriterion.LETS_YOU_DELETE)
+            if (RoleExpectations.shouldDelete(role)) add(FitCriterion.LETS_YOU_DELETE)
         }
 
     /** Only the shape of [RoleExpectations.anonymousProbe] is read here, never its filter. */
@@ -159,7 +159,7 @@ private fun FitEvidence.verdictSays(
     return when {
         verdict == RelayVerdict.OFFLINE && criterion == FitCriterion.REACHABLE -> false
 
-        verdict == RelayVerdict.LEAKY && criterion == FitCriterion.AUTH_TO_READ -> false
+        (verdict == RelayVerdict.LEAKY || verdict == RelayVerdict.NOT_PRIVATE) && criterion == FitCriterion.AUTH_TO_READ -> false
 
         verdict == RelayVerdict.NEEDS_LOGIN && criterion == FitCriterion.OPEN_READ -> false
 

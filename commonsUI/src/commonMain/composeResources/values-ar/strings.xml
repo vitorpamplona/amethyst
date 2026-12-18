@@ -3664,7 +3664,7 @@
     <string name="relay_checkup_line_slow">بطيء في الرد</string>
     <string name="relay_checkup_line_old_copy">نسخة قديمة: %1$s</string>
     <string name="relay_checkup_line_missing_lists">ناقص: %1$s</string>
-    <string name="relay_checkup_line_leaky_dms">يمكن لأي شخص معرفة من يرسل إليك رسائل خاصة</string>
+    <string name="relay_checkup_line_leaky_dms">يمكن لأي شخص معرفة متى تصلك رسائل خاصة</string>
     <string name="relay_checkup_line_leaky_private">يمكن لأي شخص قراءة بياناتك الخاصة</string>
     <string name="relay_checkup_line_leaky">يعطي أحداثك لأي شخص دون تسجيل الدخول</string>
     <string name="relay_checkup_line_refuses_strangers">يرفض الردود من الغرباء</string>
@@ -3846,6 +3846,7 @@
     </plurals>
     <string name="relay_checkup_remove_failed">تعذّر حفظ %1$s. حاول مرة أخرى.</string>
     <string name="relay_checkup_section_notes">من المفيد معرفته</string>
+    <string name="relay_checkup_optional_private_home">أضف relay هنا لتفعيل حفظ مسوداتك عليه، حتى لا يضيع شيء.</string>
     <string name="relay_checkup_section_lists">قوائمك</string>
     <plurals name="relay_checkup_hero_fix">
         <item quantity="zero">%1$d أمر يحتاج إلى إصلاح</item>

@@ -3291,7 +3291,7 @@
     <string name="relay_checkup_line_slow">Lambat menjawab</string>
     <string name="relay_checkup_line_old_copy">Salinan lama: %1$s</string>
     <string name="relay_checkup_line_missing_lists">Kurang: %1$s</string>
-    <string name="relay_checkup_line_leaky_dms">Siapa pun bisa melihat siapa yang mengirimi Anda DM</string>
+    <string name="relay_checkup_line_leaky_dms">Siapa pun bisa melihat kapan Anda menerima DM</string>
     <string name="relay_checkup_line_leaky_private">Siapa pun bisa membaca data privat Anda</string>
     <string name="relay_checkup_line_leaky">Memberikan acara Anda kepada siapa pun tanpa masuk</string>
     <string name="relay_checkup_line_refuses_strangers">Menolak balasan dari orang asing</string>
@@ -3443,6 +3443,7 @@
     </plurals>
     <string name="relay_checkup_remove_failed">Tidak dapat menyimpan %1$s. Coba lagi.</string>
     <string name="relay_checkup_section_notes">Perlu diketahui</string>
+    <string name="relay_checkup_optional_private_home">Tambahkan relay di sini untuk mengaktifkan penyimpanan draf Anda di sana, agar tidak ada yang hilang.</string>
     <string name="relay_checkup_section_lists">Daftar Anda</string>
     <plurals name="relay_checkup_hero_fix">
         <item quantity="other">%1$d hal perlu diperbaiki</item>

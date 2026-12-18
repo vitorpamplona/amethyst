@@ -10245,7 +10245,7 @@
     <string name="relay_checkup_line_slow">响应缓慢</string>
     <string name="relay_checkup_line_old_copy">旧副本：%1$s</string>
     <string name="relay_checkup_line_missing_lists">缺少：%1$s</string>
-    <string name="relay_checkup_line_leaky_dms">任何人都能列出谁给你发了私信</string>
+    <string name="relay_checkup_line_leaky_dms">任何人都能看到你何时收到私信</string>
     <string name="relay_checkup_line_leaky_private">任何人都能读取你的私密数据</string>
     <string name="relay_checkup_line_leaky">无需登录就向任何人提供你的事件</string>
     <string name="relay_checkup_line_refuses_strangers">拒绝陌生人的回复</string>
@@ -10397,6 +10397,7 @@
     </plurals>
     <string name="relay_checkup_remove_failed">无法保存%1$s。请重试。</string>
     <string name="relay_checkup_section_notes">值得了解</string>
+    <string name="relay_checkup_optional_private_home">在这里添加一个中继，即可开启将草稿保存到该处，避免丢失任何内容。</string>
     <string name="relay_checkup_section_lists">你的列表</string>
     <plurals name="relay_checkup_hero_fix">
         <item quantity="other">%1$d 项待修复</item>

@@ -200,7 +200,7 @@ object RelayCheckClassifier {
 
     /**
      * The privacy probe. A relay that must refuse is fine when it refused or served nothing; it leaks
-     * when it served anything. A relay that must serve is fine when it served, or had nothing to
+     * when it served anything, which is a fault only where [mustKeepPrivate]. A relay that must serve is fine when it served, or had nothing to
      * serve ([holdsAny] false); it hides the user when it refused, or served nothing while it holds
      * the user's events for a logged-in reader. A read that never finished (error, or no EOSE or
      * CLOSED before the deadline) and served nothing proves neither: it is NOT_TESTED.
@@ -211,12 +211,13 @@ object RelayCheckClassifier {
         refused: Boolean,
         holdsAny: Boolean?,
         finished: Boolean = true,
+        mustKeepPrivate: Boolean = true,
     ): CheckStatus =
         if (!finished && served == 0) {
             CheckStatus.NOT_TESTED
         } else if (shouldRefuse) {
             when {
-                served > 0 -> CheckStatus.BAD
+                served > 0 -> if (mustKeepPrivate) CheckStatus.BAD else CheckStatus.NOT_TESTED
 
                 refused -> CheckStatus.GOOD
 
@@ -245,19 +246,8 @@ object RelayCheckClassifier {
     /** A probe the relay accepted and handed back to the user is good; one it kept to itself is bad. */
     fun deliveredStatus(delivered: Boolean): CheckStatus = if (delivered) CheckStatus.GOOD else CheckStatus.BAD
 
-    /**
-     * The user's deletion of the probe: gone is good. Where the role needs deletions to work
-     * ([RoleExpectations.mustDelete]) a kept probe is a warning, elsewhere only a note.
-     */
-    fun deletionStatus(
-        deleted: Boolean,
-        mustDelete: Boolean,
-    ): CheckStatus =
-        when {
-            deleted -> CheckStatus.GOOD
-            mustDelete -> CheckStatus.WARN
-            else -> CheckStatus.NOT_TESTED
-        }
+    /** The user's deletion of the probe: gone is good, kept is worth a note, never a fault. */
+    fun deletionStatus(deleted: Boolean): CheckStatus = if (deleted) CheckStatus.GOOD else CheckStatus.NOT_TESTED
 
     /** Other people's events on a private relay: any at all and it is a public one. */
     fun othersStatus(authors: Int): CheckStatus = if (authors > 0) CheckStatus.WARN else CheckStatus.GOOD
@@ -293,8 +283,7 @@ object RelayCheckClassifier {
      *     explain it.
      *  3. PAID / NEEDS_LOGIN: the read was refused, and NIP-11 or the refusal says why;
      *     TRUSTED_ONLY: an inbox that refused the user's own read as `restricted:`/`blocked:`.
-     *  4. LEAKY: a relay that must refuse strangers (DM inbox, private home) served one, anonymous
-     *     or logged in with its own key.
+     *  4. LEAKY: private storage served a stranger, anonymous or logged in with its own key.
      *  5. From a write the role needs (the user's own for the roles the user writes to, a stranger's
      *     for inbox and DM inbox): PAID / NEEDS_LOGIN / READ_ONLY / OFFLINE for the user's own;
      *     for a stranger's, STRANGERS_PAY when strangers must pay, TRUSTED_ONLY when the relay
@@ -308,8 +297,9 @@ object RelayCheckClassifier {
      *  9. PUBLIC: a private-storage relay that shows the user other people's posts.
      * 10. MISSING_DATA: a replaceable missing, events missing next to the role's other relays (not
      *     for DMs, [RoleExpectations.mustHoldWhatOthersHold]), a search that does not find the user, a sample read that came back empty.
-     * 11. NO_DELETE: a DM inbox that kept the gift wrap the user deleted.
-     * 12. STALE: an older copy of a replaceable than the newest the app knows.
+     * 11. STALE: an older copy of a replaceable than the newest the app knows.
+     * 12. NOT_PRIVATE / NO_DELETE: notes on a DM inbox that works, but served the user's gift wraps
+     *     to a stranger, or kept the one the user deleted.
      * 13. SLOW: a slow connection or read, or a write the relay rate-limited or never answered.
      */
     fun verdictOf(
@@ -347,9 +337,9 @@ object RelayCheckClassifier {
         }
 
         val anonymous = checks.firstNotNullOfOrNull { it as? RelayCheck.Anonymous }
-        if (anonymous != null && anonymous.shouldRefuse && anonymous.served > 0) return RelayVerdict.LEAKY
         val loggedInStranger = checks.firstNotNullOfOrNull { it as? RelayCheck.LoggedInStranger }
-        if (loggedInStranger != null && loggedInStranger.served > 0) return RelayVerdict.LEAKY
+        val strangersRead = (anonymous != null && anonymous.shouldRefuse && anonymous.served > 0) || (loggedInStranger != null && loggedInStranger.served > 0)
+        if (strangersRead && RoleExpectations.mustKeepPrivate(role)) return RelayVerdict.LEAKY
 
         var slow = RelayCheckClassifier.isSlow(connects.connectMs, connects.readMs)
         val own = if (RoleExpectations.writesOwn(role)) common.firstNotNullOfOrNull { (it as? RelayCheck.Write)?.takeIf { w -> !w.asStranger } } else null
@@ -449,10 +439,11 @@ object RelayCheckClassifier {
         if (search != null && search.status == CheckStatus.BAD) return RelayVerdict.MISSING_DATA
         if (sample != null && sample.events == 0) return RelayVerdict.MISSING_DATA
 
-        val deletion = checks.firstNotNullOfOrNull { it as? RelayCheck.Deletion }
-        if (deletion != null && !deletion.deleted && RoleExpectations.mustDelete(role)) return RelayVerdict.NO_DELETE
-
         if (replaceables != null && replaceables.kinds.values.any { it == ReplaceableState.STALE }) return RelayVerdict.STALE
+
+        if (strangersRead) return RelayVerdict.NOT_PRIVATE
+        val deletion = checks.firstNotNullOfOrNull { it as? RelayCheck.Deletion }
+        if (deletion != null && !deletion.deleted && RoleExpectations.shouldDelete(role)) return RelayVerdict.NO_DELETE
         return if (slow) RelayVerdict.SLOW else RelayVerdict.GOOD
     }
 
@@ -492,11 +483,22 @@ object RelayCheckClassifier {
         val adviceStatus =
             when (advice) {
                 // The data roles reach nobody with no relay; indexer and search fall back to the app's defaults.
-                RoleCountAdvice.EMPTY -> if (role.warnAboveIdeal) CheckStatus.BAD else CheckStatus.WARN
+                // Private storage is optional.
+                RoleCountAdvice.EMPTY -> {
+                    when {
+                        role.optional -> CheckStatus.NOT_TESTED
+                        role.warnAboveIdeal -> CheckStatus.BAD
+                        else -> CheckStatus.WARN
+                    }
+                }
 
-                RoleCountAdvice.TOO_FEW -> CheckStatus.WARN
+                RoleCountAdvice.TOO_FEW -> {
+                    CheckStatus.WARN
+                }
 
-                RoleCountAdvice.OK, RoleCountAdvice.MORE_THAN_IDEAL -> CheckStatus.GOOD
+                RoleCountAdvice.OK, RoleCountAdvice.MORE_THAN_IDEAL -> {
+                    CheckStatus.GOOD
+                }
             }
         val status =
             if (running) {

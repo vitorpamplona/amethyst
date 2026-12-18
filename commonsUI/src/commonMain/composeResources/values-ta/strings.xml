@@ -3383,7 +3383,7 @@
     <string name="relay_checkup_line_slow">மெதுவாகப் பதிலளிக்கிறது</string>
     <string name="relay_checkup_line_old_copy">பழைய நகல்: %1$s</string>
     <string name="relay_checkup_line_missing_lists">இல்லாதவை: %1$s</string>
-    <string name="relay_checkup_line_leaky_dms">உங்களுக்கு யார் DM-கள் அனுப்புகிறார்கள் என்று யார் வேண்டுமானாலும் பட்டியலிடலாம்</string>
+    <string name="relay_checkup_line_leaky_dms">உங்களுக்கு DM-கள் எப்போது வருகின்றன என்பதை யார் வேண்டுமானாலும் பார்க்கலாம்</string>
     <string name="relay_checkup_line_leaky_private">உங்கள் தனிப்பட்ட தரவை யார் வேண்டுமானாலும் படிக்கலாம்</string>
     <string name="relay_checkup_line_leaky">உள்நுழையாமலேயே உங்கள் நிகழ்வுகளை யாருக்கும் தருகிறது</string>
     <string name="relay_checkup_line_refuses_strangers">அந்நியர்களின் பதில்களை மறுக்கிறது</string>
@@ -3541,6 +3541,7 @@
     </plurals>
     <string name="relay_checkup_remove_failed">%1$s-ஐச் சேமிக்க முடியவில்லை. மீண்டும் முயலுங்கள்.</string>
     <string name="relay_checkup_section_notes">தெரிந்துகொள்ள வேண்டியவை</string>
+    <string name="relay_checkup_optional_private_home">உங்கள் வரைவுகளை அதில் சேமிப்பதை இயக்க இங்கே ஒரு relay-ஐச் சேர்க்கவும்; எதுவும் இழக்கப்படாது.</string>
     <string name="relay_checkup_section_lists">உங்கள் பட்டியல்கள்</string>
     <plurals name="relay_checkup_hero_fix">
         <item quantity="one">சரிசெய்ய %1$d விஷயம்</item>

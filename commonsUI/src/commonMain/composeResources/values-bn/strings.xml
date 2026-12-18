@@ -3306,7 +3306,7 @@
     <string name="relay_checkup_line_slow">উত্তর দিতে দেরি করে</string>
     <string name="relay_checkup_line_old_copy">পুরোনো কপি: %1$s</string>
     <string name="relay_checkup_line_missing_lists">নেই: %1$s</string>
-    <string name="relay_checkup_line_leaky_dms">যে কেউ দেখতে পারে কে আপনাকে DM পাঠায়</string>
+    <string name="relay_checkup_line_leaky_dms">যে কেউ দেখতে পারে আপনি কখন DM পান</string>
     <string name="relay_checkup_line_leaky_private">যে কেউ আপনার প্রাইভেট ডেটা পড়তে পারে</string>
     <string name="relay_checkup_line_leaky">লগ ইন ছাড়াই যে কাউকে আপনার ইভেন্ট দেয়</string>
     <string name="relay_checkup_line_refuses_strangers">অপরিচিতদের উত্তর প্রত্যাখ্যান করে</string>
@@ -3464,6 +3464,7 @@
     </plurals>
     <string name="relay_checkup_remove_failed">%1$s সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।</string>
     <string name="relay_checkup_section_notes">জেনে রাখুন</string>
+    <string name="relay_checkup_optional_private_home">এখানে একটি relay যোগ করলে আপনার খসড়াগুলো সেখানে সংরক্ষণ চালু হয়, যাতে কিছুই না হারায়।</string>
     <string name="relay_checkup_section_lists">আপনার তালিকা</string>
     <plurals name="relay_checkup_hero_fix">
         <item quantity="one">%1$d টি বিষয় ঠিক করতে হবে</item>

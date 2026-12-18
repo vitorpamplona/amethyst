@@ -74,6 +74,7 @@ import com.vitorpamplona.amethyst.commons.relays.checkup.entries
 import com.vitorpamplona.amethyst.commons.relays.checkup.fixCount
 import com.vitorpamplona.amethyst.commons.relays.checkup.listsOutdated
 import com.vitorpamplona.amethyst.commons.relays.checkup.listsOutdatedOn
+import com.vitorpamplona.amethyst.commons.relays.checkup.optionalEmptyRoles
 import com.vitorpamplona.amethyst.commons.relays.checkup.tierOf
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.cancel
@@ -89,6 +90,7 @@ import com.vitorpamplona.amethyst.commons.resources.relay_checkup_lists_outdated
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_log_in
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_no_answer_sub
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_open_payment
+import com.vitorpamplona.amethyst.commons.resources.relay_checkup_optional_private_home
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_pill_up_to_date
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_remove_body
 import com.vitorpamplona.amethyst.commons.resources.relay_checkup_remove_failed
@@ -116,7 +118,7 @@ import kotlinx.coroutines.launch
 /*
  * The report, said once. Each relay shows in one group, the one that says what to do about it:
  * "To fix" (one action each), "Didn't respond" (one "Remove from my lists" for all of them), and
- * "Good to know" (no action: a relay that only takes people it trusts is a choice, not a fault).
+ * "Good to know" (nothing to fix: a relay that only takes people it trusts, or an optional empty list).
  * "Your lists" then shows every list as a row of dots, opened for its relays and its "Find a relay".
  */
 
@@ -138,7 +140,8 @@ internal fun LazyListScope.reportSections(
         item(key = "fix") { FixCard(state, fix, empty, actions, iconOf, selected) }
     }
     if (noAnswer.isNotEmpty()) item(key = "no-answer") { NoAnswerCard(noAnswer, actions, iconOf, selected) }
-    if (notes.isNotEmpty()) item(key = "notes") { NotesCard(notes, actions, iconOf, selected) }
+    val suggestions = state.optionalEmptyRoles()
+    if (notes.isNotEmpty() || suggestions.isNotEmpty()) item(key = "notes") { NotesCard(notes, suggestions, actions, iconOf, selected) }
     item(key = "lists") { ListsCard(state, actions, iconOf) }
 }
 
@@ -238,9 +241,9 @@ private fun FixCard(
                 ReportRow(
                     leading = { CheckupRelayIcon(entry.relay, entry.result.iconUrl(entry.relay, iconOf), RowIconSize) },
                     title = entry.relay.displayUrl(),
-                    line = evidenceLine(entry.result, worst),
+                    line = issuesLine(entry),
                     lineStatus = worst.verdict.status,
-                    supporting = rolesOf(entry.issues),
+                    supporting = rolesIfOneIssue(entry),
                     onClick = { actions.openReport(entry.relay) },
                     selected = entry.relay == selected,
                     action = { OneFix(entry.result, worst, actions) },
@@ -311,9 +314,9 @@ internal fun OneFixButton(
                 RemoveRelaysButton(setOf(relay), actions)
             }
 
-            RelayVerdict.GOOD, RelayVerdict.SLOW, RelayVerdict.TRUSTED_ONLY, RelayVerdict.STRANGERS_PAY, RelayVerdict.PARTIAL_INDEX, RelayVerdict.NOT_TESTED -> {}
+            RelayVerdict.GOOD, RelayVerdict.SLOW, RelayVerdict.TRUSTED_ONLY, RelayVerdict.STRANGERS_PAY, RelayVerdict.PARTIAL_INDEX, RelayVerdict.NOT_PRIVATE, RelayVerdict.NO_DELETE, RelayVerdict.NOT_TESTED -> {}
 
-            RelayVerdict.READ_ONLY, RelayVerdict.NOT_DELIVERED, RelayVerdict.NO_DELETE, RelayVerdict.POOR_INDEX -> {
+            RelayVerdict.READ_ONLY, RelayVerdict.NOT_DELIVERED, RelayVerdict.POOR_INDEX -> {
                 TonalFix(replace) { actions.findReplacement(role, relay) }
             }
         }
@@ -353,10 +356,14 @@ private fun NoAnswerCard(
 // Good to know
 // ---------------------------------------------------------------------------------------------
 
-/** Relays that work, with something worth knowing. No buttons: nothing here needs fixing. */
+/**
+ * Relays that work, with something worth knowing, then [suggestions]: empty lists the app works
+ * without, with what adding a relay there gives. Nothing here needs fixing.
+ */
 @Composable
 private fun NotesCard(
     entries: List<ReportEntry>,
+    suggestions: List<RoleSummary>,
     actions: RelayCheckupActions,
     iconOf: RelayIconUrl,
     selected: NormalizedRelayUrl?,
@@ -369,11 +376,23 @@ private fun NotesCard(
                 ReportRow(
                     leading = { CheckupRelayIcon(entry.relay, entry.result.iconUrl(entry.relay, iconOf), RowIconSize) },
                     title = entry.relay.displayUrl(),
-                    line = evidenceLine(entry.result, entry.issues.first()),
+                    line = issuesLine(entry),
                     lineStatus = null,
-                    supporting = rolesOf(entry.issues),
+                    supporting = rolesIfOneIssue(entry),
                     onClick = { actions.openReport(entry.relay) },
                     selected = entry.relay == selected,
+                )
+            }
+        }
+        suggestions.forEachIndexed { index, summary ->
+            key(summary.role) {
+                if (index > 0 || entries.isNotEmpty()) SectionDivider()
+                ReportRow(
+                    leading = { RoleIconBadge(summary.role, CheckStatus.NOT_TESTED, size = RowIconSize) },
+                    title = stringRes(summary.role.titleRes()),
+                    line = if (summary.role == RelayRole.PRIVATE_HOME) stringRes(Res.string.relay_checkup_optional_private_home) else null,
+                    lineStatus = null,
+                    action = if (summary.role.findable) ({ FixButtons { TonalFix(stringRes(Res.string.relay_checkup_find_a_relay)) { actions.findRelay(summary.role) } } }) else null,
                 )
             }
         }
@@ -607,6 +626,21 @@ private fun SectionDivider() = HorizontalDivider(color = MaterialTheme.colorSche
 /** "Outbox · Inbox": the lists a group of problems is in. */
 @Composable
 private fun rolesOf(issues: List<RelayRoleResult>): String = rolesLine(issues.map { it.role }.toSet())
+
+/**
+ * What [entry]'s row says. One finding is one line, with its lists under it ([rolesIfOneIssue]). A
+ * relay with a different finding per list says each on its own line, after the lists it is about.
+ */
+@Composable
+private fun issuesLine(entry: ReportEntry): String {
+    val groups = entry.issues.groupBy { it.verdict }.values
+    if (groups.size == 1) return evidenceLine(entry.result, entry.issues.first())
+    return groups.map { rolesOf(it) + " · " + evidenceLine(entry.result, it.first()) }.joinToString("\n")
+}
+
+/** The lists under a row with one finding; null when [issuesLine] already names them. */
+@Composable
+private fun rolesIfOneIssue(entry: ReportEntry): String? = if (entry.issues.distinctBy { it.verdict }.size == 1) rolesOf(entry.issues) else null
 
 /**
  * One thing in a section: an icon, a title, the line that says what is going on, the lists it

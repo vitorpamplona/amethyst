@@ -354,7 +354,7 @@ class RelayCheckupEngineTest {
         }
 
     @Test
-    fun dmRelayServingGiftWrapsToAnyoneIsLeaky() =
+    fun dmRelayServingGiftWrapsToAnyoneGetsANote() =
         runBlocking {
             val leaky = url(7821)
             val gated = url(7822)
@@ -372,10 +372,10 @@ class RelayCheckupEngineTest {
                     .getValue(leaky)
                     .perRole
                     .getValue(RelayRole.DM_INBOX)
-            assertEquals(RelayVerdict.LEAKY, leakyDm.verdict, leakyDm.toString())
+            assertEquals(RelayVerdict.NOT_PRIVATE, leakyDm.verdict, leakyDm.toString())
             val leak = leakyDm.checks.firstNotNullOf { it as? RelayCheck.Anonymous }
             assertTrue(leak.served > 0)
-            assertEquals(CheckStatus.BAD, leak.status)
+            assertEquals(CheckStatus.NOT_TESTED, leak.status)
 
             val gatedDm =
                 state.relays
@@ -618,7 +618,7 @@ class RelayCheckupEngineTest {
         }
 
     @Test
-    fun dmRelayServingAnyLoggedInUserIsLeaky() =
+    fun dmRelayServingAnyLoggedInUserGetsANote() =
         runBlocking {
             val dm = url(7855)
             gatedRelay(dm, anyLogin = true)
@@ -632,8 +632,8 @@ class RelayCheckupEngineTest {
             assertEquals(0, role.checks.firstNotNullOf { it as? RelayCheck.Anonymous }.served)
             val stranger = role.checks.firstNotNullOf { it as? RelayCheck.LoggedInStranger }
             assertTrue(stranger.served > 0, stranger.toString())
-            assertEquals(CheckStatus.BAD, stranger.status)
-            assertEquals(RelayVerdict.LEAKY, role.verdict, role.toString())
+            assertEquals(CheckStatus.NOT_TESTED, stranger.status)
+            assertEquals(RelayVerdict.NOT_PRIVATE, role.verdict, role.toString())
         }
 
     @Test

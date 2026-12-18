@@ -1323,7 +1323,7 @@
     <string name="relay_checkup_line_slow">Slow to answer</string>
     <string name="relay_checkup_line_old_copy">Old copy: %1$s</string>
     <string name="relay_checkup_line_missing_lists">Missing: %1$s</string>
-    <string name="relay_checkup_line_leaky_dms">Anyone can list who sends you DMs</string>
+    <string name="relay_checkup_line_leaky_dms">Anyone can see when you get DMs</string>
     <string name="relay_checkup_line_leaky_private">Anyone can read your private data</string>
     <string name="relay_checkup_line_leaky">Serves your events to anyone without logging in</string>
     <string name="relay_checkup_line_refuses_strangers">Refuses replies from strangers</string>
@@ -1555,6 +1555,7 @@
     </plurals>
     <string name="relay_checkup_remove_failed">Could not save %1$s. Try again.</string>
     <string name="relay_checkup_section_notes">Good to know</string>
+    <string name="relay_checkup_optional_private_home">Add a relay here to turn on saving your drafts to it, so nothing is lost.</string>
     <string name="relay_checkup_section_lists">Your lists</string>
     <plurals name="relay_checkup_hero_fix">
         <item quantity="one">%1$d thing to fix</item>

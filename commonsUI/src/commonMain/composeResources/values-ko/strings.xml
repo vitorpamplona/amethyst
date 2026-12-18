@@ -3200,7 +3200,7 @@
     <string name="relay_checkup_line_slow">응답이 느림</string>
     <string name="relay_checkup_line_old_copy">오래된 사본: %1$s</string>
     <string name="relay_checkup_line_missing_lists">누락: %1$s</string>
-    <string name="relay_checkup_line_leaky_dms">누구나 나에게 DM을 보내는 사람을 볼 수 있음</string>
+    <string name="relay_checkup_line_leaky_dms">누구나 내가 언제 DM을 받는지 볼 수 있음</string>
     <string name="relay_checkup_line_leaky_private">누구나 내 비공개 데이터를 읽을 수 있음</string>
     <string name="relay_checkup_line_leaky">로그인하지 않은 누구에게나 내 이벤트를 제공함</string>
     <string name="relay_checkup_line_refuses_strangers">낯선 사람의 답글을 거부함</string>
@@ -3352,6 +3352,7 @@
     </plurals>
     <string name="relay_checkup_remove_failed">%1$s을(를) 저장하지 못했습니다. 다시 시도하세요.</string>
     <string name="relay_checkup_section_notes">알아두면 좋은 점</string>
+    <string name="relay_checkup_optional_private_home">여기에 relay를 추가하면 초안이 그곳에 저장되어 아무것도 잃지 않습니다.</string>
     <string name="relay_checkup_section_lists">내 목록</string>
     <plurals name="relay_checkup_hero_fix">
         <item quantity="other">수정할 항목 %1$d개</item>

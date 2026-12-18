@@ -58,6 +58,9 @@ enum class RelayRole(
     LOCAL(null, holdsUserData = true, idealCount = null, warnAboveIdeal = false),
     ;
 
+    /** True when the app works without any relay here: an empty list is a suggestion, not a problem. */
+    val optional: Boolean get() = this == PRIVATE_HOME
+
     /** True for the roles the Finder can suggest relays for. */
     val findable: Boolean get() = this != LOCAL && this != TRUSTED
 

@@ -3258,7 +3258,7 @@
     <string name="relay_checkup_line_slow">Lento a rispondere</string>
     <string name="relay_checkup_line_old_copy">Copia vecchia: %1$s</string>
     <string name="relay_checkup_line_missing_lists">Mancanti: %1$s</string>
-    <string name="relay_checkup_line_leaky_dms">Chiunque può vedere chi ti invia DM</string>
+    <string name="relay_checkup_line_leaky_dms">Chiunque può vedere quando ricevi DM</string>
     <string name="relay_checkup_line_leaky_private">Chiunque può leggere i tuoi dati privati</string>
     <string name="relay_checkup_line_leaky">Fornisce i tuoi eventi a chiunque senza accesso</string>
     <string name="relay_checkup_line_refuses_strangers">Rifiuta le risposte di sconosciuti</string>
@@ -3416,6 +3416,7 @@
     </plurals>
     <string name="relay_checkup_remove_failed">Impossibile salvare %1$s. Riprova.</string>
     <string name="relay_checkup_section_notes">Buono a sapersi</string>
+    <string name="relay_checkup_optional_private_home">Aggiungi un relay qui per attivare il salvataggio delle tue bozze su di esso, così non perdi nulla.</string>
     <string name="relay_checkup_section_lists">Le tue liste</string>
     <plurals name="relay_checkup_hero_fix">
         <item quantity="one">%1$d cosa da sistemare</item>

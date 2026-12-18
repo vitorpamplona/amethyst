@@ -222,11 +222,17 @@ object RoleExpectations {
      */
     fun probesLoggedInStranger(role: RelayRole) = role == RelayRole.DM_INBOX || role == RelayRole.PRIVATE_HOME
 
+    /**
+     * True for the roles where serving the user's events to strangers is a fault. Not for DMs: gift
+     * wraps are encrypted and hide the sender, so a relay that delivers them works; it gets a note.
+     */
+    fun mustKeepPrivate(role: RelayRole) = role == RelayRole.PRIVATE_HOME
+
     /** True for the roles whose probe the user deletes (NIP-09) after reading it back, and the check reports. */
     fun deletesProbe(role: RelayRole) = role == RelayRole.DM_INBOX || role == RelayRole.PRIVATE_HOME
 
-    /** True for the roles where a deletion the relay ignored is a problem, not just a note: messages the user wants gone stay. */
-    fun mustDelete(role: RelayRole) = role == RelayRole.DM_INBOX
+    /** True for the roles where a deletion the relay ignored is worth a note: messages the user wants gone stay. */
+    fun shouldDelete(role: RelayRole) = role == RelayRole.DM_INBOX
 
     /**
      * True when events the role's other relays have and this one lacks are this relay's fault. Not for

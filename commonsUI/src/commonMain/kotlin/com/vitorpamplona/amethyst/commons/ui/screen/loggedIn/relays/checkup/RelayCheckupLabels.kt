@@ -315,7 +315,7 @@ internal fun RelayVerdict.labelRes(): StringResource =
         RelayVerdict.SLOW -> Res.string.relay_checkup_verdict_slow
         RelayVerdict.MISSING_DATA -> Res.string.relay_checkup_verdict_missing_data
         RelayVerdict.STALE -> Res.string.relay_checkup_verdict_stale
-        RelayVerdict.LEAKY -> Res.string.relay_checkup_verdict_leaky
+        RelayVerdict.LEAKY, RelayVerdict.NOT_PRIVATE -> Res.string.relay_checkup_verdict_leaky
         RelayVerdict.READ_ONLY -> Res.string.relay_checkup_verdict_read_only
         RelayVerdict.PAID -> Res.string.relay_checkup_verdict_paid
         RelayVerdict.NEEDS_LOGIN -> Res.string.relay_checkup_verdict_needs_login
@@ -547,7 +547,7 @@ internal fun evidenceLine(
                 }
             }
 
-            RelayVerdict.LEAKY -> {
+            RelayVerdict.LEAKY, RelayVerdict.NOT_PRIVATE -> {
                 val anonymousLeak = anonymous != null && anonymous.shouldRefuse && anonymous.served > 0
                 val loginLeak = !anonymousLeak && checks.any { it is RelayCheck.LoggedInStranger && it.served > 0 }
                 listOf(
@@ -713,7 +713,8 @@ internal fun reportHeadlineRes(
         RelayVerdict.SLOW -> Res.string.relay_checkup_report_slow
         RelayVerdict.MISSING_DATA -> Res.string.relay_checkup_report_missing_data
         RelayVerdict.STALE -> Res.string.relay_checkup_report_stale
-        RelayVerdict.LEAKY -> if (worstRole == RelayRole.DM_INBOX) Res.string.relay_checkup_report_leaky_dms else Res.string.relay_checkup_report_leaky
+        RelayVerdict.LEAKY -> Res.string.relay_checkup_report_leaky
+        RelayVerdict.NOT_PRIVATE -> Res.string.relay_checkup_report_leaky_dms
         RelayVerdict.READ_ONLY -> Res.string.relay_checkup_report_read_only
         RelayVerdict.PAID -> Res.string.relay_checkup_report_paid
         RelayVerdict.NEEDS_LOGIN -> if (worstRole?.servesStrangers() == true) Res.string.relay_checkup_report_login_to_read else Res.string.relay_checkup_report_needs_login
@@ -733,7 +734,8 @@ internal fun explanationRes(
     verdict: RelayVerdict,
 ): StringResource? =
     when (verdict) {
-        RelayVerdict.LEAKY -> if (role == RelayRole.DM_INBOX) Res.string.relay_checkup_explain_leaky_dms else Res.string.relay_checkup_explain_leaky_private
+        RelayVerdict.LEAKY -> Res.string.relay_checkup_explain_leaky_private
+        RelayVerdict.NOT_PRIVATE -> Res.string.relay_checkup_explain_leaky_dms
         RelayVerdict.MISSING_DATA -> Res.string.relay_checkup_explain_missing
         RelayVerdict.STALE -> Res.string.relay_checkup_explain_stale
         RelayVerdict.READ_ONLY -> if (role == RelayRole.INBOX || role == RelayRole.DM_INBOX) Res.string.relay_checkup_explain_read_only_inbox else Res.string.relay_checkup_explain_read_only

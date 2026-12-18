@@ -3391,7 +3391,7 @@
     <string name="relay_checkup_line_slow">Lēni atbild</string>
     <string name="relay_checkup_line_old_copy">Veca kopija: %1$s</string>
     <string name="relay_checkup_line_missing_lists">Trūkst: %1$s</string>
-    <string name="relay_checkup_line_leaky_dms">Ikviens var redzēt, kas jums sūta DM</string>
+    <string name="relay_checkup_line_leaky_dms">Ikviens var redzēt, kad saņemat DM</string>
     <string name="relay_checkup_line_leaky_private">Ikviens var lasīt jūsu privātos datus</string>
     <string name="relay_checkup_line_leaky">Izsniedz jūsu notikumus ikvienam bez pieteikšanās</string>
     <string name="relay_checkup_line_refuses_strangers">Noraida atbildes no svešiniekiem</string>
@@ -3555,6 +3555,7 @@
     </plurals>
     <string name="relay_checkup_remove_failed">Neizdevās saglabāt %1$s. Mēģiniet vēlreiz.</string>
     <string name="relay_checkup_section_notes">Der zināt</string>
+    <string name="relay_checkup_optional_private_home">Pievienojiet šeit relay, lai ieslēgtu melnrakstu saglabāšanu tajā un nekas nepazustu.</string>
     <string name="relay_checkup_section_lists">Jūsu saraksti</string>
     <plurals name="relay_checkup_hero_fix">
         <item quantity="zero">%1$d lietu jālabo</item>

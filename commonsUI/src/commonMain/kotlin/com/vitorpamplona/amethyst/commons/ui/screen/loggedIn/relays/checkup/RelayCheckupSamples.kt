@@ -155,7 +155,7 @@ object RelayCheckupSamples {
             val toAdd = if (ideal != null && (advice == RoleCountAdvice.TOO_FEW || advice == RoleCountAdvice.EMPTY)) ideal - urls.size else 0
             val adviceStatus =
                 when (advice) {
-                    RoleCountAdvice.EMPTY -> CheckStatus.BAD
+                    RoleCountAdvice.EMPTY -> if (role.optional) CheckStatus.NOT_TESTED else CheckStatus.BAD
                     RoleCountAdvice.TOO_FEW -> CheckStatus.WARN
                     else -> CheckStatus.GOOD
                 }
@@ -255,10 +255,10 @@ object RelayCheckupSamples {
                     210,
                     role(
                         RelayRole.DM_INBOX,
-                        RelayVerdict.LEAKY,
+                        RelayVerdict.NOT_PRIVATE,
                         holds(DMS, DMS),
                         strangerOk,
-                        RelayCheck.Anonymous(shouldRefuse = true, served = DMS, refusedMessage = null, status = CheckStatus.BAD),
+                        RelayCheck.Anonymous(shouldRefuse = true, served = DMS, refusedMessage = null, status = CheckStatus.NOT_TESTED),
                     ),
                     common = listOf(connects(210), info("relay.example.net"), ownWrite(330)),
                     evidence =
@@ -374,7 +374,7 @@ object RelayCheckupSamples {
                         deliveredById,
                         anonymousRefused,
                         RelayCheck.LoggedInStranger(served = 0, refusedMessage = "restricted: only for the recipient", status = CheckStatus.GOOD),
-                        RelayCheck.Deletion(deleted = false, status = CheckStatus.WARN),
+                        RelayCheck.Deletion(deleted = false, status = CheckStatus.NOT_TESTED),
                     ),
                     common = listOf(connects(260), info("dm.nodelete.example.com", auth = true), ownWrite(420)),
                 ),
@@ -383,12 +383,12 @@ object RelayCheckupSamples {
                     240,
                     role(
                         RelayRole.DM_INBOX,
-                        RelayVerdict.LEAKY,
+                        RelayVerdict.NOT_PRIVATE,
                         holds(DMS, DMS),
                         strangerOk,
                         deliveredById,
                         anonymousRefused,
-                        RelayCheck.LoggedInStranger(served = 3, refusedMessage = null, status = CheckStatus.BAD),
+                        RelayCheck.LoggedInStranger(served = 3, refusedMessage = null, status = CheckStatus.NOT_TESTED),
                     ),
                     common = listOf(connects(240), info("dm.anylogin.example.com", auth = true), ownWrite(380)),
                 ),

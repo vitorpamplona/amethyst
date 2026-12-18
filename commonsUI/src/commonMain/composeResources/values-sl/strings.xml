@@ -11470,7 +11470,7 @@
     <string name="relay_checkup_line_slow">Počasi odgovarja</string>
     <string name="relay_checkup_line_old_copy">Stara kopija: %1$s</string>
     <string name="relay_checkup_line_missing_lists">Manjka: %1$s</string>
-    <string name="relay_checkup_line_leaky_dms">Vsakdo lahko vidi, kdo ti pošilja zasebna sporočila</string>
+    <string name="relay_checkup_line_leaky_dms">Vsakdo lahko vidi, kdaj prejmeš zasebna sporočila</string>
     <string name="relay_checkup_line_leaky_private">Vsakdo lahko bere tvoje zasebne podatke</string>
     <string name="relay_checkup_line_leaky">Tvoje dogodke da vsakomur brez prijave</string>
     <string name="relay_checkup_line_refuses_strangers">Zavrača odgovore neznancev</string>
@@ -11640,6 +11640,7 @@
     </plurals>
     <string name="relay_checkup_remove_failed">%1$s ni bilo mogoče shraniti. Poskusite znova.</string>
     <string name="relay_checkup_section_notes">Dobro je vedeti</string>
+    <string name="relay_checkup_optional_private_home">Dodaj rele, da vklopiš shranjevanje osnutkov nanj in se nič ne izgubi.</string>
     <string name="relay_checkup_section_lists">Vaši seznami</string>
     <plurals name="relay_checkup_hero_fix">
         <item quantity="one">%1$d stvar za popravilo</item>

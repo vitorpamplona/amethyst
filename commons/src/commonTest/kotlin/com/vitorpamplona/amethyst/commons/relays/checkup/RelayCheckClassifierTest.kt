@@ -26,6 +26,7 @@ import com.vitorpamplona.quartz.nip11RelayInfo.Nip11RelayInformation
 import kotlinx.collections.immutable.persistentMapOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class RelayCheckClassifierTest {
     private val a = NormalizedRelayUrl("wss://a.com/")
@@ -150,7 +151,8 @@ class RelayCheckClassifierTest {
     fun verdictsFromContentAndPrivacy() {
         val v = RelayCheckClassifier::verdictOf
         val base = listOf(connects(), info())
-        assertEquals(RelayVerdict.LEAKY, v(RelayRole.DM_INBOX, base, listOf(holds(5, 5), anonymous(true, 5, false))))
+        assertEquals(RelayVerdict.NOT_PRIVATE, v(RelayRole.DM_INBOX, base, listOf(holds(5, 5), anonymous(true, 5, false))))
+        assertEquals(RelayVerdict.LEAKY, v(RelayRole.PRIVATE_HOME, base, listOf(holds(5, 5), anonymous(true, 5, false))))
         assertEquals(RelayVerdict.GOOD, v(RelayRole.DM_INBOX, base, listOf(holds(5, 5), anonymous(true, 0, true))))
         assertEquals(RelayVerdict.NEEDS_LOGIN, v(RelayRole.OUTBOX, base, listOf(anonymous(false, 0, true))))
         assertEquals(RelayVerdict.MISSING_DATA, v(RelayRole.OUTBOX, base, listOf(holds(3, 5))))
@@ -218,17 +220,22 @@ class RelayCheckClassifierTest {
         assertEquals(RelayVerdict.MISSING_DATA, v(RelayRole.INBOX, base, listOf(accepted, delivered(true), holds(0, 2))))
 
         val strangerGotIt = RelayCheck.LoggedInStranger(2, null, RelayCheckClassifier.anonymousStatus(true, 2, false, true))
-        assertEquals(RelayVerdict.LEAKY, v(RelayRole.DM_INBOX, base, listOf(accepted, delivered(true), anonymous(true, 0, true), strangerGotIt)))
+        assertEquals(RelayVerdict.NOT_PRIVATE, v(RelayRole.DM_INBOX, base, listOf(accepted, delivered(true), anonymous(true, 0, true), strangerGotIt)))
+        assertEquals(CheckStatus.NOT_TESTED, RelayCheckClassifier.anonymousStatus(true, 2, false, true, mustKeepPrivate = false))
+        // A DM relay fails only when it doesn't take DMs or doesn't hand them over, private or not.
+        assertEquals(RelayVerdict.NOT_DELIVERED, v(RelayRole.DM_INBOX, base, listOf(accepted, delivered(false), strangerGotIt)))
+        assertEquals(RelayVerdict.READ_ONLY, v(RelayRole.DM_INBOX, base, listOf(write(WriteOutcome.REJECTED, stranger = true), strangerGotIt)))
+        listOf(RelayVerdict.NOT_PRIVATE, RelayVerdict.NO_DELETE).forEach {
+            assertEquals(CheckStatus.GOOD, it.status)
+            assertTrue(it.note)
+        }
 
-        fun deletion(
-            ok: Boolean,
-            role: RelayRole,
-        ) = RelayCheck.Deletion(ok, RelayCheckClassifier.deletionStatus(ok, RoleExpectations.mustDelete(role)))
-        assertEquals(RelayVerdict.NO_DELETE, v(RelayRole.DM_INBOX, base, listOf(accepted, delivered(true), deletion(false, RelayRole.DM_INBOX))))
-        assertEquals(RelayVerdict.GOOD, v(RelayRole.DM_INBOX, base, listOf(accepted, delivered(true), deletion(true, RelayRole.DM_INBOX))))
+        fun deletion(ok: Boolean) = RelayCheck.Deletion(ok, RelayCheckClassifier.deletionStatus(ok))
+        assertEquals(RelayVerdict.NO_DELETE, v(RelayRole.DM_INBOX, base, listOf(accepted, delivered(true), deletion(false))))
+        assertEquals(RelayVerdict.GOOD, v(RelayRole.DM_INBOX, base, listOf(accepted, delivered(true), deletion(true))))
         // Private storage only notes a kept probe.
-        assertEquals(RelayVerdict.GOOD, v(RelayRole.PRIVATE_HOME, base, listOf(delivered(true), deletion(false, RelayRole.PRIVATE_HOME))))
-        assertEquals(CheckStatus.NOT_TESTED, RelayCheckClassifier.deletionStatus(false, mustDelete = false))
+        assertEquals(RelayVerdict.GOOD, v(RelayRole.PRIVATE_HOME, base, listOf(delivered(true), deletion(false))))
+        assertEquals(CheckStatus.NOT_TESTED, RelayCheckClassifier.deletionStatus(false))
 
         val others = RelayCheck.OthersVisible(3, 12, RelayCheckClassifier.othersStatus(3))
         assertEquals(RelayVerdict.PUBLIC, v(RelayRole.PRIVATE_HOME, base, listOf(delivered(true), others)))
@@ -268,6 +275,8 @@ class RelayCheckClassifierTest {
             assertEquals(CheckStatus.BAD, it.status)
         }
         RelayCheckClassifier.roleSummaryOf(RelayRole.INDEXER, emptyList(), good).let { assertEquals(CheckStatus.WARN, it.status) }
+        // Private storage is optional: none is a suggestion.
+        RelayCheckClassifier.roleSummaryOf(RelayRole.PRIVATE_HOME, emptyList(), good).let { assertEquals(CheckStatus.NOT_TESTED, it.status) }
         // Three relays, one offline: replace that one, don't add a fourth.
         RelayCheckClassifier.roleSummaryOf(RelayRole.OUTBOX, listOf(a, b, c)) { if (it == c) RelayVerdict.OFFLINE else RelayVerdict.SLOW }.let {
             assertEquals(RoleCountAdvice.OK, it.advice)

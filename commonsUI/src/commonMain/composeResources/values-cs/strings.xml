@@ -12716,7 +12716,7 @@
     <string name="relay_checkup_line_slow">Odpovídá pomalu</string>
     <string name="relay_checkup_line_old_copy">Stará kopie: %1$s</string>
     <string name="relay_checkup_line_missing_lists">Chybí: %1$s</string>
-    <string name="relay_checkup_line_leaky_dms">Kdokoli zjistí, kdo vám posílá DM</string>
+    <string name="relay_checkup_line_leaky_dms">Kdokoli vidí, kdy vám přijde DM</string>
     <string name="relay_checkup_line_leaky_private">Kdokoli může číst vaše soukromá data</string>
     <string name="relay_checkup_line_leaky">Vydává vaše události komukoli bez přihlášení</string>
     <string name="relay_checkup_line_refuses_strangers">Odmítá odpovědi od cizích lidí</string>
@@ -12886,6 +12886,7 @@
     </plurals>
     <string name="relay_checkup_remove_failed">Seznam %1$s se nepodařilo uložit. Zkuste to znovu.</string>
     <string name="relay_checkup_section_notes">Dobré vědět</string>
+    <string name="relay_checkup_optional_private_home">Přidejte sem relay a zapne se na něj ukládání konceptů, takže se nic neztratí.</string>
     <string name="relay_checkup_section_lists">Vaše seznamy</string>
     <plurals name="relay_checkup_hero_fix">
         <item quantity="one">%1$d věc k opravě</item>

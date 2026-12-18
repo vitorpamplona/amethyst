@@ -120,7 +120,10 @@ fun RelayCheckupState.entries(): List<ReportEntry> {
 fun RelayCheckupState.entries(tier: ReportTier): List<ReportEntry> = entries().filter { it.tier == tier }
 
 /** Lists the user has no relays in although the app needs some. */
-fun RelayCheckupState.emptyRoles(): List<RoleSummary> = roles.filter { it.advice == RoleCountAdvice.EMPTY }
+fun RelayCheckupState.emptyRoles(): List<RoleSummary> = roles.filter { it.advice == RoleCountAdvice.EMPTY && !it.role.optional }
+
+/** Empty lists the app works without, worth suggesting: what the user would gain by adding a relay. */
+fun RelayCheckupState.optionalEmptyRoles(): List<RoleSummary> = roles.filter { it.advice == RoleCountAdvice.EMPTY && it.role.optional }
 
 /** How many things the report asks the user to fix: relays to fix, empty lists, and the lists row. */
 fun RelayCheckupState.fixCount(): Int = entries(ReportTier.FIX).size + emptyRoles().size + (if (listsOutdated) 1 else 0)

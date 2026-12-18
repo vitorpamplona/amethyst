@@ -207,8 +207,9 @@ roles that receive are also tested for handing it over, and the verdicts grew:
 | `NOT_DELIVERED` | problem | inbox: the stranger's mention never reached the user's live subscription; DM inbox: the stranger's wrap is not served back by id; private: the user's 30078 is not served back |
 | `TRUSTED_ONLY` | warning | inbox or DM inbox refused the stranger as `restricted:`/`blocked:`, with web-of-trust words ("not in web of trust", "follow", "whitelist", "member"…), after a login the stranger passed, or plainly with NIP-11 `restricted_writes`; or turned the user's own read away as restricted. A WoT inbox can be a choice: the user is told not everyone reaches them |
 | `STRANGERS_PAY` | warning | inbox or DM inbox refused the stranger for payment (or a paid relay refused it as restricted) |
-| `LEAKY` | problem | also when a stranger logged in with its own key gets the user's gift wraps or private items |
-| `NO_DELETE` | warning | DM inbox kept the wrap after the user's kind 5. On private storage a kept probe is only noted |
+| `LEAKY` | problem | private storage serves the user's private items to strangers, anonymous or logged in with their own key |
+| `NOT_PRIVATE` | note | the same for gift wraps on a DM inbox. A DM relay fails only when it doesn't take DMs or doesn't hand them over |
+| `NO_DELETE` | note | DM inbox kept the wrap after the user's kind 5 |
 | `PUBLIC` | warning | private storage shows the user other people's events |
 | `PARTIAL_INDEX` / `POOR_INDEX` | warning / problem | indexer holds < 80 % / < 50 % of the follows' current relay lists |
 

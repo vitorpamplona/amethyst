@@ -3295,7 +3295,7 @@
     <string name="relay_checkup_line_slow">Sekin javob beradi</string>
     <string name="relay_checkup_line_old_copy">Eski nusxa: %1$s</string>
     <string name="relay_checkup_line_missing_lists">Yetishmaydi: %1$s</string>
-    <string name="relay_checkup_line_leaky_dms">Sizga kim DM yuborayotganini har kim ko'ra oladi</string>
+    <string name="relay_checkup_line_leaky_dms">Sizga DM qachon kelishini har kim ko'ra oladi</string>
     <string name="relay_checkup_line_leaky_private">Shaxsiy ma'lumotlaringizni har kim o'qiy oladi</string>
     <string name="relay_checkup_line_leaky">Hodisalaringizni kirishsiz har kimga beradi</string>
     <string name="relay_checkup_line_refuses_strangers">Noma'lum shaxslarning javoblarini rad etadi</string>
@@ -3453,6 +3453,7 @@
     </plurals>
     <string name="relay_checkup_remove_failed">%1$s saqlanmadi. Qayta urinib ko'ring.</string>
     <string name="relay_checkup_section_notes">Bilib qo'ying</string>
+    <string name="relay_checkup_optional_private_home">Qoralamalaringiz saqlanishini yoqish uchun bu yerga relay qo'shing, shunda hech narsa yo'qolmaydi.</string>
     <string name="relay_checkup_section_lists">Ro'yxatlaringiz</string>
     <plurals name="relay_checkup_hero_fix">
         <item quantity="one">Tuzatish kerak bo'lgan %1$d ta narsa</item>

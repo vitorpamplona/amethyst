@@ -10628,7 +10628,7 @@
     <string name="relay_checkup_line_slow">Lent à répondre</string>
     <string name="relay_checkup_line_old_copy">Ancienne version : %1$s</string>
     <string name="relay_checkup_line_missing_lists">Manquant : %1$s</string>
-    <string name="relay_checkup_line_leaky_dms">N'importe qui peut voir qui vous envoie des MP</string>
+    <string name="relay_checkup_line_leaky_dms">N'importe qui peut voir quand vous recevez des MP</string>
     <string name="relay_checkup_line_leaky_private">N'importe qui peut lire vos données privées</string>
     <string name="relay_checkup_line_leaky">Sert vos événements à n'importe qui sans connexion</string>
     <string name="relay_checkup_line_refuses_strangers">Refuse les réponses d'inconnus</string>
@@ -10786,6 +10786,7 @@
     </plurals>
     <string name="relay_checkup_remove_failed">Impossible d'enregistrer %1$s. Réessayez.</string>
     <string name="relay_checkup_section_notes">Bon à savoir</string>
+    <string name="relay_checkup_optional_private_home">Ajoutez un relais ici pour activer l'enregistrement de vos brouillons sur celui-ci et ne rien perdre.</string>
     <string name="relay_checkup_section_lists">Vos listes</string>
     <plurals name="relay_checkup_hero_fix">
         <item quantity="one">%1$d point à corriger</item>

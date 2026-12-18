@@ -10628,7 +10628,7 @@
     <string name="relay_checkup_line_slow">उत्तर देने में धीमा</string>
     <string name="relay_checkup_line_old_copy">पुरानी प्रति: %1$s</string>
     <string name="relay_checkup_line_missing_lists">अनुपस्थित: %1$s</string>
-    <string name="relay_checkup_line_leaky_dms">कोई भी देख सकता है कि आपको कौन सीधासन्देश भेजता है</string>
+    <string name="relay_checkup_line_leaky_dms">कोई भी देख सकता है कि आपको सीधासन्देश कब मिलते हैं</string>
     <string name="relay_checkup_line_leaky_private">कोई भी आपकी निजी सामग्री पढ सकता है</string>
     <string name="relay_checkup_line_leaky">प्रवेशांकन के बिना किसी को भी आपकी घटनाएँ देता है</string>
     <string name="relay_checkup_line_refuses_strangers">अपरिचित लोगों के प्रतिवचन अस्वीकार करता है</string>
@@ -10786,6 +10786,7 @@
     </plurals>
     <string name="relay_checkup_remove_failed">%1$s सहेजा नहीं जा सका। फिर से प्रयास करें।</string>
     <string name="relay_checkup_section_notes">जानने योग्य</string>
+    <string name="relay_checkup_optional_private_home">यहाँ एक पुनःप्रसारक जोडें ताकि आपकी पाण्डुलिपियाँ उसमें सुरक्षित होने लगें तथा कुछ भी न खोए।</string>
     <string name="relay_checkup_section_lists">आपकी सूचियाँ</string>
     <plurals name="relay_checkup_hero_fix">
         <item quantity="one">ठीक करने के लिए %1$d बात</item>

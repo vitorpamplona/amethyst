@@ -3371,7 +3371,7 @@
     <string name="relay_checkup_line_slow">Sporo odgovara</string>
     <string name="relay_checkup_line_old_copy">Stara kopija: %1$s</string>
     <string name="relay_checkup_line_missing_lists">Nedostaje: %1$s</string>
-    <string name="relay_checkup_line_leaky_dms">Svako može da vidi ko vam šalje DM-ove</string>
+    <string name="relay_checkup_line_leaky_dms">Svako može da vidi kada dobijate DM-ove</string>
     <string name="relay_checkup_line_leaky_private">Svako može da čita vaše privatne podatke</string>
     <string name="relay_checkup_line_leaky">Daje vaše događaje svakome bez prijave</string>
     <string name="relay_checkup_line_refuses_strangers">Odbija odgovore od stranaca</string>
@@ -3535,6 +3535,7 @@
     </plurals>
     <string name="relay_checkup_remove_failed">Nije moguće sačuvati %1$s. Pokušajte ponovo.</string>
     <string name="relay_checkup_section_notes">Dobro je znati</string>
+    <string name="relay_checkup_optional_private_home">Dodajte relay ovde da uključite čuvanje nacrta na njemu, tako da se ništa ne izgubi.</string>
     <string name="relay_checkup_section_lists">Vaše liste</string>
     <plurals name="relay_checkup_hero_fix">
         <item quantity="one">%1$d stvar za popravku</item>

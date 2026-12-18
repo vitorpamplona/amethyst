@@ -3383,7 +3383,7 @@
     <string name="relay_checkup_line_slow">دیر پاسخ می\u200Cدهد</string>
     <string name="relay_checkup_line_old_copy">نسخه قدیمی: %1$s</string>
     <string name="relay_checkup_line_missing_lists">ندارد: %1$s</string>
-    <string name="relay_checkup_line_leaky_dms">هر کسی می\u200Cتواند ببیند چه کسی به شما پیام خصوصی می\u200Cدهد</string>
+    <string name="relay_checkup_line_leaky_dms">هر کسی می\u200Cتواند ببیند چه زمانی پیام خصوصی می\u200Cگیرید</string>
     <string name="relay_checkup_line_leaky_private">هر کسی می\u200Cتواند داده\u200Cهای خصوصی شما را بخواند</string>
     <string name="relay_checkup_line_leaky">رویدادهای شما را بدون ورود به هر کسی می\u200Cدهد</string>
     <string name="relay_checkup_line_refuses_strangers">پاسخ\u200Cهای غریبه\u200Cها را رد می\u200Cکند</string>
@@ -3541,6 +3541,7 @@
     </plurals>
     <string name="relay_checkup_remove_failed">%1$s ذخیره نشد. دوباره تلاش کنید.</string>
     <string name="relay_checkup_section_notes">خوب است بدانید</string>
+    <string name="relay_checkup_optional_private_home">یک relay اینجا اضافه کنید تا ذخیره پیش\u200Cنویس\u200Cهای شما در آن فعال شود و چیزی از دست نرود.</string>
     <string name="relay_checkup_section_lists">فهرست‌های شما</string>
     <plurals name="relay_checkup_hero_fix">
         <item quantity="one">%1$d مورد برای رفع</item>

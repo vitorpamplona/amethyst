@@ -10208,7 +10208,7 @@
     <string name="relay_checkup_line_slow">応答が遅い</string>
     <string name="relay_checkup_line_old_copy">古いコピー: %1$s</string>
     <string name="relay_checkup_line_missing_lists">欠落: %1$s</string>
-    <string name="relay_checkup_line_leaky_dms">誰でもあなたに DM を送った人を一覧できます</string>
+    <string name="relay_checkup_line_leaky_dms">あなたがいつ DM を受け取ったかを誰でも見られます</string>
     <string name="relay_checkup_line_leaky_private">誰でもあなたのプライベートデータを読めます</string>
     <string name="relay_checkup_line_leaky">ログインなしで誰にでもあなたのイベントを渡します</string>
     <string name="relay_checkup_line_refuses_strangers">知らない人からの返信を拒否します</string>
@@ -10360,6 +10360,7 @@
     </plurals>
     <string name="relay_checkup_remove_failed">%1$s を保存できませんでした。もう一度お試しください。</string>
     <string name="relay_checkup_section_notes">知っておくと良いこと</string>
+    <string name="relay_checkup_optional_private_home">ここに relay を追加すると、下書きがそこに保存されるようになり、何も失われません。</string>
     <string name="relay_checkup_section_lists">あなたのリスト</string>
     <plurals name="relay_checkup_hero_fix">
         <item quantity="other">修正が必要な項目 %1$d 件</item>

@@ -11470,7 +11470,7 @@
     <string name="relay_checkup_line_slow">Медленно отвечает</string>
     <string name="relay_checkup_line_old_copy">Старая копия: %1$s</string>
     <string name="relay_checkup_line_missing_lists">Нет: %1$s</string>
-    <string name="relay_checkup_line_leaky_dms">Любой может узнать, кто присылает вам DM</string>
+    <string name="relay_checkup_line_leaky_dms">Любой может видеть, когда вам приходят DM</string>
     <string name="relay_checkup_line_leaky_private">Любой может прочитать ваши личные данные</string>
     <string name="relay_checkup_line_leaky">Отдаёт ваши события кому угодно без входа</string>
     <string name="relay_checkup_line_refuses_strangers">Отклоняет ответы от незнакомцев</string>
@@ -11640,6 +11640,7 @@
     </plurals>
     <string name="relay_checkup_remove_failed">Не удалось сохранить %1$s. Попробуйте ещё раз.</string>
     <string name="relay_checkup_section_notes">Полезно знать</string>
+    <string name="relay_checkup_optional_private_home">Добавьте сюда relay, чтобы включить сохранение черновиков на нём и ничего не потерять.</string>
     <string name="relay_checkup_section_lists">Ваши списки</string>
     <plurals name="relay_checkup_hero_fix">
         <item quantity="one">%1$d проблема требует исправления</item>

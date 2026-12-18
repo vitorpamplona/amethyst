@@ -10628,7 +10628,7 @@
     <string name="relay_checkup_line_slow">Lassan válaszol</string>
     <string name="relay_checkup_line_old_copy">Régi példány: %1$s</string>
     <string name="relay_checkup_line_missing_lists">Hiányzik: %1$s</string>
-    <string name="relay_checkup_line_leaky_dms">Bárki kilistázhatja, kik küldenek Önnek közvetlen üzenetet</string>
+    <string name="relay_checkup_line_leaky_dms">Bárki láthatja, mikor kap közvetlen üzenetet</string>
     <string name="relay_checkup_line_leaky_private">Bárki elolvashatja a privát adatait</string>
     <string name="relay_checkup_line_leaky">Bárkinek kiszolgálja az eseményeit bejelentkezés nélkül</string>
     <string name="relay_checkup_line_refuses_strangers">Elutasítja az idegenek válaszait</string>
@@ -10786,6 +10786,7 @@
     </plurals>
     <string name="relay_checkup_remove_failed">Nem sikerült menteni: %1$s. Próbálja újra.</string>
     <string name="relay_checkup_section_notes">Jó tudni</string>
+    <string name="relay_checkup_optional_private_home">Adjon hozzá itt egy relayt, hogy a vázlatai oda is mentésre kerüljenek, és semmi se vesszen el.</string>
     <string name="relay_checkup_section_lists">A listái</string>
     <plurals name="relay_checkup_hero_fix">
         <item quantity="one">%1$d javítandó dolog</item>

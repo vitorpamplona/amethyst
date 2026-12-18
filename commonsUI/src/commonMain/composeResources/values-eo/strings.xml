@@ -3383,7 +3383,7 @@
     <string name="relay_checkup_line_slow">Malrapide respondas</string>
     <string name="relay_checkup_line_old_copy">Malnova kopio: %1$s</string>
     <string name="relay_checkup_line_missing_lists">Mankas: %1$s</string>
-    <string name="relay_checkup_line_leaky_dms">Ĉiu povas listigi, kiu sendas al vi DM-ojn</string>
+    <string name="relay_checkup_line_leaky_dms">Ĉiu povas vidi, kiam vi ricevas DM-ojn</string>
     <string name="relay_checkup_line_leaky_private">Ĉiu povas legi viajn privatajn datumojn</string>
     <string name="relay_checkup_line_leaky">Donas viajn eventojn al ĉiu sen ensaluto</string>
     <string name="relay_checkup_line_refuses_strangers">Rifuzas respondojn de fremduloj</string>
@@ -3541,6 +3541,7 @@
     </plurals>
     <string name="relay_checkup_remove_failed">Ne eblis konservi %1$s. Reprovu.</string>
     <string name="relay_checkup_section_notes">Bone scii</string>
+    <string name="relay_checkup_optional_private_home">Aldonu relay-on ĉi tie por ŝalti la konservadon de viaj skizoj tie, por ke nenio perdiĝu.</string>
     <string name="relay_checkup_section_lists">Viaj listoj</string>
     <plurals name="relay_checkup_hero_fix">
         <item quantity="one">%1$d riparendaĵo</item>

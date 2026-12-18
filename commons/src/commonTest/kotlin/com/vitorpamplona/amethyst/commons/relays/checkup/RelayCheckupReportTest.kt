@@ -60,7 +60,7 @@ class RelayCheckupReportTest {
 
     @Test
     fun aTrustBasedInboxIsANoteNotAProblem() {
-        listOf(RelayVerdict.TRUSTED_ONLY, RelayVerdict.STRANGERS_PAY, RelayVerdict.SLOW, RelayVerdict.PARTIAL_INDEX).forEach { verdict ->
+        listOf(RelayVerdict.TRUSTED_ONLY, RelayVerdict.STRANGERS_PAY, RelayVerdict.SLOW, RelayVerdict.PARTIAL_INDEX, RelayVerdict.NOT_PRIVATE, RelayVerdict.NO_DELETE).forEach { verdict ->
             assertEquals(ReportTier.NOTE, verdict.tier(), verdict.name)
             assertEquals(CheckStatus.GOOD, verdict.status, verdict.name)
             assertTrue(RelayCheckClassifier.isHealthy(verdict), verdict.name)
@@ -80,7 +80,7 @@ class RelayCheckupReportTest {
         val s =
             state(
                 result(dead, RelayRole.OUTBOX to RelayVerdict.OFFLINE, RelayRole.INBOX to RelayVerdict.OFFLINE, RelayRole.DM_INBOX to RelayVerdict.OFFLINE),
-                result(leaky, RelayRole.INBOX to RelayVerdict.TRUSTED_ONLY, RelayRole.DM_INBOX to RelayVerdict.LEAKY),
+                result(leaky, RelayRole.INBOX to RelayVerdict.TRUSTED_ONLY, RelayRole.PRIVATE_HOME to RelayVerdict.LEAKY),
                 result(good, RelayRole.OUTBOX to RelayVerdict.GOOD),
             )
         val entries = s.entries()
@@ -89,6 +89,19 @@ class RelayCheckupReportTest {
         // An offline relay in three lists is one relay that didn't respond, listing all three.
         assertEquals(3, entries[1].issues.size)
         assertEquals(1, s.fixCount())
+    }
+
+    @Test
+    fun anEmptyPrivateHomeIsASuggestionNotAProblem() {
+        val empty = { role: RelayRole -> RelayCheckClassifier.roleSummaryOf(role, emptyList()) { null } }
+        val s = RelayCheckupState(roles = listOf(empty(RelayRole.PRIVATE_HOME)).toImmutableList())
+        assertEquals(0, s.fixCount())
+        assertEquals(0, s.problemCount)
+        assertEquals(listOf(RelayRole.PRIVATE_HOME), s.optionalEmptyRoles().map { it.role })
+
+        val dms = RelayCheckupState(roles = listOf(empty(RelayRole.DM_INBOX)).toImmutableList())
+        assertEquals(1, dms.fixCount())
+        assertTrue(dms.optionalEmptyRoles().isEmpty())
     }
 
     @Test

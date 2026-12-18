@@ -11782,7 +11782,7 @@
     <string name="relay_checkup_line_slow">Svarar långsamt</string>
     <string name="relay_checkup_line_old_copy">Gammal version: %1$s</string>
     <string name="relay_checkup_line_missing_lists">Saknas: %1$s</string>
-    <string name="relay_checkup_line_leaky_dms">Vem som helst kan se vilka som skickar DM till dig</string>
+    <string name="relay_checkup_line_leaky_dms">Vem som helst kan se när du får DM</string>
     <string name="relay_checkup_line_leaky_private">Vem som helst kan läsa dina privata data</string>
     <string name="relay_checkup_line_leaky">Visar dina händelser för vem som helst utan inloggning</string>
     <string name="relay_checkup_line_refuses_strangers">Nekar svar från främlingar</string>
@@ -11940,6 +11940,7 @@
     </plurals>
     <string name="relay_checkup_remove_failed">Kunde inte spara %1$s. Försök igen.</string>
     <string name="relay_checkup_section_notes">Bra att veta</string>
+    <string name="relay_checkup_optional_private_home">Lägg till ett relä här för att börja spara dina utkast där, så att inget går förlorat.</string>
     <string name="relay_checkup_section_lists">Dina listor</string>
     <plurals name="relay_checkup_hero_fix">
         <item quantity="one">%1$d sak att åtgärda</item>

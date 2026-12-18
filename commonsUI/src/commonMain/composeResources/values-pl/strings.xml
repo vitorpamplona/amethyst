@@ -11470,7 +11470,7 @@
     <string name="relay_checkup_line_slow">Wolno odpowiada</string>
     <string name="relay_checkup_line_old_copy">Stara kopia: %1$s</string>
     <string name="relay_checkup_line_missing_lists">Brakuje: %1$s</string>
-    <string name="relay_checkup_line_leaky_dms">Każdy może zobaczyć, kto wysyła ci DM</string>
+    <string name="relay_checkup_line_leaky_dms">Każdy może zobaczyć, kiedy dostajesz DM</string>
     <string name="relay_checkup_line_leaky_private">Każdy może odczytać twoje prywatne dane</string>
     <string name="relay_checkup_line_leaky">Udostępnia twoje zdarzenia każdemu bez logowania</string>
     <string name="relay_checkup_line_refuses_strangers">Odrzuca odpowiedzi od nieznajomych</string>
@@ -11640,6 +11640,7 @@
     </plurals>
     <string name="relay_checkup_remove_failed">Nie udało się zapisać: %1$s. Spróbuj ponownie.</string>
     <string name="relay_checkup_section_notes">Warto wiedzieć</string>
+    <string name="relay_checkup_optional_private_home">Dodaj tu transmiter, aby włączyć zapisywanie w nim szkiców i niczego nie stracić.</string>
     <string name="relay_checkup_section_lists">Twoje listy</string>
     <plurals name="relay_checkup_hero_fix">
         <item quantity="one">%1$d rzecz do naprawy</item>

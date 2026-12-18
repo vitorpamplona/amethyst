@@ -648,11 +648,11 @@ class RelayCheckupEngine(
                         shouldRefuse = probe.shouldRefuse,
                         served = answer.served,
                         refusedMessage = if (answer.refused) answer.message else null,
-                        status = RelayCheckClassifier.anonymousStatus(probe.shouldRefuse, answer.served, answer.refused, holdsAny, answer.finished),
+                        status = RelayCheckClassifier.anonymousStatus(probe.shouldRefuse, answer.served, answer.refused, holdsAny, answer.finished, RoleExpectations.mustKeepPrivate(role)),
                         loggedIn = probe.loggedIn,
                     )
                 if (RoleExpectations.probesLoggedInStranger(role)) {
-                    perRole.getValue(role) += loggedInStrangerRead(run, relay, probe.filter, holdsAny, evidence)
+                    perRole.getValue(role) += loggedInStrangerRead(run, relay, role, probe.filter, holdsAny, evidence)
                 }
             }
         }
@@ -660,7 +660,7 @@ class RelayCheckupEngine(
         // The user deletes what this relay accepted (NIP-09): the check, and the cleanup.
         roles.filter { RoleExpectations.deletesProbe(it) }.forEach { role ->
             val probe = accepted[role] ?: return@forEach
-            deleteProbe(run, relay, role, probe, evidence)?.let { perRole.getValue(role) += it }
+            deleteProbe(run, relay, probe, evidence)?.let { perRole.getValue(role) += it }
         }
 
         roles.filter { RoleExpectations.checksOthers(it) }.forEach { role ->
@@ -1021,6 +1021,7 @@ class RelayCheckupEngine(
     private suspend fun loggedInStrangerRead(
         run: Run,
         relay: NormalizedRelayUrl,
+        role: RelayRole,
         filter: Filter,
         holdsAny: Boolean,
         evidence: MutableList<Evidence>,
@@ -1039,7 +1040,7 @@ class RelayCheckupEngine(
         return RelayCheck.LoggedInStranger(
             served = others,
             refusedMessage = if (answer.refused) answer.message else null,
-            status = RelayCheckClassifier.anonymousStatus(shouldRefuse = true, others, answer.refused, holdsAny, answer.finished),
+            status = RelayCheckClassifier.anonymousStatus(shouldRefuse = true, others, answer.refused, holdsAny, answer.finished, RoleExpectations.mustKeepPrivate(role)),
         )
     }
 
@@ -1052,7 +1053,6 @@ class RelayCheckupEngine(
     private suspend fun deleteProbe(
         run: Run,
         relay: NormalizedRelayUrl,
-        role: RelayRole,
         probe: Event,
         evidence: MutableList<Evidence>,
     ): RelayCheck.Deletion? {
@@ -1068,7 +1068,7 @@ class RelayCheckupEngine(
         if (outcome == WriteOutcome.NO_ANSWER || outcome == WriteOutcome.UNREACHABLE || outcome == WriteOutcome.AUTH_REQUIRED || outcome == WriteOutcome.RATE_LIMITED) return null
         val delivery = if (probe.kind == GiftWrapEvent.KIND) RoleExpectations.Delivery.GIFT_WRAP_BY_ID else RoleExpectations.Delivery.PRIVATE_ITEM_BY_ID
         val stillThere = readBackById(run, relay, delivery, probe, evidence) ?: return null
-        return RelayCheck.Deletion(deleted = !stillThere, status = RelayCheckClassifier.deletionStatus(!stillThere, RoleExpectations.mustDelete(role)))
+        return RelayCheck.Deletion(deleted = !stillThere, status = RelayCheckClassifier.deletionStatus(!stillThere))
     }
 
     /** Other people's events the logged-in user sees here: gift wraps and events tagging the user don't count. */

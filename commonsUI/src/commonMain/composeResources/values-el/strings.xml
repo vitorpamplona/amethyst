@@ -3249,7 +3249,7 @@
     <string name="relay_checkup_line_slow">Αργεί να απαντήσει</string>
     <string name="relay_checkup_line_old_copy">Παλιό αντίγραφο: %1$s</string>
     <string name="relay_checkup_line_missing_lists">Λείπει: %1$s</string>
-    <string name="relay_checkup_line_leaky_dms">Οποιοσδήποτε μπορεί να δει ποιος σας στέλνει DM</string>
+    <string name="relay_checkup_line_leaky_dms">Οποιοσδήποτε μπορεί να δει πότε λαμβάνετε DM</string>
     <string name="relay_checkup_line_leaky_private">Οποιοσδήποτε μπορεί να διαβάσει τα ιδιωτικά σας δεδομένα</string>
     <string name="relay_checkup_line_leaky">Δίνει τα γεγονότα σας σε οποιονδήποτε χωρίς σύνδεση</string>
     <string name="relay_checkup_line_refuses_strangers">Απορρίπτει απαντήσεις από αγνώστους</string>
@@ -3407,6 +3407,7 @@
     </plurals>
     <string name="relay_checkup_remove_failed">Δεν ήταν δυνατή η αποθήκευση του %1$s. Δοκιμάστε ξανά.</string>
     <string name="relay_checkup_section_notes">Καλό να γνωρίζετε</string>
+    <string name="relay_checkup_optional_private_home">Προσθέστε εδώ ένα relay για να ενεργοποιηθεί η αποθήκευση των προχείρων σας σε αυτό, ώστε να μη χαθεί τίποτα.</string>
     <string name="relay_checkup_section_lists">Οι λίστες σας</string>
     <plurals name="relay_checkup_hero_fix">
         <item quantity="one">%1$d πρόβλημα προς διόρθωση</item>

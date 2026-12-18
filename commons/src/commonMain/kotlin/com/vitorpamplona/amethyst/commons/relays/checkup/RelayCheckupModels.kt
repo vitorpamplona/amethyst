@@ -69,7 +69,15 @@ enum class RelayVerdict(
     SLOW(CheckStatus.GOOD, note = true),
     MISSING_DATA(CheckStatus.WARN),
     STALE(CheckStatus.WARN),
+
+    /** A private-storage relay that serves the user's drafts and app data to strangers. */
     LEAKY(CheckStatus.BAD),
+
+    /**
+     * A DM inbox that serves the user's gift wraps to strangers. They are encrypted and hide the
+     * sender, and the relay does its job (takes DMs, hands them over), so it is only worth knowing.
+     */
+    NOT_PRIVATE(CheckStatus.GOOD, note = true),
     READ_ONLY(CheckStatus.BAD),
     PAID(CheckStatus.WARN),
     NEEDS_LOGIN(CheckStatus.WARN),
@@ -87,8 +95,8 @@ enum class RelayVerdict(
     /** An inbox where strangers must pay to post: a spam filter the user may want, not a fault. */
     STRANGERS_PAY(CheckStatus.GOOD, note = true),
 
-    /** A DM inbox that kept a gift wrap after its recipient asked to delete it (NIP-59, NIP-09). */
-    NO_DELETE(CheckStatus.WARN),
+    /** A DM inbox that kept a gift wrap after its recipient asked to delete it (NIP-59, NIP-09): DMs still work. */
+    NO_DELETE(CheckStatus.GOOD, note = true),
 
     /** A private-storage relay that serves other people's posts: a public relay. */
     PUBLIC(CheckStatus.WARN),
@@ -386,7 +394,7 @@ data class RelayCheckupState(
 
     /**
      * Problems the hero counts: every non-good (relay, role) pair not snoozed, every role with no
-     * relays, every stale index row. A role with relays but fewer than the ideal is advice
+     * relays (but the [RelayRole.optional] ones), every stale index row. A role with relays but fewer than the ideal is advice
      * ([RoleCountAdvice.TOO_FEW]), not a problem: it does not count here.
      */
     val problemCount: Int
@@ -394,7 +402,7 @@ data class RelayCheckupState(
             relays.values.sumOf { r ->
                 r.perRole.values.count { (it.verdict.status == CheckStatus.WARN || it.verdict.status == CheckStatus.BAD) && !isSnoozed(r.relay, it.role) }
             } +
-                roles.count { it.advice == RoleCountAdvice.EMPTY } +
+                roles.count { it.advice == RoleCountAdvice.EMPTY && !it.role.optional } +
                 findability.count { it.status == CheckStatus.WARN || it.status == CheckStatus.BAD }
 
     /** Relays with at least one problem not snoozed, in any list: the unit of the ring's "6 of 16". */
