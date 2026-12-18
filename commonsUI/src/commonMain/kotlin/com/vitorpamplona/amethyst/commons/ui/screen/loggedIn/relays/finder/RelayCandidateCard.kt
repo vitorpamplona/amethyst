@@ -100,6 +100,7 @@ import com.vitorpamplona.amethyst.commons.ui.screen.LocalDisplaySettings
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.CheckLine
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.CheckupCard
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.CheckupRelayRow
+import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.PaidRelayIcon
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.PrimaryFix
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.SecondaryFix
 import com.vitorpamplona.amethyst.commons.ui.screen.loggedIn.relays.checkup.SectionLabel
@@ -129,7 +130,7 @@ private val ButtonPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)
 /**
  * One candidate relay: its URL with the one-tap "Add" (or "Replace"), and under it a single line
  * of evidence ("Holds 98% of your events · 120 ms · free"). Tapping the card opens the relay's
- * details; an untested relay offers "Test" as a quiet link at the line's end.
+ * details; an untested relay offers "Check" as a quiet link under the button.
  */
 @Composable
 fun RelayCandidateCard(
@@ -166,32 +167,35 @@ fun RelayCandidateCard(
                 iconModifier = CandidateIconModifier,
             )
             Spacer(Modifier.width(CandidateIconGap))
+            // The URL and its evidence read as one block; the buttons, taller than a line of text, get
+            // their own column so they don't push the two apart.
             Column(Modifier.weight(1f)) {
-                // The button shares the URL's line only, so the evidence gets the card's full width.
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = candidate.relay.displayUrl(),
+                        modifier = Modifier.weight(1f, fill = false),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
                     )
-                    if (!candidate.inMyList) {
-                        Spacer(Modifier.width(8.dp))
-                        val useLabel = stringRes(if (replacing) Res.string.relay_finder_replace else Res.string.relay_finder_add)
-                        // A poor fit stays possible, but does not get the call to action a good one gets.
-                        // The best match gets the one filled button; other good fits a softer one.
-                        when {
-                            candidate.fit == RoleFit.POOR -> SecondaryFix(useLabel, onUse)
-                            bestMatch -> PrimaryFix(useLabel, onUse)
-                            else -> TonalFix(useLabel, onUse)
-                        }
+                    if (candidate.paid == true) PaidRelayIcon()
+                }
+                EvidenceLine(candidate, role, accountViewModel, nav)
+            }
+            Spacer(Modifier.width(8.dp))
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                if (!candidate.inMyList) {
+                    val useLabel = stringRes(if (replacing) Res.string.relay_finder_replace else Res.string.relay_finder_add)
+                    // A poor fit stays possible, but does not get the call to action a good one gets.
+                    // The best match gets the one filled button; other good fits a softer one.
+                    when {
+                        candidate.fit == RoleFit.POOR -> SecondaryFix(useLabel, onUse)
+                        bestMatch -> PrimaryFix(useLabel, onUse)
+                        else -> TonalFix(useLabel, onUse)
                     }
                 }
-                // Testing is the quiet second action, a link at the evidence's end, so it adds no row.
-                val canTest = !candidate.testing && candidate.result?.perRole?.get(role) == null
-                EvidenceLine(candidate, role, accountViewModel, nav, onTest = if (canTest) onTest else null)
+                if (!candidate.testing && candidate.result?.perRole?.get(role) == null) TestLink(onTest)
             }
         }
 
@@ -221,7 +225,6 @@ private fun EvidenceLine(
     role: RelayRole,
     accountViewModel: AccountViewModel,
     nav: INav,
-    onTest: (() -> Unit)?,
 ) {
     val roleResult = candidate.result?.perRole?.get(role)
     val holds = roleResult?.holds?.takeIf { it.expected > 0 }
@@ -288,8 +291,11 @@ private fun EvidenceLine(
         }
 
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
-        StatusDot(status)
-        Spacer(Modifier.width(6.dp))
+        // Nothing known yet is no dot: a gray one on every untested relay would say nothing.
+        if (status != CheckStatus.NOT_TESTED) {
+            StatusDot(status)
+            Spacer(Modifier.width(6.dp))
+        }
         if (followsLead && candidate.followSample.isNotEmpty()) {
             val faces = remember(candidate.followSample) { candidate.followSample.take(MAX_FACES).toImmutableList() }
             GalleryUnloaded(faces, Modifier, accountViewModel, nav, maxPictures = MAX_FACES)
@@ -301,24 +307,25 @@ private fun EvidenceLine(
             color = gray,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            // The text takes what the "Test" link leaves, so the link never squeezes the evidence.
             modifier = Modifier.weight(1f),
         )
-        if (onTest != null) {
-            Text(
-                text = stringRes(Res.string.relay_finder_test),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                maxLines = 1,
-                modifier =
-                    Modifier
-                        .padding(start = 8.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable(role = Role.Button, onClick = onTest)
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
-            )
-        }
     }
+}
+
+/** "Check" under the card's button: the quiet second action. */
+@Composable
+private fun TestLink(onTest: () -> Unit) {
+    Text(
+        text = stringRes(Res.string.relay_finder_test),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        maxLines = 1,
+        modifier =
+            Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(role = Role.Button, onClick = onTest)
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+    )
 }
 
 @Composable
@@ -355,6 +362,7 @@ fun InYourListSection(
                 CheckupRelayRow(
                     relay = candidate.relay,
                     iconUrl = candidate.iconUrl(),
+                    paid = candidate.paid == true,
                     line = if (roleResult == null && !candidate.testing) stringRes(Res.string.relay_finder_not_checked) else null,
                     onClick = { onDetails(candidate.relay) },
                     trailing = {

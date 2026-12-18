@@ -76,9 +76,12 @@ import com.vitorpamplona.amethyst.commons.icons.symbols.MaterialSymbols
 import com.vitorpamplona.amethyst.commons.relays.checkup.CheckStatus
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayRole
 import com.vitorpamplona.amethyst.commons.relays.checkup.RelayVerdict
+import com.vitorpamplona.amethyst.commons.resources.Res
+import com.vitorpamplona.amethyst.commons.resources.paid_relay
 import com.vitorpamplona.amethyst.commons.ui.note.RenderRelayIcon
 import com.vitorpamplona.amethyst.commons.ui.screen.LocalDisplaySettings
 import com.vitorpamplona.amethyst.commons.ui.stringRes
+import com.vitorpamplona.amethyst.commons.ui.theme.allGoodColor
 import com.vitorpamplona.amethyst.commons.ui.theme.grayText
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.relay.normalizer.displayUrl
@@ -308,6 +311,7 @@ internal fun CheckupRelayRow(
     onClick: (() -> Unit)? = null,
     trailing: @Composable () -> Unit = {},
     below: (@Composable ColumnScope.() -> Unit)? = null,
+    paid: Boolean = false,
 ) {
     val rowModifier =
         if (onClick != null) {
@@ -323,12 +327,16 @@ internal fun CheckupRelayRow(
         ) {
             CheckupRelayIcon(relay, iconUrl, RelayRowIconSize)
             Column(Modifier.weight(1f)) {
-                Text(
-                    text = relay.displayUrl(),
-                    style = MaterialTheme.typography.bodyLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = relay.displayUrl(),
+                        modifier = Modifier.weight(1f, fill = false),
+                        style = MaterialTheme.typography.bodyLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (paid) PaidRelayIcon()
+                }
                 if (line != null) {
                     Text(
                         text = line,
@@ -344,6 +352,17 @@ internal fun CheckupRelayRow(
             Column(Modifier.fillMaxWidth().padding(start = RelayRowIconSize + RelayRowGap), content = below)
         }
     }
+}
+
+/** The coin the relay settings show after a paid relay's URL. */
+@Composable
+internal fun PaidRelayIcon() {
+    Icon(
+        symbol = MaterialSymbols.Paid,
+        contentDescription = stringRes(Res.string.paid_relay),
+        modifier = Modifier.padding(start = 5.dp).size(14.dp),
+        tint = MaterialTheme.colorScheme.allGoodColor,
+    )
 }
 
 private val RelayRowIconSize = 32.dp
