@@ -44,6 +44,7 @@ import androidx.compose.ui.window.WindowPlacement
 import com.vitorpamplona.amethyst.commons.model.dock.PanelId
 import com.vitorpamplona.amethyst.commons.model.navigation.NavBackStacks
 import com.vitorpamplona.amethyst.commons.model.navigation.NavRequest
+import com.vitorpamplona.amethyst.commons.model.navigation.NavStackEntry
 import com.vitorpamplona.amethyst.commons.model.navigation.Route
 import com.vitorpamplona.amethyst.commons.model.navigation.SingleScreenModel
 import com.vitorpamplona.amethyst.commons.model.navigation.TabsModel
@@ -172,6 +173,8 @@ internal enum class Command(
     val forScreens: Boolean = false,
     /** Ctrl on every platform, as Ctrl+Tab is everywhere (Cmd+Tab switches apps on macOS). */
     val ctrlEverywhere: Boolean = false,
+    /** For the tabs layout's select commands, the tab's place in the strip (0-based), or [LAST_TAB]. */
+    val tab: Int? = null,
 ) {
     NEW_POST(Key.N),
     SETTINGS(Key.Comma),
@@ -200,6 +203,18 @@ internal enum class Command(
     REOPEN_CLOSED(Key.T, shift = true, forScreens = true),
     NEXT_TAB(Key.Tab, forScreens = true, ctrlEverywhere = true),
     PREVIOUS_TAB(Key.Tab, shift = true, forScreens = true, ctrlEverywhere = true),
+
+    // The tabs layout's, as a browser's: Cmd/Ctrl+1 to 8 show the tab in that place and +9 the
+    // last. They take the digits from the sections (Home, Messages, Notifications) while tabs show.
+    SELECT_TAB_1(Key.One, tab = 0),
+    SELECT_TAB_2(Key.Two, tab = 1),
+    SELECT_TAB_3(Key.Three, tab = 2),
+    SELECT_TAB_4(Key.Four, tab = 3),
+    SELECT_TAB_5(Key.Five, tab = 4),
+    SELECT_TAB_6(Key.Six, tab = 5),
+    SELECT_TAB_7(Key.Seven, tab = 6),
+    SELECT_TAB_8(Key.Eight, tab = 7),
+    SELECT_LAST_TAB(Key.Nine, tab = LAST_TAB),
     FOCUS_COLUMN_1(Key.One, alt = true, column = 0),
     FOCUS_COLUMN_2(Key.Two, alt = true, column = 1),
     FOCUS_COLUMN_3(Key.Three, alt = true, column = 2),
@@ -225,6 +240,38 @@ internal enum class Command(
     val forDock: Boolean get() = column >= 0 || this in DOCK_COLUMN_COMMANDS
 }
 
+/** [Command.tab] for the last tab, however many there are. */
+internal const val LAST_TAB = Int.MAX_VALUE
+
+/**
+ * The command [key] with these modifiers runs now. A layout's own commands come first while it
+ * shows: the tab ones while there are tabs ([tabs]), the screen ones while each screen has its own
+ * tab or window ([singleScreen]); the rest otherwise.
+ */
+internal fun commandFor(
+    key: Key,
+    shift: Boolean,
+    alt: Boolean,
+    tabs: Boolean,
+    singleScreen: Boolean,
+): Command? {
+    val matching = Command.entries.filter { it.key == key && it.shift == shift && it.alt == alt }
+    return matching.firstOrNull { (it.tab != null && tabs) || (it.forScreens && singleScreen) }
+        ?: matching.firstOrNull { it.tab == null && !it.forScreens }
+}
+
+/** The place in a strip of [size] tabs that [tab] selects, or null when there is no tab there. */
+internal fun tabIndex(
+    tab: Int,
+    size: Int,
+): Int? =
+    when {
+        size == 0 -> null
+        tab == LAST_TAB -> size - 1
+        tab < size -> tab
+        else -> null
+    }
+
 private val PANEL_COMMANDS =
     listOf(
         PanelId.NOTIFICATIONS to Command.TOGGLE_NOTIFICATIONS_PANEL,
@@ -244,6 +291,22 @@ private fun DesktopNavigator.dockCan(command: Command): Boolean {
         else -> true
     }
 }
+
+/** The tab [tab] selects in the strip ([tabIndex]), or null outside the tabs layout or past its last tab. */
+private fun DesktopNavigator.tabAt(tab: Int): NavStackEntry? {
+    val strip = (stacks?.model as? TabsModel)?.strip() ?: return null
+    return tabIndex(tab, strip.size)?.let(strip::get)
+}
+
+/** Shows the tab [tab] selects. From a screen window it shows in the main window, which comes up. */
+private fun DesktopNavigator.selectTab(tab: Int) {
+    val entry = tabAt(tab) ?: return
+    (stacks?.model as? TabsModel)?.activate(entry.id)
+    if (windows.focusedScreenWindow != null) windows.showMainWindow()
+}
+
+/** [command]'s shortcut, unless another command holds its keys in this layout (the tabs take the sections' digits). */
+internal fun DesktopNavigator.shortcutNow(command: Command): KeyShortcut? = command.shortcut.takeIf { commandFor(command.key, command.shift, command.alt, tabs = stacks?.model is TabsModel, singleScreen = singleScreen) == command }
 
 // The real host, not the theming preview: the system menu bar and the Cmd key only exist on a Mac.
 private val isMac = PlatformInfo.host == Platform.MACOS
@@ -298,6 +361,11 @@ private fun DesktopNavigator.run(
 
         Command.PREVIOUS_TAB -> (stacks?.model as? TabsModel)?.cycle(-1)
 
+        Command.SELECT_TAB_1, Command.SELECT_TAB_2, Command.SELECT_TAB_3,
+        Command.SELECT_TAB_4, Command.SELECT_TAB_5, Command.SELECT_TAB_6,
+        Command.SELECT_TAB_7, Command.SELECT_TAB_8, Command.SELECT_LAST_TAB,
+        -> command.tab?.let(::selectTab)
+
         Command.TOGGLE_NOTIFICATIONS_PANEL -> dock?.toggle(PanelId.NOTIFICATIONS)
 
         Command.TOGGLE_ASSISTANT_PANEL -> dock?.toggle(PanelId.ASSISTANT)
@@ -316,12 +384,16 @@ fun DesktopNavigator.handleShortcut(
     event: KeyEvent,
     onQuit: () -> Unit,
 ): Boolean {
-    if (isMac || event.type != KeyEventType.KeyDown) return false
-    if (!event.isCtrlPressed || event.isMetaPressed) return false
-    val matching = Command.entries.filter { it.key == event.key && it.shift == event.isShiftPressed && it.alt == event.isAltPressed }
+    if (event.type != KeyEventType.KeyDown) return false
+    val primary = if (isMac) event.isMetaPressed && !event.isCtrlPressed else event.isCtrlPressed && !event.isMetaPressed
+    if (!primary) return false
     // Cmd/Ctrl+T and +W belong to the tabs and windows while each screen has its own, to the dock's columns otherwise.
-    val command = (if (singleScreen) matching.firstOrNull { it.forScreens } else null) ?: matching.firstOrNull { !it.forScreens } ?: return false
+    val command = commandFor(event.key, event.isShiftPressed, event.isAltPressed, tabs = stacks?.model is TabsModel, singleScreen = singleScreen) ?: return false
+    // On macOS the menu bar runs the rest; the tabs' digits have no menu item, so they come here.
+    if (isMac && command.tab == null) return false
     if (command.needsLogin && nav == null) return false
+    // A digit past the last tab: nothing to show, and the key stays with whatever has focus.
+    if (command.tab != null && tabAt(command.tab) == null) return false
     // Ctrl+Tab cycles the window's tabs while there are two to cycle; with one, or in a layout
     // without tabs, it moves between the screen's own tabs (KeyboardNavigationHost).
     if (command == Command.NEXT_TAB || command == Command.PREVIOUS_TAB) {
@@ -395,11 +467,11 @@ fun FrameWindowScope.DesktopMenuBar(
     ) = Item(
         label,
         enabled = navigator.nav != null && (!command.forDock || navigator.dockCan(command)),
-        shortcut = command.shortcut.takeUnless { command.forDock && singleScreen && Command.entries.any { it.forScreens && it.key == command.key && it.shift == command.shift } },
+        shortcut = navigator.shortcutNow(command),
     ) { navigator.run(command, onQuit) }
 
     MenuBar {
-        drawer.forEach { menu -> Menu(stringRes(menu.label)) { MenuEntries(menu.entries) } }
+        drawer.forEach { menu -> Menu(stringRes(menu.label)) { MenuEntries(menu.entries, navigator::shortcutNow) } }
         navigator.dock?.let { dock ->
             Menu(stringRes(Res.string.dock_panels)) {
                 PANEL_COMMANDS.forEach { (id, command) ->
@@ -443,13 +515,16 @@ fun FrameWindowScope.DesktopMenuBar(
     }
 }
 
-/** Renders a menu's [entries], submenus included. */
+/** Renders a menu's [entries], submenus included, each command with its shortcut as [shortcutOf] gives it now. */
 @Composable
-private fun MenuScope.MenuEntries(entries: List<MenuEntry>) {
+private fun MenuScope.MenuEntries(
+    entries: List<MenuEntry>,
+    shortcutOf: (Command) -> KeyShortcut?,
+) {
     entries.forEach { entry ->
         when (entry) {
-            is MenuEntry.Action -> Item(stringRes(entry.label), shortcut = entry.command?.shortcut, onClick = entry.onClick)
-            is MenuEntry.Submenu -> Menu(stringRes(entry.label)) { MenuEntries(entry.entries) }
+            is MenuEntry.Action -> Item(stringRes(entry.label), shortcut = entry.command?.let(shortcutOf), onClick = entry.onClick)
+            is MenuEntry.Submenu -> Menu(stringRes(entry.label)) { MenuEntries(entry.entries, shortcutOf) }
             MenuEntry.Separator -> Separator()
         }
     }
