@@ -178,6 +178,14 @@ private fun RenderParagraph(
     modifier: Modifier,
 ) {
     val spaceWidth = measureSpaceWidth(LocalTextStyle.current)
+    val glued = remember(paragraph) { GluedWords.of(paragraph.words) }
+    if (glued != null) {
+        GluedFlowRow(glued, spaceWidth, modifier) { word ->
+            RenderWord(word, state, canPreview, quotesLeft, mediaBleed, authorPubKey)
+        }
+        return
+    }
+
     FlowRow(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(spaceWidth),

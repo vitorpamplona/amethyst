@@ -30,6 +30,7 @@ import com.vitorpamplona.amethyst.commons.richtext.ClinkOfferSegment
 import com.vitorpamplona.amethyst.commons.richtext.ConcordInviteLinkSegment
 import com.vitorpamplona.amethyst.commons.richtext.EmailSegment
 import com.vitorpamplona.amethyst.commons.richtext.EmojiSegment
+import com.vitorpamplona.amethyst.commons.richtext.GluedSegment
 import com.vitorpamplona.amethyst.commons.richtext.HashIndexEventSegment
 import com.vitorpamplona.amethyst.commons.richtext.HashIndexUserSegment
 import com.vitorpamplona.amethyst.commons.richtext.HashTagSegment
@@ -100,6 +101,7 @@ object BodySpans {
     ) {
         val text = word.segmentText
         when (word) {
+            is GluedSegment -> word.parts.forEach { addSpans(it, state, out) }
             is EmojiSegment -> addEmojiSpans(text, state, out)
             else -> out.add(toSpan(word, text))
         }

@@ -38,7 +38,7 @@ class RichTextParserMultibyteTest {
 
         val allSegments =
             state.paragraphs
-                .flatMap { it.words }
+                .flatMap { it.words.unglued() }
 
         // user@example.com should be EmailSegment
         assertTrue(
@@ -70,7 +70,7 @@ class RichTextParserMultibyteTest {
                 .parseText(text, EmptyTagList, null)
 
         assertEquals(
-            "Vitor, você http://test.com ? \uD83E\uDD7A",
+            "Vitor, vocêhttp://test.com? \uD83E\uDD7A",
             state.paragraphs.joinToString("\n") { it.words.joinToString(" ") { it.segmentText } },
         )
     }
@@ -86,7 +86,7 @@ class RichTextParserMultibyteTest {
                 .parseText(text, EmptyTagList, null)
 
         assertEquals(
-            "Vitor, você http://test.com ほげほげ",
+            "Vitor, vocêhttp://test.comほげほげ",
             state.paragraphs.joinToString("\n") { it.words.joinToString(" ") { it.segmentText } },
         )
     }
@@ -102,7 +102,7 @@ class RichTextParserMultibyteTest {
                 .parseText(text, EmptyTagList, null)
 
         assertEquals(
-            "Vitor, você http://test.com 。ほげほげ",
+            "Vitor, vocêhttp://test.com。ほげほげ",
             state.paragraphs.joinToString("\n") { it.words.joinToString(" ") { it.segmentText } },
         )
     }
@@ -143,7 +143,7 @@ class RichTextParserMultibyteTest {
     fun testEmailSegmentStandalone() {
         val text = "user@example.com"
         val state = RichTextParser().parseText(text, EmptyTagList, null)
-        val allSegments = state.paragraphs.flatMap { it.words }
+        val allSegments = state.paragraphs.flatMap { it.words.unglued() }
         assertTrue(
             allSegments.any { it is EmailSegment && it.segmentText == "user@example.com" },
             "user@example.com should be EmailSegment",
@@ -155,7 +155,7 @@ class RichTextParserMultibyteTest {
         // ああexample.com → RegularText(ああ) + SchemelessUrl(example.com)
         val text = "ああexample.com"
         val state = RichTextParser().parseText(text, EmptyTagList, null)
-        val allSegments = state.paragraphs.flatMap { it.words }
+        val allSegments = state.paragraphs.flatMap { it.words.unglued() }
 
         val urlSegments = allSegments.filterIsInstance<SchemelessUrlSegment>()
         assertTrue(urlSegments.isNotEmpty(), "Should have SchemelessUrlSegment")
@@ -170,7 +170,7 @@ class RichTextParserMultibyteTest {
         // example.comああ → SchemelessUrl(example.com) + RegularText(ああ)
         val text = "example.comああ"
         val state = RichTextParser().parseText(text, EmptyTagList, null)
-        val allSegments = state.paragraphs.flatMap { it.words }
+        val allSegments = state.paragraphs.flatMap { it.words.unglued() }
 
         val urlSegments = allSegments.filterIsInstance<SchemelessUrlSegment>()
         assertTrue(urlSegments.isNotEmpty(), "Should have SchemelessUrlSegment")
@@ -185,7 +185,7 @@ class RichTextParserMultibyteTest {
         // ほむほむuser@example.comほげほげ → RegularText(ほむほむ) + Email(user@example.com) + RegularText(ほげほげ)
         val text = "ほむほむuser@example.comほげほげ"
         val state = RichTextParser().parseText(text, EmptyTagList, null)
-        val allSegments = state.paragraphs.flatMap { it.words }
+        val allSegments = state.paragraphs.flatMap { it.words.unglued() }
 
         val emailSegment = allSegments.filterIsInstance<EmailSegment>()
         assertTrue(emailSegment.isNotEmpty(), "Should have EmailSegment")
@@ -201,7 +201,7 @@ class RichTextParserMultibyteTest {
         // user@example.com ふがふが → Email(user@example.com) + RegularText(ふがふが)
         val text = "user@example.com ふがふが"
         val state = RichTextParser().parseText(text, EmptyTagList, null)
-        val allSegments = state.paragraphs.flatMap { it.words }
+        val allSegments = state.paragraphs.flatMap { it.words.unglued() }
 
         val emailSegment = allSegments.filterIsInstance<EmailSegment>()
         assertTrue(emailSegment.isNotEmpty(), "Should have EmailSegment")

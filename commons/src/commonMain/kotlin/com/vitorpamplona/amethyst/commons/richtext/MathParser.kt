@@ -46,9 +46,13 @@ package com.vitorpamplona.amethyst.commons.richtext
  */
 object MathParser {
     sealed interface Token {
+        /** The author typed no space between this token and the one before it: [GLUE] separated them. */
+        val glued: Boolean
+
         /** A space-delimited word; may be empty for consecutive spaces. */
         data class Word(
             val text: String,
+            override val glued: Boolean = false,
         ) : Token
 
         /**
@@ -65,6 +69,7 @@ object MathParser {
             val displayMode: Boolean,
             val leading: String = "",
             val trailing: String = "",
+            override val glued: Boolean = false,
         ) : Token
     }
 
@@ -92,7 +97,16 @@ object MathParser {
      * Splits [line] on spaces into [Token.Word]s, with any whitespace-delimited
      * math span surfaced as a [Token.Math].
      */
-    fun split(line: String): List<Token> = splitKeepingMathWhole(line).map(::toToken)
+    fun split(line: String): List<Token> = splitKeepingMathWhole(line)
+
+    /**
+     * Separates words like a space does, for text the author typed with no space: the token after
+     * it is [Token.glued]. It is whitespace to Kotlin, so the rules for where math opens and closes
+     * treat it like a space too.
+     */
+    const val GLUE = '\u001F'
+
+    private fun withoutGlue(text: String) = if (text.indexOf(GLUE) < 0) text else text.replace(GLUE.toString(), "")
 
     /**
      * Turns one space-delimited [cell] into a token. A `$…$` span at the start of
@@ -101,12 +115,20 @@ object MathParser {
      * remainder (e.g. a closing `)` or `.`) as [Token.Math.trailing]. Anything
      * else, including alphanumeric-glued math (`a$x$`), stays a plain word.
      */
-    private fun toToken(cell: String): Token {
-        val dollar = mathStartIn(cell) ?: return Token.Word(cell)
-        val math = matchMathAt(cell, dollar) ?: return Token.Word(cell)
-        return math.copy(
+    private fun toToken(
+        cell: String,
+        glued: Boolean,
+    ): Token {
+        val dollar = mathStartIn(cell) ?: return Token.Word(withoutGlue(cell), glued)
+        val math = matchMathAt(cell, dollar) ?: return Token.Word(withoutGlue(cell), glued)
+        return Token.Math(
+            // A URL inside the formula was separated too: the formula keeps its text as typed.
+            raw = withoutGlue(math.raw),
+            latex = withoutGlue(math.latex),
+            displayMode = math.displayMode,
             leading = cell.substring(0, dollar),
-            trailing = cell.substring(dollar + math.raw.length),
+            trailing = withoutGlue(cell.substring(dollar + math.raw.length)),
+            glued = glued,
         )
     }
 
@@ -137,19 +159,21 @@ object MathParser {
      * Splits [line] on single spaces the way `line.split(' ')` would, except that
      * spaces *inside* a math span don't act as delimiters.
      */
-    private fun splitKeepingMathWhole(line: String): List<String> {
-        if (!mightContainMath(line)) return line.split(' ')
+    private fun splitKeepingMathWhole(line: String): List<Token> {
+        if (!mightContainMath(line)) return splitWords(line)
 
-        val cells = ArrayList<String>()
+        val cells = ArrayList<Token>()
+        var glued = false
         val current = StringBuilder()
         val len = line.length
         var i = 0
         while (i < len) {
             val c = line[i]
             when {
-                c == ' ' -> {
-                    cells.add(current.toString())
+                c == ' ' || c == GLUE -> {
+                    cells.add(toToken(current.toString(), glued))
                     current.clear()
+                    glued = c == GLUE
                     i++
                 }
 
@@ -170,8 +194,25 @@ object MathParser {
                 }
             }
         }
-        cells.add(current.toString())
+        cells.add(toToken(current.toString(), glued))
         return cells
+    }
+
+    /** The same split for a line with no math, which is almost every line. */
+    private fun splitWords(line: String): List<Token> {
+        val words = ArrayList<Token>()
+        var glued = false
+        var start = 0
+        for (i in line.indices) {
+            val c = line[i]
+            if (c == ' ' || c == GLUE) {
+                words.add(Token.Word(line.substring(start, i), glued))
+                glued = c == GLUE
+                start = i + 1
+            }
+        }
+        words.add(Token.Word(line.substring(start), glued))
+        return words
     }
 
     /** Matches a `$$...$$` or `$...$` span starting at [start], or null. */
