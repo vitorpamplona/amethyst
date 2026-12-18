@@ -116,6 +116,17 @@ class GluedSegmentTest {
         assertEquals(listOf("(", "#a,", "#b)"), tags.map { it.segmentText })
     }
 
+    /** Media stays a word of its own, and the pieces beside it still touch each other. */
+    @Test
+    fun piecesBesideMediaStayGlued() {
+        val image = "https://example.com/a.jpg"
+        mapOf(
+            "(#nostr) and (#nostr)$image" to "(#nostr) and (#nostr) $image",
+            "see nos.lol,$image ok" to "see nos.lol, $image ok",
+            "nos.lol,$image, ok" to "nos.lol, $image , ok",
+        ).forEach { (text, expected) -> assertEquals(expected, shown(text)) }
+    }
+
     @Test
     fun otherHashSignsAreNotHashtags() {
         listOf("C#sharp ok", "tag:#nostr ok", "it&#39;s &#39; ok", "(#) (##a) ok", "(#[0]) ok", "a/#b ok", "nos.lol/#nostr ok", "https://example.com/a,#nostr ok").forEach { text ->

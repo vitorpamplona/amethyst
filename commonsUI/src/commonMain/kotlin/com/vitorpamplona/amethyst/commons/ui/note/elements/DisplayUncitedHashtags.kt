@@ -31,6 +31,8 @@ import com.vitorpamplona.amethyst.commons.model.toImmutableListOfLists
 import com.vitorpamplona.amethyst.commons.richtext.CachedRichTextParser
 import com.vitorpamplona.amethyst.commons.richtext.GluedSegment
 import com.vitorpamplona.amethyst.commons.richtext.HashTagSegment
+import com.vitorpamplona.amethyst.commons.richtext.ParagraphState
+import com.vitorpamplona.amethyst.commons.richtext.RichTextParser
 import com.vitorpamplona.amethyst.commons.ui.components.ClickableTextColor
 import com.vitorpamplona.amethyst.commons.ui.navigation.navs.INav
 import com.vitorpamplona.amethyst.commons.ui.theme.HalfTopPadding
@@ -38,6 +40,24 @@ import com.vitorpamplona.amethyst.commons.ui.theme.lessImportantLink
 import com.vitorpamplona.amethyst.commons.viewmodels.AccountViewModel
 import com.vitorpamplona.quartz.nip01Core.core.Event
 import com.vitorpamplona.quartz.nip01Core.tags.hashtags.hashtags
+
+/** The hashtags of [tagsInEvent] that the text in [paragraphs] does not show. */
+internal fun uncitedHashtags(
+    tagsInEvent: List<String>,
+    paragraphs: List<ParagraphState>,
+): List<String> {
+    val tagsInContent = HashSet<String>()
+    paragraphs.forEach { paragraph ->
+        paragraph.words.forEach { word ->
+            if (word is HashTagSegment) {
+                tagsInContent.add(word.hashtag.lowercase())
+            } else if (word is GluedSegment) {
+                word.parts.forEach { if (it is HashTagSegment) tagsInContent.add(it.hashtag.lowercase()) }
+            }
+        }
+    }
+    return tagsInEvent.filterNot { RichTextParser.hashtagAsRead(it).lowercase() in tagsInContent }
+}
 
 @Composable
 fun DisplayUncitedHashtags(
@@ -68,25 +88,7 @@ fun DisplayUncitedHashtags(
             } else {
                 val state = CachedRichTextParser.parseText(content, event.tags.toImmutableListOfLists(), callbackUri)
 
-                val tagsInContent = ArrayList<String>()
-                state.paragraphs.forEach { paragraph ->
-                    paragraph.words.forEach { word ->
-                        if (word is HashTagSegment) {
-                            tagsInContent.add(word.hashtag)
-                        } else if (word is GluedSegment) {
-                            word.parts.forEach { if (it is HashTagSegment) tagsInContent.add(it.hashtag) }
-                        }
-                    }
-                }
-
-                val unusedHashtags =
-                    tagsInEvent.filterNot { eventTag ->
-                        tagsInContent.any { contentTag ->
-                            eventTag.equals(contentTag, true)
-                        }
-                    }
-
-                value = unusedHashtags
+                value = uncitedHashtags(tagsInEvent, state.paragraphs)
             }
         }
 

@@ -386,19 +386,27 @@ class RichTextParser {
 
     /**
      * Turns the segments from [start] on, the pieces of one word the parser cut around a link or a
-     * mention, into one [GluedSegment]. Media draws as a block and joins galleries, so a word holding
-     * some keeps its pieces as separate words.
+     * mention, into one [GluedSegment]. Media draws as a block and joins galleries, so it stays a word
+     * of its own, and the pieces on each side of it are glued apart from it.
      */
     private fun glueWord(
         segments: ArrayList<Segment>,
         start: Int,
     ) {
-        val parts = segments.subList(start, segments.size)
-        if (parts.size < 2 || parts.any { it.isMedia() }) return
+        var end = segments.size
+        while (end > start) {
+            var runStart = end
+            while (runStart > start && !segments[runStart - 1].isMedia()) runStart--
 
-        val glued = GluedSegment(parts.toPersistentList())
-        parts.clear()
-        segments.add(glued)
+            if (end - runStart > 1) {
+                val parts = segments.subList(runStart, end)
+                val glued = GluedSegment(parts.toPersistentList())
+                parts.clear()
+                segments.add(runStart, glued)
+            }
+            // Skips the media the run stopped at.
+            end = runStart - 1
+        }
     }
 
     /**
@@ -653,6 +661,15 @@ class RichTextParser {
 
         /** Curly quotes and guillemets: they wrap a hashtag, or follow it (`#nostr\u2019s`), and are never part of it. */
         private const val CURLY_QUOTES = "\u00AB\u00BB\u2039\u203A\u2018\u2019\u201A\u201C\u201D\u201E"
+
+        /**
+         * The hashtag this parser reads in a [published] one. Clients that take curly quotes as part
+         * of a hashtag publish `nostr\u2019s` for the text `#nostr\u2019s`, where this one reads `nostr`.
+         */
+        fun hashtagAsRead(published: String): String {
+            val quote = published.indexOfFirst { it in CURLY_QUOTES }
+            return if (quote > 0) published.substring(0, quote) else published
+        }
 
         /** The characters [hashTagsPattern] takes as a hashtag's name. */
         private fun isHashtagChar(c: Char): Boolean = !c.isWhitespace() && c !in "!@#\$%^&*()=+./,[{]};:'\"?><" && c !in CURLY_QUOTES
