@@ -354,7 +354,12 @@ class RichTextParser {
                             segments.add(RegularTextSegment(token.text.substring(0, prefixLength)))
                             segments.add(wordIdentifier(token.text.substring(prefixLength), images, videos, pdfs, webxdcs, urls, emojis, tags))
                         } else {
-                            segments.add(wordIdentifier(token.text, images, videos, pdfs, webxdcs, urls, emojis, tags))
+                            val segment = wordIdentifier(token.text, images, videos, pdfs, webxdcs, urls, emojis, tags)
+                            if (mayHideHashtags(token.text) && (segment is RegularTextSegment || segment is HashTagSegment) && addHashtags(token.text, segments, tags)) {
+                                isGlued = true
+                            } else {
+                                segments.add(segment)
+                            }
                         }
                     }
                 }
@@ -394,6 +399,33 @@ class RichTextParser {
         val glued = GluedSegment(parts.toPersistentList())
         parts.clear()
         segments.add(glued)
+    }
+
+    /**
+     * Cuts a [word] that hides a hashtag behind punctuation (`(#nostr)`) or behind another hashtag
+     * (`#nostr,#bitcoin`) into one segment per hashtag, after the punctuation it opens with. Each
+     * hashtag keeps the punctuation after it as its extras. Adds nothing and returns false when
+     * the word needs no cut, as with a plain `#nostr,`.
+     */
+    private fun addHashtags(
+        word: String,
+        segments: ArrayList<Segment>,
+        tags: ImmutableListOfLists<String>,
+    ): Boolean {
+        var start = hashtagAfterPunctuation(word, 0)
+        if (start < 0) return false
+
+        var next = hashtagAfterPunctuation(word, hashtagEnd(word, start))
+        if (start == 0 && next < 0) return false
+
+        if (start > 0) segments.add(RegularTextSegment(word.substring(0, start)))
+        while (next >= 0) {
+            segments.add(parseHash(word.substring(start, next), tags))
+            start = next
+            next = hashtagAfterPunctuation(word, hashtagEnd(word, start))
+        }
+        segments.add(parseHash(word.substring(start), tags))
+        return true
     }
 
     private fun Segment.isMedia() =
@@ -619,9 +651,40 @@ class RichTextParser {
         val pdfExtensions = pdfExt + pdfExt.map { it.uppercase() }
         val audioExtensions = audioExt + audioExt.map { it.uppercase() }
 
+        /** Curly quotes and guillemets: they wrap a hashtag, or follow it (`#nostr\u2019s`), and are never part of it. */
+        private const val CURLY_QUOTES = "\u00AB\u00BB\u2039\u203A\u2018\u2019\u201A\u201C\u201D\u201E"
+
+        /** The characters [hashTagsPattern] takes as a hashtag's name. */
+        private fun isHashtagChar(c: Char): Boolean = !c.isWhitespace() && c !in "!@#\$%^&*()=+./,[{]};:'\"?><" && c !in CURLY_QUOTES
+
+        /** Rules out almost every word of a note for [addHashtags] by its first character alone. */
+        private fun mayHideHashtags(word: String): Boolean = word.isNotEmpty() && !word[0].isLetterOrDigit() && word.indexOf('#') >= 0
+
+        private fun hashtagEnd(
+            word: String,
+            start: Int,
+        ): Int {
+            var i = start + 1
+            while (i < word.length && isHashtagChar(word[i])) i++
+            return i
+        }
+
+        /**
+         * Where a hashtag starts in [word] with only punctuation between [from] and it, or -1. An
+         * `&` is not such punctuation: `&#39;` is an HTML entity.
+         */
+        private fun hashtagAfterPunctuation(
+            word: String,
+            from: Int,
+        ): Int {
+            var i = from
+            while (i < word.length && (word[i] in "([{<>}]),.;:/|!?'\"" || word[i] in CURLY_QUOTES)) i++
+            return if (i + 1 < word.length && word[i] == '#' && isHashtagChar(word[i + 1])) i else -1
+        }
+
         val tagIndex = Regex("\\#\\[([0-9]+)\\](.*)")
         val hashTagsPattern: Regex =
-            Regex("#([^\\s!@#\$%^&*()=+./,\\[{\\]};:'\"?><]+)(.*)", RegexOption.IGNORE_CASE)
+            Regex("#([^\\s!@#\$%^&*()=+./,\\[{\\]};:'\"?><$CURLY_QUOTES]+)(.*)", RegexOption.IGNORE_CASE)
 
         val acceptedNIP19schemes =
             listOf("npub1", "naddr1", "note1", "nprofile1", "nevent1", "nembed") +

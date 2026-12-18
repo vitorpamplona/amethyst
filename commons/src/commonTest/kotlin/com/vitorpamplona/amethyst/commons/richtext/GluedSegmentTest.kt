@@ -98,6 +98,33 @@ class GluedSegmentTest {
     }
 
     @Test
+    fun hashtagsNextToPunctuationAreFound() {
+        mapOf(
+            "by (#nostr), ok" to listOf("nostr"),
+            "\"#nostr\" '#nostr' [#nostr] ok" to listOf("nostr", "nostr", "nostr"),
+            "\u201C#nostr\u201D \u00AB#nostr\u00BB #nostr\u2019s ok" to listOf("nostr", "nostr", "nostr"),
+            "#nostr,#bitcoin #nostr#bitcoin #nostr/#bitcoin ok" to listOf("nostr", "bitcoin", "nostr", "bitcoin", "nostr", "bitcoin"),
+            "(#a,#b,#c) ok" to listOf("a", "b", "c"),
+            "nos.lol,#nostr, ok" to listOf("nostr"),
+            "(nos.lol),#nostr ok" to listOf("nostr"),
+        ).forEach { (text, expected) ->
+            assertEquals(text, shown(text))
+            assertEquals(expected, words(text).unglued().filterIsInstance<HashTagSegment>().map { it.hashtag }, text)
+        }
+
+        val tags = words("(#a,#b)").unglued()
+        assertEquals(listOf("(", "#a,", "#b)"), tags.map { it.segmentText })
+    }
+
+    @Test
+    fun otherHashSignsAreNotHashtags() {
+        listOf("C#sharp ok", "tag:#nostr ok", "it&#39;s &#39; ok", "(#) (##a) ok", "(#[0]) ok", "a/#b ok", "nos.lol/#nostr ok", "https://example.com/a,#nostr ok").forEach { text ->
+            assertEquals(text, shown(text))
+            assertTrue(words(text).unglued().none { it is HashTagSegment }, text)
+        }
+    }
+
+    @Test
     fun theSharedSpansHaveNoExtraSpace() {
         assertEquals(relays, BodySpans.parse(relays, emptyArray()).spans.joinToString("") { it.text })
     }

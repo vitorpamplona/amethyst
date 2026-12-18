@@ -399,7 +399,8 @@ class RegexContentBenchmark {
                 "##tag" to "HashTagSegment|##tag",
                 "#tag," to "HashTagSegment|#tag,",
                 "#tag." to "HashTagSegment|#tag.",
-                "#a#b" to "HashTagSegment|#a#b",
+                // two hashtags, drawn as one word
+                "#a#b" to "GluedSegment|#a#b",
                 "#[2]#tail" to "HashIndexEventSegment|#[2]#tail",
                 "#\u00e9t\u00e9" to "HashTagSegment|#\u00e9t\u00e9",
                 "#123" to "HashTagSegment|#123",
