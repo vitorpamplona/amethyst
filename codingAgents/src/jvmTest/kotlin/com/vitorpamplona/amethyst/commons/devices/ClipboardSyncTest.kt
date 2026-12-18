@@ -190,20 +190,24 @@ class ClipboardSyncTest {
         }
 
     @Test
-    fun aDeviceThatAsksGetsTypedWhatCanBeAndPastedTheRest() =
+    fun aDeviceThatAsksGetsKeysTypedAndTheRestPasted() =
         runTest {
             device.asksToPaste = true
             val sync = sync()
+            host.text = "npub1gcxzte5"
             sync.paste(screen)
-            host.text = "two\nlines"
-            sync.paste(screen)
-            host.text = "\u00fc"
-            sync.paste(screen)
-            host.text = "x".repeat(301)
-            sync.paste(screen)
-            assertEquals(listOf("type from the computer", "PASTE", "PASTE", "PASTE"), screen.did)
+            assertEquals(listOf("type npub1gcxzte5"), screen.did)
             // What is typed needs no sending first.
-            assertEquals(listOf("two\nlines", "\u00fc", "x".repeat(301)), device.given)
+            assertEquals(emptyList(), device.given)
+
+            // Words are corrected as they are typed, a line break presses Enter, and the rest is slow or has no key.
+            val pasted = listOf("gm 123", "gm", "https://example.com/1", "two1\nlines2", "\u00fc1", "1".repeat(301))
+            pasted.forEach {
+                host.text = it
+                sync.paste(screen)
+            }
+            assertEquals(pasted, device.given)
+            assertEquals(pasted.map { "PASTE" }, screen.did.drop(1))
         }
 
     @Test
@@ -277,7 +281,7 @@ class ClipboardSyncTest {
             sync.focus()
             assertEquals(listOf("from the computer", "newer"), device.given)
             sync.paste(screen)
-            assertEquals(listOf("PASTE", "type newer"), screen.did)
+            assertEquals(listOf("PASTE", "PASTE"), screen.did)
         }
 
     @Test

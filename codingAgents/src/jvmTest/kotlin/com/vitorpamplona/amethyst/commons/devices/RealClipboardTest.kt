@@ -116,8 +116,8 @@ class RealClipboardTest {
                 IdbCompanion.start(tools.idbCompanion!!, udid, log).use { companion ->
                     val connection = SimulatorConnection(udid, companion.client, Simctl(File("/usr/bin/xcrun"), ProcessCommandRunner), companion.client.describe())
                     val selectAll = suspend { companion.client.hid(listOf(HidStep.Key(227, true), HidStep.Key(4, true), HidStep.Key(4, false), HidStep.Key(227, false))) }
-                    // What any companion can type: for the rest iOS asks, and someone has to answer.
-                    roundTrip(connection, scope, "gm ${System.currentTimeMillis()}", selectAll)
+                    // What the panel types: for the rest iOS asks, and someone has to answer.
+                    roundTrip(connection, scope, "gm${System.currentTimeMillis()}", selectAll)
                     // The longest line the panel types: every key of it has to arrive.
                     roundTrip(connection, scope, (0 until 60).joinToString("") { "%04dx".format(it) }, selectAll)
                 }

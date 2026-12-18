@@ -88,8 +88,8 @@ From `proto/idb.proto` in facebook/idb (service `idb.CompanionService`):
   `LC_ALL=en_US.UTF-8`, as in an app opened from the Finder, "ü" arrives as Mac Roman. Copies are
   noticed with `simctl spawn <udid> notifyutil -w com.apple.pasteboard.notify.changed`, not polled.
 - iOS asks "… would like to paste from CoreSimulatorBridge" for a Cmd+V sent through idb, but not for
-  its own Paste menu: the device panel types a short line instead, and sends Cmd+V for several lines, a long text or
-  what the companion can't type (an older one knows only a US keyboard's keys).
+  its own Paste menu: the device panel types an npub or a hex key instead, and sends Cmd+V for
+  the rest. Words can't be typed: iOS corrects them ("gm" and a space became "Gmail").
 
 ## Checked
 

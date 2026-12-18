@@ -137,7 +137,7 @@ class ClipboardSync(
     /**
      * Pastes the computer's text into what is focused on the device, seen as [screen]. With the paste
      * key, so a line break in it doesn't press Enter; where the key would have the device ask first
-     * ([DeviceClipboard.asksToPaste]), a short line it can type goes in typed instead.
+     * ([DeviceClipboard.asksToPaste]), a key or an id goes in typed instead ([typesAsIs]).
      */
     suspend fun paste(screen: DeviceScreen) {
         val typed =
@@ -148,7 +148,7 @@ class ClipboardSync(
 
                     !sendable(text) -> return
 
-                    device.asksToPaste && isShortLine(text) && screen.canType(text) -> text
+                    device.asksToPaste && typesAsIs(text) && screen.canType(text) -> text
 
                     // Sent even when it should be there: a device that was reset lost it without saying.
                     else -> null.also { send(text) }
@@ -168,7 +168,11 @@ class ClipboardSync(
         return false
     }
 
-    private fun isShortLine(text: String) = text.length <= MAX_TYPED && '\n' !in text && '\r' !in text
+    /**
+     * Whether [text] comes out as it is when typed: iOS corrects words as they are typed ("gm" and a
+     * space became "Gmail"), but leaves a run of letters and digits alone, as an npub or a hex key is.
+     */
+    private fun typesAsIs(text: String) = text.length <= MAX_TYPED && text.any { it in '0'..'9' } && text.all { it in '0'..'9' || it in 'a'..'z' || it in 'A'..'Z' }
 
     private suspend fun send(text: String) {
         var sent = false
@@ -219,7 +223,7 @@ class ClipboardSync(
 
         /**
          * Longer than this, answering the device's question is quicker than watching it type: a
-         * simulator takes about 10 ms a key. An npub or most links fit.
+         * simulator takes about 10 ms a key. An npub or a hex key fits.
          */
         private const val MAX_TYPED = 300
 
