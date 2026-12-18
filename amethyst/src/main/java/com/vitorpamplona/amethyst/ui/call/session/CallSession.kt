@@ -22,10 +22,6 @@ package com.vitorpamplona.amethyst.ui.call.session
 
 import android.content.Context
 import android.content.Intent
-import android.net.ConnectivityManager
-import android.net.Network
-import android.net.NetworkCapabilities
-import android.net.NetworkRequest
 import androidx.compose.runtime.Stable
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.AnswerRouteAction
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.AudioRoute
@@ -40,6 +36,8 @@ import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.SdpType
 import com.vitorpamplona.amethyst.commons.nipACWebRtcCalls.SignalingState
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.call_screen_sharing
+import com.vitorpamplona.amethyst.commons.service.connectivity.ConnectivityStatus
+import com.vitorpamplona.amethyst.commons.service.connectivity.networkIdentityChanges
 import com.vitorpamplona.amethyst.commons.ui.loadStringRes
 import com.vitorpamplona.amethyst.commons.util.logSignerErrors
 import com.vitorpamplona.amethyst.service.call.CallAudioManager
@@ -61,6 +59,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -95,6 +94,7 @@ class CallSession(
     private val signerProvider: suspend () -> com.vitorpamplona.quartz.nip01Core.signers.NostrSigner,
     localPubKey: HexKey,
     private val settingsProvider: () -> com.vitorpamplona.amethyst.commons.model.AccountSettings,
+    private val connectivity: Flow<ConnectivityStatus>,
 ) : CallControls,
     AutoCloseable {
     private var peerSessionMgr = PeerSessionManager(localPubKey)
@@ -137,24 +137,6 @@ class CallSession(
     private val videoSenders = ConcurrentHashMap<HexKey, RtpSender>()
 
     private val pendingRenegotiation = ConcurrentHashMap<HexKey, Boolean>()
-
-    private val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-    private var networkCallbackRegistered = false
-    private val networkCallback =
-        object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) {
-                Log.d(TAG) { "Network available — triggering ICE restart on all peers" }
-                restartIceOnAllPeers()
-            }
-
-            override fun onCapabilitiesChanged(
-                network: Network,
-                capabilities: NetworkCapabilities,
-            ) {
-                Log.d(TAG) { "Network capabilities changed — triggering ICE restart on all peers" }
-                restartIceOnAllPeers()
-            }
-        }
 
     // ---- Initialization ----
 
@@ -202,6 +184,21 @@ class CallSession(
             }
         }
 
+        // Restarts ICE when the device's default network becomes a different one (wifi to
+        // cellular, one wifi to another), the only change that kills the call's candidate pairs.
+        // Every restart sends the peers a renegotiation that the signer has to sign, so the network
+        // in force when the session starts, other networks coming and going, and signal or
+        // bandwidth updates on the same network do not count (issue #5148). A change before the
+        // call connects only moves the baseline: restartIceOnAllPeers ignores it. An ICE failure on
+        // the same network restarts on its own (WebRtcCallSession's FAILED handling).
+        scope.launch {
+            connectivity.networkIdentityChanges().collect { networkId ->
+                if (closed) return@collect
+                Log.d(TAG) { "Default network changed to $networkId — restarting ICE on all peers" }
+                restartIceOnAllPeers()
+            }
+        }
+
         scope.launch {
             callManager.state.collect { state ->
                 Log.d(TAG) { "state collector received: ${state::class.simpleName} closed=$closed thread=${Thread.currentThread().name}" }
@@ -230,7 +227,6 @@ class CallSession(
                         audioManager.acquireProximityWakeLock()
                         CallNotifier.cancelIncomingCall(context)
                         updateForegroundServiceNotification()
-                        registerNetworkCallback()
                     }
 
                     is CallState.Ended -> {
@@ -537,30 +533,6 @@ class CallSession(
         }
     }
 
-    private fun registerNetworkCallback() {
-        if (networkCallbackRegistered) return
-        try {
-            val request =
-                NetworkRequest
-                    .Builder()
-                    .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                    .build()
-            connectivityManager.registerNetworkCallback(request, networkCallback)
-            networkCallbackRegistered = true
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to register network callback", e)
-        }
-    }
-
-    private fun unregisterNetworkCallback() {
-        if (!networkCallbackRegistered) return
-        try {
-            connectivityManager.unregisterNetworkCallback(networkCallback)
-        } catch (_: Exception) {
-        }
-        networkCallbackRegistered = false
-    }
-
     // ---- UI toggle controls ----
 
     fun startScreenShare(permissionData: Intent) {
@@ -806,10 +778,10 @@ class CallSession(
     /**
      * Single-shot teardown tied to Activity destruction. Unconditionally
      * releases every resource this session owns: audio, ringtone, ringback,
-     * notification, WebRTC peer connections, network callback, foreground
-     * service, and proximity wake lock. No guard flags — each Activity
-     * instance creates exactly one [CallSession] and calls [close] exactly
-     * once from [onDestroy].
+     * notification, WebRTC peer connections, foreground service, and
+     * proximity wake lock. No guard flags — each Activity instance creates
+     * exactly one [CallSession] and calls [close] exactly once from
+     * [onDestroy].
      */
     override fun close() {
         Log.d(TAG) { "close() called on ${Thread.currentThread().name} state=${callManager.state.value::class.simpleName}" }
@@ -833,7 +805,6 @@ class CallSession(
             Log.e(TAG, "close: cancelIncomingCall() failed", e)
         }
 
-        unregisterNetworkCallback()
         try {
             audioManager.release()
         } catch (e: Exception) {
