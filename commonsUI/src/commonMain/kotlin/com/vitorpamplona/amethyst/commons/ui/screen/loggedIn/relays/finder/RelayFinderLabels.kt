@@ -28,6 +28,7 @@ import com.vitorpamplona.amethyst.commons.relays.checkup.WriteOutcome
 import com.vitorpamplona.amethyst.commons.relays.finder.FinderFilter
 import com.vitorpamplona.amethyst.commons.relays.finder.FitCriterion
 import com.vitorpamplona.amethyst.commons.relays.finder.RoleFit
+import com.vitorpamplona.amethyst.commons.relays.finder.RoleFitRules
 import com.vitorpamplona.amethyst.commons.resources.Res
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_fails_auth_to_read
 import com.vitorpamplona.amethyst.commons.resources.relay_finder_fails_auth_to_read_dm
@@ -168,7 +169,7 @@ fun FitCriterion.failureLabel(role: RelayRole): StringResource =
         FitCriterion.ACCEPTS_OWN_WRITE -> Res.string.relay_finder_fails_own_write
         FitCriterion.ACCEPTS_STRANGER_WRITE -> Res.string.relay_finder_fails_stranger_write
         FitCriterion.FREE_OR_PAYABLE -> Res.string.relay_finder_fails_free_or_payable
-        FitCriterion.OPEN_READ -> if (RoleExpectations.anonymousProbe(role, "")?.loggedIn == true) Res.string.relay_finder_fails_open_read_logged_in else Res.string.relay_finder_fails_open_read
+        FitCriterion.OPEN_READ -> if (RoleExpectations.anonymousProbe(role, RoleFitRules.ANY_PUBKEY)?.loggedIn == true) Res.string.relay_finder_fails_open_read_logged_in else Res.string.relay_finder_fails_open_read
         FitCriterion.AUTH_TO_READ -> if (role == RelayRole.DM_INBOX) Res.string.relay_finder_fails_auth_to_read_dm else Res.string.relay_finder_fails_auth_to_read
         FitCriterion.KEEPS_HISTORY -> Res.string.relay_finder_fails_keeps_history
         FitCriterion.SEARCHABLE -> Res.string.relay_finder_fails_searchable

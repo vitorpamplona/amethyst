@@ -104,8 +104,11 @@ object RoleFitRules {
             if (RoleExpectations.shouldDelete(role)) add(FitCriterion.LETS_YOU_DELETE)
         }
 
-    /** Only the shape of [RoleExpectations.anonymousProbe] is read here, never its filter. */
-    internal const val ANY_PUBKEY = ""
+    /**
+     * Only the shape of [RoleExpectations.anonymousProbe] is read here, never its filter. Still a
+     * full-length key: a filter logs an error for each author that is not one.
+     */
+    const val ANY_PUBKEY = "0000000000000000000000000000000000000000000000000000000000000000"
 
     /** The NIP-66 hint that a discovered relay may suit [role], before its NIP-11 is read. */
     fun nip66Suits(
