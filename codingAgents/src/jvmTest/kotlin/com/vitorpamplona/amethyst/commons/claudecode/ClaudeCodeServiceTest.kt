@@ -670,6 +670,28 @@ class ClaudeCodeServiceTest {
         }
 
     @Test
+    fun aPickerOpenBeforeAWorkstreamOffersItsRepositoriesNext() =
+        runBlocking {
+            // The picker lives as long as the screen: built before the workstream starts.
+            val picker = RepoPickerModel(service, scope, github = { emptyList() }, searchGitHub = { emptyList() })
+            assertTrue(picker.repoGroups.value.none { it.name == ClaudeCodeService.LAST_GROUP })
+            val url = remote("lastused")
+            val chat = service.newWorkstream(listOf(url), "Last used")
+            waitFor { chat.state.value.cloning == null }
+            waitFor {
+                picker.repoGroups.value
+                    .firstOrNull()
+                    ?.name == ClaudeCodeService.LAST_GROUP
+            }
+            assertEquals(
+                listOf(url),
+                picker.repoGroups.value
+                    .first()
+                    .urls,
+            )
+        }
+
+    @Test
     fun aWorkstreamThatCannotCloneSaysSoInItsChat() =
         runBlocking {
             val chat = service.newWorkstream(listOf(fileUrl(File(work, "missing.git"))), "Nowhere")

@@ -24,6 +24,9 @@ import androidx.compose.runtime.Immutable
 import com.vitorpamplona.amethyst.commons.claudecode.containers.WorkstreamContainer
 import com.vitorpamplona.quartz.utils.Log
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -943,12 +946,21 @@ class AgentWorkspaces(
             emptyList()
         }
 
+    private val groupsState by lazy { MutableStateFlow(groups()) }
+
+    /**
+     * [groups] as they change: every save and removal here, the "Last used" one a workstream saves
+     * included, so a picker already open offers them without reading the file again.
+     */
+    val groupsFlow: StateFlow<List<RepoGroup>> get() = groupsState.asStateFlow()
+
     /** Saves [group], replacing one of the same name; the most recent first. */
     @Synchronized
     fun saveGroup(group: RepoGroup) {
         val groups = listOf(group) + groups().filter { it.name != group.name }
         if (!root.mkdirs() && !root.isDirectory) throw IOException("Could not create $root")
         groupsFile.writeText(json.encodeToString(groups))
+        groupsState.value = groups
     }
 
     /** How often each repository was cloned into a workspace, by URL. */
@@ -1103,7 +1115,9 @@ class AgentWorkspaces(
     fun deleteGroup(name: String) {
         val groups = groups()
         if (groups.none { it.name == name }) return
-        groupsFile.writeText(json.encodeToString(groups.filter { it.name != name }))
+        val kept = groups.filter { it.name != name }
+        groupsFile.writeText(json.encodeToString(kept))
+        groupsState.value = kept
     }
 
     private fun save(workspace: AgentWorkspace) {
