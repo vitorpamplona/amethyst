@@ -20,6 +20,7 @@
  */
 package com.vitorpamplona.androiddevice
 
+import com.vitorpamplona.androiddevice.emulator.EmulatorClipboard
 import com.vitorpamplona.androiddevice.emulator.EmulatorController
 import com.vitorpamplona.androiddevice.emulator.wire
 import com.vitorpamplona.devicecore.grpc.GrpcChannel
@@ -200,5 +201,36 @@ class GrpcChannelTest {
             assertEquals(100L, touch.varint(1))
             assertEquals(200L, touch.varint(2))
             assertEquals(1024L, touch.varint(4))
+        }
+
+    private fun clip(text: String) = ProtoWriter().string(1, text).bytes()
+
+    private fun answer(vararg messages: ByteArray) =
+        MockResponse
+            .Builder()
+            .body(framed(*messages))
+            .trailers(headersOf("grpc-status", "0"))
+            .build()
+
+    @Test
+    fun theClipboardStreamSkipsWhatWasThereAlready() =
+        runBlocking {
+            server.enqueue(answer(clip("old")))
+            server.enqueue(answer(clip("old"), clip("new"), clip(""), clip("old")))
+
+            assertEquals(listOf("new", "old"), EmulatorClipboard(EmulatorController(channel())).copies().toList())
+
+            assertEquals("/android.emulation.control.EmulatorController/getClipboard", server.takeRequest().url.encodedPath)
+            assertEquals("/android.emulation.control.EmulatorController/streamClipboard", server.takeRequest().url.encodedPath)
+        }
+
+    @Test
+    fun anEmptyClipboardSkipsNothing() =
+        runBlocking {
+            // The emulator's stream then has no opening message: the first is a copy.
+            server.enqueue(answer(clip("")))
+            server.enqueue(answer(clip("new")))
+
+            assertEquals(listOf("new"), EmulatorClipboard(EmulatorController(channel())).copies().toList())
         }
 }

@@ -45,6 +45,8 @@ enum class DeviceKey {
     MOVE_END,
     PAGE_UP,
     PAGE_DOWN,
+    COPY,
+    CUT,
     PASTE,
     WAKE,
     ;
