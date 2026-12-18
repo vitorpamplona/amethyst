@@ -43,6 +43,8 @@ import com.vitorpamplona.quartz.nip01Core.relay.normalizer.NormalizedRelayUrl
 import com.vitorpamplona.quartz.nip01Core.signers.NostrSignerInternal
 import com.vitorpamplona.quartz.nip65RelayList.AdvertisedRelayListEvent
 import com.vitorpamplona.quartz.utils.TimeUtils
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -104,7 +106,7 @@ class RelayCheckupHolderTest {
             assertEquals(CheckupPhase.RUNNING, started.phase)
             assertNotNull(started.startedAt)
             assertEquals(setOf(fast, hanging), started.relays.keys)
-            assertTrue(started.relays.values.none { it.phase == RelayCheckPhase.DONE })
+            assertFalse(started.isDone(hanging))
 
             // The fast relay's result arrives while the hanging one is still being checked.
             val midway = checkup.await { it.isDone(fast) }
@@ -552,8 +554,9 @@ class RelayCheckupHolderTest {
             assertEquals(RelayVerdict.GOOD, full.verdict(both))
 
             // The outbox relay dies, but only the indexers are checked again: its verdict stays.
+            // One of them hangs, so the run is still going when its state is read.
             rig.modes[outbox] = RelayMode.DEAD
-            rig.modes[indexer] = RelayMode.DEAD
+            rig.modes[indexer] = RelayMode.HANGING
             checkup.start(setOf(RelayRole.INDEXER))
             val running = checkup.state.value
             assertEquals(CheckupPhase.RUNNING, running.phase)
@@ -584,6 +587,27 @@ class RelayCheckupHolderTest {
             checkup.start()
             val again = checkup.await { it.phase == CheckupPhase.DONE }
             assertEquals(RelayVerdict.OFFLINE, again.verdict(outbox))
+        }
+
+    @Test
+    fun aStartInTheVeryUpdateThatSaysDoneIsNotDropped() =
+        runBlocking {
+            val relay = relayUrl(8276)
+            val subject = TestSubject(rig)
+            rig.seed(relay, subject.notes(2))
+            subject.lists[RelayRole.OUTBOX] = listOf(relay)
+            val checkup = RelayCheckup(subject, rig.scope)
+            // Unconfined: this resumes inside the run's last update, while its job is still active.
+            val again =
+                async(Dispatchers.Unconfined) {
+                    checkup.state.first { it.phase == CheckupPhase.DONE }
+                    // Hanging, so the second run is still going when its phase is read.
+                    rig.modes[relay] = RelayMode.HANGING
+                    checkup.start(setOf(RelayRole.OUTBOX))
+                    checkup.state.value.phase
+                }
+            checkup.start(setOf(RelayRole.OUTBOX))
+            assertEquals(CheckupPhase.RUNNING, withTimeout(60_000) { again.await() }, "the second start was ignored")
         }
 
     @Test

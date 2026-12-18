@@ -119,8 +119,10 @@ class RelayCheckup(
      */
     fun start(roles: Set<RelayRole> = RelayRole.CHECKUP_ORDER.toSet()) {
         lock.withLock {
-            if (job?.isActive == true) return
             val previous = _state.value
+            // Saying DONE is the last thing a run does, a moment before its job ends: a start in
+            // between is a new run, not one to drop.
+            if (job?.isActive == true && previous.phase != CheckupPhase.DONE) return
             val hasReport = previous.phase == CheckupPhase.DONE && previous.relays.isNotEmpty()
             this.roles = if (hasReport) this.roles + roles else roles
             carried = if (hasReport) carryOver(previous.relays, roles) else emptyMap()
