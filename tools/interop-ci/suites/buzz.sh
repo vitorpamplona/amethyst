@@ -12,7 +12,7 @@
 #
 # pinned  BUZZ_PIN. latest  Buzz's default branch.
 BUZZ_URL="https://github.com/block/buzz.git"
-BUZZ_PIN="bc6f615a32f5347a099a9a1f33cb73337f622890"   # 2026-12-16, community maintainers (9034) and agent role grants (30181)
+BUZZ_PIN="68eef03c16741e4581936273b1f2a553b7c5461e"   # 2026-12-18, groups people join, group handles and mentionable groups
 BUZZ_DIR="$SUITE_CACHE/buzz"
 
 suite_resolve() {
