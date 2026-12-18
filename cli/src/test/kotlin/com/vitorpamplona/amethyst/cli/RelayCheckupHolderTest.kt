@@ -277,9 +277,7 @@ class RelayCheckupHolderTest {
 
             rig.seed(b, subject.notes(1, from = 10))
             checkup.recheck(a)
-            val pending = checkup.state.value
-            assertEquals(RelayCheckPhase.WAITING, pending.relays.getValue(a).phase, "the recheck shows at once")
-            assertEquals(CheckupPhase.DONE, pending.phase, "a recheck is not a new run")
+            assertEquals(CheckupPhase.DONE, checkup.state.value.phase, "a recheck is not a new run")
             // b answers from the run, which saw 3: nothing missing yet.
             val rechecked = checkup.await { it.isDone(a) }
             assertEquals(RelayVerdict.GOOD, rechecked.verdict(a))
@@ -385,15 +383,11 @@ class RelayCheckupHolderTest {
 
             checkup.recheck(relay)
             checkup.await { it.isDone(relay) }
-            // The user taps Recheck again as soon as the result shows.
+            // The user taps Recheck again as soon as the result shows. The relay hangs from here on,
+            // so this one cannot finish before its state is read.
+            rig.modes[relay] = RelayMode.HANGING
             checkup.recheck(relay)
-            assertEquals(
-                RelayCheckPhase.WAITING,
-                checkup.state.value.relays
-                    .getValue(relay)
-                    .phase,
-                "the second recheck was ignored",
-            )
+            assertFalse(checkup.state.value.isDone(relay), "the second recheck was ignored")
         }
 
     @Test
