@@ -3900,7 +3900,6 @@
         <item quantity="one">%1$d epäonnistui</item>
         <item quantity="other">%1$d epäonnistui</item>
     </plurals>
-    <string name="reset_to_default">Palauta oletus</string>
     <string name="thread_colors_enabled">Värilliset ketjuviivat</string>
     <string name="thread_colors_enabled_description">Käytä eri värejä sisäkkäisille vastausviivoille</string>
     <string name="thread_line_gap">Ketjuviivojen välistys</string>

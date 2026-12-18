@@ -4035,7 +4035,6 @@
     </plurals>
     <string name="wot_house_default_body">Сви који немају своју мрежу поверења виде овај исти приказ, рангиран од почетних налога Brainstorm-а. Подесите свој Brainstorm налог да би људи били рангирани према онима које пратите.</string>
     <string name="wot_turn_off">Искључи мрежу поверења</string>
-    <string name="reset_to_default">Vrati na podrazumevano</string>
     <string name="thread_colors_enabled">Obojene linije niti</string>
     <string name="thread_colors_enabled_description">Koristi različite boje za ugnježdene trake odgovora</string>
     <string name="thread_line_gap">Razmak linija niti</string>

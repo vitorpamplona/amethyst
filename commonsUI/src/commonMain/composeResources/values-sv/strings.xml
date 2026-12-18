@@ -12363,7 +12363,6 @@
         <item quantity="one">%1$d misslyckades</item>
         <item quantity="other">%1$d misslyckades</item>
     </plurals>
-    <string name="reset_to_default">Återställ till standard</string>
     <string name="thread_colors_enabled">Färgade trådlinjer</string>
     <string name="thread_colors_enabled_description">Använd olika färger för kapslade svarslinjer</string>
     <string name="thread_line_gap">Avstånd mellan trådlinjer</string>

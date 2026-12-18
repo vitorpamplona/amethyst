@@ -13373,7 +13373,6 @@
         <item quantity="many">%1$d selhalo</item>
         <item quantity="other">%1$d selhalo</item>
     </plurals>
-    <string name="reset_to_default">Obnovit výchozí</string>
     <string name="thread_colors_enabled">Barevné čáry vláken</string>
     <string name="thread_colors_enabled_description">Použít odlišné barvy pro vnořené čáry odpovědí</string>
     <string name="thread_line_gap">Rozestup čar vláken</string>

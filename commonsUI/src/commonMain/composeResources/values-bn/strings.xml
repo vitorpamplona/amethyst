@@ -3928,7 +3928,6 @@
     </plurals>
     <string name="wot_house_default_body">যাদের নিজস্ব ওয়েব অফ ট্রাস্ট নেই, তারা সবাই এই একই ভিউ দেখেন, যা Brainstorm-এর শুরুর অ্যাকাউন্টগুলো থেকে র‍্যাঙ্ক করা। আপনি যাদের ফলো করেন তাদের ভিত্তিতে র‍্যাঙ্ক পেতে আপনার Brainstorm অ্যাকাউন্ট সেট আপ করুন।</string>
     <string name="wot_turn_off">ওয়েব অফ ট্রাস্ট বন্ধ করুন</string>
-    <string name="reset_to_default">ডিফল্টে রিসেট করুন</string>
     <string name="thread_colors_enabled">রঙিন থ্রেড লাইন</string>
     <string name="thread_colors_enabled_description">নেস্টেড উত্তরের বারগুলোতে আলাদা রং ব্যবহার করুন</string>
     <string name="thread_line_gap">থ্রেড লাইনের ব্যবধান</string>

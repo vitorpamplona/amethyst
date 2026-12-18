@@ -11239,7 +11239,6 @@
         <item quantity="one">%1$d en échec</item>
         <item quantity="other">%1$d en échec</item>
     </plurals>
-    <string name="reset_to_default">Rétablir par défaut</string>
     <string name="thread_colors_enabled">Lignes de fil colorées</string>
     <string name="thread_colors_enabled_description">Utiliser des couleurs distinctes pour les barres de réponses imbriquées</string>
     <string name="thread_line_gap">Espacement des lignes de fil</string>

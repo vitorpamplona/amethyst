@@ -4273,7 +4273,6 @@
     </plurals>
     <string name="wot_house_default_body">Усі, хто не має власної мережі довіри, бачать цей самий вигляд, ранжований від стартових облікових записів Brainstorm. Налаштуйте обліковий запис Brainstorm, щоб людей ранжували за вашими підписками.</string>
     <string name="wot_turn_off">Вимкнути мережу довіри</string>
-    <string name="reset_to_default">Скинути до типового</string>
     <string name="thread_colors_enabled">Кольорові лінії тредів</string>
     <string name="thread_colors_enabled_description">Використовувати окремі кольори для вкладених смуг відповідей</string>
     <string name="thread_line_gap">Інтервал ліній треду</string>

@@ -11239,7 +11239,6 @@
         <item quantity="one">%1$d विफल</item>
         <item quantity="other">%1$d विफल</item>
     </plurals>
-    <string name="reset_to_default">मूलविकल्प पर पुनःस्थापित करें</string>
     <string name="thread_colors_enabled">रंगीन सूत्र रेखाएं</string>
     <string name="thread_colors_enabled_description">नेस्टेड प्रतिवचन रेखाओं के लिए अलग-अलग रंग उपयोग करें</string>
     <string name="thread_line_gap">सूत्र रेखा अंतराल</string>

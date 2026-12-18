@@ -28,8 +28,6 @@ import com.vitorpamplona.amethyst.commons.model.ConnectivityType
 import com.vitorpamplona.amethyst.commons.model.FeatureSetType
 import com.vitorpamplona.amethyst.commons.model.FontFamilyType
 import com.vitorpamplona.amethyst.commons.model.FontSizeType
-import com.vitorpamplona.amethyst.commons.model.MAX_THREAD_LINE_GAP_DP
-import com.vitorpamplona.amethyst.commons.model.MIN_THREAD_LINE_GAP_DP
 import com.vitorpamplona.amethyst.commons.model.NavigationLayoutType
 import com.vitorpamplona.amethyst.commons.model.NoteLayoutType
 import com.vitorpamplona.amethyst.commons.model.ProfileGalleryType
@@ -106,19 +104,6 @@ object AmethystSettings {
                 ui.threadColorsEnabled,
                 Route.Settings,
                 listOf("threads", "reply lines", "depth", "colors", "appearance"),
-            ),
-            SettingDefinition(
-                id = "app.thread_line_gap",
-                title = "Thread line spacing",
-                description = "Space in dp between nested reply bars.",
-                scope = SettingScope.APP,
-                type = SettingType.Choice((MIN_THREAD_LINE_GAP_DP..MAX_THREAD_LINE_GAP_DP).map { SettingOption(it.toString(), "$it dp") }),
-                route = Route.Settings,
-                keywords = listOf("threads", "reply lines", "gap", "spacing", "appearance"),
-                read = { ui.threadLineGapDp.value.toString() },
-                write = { value ->
-                    value.toIntOrNull()?.let { ui.threadLineGapDp.value = it.coerceIn(MIN_THREAD_LINE_GAP_DP, MAX_THREAD_LINE_GAP_DP) }
-                },
             ),
             choice(
                 "app.feature_set",

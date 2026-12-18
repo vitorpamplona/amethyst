@@ -10815,7 +10815,6 @@
     <plurals name="blossom_sync_failed">
         <item quantity="other">%1$d 个失败</item>
     </plurals>
-    <string name="reset_to_default">恢复默认</string>
     <string name="thread_colors_enabled">彩色回复线</string>
     <string name="thread_colors_enabled_description">为嵌套回复线使用不同颜色</string>
     <string name="thread_line_gap">回复线间距</string>

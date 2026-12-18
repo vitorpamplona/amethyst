@@ -3870,7 +3870,6 @@
         <item quantity="one">%1$d non riuscito</item>
         <item quantity="other">%1$d non riusciti</item>
     </plurals>
-    <string name="reset_to_default">Ripristina predefinito</string>
     <string name="thread_colors_enabled">Linee di discussione colorate</string>
     <string name="thread_colors_enabled_description">Usa colori distinti per le barre delle risposte annidate</string>
     <string name="thread_line_gap">Spaziatura linee di discussione</string>

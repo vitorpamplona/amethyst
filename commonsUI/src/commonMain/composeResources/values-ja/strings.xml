@@ -10778,7 +10778,6 @@
     <plurals name="blossom_sync_failed">
         <item quantity="other">%1$d 件失敗</item>
     </plurals>
-    <string name="reset_to_default">デフォルトに戻す</string>
     <string name="thread_colors_enabled">スレッドラインの配色</string>
     <string name="thread_colors_enabled_description">ネストされた返信バーに階層ごとの色を使用する</string>
     <string name="thread_line_gap">スレッドラインの間隔</string>

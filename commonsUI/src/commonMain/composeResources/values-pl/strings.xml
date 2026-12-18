@@ -12163,7 +12163,6 @@
         <item quantity="many">%1$d z błędem</item>
         <item quantity="other">%1$d z błędem</item>
     </plurals>
-    <string name="reset_to_default">Przywróć domyślne</string>
     <string name="thread_colors_enabled">Kolorowe linie wątków</string>
     <string name="thread_colors_enabled_description">Używaj wyraźnych kolorów dla zagnieżdżonych linii odpowiedzi</string>
     <string name="thread_line_gap">Odstęp linii wątków</string>

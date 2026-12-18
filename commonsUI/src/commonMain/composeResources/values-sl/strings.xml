@@ -12163,7 +12163,6 @@
         <item quantity="few">%1$d neuspešne</item>
         <item quantity="other">%1$d neuspešnih</item>
     </plurals>
-    <string name="reset_to_default">Ponastavi na privzeto</string>
     <string name="thread_colors_enabled">Barvne črte nizov</string>
     <string name="thread_colors_enabled_description">Uporabi različne barve za gnezdenje črt odgovorov</string>
     <string name="thread_line_gap">Razmik črt nizov</string>

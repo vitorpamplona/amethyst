@@ -3871,7 +3871,6 @@
     </plurals>
     <string name="wot_house_default_body">ทุกคนที่ยังไม่มีเครือข่ายความไว้วางใจของตนเองจะเห็นมุมมองเดียวกันนี้ ซึ่งจัดอันดับจากบัญชีเริ่มต้นของ Brainstorm ตั้งค่าบัญชี Brainstorm ของคุณเพื่อจัดอันดับผู้คนจากคนที่คุณติดตาม</string>
     <string name="wot_turn_off">ปิดเครือข่ายความไว้วางใจ</string>
-    <string name="reset_to_default">รีเซ็ตเป็นค่าเริ่มต้น</string>
     <string name="thread_colors_enabled">เส้นเธรดแบบมีสี</string>
     <string name="thread_colors_enabled_description">ใช้สีที่แตกต่างกันสำหรับแถบตอบกลับที่ซ้อนกัน</string>
     <string name="thread_line_gap">ระยะห่างเส้นเธรด</string>

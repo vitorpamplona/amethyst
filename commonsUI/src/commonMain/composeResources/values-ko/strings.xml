@@ -3771,7 +3771,6 @@
     <plurals name="blossom_sync_failed">
         <item quantity="other">%1$d개 실패</item>
     </plurals>
-    <string name="reset_to_default">기본값으로 재설정</string>
     <string name="thread_colors_enabled">스레드 선 색상</string>
     <string name="thread_colors_enabled_description">중첩된 답글 막대에 구분되는 색상 사용</string>
     <string name="thread_line_gap">스레드 선 간격</string>

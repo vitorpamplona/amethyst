@@ -4005,7 +4005,6 @@
     </plurals>
     <string name="wot_house_default_body">தங்களுக்கென நம்பிக்கை வலை இல்லாத அனைவரும் Brainstorm-இன் தொடக்கக் கணக்குகளிலிருந்து தரவரிசைப்படுத்தப்பட்ட இதே காட்சியைப் பார்க்கிறார்கள். நீங்கள் பின்தொடர்பவர்களைக் கொண்டு தரவரிசைப்படுத்த உங்கள் Brainstorm கணக்கை அமைக்கவும்.</string>
     <string name="wot_turn_off">நம்பிக்கை வலையை அணை</string>
-    <string name="reset_to_default">இயல்புநிலைக்கு மீட்டமை</string>
     <string name="thread_colors_enabled">வண்ண இழைக் கோடுகள்</string>
     <string name="thread_colors_enabled_description">உள்ளமைந்த பதில் கோடுகளுக்குத் தனித்துவமான வண்ணங்களைப் பயன்படுத்தவும்</string>
     <string name="thread_line_gap">இழைக் கோடு இடைவெளி</string>
