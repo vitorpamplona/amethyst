@@ -150,6 +150,12 @@ test_106_enable_v3_in_existing_group() {
   if [[ "$(pq_group_suite "$gid")" == 0x0020 ]]; then
     record_result "$id" gap "amy and wn share 0x0020, so the group requires 0x8011 from the start and has nothing to enable"; return
   fi
+  # Under AMY_MARMOT_NEW_GROUP_PQ=require (the default once White Noise ships 0.24) a group whose
+  # every member carries 0x8011 requires it from the start, as test 104's does.
+  if [[ "${AMY_MARMOT_NEW_GROUP_PQ:-}" == require ]] && pqid_wn_has_v3; then
+    [[ "$(amy_json marmot group pq-status "$gid" | jq -r '.requires_0x8011')" == true ]] || { record_result "$id" fail "under AMY_MARMOT_NEW_GROUP_PQ=require amy founded a group of 0x8011 carriers on {0x8009}"; return; }
+    record_result "$id" gap "AMY_MARMOT_NEW_GROUP_PQ=require founded the group on {0x8011}: nothing to enable"; return
+  fi
   [[ "$(amy_json marmot group pq-status "$gid" | jq -r '.requires_0x8011')" == false ]] || { record_result "$id" fail "amy's default founded a classical group on 0x8011, not {0x8009}"; return; }
   if ! pqid_wn_has_v3; then
     err=$(pqid_amy_error marmot group require-pq "$gid")

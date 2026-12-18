@@ -7,13 +7,14 @@
 # (cli/tests/marmot/patches/mdk-wn-ciphersuites-env.patch), which lets wn/wnd read
 # WN_SUPPORTED_CIPHERSUITES and WN_REINIT_AUTO_UPGRADE. Sourced by tools/interop-ci/run-suite.sh.
 #
-# pinned  MDK master on 2026-12-16 (fbe0dcaf); PQ is on by default from #4310 and no release has it yet.
+# pinned  MDK master on 2026-12-18 (073d7a32), past v0.24.0, the first release with PQ on by default
+#         (#4310).
 #         The patch has to be redone when it stops applying, so this does not follow setup.sh's
 #         MDK_PIN (v0.23.0, classical only).
 # latest  not offered: the patch does not track MDK's default branch.
 MDK_URL="https://github.com/marmot-protocol/mdk.git"
 MDK_DIR="$SUITE_CACHE/mdk"
-MDK_PQ_PIN="fbe0dcaf4e908560975c039605dba6047c8b6f72"
+MDK_PQ_PIN="073d7a32d339da9728af47c6c1059fd097a41af0"
 WN_PQ_PATCH="$REPO_ROOT/cli/tests/marmot/patches/mdk-wn-ciphersuites-env.patch"
 
 suite_resolve() {

@@ -4,9 +4,9 @@
 #
 #   cell  amy (the account's post-quantum setting)   wn (MDK)
 #   A     post-quantum  {0x0001, 0x0020}             classical, v0.23.0
-#   B     post-quantum  {0x0001, 0x0020}             post-quantum, master fbe0dcaf (+ local patch)
+#   B     post-quantum  {0x0001, 0x0020}             post-quantum, master 073d7a32 (+ local patch)
 #   C     classical     {0x0001}                     classical, v0.23.0
-#   D     classical     {0x0001}                     post-quantum, master fbe0dcaf (+ local patch)
+#   D     classical     {0x0001}                     post-quantum, master 073d7a32 (+ local patch)
 #   E     post-quantum  {0x0001, 0x0020}             the released White Noise Android app
 #                                                    (android-v2026.11.17): MarmotKit 0.17.0, 4df811ae
 #   F     post-quantum  {0x0001, 0x0020}             the released White Noise iOS app (v2026.11.23):
@@ -14,14 +14,22 @@
 #   G     post-quantum  {0x0001, 0x0020}             White Noise Android 2026.12.7 (release branch
 #                                                    merged into master, untagged): MarmotKit 0.22.0,
 #                                                    6ef5a348
+#   H     post-quantum  {0x0001, 0x0020}             White Noise 2026.12.18 (Android build 31, iOS
+#                                                    build 59; release branches merged into master,
+#                                                    untagged): MarmotKit 0.24.0, MDK v0.24.0
+#                                                    17ed8861 (+ local patch)
 #
 # E, F and G run wn/wnd built at the MDK commit each White Noise release's MarmotKit names (its
 # MARMOT_VERSION lock, `mdk-sha`): what a user who installed it runs. E and F are the last tagged
 # releases (android-v2026.11.17, iOS v2026.11.23); White Noise's master has since merged release
 # branches for Android 2026.12.7 (G) and iOS 2026.12.09, whose MDK v0.23.0 is cell A's. All predate
-# PQ by default, so wn there is classical and the PQ tests skip.
+# PQ by default, so wn there is classical and the PQ tests skip. H is the first release on MDK 0.24
+# (both apps, 2026.12.18): PQ by default and the v3 account proof (0x8011). Like B and D it runs with
+# the local patch, which keeps wn from upgrading a group by ReInit (marmot-kmp does not follow one);
+# the shipped app upgrades on its own (MarmotAppConfig: both ReInit tiers on), so H is the release
+# minus that.
 #
-# Usage: ./marmot-matrix.sh --cell A|B|C|D|E|F|G [--ui [SCRIPT]] [--port N] [any headless flag …]
+# Usage: ./marmot-matrix.sh --cell A|B|C|D|E|F|G|H [--ui [SCRIPT]] [--port N] [any headless flag …]
 #
 # Headless (default) runs marmot-interop-headless.sh with the cell's wn and amy, its own state dir
 # (state-matrix-<cell>) and its own relay and Blossom ports, so one cell does not wipe another's
@@ -34,9 +42,9 @@
 # setting for the run; 142-146 and the device-group accounts (40-54) take the setting instead.
 #
 # MDK checkouts: MATRIX_WN_CLASSICAL (default state/mdk-v023), MATRIX_WN_PQ (state/mdk-pq),
-# MATRIX_WN_ANDROID (state/mdk-wn-android), MATRIX_WN_IOS (state/mdk-wn-ios) and
-# MATRIX_WN_ANDROID_DEC (state/mdk-wn-android-dec), one per pin so
-# none is rebuilt for another; setup.sh clones a missing one, checks out the pin,
+# MATRIX_WN_ANDROID (state/mdk-wn-android), MATRIX_WN_IOS (state/mdk-wn-ios),
+# MATRIX_WN_ANDROID_DEC (state/mdk-wn-android-dec) and MATRIX_WN_V024 (state/mdk-wn-v024), one per
+# pin so none is rebuilt for another; setup.sh clones a missing one, checks out the pin,
 # applies the PQ patch where wn runs 0x0020 and builds once per commit.
 set -uo pipefail
 
@@ -44,7 +52,7 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd -- "$SCRIPT_DIR/../../.." && pwd)"
 
 MDK_CLASSICAL_PIN="64d29df981a28d20c9280ecf49edb779ec225d73"  # v0.23.0
-MDK_PQ_PIN="fbe0dcaf4e908560975c039605dba6047c8b6f72"         # master on 2026-12-16, PQ by default
+MDK_PQ_PIN="073d7a32d339da9728af47c6c1059fd097a41af0"         # master on 2026-12-18, PQ by default
 WN_CLASSICAL="${MATRIX_WN_CLASSICAL:-$SCRIPT_DIR/state/mdk-v023}"
 WN_PQ="${MATRIX_WN_PQ:-$SCRIPT_DIR/state/mdk-pq}"
 # The MDK commits the store releases of White Noise ship (their MarmotKit MARMOT_VERSION lock).
@@ -54,6 +62,9 @@ MDK_WN_ANDROID_DEC_PIN="6ef5a3480b93e1f7ba7ab2f12b997b6ce535b91b"  # marmotkit-v
 WN_ANDROID="${MATRIX_WN_ANDROID:-$SCRIPT_DIR/state/mdk-wn-android}"
 WN_IOS="${MATRIX_WN_IOS:-$SCRIPT_DIR/state/mdk-wn-ios}"
 WN_ANDROID_DEC="${MATRIX_WN_ANDROID_DEC:-$SCRIPT_DIR/state/mdk-wn-android-dec}"
+# White Noise 2026.12.18 (Android and iOS): MarmotKit 0.24.0, the first on MDK 0.24.
+MDK_WN_V024_PIN="17ed88612429cab69d16886fd2660a4572bbfd75"     # v0.24.0, marmotkit-v0.24.0
+WN_V024="${MATRIX_WN_V024:-$SCRIPT_DIR/state/mdk-wn-v024}"
 
 CELL=""
 UI=""
@@ -66,7 +77,7 @@ while [[ $# -gt 0 ]]; do
       UI="marmot-ui.sh"
       if [[ "${2:-}" == marmot-ui*.sh ]]; then UI="$2"; shift; fi ;;
     --port) PORT="$2"; shift ;;
-    -h|--help) sed -n '3,37p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'; exit 0 ;;
+    -h|--help) sed -n '3,47p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'; exit 0 ;;
     *) PASS+=("$1") ;;
   esac
   shift
@@ -80,10 +91,11 @@ case "$CELL" in
   E) wn="$WN_ANDROID"; pin="$MDK_WN_ANDROID_PIN"; amy="" ;;
   F) wn="$WN_IOS"; pin="$MDK_WN_IOS_PIN"; amy="" ;;
   G) wn="$WN_ANDROID_DEC"; pin="$MDK_WN_ANDROID_DEC_PIN"; amy="" ;;
-  *) printf 'usage: %s --cell A|B|C|D|E|F|G [--ui [SCRIPT]] [--port N] [flags…]\n' "$0" >&2; exit 2 ;;
+  H) wn="$WN_V024"; pin="$MDK_WN_V024_PIN"; amy="" ;;
+  *) printf 'usage: %s --cell A|B|C|D|E|F|G|H [--ui [SCRIPT]] [--port N] [flags…]\n' "$0" >&2; exit 2 ;;
 esac
 
-# Each cell gets its own ports (A=1 … G=7), unless --port says: headless relay 8100+n and Blossom
+# Each cell gets its own ports (A=1 … H=8), unless --port says: headless relay 8100+n and Blossom
 # 8500+n; the UI suites take a block of ten from 7820+10n (relay first, the rest from it).
 n=$(( $(printf '%d' "'$CELL") - 64 ))
 if [[ -n "$UI" ]]; then
@@ -119,5 +131,6 @@ if [[ -n "$UI" ]]; then
   done
   exec "$SCRIPT_DIR/$UI" "$mode" --port "$RELAY_PORT" "${rest[@]}"
 fi
-export MARMOT_STATE_DIR="$SCRIPT_DIR/state-matrix-$CELL"
+# MATRIX_STATE_DIR runs a second variant of a cell (other env) beside the first.
+export MARMOT_STATE_DIR="${MATRIX_STATE_DIR:-$SCRIPT_DIR/state-matrix-$CELL}"
 exec "$SCRIPT_DIR/marmot-interop-headless.sh" --port "$RELAY_PORT" "${PASS[@]}"

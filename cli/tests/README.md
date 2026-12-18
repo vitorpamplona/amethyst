@@ -459,7 +459,7 @@ post-quantum amy; a run there takes a patch left from an earlier run out again. 
 runs `0x0020` links only into a `0x0020` device group (marmot#565, mdk#4237): amy refuses a
 classical wn's device group with `update_other_device`, so against a wn without `0x0020` the
 device-group amy accounts of tests 40-54 run `0x0001` only. `WN_REPO` may be a `git worktree`.
-`WN_PQ_SUITES=1` without `MDK_PIN` pins MDK master `fbe0dcaf` (2026-12-16); with an older
+`WN_PQ_SUITES=1` without `MDK_PIN` pins MDK master `073d7a32` (2026-12-18); with an older
 `MDK_PIN` it builds MDK's `pq-ciphersuites-experimental` feature too.
 
 > These harnesses previously targeted `marmot-protocol/whitenoise-rs`, which was
